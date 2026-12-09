@@ -1,4 +1,4 @@
-import { localStorageAdapter, openRecords, sameStored, type OwnedRecordCache, type RecordCache, type StorageAdapter } from '@weasel-js/storage';
+import { localStorageAdapter, openRecords, type OwnedRecordCache, type RecordCache, type StorageAdapter } from '@weasel-js/storage';
 import { writeSession } from './sessionStore';
 import { savedAtOf } from './useSessionPersistence';
 
@@ -25,7 +25,7 @@ export interface OpenSessionOptions {
  * Open the session in `storage` and resolve when its records can be read, each entry under its key. A session in
  * `fallback` newer than the one in `storage` is moved across, as it is after a visit where `storage` would not open,
  * and removed from `fallback` once it has landed or lost. Resolves `undefined`, leaving the session in `fallback`,
- * where `storage` will not open or cannot be written. The scene entries' stamps decide: the later stamp wins, a
+ * where `storage` will not open or cannot be written, the newer session's move included. The scene entries' stamps decide: the later stamp wins, a
  * stamped copy beats an unstamped one, and the copy in `storage` wins a tie or when neither is stamped. A losing
  * `fallback` scene with no stamp is kept under `setAsideKey` before it goes, unless it is the same scene.
  */
@@ -33,12 +33,9 @@ export async function openSessionRecords(options: OpenSessionOptions): Promise<R
   let records: OwnedRecordCache | undefined;
   try {
     records = await openRecords({ storage: options.storage, prefix: options.prefix ?? '' });
-    if (!records.writable) {
-      await giveUp(records);
-      return undefined;
-    }
-    await moveFromFallback(records, options);
-    return records;
+    if (records.writable && (await moveFromFallback(records, options))) return records;
+    await giveUp(records);
+    return undefined;
   } catch (error) {
     console.warn('weasel: the session would not open; keeping it where it was', error);
     if (records) await giveUp(records).catch(() => {});
@@ -51,27 +48,32 @@ async function giveUp(records: OwnedRecordCache): Promise<void> {
   await records.close();
 }
 
-async function moveFromFallback(records: RecordCache, options: OpenSessionOptions): Promise<void> {
+/** Answers false when a newer session in `fallback` failed to move in, so `records` holds the older one. */
+async function moveFromFallback(records: RecordCache, options: OpenSessionOptions): Promise<boolean> {
   const { primaryKey, dependentKeys = [], fallback = localStorageAdapter } = options;
   const found = await readFallback(fallback, [primaryKey, ...dependentKeys]);
   const primary = found.find(([key]) => key === primaryKey);
   // Dependents with no scene beside them belong to no session: moving them would load them beside another one.
-  if (!primary) return clearFallback(fallback, found);
+  if (!primary) {
+    await clearFallback(fallback, found);
+    return true;
+  }
   const dependents = found.filter((entry) => entry !== primary);
   if (records.has(primaryKey)) {
     const kept = records.get(primaryKey);
     if (!fallbackIsNewer(kept, primary[1])) {
       const setAsideKey = options.setAsideKey ?? `${primaryKey}:set-aside`;
-      if (savedAtOf(primary[1]) === undefined && !sameStored(kept, primary[1]) && !(await setAside(records, setAsideKey, primary[1]))) return;
-      return clearFallback(fallback, found);
+      if (savedAtOf(primary[1]) === undefined && !records.sameStored(kept, primary[1]) && !(await setAside(records, setAsideKey, primary[1]))) return true;
+      await clearFallback(fallback, found);
+      return true;
     }
   }
   // What `storage` holds goes whole, inside the write so a failed one puts it back: an undo stack left from it
   // would load beside the other scene.
   const stale = dependentKeys.filter((key) => records.has(key) && !found.some(([k]) => k === key)).map((key) => [key, undefined] as const);
-  if (!(await writeSession(primary, [...dependents, ...stale], records))) return;
-  if (!found.every(([key]) => records.has(key) && !records.pending(key))) return;
-  await clearFallback(fallback, found);
+  if (!(await writeSession(primary, [...dependents, ...stale], records))) return false;
+  if (found.every(([key]) => records.has(key) && !records.pending(key))) await clearFallback(fallback, found);
+  return true;
 }
 
 async function readFallback(fallback: StorageAdapter, keys: readonly string[]): Promise<[string, unknown][]> {
@@ -97,7 +99,7 @@ async function clearFallback(fallback: StorageAdapter, found: readonly [string, 
 async function setAside(records: RecordCache, base: string, scene: unknown): Promise<boolean> {
   let key = base;
   for (let n = 2; records.has(key); n++) {
-    if (sameStored(records.get(key), scene)) return true;
+    if (records.sameStored(records.get(key), scene)) return true;
     key = `${base}:${n}`;
   }
   records.set(key, scene);

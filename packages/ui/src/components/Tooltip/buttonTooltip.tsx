@@ -37,7 +37,7 @@ type ButtonElement = ReactElement<DOMAttributes<HTMLButtonElement> & { disabled?
 const refuse = (e: SyntheticEvent) => e.preventDefault();
 
 /** The press and drag handlers a held button drops, in both phases: a capture handler runs before `onClick` refuses. */
-const PRESSES = ['PointerDown', 'PointerUp', 'MouseDown', 'MouseUp', 'DoubleClick', 'AuxClick', 'DragStart'];
+const PRESSES = ['PointerDown', 'PointerUp', 'MouseDown', 'MouseUp', 'TouchStart', 'TouchMove', 'TouchEnd', 'DoubleClick', 'AuxClick', 'DragStart'];
 const DROPPED = Object.fromEntries(
   [...PRESSES, 'Click'].flatMap((name) => [`on${name}`, `on${name}Capture`]).map((key) => [key, undefined]),
 );

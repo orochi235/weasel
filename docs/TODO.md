@@ -1281,6 +1281,12 @@ these entries are what is left of them.
   counts them since that run's D16, so the two backends' memory figures differ for a mipmapped target. Closes when
   WebGL's `bytes` counts every level and a test pins both backends equal.
 
+- **(P3) [agent] PDF applies an image's opacity after a color matrix, the renderer before it** (2026-12-09). Found by
+  guided fix 432 (pdf.fonts D11 moved gradient stops' opacity before the matrix): image, sprite and texture opacity
+  under a color matrix still apply after it, while the renderer's image path puts group alpha into the tint first.
+  Matching means one image XObject per opacity, a design question. Closes when PDF and the renderer agree on a
+  translucent image under a color matrix, with a test.
+
 - **(P3) [agent] A PDF command dropped for a non-finite number leaves its finished objects in the file** (2026-12-06).
   Scour pdf_1 D16, ruled filed. A command the writer drops for a non-finite number rolls back its content operators
   and nulls only the objects it allocated but never wrote, so a completed shading, image, or pattern object and its

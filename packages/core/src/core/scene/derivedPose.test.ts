@@ -154,6 +154,20 @@ describe('derived pose — explicit dependencies', () => {
     expect(poseOf(scene, label)).toEqual(box(0, 0, 200, 10));
   });
 
+  it('refits a container that hugs a derived member when what that member derives from moves', () => {
+    const scene = createScene<object, 'main', RectPose>({ systemLayers: LAYERS });
+    const a = scene.add({ kind: 'mark', layer: 'main', pose: box(0, 0), data: {} });
+    const b = scene.add({ kind: 'mark', layer: 'main', pose: box(90, 0), data: {} });
+    const g = scene.add({
+      kind: 'group', layer: 'main', pose: box(0, 0, 0, 0), data: {},
+      dependsOn: 'children', derivePose: unionOfChildren,
+    });
+    scene.add({ kind: 'mark', parent: g, layer: 'main', pose: box(0, 0, 0, 0), data: {}, dependsOn: [a, b], derivePose: spanOf });
+    expect(poseOf(scene, g)).toEqual(box(0, 0, 100, 10));
+    scene.setPose(b, box(190, 0));
+    expect(poseOf(scene, g)).toEqual(box(0, 0, 200, 10));
+  });
+
   it('terminates on a cycle, answering from the authored pose', () => {
     const scene = createScene<object, 'main', RectPose>({ systemLayers: LAYERS });
     const x = asNodeId('x');

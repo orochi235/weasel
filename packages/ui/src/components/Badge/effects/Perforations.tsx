@@ -1,4 +1,5 @@
 import type { EffectModule } from '../bases/types';
+import { wrapPositive } from '@weasel-js/geom';
 import { clampParam, finiteOr } from '../shapes/params';
 import { rangeMask, type BadgeRangeMaskParams } from './rangeMask';
 
@@ -30,8 +31,9 @@ const Perforations: EffectModule<BadgePerforationsEffectParams> = {
     const N = Math.max(2, Math.floor(total / pitch));
     const step = total / N;
     const holes: { cx: number; cy: number }[] = [];
+    const shift = wrapPositive(phase, N);
     for (let i = 0; i < N; i++) {
-      const sCss = (i + 0.5 + phase) * step;
+      const sCss = (i + 0.5 + shift) * step;
       if (rangeMask(sCss, total, params?.range) === 0) continue;
       const pt = sampler.perimeterAt(sCss);
       holes.push({ cx: pt.x, cy: pt.y });

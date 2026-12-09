@@ -25,7 +25,7 @@ export interface ShapeRenderProps<P = Record<string, never>> {
   variant: BadgeVariant;
   focused: boolean;
   params: P;
-  /** 0..1 phase offset applied to perimeter patterns when the badge has `crawl` enabled. */
+  /** How far perimeter patterns have crawled, in bump steps, when the badge has `crawl` enabled; never wrapped. */
   phase: number;
 }
 

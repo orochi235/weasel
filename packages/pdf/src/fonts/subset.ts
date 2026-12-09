@@ -18,10 +18,19 @@ const WE_HAVE_A_SCALE = 0x0008;
 const MORE_COMPONENTS = 0x0020;
 const WE_HAVE_AN_X_AND_Y_SCALE = 0x0040;
 const WE_HAVE_A_TWO_BY_TWO = 0x0080;
+const WE_HAVE_INSTRUCTIONS = 0x0100;
+
+// Simple glyph point flags (OpenType `glyf`).
+const X_SHORT = 0x02;
+const Y_SHORT = 0x04;
+const REPEAT = 0x08;
+const X_SAME = 0x10;
+const Y_SAME = 0x20;
 
 type Tables = Map<string, Uint8Array>;
 
-function readTables(sfnt: ArrayBuffer): Tables {
+/** The tables the subset keeps; with `whole`, every table must lie inside the file, as the whole face is embedded. */
+function readTables(sfnt: ArrayBuffer, whole = false): Tables {
   const unread = (what: string) => new Error(`pdf: a TrueType face's ${what} runs past its end`);
   if (sfnt.byteLength < 12) throw unread('header');
   const view = new DataView(sfnt);
@@ -32,9 +41,10 @@ function readTables(sfnt: ArrayBuffer): Tables {
     const at = 12 + i * 16;
     const tag = String.fromCharCode(...new Uint8Array(sfnt, at, 4));
     const [offset, length] = [view.getUint32(at + 8), view.getUint32(at + 12)];
+    const kept = KEPT.includes(tag);
     // A table the subset drops is never read, so it may lie anywhere.
-    if (!KEPT.includes(tag)) continue;
-    if (offset + length > sfnt.byteLength) throw unread(`"${tag}" table`);
+    if ((kept || whole) && offset + length > sfnt.byteLength) throw unread(`"${tag}" table`);
+    if (!kept) continue;
     out.set(tag, new Uint8Array(sfnt, offset, length));
   }
   for (const tag of REQUIRED) if (!out.has(tag)) throw new Error(`pdf: a TrueType face has no "${tag}" table`);
@@ -51,25 +61,58 @@ function glyphRanges(t: Tables, numGlyphs: number): [number, number][] {
   return Array.from({ length: numGlyphs }, (_, i) => [at(i), at(i + 1)]);
 }
 
-/** The glyph ids a composite glyph's components name; empty for a simple glyph. Throws on one whose
- *  components run past its end. */
+const truncated = () => new Error('pdf: a TrueType glyph runs past its end');
+
+/** Throws unless a simple glyph's contours, instructions, flags, and coordinates lie inside it. */
+function checkSimple(v: DataView, contours: number): void {
+  let at = 10 + contours * 2;
+  if (at + 2 > v.byteLength) throw truncated();
+  const points = contours > 0 ? v.getUint16(at - 2) + 1 : 0;
+  at += 2 + v.getUint16(at);
+  let coords = 0;
+  for (let p = 0; p < points;) {
+    if (at >= v.byteLength) throw truncated();
+    const flag = v.getUint8(at++);
+    let n = 1;
+    if (flag & REPEAT) {
+      if (at >= v.byteLength) throw truncated();
+      n += v.getUint8(at++);
+    }
+    n = Math.min(n, points - p);
+    coords += n * ((flag & X_SHORT ? 1 : flag & X_SAME ? 0 : 2) + (flag & Y_SHORT ? 1 : flag & Y_SAME ? 0 : 2));
+    p += n;
+  }
+  if (at + coords > v.byteLength) throw truncated();
+}
+
+/** The glyph ids a composite glyph's components name; empty for a simple or empty glyph. Throws on a
+ *  glyph whose header, points, components, or instructions run past its end. */
 function componentsOf(glyph: Uint8Array): number[] {
-  if (glyph.byteLength < 10) return [];
+  if (glyph.byteLength === 0) return [];
+  if (glyph.byteLength < 10) throw truncated();
   const v = viewOf(glyph);
-  if (v.getInt16(0) >= 0) return [];
+  const contours = v.getInt16(0);
+  if (contours >= 0) {
+    checkSimple(v, contours);
+    return [];
+  }
   const out: number[] = [];
   let at = 10;
-  for (;;) {
-    if (at + 4 > glyph.byteLength) throw new Error('pdf: a TrueType composite glyph runs past its end');
-    const flags = v.getUint16(at);
+  let flags: number;
+  do {
+    if (at + 4 > glyph.byteLength) throw truncated();
+    flags = v.getUint16(at);
     out.push(v.getUint16(at + 2));
     at += 4 + (flags & ARG_1_AND_2_ARE_WORDS ? 4 : 2);
     if (flags & WE_HAVE_A_SCALE) at += 2;
     else if (flags & WE_HAVE_AN_X_AND_Y_SCALE) at += 4;
     else if (flags & WE_HAVE_A_TWO_BY_TWO) at += 8;
-    if (at > glyph.byteLength) throw new Error('pdf: a TrueType composite glyph runs past its end');
-    if (!(flags & MORE_COMPONENTS)) return out;
+    if (at > glyph.byteLength) throw truncated();
+  } while (flags & MORE_COMPONENTS);
+  if (flags & WE_HAVE_INSTRUCTIONS) {
+    if (at + 2 > glyph.byteLength || at + 2 + v.getUint16(at) > glyph.byteLength) throw truncated();
   }
+  return out;
 }
 
 /** `used`, `.notdef` and every component they reach, inside the face's glyph count. */
@@ -134,11 +177,12 @@ export function glyphCount(sfnt: ArrayBuffer): number {
 
 /**
  * Throws, with a `pdf:` message, unless `sfnt` is a TrueType face `subsetTrueType` can read whole: every
- * table inside the file, the sizing fields in range, every glyph inside `glyf`, every metric inside
- * `hmtx`, and every composite's components inside its glyph.
+ * table it keeps inside the file (with `whole`, every table, for a face embedded unsubset), the sizing fields in range, every glyph inside `glyf`, every metric inside
+ * `hmtx`, every glyph's points, components, and instructions inside its record, and every component
+ * one of the face's glyphs.
  */
-export function checkTrueType(sfnt: ArrayBuffer): void {
-  const t = readTables(sfnt);
+export function checkTrueType(sfnt: ArrayBuffer, whole = false): void {
+  const t = readTables(sfnt, whole);
   const bad = (what: string) => new Error(`pdf: a TrueType face's ${what}`);
   for (const [tag, min] of [['head', 54], ['hhea', 36], ['maxp', 6]] as const) {
     if (t.get(tag)!.byteLength < min) throw bad(`"${tag}" table is too short`);
@@ -154,7 +198,9 @@ export function checkTrueType(sfnt: ArrayBuffer): void {
   const glyf = t.get('glyf')!;
   for (const [start, end] of glyphRanges(t, numGlyphs)) {
     if (start > end || end > glyf.byteLength) throw bad('glyph runs outside its "glyf" table');
-    componentsOf(glyf.subarray(start, end));
+    for (const part of componentsOf(glyf.subarray(start, end))) {
+      if (part >= numGlyphs) throw bad(`composite glyph names glyph ${part}, past its last glyph ${numGlyphs - 1}`);
+    }
   }
 }
 

@@ -1,0 +1,511 @@
+{
+ "area": "editor.shell",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/editor/src/EditorShell.tsx",
+  "packages/editor/src/TextEditDepPublisher.tsx",
+  "packages/editor/src/contextMenus.ts",
+  "packages/editor/src/editorCommands.ts",
+  "packages/editor/src/editorPrefs.tsx",
+  "packages/editor/src/fileCommands.ts",
+  "packages/editor/src/fileWarnings.ts",
+  "packages/editor/src/index.ts",
+  "packages/editor/src/menuBar.ts",
+  "packages/editor/src/paperLayer.ts",
+  "packages/editor/src/pbt.fixture.ts",
+  "packages/editor/src/sessionSaveNotice.ts",
+  "packages/editor/src/sessionStore.ts",
+  "packages/editor/src/shortcutSheet.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.3962541999999998,
+   "minutes": 2.994016666666667,
+   "at": "2026-12-04T14:30:52.093Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.9186702000000001,
+   "minutes": 1.66945,
+   "at": "2026-12-04T14:32:37.662Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.940177,
+   "minutes": 2.0151666666666666,
+   "at": "2026-12-04T14:34:43.741Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.6529472000000001,
+   "minutes": 1.2231166666666669,
+   "at": "2026-12-04T14:35:57.733Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.544073,
+   "minutes": 1.3298,
+   "at": "2026-12-04T14:37:18.185Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.141169,
+   "minutes": 0.1599,
+   "at": "2026-12-05T03:03:54.200Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "41b79be53fe0747c2bb511a86edd4a503f632ad3",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.14777400000000002,
+   "minutes": 0.17276666666666668,
+   "at": "2026-12-05T03:04:15.418Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.37112639999999997,
+   "minutes": 2.3912666666666667,
+   "at": "2026-12-05T17:42:10.117Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "writeSlots ignores flushAll's false result when deleting an old dependent, so storage can keep the old dependent beside a newly saved primary",
+   "where": "packages/editor/src/sessionStore.ts:179 (writeSlots)",
+   "severity": "medium",
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "editor",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1,
+   "scenario": "a save with dependents (scene + undo stack) on storage whose delete of the old stack fails (IndexedDB transaction aborts, or a localStorage backend that throws): `await flushAll(depSlots)`'s answer is ignored and the scene is written anyway. If the page goes away after the scene lands and before the new stack does, or the new stack's write and its follow-up delete both fail, storage holds the new scene with the old stack, which the next load replays against the wrong document — the exact state the function's docs promise never happens. It should return false (after putting nothing over the document) when the dependents' removal did not land.",
+   "cause": "unchecked flush result",
+   "fix": [
+    "packages/editor/src/sessionStore.ts"
+   ],
+   "size": "line",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "Strict Mode double-invokes the state initializer calling openPrefsSync, leaving the discarded prefs store's record cache, storage subscription and version watcher open with no owner to close them",
+   "where": "packages/editor/src/editorPrefs.tsx:30",
+   "severity": "medium",
+   "sightings": [
+    1,
+    2,
+    8
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "carried": {
+    "area": "editor",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1,
+   "scenario": "`<EditorShell prefs={{ schema, storage, prefix }}>` under React StrictMode in development, or a shell that remounts (route change): the `useState` initializer runs `openPrefsSync` again for each mount (twice per mount in StrictMode), and no store it opened is ever closed, so each keeps its storage subscription and `onLeave` flush hook for the page's life, and two live stores over the same records can write over each other. Expected: open in a ref/effect with a close on unmount, or memoize per options.",
+   "cause": "store opened in render, no teardown",
+   "size": "design",
+   "confidence": "sure",
+   "fix": [
+    "packages/editor/src/editorPrefs.tsx"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "Keeping an unreadable entry aside overwrites an earlier unreadable copy still stored under `<key>:unreadable`, losing it",
+   "where": "packages/editor/src/sessionStore.ts:111 (keepUnreadable); also :132 (secureUnreadable)",
+   "severity": "low",
+   "scenario": "release 1 cannot read the stored document, so it is copied to `doc:unreadable` and saving resumes. Later a second incompatible release (or a downgrade) cannot read the newer document: `keepUnreadable` and `secureUnreadable` call `aside.records.set(aside.name, value)` over the first copy, so the first recovered document is lost without a word, although the contract is that a failed read never costs a stored document. Expected: keep the earlier copy (another name, or refuse) when the aside already holds a different value.",
+   "fix": [
+    "packages/editor/src/sessionStore.ts"
+   ],
+   "size": "function",
+   "cause": "single aside slot overwritten",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "useOpenedPrefs never closes the prefs store it keeps, so its cache, subscription and watcher outlive the component on unmount",
+   "where": "packages/editor/src/editorPrefs.tsx:30 (useOpenedPrefs)",
+   "severity": "low",
+   "scenario": "`<EditorShell prefs={{ schema, storage, prefix }}>` under React StrictMode in development, or a shell that remounts (route change): the `useState` initializer runs `openPrefsSync` again for each mount (twice per mount in StrictMode), and no store it opened is ever closed, so each keeps its storage subscription and `onLeave` flush hook for the page's life, and two live stores over the same records can write over each other. Expected: open in a ref/effect with a close on unmount, or memoize per options.",
+   "size": "function",
+   "cause": "store opened in render, no teardown",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2
+    ]
+   },
+   "fix": [
+    "packages/editor/src/editorPrefs.tsx"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "A publisher that passes a new `toolSets` array on every render takes the shortcut sheet back from a newer publisher",
+   "where": "packages/editor/src/shortcutSheet.tsx:25 (usePublishEditorTools)",
+   "severity": "medium",
+   "scenario": "two canvases publish tools; the older one calls `usePublishEditorTools(tools, [A, B])` with an inline array. Each of its renders reruns the effect: withdraw, then republish at the end of `held`, so the sheet now shows the older canvas's tools, contrary to \"the newest caller still mounted wins\". Expected: republish in place (replace the entry) rather than append, or key the effect on content.",
+   "size": "function",
+   "cause": "republish appends instead of replacing",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5,
+    8
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     4,
+     5
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "fix": [
+    "packages/editor/src/shortcutSheet.tsx"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "writeSlots with an undefined document value still writes the dependents, leaving them orphaned with no primary",
+   "where": "packages/editor/src/sessionStore.ts:190 (writeSlots)",
+   "severity": "low",
+   "scenario": "`writeSession(['doc', undefined], [['doc:undo', stack]])`, a caller removing a draft through the same save path it uses to write one (useAutosave passes whatever `entries()` returns). The document is deleted, then `for (const [slot, value] of deps) replace(slot, ABSENT, value)` writes the undo stack with no document under it. The next document saved under `doc` without dependents ends up beside a stale stack. Expected: removing the document removes the dependents and never writes them.",
+   "fix": [
+    "packages/editor/src/sessionStore.ts"
+   ],
+   "size": "line",
+   "cause": "delete path not special-cased for dependents",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A failed writeSession rollback restores old values over a newer save made through another localStorage cache, overwriting it",
+   "where": "packages/editor/src/sessionStore.ts:149 (replace), :186 (writeSlots failure path)",
+   "severity": "low",
+   "scenario": "`writeSession` without `records` opens a fresh `localStorage` cache for each key on every call (`sessionSlots`). Two overlapping calls, A then B, write the same key. A's document flush fails, and its rollback `replace(slot, next, was)` checks `stateOf` against A's own in-memory cache, which still shows A's `next`, so it writes A's `was`. If B's write landed in between, B's newer document (or B's dependents, through the dependent rollback) is overwritten with the state from before A. `replace` promises that \"a later save's value is never written over with an older one\", but that guard only covers writes made through the same cache object.",
+   "fix": [
+    "packages/editor/src/sessionStore.ts"
+   ],
+   "size": "function",
+   "cause": "staleness guard is per-cache, caches are per-call",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A failed fallback migration is treated as success, so the older primary session opens while the newer one stays stranded in fallback storage",
+   "where": "packages/editor/src/openSessionRecords.ts (openSessionRecords, moveFromFallback)",
+   "severity": "medium",
+   "scenario": "Fallback holds a newer document and writing it to the primary cache fails; after rollback the primary still has the older document, and the application opens it with no sign that the newer one was left behind",
+   "fix": [
+    "packages/editor/src/openSessionRecords.ts"
+   ],
+   "size": "function",
+   "cause": "migration failure not propagated to the opener",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Fallback migration promotes a dependent record as primary when the scene is missing, leaving history without its scene in the new backend",
+   "where": "packages/editor/src/openSessionRecords.ts:64",
+   "severity": "medium",
+   "scenario": "Neither backend has the scene but fallback holds its undo record; migration stores history without its scene in the new backend",
+   "fix": [
+    "packages/editor/src/openSessionRecords.ts"
+   ],
+   "size": "function",
+   "cause": "migration doesn't require the named primary key",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Concurrent writeSession calls let an older save's dependents land beside a newer saved scene",
+   "where": "packages/editor/src/sessionStore.ts:187 (writeSlots)",
+   "severity": "high",
+   "scenario": "Two saves reach the document stage together; old history ends up attached to the newer scene",
+   "fix": [
+    "packages/editor/src/sessionStore.ts"
+   ],
+   "size": "design",
+   "cause": "unserialized writes; dependent writes not tied to the landed document save",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A menu title with a numeric key can move ahead of earlier titles.",
+   "where": "packages/editor/src/menuBar.ts:50 (editorMenuBar)",
+   "severity": "low",
+   "scenario": "Pass custom menu titles in the order `file`, `2026`, with a contribution for both → MenuBar enumerates the schema's child keys and renders `2026` before File. It should preserve the caller's titles order.",
+   "fix": [
+    "packages/ui/src/components/MenuBar/menuBarTitles.ts"
+   ],
+   "size": "design",
+   "cause": "integer property keys enumerate before other object keys",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A session save can delete an unreadable dependent before its backup is saved.",
+   "where": "packages/editor/src/sessionStore.ts:179 (writeSlots)",
+   "severity": "medium",
+   "scenario": "Read a corrupt undo record with readStored while storage refuses the `undo:unreadable` backup, then save the scene with undo as a dependent → only the scene's unreadable hold is checked, so the original undo record can be deleted and replaced while its backup is still failing. The undo record should receive the same protection when written as a dependent that it receives when written as a primary.",
+   "size": "function",
+   "cause": "unreadable protection checks only the primary slot",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Unreadable localStorage values accumulate in memory after backup.",
+   "where": "packages/editor/src/sessionStore.ts:109 (keepUnreadable)",
+   "severity": "low",
+   "scenario": "Read several damaged drafts at distinct localStorage keys, letting each backup land, and leave the drafts without saving them → the original payloads stay strongly referenced by the module's localHeld map after the temporary caches close. Even rereading once the backups exist leaves the holds in place. Completed backups should release the corresponding in-memory holds.",
+   "size": "function",
+   "cause": "only a subsequent save releases a held payload",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "IndexedDB recovery can accept a backup containing different data.",
+   "where": "packages/editor/src/sessionStore.ts:99 (keptAside)",
+   "severity": "medium",
+   "scenario": "An IndexedDB record contains an unsupported legacy value such as `{ metadata: new Map([['font', 'A']]) }`, and its existing unreadable backup contains a different map → readStored's decoder throws, yet the JSON comparison serializes both maps as empty objects. A later save can replace the original even though the backup lacks its data. The recovery check should use the equality semantics of the underlying store.",
+   "fix": [
+    "packages/storage/src/records.ts"
+   ],
+   "size": "design",
+   "cause": "JSON equality used to verify a structured-clone backup",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The preferences command stays active after its configuration is removed.",
+   "where": "packages/editor/src/editorPrefs.tsx:31 (useOpenedPrefs)",
+   "severity": "low",
+   "scenario": "Mount EditorShell with inline preferences options, then remove the prefs prop on a rerender → useOpenedPrefs still returns the store created on mount, so Mod+, keeps opening the dialog and useEditorPrefs still exposes the old store. A shell with no prefs should expose no store or command, as it already does when a supplied PrefsStore is removed.",
+   "size": "line",
+   "cause": "an omitted prop falls back to the mount-time store",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "editor",
+ "carried": {
+  "area": "editor",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.16454839999999998,
+    "minutes": 0.12596666666666667,
+    "at": "2026-11-25T21:17:39.068Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 812,
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "00de37808b3f72201e8e700fbd75b93cc84e852e",
+   "changed": true
+  }
+ ],
+ "reviewAt": "00de37808b3f72201e8e700fbd75b93cc84e852e",
+ "firstArea": "editor_1"
+}

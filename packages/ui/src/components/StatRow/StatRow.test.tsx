@@ -20,6 +20,7 @@ describe('StatRow', () => {
     draw();
     const list = screen.getByLabelText('Glance');
     expect(list.tagName).toBe('DL');
+    expect(screen.getByRole('group', { name: 'Glance' })).toBe(list);
     const first = list.children[0]!;
     expect([...first.children].map((c) => [c.tagName, c.textContent])).toEqual([['DT', 'found'], ['DD', '42']]);
     expect(within(list).getAllByRole('term')).toHaveLength(4);
@@ -34,13 +35,23 @@ describe('StatRow', () => {
   });
 
   it('makes a word with a tip focusable and shows the tip in a tooltip on focus', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     draw();
+    expect(warn.mock.calls.flat().join(' ')).not.toMatch(/Focusable/);
+    warn.mockRestore();
+    expect(screen.getByRole('img', { name: 'left' })).toBe(screen.getByText('left'));
     const word = screen.getByText('left');
     expect(word.tabIndex).toBe(0);
     fireEvent.keyDown(document.body, { key: 'Tab' });
     act(() => word.focus());
     expect(screen.getByText('from the depletion fit')).toBeInTheDocument();
     expect(screen.getByText('found').tabIndex).toBe(-1);
+  });
+
+  it('offers a tip of 0, which React draws, and none for one it draws as nothing', () => {
+    draw([{ label: 'retries', value: 4, tip: 0 }, { label: 'none', value: 1, tip: false }]);
+    expect(screen.getByText('retries').tabIndex).toBe(0);
+    expect(screen.getByText('none').tabIndex).toBe(-1);
   });
 
   it('carries an accent as --stat-accent on its figure, and reserves the bar only where a figure has one', () => {

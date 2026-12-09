@@ -17,15 +17,19 @@ export function composeMatrix(outer: readonly number[] | null, inner: readonly n
   return composeColorMatrix(outer, inner, new Array<number>(20));
 }
 
-/** Every color the writer emits comes through here, so a color matrix has one place to apply. */
-export function colorFor(color: string | readonly [number, number, number, number], state: DrawState): Rgba {
-  return foldColor(typeof color === 'string' ? parseColor(color) : color, state.colorMatrix);
+/**
+ * Every color the writer emits comes through here, so a color matrix has one place to apply. A paint's
+ * `opacity` scales the alpha the matrix reads, as the renderer's paint color carries it.
+ */
+export function colorFor(color: string | readonly [number, number, number, number], state: DrawState, opacity = 1): Rgba {
+  const [r, g, b, a] = typeof color === 'string' ? parseColor(color) : color;
+  return foldColor([r, g, b, a * opacity], state.colorMatrix);
 }
 
-/** A solid paint's color under `state`, and the alpha it paints at: its own, its opacity's and the group's. */
+/** A solid paint's color under `state`, and the alpha it paints at: its own and its opacity's through the matrix, then the group's. */
 export function solidColor(paint: SolidPaint, state: DrawState): { rgb: [number, number, number]; alpha: number } {
-  const [r, g, b, a] = colorFor(paint.color, state);
-  return { rgb: [r, g, b], alpha: a * (paint.opacity ?? 1) * state.alpha };
+  const [r, g, b, a] = colorFor(paint.color, state, paint.opacity ?? 1);
+  return { rgb: [r, g, b], alpha: a * state.alpha };
 }
 
 /** Every image pixel comes through here, so a color matrix has one place to apply. Straight RGBA in, straight RGBA out. */

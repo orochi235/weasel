@@ -38,6 +38,20 @@ describe('Slider', () => {
     expect(lands(track, x, r.top - slop - 1)).toBe(false);
   });
 
+  test('a press within the track slop over a below-thumb readout lands on the track', () => {
+    const { container } = render(
+      <Frame>
+        <Slider min={0} max={100} readoutPlacement="below-thumb" renderReadout={() => 'a readout a hundred px wide'} thumbs={[{ value: 50 }]} onInput={() => {}} />
+      </Frame>,
+    );
+    const slop = px('--wzl-slider-track-slop');
+    const track = container.querySelector('[data-slider-rail]')!.parentElement!;
+    const readout = container.querySelector('[data-readout="below"]')!.getBoundingClientRect();
+    const y = track.getBoundingClientRect().bottom + slop - 1;
+    expect(readout.top).toBeLessThan(y);
+    expect(lands(track, readout.left + 2, y)).toBe(true);
+  });
+
   test.each(['tab', 'dot'] as const)("a %s thumb's slop sits over the track's", (thumbShape) => {
     render(
       <Frame>

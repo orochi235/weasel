@@ -85,7 +85,7 @@ export function rasterFill(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState,
   const wrapper: GroupDrawCommand = {
     kind: 'group',
     transform: state.transform,
-    children: [{ kind: 'path', path: cmd.path, fill: cmd.fill }],
+    children: [{ kind: 'path', path: cmd.path, fill: cmd.fill, vertexColors: cmd.vertexColors }],
   };
   const box = commandsBounds([wrapper], mat3.identity(), ctx);
   return drawRaster(ctx, [wrapper], box, state, `paint kind ${kind}`, `paint kind ${kind} needs a raster`);
@@ -121,7 +121,7 @@ function compositeGroup(ctx: PageCtx, cmd: GroupDrawCommand, state: DrawState): 
     : { x: 0, y: 0, width: ctx.width, height: ctx.height };
   const reason = `composite ${compositeName(composite)}`;
   const placed: DrawState = { transform: state.transform, alpha: 1, colorMatrix: null };
-  return drawRaster(ctx, pageThrough(ctx.trail), box, placed, reason, reason, true);
+  return drawRaster(ctx, pageThrough(ctx.trail, ctx.dropped), box, placed, reason, reason, true);
 }
 
 /**
@@ -154,7 +154,7 @@ async function isolatedGroup(ctx: PageCtx, cmd: GroupDrawCommand, state: DrawSta
   const { out } = ctx;
   out.op('q');
   out.op('cm', ...mat3.toAffine(fromPage));
-  if (!(inner.alpha >= 1)) out.op('gs', `/${ctx.resources.extGState(inner.alpha, inner.alpha)}`);
+  if (inner.alpha !== 1) out.op('gs', `/${ctx.resources.extGState(inner.alpha, inner.alpha)}`);
   out.op('Do', `/${ctx.resources.xobject(form)}`);
   out.op('Q');
 }

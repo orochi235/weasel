@@ -415,3 +415,33 @@ describe('worldPickIndex', () => {
     expect(screenBoxOf(world, id!, vp)!.width).toBeGreaterThan(stored.width);
   });
 });
+
+describe('the pick gates', () => {
+  function gatedWorld() {
+    const scene = createScene<TestData, TestLayer, Pose3>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'solids' }] });
+    const at = (z: number, extra: object = {}) => scene.add({ kind: 'mark', layer: 'solids', pose: pose3({ x: 0, y: 0, z }), data: {}, ...extra });
+    const vp: Viewport3d = { camera: createCamera({ target: { x: 0, y: 0, z: 0 }, distance: 30 }), width: WIDTH, height: HEIGHT };
+    const world: World3d<TestData, TestLayer> = { scene, viewport: () => vp, bounds: boundsOfTestNode };
+    return { scene, at, vp, world };
+  }
+  const RAY: Ray = { origin: { x: 0, y: 0, z: -50 }, direction: { x: 0, y: 0, z: 1 } };
+  const WHOLE = { x: 0, y: 0, width: WIDTH, height: HEIGHT };
+
+  it('lets a ray through a hidden solid, by its own flag or its parent’s, to the one behind it', () => {
+    const { scene, at, vp, world } = gatedWorld();
+    const group = scene.add({ kind: 'group', layer: 'solids', pose: pose3({ x: 0, y: 0, z: 0 }), data: {}, hidden: true });
+    const back = at(4);
+    at(-4, { hidden: true });
+    at(-2, { parent: group });
+    expect(worldPickIndex(world).nearestOnRay(RAY, null)).toBe(back);
+    expect(worldPickIndex(world).inScreenRect(vp, WHOLE)).toEqual([back]);
+  });
+
+  it('passes over a locked solid in a ray and a marquee', () => {
+    const { at, vp, world } = gatedWorld();
+    const back = at(4);
+    at(-4, { locked: true });
+    expect(worldPickIndex(world).nearestOnRay(RAY, null)).toBe(back);
+    expect(worldPickIndex(world).inScreenRect(vp, WHOLE)).toEqual([back]);
+  });
+});

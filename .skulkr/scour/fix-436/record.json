@@ -1,0 +1,222 @@
+{
+ "run": 436,
+ "area": "editor.shell",
+ "commit": "dfcb747078cb4ca7e5f7af9e7ba34f0ca212ee78",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 14,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T06:26:21.259Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "dfcb747078cb4ca7e5f7af9e7ba34f0ca212ee78",
+   "defects": [
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/editor/src/sessionStore.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/editor/src/sessionStore.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/editor/src/sessionStore.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/editor/src/sessionStore.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/editor/src/sessionStore.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/editor/src/sessionStore.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/editor/src/editorPrefs.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/editor/src/editorPrefs.tsx"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/editor/src/editorPrefs.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/editor/src/openSessionRecords.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/editor/src/openSessionRecords.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MenuBar/menuBarTitles.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/records.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": true,
+     "files": [
+      "packages/editor/src/shortcutSheet.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 27bae4a236 (guided)",
+     "sha": "27bae4a236"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 05bd53e9a5 (guided)",
+     "sha": "05bd53e9a5"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed faac02cdf3 (guided)",
+     "sha": "faac02cdf3"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 83bdd11de2 (guided)",
+     "sha": "83bdd11de2"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed faac02cdf3 (guided)",
+     "sha": "faac02cdf3"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 2714d92d4f (guided)",
+     "sha": "2714d92d4f"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed e10402f444 (guided)",
+     "sha": "e10402f444"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed e10402f444 (guided)",
+     "sha": "e10402f444"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed e10402f444 (guided)",
+     "sha": "e10402f444"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed c441672ddb (guided)",
+     "sha": "c441672ddb"
+    },
+    {
+     "id": "D9",
+     "verdict": "not fixed",
+     "line": "[D9] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed dc4ff44654 (guided)",
+     "sha": "dc4ff44654"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 89688e622a (guided)",
+     "sha": "89688e622a"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 2dbcc9a8b8 (guided)",
+     "sha": "2dbcc9a8b8"
+    }
+   ],
+   "commits": 13,
+   "branch": "scour436-editor.shell-b1",
+   "verify": {
+    "ok": true,
+    "files": 24,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1294,
+     "total": 1294
+    },
+    "gui": true,
+    "tip": "e87e1543a3c0c20ed8cefe3081820d7d0bba773e"
+   },
+   "repairs": 0,
+   "costUsd": 5.854593800000002,
+   "minutes": 22.4075,
+   "guided": true
+  }
+ ]
+}

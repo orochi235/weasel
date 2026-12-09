@@ -112,7 +112,7 @@ describe('picks through view changes, stateful', () => {
           const got = pick(s);
           if (Math.abs(center.x) + Math.abs(center.y) + Math.abs(center.z) > 1e5) seen.count('far');
           expect(got).not.toBeNull();
-          expect(pickEvery(s)).toBe(got);
+          expect(pickEvery(s).at(-1)).toBe(got);
           const gotBox = boxOf(scene.get(got!)!);
           const t = intersectRayAabb(ray, gotBox);
           expect(t).not.toBeNull();

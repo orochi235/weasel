@@ -103,3 +103,15 @@ describe('insertPreviewCommands copies far from the origin', () => {
     expect(Array.from(copy?.transform ?? [])).toEqual([-1, 0, 0, 0, 1, 0, 24, 0, 1]);
   });
 });
+
+describe('insertPreviewCommands far from the origin', () => {
+  it('keeps an outline its fraction of a pixel where world and view corner are both large', () => {
+    const far = 1e8;
+    const cmds = insertPreviewCommands({
+      kind: 'insertPreview', visibilityId: 'action.insert-preview', shape: 'rect',
+      bounds: { x: far + 2 ** -24, y: 0, width: 2 ** -23, height: 2 ** -23 }, geometry: { kind: 'box' }, extras: {},
+    } as Parameters<typeof insertPreviewCommands>[0], { x: far, y: 0, scale: { x: 1e8, y: 1e8 } }, style);
+    const b = boundsOfPath((cmds[0] as PathDrawCommand).path);
+    expect(b.x).toBeCloseTo(2 ** -24 * 1e8, 4);
+  });
+});

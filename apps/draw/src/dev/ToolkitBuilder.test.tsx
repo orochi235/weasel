@@ -38,6 +38,12 @@ describe('ToolkitBuilder', () => {
     await waitFor(() => expect(window.location.hash).toBe('#/dev/toolkits?base=draw&tools=tools:select'));
   });
 
+  it('reads a tool preset the URL repeats once', async () => {
+    window.history.replaceState(null, '', '#/dev/toolkits?tools=tools:select,tools:shape,tools:select');
+    mount();
+    await waitFor(() => expect(window.location.hash).toBe('#/dev/toolkits?base=draw&tools=tools:select,tools:shape'));
+  });
+
   it('fills each widget from the canvas it mounts', async () => {
     mount();
     await waitFor(async () => expect(await countIn('Tools')).toBeGreaterThan(0));

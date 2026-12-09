@@ -1,0 +1,224 @@
+{
+ "run": 435,
+ "area": "kernel3d_2",
+ "commit": "ea601d2074427055dc393e101959079a10713968",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 14,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T06:23:43.885Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "ea601d2074427055dc393e101959079a10713968",
+   "defects": [
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/pickIndex.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/pickIndex.ts",
+      "packages/core/src/canvas/SceneCanvas/usePointPick.ts",
+      "packages/core/src/core/adapters/types.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/pickIndex.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/pickIndex.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/insert.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/insert.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/insert.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/insert.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/deps.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/deps.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/createCameraDep.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/aim.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/kernel3d/src/ground.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/lines/pass.glsl.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed c48b223986 (guided)",
+     "sha": "c48b223986"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 9842f48529 (guided)",
+     "sha": "9842f48529"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed c48b223986 (guided)",
+     "sha": "c48b223986"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed c48b223986 (guided)",
+     "sha": "c48b223986"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 5f41e106c1 (guided)",
+     "sha": "5f41e106c1"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed f99851963d (guided)",
+     "sha": "f99851963d"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed c0a60aa937 (guided)",
+     "sha": "c0a60aa937"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed c0a60aa937 (guided)",
+     "sha": "c0a60aa937"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 5b4597d85a (guided)",
+     "sha": "5b4597d85a"
+    },
+    {
+     "id": "D12",
+     "verdict": "not fixed",
+     "line": "[D12] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 76d276bcf6 (guided)",
+     "sha": "76d276bcf6"
+    },
+    {
+     "id": "D2",
+     "verdict": "not fixed",
+     "line": "[D2] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed ce44bc7d62 (guided)",
+     "sha": "ce44bc7d62"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 2ea713c1e0 (guided)",
+     "sha": "2ea713c1e0"
+    }
+   ],
+   "commits": 11,
+   "branch": "scour435-kernel3d_2-b1",
+   "verify": {
+    "ok": true,
+    "files": 26,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2560,
+     "total": 2560
+    },
+    "gui": true,
+    "tip": "b97058343e47ad8c4da29863136d09dd9bc26005"
+   },
+   "repairs": 0,
+   "costUsd": 6.8548855999999985,
+   "minutes": 25.3872,
+   "guided": true
+  }
+ ]
+}

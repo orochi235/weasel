@@ -24,9 +24,20 @@ export function fakeHandle(over: Partial<TimelineHandle> = {}): TimelineHandle &
     cancel: vi.fn(() => { canceled = true; changed(); }), pause: vi.fn(() => { paused = true; changed(); }), resume: vi.fn(() => { paused = false; changed(); }),
     setTimeScale: vi.fn((s: number) => { scale = s; changed(); }),
     timeScale: () => scale,
+    playsBackward: () => handle.timeScale() < 0 || Object.is(handle.timeScale(), -0),
     isPaused: () => paused,
     isCanceled: () => canceled,
-    seek: vi.fn((to: number) => { t = to; changed(); }),
+    // Lands as a live handle's seek does: past the end, into a later pass while passes are left, each one spent.
+    seek: vi.fn((to: number) => {
+      if (!Number.isFinite(to)) throw new RangeError(`seek: ${to} is not finite`);
+      const d = handle.duration();
+      const left = loop === true ? Infinity : typeof loop === 'number' ? Math.max(loop - 1, 0) : 0;
+      const at = Math.max(0, to);
+      const laps = d > 0 && at > d ? Math.min(Math.ceil(at / d) - 1, left) : 0;
+      t = Math.min(at - laps * d, d);
+      if (typeof loop === 'number') loop -= laps;
+      changed();
+    }),
     time: () => t,
     duration: () => 1000,
     tracks: () => live,
@@ -38,7 +49,7 @@ export function fakeHandle(over: Partial<TimelineHandle> = {}): TimelineHandle &
     // Read through the handle, so a test overriding `isPaused`, `time`, or `loop` moves it too. A fake on its
     // last pass reads as stopped at its end, as a real one does.
     advancing: () => !handle.isPaused() && !handle.isCanceled() && handle.timeScale() !== 0
-      && (handle.timeScale() < 0 ? handle.time() > 0 : loopsAgain(handle.loop()) || handle.time() < handle.duration()),
+      && (handle.playsBackward() ? handle.time() > 0 : loopsAgain(handle.loop()) || handle.time() < handle.duration()),
     ...over,
   } as TimelineHandle & { live: Track[] };
   return handle;

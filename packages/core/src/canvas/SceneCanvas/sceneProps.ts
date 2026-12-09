@@ -16,7 +16,7 @@ export interface SceneCanvasSceneProps<TData, TLayer extends string, TPose> {
   scene:
     | Scene<TData, TLayer, TPose>
     | SerializedScene<TData, TLayer, TPose>
-    | { version: number; systemLayers?: ReadonlyArray<{ id: string }>; nodes: ReadonlyArray<unknown> };
+    | { version: number; systemLayers: ReadonlyArray<{ id: string }>; nodes: ReadonlyArray<unknown> };
 
   /** The composition a serialized `scene` is baked with, as `loadScene(json, { composition })`
    *  takes it: a scene whose poses are not rects needs its own to nest (kernel3d's

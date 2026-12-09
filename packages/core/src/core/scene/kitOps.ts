@@ -268,7 +268,7 @@ function registerRemove<TData, TLayer extends string, TPose>(env: KitOpsEnv<TDat
         const clone = (n.children ? { ...n, children: [...n.children] } : { ...n }) as MutableNode<TData, TLayer, TPose>;
         own(clone.pose);
         own(clone.data);
-        restoreNodeFunctions(clone, keys.get(n.id));
+        restoreNodeFunctions(clone, keys.get(n.id), p);
         state.nodes.set(n.id, clone);
         env.noteWritten(clone);
         dependents.add(n.id, clone.dependsOn === 'children' ? [] : clone.dependsOn ?? []);

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { prefIsEnabled, prefIsShown, prefBoundedNumber, type PrefBoolean, type PrefEnum, type PrefLeaf, type PrefNumber, type PrefSection, type PrefObject } from '@weasel-js/prefs-schema';
 import { defaultNodeProperties, inferredNodeProperties } from './defaultNodeProperties';
-import { KIT_SHAPE_KINDS } from 'core/shapeKinds';
+import { NODE_SHAPE_KINDS } from 'core/shapeKinds';
 import { getMarker, registerMarker } from '@weasel-js/stroke';
 import { inferredNodeRouting } from './defaultNodeRouting';
 import { qty } from '@weasel-js/quantity';
@@ -24,8 +24,9 @@ describe('defaultNodeProperties', () => {
     }
   });
 
-  it('stays in lockstep with KIT_SHAPE_KINDS', () => {
-    expect(defaultNodeProperties.map((e) => e.name)).toEqual([...KIT_SHAPE_KINDS]);
+  it('covers the kinds nodes are made of, not the tool ids', () => {
+    expect(defaultNodeProperties.map((e) => e.name)).toEqual([...NODE_SHAPE_KINDS]);
+    expect(NODE_SHAPE_KINDS).toEqual(['rect', 'ellipse', 'line', 'polygon', 'star', 'pen', 'pencil', 'image']);
   });
 
   it('every entry has Layout pose leaves and Appearance data leaves', () => {
@@ -131,6 +132,17 @@ describe('the stroke leaf\'s dash style', () => {
     expect(dashLeaf().encoding!.read(undefined, undefined)).toBeUndefined();
   });
 
+  it('rescales a dashed stroke\'s dash when its width is written, so it stays dashed', () => {
+    const settle = defaultNodeProperties.find((e) => e.name === 'rect')!.settle!;
+    const node = (stroke: object) => ({ pose: {}, data: { stroke } });
+    const dashed = [3, 2];
+    const settled = settle(node({ width: 4, dash: dashed }), node({ width: 1, dash: dashed })) as { data: { stroke: { dash: unknown } } };
+    expect(settled.data.stroke.dash).toEqual([12, 8]);
+    const imported = [9, 1];
+    const custom = settle(node({ width: 4, dash: imported }), node({ width: 1, dash: imported })) as { data: { stroke: { dash: unknown } } };
+    expect(custom.data.stroke.dash).toEqual([9, 1]);
+  });
+
   it('leaves an imported array alone when custom is chosen', () => {
     expect(dashLeaf().encoding!.write('custom', { width: 4, dash: [9, 1, 2, 1] })).toEqual([9, 1, 2, 1]);
   });
@@ -216,6 +228,15 @@ describe('the stroke leaf\'s markers', () => {
       expect(leaf.options.map((o) => o.value)).toEqual(
         expect.arrayContaining(['', 'arrow', 'circle', 'diamond']),
       );
+    }
+  });
+
+  it('keeps a held marker\'s size when another is chosen, for each end', () => {
+    for (const key of ['markerStart', 'markerMid', 'markerEnd']) {
+      const { write } = (strokeLeaf().children[key] as PrefEnum).encoding!;
+      expect(write('diamond', { [key]: { key: 'arrow', size: { px: 12 } } })).toEqual({ key: 'diamond', size: { px: 12 } });
+      expect(write('diamond', { [key]: 'arrow' })).toBe('diamond');
+      expect(write('', { [key]: { key: 'arrow', size: 3 } })).toBeUndefined();
     }
   });
 

@@ -11,9 +11,11 @@ export function rangeMask(s: number, totalCss: number, range?: [number, number])
   if (!range) return 1;
   const [a, b] = range;
   if (!Number.isFinite(a) || !Number.isFinite(b)) return 1;
-  if (a === b) return 0;
+  // A range of no length, `[1, 0]` too, whose ends both name the closing point, draws nothing.
+  if (a === b || a - b >= 1) return 0;
   const u = wrapPositive(s, totalCss) / totalCss;
-  if (a < b) return u >= a && u <= b ? 1 : 0;
+  // The closing point is both 0 and 1, so a range ending at 1 takes it too.
+  if (a < b) return (u >= a && u <= b) || (u === 0 && b >= 1) ? 1 : 0;
   // Wrapping range like [0.9, 0.1].
   return u >= a || u <= b ? 1 : 0;
 }

@@ -50,4 +50,28 @@ describe('tagTypedArrays on class instances', () => {
     expect(tagTypedArrays({ d })).toEqual({ d: d.toJSON() });
     expect(tagTypedArrays({ v: { toJSON: () => new Float32Array([3]) } })).toEqual({ v: { __ta: 'f32', data: [3] } });
   });
+
+  it('calls a toJSON once, as JSON.stringify does', () => {
+    const self = { n: 1, toJSON() { return this; } };
+    expect(viaCopy({ v: self })).toEqual({ v: { n: 1 } });
+    expect(viaReplacer({ v: self })).toEqual({ v: { n: 1 } });
+    const dated = { toJSON: () => new Date(0) };
+    expect(viaCopy({ v: dated })).toEqual({ v: {} });
+    expect(viaReplacer({ v: dated })).toEqual({ v: {} });
+  });
+
+  it('writes a typed array with a toJSON of its own as that toJSON answers, as the replacer does', () => {
+    class Bytes extends Uint8Array {
+      toJSON() { return { bytes: [...this] }; }
+    }
+    const b = new Bytes([1, 2]);
+    expect(viaCopy({ b })).toEqual({ b: { bytes: [1, 2] } });
+    expect(viaReplacer({ b })).toEqual({ b: { bytes: [1, 2] } });
+  });
+
+  it('wraps an object whose only key JSON writes is __raw, as the replacer does', () => {
+    const v = { __raw: 1, note: undefined, f: () => 0, gone: { toJSON: () => undefined } };
+    expect(viaCopy({ v })).toEqual({ v: { __raw: 1 } });
+    expect(viaReplacer({ v })).toEqual({ v: { __raw: 1 } });
+  });
 });

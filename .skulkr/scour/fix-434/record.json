@@ -1,0 +1,224 @@
+{
+ "run": 434,
+ "area": "geom.track",
+ "commit": "d3ce291abdcd400bbbb2482702526346a4510d4f",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 14,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T06:13:50.507Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "d3ce291abdcd400bbbb2482702526346a4510d4f",
+   "defects": [
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/track/path.ts",
+      "packages/geom/src/track/slice.ts",
+      "packages/geom/src/track/shape.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/track/path.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/track/slice.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/track/slice.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/track/slice.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/typedArrayJson.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/typedArrayJson.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/typedArrayJson.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/snap/segmentFeatures.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/snap/segmentFeatures.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/track/pathData.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/track/pathData.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/track/run.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/track/shift.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 18ad12defe (guided)",
+     "sha": "18ad12defe"
+    },
+    {
+     "id": "D5",
+     "verdict": "not fixed",
+     "line": "[D5] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed e71c820e4c (guided)",
+     "sha": "e71c820e4c"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed e71c820e4c (guided)",
+     "sha": "e71c820e4c"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed e71c820e4c (guided)",
+     "sha": "e71c820e4c"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 39e4911fdd (guided)",
+     "sha": "39e4911fdd"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 8d4393f2d9 (guided)",
+     "sha": "8d4393f2d9"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 8d4393f2d9 (guided)",
+     "sha": "8d4393f2d9"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 541416e20f (guided)",
+     "sha": "541416e20f"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 25af36657e (guided)",
+     "sha": "25af36657e"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed d12d728bbf (guided)",
+     "sha": "d12d728bbf"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 7fc071c043 (guided)",
+     "sha": "7fc071c043"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 65b4f7457a (guided)",
+     "sha": "65b4f7457a"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed a313f5486a (guided)",
+     "sha": "a313f5486a"
+    }
+   ],
+   "commits": 11,
+   "branch": "scour434-geom.track-b1",
+   "verify": {
+    "ok": true,
+    "files": 26,
+    "testFiles": {
+     "failed": 0,
+     "passed": 5149,
+     "total": 5149
+    },
+    "gui": true,
+    "tip": "38c63c2051687aef718244698432afb6b15113db"
+   },
+   "repairs": 0,
+   "costUsd": 4.293745200000001,
+   "minutes": 12.421333333333333,
+   "guided": true
+  }
+ ]
+}

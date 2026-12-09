@@ -38,7 +38,7 @@ export interface TransportProps extends HoldProps {
   onLoopChange: (loop: boolean | number) => void;
   onRateChange: (rate: number) => void;
   /** Moves the playhead, in ms, as the scrub bar is dragged or stepped from
-   *  the keyboard. Omitted, there is no scrub bar. */
+   *  the keyboard. Omitted, or with an endless `duration`, which no bar can span, there is no scrub bar. */
   onSeek?: (playhead: number) => void;
   /** Whether playback runs backward. */
   reverse?: boolean;
@@ -166,7 +166,7 @@ export function Transport(props: TransportProps): ReactElement {
 
       <TransportRate rate={rate} offered={props.rates ?? TRANSPORT_RATES} formatRate={props.formatRate} onRateChange={onRateChange} />
 
-      {onSeek ? (
+      {onSeek && Number.isFinite(duration) ? (
         <Slider
           aria-label="Position"
           thumbs={[{ value: shown, valueText: spokenPosition({ playhead: shown, start, duration }, props.timeReadout ?? 'absolute', props.formatTime, locale) }]}

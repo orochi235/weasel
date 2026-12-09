@@ -1,7 +1,7 @@
 import { getOwn } from '@weasel-js/registry';
 import { prefUnit, type PrefBoundAt, type PrefBooleanEncoding, type PrefEnum, type PrefEnumEncoding, type PrefLeaf, type PrefNumberUnit, type PrefSection } from '@weasel-js/prefs-schema';
 import { inferredNodeRouting } from './defaultNodeRouting';
-import { KIT_SHAPE_KINDS } from 'core/shapeKinds';
+import { NODE_SHAPE_KINDS } from 'core/shapeKinds';
 import { listMarkers, markerGeneration } from '@weasel-js/stroke';
 import { dashForStrokeStyle, strokeDashStyleOf } from '@weasel-js/paint';
 import type { NodePropertiesEntry } from 'core/scene/NodeProperties';
@@ -53,16 +53,44 @@ const strokeDashEncoding: PrefEnumEncoding = {
         : stroke?.dash,
 };
 
+/** A width written to a dashed or dotted stroke carries its dash along, so the style holds: the dash is stored as
+ *  lengths, made from the width the style was chosen at. A dash written in the same edit, or a custom one, stays. */
+function settleStrokeDash<N extends { pose: unknown; data: unknown }>(next: N, prev: N): N {
+  const strokeOf = (data: unknown): Record<string, unknown> | undefined => {
+    const stroke = typeof data === 'object' && data !== null ? (data as { stroke?: unknown }).stroke : undefined;
+    return typeof stroke === 'object' && stroke !== null ? stroke as Record<string, unknown> : undefined;
+  };
+  const was = strokeOf(prev.data);
+  const now = strokeOf(next.data);
+  if (!was || !now || now.dash !== was.dash) return next;
+  const from = strokeWidthOf(was);
+  const to = strokeWidthOf(now);
+  if (from === to || (typeof from === 'object' && typeof to === 'object' && from.px === to.px)) return next;
+  const style = strokeDashStyleOf(Array.isArray(was.dash) ? (was.dash as number[]) : undefined, from);
+  if (style !== 'dashed' && style !== 'dotted') return next;
+  return { ...next, data: { ...(next.data as object), stroke: { ...now, dash: dashForStrokeStyle(style, to) } } };
+}
+
+type MarkerField = 'markerStart' | 'markerMid' | 'markerEnd';
+
 /** `Stroke.markerStart` / `markerMid` / `markerEnd` — a `MarkerRef` — read and
- *  written as a bare key, with the empty string standing for no marker. */
-const markerEncoding: PrefEnumEncoding = {
-  read: (ref) => {
-    if (typeof ref === 'string') return ref;
-    if (ref && typeof ref === 'object' && 'key' in ref) return String((ref as { key: string }).key);
-    return '';
-  },
-  write: (value) => (value === '' ? undefined : value),
-};
+ *  written as its key, with the empty string standing for no marker. A marker
+ *  held with a `size` keeps it when another key is chosen. */
+function markerEncoding(field: MarkerField): PrefEnumEncoding {
+  return {
+    read: (ref) => {
+      if (typeof ref === 'string') return ref;
+      if (ref && typeof ref === 'object' && 'key' in ref) return String((ref as { key: string }).key);
+      return '';
+    },
+    write: (value, stroke) => {
+      if (value === '') return undefined;
+      const held = stroke?.[field];
+      const size = held && typeof held === 'object' ? (held as { size?: unknown }).size : undefined;
+      return size === undefined ? value : { key: value, size };
+    },
+  };
+}
 
 const DEFAULT_NIB = { angle: Math.PI / 6, ratio: 0.25 };
 
@@ -122,9 +150,9 @@ function markerOptions(): MarkerOptions {
 
 // An accessor: these schemas are built at module load, before a consumer can
 // have registered a marker, so the list is read from the registry when asked.
-function markerLeaf(leaf: Omit<PrefEnum, 'kind' | 'options' | 'default' | 'control' | 'encoding' | 'clearable'>): PrefEnum {
+function markerLeaf(field: MarkerField, leaf: Omit<PrefEnum, 'kind' | 'options' | 'default' | 'control' | 'encoding' | 'clearable'>): PrefEnum {
   return {
-    kind: 'enum', default: '', control: 'select', encoding: markerEncoding, ...leaf,
+    kind: 'enum', default: '', control: 'select', encoding: markerEncoding(field), ...leaf,
     get options() { return markerOptions(); },
   };
 }
@@ -181,13 +209,13 @@ const STROKE_LEAF: PrefLeaf = {
     // Its own row: three bars already fill the one above, and the
     // dash pattern is a property of the line rather than of how the
     // ribbon meets the geometry.
-    dash: { kind: 'enum', name: 'Style', description: 'Solid, dashed or dotted. Dash lengths are multiples of the stroke width, so a style holds as the width changes.', default: 'solid', control: 'toggle', block: true, encoding: strokeDashEncoding, options: [{ value: 'solid', label: 'Solid', icon: icon('dashSolid') }, { value: 'dashed', label: 'Dashed', icon: icon('dashDashed') }, { value: 'dotted', label: 'Dotted', icon: icon('dashDotted') }, { value: 'custom', label: 'Custom', icon: icon('dashCustom'), disabled: true }] },
+    dash: { kind: 'enum', name: 'Style', description: 'Solid, dashed or dotted. Dash lengths are multiples of the stroke width, and a width set here rescales them, so a style holds as the width changes.', default: 'solid', control: 'toggle', block: true, encoding: strokeDashEncoding, options: [{ value: 'solid', label: 'Solid', icon: icon('dashSolid') }, { value: 'dashed', label: 'Dashed', icon: icon('dashDashed') }, { value: 'dotted', label: 'Dotted', icon: icon('dashDotted') }, { value: 'custom', label: 'Custom', icon: icon('dashCustom'), disabled: true }] },
     nib: { kind: 'boolean', name: 'Nib', description: 'A broad pen: the stroke is its full width moving across the nib, and thinner moving along it.', default: false, control: 'switch', block: true, encoding: nibEncoding },
     'nib.angle': { kind: 'number', name: 'Angle', description: 'The nib\'s edge, counterclockwise from level.', default: DEFAULT_NIB.angle, step: 1, unit: rotationDegreesUnit, block: true, showIf: { path: 'data.stroke.nib' }, pair: { with: 'data.stroke.nib.ratio', label: 'Nib' } },
     'nib.ratio': { kind: 'number', name: 'Thinnest', description: 'The width moving along the nib, as a fraction of the width moving across it.', default: DEFAULT_NIB.ratio, min: 0, max: 1, step: 0.05, control: 'slider', block: true, showIf: { path: 'data.stroke.nib' } },
-    markerStart: markerLeaf({ name: 'Start', description: 'Marker at the first vertex of each open subpath.', block: true, pair: { with: ['data.stroke.markerMid', 'data.stroke.markerEnd'], label: 'Markers' } }),
-    markerMid: markerLeaf({ name: 'Mid', description: 'Marker at every interior authored vertex.', block: true }),
-    markerEnd: markerLeaf({ name: 'End', description: 'Marker at the last vertex of each open subpath.', block: true }),
+    markerStart: markerLeaf('markerStart', { name: 'Start', description: 'Marker at the first vertex of each open subpath.', block: true, pair: { with: ['data.stroke.markerMid', 'data.stroke.markerEnd'], label: 'Markers' } }),
+    markerMid: markerLeaf('markerMid', { name: 'Mid', description: 'Marker at every interior authored vertex.', block: true }),
+    markerEnd: markerLeaf('markerEnd', { name: 'End', description: 'Marker at the last vertex of each open subpath.', block: true }),
     'trim.start': trimEdgeLeaf('start', 'Start', 'Where the drawn part of the stroke begins, as a fraction of the path in pen order.', 0, { with: 'data.stroke.trim.end', label: 'Trim' }),
     'trim.end': trimEdgeLeaf('end', 'End', 'Where the drawn part of the stroke ends, as a fraction of the path in pen order.', 1),
     'trim.pace': { kind: 'enum', name: 'Pace', description: 'What a trim fraction counts: distance along the path, or anchors, each segment an equal share.', absentIsDefault: true, default: 'length', control: 'toggle', showIf: { any: [{ path: 'data.stroke.trim.start', isNot: null }, { path: 'data.stroke.trim.end', isNot: null }] }, options: [{ value: 'length', label: 'Length' }, { value: 'anchor', label: 'Anchor' }] },
@@ -275,17 +303,16 @@ function shapeEntry(name: string): NodePropertiesEntry {
   return {
     name,
     schema: shapeSchema({ boolean: name === 'boolean', ...(generators ? { generators } : {}) }),
-    ...(generators ? { settle: settleShapeGenerator } : {}),
+    settle: generators ? (next, prev) => settleStrokeDash(settleShapeGenerator(next, prev), prev) : settleStrokeDash,
   };
 }
 
 /**
- * Default properties-trait entries covering the kit's built-in shape
- * kinds (`KIT_SHAPE_KINDS`) — the sibling of `defaultNodeRouting`. Every
- * kind gets the standard box schema. In
- * lockstep with `KIT_SHAPE_KINDS` by construction (derived via `.map`).
+ * Default properties-trait entries covering the kinds the kit's nodes are made
+ * of (`NODE_SHAPE_KINDS`) — the sibling of `defaultNodeRouting`. Every kind gets
+ * the standard box schema. In lockstep with `NODE_SHAPE_KINDS` by construction.
  */
-export const defaultNodeProperties: readonly NodePropertiesEntry[] = KIT_SHAPE_KINDS.map(shapeEntry);
+export const defaultNodeProperties: readonly NodePropertiesEntry[] = NODE_SHAPE_KINDS.map(shapeEntry);
 
 /**
  * Properties-trait entries for the *inferred* routing kinds

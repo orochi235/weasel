@@ -9,9 +9,8 @@ export function encodeUrlHash(value: string): string {
 const LONE_SURROGATE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g;
 
 /** Decode a URL fragment written by `encodeUrlHash`, percent-encoded or not, or `null` if it is
- *  malformed. */
+ *  malformed. An empty fragment reads as the empty string `encodeUrlHash` writes for one. */
 export function decodeUrlHash(hash: string): string | null {
-  if (!hash) return null;
   try {
     // Base64 has no `%`, so one means something percent-encoded the fragment on the way.
     return decodeURIComponent(atob(hash.includes('%') ? decodeURIComponent(hash) : hash));

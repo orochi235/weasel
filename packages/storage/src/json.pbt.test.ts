@@ -72,7 +72,7 @@ describe('URL fragment encoding', () => {
     fc.assert(fc.property(fc.string({ unit: 'grapheme' }), (s) => {
       const encoded = encodeUrlHash(s);
       expect(encoded).toMatch(/^[A-Za-z0-9+/=]*$/);
-      expect(decodeUrlHash(encoded)).toBe(s === '' ? null : s);
+      expect(decodeUrlHash(encoded)).toBe(s);
     }), runs(RUNS));
   }, timeoutFor(RUNS, 3));
 
@@ -81,7 +81,7 @@ describe('URL fragment encoding', () => {
     const surrogate = fc.integer({ min: 0xd800, max: 0xdfff }).map((c) => String.fromCharCode(c));
     const withSurrogates = fc.array(fc.oneof(surrogate, fc.string({ maxLength: 2 })), { minLength: 1, maxLength: 6 }).map((a) => a.join(''));
     fc.assert(fc.property(withSurrogates, (s) => {
-      expect(decodeUrlHash(encodeUrlHash(s))).toBe(wellFormed(s) || null);
+      expect(decodeUrlHash(encodeUrlHash(s))).toBe(wellFormed(s));
     }), runs(RUNS));
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();

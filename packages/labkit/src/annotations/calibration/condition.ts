@@ -1,6 +1,6 @@
 import { clamp } from '@weasel-js/geom';
 import type { ViewTransform2D } from '../../instrument/types';
-import { type Box, CONTENT, EXERCISES } from './exercises';
+import { type Box, CONTENT, EXERCISES, type Guide } from './exercises';
 
 export const SCALES = ['0.5', '1', '2'] as const;
 export const ZOOMS = ['1', '1.5', '3'] as const;
@@ -23,9 +23,22 @@ export const DEFAULT_CONDITION: CalibrationConfig = {
   focus: EXERCISES[0]?.id ?? '',
 };
 
-/** How much of the picture's height a scrolled pane shows, and how far down it starts. */
+/** How much of the picture's height a scrolled pane shows, at least, and how far down it starts. */
 export const SCROLLED_SHOWS = 0.55;
 export const SCROLLED_STARTS = 0.3;
+
+/** Content units kept above and below a guide in the scrolled pane, for its endpoint dots and labels. */
+const GUIDE_MARGIN = 10;
+
+function guideHeight(g: Guide): number {
+  if (g.kind === 'box') return g.box.height;
+  if (g.kind === 'segment') return Math.abs(g.a.y - g.b.y);
+  const ys = g.points.map((p) => p.y);
+  return Math.max(...ys) - Math.min(...ys);
+}
+
+/** The tallest guide with its margins, which the scrolled pane must show whole at any zoom. */
+const GUIDE_ROOM = Math.max(...EXERCISES.map((e) => guideHeight(e.guide))) + 2 * GUIDE_MARGIN;
 
 /** Screen px per content unit. */
 export function pxPerUnit(c: CalibrationConfig): number {
@@ -36,6 +49,13 @@ export function pxPerUnit(c: CalibrationConfig): number {
 export function pictureSize(c: CalibrationConfig): { width: number; height: number } {
   const s = Number(c.scale);
   return { width: CONTENT.width * s, height: CONTENT.height * s };
+}
+
+/** The scrolled pane's height on screen: `SCROLLED_SHOWS` of the picture's, or under a zoom, enough to show the
+ *  tallest guide whole, so both ends of any guide can be on screen together. */
+export function scrolledPaneHeight(c: CalibrationConfig): number {
+  const picture = pictureSize(c).height;
+  return Math.max(picture * SCROLLED_SHOWS, Math.min(picture, GUIDE_ROOM * pxPerUnit(c)));
 }
 
 /** The part of the content a zoom shows: `1 / zoom` of it, centered on the focused exercise and kept inside. */

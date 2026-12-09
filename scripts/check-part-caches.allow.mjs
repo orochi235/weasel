@@ -3,6 +3,7 @@ export const PART_CACHE_ALLOWED = new Map([
   // core
   ['packages/core/src/canvas/canvasBackend.ts', 'set to the backend a caller chose, and read without being made'],
   ['packages/core/src/canvas/canvasRefusals.ts', 'grown by each backend a canvas is refused for, and read without being made'],
+  ['packages/core/src/canvas/SceneCanvas/useActionsPropResolver.ts', 'set to the descriptor a merge was built on when the merge is made, and read without being made'],
   ['packages/core/src/canvas/canvasRenderer.ts', ['the tenants of a canvas and its lease, each deleted when the last one goes, and the device a renderer was built on, set by its builder', 3]],
   ['packages/core/src/canvas/nodeOutline.ts', 'replaced when the painters or their geometry generations change'],
   ['packages/core/src/canvas/nodeShapeRegistry.ts', ["`orders` is replaced when the memo generation moves; `tiersOf` is read without being made", 2]],

@@ -192,6 +192,16 @@ describe('useFileCommands', () => {
     expect(exportSelectionFile).toHaveBeenCalledWith(scene, expect.objectContaining({ id: 'svg' }), ['a'], { filename: 'a', backgroundColor: '#ffffff' });
   });
 
+  it('Export Selection is off for a selection an export draws nothing of', () => {
+    const { scene, target, get, rerender } = setup();
+    scene.setHidden(asNodeId('a'), true);
+    const enabled = () => get(FILE_ACTIONS.exportSelection).enabled?.({}, undefined, undefined, { format: 'svg' });
+    rerender({ ...target, selection: { get: () => ['a'] } });
+    expect(enabled()).toBe('Nothing selected is drawn in an export');
+    rerender({ ...target, selection: { get: () => ['a', 'b'] } });
+    expect(enabled()).toBe(true);
+  });
+
   it('mod+S saves, and keeps the browser from saving the page', () => {
     setup();
     // jsdom is not an Apple platform, so mod is Ctrl.

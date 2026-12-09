@@ -1,4 +1,5 @@
 import type { EffectModule } from '../bases/types';
+import { OUTLINE_SAMPLES } from '../composeOutline';
 import { clampParam, finiteOr, repeatCount } from '../shapes/params';
 import { bumpWobble, nearestBump } from './bumps';
 import { rangeMask, type BadgeRangeMaskParams } from './rangeMask';
@@ -7,6 +8,7 @@ import { rangeMask, type BadgeRangeMaskParams } from './rangeMask';
 export interface BadgeSpikesEffectParams extends BadgeRangeMaskParams {
   count?: number;
   length?: number;
+  /** Each spike's width at the outline, in CSS px; 0 or less draws none. Drawn no narrower than the outline can show. */
   baseWidth?: number;
   vertScale?: number;
   horzScale?: number;
@@ -45,10 +47,13 @@ const Spikes: EffectModule<BadgeSpikesEffectParams> = {
       cornerCompensation: clampParam(finiteOr(given.cornerCompensation, DEFAULTS.cornerCompensation), 0, 1, DEFAULTS.cornerCompensation),
     };
     const mask = rangeMask(s, totalCss, given.range);
-    if (mask === 0) return { dx: 0, dy: 0 };
+    if (mask === 0 || cfg.baseWidth <= 0) return { dx: 0, dy: 0 };
     const N = repeatCount(given.count, 3);
     const step = totalCss / N;
-    const halfBase = Math.max(0.1, Math.min(step / 2 - 0.05, cfg.baseWidth / 2));
+    // A spike spans a few outline samples, so it cannot fall between them as it crawls, and ends
+    // before its neighbor begins.
+    const narrowest = (2 * totalCss) / OUTLINE_SAMPLES;
+    const halfBase = Math.min(step / 2, Math.max(narrowest, cfg.baseWidth / 2));
     const { index, center: sc, offset: ds } = nearestBump(s, totalCss, N, phase);
     if (Math.abs(ds) > halfBase) return { dx: 0, dy: 0 };
     // Triangular: peak at ds=0, zero at the base edges.

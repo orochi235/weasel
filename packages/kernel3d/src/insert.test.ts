@@ -42,6 +42,15 @@ describe('createInsert3dDep', () => {
     expect(seen).toEqual(footprintOf(TOP, up));
   });
 
+  it('lays its footprint on the ground of the world\'s current up, after a host turns it', () => {
+    const world: { viewport: () => Viewport3d; up: Vec3 } = { viewport: () => TOP, up: { x: 0, y: 1, z: 0 } };
+    let seen: Footprint | null = null;
+    const dep = createInsert3dDep({ world, mint: (f) => ((seen = f), 'n' as NodeId) });
+    world.up = { x: 0, y: 0, z: 1 };
+    dep.commit(DRAG, { kind: 'rect' } as never);
+    expect(seen).toEqual(footprintOf(TOP, world.up));
+  });
+
   it('lays a footprint on the plane at right angles to `up`, across the two axes it is not', () => {
     const f = footprintOf(TOP, { x: 0, y: 0, z: 1 })!;
     expect(f.center.x).toBeCloseTo(0, 6);
@@ -57,6 +66,14 @@ describe('createInsert3dDep', () => {
     expect(noisy.center.z).toBe(0);
     expect(noisy.width).toBeCloseTo(8.2843, 3);
     expect(noisy.depth).toBeCloseTo(4.1421, 3);
+  });
+
+  it('centers its footprint on a tilted ground, and measures it along that ground', () => {
+    const tilted = { x: 0, y: 1, z: 1 };
+    const down: Viewport3d = { ...VP, camera: createCamera({ pitch: 1, target: { x: 0.5, y: -1, z: 1 } }) };
+    const f = footprintOf(down, tilted)!;
+    expect(f.center.y + f.center.z).toBeCloseTo(0, 9);
+    expect(f.center.y).not.toBeCloseTo(0, 3);
   });
 
   it('lands on the ground aimSpace3d unprojects onto, x and z carrying the 2D x and y', () => {
@@ -124,6 +141,24 @@ describe('createInsert3dDep with a node factory', () => {
     const built = wide.build!(DRAG, { kind: 'rect' })!;
     expect(built.ops).toHaveLength(1);
     expect(sc.get(built.id)).toBeUndefined();
+  });
+
+  it('calls its options and its world as methods, so they keep their receivers', () => {
+    const sc = scene();
+    const world = { scene: sc, pane: TOP, up, viewport() { return this.pane; } };
+    const opts = { world, tag: 'own', node(this: { tag: string }, f: Footprint) { return { ...boxOn(f), data: { tag: this.tag } }; } };
+    const id = createInsert3dDep(opts).commit(DRAG, { kind: 'rect' })!;
+    expect(sc.get(id)!.data).toEqual({ tag: 'own' });
+  });
+
+  it('puts a node under a parent on a higher layer on that parent\'s layer, when the factory names none', () => {
+    const sc = createScene<{ tag: string }, 'solids' | 'top', Pose3>({
+      composition: POSE3_COMPOSITION, systemLayers: [{ id: 'solids' }, { id: 'top' }],
+    });
+    const parent = sc.add({ kind: 'group', layer: 'top', pose: pose3({ x: 0, y: 0, z: 0 }), data: { tag: 'g' } });
+    const insert = createInsert3dDep({ world: { scene: sc, viewport: () => TOP, up }, node: (f) => ({ ...boxOn(f), parent }) });
+    const id = insert.commit(DRAG, { kind: 'rect' })!;
+    expect(sc.get(id)).toMatchObject({ layer: 'top', parent });
   });
 
   it('says what it needs when the world carries no scene', () => {

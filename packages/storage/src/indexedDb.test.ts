@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createIndexedDbAdapter } from './indexedDb';
+import { channelName, createIndexedDbAdapter } from './indexedDb';
 
 let n = 0;
 const fresh = (): string => `reopen-${n++}`;
@@ -141,6 +141,58 @@ describe('createIndexedDbAdapter — telling other tabs', () => {
   });
 });
 
+describe('createIndexedDbAdapter — databases and stores whose names run together', () => {
+  it('tells a subscriber only of writes to its own database and store', async () => {
+    const database = fresh();
+    const writer = createIndexedDbAdapter({ database: `${database}:archive`, store: 'records' });
+    const other = createIndexedDbAdapter({ database, store: 'archive:records' });
+    const heard: unknown[] = [];
+    const stop = other.subscribe!('', (changes) => heard.push(...changes));
+    const peer = createIndexedDbAdapter({ database: `${database}:archive`, store: 'records' });
+    const heardByPeer: unknown[] = [];
+    const stopPeer = peer.subscribe!('', (changes) => heardByPeer.push(...changes));
+    await writer.set('k', 1);
+    await vi.waitFor(() => expect(heardByPeer).toHaveLength(1));
+    expect(heard).toEqual([]);
+    stop();
+    stopPeer();
+  });
+});
+
+describe('createIndexedDbAdapter — its channel', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('holds no channel open once its last subscriber stops, nor after a write with none', async () => {
+    const opened: { closed: boolean }[] = [];
+    const Real = BroadcastChannel;
+    vi.stubGlobal(
+      'BroadcastChannel',
+      class extends Real {
+        state = { closed: false };
+        constructor(name: string) {
+          super(name);
+          opened.push(this.state);
+        }
+        override close(): void {
+          this.state.closed = true;
+          super.close();
+        }
+      },
+    );
+    const adapter = createIndexedDbAdapter({ database: fresh() });
+    const stopA = adapter.subscribe!('', () => {});
+    const stopB = adapter.subscribe!('a', () => {});
+    expect(opened).toEqual([{ closed: false }]);
+    stopA();
+    stopA();
+    expect(opened).toEqual([{ closed: false }]);
+    stopB();
+    expect(opened).toEqual([{ closed: true }]);
+    await adapter.set('k', 1);
+    expect(opened).toEqual([{ closed: true }, { closed: true }]);
+  });
+});
+
 describe('createIndexedDbAdapter — a late announcement', () => {
   it('hands its subscriber what the database holds, not the older value announced', async () => {
     const database = fresh();
@@ -151,7 +203,7 @@ describe('createIndexedDbAdapter — a late announcement', () => {
     await writer.set('k', 2);
     await vi.waitFor(() => expect(heard).toHaveLength(1));
     // A tab suspended before announcing its earlier commit of 1 announces it now.
-    const late = new BroadcastChannel(`weasel-storage:${database}:records`);
+    const late = new BroadcastChannel(channelName(database, 'records'));
     late.postMessage([['k', 1]]);
     late.close();
     await vi.waitFor(() => expect(heard).toHaveLength(2));

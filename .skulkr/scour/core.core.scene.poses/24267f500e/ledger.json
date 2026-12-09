@@ -1,0 +1,126 @@
+{
+ "area": "core.core.scene.poses",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/core/src/core/scene/plyStacks.ts",
+  "packages/core/src/core/scene/poseFeed.ts",
+  "packages/core/src/core/scene/poseHold.ts",
+  "packages/core/src/core/scene/poseOverrideTypes.ts",
+  "packages/core/src/core/scene/poseOverrides.ts",
+  "packages/core/src/core/scene/posePlies.ts",
+  "packages/core/src/core/scene/poseRemovals.ts",
+  "packages/core/src/core/scene/poseSnapshot.ts",
+  "packages/core/src/core/scene/poseWrites.ts",
+  "packages/core/src/core/scene/reconcileSpecs.ts",
+  "packages/core/src/core/scene/recorder.ts",
+  "packages/core/src/core/scene/registeredOp.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2204678,
+   "minutes": 0.14891666666666667,
+   "at": "2026-12-04T04:53:47.204Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.217718,
+   "minutes": 0.10666666666666667,
+   "at": "2026-12-04T22:13:16.887Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "effc2d7db0de8bd74b3e54c13aa3274d998afb6f",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Replacing a node via spec reconciliation re-adds its unchanged descendants from their original specs, resetting live edits (e.g. a drag) to fields unchanged between spec lists",
+   "where": "packages/core/src/core/scene/reconcileSpecs.ts:54",
+   "severity": "medium",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Pose feed does not report a node replaced under the same id with a different kind when its pose, data and layer are unchanged, so a renderer keeps drawing the old kind",
+   "where": "packages/core/src/core/scene/poseFeed.ts:42 (snapshot compare)",
+   "severity": "medium",
+   "scenario": "Spec reconciliation changes a node's kind but keeps the same pose, data and layer references; the node is removed and re-added in one untracked edit, and both the feed's full walk and its touched-id path treat the id as already seen with unchanged fields, so they emit nothing",
+   "fix": [
+    "packages/core/src/core/scene/poseFeed.ts"
+   ],
+   "size": "line",
+   "cause": "feed snapshot ignores node identity/kind",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Clearing a ply from the wrong node deletes its saved claim, so on reinstall the ply's precedence changes and it can override a writer that was above it",
+   "where": "packages/core/src/core/scene/plyStacks.ts:58",
+   "severity": "",
+   "scenario": "Clear a ply naming the wrong node: no change notification is sent, but the original node's ply loses its saved place; once that node is fully cleared and its writers reinstall, the ply takes a new claim and outranks a writer that was above it",
+   "fix": [
+    "packages/core/src/core/scene/plyStacks.ts"
+   ],
+   "size": "line",
+   "cause": "saved claim deleted before checking node membership",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "core.core.scene.part2",
+ "carried": {
+  "area": "core.core.scene.part2",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1594484,
+    "minutes": 0.12925,
+    "at": "2026-11-25T21:14:25.542Z",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 1545,
+ "firstArea": "core.core.scene.part2_3"
+}

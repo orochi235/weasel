@@ -218,3 +218,22 @@ describe('ids minted after restoreHistory', () => {
     expect(d.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'fresh' } })).toBe(removed);
   });
 });
+
+describe('a removed node restored from a persisted history', () => {
+  it('comes back without a layout the registry did not hold, rather than with one whose methods are gone', () => {
+    const layout = { snap: { pickTarget: () => null }, childPoses: () => new Map(), getDropTargets: () => [], reflowPoses: () => new Map(), commitDrop: () => [] };
+    const a = makeScene();
+    const g = a.add({ kind: 'group', layer: 'structures', pose: POSE, data: { label: 'g' }, layout });
+    a.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'c' }, parent: g });
+    a.remove(g);
+    const snap = JSON.parse(JSON.stringify(a.serializeHistory()));
+    const b = makeScene();
+    b.loadState(a.toJSON());
+    b.restoreHistory(snap);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(() => b.undo()).not.toThrow();
+    warn.mockRestore();
+    expect(b.get(g)).toBeDefined();
+    expect(b.layoutOf(g)).toBeNull();
+  });
+});

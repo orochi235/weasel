@@ -177,6 +177,17 @@ describe('contribution frame hooks cost nothing unused', () => {
     expect(api.requestRedraw).toHaveBeenCalledTimes(before + 1);
     expect(api.subscribeBeforePaint).toHaveBeenCalledTimes(1);
   });
+
+  it('asks for a frame when a function already run in one phase arrives in the other', () => {
+    const api = fakeApi();
+    const hook = () => {};
+    const before = { id: 'x', eligibility: { always: true }, beforePaint: hook } as SurfaceContribution;
+    const both = { ...before, afterPaint: hook } as SurfaceContribution;
+    const { rerender } = renderHook(({ list }) => useContributionFrameHooks(list, api, reader), { initialProps: { list: [before] } });
+    const asked = vi.mocked(api.requestRedraw).mock.calls.length;
+    rerender({ list: [both] });
+    expect(api.requestRedraw).toHaveBeenCalledTimes(asked + 1);
+  });
 });
 
 describe('requires', () => {

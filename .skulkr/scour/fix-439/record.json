@@ -1,0 +1,133 @@
+{
+ "run": 439,
+ "area": "core.canvas.SceneCanvas.hooks",
+ "commit": "c1db1f25c0c7ade741d73fa006f51e3d533cb1d4",
+ "on": "main",
+ "ledgerCommit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+ "size": 4,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T19:50:54.531Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "c1db1f25c0c7ade741d73fa006f51e3d533cb1d4",
+   "defects": [
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/useActionsPropResolver.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/useActionsPropResolver.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/toolRegistry.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/useCanvasSelection.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed f4282a3224 (guided)",
+     "sha": "f4282a3224"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed e523976a91 (guided)",
+     "sha": "e523976a91"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed c50e6dd52b (guided)",
+     "sha": "c50e6dd52b"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed a36eacb0ee (guided)",
+     "sha": "a36eacb0ee"
+    }
+   ],
+   "commits": 23,
+   "branch": "scour439-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 49,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2668,
+     "total": 2668
+    },
+    "gui": true,
+    "tip": "760ef4ca8135a65a7a68a2b96a9ef13cd9406a1b"
+   },
+   "repairs": 0,
+   "costUsd": 2.02996376,
+   "minutes": 25.3466,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 439,
+   "area": "core.canvas.SceneCanvas.hooks"
+  },
+  {
+   "run": 440,
+   "area": "core.canvas.SceneCanvas.presets"
+  },
+  {
+   "run": 441,
+   "area": "core.canvas.SceneCanvas.props"
+  },
+  {
+   "run": 442,
+   "area": "core.canvas.SceneCanvas.providers"
+  },
+  {
+   "run": 443,
+   "area": "core.canvas.SceneCanvas.sceneHooks"
+  }
+ ],
+ "groupFiles": [
+  "packages/core/src/canvas/SceneCanvas/useActionsPropResolver.ts",
+  "packages/core/src/canvas/SceneCanvas/toolRegistry.ts",
+  "packages/core/src/canvas/SceneCanvas/useCanvasSelection.ts",
+  "packages/core/src/canvas/SceneCanvas/presetMerge.ts",
+  "packages/core/src/canvas/SceneCanvas/props.ts",
+  "packages/core/src/canvas/SceneCanvas/scenePointQuery.ts",
+  "packages/core/src/canvas/SceneCanvas/sceneProps.ts",
+  "packages/core/src/canvas/SceneCanvas/features.ts",
+  "packages/core/src/canvas/SceneCanvas/dispatcherGestureBounds.ts",
+  "packages/core/src/canvas/SceneCanvas/geometryProps.ts",
+  "packages/core/src/canvas/SceneCanvas/insertPreviewCommands.ts",
+  "packages/core/src/canvas/SceneCanvas/defaultNodeProperties.ts",
+  "packages/paint/src/paint.ts",
+  "packages/core/src/canvas/SceneCanvas/defaultNodeRouting.ts",
+  "packages/core/src/core/shapeKinds.ts",
+  "packages/core/src/canvas/SceneCanvas/contributionFrameHooks.ts",
+  "packages/core/src/canvas/SceneCanvas/useToolKeybindings.ts"
+ ]
+}

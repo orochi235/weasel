@@ -136,7 +136,7 @@ export function RegistryProbe({ onSnapshot }: ProbeProps) {
   }, [toolEntries, actionEntries, onSnapshotRef]);
 
   return (
-    <div aria-hidden="true" className={s.hidden}>
+    <div aria-hidden="true" inert className={s.hidden}>
       <SceneCanvas
         aria-label="Registry probe"
         scene={scene}

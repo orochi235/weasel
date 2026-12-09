@@ -69,6 +69,10 @@ export function assertOutlinable(run: ResolvedRun, caller: string): void {
   // A substitute still loading serves the run once it lands.
   const { family, weight, style } = r.awaiting ?? r.resolved;
   const status = outlineStatus(family, weight, style);
+  if (status === null && requested === 'failed') {
+    fail('outlines-failed', 'the outlines registered for it failed to load; the console has the reason. '
+      + 'Register a source that loads.');
+  }
   if (status === null) {
     fail('no-outlines', `served by ${family} ${weight}/${style}, which has no outlines ` +
       'registered. Call registerFontOutlines for it.');
@@ -158,15 +162,30 @@ export function placedGlyphOutline(
 ): PolygonPath | null {
   const d = faceOutlineD(g);
   if (d === null) {
-    if (!blankFallback && (hasGlyphQuad(g) || bakePending(g))) {
-      const { family, weight, style } = g.resolved.resolved;
-      throw new TextOutlinesError('no-outlines', family, weight, style,
-        `some of the text's characters are drawn by the fallback face ${family} ${weight}/${style}, `
-        + 'which has no outlines registered. Call registerFontOutlines for it.', caller);
-    }
+    if (!blankFallback && (hasGlyphQuad(g) || bakePending(g))) throw fallbackOutlineError(g, caller);
     return null;
   }
   return glyphOutlineAt(d, g, dx, dy);
+}
+
+/** Why the fallback face that drew `g` gives no outline for it, read from that face's registered outlines. */
+function fallbackOutlineError(g: PlacedGlyph, caller: string): TextOutlinesError {
+  const { family, weight, style } = g.resolved.resolved;
+  const error = (reason: TextOutlinesFailure, detail: string): TextOutlinesError => new TextOutlinesError(
+    reason, family, weight, style,
+    `some of the text's characters are drawn by the fallback face ${family} ${weight}/${style}, ${detail}`, caller,
+  );
+  const status = outlineStatus(family, weight, style);
+  if (status === 'idle' || status === 'loading') {
+    void loadFontOutlines(family, { weight, style });
+    return error('outlines-loading', 'whose outlines have not loaded yet; await loadFontOutlines for it first.');
+  }
+  if (status === 'failed') {
+    return error('outlines-failed', 'whose registered outlines failed to load; the console has the reason. '
+      + 'Register a source that loads.');
+  }
+  if (status === 'ready') return error('no-outlines', 'whose registered outlines have none for them.');
+  return error('no-outlines', 'which has no outlines registered. Call registerFontOutlines for it.');
 }
 
 /** Whether `g` is a glyph the canvas tier has measured and not yet baked, so has no quad yet but will. */

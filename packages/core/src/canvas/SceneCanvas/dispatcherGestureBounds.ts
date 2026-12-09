@@ -7,6 +7,7 @@
  * reads, and both size them through `insertPreviewExtent`, so the reported
  * bounds and the drawn preview can't disagree.
  */
+import { createEmitter } from '@weasel-js/registry';
 import { overlaysOf, type Dispatcher } from '@weasel-js/routing';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { GestureSource } from '../gestureBounds';
@@ -75,19 +76,49 @@ const NO_OP_UNSUBSCRIBE = (): void => {};
  * Bundle a dispatcher into the {@link GestureSource} `<Canvas>` consumes.
  * The getter lets the source be built once and keep pointing at the live
  * dispatcher across re-renders. A `null` dispatcher yields the empty answers.
+ * Every read follows the getter: a subscription moves to the dispatcher it
+ * answers with now, and the version steps forward rather than back.
  */
 export function createGestureSource(
   getDispatcher: () => Dispatcher | null | undefined,
 ): GestureSource {
+  const listeners = createEmitter();
+  const notify = (): void => { listeners.emit(); };
+  let bound: { d: Dispatcher | null | undefined } | null = null;
+  let off = NO_OP_UNSUBSCRIBE;
+  let base = 0;
+  let last = 0;
+  const current = (): Dispatcher | null | undefined => {
+    const d = getDispatcher();
+    if (bound?.d === d) return d;
+    if (bound) base = last + 1 - (d?.getVersion() ?? 0);
+    bound = { d };
+    off();
+    off = listeners.size > 0 ? d?.subscribe(notify) ?? NO_OP_UNSUBSCRIBE : NO_OP_UNSUBSCRIBE;
+    return d;
+  };
   return {
-    ids: () => dispatcherGestureIds(getDispatcher()),
-    bounds: () => dispatcherInsertBounds(getDispatcher()),
-    subscribe: (fn) => getDispatcher()?.subscribe(fn) ?? NO_OP_UNSUBSCRIBE,
-    getVersion: () => getDispatcher()?.getVersion() ?? 0,
-    previewSources: () => [...(getDispatcher()?.inFlight().values() ?? [])],
+    ids: () => dispatcherGestureIds(current()),
+    bounds: () => dispatcherInsertBounds(current()),
+    subscribe: (fn) => {
+      const d = current();
+      if (listeners.size === 0) off = d?.subscribe(notify) ?? NO_OP_UNSUBSCRIBE;
+      const leave = listeners.subscribe(fn);
+      return () => {
+        leave();
+        if (listeners.size > 0) return;
+        off();
+        off = NO_OP_UNSUBSCRIBE;
+      };
+    },
+    getVersion: () => {
+      const d = current();
+      return (last = base + (d?.getVersion() ?? 0));
+    },
+    previewSources: () => [...(current()?.inFlight().values() ?? [])],
     overlays: () => {
       const out: OngoingOverlay[] = [];
-      for (const handle of getDispatcher()?.inFlight().values() ?? []) out.push(...overlaysOf(handle));
+      for (const handle of current()?.inFlight().values() ?? []) out.push(...overlaysOf(handle));
       return out;
     },
   };

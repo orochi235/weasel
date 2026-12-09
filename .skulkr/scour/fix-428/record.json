@@ -1,0 +1,226 @@
+{
+ "run": 428,
+ "area": "ui.components.transport",
+ "commit": "7d4d3ba75801526c6ecfc8b34042986918dc0f79",
+ "on": "main",
+ "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "size": 14,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T05:11:19.710Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "7d4d3ba75801526c6ecfc8b34042986918dc0f79",
+   "defects": [
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Transport/AnimatedTransport.tsx",
+      "packages/ui/src/components/Transport/useTimelinePlayback.ts",
+      "packages/ui/src/components/Transport/Transport.tsx"
+     ]
+    },
+    {
+     "id": "D34",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Transport/useTimelinePlayback.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Transport/useTimelinePlayback.ts"
+     ]
+    },
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Tooltip/Tooltip.tsx"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Tooltip/Tooltip.tsx"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ZoomControl/ZoomControl.tsx"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ZoomControl/ZoomControl.tsx"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/colorSource.ts",
+      "packages/theme/src/react.tsx"
+     ]
+    },
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/heldItem.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Tooltip/buttonTooltip.tsx"
+     ]
+    },
+    {
+     "id": "D37",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/overlays/rectAnchor.tsx"
+     ]
+    },
+    {
+     "id": "D38",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Transport/timelineHandle.fixtures.ts"
+     ]
+    },
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Transport/timeText.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/timeline/types.ts",
+      "packages/animator/src/timeline/createTimeline.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 3e36bc5f6e (guided)",
+     "sha": "3e36bc5f6e"
+    },
+    {
+     "id": "D34",
+     "verdict": "fixed",
+     "line": "[D34] (scour): fixed 0be5093820 (guided)",
+     "sha": "0be5093820"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed 954fcdaca9 (guided)",
+     "sha": "954fcdaca9"
+    },
+    {
+     "id": "D35",
+     "verdict": "fixed",
+     "line": "[D35] (scour): fixed 45b98eed61 (guided)",
+     "sha": "45b98eed61"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 6ef1a5bc94 (guided)",
+     "sha": "6ef1a5bc94"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed d548ee19cb (guided)",
+     "sha": "d548ee19cb"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed a90c71d21d (guided)",
+     "sha": "a90c71d21d"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed e548826f48 (guided)",
+     "sha": "e548826f48"
+    },
+    {
+     "id": "D33",
+     "verdict": "fixed",
+     "line": "[D33] (scour): fixed 15c43d85f7 (guided)",
+     "sha": "15c43d85f7"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 831b8d2879 (guided)",
+     "sha": "831b8d2879"
+    },
+    {
+     "id": "D37",
+     "verdict": "fixed",
+     "line": "[D37] (scour): fixed 66435626a2 (guided)",
+     "sha": "66435626a2"
+    },
+    {
+     "id": "D38",
+     "verdict": "fixed",
+     "line": "[D38] (scour): fixed aca6173c08 (guided)",
+     "sha": "aca6173c08"
+    },
+    {
+     "id": "D36",
+     "verdict": "fixed",
+     "line": "[D36] (scour): fixed d4df8c5e64 (guided)",
+     "sha": "d4df8c5e64"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed d742cf3d09 (guided)",
+     "sha": "d742cf3d09"
+    }
+   ],
+   "commits": 16,
+   "branch": "scour428-ui.components.transport-b1",
+   "verify": {
+    "ok": true,
+    "files": 44,
+    "testFiles": {
+     "failed": 0,
+     "passed": 4383,
+     "total": 4383
+    },
+    "gui": true,
+    "tip": "c396208ad371d7a348746db3c71c9225b60dace6"
+   },
+   "repairs": 0,
+   "costUsd": 7.574172400000002,
+   "minutes": 21.240266666666667,
+   "guided": true
+  }
+ ]
+}

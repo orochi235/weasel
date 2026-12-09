@@ -196,7 +196,7 @@ describe('openSessionRecords with part of a session left behind', () => {
     expect(sessionRecords()!.has(HISTORY_KEY)).toBe(false);
   });
 
-  it("keeps the IndexedDB scene's undo stack and document when the newer scene fails to move in", async () => {
+  it("resolves undefined, keeping the IndexedDB scene's undo stack and document, when the newer scene fails to move in", async () => {
     const storage = createMemoryAdapter();
     await storage.set(SCENE_KEY, scene('idb', 1_000));
     await storage.set(HISTORY_KEY, { version: 1 });
@@ -207,9 +207,10 @@ describe('openSessionRecords with part of a session left behind', () => {
       : set(key, value));
     seedLocalStorage({ [SCENE_KEY]: scene('local', 2_000) });
     opened = await openSessionRecords({ storage, primaryKey: SCENE_KEY, dependentKeys: [HISTORY_KEY, DOC_KEY] });
-    expect(openedTag()).toBe('idb');
-    expect(sessionRecords()!.get(HISTORY_KEY)).toEqual({ version: 1 });
-    expect(sessionRecords()!.get(DOC_KEY)).toEqual({ filename: 'kept.svg' });
+    expect(opened).toBeUndefined();
+    expect((await storage.get(SCENE_KEY) as { doc: { tag: string } }).doc.tag).toBe('idb');
+    expect(await storage.get(HISTORY_KEY)).toEqual({ version: 1 });
+    expect(await storage.get(DOC_KEY)).toEqual({ filename: 'kept.svg' });
     expect(localStorage.getItem(SCENE_KEY)).not.toBeNull();
   });
 });

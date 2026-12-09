@@ -20,7 +20,7 @@ import {
 } from '@weasel-js/font';
 import { outlineGroupMesh, outlineGroupStrokeMesh } from '../glyphOutlineMesh';
 import type { BatchCut } from '../batchClip';
-import { placeGlyph, type PlacedGlyph } from '../glyphCorners';
+import { glyphUvAxes, placeGlyph, screenUvAxes, type PlacedGlyph } from '../glyphCorners';
 import { QUAD_STRIDE, SYNTHETIC_ITALIC_RADIANS } from '@weasel-js/text';
 import type { DrawContext, GlyphPaintKind } from './drawContext';
 import { drawTriangles } from './drawTriangles';
@@ -167,12 +167,11 @@ function ruleMesh(x0: number, y0: number, x1: number, y1: number): Mesh {
  * pixels decide it, not CSS ones.
  */
 function areaGrowth(
-  ctx: DrawContext, quads: ArrayLike<number>, m: GlMat3, fieldScale: readonly [number, number],
+  ctx: DrawContext, quads: ArrayLike<number>, m: GlMat3, tanItalic: number, fieldScale: readonly [number, number],
 ): number {
   const dpr = (ctx.deviceWidth ?? ctx.widthCss) / (ctx.widthCss || 1);
-  const pxPerU = (Math.hypot(m[0], m[1]) * dpr * (quads[2] - quads[0])) / Math.abs(quads[6] - quads[4]);
-  const pxPerV = (Math.hypot(m[3], m[4]) * dpr * (quads[3] - quads[1])) / Math.abs(quads[7] - quads[5]);
-  return glyphNeedsArea(fieldScale, pxPerU, pxPerV) ? GLYPH_AREA_MARGIN / dpr : 0;
+  const pxPerUv = screenUvAxes(m, dpr, glyphUvAxes(quads, 0, tanItalic));
+  return glyphNeedsArea(fieldScale, pxPerUv) ? GLYPH_AREA_MARGIN / dpr : 0;
 }
 
 /**
@@ -216,7 +215,7 @@ function drawTextGroup(
 
   const batch = ctx.drawBatch;
   const m = ctx.state.transform;
-  const grow = areaGrowth(ctx, group.quadData, m, fieldScale);
+  const grow = areaGrowth(ctx, group.quadData, m, tanItalic, fieldScale);
   const area = grow > 0;
   let slot = stageGlyphs(ctx, atlasId, fieldScale, area);
   const rgba = foldColorInto(ctx, color[0], color[1], color[2], color[3] * opacity, glyphRgba);
@@ -281,7 +280,7 @@ function drawPaintedGlyphs(
   flushForOwnDraw(ctx);
   const fill = group.fill!.paint!;
   const m = ctx.state.transform;
-  const grow = areaGrowth(ctx, group.quadData, m, fieldScale);
+  const grow = areaGrowth(ctx, group.quadData, m, tanItalic, fieldScale);
   let bound: ShaderProgram | null;
   if (kind === 'pattern') {
     bound = bindPattern(ctx, prog, fill as TexturePaint, BATCH_MODEL);

@@ -1,0 +1,228 @@
+{
+ "area": "apps.draw.src_2",
+ "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "files": [
+  "apps/draw/src/Workspace.tsx",
+  "apps/draw/src/adapterPublishers.tsx",
+  "apps/draw/src/app.css",
+  "apps/draw/src/appCommands/actions.tsx",
+  "apps/draw/src/appCommands/depSchemaAugmentation.ts",
+  "apps/draw/src/appCommands/index.ts",
+  "apps/draw/src/booleansAdapter.ts",
+  "apps/draw/src/colorMode.tsx",
+  "apps/draw/src/constraintKeys.ts",
+  "apps/draw/src/docBackground.ts",
+  "apps/draw/src/docPersistence.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.0245824000000001,
+   "minutes": 1.5829,
+   "at": "2026-11-29T15:55:10.078Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.1193468,
+   "minutes": 1.8759666666666668,
+   "at": "2026-11-29T15:57:02.824Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.4301022,
+   "minutes": 0.8352666666666666,
+   "at": "2026-11-29T15:57:53.160Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.5219472000000001,
+   "minutes": 0.9868166666666667,
+   "at": "2026-11-29T15:58:52.592Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.6055499999999999,
+   "minutes": 1.2671666666666666,
+   "at": "2026-11-29T16:00:08.815Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2120878,
+   "minutes": 0.08701666666666667,
+   "at": "2026-12-04T04:25:24.906Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 0
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.21771800000000002,
+   "minutes": 0.16115,
+   "at": "2026-12-04T13:56:46.826Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Pathfinder mints replacement pieces with the source parent but not the source layer, so they land on the default layer, breaking paint order and possibly having the insert refused under a higher-layer parent",
+   "where": "apps/draw/src/booleansAdapter.ts:65",
+   "severity": "medium",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.draw.src.part1",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Release compound path's key binding never fires on keyboard layouts where `|` is not typed as Shift+key",
+   "where": "apps/draw/src/appCommands/actions.tsx:135 (releaseCompoundAction)",
+   "severity": "low",
+   "scenario": "the binding is `{ key: '|', mods: { shift: true } }` with no `code`. On German, French, Spanish, Italian and other common layouts `|` is typed with AltGr (reported as Ctrl+Alt, no Shift), so the spec's required Shift and its \"no other mods\" rule both miss and Shift+| does nothing; there is no physical-key `code` fallback like the one `toggleGridAction` carries for the same reason (`Digit3`). It should either bind by `code: 'Backslash'` with Shift or drop the Shift requirement.",
+   "fix": [
+    "apps/draw/src/appCommands/actions.tsx"
+   ],
+   "size": "line",
+   "cause": "key-glyph binding with a US-layout modifier assumption",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     1,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Pathfinder reads an inheriting path's paint as none because pathPaintAt resolves 'inherit' with no inherited paint",
+   "where": "apps/draw/src/booleansAdapter.ts:35 (pathPaintAt)",
+   "severity": "medium",
+   "scenario": "Import an SVG such as `<g fill=\"red\"><path d=\"…\"/><path d=\"…\"/></g>`. The svg importer puts the paint on the group and gives each child path `fill: 'inherit'` (packages/svg/src/groupPaint.ts). Select the two paths and run a Pathfinder op. The adapter's `getPaint` returns `pathPaintOf(node.data)` with no `inherited` argument, so `resolveFill('inherit', undefined)` reads each operand as unfilled. Results: Merge's fill key (packages/editing/src/booleans/booleans.ts:190) sees no shared fill. The `'unfilled'`/`'include'` stroke modes (operands.ts:71) treat the operands as stroke-only. The preview (pathfinder/action.tsx:82) and any committed piece whose `paint` the kit passes into `createPathNode` get fill none, so a red shape turns into an unfilled result. It should pass the paint the node inherits, as the painters do with `ctx.inherited` (shapePainter.ts:65), e.g. `pathPaintOf(node.data, inheritedPaintIn(scene, node))`.",
+   "fix": [
+    "apps/draw/src/booleansAdapter.ts"
+   ],
+   "size": "line",
+   "cause": "inherited paint not supplied",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "claude": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A boolean result drops its source path's shadow and path effect",
+   "where": "apps/draw/src/booleansAdapter.ts:56-63 (drawBooleansAdapter.createPathNode)",
+   "severity": "low",
+   "scenario": "give a path a drop shadow (`data.shadow`), then Unite it with another path. The comment says the result continues \"that node's paint, and whatever else it carried\". But `carriedData` filters out every key in `CONTENT_KEYS` (drawDocument.ts:75-78), and that set includes `shadow` and `pathEffect` along with fill and stroke. Only fill and stroke are put back, through `paint ?? {fill, stroke}`, so the result has no shadow and no path effect. The source's style is lost without any warning.",
+   "fix": [
+    "apps/draw/src/booleansAdapter.ts"
+   ],
+   "size": "line",
+   "cause": "carriedData drops style keys besides paint",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Non-shrinking sidebars can squeeze the middle stage to zero width in a narrow window, so the canvas never mounts and the drawing surface disappears",
+   "where": "apps/draw/src/app.css:72, :94, :112; apps/draw/src/Workspace.tsx:182",
+   "severity": "",
+   "scenario": "A wide saved right-sidebar width, then the window is narrowed: the stage measures zero width and the canvas unmounts",
+   "fix": [
+    "apps/draw/src/app.css"
+   ],
+   "size": "line",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "apps.draw.src.part1",
+ "carried": {
+  "area": "apps.draw.src.part1",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1594334,
+    "minutes": 0.09495,
+    "at": "2026-11-25T21:12:22.906Z",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 930,
+ "firstArea": "apps.draw.src.part1_2"
+}

@@ -59,10 +59,19 @@ export function numberPart(value: number, locale: string, options?: Intl.NumberF
   return { type: 'number', value: unsignedZero(value, (n) => numberTextIn(n, locale, options)) };
 }
 
+/** The word for a minus sign, by language, where quantity knows it. */
+const MINUS_WORDS = new Map([
+  ['de', 'minus'], ['es', 'menos'], ['fr', 'moins'], ['it', 'meno'], ['ja', 'マイナス'], ['ko', '마이너스'],
+  ['nl', 'min'], ['pl', 'minus'], ['pt', 'menos'], ['ru', 'минус'], ['sv', 'minus'], ['zh', '负'],
+]);
+
 /** A leading minus sign read aloud: `−3` is spoken `minus 3`, which a screen
- *  reader otherwise renders as a dash or drops. */
-export function spokenSign(text: string): string {
-  return text.replace(LEADING_MINUS, 'minus ');
+ *  reader otherwise renders as a dash or drops. Given `locale`, the word is in its language where quantity knows
+ *  it, for text `Intl` wrote in that language; English otherwise, as the rest of quantity's speech is. */
+export function spokenSign(text: string, locale?: string): string {
+  const language = locale === undefined ? undefined : new Intl.Locale(locale).language;
+  const word = (language === undefined ? undefined : MINUS_WORDS.get(language)) ?? 'minus';
+  return text.replace(LEADING_MINUS, `${word} `);
 }
 
 /** `singular` or `plural` for `value`, by the locale's plural rules, to every place `value` holds up to quantity's

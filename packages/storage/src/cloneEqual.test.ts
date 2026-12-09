@@ -46,4 +46,28 @@ describe('cloneEqual', () => {
     }
     expect(await cloneEqual(new Point(1, 2), { x: 1, y: 2 })).toBe(true);
   });
+
+  it('tells two references to one object apart from two equal objects, as a clone keeps them', async () => {
+    const shared = { n: 1 };
+    const held = { a: shared, b: shared };
+    expect(await cloneEqual(held, structuredClone(held))).toBe(true);
+    expect(await cloneEqual(held, { a: { n: 1 }, b: { n: 1 } })).toBe(false);
+    expect(await cloneEqual({ a: { n: 1 }, b: { n: 1 } }, held)).toBe(false);
+    expect(await cloneEqual(held, { a: shared, b: { n: 1 } })).toBe(false);
+  });
+
+  it('compares the named properties of an array, which a clone keeps beside its elements', async () => {
+    const labeled = (label: string): unknown[] => Object.assign([1, 2], { label });
+    expect(await cloneEqual(labeled('a'), structuredClone(labeled('a')))).toBe(true);
+    expect(await cloneEqual(labeled('a'), labeled('b'))).toBe(false);
+    expect(await cloneEqual(labeled('a'), [1, 2])).toBe(false);
+  });
+
+  it('tells apart views at different places in one buffer, as a clone keeps the buffer and offset', async () => {
+    const buffer = new Uint8Array([5, 5, 5, 5]).buffer;
+    const view = new Uint8Array(buffer, 0, 1);
+    expect(await cloneEqual(view, structuredClone(view))).toBe(true);
+    expect(await cloneEqual(view, new Uint8Array(buffer, 2, 1))).toBe(false);
+    expect(await cloneEqual(view, new Uint8Array([5]))).toBe(false);
+  });
 });

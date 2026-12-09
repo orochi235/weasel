@@ -25,6 +25,9 @@ function resample(sampler: TrackSampler, tracks: Track[], pos: Playhead, live: b
   if (!live) sampler.release();
 }
 
+/** Whether a time scale points toward 0, a signed zero by its sign. */
+const backward = (scale: number): boolean => scale < 0 || Object.is(scale, -0);
+
 /** Whether `onDone` has fired for the end the playhead stands at. A turn away from that end clears it,
  *  and a turn back before a frame or a seek sets it again: the playhead never left. */
 function createDoneLatch() {
@@ -149,6 +152,7 @@ export function createTimeline(
       const rate = entry.timeScale() * direction();
       return rate !== 0 && !pos.atEnd(rate < 0);
     },
+    playsBackward: () => backward(entry.timeScale()) !== direction() < 0,
     seek(to) {
       const landed = landing(to, pos.duration(), pos.lapsLeft());
       crossings.retract();

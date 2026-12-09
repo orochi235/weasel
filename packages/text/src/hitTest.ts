@@ -83,7 +83,7 @@ export function caretIndexAt(x: number, y: number, pose: TextPose, opts: CaretIn
 
   const last = lines[lines.length - 1];
   if (y < dy + lines[0].y0) return lines[0].cells[0]?.srcIndex ?? lines[0].srcEnd;
-  if (y >= dy + last.y1) return last.srcEnd;
+  if (y >= dy + last.y1) return pose.text.length;
 
   let line = last;
   for (const candidate of lines) {
@@ -94,19 +94,28 @@ export function caretIndexAt(x: number, y: number, pose: TextPose, opts: CaretIn
   // sweep has to be in visual order and each cell's own extent is what it is
   // tested against — the next cell along is not its right edge.
   if (line.cells.length === 0) return line.srcEnd;
-  const cells = caretCells(line.cells);
-  const visual = cells.map((_, i) => i).sort((a, b) => cells[a].x - cells[b].x);
+  const stops = caretCells(line.cells).map(caretStops).sort((a, b) => a.left - b.left);
 
-  for (const i of visual) {
-    const c = cells[i];
-    const rtl = c.level % 2 === 1;
-    // A right-to-left cell reads the other way, so its left half is the
-    // character's logical end. The right half answers from the cell itself,
-    // not from the next one along: where the direction changes, the two
-    // name different offsets.
-    if (x < dx + c.x + c.advance / 2) return rtl ? c.srcEnd : c.srcIndex;
-    if (x < dx + c.x + c.advance) return rtl ? c.srcIndex : c.srcEnd;
+  for (const s of stops) {
+    // The right half answers from the cell itself, not from the next one
+    // along: where the direction changes, the two name different offsets.
+    if (x < dx + (s.left + s.right) / 2) return s.atLeft;
+    if (x < dx + s.right) return s.atRight;
   }
-  const trailing = cells[visual[visual.length - 1]];
-  return trailing.level % 2 === 1 ? trailing.srcIndex : trailing.srcEnd;
+  let trailing = stops[0]!;
+  for (const s of stops) if (s.right >= trailing.right) trailing = s;
+  return trailing.atRight;
+}
+
+/** A cell's two edges, left to right, and the offset the caret takes at each. Its pen
+ *  starts at `x` on the character's logical start, or its end in a right-to-left cell,
+ *  and tracking tighter than the glyph can carry its other edge back to the left. */
+function caretStops(c: LaidOutCell): { left: number; right: number; atLeft: number; atRight: number } {
+  const rtl = c.level % 2 === 1;
+  const atPen = rtl ? c.srcEnd : c.srcIndex;
+  const atEnd = rtl ? c.srcIndex : c.srcEnd;
+  const end = c.x + c.advance;
+  return end >= c.x
+    ? { left: c.x, right: end, atLeft: atPen, atRight: atEnd }
+    : { left: end, right: c.x, atLeft: atEnd, atRight: atPen };
 }

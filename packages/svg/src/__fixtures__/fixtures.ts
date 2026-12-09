@@ -131,10 +131,10 @@ export const WEASELDRAW_GROUPS_SVG = `<svg xmlns="http://www.w3.org/2000/svg" xm
  *  spelling that pre-SVG2 exporters still emit. */
 export const IMAGE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 400 400">
   <g transform="translate(10 20) scale(2)">
-    <image href="data:image/png;base64,iVBORw0KGgo=" x="5" y="5" width="30" height="20"/>
+    <image href="data:image/png;base64,iVBORw0KGgo=" x="5" y="5" width="30" height="20" preserveAspectRatio="none"/>
   </g>
-  <image href="https://example.com/photo.jpg" x="100" y="100" width="80" height="60" opacity="0.5" transform="rotate(30 140 130)"/>
-  <image xlink:href="legacy.png" x="200" y="200" width="40" height="40"/>
+  <image href="https://example.com/photo.jpg" x="100" y="100" width="80" height="60" opacity="0.5" transform="rotate(30 140 130)" preserveAspectRatio="none"/>
+  <image xlink:href="legacy.png" x="200" y="200" width="40" height="40" preserveAspectRatio="none"/>
 </svg>`;
 
 /** Both `gradientUnits` spellings. `objectBoundingBox` is SVG's default and

@@ -10,8 +10,8 @@
  */
 import { getOwn } from '@weasel-js/registry';
 import type { LayoutStrategy } from '../../layout/types';
-import { documentPose } from './effectivePose';
 import { layoutWriterOf } from './layoutWriters';
+import { requireDocumentPose } from './scenePoseAdapter';
 import { fnFieldsOfNode } from './nodeFnFields';
 import { statedFields } from './statedFields';
 import { asNodeId, type Node, type Scene } from './types';
@@ -110,7 +110,7 @@ export function documentReads<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
 ): { getPose(id: string): TPose; getNodes(): Node<TData, TLayer, TPose>[] } {
   return {
-    getPose: (id) => documentPose(scene, scene.get(asNodeId(id))!),
+    getPose: (id) => requireDocumentPose(scene, id),
     getNodes: () => [...scene.renderOrderNodes()],
   };
 }

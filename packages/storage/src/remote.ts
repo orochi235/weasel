@@ -47,9 +47,11 @@ export function createRemote(o: RemoteOptions): Remote {
   const reading = new Map<string, { overtaken: boolean }>();
   const retryWait = new Map<string, number>();
   const cancelRetry = new Map<string, () => void>();
-  // Names a write of ours has reached storage for. A change heard for one may have been made before ours landed and
-  // reached us after, so storage, which holds whichever landed last, is read rather than the change taken.
-  const written = new Set<string>();
+  // Names a write of ours has reached storage for in the last `retryMaxMs`, each with the cancel of its forgetting. A
+  // change heard for one may have been made before ours landed and reached us after, so storage, which holds whichever
+  // landed last, is read rather than the change taken. Forgotten after that wait (ruled 2026-12-06), so the set stays
+  // bounded: a notice delayed longer is taken as it comes.
+  const written = new Map<string, () => void>();
 
   const supersede = (name: string): void => {
     const read = reading.get(name);
@@ -118,7 +120,9 @@ export function createRemote(o: RemoteOptions): Remote {
   }
 
   const settled = (name: string): void => {
-    written.add(name);
+    if (!o.live()) return;
+    written.get(name)?.();
+    written.set(name, after(o.retryMaxMs, () => written.delete(name)));
     if (!contested.has(name) || o.owns(name)) return;
     contested.delete(name);
     void reconcile(name);
@@ -143,6 +147,8 @@ export function createRemote(o: RemoteOptions): Remote {
   const stop = (): void => {
     for (const cancel of cancelRetry.values()) cancel();
     cancelRetry.clear();
+    for (const forget of written.values()) forget();
+    written.clear();
     contested.clear();
     retryWait.clear();
   };

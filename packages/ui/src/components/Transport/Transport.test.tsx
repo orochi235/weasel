@@ -166,6 +166,11 @@ describe('Transport', () => {
     expect(screen.queryByRole('switch', { name: /reverse/i })).toBeNull();
   });
 
+  it('offers no scrub bar over an endless duration', () => {
+    renderWithIcons(<Transport {...props} duration={Infinity} onSeek={() => {}} />);
+    expect(screen.queryByRole('slider', { name: /position/i })).toBeNull();
+  });
+
   it('scrubs: a slider over the duration that speaks the playhead in seconds', () => {
     renderWithIcons(<Transport {...props} playhead={480} onSeek={() => {}} />);
     const scrub = screen.getByRole('slider', { name: /position/i });
@@ -214,4 +219,13 @@ it("writes and speaks its times in the locale its rate follows", () => {
   );
   expect(screen.getByTestId('timeline-time')).toHaveTextContent('1,50s / 2,00s');
   expect(screen.getByRole('slider', { name: 'Position' }).getAttribute('aria-valuetext')).toBe('1,50 Sekunden');
+});
+
+it('speaks a time before zero with the sign in its locale', () => {
+  renderWithIcons(
+    <I18nProvider locale="fr-FR">
+      <Transport {...props} start={-2000} playhead={-1500} onSeek={() => {}} />
+    </I18nProvider>,
+  );
+  expect(screen.getByRole('slider', { name: 'Position' }).getAttribute('aria-valuetext')).toMatch(/^moins 1,50\sseconde$/);
 });

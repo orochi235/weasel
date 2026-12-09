@@ -10,10 +10,10 @@ import { nearestOnCubic, nearestOnSegment } from '../nearest';
 import { PathBuilder } from './builder';
 import { flatAnchorIndices } from './cornerCarry';
 import { decodeContours, flatIndexOf, type Contour, type Seg } from './cornerSegments';
-import type { Point } from './cubicMath';
+import { cubicPointAt, type Point } from './cubicMath';
 import type { CornerPiece } from './cornerShape';
 import { compactCorners, cornerSpecAt, withoutCorners, type CornerSpec } from './cornerSpec';
-import { cornerCuts } from './corners';
+import { cornerCuts, type CornerCut } from './corners';
 import { distance, lerpPoint } from '../points2';
 
 /** A corner a rebuilt path may hold expanded: the anchor and spec it folds
@@ -46,16 +46,22 @@ export function keepCorners(sources: readonly Path[], result: PolygonPath, toler
   return traces.length === 0 ? result : restoreCorners(result, traces, tolerance);
 }
 
-function onTrace(p: Point, t: CornerTrace, tol: number): boolean {
+/** How near `p` comes to `t`'s cut, and how far along the cut that is: the nearest piece's index plus its parameter. */
+function nearestOnTrace(p: Point, t: CornerTrace): { distance: number; station: number } {
   let from = t.start;
-  for (const piece of t.pieces) {
-    const d = piece.kind === 'line'
-      ? nearestOnSegment(p.x, p.y, from.x, from.y, piece.to.x, piece.to.y).distance
-      : nearestOnCubic(p.x, p.y, from.x, from.y, piece.c1.x, piece.c1.y, piece.c2.x, piece.c2.y, piece.to.x, piece.to.y).distance;
-    if (d <= tol) return true;
+  let distance = Infinity, station = 0;
+  t.pieces.forEach((piece, k) => {
+    const near = piece.kind === 'line'
+      ? nearestOnSegment(p.x, p.y, from.x, from.y, piece.to.x, piece.to.y)
+      : nearestOnCubic(p.x, p.y, from.x, from.y, piece.c1.x, piece.c1.y, piece.c2.x, piece.c2.y, piece.to.x, piece.to.y);
+    if (near.distance < distance) { distance = near.distance; station = k + near.t; }
     from = piece.to;
-  }
-  return false;
+  });
+  return { distance, station };
+}
+
+function onTrace(p: Point, t: CornerTrace, tol: number): boolean {
+  return nearestOnTrace(p, t).distance <= tol;
 }
 
 /** The blossom of cubic `s` at `(u, v, w)`. */
@@ -118,18 +124,37 @@ function findRun(c: Contour, t: CornerTrace, tol: number): Run | null {
   const n = c.anchors.length;
   for (let i = c.closed ? 0 : 1; i < n; i++) {
     for (const [first, last] of [[t.start, t.end], [t.end, t.start]] as const) {
-      if (!endsCut(c.anchors[i], c.segs[(i - 1 + n) % n], first, t, tol)) continue;
+      const a0 = c.anchors[i];
+      if (!endsCut(a0, c.segs[(i - 1 + n) % n], first, t, tol)) continue;
+      const forward = first === t.start;
+      let prev = a0, station = nearestOnTrace(a0, t).station;
       for (let j = i + 1, steps = 1; steps < c.segs.length; j++, steps++) {
         if (!c.closed && j >= n - 1) break;
         const a = c.anchors[j % n];
         const seg = c.segs[(j - 1) % n];
         if (!liesOnTrace(seg, t, tol)) break;
+        const near = nearestOnTrace(a, t);
+        if (near.distance <= tol) {
+          // A run that doubles back along the cut draws more than the cut does.
+          if ((forward ? near.station < station : near.station > station) && distance(a, prev) > tol) break;
+          prev = a;
+          station = near.station;
+        }
         if (endsCut(a, c.segs[j % n], last, t, tol)) return { from: i, to: j % n, trace: t };
-        if (!onTrace(a, t, tol)) break;
+        if (near.distance > tol) break;
       }
+      if (distance(a0, first) > tol && cutThrough(c, i, last, t, tol)) return { from: i, to: i, trace: t };
     }
   }
   return null;
+}
+
+/** Whether anchor `i` is the corner of a cut that passes through it, as a square one does, with its edge out running
+ *  on through the cut's `last` end: the cut drawn whole with its ends merged into the edges. */
+function cutThrough(c: Contour, i: number, last: Point, t: CornerTrace, tol: number): boolean {
+  const out = c.closed || i < c.anchors.length - 1 ? c.segs[i] : undefined;
+  const a = c.anchors[i];
+  return out !== undefined && distance(a, t.anchor) <= tol && distance(a, last) > tol && endsCut(a, out, last, t, tol);
 }
 
 /** The anchors a run covers, its ends included. */
@@ -169,7 +194,7 @@ function foldContour(c: Contour, runs: readonly Run[], specs: readonly (CornerSp
     if (run) {
       nodes.push({ at: run.trace.anchor, spec: run.trace.spec, run });
       exits.push(run.to);
-      k = runAt.has(run.to) ? run.to : (run.to + 1) % n;
+      k = run.to !== k && runAt.has(run.to) ? run.to : (run.to + 1) % n;
     } else {
       nodes.push({ at: c.anchors[k], spec: specs[k] ?? null });
       exits.push(k);
@@ -246,9 +271,22 @@ function write(contours: readonly Rebuilt[], result: PolygonPath): { path: Polyg
 function failedPlacements(path: PolygonPath, placed: readonly Placed[], tol: number): Placed[] {
   const cuts = cornerCuts(path);
   return placed.filter(({ trace: t, flat }) => !cuts.some((cut) => cut.index === flat
-    && distance(cut.anchor, t.anchor) <= tol
-    && ((distance(cut.start, t.start) <= tol && distance(cut.end, t.end) <= tol)
-      || (distance(cut.start, t.end) <= tol && distance(cut.end, t.start) <= tol))));
+    && distance(cut.anchor, t.anchor) <= tol && sameCut(cut, t, tol)));
+}
+
+/** Whether `cut` runs between `t`'s ends, either way round, along `t` all the way. */
+function sameCut(cut: CornerCut, t: CornerTrace, tol: number): boolean {
+  const ends = (distance(cut.start, t.start) <= tol && distance(cut.end, t.end) <= tol)
+    || (distance(cut.start, t.end) <= tol && distance(cut.end, t.start) <= tol);
+  if (!ends) return false;
+  let from = cut.start;
+  return cut.pieces.every((piece) => {
+    const p0 = from;
+    from = piece.to;
+    return [0.25, 0.5, 0.75].every((u) => onTrace(piece.kind === 'line'
+      ? lerpPoint(p0, piece.to, u)
+      : cubicPointAt(p0, piece.c1, piece.c2, piece.to, u), t, tol));
+  });
 }
 
 /** The runs of `traces` on `c`, none passing `skip` or an anchor holding a spec, each sharing at most an end anchor

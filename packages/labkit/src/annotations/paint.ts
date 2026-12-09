@@ -8,7 +8,7 @@ import {
   rectPath,
   textCommand,
 } from '@weasel-js/core';
-import { fromShape, type WorldRect } from './frac';
+import { drawnVertices, fromShape, type WorldRect } from './frac';
 import type { AnnotationData } from './types';
 
 /** One loud color, not a themed one: a mark sits over the instrument's own
@@ -42,17 +42,9 @@ export interface MarkStyle {
   stale?: boolean;
 }
 
-/** A mark's stored vertices placed in its pose, at least two of them, or the pose's diagonal — a stored mark whose
- *  `shape` did not survive still has to draw somewhere. One vertex is drawn as a dot at it. */
+/** A mark's stored vertices placed in its pose, as `drawnVertices` reads them. */
 function vertices(m: PaintableMark): { x: number; y: number }[] {
-  const placed = m.data.shape ? fromShape(m.data.shape, m.pose) : [];
-  if (placed.length >= 2) return placed;
-  if (placed[0]) return [placed[0], placed[0]];
-  const { x, y, width, height } = m.pose;
-  return [
-    { x, y },
-    { x: x + width, y: y + height },
-  ];
+  return drawnVertices(m.data.shape ? fromShape(m.data.shape, m.pose) : [], m.pose);
 }
 
 function polyline(points: { x: number; y: number }[]): Path {

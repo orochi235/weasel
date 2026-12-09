@@ -581,8 +581,26 @@
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "86793e5f3b0837896c460f0002ffdd206c2865f5",
    "changed": true
+  },
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "6ac3624647e416c09a908e1132a0f7becd14f6d8",
+   "to": "0d094b607a10c69354dfac9364eb82659c72dc91",
+   "changed": false
   }
  ],
- "reviewAt": "86793e5f3b0837896c460f0002ffdd206c2865f5",
- "firstArea": "core.core.scene.part1_2"
+ "reviewAt": "0d094b607a10c69354dfac9364eb82659c72dc91",
+ "firstArea": "core.core.scene.part1_2",
+ "fixMoves": [
+  {
+   "run": 408,
+   "after": 11,
+   "from": "86793e5f3b0837896c460f0002ffdd206c2865f5",
+   "to": "6ac3624647e416c09a908e1132a0f7becd14f6d8",
+   "changed": true
+  }
+ ]
 }

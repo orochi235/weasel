@@ -17,7 +17,7 @@ import {
   worldLength, type Warn,
 } from './propertyLengths';
 import {
-  badPaint, readClipRef, readColor, readLinecap, readLinejoin, readMarkerRef, readPaint, readSolidColor,
+  badPaint, isCurrentColor, readClipRef, readColor, readLinecap, readLinejoin, readMarkerRef, readPaint, readSolidColor,
 } from './propertyPaint';
 import {
   badDecoration, badDisplay, badFontVariant, keyword, readDecoration, readDominantBaseline, readFontStyle, readFontVariant,
@@ -157,8 +157,12 @@ export function presentationAttribute(el: Element, prop: PropertyName): string |
   return raw == null || isDeclarationInvalid(prop, raw) ? null : raw;
 }
 
-/** The properties that do not inherit whose reader follows an explicit `inherit` to the parent (`isNonScalingStroke`). */
-const FOLLOWS_INHERIT: ReadonlySet<string> = new Set(['vector-effect']);
+/** The properties that do not inherit whose reader follows an explicit `inherit` to the parent (`isNonScalingStroke`,
+ *  `clipFor`). */
+const FOLLOWS_INHERIT: ReadonlySet<string> = new Set(['vector-effect', 'clip-path']);
+
+/** The properties whose one reader is handed `currentColor` already resolved against `color` (`readStops`). */
+const RESOLVES_CURRENT_COLOR: ReadonlySet<string> = new Set(['stop-color']);
 
 /**
  * Whether a declaration of `prop: value` would change what this parser
@@ -173,6 +177,7 @@ export function isDeclarationHonored(prop: string, value: string): boolean {
   const word = v.toLowerCase();
   if (word === 'inherit') return PROPERTIES[name].inherits || FOLLOWS_INHERIT.has(name);
   if (word === 'initial' || word === 'unset') return true;
+  if (isCurrentColor(word) && RESOLVES_CURRENT_COLOR.has(name)) return true;
   let warned = false;
   return readProperty(name, v, () => { warned = true; }) !== undefined && !warned;
 }

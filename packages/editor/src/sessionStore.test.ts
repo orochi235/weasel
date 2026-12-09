@@ -98,6 +98,43 @@ describe('writeSession', () => {
     expect(await write([], ['undo'])).toEqual([false, OLD]);
   });
 
+  it('removes the scene and its histories, writing none, when the scene is undefined', async () => {
+    const data = new Map<string, unknown>(Object.entries(OLD));
+    const records = createRecordCache({ storage: memory(data), prefix: '', initial: data, retryMs: false });
+    expect(await writeSession(['scene', undefined], [['modes', 'modes-2'], ['undo', 'undo-2']], records)).toBe(true);
+    await records.close();
+    expect(Object.fromEntries(data)).toEqual({});
+  });
+
+  it('saves the second of two saves started together whole, its histories beside its scene', async () => {
+    const data = new Map<string, unknown>(Object.entries(OLD));
+    const records = createRecordCache({ storage: memory(data), prefix: '', initial: data, retryMs: false });
+    const first = writeSession(['scene', 'scene-2'], [['modes', 'modes-2'], ['undo', 'undo-2']], records);
+    const second = writeSession(['scene', 'scene-3'], [['modes', 'modes-3'], ['undo', 'undo-3']], records);
+    expect(await Promise.all([first, second])).toEqual([true, true]);
+    await records.close();
+    expect(Object.fromEntries(data)).toEqual({ scene: 'scene-3', modes: 'modes-3', undo: 'undo-3' });
+  });
+
+  it('in localStorage, never puts back an older scene over a later save when its own save fails', async () => {
+    localStorage.setItem('scene', '"scene-1"');
+    const setItem = Storage.prototype.setItem;
+    let refused = false;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+      if (key === 'scene' && !refused) {
+        refused = true;
+        throw new DOMException('full', 'QuotaExceededError');
+      }
+      setItem.call(this, key, value);
+    });
+    const first = writeSession(['scene', 'scene-2']);
+    const second = writeSession(['scene', 'scene-3']);
+    expect(await Promise.all([first, second])).toEqual([false, true]);
+    expect(localStorage.getItem('scene')).toBe('"scene-3"');
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
   it('writes to localStorage when given no records', async () => {
     localStorage.setItem('scene', '"scene-1"');
     expect(await writeSession(['scene', { n: 2 }], [['undo', [1]]])).toBe(true);

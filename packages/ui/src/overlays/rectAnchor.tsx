@@ -16,7 +16,8 @@ type Rect = { x: number; y: number; width: number; height: number };
  */
 export function useAnchorNudge(rect: Rect | undefined): number {
   const [seen, setSeen] = useState({ x: rect?.x, y: rect?.y, flip: false });
-  if (seen.x !== rect?.x || seen.y !== rect?.y) {
+  // `Object.is`, not `!==`: a NaN coordinate, from a rect measured mid-layout, would read as moved every render.
+  if (!Object.is(seen.x, rect?.x) || !Object.is(seen.y, rect?.y)) {
     setSeen({ x: rect?.x, y: rect?.y, flip: !seen.flip });
   }
   return seen.flip ? ANCHOR_NUDGE_PX : 0;

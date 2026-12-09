@@ -1,5 +1,7 @@
+import type { ReactNode } from 'react';
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { ThemeProvider } from '@weasel-js/theme/react';
 import { useAppearance } from './appearance';
 
 describe('useAppearance', () => {
@@ -32,5 +34,15 @@ describe('useAppearance', () => {
     expect(marked({ ref: 'accent' })).toBe('');
     expect(marked({ ref: 'accent-strong' })).toBe('');
     expect(marked({ space: 'srgb', coords: [0, 0, 1] })).toBeUndefined();
+  });
+
+  it('reads a numeric tint from the tint list, past a palette entry named tint', () => {
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <ThemeProvider tints={['#112233', '#445566']} palette={{ entries: [{ name: 'tint', color: { space: 'srgb', coords: [1, 0, 0] } }] }}>
+        {children}
+      </ThemeProvider>
+    );
+    const { result } = renderHook(() => useAppearance({ tint: 0 }), { wrapper });
+    expect(result.current.style?.['--wzl-tint' as never]).toBe('#112233');
   });
 });

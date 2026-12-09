@@ -74,3 +74,77 @@ describe('resolving crossings', () => {
     }
   });
 });
+
+describe('the anchors of a cut', () => {
+  /** The rings as contours with one anchor per vertex, numbered from 0. */
+  const anchored = (...rings: number[][]): FlattenedContours => {
+    const flat = contours(...rings);
+    flat.anchorA = flat.anchorA.map((_, i) => i);
+    flat.anchorB = flat.anchorA.map((_, i) => i);
+    return flat;
+  };
+  /** Each vertex of `flat` at (x, y): its anchors and the vertex after it in its contour. */
+  const leaving = (flat: FlattenedContours, x: number, y: number) => {
+    const { coords, contourStarts } = flat;
+    const out: { a: number; b: number; t: number; next: [number, number] }[] = [];
+    contourStarts.forEach((start, c) => {
+      const end = c + 1 < contourStarts.length ? contourStarts[c + 1] : coords.length / 2;
+      for (let i = start; i < end; i++) {
+        if (coords[i * 2] !== x || coords[i * 2 + 1] !== y) continue;
+        const j = i + 1 < end ? i + 1 : start;
+        out.push({ a: flat.anchorA[i], b: flat.anchorB[i], t: flat.anchorT[i], next: [coords[j * 2], coords[j * 2 + 1]] });
+      }
+    });
+    return out;
+  };
+
+  it('takes each crossing edge its own anchors where the boundary leaves along it', () => {
+    const bowtie = resolveEvenOdd(anchored([0, 0, 10, 10, 10, 0, 0, 10]))!;
+    const at = leaving(bowtie, 5, 5);
+    expect(at).toHaveLength(2);
+    for (const v of at) {
+      const alongFirst = v.next[0] === v.next[1];
+      expect([v.a, v.b]).toEqual(alongFirst ? [0, 1] : [2, 3]);
+      expect(v.t).toBeCloseTo(0.5);
+    }
+  });
+
+  it('interpolates a contact cut along the edge it cuts, not from the touching corner', () => {
+    const union = nonzeroContours(anchored([0, 0, 10, 0, 10, 10, 0, 10], [10, 3, 20, 3, 20, 7, 10, 7])).contours;
+    const onSide = [...leaving(union, 10, 3), ...leaving(union, 10, 7)].filter((v) => v.next[0] === 10);
+    expect(onSide.length).toBeGreaterThan(0);
+    for (const v of onSide) {
+      expect([v.a, v.b]).toEqual([1, 2]);
+      expect([0.3, 0.7].some((t) => Math.abs(v.t - t) < 1e-6)).toBe(true);
+    }
+  });
+});
+
+describe('the contact tolerance', () => {
+  it('cuts a crossing just past it from an end, which no contact covers', () => {
+    const bowtie = contours([0, 0, 100, 100, -1, 1.00000016, 0.00000016, 0]);
+    for (const resolved of [nonzeroContours(bowtie).contours, resolveEvenOdd(bowtie)!]) {
+      const { coords } = resolved;
+      const cut = coords.findIndex((x, i) => i % 2 === 0 && x > 7e-8 && x < 9e-8 && Math.abs(coords[i + 1] - x) < 1e-12);
+      expect(cut).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('keeps a thin rectangle far from the origin that touches nothing', () => {
+    const rect = (x0: number, y0: number, x1: number, y1: number) => [x0, y0, x1, y0, x1, y1, x0, y1];
+    const dx = 1e6;
+    const flat = contours(rect(dx, 0, dx + 100, 100), rect(dx + 100, 0, dx + 200, 100), rect(dx + 300, 0, dx + 310, 0.0005));
+    const thin = (c: FlattenedContours) => signedArea({ ...c, coords: c.coords.map((v, i) => (i % 2 === 0 && v - dx < 250 ? 0 : v)) });
+    for (const resolved of [nonzeroContours(flat).contours, resolveEvenOdd(flat)!]) {
+      expect(Math.abs(thin(resolved))).toBeCloseTo(0.005, 6);
+    }
+  });
+});
+
+describe('the even-odd work limit', () => {
+  it('counts the cuts where outlines touch, not only where they cross', () => {
+    // 1024 edges and no crossing, but each long side is cut at hundreds of others' corners.
+    const overlapping = contours(...Array.from({ length: 256 }, (_, i) => [i, 0, i + 256, 0, i + 256, 10, i, 10]));
+    expect(resolveEvenOdd(overlapping)).toBeNull();
+  });
+});

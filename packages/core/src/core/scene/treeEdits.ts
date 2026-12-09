@@ -20,7 +20,7 @@ export interface TreeEditsEnv<TData, TLayer extends string, TPose> {
   generateId(): NodeId;
   store: Pick<
     ReturnType<typeof createNodeStore<TData, TLayer, TPose>>,
-    'requireNode' | 'siblingsOf' | 'descendants' | 'removalClosure' | 'patchNodeFunctions'
+    'requireNode' | 'siblingsOf' | 'descendants' | 'removalClosure' | 'patchNodeFunctions' | 'noteLiveRemove'
   >;
   locks: Pick<LockGuard<TLayer>, 'refuse' | 'refuseLayer' | 'lifted'>;
   layers: Pick<ReturnType<typeof createLayerStack<TLayer>>, 'requireLayerIndex' | 'assertSubtreeLayer'>;
@@ -114,6 +114,7 @@ export function createTreeEdits<TData, TLayer extends string, TPose>(
     const { ids, removing } = removalClosure(rootIds);
     for (const nid of ids) refuse(nid, 'remove');
     const payload = removeSnapshot(ids, removing, env.store, fnFields);
+    env.store.noteLiveRemove(payload);
     const { detached } = payload;
     edit('remove', detached.some((d) => d.parent !== null), () => {
       for (const d of detached) noteDeparture(d.id, d.parent, null);

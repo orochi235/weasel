@@ -1,0 +1,238 @@
+{
+ "run": 427,
+ "area": "geom.paths.contours",
+ "commit": "890895b9903a3d03812ef046cb96f3cd92bea986",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 15,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T05:04:50.912Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "890895b9903a3d03812ef046cb96f3cd92bea986",
+   "defects": [
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/builder.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/builder.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/builder.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/builder.ts"
+     ]
+    },
+    {
+     "id": "D38",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/cornerRestore.ts"
+     ]
+    },
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/cornerRestore.ts"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/cornerRestore.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/cornerSegments.ts"
+     ]
+    },
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/cornerSegments.ts"
+     ]
+    },
+    {
+     "id": "D37",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/arcRun.ts"
+     ]
+    },
+    {
+     "id": "D34",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/bendWarp.ts"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/anchorEdits.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/bounds.ts"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/contourSides.ts"
+     ]
+    },
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/winding.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 1c51903dae (guided)",
+     "sha": "1c51903dae"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed 1c51903dae (guided)",
+     "sha": "1c51903dae"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 6fa569f0fc (guided)",
+     "sha": "6fa569f0fc"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed dc5b60e52e (guided)",
+     "sha": "dc5b60e52e"
+    },
+    {
+     "id": "D38",
+     "verdict": "fixed",
+     "line": "[D38] (scour): fixed d60200048d (guided)",
+     "sha": "d60200048d"
+    },
+    {
+     "id": "D35",
+     "verdict": "fixed",
+     "line": "[D35] (scour): fixed d60200048d (guided)",
+     "sha": "d60200048d"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed d60200048d (guided)",
+     "sha": "d60200048d"
+    },
+    {
+     "id": "D28",
+     "verdict": "not fixed",
+     "line": "[D28] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D36",
+     "verdict": "fixed",
+     "line": "[D36] (scour): fixed 61145eba8a (guided)",
+     "sha": "61145eba8a"
+    },
+    {
+     "id": "D37",
+     "verdict": "fixed",
+     "line": "[D37] (scour): fixed ec9c64d5b6 (guided)",
+     "sha": "ec9c64d5b6"
+    },
+    {
+     "id": "D34",
+     "verdict": "fixed",
+     "line": "[D34] (scour): fixed 45213e391c (guided)",
+     "sha": "45213e391c"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed 5b150cdc06 (guided)",
+     "sha": "5b150cdc06"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 49178358ea (guided)",
+     "sha": "49178358ea"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed b6bfd02626 (guided)",
+     "sha": "b6bfd02626"
+    },
+    {
+     "id": "D33",
+     "verdict": "fixed",
+     "line": "[D33] (scour): fixed 5df1c40ec3 (guided)",
+     "sha": "5df1c40ec3"
+    }
+   ],
+   "commits": 13,
+   "branch": "scour427-geom.paths.contours-b1",
+   "verify": {
+    "ok": true,
+    "files": 33,
+    "testFiles": {
+     "failed": 0,
+     "passed": 5262,
+     "total": 5262
+    },
+    "gui": true,
+    "tip": "2c71bebd96306a93a545cf62a846bb1c34a32123",
+    "round": 2
+   },
+   "repairs": 0,
+   "costUsd": 5.752067,
+   "minutes": 46.668683333333334,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-09T05:50:49.842Z",
+ "relanded": "2026-12-09T05:51:31.428Z"
+}

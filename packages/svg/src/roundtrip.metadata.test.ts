@@ -177,3 +177,27 @@ describe('a namespaced element\'s content order', () => {
     expect(first.documentMeta?.m?.elements?.list[0]?.content).toBeUndefined();
   });
 });
+
+describe('a namespaced element\'s attributes', () => {
+  it('keeps an ordinary attribute whose name starts with xmlns, and leaves the declarations out', () => {
+    const namespaces = { m: 'https://example.com/m' };
+    const first = parseSvg('<svg xmlns="http://www.w3.org/2000/svg">'
+      + '<m:source xmlns:m="https://example.com/m" xmlnsVersion="2"/></svg>', { namespaces });
+    expect(first.documentMeta?.m?.elements?.source[0]?.attrs).toEqual({ xmlnsVersion: '2' });
+  });
+});
+
+describe('a namespaced element\'s text', () => {
+  const namespaces = { m: 'urn:meta' };
+  const meta = (body: string) => parseSvg(
+    `<svg xmlns="http://www.w3.org/2000/svg" xmlns:m="urn:meta">${body}</svg>`, { namespaces },
+  ).documentMeta?.m?.elements;
+
+  it('takes no text from a child in an undeclared namespace', () => {
+    expect(meta('<m:record xmlns:u="urn:other"><u:entry>discard me</u:entry></m:record>')?.record[0]?.text).toBeUndefined();
+  });
+
+  it('keeps text that is only whitespace', () => {
+    expect(meta('<m:separator xml:space="preserve">   </m:separator>')?.separator[0]?.text).toBe('   ');
+  });
+});

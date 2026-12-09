@@ -54,6 +54,10 @@ describe('trimPolyline', () => {
     expect(out.anchorB![0]).toBe(1);
   });
 
+  it('trims a run shorter than a billionth of a unit as it trims a long one', () => {
+    expect(trimPolyline({ points: [0, 0, 1e-9, 0], closed: false }, 2e-10, 0)!.points).toEqual([2e-10, 0, 1e-9, 0]);
+  });
+
   it('returns null when the insets consume the whole run', () => {
     expect(trimPolyline(straight(), 6, 6)).toBeNull();
     expect(trimPolyline(straight(), 10, 0)).toBeNull();

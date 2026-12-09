@@ -148,7 +148,7 @@ export function pointAt(seg: Seg, t: number): Point {
 
 function unit(x: number, y: number): Point | null {
   const l = Math.hypot(x, y);
-  return l > 1e-12 ? { x: x / l, y: y / l } : null;
+  return l > 0 ? { x: x / l, y: y / l } : null;
 }
 
 /** Unit direction of travel along `seg` at `t`, or null for a segment of no length. */

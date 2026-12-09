@@ -1,3 +1,4 @@
+import type { GlyphPxPerUv } from '@weasel-js/font';
 import type { GlMat3 } from '@weasel-js/geom';
 import { glyphTurn } from '@weasel-js/text';
 
@@ -74,4 +75,27 @@ function mapCorners(m: GlMat3, c: number[]): void {
     c[k] = m[0] * x + m[3] * y + m[6];
     c[k + 1] = m[1] * x + m[4] * y + m[7];
   }
+}
+
+/**
+ * The layer units the glyph quad at `at` in `quads` moves per unit of texture
+ * coordinate, as `glyphCorners` places it: `[ux, uy, vx, vy]`, with the
+ * oblique and the glyph's turn.
+ */
+export function glyphUvAxes(quads: ArrayLike<number>, at: number, tanItalic: number): GlyphPxPerUv {
+  const perU = (quads[at + 2] - quads[at]) / (quads[at + 6] - quads[at + 4]);
+  const perV = (quads[at + 3] - quads[at + 1]) / (quads[at + 7] - quads[at + 5]);
+  const [cos, sin] = glyphTurn(quads[at + 10]);
+  const vx = -tanItalic * perV;
+  return [cos * perU, sin * perU, cos * vx - sin * perV, sin * vx + cos * perV];
+}
+
+/** `axes`, a glyph's layer units per unit of texture coordinate, as device
+ *  pixels through `m` at `dpr`: what `glyphNeedsArea` takes. */
+export function screenUvAxes(m: GlMat3, dpr: number, axes: GlyphPxPerUv): GlyphPxPerUv {
+  const [ux, uy, vx, vy] = axes;
+  return [
+    dpr * (m[0] * ux + m[3] * uy), dpr * (m[1] * ux + m[4] * uy),
+    dpr * (m[0] * vx + m[3] * vy), dpr * (m[1] * vx + m[4] * vy),
+  ];
 }

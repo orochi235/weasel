@@ -1,0 +1,239 @@
+{
+ "area": "core.core.scene.nodes",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/core/src/core/scene/layoutPass.ts",
+  "packages/core/src/core/scene/layoutTypes.ts",
+  "packages/core/src/core/scene/lockGuard.ts",
+  "packages/core/src/core/scene/minSize.ts",
+  "packages/core/src/core/scene/nestedHit.ts",
+  "packages/core/src/core/scene/nodeAsShown.ts",
+  "packages/core/src/core/scene/nodeFlags.ts",
+  "packages/core/src/core/scene/nodeFnFields.ts",
+  "packages/core/src/core/scene/nodeFnTypes.ts",
+  "packages/core/src/core/scene/nodeGates.ts",
+  "packages/core/src/core/scene/nodeLod.ts",
+  "packages/core/src/core/scene/nodeMemo.ts",
+  "packages/core/src/core/scene/nodeStore.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 0.7035071999999999,
+   "minutes": 1.1989,
+   "at": "2026-12-04T02:31:47.398Z",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.5851718000000001,
+   "minutes": 1.5070999999999999,
+   "at": "2026-12-04T02:33:18.798Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.6674094,
+   "minutes": 3.854366666666667,
+   "at": "2026-12-04T02:37:22.428Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.9773132000000001,
+   "minutes": 2.69805,
+   "at": "2026-12-04T02:40:06.282Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.8897416,
+   "minutes": 2.989,
+   "at": "2026-12-04T02:43:07.562Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.22273579999999998,
+   "minutes": 0.15631666666666666,
+   "at": "2026-12-04T04:52:58.216Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A `dependsOn: 'children'` container that holds a derived node does not refit when that node's source moves",
+   "where": "packages/core/src/core/scene/nodeStore.ts:104 (invalidateDependents)",
+   "severity": "medium",
+   "scenario": "edge E has `dependsOn: ['A']` and is a child of group G with `dependsOn: 'children'` (G hugs what it holds). Moving A calls `invalidateDependents(A)`. It walks `invalidateChildDerivedFrom` up from A's parent only, then drops E's pose-keyed slots through the dependents index. The ancestor walk never runs from E's parent, so G's memoized derived pose (keyed on G's own pose, which did not change) is still served, and G's hug box stays the size it was before E re-routed. The same gap applies in `invalidateChildDerivedFrom` itself: it drops each childDerived ancestor's dependents but never walks up from those dependents. Expected: every node whose memo is dropped also invalidates its own `'children'`-deriving ancestors.",
+   "fix": [
+    "packages/core/src/core/scene/nodeStore.ts"
+   ],
+   "size": "function",
+   "cause": "ancestor walk run only from the moved node, not from each invalidated dependent",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "createNestedHitTester picks hidden and locked nodes",
+   "where": "packages/core/src/core/scene/nestedHit.ts:68 (hitLeaf)",
+   "severity": "medium",
+   "scenario": "a scene adapter whose `getNodes()` returns scene nodes, one of them carrying `hidden: true` (or sitting under a hidden or locked ancestor, or on a hidden layer) and lying over a visible node. A click there returns the hidden node's outermost ancestor from `pickOutermost` / `pickBest`, so the user selects something not drawn or locked. `nodeGates` says picking asks there, but this tester skips only `pickable === false` and `isGroup`. Expected: skip a node that is hidden or locked, as the scene's own pick does, at least for its own `hidden`/`locked` flags.",
+   "fix": [
+    "packages/core/src/core/scene/nestedHit.ts"
+   ],
+   "size": "function",
+   "cause": "gate checks not applied in the leaf scan",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Replaying a persisted `kit:remove` restores a layout that is not registered as an object with no methods",
+   "where": "packages/core/src/core/scene/nodeStore.ts:238 (restoreNodeFunctions)",
+   "severity": "low",
+   "scenario": "`removeSnapshot` (treeEdits.ts:57) clones the live node, `layout` object included, and writes a `layoutKey` only when the layout is in the registry (`fnKeysOf` is called without `onUnregistered`, so it does not throw). After the history goes through JSON, the snapshot's `layout` is a plain object with no `childPoses`, `fit`, `arrive` or `depart`. On undo, `restoreNodeFunctions` deletes the field only when a key is present, so with no key the dead object stays on the node. `runLayoutPass` then calls `layout.childPoses(...)` (layoutPass.ts:209) and throws a TypeError, where it should warn and restore the node without its layout, as a missing key does.",
+   "fix": [
+    "packages/core/src/core/scene/nodeStore.ts",
+    "packages/core/src/core/scene/kitOps.ts",
+    "packages/core/src/core/scene/treeEdits.ts"
+   ],
+   "size": "function",
+   "cause": "function fields are stripped only when a registry key accompanies them",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "createNestedHitTester's outermost pick returns a page or the page run instead of a pickable node",
+   "where": "packages/core/src/core/scene/nestedHit.ts:83 (pickOutermost / pickBest)",
+   "severity": "medium",
+   "scenario": "in a paged scene, a click on a shape inside a page → `ancestorChain(leaf)[0]` is the page run (or the page), so a plain click answers the page structure id, which `nodeGates` says is never picked or selected; the scene's `reachable` then strips it and the click selects nothing. The outermost *content* ancestor (first non-structure node in the chain) is what should be answered.",
+   "fix": [
+    "packages/core/src/core/scene/nestedHit.ts"
+   ],
+   "size": "function",
+   "cause": "ancestor chain not trimmed of page structure",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "createNestedHitTester's outermost pick can climb to a locked ancestor and return it as the pick",
+   "where": "packages/core/src/core/scene/nestedHit.ts:83 (pickOutermost), :88 (pickBest)",
+   "severity": "medium",
+   "scenario": "content placed on a page (parent chain leaf → page → page run) → `pickOutermost` returns `ancestorChain(leaf)[0]`, the page run, which the gates say is never selected or picked; likewise a leaf under a locked group returns the locked group. Expected: the outermost ancestor that is in reach (skip `structure`, refuse `locked`), as `LockGuard.reachable` would filter.",
+   "fix": [
+    "packages/core/src/core/scene/nestedHit.ts"
+   ],
+   "size": "function",
+   "cause": "ancestor chain ignores page structure and lock gates",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "claude": [
+     5
+    ],
+    "codex": [
+     6
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "core.core.scene.part2",
+ "carried": {
+  "area": "core.core.scene.part2",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1594484,
+    "minutes": 0.12925,
+    "at": "2026-11-25T21:14:25.542Z",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 1500,
+ "firstArea": "core.core.scene.part2_1"
+}

@@ -74,7 +74,7 @@ export class PathBuilder {
    * coordinates' fractions.
    */
   setOrigin(x: number, y: number): this {
-    ({ cmds: this.cmds, xs: this.xs } = rebased(this.cmds, this.xs, this.origin, x, y));
+    ({ cmds: this.cmds, xs: this.xs, corners: this.corners } = rebased(this.stored(), this.origin, x, y));
     this.origin = x === 0 && y === 0 ? undefined : { x, y };
     this.originSet = true;
     return this;
@@ -88,6 +88,10 @@ export class PathBuilder {
   autoOrigin(): this {
     this.auto = true;
     return this;
+  }
+
+  private stored(): Stored {
+    return { cmds: this.cmds, xs: this.xs, corners: this.corners };
   }
 
   private push(...pts: number[]): void {
@@ -155,12 +159,12 @@ export class PathBuilder {
   }
 
   build(): PolygonPath {
-    let { cmds, xs, origin } = this;
+    let { cmds, xs, corners, origin } = this;
     if (this.auto && !this.originSet && !origin) {
       // Picked per build and never stored, so later points get their own pick.
       const o = originFor(xs);
       if (o) {
-        ({ cmds, xs } = rebased(cmds, xs, undefined, o.x, o.y));
+        ({ cmds, xs, corners } = rebased(this.stored(), undefined, o.x, o.y));
         origin = { x: o.x, y: o.y };
       }
     }
@@ -170,21 +174,32 @@ export class PathBuilder {
       coords: new Float32Array(xs),
       fillRule: this.fillRule,
       ...(this.openFill !== undefined ? { openFill: this.openFill } : {}),
-      ...(this.corners ? { corners: this.corners } : {}),
+      ...(corners ? { corners } : {}),
       ...(origin ? { origin: { ...origin } } : {}),
     };
   }
 }
 
-/** `cmds` and `xs`, stored from `from`, restored from `(x, y)`. Shifted in doubles, as coords are float32 only once
- *  built. A first subpath with no `M` starts at stored 0, which would move with the origin, so it gains an `M` there. */
-function rebased(
-  cmds: number[], xs: number[], from: { x: number; y: number } | undefined, x: number, y: number,
-): { cmds: number[]; xs: number[] } {
+interface Stored {
+  cmds: number[];
+  xs: number[];
+  corners: readonly (CornerSpec | null)[] | undefined;
+}
+
+/** `stored`, measured from `from`, measured from `(x, y)` instead. Shifted in doubles, as coords are float32 only once
+ *  built. A first subpath with no `M` starts at stored 0, which would move with the origin, so it gains an `M` there,
+ *  after any leading `Z`, which closes nothing; that `M` is an anchor, so the corner specs shift up one past it. */
+function rebased(stored: Stored, from: { x: number; y: number } | undefined, x: number, y: number): Stored {
+  const { cmds, xs, corners } = stored;
   const dx = (from?.x ?? 0) - x, dy = (from?.y ?? 0) - y;
   const out = xs.map((v, i) => v + (i % 2 === 0 ? dx : dy));
-  if (cmds.length === 0 || cmds[0] === PATH_M || (dx === 0 && dy === 0)) return { cmds: [...cmds], xs: out };
-  return { cmds: [PATH_M, ...cmds], xs: [dx, dy, ...out] };
+  const k = cmds.findIndex((c) => c !== PATH_Z);
+  if (k < 0 || cmds[k] === PATH_M || (dx === 0 && dy === 0)) return { cmds: [...cmds], xs: out, corners };
+  return {
+    cmds: [...cmds.slice(0, k), PATH_M, ...cmds.slice(k)],
+    xs: [dx, dy, ...out],
+    corners: corners && [null, ...corners],
+  };
 }
 
 /** Construct a `RectPath` (the fast-path subtype). */
@@ -210,7 +225,7 @@ export function polylineFromPoints(
 ): PolygonPath | RectPath {
   const b = new PathBuilder().autoOrigin();
   const first = points[0];
-  if (!first) return rectPath(0, 0, 0, 0);
+  if (!first) return b.build();
   b.moveTo(first.x, first.y);
   for (let i = 1; i < points.length; i++) {
     const p = points[i];
@@ -266,7 +281,7 @@ export function ellipsePath(
 
 /** Closed regular n-gon centered at `center`, circumscribed by `radius`.
  *  `rotation` is in radians; default 0 puts the first vertex on the +x axis.
- *  Throws a `RangeError` unless `sides` is a whole number of at least 3. */
+ *  Throws a `RangeError` unless `sides` is a whole number from 3 to 1,000,000. */
 export function regularPolygonPath(
   center: { x: number; y: number },
   radius: number,
@@ -287,7 +302,7 @@ export function regularPolygonPath(
 
 /** Closed n-pointed star centered at `center`, alternating `outerRadius` and
  *  `innerRadius` (default `outerRadius / 2`). `rotation` is in radians.
- *  Throws a `RangeError` unless `points` is a whole number of at least 2. */
+ *  Throws a `RangeError` unless `points` is a whole number from 2 to 1,000,000. */
 export function starPath(
   center: { x: number; y: number },
   outerRadius: number,
@@ -309,8 +324,13 @@ export function starPath(
   return b.build();
 }
 
+/** The most sides or points `regularPolygonPath` and `starPath` build. */
+const MAX_SHAPE_COUNT = 1_000_000;
+
 function requireCount(fn: string, name: string, n: number, min: number): void {
-  if (!Number.isInteger(n) || n < min) throw new RangeError(`${fn}: ${name} must be a whole number of at least ${min}, got ${n}`);
+  if (!Number.isInteger(n) || n < min || n > MAX_SHAPE_COUNT) {
+    throw new RangeError(`${fn}: ${name} must be a whole number from ${min} to ${MAX_SHAPE_COUNT}, got ${n}`);
+  }
 }
 
 /** Open 2-vertex polyline from `a` to `b` — strokeable, not fillable. */

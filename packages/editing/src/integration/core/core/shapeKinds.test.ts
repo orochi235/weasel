@@ -30,8 +30,10 @@ describe('shape-kind table', () => {
 
   it('is the source of every shipped list', () => {
     expect([...KIT_SHAPE_KINDS]).toEqual(shapeKindsWhere(SHAPE_KINDS, 'tool'));
-    expect(defaultNodeRouting.map((e) => e.name)).toEqual([...KIT_SHAPE_KINDS]);
-    expect(defaultNodeProperties.map((e) => e.name)).toEqual([...KIT_SHAPE_KINDS]);
+    // The node-kind tables cover every kind but the selection tools', which make no node.
+    const nodeKinds = Object.keys(SHAPE_KINDS).filter((k) => !kitShapeKindsOf('select').includes(k as never));
+    expect(defaultNodeRouting.map((e) => e.name)).toEqual(nodeKinds);
+    expect(defaultNodeProperties.map((e) => e.name)).toEqual(nodeKinds);
     expect(KIT_SHAPE_KINDS.filter((k) => !KIT_TOOL_IDS.includes(k))).toEqual([]);
   });
 

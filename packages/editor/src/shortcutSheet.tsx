@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ShortcutTool, ToolSet, ToolsApi } from '@weasel-js/core';
 import { KIT_TOOL_GROUPS } from '@weasel-js/editing';
 import { ShortcutSheet, useShortcutSheetCommand } from '@weasel-js/ui/components/ShortcutSheet';
@@ -9,8 +9,13 @@ interface ShellTools {
   toolSets: readonly ToolSet[] | undefined;
 }
 
-// Publishes one caller's tools and returns what withdraws that publication alone.
-const PublishTools = createContext<((tools: ShellTools) => () => void) | null>(null);
+/** One caller's tools as published: `update` changes its tool sets where it stands, and `withdraw` takes it alone back. */
+interface Publication {
+  update(toolSets: readonly ToolSet[] | undefined): void;
+  withdraw(): void;
+}
+
+const PublishTools = createContext<((tools: ShellTools) => Publication) | null>(null);
 
 /**
  * Tells the `<EditorShell>` above which tools its canvas holds, grouped by `toolSets`, so its shortcut sheet lists
@@ -20,10 +25,22 @@ const PublishTools = createContext<((tools: ShellTools) => () => void) | null>(n
 export function usePublishEditorTools(tools: ToolsApi | null, toolSets?: readonly ToolSet[]): void {
   const publish = useContext(PublishTools);
   const registry = tools?.registry;
+  const publication = useRef<Publication | null>(null);
+  const latestSets = useRef(toolSets);
+  // New tool sets change the publication where it stands, so a caller passing a new array each render keeps its place.
+  useEffect(() => {
+    latestSets.current = toolSets;
+    publication.current?.update(toolSets);
+  }, [toolSets]);
   useEffect(() => {
     if (!publish || !registry) return;
-    return publish({ tools: { registry }, toolSets });
-  }, [publish, registry, toolSets]);
+    const published = publish({ tools: { registry }, toolSets: latestSets.current });
+    publication.current = published;
+    return () => {
+      publication.current = null;
+      published.withdraw();
+    };
+  }, [publish, registry]);
 }
 
 /** {@link usePublishEditorTools} as an element, for a host that holds its `ToolsApi` above the shell. */
@@ -41,9 +58,22 @@ function SheetCommand({ options, open }: { options: EditorCommandOptions; open: 
 export function ShortcutSheetHost({ options, children }: { options: EditorCommandOptions | null; children: ReactNode }) {
   // Every publication still held, oldest first; the sheet shows the last.
   const [held, setHeld] = useState<readonly ShellTools[]>([]);
-  const publish = useCallback((tools: ShellTools) => {
-    setHeld((was) => [...was, tools]);
-    return () => setHeld((was) => was.filter((t) => t !== tools));
+  const publish = useCallback((tools: ShellTools): Publication => {
+    let mine = tools;
+    setHeld((was) => [...was, mine]);
+    return {
+      update: (toolSets) => {
+        if (mine.toolSets === toolSets) return;
+        const old = mine;
+        const next = { ...mine, toolSets };
+        mine = next;
+        setHeld((was) => was.map((t) => (t === old ? next : t)));
+      },
+      withdraw: () => {
+        const gone = mine;
+        setHeld((was) => was.filter((t) => t !== gone));
+      },
+    };
   }, []);
   const shown = held.length > 0 ? held[held.length - 1] : null;
   const [sheetOpen, setOpen] = useState(false);

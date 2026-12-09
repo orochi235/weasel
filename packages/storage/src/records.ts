@@ -25,14 +25,15 @@ export interface RecordChange {
  * still queued here is ignored, since that write lands after it. One heard
  * while a write is already on its way may have landed either side of it, so
  * once the write lands the record is read back from storage, as is one heard
- * for a record this cache has written before, which may predate that write.
+ * for a record this cache wrote within `retryMaxMs`, which may predate that
+ * write.
  * A write storage rejects stays queued and is sent again on a backoff.
  */
 export interface RecordCache {
   readonly prefix: string;
   /** False while writing is off, so nothing here can overwrite the records:
    *  until a first read that failed lands on a later try, and for good once
-   *  the opener marks them read-only or the cache is closed. */
+   *  the opener marks them read-only or the cache begins to close. */
   readonly writable: boolean;
   has(name: string): boolean;
   get(name: string): unknown;
@@ -41,6 +42,9 @@ export interface RecordCache {
   /** `undefined` is no value a record can hold: setting it deletes. */
   set(name: string, value: unknown): void;
   delete(name: string): void;
+  /** Whether `a` and `b` are the same as storage keeps them: the adapter's own `sameStored`, else `cloneEqualNow`'s
+   *  structured-clone equality. Compare a stored value with this, not with JSON. */
+  sameStored(a: unknown, b: unknown): boolean;
   subscribe(listener: (changes: RecordChange[]) => void): () => void;
   /** Send queued writes now. Resolves true when every queued write landed or
    *  none was queued; false when a write threw (it stays queued), writing
@@ -57,8 +61,8 @@ export interface RecordCache {
    *  opened with them, and when a later read lands for one whose first read
    *  failed. Never resolves for a cache closed or stopped before that. */
   whenRead(): Promise<void>;
-  /** Send queued writes, including any made while it sends, then stop hearing other writers and stop retrying.
-   *  Resolves as `flush` does; a write made after it resolves is never sent. */
+  /** Send the writes queued when it is called, then stop hearing other writers and stop retrying. Resolves as `flush`
+   *  does. A write made once it is called changes memory only and is never sent, and `writable` reads false. */
   close(): Promise<boolean>;
 }
 
@@ -119,6 +123,8 @@ function buildCache(
   // clears `stopped`, which is the opener's choice.
   let stopped = !(options.writable ?? true);
   let closed = false;
+  // From `close` being called: nothing written since is sent, and the cache reads as not writable.
+  let closing: Promise<boolean> | null = null;
   const firstRead = createFirstRead({
     storage,
     prefix,
@@ -143,11 +149,12 @@ function buildCache(
     retryMs,
     retryMaxMs,
     writable,
-    closed: () => closed,
+    closed: () => closing !== null,
     stopped: () => stopped,
     settled: (name) => remote.settled(name),
   });
 
+  const sameNow = storage.sameStored?.bind(storage) ?? cloneEqualNow;
   const remote = createRemote({
     prefix,
     values,
@@ -156,7 +163,7 @@ function buildCache(
     live: () => !closed && !stopped,
     read: (key) => storage.get(key),
     same: storage.sameStored?.bind(storage) ?? cloneEqual,
-    sameNow: storage.sameStored?.bind(storage) ?? cloneEqualNow,
+    sameNow,
     retryMs,
     retryMaxMs,
     applied: changed.emit,
@@ -173,7 +180,7 @@ function buildCache(
     queue,
     remote,
     unread: firstRead.unread,
-    done: () => stopped || closed,
+    done: () => stopped || closing !== null,
     emit: changed.emit,
   });
   const flush = local.flush;
@@ -188,28 +195,30 @@ function buildCache(
   const cache: OwnedRecordCache = {
     prefix,
     get writable() {
-      return !closed && writable();
+      return closing === null && writable();
     },
     has: (name) => values.has(name),
     get: (name) => values.get(name),
     entries: (namePrefix = '') => [...values].filter(([name]) => name.startsWith(namePrefix)),
     set: local.set,
     delete: local.remove,
+    sameStored: sameNow,
     subscribe: changed.subscribe,
     flush,
     pending: (name) => queue.owns(name),
     read: firstRead.read,
     whenRead: firstRead.whenRead,
     close: async () => {
-      if (closed) return queue.size === 0 && !local.lost();
+      if (closing) {
+        await closing;
+        return queue.size === 0 && !local.lost();
+      }
       firstRead.stopRetrying();
-      // A write made, or a flush asked for, while this one is on its way is sent before the cache closes.
-      let sent = await flush();
-      while (sent && queue.busy) sent = await flush();
+      closing = queue.close();
+      const sent = await closing;
       closed = true;
-      queue.stopRetrying();
       detach();
-      return sent;
+      return sent && !local.lost();
     },
     onOverruled: overruledEmitter.subscribe,
     seed: (entries) => {

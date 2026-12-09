@@ -1,0 +1,125 @@
+{
+ "run": 445,
+ "area": "core.core.scene.nodes",
+ "commit": "c1db1f25c0c7ade741d73fa006f51e3d533cb1d4",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 5,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T19:51:05.546Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "c1db1f25c0c7ade741d73fa006f51e3d533cb1d4",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/nestedHit.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/nestedHit.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/nestedHit.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/nodeStore.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/nodeStore.ts",
+      "packages/core/src/core/scene/kitOps.ts",
+      "packages/core/src/core/scene/treeEdits.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 196a677f1f (guided)",
+     "sha": "196a677f1f"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 196a677f1f (guided)",
+     "sha": "196a677f1f"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 196a677f1f (guided)",
+     "sha": "196a677f1f"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 709cb48753 (guided)",
+     "sha": "709cb48753"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 93288d6fbc (guided)",
+     "sha": "93288d6fbc"
+    }
+   ],
+   "commits": 12,
+   "branch": "scour444-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 36,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2942,
+     "total": 2942
+    },
+    "gui": true,
+    "tip": "463f543009a3b880034fcbc7dd03999d2ae21ccd"
+   },
+   "repairs": 0,
+   "costUsd": 2.3805314444444448,
+   "minutes": 19.1756,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 444,
+   "area": "core.core.scene.recording"
+  },
+  {
+   "run": 445,
+   "area": "core.core.scene.nodes"
+  },
+  {
+   "run": 446,
+   "area": "core.core.scene.poses"
+  },
+  {
+   "run": 447,
+   "area": "core.core.scene.history"
+  }
+ ]
+}

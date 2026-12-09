@@ -191,6 +191,27 @@ describe('createGestureSource', () => {
     expect(fired).toBe(1);
   });
 
+  it('moves a kept subscription to the dispatcher the getter answers with now, its version still stepping forward', () => {
+    const hub = () => {
+      const subscribers = new Set<() => void>();
+      const d = makeDispatcher([], { subscribe: (fn) => { subscribers.add(fn); return () => { subscribers.delete(fn); }; }, getVersion: () => 7 });
+      return { d, fire: () => { for (const fn of [...subscribers]) fn(); } };
+    };
+    const a = hub();
+    const b = hub();
+    let dispatcher = a.d;
+    const source = createGestureSource(() => dispatcher);
+    let fired = 0;
+    source.subscribe(() => { fired++; });
+    const before = source.getVersion();
+    dispatcher = b.d;
+    expect(source.getVersion()).toBeGreaterThan(before);
+    b.fire();
+    expect(fired).toBe(1);
+    a.fire();
+    expect(fired).toBe(1);
+  });
+
   it('with no dispatcher: a real but never-firing subscription and version 0', () => {
     const source = createGestureSource(() => null);
     let fired = 0;

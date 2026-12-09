@@ -32,14 +32,15 @@ export function createCameraDep<TData, TLayer extends string>(
   const vp = () => viewportOf(world, opts.viewId);
   return {
     get: () => vp().camera,
-    set: opts.set,
+    // Each option is called as a method of `opts`, so one that reads `this` keeps it.
+    set: opts.set.bind(opts),
     size: () => {
       const { width, height } = vp();
       return { width, height };
     },
     up: () => vp().up,
-    ...(opts.origin && { origin: opts.origin }),
-    ...(opts.limits && { limits: opts.limits }),
-    ...(opts.home && { home: opts.home }),
+    ...(opts.origin && { origin: opts.origin.bind(opts) }),
+    ...(opts.limits && { limits: opts.limits.bind(opts) }),
+    ...(opts.home && { home: opts.home.bind(opts) }),
   };
 }

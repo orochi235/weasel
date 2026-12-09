@@ -315,6 +315,10 @@
     "codex": [
      9
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part9_1",
+    "id": "D20"
    }
   },
   {
@@ -486,6 +490,10 @@
      9,
      10
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part9_1",
+    "id": "D21"
    }
   },
   {
@@ -508,6 +516,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part9_1",
+    "id": "D22"
    }
   },
   {
@@ -533,6 +545,10 @@
      9,
      10
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part9_1",
+    "id": "D23"
    }
   },
   {
@@ -559,6 +575,10 @@
      8,
      9
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part9_1",
+    "id": "D19"
    }
   },
   {
@@ -578,6 +598,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part9_1",
+    "id": "D24"
    }
   },
   {
@@ -597,6 +621,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part9_1",
+    "id": "D25"
    }
   },
   {
@@ -716,6 +744,10 @@
     "codex": [
      8
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part9_1",
+    "id": "D26"
    }
   },
   {
@@ -737,6 +769,10 @@
      8,
      10
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part9_1",
+    "id": "D27"
    }
   },
   {
@@ -756,6 +792,10 @@
     "codex": [
      8
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part9_1",
+    "id": "D28"
    }
   },
   {
@@ -802,6 +842,10 @@
     "codex": [
      10
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part9_1",
+    "id": "D29"
    }
   },
   {
@@ -883,6 +927,10 @@
     "sightings": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part9_1",
+    "id": "D30"
    }
   },
   {
@@ -927,7 +975,16 @@
    "from": "85c5b593f15cb0b99e1dd5c006d6d97a2db0ab70",
    "to": "85c5b593f15cb0b99e1dd5c006d6d97a2db0ab70",
    "changed": false
+  },
+  {
+   "id": "D9",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "85c5b593f15cb0b99e1dd5c006d6d97a2db0ab70",
+   "to": "c8a6042f10b6c998debb9e15c2fc8ecfbe991f35",
+   "changed": true
   }
  ],
- "reviewAt": "85c5b593f15cb0b99e1dd5c006d6d97a2db0ab70"
+ "reviewAt": "c8a6042f10b6c998debb9e15c2fc8ecfbe991f35"
 }

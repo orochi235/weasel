@@ -42,7 +42,7 @@ export interface SceneCanvasGeometry {
   picking?: 'pose' | 'shape' | 'pixels';
   /**
    * Grab slop around a shape's outline, in **screen** pixels, so the target keeps
-   * its apparent size at any zoom. Default 4. It widens the outline test under
+   * its apparent size at any zoom. Default the `targets.pickTolerancePx` kit setting, else 4. It widens the outline test under
    * `picking: 'shape'` and grows the pose-rect pre-filter so those outline hits
    * survive it; under `'pixels'` a node painted within this many pixels of the
    * point, along each axis, is hit. Set `0` for exact geometry.

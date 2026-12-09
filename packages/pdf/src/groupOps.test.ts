@@ -66,6 +66,18 @@ describe('writeGroup', () => {
     expect(content).toContain('0 0.3 0.3 rg\n');
   });
 
+  it('sends a paint\'s opacity through the color matrix, as the renderer does', async () => {
+    const opaque = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1];
+    const stops = [{ offset: 0, color: '#f00' }, { offset: 1, color: '#00f' }];
+    const gradient = { kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 10, y: 0 }, units: 'local', stops, opacity: 0.5 } as const;
+    for (const paint of [{ color: '#ff0000', opacity: 0.5 }, gradient]) {
+      const { s } = await render([{ kind: 'group', colorMatrix: opaque, children: [{ ...red, fill: { paint } }] }]);
+      expect(s).not.toContain('/ca 0.5');
+    }
+    const { s } = await render([{ ...red, fill: { paint: { color: '#ff0000', opacity: 0.5 } } }]);
+    expect(s).toContain('/ca 0.5');
+  });
+
   it('drops and reports an isolated group with a NaN alpha, as it does one not isolated', async () => {
     const { content, skipped } = await render([{ kind: 'group', isolate: true, alpha: NaN, children: [red] }]);
     expect(content).not.toContain('Do');
@@ -173,6 +185,16 @@ describe('writeGroup', () => {
     // Paper under the raster, so what the composite cleared does not show the vectors beneath.
     expect(content).toMatch(/1 1 1 rg\n14 19 32 42 re\nf\n.*32 0 0 -42 14 61 cm\n\/Im1 Do\n/s);
     expect(content.match(/0 1 0 rg/g)).toHaveLength(2);
+  });
+
+  it('leaves a command the stream dropped out of a composite\'s backdrop', async () => {
+    const rasterize = vi.fn(async () => pixels());
+    const rejected: DrawCommand = { ...red, stroke: { paint: { color: '#000' }, width: 1, miterLimit: Infinity } };
+    const under: DrawCommand = { kind: 'group', composite: 'destination-over', children: [red] };
+    const { skipped } = await render([rejected, { kind: 'group', children: [rejected, under] }], { rasterize });
+    expect(skipped.map((s) => s.detail)).toEqual(['path has a non-finite coordinate', 'path has a non-finite coordinate']);
+    const [cmds] = rasterize.mock.calls[0] as unknown as [DrawCommand[]];
+    expect(cmds).toEqual([{ kind: 'group', children: [under] }]);
   });
 
   it('rasterizes a composite that clears what its group leaves empty over the whole page', async () => {

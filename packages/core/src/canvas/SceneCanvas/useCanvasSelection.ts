@@ -50,15 +50,15 @@ export function useCanvasSelection<TData, TLayer extends string, TPose>(args: {
   return selection;
 }
 
-/** Seed an empty `scene` with the `initial` passed beside it, once per scene: a scene that already holds a selection
- *  keeps it. In a layout effect, not during render, since the scene has other subscribers. */
+/** Seed an empty `scene` with the `initial` passed beside it, once per scene, so returning to one does not seed it again:
+ *  a scene that already holds a selection keeps it. In a layout effect, not during render, since the scene has other subscribers. */
 function useSeed(scene: Scene<unknown, string, unknown> | Scene<never, never, never>, initial: readonly (NodeId | string)[] | undefined): void {
   const latest = useLatest(initial);
-  const seeded = useRef<unknown>(null);
+  const seeded = useRef(new WeakSet<object>()).current;
   useLayoutEffect(() => {
-    if (seeded.current === scene) return;
-    seeded.current = scene;
+    if (seeded.has(scene)) return;
+    seeded.add(scene);
     const ids = latest.current;
     if (ids && ids.length > 0 && scene.getSelection().length === 0) scene.setSelection(ids.map(asNodeId));
-  }, [scene, latest]);
+  }, [scene, latest, seeded]);
 }

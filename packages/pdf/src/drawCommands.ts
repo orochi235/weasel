@@ -41,6 +41,8 @@ export interface PageCtx {
   /** The language of each run the document writes as text, across every page, as first spelled, keyed by its
    *  lowercase: BCP 47 tags ignore case. Undefined for a run with none. */
   langs: Map<string | undefined, string | undefined>;
+  /** The commands left out of the stream, which a raster of the page so far leaves out too. */
+  dropped: Set<DrawCommand>;
 }
 
 /** One list on the way down to the command being written; `group` holds it, except for the page's own. */
@@ -50,15 +52,31 @@ export interface TrailStep {
   group?: GroupDrawCommand;
 }
 
-/** The page cut off after the command being written: everything before it, inside the groups it sits in. */
-export function pageThrough(trail: readonly TrailStep[]): DrawCommand[] {
+/**
+ * The page cut off after the command being written: everything before it, inside the groups it sits in,
+ * less what `dropped` holds.
+ */
+export function pageThrough(trail: readonly TrailStep[], dropped: ReadonlySet<DrawCommand>): DrawCommand[] {
   let tail: DrawCommand[] = [];
   for (let i = trail.length - 1; i >= 0; i--) {
     const { cmds, at, group } = trail[i]!;
-    const list = [...cmds.slice(0, at), ...(tail.length ? tail : [cmds[at]!])];
+    const list = [...kept(cmds.slice(0, at), dropped), ...(tail.length ? tail : [cmds[at]!])];
     tail = group ? [{ ...group, children: list }] : list;
   }
   return tail;
+}
+
+/** `cmds` without the commands `dropped` holds, at any depth. */
+function kept(cmds: readonly DrawCommand[], dropped: ReadonlySet<DrawCommand>): DrawCommand[] {
+  if (dropped.size === 0) return [...cmds];
+  const out: DrawCommand[] = [];
+  for (const cmd of cmds) {
+    if (dropped.has(cmd)) continue;
+    if (cmd.kind === 'group') out.push({ ...cmd, children: kept(cmd.children, dropped) });
+    else if (cmd.kind === 'text-layer') out.push({ ...cmd, texts: cmd.texts.filter((t) => !dropped.has(t)) });
+    else out.push(cmd);
+  }
+  return out;
 }
 
 export function skip(ctx: PageCtx, detail: string): void {
@@ -81,7 +99,7 @@ function writeShadedFill(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState, p
   out.op('q');
   out.op(fillPathOps(out, cmd.path) ? 'W*' : 'W');
   out.op('n');
-  if (!(sh.alpha >= 1)) setAlpha(ctx, sh.alpha, sh.alpha);
+  if (sh.alpha !== 1) setAlpha(ctx, sh.alpha, sh.alpha);
   if (sh.matrix) out.op('cm', ...mat3.toAffine(sh.matrix));
   if (sh.softMask) out.op('gs', `/${sh.softMask}`);
   out.op('sh', `/${sh.shading}`);
@@ -107,11 +125,20 @@ function writeTextureFill(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState, 
 async function writeFill(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState): Promise<void> {
   const paint = cmd.fill?.paint;
   if (!paint || !fillsAnything(cmd.path)) return;
-  if (isGradientPaint(paint)) return writeShadedFill(ctx, cmd, state, paint);
-  if (paint.kind === 'texture') return writeTextureFill(ctx, cmd, state, paint);
-  // A registered paint kind, which the paint union does not name.
+  const approximated = (by: string) => {
+    if (cmd.vertexColors?.length) skip(ctx, `fill vertexColors approximated by ${by}`);
+  };
+  if (isGradientPaint(paint)) {
+    approximated('the gradient');
+    return writeShadedFill(ctx, cmd, state, paint);
+  }
+  if (paint.kind === 'texture') {
+    approximated('the texture');
+    return writeTextureFill(ctx, cmd, state, paint);
+  }
+  // A registered paint kind, which the paint union does not name, is rasterized vertex colors and all.
   if (!isSolidPaint(paint)) return rasterFill(ctx, cmd, state, (paint as { kind: string }).kind);
-  if (cmd.vertexColors?.length) skip(ctx, 'fill vertexColors approximated by the solid fill');
+  approximated('the solid fill');
   const { rgb, alpha } = solidColor(paint, state);
   const { out } = ctx;
   out.op('q');
@@ -166,6 +193,7 @@ async function writeOne(ctx: PageCtx, cmd: DrawCommand, state: DrawState): Promi
   const skips = ctx.skipped.length;
   const langs = ctx.langs.size;
   if (cmd.kind === 'group' && ctx.trail.length > NESTING_LIMIT) {
+    ctx.dropped.add(cmd);
     return skip(ctx, `groups nest more than ${NESTING_LIMIT} deep; what is deeper is not drawn`);
   }
   try {
@@ -176,6 +204,7 @@ async function writeOne(ctx: PageCtx, cmd: DrawCommand, state: DrawState): Promi
     if (!(err instanceof NonFiniteNumber)) throw err;
     ctx.out.rollback(line);
     ctx.objects.nullUnset(object);
+    ctx.dropped.add(cmd);
     // The languages only this command's text had leave with it.
     for (const key of [...ctx.langs.keys()].slice(langs)) ctx.langs.delete(key);
     // A face that failed to embed is the document's skip, not this command's: the face is never loaded again.

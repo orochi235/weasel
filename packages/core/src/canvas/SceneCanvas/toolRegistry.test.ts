@@ -174,10 +174,20 @@ describe('resolveToolRegistry', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const warned = new Set<string>();
     const own = () => ({ ...tool('own'), bindings: [{ spec: { kind: 'drag' }, actionId: 'insert', opts: { params: { kind: 'widget' } } }] } as Tool);
-    const enabled = resolveFeatures([{ id: 'mine', tools: [own()] }]);
-    resolveToolRegistry({ ...args, enabled, patch: { own: own() }, insertBuilds: () => false, dev: true, warned });
-    resolveToolRegistry({ ...args, enabled, patch: { own: own() }, insertBuilds: () => false, dev: true, warned });
+    resolveToolRegistry({ ...args, enabled: resolveFeatures([{ id: 'mine', tools: [own()] }]), insertBuilds: () => false, dev: true, warned });
+    resolveToolRegistry({ ...args, enabled: resolveFeatures([{ id: 'mine', tools: [own()] }]), insertBuilds: () => false, dev: true, warned });
     expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it("mounts a caller's patch tool at a preset's own id unchecked, as at any other id", () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const inserting = (id: string) => ({ ...tool(id), bindings: [{ spec: { kind: 'drag' }, actionId: 'insert', opts: { params: { kind: 'card' } } }] } as Tool);
+    const mine = inserting('own');
+    const enabled = resolveFeatures([{ id: 'mine', tools: [inserting('own'), tool('after')] }]);
+    const registry = resolveToolRegistry({ ...args, enabled, patch: { own: mine, elsewhere: inserting('elsewhere') }, insertBuilds: () => false, dev: true });
+    expect(Object.keys(registry)).toEqual(['own', 'after', 'elsewhere']);
+    expect(registry.own).toBe(mine);
+    expect(warn).not.toHaveBeenCalled();
   });
 
   it('stays quiet outside dev', () => {

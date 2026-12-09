@@ -4,11 +4,13 @@
  * included, where the layout put it.
  */
 import { cssFamilyName, faceMetricsFor, type FaceMetrics } from '@weasel-js/font';
+import { fillHasInk, paintChipColor } from '@weasel-js/paint';
 import { markdownToRuns, type StyledRun } from './runs';
 import { fontString } from './textStyle';
 import { graphemeEnds, trackedEnd } from './measure/graphemes';
 import { glyphWidth } from './measure/measureText';
 import { glyphTurn } from './glyphTurn';
+import { joiningRuns } from './joiningRuns';
 import { DECORATION_KINDS, decorationRule, type DecorationKind } from './layout/decorationMetrics';
 import {
   layoutCanvasRuns, type FaceMetricsFn, type MarkdownFont, type MarkdownFontOptions, type CanvasMeasureFn, type CanvasPositionedRun,
@@ -43,7 +45,7 @@ function canvasMeasure(ctx: CanvasRenderingContext2D): CanvasMeasureFn {
 }
 
 /** Paint `run` at `x` with its tracking after each grapheme cluster but a soft hyphen: through
- *  the context's own `letterSpacing` where it has one, else a cluster at a time.
+ *  the context's own `letterSpacing` where it has one, else a stretch of letters that join at a time.
  *  A `rotate` turns each cluster that many degrees clockwise about its pen on the baseline. */
 function paintTracked(
   c: CanvasRenderingContext2D, run: CanvasPositionedRun, x: number, y: number,
@@ -69,23 +71,36 @@ function paintTracked(
     return;
   }
   if (tracking === 0) { draw(text, x, y); return; }
-  for (const [cluster, pen] of clusterPens(c, text, x, tracking, rtl)) draw(cluster, pen, y);
+  for (const [stretch, pen] of clusterPens(c, text, x, tracking, rtl, true)) draw(stretch, pen, y);
 }
 
 /** `text`'s grapheme clusters left to right, each with the pen it starts at: in
- *  reverse when `rtl`, as a run at one right-to-left level shows them. A cluster
- *  advances as far as it does beside the one to its right, kerning included, so
- *  the pens land where measuring the whole run put its glyphs. */
+ *  reverse when `rtl`, as a run at one right-to-left level shows them. With `joined`,
+ *  each stretch of clusters that join one another (`joiningRuns`) is one, so Arabic keeps its
+ *  joined forms. A cluster advances as far as it does beside the one to its right, kerning
+ *  included, plus `tracking` for each tracked cluster in it, so the pens land where measuring
+ *  the whole run put its glyphs. */
 function clusterPens(
-  c: CanvasRenderingContext2D, text: string, x: number, tracking: number, rtl: boolean,
+  c: CanvasRenderingContext2D, text: string, x: number, tracking: number, rtl: boolean, joined = false,
 ): [string, number][] {
-  const clusters: string[] = [];
+  const graphemes: string[] = [];
   let from = 0;
   for (const end of graphemeEnds(text)) {
-    clusters.push(text.slice(from, end));
+    graphemes.push(text.slice(from, end));
     from = end;
   }
-  if (rtl) clusters.reverse();
+  const clusters = joined ? joiningRuns(graphemes) : graphemes;
+  let g = 0;
+  const tracks = clusters.map((cluster) => {
+    let n = 0;
+    for (let length = 0; length < cluster.length; g++) {
+      const grapheme = graphemes[g]!;
+      length += grapheme.length;
+      if (trackedEnd(grapheme, grapheme.length)) n++;
+    }
+    return n;
+  });
+  if (rtl) { clusters.reverse(); tracks.reverse(); }
   const out: [string, number][] = [];
   let pen = x;
   clusters.forEach((cluster, i) => {
@@ -94,7 +109,7 @@ function clusterPens(
     const advance = next === undefined
       ? c.measureText(cluster).width
       : c.measureText(rtl ? next + cluster : cluster + next).width - c.measureText(next).width;
-    pen += advance + (trackedEnd(cluster, cluster.length) ? tracking : 0);
+    pen += advance + tracking * tracks[i]!;
   });
   return out;
 }
@@ -116,14 +131,34 @@ function alphabeticBaselineBelow(ctx: CanvasRenderingContext2D): number {
  *  left, 1/2 for center, 1 for right, with `start` and `end` read against its
  *  `direction`. It places the block about `x` and each line within the block. */
 function alignShare(ctx: CanvasRenderingContext2D): number {
-  const rtl = ctx.direction === 'rtl';
   switch (ctx.textAlign) {
     case 'center': return 0.5;
     case 'right': return 1;
-    case 'end': return rtl ? 0 : 1;
-    case 'start': return rtl ? 1 : 0;
+    case 'end': return readsRtl(ctx) ? 0 : 1;
+    case 'start': return readsRtl(ctx) ? 1 : 0;
     default: return 0;
   }
+}
+
+/** Whether `ctx` reads right to left, an `'inherit'` direction resolved as the canvas resolves
+ *  it: by which side of its pen `'start'` alignment sets text. */
+function readsRtl(ctx: CanvasRenderingContext2D): boolean {
+  if (ctx.direction !== 'inherit') return ctx.direction === 'rtl';
+  const align = ctx.textAlign;
+  ctx.textAlign = 'start';
+  const m = ctx.measureText('M');
+  ctx.textAlign = align;
+  return m.actualBoundingBoxLeft > m.actualBoundingBoxRight;
+}
+
+/** What a run's glyphs and rules are filled with: `color`, the all-runs override, where set; else
+ *  the run's own fill as one color; else the Markdown default. `null` for a run whose fill paints
+ *  nothing, which draws no glyph interiors and no rules. */
+function fillStyleOf(run: CanvasPositionedRun, color: string | undefined): string | null {
+  if (color !== undefined) return color;
+  const fallback = run.italic && !run.bold ? 'rgba(255, 255, 255, 0.7)' : '#FFFFFF';
+  if (run.fill === undefined) return fallback;
+  return fillHasInk(run.fill) ? paintChipColor(run.fill.paint) ?? fallback : null;
 }
 
 /**
@@ -132,8 +167,9 @@ function alignShare(ctx: CanvasRenderingContext2D): number {
  * `text` is markdown, read by `markdownToRuns`, or runs already styled. The
  * block, and each line within it, is placed by the context's `textAlign`,
  * and each run by its `textBaseline`. Its `direction` is the base direction a
- * registered bidi engine orders each line by, `'inherit'` read as `'auto'`. The fill pass also paints underline, strikethrough and
- * overline in their run's fill, placed by the same metrics as the GL tier;
+ * registered bidi engine orders each line by, `'inherit'` read as `'auto'`. The fill pass paints each run in
+ * `fontOpts.color` where set, else its own fill, and with it underline, strikethrough and
+ * overline, placed by the same metrics as the GL tier;
  * the stroke pass paints no rules, as on the GL tier.
  */
 export function createMarkdownRenderer(
@@ -202,14 +238,13 @@ export function createMarkdownRenderer(
     };
 
     walk(_ctx, x, y, (run, rx, ry, line) => {
-      const fill = fontOpts.color
-        ?? (run.italic && !run.bold ? 'rgba(255, 255, 255, 0.7)' : '#FFFFFF');
-      _ctx.fillStyle = fill;
-      if (drawsGlyphs(run)) {
-        paintTracked(_ctx, run, rx, ry, (t, tx, ty) => _ctx.fillText(t, tx, ty));
+      const fill = fillStyleOf(run, fontOpts.color);
+      if (fill !== null) {
+        _ctx.fillStyle = fill;
+        if (drawsGlyphs(run)) paintTracked(_ctx, run, rx, ry, (t, tx, ty) => _ctx.fillText(t, tx, ty));
       }
 
-      if (!(run.underline || run.strikethrough || run.overline)) {
+      if (fill === null || !(run.underline || run.strikethrough || run.overline)) {
         flush();
         return;
       }

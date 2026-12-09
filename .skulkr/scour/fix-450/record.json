@@ -1,0 +1,86 @@
+{
+ "run": 450,
+ "area": "apps.draw.src.dev.toolkit",
+ "commit": "0c4b0b82842b1cd3cfc80cbe41d1649d57e28b92",
+ "on": "main",
+ "ledgerCommit": "ae5848da645aa15409fd84a308a31561f3076584",
+ "size": 2,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T20:12:11.387Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "0c4b0b82842b1cd3cfc80cbe41d1649d57e28b92",
+   "defects": [
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/dev/registryProbe.tsx"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/dev/toolkit/ResolutionWidget.tsx",
+      "apps/draw/src/dev/toolkit/useToolReflection.ts",
+      "apps/draw/src/dev/ToolkitBuilder.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed 2643a3233a (guided)",
+     "sha": "2643a3233a"
+    },
+    {
+     "id": "D15",
+     "verdict": "not fixed",
+     "line": "[D15] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 8,
+   "branch": "scour448-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 15,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3888,
+     "total": 3888
+    },
+    "gui": true,
+    "tip": "95f2eb32464c570bccd6eef3703673b1d1a03600"
+   },
+   "repairs": 0,
+   "costUsd": 0.7136323250000002,
+   "minutes": 18.6513,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 448,
+   "area": "apps.draw.src_2"
+  },
+  {
+   "run": 449,
+   "area": "apps.draw.src.dev.inspector"
+  },
+  {
+   "run": 450,
+   "area": "apps.draw.src.dev.toolkit"
+  },
+  {
+   "run": 451,
+   "area": "apps.draw.src.document"
+  }
+ ]
+}

@@ -33,10 +33,10 @@ describe('headFor', () => {
     expect(capped.shaftHalf / 12).toBeCloseTo(capped.headLen / full.headLen);
   });
 
-  it('never lets the shaft outgrow the head it carries', () => {
+  it('never lets the shaft outgrow the head it carries, where the shaft ends under it', () => {
     const blunt = { lenRatio: 1, maxShare: 0.5, aspect: 0.25 };
     const s = headFor(8, Number.POSITIVE_INFINITY, blunt);
-    expect(s.shaftHalf).toBeLessThanOrEqual(s.headHalf);
+    expect(s.shaftHalf).toBeLessThanOrEqual(s.headHalf * (1 - HEAD_OVERDRAW));
   });
 });
 

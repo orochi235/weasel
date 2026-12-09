@@ -7,8 +7,11 @@ describe('encodeUrlHash / decodeUrlHash', () => {
     expect(decodeUrlHash(encodeUrlHash(original))).toBe(original);
   });
 
-  it('returns null for an empty or invalid hash', () => {
-    expect(decodeUrlHash('')).toBeNull();
+  it('round-trips the empty string', () => {
+    expect(decodeUrlHash(encodeUrlHash(''))).toBe('');
+  });
+
+  it('returns null for an invalid hash', () => {
     expect(decodeUrlHash('not-base64!!!')).toBeNull();
   });
 

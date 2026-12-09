@@ -2079,6 +2079,7 @@
     "parseHexBytes": "function",
     "parseSnapshot": "function",
     "parseUnitExpr": "function",
+    "passesPickGates": "function",
     "pastDragThreshold": "function",
     "pasteboardOn": "function",
     "pathAnchorPoints": "function",

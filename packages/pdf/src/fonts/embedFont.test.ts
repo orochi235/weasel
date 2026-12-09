@@ -6,6 +6,8 @@ import { name, PdfObjects } from '../objects';
 import { latin1 } from '../latin1';
 import { DocumentFonts } from './embedFont';
 import { type PdfFontSource, registryFontSource } from './fontSource';
+import { tinySfnt } from './sfnt.fixture';
+import { glyphCount } from './subset';
 import type { PdfSkip } from '../writePdf';
 
 const INTER_TTF = resolve(import.meta.dirname, '../../../../assets/fonts/inter/inter.ttf');
@@ -106,6 +108,17 @@ describe('DocumentFonts', () => {
     expect(await tag([0x41])).not.toBe(await tag([0x42]));
   });
 
+  it('tags two faces\' subsets of the same glyphs apart, even under one PostScript name', async () => {
+    registerInter('pdf-inter-tag-a');
+    registerInter('pdf-inter-tag-b');
+    const objects = new PdfObjects();
+    const fonts = new DocumentFonts(objects, registryFontSource);
+    for (const family of ['pdf-inter-tag-a', 'pdf-inter-tag-b']) (await fonts.face(family, 400, 'normal'))!.use(0x41);
+    const names = [...(await render(objects, fonts)).matchAll(/\/FontName \/(\S+)/g)].map((m) => m[1]);
+    expect(names).toHaveLength(2);
+    expect(names[0]).not.toBe(names[1]);
+  });
+
   it('maps every glyph used back to its character', async () => {
     registerInter('pdf-inter-map');
     const objects = new PdfObjects();
@@ -122,6 +135,7 @@ describe('DocumentFonts', () => {
     registerInter('pdf-inter-blocks');
     const objects = new PdfObjects();
     const source = withEmbedding({
+      sfnt: tinySfnt([], 0xffff),
       glyphIndexOf: (cp) => (cp >= 0x4e00 ? (cp % 0x10000) + 1 : null),
       advanceOfGlyph: () => 500,
     });
@@ -172,6 +186,24 @@ describe('DocumentFonts', () => {
     const s = await render(objects, fonts);
     expect(s).toContain('1 beginbfchar');
     expect(s).not.toMatch(/^<0000> <00/m);
+  });
+
+  it('gives a further reading a free code below the glyph ids once none is left past them', async () => {
+    registerInter('pdf-inter-full');
+    const source = withEmbedding({ sfnt: tinySfnt([], 0xffff), advanceOfGlyph: () => 500 });
+    const font = (await new DocumentFonts(new PdfObjects(), source).face('pdf-inter-full', 400, 'normal'))!;
+    const codes = ['a', 'b', 'c'].map((t) => font.useGlyph(5, t));
+    expect(codes).toEqual([5, 0xffff, 0xfffe]);
+    expect(font.readsAs(0xfffe)).toBe('c');
+    expect(font.useGlyph(0xfffe, 'd')).toBe(0xfffd);
+  });
+
+  it('answers null for a glyph id past the face\'s last glyph, so it is drawn as an outline', async () => {
+    registerInter('pdf-inter-past');
+    const font = (await new DocumentFonts(new PdfObjects(), registryFontSource).face('pdf-inter-past', 400, 'normal'))!;
+    const count = glyphCount(interBytes());
+    expect(font.useGlyph(count - 1, 'A')).not.toBeNull();
+    expect(font.useGlyph(count, 'A')).toBeNull();
   });
 
   it('answers null for a CFF face, a restricted face, or no bytes', async () => {
@@ -248,6 +280,20 @@ describe('DocumentFonts', () => {
     expect(() => font.ref).toThrow();
     font.use(0x41);
     expect(font.ref.id).toBeGreaterThan(0);
+  });
+
+  it('reports a face embedded whole whose dropped-in-a-subset table lies past its end', async () => {
+    registerInter('pdf-inter-gasp');
+    const sfnt = interBytes();
+    const v = new DataView(sfnt);
+    for (let i = 0; i < v.getUint16(4); i++) {
+      if (String.fromCharCode(...new Uint8Array(sfnt, 12 + i * 16, 4)) === 'gasp') v.setUint32(12 + i * 16 + 8, sfnt.byteLength);
+    }
+    const source = withEmbedding({ sfnt });
+    expect(await new DocumentFonts(new PdfObjects(), source).face('pdf-inter-gasp', 400, 'normal')).not.toBeNull();
+    const skipped: PdfSkip[] = [];
+    expect(await new DocumentFonts(new PdfObjects(), source, false, skipped).face('pdf-inter-gasp', 400, 'normal')).toBeNull();
+    expect(skipped[0]!.detail).toContain('"gasp" table runs past its end');
   });
 
   it('treats a rejected embedding as no face', async () => {

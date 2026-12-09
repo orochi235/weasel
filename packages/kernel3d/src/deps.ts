@@ -35,19 +35,25 @@ const OFF_SCREEN = Object.freeze({ x: NaN, y: NaN, width: NaN, height: NaN });
 
 /**
  * The viewport a drag casts through. One whose camera stops casting rays mid-gesture keeps moving through the last
- * that did, rather than snapping the node back. Mid-gesture means a preview is in flight; a call with none, as a
- * gesture's first frame and a nudge are, starts afresh, so no gesture moves through an earlier one's camera.
+ * that did, rather than snapping the node back. Mid-gesture means the nodes under override when that viewport last
+ * cast are under override still; a call with none, as a gesture's first frame and a nudge are, or with a preview on
+ * other nodes only, starts afresh, so no gesture moves through an earlier one's camera.
  */
 function createCastableViewportReader<TData, TLayer extends string>(
   world: World3d<TData, TLayer>, viewId: string | null | undefined,
 ): () => Viewport3d | null {
-  let lastCastable: Viewport3d | null = null;
+  let last: { vp: Viewport3d; held: readonly NodeId[] } | null = null;
   return () => {
     const vp = viewportOf(world, viewId);
     const rect = rectOf(vp);
-    if (rayAt(vp, { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 })) lastCastable = vp;
-    else if (world.scene.overrides.ids().length === 0) lastCastable = null;
-    return lastCastable;
+    const { overrides } = world.scene;
+    const held = overrides.ids();
+    if (rayAt(vp, { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 })) {
+      last = { vp, held: [...held] };
+      return vp;
+    }
+    if (held.length === 0) last = null;
+    return last && last.held.length > 0 && last.held.every((id) => overrides.read(id) !== undefined) ? last.vp : null;
   };
 }
 
@@ -82,14 +88,19 @@ function pickOnRay<TData, TLayer extends string>(
 }
 
 /**
- * `<SceneCanvas geometry={{ pickEvery }}>` over a 3D world: the node along the
- * ray the point names, cast from the camera of the view the pick is asked for,
- * passing over the layers that view does not paint.
+ * `<SceneCanvas geometry={{ pickEvery }}>` over a 3D world: every node the ray
+ * the point names enters, back to front with the nearest last, cast from the
+ * camera of the view the pick is asked for, passing over the layers that view
+ * does not paint. The canvas takes the nearest its own gates leave, so a front
+ * solid it gates out leaves the one behind it pickable.
  */
 export function createPickNearest<TData, TLayer extends string>(
   world: World3d<TData, TLayer>,
-): (point: { x: number; y: number }, view?: PickingView) => NodeId | null {
-  return (point, view) => pickOnRay(world, view?.viewId, point, undefined, layerGateOf(view));
+): (point: { x: number; y: number }, view?: PickingView) => NodeId[] {
+  return (point, view) => {
+    const ray = rayAt(viewportOf(world, view?.viewId), point);
+    return ray ? worldPickIndex(world).onRay(ray, null, 1, layerGateOf(view)) : [];
+  };
 }
 
 /** The asking view's layer gate, called as a method so it keeps its receiver. */
@@ -104,7 +115,7 @@ export interface AreaSelect3dOptions {
   entered?: EnteredGroupApi;
 }
 
-/** Marquee: the nodes whose projected box the screen rectangle touches, in render
+/** Marquee: the nodes in reach whose projected box the screen rectangle touches, in render
  *  order, less those on a layer the view the marquee was drawn in does not paint.
  *  It casts through `viewId`'s camera when given, else through the asking view's. */
 export function createAreaSelect3dDep<TData, TLayer extends string>(
@@ -205,8 +216,6 @@ export function createSnap3dDep<TData, TLayer extends string>(
 export function createPoseDescriptor<TData, TLayer extends string>(
   world: World3d<TData, TLayer>, viewId?: string | null,
 ): PoseDescriptor<Pose3, Node3d<TData, TLayer>> {
-  const up = world.up ?? DEFAULT_UP;
-  const upAxis = groundAxes(up).up;
   const specialized = new WeakMap<object, PoseDescriptor<Pose3, Node3d<TData, TLayer>>>();
 
   const castableViewport = createCastableViewportReader(world, viewId);
@@ -257,7 +266,9 @@ export function createPoseDescriptor<TData, TLayer extends string>(
         if (lead) return { ...pose, position: shiftedBy(pose.position, lead.from.position, lead.to.position) };
         const vp = castableViewport();
         const box = vp && boundsIn(vp, pose);
-        return vp && box ? draggedOnLevel(vp, box, pose, { x: dx, y: dy }, up, upAxis) : pose;
+        // Read per call, as the camera reads it: a host may turn the world's up between gestures.
+        const up = world.up ?? DEFAULT_UP;
+        return vp && box ? draggedOnLevel(vp, box, pose, { x: dx, y: dy }, up, groundAxes(up).up) : pose;
       },
 
       supportsRotation() {

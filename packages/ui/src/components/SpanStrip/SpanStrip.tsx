@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type ReactElement } from 'react';
 import type { Span } from '@weasel-js/ui-input';
-import { atFraction, placeSpans, spokenAt, stripWindow, type SpanStripSpan } from './spanLayout';
+import { atFraction, atIn, placeSpans, spokenAt, stripWindow, type SpanStripSpan } from './spanLayout';
 import { SpanPlayed, SpanSegments } from './SpanSegments';
 import { SpanPlayhead, SpanSeams } from './SpanMarks';
 import { useSpanSeek } from './useSpanSeek';
@@ -41,9 +41,9 @@ export function SpanStrip({ spans, window, at, onSeek, 'aria-label': label, valu
       role={onSeek ? 'slider' : 'meter'}
       tabIndex={onSeek ? 0 : undefined}
       aria-label={label}
-      aria-valuemin={Math.round(win.from)}
-      aria-valuemax={Math.round(win.to)}
-      aria-valuenow={Math.round(Math.min(win.to, Math.max(win.from, at)))}
+      aria-valuemin={win.from}
+      aria-valuemax={win.to}
+      aria-valuenow={atIn(win, at)}
       aria-valuetext={valueText ?? spokenAt(placed, win, at)}
       data-seekable={onSeek ? 'true' : undefined}
       {...seek}

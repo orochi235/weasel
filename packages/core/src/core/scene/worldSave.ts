@@ -17,6 +17,26 @@ export interface PlacedSpec<TPose> {
   derivePose?: unknown;
 }
 
+/** `specs` by id, leaving out any without one. */
+export function specsById<TSpec extends PlacedSpec<unknown>>(specs: readonly TSpec[]): Map<string, TSpec> {
+  const byId = new Map<string, TSpec>();
+  for (const spec of specs) if (spec.id !== undefined) byId.set(spec.id, spec);
+  return byId;
+}
+
+/** The spec whose frame `spec`'s pose is stored in: its nearest ancestor among `byId` that defines one, passing over
+ *  envelopes. `null` at the top of the tree, or where an ancestor is not among `byId`. */
+export function frameSpecOf<TSpec extends PlacedSpec<unknown>>(spec: TSpec, byId: ReadonlyMap<string, TSpec>): TSpec | null {
+  const seen = new Set<string>();
+  let at = spec.parent == null ? undefined : byId.get(spec.parent);
+  while (at !== undefined && at.id !== undefined && !seen.has(at.id)) {
+    if (definesFrame(at)) return at;
+    seen.add(at.id);
+    at = at.parent == null ? undefined : byId.get(at.parent);
+  }
+  return null;
+}
+
 /**
  * `specs`, whose every pose is world, with each pose made local to the frame
  * it is stored in under `composition`: an old save as it loads, or a tree an
@@ -29,20 +49,9 @@ export function localizeWorldPoses<TPose, TSpec extends PlacedSpec<TPose>>(
   specs: readonly TSpec[],
   composition: PoseComposition<TPose>,
 ): TSpec[] {
-  const byId = new Map<string, TSpec>();
-  for (const spec of specs) if (spec.id !== undefined) byId.set(spec.id, spec);
-  const frameOf = (spec: TSpec): TSpec | null => {
-    const seen = new Set<string>();
-    let at = spec.parent == null ? undefined : byId.get(spec.parent);
-    while (at !== undefined && at.id !== undefined && !seen.has(at.id)) {
-      if (definesFrame(at)) return at;
-      seen.add(at.id);
-      at = at.parent == null ? undefined : byId.get(at.parent);
-    }
-    return null;
-  };
+  const byId = specsById(specs);
   return specs.map((spec) => {
-    const frame = frameOf(spec);
+    const frame = frameSpecOf(spec, byId);
     const local = frame === null ? null : composition.decompose(frame.pose, spec.pose);
     return local === null ? spec : { ...spec, pose: local };
   });

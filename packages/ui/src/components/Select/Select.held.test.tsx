@@ -86,4 +86,18 @@ describe('a Select with a disabled option', () => {
     expect(onChange).toHaveBeenCalledTimes(2);
     expect(onChange).toHaveBeenLastCalledWith('r');
   });
+
+  it('refuses an autofill of it that comes after an arrow key', async () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <form><Select aria-label="Color" name="color" options={OPTIONS} defaultSelectedKey="r" onSelectionChange={onChange} /></form>,
+    );
+    const trigger = screen.getByRole('button', { name: /Color/ });
+    act(() => trigger.focus());
+    key(trigger, 'ArrowLeft');
+    await Promise.resolve();
+    act(() => { fireEvent.change(container.querySelector('select') as HTMLSelectElement, { target: { value: 'g' } }); });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(trigger).toHaveTextContent('Red');
+  });
 });

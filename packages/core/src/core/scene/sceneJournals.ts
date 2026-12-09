@@ -10,6 +10,8 @@ interface OpenJournals {
   /** Track `raw` as opened inside `parent`, the wrapper it was opened from. */
   wrap(raw: Journal, parent?: Journal): Journal;
   close(wrapped: Journal): void;
+  /** Mark `wrapped` as suspending, so the inactive state its raw journal reports next is not read as closed. */
+  suspending(wrapped: Journal, on: boolean): void;
 }
 
 /** A journal drives adapter mutation itself, so its applies and undos
@@ -68,7 +70,13 @@ function wrapJournal(raw: Journal, env: SceneHistoryEnv, open: OpenJournals): Jo
     },
     // Opening, suspending and resuming move what the scene's `canUndo` answers from, so each notifies.
     suspend() {
-      raw.suspend();
+      open.suspending(wrapped, true);
+      try {
+        raw.suspend();
+      } catch (e) {
+        open.suspending(wrapped, false);
+        throw e;
+      }
       notify();
     },
     isActive: () => raw.isActive(),
@@ -99,17 +107,34 @@ export function createSceneJournals(env: SceneHistoryEnv): SceneJournals {
     for (let p: Journal | undefined = j; p; p = parents.get(p)) if (p === ancestor) return true;
     return false;
   };
+  const suspended = new WeakSet<Journal>();
+  const unwatch = new WeakMap<Journal, () => void>();
   const open: OpenJournals = {
     wrap(raw, parent) {
       const wrapped = wrapJournal(raw, env, open);
       raws.set(wrapped, raw);
       if (parent) parents.set(wrapped, parent);
       opened.push(wrapped);
+      // The raw journal can close without the wrapper: cancelled with a journal it was opened in that was not opened here.
+      unwatch.set(wrapped, raw.subscribe(() => {
+        if (raw.isActive()) suspended.delete(wrapped);
+        else if (!suspended.has(wrapped)) open.close(wrapped);
+      }));
       return wrapped;
     },
     // A journal opened inside one that closed is closed with it, or can never write again.
     close(wrapped) {
-      for (let i = opened.length - 1; i >= 0; i--) if (within(opened[i]!, wrapped)) opened.splice(i, 1);
+      for (let i = opened.length - 1; i >= 0; i--) {
+        const j = opened[i]!;
+        if (!within(j, wrapped)) continue;
+        opened.splice(i, 1);
+        unwatch.get(j)?.();
+        unwatch.delete(j);
+      }
+    },
+    suspending(wrapped, on) {
+      if (on) suspended.add(wrapped);
+      else suspended.delete(wrapped);
     },
   };
   return {

@@ -1,5 +1,5 @@
 import { sameValue as same } from './sameValue';
-import type { AddNodeSpec, NodeId, Scene } from './types';
+import type { AddNodeSpec, Node, NodeId, Scene } from './types';
 
 /**
  * Bring `scene` from `prev` to `next`: add what `next` gained, remove what it
@@ -31,6 +31,9 @@ export function reconcileSpecs<TData, TLayer extends string, TPose>(
   }
   const removing = scene.removalClosure(gone.filter((id) => scene.get(id) !== undefined));
   const removed = new Set(removing);
+  // A node removal takes only because it goes with a replaced one comes back as the scene had it.
+  const replaced = new Set(gone);
+  const taken = new Map(removing.filter((id) => !replaced.has(id)).map((id) => [id, scene.get(id)!] as const));
 
   // A replaced node is the same node to whoever selected it or scrolled it.
   const selected = scene.getSelection();
@@ -53,6 +56,8 @@ export function reconcileSpecs<TData, TLayer extends string, TPose>(
       const before = prevById.get(id);
       if (scene.get(id) === undefined || before === undefined || removed.has(id)) {
         scene.add(spec);
+        const live = taken.get(id);
+        if (live !== undefined && before !== undefined) restoreLive(scene, id, spec, before, live);
         continue;
       }
       const parent = spec.parent ?? null;
@@ -82,6 +87,36 @@ export function reconcileSpecs<TData, TLayer extends string, TPose>(
       scene.setSelection(selected.filter((id) => scene.get(id) !== undefined));
     }
   }));
+}
+
+/** Give `id`, just added again from `spec`, each field `live` held where `spec` and `before` agree on it: what the
+ *  scene did to the node since `before` survives its re-add as it survives an update. */
+function restoreLive<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>,
+  id: NodeId,
+  spec: AddNodeSpec<TData, TLayer, TPose>,
+  before: AddNodeSpec<TData, TLayer, TPose>,
+  live: Node<TData, TLayer, TPose>,
+): void {
+  const kept = <T>(stated: T, was: T, now: T): boolean => same(stated, was) && !same(now, stated);
+  if (kept(spec.parent ?? null, before.parent ?? null, live.parent) && (live.parent === null || scene.get(live.parent) !== undefined)) {
+    scene.move(id, live.parent);
+  }
+  if (spec.layer === before.layer) restoreLayer(scene, id, live.layer);
+  if (kept(spec.dependsOn, before.dependsOn, live.dependsOn)) scene.setDependsOn(id, live.dependsOn);
+  if (kept(spec.data, before.data, live.data)) scene.update(id, { data: live.data });
+  if (kept(spec.units, before.units, live.units)) scene.setUnits(id, live.units ?? null);
+  if (spec.clip === before.clip && live.clip !== spec.clip) scene.setClip(id, live.clip ?? null);
+  if (kept(spec.page, before.page, live.page)) scene.setPage(id, live.page ?? null);
+  if (kept(spec.pageRun, before.pageRun, live.pageRun)) scene.setPageRun(id, live.pageRun ?? null);
+  if (kept(spec.lod, before.lod, live.lod)) scene.setLod(id, live.lod ?? null);
+  if (kept(spec.pose, before.pose, live.pose)) scene.setPose(id, live.pose);
+  if ((spec.hidden === true) === (before.hidden === true) && (live.hidden === true) !== (spec.hidden === true)) {
+    scene.setHidden(id, live.hidden === true);
+  }
+  if ((spec.locked === true) === (before.locked === true) && (live.locked === true) !== (spec.locked === true)) {
+    scene.setLocked(id, live.locked === true);
+  }
 }
 
 /** Put `id` back on `layer` where its parent's layer, which may have just moved, still lets it stand there. */

@@ -121,3 +121,42 @@ describe('an unreadable document', () => {
     expect(localStorage.getItem('k')).toBe('3');
   });
 });
+
+describe('keeping an unreadable entry aside', () => {
+  it('compares with the equality of the store it is kept in, not JSON', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const original = { metadata: new Map([['font', 'A']]) };
+    const data = new Map<string, unknown>([['doc', original], ['doc:unreadable', { metadata: new Map([['font', 'B']]) }]]);
+    const records = createRecordCache({ storage: store(data, new Set()), prefix: '', initial: data, retryMs: false });
+    readStored('doc', read, () => 0, records);
+    expect(await writeSession(['doc', 1], [], records)).toBe(true);
+    expect([...data.values()]).toContainEqual(original);
+    await records.close();
+  });
+});
+
+describe('a second unreadable entry', () => {
+  it('is kept beside the first copy aside rather than over it', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const data = new Map<string, unknown>([['doc', 'eight'], ['doc:unreadable', 'seven']]);
+    const records = createRecordCache({ storage: store(data, new Set()), prefix: '', initial: data, retryMs: false });
+    readStored('doc', read, () => 0, records);
+    expect(await writeSession(['doc', 1], [], records)).toBe(true);
+    expect([data.get('doc'), data.get('doc:unreadable'), data.get('doc:unreadable:2')]).toEqual([1, 'seven', 'eight']);
+    await records.close();
+  });
+});
+
+describe('an unreadable dependent', () => {
+  it('is neither written over nor removed by a save of its document while its copy aside fails to save', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const refuse = new Set(['undo:unreadable']);
+    const data = new Map<string, unknown>([['scene', 1], ['undo', 'seven']]);
+    const records = createRecordCache({ storage: store(data, refuse), prefix: '', initial: data, retryMs: false });
+    readStored('undo', read, () => 0, records);
+    expect(await writeSession(['scene', 2], [['undo', 3]], records)).toBe(false);
+    expect(await writeSession(['scene', 2], [['undo', undefined]], records)).toBe(false);
+    expect([data.get('scene'), data.get('undo')]).toEqual([1, 'seven']);
+    await records.close();
+  });
+});

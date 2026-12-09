@@ -55,6 +55,16 @@ describe('reconcileSpecs', () => {
     expect(scene.get(id('e'))).toBeDefined();
   });
 
+  it('keeps what the scene did to a child its replaced parent took with it, where the specs did not change it', () => {
+    const prev = [box('g', 0, { kind: 'group' }), box('c', 0, { parent: id('g') })];
+    const scene = sceneOf(prev);
+    scene.setPose(id('c'), { x: 40, y: 0, width: 10, height: 10 });
+    reconcileSpecs(scene, prev, [box('g', 0, { kind: 'mark' }), box('c', 0, { parent: id('g'), data: { label: 'x' } })]);
+    expect(scene.get(id('g'))!.kind).toBe('mark');
+    expect(scene.get(id('c'))!.pose.x).toBe(40);
+    expect(scene.get(id('c'))!.data).toEqual({ label: 'x' });
+  });
+
   it('re-adds a node the scene lost', () => {
     const prev = [box('a', 0)];
     const scene = sceneOf(prev);

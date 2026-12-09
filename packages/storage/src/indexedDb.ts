@@ -22,17 +22,55 @@ function prefixRange(prefix: string): IDBKeyRange {
   return IDBKeyRange.lowerBound(prefix);
 }
 
-/** The channel named `name`, opened on first call; null where there is no `BroadcastChannel`. */
-function lazyChannel(name: string): () => NodeChannel | null {
+/** The `BroadcastChannel` name for `store` in `database`, which no other pair of names shares. */
+export function channelName(database: string, store: string): string {
+  return `weasel-storage:${JSON.stringify([database, store])}`;
+}
+
+/** An adapter's channel, named `name`: open while anything subscribes, and closed when the last subscriber stops. */
+interface AdapterChannel {
+  /** The channel, held open until `release` is called; null where there is no `BroadcastChannel`. */
+  hold(): { channel: NodeChannel; release: () => void } | null;
+  /** Tell other adapters of `changes`, on the held channel, or on one opened for the message and closed after. */
+  post(changes: StorageChange[]): void;
+}
+
+function createAdapterChannel(name: string): AdapterChannel {
   let channel: NodeChannel | null = null;
-  return () => {
-    if (typeof BroadcastChannel === 'undefined') return null;
-    if (!channel) {
-      channel = new BroadcastChannel(name) as NodeChannel;
-      // Node keeps its event loop alive for an open channel; a browser has no unref.
-      channel.unref?.();
-    }
-    return channel;
+  let holders = 0;
+  const openChannel = (): NodeChannel => {
+    const opened = new BroadcastChannel(name) as NodeChannel;
+    // Node keeps its event loop alive for an open channel; a browser has no unref.
+    opened.unref?.();
+    return opened;
+  };
+  return {
+    hold() {
+      if (typeof BroadcastChannel === 'undefined') return null;
+      channel ??= openChannel();
+      const held = channel;
+      holders++;
+      let released = false;
+      const release = (): void => {
+        if (released) return;
+        released = true;
+        if (--holders > 0) return;
+        held.close();
+        channel = null;
+      };
+      return { channel: held, release };
+    },
+    post(changes) {
+      if (typeof BroadcastChannel === 'undefined') return;
+      // A subscriber's own channel never hears what it posts, so this adapter's writes reach only others.
+      if (channel) {
+        channel.postMessage(changes);
+        return;
+      }
+      const once = openChannel();
+      once.postMessage(changes);
+      once.close();
+    },
   };
 }
 
@@ -141,10 +179,8 @@ export function createIndexedDbAdapter({
     });
   };
 
-  const getChannel = lazyChannel(`weasel-storage:${database}:${store}`);
-  const announce = (changes: StorageChange[]): void => {
-    getChannel()?.postMessage(changes);
-  };
+  const channel = createAdapterChannel(channelName(database, store));
+  const announce = (changes: StorageChange[]): void => channel.post(changes);
 
   const adapter: StorageAdapter = {
     get: (key) =>
@@ -186,18 +222,19 @@ export function createIndexedDbAdapter({
       return () => requests.map(([key, request]): StorageChange => [key, request.result as unknown]);
     });
 
-  if (typeof BroadcastChannel !== 'undefined') adapter.subscribe = createSubscribe(getChannel, readStored);
+  if (typeof BroadcastChannel !== 'undefined') adapter.subscribe = createSubscribe(channel, readStored);
   return adapter;
 }
 
 /** A `subscribe` hearing other tabs' announcements on `channel`, each read back with `readStored`. */
 function createSubscribe(
-  channel: () => NodeChannel | null,
+  channel: AdapterChannel,
   readStored: (keys: string[]) => Promise<StorageChange[]>,
 ): NonNullable<StorageAdapter['subscribe']> {
   return (prefix, on) => {
-    const ch = channel();
-    if (!ch) return () => {};
+    const held = channel.hold();
+    if (!held) return () => {};
+    const ch = held.channel;
     let live = true;
     // Announcements carry no commit order, so a tab suspended before announcing can announce an older value
     // late. Each is read back and delivered in turn as what the database holds; failing that, as announced.
@@ -218,8 +255,10 @@ function createSubscribe(
     };
     ch.addEventListener('message', handler);
     return () => {
+      if (!live) return;
       live = false;
       ch.removeEventListener('message', handler);
+      held.release();
     };
   };
 }

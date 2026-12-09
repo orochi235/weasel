@@ -58,9 +58,11 @@ const trackOf = (span: SpanStripSpan): number => Math.max(0, Math.floor(span.tra
 const trackSpanOf = (span: SpanStripSpan): number => Math.max(1, Math.floor(span.trackSpan ?? 1));
 const coveredBy = (span: SpanStripSpan): number[] => Array.from({ length: trackSpanOf(span) }, (_, i) => trackOf(span) + i);
 
+interface Timed { span: SpanStripSpan; start: number; end: number }
+
 /** Each span's start and end in the strip's time, every one without a `start` following the latest end on the tracks
  *  it covers. */
-function timed(spans: readonly SpanStripSpan[], origin: number): { span: SpanStripSpan; start: number; end: number }[] {
+function timed(spans: readonly SpanStripSpan[], origin: number): Timed[] {
   const cursors = new Map<number, number>();
   return spans.map((span) => {
     const covered = coveredBy(span);
@@ -74,19 +76,42 @@ function timed(spans: readonly SpanStripSpan[], origin: number): { span: SpanStr
 /** The window a strip shows: `window` as given, or else from 0 to where the last span ends. */
 export function stripWindow(spans: readonly SpanStripSpan[], window?: Span): Span {
   if (window) return window;
-  return { from: 0, to: Math.max(0, ...timed(spans, 0).map((t) => t.end)) };
+  let to = 0;
+  for (const t of timed(spans, 0)) to = Math.max(to, t.end);
+  return { from: 0, to };
+}
+
+/** Each stripe's latest start, the index of the span making it, and the latest start of any other span there. */
+interface Latest { first: number; by: number; second: number }
+
+function latestStarts(all: readonly Timed[]): Map<number, Latest> {
+  const latest = new Map<number, Latest>();
+  all.forEach(({ span, start }, i) => {
+    if (Number.isNaN(start)) return;
+    for (const t of coveredBy(span)) {
+      const l = latest.get(t);
+      if (!l) latest.set(t, { first: start, by: i, second: -Infinity });
+      else if (start >= l.first) latest.set(t, { first: start, by: i, second: l.first });
+      else if (start > l.second) l.second = start;
+    }
+  });
+  return latest;
 }
 
 /** Every span placed along `win`, a fraction of it from its start and a fraction long. */
 export function placeSpans(spans: readonly SpanStripSpan[], win: Span): PlacedSpan[] {
-  const tracks = Math.max(1, ...spans.map((span) => trackOf(span) + trackSpanOf(span)));
+  let tracks = 1;
+  for (const span of spans) tracks = Math.max(tracks, trackOf(span) + trackSpanOf(span));
   const all = timed(spans, win.from);
-  const sharesStripe = (a: SpanStripSpan, b: SpanStripSpan) =>
-    trackOf(a) < trackOf(b) + trackSpanOf(b) && trackOf(b) < trackOf(a) + trackSpanOf(a);
-  return all.map(({ span, start, end }) => ({
+  const latest = latestStarts(all);
+  const othersStartBy = (i: number, end: number, span: SpanStripSpan) => coveredBy(span).some((t) => {
+    const l = latest.get(t);
+    return l !== undefined && (l.by === i ? l.second : l.first) >= end;
+  });
+  return all.map(({ span, start, end }, i) => ({
     span, start, end, from: spanFraction(win, start), share: spanShare(win, end - start),
     track: trackOf(span), trackSpan: trackSpanOf(span), tracks,
-    open: !all.some((o) => o.span !== span && o.start >= end && sharesStripe(span, o.span)),
+    open: !othersStartBy(i, end, span),
   }));
 }
 
@@ -95,6 +120,9 @@ export const clamp01 = (f: number): number => (f > 0 ? Math.min(1, f) : 0);
 
 /** Where `at` sits along `win`, held between 0 and 1. */
 export const atFraction = (win: Span, at: number): number => clamp01(spanFraction(win, at));
+
+/** `at` held inside `win`, a NaN at its start. */
+export const atIn = (win: Span, at: number): number => (at > win.from ? Math.min(win.to, at) : win.from);
 
 /** The time at fraction `f` of `win`, held inside it. */
 export const msAtFraction = (win: Span, f: number): number => spanValue(win, clamp01(f));
@@ -106,9 +134,10 @@ export function spanAt(placed: readonly PlacedSpan[], at: number): SpanStripSpan
   return placed.filter((p) => p.start <= at).sort((x, y) => y.start - x.start)[0]?.span;
 }
 
-/** How a screen reader says where `at` is, when the caller gives no words of its own: `fix, 40% through`. */
+/** How a screen reader says where `at` is, held inside `win` as the playhead is, when the caller gives no words of its
+ *  own: `fix, 40% through`. */
 export function spokenAt(placed: readonly PlacedSpan[], win: Span, at: number): string {
-  const span = spanAt(placed, at);
+  const span = spanAt(placed, atIn(win, at));
   const pct = `${Math.round(atFraction(win, at) * 100)}% through`;
   return span ? `${span.label}, ${pct}` : pct;
 }

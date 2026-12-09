@@ -4,6 +4,29 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## In flight: weasel onto `@msb235/blits` 1.9.1 (2026-12-09)
+
+Mike's words (2026-12-08): "blits 1.9 is dropping; we should update our references from the local copy". On 1.9.0's
+fleet failures he agreed (2026-12-08) to revert blits' D14 and ship 1.9.1.
+
+**Branch `blits-1.9`, worktree `.claude/worktrees/blits-1.9`.** Green on the fleet at `4e5e06c6c4`: a full
+`test:batch` at `302dd2aab`, then `test:fleet -- HEAD --since 302dd2aab` after merging `main`. `main` keeps moving
+under the scour loop, so `--ff-only` failed twice. **Next:** merge `main` into `blits-1.9`, run
+`npm run test:fleet -- HEAD --since <last green sha>`, fast-forward `main` the moment it is green (or fold the branch
+into the scour loop's next batch), then remove the worktree and branch. On merge, the old "**blits:** the `passAt`
+overflow fix" paragraph below goes too (the branch deletes it).
+
+Decisions not in the code:
+- **Repeated `keys` stops jump again.** blits 1.9.0's D14 kept only the last stop at a shared `at`; weasel's
+  SMIL/CSS import and `sampleTrack` need the jump. Reverted in blits (`c5049ac7` on blits `main`).
+- **1.9.1 shipped off the `v1.9.0` tag** (blits branch `release-1.9.x`, pushed), because blits `main`'s Unreleased
+  has a Breaking entry and would have released as 2.0.0. Tagged by hand, so blits-panel got no lockstep 1.9.1.
+  blits `main` records the 1.9.1 section (`3d080c67`); both commits are unpushed beside the scour session's.
+- **Endless tweens are fixed in weasel, not blits** (changed course from the plan Mike agreed to): blits 1.8.2 also
+  refused an infinite tween `ms`, only later. animator's `cueQueued` clamps to `Number.MAX_VALUE`.
+- **EasingPicker tests moved to curves that keep a cubic**: blits 1.9.0 deliberately dropped the bezier of
+  overshooting Penner curves (`8982ce84`).
+
 ## Landed, calls not yet acknowledged: scour's runtime checks against the types (2026-12-08)
 
 Mike's words (2026-12-08): "i'm reviewing the results of all of these skulkr fixes, and at least in the other repo, it

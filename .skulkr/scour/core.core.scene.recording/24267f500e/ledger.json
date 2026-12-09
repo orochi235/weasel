@@ -1,0 +1,315 @@
+{
+ "area": "core.core.scene.recording",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/core/src/core/scene/renderOrder.ts",
+  "packages/core/src/core/scene/renderRank.ts",
+  "packages/core/src/core/scene/rigidFoldable.ts",
+  "packages/core/src/core/scene/sameValue.ts",
+  "packages/core/src/core/scene/scene.ts",
+  "packages/core/src/core/scene/sceneChanges.ts",
+  "packages/core/src/core/scene/sceneEdits.ts",
+  "packages/core/src/core/scene/sceneJournals.ts",
+  "packages/core/src/core/scene/sceneMutators.ts",
+  "packages/core/src/core/scene/scenePoseAdapter.ts",
+  "packages/core/src/core/scene/sceneRecording.ts",
+  "packages/core/src/core/scene/sceneRegistry.ts",
+  "packages/core/src/core/scene/sceneReplay.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.0709984,
+   "minutes": 2.4038333333333335,
+   "at": "2026-12-04T02:45:56.479Z",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.72605,
+   "minutes": 1.6413666666666666,
+   "at": "2026-12-04T02:47:36.180Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.9308278000000002,
+   "minutes": 2.4156833333333334,
+   "at": "2026-12-04T02:50:01.586Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.853521,
+   "minutes": 1.9717333333333333,
+   "at": "2026-12-04T02:52:00.829Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 1.0188118,
+   "minutes": 2.4381833333333334,
+   "at": "2026-12-04T02:54:28.262Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 1.0454496,
+   "minutes": 2.4842500000000003,
+   "at": "2026-12-04T02:56:57.888Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 1.4570740000000004,
+   "minutes": 3.2951833333333336,
+   "at": "2026-12-04T03:00:16.144Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2135478,
+   "minutes": 0.07693333333333334,
+   "at": "2026-12-04T04:54:06.506Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "findings": 0
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "`loadState` localizes a save under `opts.composition` but the scene folds and checks it under its own",
+   "where": "packages/core/src/core/scene/scene.ts:225 (buildScene → loadState)",
+   "severity": "low",
+   "scenario": "a scene built with composition C (or none, so RIGID) gets `scene.loadState(json, { composition: D })`, which the `opts` type (`SpecsFromSerializedOptions`) accepts. `{ composition: scene.composition, ...opts }` lets D win in `specsFromSerialized`, so a version 1–2 save's world poses are localized under D. But `foldable(…, options.composition)` checks against the scene's own composition, and the scene then folds those local poses with C. Nodes land at positions that differ from the save. If the scene has no composition and D is given, `foldable` throws \"Pass the composition\" even though the caller did pass one. An explicit `{ composition: undefined }` in `opts` also overrides `scene.composition` and localizes under RIGID. The doc on `loadState` says `opts` is read \"under the scene's composition\", so the scene's composition should win: spread `opts` first, or strip its `composition`.",
+   "fix": [
+    "packages/core/src/core/scene/scene.ts"
+   ],
+   "size": "line",
+   "cause": "spread order lets opts override scene composition",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    6
+   ],
+   "sources": {
+    "claude": [
+     1,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "`loadState` narrows every session's selection silently, so an opened session's selection subscribers never hear the change",
+   "where": "packages/core/src/core/scene/scene.ts:234 (loadState → sessions.keepLegal)",
+   "severity": "low",
+   "scenario": "a second view opens a session with `sessions.open()` and selects node `a`. Then `scene.loadState(json)` loads a snapshot without `a`. `keepLegal` calls `selection.replace(legal(get()))` on every session. `replace` neither counts a change nor emits, so that session's `selection.subscribe` listeners are never called, and a `useSyncExternalStore` over that selection keeps showing `a` selected until something else re-renders it. The scene's `notifier.notify()` reaches only scene subscribers; an opened session's selection is not wired to the notifier (sessionHost.ts:106). It should go through `set`, or emit when the ids change.",
+   "fix": [
+    "packages/core/src/core/scene/sessionHost.ts"
+   ],
+   "size": "line",
+   "cause": "replace used where an announced set is needed",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A journal opened on scene.history inside an accessor-supplied journal stays in `opened` forever after the outer journal closes, so loadState refuses for the life of the scene",
+   "where": "packages/core/src/core/scene/sceneJournals.ts:107 (createSceneJournals.begin)",
+   "severity": "medium",
+   "scenario": "a consumer installs `scene.setActiveJournalAccessor(() => modeJournal)`, where `modeJournal` is a raw journal it opened itself, not through `scene.history`. Inside it, code calls `scene.history.beginJournal(...)`. `begin` reads `env.activeJournal()` (outerOps: `openJournal() ?? accessor()`), gets the raw `modeJournal`, and wraps the child with `parents.set(child, modeJournal)`. The owner then calls `modeJournal.cancel()` (or commits it after the child commits through the raw engine). The raw cancel closes the nested child as `Journal.cancel` promises, but nothing calls `open.close` for the wrapper: `close` runs only from a *wrapped* journal's commit/cancel, and `modeJournal` is not one. So `opened` keeps the dead child. `anyJournalOpen()` (`opened().length > 0`) stays true, `SceneRecording.journalOpen()` stays true, and every later `scene.loadState` throws \"cannot loadState while a journal is open\" though no journal is open. It should drop a wrapper when its raw journal closes, by whatever path.",
+   "fix": [
+    "packages/core/src/core/scene/sceneJournals.ts"
+   ],
+   "size": "function",
+   "cause": "`opened` pruned only through the wrapper's own commit/cancel, never when the raw journal closes",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A sequential generateId throws on insert after reloading a document of more than 1000 nodes",
+   "where": "packages/core/src/core/scene/scene.ts:52 (freshIds)",
+   "severity": "medium",
+   "scenario": "a consumer passes a counter generator (`generateId: () => asNodeId(`n${i++}`)`), the case the comment on `freshIds` names (\"a generator restarted with the session can mint them again\"). They reload a saved document with 1500 nodes whose ids are `n0`…`n1499`, then draw a shape. `freshIds` calls `mint` 1000 times, every id is taken, and it throws `generateId gave 1000 ids the scene already holds`, so the insert fails. The next insert throws again (n1000…n1499 are taken too), and only the third finds `n1500`. The skip should go on until the generator passes every id the scene and its restored history hold. The fixed 1000-try cap only makes sense for a generator that is stuck.",
+   "fix": [
+    "packages/core/src/core/scene/scene.ts"
+   ],
+   "size": "function",
+   "cause": "fixed retry cap smaller than the set of ids it skips",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "getPose for an id the scene no longer holds throws a TypeError instead of failing cleanly",
+   "where": "packages/core/src/core/scene/scenePoseAdapter.ts:13 (scenePoseAdapter.getPose); packages/core/src/core/scene/sceneMutators.ts:105 (documentReads.getPose)",
+   "severity": "low",
+   "scenario": "a gesture or op adapter asks for the pose of a node that was removed while it ran (for example by a remote edit, or by an earlier op in the same batch). `scene.get(id)!` is `undefined`, and `documentPose(scene, undefined)` dereferences it, so the caller gets an opaque `Cannot read properties of undefined` from inside effectivePose. The same adapter's `getParent` and `definesFrame` treat a missing id as harmless (`?? null`, `node === undefined`), so the one adapter answers \"missing node\" in two ways. `getPose` should either throw a named error or answer the same way the other two do.",
+   "fix": [
+    "packages/core/src/core/scene/scenePoseAdapter.ts",
+    "packages/core/src/core/scene/sceneMutators.ts"
+   ],
+   "size": "line",
+   "cause": "non-null assertion on a lookup that can miss",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    7
+   ],
+   "sources": {
+    "claude": [
+     3,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "foldable reports the wrong cause when a node's parent is missing from the save",
+   "where": "packages/core/src/core/scene/rigidFoldable.ts:23 (foldable)",
+   "severity": "low",
+   "scenario": "a save with no `composition` has a node whose `parent` names an id that is not among the nodes (a hand-edited or truncated save). `poses.get(s.parent)` is `undefined`, `isRect(undefined)` is false, and `foldable` throws \"node \"<parent>\" is in a container, and its pose is not a rect … Pass the composition the scene was made with\". The real problem is a dangling parent, which the structural check would have reported, but this message points the user at the composition option. The parent check should skip parents that are absent from `specs`, so the real validation error is the one that surfaces.",
+   "fix": [
+    "packages/core/src/core/scene/rigidFoldable.ts"
+   ],
+   "size": "line",
+   "cause": "absent parent treated as non-rect pose",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "foldable refuses to load a node whose container is an envelope group, even though no fold reads that container's pose",
+   "where": "packages/core/src/core/scene/rigidFoldable.ts:22 (foldable)",
+   "severity": "medium",
+   "scenario": "a scene with no `composition` and non-rect poses (e.g. `{ cx, cy, r }`) whose user groups two nodes (Cmd+G makes an envelope: `dependsOn: 'children'` plus a kit `derivePose`). `definesFrame` (effectivePose.ts:370) says an envelope defines no frame, so the children's poses are never composed with it and nothing reads NaN at runtime. Save with `toJSON` and reload with `loadScene` / `scene.loadState`: `foldable` sees a child with a non-rect pose and a parent whose pose is not a rect, and throws \"is in a container, and its pose is not a rect…\". The scene accepted the document but cannot reload its own save. It should skip specs whose parent is an envelope (`!definesFrame(parentSpec)`), as the composition does.",
+   "fix": [
+    "packages/core/src/core/scene/rigidFoldable.ts"
+   ],
+   "size": "function",
+   "cause": "check ignores definesFrame",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "claude": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A journal whose cancel throws stays in opened forever, so loadState is refused for the rest of the session",
+   "where": "packages/core/src/core/scene/sceneJournals.ts:59 (wrapJournal cancel)",
+   "severity": "low",
+   "scenario": "`scene.history.beginJournal(...)`, apply ops, then `cancel()` where one inverse op throws while replaying (`replay` reverts it atomically and rethrows). `open.close(wrapped)` comes after `replay(...)` and is skipped, so the wrapper stays in `opened`. `anyJournalOpen()` (historyFacade.ts:197, `opened().length > 0`) stays true, and `scene.loadState` throws \"cannot loadState while a journal is open\" from then on, even if the engine has dropped the journal. Close in a `finally`, or close only once the engine reports the journal inactive.",
+   "size": "line",
+   "cause": "close not in finally",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "core.core.scene.part3",
+ "carried": {
+  "area": "core.core.scene.part3",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1634634,
+    "minutes": 0.15581666666666666,
+    "at": "2026-11-25T21:14:39.378Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 1206,
+ "firstArea": "core.core.scene.part3_1"
+}

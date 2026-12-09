@@ -41,11 +41,12 @@ describe('createMarkdownRenderer pen positions', () => {
     expect(r.width).toBe(19);
   });
 
-  it('steps no tracking past a soft hyphen it paints a cluster at a time', () => {
+  it('steps no tracking past a soft hyphen it paints with the letter before it', () => {
     const { ctx, draws } = recordingCtx();
     const r = createMarkdownRenderer(ctx, [{ text: 'a\u00adb', letterSpacing: 2 }], 10);
     r.renderer(ctx, '', 0, 0);
-    expect(draws.map((d) => d.x)).toEqual([0, 12, 22]);
+    // The soft hyphen is transparent to joining, so it is drawn with the 'a' it follows.
+    expect(draws.map((d) => [d.text, d.x])).toEqual([['a\u00ad', 0], ['b', 22]]);
     expect(r.width).toBe(34);
   });
 });
@@ -57,6 +58,42 @@ describe('createMarkdownRenderer tabs', () => {
     r.renderer(ctx, '', 0, 0);
     r.strokeRenderer(ctx, '', 0, 0);
     expect(draws.map((d) => d.text)).toEqual(['a', 'b', 'a', 'b']);
+  });
+});
+
+describe('createMarkdownRenderer fills', () => {
+  it('paints a run and its rules in its own fill, and nothing inside a run whose fill is null', () => {
+    const { ctx, raw } = recordingCtx();
+    const fills: string[] = [];
+    raw.fillText = (text: string) => { fills.push(`${text} ${raw.fillStyle}`); };
+    raw.fillRect = () => { fills.push(`rule ${raw.fillStyle}`); };
+    const r = createMarkdownRenderer(ctx, [
+      { text: 'a', fill: { paint: { kind: 'solid', color: '#ff0000' } }, underline: true },
+      { text: 'b', fill: null, underline: true },
+      { text: 'c' },
+    ], 10);
+    r.renderer(ctx, '', 0, 0);
+    expect(fills).toEqual(['a #ff0000', 'rule #ff0000', 'c #FFFFFF']);
+  });
+});
+
+describe('createMarkdownRenderer alignment', () => {
+  it('anchors start and end alignment by the direction an inherit context resolves to', () => {
+    const { ctx, raw, draws } = recordingCtx();
+    raw.direction = 'inherit';
+    // As a canvas inside a right-to-left element measures: 'start' sets text to the left of its pen.
+    raw.measureText = (text: string) => {
+      const width = kerned(text);
+      const start = raw.textAlign === 'start';
+      return { width, actualBoundingBoxLeft: start ? width : 0, actualBoundingBoxRight: start ? 0 : width };
+    };
+    const r = createMarkdownRenderer(ctx, 'ab', 10);
+    raw.textAlign = 'start';
+    r.renderer(ctx, '', 100, 0);
+    raw.textAlign = 'end';
+    r.renderer(ctx, '', 100, 0);
+    expect(draws.map((d) => d.x)).toEqual([80, 100]);
+    expect(raw.textAlign).toBe('end');
   });
 });
 
@@ -84,5 +121,16 @@ describe('createMarkdownRenderer bidi', () => {
     const r = createMarkdownRenderer(ctx, [{ text: 'אב', letterSpacing: 1 }], 10);
     r.renderer(ctx, '', 0, 0);
     expect(draws.map((d) => [d.text, d.x])).toEqual([['ב', 0], ['א', 11]]);
+  });
+
+  it('paints a tracked Arabic run a joined stretch at a time, so its letters keep their joined forms', () => {
+    release = registerBidi(bidi);
+    const { ctx, raw, draws } = recordingCtx();
+    raw.direction = 'rtl';
+    // seen, lam and alef join; alef joins nothing after it, so meem stands apart.
+    const r = createMarkdownRenderer(ctx, [{ text: 'سلام', letterSpacing: 1 }], 10);
+    r.renderer(ctx, '', 0, 0);
+    expect(draws.map((d) => [d.text, d.x])).toEqual([['م', 0], ['سلا', 11]]);
+    expect(r.width).toBe(44);
   });
 });

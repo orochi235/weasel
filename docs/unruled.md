@@ -950,6 +950,12 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## SVG and paths
 
+- 2026-12-09 (the fixer's call, scour fix 427): `bendAlongPath` with `fit: 'natural'` wraps a shape longer than a
+  closed spine round it again from the start, as it always has, and its option's documentation now says so, where it
+  promised every spine's overflow ran on straight past the end; only an open spine has an end to run past.
+- 2026-12-09 (the fixer's call, scour fix 427): `regularPolygonPath` and `starPath` throw a `RangeError` for a count
+  past 1,000,000 sides or points, as for one below their least shape, rather than pushing vertices until memory runs
+  out; core's shape nodes already hold their counts in `SHAPE_COUNT_RANGE`.
 - 2026-12-06 (the fixer's call, scour fix 306): `bendAlongPath` bridges a shape segment across a pen lift in its
   spine with a straight line from where the first subpath ends to where the next starts, each side fit on its own,
   rather than lifting the pen: a closed shape contour stays one closed contour.
@@ -1275,10 +1281,8 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   as a remote change; the change still reaches `onOverruled` when heard.
 - 2026-12-02 (my call, scour fix 142, under the 2026-11-30 ruling to compare versions before taking a cross-tab
   change): no adapter carries a version, so a record cache reads storage back, and takes what it holds, for any change
-  heard to a record it has written, rather than taking the change. Versioned records would change what is stored.
-- 2026-12-02 (my call, scour fix 142): a record cache's flush on `pagehide` or a hidden page sends its queued writes
-  beside a batch already on its way rather than after it, trusting the substrate to apply writes in the order they
-  were made, as IndexedDB, Web Storage, the URL hash, and memory do; a custom adapter that reorders them can land the older one last.
+  heard to a record it has written in the last `retryMaxMs` (a window ruled 2026-12-06), rather than taking the
+  change. Versioned records would change what is stored.
 - 2026-12-02 (my call, scour fix 142): `defaultStorage()` and `fallbackStorage` give the preferred adapter 5 s to
   answer before falling back, so an IndexedDB open blocked by another tab's connection does not hang every caller; a
   slow first open past that uses localStorage for the page.
@@ -1821,6 +1825,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   duplicated core's path-drawn text-styling glyphs (`core:bold` and its siblings) as `<text>` in whatever font is
   present. `apps/draw/icons/actions.test.ts` fails on an unnamed one. Restoring them was the alternative; `rotation` was fixed
   first, so reverting the deletion brings back a correct glyph.
+- 2026-12-09 (my call, scour fix 448): draw hands an export format its own options (`scale`, `title`) only when the
+  format lists them, read through `pickExportOptions`, so a format that lists none gets only the shared ones and an
+  exported selection is measured at world scale for it. draw used to read a missing list as "reads everything".
 
 ## Build
 
@@ -5243,3 +5250,49 @@ Calls the lanes made without a ruling:
   (e225c235f4) was reverted in c4c7a1b4e2 before landing. D2 stays open.
 - 2026-12-09 (question, not fixed): a drag handle advertises Alt+Arrow without knowing whether an ancestor handles it.
   A real fix needs a new prop, a published type change. D13 stays open.
+
+## Audit scour fix 431 (2026-12-09): ui.components.Badge.effects_2
+
+- 2026-12-09 (question, not fixed): D7, `BadgeEffectSpec` lets any `type` carry any `params`. The fix is a union that
+  pairs each `type` with its own `params`, a change to a type `@weasel-js/ui` publishes. D7 stays open.
+## Audit scour fix 429 (2026-12-09): Slider readouts
+
+- 2026-12-09 (the fixer's call): a straight `Slider`'s below-thumb readouts take no presses, as its curved ones already
+  did, so a press inside the track's slop over a readout reaches the track. A control drawn by `renderReadout` there
+  no longer takes clicks; leaving readouts pressable and moving them past the slop was the alternative.
+
+## Audit scour fix 433 (2026-12-09): labkit's annotation calibration
+
+- 2026-12-09 (the fixer's call): the calibration picture's text exercise passes a label whose origin is within 2 px
+  of the dot on any side. Requiring the origin inside the guide box too, which failed a label 1 px left of the dot
+  and passed one 1 px right of it, was the alternative.
+## Audit scour fix 436 (2026-12-09): editor.shell
+
+- 2026-12-09 (the fixer's call): `openSessionRecords` resolves `undefined`, leaving the session where it was, when a
+  newer session in `fallback` fails to move in, so the app opens that newer one from `fallback` rather than the older
+  one `storage` still holds. Opening the older one with a warning was the alternative.
+
+## Audit scour fix 439 (2026-12-09): SceneCanvas hooks, presets, props, and providers
+
+- 2026-12-09 (the fixer's call): a partial `actions` entry with no action to merge onto warns once the actions
+  registry has gone 500 ms with no change and the id still unregistered, rather than one microtask after the
+  resolver's effect. A grace tied to the canvas handle's `ready` was the alternative.
+- 2026-12-09 (the fixer's call): a preset whose `build` offers a tool id and whose own `tools` lists a different tool
+  of that id throws, naming the preset and telling it to give the id once. Letting the `build`'s tool win was the
+  alternative.
+- 2026-12-09 (the fixer's call): where a preset's `includes` and `refines` ask for opposite orders, as for a preset
+  that includes one it refines, `refines` wins and the include is placed after its includer. A refinement that the
+  placement still cannot honor, reached through an include its preset does not refine, throws. Throwing for every
+  contradiction was the alternative; the shipped `resize` and `rotate` presets refine `selection`, which their
+  included `selectionChrome` includes.
+## Audit scour fix 448 (2026-12-09): apps.draw group, open questions
+
+- `apps.draw.src.dev.toolkit` D15: `ResolutionView` (`packages/devtools/src/toolkit/`) builds its own tool map, so
+  preset contributions are missing. Resolving through the canvas needs the canvas to publish its resolver: on the
+  SceneCanvas handle, or as a dep?
+- `apps.draw.src.document` D2 (`packages/font/src/machineFonts.ts`): no width probe tells a real Helvetica from
+  Chromium's metric-compatible Arial alias. An alias table, keep one of two families that draw identically, or check
+  `queryLocalFonts` once permitted?
+- `apps.draw.src.document` D8 (`packages/modes/src/historySession.ts`): a history session cannot see an entry the
+  history limit evicts. It needs a new `History` signal, and a call on discard after partial eviction: refuse, report
+  partial, or hold eviction while a session is open.

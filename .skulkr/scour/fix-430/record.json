@@ -1,0 +1,225 @@
+{
+ "run": 430,
+ "area": "ui.components.part8_2",
+ "commit": "a43e0b104e1401bfc8193be22a55bc7455c18ad5",
+ "on": "main",
+ "ledgerCommit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+ "size": 14,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T05:32:44.445Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "a43e0b104e1401bfc8193be22a55bc7455c18ad5",
+   "defects": [
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SpanStrip/spanLayout.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SpanStrip/spanLayout.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SpanStrip/spanLayout.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/StatRow/StatRow.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/StatRow/StatRow.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/StatRow/StatRow.tsx"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Switch/Switch.tsx"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Switch/Switch.tsx"
+     ]
+    },
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Switch/Switch.tsx"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SpanStrip/SpanSegments.tsx",
+      "packages/ui/src/components/SpanStrip/SpanStrip.module.css"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SpanStrip/SpanStrip.tsx"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SpanStrip/SpanStrips.tsx"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/StatRow/StatRow.module.css"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SwatchGrid/SwatchGrid.module.css"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed dac281d051 (guided)",
+     "sha": "dac281d051"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed dac281d051 (guided)",
+     "sha": "dac281d051"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed a1bffd488b (guided)",
+     "sha": "a1bffd488b"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 9c4f086319 (guided)",
+     "sha": "9c4f086319"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 0f750d668c (guided)",
+     "sha": "0f750d668c"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 5f7cba3f10 (guided)",
+     "sha": "5f7cba3f10"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed d72654c990 (guided)",
+     "sha": "d72654c990"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed 556cdf0ae3 (guided)",
+     "sha": "556cdf0ae3"
+    },
+    {
+     "id": "D33",
+     "verdict": "fixed",
+     "line": "[D33] (scour): fixed 070f05dfb7 (guided)",
+     "sha": "070f05dfb7"
+    },
+    {
+     "id": "D27",
+     "verdict": "not fixed",
+     "line": "[D27] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 993738974e (guided)",
+     "sha": "993738974e"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 0c9c57d134 (guided)",
+     "sha": "0c9c57d134"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed b5f0867d1e (guided)",
+     "sha": "b5f0867d1e"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed ac753588fc (guided)",
+     "sha": "ac753588fc"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour430-ui.components.part8_2-b1",
+   "verify": {
+    "ok": true,
+    "files": 28,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1293,
+     "total": 1293
+    },
+    "gui": true,
+    "tip": "9688bea3b99d11b3846897d0e162acce63a94273"
+   },
+   "repairs": 0,
+   "costUsd": 7.452002399999998,
+   "minutes": 37.80843333333333,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-09T06:08:04.126Z",
+ "relanded": "2026-12-09T06:10:33.392Z"
+}

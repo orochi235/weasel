@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type ReactElement, type ReactNode } from 'react';
 import { repeatKeys } from '../../repeatKeys';
+import { shows } from '../Field/fieldSemantics';
 import { Focusable, Tooltip, TooltipTrigger } from '../Tooltip';
 import s from './StatRow.module.css';
 
@@ -41,9 +42,11 @@ function StatItem({ stat }: { stat: Stat }): ReactElement {
   return (
     <div ref={ref} className={stat.tone ? `${s.stat} ${TONE[stat.tone]}` : s.stat} data-tone={stat.tone}>
       <dt className={s.label}>
-        {stat.tip ? (
+        {shows(stat.tip) ? (
           <TooltipTrigger>
-            <Focusable><span className={s.tipped} tabIndex={0}>{stat.label}</span></Focusable>
+            {/* A trigger needs an interactive role; `img` named by the word, as Badge's tipped label, promises no action. */}
+            {/* biome-ignore lint/a11y/noNoninteractiveTabindex: focus is how a keyboard reader opens the tip. */}
+            <Focusable><span className={s.tipped} tabIndex={0} role="img" aria-label={stat.label}>{stat.label}</span></Focusable>
             <Tooltip placement="top">{stat.tip}</Tooltip>
           </TooltipTrigger>
         ) : stat.label}
@@ -61,7 +64,9 @@ function StatItem({ stat }: { stat: Stat }): ReactElement {
 export function StatRow({ stats, 'aria-label': label, justify = 'start', className }: StatRowProps): ReactElement {
   const keys = repeatKeys(stats, (st) => st.key ?? st.label);
   return (
-    <dl className={className ? `${s.row} ${className}` : s.row} aria-label={label} data-justify={justify}
+    // A <dl> has no role that takes a name, so the row is a group to carry its aria-label; a <fieldset> holds no <dt>.
+    // biome-ignore lint/a11y/useSemanticElements lint/a11y/noInteractiveElementToNoninteractiveRole: see above.
+    <dl className={className ? `${s.row} ${className}` : s.row} role="group" aria-label={label} data-justify={justify}
       data-accented={stats.some((st) => st.accent) ? '' : undefined}>
       {stats.map((stat, i) => <StatItem key={keys[i]} stat={stat} />)}
     </dl>

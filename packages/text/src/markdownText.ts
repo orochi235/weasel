@@ -3,7 +3,7 @@ import type { StyledRun } from './runs';
 import type { FaceMetrics, FontStyle } from '@weasel-js/font';
 import { resolveRunFace, scriptMetrics } from './runs/resolveRuns';
 import { piecesOf, sequenceOf, visualPiecesOf, type RunSequence } from './markdownSequence';
-import { registeredBidi } from './layout/bidiRegistry';
+import { registeredBidi, warnRtlWithoutEngine } from './layout/bidiRegistry';
 import { analyzeParagraphs, isParagraphSeparator, orderLine, type AnalyzedParagraphs } from './layout/bidiLines';
 import { createLineSetter, type PlacedRun } from './markdownLines';
 import { transformRunTexts } from './runs/textTransform';
@@ -167,6 +167,7 @@ export function layoutCanvasRuns(
   const paragraphs = bidi
     ? analyzeParagraphs(bidi, cps, (k) => isParagraphSeparator(cps[k]), opts.direction ?? 'auto')
     : null;
+  if (!bidi) warnRtlWithoutEngine(cps, 'weasel layoutCanvasRuns');
   const wrapped = wrapLines(cps, maxWidth, setter.widthOf, setter.hyphenOf, (k) => segs[seq.runOf[k]].lang);
   const lines = wrapped.map((line, i) => {
     let end = line.end;
@@ -239,6 +240,7 @@ export interface LayoutCanvasRunsOptions extends Omit<MarkdownFontOptions, 'colo
   faceOf?: FaceMetricsFn;
   /** The direction each paragraph reads in, which the engine `registerBidi` was given
    *  orders its lines by; `'auto'` takes it from the paragraph's first strong
-   *  character. With no engine registered, lines keep logical order. Default `'auto'`. */
+   *  character. With no engine registered, lines keep logical order, and right-to-left text warns
+   *  once. Default `'auto'`. */
   direction?: 'ltr' | 'rtl' | 'auto';
 }

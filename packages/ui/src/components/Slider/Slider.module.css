@@ -164,6 +164,13 @@
   margin-inline: calc(var(--rp-thumb-inset) + var(--rp-track-border));
   height: calc(var(--wzl-font-size-xs) * var(--wzl-leading-tight));
   margin-top: var(--wzl-space-2);
+  /* Display only, as on a curve: it sits inside the track's slop, which a press there belongs to. */
+  pointer-events: none;
+}
+
+.readoutsBelow[data-empty] {
+  height: 0;
+  margin-top: 0;
 }
 
 .readoutBelow {
@@ -276,6 +283,8 @@
    * the reach, ticks included, sizes what must clear or cover the whole band. */
   --rp-band: var(--rp-track-height, calc(var(--rp-tick-length, 14px) / 2));
   --rp-band-reach: max(var(--rp-band), var(--rp-tick-length, 14px));
+  /* How far across the band what hangs off it must clear: the band's reach, or a larger dot thumb's. */
+  --rp-band-clear: var(--rp-band-reach);
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -341,6 +350,10 @@
   height: var(--rp-tick-length, 14px);
 }
 
+.curved.dotThumbs {
+  --rp-band-clear: max(var(--rp-band-reach), var(--rp-thumb-size, 14px));
+}
+
 .curved .stopLabels {
   top: 0;
   bottom: 0;
@@ -349,7 +362,7 @@
 
 /* Down the run's normal, past the band: outside the circle on a bottom arc. Its near edge there, however many lines. */
 .curved .stopLabel {
-  transform: var(--on-run) translateY(calc(var(--rp-band-reach) / 2 + var(--wzl-space-xs))) translateY(50%) var(--upright);
+  transform: var(--on-run) translateY(calc(var(--rp-band-clear) / 2 + var(--wzl-space-xs))) translateY(50%) var(--upright);
 }
 
 .readoutsAlong {
@@ -369,7 +382,7 @@
 
 /* Below the stop labels' line, its near edge `--drop` further: the rows above it, as `ReadoutsAlong` measures them. */
 .readoutsAlong > .readoutAlong {
-  transform: var(--on-run) translateY(calc(var(--rp-band-reach) / 2 + var(--wzl-space-xs) + var(--rp-stop-labels-h, 1lh) + var(--drop, 0px))) translateY(50%) var(--upright);
+  transform: var(--on-run) translateY(calc(var(--rp-band-clear) / 2 + var(--wzl-space-xs) + var(--rp-stop-labels-h, 1lh) + var(--drop, 0px))) translateY(50%) var(--upright);
 }
 
 /* One stretch of track between neighboring thumbs, under the thumbs either side of it. */

@@ -1,0 +1,114 @@
+{
+ "run": 440,
+ "area": "core.canvas.SceneCanvas.presets",
+ "commit": "c1db1f25c0c7ade741d73fa006f51e3d533cb1d4",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 4,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T19:50:54.542Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "c1db1f25c0c7ade741d73fa006f51e3d533cb1d4",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/presetMerge.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/props.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/scenePointQuery.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/sceneProps.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 9eb82d91af (guided)",
+     "sha": "9eb82d91af"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 5787f9fd7d (guided)",
+     "sha": "5787f9fd7d"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed c89cf171f2 (guided)",
+     "sha": "c89cf171f2"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed c9d70b11b2 (guided)",
+     "sha": "c9d70b11b2"
+    }
+   ],
+   "commits": 23,
+   "branch": "scour439-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 49,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2668,
+     "total": 2668
+    },
+    "gui": true,
+    "tip": "760ef4ca8135a65a7a68a2b96a9ef13cd9406a1b"
+   },
+   "repairs": 0,
+   "costUsd": 2.02996376,
+   "minutes": 25.351983333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 439,
+   "area": "core.canvas.SceneCanvas.hooks"
+  },
+  {
+   "run": 440,
+   "area": "core.canvas.SceneCanvas.presets"
+  },
+  {
+   "run": 441,
+   "area": "core.canvas.SceneCanvas.props"
+  },
+  {
+   "run": 442,
+   "area": "core.canvas.SceneCanvas.providers"
+  },
+  {
+   "run": 443,
+   "area": "core.canvas.SceneCanvas.sceneHooks"
+  }
+ ]
+}
