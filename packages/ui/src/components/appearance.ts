@@ -2,6 +2,7 @@ import type { ColorSource } from '@weasel-js/paint';
 import { EMPHASIS_FG, type Emphasis, GRADE_TOKENS, type Grade, type Stance, TINT_REF } from '@weasel-js/theme';
 import { useColorCss } from '@weasel-js/theme/react';
 import type { CSSProperties } from 'react';
+import { readsAccent } from './accentFamily';
 
 export type { Emphasis, Grade, Stance } from '@weasel-js/theme';
 export { EMPHASIS_ICONS, GRADE_ICONS } from './appearanceIcons';
@@ -31,6 +32,8 @@ export interface AppearanceAttrs {
   'data-grade'?: Grade;
   'data-emphasis'?: Emphasis;
   'data-tint'?: string;
+  /** Set when the tint reads the accent, so the surface keeps the accent it inherited rather than rescoping it from the tint. */
+  'data-tint-accent'?: '';
   style?: CSSProperties;
 }
 
@@ -53,6 +56,7 @@ export function useAppearance({ stance, grade, emphasis, tint }: AppearanceProps
     'data-grade': grade,
     'data-emphasis': emphasis,
     'data-tint': color === undefined ? undefined : typeof tint === 'number' ? String(tint) : color,
+    'data-tint-accent': color !== undefined && readsAccent(color) ? '' : undefined,
     style: Object.keys(style).length === 0 ? undefined : (style as CSSProperties),
   };
 }
