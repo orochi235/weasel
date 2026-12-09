@@ -124,7 +124,7 @@ export function useThumbDrags<T extends Thumb>({ props, span, scale, geometry }:
       const startValues = start.map(t => t.value);
       dragBufferRef.current = copy(thumbs);
       let previewed = false;
-      const shift = { valueToFraction, fractionToValue, min, max, snap };
+      const shift = { valueToFraction, fractionToValue, min, max, ordered: constraint === 'ordered', snap };
 
       const onMove = (ev: PointerEvent) => {
         const m = geometry.measure(ev.clientX, ev.clientY);
@@ -141,7 +141,7 @@ export function useThumbDrags<T extends Thumb>({ props, span, scale, geometry }:
 
       sessionRef.current = openPointerSession(origin, down, { onMove, onEnd, onCancel }, NO_CAPTURE);
     },
-    [thumbs, onInput, handlers, min, max, snap, valueToFraction, fractionToValue, geometry, release],
+    [thumbs, onInput, handlers, min, max, snap, constraint, valueToFraction, fractionToValue, geometry, release],
   );
 
   // `held`: a drag belongs to the finger that started it, so a second finger's press is not a new drag.

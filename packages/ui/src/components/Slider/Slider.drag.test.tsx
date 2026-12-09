@@ -208,6 +208,10 @@ describe('Slider allowShiftAll snapping', () => {
     expect(preview({ step: 10, thumbs: [{ value: 25 }, { value: 60 }] }, 70)).toEqual([40, 70]);
   });
 
+  it('keeps ordered thumbs apart where the scale crowds the step grid', () => {
+    const [a, b] = preview({ min: 1, max: 100, step: 1, scale: logScale, constraint: 'ordered', thumbs: [{ value: 10 }, { value: 11 }] }, -150);
+    expect(b - a).toBeGreaterThanOrEqual(1);
+  });
 });
 
 describe('Slider pointer session', () => {
