@@ -1,4 +1,5 @@
-import { useRef, useState, type InputHTMLAttributes, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactElement } from 'react';
+import { useLatest } from '@weasel-js/react';
 import { useRecordRecentColor } from '../RecentColors/RecentColorsProvider';
 import { usePickerClose } from './usePickerClose';
 
@@ -30,8 +31,8 @@ export interface ColorChipProps
   /** Once when the picker closes or the chip loses focus, if the pick moved or `value` is a placeholder. Return the color actually applied
    *  when it differs from the pick, and the recent colors record that instead. */
   onChange: (rgb: string, placeholder: boolean) => AppliedColor;
-  /** Once when the picker closes or the chip loses focus on the color the pick began from, after `onInput` reported
-   *  its ticks: the pick ended with nothing to commit. */
+  /** Once when a pick ends with nothing to commit: it closed on the color it began from, or the chip unmounted or
+   *  began refusing mid-pick, after `onInput` got that color back (none for a placeholder). */
   onCancel?: () => void;
   /** Drop every pick: the chip is disabled or read-only. */
   refuses?: boolean;
@@ -54,14 +55,27 @@ export function ColorChip(
     setDraftState(next);
   };
   const recordApplied = useRecordApplied();
+  const abandon = (): void => {
+    const draft = held.current;
+    if (draft === null) return;
+    setDraft(null);
+    if (!draft.placeholder) onInput?.(draft.from, false);
+    onCancel?.();
+  };
   const commit = (): void => {
     const draft = held.current;
     if (draft === null) return;
+    if (refuses) return abandon();
     setDraft(null);
     if (draft.placeholder || draft.rgb.toLowerCase() !== draft.from.toLowerCase())
       recordApplied(onChange(draft.rgb, draft.placeholder), draft.rgb);
     else onCancel?.();
   };
+  const latestAbandon = useLatest(abandon);
+  useEffect(() => {
+    if (refuses) latestAbandon.current();
+  }, [refuses, latestAbandon]);
+  useEffect(() => () => latestAbandon.current(), [latestAbandon]);
   const picker = usePickerClose(commit);
 
   return (

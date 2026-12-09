@@ -35,8 +35,9 @@ export interface ColorFieldProps extends HoldProps {
    *  per user gesture; pair with an undoable write. Return the color actually
    *  applied when it differs, and the recent colors record that instead. */
   onChange: (hex: string) => AppliedColor;
-  /** A gesture ended with nothing to commit, after `onInput` got its starting color back: an opacity drag abandoned by
-   *  Escape or an unmount, or a pick that closed on the color it began from. */
+  /** A gesture ended with nothing to commit, after `onInput` got its starting color back (none on a `mixed` or `unset`
+   *  field): an opacity drag abandoned by Escape or an unmount, a pick abandoned by an unmount or a hold, or a pick
+   *  that closed on the color it began from. */
   onCancel?: () => void;
   /** Id for the color input, for a `<label htmlFor>` outside it. */
   id?: string;
