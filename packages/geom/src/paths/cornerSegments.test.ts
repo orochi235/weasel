@@ -15,6 +15,14 @@ const heading = (seg: Seg, t: number) => {
   return d && { x: d.x + 0, y: d.y + 0 };
 };
 
+describe('tangentAt on a short line', () => {
+  it('heads along a line of any length, as along the cubic it equals', () => {
+    const line: Seg = { line: true, p0: { x: 0, y: 0 }, c1: { x: 0, y: 0 }, c2: { x: 1e-13, y: 0 }, p3: { x: 1e-13, y: 0 } };
+    expect(heading(line, 0.5)).toEqual({ x: 1, y: 0 });
+    expect(heading(cubic(0, 0, 1e-13 / 3, 0, 2e-13 / 3, 0, 1e-13, 0), 0.5)).toEqual({ x: 1, y: 0 });
+  });
+});
+
 describe('tangentAt where the derivative vanishes inside a cubic', () => {
   it('heads the way the curve travels after a reversal', () => {
     expect(heading(cubic(0, 0, 4, 0, -24, 0, 108, 0), 0.25)).toEqual({ x: 1, y: 0 });
