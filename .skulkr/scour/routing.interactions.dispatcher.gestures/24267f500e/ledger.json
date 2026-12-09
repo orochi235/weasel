@@ -1795,13 +1795,20 @@
  },
  "lines": 1997,
  "firstArea": "routing.interactions.dispatcher_2",
- "reviewAt": "8d078187395b32316dbc3bedf90d00a663f17f3d",
+ "reviewAt": "ffa52ec5d5430c3f18a4e49770f99b85c18a3788",
  "fixMoves": [
   {
    "run": 313,
    "after": 5,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "e11ab5be09e33dfb74fd34f0c59d2a6d8840c3e6",
+   "changed": true
+  },
+  {
+   "run": 346,
+   "after": 10,
+   "from": "8d078187395b32316dbc3bedf90d00a663f17f3d",
+   "to": "89c4a83012726247b065e4d407209d553439dbe6",
    "changed": true
   }
  ],
@@ -1813,6 +1820,33 @@
    "after": 5,
    "from": "e11ab5be09e33dfb74fd34f0c59d2a6d8840c3e6",
    "to": "8d078187395b32316dbc3bedf90d00a663f17f3d",
+   "changed": false
+  },
+  {
+   "id": "D9",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 10,
+   "from": "89c4a83012726247b065e4d407209d553439dbe6",
+   "to": "89c4a83012726247b065e4d407209d553439dbe6",
+   "changed": false
+  },
+  {
+   "id": "D15",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "89c4a83012726247b065e4d407209d553439dbe6",
+   "to": "ffa52ec5d5430c3f18a4e49770f99b85c18a3788",
+   "changed": true
+  },
+  {
+   "id": "D20",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "ffa52ec5d5430c3f18a4e49770f99b85c18a3788",
+   "to": "ffa52ec5d5430c3f18a4e49770f99b85c18a3788",
    "changed": false
   }
  ]

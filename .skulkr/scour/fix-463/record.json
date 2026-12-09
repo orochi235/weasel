@@ -1,0 +1,101 @@
+{
+ "run": 463,
+ "area": "routing.interactions.dispatcher.gestures",
+ "commit": "3a4feaf0b67ad4d632974d44dc92784577d80271",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 3,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T20:39:35.506Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "3a4feaf0b67ad4d632974d44dc92784577d80271",
+   "defects": [
+    {
+     "id": "D39",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/buildDispatchRecord.ts",
+      "packages/routing/src/interactions/dispatcher/dispatchRecord.ts",
+      "packages/routing/src/interactions/dispatcher/predict.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": true,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/predict.ts",
+      "packages/routing/src/interactions/dispatcher/walk.ts",
+      "packages/routing/src/interactions/dispatcher/invokerFit.ts"
+     ]
+    },
+    {
+     "id": "D41",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/inFlightGestures.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D39",
+     "verdict": "fixed",
+     "line": "[D39] (scour): fixed 77d3208a0b (guided)",
+     "sha": "77d3208a0b"
+    },
+    {
+     "id": "D9",
+     "verdict": "not fixed",
+     "line": "[D9] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D41",
+     "verdict": "fixed",
+     "line": "[D41] (scour): fixed afaeb50b14 (guided)",
+     "sha": "afaeb50b14"
+    }
+   ],
+   "commits": 13,
+   "branch": "scour461-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 40,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3754,
+     "total": 3754
+    },
+    "gui": true,
+    "tip": "eb7d1a3a25e8efa28d9c9779040ad23ec359d635"
+   },
+   "repairs": 0,
+   "costUsd": 1.6229887285714286,
+   "minutes": 20.12405,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 461,
+   "area": "routing.interactions.dispatcher_1"
+  },
+  {
+   "run": 462,
+   "area": "routing.interactions.dispatcher.channels"
+  },
+  {
+   "run": 463,
+   "area": "routing.interactions.dispatcher.gestures"
+  },
+  {
+   "run": 464,
+   "area": "routing.interactions.dispatcher.matching"
+  }
+ ]
+}
