@@ -46,4 +46,13 @@ describe('cloneEqual', () => {
     }
     expect(await cloneEqual(new Point(1, 2), { x: 1, y: 2 })).toBe(true);
   });
+
+  it('tells two references to one object apart from two equal objects, as a clone keeps them', async () => {
+    const shared = { n: 1 };
+    const held = { a: shared, b: shared };
+    expect(await cloneEqual(held, structuredClone(held))).toBe(true);
+    expect(await cloneEqual(held, { a: { n: 1 }, b: { n: 1 } })).toBe(false);
+    expect(await cloneEqual({ a: { n: 1 }, b: { n: 1 } }, held)).toBe(false);
+    expect(await cloneEqual(held, { a: shared, b: { n: 1 } })).toBe(false);
+  });
 });

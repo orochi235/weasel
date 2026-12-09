@@ -3,11 +3,12 @@ import { getOwn } from '@weasel-js/registry';
 /** Whether `b` is what a structured clone of `a` could read back as: arrays and objects by their own keys, a `Map`
  *  or `Set` by its entries in order, a `Date` by its time, a buffer or typed array by its bytes, a `RegExp` by its
  *  source and flags, a boxed primitive by its value, an `Error` by its name, message, and cause, and a `Blob` or
- *  `File` by its type, name, and bytes. An array's hole reads as `undefined`, and a cycle in both matches itself.
- *  Anything else equals only itself. */
+ *  `File` by its type, name, and bytes. An array's hole reads as `undefined`. Identity is part of the value, as a
+ *  clone keeps it: each object in `a` matches one object in `b` throughout, so two references to one object match
+ *  only two references to one object, and a cycle in both matches itself. Anything else equals only itself. */
 export async function cloneEqual(a: unknown, b: unknown): Promise<boolean> {
   const blobs: [Blob, Blob][] = [];
-  if (!walk(a, b, new Map(), blobs)) return false;
+  if (!walk(a, b, { ab: new Map(), ba: new Map() }, blobs)) return false;
   for (const [x, y] of blobs) {
     if (!(await blobBytesEqual(x, y))) return false;
   }
@@ -17,22 +18,26 @@ export async function cloneEqual(a: unknown, b: unknown): Promise<boolean> {
 /** {@link cloneEqual} without waiting: false where it would have to read a `Blob`'s bytes to tell. */
 export function cloneEqualNow(a: unknown, b: unknown): boolean {
   const blobs: [Blob, Blob][] = [];
-  return walk(a, b, new Map(), blobs) && blobs.length === 0;
+  return walk(a, b, { ab: new Map(), ba: new Map() }, blobs) && blobs.length === 0;
 }
 
-type Seen = Map<object, Set<object>>;
+/** Which object of `b` each object of `a` has been matched with, and back. */
+interface Seen {
+  ab: Map<object, object>;
+  ba: Map<object, object>;
+}
 
 function walk(a: unknown, b: unknown, seen: Seen, blobs: [Blob, Blob][]): boolean {
-  if (Object.is(a, b)) return true;
-  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return Object.is(a, b);
+  // A pair already matched is taken as equal; any difference inside it is found where it was first met.
+  const matched = seen.ab.get(a);
+  if (matched !== undefined || seen.ba.has(b)) return matched === b;
+  seen.ab.set(a, b);
+  seen.ba.set(b, a);
+  if (a === b) return true;
   // By tag, not prototype: a clone may come back from another realm.
   const tag = Object.prototype.toString.call(a);
   if (tag !== Object.prototype.toString.call(b)) return false;
-  // A pair already being compared is taken as equal; any difference inside it is found where it was first met.
-  const pairs = seen.get(a) ?? new Set<object>();
-  if (pairs.has(b)) return true;
-  pairs.add(b);
-  seen.set(a, pairs);
   const eq = (x: unknown, y: unknown): boolean => walk(x, y, seen, blobs);
   if (Array.isArray(a)) return Array.isArray(b) && listEqual(a, b, eq);
   switch (tag) {
