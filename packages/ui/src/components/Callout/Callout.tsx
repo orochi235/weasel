@@ -110,7 +110,11 @@ export function Callout(props: CalloutProps) {
   const appearance = useAppearance({ stance, grade, emphasis, tint });
   const { anchor: portalAnchor, provide, ready } = useOverlayPortal(portalContainer);
   const showClose = showCloseButton ?? !modal;
-  const { watched, closedByEscape, dialogRef } = useEscapeDismissal(onDismiss);
+  // The popover runs on an enclosing trigger's state only when given no open state of its own, as React Aria's does;
+  // otherwise that state may be another overlay's (a kit Dialog's), which the callout's close must not reach.
+  const outer = useContext(OverlayTriggerStateContext);
+  const composed = rest.open === undefined && rest.defaultOpen === undefined;
+  const { watched, closedByEscape, dialogRef } = useEscapeDismissal(onDismiss, composed ? outer : null);
   const titleId = useId();
   const titled = shows(title);
   const nudge = useAnchorNudge(anchorRect);
@@ -160,8 +164,8 @@ export function Callout(props: CalloutProps) {
                 <CalloutBody
                   modal={modal} title={title} titleId={titleId} showClose={showClose} footer={footer}
                   onClose={() => {
-                    // `close()` resolves OverlayTriggerStateContext, only provided by DialogTrigger (composed mode).
-                    // In triggerRef/anchorRect modes it is a no-op, and the controlled-open fallback does the work.
+                    // `close()` reaches the trigger state only in composed mode; with open state of its own it is a
+                    // no-op, and the controlled-open fallback does the work.
                     close();
                     onOpenChange?.(false);
                     onDismiss?.();
