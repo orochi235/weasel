@@ -67,16 +67,32 @@ function stackedHtml(html: string, mathml: string): string {
   return `${html.slice(0, open)}<span class="${s.math}">${mathml}</span><span class="${s.hidden}" aria-hidden="true">${html.slice(open, close)}</span></data>`;
 }
 
+/** A vector's HTML with each stacked member drawn as {@link stackedHtml} draws one value. The vector's HTML holds each
+ *  member's own, in order. */
+function withStackedMembers(html: string, members: readonly Presentation[]): string {
+  let out = '';
+  let at = 0;
+  for (const m of members) {
+    if (!m.stacked || m.mathml === undefined) continue;
+    const i = html.indexOf(m.html, at);
+    if (i < 0) continue;
+    out += html.slice(at, i) + stackedHtml(m.html, m.mathml);
+    at = i + m.html.length;
+  }
+  return at === 0 ? html : out + html.slice(at);
+}
+
 /**
  * A quantity, a range of two, or a vector of several, drawn as the HTML form
  * `@weasel-js/quantity` writes: a `<data value>` for each value, a
  * `data-part` span for each named run in it, and a `data-composite` span
  * around a range or a vector. A unit alone is the `unit` part with no
  * `<data>` around it. A stylesheet reaches a unit, a label, or a
- * separator by those attributes. A value whose display is `stacked`, a
- * fraction's, is drawn as its MathML form inside its `<data value>`, with its
- * text form hidden beside it so a copy reads `1/2`. Where the spoken form
- * differs from the text, a screen reader gets the spoken form.
+ * separator by those attributes. A value or a vector's member whose display is
+ * `stacked`, a fraction's, is drawn as its MathML form inside its `<data value>`,
+ * with its text form hidden beside it so a copy reads `1/2`. A range keeps the
+ * text form, since its ends share one unit written after the second. Where the
+ * spoken form differs from the text, a screen reader gets the spoken form.
  */
 export function QuantityText(props: QuantityTextProps) {
   const locale = useFieldLocale(props.locale);
@@ -86,7 +102,10 @@ export function QuantityText(props: QuantityTextProps) {
   }
   const { text, spoken, html, mathml, stacked } = presented(props, locale);
   const reads = !props.mute && spoken !== text;
-  const drawsMath = stacked && mathml !== undefined && props.value !== undefined;
+  const drawn = props.vector !== undefined
+    ? withStackedMembers(html, props.vector.map((q) => present(q, props.display, { locale })))
+    : stacked && mathml !== undefined && props.value !== undefined ? stackedHtml(html, mathml) : html;
+  const drawsMath = drawn !== html;
   // Whether a unit attaches is the catalog's to say, by the form the display wrote.
   const unitText = props.hang ? /data-part="unit">([^<]*)</.exec(html)?.[1] : undefined;
   return (
@@ -96,7 +115,7 @@ export function QuantityText(props: QuantityTextProps) {
       data-hang={props.hang ? (unitText !== undefined && unitSymbol(unitText).attaches ? 'unit' : '') : undefined}
     >
       {/* The package escapes every run it writes, a consumer's labels and separators included. */}
-      <span aria-hidden={reads || undefined} dangerouslySetInnerHTML={{ __html: drawsMath ? stackedHtml(html, mathml) : html }} />
+      <span aria-hidden={reads || undefined} dangerouslySetInnerHTML={{ __html: drawn }} />
       {reads && <span className={s.hidden}>{spoken}</span>}
     </span>
   );

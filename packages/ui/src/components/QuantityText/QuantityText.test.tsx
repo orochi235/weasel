@@ -115,6 +115,18 @@ it('marks a stacked value with its tone, as an inline one is', () => {
   }
 });
 
+it('draws each stacked member of a vector as its MathML, its copy text still the vector\'s text', () => {
+  const stacked = fraction({ form: 'stacked' });
+  const { container } = render(<QuantityText vector={[1 / 2, 3 / 4]} labels={['x', 'y']} display={stacked} />);
+  const { form, spoken } = drawn(container);
+  expect(form.querySelectorAll('math')).toHaveLength(2);
+  expect(form.querySelector('[data-composite="vector"]')).not.toBeNull();
+  const copy = form.cloneNode(true) as Element;
+  for (const math of copy.querySelectorAll('math')) math.remove();
+  expect(copy.textContent).toBe(presentVector([1 / 2, 3 / 4], stacked, { labels: ['x', 'y'] }).text);
+  expect(spoken).toBe(presentVector([1 / 2, 3 / 4], stacked, { labels: ['x', 'y'] }).spoken);
+});
+
 it('keeps the HTML form for a fraction that is not stacked, and for a range of stacked ones', () => {
   expect(drawn(render(<QuantityText value={tag(1 / 2, fraction())} />).container).form.querySelector('math')).toBeNull();
   cleanup();
