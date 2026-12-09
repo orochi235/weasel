@@ -4,7 +4,7 @@ import type { ArcTrackShape } from './arc';
 import type { EllipseTrackShape } from './ellipse';
 import type { PathTrackShape } from './path';
 import { pathToD } from '../paths/pathToD';
-import { trimNumber } from '../scalar';
+import { clamp, trimNumber } from '../scalar';
 import type { TrackShape } from './shape';
 
 const SAMPLES = 64;
@@ -24,7 +24,10 @@ function arcsD(a: Point, b: Point, m: () => Point, rx: number, ry: number, turn:
 
 /** SVG path data for the stretch `from..to` of a shape: a segment for a line, true arcs for an arc or an ellipse, else a
  *  64-step polyline. A whole path shape is its path's own data. */
-export function trackShapeD(shape: TrackShape, from = 0, to = 1): string {
+export function trackShapeD(shape: TrackShape, fromRaw = 0, toRaw = 1): string {
+  // Clamped as `at` clamps them, so an arc's turn is measured over the stretch its ends are drawn at.
+  const from = clamp(fromRaw, 0, 1);
+  const to = clamp(toRaw, 0, 1);
   if (isPath(shape) && from === 0 && to === 1) return pathToD(shape.path);
   const a = shape.at(from).point;
   const b = shape.at(to).point;

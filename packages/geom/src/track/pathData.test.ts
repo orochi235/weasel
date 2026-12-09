@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { arcShape } from './arc';
+import { ellipseShape } from './ellipse';
 import { trackShapeD } from './pathData';
 import { lineShape } from './shape';
 
@@ -25,5 +26,11 @@ describe('trackShapeD', () => {
     const d = trackShapeD({ ...lineShape({ x: 0, y: 0 }, { x: 64, y: 0 }), kind: 'path' });
     expect(d.startsWith('M 0 0 L 1 0 L 2 0')).toBe(true);
     expect(d.endsWith('L 64 0')).toBe(true);
+  });
+  test('ends past 0 or 1 draw as the ends they clamp to', () => {
+    const quarter = arcShape({ center: C, radius: 100, start: 0, end: 90 });
+    expect(trackShapeD(quarter, -2, 1)).toBe(trackShapeD(quarter));
+    const ring = ellipseShape({ center: C, radiusX: 100, radiusY: 50, start: 0, end: 0 });
+    expect(trackShapeD(ring, -0.5, 0.5)).toBe(trackShapeD(ring, 0, 0.5));
   });
 });
