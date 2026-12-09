@@ -22,6 +22,11 @@ function prefixRange(prefix: string): IDBKeyRange {
   return IDBKeyRange.lowerBound(prefix);
 }
 
+/** The `BroadcastChannel` name for `store` in `database`, which no other pair of names shares. */
+export function channelName(database: string, store: string): string {
+  return `weasel-storage:${JSON.stringify([database, store])}`;
+}
+
 /** The channel named `name`, opened on first call; null where there is no `BroadcastChannel`. */
 function lazyChannel(name: string): () => NodeChannel | null {
   let channel: NodeChannel | null = null;
@@ -141,7 +146,7 @@ export function createIndexedDbAdapter({
     });
   };
 
-  const getChannel = lazyChannel(`weasel-storage:${database}:${store}`);
+  const getChannel = lazyChannel(channelName(database, store));
   const announce = (changes: StorageChange[]): void => {
     getChannel()?.postMessage(changes);
   };
