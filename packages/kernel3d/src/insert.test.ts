@@ -143,6 +143,16 @@ describe('createInsert3dDep with a node factory', () => {
     expect(sc.get(id)!.data).toEqual({ tag: 'own' });
   });
 
+  it('puts a node under a parent on a higher layer on that parent\'s layer, when the factory names none', () => {
+    const sc = createScene<{ tag: string }, 'solids' | 'top', Pose3>({
+      composition: POSE3_COMPOSITION, systemLayers: [{ id: 'solids' }, { id: 'top' }],
+    });
+    const parent = sc.add({ kind: 'group', layer: 'top', pose: pose3({ x: 0, y: 0, z: 0 }), data: { tag: 'g' } });
+    const insert = createInsert3dDep({ world: { scene: sc, viewport: () => TOP, up }, node: (f) => ({ ...boxOn(f), parent }) });
+    const id = insert.commit(DRAG, { kind: 'rect' })!;
+    expect(sc.get(id)).toMatchObject({ layer: 'top', parent });
+  });
+
   it('says what it needs when the world carries no scene', () => {
     expect(() => createInsert3dDep({ world: { viewport: () => TOP }, node: boxOn })).toThrow(/needs `world.scene`/);
   });

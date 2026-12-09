@@ -56,7 +56,7 @@ function footprintPoints(
 export interface InsertNode3d<TData, TLayer extends string> {
   data: TData;
   pose: Pose3;
-  /** Default the scene's first layer. */
+  /** Default the layer of `parent`, or with none, the scene's first layer. */
   layer?: TLayer;
   /** The container it goes in. Default the top of the tree. `pose` is stored as given, so under a composition
    *  that carries children it is the pose in that container's frame. */
@@ -117,8 +117,9 @@ function nodeMinter<TData, TLayer extends string>(
     const made = node(footprint, extras);
     if (!made) return null;
     const id = scene.mintId();
-    const layer = made.layer ?? scene.layers[0]?.id;
-    const inserted = { id, kind: 'mark' as const, layer, parent: made.parent ?? null, data: made.data, pose: made.pose };
+    const parent = made.parent ?? null;
+    const layer = made.layer ?? (parent !== null ? scene.get(parent)?.layer : undefined) ?? scene.layers[0]?.id;
+    const inserted = { id, kind: 'mark' as const, layer, parent, data: made.data, pose: made.pose };
     return { id, ops: [coreOps.insert({ node: inserted, label: `Insert ${extras.kind}` })] };
   };
   return {
