@@ -104,7 +104,7 @@ export interface AreaSelect3dOptions {
   entered?: EnteredGroupApi;
 }
 
-/** Marquee: the nodes whose projected box the screen rectangle touches, in render
+/** Marquee: the nodes in reach whose projected box the screen rectangle touches, in render
  *  order, less those on a layer the view the marquee was drawn in does not paint.
  *  It casts through `viewId`'s camera when given, else through the asking view's. */
 export function createAreaSelect3dDep<TData, TLayer extends string>(

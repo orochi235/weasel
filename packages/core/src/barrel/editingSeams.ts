@@ -37,7 +37,7 @@ export type { FollowerMove } from '../interactions/actions/followerMoves';
 export type { GroupingSite } from '../core/pages/pagePlacement';
 export { THROUGH_CHROME } from '../tools/builtin/throughChrome';
 export { ownClipOf } from '../canvas/ownClip';
-export { adapterPickSource, pickWalk, createLayerPlaneLookup } from '../canvas/pickWalk';
+export { adapterPickSource, passesPickGates, pickWalk, createLayerPlaneLookup } from '../canvas/pickWalk';
 export type { AdapterPickGates, PickQuery, PickSource, ViewPickGates } from '../canvas/pickWalk';
 export type { PickAdapter } from '../canvas/adapterPickSource';
 export type { ComposingAdapter } from '../canvas/adapterWorldPose';

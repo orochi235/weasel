@@ -12,7 +12,8 @@ import { rectsOverlap } from '@weasel-js/geom';
 import { intersectRayAabb, type Aabb, type Ray } from '@weasel-js/geom/3d';
 import type { HalfSpace } from '@weasel-js/geom/nd';
 import {
-  BOX_ALL, BOX_NONE, BOX_SOME, createReachTree, type ReachQuery, type ReachRay, type ReachSource, type ReachTree,
+  BOX_ALL, BOX_NONE, BOX_SOME, createReachTree, passesPickGates, scenePickSource,
+  type ReachRay, type ReachSource, type ReachTree,
 } from '@weasel-js/core';
 import { rectOf, viewProjectionOf, type Viewport3d } from './project';
 import { projectAabbToScreen, screenToNdc, type ScreenRect } from './screen';
@@ -22,15 +23,18 @@ import { boxIndexable, inWorld, worldBoxes, type Node3d, type World3d } from './
 /** Whether the asking view draws `layer`. */
 type LayerGate = (layer: string) => boolean;
 
+/**
+ * Every query passes over what core's pick walk does before its shape test (`passesPickGates`): a node hidden by its
+ * own flag, an ancestor's, or its layer, one not `pickable`, one faded to nothing, one locked, and one on a layer
+ * `layerIsPainted`, the asking view's layer gate, says it does not draw.
+ */
 export interface WorldPickIndex {
   /** The nearest node the ray enters no further along it than `maxT`; a tie on
-   *  distance goes to the first in render order. `layerIsPainted`, the asking
-   *  view's layer gate, passes over the nodes of a layer it does not draw. */
+   *  distance goes to the first in render order. */
   nearestOnRay(
     ray: Ray, excluded: ReadonlySet<NodeId> | null, maxT?: number, layerIsPainted?: LayerGate,
   ): NodeId | null;
-  /** The nodes whose projected box overlaps `rect`, in render order, less any
-   *  on a layer `layerIsPainted` says the asking view does not draw. */
+  /** The nodes whose projected box overlaps `rect`, in render order. */
   inScreenRect(vp: Viewport3d, rect: ScreenRect, layerIsPainted?: LayerGate): NodeId[];
 }
 
@@ -127,20 +131,32 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
     return this.rank.of.get(id) ?? Number.MAX_SAFE_INTEGER;
   }
 
+  /** Whether a pick may answer with `node`, by core's gates, read once per query. */
+  private admitsFor(layerIsPainted: LayerGate | undefined): (node: Node3d<TData, TLayer>) => boolean {
+    const src = scenePickSource(this.world.scene, layerIsPainted ? { layerIsPainted } : {});
+    return (node) => passesPickGates(src, node as never);
+  }
+
+  /** Where the ray enters the node `id`, or null when it misses it or a pick may not answer with it. */
+  private entry(
+    id: string, ray: Ray, excluded: ReadonlySet<NodeId> | null, admits: (node: Node3d<TData, TLayer>) => boolean,
+  ): number | null {
+    const box = this.exact.get(id);
+    const node = this.world.scene.get(id as NodeId);
+    if (!box || !node || excluded?.has(id as NodeId) || !admits(node)) return null;
+    return intersectRayAabb(ray, box);
+  }
+
   nearestOnRay(
     ray: Ray, excluded: ReadonlySet<NodeId> | null, maxT = Infinity, layerIsPainted?: LayerGate,
   ): NodeId | null {
-    const { origin: o, direction: d } = ray;
-    const probe: ReachRay = { origin: [o.x, o.y, o.z], dir: [d.x, d.y, d.z], tMax: maxT * (1 + 1e-12) + 1e-12 };
+    const admits = this.admitsFor(layerIsPainted);
+    const probe = rayProbe(ray, maxT);
     let best: string | null = null;
     let bestRank = Infinity;
     let bestT = Infinity;
-    const q: ReachQuery = { wanted: EVERY, regions: [{ ray: probe }] };
-    this.tree.collect(q, (id) => {
-      const box = this.exact.get(id);
-      const node = this.world.scene.get(id as NodeId);
-      if (!box || !node || excluded?.has(id as NodeId) || layerIsPainted?.(node.layer) === false) return;
-      const t = intersectRayAabb(ray, box);
+    this.tree.collect({ wanted: EVERY, regions: [{ ray: probe }] }, (id) => {
+      const t = this.entry(id, ray, excluded, admits);
       if (t === null || t > maxT || t > bestT) return;
       const rank = this.rankOf(id);
       if (t < bestT || rank < bestRank) {
@@ -148,7 +164,7 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
         bestT = t;
         bestRank = rank;
         // The tree's slab test rounds differently from intersectRayAabb's.
-        if (boxIndexable(box)) probe.tMax = bestT * (1 + 1e-12) + 1e-12;
+        if (boxIndexable(this.exact.get(id)!)) probe.tMax = bestT * (1 + 1e-12) + 1e-12;
       }
     });
     return best;
@@ -161,17 +177,24 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
     });
     const m = viewProjectionOf(vp);
     const pane = rectOf(vp);
+    const admits = this.admitsFor(layerIsPainted);
     const hits: { id: NodeId; rank: number }[] = [];
     for (const id of found) {
       const node = this.world.scene.get(id as NodeId);
       const box = this.exact.get(id);
-      if (!node || !box || layerIsPainted?.(node.layer) === false) continue;
+      if (!node || !box || !admits(node)) continue;
       const screen = projectAabbToScreen(box, m, pane);
       if (screen && rectsOverlap(screen, rect)) hits.push({ id: id as NodeId, rank: this.rankOf(id) });
     }
     hits.sort((a, b) => a.rank - b.rank);
     return hits.map((h) => h.id);
   }
+}
+
+/** The tree's probe along `ray` as far as `maxT`, a hair past it, since the tree's slab test rounds differently. */
+function rayProbe(ray: Ray, maxT: number): ReachRay {
+  const { origin: o, direction: d } = ray;
+  return { origin: [o.x, o.y, o.z], dir: [d.x, d.y, d.z], tMax: maxT * (1 + 1e-12) + 1e-12 };
 }
 
 interface Cached<TData, TLayer extends string> {
