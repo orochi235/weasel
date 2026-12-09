@@ -124,7 +124,8 @@ export type SceneCanvasProps<TData, TLayer extends string, TPose> =
      * `inferredNodeRouting`: groups, boolean groups, and data shaped as a path or an image;
      * text comes from `@weasel-js/text-tools`' preset, whose routing classifies ahead of these. A list given here replaces it, so add consumer kinds by spreading it
      * (`[...inferredNodeRouting, mine]`), or `defaultNodeRouting` for data carrying a
-     * `kind` tag. An empty list routes every hit as `'unknown'`.
+     * `kind` tag. An empty list leaves only the enabled presets' entries, so a hit none of
+     * them classifies routes as `'unknown'`.
      *
      * **Memoize the `routing` value.** The registry is memoized on the prop's reference
      * identity: a fresh array each render rebuilds it and cascades into a new adapter,
