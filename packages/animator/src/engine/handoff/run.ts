@@ -172,7 +172,12 @@ export function launch(
     if (child) return false;
     const at = nowMs - placed.offset;
     if (scale < 0 && at <= 0) return end(true);
-    if (scale > 0 && at >= motion.ms) return end(false);
+    if (scale > 0 && at >= motion.ms) {
+      if (motion.rests) return end(false);
+      // Still moving where its sampling stopped: the main thread carries it on from there.
+      release();
+      return false;
+    }
     // The browser ended ahead of the animator's clock: placed back, it finishes again.
     if (finished) { finished = false; hs.place(placed); ctx.sleep(id, motion.ms - at); }
     return false;
