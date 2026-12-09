@@ -1,3 +1,4 @@
+import { getOwn } from '@weasel-js/registry';
 import type { Motif } from '@weasel-js/ui/components/MotifFrame';
 import type { ReactNode } from 'react';
 import { headingLeaf } from '../config/headingLeaf';
@@ -18,6 +19,10 @@ export interface LiftScope<TC extends Record<string, unknown>> {
   cancelDraft?: (path: string) => void;
   visible: (path: string) => boolean;
   enabled: (path: string) => boolean;
+  /** What is wrong with a value, by its path, as the panel's `errors`. */
+  errors?: Readonly<Record<string, ReactNode>> | undefined;
+  /** Paths whose rows are marked as changed. */
+  changed?: ReadonlySet<string> | undefined;
 }
 
 /** The control a heading carries in its title row, lifted out of the rows
@@ -32,20 +37,35 @@ export function liftedControl<TC extends Record<string, unknown>>(
   const found = headingLeaf(resolved, heading, paths, renderers);
   if (!found) return { path: undefined, control: undefined };
   const { path, leaf } = found;
+  if (!visible(path)) return { path, control: undefined };
+  const error = scope.errors && getOwn(scope.errors, path);
+  const invalid = error != null && error !== false && error !== '';
+  // The row it was lifted from would mark it changed and show its error, so the heading does.
   return {
     path,
-    control: visible(path) ? (
-      <BareControl
-        leaf={leaf}
-        {...controlReadingAt(scope, path, leaf)}
-        write={(value) => setConfig(path, value)}
-        draft={draftConfig && ((value) => draftConfig(path, value))}
-        cancel={cancelDraft && (() => cancelDraft(path))}
-        name={typeof heading === 'string' ? heading : undefined}
-        disabled={!enabled(path)}
-        read={(p) => configValueAt(shown, p)}
-      />
-    ) : undefined,
+    control: (
+      <span
+        className="lk-heading-control"
+        data-changed={scope.changed?.has(path) === true ? '' : undefined}
+        data-invalid={invalid ? '' : undefined}
+      >
+        <BareControl
+          leaf={leaf}
+          {...controlReadingAt(scope, path, leaf)}
+          write={(value) => setConfig(path, value)}
+          draft={draftConfig && ((value) => draftConfig(path, value))}
+          cancel={cancelDraft && (() => cancelDraft(path))}
+          name={typeof heading === 'string' ? heading : undefined}
+          disabled={!enabled(path)}
+          read={(p) => configValueAt(shown, p)}
+        />
+        {invalid && (
+          <span className="lk-heading-control__error" role="alert">
+            {error}
+          </span>
+        )}
+      </span>
+    ),
   };
 }
 
