@@ -78,8 +78,9 @@ export function tugPathEnd(
  * point projected onto the end tangent, for a curvature lengthening measured
  * around the circle of curvature, and for an eased one along the eased curve
  * where the point is ahead of the end. A measurement around the circle can name
- * the same spot a turn apart; it answers the one nearest `near`, so a drag
- * passing half a turn keeps going instead of jumping back.
+ * the same spot a turn apart; it answers the one nearest `near` that the arc's
+ * one full turn reaches, so a drag passing half a turn keeps going instead of
+ * jumping back.
  */
 export function lengthToward(
   set: AnchorSet,
@@ -103,7 +104,8 @@ export function lengthToward(
   const ax = p.x - c.x, ay = p.y - c.y;
   const bx = point.x - c.x, by = point.y - c.y;
   const angle = s * Math.atan2(ax * by - ay * bx, ax * bx + ay * by);
-  const turns = Math.round((near / r - angle) / FULL);
+  // The arc stops at one full turn, so no unwrapping may reach past it.
+  const turns = Math.min(Math.round((near / r - angle) / FULL), Math.floor((FULL - angle) / FULL));
   return (angle + turns * FULL) * r;
 }
 

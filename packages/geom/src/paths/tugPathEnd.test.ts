@@ -304,6 +304,8 @@ describe('lengthToward', () => {
     const far = around(1.5 * Math.PI);
     expect(lengthToward(set, end, 'curvature', far)).toBeLessThan(0);
     expect(lengthToward(set, end, 'curvature', far, 1.2 * Math.PI * r)).toBeCloseTo(1.5 * Math.PI * r, 3);
+    // Past the full turn the arc stops at, the drag comes back to the spot within it.
+    expect(lengthToward(set, end, 'curvature', around(Math.PI / 2), 2 * Math.PI * r)).toBeCloseTo((Math.PI / 2) * r, 3);
   });
 
   it('matches the end tangent the curve actually has', () => {
