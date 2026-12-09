@@ -8,7 +8,7 @@ const LOOKS = new Set([
   'disabledReason', 'placeholder', 'control', 'tags', 'meta', 'access',
 ]);
 /** An option's, likewise. */
-const OPTION_LOOKS = new Set(['label', 'description', 'icon', 'short']);
+const OPTION_LOOKS = new Set(['label', 'description', 'icon', 'short', 'ramp', 'disabledReason']);
 
 const strip = (o: Record<string, unknown>, looks: ReadonlySet<string>): Record<string, unknown> =>
   Object.fromEntries(Object.entries(o).filter(([key]) => !looks.has(key)));

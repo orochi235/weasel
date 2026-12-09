@@ -38,4 +38,15 @@ describe('effectiveSections across kinds', () => {
       star: { name: 'Star', members: { 'data.size': num('Size', { readout: true }), 'data.keep': num('Keep') } },
     })).toEqual(['data.keep']);
   });
+
+  it('shares an enum whose kinds differ only in the words and swatches on its options', () => {
+    const mode = (reason: string, ramp?: string[]): PrefLeaf => ({ kind: 'enum', name: 'Mode', description: '', default: 'a', options: [
+      { value: 'a', label: 'A', ...(ramp ? { ramp } : {}) },
+      { value: 'b', label: 'B', disabled: true, disabledReason: reason },
+    ] }) as PrefLeaf;
+    expect(paths({
+      rect: { name: 'Rect', members: { 'data.mode': mode('Rects cannot') } },
+      star: { name: 'Star', members: { 'data.mode': mode('Stars cannot', ['#000', '#fff']) } },
+    })).toEqual(['data.mode']);
+  });
 });
