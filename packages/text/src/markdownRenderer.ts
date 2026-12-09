@@ -130,14 +130,24 @@ function alphabeticBaselineBelow(ctx: CanvasRenderingContext2D): number {
  *  left, 1/2 for center, 1 for right, with `start` and `end` read against its
  *  `direction`. It places the block about `x` and each line within the block. */
 function alignShare(ctx: CanvasRenderingContext2D): number {
-  const rtl = ctx.direction === 'rtl';
   switch (ctx.textAlign) {
     case 'center': return 0.5;
     case 'right': return 1;
-    case 'end': return rtl ? 0 : 1;
-    case 'start': return rtl ? 1 : 0;
+    case 'end': return readsRtl(ctx) ? 0 : 1;
+    case 'start': return readsRtl(ctx) ? 1 : 0;
     default: return 0;
   }
+}
+
+/** Whether `ctx` reads right to left, an `'inherit'` direction resolved as the canvas resolves
+ *  it: by which side of its pen `'start'` alignment sets text. */
+function readsRtl(ctx: CanvasRenderingContext2D): boolean {
+  if (ctx.direction !== 'inherit') return ctx.direction === 'rtl';
+  const align = ctx.textAlign;
+  ctx.textAlign = 'start';
+  const m = ctx.measureText('M');
+  ctx.textAlign = align;
+  return m.actualBoundingBoxLeft > m.actualBoundingBoxRight;
 }
 
 /**

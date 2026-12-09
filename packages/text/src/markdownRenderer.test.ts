@@ -60,6 +60,26 @@ describe('createMarkdownRenderer tabs', () => {
   });
 });
 
+describe('createMarkdownRenderer alignment', () => {
+  it('anchors start and end alignment by the direction an inherit context resolves to', () => {
+    const { ctx, raw, draws } = recordingCtx();
+    raw.direction = 'inherit';
+    // As a canvas inside a right-to-left element measures: 'start' sets text to the left of its pen.
+    raw.measureText = (text: string) => {
+      const width = kerned(text);
+      const start = raw.textAlign === 'start';
+      return { width, actualBoundingBoxLeft: start ? width : 0, actualBoundingBoxRight: start ? 0 : width };
+    };
+    const r = createMarkdownRenderer(ctx, 'ab', 10);
+    raw.textAlign = 'start';
+    r.renderer(ctx, '', 100, 0);
+    raw.textAlign = 'end';
+    r.renderer(ctx, '', 100, 0);
+    expect(draws.map((d) => d.x)).toEqual([80, 100]);
+    expect(raw.textAlign).toBe('end');
+  });
+});
+
 describe('createMarkdownRenderer bidi', () => {
   let release: (() => void) | null = null;
   afterEach(() => { release?.(); release = null; });
