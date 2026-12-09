@@ -14,3 +14,10 @@ describe('arcRun headings beside a zero-length segment', () => {
     expect(run.headingAt(0)).toEqual({ x: 1, y: 0 });
   });
 });
+
+describe('arcRun headings at a segment end', () => {
+  it('arrives along a curve whose last handle sits on its end', () => {
+    const run = arcRun([{ x: -100, y: 0 }, { x: 0, y: 0, outHandle: { x: 0.05, y: 0 } }, { x: 0.1, y: 0 }], 0, 2);
+    expect(run.headingAt(run.length, true)).toEqual({ x: 1, y: 0 });
+  });
+});

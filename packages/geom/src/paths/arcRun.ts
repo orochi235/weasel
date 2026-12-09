@@ -105,7 +105,10 @@ export function arcRun(sub: readonly PenAnchor[], from: number, to: number): Arc
     }
     // A segment of no length has no heading: take its nearest neighbor of some length, on the side asked for first.
     if (segs[k].len === 0) k = nonzeroFrom(k, arriving ? -1 : 1) ?? nonzeroFrom(k, arriving ? 1 : -1) ?? k;
-    return { seg: segs[k], t: paramAt(segs[k], d - segs[k].from) };
+    const seg = segs[k];
+    // At a segment's end, subtracting its start can round short of its length, a parameter just under 1.
+    const t = d >= seg.from + seg.len ? 1 : paramAt(seg, d - seg.from);
+    return { seg, t };
   };
   const nonzeroFrom = (k: number, step: number): number | undefined => {
     for (let j = k + step; j >= 0 && j < segs.length; j += step) if (segs[j].len > 0) return j;
