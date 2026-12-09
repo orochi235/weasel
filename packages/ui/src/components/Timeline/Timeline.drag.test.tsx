@@ -174,13 +174,14 @@ describe('Timeline key drags while a track is inserted above the dragged one', (
     expect(keyTimes(out, 2)).toEqual([0, 500]);
   });
 
-  it('lands nothing when the dragged track is gone', () => {
+  it('lands nothing when the dragged track is gone, rebuilt with none of its own keys', () => {
     const onChange = vi.fn();
     const tracks = three();
     const { rerender } = renderWithIcons(<Timeline {...base} tracks={tracks} onChange={onChange} />);
     fireEvent.pointerDown(laneKey(2, 1), { clientX: 250, clientY: 10, button: 0 });
     fireEvent.pointerMove(document, { clientX: 350, clientY: 10 });
-    rerender(<Timeline {...base} tracks={[...tracks.slice(0, 2), { ...tracks[2]! }]} onChange={onChange} />);
+    const rebuilt = { ...tracks[2]!, keys: (tracks[2] as SampledTrack<number>).keys.map((k) => ({ ...k })) } as Track;
+    rerender(<Timeline {...base} tracks={[...tracks.slice(0, 2), rebuilt]} onChange={onChange} />);
     fireEvent.pointerUp(document, { clientX: 350, clientY: 10 });
     expect(onChange).not.toHaveBeenCalled();
   });
@@ -238,6 +239,47 @@ describe('Timeline key drags released while the lane has no width', () => {
     expect(keyTimes(onChange.mock.calls[0]![0] as Track[])).toEqual([0, 600]);
   });
 });
+
+describe('Timeline key drags while the host edits the dragged track\'s other keys', () => {
+  const keysOf = (out: Track[]) => (out[0] as SampledTrack<number>).keys.map((k) => [k.t, k.value]);
+
+  it('moves only the dragged key, keeping the host\'s edit', () => {
+    const calls = { onInput: vi.fn(), onChange: vi.fn() };
+    const host: { edit?: () => void } = {};
+    renderWithIcons(<EchoEditing host={host} {...calls} />);
+    fireEvent.pointerDown(screen.getAllByTestId('timeline-key')[0]!, { clientX: 0, clientY: 10, button: 0, altKey: true });
+    fireEvent.pointerMove(document, { clientX: 100, clientY: 10, altKey: true });
+    act(() => host.edit!());
+    fireEvent.pointerUp(document, { clientX: 100, clientY: 10, altKey: true });
+    expect(keysOf(calls.onChange.mock.calls.at(-1)![0] as Track[])).toEqual([[200, 0], [500, 99]]);
+  });
+
+  it('puts back only the dragged key\'s time on Escape', () => {
+    const calls = { onInput: vi.fn(), onChange: vi.fn() };
+    const host: { edit?: () => void } = {};
+    renderWithIcons(<EchoEditing host={host} {...calls} />);
+    fireEvent.pointerDown(screen.getAllByTestId('timeline-key')[0]!, { clientX: 0, clientY: 10, button: 0, altKey: true });
+    fireEvent.pointerMove(document, { clientX: 100, clientY: 10, altKey: true });
+    act(() => host.edit!());
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(keysOf(calls.onInput.mock.calls.at(-1)![0] as Track[])).toEqual([[0, 0], [500, 99]]);
+    expect(calls.onChange).not.toHaveBeenCalled();
+  });
+});
+
+/** A host echoing a timeline's input, with a way for a test to set the first track's second key's value to 99. */
+function EchoEditing({ host, onInput, onChange }: {
+  host: { edit?: () => void };
+  onInput: (next: Track[]) => void;
+  onChange: (next: Track[]) => void;
+}) {
+  const [tracks, setTracks] = useState(plain);
+  host.edit = () => setTracks((now) => {
+    const x = now[0] as SampledTrack<number>;
+    return [{ ...x, keys: [x.keys[0]!, { ...x.keys[1]!, value: 99 }] } as Track, ...now.slice(1)];
+  });
+  return <Timeline {...base} tracks={tracks} onChange={onChange} onInput={(next) => { setTracks(next); onInput(next); }} />;
+}
 
 /** A host echoing a timeline's input, with a way for a test to insert a track at the top as an outside edit. */
 function EchoInserting({ start, inserted, host, onChange }: {
