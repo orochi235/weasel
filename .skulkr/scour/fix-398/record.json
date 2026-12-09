@@ -1,0 +1,311 @@
+{
+ "run": 398,
+ "area": "labkit.annotations.part2",
+ "commit": "d7e4d1431a739c18a4a4adb3ad82854b91e5f35f",
+ "on": "main",
+ "ledgerCommit": "389968c2f3a3d9435888bb3df0d325605e42a1a9",
+ "size": 20,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T20:42:42.303Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "d7e4d1431a739c18a4a4adb3ad82854b91e5f35f",
+   "defects": [
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/markTools.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/paint.ts",
+      "packages/labkit/src/annotations/capture.ts",
+      "packages/labkit/src/annotations/markReads.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/markTools.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/store.ts",
+      "packages/labkit/src/annotations/markReads.ts",
+      "packages/labkit/src/annotations/markTools.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/markReads.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/paint.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/paint.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/markScenes.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/markScenes.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/markScenes.ts",
+      "packages/labkit/src/annotations/AnnotationOverlay.tsx",
+      "packages/labkit/src/annotations/markShape.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/AnnotationOverlay.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/overlayTile.ts",
+      "packages/labkit/src/annotations/AnnotationOverlay.tsx"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/markWrites.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/markWrites.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/markWrites.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/svgNodes.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/surface/tiledSurface.ts",
+      "packages/labkit/src/lab/LabSurface.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/AnnotationTargets.tsx",
+      "packages/labkit/src/annotations/types.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/saveCapture.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/wheelScroll.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 808c9de64b (guided)",
+     "sha": "808c9de64b"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 747bf1394b (guided)",
+     "sha": "747bf1394b"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed b5ef6a1f00 (guided)",
+     "sha": "b5ef6a1f00"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed bbc48bf87b (guided)",
+     "sha": "bbc48bf87b"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 747bf1394b (guided)",
+     "sha": "747bf1394b"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed b558e44ba6 (guided)",
+     "sha": "b558e44ba6"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 2e5fa9a61c (guided)",
+     "sha": "2e5fa9a61c"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 4732640544 (guided)",
+     "sha": "4732640544"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed c6eae5afd7 (guided)",
+     "sha": "c6eae5afd7"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed bbc48bf87b (guided)",
+     "sha": "bbc48bf87b"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 4af9568201 (guided)",
+     "sha": "4af9568201"
+    },
+    {
+     "id": "D1",
+     "verdict": "not fixed",
+     "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 5e42b2ccae (guided)",
+     "sha": "5e42b2ccae"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed a42382bd61 (guided)",
+     "sha": "a42382bd61"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed f59593596b (guided)",
+     "sha": "f59593596b"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 47a81965e0 (guided)",
+     "sha": "47a81965e0"
+    },
+    {
+     "id": "D3",
+     "verdict": "not fixed",
+     "line": "[D3] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed f58534413c (guided)",
+     "sha": "f58534413c"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed ba1a13a7c0 (guided)",
+     "sha": "ba1a13a7c0"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed b5ff4e965f (guided)",
+     "sha": "b5ff4e965f"
+    }
+   ],
+   "commits": 19,
+   "branch": "scour398-labkit.annotations.part2-b1",
+   "verify": {
+    "ok": true,
+    "files": 43,
+    "testFiles": {
+     "failed": 0,
+     "passed": 536,
+     "total": 536
+    },
+    "gui": true,
+    "tip": "67518fa9deef3b497272da311a5e63939ad37a3e"
+   },
+   "repairs": 0,
+   "costUsd": 12.314835200000001,
+   "minutes": 270.48793333333333,
+   "guided": true
+  }
+ ],
+ "stopped": true,
+ "relanded": "2026-12-09T01:13:12.558Z"
+}
