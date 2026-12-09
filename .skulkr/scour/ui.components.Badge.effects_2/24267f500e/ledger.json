@@ -1,0 +1,407 @@
+{
+ "area": "ui.components.Badge.effects_2",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/ui/src/components/Badge/effects/Shadow.tsx",
+  "packages/ui/src/components/Badge/effects/Sheen.tsx",
+  "packages/ui/src/components/Badge/effects/Spikes.tsx",
+  "packages/ui/src/components/Badge/effects/Sunbeams.tsx",
+  "packages/ui/src/components/Badge/effects/Woodgrain.tsx",
+  "packages/ui/src/components/Badge/effects/bevelBands.ts",
+  "packages/ui/src/components/Badge/effects/bumps.ts",
+  "packages/ui/src/components/Badge/effects/glassStrokes.tsx",
+  "packages/ui/src/components/Badge/effects/index.ts",
+  "packages/ui/src/components/Badge/effects/lightCorner.ts",
+  "packages/ui/src/components/Badge/effects/mixPercent.ts",
+  "packages/ui/src/components/Badge/effects/rangeMask.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0067148,
+   "minutes": 0.08116666666666666,
+   "at": "2026-12-06T02:50:53.252Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.1713576,
+   "minutes": 1.48405,
+   "at": "2026-12-06T02:52:24.377Z",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.167096,
+   "minutes": 1.5266333333333333,
+   "at": "2026-12-06T02:53:56.543Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.15750519999999998,
+   "minutes": 1.3214666666666666,
+   "at": "2026-12-06T02:55:16.261Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.1301784,
+   "minutes": 1.0372833333333333,
+   "at": "2026-12-06T02:56:19.092Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Sheen exceeds its configured peak opacity and remains visible at zero intensity",
+   "where": "packages/ui/src/components/Badge/effects/Sheen.tsx:41 (Sheen.Component)",
+   "severity": "medium",
+   "scenario": "Set `intensity: 0` on a solid badge → the black and white stops at 45% and 58% still render at 4% opacity, although the documented peak is zero. Any intensity below 0.04 also has intermediate stops above the configured peak.",
+   "size": "line",
+   "cause": "fixed intermediate stop opacity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Sunbeam width jitter changes the configured gap between beams",
+   "where": "packages/ui/src/components/Badge/effects/Sunbeams.tsx:103 (Sunbeams.Component)",
+   "severity": "medium",
+   "scenario": "Set `count: 2, width: 18, gap: 2, angle: 0, irregularity: 1` → at the pattern centerline, the first beam is about 23.2 px wide and the second starts 20 px after it starts, so they overlap by about 3.2 px instead of leaving the configured 2 px gap.",
+   "size": "function",
+   "cause": "cursor advance uses nominal width",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Irregular bumps change size abruptly when crawl wraps",
+   "where": "packages/ui/src/components/Badge/effects/bumps.ts:22 (nearestBump)",
+   "severity": "medium",
+   "scenario": "Render a badge with `crawl: true` and spikes with `irregularity: 1`. Just before phase 1, the spike approaching one step from the perimeter origin uses wobble index 0. Just after phase resets to 0, the spike at that same location uses index 1. The height jumps as the phase wraps instead of following the moving spike. The other effects using the same bump index to vary size have the same discontinuity.",
+   "fix": [
+    "packages/ui/src/components/Badge/useCrawlPhase.ts",
+    "packages/ui/src/components/Badge/effects/Spikes.tsx",
+    "packages/ui/src/components/Badge/effects/Bites.tsx",
+    "packages/ui/src/components/Badge/effects/Puffs.tsx",
+    "packages/ui/src/components/Badge/effects/Scallops.tsx"
+   ],
+   "size": "design",
+   "cause": "pattern phase wraps before bump identities complete a lap",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Narrow spikes vanish between outline samples during crawl",
+   "where": "packages/ui/src/components/Badge/effects/Spikes.tsx:53 (Spikes.offsetAt)",
+   "severity": "medium",
+   "scenario": "On a flat powerline badge with a 100 × 20 px body, set `count: 60, baseWidth: 0.3` and enable crawl. The 240 px perimeter is sampled every 0.4 px by `composeOutline`. At phase 0.05 the spike centers lie 0.2 px from the closest sample, past the 0.15 px half-width, so every spike disappears. At phase 0 the same spikes hit the samples and draw.",
+   "fix": [
+    "packages/ui/src/components/Badge/composeOutline.ts"
+   ],
+   "size": "design",
+   "cause": "fixed outline sampling does not resolve spike footprints",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Bevel bands paint over one another at square corners",
+   "where": "packages/ui/src/components/Badge/effects/bevelBands.ts:34 (bevelBands)",
+   "severity": "medium",
+   "scenario": "Apply the default 6 px bevel to a flat powerline base measuring 100 × 20 px. The sampled top-right corner produces separate top and right inset strips whose fill regions both include points near (97, 4) in CSS coordinates. Their two shades composite over one another there although the bands promise to meet without painting the same stretch twice.",
+   "size": "design",
+   "cause": "independently offset normals do not form a joined inset corner",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The glass bezel stops short of upward-facing polygon corners",
+   "where": "packages/ui/src/components/Badge/effects/glassStrokes.tsx:25 (upwardRunPaths)",
+   "severity": "low",
+   "scenario": "Apply the default 1 px aqua bezel to a flat powerline base measuring 497 × 43 px. Perimeter samples are 4.5 px apart, and the last upward-facing sample is at x=495 on the top edge. The path and its 0.5 px round cap leave the final 1.5 px of that edge without a bezel, even though the entire edge faces up.",
+   "size": "function",
+   "cause": "run endpoints stop at the last matching sample",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The default effect spec accepts another effect's parameters",
+   "where": "packages/ui/src/components/Badge/effects/index.ts:66 (BadgeEffectSpec)",
+   "severity": "medium",
+   "scenario": "Pass `effects={[{ type: 'sheen', params: { lightFrom: 90 } }]}` to a solid composed badge. TypeScript accepts the number through the bevel2 member of the params union, then Sheen throws a RangeError because its light direction must be a named corner. The prop type should reject this combination before rendering.",
+   "size": "line",
+   "cause": "effect name and parameter union are independent",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A zero-length wrapping range paints at the closing point",
+   "where": "packages/ui/src/components/Badge/effects/rangeMask.ts:18 (rangeMask)",
+   "severity": "low",
+   "scenario": "Give spikes `range: [1, 0]` at the default crawl phase. Both endpoints name the same closing point, but the mask returns 1 at arc length zero and 0 everywhere else. The first outline sample can stick out as a spike, whereas the equivalent zero-length ranges `[0, 0]` and `[1, 1]` suppress all samples.",
+   "size": "line",
+   "cause": "empty-range check misses equivalent closing endpoints",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Dense spikes fail to return to the outline between neighboring spikes.",
+   "where": "packages/ui/src/components/Badge/effects/Spikes.tsx:51 (Spikes.offsetAt)",
+   "severity": "low",
+   "scenario": "With 256 spikes on an outline 48 CSS px long, a midpoint between adjacent spikes is 0.09375 px from each center. The 0.1 px half-base floor makes the triangular envelope positive even there. With irregularity enabled the displacement also jumps when the nearest index switches because the two lengths differ.",
+   "size": "line",
+   "cause": "fixed minimum half-base exceeds half the repeat spacing",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Formatting the diagnostic for an invalid light corner can throw.",
+   "where": "packages/ui/src/components/Badge/effects/lightCorner.ts:8 (lightCorner)",
+   "severity": "low",
+   "scenario": "A JavaScript caller passes lightFrom: 1n to Sheen. The membership check rejects it, then JSON.stringify throws a TypeError before the promised RangeError naming the effect can be constructed. A cyclic object has the same failure.",
+   "size": "line",
+   "cause": "error formatting assumes JSON-serializable input",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Null tint values pass validation and generate invalid paint.",
+   "where": "packages/ui/src/components/Badge/effects/mixPercent.ts:3 (mixPercent)",
+   "severity": "low",
+   "scenario": "A JavaScript caller loads an Aqua effect with equatorTint: null from JSON. Default merging preserves null, and the numeric comparisons coerce it to zero, so mixPercent returns null. Aqua interpolates that into a color-mix percentage as null%, which the browser rejects instead of receiving a valid percentage or the documented RangeError.",
+   "size": "line",
+   "cause": "coercive bounds check accepts non-numbers",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A bevel wider than the badge's inradius folds across the face.",
+   "where": "packages/ui/src/components/Badge/effects/bevelBands.ts:34 (bevelBands)",
+   "severity": "medium",
+   "scenario": "On a 30 px round badge, a 20 px bevel pushes the inner edge 5 px past the center to the opposite side. Shade bands cross into the opposite side of the face and overlap each other. The available inset is exhausted at the center, where the bands should meet.",
+   "size": "design",
+   "cause": "inward offsets continue past the medial axis",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A range ending at 1 excludes its endpoint at the perimeter seam.",
+   "where": "packages/ui/src/components/Badge/effects/rangeMask.ts:15 (rangeMask)",
+   "severity": "low",
+   "scenario": "With range [0.75, 1] and phase 0, a spike centered at the closing point is enabled immediately before the seam but disabled at the center itself. The endpoint should be included just as it is for an interval ending elsewhere. Normalizing the sample first makes the endpoint compare as 0 instead of 1.",
+   "size": "function",
+   "cause": "inclusive comparison ignores the seam's equivalent coordinate",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Zero-width spikes still protrude from the outline.",
+   "where": "packages/ui/src/components/Badge/effects/Spikes.tsx:51 (Spikes.offsetAt)",
+   "severity": "low",
+   "scenario": "Animate a visible spike pattern's `baseWidth` down to zero → each spike keeps a 0.2 CSS px footprint and its center keeps the configured length. A zero-width spike should leave the outline flat.",
+   "size": "line",
+   "cause": "positive minimum half-width",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "ui.components.Badge.effects",
+ "carried": {
+  "area": "ui.components.Badge.effects",
+  "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.21296759999999998,
+    "minutes": 0.20855,
+    "at": "2026-11-27T00:19:43.756Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 721
+}
