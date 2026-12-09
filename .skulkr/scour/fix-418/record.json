@@ -1,0 +1,269 @@
+{
+ "run": 418,
+ "area": "ui.components.Badge.component",
+ "commit": "9c9a9515e044078a328cd1c2f8612e52de2428b6",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 17,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T03:57:23.127Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "9c9a9515e044078a328cd1c2f8612e52de2428b6",
+   "defects": [
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Badge/Badge.module.css"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Badge/Badge.module.css"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/Badge/paddingSides.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Badge/Badge.module.css"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Badge/Badge.tsx"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Badge/Badge.module.css"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/Badge/Badge.module.css"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Badge/Badge.module.css"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Badge/Badge.module.css"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/Badge/paddingSides.ts",
+      "packages/ui/src/components/Badge/Badge.module.css",
+      "packages/ui/src/components/Badge/Badge.tsx"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Badge/paddingSides.ts",
+      "packages/ui/src/components/Badge/Badge.module.css"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/Badge/Badge.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/Badge/Badge.module.css"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/Badge/Badge.stories.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Badge/Badge.stories.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Badge/badgeRoles.ts",
+      "packages/ui/src/components/Badge/BadgeRoot.tsx"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Badge/badgeRoles.ts",
+      "packages/ui/src/components/Badge/BadgeLabel.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 8bf3388d8c (guided)",
+     "sha": "8bf3388d8c"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 7f5e2e7dd9 (guided)",
+     "sha": "7f5e2e7dd9"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 148703c407 (guided)",
+     "sha": "148703c407"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed a883af5ac4 (guided)",
+     "sha": "a883af5ac4"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 579bc7e1d6 (guided)",
+     "sha": "579bc7e1d6"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed a883af5ac4 (guided)",
+     "sha": "a883af5ac4"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 1a7f2ab60a (guided)",
+     "sha": "1a7f2ab60a"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed a883af5ac4 (guided)",
+     "sha": "a883af5ac4"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 2c7e116b2c (guided)",
+     "sha": "2c7e116b2c"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed d47251b273 (guided)",
+     "sha": "d47251b273"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed d47251b273 (guided)",
+     "sha": "d47251b273"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed b589903d63 (guided)",
+     "sha": "b589903d63"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 1bc1cb440e (guided)",
+     "sha": "1bc1cb440e"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 8896e1a272 (guided)",
+     "sha": "8896e1a272"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed fb5d2fc819 (guided)",
+     "sha": "fb5d2fc819"
+    },
+    {
+     "id": "D13",
+     "verdict": "not fixed",
+     "line": "[D13] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed ccf9ffabc6 (guided)",
+     "sha": "ccf9ffabc6"
+    }
+   ],
+   "commits": 18,
+   "branch": "scour418-ui.components.Badge.component-b1",
+   "verify": {
+    "ok": true,
+    "files": 28,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1059,
+     "total": 1059
+    },
+    "gui": true,
+    "tip": "be8fc73e40e9eab1679a8407ce16976bff395602",
+    "round": 2
+   },
+   "repairs": 0,
+   "costUsd": 8.7617104,
+   "minutes": 39.74655,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-09T04:31:41.714Z",
+ "relanded": "2026-12-09T04:37:08.601Z"
+}
