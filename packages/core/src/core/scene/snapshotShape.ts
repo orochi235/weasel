@@ -158,7 +158,9 @@ function unitsFault(units: unknown): string | null {
 
 /** What is wrong with `lod` as a `NodeLod`, or `null`. */
 function lodFault(lod: unknown): string | null {
-  const isRung = (r: unknown): boolean => isPlainObject(r) && typeof r.as === 'string' && isFiniteNumber(r.fromPx);
+  // An infinite threshold is a rung never reached, which the scene keeps and draws as such.
+  const isRung = (r: unknown): boolean =>
+    isPlainObject(r) && typeof r.as === 'string' && typeof r.fromPx === 'number' && !Number.isNaN(r.fromPx);
   return Array.isArray(lod) && everyEntry(lod, isRung) ? null : 'is not a list of `{ as, fromPx }`';
 }
 

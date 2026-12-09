@@ -51,4 +51,9 @@ describe('assertSnapshotShape on nodes', () => {
       .toThrow(/node "n" has a `pageRun` that has a `pasteboard` that is not a boolean/);
     expect(() => assertSnapshotShape(withNode({ ...node, kind: 'group', pageRun: { pasteboard: true } }))).not.toThrow();
   });
+
+  it('accepts a level of detail whose rung starts at an infinite size', () => {
+    const lod = (fromPx: number) => withNode({ ...node, lod: [{ as: 'box', fromPx: 0 }, { as: 'full', fromPx }] });
+    expect(() => assertSnapshotShape(lod(Infinity))).not.toThrow();
+  });
 });
