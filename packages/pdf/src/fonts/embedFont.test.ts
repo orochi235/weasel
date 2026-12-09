@@ -108,6 +108,17 @@ describe('DocumentFonts', () => {
     expect(await tag([0x41])).not.toBe(await tag([0x42]));
   });
 
+  it('tags two faces\' subsets of the same glyphs apart, even under one PostScript name', async () => {
+    registerInter('pdf-inter-tag-a');
+    registerInter('pdf-inter-tag-b');
+    const objects = new PdfObjects();
+    const fonts = new DocumentFonts(objects, registryFontSource);
+    for (const family of ['pdf-inter-tag-a', 'pdf-inter-tag-b']) (await fonts.face(family, 400, 'normal'))!.use(0x41);
+    const names = [...(await render(objects, fonts)).matchAll(/\/FontName \/(\S+)/g)].map((m) => m[1]);
+    expect(names).toHaveLength(2);
+    expect(names[0]).not.toBe(names[1]);
+  });
+
   it('maps every glyph used back to its character', async () => {
     registerInter('pdf-inter-map');
     const objects = new PdfObjects();

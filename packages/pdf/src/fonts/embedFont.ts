@@ -40,10 +40,12 @@ function baseFontName(e: FaceEmbedding, family: string, weight: number, style: F
   return safe(e.postScriptName) || safe(`${family}-${weight}-${style}`);
 }
 
-/** Six capitals naming a subset, as ISO 32000 9.6.4 asks; the same glyphs always get the same tag. */
-function subsetTag(gids: Iterable<number>): string {
+/** Six capitals naming a subset, as ISO 32000 9.6.4 asks; the same font, glyphs, and `salt` always get the same tag. */
+function subsetTag(baseFont: string, gids: Iterable<number>, salt: number): string {
   let h = 0x811c9dc5;
+  for (let i = 0; i < baseFont.length; i++) h = Math.imul(h ^ baseFont.charCodeAt(i), 0x01000193) >>> 0;
   for (const gid of [...gids].sort((a, b) => a - b)) h = Math.imul(h ^ gid, 0x01000193) >>> 0;
+  h = Math.imul(h ^ salt, 0x01000193) >>> 0;
   let tag = '';
   for (let i = 0; i < 6; i++, h = Math.floor(h / 26)) tag += String.fromCharCode(65 + (h % 26));
   return tag;
@@ -136,6 +138,14 @@ class Face implements EmbeddedFont {
     return Math.round((this.emb.advanceOfGlyph(gid) * 1000) / this.emb.unitsPerEm);
   }
 
+  /** A tag no other subset in the document has: PDF requires distinct subsets to differ. */
+  private claimTag(tags: Set<string>): string {
+    let tag = subsetTag(this.baseFont, this.used, 0);
+    for (let salt = 1; tags.has(tag); salt++) tag = subsetTag(this.baseFont, this.used, salt);
+    tags.add(tag);
+    return tag;
+  }
+
   /** `/Identity` while every code is its own glyph id, else a stream mapping each code to its glyph. */
   private cidToGid(): PdfRef | PdfName {
     let top = -1;
@@ -149,7 +159,8 @@ class Face implements EmbeddedFont {
     return ref;
   }
 
-  write(): void {
+  /** Writes the face's objects, its subset tagged apart from every tag in `tags`, which it joins. */
+  write(tags: Set<string>): void {
     if (this.written || !this.fontRef) return;
     this.written = true;
     const { objects, emb } = this;
@@ -159,7 +170,7 @@ class Face implements EmbeddedFont {
     const cid = objects.alloc();
     const toUnicode = objects.alloc();
     const program = this.subset ? subsetTrueType(emb.sfnt, this.used) : new Uint8Array(emb.sfnt);
-    const fontName = this.subset ? `${subsetTag(this.used)}+${this.baseFont}` : this.baseFont;
+    const fontName = this.subset ? `${this.claimTag(tags)}+${this.baseFont}` : this.baseFont;
     objects.streamDeflated(file, { Length1: program.byteLength }, program);
     objects.streamDeflated(toUnicode, {}, encoder.encode(toUnicodeCMap(this.readings())));
     objects.set(descriptor, {
@@ -244,6 +255,7 @@ export class DocumentFonts {
 
   /** Writes every face's objects; call before `PdfObjects.settle`. */
   async finish(): Promise<void> {
-    for (const p of this.faces.values()) (await p)?.write();
+    const tags = new Set<string>();
+    for (const p of this.faces.values()) (await p)?.write(tags);
   }
 }
