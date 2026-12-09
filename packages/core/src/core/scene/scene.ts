@@ -52,11 +52,15 @@ const defaultGenerateId = (): NodeId =>
  *  the last session minted, and a generator restarted with the session can mint them again. */
 function freshIds(mint: () => NodeId, taken: (id: NodeId) => boolean): () => NodeId {
   return () => {
-    for (let tries = 0; tries < 1000; tries++) {
+    // Only a stuck generator repeats itself; one that keeps giving new ids passes the finite taken set.
+    const seen = new Set<NodeId>();
+    for (let repeats = 0; repeats < 1000;) {
       const id = mint();
       if (!taken(id)) return id;
+      if (seen.has(id)) repeats++;
+      else seen.add(id);
     }
-    throw new Error('scene: generateId gave 1000 ids the scene already holds');
+    throw new Error('scene: generateId keeps giving ids the scene already holds');
   };
 }
 
