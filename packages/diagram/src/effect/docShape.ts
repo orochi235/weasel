@@ -25,6 +25,10 @@ function fail(path: string, problem: string): never {
 const object = (v: unknown, path: string): Raw => (isRaw(v) ? v : fail(path, 'is not an object'));
 const string: Check = (v, path) => { if (typeof v !== 'string') fail(path, 'is not a string'); };
 const number: Check = (v, path) => { if (typeof v !== 'number') fail(path, 'is not a number'); };
+const size: Check = (v, path) => {
+  number(v, path);
+  if (!Number.isFinite(v) || (v as number) < 0) fail(path, 'is not a finite size of 0 or more');
+};
 const boolean: Check = (v, path) => { if (typeof v !== 'boolean') fail(path, 'is not true or false'); };
 
 const optional = (check: Check): Check => (v, path) => { if (v !== undefined) check(v, path); };
@@ -41,7 +45,7 @@ const fields = (shape: Readonly<Record<string, Check>>): Check => (v, path) => {
 };
 
 const vec2 = fields({ x: number, y: number });
-const box = fields({ x: number, y: number, width: number, height: number });
+const box = fields({ x: number, y: number, width: size, height: size });
 const endpoint = fields({ stage: string, port: string });
 const port = fields({ id: string, label: optional(string), type: string, many: optional(boolean) });
 
@@ -97,7 +101,7 @@ const lookRoute = fields({
 const doc = fields({
   pipeline,
   places: recordOf(vec2),
-  pages: optional(listOf(fields({ id: string, name: optional(string), width: number, height: number, meta: optional(recordOf(() => {})) }))),
+  pages: optional(listOf(fields({ id: string, name: optional(string), width: size, height: size, meta: optional(recordOf(() => {})) }))),
   laneOrder: optional(listOf(string)),
   routes: optional(recordOf(listOf(vec2))),
   lookRoutes: optional(fields({ rack: optional(recordOf(lookRoute)), lanes: optional(recordOf(lookRoute)) })),
