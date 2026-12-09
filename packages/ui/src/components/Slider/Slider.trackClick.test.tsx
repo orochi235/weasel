@@ -106,6 +106,16 @@ describe('Slider track click', () => {
     expect(lastValues(onChange)).toEqual([50]);
   });
 
+  it('sends nothing for a track press that lands on the thumb\'s own value and is released there', () => {
+    const onCancel = vi.fn();
+    const { track, onInput, onChange } = renderTrackClick({ step: 10, onCancel });
+    fireEvent.pointerDown(track, { clientX: 26, clientY: 12, button: 0, pointerId: 1 });
+    fireEvent.pointerUp(document, { clientX: 26, clientY: 12, pointerId: 1 });
+    expect(onInput).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
   it('drags on from where the click landed', () => {
     const { track, onInput } = renderTrackClick();
     fireEvent.pointerDown(track, { clientX: 100, clientY: 12, button: 0 });

@@ -88,7 +88,6 @@ export function useSliderPointer<T extends Thumb>(a: SliderPointerArgs<T>) {
     }
     const next = thumbs.map(t => ({ ...t })) as T[];
     next[index] = { ...next[index], value: draggedValue(next, index, v, drags.dragSpan) };
-    onInput(next);
     // preventDefault above suppresses the focus the press would give; the arrow keys are on the thumb.
     track.querySelectorAll<HTMLElement>(THUMB)[index]?.focus();
     drags.beginThumbDrag(track, e, index, next);

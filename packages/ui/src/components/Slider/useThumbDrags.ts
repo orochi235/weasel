@@ -78,8 +78,9 @@ export function useThumbDrags<T extends Thumb>({ props, span, scale, geometry }:
       dragBufferRef.current = copy(seed ?? thumbs);
       setDragged(index);
       let droppedOff = false;
-      // A track press sends its seed as a preview before the drag begins.
-      let previewed = seed !== undefined;
+      // A track press that moved a thumb previews the move as the drag begins; one that landed on its value sends nothing.
+      let previewed = seed !== undefined && !sameThumbValues(seed, start);
+      if (previewed) onInput(copy(seed!));
       const bounds = dragSpan;
 
       const onMove = (ev: PointerEvent) => {
