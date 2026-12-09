@@ -5,7 +5,7 @@ import { ActionDisabledReason } from '@weasel-js/routing';
 import type { Op } from '@weasel-js/core';
 import { asNodeId, type NodeId } from '@weasel-js/core';
 import { simplifyPathAction, offsetPathAction } from './simplifyOffset';
-import { joinPathsAction, snipAtCrossingsAction } from './cutJoin';
+import { createJoinPathsAction, joinPathsAction, snipAtCrossingsAction } from './cutJoin';
 
 interface StubNode { id: NodeId; kind: 'mark'; layer: string; pose: unknown; data: unknown; parent: NodeId | null }
 
@@ -185,6 +185,15 @@ describe('joinPathsAction', () => {
   });
 });
 
+describe('createJoinPathsAction', () => {
+  it('answers enabled from the params a run would get', () => {
+    const options = vi.fn(() => ({}));
+    const join = createJoinPathsAction({ id: 'join', label: 'Join' }, options);
+    join.enabled!(setup({ a: line(0, 0, 10, 0), b: line(12, 0, 30, 0) }, ['a', 'b']).deps, undefined, undefined, { tension: 2 });
+    expect(options).toHaveBeenCalledWith({ tension: 2 });
+  });
+});
+
 describe('per-anchor stroke data on the pieces a command makes', () => {
   const tapered = (path: PolygonPath, vertexWidths: number[], vertexColors: number[]): Stored => ({
     pose: path, data: { stroke: { width: 2, vertexWidths, vertexColors } },
@@ -214,7 +223,7 @@ describe('per-anchor stroke data on the pieces a command makes', () => {
     const pieces = batches[0].ops.filter((o) => o.name === 'insert').map((o) => args(o).node!)
       .filter((n) => (n.data as { stroke?: unknown }).stroke !== undefined);
     const widths = pieces.map((n) => strokeOf(n).vertexWidths as number[]);
-    pieces.forEach((n, i) => expect(widths[i]).toHaveLength(countPathAnchors(n.pose as PolygonPath)));
+    pieces.forEach((n, i) => { expect(widths[i]).toHaveLength(countPathAnchors(n.pose as PolygonPath)); });
     expect(widths.flat().filter((w) => !Number.isInteger(w)).sort()).toEqual([2.5, 2.5, 2.5, 2.5]);
   });
 
@@ -230,12 +239,18 @@ describe('per-anchor stroke data on the pieces a command makes', () => {
     expect(stroke.width).toBe(2);
   });
 
-  it('drops widths a simplified path no longer has the anchors for', () => {
-    const { deps, batches } = setup({ a: tapered(circle(120, 50), new Array(120).fill(2), []) }, ['a']);
+  it('carries widths and colors to the anchors a simplified path keeps, in its preview and its commit', () => {
+    const { deps, batches } = setup({ a: tapered(circle(120, 50), new Array(120).fill(3), new Array(480).fill(0.5)) }, ['a']);
     const handle = (simplifyPathAction.invoker as OngoingInvoker).start(ctx(deps, { tolerance: 2 }), {});
+    const preview = (handle.previewData!('a') as { stroke: { vertexWidths?: number[] } }).stroke;
     handle.onEnd!(ctx(deps), 'commit');
-    const data = batches[0].ops.map(args).find((x) => x.to && (x.to as { stroke?: unknown }).stroke)!.to as { stroke: { vertexWidths?: unknown } };
-    expect(data.stroke.vertexWidths).toBeUndefined();
+    const ops = batches[0].ops.map(args);
+    const anchors = countPathAnchors(ops.find((x) => x.to && (x.to as PolygonPath).kind === 'polygon')!.to as PolygonPath);
+    const stroke = (ops.find((x) => x.to && (x.to as { stroke?: unknown }).stroke)!.to as { stroke: { vertexWidths?: number[]; vertexColors?: number[] } }).stroke;
+    expect(anchors).toBeLessThan(120);
+    expect(stroke.vertexWidths).toEqual(new Array(anchors).fill(3));
+    expect(stroke.vertexColors).toEqual(new Array(anchors * 4).fill(0.5));
+    expect(preview.vertexWidths).toEqual(stroke.vertexWidths);
   });
 });
 
@@ -267,13 +282,30 @@ describe('per-anchor stroke data through Join', () => {
     expect(stroke.vertexColors).toBeUndefined();
   });
 
+  it('fills a stroke that sets no width at the default width of 1, not the other path\'s', () => {
+    const a = { pose: line(0, 0, 10, 0), data: { stroke: { width: 8, vertexWidths: [6, 10] } } };
+    const b = { pose: line(12, 0, 30, 0), data: { stroke: { paint: { color: '#0000ff' } } } };
+    const { deps, batches } = setup({ a, b }, ['a', 'b']);
+    run(deps);
+    expect(joinedData(batches).stroke.vertexWidths).toEqual([6, 10, 1, 1]);
+  });
+
+  it('fills a path with no vertex colors from its solid fill', () => {
+    const a = { pose: line(0, 0, 10, 0), data: { vertexColors: [1, 0, 0, 1, 0, 1, 0, 1], fill: { paint: { color: '#ff0000' } } } };
+    const b = { pose: line(12, 0, 30, 0), data: { fill: { paint: { kind: 'solid', color: '#0000ff' } } } };
+    const { deps, batches } = setup({ a, b }, ['a', 'b']);
+    run(deps);
+    const data = args(batches[0].ops.find((o) => o.name === 'setData')!).to as { vertexColors?: number[] };
+    expect(data.vertexColors).toEqual([1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0, 1, 1]);
+  });
+
   it('drops a channel the other path cannot fill while another channel joins', () => {
     const gradient = { kind: 'linear', stops: [] };
     const a = {
       pose: line(0, 0, 10, 0),
-      data: { vertexColors: [1, 0, 0, 1, 0, 1, 0, 1], fill: { color: '#ff0000' }, stroke: { width: 2, vertexWidths: [1, 3], vertexColors: [1, 0, 0, 1, 0, 1, 0, 1], paint: { color: '#ff0000' } } },
+      data: { vertexColors: [1, 0, 0, 1, 0, 1, 0, 1], fill: { paint: { color: '#ff0000' } }, stroke: { width: 2, vertexWidths: [1, 3], vertexColors: [1, 0, 0, 1, 0, 1, 0, 1], paint: { color: '#ff0000' } } },
     };
-    const b = { pose: line(12, 0, 30, 0), data: { fill: gradient, stroke: { width: 4, paint: gradient } } };
+    const b = { pose: line(12, 0, 30, 0), data: { fill: { paint: gradient }, stroke: { width: 4, paint: gradient } } };
     const { deps, batches } = setup({ a, b }, ['a', 'b']);
     run(deps);
     const data = joinedData(batches) as ReturnType<typeof joinedData> & { vertexColors?: unknown };

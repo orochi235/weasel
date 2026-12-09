@@ -47,20 +47,21 @@ function renderOrder(deps: ActionDeps | undefined): readonly AnyNode[] {
   return scene?.renderOrderNodes?.() ?? [];
 }
 
-/** `ids` with every container among them replaced by its leaves, depth first, less the locked and hidden ones. */
+/** `ids` with every container among them replaced by its leaves, depth first, less the locked and hidden ones; a
+ *  leaf reached twice, as a group and its descendant both listed, appears once. */
 export function leavesOf(
   scene: { childrenOf?(id: NodeId): readonly NodeId[]; isLocked?(id: NodeId): boolean; isHidden?(id: NodeId): boolean },
   ids: readonly string[],
 ): NodeId[] {
-  const out: NodeId[] = [];
+  const out = new Set<NodeId>();
   const visit = (id: NodeId) => {
     if (scene.isLocked?.(id) || scene.isHidden?.(id)) return;
     const kids = scene.childrenOf?.(id) ?? [];
-    if (kids.length === 0) out.push(id);
-    else kids.forEach(visit);
+    if (kids.length === 0) out.add(id);
+    else for (const kid of kids) visit(kid);
   };
-  ids.forEach((id) => visit(id as NodeId));
-  return out;
+  for (const id of ids) visit(id as NodeId);
+  return [...out];
 }
 
 const drawn = (scene: OrderedScene | undefined, id: string) => !scene?.isHidden?.(id as NodeId);

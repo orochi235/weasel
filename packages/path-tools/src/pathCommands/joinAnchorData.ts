@@ -1,5 +1,5 @@
 import { countPathAnchors, type PointOrigin, type PolygonPath } from '@weasel-js/geom';
-import { tryParseColor, type VertexWidth } from '@weasel-js/paint';
+import { type Fill, type Stroke, tryParseColor, vertexWidthFallbackOf, type VertexWidth } from '@weasel-js/paint';
 import { anchorDataPatch } from '@weasel-js/core';
 import type { PathNode } from '@weasel-js/core';
 
@@ -15,6 +15,11 @@ type Carrier = {
 const strokeOf = (node: PathNode) => {
   const s = (node.node.data as Carrier | null)?.stroke;
   return s && typeof s === 'object' ? s : undefined;
+};
+
+const fillPaintOf = (node: PathNode) => {
+  const f = (node.node.data as Carrier | null)?.fill;
+  return f && typeof f === 'object' ? (f as Fill).paint : undefined;
 };
 
 /** A solid paint's color as RGBA, or null for anything else. */
@@ -69,12 +74,12 @@ export function joinedAnchorData(
   const stroke = strokeOf(keep);
   const widths = joinedArray<VertexWidth>(
     sources, (n) => strokeOf(n)?.vertexWidths,
-    (n) => { const w = strokeOf(n)?.width; return [typeof w === 'number' ? w : Number.NaN]; }, 1,
+    (n) => { const s = strokeOf(n); return [s ? vertexWidthFallbackOf(s as Pick<Stroke, 'width'>) : Number.NaN]; }, 1,
   );
   const strokeColors = joinedArray<number>(sources, (n) => strokeOf(n)?.vertexColors, (n) => solidRgba(strokeOf(n)?.paint), COLOR_STRIDE);
   const fillColors = joinedArray<number>(
     sources, (n) => (n.node.data as Carrier | null)?.vertexColors,
-    (n) => solidRgba((n.node.data as Carrier | null)?.fill), COLOR_STRIDE,
+    (n) => solidRgba(fillPaintOf(n)), COLOR_STRIDE,
   );
   if (!fillColors && !(stroke && (widths || strokeColors))) return {};
   const { vertexColors: _keepsFillColors, ...rest } = data;

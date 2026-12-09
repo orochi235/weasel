@@ -1,9 +1,7 @@
 import type { Action, ImmediateInvoker } from '@weasel-js/routing';
 import { ActionDisabledReason } from '@weasel-js/routing';
-import { hasStroke } from '@weasel-js/core';
-import { applyOutlineStroke } from './outlineStroke';
-import { withOutlines } from './createOutlinesAction';
-import { handBackOperands } from '../shared/handBackOperands';
+import { applyOutlineStroke, hasOutlinableStroke } from './outlineStroke';
+import { settleOutlines, withOutlines } from './createOutlinesAction';
 import type { NodeId } from '@weasel-js/core';
 import { icon } from '../icons.gen';
 import * as groups from '@weasel-js/editing/groups';
@@ -28,15 +26,15 @@ export const outlineStrokeAction: Action = {
       if (!adapter) return;
       const scale = deps.view?.get().scale;
       const ids = deps.operands?.get() ?? (adapter.getSelection() as readonly NodeId[]);
-      void withOutlines(adapter, ids, (at) => applyOutlineStroke(adapter, scale ? { scale } : {}, at), 'outlineStroke', deps.notices)
-        .then((r) => handBackOperands(deps.operands, adapter, r));
+      const pending = withOutlines(adapter, ids, (at) => applyOutlineStroke(adapter, scale ? { scale } : {}, at), 'outlineStroke', deps.notices);
+      settleOutlines(pending, deps, adapter, 'outlineStroke', 'Outline Stroke');
     },
   } satisfies ImmediateInvoker,
   enabled: (deps) => {
     const ids = deps?.operands?.get() ?? [];
     if (ids.length === 0) return ActionDisabledReason.SelectionRequired;
     const adapter = deps?.createOutlinesAdapter;
-    return adapter && ids.some((id) => hasStroke(adapter.getPaint?.(id)?.stroke) || adapter.getOutline(id)?.stroked === true)
+    return adapter && ids.some((id) => hasOutlinableStroke(adapter, id))
       ? true
       : ActionDisabledReason.NotApplicable;
   },

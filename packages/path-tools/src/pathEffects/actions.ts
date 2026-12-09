@@ -261,6 +261,42 @@ function sameEffect(a: PathEffect, b: PathEffect): boolean {
 
 const EXPAND_LABEL = 'Expand to Paths';
 
+/** The paths `node`, a path effect, shows, as new nodes in its paint under its parent. */
+function expandedCopies(scene: AnyScene, node: AnyNode): AnyNode[] {
+  const sources = (Array.isArray(node.dependsOn) ? node.dependsOn : []).map((id) => derivedDepOf(documentOf(scene), id, node));
+  return (pathEffectParts(node, sources) ?? []).map((part) => {
+    const { pose, path } = worldEditToStorage({ x: 0, y: 0, width: 0, height: 0 }, part.path);
+    const { fill, stroke } = resolvePartPaint(part, node.data as Parameters<typeof resolvePartPaint>[1]);
+    const data = { path, ...(fill ? { fill } : {}), ...(stroke ? { stroke } : {}) };
+    return { id: scene.mintId(), kind: 'mark', layer: node.layer, parent: node.parent, pose, data } as AnyNode;
+  });
+}
+
+/**
+ * The ops replacing each of `effects`, top slot first, with the paths it shows. A delete takes the effects that
+ * derive from the deleted one along with it, so an effect an earlier delete took gets no delete of its own, and each
+ * insert's slot counts out the siblings below it already taken.
+ */
+function expandOps(scene: AnyScene, effects: readonly { node: AnyNode; at: number }[]): { ops: Op[]; made: string[] } {
+  const ops: Op[] = [];
+  const made: string[] = [];
+  const taken = new Set<string>();
+  for (const { node, at } of effects) {
+    const copies = expandedCopies(scene, node);
+    if (!taken.has(node.id)) {
+      ops.push(coreOps.deleteNode(scene, node, EXPAND_LABEL));
+      for (const id of scene.removalClosure([node.id as NodeId])) taken.add(id);
+    }
+    const siblings = node.parent == null ? scene.roots : scene.childrenOf(node.parent as NodeId);
+    const slot = at < 0 ? at : at - siblings.slice(0, at).filter((id) => taken.has(id)).length;
+    copies.forEach((copy, k) => {
+      ops.push(coreOps.insertNode(copy, slot < 0 ? slot : slot + k, EXPAND_LABEL));
+      made.push(copy.id);
+    });
+  }
+  return { ops, made };
+}
+
 /**
  * Turn each selected path effect into the ordinary paths it shows, in its
  * slot and in its paint, and select them. Its sources stay, and the paths no
@@ -284,21 +320,7 @@ export const expandPathEffectAction: Action & { requires: string[] } = {
       const effects = selectedEffects(deps)
         .map((node) => ({ node, at: slotOf(scene, node.id) }))
         .sort((x, y) => y.at - x.at);
-      const ops: Op[] = [];
-      const made: string[] = [];
-      for (const { node, at } of effects) {
-        const sources = (Array.isArray(node.dependsOn) ? node.dependsOn : []).map((id) => derivedDepOf(documentOf(scene), id, node));
-        const parts = pathEffectParts(node, sources) ?? [];
-        ops.push(coreOps.deleteNode(scene, node, EXPAND_LABEL));
-        parts.forEach((part, k) => {
-          const { pose, path } = worldEditToStorage({ x: 0, y: 0, width: 0, height: 0 }, part.path);
-          const { fill, stroke } = resolvePartPaint(part, node.data as Parameters<typeof resolvePartPaint>[1]);
-          const data = { path, ...(fill ? { fill } : {}), ...(stroke ? { stroke } : {}) };
-          const copy = { id: scene.mintId(), kind: 'mark', layer: node.layer, parent: node.parent, pose, data } as AnyNode;
-          ops.push(coreOps.insertNode(copy, at < 0 ? at : at + k, EXPAND_LABEL));
-          made.push(copy.id);
-        });
-      }
+      const { ops, made } = expandOps(scene, effects);
       if (ops.length === 0) return;
       // Last, so each delete finds its source's slot after the expansion.
       ops.push(...hiddenSourceDeleteOps(scene, effects.map((e) => e.node.id), EXPAND_LABEL));

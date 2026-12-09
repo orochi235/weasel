@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { boundsOfPath, rectPath } from '@weasel-js/geom';
 import type { ImmediateInvoker, InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
 import { asNodeId, createScene, derivedDepOf, derivedPartsOf, effectivePose, RIGID_POSE_COMPOSITION, type NodeId, PATH_EFFECT_DERIVATIONS, pathEffectOf, pathEffectParts, type RectPose, resolveFill, type Scene, loadScene, withPathEffectsRegistry } from '@weasel-js/core';
-import { tweenAction, bendAlongAction, editPathEffectAction, expandPathEffectAction, repeatAlongAction } from './actions';
+import { tweenAction, bendAlongAction, editPathEffectAction, expandPathEffectAction, repeatAlongAction, roughenAction } from './actions';
 import { pathEffectSettingsParams, readPathEffectSettings } from './settingsForm';
+import { effectSettings } from './params';
 import { moveAction } from '@weasel-js/editing';
 
 type TestScene = Scene<unknown, 'default', RectPose>;
@@ -68,7 +69,7 @@ describe('tween', () => {
     // The middle step sits halfway, turned halfway, and is violet-ish.
     const mid = boundsOfPath(parts[1]!.path);
     expect(mid.x + mid.width / 2).toBeCloseTo(110, 3);
-    expect((resolveFill(parts[1]!.fill)?.paint as { color: string }).color).not.toBe('#ff0000');
+    expect((resolveFill(parts[1]!.fill)!.paint as { color: string }).color).not.toBe('#ff0000');
 
     // Moving a source moves the steps.
     scene.setPose('b' as NodeId, { x: 400, y: 0, width: 20, height: 20, rotation: Math.PI / 2 });
@@ -132,6 +133,17 @@ describe('a tween spaced by distance', () => {
     // Back to its count.
     run(editPathEffectAction, deps, { ids: selected(), spaceBy: 'count' });
     expect(partsOf(scene, selected()[0]!)).toHaveLength(4);
+  });
+});
+
+describe('a tween switched to spacing by distance with no distance set', () => {
+  it('spaces its steps by the distance the form shows', () => {
+    const { scene, deps, selected } = setup(['a', 'b']);
+    run(tweenAction, deps);
+    run(editPathEffectAction, deps, { ids: selected(), ...pathEffectSettingsParams('tween.spaceBy', 'distance') });
+    const distance = (readPathEffectSettings(deps).values as { tween: { distance: number } }).tween.distance;
+    // A run of 200 at the form's distance.
+    expect(partsOf(scene, selected()[0]!)).toHaveLength(Math.ceil(200 / distance) - 1);
   });
 });
 
@@ -254,6 +266,33 @@ describe('expand', () => {
     scene.undo();
     expect(scene.get(effect as NodeId)).toBeDefined();
   });
+
+  it('expands an effect along with one it is a source of, each in its own slot', () => {
+    const { scene, deps, selected } = setup(['a']);
+    const operands = deps.operands as unknown as { set(ids: string[]): void };
+    run(roughenAction, deps);
+    const lower = selected()[0]!;
+    operands.set(['b']);
+    run(roughenAction, deps);
+    const upper = selected()[0]!;
+    operands.set([lower, upper]);
+    run(tweenAction, deps);
+    const tween = selected()[0]!;
+    const effects = [lower, tween, upper];
+    const counts = effects.map((id) => partsOf(scene, id).length);
+    expect(scene.roots.filter((id) => effects.includes(id))).toEqual(effects);
+    operands.set(effects);
+    run(expandPathEffectAction, deps);
+    expect(effects.every((id) => scene.get(id as NodeId) === undefined)).toBe(true);
+    const made = new Set(selected());
+    expect(made.size).toBe(counts.reduce((a, b) => a + b, 0));
+    // Back to front: the lower roughen's paths, the tween's, then the upper roughen's.
+    const order = scene.roots.filter((id) => made.has(id));
+    const fills = order.map((id) => (scene.get(id as NodeId)!.data as { fill?: unknown }).fill);
+    expect(fills[0]).toMatchObject({ paint: { color: '#ff0000' } });
+    expect(fills.at(-1)).toMatchObject({ paint: { color: '#0000ff' } });
+    expect(order).toHaveLength(made.size);
+  });
 });
 
 describe('in a scene whose containers compose frames', () => {
@@ -326,5 +365,14 @@ describe('moving and reshaping an effect', () => {
     const { scene, deps, selected } = setup(['a', 'spine']);
     run(bendAlongAction, deps, {});
     expect(scene.get(selected()[0] as NodeId)!.dependsOn).toEqual(['a', 'spine']);
+  });
+});
+
+describe('path-effect params', () => {
+  it('hold each count within its form\'s bounds', () => {
+    expect(effectSettings('tween', { steps: 1e7 })).toEqual({ steps: 200 });
+    expect(effectSettings('repeatAlong', { count: 1e7 })).toEqual({ count: 500 });
+    expect(effectSettings('roughen', { detail: -3 })).toEqual({ detail: 0 });
+    expect(effectSettings('zigzag', { ridges: 2.6 })).toEqual({ ridges: 3 });
   });
 });

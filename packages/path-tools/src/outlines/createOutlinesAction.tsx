@@ -1,6 +1,6 @@
 import type { Action, ImmediateInvoker } from '@weasel-js/routing';
 import { ActionDisabledReason, BETWEEN_GESTURES } from '@weasel-js/routing';
-import { warnOutlines, type NodeId, type NodeOutline, type NodeOutlineError, type NoticesDep } from '@weasel-js/core';
+import { type NodeId, type NodeOutline, type NodeOutlineError, type NoticesDep, type OperandsDep, warnOutlines, warnUser } from '@weasel-js/core';
 import { applyCreateOutlines, type CreateOutlinesAdapter, type CreateOutlinesResult } from './createOutlines';
 import { icon } from '../icons.gen';
 import { handBackOperands } from '../shared/handBackOperands';
@@ -44,6 +44,23 @@ export function runCreateOutlines(
   return withOutlines(adapter, [...ids], (at) => applyCreateOutlines(adapter, at), 'createOutlines', notices);
 }
 
+/**
+ * Settle an outline action's `pending` conversion: hand its results back to `operands`, or, when it throws, warn the
+ * user under `label` through `notices`, since an error past the outlines' load reaches no dispatcher.
+ */
+export function settleOutlines(
+  pending: Promise<{ kind: string; resultIds?: readonly string[] }>,
+  deps: { operands?: OperandsDep; notices?: NoticesDep },
+  adapter: CreateOutlinesAdapter,
+  tag: string,
+  label: string,
+): void {
+  pending.then(
+    (r) => handBackOperands(deps.operands, adapter, r),
+    (err: unknown) => warnUser(deps.notices, tag, `${label} failed`, { description: err instanceof Error ? err.message : String(err) }),
+  );
+}
+
 /** The `group` Create Outlines sits in, beside the text tools. */
 export const TEXT_GROUP = 'text';
 
@@ -66,7 +83,7 @@ export const createOutlinesAction: Action = {
     run: (deps) => {
       const adapter = deps.createOutlinesAdapter;
       if (!adapter) return;
-      void runCreateOutlines(adapter, deps.notices, deps.operands?.get()).then((r) => handBackOperands(deps.operands, adapter, r));
+      settleOutlines(runCreateOutlines(adapter, deps.notices, deps.operands?.get()), deps, adapter, 'createOutlines', 'Create Outlines');
     },
   } satisfies ImmediateInvoker,
   enabled: (deps) => {

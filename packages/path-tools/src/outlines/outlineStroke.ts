@@ -9,7 +9,7 @@ import { resolveFill, resolveStroke } from '@weasel-js/paint';
 import type { NodeId } from '@weasel-js/core';
 import type { CreateOutlinesAdapter } from './createOutlines';
 import { replaceWithPaths } from './replaceWithPaths';
-import { NodeOutlineError, strokeRegion, type PaintedPath, type StrokeRegionOptions } from '@weasel-js/core';
+import { hasStroke, NodeOutlineError, strokeRegion, type PaintedPath, type StrokeRegionOptions } from '@weasel-js/core';
 
 /** Outcome of {@link applyOutlineStroke}. */
 export type OutlineStrokeResult =
@@ -35,6 +35,13 @@ function paintedPaths(adapter: CreateOutlinesAdapter, id: NodeId): PaintedPath[]
   // face without outlines fails only the text this would convert.
   if (!outline?.stroked) return [];
   return [...outline.parts()];
+}
+
+/** Whether Outline Stroke has a stroke of `id`'s to outline, read as {@link applyOutlineStroke} reads it but without
+ *  building an outline: a path node's world path and inked stroke, or else an outline that is stroked. */
+export function hasOutlinableStroke(adapter: CreateOutlinesAdapter, id: NodeId): boolean {
+  if (adapter.getWorldPath?.(id)) return hasStroke(adapter.getPaint?.(id)?.stroke);
+  return adapter.getOutline(id)?.stroked === true;
 }
 
 /**

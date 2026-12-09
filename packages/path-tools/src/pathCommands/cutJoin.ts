@@ -129,9 +129,10 @@ export function planJoin(nodes: readonly PathNode[], options: JoinOptions = {}):
  *  where joins act on the selected anchors. */
 export function createJoinPathsAction(
   base: Pick<Action, 'id' | 'label' | 'icon' | 'defaultBinding'>,
-  options: (params: Record<string, unknown> | undefined) => JoinOptions,
+  options: (params: Readonly<Record<string, unknown>> | undefined) => JoinOptions,
 ): Action & { requires: string[] } {
-  const plan = (deps: ActionDeps | undefined, params?: Record<string, unknown>) => planJoin(operandPathNodes(deps), options(params));
+  const plan = (deps: ActionDeps | undefined, params?: Readonly<Record<string, unknown>>) =>
+    planJoin(operandPathNodes(deps), options(params));
   return {
     ...base,
     group: groups.path,
@@ -150,11 +151,11 @@ export function createJoinPathsAction(
         commitOps(deps, ops, base.label, { select: [made.keep.id] });
       },
     } satisfies ImmediateInvoker,
-    enabled: (deps?: ActionDeps) => {
+    enabled: (deps?: ActionDeps, _at?: unknown, _carried?: unknown, params?: Readonly<Record<string, unknown>>) => {
       // In path edit these are the selected anchors' commands.
       if (deps?.editAnchors?.editingId) return ActionDisabledReason.NotApplicable;
       if (operandPathNodes(deps).length === 0) return ActionDisabledReason.SelectionRequired;
-      return plan(deps) ? true : ActionDisabledReason.NotApplicable;
+      return plan(deps, params) ? true : ActionDisabledReason.NotApplicable;
     },
   };
 }

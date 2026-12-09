@@ -67,6 +67,15 @@ describe('createOutlinesAction', () => {
       .toBe(ActionDisabledReason.SelectionRequired);
   });
 
+  it('warns the user, rather than rejecting unheard, when minting a path throws', async () => {
+    const notices = { warn: vi.fn() };
+    const { adapter } = makeAdapter({ g: lateOutline() });
+    adapter.createPathNode = () => { throw new Error('no room'); };
+    (createOutlinesAction.invoker as ImmediateInvoker).run(stubDeps({ operands: selectionOf(['g']), createOutlinesAdapter: adapter, notices }), {});
+    await settle();
+    expect(notices.warn).toHaveBeenCalledWith('Create Outlines failed', { description: 'no room' });
+  });
+
   it('binds Mod+Enter', () => {
     expect(createOutlinesAction.defaultBinding).toEqual([{ spec: { kind: 'key', key: 'Enter', mods: { mod: true }, phase: BETWEEN_GESTURES }, opts: { id: 'createOutlines.key' } }]);
   });

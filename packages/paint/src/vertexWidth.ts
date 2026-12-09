@@ -39,6 +39,12 @@ export function vertexHalfWidths(entry: VertexWidth | null | undefined, fallback
   return { left: usable(entry.left) ? entry.left : half, right: usable(entry.right) ? entry.right : half };
 }
 
+/** What a missing `vertexWidths` entry of `stroke` reads as: its width, 1 when it sets none, or `NaN` on a `{ px }`
+ *  stroke, whose width in world units only the view knows. */
+export function vertexWidthFallbackOf(stroke: { width?: number | { px: number } }): number {
+  return typeof stroke.width === 'object' ? Number.NaN : stroke.width ?? 1;
+}
+
 /** The entry for edges `left` and `right` from the path: a number when they
  *  are equal, a pair otherwise. */
 export function vertexWidthFromSides(left: number, right: number): VertexWidth {

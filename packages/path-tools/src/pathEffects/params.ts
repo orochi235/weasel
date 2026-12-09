@@ -1,12 +1,13 @@
 /**
  * Path-effect settings read from action params: each field taken only when it
  * is the right type, so a slider's number or a toggle's boolean passes and a
- * stray value is ignored rather than written into a document.
+ * stray value is ignored rather than written into a document, and each count
+ * held within its form's bounds.
  */
 import type {
   BendAlongEffect, TweenEffect, PathEffect, PuckerBloatEffect, RepeatAlongEffect, RoughenEffect, TextAlongEffect, ZigzagEffect,
 } from '@weasel-js/core';
-import { effectSettingDefaults } from './effectForms';
+import { effectSettingDefaults, PATH_EFFECT_PARAMS } from './effectForms';
 import { getOwn, isFiniteNumber } from '@weasel-js/registry';
 
 type Params = Record<string, unknown> | undefined;
@@ -15,6 +16,15 @@ const num = (v: unknown): number | undefined => (isFiniteNumber(v) ? v : undefin
 const bool = (v: unknown): boolean | undefined => (typeof v === 'boolean' ? v : undefined);
 const oneOf = <T extends string>(v: unknown, options: readonly T[]): T | undefined =>
   (typeof v === 'string' && (options as readonly string[]).includes(v) ? (v as T) : undefined);
+
+/** `v` as a whole count within the bounds `kind`'s form gives `field`, so a stray huge value cannot multiply the
+ *  shapes or points every derivation builds. */
+function countOf(kind: PathEffect['kind'], field: string, v: unknown): number | undefined {
+  const n = num(v);
+  if (n === undefined) return undefined;
+  const leaf = getOwn(PATH_EFFECT_PARAMS[kind].children, field) as { min?: number; max?: number } | undefined;
+  return Math.min(Math.max(Math.round(n), leaf?.min ?? 0), leaf?.max ?? Number.POSITIVE_INFINITY);
+}
 
 /** `fields` without the entries left `undefined`. */
 function defined<T extends object>(fields: T): Partial<T> {
@@ -27,7 +37,7 @@ export function effectSettings(kind: PathEffect['kind'], params: Params): Partia
   switch (kind) {
     case 'tween':
       return defined<Partial<TweenEffect>>({
-        steps: num(p.steps) === undefined ? undefined : Math.max(Math.round(num(p.steps)!), 0),
+        steps: countOf(kind, 'steps', p.steps),
         autoAlign: bool(p.autoAlign),
         startOffset: num(p.startOffset) === undefined ? undefined : Math.round(num(p.startOffset)!),
         reverse: bool(p.reverse),
@@ -45,7 +55,7 @@ export function effectSettings(kind: PathEffect['kind'], params: Params): Partia
       });
     case 'repeatAlong':
       return defined<Partial<RepeatAlongEffect>>({
-        count: num(p.count) === undefined ? undefined : Math.max(Math.round(num(p.count)!), 0),
+        count: countOf(kind, 'count', p.count),
         spacing: num(p.spacing) === undefined ? undefined : Math.max(num(p.spacing)!, 0),
         align: oneOf(p.align, ['start', 'center', 'end'] as const),
         offset: num(p.offset),
@@ -63,13 +73,13 @@ export function effectSettings(kind: PathEffect['kind'], params: Params): Partia
     case 'roughen':
       return defined<Partial<RoughenEffect>>({
         size: num(p.size) === undefined ? undefined : Math.max(num(p.size)!, 0),
-        detail: num(p.detail) === undefined ? undefined : Math.max(Math.round(num(p.detail)!), 0),
+        detail: countOf(kind, 'detail', p.detail),
         seed: num(p.seed) === undefined ? undefined : Math.round(num(p.seed)!),
       });
     case 'zigzag':
       return defined<Partial<ZigzagEffect>>({
         size: num(p.size),
-        ridges: num(p.ridges) === undefined ? undefined : Math.max(Math.round(num(p.ridges)!), 0),
+        ridges: countOf(kind, 'ridges', p.ridges),
         smooth: bool(p.smooth),
       });
     case 'puckerBloat':
@@ -77,18 +87,20 @@ export function effectSettings(kind: PathEffect['kind'], params: Params): Partia
   }
 }
 
+/** The default of `kind`'s required setting `field`, from its form. */
+const required = (kind: PathEffect['kind'], field: string): number => getOwn(effectSettingDefaults(kind), field) as number;
+
 /**
  * `effect` with the settings `params` names laid over it. A tween's
- * `reverse: 'auto'` clears its direction, handing it back to `autoAlign`.
+ * `reverse: 'auto'` clears its direction, handing it back to `autoAlign`; a tween spacing by distance with none set
+ * takes the form's, which the core would otherwise read as spacing by count.
  */
 export function withEffectSettings(effect: PathEffect, params: Params): PathEffect {
   const next = { ...effect, ...effectSettings(effect.kind, params) } as PathEffect;
   if (next.kind === 'tween' && params?.reverse === 'auto') delete next.reverse;
+  if (next.kind === 'tween' && next.spaceBy === 'distance' && next.distance === undefined) next.distance = required('tween', 'distance');
   return next;
 }
-
-/** The default of `kind`'s required setting `field`, from its form. */
-const required = (kind: PathEffect['kind'], field: string): number => getOwn(effectSettingDefaults(kind), field) as number;
 
 /** What a new effect of `kind` starts from, before its params: the settings it cannot leave unset, at their
  *  forms' defaults. */

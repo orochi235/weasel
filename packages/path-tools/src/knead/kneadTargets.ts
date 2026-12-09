@@ -1,6 +1,6 @@
 /**
  * What Knead works on: the paths and text it may push, by one rule
- * for both — what is selected, or with nothing of either selected, everything
+ * for both — what is selected, or with nothing selected, everything
  * neither locked nor hidden.
  */
 import type { ActionDeps } from '@weasel-js/routing';
@@ -20,15 +20,17 @@ function shown(scene: AnyScene | undefined, id: string): boolean {
 
 /**
  * The selected paths and text, a selected group standing for its leaves; or,
- * when the selection holds neither, every path and text node that is neither
- * locked nor hidden.
+ * with nothing selected, every path and text node that is neither locked nor
+ * hidden. A selection holding neither constrains the stroke to nothing.
  */
 export function kneadTargets(deps: ActionDeps | undefined): KneadTargets {
   const scene = deps?.scene as AnyScene | undefined;
   const isText = (id: string) => deps?.createOutlinesAdapter?.getOutline(id as NodeId) !== undefined;
-  const selected = scene ? leavesOf(scene, deps?.operands?.get() ?? []) : [];
-  const picked = { paths: scene ? pathNodesOf(scene, selected) : [], texts: selected.filter(isText) };
-  if (picked.paths.length > 0 || picked.texts.length > 0) return picked;
+  const operands = deps?.operands?.get() ?? [];
+  if (operands.length > 0) {
+    const selected = scene ? leavesOf(scene, operands) : [];
+    return { paths: scene ? pathNodesOf(scene, selected) : [], texts: selected.filter(isText) };
+  }
   const all = scene?.renderOrderNodes?.() ?? [];
   return {
     paths: scenePathNodes(deps),

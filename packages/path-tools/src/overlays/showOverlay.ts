@@ -3,7 +3,7 @@
  * overlay, each flipping that overlay's chrome rule between `always` and
  * `never` through the `chromeRules` dep.
  */
-import { type Action, ActionDisabledReason, type ActionDeps, type ImmediateInvoker } from '@weasel-js/routing';
+import { type Action, ActionDisabledReason, type ActionDeps, ALWAYS, type ImmediateInvoker, rulesExclusive } from '@weasel-js/routing';
 import { always, never, type ChromeRulesDep, type IconRef } from '@weasel-js/core';
 import { PATH_POISE_CHROME_ID } from '../poise/poiseMarks';
 import { PATH_COMB_CHROME_ID } from '../comb/comb';
@@ -14,9 +14,13 @@ import { icon } from '../icons.gen';
 /** The group every overlay toggle sits in, for a bar of them. */
 export const PATH_OVERLAYS_GROUP = 'pathOverlays';
 
-/** Whether `chromeId`'s rule leaves it shown. A rule that is not `never` shows it, and no rule does. */
+/** Whether `chromeId`'s rule leaves it shown. A rule that can pass shows it, and no rule does; one that never passes,
+ *  however it is written (`never`, a plain `NEVER`, `never.and(x)`), hides it. */
 export function overlayShown(rules: ChromeRulesDep | undefined, chromeId: string): boolean {
-  return rules !== undefined && rules.get(chromeId) !== never;
+  if (rules === undefined) return false;
+  const rule = rules.get(chromeId);
+  if (rule === undefined) return true;
+  return !rulesExclusive(typeof rule === 'function' ? rule.rule : rule, ALWAYS);
 }
 
 /** The toggle `pathEdit.show.<name>`, which shows or hides the overlay drawn under `chromeId`. */

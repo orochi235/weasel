@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ImmediateInvoker } from '@weasel-js/routing';
-import { always, never, type ChromeRulesDep, type VisibilityRules } from '@weasel-js/core';
+import { ALWAYS, always, never, NEVER, type ChromeRulesDep, type VisibilityRules } from '@weasel-js/core';
 import { curvatureCombPreset, filletPreset } from '../featurePresets';
 import { showCombAction, showFilletsAction } from './showOverlay';
 
@@ -21,6 +21,15 @@ describe('the overlay toggles', () => {
     expect(showCombAction.active?.(deps as never)).toBe(true);
     run(showCombAction, deps);
     expect(dep.all['path-edit.comb']).toBe(never);
+  });
+
+  it('read an overlay whose rule never passes as hidden, however the rule is written, and show it', () => {
+    for (const rule of [NEVER, { any: [] }, never.and(always), { not: ALWAYS }]) {
+      const dep = rules({ 'path-edit.comb': rule });
+      expect(showCombAction.active?.({ chromeRules: dep } as never)).toBe(false);
+      run(showCombAction, { chromeRules: dep });
+      expect(dep.all['path-edit.comb']).toBe(always);
+    }
   });
 
   it('read an overlay with no rule as shown, and hide it', () => {
