@@ -182,13 +182,16 @@ export function keyboardInput(core: DispatchCore, { page = false }: { page?: boo
     return handled;
   };
 
-  const { arrive, leave } = followPointer(core, downKeys, heldKeys);
+  const { arrive, leave, cross } = followPointer(core, downKeys, heldKeys);
   return {
     onKeyDown, onKeyUp: keys.up, take, releaseAll: keys.releaseAll, arrive,
     leave: () => {
       pointerAt = null;
       leave();
     },
-    at: (e) => { pointerAt = { x: e.clientX, y: e.clientY }; },
+    at: (e) => {
+      pointerAt = { x: e.clientX, y: e.clientY };
+      if (core.pointerOver()) cross(e);
+    },
   };
 }

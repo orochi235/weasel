@@ -255,3 +255,23 @@ describe('a key bound over an inset view, with two pointers over the surface', (
     expect(inset).toHaveBeenCalledOnce();
   });
 });
+
+describe('a key held over one view as the pointer moves into another', () => {
+  it('follows the pointer: released in the view it left, pressed in the one it entered', () => {
+    const seen: string[] = [];
+    const heldIn = (view: string | null): Action => ({
+      id: `test.held.${view ?? 'main'}`, label: 'Held',
+      defaultBinding: [{ spec: heldKeySpec(' '), opts: { over: true, views: [view] } }],
+      invoker: {
+        timing: 'ongoing',
+        start: () => { seen.push(`down ${view ?? 'main'}`); return { onEnd: () => { seen.push(`up ${view ?? 'main'}`); } }; },
+      },
+    });
+    const { move } = insetSurface([heldIn(null), heldIn('inset')]);
+    move(5);
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', cancelable: true })); });
+    move(150);
+    expect(seen).toEqual(['down main', 'up main', 'down inset']);
+  });
+});
+
