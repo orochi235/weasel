@@ -133,3 +133,24 @@ describe('clip-path: inherit', () => {
     expect(((out.nodes[0] as SvgGroupNode).children[0] as SvgGroupNode).clip).toBeUndefined();
   });
 });
+
+describe('a <clipPath> shape that does not render', () => {
+  const clipOf = (def: string) => {
+    const out = parseSvg(`<svg xmlns="http://www.w3.org/2000/svg">${def}<g clip-path="url(#k)">${INNER}</g></svg>`);
+    return { clip: (out.nodes[0] as SvgGroupNode).clip, warnings: out.warnings };
+  };
+
+  it.each([
+    ['display: none', '<clipPath id="k"><rect display="none" width="3" height="4"/></clipPath>'],
+    ['visibility from the <clipPath>', '<clipPath id="k" visibility="hidden"><rect width="3" height="4"/></clipPath>'],
+    ['visibility from an ancestor', '<defs style="visibility: collapse"><clipPath id="k"><rect width="3" height="4"/></clipPath></defs>'],
+  ])('adds nothing, so its target is clipped away: %s', (_name, def) => {
+    expect(clipOf(def).clip).toMatchObject({ kind: 'rect', width: 0, height: 0 });
+  });
+
+  it('is not counted beside the one shape that renders', () => {
+    const { clip, warnings } = clipOf('<clipPath id="k"><rect width="3" height="4"/><circle display="none" r="9"/></clipPath>');
+    expect(warnings).toEqual([]);
+    expect(clip).toEqual({ kind: 'rect', x: 0, y: 0, width: 3, height: 4 });
+  });
+});

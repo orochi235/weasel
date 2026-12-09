@@ -4,7 +4,7 @@ import { type Path, transformPath } from '@weasel-js/core';
 import type { Matrix, SvgNode } from './types';
 import { multiply, parseTransform } from './transform';
 import { collectElementsByTag } from './elements';
-import { ownProp, styleValue } from './cascade';
+import { ownProp, ownValue, styleValue, visibilityHides } from './cascade';
 import { styleAt } from './styleAt';
 import { CSS_WIDE_KEYWORDS, readProperty } from './properties';
 import { SUPPORTED_LEAF_TAGS, lowerLeaf } from './lowerLeaf';
@@ -59,10 +59,16 @@ const CLIP_CONTENT = new Set([...SUPPORTED_LEAF_TAGS, 'use', 'text']);
 /** A clip with no geometry, which hides all of what it clips. */
 const NO_CLIP_AREA: Path = { kind: 'rect', x: 0, y: 0, width: 0, height: 0 };
 
+/** Whether a `<clipPath>`'s child adds to its silhouette: not `display: none`, nor hidden by a `visibility` it
+ *  takes from the `<clipPath>` and its ancestors. */
+function rendersInClip(c: Element): boolean {
+  return ownValue(c, 'display') !== 'none' && !visibilityHides(styleAt(c));
+}
+
 /** The one shape a `<clipPath>` holds that the kit lowers; null for none, and undefined, with a warning, for any
  *  other content. */
 function soleShape(id: string, el: Element, onWarn: (m: string) => void): Element | null | undefined {
-  const shapes = Array.from(el.children).filter((c) => CLIP_CONTENT.has(tagOf(c)));
+  const shapes = Array.from(el.children).filter((c) => CLIP_CONTENT.has(tagOf(c)) && rendersInClip(c));
   if (shapes.length === 0) return null;
   if (shapes.length !== 1) {
     onWarn(`<clipPath id="${id}"> holds ${shapes.length} shapes; only a single-shape clip is modeled, so it clips nothing`);
