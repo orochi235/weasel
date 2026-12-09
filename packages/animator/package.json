@@ -65,6 +65,6 @@
     "provenance": true
   },
   "devDependencies": {
-    "@msb235/blits": "1.9.0"
+    "@msb235/blits": "1.9.1"
   }
 }
