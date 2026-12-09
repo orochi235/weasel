@@ -5259,3 +5259,9 @@ Calls the lanes made without a ruling:
 - 2026-12-09 (the fixer's call): a straight `Slider`'s below-thumb readouts take no presses, as its curved ones already
   did, so a press inside the track's slop over a readout reaches the track. A control drawn by `renderReadout` there
   no longer takes clicks; leaving readouts pressable and moving them past the slop was the alternative.
+
+## Audit scour fix 433 (2026-12-09): labkit's annotation calibration
+
+- 2026-12-09 (the fixer's call): the calibration picture's text exercise passes a label whose origin is within 2 px
+  of the dot on any side. Requiring the origin inside the guide box too, which failed a label 1 px left of the dot
+  and passed one 1 px right of it, was the alternative.

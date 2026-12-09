@@ -1,10 +1,13 @@
 import type { Dims } from '@weasel-js/core';
 import { distance, pointSegmentDistance } from '@weasel-js/geom';
+import { tryParseColor } from '@weasel-js/paint';
+import { drawnVertices } from '../frac';
 import { MARK_COLOR, MARK_WIDTH } from '../paint';
 import type { Annotation } from '../types';
 import type { Box, Exercise, Guide, Pt } from './exercises';
 
-/** Pass at ≤ 2 screen px per geometric error; a freehand stroke passes at a mean ≤ 2 px and a max ≤ 6 px. */
+/** Pass at ≤ 2 screen px per geometric error; a freehand stroke passes at a mean ≤ 2 px and a max ≤ 6 px, with no
+ *  part of its guide further than 6 px from it. */
 export const PASS_PX = 2;
 export const FREEHAND_MAX_PX = 6;
 
@@ -21,8 +24,9 @@ export interface ExerciseScore {
   /** A stroke's furthest point from its guide. */
   max?: number;
   maxPx?: number;
-  /** A text label's origin lies inside its guide box. */
-  inside?: boolean;
+  /** The furthest its guide gets from a stroke: large where the stroke traces only part of it. */
+  gap?: number;
+  gapPx?: number;
   width?: { expected: number; actual: number; ok: boolean };
   color?: { expected: string; actual: string; ok: boolean };
   reason?: string;
@@ -42,17 +46,12 @@ function markBox(m: Annotation, content: Dims): Box {
   };
 }
 
+/** The points a mark is drawn through, as paint draws them: a line or stroke with none stored runs its bounds' diagonal. */
 function markPoints(m: Annotation, content: Dims): Pt[] {
-  return (m.points ?? []).map((p) => ({ x: p.x * content.width, y: p.y * content.height }));
-}
-
-function inBox(p: Pt, b: Box, slack = 0): boolean {
-  return (
-    p.x >= b.x - slack &&
-    p.x <= b.x + b.width + slack &&
-    p.y >= b.y - slack &&
-    p.y <= b.y + b.height + slack
-  );
+  return drawnVertices(m.points ?? [], m.frac).map((p) => ({
+    x: p.x * content.width,
+    y: p.y * content.height,
+  }));
 }
 
 /** The worst of the four edges' differences. */
@@ -82,7 +81,7 @@ export function distanceToCurve(p: Pt, curve: readonly Pt[]): number {
   return best;
 }
 
-/** Mean and max distance from a stroke's points to its guide curve. */
+/** Mean and max distance from `points` to the polyline through `curve`: a stroke's to its guide, or a guide's to its stroke. */
 export function curveError(
   points: readonly Pt[],
   curve: readonly Pt[],
@@ -101,13 +100,13 @@ export function curveError(
 interface Geometry {
   error: number;
   max?: number;
-  inside?: boolean;
+  gap?: number;
   reversed?: boolean;
 }
 
-function endsOf(m: Annotation, content: Dims): [Pt, Pt] | null {
+function endsOf(m: Annotation, content: Dims): [Pt, Pt] {
   const pts = markPoints(m, content);
-  return pts.length >= 2 ? [pts[0] as Pt, pts[pts.length - 1] as Pt] : null;
+  return [pts[0] as Pt, pts[pts.length - 1] as Pt];
 }
 
 function segmentGeometry(
@@ -115,57 +114,75 @@ function segmentGeometry(
   guide: Extract<Guide, { kind: 'segment' }>,
   m: Annotation,
   content: Dims,
-): Geometry | null {
-  const ends = endsOf(m, content);
-  if (!ends) return null;
-  const [a, b] = ends;
+): Geometry {
+  const [a, b] = endsOf(m, content);
   const forward = segmentError(a, b, guide.a, guide.b);
   const backward = segmentError(b, a, guide.a, guide.b);
   if (ex.expect === 'arrow') return { error: forward, reversed: backward < forward };
   return { error: Math.min(forward, backward) };
 }
 
-/** The mark's geometric error against the exercise's guide, or null for a mark that has no geometry to compare. */
-function geometry(ex: Exercise, m: Annotation, content: Dims): Geometry | null {
+/** The mark's geometric error against the exercise's guide. */
+function geometry(ex: Exercise, m: Annotation, content: Dims): Geometry {
   const g = ex.guide;
   if (g.kind === 'segment') return segmentGeometry(ex, g, m, content);
   if (g.kind === 'curve') {
     const pts = markPoints(m, content);
-    if (pts.length === 0) return null;
     const { mean, max } = curveError(pts, g.points);
-    return { error: mean, max };
+    return { error: mean, max, gap: curveError(g.points, pts).max };
   }
   const box = markBox(m, content);
   if (ex.expect === 'text') {
-    const origin = { x: box.x, y: box.y };
-    return { error: distance(origin, g.box), inside: inBox(origin, g.box, 1e-6) };
+    return { error: distance({ x: box.x, y: box.y }, g.box) };
   }
   return { error: boxError(box, g.box) };
 }
 
 const center = (b: Box): Pt => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
 
+/** Whether `p` is in the cell `b`, which holds its top and left edges but not its bottom and right ones, so a point on
+ *  an edge two cells share belongs to one of them. */
+function inCell(p: Pt, b: Box): boolean {
+  return p.x >= b.x && p.x < b.x + b.width && p.y >= b.y && p.y < b.y + b.height;
+}
+
 /** Whether a mark sits in the exercise's cell: its bounds' center does, or a text label's origin. */
 function inArea(ex: Exercise, m: Annotation, content: Dims): boolean {
   const box = markBox(m, content);
-  return inBox(ex.expect === 'text' ? box : center(box), ex.area);
+  return inCell(ex.expect === 'text' ? box : center(box), ex.area);
 }
 
-function normalColor(c: string): string {
-  return c.trim().toLowerCase();
+/** Whether two CSS colors paint the same, compared as 8-bit channels; a spelling no parser reads compares as text. */
+function sameColor(a: string, b: string): boolean {
+  const pa = tryParseColor(a);
+  const pb = tryParseColor(b);
+  if (!pa || !pb) return a.trim().toLowerCase() === b.trim().toLowerCase();
+  return pa.every((v, i) => Math.round(v * 255) === Math.round((pb[i] as number) * 255));
 }
+
+/** Screen px as the results print them. */
+export function formatPx(px: number): string {
+  return px.toFixed(2);
+}
+
+/** Whether `px` is over `limit` as printed, so a verdict never contradicts the number beside it: a read rounds a mark's
+ *  position to 4 places, which can put an edge drawn exactly at the limit a few thousandths over it. */
+const over = (px: number, limit: number): boolean => Number(formatPx(px)) > limit;
 
 function failure(ex: Exercise, g: Geometry, pxPerUnit: number): string | undefined {
   if (g.reversed) return 'reversed: drawn from B to A';
-  if (g.inside === false) return 'starts outside the box';
   const px = toScreenPx(g.error, pxPerUnit);
   if (ex.guide.kind === 'curve') {
     const maxPx = toScreenPx(g.max ?? 0, pxPerUnit);
-    if (px > PASS_PX) return `mean ${px.toFixed(2)} px > ${PASS_PX}`;
-    if (maxPx > FREEHAND_MAX_PX) return `max ${maxPx.toFixed(2)} px > ${FREEHAND_MAX_PX}`;
+    if (over(px, PASS_PX)) return `mean ${formatPx(px)} px > ${PASS_PX}`;
+    if (over(maxPx, FREEHAND_MAX_PX)) return `max ${formatPx(maxPx)} px > ${FREEHAND_MAX_PX}`;
+    const gapPx = toScreenPx(g.gap ?? 0, pxPerUnit);
+    if (over(gapPx, FREEHAND_MAX_PX)) {
+      return `misses the guide by ${formatPx(gapPx)} px > ${FREEHAND_MAX_PX}`;
+    }
     return undefined;
   }
-  return px > PASS_PX ? `${px.toFixed(2)} px > ${PASS_PX}` : undefined;
+  return over(px, PASS_PX) ? `${formatPx(px)} px > ${PASS_PX}` : undefined;
 }
 
 function styleChecks(ex: Exercise, m: Annotation): Pick<ExerciseScore, 'width' | 'color'> {
@@ -176,7 +193,7 @@ function styleChecks(ex: Exercise, m: Annotation): Pick<ExerciseScore, 'width' |
   }
   if (ex.color !== undefined) {
     const actual = m.color ?? MARK_COLOR;
-    out.color = { expected: ex.color, actual, ok: normalColor(actual) === normalColor(ex.color) };
+    out.color = { expected: ex.color, actual, ok: sameColor(actual, ex.color) };
   }
   return out;
 }
@@ -190,21 +207,9 @@ function missing(ex: Exercise, marks: readonly Annotation[], content: Dims): Exe
   };
 }
 
-/** One exercise's score: the mark of the expected kind in its cell that fits its guide best. */
-export function scoreExercise(
-  ex: Exercise,
-  marks: readonly Annotation[],
-  content: Dims,
-  pxPerUnit: number,
-): ExerciseScore {
-  let best: { m: Annotation; g: Geometry } | null = null;
-  for (const m of marks) {
-    if (m.kind !== ex.expect || !inArea(ex, m, content)) continue;
-    const g = geometry(ex, m, content);
-    if (g && (!best || g.error < best.g.error)) best = { m, g };
-  }
-  if (!best) return missing(ex, marks, content);
-  const { m, g } = best;
+/** How one mark scores against the exercise. */
+function scoreMark(ex: Exercise, m: Annotation, content: Dims, pxPerUnit: number): ExerciseScore {
+  const g = geometry(ex, m, content);
   const style = styleChecks(ex, m);
   const reasons = [
     failure(ex, g, pxPerUnit),
@@ -222,10 +227,33 @@ export function scoreExercise(
     error: g.error,
     errorPx: toScreenPx(g.error, pxPerUnit),
     ...(g.max !== undefined ? { max: g.max, maxPx: toScreenPx(g.max, pxPerUnit) } : {}),
-    ...(g.inside !== undefined ? { inside: g.inside } : {}),
+    ...(g.gap !== undefined ? { gap: g.gap, gapPx: toScreenPx(g.gap, pxPerUnit) } : {}),
     ...style,
     ...(reasons.length > 0 ? { reason: reasons.join('; ') } : {}),
   };
+}
+
+/** Whether `a` ranks above `b`: a pass above a failure, then the smaller error. */
+function ranksAbove(a: ExerciseScore, b: ExerciseScore): boolean {
+  if (a.status !== b.status) return a.status === 'pass';
+  return (a.error ?? Infinity) < (b.error ?? Infinity);
+}
+
+/** One exercise's score: of the marks of the expected kind in its cell, a passing one if any does, the one that fits
+ *  its guide best among those. */
+export function scoreExercise(
+  ex: Exercise,
+  marks: readonly Annotation[],
+  content: Dims,
+  pxPerUnit: number,
+): ExerciseScore {
+  let best: ExerciseScore | null = null;
+  for (const m of marks) {
+    if (m.kind !== ex.expect || !inArea(ex, m, content)) continue;
+    const s = scoreMark(ex, m, content, pxPerUnit);
+    if (!best || ranksAbove(s, best)) best = s;
+  }
+  return best ?? missing(ex, marks, content);
 }
 
 /** Every exercise's score, in exercise order. */

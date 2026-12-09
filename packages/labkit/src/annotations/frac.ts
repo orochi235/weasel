@@ -93,6 +93,17 @@ export function fromShape(shape: readonly FracPoint[], box: FracRect): FracPoint
   return shape.map((s) => ({ x: box.x + s.x * box.width, y: box.y + s.y * box.height }));
 }
 
+/** The vertices a line, arrow, or stroke is drawn through: its placed points when it has two or more, a lone point
+ *  doubled, else its box's diagonal, since a mark whose points did not survive still has to draw somewhere. */
+export function drawnVertices(placed: readonly FracPoint[], box: FracRect): FracPoint[] {
+  if (placed.length >= 2) return [...placed];
+  if (placed[0]) return [placed[0], placed[0]];
+  return [
+    { x: box.x, y: box.y },
+    { x: box.x + box.width, y: box.y + box.height },
+  ];
+}
+
 const roundPoint = (p: FracPoint): FracPoint => ({
   x: Math.round(p.x * DP) / DP,
   y: Math.round(p.y * DP) / DP,

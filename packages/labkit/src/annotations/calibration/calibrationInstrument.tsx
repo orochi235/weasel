@@ -9,8 +9,8 @@ import {
   DEFAULT_CONDITION,
   pictureSize,
   SCALES,
-  SCROLLED_SHOWS,
   SCROLLED_STARTS,
+  scrolledPaneHeight,
   targetView,
   ZOOMS,
 } from './condition';
@@ -43,32 +43,33 @@ function schema(start: CalibrationConfig) {
 }
 
 /** The picture's markup over its whole content box at 1×, whatever window a zoom has it showing: an export draws
- *  marks over the content box. */
+ *  marks over the content box. Its text keeps the font it inherits on screen, which a standalone file has no page to
+ *  inherit from. */
 function wholePicture(el: HTMLElement | null): string {
-  const svg = el?.querySelector('svg')?.cloneNode(true);
-  if (!(svg instanceof SVGSVGElement)) return '';
+  const live = el?.querySelector('svg');
+  const svg = live?.cloneNode(true);
+  if (!live || !(svg instanceof SVGSVGElement)) return '';
+  const font = getComputedStyle(live).fontFamily;
+  if (font) svg.setAttribute('font-family', font);
   svg.setAttribute('viewBox', `0 0 ${CONTENT.width} ${CONTENT.height}`);
   svg.setAttribute('width', String(CONTENT.width));
   svg.setAttribute('height', String(CONTENT.height));
   return svg.outerHTML;
 }
 
-/** The picture, inside a pane that shows part of it and starts scrolled partway when the condition asks. */
+/** The picture, inside a pane that shows part of it when the condition asks. */
 function Stage({
   config,
   picture,
+  frame,
 }: {
   config: CalibrationConfig;
   picture: RefObject<HTMLDivElement | null>;
+  frame: RefObject<HTMLDivElement | null>;
 }) {
-  const frame = useRef<HTMLDivElement | null>(null);
-  const size = pictureSize(config);
-  useLayoutEffect(() => {
-    if (config.scrolled && frame.current) frame.current.scrollTop = size.height * SCROLLED_STARTS;
-  }, [config.scrolled, size.height]);
   // The scrolled pane's height follows the picture's, which only the condition knows.
   const height = {
-    ['--lk-cal-frame-h' as string]: `${size.height * SCROLLED_SHOWS}px`,
+    ['--lk-cal-frame-h' as string]: `${scrolledPaneHeight(config)}px`,
   } as CSSProperties;
   return (
     <div
@@ -94,10 +95,16 @@ function Trial({
   pictures: TrialPictures;
 }) {
   const ref = useTrialPicture(pictures, trial);
+  const frame = useRef<HTMLDivElement | null>(null);
+  const height = pictureSize(config).height;
+  // A scrolled pane starts scrolled partway down.
+  useLayoutEffect(() => {
+    if (config.scrolled && frame.current) frame.current.scrollTop = height * SCROLLED_STARTS;
+  }, [config.scrolled, height]);
   return (
     <div className="lk-cal">
-      <Stage config={config} picture={ref} />
-      <CalibrationResults config={config} picture={ref} />
+      <Stage config={config} picture={ref} frame={frame} />
+      <CalibrationResults config={config} picture={ref} frame={frame} />
     </div>
   );
 }

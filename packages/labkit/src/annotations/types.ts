@@ -131,7 +131,8 @@ export interface CaptureOptions {
   /** `png` rasterizes; `svg` stays vector, which needs the base to be one too
    *  — a raster base embeds as an `<image>`. Default `png`. */
   format?: 'png' | 'svg';
-  /** Output pixels per unit of the target's content box. Default 2. */
+  /** Output pixels per unit of the target's content box, positive and finite: a capture throws on any other. Default
+   *  2. */
   scale?: number;
 }
 

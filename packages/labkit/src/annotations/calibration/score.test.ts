@@ -183,6 +183,20 @@ describe('rect and ellipse', () => {
     expect(at2.errorPx).toBeCloseTo(3);
   });
 
+  test('an edge exactly 2 px off passes, though a read rounds its position', () => {
+    const ex = exercise('rect');
+    const b = boxOf(ex);
+    // As a read reports it: y = 32 / 360 rounded to 4 places reads back as 32.004.
+    const m = mark('rect', {
+      ...b,
+      y: (Math.round(((b.y + 2) / H) * 1e4) / 1e4) * H,
+      height: b.height - 2,
+    });
+    const s = scoreExercise(ex, [m], CONTENT, 1);
+    expect(s.errorPx).toBeGreaterThan(2);
+    expect(s.status).toBe('pass');
+  });
+
   test('the nearest of several candidates is the one scored', () => {
     const ex = exercise('rect');
     const b = boxOf(ex);
@@ -241,6 +255,15 @@ describe('line and arrow', () => {
     expect(s.reason).toContain('reversed');
   });
 
+  test('a line with no stored points is scored along its bounds, where it is drawn', () => {
+    const ex = exercise('band');
+    const { a, b } = segOf(ex);
+    const m = mark('line', { x: a.x, y: a.y, width: b.x - a.x, height: 0 }, undefined, {
+      width: 8,
+    });
+    expect(scoreExercise(ex, [m], CONTENT, 1).status).toBe('pass');
+  });
+
   test('a line is not an arrow', () => {
     const ex = exercise('arrow');
     const { a, b } = segOf(ex);
@@ -284,6 +307,16 @@ describe('freehand', () => {
     expect(at2.reason).toContain('mean');
   });
 
+  test('a stroke tracing only part of its guide fails on the gap', () => {
+    for (const id of ['freehand-circle', 'freehand-sine']) {
+      const ex = exercise(id);
+      const pts = curveOf(ex).filter((_, i) => i % 16 === 0 && i < 128);
+      const s = scoreExercise(ex, [strokeOver(pts)], CONTENT, 1);
+      expect(s.status, id).toBe('fail');
+      expect(s.reason, id).toContain('misses the guide');
+    }
+  });
+
   test('one wild point fails on the max while the mean passes', () => {
     const ex = exercise('freehand-circle');
     const pts = curveOf(ex).filter((_, i) => i % 4 === 0);
@@ -314,25 +347,22 @@ describe('text', () => {
       CONTENT,
       1,
     );
-    expect(s).toMatchObject({ status: 'pass', inside: true });
+    expect(s.status).toBe('pass');
     expect(s.error).toBeCloseTo(0, 6);
   });
 
-  test('a label starting outside the box fails, however close', () => {
+  test('a label a pixel either side of the dot passes', () => {
     const ex = exercise('text');
     const b = boxOf(ex);
-    const s = scoreExercise(
-      ex,
-      [mark('text', { x: b.x - 1, y: b.y, width: 60, height: 20 })],
-      CONTENT,
-      1,
-    );
-    expect(s.status).toBe('fail');
-    expect(s.inside).toBe(false);
-    expect(s.error).toBeCloseTo(1, 6);
+    for (const dx of [-1, 1]) {
+      const m = mark('text', { x: b.x + dx, y: b.y, width: 60, height: 20 });
+      const s = scoreExercise(ex, [m], CONTENT, 1);
+      expect(s.status, `dx ${dx}`).toBe('pass');
+      expect(s.error).toBeCloseTo(1, 6);
+    }
   });
 
-  test('a label inside the box but away from the corner fails on its offset', () => {
+  test('a label away from the dot fails on its offset', () => {
     const ex = exercise('text');
     const b = boxOf(ex);
     const s = scoreExercise(
@@ -341,7 +371,7 @@ describe('text', () => {
       CONTENT,
       1,
     );
-    expect(s).toMatchObject({ status: 'fail', inside: true });
+    expect(s.status).toBe('fail');
     expect(s.error).toBeCloseTo(5, 6);
   });
 });
@@ -373,6 +403,21 @@ describe('width and color', () => {
     expect(blue.status).toBe('pass');
   });
 
+  test('the color box passes in any spelling of the named color', () => {
+    const ex = exercise('color');
+    const m = mark('rect', boxOf(ex), undefined, { color: 'rgb(0, 144, 255)' });
+    expect(scoreExercise(ex, [m], CONTENT, 1).status).toBe('pass');
+  });
+
+  test('a passing retry is scored over a closer failed attempt', () => {
+    const ex = exercise('band');
+    const { a, b } = segOf(ex);
+    const thin = lineMark('line', a, b);
+    const thick = lineMark('line', shift(a, 1), b, { width: 8 });
+    const s = scoreExercise(ex, [thin, thick], CONTENT, 1);
+    expect(s).toMatchObject({ status: 'pass', markId: thick.id });
+  });
+
   test('exercises asking for no width or color report none', () => {
     const ex = exercise('rect');
     const s = scoreExercise(ex, [mark('rect', boxOf(ex), undefined, { width: 9 })], CONTENT, 1);
@@ -386,6 +431,15 @@ describe('scoreAll', () => {
     const scores = scoreAll(EXERCISES, [], CONTENT, 1);
     expect(scores.map((s) => s.id)).toEqual(EXERCISES.map((e) => e.id));
     expect(scores.every((s) => s.status === 'missing')).toBe(true);
+  });
+
+  test('a stroke centered on the edge two cells share is scored in only one of them', () => {
+    const m = mark('stroke', { x: 310, y: 188, width: 20, height: 0 }, [
+      { x: 310, y: 188 },
+      { x: 330, y: 188 },
+    ]);
+    const scores = scoreAll(EXERCISES, [m], CONTENT, 1);
+    expect(scores.filter((s) => s.markId === m.id).map((s) => s.id)).toEqual(['freehand-sine']);
   });
 
   test('one mark fills only its own exercise', () => {
