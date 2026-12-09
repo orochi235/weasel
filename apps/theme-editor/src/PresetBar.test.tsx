@@ -30,4 +30,15 @@ describe('<PresetBar>', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
     expect(screen.getByText(`${builtin} is a built-in preset: give this one another name.`)).toBeInTheDocument();
   });
+
+  it('says Replace, not Save, on the name of a preset already saved', () => {
+    const onSavedChange = vi.fn();
+    const mine = { name: 'mine', state: BUILTIN_PRESETS[0]!.state };
+    renderWithIcons(<PresetBar state={BUILTIN_PRESETS[0]!.state} saved={[mine]} onSavedChange={onSavedChange} onLoad={() => {}} />);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Preset name' }), { target: { value: 'mine' } });
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+    expect(screen.getByText('mine is already saved: Replace overwrites it with what is on screen.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Replace' }));
+    expect(onSavedChange).toHaveBeenCalledWith([mine]);
+  });
 });

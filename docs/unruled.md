@@ -5268,3 +5268,8 @@ Calls the lanes made without a ruling:
 - 2026-12-09 (the fixer's call): `openSessionRecords` resolves `undefined`, leaving the session where it was, when a
   newer session in `fallback` fails to move in, so the app opens that newer one from `fallback` rather than the older
   one `storage` still holds. Opening the older one with a warning was the alternative.
+
+## Audit scour fix 452 (2026-12-09): the theme editor
+
+- 2026-12-09 (the fixer's call): the palette lab's preset Save reads Replace, with a note saying it overwrites, once
+  the typed name matches a saved custom preset. A confirm dialog, or undo for the preset list, was the alternative.
