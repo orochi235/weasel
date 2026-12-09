@@ -1,0 +1,189 @@
+{
+ "run": 471,
+ "area": "ui.components.Timeline.state",
+ "commit": "d552e87f0f51e46d3212d4bf84a01e67c47c1a81",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 10,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T21:32:48.068Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "d552e87f0f51e46d3212d4bf84a01e67c47c1a81",
+   "defects": [
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Timeline/timelineState.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Timeline/timelineState.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Timeline/timelineState.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Timeline/timelineState.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Timeline/timelineState.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Timeline/useKeyDrag.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Timeline/useKeyDrag.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/Timeline/useKeyDrag.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Timeline/useKeyDrag.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Timeline/useKeyDrag.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 2aaf58023c (guided)",
+     "sha": "2aaf58023c"
+    },
+    {
+     "id": "D2",
+     "verdict": "not fixed",
+     "line": "[D2] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D13",
+     "verdict": "not fixed",
+     "line": "[D13] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D3",
+     "verdict": "not fixed",
+     "line": "[D3] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D25",
+     "verdict": "not fixed",
+     "line": "[D25] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed c9d8f067ec (guided)",
+     "sha": "c9d8f067ec"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 83fa4ca249 (guided)",
+     "sha": "83fa4ca249"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed b96f510fa7 (guided)",
+     "sha": "b96f510fa7"
+    },
+    {
+     "id": "D15",
+     "verdict": "not fixed",
+     "line": "[D15] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D16",
+     "verdict": "not fixed",
+     "line": "[D16] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 8,
+   "branch": "scour471-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 16,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3431,
+     "total": 3431
+    },
+    "gui": true,
+    "tip": "b952b163fd112b6b9a4faf66e0b8278bdcf892c7"
+   },
+   "repairs": 0,
+   "costUsd": 3.1038774666666655,
+   "minutes": 13.180466666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 471,
+   "area": "ui.components.Timeline.state"
+  },
+  {
+   "run": 472,
+   "area": "ui.components.Timeline.view"
+  }
+ ],
+ "groupFiles": [
+  "packages/ui/src/components/Timeline/timelineState.ts",
+  "packages/ui/src/components/Timeline/useKeyDrag.ts",
+  "packages/ui/src/components/Timeline/Timeline.stories.tsx",
+  "packages/ui/src/components/Timeline/Lane.tsx",
+  "packages/ui/src/components/Timeline/LaneMarks.tsx",
+  "packages/ui/src/components/Timeline/LaneGraph.tsx",
+  "packages/ui/src/components/Timeline/Timeline.tsx"
+ ]
+}

@@ -150,6 +150,11 @@ describe('sliderAt', () => {
     expect(sliderAt(0.44, { ...track, step: 20, stops: [49], pull: 0.02 })).toBe(40);
   });
 
+  it('pulls a pointer past an end onto no stop near that end it is not within reach of', () => {
+    expect(sliderAt(-0.5, { ...track, stops: [5], pull: 0.1 })).toBe(0);
+    expect(sliderAt(-0.02, { ...track, stops: [5], pull: 0.1 })).toBe(5);
+  });
+
   it('picks only a stop under strict, however far, free or not', () => {
     expect(sliderAt(0.1, { ...track, stops: [40, 80], strict: true, free: true })).toBe(40);
   });

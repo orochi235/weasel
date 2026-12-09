@@ -50,11 +50,6 @@ function replaceAtPath(tracks: readonly Track[], path: readonly number[], next: 
   return out;
 }
 
-/** `onto` with its track at `path` replaced by `next`: an edit to one track carried onto a list changed elsewhere since. */
-export function graftTrack(onto: readonly Track[], next: Track, path: readonly number[]): Track[] {
-  return replaceAtPath(onto, path, next);
-}
-
 /** The index path at which `tracks` holds `track` itself, trying `near` first; `undefined` when it holds it nowhere. */
 export function pathOfTrack(tracks: readonly Track[], track: Track, near?: readonly number[]): number[] | undefined {
   if (near && trackAtPath(tracks, near) === track) return near.slice();
@@ -80,33 +75,55 @@ export function keyTime(tracks: readonly Track[], sel: KeySelection): number | u
  *  measured from its parent's `at`.
  *
  *  Re-sorts, and reports the moved entry's new index; one moved onto its own time stays where it was among entries
- *  sharing that time. An event track is binary-searched without sorting first, so a drag past a neighbour that left
- *  the list unsorted would skip events and raise nothing. */
+ *  sharing that time, and one given a `home` index lands there among them where that keeps the list sorted. An event
+ *  track is binary-searched without sorting first, so a drag past a neighbour that left the list unsorted would skip
+ *  events and raise nothing. */
 export function moveKey(
-  tracks: readonly Track[], sel: KeySelection, toMs: number,
+  tracks: readonly Track[], sel: KeySelection, toMs: number, home?: number,
 ): KeyEdit {
   const track = trackAtPath(tracks, sel.trackPath);
   const t = Math.max(0, toMs);
   if (track?.kind === 'sampled') {
-    const { list, keyIndex } = retimed((track as SampledTrack<unknown>).keys, sel.keyIndex, t);
+    const { list, keyIndex } = retimed((track as SampledTrack<unknown>).keys, sel.keyIndex, t, home);
     return { tracks: replaceAtPath(tracks, sel.trackPath, withKeys(track, list)), selection: { trackPath: sel.trackPath, keyIndex } };
   }
   if (track?.kind === 'event') {
-    const { list, keyIndex } = retimed((track as EventTrack).events, sel.keyIndex, t);
+    const { list, keyIndex } = retimed((track as EventTrack).events, sel.keyIndex, t, home);
     return { tracks: replaceAtPath(tracks, sel.trackPath, withEvents(track, list)), selection: { trackPath: sel.trackPath, keyIndex } };
   }
   return { tracks: tracks.slice(), selection: sel };
 }
 
-/** `list` with its entry at `i` moved to time `t`, after every entry at or before `t`, unless `t` is its own time. */
-function retimed<E extends { t: number }>(list: readonly E[], i: number, t: number): { list: E[]; keyIndex: number } {
+/** `list` with its entry at `i` moved to time `t`: at `home` where that keeps the list sorted, else where it was when
+ *  `t` is its own time, else after every entry at or before `t`. */
+function retimed<E extends { t: number }>(list: readonly E[], i: number, t: number, home?: number): { list: E[]; keyIndex: number } {
   const moved = { ...list[i]!, t };
-  if (list[i]!.t === t) return { list: list.map((e, j) => (j === i ? moved : e)), keyIndex: i };
   const rest = list.filter((_, j) => j !== i);
-  const at = rest.findIndex((e) => e.t > t);
-  const keyIndex = at === -1 ? rest.length : at;
+  const after = rest.findIndex((e) => e.t > t);
+  const last = after === -1 ? rest.length : after;
+  const first = rest.findIndex((e) => e.t >= t);
+  const fits = (k: number | undefined): k is number => k !== undefined && k >= (first === -1 ? rest.length : first) && k <= last;
+  const keyIndex = fits(home) ? home : list[i]!.t === t ? i : last;
   rest.splice(keyIndex, 0, moved);
   return { list: rest, keyIndex };
+}
+
+/** The keys of a sampled track or the crossings of an event track, and `undefined` for any other. */
+export function entriesOf(track: Track | undefined): readonly { t: number }[] | undefined {
+  return track?.kind === 'sampled' ? (track as SampledTrack<unknown>).keys : track?.kind === 'event' ? (track as EventTrack).events : undefined;
+}
+
+/** The index path at which `tracks` holds a track whose keys or crossings include `entry` itself, trying `near` first;
+ *  `undefined` when none does. */
+export function pathOfEntry(tracks: readonly Track[], entry: object, near?: readonly number[]): number[] | undefined {
+  if (near && entriesOf(trackAtPath(tracks, near))?.includes(entry as { t: number })) return near.slice();
+  for (let i = 0; i < tracks.length; i++) {
+    const t = tracks[i]!;
+    if (entriesOf(t)?.includes(entry as { t: number })) return [i];
+    const inner = t.kind === 'timeline' ? pathOfEntry(t.timeline.tracks, entry) : undefined;
+    if (inner) return [i, ...inner];
+  }
+  return undefined;
 }
 
 /** What a key inserted on an empty sampled track takes, or `undefined` to insert none. */

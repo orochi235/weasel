@@ -564,8 +564,8 @@ describe('Timeline', () => {
     renderWithIcons(<Timeline {...base} tracks={nestedTracks()} onChange={onChange} />);
     fireEvent.click(screen.getByTestId('timeline-disclosure'));
     // The nested track sits at `at: 100`, so a key dropped at ruler 800ms is
-    // 700ms into the child.
-    fireEvent.pointerDown(screen.getAllByTestId('timeline-key')[0], { clientX: 0, clientY: 10, button: 0 });
+    // 700ms into the child. The key pressed sits at ruler 100, 50px in.
+    fireEvent.pointerDown(screen.getAllByTestId('timeline-key')[0], { clientX: 50, clientY: 10, button: 0 });
     fireEvent.pointerUp(document, { clientX: 400, clientY: 10 });
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(nestedKeyTimes(onChange.mock.calls[0][0] as Track[])).toEqual([300, 700]);
@@ -588,7 +588,7 @@ describe('Timeline', () => {
     fireEvent.click(screen.getByTestId('timeline-disclosure'));
     // The sibling key is local 300, ruler 400 — 200px in. Dropped 4px shy of
     // it, inside the 6px snap radius, so it lands exactly on it.
-    fireEvent.pointerDown(screen.getAllByTestId('timeline-key')[0], { clientX: 0, clientY: 10, button: 0 });
+    fireEvent.pointerDown(screen.getAllByTestId('timeline-key')[0], { clientX: 50, clientY: 10, button: 0 });
     fireEvent.pointerUp(document, { clientX: 196, clientY: 10 });
     expect(nestedKeyTimes(onChange.mock.calls[0][0] as Track[])).toEqual([300, 300]);
   });
