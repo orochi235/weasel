@@ -103,6 +103,13 @@ export function annotationToolInfo(id: string | null): AnnotationToolInfo | unde
   return id === null ? undefined : getOwn(TOOLS, id);
 }
 
+/** The annotation tool a weasel tool stands for, when a pane's canvas activates it itself: the first that drives it,
+ *  so `line` is a line rather than an arrow and `pencil` a freehand stroke. Undefined for one no annotation tool
+ *  drives. */
+export function annotationToolFor(weaselTool: string): string | undefined {
+  return Object.keys(TOOLS).find((id) => getOwn(TOOLS, id)?.weaselTool === weaselTool);
+}
+
 /** Every weasel tool the overlay has to mount for this palette to work: core's built-ins, path-tools' pencil,
  *  and text-tools' `text`. */
 export const ANNOTATION_WEASEL_TOOLS: readonly AnnotationWeaselTool[] = [

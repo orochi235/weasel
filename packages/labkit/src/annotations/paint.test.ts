@@ -74,6 +74,11 @@ describe('markCommands', () => {
     expect(anchors(markCommands(mark('stroke', { shape: pts })))).toEqual([20, 10, 50, 30, 80, 10]);
   });
 
+  it('draws a stroke of one stored vertex at that vertex, not across its pose', () => {
+    const one = [{ x: 0.5, y: 0.5 }];
+    expect(anchors(markCommands(mark('stroke', { shape: one })))).toEqual([50, 30, 50, 30]);
+  });
+
   it('falls back to the pose diagonal when a vertex kind has no shape', () => {
     // A stored mark from a writer that dropped `shape` must still draw
     // something at the right place, not vanish.
@@ -99,6 +104,15 @@ describe('markCommands', () => {
       path: { kind: 'rect', ...POSE },
       stroke: { dash: [3, 3] },
     });
+  });
+
+  it("dashes a stale untitled text mark's box as stale, apart from a current one's", () => {
+    const [current] = markCommands(mark('text'));
+    const [stale] = markCommands(mark('text'), { stale: true });
+    expect(stale).toMatchObject({ stroke: { dash: [6, 4] } });
+    expect((stale as { stroke?: unknown }).stroke).not.toEqual(
+      (current as { stroke?: unknown }).stroke,
+    );
   });
 
   it('draws a point as a small unfilled ring centered on its position', () => {

@@ -10,12 +10,15 @@ function pixelDelta(e: WheelEvent, el: Element): { x: number; y: number } {
 
 function scrolls(el: Element, axis: 'x' | 'y', delta: number): boolean {
   if (delta === 0) return false;
-  const overflow = getComputedStyle(el)[axis === 'x' ? 'overflowX' : 'overflowY'];
+  const style = getComputedStyle(el);
+  const overflow = style[axis === 'x' ? 'overflowX' : 'overflowY'];
   if (overflow !== 'auto' && overflow !== 'scroll') return false;
   const at = axis === 'x' ? el.scrollLeft : el.scrollTop;
-  const max = axis === 'x' ? el.scrollWidth - el.clientWidth : el.scrollHeight - el.clientHeight;
+  const extent = axis === 'x' ? el.scrollWidth - el.clientWidth : el.scrollHeight - el.clientHeight;
+  // Right to left, a scroller starts at 0 on the right and runs negative to the left.
+  const [min, max] = axis === 'x' && style.direction === 'rtl' ? [-extent, 0] : [0, extent];
   // The offset can be fractional while the extents are whole pixels, so less than a pixel left is at the end.
-  return delta < 0 ? at >= 1 : at <= max - 1;
+  return delta < 0 ? at >= min + 1 : at <= max - 1;
 }
 
 /** The deepest element of `el`'s subtree whose box holds the point, by geometry alone: hit testing skips a subtree

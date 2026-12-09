@@ -5,6 +5,7 @@ import { captureTarget } from './capture';
 import { type MarkDrawOptions, resolveMarkStyle } from './drawOne';
 import { fracContains, fracEncloses } from './frac';
 import { MarkHistory, markHistoryOf, markUndo } from './history';
+import { fitMarksToContent, rescaledPose, sceneBoxOf } from './markContent';
 import { splitMarkId } from './markId';
 import { createMarkReads } from './markReads';
 import { createMarkScenes, type MarkPose, type MarkScene } from './markScenes';
@@ -123,6 +124,13 @@ export function createMarkStore(opts: AnnotationStoreOptions): AnnotationsApi {
   });
   history.fromJSON(opts.history);
   const reads = createMarkReads({ scenes, targets, contentOf });
+  /** A target's content box, with its scene's marks fitted to it first: a write lands in the units it reads. */
+  const fitted = (target: string): { width: number; height: number } => {
+    const content = contentOf(target);
+    const scene = scenes.get(target);
+    if (scene) fitMarksToContent(scene, content);
+    return content;
+  };
   const { project, marksOn, all } = reads;
 
   /** How a target's marks are drawn right now — one answer for the pane, an
@@ -177,9 +185,13 @@ export function createMarkStore(opts: AnnotationStoreOptions): AnnotationsApi {
       openScene,
       hold,
       grouped: (key, fn) => history.grouped(key, fn),
-      nodeOf: reads.nodeOf,
+      nodeOf: (id) => {
+        const target = splitMarkId(id)?.target;
+        if (target !== undefined) fitted(target);
+        return reads.nodeOf(id);
+      },
       targetOf,
-      contentOf,
+      contentOf: fitted,
       exclusive,
     }),
 
@@ -188,10 +200,15 @@ export function createMarkStore(opts: AnnotationStoreOptions): AnnotationsApi {
       const scene = scenes.get(target);
       if (!info || !scene) return [];
       const draw = drawOptionsFor(info);
+      const box = sceneBoxOf(scene);
       return [...scene.renderOrder()].flatMap((id) => {
         const node = scene.get(asNodeId(String(id)));
         if (!node) return [];
-        const pose = node.pose as MarkPose;
+        // Read, not fitted: an overview may paint while it renders.
+        const pose =
+          box && info.content.width > 0 && info.content.height > 0
+            ? rescaledPose(node.pose as MarkPose, box, info.content)
+            : (node.pose as MarkPose);
         const data = settledMarkData(node.data as AnnotationData, pose, info.content);
         return [{ mark: { pose, data }, style: resolveMarkStyle(data, draw) }];
       });
@@ -200,10 +217,12 @@ export function createMarkStore(opts: AnnotationStoreOptions): AnnotationsApi {
     async capture(target: string, captureOpts?: CaptureOptions) {
       const info = targetOf(target);
       if (!info) throw new Error(`[labkit] no annotation target called '${target}'`);
+      const scene = openScene(target);
+      fitMarksToContent(scene, info.content);
       const result = await captureTarget(
         {
           target,
-          scene: openScene(target),
+          scene,
           draw: drawOptionsFor(info),
           base: info.base,
           onWarn: (message) => console.warn(`[labkit] capture: ${message}`),

@@ -42,11 +42,12 @@ export interface MarkStyle {
   stale?: boolean;
 }
 
-/** A mark's stored vertices placed in its pose, or the pose's diagonal — a
- *  stored mark whose `shape` did not survive still has to draw somewhere. */
+/** A mark's stored vertices placed in its pose, at least two of them, or the pose's diagonal — a stored mark whose
+ *  `shape` did not survive still has to draw somewhere. One vertex is drawn as a dot at it. */
 function vertices(m: PaintableMark): { x: number; y: number }[] {
-  const stored = m.data.shape;
-  if (stored && stored.length >= 2) return fromShape(stored, m.pose);
+  const placed = m.data.shape ? fromShape(m.data.shape, m.pose) : [];
+  if (placed.length >= 2) return placed;
+  if (placed[0]) return [placed[0], placed[0]];
   const { x, y, width, height } = m.pose;
   return [
     { x, y },
@@ -123,7 +124,7 @@ export function markCommands(
       // A label the text tool just placed has no words yet: its box shows where it is until it gets some.
       if (!text) {
         const { x, y, width, height } = m.pose;
-        const box = { ...stroke, width: { px: 1 }, dash: UNTITLED_DASH };
+        const box = { ...stroke, width: { px: 1 }, dash: style.stale ? STALE_DASH : UNTITLED_DASH };
         return [{ kind: 'path', path: rectPath(x, y, width, height), stroke: box }];
       }
       const glyphs = textCommand(

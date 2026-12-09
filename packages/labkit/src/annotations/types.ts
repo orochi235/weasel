@@ -167,7 +167,9 @@ export interface AnnotationTargetInfo {
 
 /** One region of an instrument that accepts marks. */
 export interface AnnotationTarget extends AnnotationTargetInfo {
-  /** The element the overlay tracks and takes input from. */
+  /** The element the overlay tracks and takes input from. A ref object gives no notice when its element changes, so
+   *  moving it to another element must come with a render of the trial, as with any ref-driven overlay: the overlay
+   *  reads it again on that render, or when the element it tracks resizes or leaves the document. */
   ref: RefObject<HTMLElement | null>;
   /** The pane's camera, mirrored so marks pan and zoom with what they mark. */
   view?: ViewTransform2D;

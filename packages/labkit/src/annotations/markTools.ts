@@ -5,8 +5,10 @@ import { usePencilTool } from '@weasel-js/path-tools';
 import type { ToolOptionValues } from '@weasel-js/routing';
 import { createTextTool } from '@weasel-js/text-tools';
 import * as textTools from '@weasel-js/text-tools/presets';
-import { boundsOf, roundPoints, toShape, type WorldRect } from './frac';
+import { useMemo } from 'react';
+import { boundsOf, toShape, type WorldRect } from './frac';
 import { markStyleFrom } from './options';
+import { pastedMarksReviver } from './pasteMarks';
 import { seenValues } from './staleness';
 import { ANNOTATION_WEASEL_TOOLS, annotationToolInfo, annotationToolOptions } from './toolMap';
 import type { AnnotationData, AnnotationKind, AnnotationTarget, FracPoint } from './types';
@@ -34,7 +36,7 @@ export function insertedGeometry(
   if (!box) return undefined;
   return {
     pose: box,
-    shape: roundPoints(toShape(vertices, box)),
+    shape: toShape(vertices, box),
   };
 }
 
@@ -44,11 +46,20 @@ const ANNOTATION_TEXT: FeaturePreset = {
   tools: [createTextTool()],
   includes: [textTools.text],
 };
-const FEATURES = [
+/** What a pane's canvas edits with: `presets.edit` without `group`, since the mark model has no group kind and a
+ *  group is a node nothing paints or exports. */
+export const MARK_FEATURES: readonly FeaturePreset[] = [
   presets.pick,
   presets.move,
   presets.transform,
-  presets.edit,
+  presets.escape,
+  presets.contextMenu,
+  presets.selectAll,
+  presets.duplicate,
+  presets.delete,
+  presets.nudge,
+  presets.style,
+  presets.clipboard,
   presets.shapeToolsOffered,
   ANNOTATION_TEXT,
 ];
@@ -96,8 +107,13 @@ export function useMarkTools(
   const configRef = useLatest(config);
   const optionValues = useLabToolOptionValues();
   const pencil = usePencilTool();
+  const ingestion = useMemo(
+    () => ({ clipboard: { reviver: pastedMarksReviver(target.id) } }),
+    [target.id],
+  );
   return {
-    features: FEATURES,
+    features: MARK_FEATURES,
+    ingestion,
     defaultTools: BUILTIN_ANNOTATION_TOOLS,
     tools: { pencil },
     insertNodeFactories: insertFactories(target, toolRef, configRef, optionValues),

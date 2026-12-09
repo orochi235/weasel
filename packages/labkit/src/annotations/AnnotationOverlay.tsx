@@ -1,6 +1,14 @@
-import { SceneCanvas, useActiveToolContext, WeaselProvider } from '@weasel-js/core';
-import { type CSSProperties, useEffect, useState } from 'react';
+import { SceneCanvas, WeaselProvider } from '@weasel-js/core';
+import {
+  type CSSProperties,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
+import { LabStoreContext } from '../state/context';
 import {
   useSurfaceCanvas,
   useSurfaceOptional,
@@ -9,11 +17,13 @@ import {
 } from '../surface/useSurfaceTile';
 import { createMarkDrawOne } from './drawOne';
 import type { WorldRect } from './frac';
+import { fitMarksToContent } from './markContent';
 import { useMarkTools } from './markTools';
 import { useOverlayCanvas } from './overlayCanvas';
 import { useOverlayPlacement, useOverlayView } from './overlayPlacement';
 import { useOverlayTile } from './overlayTile';
 import type { MarkScene } from './store';
+import { ToolBridge } from './toolBridge';
 import { annotationToolInfo } from './toolMap';
 import type { AnnotationData, AnnotationMeaning, AnnotationTarget } from './types';
 import { useWheelHandOff } from './wheelScroll';
@@ -32,17 +42,6 @@ export interface AnnotationOverlayProps {
   activeToolId: string | null;
   /** The instrument's vocabulary, for a status's color. */
   meaning?: AnnotationMeaning;
-}
-
-/** Pushes the trial's tool into the weasel scope this pane owns. Its own
- *  component because the context only exists below `<WeaselProvider>`. */
-function ToolBridge({ toolId }: { toolId: string }) {
-  const tools = useActiveToolContext();
-  const setActive = tools.setActive;
-  useEffect(() => {
-    setActive(toolId);
-  }, [toolId, setActive]);
-  return null;
 }
 
 /**
@@ -68,6 +67,14 @@ export function AnnotationOverlay({
   const [input, setInput] = useState<HTMLDivElement | null>(null);
 
   const markTools = useMarkTools(target, activeToolId, config);
+  // Before the canvas paints or takes a press: marks hold their fractions through a change of `content`.
+  const { width: contentWidth, height: contentHeight } = target.content;
+  useLayoutEffect(() => {
+    fitMarksToContent(scene, { width: contentWidth, height: contentHeight });
+  }, [scene, contentWidth, contentHeight]);
+  // The rail reads the lab's tool slot, so a tool the pane's own keymap picks is written there.
+  const lab = useContext(LabStoreContext);
+  const setLabTool = useCallback((tool: string) => lab?.store.getState().setLabTool(tool), [lab]);
 
   const id = target.id;
   // The surface's tile namespace is the whole lab's, and every trial of an
@@ -128,7 +135,10 @@ export function AnnotationOverlay({
       {canvas && input ? (
         // Isolated so each pane keeps its own selection and tool.
         <WeaselProvider isolate>
-          <ToolBridge toolId={annotationToolInfo(activeToolId)?.weaselTool ?? 'select'} />
+          <ToolBridge
+            toolId={annotationToolInfo(activeToolId)?.weaselTool ?? 'select'}
+            onActivate={setLabTool}
+          />
           <SceneCanvas<AnnotationData, 'marks', WorldRect>
             ref={attach}
             scene={scene}

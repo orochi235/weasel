@@ -41,6 +41,8 @@ export async function copyCapture(
   const blob = pending.then(async (r) =>
     format === 'svg' ? new Blob([await r.blob.text()], { type: mime }) : r.blob,
   );
+  // A browser refusing the write may never read this; the capture's failure is reported through `pending` below.
+  blob.catch(() => {});
   const written = clipboard.write([new ClipboardItem({ [mime]: blob })]);
   // The capture's own failure says more than the write's refusal of it.
   written.catch(() => {});
