@@ -65,9 +65,23 @@ export function TooltipTrigger(props: TooltipTriggerProps) {
   }, [onOpenChange, closedByEscape]);
   return (
     <TooltipIdSlot.Provider value={tooltipId}>
-      <RACTooltipTrigger delay={delay} closeDelay={closeDelay} {...rest} {...(controlled !== undefined ? { isOpen: controlled } : {})} onOpenChange={changed} />
+      <RACTooltipTrigger delay={delay} closeDelay={closeDelay} {...rest} {...(controlled !== undefined ? { isOpen: controlled } : {})} onOpenChange={changed}>
+        <CloseWhenDisabled disabled={rest.isDisabled ?? false} />
+        {rest.children}
+      </RACTooltipTrigger>
     </TooltipIdSlot.Provider>
   );
+}
+
+/** Closes the trigger's tooltip while `disabled`: React Aria's `isDisabled` only stops hover and focus opening it,
+ *  and leaves one already open showing. */
+function CloseWhenDisabled({ disabled }: { disabled: boolean }) {
+  const state = useContext(TooltipTriggerStateContext);
+  const open = state?.isOpen ?? false;
+  useEffect(() => {
+    if (disabled && open) state?.close(true);
+  }, [disabled, open, state]);
+  return null;
 }
 
 /** Props for {@link Tooltip}, on top of React Aria's `Tooltip` props. */

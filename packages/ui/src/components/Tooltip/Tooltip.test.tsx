@@ -45,6 +45,20 @@ describe('Tooltip', () => {
     expect(btn.getAttribute('aria-describedby')).toBe(screen.getByRole('tooltip').id);
   });
 
+  it('closes a tooltip opened from the keyboard once its trigger is disabled', () => {
+    const at = (disabled: boolean) => (
+      <TooltipTrigger isDisabled={disabled}>
+        <Focusable><button type="button">Save</button></Focusable>
+        <Tooltip>Save the document</Tooltip>
+      </TooltipTrigger>
+    );
+    const { rerender } = render(at(false));
+    keyboardFocus(screen.getByRole('button'));
+    expect(screen.getByRole('tooltip')).toBeTruthy();
+    rerender(at(true));
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
   it('hides on blur', () => {
     render(<Subject />);
     const btn = screen.getByRole('button');
