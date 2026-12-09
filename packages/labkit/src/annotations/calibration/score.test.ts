@@ -241,6 +241,15 @@ describe('line and arrow', () => {
     expect(s.reason).toContain('reversed');
   });
 
+  test('a line with no stored points is scored along its bounds, where it is drawn', () => {
+    const ex = exercise('band');
+    const { a, b } = segOf(ex);
+    const m = mark('line', { x: a.x, y: a.y, width: b.x - a.x, height: 0 }, undefined, {
+      width: 8,
+    });
+    expect(scoreExercise(ex, [m], CONTENT, 1).status).toBe('pass');
+  });
+
   test('a line is not an arrow', () => {
     const ex = exercise('arrow');
     const { a, b } = segOf(ex);

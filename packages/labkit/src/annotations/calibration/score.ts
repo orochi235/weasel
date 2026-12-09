@@ -1,5 +1,6 @@
 import type { Dims } from '@weasel-js/core';
 import { distance, pointSegmentDistance } from '@weasel-js/geom';
+import { drawnVertices } from '../frac';
 import { MARK_COLOR, MARK_WIDTH } from '../paint';
 import type { Annotation } from '../types';
 import type { Box, Exercise, Guide, Pt } from './exercises';
@@ -42,8 +43,12 @@ function markBox(m: Annotation, content: Dims): Box {
   };
 }
 
+/** The points a mark is drawn through, as paint draws them: a line or stroke with none stored runs its bounds' diagonal. */
 function markPoints(m: Annotation, content: Dims): Pt[] {
-  return (m.points ?? []).map((p) => ({ x: p.x * content.width, y: p.y * content.height }));
+  return drawnVertices(m.points ?? [], m.frac).map((p) => ({
+    x: p.x * content.width,
+    y: p.y * content.height,
+  }));
 }
 
 function inBox(p: Pt, b: Box, slack = 0): boolean {
@@ -105,9 +110,9 @@ interface Geometry {
   reversed?: boolean;
 }
 
-function endsOf(m: Annotation, content: Dims): [Pt, Pt] | null {
+function endsOf(m: Annotation, content: Dims): [Pt, Pt] {
   const pts = markPoints(m, content);
-  return pts.length >= 2 ? [pts[0] as Pt, pts[pts.length - 1] as Pt] : null;
+  return [pts[0] as Pt, pts[pts.length - 1] as Pt];
 }
 
 function segmentGeometry(
@@ -115,24 +120,20 @@ function segmentGeometry(
   guide: Extract<Guide, { kind: 'segment' }>,
   m: Annotation,
   content: Dims,
-): Geometry | null {
-  const ends = endsOf(m, content);
-  if (!ends) return null;
-  const [a, b] = ends;
+): Geometry {
+  const [a, b] = endsOf(m, content);
   const forward = segmentError(a, b, guide.a, guide.b);
   const backward = segmentError(b, a, guide.a, guide.b);
   if (ex.expect === 'arrow') return { error: forward, reversed: backward < forward };
   return { error: Math.min(forward, backward) };
 }
 
-/** The mark's geometric error against the exercise's guide, or null for a mark that has no geometry to compare. */
-function geometry(ex: Exercise, m: Annotation, content: Dims): Geometry | null {
+/** The mark's geometric error against the exercise's guide. */
+function geometry(ex: Exercise, m: Annotation, content: Dims): Geometry {
   const g = ex.guide;
   if (g.kind === 'segment') return segmentGeometry(ex, g, m, content);
   if (g.kind === 'curve') {
-    const pts = markPoints(m, content);
-    if (pts.length === 0) return null;
-    const { mean, max } = curveError(pts, g.points);
+    const { mean, max } = curveError(markPoints(m, content), g.points);
     return { error: mean, max };
   }
   const box = markBox(m, content);
@@ -201,7 +202,7 @@ export function scoreExercise(
   for (const m of marks) {
     if (m.kind !== ex.expect || !inArea(ex, m, content)) continue;
     const g = geometry(ex, m, content);
-    if (g && (!best || g.error < best.g.error)) best = { m, g };
+    if (!best || g.error < best.g.error) best = { m, g };
   }
   if (!best) return missing(ex, marks, content);
   const { m, g } = best;
