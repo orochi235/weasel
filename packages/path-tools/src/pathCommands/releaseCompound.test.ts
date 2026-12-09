@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '@weasel-js/history';
-import { ActionDisabledReason, type ActionDeps, type ImmediateInvoker } from '@weasel-js/routing';
+import { ActionDisabledReason, actionBindings, matchSpec, type ActionDeps, type ImmediateInvoker } from '@weasel-js/routing';
 import { asNodeId, createScene, defaultCommitAdapter, pathFromD, type NodeId, type Op } from '@weasel-js/core';
 import { PATH_L, PATH_M, PATH_Z } from '@weasel-js/geom';
 import { releaseCompoundAction } from './releaseCompound';
@@ -140,5 +140,13 @@ describe('releaseCompoundAction', () => {
     expect(enabled('compound')).toBe(ActionDisabledReason.Locked);
     expect(() => release('compound')).not.toThrow();
     expect(scene.get(asNodeId('compound'))).toBeDefined();
+  });
+
+  it('binds Shift on the key that types | on a US layout, whatever this layout types there', () => {
+    const spec = actionBindings(releaseCompoundAction)[0]!.spec;
+    const shifted = { kind: 'key', shiftKey: true, altKey: false, ctrlKey: false, metaKey: false } as const;
+    expect(matchSpec({ ...shifted, key: '|', code: 'Backslash' }, spec, false)).toBe(true);
+    // A German layout types ' with Shift on that key, and | only with AltGr on another.
+    expect(matchSpec({ ...shifted, key: "'", code: 'Backslash' }, spec, false)).toBe(true);
   });
 });

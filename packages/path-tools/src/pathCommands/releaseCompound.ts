@@ -96,7 +96,7 @@ export const releaseCompoundAction: Action & { requires: string[] } = {
   tags: pathOperationTags('command'),
   eligible: { capability: 'creates-shapes' },
   defaultBinding: [{
-    spec: { kind: 'key', key: '|', mods: { shift: true }, phase: BETWEEN_GESTURES }, opts: { id: 'releaseCompound.key' },
+    spec: { kind: 'key', key: '|', code: 'Backslash', mods: { shift: true }, phase: BETWEEN_GESTURES }, opts: { id: 'releaseCompound.key' },
   }],
   requires: ['operands', 'scene', 'applyOps'],
   invoker: {
