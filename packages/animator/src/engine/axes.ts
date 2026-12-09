@@ -70,7 +70,9 @@ export function axesOf<T>(sample: T): Axes<T> | null {
     };
   }
   if (Array.isArray(sample)) {
-    if (sample.length === 0 || !sample.every((x) => typeof x === 'number')) return null;
+    if (sample.length === 0) return null;
+    // A loop rather than `every`, which skips a sparse array's holes.
+    for (let i = 0; i < sample.length; i++) if (typeof sample[i] !== 'number') return null;
     return {
       count: sample.length,
       shape: `array:${sample.length}`,
