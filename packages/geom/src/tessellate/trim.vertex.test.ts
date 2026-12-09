@@ -25,4 +25,9 @@ describe('trimPolyline at a vertex', () => {
   it('keeps a cut a real distance from the vertex', () => {
     expect(trimPolyline(bent, 0, 10 - 1e-3)!.points).toHaveLength(6);
   });
+
+  it('keeps a cut a real distance from the vertex far from the origin', () => {
+    const far = { points: [1e6, 0, 1e6 + 10, 0, 1e6 + 10, 10], closed: false };
+    expect(trimPolyline(far, 9.75, 0)!.points).toEqual([1e6 + 9.75, 0, 1e6 + 10, 0, 1e6 + 10, 10]);
+  });
 });
