@@ -49,4 +49,13 @@ describe('effectiveSections across kinds', () => {
       star: { name: 'Star', members: { 'data.mode': mode('Stars cannot', ['#000', '#fff']) } },
     })).toEqual(['data.mode']);
   });
+
+  it('shares an object whose kinds lay its fields out under different sections', () => {
+    const style = (children: Record<string, unknown>): PrefLeaf =>
+      ({ kind: 'object', name: 'Style', description: '', default: {}, children }) as PrefLeaf;
+    expect(paths({
+      rect: { name: 'Rect', members: { 'data.style': style({ look: { name: 'Appearance', members: { size: num('Size') } } }) } },
+      star: { name: 'Star', members: { 'data.style': style({ size: num('Size') }) } },
+    })).toEqual(['data.style']);
+  });
 });
