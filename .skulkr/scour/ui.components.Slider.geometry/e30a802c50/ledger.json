@@ -1,0 +1,182 @@
+{
+ "area": "ui.components.Slider.geometry",
+ "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+ "files": [
+  "packages/ui/src/components/Slider/lab/sliderArcConfig.ts",
+  "packages/ui/src/components/Slider/lab/useTwinMeasure.ts",
+  "packages/ui/src/components/Slider/paintGradientCurve.tsx",
+  "packages/ui/src/components/Slider/paintGradientTrack.module.css",
+  "packages/ui/src/components/Slider/paintGradientTrack.tsx",
+  "packages/ui/src/components/Slider/sliderGeometry.ts",
+  "packages/ui/src/components/Slider/sliderSlop.module.css",
+  "packages/ui/src/components/Slider/staggerRows.ts",
+  "packages/ui/src/components/Slider/stops.ts",
+  "packages/ui/src/components/Slider/tagged.ts",
+  "packages/ui/src/components/Slider/testing/stubRect.ts",
+  "packages/ui/src/components/Slider/thumbDragValues.ts",
+  "packages/ui/src/components/Slider/thumbKeys.ts",
+  "packages/ui/src/components/Slider/types.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 0.8985522000000001,
+   "minutes": 1.7422166666666667,
+   "at": "2026-12-04T00:48:22.525Z",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.6376858,
+   "minutes": 1.6364333333333332,
+   "at": "2026-12-04T00:50:01.192Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.6457076,
+   "minutes": 1.6415666666666666,
+   "at": "2026-12-04T00:51:40.007Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.7128656,
+   "minutes": 1.6765666666666668,
+   "at": "2026-12-04T00:53:21.027Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.5904494,
+   "minutes": 1.5721999999999998,
+   "at": "2026-12-04T00:54:55.711Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A thumb's aria-valuemin/aria-valuemax take its `bounds` unclipped to the track, so they report values past `min`/`max` (even ±Infinity)",
+   "where": "packages/ui/src/components/Slider/thumbDragValues.ts:8 (draggedValue), :20 (reachOf)",
+   "severity": "medium",
+   "scenario": "`min: 0, max: 100`, thumb with `bounds: ({ thumbs, index }) => [thumbs[index - 1]?.value ?? -Infinity, thumbs[index + 1]?.value ?? Infinity]`, or a fixed `bounds: [-50, 150]`. `reachOf` (called from SliderBody.tsx:102 for `limits`) runs `draggedValue(..., -Infinity, ...)`, which is `clamp(-Infinity, lo, hi)` with `lo` taken straight from `resolveBounds`. The result is `-50` or `-Infinity`, and that becomes aria-valuemin. The keyboard path answers the same question differently: `sliderKey` (ui-input/src/slider.ts:200) intersects the bounds with `[min, max]`, so Home lands on 0. The published limit says the thumb can go somewhere no key or drag can take it. It should be `[max(min, lo), min(max, hi)]`, as the key path does.",
+   "fix": [
+    "packages/ui/src/components/Slider/thumbDragValues.ts",
+    "packages/ui/src/components/Slider/stops.ts"
+   ],
+   "size": "line",
+   "cause": "bounds not intersected with span; two answers to the thumb's limits",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A shift-all drag that runs into an end leaves the thumbs off the step grid when `max - min` is not a multiple of `step`",
+   "where": "packages/ui/src/components/Slider/thumbDragValues.ts:95 (shiftedValues, linear branch)",
+   "severity": "low",
+   "scenario": "`min 0, max 10, step 3`, `allowShiftAll`, thumbs at 3 and 9. Shift-dragging right by one step snaps `dValue` to 3. It is then clamped to `allowedPos = max - 9 = 1`, so the thumbs land at 4 and 10, which are off the grid. The doc in this file and the doc on `SliderProps` (types.ts) both promise that \"A drag moving several thumbs keeps each on the `step` grid\". The delta should be clamped to the largest whole number of steps that fits, not to the raw room left.",
+   "size": "line",
+   "cause": "delta clamped after snapping, to a non-step amount",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Slider/thumbDragValues.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "The curved gradient track takes hatch options given as `undefined` over the defaults, drawing a NaN pattern",
+   "where": "packages/ui/src/components/Slider/paintGradientTrack.tsx:46 and :56 (paintGradientTrack)",
+   "severity": "low",
+   "scenario": "`paintGradientTrack({ gradient, activeRange: [20, 80], hatch: { angleDeg: undefined, stripe: 3 } })`. A caller spreading optional settings will pass this. `{ ...DEFAULT_HATCH, ...hatch }` replaces `angleDeg` with `undefined`. The straight path then emits `repeating-linear-gradient(undefineddeg, …)`, which is an invalid layer, so the whole `background` declaration is dropped and the track paints nothing. The curved path emits `rotate(NaN)`. An unset field should fall back to its default.",
+   "size": "line",
+   "cause": "object spread lets explicit undefined override defaults",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Slider/paintGradientTrack.tsx"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "A curved slider's drop-off reach counts stop ticks that are not drawn, while a straight slider never counts them",
+   "where": "packages/ui/src/components/Slider/sliderGeometry.ts:93 (reachOf), :64 (lineGeometry measure)",
+   "severity": "low",
+   "scenario": "curved slider with `onRemoveThumb`, `trackHeight={4}`, no `stops` (or `showStops: false`): `reachOf` returns `max(4, --rp-tick-length ?? 14)` = 14, so a drag must go 1.5 × 14 = 21px off the band to drop a thumb instead of 6px; the tick length is used though no ticks exist. The straight geometry answers the same question with `reach: height`, ignoring ticks even when they are drawn. Two answers to \"what a drag has to clear\"; the curved one should fall back to the band when no stop marks are shown.",
+   "fix": [
+    "packages/ui/src/components/Slider/sliderGeometry.ts",
+    "packages/ui/src/components/Slider/useSliderGeometry.ts"
+   ],
+   "size": "function",
+   "cause": "reach ignores whether ticks are drawn",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "ui.components.Slider",
+ "lines": 909,
+ "firstArea": "ui.components.Slider_3"
+}

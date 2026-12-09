@@ -68,6 +68,18 @@ describe('Slider track click', () => {
     expect(document.activeElement).toBe(thumb);
   });
 
+  it('focuses its own thumb, not a thumb of a slider one of its regions draws', () => {
+    const inner = <Slider aria-label="Inner" min={0} max={1} thumbs={[{ value: 0.5 }]} onInput={() => {}} />;
+    const { getByRole } = render(
+      <Slider aria-label="Outer" min={0} max={100} thumbs={[{ value: 10 }]} onInput={() => {}} renderRegion={({ index }) => (index === 0 ? inner : null)} />,
+    );
+    const thumb = getByRole('slider', { name: 'Outer' });
+    const track = thumb.parentElement as HTMLElement;
+    stubRect(track, { left: 0, width: 200 });
+    fireEvent.pointerDown(track, { clientX: 100, clientY: 12, button: 0 });
+    expect(document.activeElement).toBe(thumb);
+  });
+
   it('moves the only thumb to the clicked value', () => {
     const { track, onInput } = renderTrackClick();
     fireEvent.pointerDown(track, { clientX: 100, clientY: 12, button: 0 });
@@ -104,6 +116,16 @@ describe('Slider track click', () => {
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.pointerUp(document, { clientX: 100, clientY: 12 });
     expect(lastValues(onChange)).toEqual([50]);
+  });
+
+  it('sends nothing for a track press that lands on the thumb\'s own value and is released there', () => {
+    const onCancel = vi.fn();
+    const { track, onInput, onChange } = renderTrackClick({ step: 10, onCancel });
+    fireEvent.pointerDown(track, { clientX: 26, clientY: 12, button: 0, pointerId: 1 });
+    fireEvent.pointerUp(document, { clientX: 26, clientY: 12, pointerId: 1 });
+    expect(onInput).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onCancel).not.toHaveBeenCalled();
   });
 
   it('drags on from where the click landed', () => {

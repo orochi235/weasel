@@ -1219,6 +1219,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## ui, prefs, and theme
 
+- 2026-12-09 (the fixer's call, scour fix 469): a `Slider` thumb, shift-all, or region drag is lost, per the ruling
+  that a thumb list changed from outside ends it, only when the list changes length (a thumb deleted or added). A
+  value changed from outside cannot be told from a caller echoing or normalizing the drag's own preview, so such a
+  change leaves the drag running. Comparing every value to the last preview sent was the alternative.
 - 2026-12-08 (the fixer's call, scour fix 413): an empty key in a prefs schema group throws from `prefLeaves`, and so
   from opening a store, as a key with a dot does, since the empty path names the root and a leaf under it would share
   a path with one beside it. Keeping the empty segment in every path, as `prefLeafAt` reads `.enabled`, was the

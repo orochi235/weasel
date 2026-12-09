@@ -96,8 +96,8 @@ function reachOf(band: SVGElement | null, thickness: number): number {
 }
 
 /** A geometry along `run`, in the coordinates of the box `band` is drawn across: parts are tipped to the run, pointers
- *  projected onto it. */
-export function curvedGeometry(run: TrackRun, band: () => SVGGraphicsElement | null): SliderGeometry {
+ *  projected onto it. `ticked` says whether stop ticks are drawn over the band, for what a drag has to clear. */
+export function curvedGeometry(run: TrackRun, band: () => SVGGraphicsElement | null, ticked = true): SliderGeometry {
   return {
     curved: true,
     direction: run.direction,
@@ -108,7 +108,7 @@ export function curvedGeometry(run: TrackRun, band: () => SVGGraphicsElement | n
       const p = boxPoint(el, clientX, clientY);
       const { f: g, distance: dist } = run.nearest(p);
       const thickness = thicknessOf(el);
-      return { g, gRaw: run.nearest(p, OPEN).f, distance: dist, across: acrossAt(run, g, p), length: run.length, thickness, reach: reachOf(el, thickness) };
+      return { g, gRaw: run.nearest(p, OPEN).f, distance: dist, across: acrossAt(run, g, p), length: run.length, thickness, reach: ticked ? reachOf(el, thickness) : thickness };
     },
   };
 }

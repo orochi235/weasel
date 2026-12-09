@@ -903,8 +903,17 @@
    "from": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
    "to": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
    "changed": false
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "to": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "changed": true
   }
  ],
- "reviewAt": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+ "reviewAt": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
  "firstArea": "ui.components.Slider_4"
 }

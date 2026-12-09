@@ -347,7 +347,7 @@ describe('Slider strict snapping', () => {
     const { container, onInput } = renderStrict({ trackClick: 'move-nearest', thumbs: [{ value: 30, bounds: () => [30, 40] }] });
     const track = container.querySelector('[data-slider-ticks]')!.parentElement as HTMLElement;
     fireEvent.pointerDown(track, { clientX: 160, clientY: 12, button: 0 });
-    expect(last(onInput)).toBe(30);
+    expect(onInput).not.toHaveBeenCalled();
   });
 
   it('is free movement when there are no stops', () => {

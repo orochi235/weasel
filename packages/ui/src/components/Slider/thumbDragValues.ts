@@ -77,41 +77,54 @@ export function stopShifted(
   return [...startValues];
 }
 
+/** How many halvings a move that would crowd ordered thumbs is cut back by, looking for the longest that does not. */
+const CUT_BACK_STEPS = 24;
+
 /**
  * Every thumb's value after the pointer has moved from track fraction `anchor` to `at` since a shift-all drag
- * began from `startValues`. The thumbs keep their spacing, and the first to reach an end of the track stops them all.
- * They land where a dragged thumb could: on the step grid, or under strict stops each the same number of stops on.
+ * began from `startValues`. The thumbs move the same track distance, and the first to reach an end of the track
+ * stops them all. Each lands where a dragged thumb could: on the step grid, or under strict stops each the same
+ * number of stops on. Under `ordered` the move is cut back until no two thumbs come closer than a step, or than they
+ * started where that is closer.
  */
 export function shiftedValues(
   startValues: readonly number[],
   anchor: number,
   at: number,
   scale: {
-    /** Equal track distances are unequal value offsets (evenly spaced gaps, or a scale), so move by track distance. */
-    byTrack: boolean;
     valueToFraction: (v: number) => number;
     fractionToValue: (f: number) => number;
     min: number;
     max: number;
+    ordered: boolean;
     snap: TogetherSnap;
   },
 ): number[] {
   const { min, max, snap } = scale;
   if (snap.strict) return stopShifted(startValues, anchor, at, snap.stops, scale.valueToFraction);
-  const dxFraction = at - anchor;
-  if (scale.byTrack) {
-    const starts = startValues.map(scale.valueToFraction);
-    const df = clamp(dxFraction, -minOf(starts), 1 - maxOf(starts));
-    return starts.map((f) => clamp(snapToStep(scale.fractionToValue(f + df), snap.step, snap.origin), min, max));
+  // Per-thumb bounds are not enforced: the thumbs translate together as a band.
+  const starts = startValues.map(scale.valueToFraction);
+  const df = clamp(at - anchor, -minOf(starts), 1 - maxOf(starts));
+  const movedBy = (d: number) => starts.map((f) => clamp(snapToStep(scale.fractionToValue(f + d), snap.step, snap.origin), min, max));
+  const values = movedBy(df);
+  if (!scale.ordered || keepsApart(startValues, values, snap.step, min, max)) return values;
+  let [fits, fails] = [0, df];
+  for (let i = 0; i < CUT_BACK_STEPS; i++) {
+    const mid = (fits + fails) / 2;
+    if (keepsApart(startValues, movedBy(mid), snap.step, min, max)) fits = mid;
+    else fails = mid;
   }
-  // Clamp delta so no thumb leaves [min, max] (per-thumb bounds intentionally
-  // not enforced — matches the experiment's hue-band shift-translate semantics).
-  let allowedNeg = -Infinity;
-  let allowedPos = Infinity;
-  for (const v of startValues) {
-    allowedNeg = Math.max(allowedNeg, min - v);
-    allowedPos = Math.min(allowedPos, max - v);
+  const cut = movedBy(fits);
+  return keepsApart(startValues, cut, snap.step, min, max) ? cut : [...startValues];
+}
+
+/** Whether ordered thumbs moved from `from` to `to` stay as far apart as `clampOrdered` keeps them: a step, or a
+ *  thousandth of the span without one, or as far as they started where that was closer. */
+function keepsApart(from: readonly number[], to: readonly number[], step: number | undefined, min: number, max: number): boolean {
+  const gap = step !== undefined && step > 0 ? step : (max - min) / 1000;
+  for (let i = 1; i < to.length; i++) {
+    const need = Math.min(gap, from[i]! - from[i - 1]!);
+    if (to[i]! - to[i - 1]! < need - 1e-9) return false;
   }
-  const dValue = clamp(snapToStep(dxFraction * (max - min), snap.step, 0), allowedNeg, allowedPos);
-  return startValues.map((v) => clamp(v + dValue, min, max));
+  return true;
 }

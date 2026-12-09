@@ -1,0 +1,116 @@
+{
+ "run": 469,
+ "area": "ui.components.Slider.geometry",
+ "commit": "4c5ce39840af21c85c49b3f7c8f156c4a8948480",
+ "on": "main",
+ "ledgerCommit": "e30a802c50384569827af522dc0e74a87a50acd9",
+ "size": 4,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T21:20:10.887Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "4c5ce39840af21c85c49b3f7c8f156c4a8948480",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/thumbDragValues.ts",
+      "packages/ui/src/components/Slider/stops.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/thumbDragValues.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/paintGradientTrack.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/sliderGeometry.ts",
+      "packages/ui/src/components/Slider/useSliderGeometry.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed db7743edea (guided)",
+     "sha": "db7743edea"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 3e1553f746 (guided)",
+     "sha": "3e1553f746"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 53c6436608 (guided)",
+     "sha": "53c6436608"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 80e128e59c (guided)",
+     "sha": "80e128e59c"
+    }
+   ],
+   "commits": 16,
+   "branch": "scour469-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 37,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1263,
+     "total": 1263
+    },
+    "gui": true,
+    "tip": "72ad0527a402acd91407c699beacd41140ecf6e8"
+   },
+   "repairs": 0,
+   "costUsd": 1.759096746666667,
+   "minutes": 21.657716666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 469,
+   "area": "ui.components.Slider.geometry"
+  },
+  {
+   "run": 470,
+   "area": "ui.components.Slider.hooks"
+  }
+ ],
+ "groupFiles": [
+  "packages/ui/src/components/Slider/thumbDragValues.ts",
+  "packages/ui/src/components/Slider/stops.ts",
+  "packages/ui/src/components/Slider/paintGradientTrack.tsx",
+  "packages/ui/src/components/Slider/sliderGeometry.ts",
+  "packages/ui/src/components/Slider/useSliderGeometry.ts",
+  "packages/ui/src/components/Slider/useSliderPointer.ts",
+  "packages/ui/src/components/Slider/useThumbDrags.ts",
+  "packages/ui/src/components/Slider/SliderBody.tsx",
+  "packages/ui/src/components/Slider/Slider.tsx",
+  "packages/ui/src/components/Slider/useRegionDrag.ts"
+ ]
+}
