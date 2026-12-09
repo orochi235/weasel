@@ -61,13 +61,6 @@ changesets; numbers are in `packages/editing/src/chrome/shapeOutline.bench.runs.
   return to the baseline. `9e15383ab7` reverses it: SVG measures a tspan's shift from its parent's shifted
   baseline, so it stays raised, dropping only super's size. D88's changeset was rewritten to match.
 
-**blits:** the `passAt` overflow fix (`03772fc4`, returns `Number.MAX_VALUE`, `phaseAt` 0) is on blits
-`origin/main` but **not released**: npm has 1.8.2. Release is 1.9.0 (Unreleased has **Added** entries). It
-was held because a scour round was committing in blits `main` and `release.mjs` commits with `-am`; it refused
-on that session's untracked `scripts/scour-guided/question-brief.md`. Mike hasn't said who runs it. After it
-ships: bump weasel's blits pin, delete the guard in `packages/clock/src/place.ts`, and the "Timing on blits"
-TODO section closes.
-
 ## Pushed, calls not yet acknowledged: four picks from the TODO queue (2026-12-05 night)
 
 Mike, 2026-12-05: "push. what should we pick up next?", then, of the four offered: "do 1 and 2, two agents, and
