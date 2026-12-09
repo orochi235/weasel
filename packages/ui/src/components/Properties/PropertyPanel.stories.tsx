@@ -346,7 +346,7 @@ function TailBody() {
   const [size, setSize] = useState(60);
   const [bubbleDiameter, setBubbleDiameter] = useState(30);
   const [count, setCount] = useState(3);
-  const [gap, setGap] = useState(0.15);
+  const [gap, setGap] = useState(0.16);
   const [radial, setRadial] = useState(0);
 
   return (
