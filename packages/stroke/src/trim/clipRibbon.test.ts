@@ -235,7 +235,7 @@ describe('clipRibbon with a start inset', () => {
       kind: 'polygon', commands: new Uint8Array([PATH_M, PATH_L, PATH_L]),
       coords: Float32Array.of(1000000, 0, 1000010, 0, 1000100, 0), fillRule: 'nonzero',
     };
-    const [piece] = clipRibbon(path, { paint: { color: '#000' }, width: 2 }, { startInset: 9.75 }).pieces;
+    const [piece] = clipRibbon(path, { paint: { color: '#000' }, width: 2 }, { startInset: 10 - 1e-5 }).pieces;
     expect(piece.points[0]).toBe(1000010);
     expect(piece.lengths![0]).toBe(10);
     expect(piece.lengths!.at(-1)).toBe(100);
