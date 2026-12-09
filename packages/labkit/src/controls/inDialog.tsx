@@ -10,12 +10,11 @@ import {
   prefObjectField,
   prefSectionLeaves,
   prefVariantOf,
-  resolvePrefUnit,
 } from '@weasel-js/prefs';
 import { qty, withUnit } from '@weasel-js/quantity';
 import { getOwn } from '@weasel-js/registry';
 import { prefFieldProps } from '@weasel-js/ui/components/Prefs';
-import { PropertyAutoReadout, RowScope, stepDisplay } from '@weasel-js/ui/components/Properties';
+import { defaultDisplay, PropertyAutoReadout, RowScope } from '@weasel-js/ui/components/Properties';
 import type { ReactNode } from 'react';
 import { autoQuotes } from '../config/autoConfig';
 import type { InDialogOptions, LeafRenderer } from '../config/types';
@@ -41,11 +40,11 @@ export function summarizeValue(value: unknown): string {
 /** `value` as `leaf`'s field writes it — through its `display` or its unit, and infinity as the word its
  *  `endless` end gives it — or `undefined` where the leaf says nothing of how it shows. */
 export function numberText(leaf: PrefNumber, value: number): string | undefined {
-  if (leaf.display === undefined && leaf.infinity === undefined && Number.isFinite(value))
-    return leaf.unit === undefined ? undefined : resolvePrefUnit(leaf.unit).format(value);
+  const plain = leaf.display === undefined && leaf.infinity === undefined && leaf.unit === undefined;
+  if (plain && Number.isFinite(value)) return undefined;
   const field = prefFieldProps(leaf, { value, setValue: () => {} });
   if (field?.kind !== 'number' || typeof field.value !== 'number') return undefined;
-  const text = qty(field.value, field.display ?? stepDisplay(field.step)).text;
+  const text = qty(field.value, field.display ?? defaultDisplay(field)).text;
   const unit = field.unit;
   return Number.isFinite(value) && typeof unit === 'string' ? withUnit(text, unit) : text;
 }

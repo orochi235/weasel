@@ -177,6 +177,10 @@ describe('summarizeLeaf', () => {
     expect(summarizeLeaf({ ...plain, unit: { scale: 1, suffix: 'px' } }, 12)).toBe('12px');
   });
 
+  it('writes a typed number with a unit at every place its field shows', () => {
+    expect(summarizeLeaf({ ...plain, unit: { scale: 1, suffix: 'mm' } }, 1.234)).toBe('1.234mm');
+  });
+
   it("writes a number through its display, and infinity as its endless end's word", () => {
     const budget = { ...plain, display: compact() } as const;
     expect(summarizeLeaf(budget, 2_000_000)).toBe('2.00M');
