@@ -40,6 +40,8 @@ export interface ControlBarProps {
   row: (path: string) => ReactNode;
   /** A nested group's rows, for a group the bar opens from a button. */
   open: (group: PrefGroup, path: string) => ReactNode;
+  /** The group's reset, ending the line, where the group says `resettable`. */
+  reset?: ReactNode;
 }
 
 /**
@@ -64,6 +66,7 @@ export function ControlBar(props: ControlBarProps) {
     custom,
     row,
     open,
+    reset,
   } = props;
   const cell = ({ path: at, leaf }: BarLeafNode) => {
     const drawn = bind(leaf);
@@ -116,6 +119,7 @@ export function ControlBar(props: ControlBarProps) {
         {barNodeChildren(groupBarNodes(group, path, open, undefined, drawn), {
           cells: (leaves) => barCells(leaves, cell, own(leaves)),
         })}
+        {reset}
       </Bar>
     </PropertySpan>
   );

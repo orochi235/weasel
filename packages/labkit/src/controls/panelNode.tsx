@@ -96,6 +96,7 @@ function barRow<TC extends Record<string, unknown>>(
       custom={(p, leaf) => drawsOwn(s.resolved, s.renderers, p, leaf)}
       row={(p) => draw.list(rows, draw.node(p, rows))}
       open={(inner, at) => draw.list(rows, draw.body(inner, at, rows))}
+      reset={groupReset(s, group, path)}
     />
   );
 }
