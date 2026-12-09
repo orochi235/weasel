@@ -9,8 +9,8 @@ import {
   DEFAULT_CONDITION,
   pictureSize,
   SCALES,
-  SCROLLED_SHOWS,
   SCROLLED_STARTS,
+  scrolledPaneHeight,
   targetView,
   ZOOMS,
 } from './condition';
@@ -68,7 +68,7 @@ function Stage({
   }, [config.scrolled, size.height]);
   // The scrolled pane's height follows the picture's, which only the condition knows.
   const height = {
-    ['--lk-cal-frame-h' as string]: `${size.height * SCROLLED_SHOWS}px`,
+    ['--lk-cal-frame-h' as string]: `${scrolledPaneHeight(config)}px`,
   } as CSSProperties;
   return (
     <div
