@@ -187,12 +187,21 @@ export function stringOf(node: t.Node | undefined, bindings: Bindings): string |
   return value && stringLiteral(value);
 }
 
-export function isDefaultExport(stmt: t.Statement): boolean {
-  if (stmt.type === 'ExportDefaultDeclaration') return true;
-  return (
-    stmt.type === 'ExportNamedDeclaration' &&
-    stmt.specifiers.some((s) => s.type === 'ExportSpecifier' && exportedName(s.exported) === 'default')
+/** Declarations a default export can name that are types alone, leaving the module no default value. */
+const TYPE_DECLARATIONS: ReadonlySet<string> = new Set(['TSInterfaceDeclaration', 'TSDeclareFunction']);
+
+/** The specifier of `stmt` exporting a value as the default, `x as default`; undefined for a type-only one. */
+function defaultSpecifierOf(stmt: t.Statement): t.ExportSpecifier | undefined {
+  if (stmt.type !== 'ExportNamedDeclaration' || stmt.exportKind === 'type') return undefined;
+  return stmt.specifiers.find(
+    (s): s is t.ExportSpecifier => s.type === 'ExportSpecifier' && s.exportKind !== 'type' && exportedName(s.exported) === 'default',
   );
+}
+
+/** Whether `stmt` gives its module a default export at runtime: a type-only one, which TypeScript erases, does not. */
+export function isDefaultExport(stmt: t.Statement): boolean {
+  if (stmt.type === 'ExportDefaultDeclaration') return !TYPE_DECLARATIONS.has(stmt.declaration.type);
+  return defaultSpecifierOf(stmt) !== undefined;
 }
 
 /**
@@ -217,11 +226,11 @@ export function docOf(node: t.Node): string | undefined {
 export function defaultExportOf(program: t.Program, bindings: Bindings): t.Node | undefined {
   let found: t.Node | undefined;
   for (const stmt of program.body) {
+    if (!isDefaultExport(stmt)) continue;
     if (stmt.type === 'ExportDefaultDeclaration') found = stmt.declaration;
-    if (stmt.type !== 'ExportNamedDeclaration' || stmt.exportKind === 'type') continue;
-    for (const spec of stmt.specifiers) {
-      if (spec.type !== 'ExportSpecifier' || spec.exportKind === 'type' || exportedName(spec.exported) !== 'default') continue;
-      found = stmt.source ? undefined : bindings.get(exportedName(spec.local));
+    else if (stmt.type === 'ExportNamedDeclaration') {
+      const spec = defaultSpecifierOf(stmt);
+      found = stmt.source || !spec ? undefined : bindings.get(exportedName(spec.local));
     }
   }
   return found;
