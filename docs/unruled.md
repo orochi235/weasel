@@ -5324,3 +5324,8 @@ Calls the lanes made without a ruling:
   own canvas limits are lower and vary, so a render under this cap can still fail there.
 - 2026-12-09 (the fixer's call): `regionAround` cuts a region larger than its target down to the target, so a loupe
   over a pane narrower than its sample reads fewer pixels and stretches them, rather than reading the next pane's.
+## Audit scour fix 485 (2026-12-09): pages
+
+- 2026-12-09 (the fixer's call): deleting a paged scene's last page keeps the page run, so the scene stays paged with
+  no page; what is added meanwhile sits at the top of the tree, and the next page edit that gives the run a page puts it
+  on the pages, as a new run does (`setPages`). Unpaging the scene with its last page was the alternative.

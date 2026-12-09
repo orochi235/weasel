@@ -85,6 +85,53 @@
    "at": "2026-11-29T13:07:20.485Z",
    "matcher": "claude-opus-5-5",
    "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2190278,
+   "minutes": 0.16323333333333334,
+   "at": "2026-12-04T04:49:47.722Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 1.3521558000000002,
+   "minutes": 2.28695,
+   "at": "2026-12-04T13:20:24.729Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.21593,
+   "minutes": 0.07886666666666667,
+   "at": "2026-12-04T22:12:38.774Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "effc2d7db0de8bd74b3e54c13aa3274d998afb6f",
+   "findings": 1
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.14958960000000002,
+   "minutes": 0.23608333333333334,
+   "at": "2026-12-05T00:23:45.748Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "8555c85eec15ffd0028741c5241fad5fc471bfc9",
+   "findings": 1
   }
  ],
  "defects": [
@@ -98,7 +145,8 @@
     1,
     2,
     4,
-    5
+    5,
+    7
    ],
    "sources": {
     "codex": [
@@ -107,7 +155,8 @@
     "claude": [
      2,
      4,
-     5
+     5,
+     7
     ]
    },
    "scenario": "`scene.untracked(() => fresh.map((spec) => scene.add(spec)))` adds the specs one at a time. `scene.add` throws on a locked target layer, a locked parent, a missing parent, or an id collision (treeEdits.ts addPayload). If spec k throws, specs 0..k-1 are already in the scene, but `streamed` never hears of them because the `forEach` after the map never runs. TileStream reports the error and asks for the cell again later. The reload filters those ids out (`scene.get(spec.id) !== undefined`), so no release ever removes them. Locking a layer while cells are still streaming in hits this. The adds should be all or nothing, or every id that did land should be recorded before the error propagates.",
@@ -234,12 +283,14 @@
    "firstOccasion": 3,
    "sightings": [
     3,
-    5
+    5,
+    7
    ],
    "sources": {
     "claude": [
      3,
-     5
+     5,
+     7
     ]
    }
   },
@@ -255,12 +306,14 @@
    "firstOccasion": 3,
    "sightings": [
     3,
-    4
+    4,
+    7
    ],
    "sources": {
     "claude": [
      3,
-     4
+     4,
+     7
     ]
    },
    "fix": [
@@ -335,14 +388,95 @@
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    7
    ],
    "sources": {
     "claude": [
-     5
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "stableStringify writes an array hole as null, colliding with an explicit null element",
+   "where": "packages/core/src/core/stableStringify.ts:29 (stableStringify)",
+   "severity": "low",
+   "scenario": "Array(1) and [null] both serialize to [null], though reading their first slot gives different values; [undefined] already gets a tagged element",
+   "size": "line",
+   "cause": "holes are not distinguished from null",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A recorded sibling reorder on a streamed node does not adopt the node into ownership, so undo loses its target",
+   "where": "packages/core/src/core/stream/streamScene.ts:91 (streamScene, edit pass)",
+   "severity": "medium",
+   "scenario": "The adopt pass reads only `posed`, `dataChanged`, `reparented` and `removed`. `SceneEditSummary` says outright that a reorder among siblings is not in `reparented` (`scene/editPass.ts:19`), and no other list carries it. So: the user brings a streamed node to front, which is recorded. Then they pan away, and `release` removes the node untracked. Undo of the reorder now targets a node that is gone. The `SceneSource.load` contract says any recorded edit keeps the node in the scene for good.",
+   "fix": [
+    "packages/core/src/core/stream/streamScene.ts",
+    "packages/core/src/core/scene/editPass.ts"
+   ],
+   "size": "function",
+   "cause": "the edit summary has no field for z-order changes",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "claude": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A recorded setLayer edit does not adopt the streamed node, so evicting its cell drops the edit, reloading it restores the old layer, and its history entry loses its target",
+   "where": "packages/core/src/core/stream/streamScene.ts:88 (streamScene, edit pass)",
+   "severity": "medium",
+   "scenario": "Load a streamed root, change its layer with scene.setLayer, pan far enough to evict the cell, then pan back: the node is removed on eviction and reloaded from the source with its old layer",
+   "fix": [
+    "packages/core/src/core/stream/streamScene.ts"
+   ],
+   "size": "line",
+   "cause": "layer op missing from edit adoption",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
     ]
    }
   }
  ],
- "lines": 1821
+ "lines": 1821,
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 7,
+   "from": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "to": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "changed": false
+  }
+ ]
 }

@@ -24,10 +24,12 @@ export function gateLayer<TData>(opts: GateLayerOptions<TData>): RenderLayer<TDa
     ...layer,
     draw: (data, view, dims) => (visible() ? layer.draw(data, view, dims) : []),
   };
-  const { deps, hitTest } = layer;
-  if (deps) wrapped.deps = (data, view, dims) => [visible(), ...deps(data, view, dims)];
-  if (hitTest) wrapped.hitTest = (...args) => (visible() ? hitTest(...args) : null);
+  // Each method is called on `layer`, and a class layer's prototype methods, which the spread skips, are carried.
+  if (layer.deps) wrapped.deps = (data, view, dims) => [visible(), ...layer.deps!(data, view, dims)];
+  if (layer.hitTest) wrapped.hitTest = (...args) => (visible() ? layer.hitTest!(...args) : null);
   if (layer.subscribe) wrapped.subscribe = subscribeToSources([layer]);
+  if (layer.onUncapturedMove) wrapped.onUncapturedMove = (...args) => layer.onUncapturedMove!(...args);
+  if (layer.onUncapturedLeave) wrapped.onUncapturedLeave = () => layer.onUncapturedLeave!();
   // A tiled layer paints from its tiles without calling `draw`, so a hidden one must stop being tiled.
   const { tiles } = layer;
   if (tiles) Object.defineProperty(wrapped, 'tiles', { get: () => (visible() ? tiles : undefined), enumerable: true });

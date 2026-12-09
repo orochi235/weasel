@@ -40,7 +40,9 @@ export interface TileBudgetOptions {
   /** Tiles a frame may bake at most, which caps the GPU work a clock cannot see. 0 pauses bakes: what
    *  is held still draws, and nothing missing is baked. Default 4. */
   tiles?: number;
-  /** Bytes the canvas's tiled layers may hold together, each an equal part. Default 256 MiB. */
+  /** Bytes the canvas's tiled layers may hold together, each an equal part. Default 256 MiB. The bound is soft: a
+   *  layer keeps its floor tiles and those on screen past its part, so a budget too small for them is exceeded
+   *  rather than leaving the screen blank. */
   bytes?: number;
 }
 

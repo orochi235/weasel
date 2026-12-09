@@ -1,0 +1,80 @@
+{
+ "run": 488,
+ "area": "core.core.layers.tiles",
+ "commit": "3fdd601b7a87d1bec011fccf697e1425c30d90ea",
+ "on": "main",
+ "ledgerCommit": "2ff07587b03d229f360c542322d98b715f86d1c1",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T21:58:10.212Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "3fdd601b7a87d1bec011fccf697e1425c30d90ea",
+   "defects": [
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/tiles/src/pyramid.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed f7848eb315 (guided)",
+     "sha": "f7848eb315"
+    }
+   ],
+   "commits": 13,
+   "branch": "scour485-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 33,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3028,
+     "total": 3028
+    },
+    "gui": true,
+    "tip": "89baf08fa3a2d92b6bebab87f2c0dbcffb6eb8a1"
+   },
+   "repairs": 0,
+   "costUsd": 0.5801917142857143,
+   "minutes": 44.212633333333336,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 485,
+   "area": "core.core"
+  },
+  {
+   "run": 486,
+   "area": "core.core.geometry"
+  },
+  {
+   "run": 487,
+   "area": "core.core.layers.groups"
+  },
+  {
+   "run": 488,
+   "area": "core.core.layers.tiles"
+  },
+  {
+   "run": 489,
+   "area": "core.core.pages"
+  },
+  {
+   "run": 490,
+   "area": "core.core.viewport"
+  }
+ ],
+ "verifyRefused": "2026-12-09T22:34:45.633Z"
+}

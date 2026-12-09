@@ -96,6 +96,23 @@ describe('gateLayer', () => {
     expect(shown.every((d, i) => Object.is(d, hidden[i]))).toBe(false);
   });
 
+  it('calls a class layer\'s methods on the layer itself', () => {
+    const hit = { kind: 'handle', owner: 'inner' } as unknown as ReturnType<NonNullable<RenderLayer<undefined>['hitTest']>>;
+    class Inner {
+      id = 'inner'; label = 'Inner'; dep = 'd'; moved = 0;
+      draw() { return []; }
+      deps() { return [this.dep]; }
+      hitTest() { return this.dep === 'd' ? hit : null; }
+      onUncapturedMove() { this.moved++; }
+    }
+    const inner = new Inner();
+    const gated = gateLayer<undefined>({ layer: inner, visible: () => true });
+    expect(gated.deps!(undefined, stubView, stubDims)).toEqual([true, 'd']);
+    expect(gated.hitTest!(0, 0, undefined, stubView, stubDims)).toBe(hit);
+    gated.onUncapturedMove!(0, 0, {} as PointerEvent, stubView, stubDims);
+    expect(inner.moved).toBe(1);
+  });
+
   it('paints none of a tiled layer\'s held tiles while hidden', () => {
     let visible = true;
     const rect: DrawCommand = { kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 50, height: 50 } };

@@ -20,6 +20,12 @@ interface Destination {
 
 const STILL = { dx: 0, dy: 0 };
 
+/** Whether `id` is a node `scene` holds at the top of its tree: not one it no longer holds. */
+const isRoot = (scene: { get(id: NodeId): { readonly parent?: NodeId | null } | undefined }, id: NodeId): boolean => {
+  const node = scene.get(id);
+  return node !== undefined && node.parent == null;
+};
+
 /** Options for {@link placeOnPages} and {@link addOnPages}. */
 export interface PlaceOnPagesOptions {
   /** What measures each root, as an insert does. Default `AUTO_POSE_DESCRIPTOR`. */
@@ -95,7 +101,7 @@ export function placeOnPages<TData, TLayer extends string, TPose>(
   const run = pageRunOf(s);
   if (run === null) return;
   const descriptor = options.descriptor ?? AUTO_POSE_DESCRIPTOR;
-  const content = roots.filter((id) => id !== run && s.get(id)?.parent == null);
+  const content = roots.filter((id) => id !== run && isRoot(s, id));
   s.unlocked(() => moveIn(s, destinations(s, content, descriptor, options.pageOf), run, descriptor));
 }
 
@@ -108,7 +114,10 @@ export function placingOnPageRunWrite<TData, TLayer extends string, TPose, M ext
   const setPageRun = (id: NodeId, info: PageRunInfo | null): void => {
     const scene = sceneOf();
     const closes = scene.get(id)?.pageRun?.pasteboard === true && info !== null && info.pasteboard !== true;
-    if (!closes) return write(id, info);
+    if (!closes) {
+      write(id, info);
+      return;
+    }
     scene.batch('Set page run', () => {
       write(id, info);
       placeOnPages(scene, scene.roots.filter((root) => root !== id));
@@ -125,7 +134,7 @@ export function addOnPages<TData, TLayer extends string, TPose>(
   options: PlaceOnPagesOptions = {},
 ): NodeId[] {
   const added = specs.map((spec) => scene.add(spec));
-  placeOnPages(scene, added.filter((id) => scene.get(id)?.parent == null), options);
+  placeOnPages(scene, added.filter((id) => isRoot(scene, id)), options);
   return added;
 }
 
