@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { IDENTITY_POSE_COMPOSITION } from './composeFrame';
+import { UNION_OF_CHILDREN } from './kitRegistry';
 import { createScene, loadScene } from './scene';
 import type { NodeId } from './types';
 
@@ -63,5 +64,19 @@ describe('loadScene without a composition', () => {
       ],
     }).toJSON();
     expect(loadScene(json).get('c' as NodeId)!.pose).toEqual({ x: 1, y: 1, width: 2, height: 2 });
+  });
+  it('loads non-rect poses held by an envelope group, whose frame no fold reads', () => {
+    const dot = (cx: number) => ({ cx, cy: 0, r: 1 });
+    const json = {
+      version: 3,
+      systemLayers: [{ id: 'a' }],
+      nodes: [
+        { id: 'g', kind: 'group', layer: 'a', parent: null, children: ['c', 'd'], pose: dot(0), data: {},
+          dependsOn: 'children', derivePoseKey: UNION_OF_CHILDREN },
+        { id: 'c', kind: 'mark', layer: 'a', parent: 'g', pose: dot(1), data: {} },
+        { id: 'd', kind: 'mark', layer: 'a', parent: 'g', pose: dot(2), data: {} },
+      ],
+    };
+    expect(loadScene(json as never).get('c' as NodeId)!.pose).toEqual(dot(1));
   });
 });
