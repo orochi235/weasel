@@ -1,0 +1,209 @@
+{
+ "run": 438,
+ "area": "storage",
+ "commit": "2b472220f460a767a497b759730e2c9943c3db14",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 13,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T06:49:18.315Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "2b472220f460a767a497b759730e2c9943c3db14",
+   "defects": [
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/cloneEqual.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/cloneEqual.ts"
+     ]
+    },
+    {
+     "id": "D46",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/cloneEqual.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/types.ts"
+     ]
+    },
+    {
+     "id": "D43",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/types.ts"
+     ]
+    },
+    {
+     "id": "D41",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/writeQueue.ts"
+     ]
+    },
+    {
+     "id": "D37",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/writeQueue.ts"
+     ]
+    },
+    {
+     "id": "D38",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/fileIO.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/indexedDb.ts"
+     ]
+    },
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/memory.ts"
+     ]
+    },
+    {
+     "id": "D39",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/pbt.fixture.ts"
+     ]
+    },
+    {
+     "id": "D44",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/remote.ts"
+     ]
+    },
+    {
+     "id": "D34",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/urlHash.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 31622d64eb (guided)",
+     "sha": "31622d64eb"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 1abd98f61a (guided)",
+     "sha": "1abd98f61a"
+    },
+    {
+     "id": "D46",
+     "verdict": "fixed",
+     "line": "[D46] (scour): fixed 8d0251eeb1 (guided)",
+     "sha": "8d0251eeb1"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed b945413234 (guided)",
+     "sha": "b945413234"
+    },
+    {
+     "id": "D43",
+     "verdict": "fixed",
+     "line": "[D43] (scour): fixed 6093170e96 (guided)",
+     "sha": "6093170e96"
+    },
+    {
+     "id": "D41",
+     "verdict": "fixed",
+     "line": "[D41] (scour): fixed 030bd6b6f1 (guided)",
+     "sha": "030bd6b6f1"
+    },
+    {
+     "id": "D37",
+     "verdict": "fixed",
+     "line": "[D37] (scour): fixed 030bd6b6f1 (guided)",
+     "sha": "030bd6b6f1"
+    },
+    {
+     "id": "D38",
+     "verdict": "fixed",
+     "line": "[D38] (scour): fixed 6160fe4471 (guided)",
+     "sha": "6160fe4471"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed a8c1959bb1 (guided)",
+     "sha": "a8c1959bb1"
+    },
+    {
+     "id": "D35",
+     "verdict": "fixed",
+     "line": "[D35] (scour): fixed 4e843fa62e (guided)",
+     "sha": "4e843fa62e"
+    },
+    {
+     "id": "D39",
+     "verdict": "fixed",
+     "line": "[D39] (scour): fixed 602e0a72c1 (guided)",
+     "sha": "602e0a72c1"
+    },
+    {
+     "id": "D44",
+     "verdict": "fixed",
+     "line": "[D44] (scour): fixed 65145010e7 (guided)",
+     "sha": "65145010e7"
+    },
+    {
+     "id": "D34",
+     "verdict": "fixed",
+     "line": "[D34] (scour): fixed 670774affe (guided)",
+     "sha": "670774affe"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour438-storage-b1",
+   "verify": {
+    "ok": true,
+    "files": 32,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1300,
+     "total": 1300
+    },
+    "gui": true,
+    "tip": "c42f4e2afc4b6e4c836dcbda34f8355b80535ab5"
+   },
+   "repairs": 0,
+   "costUsd": 5.6396092000000015,
+   "minutes": 16.410333333333334,
+   "guided": true
+  }
+ ]
+}
