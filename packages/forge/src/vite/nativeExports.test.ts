@@ -99,4 +99,12 @@ export const Fallback = basic || null;
 `;
     expect(names(code)).toEqual(['Picked', 'Fallback']);
   });
+
+  it('keeps a proxy of a story, which forwards its brand, and leaves out a proxy of anything else', () => {
+    const code = `
+export const Basic = new Proxy(story({ render: () => null }), {});
+export const plain = new Proxy({ a: 1 }, {});
+`;
+    expect(names(code)).toEqual(['Basic']);
+  });
 });
