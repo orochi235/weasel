@@ -262,8 +262,11 @@ function createPacing(clock: AnimatorClock, wallNow: () => number, now: () => nu
     },
     /** A frame of the animator's own loop comes at `t`. */
     framed(t: number): void { toWall = wallNow() - t; },
-    /** The clock was seeded from idle. */
-    seeded(): void { if (outside.on) outside.wall = wallNow(); },
+    /** The clock was seeded from idle: from the host's `now` unless an outside clock drives it. */
+    seeded(): void {
+      if (outside.on) outside.wall = wallNow();
+      else toWall = wallNow() - clock.frameT!;
+    },
     /** The frame loop stops unseen. Runs on the compositor ask for no frames, so the clock has
      *  counted only to its last read. */
     suspend(): void {

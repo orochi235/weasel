@@ -34,4 +34,21 @@ describe('a handed-off run on a host clock apart from the document timeline', ()
     expect(e.last().shownX()).toBeCloseTo(e.target.read().x, 3);
     expect(e.target.read().x).toBeCloseTo(50, 3);
   });
+
+  it('is placed at its start when it starts before the host has run a frame', () => {
+    const timeline = { now: 5000, animations: [] as FakeAnimation[] };
+    Object.defineProperty(document, 'timeline', { configurable: true, value: { get currentTime() { return timeline.now; } } });
+    // The host's clock starts at 0, 5 s behind the document timeline.
+    const core = createAnimatorCore({
+      now: () => timeline.now - 5000,
+      requestFrame() {},
+      cancelFrame() {},
+      tripwire: () => false,
+      colorOverrides: createColorOverrideRegistry(),
+      trimOverrides: createTrimOverrideRegistry(),
+    });
+    const e = element(timeline);
+    core.api.tween({ target: e.target, to: { x: 100 }, ms: 1000, easing: linear, compositor: 'require' });
+    expect(e.last().currentTime).toBeCloseTo(0, 6);
+  });
 });
