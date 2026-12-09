@@ -5235,3 +5235,11 @@ Calls the lanes made without a ruling:
   the two inks tie in contrast on a neutral fill, so a fill of L 0.64 takes near-black (5.6:1) rather than white
   (3.4:1). Some mid fills that kept white for its look, such as a danger fill in that range, turn dark. Keeping the
   flip at 0.65 for that look was the alternative.
+
+## Audit scour fix 423 (2026-12-09): ui.components.part7
+
+- 2026-12-09 (question, not fixed): should `QuantityText`'s `mute` also hide its visible text from screen readers, or
+  only drop the spoken copy? Three tests pin today's behavior (only the spoken copy goes); the fixer's change
+  (e225c235f4) was reverted in c4c7a1b4e2 before landing. D2 stays open.
+- 2026-12-09 (question, not fixed): a drag handle advertises Alt+Arrow without knowing whether an ancestor handles it.
+  A real fix needs a new prop, a published type change. D13 stays open.
