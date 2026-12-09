@@ -1,11 +1,11 @@
-# core.core.layers_2: saturation
+# core.core.layers.tiles: saturation
 
-Repeated blind reviews of the area `core.core.layers_2` (5 files, 522 lines) at the frozen commit
+Repeated blind reviews of the area `core.core.layers.tiles` (5 files, 522 lines) at the frozen commit
 `2ff07587b0`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $1.87, or 40 occasions have run.
-Stopped: D4 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.32. `skulkr scour report core.core.layers_2` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.63. `skulkr scour report core.core.layers.tiles` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -31,8 +31,7 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         3 |       12 |       21.0 |    9.0 |    45.0% |       – |
-| all sources    | Chao2     |        13 |       16 |        8.0 |   12.5 |    25.8% |       – |
+| all sources    | Chao2     |        13 |       23 |        8.0 |    7.7 |    17.8% |       – |
 | claude × codex | Chapman   |         – |       16 |       25.0 |    9.0 |        – |       3 |
 
 ## Defects
@@ -57,3 +56,10 @@ Each source's column counts the occasions that found the defect.
 | D14 | A damage feed shared across layers is drained by the first reader, so later layers miss invalidations                                                                | packages/core/src/core/layers/tileHost.ts:114 (layerFrame)                                                                        |     8 |      0 |     1 | medium   |
 | D15 | A split bake whose finish step fails can leave its owned GPU scratch target unreleased                                                                               | packages/core/src/core/layers/tileSplit.ts:139 (createTileBakes)                                                                  |     8 |      0 |     1 | medium   |
 | D16 | With small tile sizes, empty regions are sent through the partial-bake draw path                                                                                     | packages/core/src/core/layers/tileSplit.ts:116 (createTileBakes)                                                                  |     8 |      0 |     1 | low      |
+| D17 | Tile host keeps its original pyramid with stale maxLevel/fadeMs/bounds after a layer update with the same id and tile size                                           | packages/core/src/core/layers/tileHost.ts:88                                                                                      |     – |      0 |     0 | medium   |
+| D18 | A part-baked tile is canceled by the next tile requested in the same frame, so a tile that needs parts can restart forever                                           | packages/core/src/core/layers/tileSplit.ts:100 (createTileBakes → bake)                                                           |     – |      0 |     0 | high     |
+| D19 | Each tiled layer gets the whole byte budget, so the canvas-wide memory bound multiplies by the number of tiled layers                                                | packages/core/src/core/layers/tileHost.ts:103 (createTileHost → pyramidFor)                                                       |     – |      0 |     0 | medium   |
+| D20 | A draw that throws partway through a part-baked tile drops that part, and the tile later finishes with a hole                                                        | packages/core/src/core/layers/tileSplit.ts:113 (createTileBakes → bake)                                                           |     – |      0 |     0 | medium   |
+| D21 | Damage that touches only a tile's gutter does not cancel that tile's part bake, so the bake can finish with stale content                                            | packages/core/src/core/layers/tileSplit.ts:135 (damaged)                                                                          |     – |      0 |     0 | low      |
+| D22 | Live draw-through during an edit paints over the stale tile instead of replacing it, so moved or deleted content ghosts                                              | packages/core/src/core/layers/tileHost.ts:148 (createTileHost → layerFrame)                                                       |     – |      0 |     0 | medium   |
+| D23 | Per-frame tile time budget is exceeded by one tile plus FLOOR_MS for each extra tiled layer                                                                          | packages/core/src/core/layers/tileHost.ts:131 (createTileHost → layerFrame)                                                       |     – |      0 |     0 | low      |
