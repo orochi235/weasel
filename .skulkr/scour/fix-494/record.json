@@ -1,0 +1,75 @@
+{
+ "run": 494,
+ "area": "diagram.effect.editor",
+ "commit": "3fdd601b7a87d1bec011fccf697e1425c30d90ea",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T21:59:11.294Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "3fdd601b7a87d1bec011fccf697e1425c30d90ea",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/effect/editorHandlers.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 30e9685b85 (guided)",
+     "sha": "30e9685b85"
+    }
+   ],
+   "commits": 20,
+   "branch": "scour491-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 46,
+    "testFiles": {
+     "failed": 0,
+     "passed": 336,
+     "total": 336
+    },
+    "gui": true,
+    "tip": "ea43cca123ccf5d45ffdd97b58dd409b000cfdaa"
+   },
+   "repairs": 0,
+   "costUsd": 0.4840615499999999,
+   "minutes": 23.732966666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 491,
+   "area": "diagram.effect.audio"
+  },
+  {
+   "run": 492,
+   "area": "diagram.effect.chart"
+  },
+  {
+   "run": 493,
+   "area": "diagram.effect.clusters"
+  },
+  {
+   "run": 494,
+   "area": "diagram.effect.editor"
+  },
+  {
+   "run": 495,
+   "area": "diagram.effect.image"
+  }
+ ]
+}
