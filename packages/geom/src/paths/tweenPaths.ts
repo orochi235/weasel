@@ -72,14 +72,16 @@ export function prepareTween(a: Path, b: Path, opts: TweenPathsOptions = {}): Pa
   return {
     segmentCounts: pairs.map(([x]) => x.segs.length),
     at(t) {
-      const out = pairs.map(([x, y]) => lerpContour(x, y, t));
+      // A contour one shape lacks is absent at that shape's end, not a point there.
+      const held = t <= 0 ? ca.length : t >= 1 ? cb.length : n;
+      const out = pairs.slice(0, held).map(([x, y]) => lerpContour(x, y, t));
       return cubicContoursToPath(out, t < 0.5 ? a : b);
     },
   };
 }
 
 /** A contour with nothing to tween against grows from, or shrinks to, a
- *  point at its own middle. */
+ *  point at its own middle, and is left out at the end that lacks it. */
 function collapsed(contour: CubicContour): CubicContour {
   const [cx, cy] = centroid(contour);
   return {

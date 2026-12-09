@@ -66,8 +66,10 @@ describe('tweenPaths', () => {
       coords: new Float32Array([...ring.coords, ...ring.coords.map((v) => v + 20)]),
     };
     const moves = (p: PolygonPath) => Array.from(p.commands).filter((c) => c === 0).length;
-    expect(moves(tweenPaths(ring, two, 0))).toBe(2);
+    expect(moves(tweenPaths(ring, two, 0))).toBe(1);
+    expect(moves(tweenPaths(ring, two, 0.5))).toBe(2);
     expect(boundsOfPath(tweenPaths(ring, two, 1))).toMatchObject({ width: 30, height: 30 });
+    expect(moves(tweenPaths(two, ring, 1))).toBe(1);
   });
 
   it('keeps each shape\'s own closing at its end of a tween between a closed contour and an open one', () => {
