@@ -92,18 +92,36 @@ describe('livePlan', () => {
   });
 
   it('carries an edge across a bypassed stage whose ports are typed other than audio', () => {
-    const sig = [{ id: 'in', type: 'signal' }];
-    const nodes = { ...audioStageNodes, thru: audioStageNodes['audio.gain']! };
+    const sig = (id: string) => [{ id, type: 'signal' }];
+    const nodes = { ...audioStageNodes, src: audioStageNodes['audio.oscillator']!, thru: audioStageNodes['audio.gain']! };
     const p = livePlan({
       stages: [
-        stage('osc', 'audio.oscillator'),
-        { id: 'mid', title: 'mid', type: 'thru', inputs: sig, outputs: [{ id: 'out', type: 'signal' }], bypassed: true },
-        stage('gain', 'audio.gain'),
+        { id: 'osc', title: 'osc', type: 'src', outputs: sig('out') },
+        { id: 'mid', title: 'mid', type: 'thru', inputs: sig('in'), outputs: sig('out'), bypassed: true },
+        { id: 'gain', title: 'gain', type: 'thru', inputs: sig('in'), outputs: [{ id: 'out', type: 'audio' }] },
         stage('out', 'audio.output'),
       ],
       wires: [wire('osc', 'mid'), wire('mid', 'gain'), wire('gain', 'out')],
     }, nodes, {});
     expect(p.edges).toContainEqual({ from: 'osc', to: { node: 'gain', port: 'in' } });
+  });
+
+  it('plays no wire joining ports of different types, nor judges a loop over one', () => {
+    const nodes = { ...audioStageNodes, src: audioStageNodes['audio.oscillator']!, thru: audioStageNodes['audio.gain']! };
+    const p = livePlan({
+      stages: [
+        { id: 'sig', title: 'sig', type: 'src', outputs: [{ id: 'out', type: 'signal' }] },
+        stage('osc', 'audio.oscillator'),
+        { id: 'a', title: 'a', type: 'thru', inputs: [{ id: 'in', type: 'audio' }, { id: 'ctl', type: 'signal' }], outputs: [{ id: 'out', type: 'audio' }] },
+        stage('b', 'audio.gain'),
+      ],
+      wires: [wire('sig', 'b'), wire('osc', 'a'), wire('a', 'b'), wire('b', 'a', 'ctl')],
+    }, nodes, {});
+    expect(p.errors).toEqual({});
+    expect(p.edges).toEqual([
+      { from: 'a', to: { node: 'b', port: 'in' } },
+      { from: 'osc', to: { node: 'a', port: 'in' } },
+    ]);
   });
 
   it('carries an edge across a bypassed stage', () => {

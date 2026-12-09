@@ -56,12 +56,12 @@ export function livePlan(pipeline: EffectPipeline, nodes: AudioStageNodes, sourc
   for (const s of uniqueStages(pipeline)) {
     if (s.type !== undefined && (Object.hasOwn(nodes, s.type) || s.type === OUTPUT_TYPE)) stages.set(s.id, s);
   }
-  const hasPort = (ports: EffectStage['inputs'], port: string) => (ports ?? []).some((p) => p.id === port);
-  /** A wire between ports its audio stages have: the chart draws no other, and loops are judged over these alone. */
+  const portOf = (ports: EffectStage['inputs'], port: string) => (ports ?? []).find((p) => p.id === port);
+  /** A wire between ports its audio stages have, of one type: the chart draws no other, and loops are judged over these alone. */
   const played = pipeline.wires.filter((w) => {
-    const from = stages.get(w.from.stage);
-    const to = stages.get(w.to.stage);
-    return from !== undefined && to !== undefined && hasPort(from.outputs, w.from.port) && hasPort(to.inputs, w.to.port);
+    const from = portOf(stages.get(w.from.stage)?.outputs, w.from.port);
+    const to = portOf(stages.get(w.to.stage)?.inputs, w.to.port);
+    return from !== undefined && to !== undefined && from.type === to.type;
   });
   const { order, cyclic } = runOrder({ ...pipeline, wires: played });
   const planNodes: Record<string, PlanNode> = {};
