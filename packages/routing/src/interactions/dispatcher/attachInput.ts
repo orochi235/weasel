@@ -248,11 +248,17 @@ function trackPointerOver(
   opts: { through: boolean; routes: boolean },
 ): void {
   const { through, routes } = opts;
-  /** Each pointer over the canvas: one leaving while another stays leaves the canvas pointed at. */
-  const over = new Set<number>();
+  /** Each pointer over the canvas, by its last move, the latest last: one leaving while another stays leaves the canvas
+   *  pointed at where that one is. */
+  const over = new Map<number, PointerEvent>();
   const onOut = (e: PointerEvent): void => {
     over.delete(e.pointerId);
-    if (over.size > 0) return;
+    const still = [...over.values()].at(-1);
+    if (still) {
+      keys.at(still);
+      if (routes) core.routeAt(null, still.clientX, still.clientY);
+      return;
+    }
     core.setPointerOver(false);
     keys.leave();
   };
@@ -262,7 +268,8 @@ function trackPointerOver(
       if (over.has(e.pointerId)) onOut(e);
       return;
     }
-    over.add(e.pointerId);
+    over.delete(e.pointerId);
+    over.set(e.pointerId, e);
     keys.at(e);
     if (routes) core.routeAt(null, e.clientX, e.clientY);
     if (core.pointerOver()) return;
