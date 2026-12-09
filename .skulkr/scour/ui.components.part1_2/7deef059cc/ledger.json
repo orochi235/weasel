@@ -1,0 +1,476 @@
+{
+ "area": "ui.components.part1_2",
+ "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+ "files": [
+  "packages/ui/src/components/Callout/Callout.tsx",
+  "packages/ui/src/components/Callout/CalloutBody.tsx",
+  "packages/ui/src/components/Callout/index.ts",
+  "packages/ui/src/components/Callout/useEscapeDismissal.ts",
+  "packages/ui/src/components/Caret.tsx",
+  "packages/ui/src/components/Checkbox/Checkbox.module.css",
+  "packages/ui/src/components/Checkbox/Checkbox.stories.tsx",
+  "packages/ui/src/components/Checkbox/Checkbox.tsx",
+  "packages/ui/src/components/Checkbox/box.module.css",
+  "packages/ui/src/components/Checkbox/index.ts",
+  "packages/ui/src/components/CheckboxGroup/CheckboxGroup.module.css",
+  "packages/ui/src/components/CheckboxGroup/CheckboxGroup.stories.tsx",
+  "packages/ui/src/components/CheckboxGroup/CheckboxGroup.tsx",
+  "packages/ui/src/components/CheckboxGroup/index.ts",
+  "packages/ui/src/components/Code/Code.module.css",
+  "packages/ui/src/components/Code/Code.stories.module.css",
+  "packages/ui/src/components/Code/Code.stories.tsx",
+  "packages/ui/src/components/Code/Code.tsx",
+  "packages/ui/src/components/Code/index.ts",
+  "packages/ui/src/components/Code/variantIcons.ts",
+  "packages/ui/src/components/CodeBlock/CodeBlock.module.css",
+  "packages/ui/src/components/CodeBlock/CodeBlock.stories.tsx",
+  "packages/ui/src/components/CodeBlock/CodeBlock.tsx",
+  "packages/ui/src/components/CodeBlock/index.ts",
+  "packages/ui/src/components/ColorField/ColorChip.tsx",
+  "packages/ui/src/components/ColorField/ColorField.module.css",
+  "packages/ui/src/components/ColorField/ColorField.stories.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 0.9797824,
+   "minutes": 2.5221,
+   "at": "2026-12-04T05:24:30.914Z",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.2222002,
+   "minutes": 4.0068,
+   "at": "2026-12-04T05:28:32.110Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.8431056,
+   "minutes": 2.664,
+   "at": "2026-12-04T05:31:13.899Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.6565592,
+   "minutes": 1.9264999999999999,
+   "at": "2026-12-04T05:33:10.825Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 1.3043234000000001,
+   "minutes": 3.96895,
+   "at": "2026-12-04T05:37:09.629Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "CodeBlock's added `literal-property` rule paints a switch's `default:` (and any statement label) as an object key",
+   "where": "packages/ui/src/components/CodeBlock/CodeBlock.tsx:30 (module-level grammar patch)",
+   "severity": "low",
+   "scenario": "`code` containing a `switch` with `default:` on its own line (`  default:\\n    return x;`). The pattern `((?:^|[,{])[ \\t]*)ident(?=\\s*:)` with the `m` flag matches at any line start, so `default` is tokenized `literal-property` (aliased `property`) before `keyword` runs, and draws in `--wzl-code-property` instead of `--wzl-code-keyword`. Same for labels (`outer:`). The comment says the rule exists to stop `default:` reading as a keyword in object literals; it now misreads it in the much commoner switch.",
+   "fix": [
+    "packages/ui/src/components/CodeBlock/CodeBlock.tsx"
+   ],
+   "size": "function",
+   "cause": "line-start anchor makes no object-literal context check",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "`language=\"css\"` renders unhighlighted: prism-react-renderer 2's bundled Prism carries no CSS grammar",
+   "where": "packages/ui/src/components/CodeBlock/CodeBlock.tsx:7 (CodeLanguage), :55 (CodeText)",
+   "severity": "low",
+   "scenario": "`<CodeBlock code={css} language=\"css\" />` (ButtonLabView passes exactly this, and the story offers it). prism-react-renderer ^2 vendors markup/jsx/tsx/js-extras/markdown/json/etc. but not `css`, so `Prism.languages.css` is undefined and Highlight returns every token as `plain`: the block shows in one color though the type advertises `css` as a highlighted language.",
+   "fix": [
+    "packages/ui/src/components/CodeBlock/CodeBlock.tsx",
+    "packages/ui/src/components/CodeBlock/CodeBlock.stories.tsx"
+   ],
+   "size": "function",
+   "cause": "type lists a language the bundled highlighter lacks",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A ColorChip unmounted mid-pick leaves the consumer's `onInput` preview applied with no `onChange` or `onCancel`",
+   "where": "packages/ui/src/components/ColorField/ColorChip.tsx:47 (ColorChip)",
+   "severity": "low",
+   "scenario": "a picker is open and has sent `onInput` ticks (consumer previews them on the scene); the chip unmounts before the picker's `change` or blur (selection changes by keyboard shortcut, the panel re-keys). The draft lives only in `held`/state; there is no unmount commit or cancel, so the previewed color stays on the target and nothing commits or reverts it. Should either commit or call `onCancel` on unmount when a draft is held.",
+   "fix": [
+    "packages/ui/src/components/ColorField/ColorChip.tsx"
+   ],
+   "size": "function",
+   "cause": "no teardown path for an open draft",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     1,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Inside a `Field`, CheckboxGroup's every box also takes the field's description and `aria-invalid`",
+   "where": "packages/ui/src/components/CheckboxGroup/CheckboxGroup.tsx:46, packages/ui/src/components/Checkbox/Checkbox.tsx:80 (useFieldControl)",
+   "severity": "medium",
+   "scenario": "`<Field label=\"Overlays\" description=\"Shown on canvas\" error=\"…\"><CheckboxGroup items={…} /></Field>`. The group div takes the field's name, description and invalid state, and each inner `Checkbox` also calls `useFieldControl` (labeled by its own text, but `described`/`aria-invalid` come from the field regardless), so every box is announced with the group's description and error and marked invalid, on top of the group. The group should own the field's semantics and its boxes should not re-read them.",
+   "fix": [
+    "packages/ui/src/components/CheckboxGroup/CheckboxGroup.tsx",
+    "packages/ui/src/components/Field/fieldSemantics.tsx"
+   ],
+   "size": "function",
+   "cause": "nested controls each consume the same FieldContext",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Callout treats a false/null title or footer as present, drawing empty chrome and labeling the dialog by an empty heading",
+   "where": "packages/ui/src/components/Callout/CalloutBody.tsx:21 (CalloutBody); packages/ui/src/components/Callout/Callout.tsx:113,155 (popoverAriaLabelledby, titleId)",
+   "severity": "low",
+   "scenario": "`footer={canUndo && <Button>Undo</Button>}` with `canUndo` false passes `false`. `footer !== undefined` is true, so an empty `<footer>` renders and its padding (`0 space-6 space-5`) adds a blank band under the body. Likewise `title={heading ?? null}`, or `title={show && 'Saved'}`, renders an empty `<header>` with its top padding and an empty `Heading`. The dialog's name then points at that empty heading: non-modal via `labelledby = titleId` when no `aria-label` is given, and modal via `popoverAriaLabelledby = titleId`, which overrides the consumer's `aria-label` on the popover. Field.tsx already has `shows(slot)` for exactly this test.",
+   "fix": [
+    "packages/ui/src/components/Callout/Callout.tsx",
+    "packages/ui/src/components/Callout/CalloutBody.tsx"
+   ],
+   "size": "function",
+   "cause": "`!== undefined` used as \"has content\" for ReactNode",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Checkbox counts a false/null child as its own label, so inside a Field it loses the field's accessible name",
+   "where": "packages/ui/src/components/Checkbox/Checkbox.tsx:80,111 (Checkbox)",
+   "severity": "low",
+   "scenario": "`<Field label=\"Snap to grid\"><Checkbox>{compact ? null : 'Snap'}</Checkbox></Field>` with `compact` true. `labeled: children !== undefined` is true, so `useFieldControl` treats the box as named. It drops the field's id and `aria-labelledby` and claims `null` for the label target. The `<span className={s.label}>` renders empty. Result: an `<input type=checkbox>` with no accessible name, and a Field label that no longer points at it. `shows(children)` from fieldSemantics is the existing test for \"draws a label\".",
+   "fix": [
+    "packages/ui/src/components/Checkbox/Checkbox.tsx"
+   ],
+   "size": "line",
+   "cause": "`!== undefined` used as \"draws a label\"",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Callout's onOpenChange fires under CalloutTrigger only for the close button, not for Escape or an outside click",
+   "where": "packages/ui/src/components/Callout/Callout.tsx:127,163 (Callout)",
+   "severity": "low",
+   "scenario": "`<CalloutTrigger><Pressable>…</Pressable><Callout onOpenChange={log}>…</Callout></CalloutTrigger>`. In composed mode React Aria's Popover runs on the trigger's context state and never calls its own `onOpenChange` (useEscapeDismissal.ts:35 says as much). Escape and outside clicks close the callout and `log` never hears it. The close button's handler calls `onOpenChange?.(false)` by hand, so `log(false)` arrives for that path only. The prop answers \"did it close\" two ways depending on how it closed.",
+   "fix": [
+    "packages/ui/src/components/Callout/Callout.tsx",
+    "packages/ui/src/components/Callout/useEscapeDismissal.ts"
+   ],
+   "size": "function",
+   "cause": "onOpenChange relayed on one close path only",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "claude": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A programmatic Callout (open/triggerRef/anchorRect) inside a dialog closes the enclosing dialog when its close button is pressed",
+   "where": "packages/ui/src/components/Callout/useEscapeDismissal.ts:36 (useEscapeDismissal), packages/ui/src/components/Callout/Callout.tsx:198 (CalloutDialog)",
+   "severity": "medium",
+   "scenario": "a `<Callout open onOpenChange anchorRect={…}>` rendered inside a kit Dialog. `ContainedModal.tsx:141` provides `OverlayTriggerStateContext`, and so does React Aria's own modal or popover under a `DialogTrigger`. `useEscapeDismissal` reads that outer context as if the callout were composed under a `CalloutTrigger`, wraps it as `watched`, and provides it again around the callout's Popover. The close button's `close()` then resolves to `trigger?.close()`, or to RACDialog's `close` when `modal` is set. Pressing the callout's close button closes the enclosing dialog as well as calling `onOpenChange(false)` and `onDismiss`. The comment at Callout.tsx:163 says `close()` is a no-op in these modes. That holds only when nothing outside the callout provides that context. Expected: only the callout closes.",
+   "fix": [
+    "packages/ui/src/components/Callout/Callout.tsx",
+    "packages/ui/src/components/Callout/useEscapeDismissal.ts"
+   ],
+   "size": "function",
+   "cause": "\"composed mode\" detected by inherited context rather than by the absence of `open`/`triggerRef`/`anchorRect`",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "claude": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A modal Callout with a title takes its popover's name from the heading but its alertdialog's name from the consumer's aria-label/aria-labelledby, so the two disagree",
+   "where": "packages/ui/src/components/Callout/Callout.tsx:117 (popoverAriaLabelledby), :147–149",
+   "severity": "low",
+   "scenario": "`<Callout modal title=\"Delete?\" aria-label=\"Confirm deletion\">`. The outer popover gets `aria-labelledby={titleId}`, and since it also gets `aria-label`, labelledby wins and the popover is named \"Delete?\". The inner `RACDialog` gets `aria-label=\"Confirm deletion\"` and no labelledby, so it is named \"Confirm deletion\". A consumer's `aria-labelledby` is overridden on the popover in the same way. That gives one modal two different accessible names. The popover should take the same label the dialog uses: the consumer's label first, the title only when no label is given.",
+   "size": "line",
+   "cause": "label precedence decided twice",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A ColorField disabled for a reason other than the native attribute draws as enabled, because `.color` dims only on `:disabled`",
+   "where": "packages/ui/src/components/ColorField/ColorField.module.css:26 (.color:disabled)",
+   "severity": "medium",
+   "scenario": "`<ColorField disabled disabledReason=\"Locked by the theme\" …/>` → `useNativeHold` (packages/ui/src/components/Disabled/nativeHold.ts:39) gives a reachable hold `aria-disabled=\"true\"` + `data-disabled` and no native `disabled`, so the chip keeps full opacity, no disabled filter and a pointer cursor while every pick is refused. Checkbox's skin covers this (`box.module.css`: `:is(:disabled, [aria-disabled='true'])`); the color chip should too (and skip the pointer cursor).",
+   "size": "line",
+   "cause": "selector misses aria-disabled hold",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A pending color pick can commit after the field becomes read-only",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:113 (ColorField)",
+   "severity": "medium",
+   "scenario": "Start a pick and move from red to green, then let an asynchronous update set readOnly before closing the picker. The chip refuses further input, but its native change or blur still flushes the held green draft through the field's onChange. A held field should drop the pending write.",
+   "fix": [
+    "packages/ui/src/components/ColorField/ColorChip.tsx"
+   ],
+   "size": "function",
+   "cause": "picker commit bypasses the input hold guard",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part2_1",
+    "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "id": "D15",
+    "sightings": [
+     17,
+     19,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The color conversion comment incorrectly lists OKLCH as falling back to black",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:49 (hex8Of)",
+   "severity": "low",
+   "scenario": "Pass oklch(70% 0.15 30) as the field value. The comment says OKLCH cannot be read and falls back to black, but parseColor converts OKLCH to sRGB and the field displays that converted color.",
+   "size": "line",
+   "cause": "stale parser example",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part2_1",
+    "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "id": "D16",
+    "sightings": [
+     17,
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Resolving a mixed color during live preview changes the picker commit.",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:87 (ColorField)",
+   "severity": "medium",
+   "scenario": "A mixed selection contains two fills with different opacities. The first blue picker tick sends six-digit RGB, and the consumer previews that RGB while preserving each fill's opacity and clears mixed because their RGB now agrees. Closing the same pick now sends eight-digit RGBA using the displayed alpha, so a consumer that preserves opacity only for six-digit edits overwrites both opacities. The gesture should retain its original RGB-only intent.",
+   "size": "function",
+   "cause": "live props determine the scope of an in-progress edit",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/ColorField/ColorChip.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part2_1",
+    "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "id": "D24",
+    "sightings": [
+     18,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A picker preview can cancel a real mixed-to-black edit.",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:105 (ColorField)",
+   "severity": "medium",
+   "scenario": "An initially mixed field draws the black placeholder. The user previews red and then black, and the consumer clears mixed when previewing a common color. Closing the picker invokes onCancel because ColorChip sees placeholder=false and an RGB equal to its starting placeholder. The edit should commit black to the mixed selection.",
+   "fix": [
+    "packages/ui/src/components/ColorField/ColorChip.tsx"
+   ],
+   "size": "function",
+   "cause": "placeholder status is read at close instead of captured at gesture start",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part2_1",
+    "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "id": "D25",
+    "sightings": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Removing a color field during a picker preview leaves the preview active.",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:109 (ColorField)",
+   "severity": "medium",
+   "scenario": "A fill editor sends live writes through onInput. After a picker tick, the containing inspector unmounts the field while the native picker is still active. The picker listener is removed, with neither a commit nor a restore or cancellation, so the caller can retain a live write or open preview transaction. An interrupted edit should settle the preview as the opacity slider does on unmount.",
+   "fix": [
+    "packages/ui/src/components/ColorField/ColorChip.tsx"
+   ],
+   "size": "function",
+   "cause": "picker lifecycle has no unmount cancellation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part2_1",
+    "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "id": "D26",
+    "sightings": [
+     18,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A read-only color swatch still exposes an enabled native input.",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:92 (ColorField)",
+   "severity": "medium",
+   "scenario": "A screen reader user tabs to a color field with readOnly set and no reason. The native input is still focusable and has no disabled or read-only state exposed, but activating it does nothing because ColorChip prevents the click. The accessibility state should communicate that the control cannot be edited.",
+   "size": "line",
+   "cause": "read-only state is dropped for the native swatch role",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part2_1",
+    "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "id": "D28",
+    "sightings": [
+     18,
+     21
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "ui.components.part1",
+ "lines": 1297
+}
