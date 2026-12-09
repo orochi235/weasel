@@ -89,3 +89,12 @@ describe('shiftTrack past a closed shape\'s seam', () => {
     expect(ring.nearest(p, { open: true, about: 1.5 }).f).toBeCloseTo(1.5, 4);
   });
 });
+
+describe('shiftTrack open nearest past an end', () => {
+  test('measures its distance to the track, not to the track carried on', () => {
+    const moved = shiftTrack(lineShape({ x: 0, y: 0 }, { x: 100, y: 0 }), 10)!;
+    const n = moved.nearest({ x: 130, y: -50 }, { open: true });
+    expect(n.f).toBeCloseTo(1.3);
+    expect(n.distance).toBeCloseTo(Math.hypot(30, 40));
+  });
+});
