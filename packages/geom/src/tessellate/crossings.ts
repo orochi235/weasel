@@ -177,23 +177,39 @@ function contactTolerance(edges: Edge[]): number {
 }
 
 /** Move every node within `eps` of one before it onto that one, so loops
- *  chain through points that differ only by rounding. */
+ *  chain through points that differ only by rounding. The nodes kept in place
+ *  are filed by `eps`-sized cell, so a node is judged against the few kept
+ *  near it, not every node in a dense cluster. */
 function weld(edges: Edge[], eps: number): void {
   const nodes: Node[] = [];
   for (const e of edges) {
     nodes.push(e.from, e.to);
     for (const c of e.cuts) nodes.push(c.node);
   }
-  nodes.sort((p, q) => p.x - q.x);
-  for (let i = 0; i < nodes.length; i++) {
-    const p = nodes[i];
-    for (let j = i + 1; j < nodes.length && nodes[j].x - p.x <= eps; j++) {
-      const q = nodes[j];
-      if (q !== p && Math.hypot(q.x - p.x, q.y - p.y) <= eps && (q.x !== p.x || q.y !== p.y)) {
-        q.x = p.x;
-        q.y = p.y;
+  nodes.sort((p, q) => p.x - q.x || p.y - q.y);
+  const size = eps > 0 ? eps : 1;
+  const kept = new Map<string, Node[]>();
+  const nearest = (n: Node, cx: number, cy: number): Node | undefined => {
+    for (let i = cx - 1; i <= cx + 1; i++) {
+      for (let j = cy - 1; j <= cy + 1; j++) {
+        const hit = kept.get(`${i},${j}`)?.find((k) => Math.hypot(k.x - n.x, k.y - n.y) <= eps);
+        if (hit) return hit;
       }
     }
+    return undefined;
+  };
+  for (const n of nodes) {
+    const cx = Math.floor(n.x / size), cy = Math.floor(n.y / size);
+    const onto = nearest(n, cx, cy);
+    if (onto) {
+      n.x = onto.x;
+      n.y = onto.y;
+      continue;
+    }
+    const key = `${cx},${cy}`;
+    const list = kept.get(key);
+    if (list) list.push(n);
+    else kept.set(key, [n]);
   }
 }
 
