@@ -5248,3 +5248,9 @@ Calls the lanes made without a ruling:
 
 - 2026-12-09 (question, not fixed): D7, `BadgeEffectSpec` lets any `type` carry any `params`. The fix is a union that
   pairs each `type` with its own `params`, a change to a type `@weasel-js/ui` publishes. D7 stays open.
+
+## Audit scour fix 433 (2026-12-09): labkit's annotation calibration
+
+- 2026-12-09 (the fixer's call): the calibration picture's text exercise passes a label whose origin is within 2 px
+  of the dot on any side. Requiring the origin inside the guide box too, which failed a label 1 px left of the dot
+  and passed one 1 px right of it, was the alternative.

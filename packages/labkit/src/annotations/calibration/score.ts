@@ -22,8 +22,6 @@ export interface ExerciseScore {
   /** A stroke's furthest point from its guide. */
   max?: number;
   maxPx?: number;
-  /** A text label's origin lies inside its guide box. */
-  inside?: boolean;
   width?: { expected: number; actual: number; ok: boolean };
   color?: { expected: string; actual: string; ok: boolean };
   reason?: string;
@@ -49,15 +47,6 @@ function markPoints(m: Annotation, content: Dims): Pt[] {
     x: p.x * content.width,
     y: p.y * content.height,
   }));
-}
-
-function inBox(p: Pt, b: Box, slack = 0): boolean {
-  return (
-    p.x >= b.x - slack &&
-    p.x <= b.x + b.width + slack &&
-    p.y >= b.y - slack &&
-    p.y <= b.y + b.height + slack
-  );
 }
 
 /** The worst of the four edges' differences. */
@@ -106,7 +95,6 @@ export function curveError(
 interface Geometry {
   error: number;
   max?: number;
-  inside?: boolean;
   reversed?: boolean;
 }
 
@@ -138,8 +126,7 @@ function geometry(ex: Exercise, m: Annotation, content: Dims): Geometry {
   }
   const box = markBox(m, content);
   if (ex.expect === 'text') {
-    const origin = { x: box.x, y: box.y };
-    return { error: distance(origin, g.box), inside: inBox(origin, g.box, 1e-6) };
+    return { error: distance({ x: box.x, y: box.y }, g.box) };
   }
   return { error: boxError(box, g.box) };
 }
@@ -164,7 +151,6 @@ function normalColor(c: string): string {
 
 function failure(ex: Exercise, g: Geometry, pxPerUnit: number): string | undefined {
   if (g.reversed) return 'reversed: drawn from B to A';
-  if (g.inside === false) return 'starts outside the box';
   const px = toScreenPx(g.error, pxPerUnit);
   if (ex.guide.kind === 'curve') {
     const maxPx = toScreenPx(g.max ?? 0, pxPerUnit);
@@ -229,7 +215,6 @@ export function scoreExercise(
     error: g.error,
     errorPx: toScreenPx(g.error, pxPerUnit),
     ...(g.max !== undefined ? { max: g.max, maxPx: toScreenPx(g.max, pxPerUnit) } : {}),
-    ...(g.inside !== undefined ? { inside: g.inside } : {}),
     ...style,
     ...(reasons.length > 0 ? { reason: reasons.join('; ') } : {}),
   };

@@ -323,25 +323,22 @@ describe('text', () => {
       CONTENT,
       1,
     );
-    expect(s).toMatchObject({ status: 'pass', inside: true });
+    expect(s.status).toBe('pass');
     expect(s.error).toBeCloseTo(0, 6);
   });
 
-  test('a label starting outside the box fails, however close', () => {
+  test('a label a pixel either side of the dot passes', () => {
     const ex = exercise('text');
     const b = boxOf(ex);
-    const s = scoreExercise(
-      ex,
-      [mark('text', { x: b.x - 1, y: b.y, width: 60, height: 20 })],
-      CONTENT,
-      1,
-    );
-    expect(s.status).toBe('fail');
-    expect(s.inside).toBe(false);
-    expect(s.error).toBeCloseTo(1, 6);
+    for (const dx of [-1, 1]) {
+      const m = mark('text', { x: b.x + dx, y: b.y, width: 60, height: 20 });
+      const s = scoreExercise(ex, [m], CONTENT, 1);
+      expect(s.status, `dx ${dx}`).toBe('pass');
+      expect(s.error).toBeCloseTo(1, 6);
+    }
   });
 
-  test('a label inside the box but away from the corner fails on its offset', () => {
+  test('a label away from the dot fails on its offset', () => {
     const ex = exercise('text');
     const b = boxOf(ex);
     const s = scoreExercise(
@@ -350,7 +347,7 @@ describe('text', () => {
       CONTENT,
       1,
     );
-    expect(s).toMatchObject({ status: 'fail', inside: true });
+    expect(s.status).toBe('fail');
     expect(s.error).toBeCloseTo(5, 6);
   });
 });
