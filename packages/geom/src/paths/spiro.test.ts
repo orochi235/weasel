@@ -93,5 +93,12 @@ describe('solveSpiro', () => {
     expect(segs[2].spiral).toBeNull();
     expect(angleGap(eulerAngleAt(segs[1].spiral!, 1), 0)).toBeLessThan(1e-7);
   });
+
+  it('closes two points with the segment back to the first', () => {
+    const segs = solveSpiro(pts(['left', 'right'], [0, 0], [100, 0]), true);
+    expect(segs).toHaveLength(2);
+    expect(segs[1]).toMatchObject({ from: { x: 100, y: 0 }, to: { x: 0, y: 0 }, spiral: null });
+    expect(angleGap(eulerAngleAt(segs[0].spiral!, 1), Math.PI)).toBeLessThan(1e-7);
+  });
 });
 

@@ -241,13 +241,12 @@ const norm = (v: readonly number[]): number => Math.sqrt(v.reduce((s, e) => s + 
  */
 export function solveSpiro(points: readonly SpiroPoint[], closed: boolean): SpiroSegment[] {
   if (points.length < 2) return [];
-  const sys = buildSystem(points, closed && points.length > 2);
-  const isClosed = closed && points.length > 2;
-  let x = initialGuess(sys, isClosed);
+  const sys = buildSystem(points, closed);
+  let x = initialGuess(sys, closed);
   const fitAll = (v: readonly number[]): Fitted[] =>
     sys.ends.map((_, s) => (sys.slot[s] < 0 ? (null as unknown as Fitted) : fitSegment(sys, s, v)));
   let fits = fitAll(x);
-  let r = residuals(sys, isClosed, fits);
+  let r = residuals(sys, closed, fits);
   for (let iter = 0; iter < 40 && sys.unknowns > 0; iter++) {
     const err = norm(r);
     if (err < 1e-10) break;
@@ -262,7 +261,7 @@ export function solveSpiro(points: readonly SpiroPoint[], closed: boolean): Spir
         xs[u] += h;
         const moved = fits.slice();
         moved[s] = fitSegment(sys, s, xs);
-        const rs = residuals(sys, isClosed, moved);
+        const rs = residuals(sys, closed, moved);
         for (let e = 0; e < r.length; e++) jac[e][u] = (rs[e] - r[e]) / h;
       }
     }
@@ -274,7 +273,7 @@ export function solveSpiro(points: readonly SpiroPoint[], closed: boolean): Spir
     for (let tries = 0; tries < 12; tries++, t /= 2) {
       const xt = x.map((v, i) => v + t * step[i]);
       const ft = fitAll(xt);
-      const rt = residuals(sys, isClosed, ft);
+      const rt = residuals(sys, closed, ft);
       if (norm(rt) < err) {
         x = xt; fits = ft; r = rt; accepted = true;
         break;
