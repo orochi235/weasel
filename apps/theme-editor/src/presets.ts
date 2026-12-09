@@ -132,17 +132,18 @@ export const loadLive = (): LabState | null => readStored<LabState | null>(LIVE_
 // Not starting with LIVE_KEY: reading or writing the live state lists and parses every key that does.
 const LIVE_HISTORY_KEY = 'weasel.theme-editor.palette-history';
 const liveHistoryStore = localHistoryStore<LabState>(LIVE_HISTORY_KEY);
+const LEGACY_HISTORY_KEY = `${LIVE_KEY}.history`;
+const legacyHistoryStore = localHistoryStore<LabState>(LEGACY_HISTORY_KEY);
 
 /** Where the palette lab keeps its undo history, beside the state it ends on. */
 export const liveHistory: LabHistoryStore<LabState> = {
   ...liveHistoryStore,
   load: () => {
-    // A history kept under LIVE_KEY before moves out from under it.
-    const moved = readLocal(`${LIVE_KEY}.history`);
-    if (moved !== undefined) {
-      writeLocal(`${LIVE_KEY}.history`, undefined);
-      if (readLocal(LIVE_HISTORY_KEY) === undefined) writeLocal(LIVE_HISTORY_KEY, moved);
-    }
+    // A history kept under LIVE_KEY before moves out from under it, the old copy dropped only once the new one is kept.
+    const moved = readLocal(LEGACY_HISTORY_KEY);
+    if (moved === undefined) return liveHistoryStore.load();
+    if (readLocal(LIVE_HISTORY_KEY) === undefined && !writeLocal(LIVE_HISTORY_KEY, moved)) return legacyHistoryStore.load();
+    writeLocal(LEGACY_HISTORY_KEY, undefined);
     return liveHistoryStore.load();
   },
   read: stateOf,

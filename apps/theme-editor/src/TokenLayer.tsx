@@ -32,8 +32,10 @@ export function TokenLayer({ layer, draft, result, merged, selection, highlight,
   useEffect(() => {
     const first = highlight[0];
     if (first === undefined) return;
-    // A token is a row's group label, and a swatch's in a color family.
-    ref.current?.querySelector(`[aria-label="${first}"]`)?.scrollIntoView?.({ block: 'nearest' });
+    // A token is a row's group label, and a swatch's in a color family. Compared as text: a token name is the user's, and
+    // a quote or backslash in it would break a selector.
+    const labeled = ref.current?.querySelectorAll('[aria-label]') ?? [];
+    Array.from(labeled).find((el) => el.getAttribute('aria-label') === first)?.scrollIntoView?.({ block: 'nearest' });
   }, [highlight]);
 
   const write = (name: string, value: string | null) => {

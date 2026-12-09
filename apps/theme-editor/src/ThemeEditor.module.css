@@ -133,9 +133,11 @@
 }
 
 @media (max-width: 900px) {
+  /* Stacked, the panes take their full heights and the workbench scrolls them as one, inside its own box. */
   .workbench {
     grid-template-columns: 1fr;
-    height: auto;
+    grid-auto-rows: max-content;
+    overflow-y: auto;
   }
 
   .rail {

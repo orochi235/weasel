@@ -24,11 +24,13 @@ function TokenReference({ ctx, refer, onOpen }: {
   refer: (css: unknown) => ThemePrefsReference | undefined;
   onOpen: (path: string) => void;
 }) {
-  // The value the text field last showed: an edit holds while the leaf still holds it, so an undo or any other write
-  // shows the reference again.
-  const [editing, setEditing] = useState<{ readonly value: unknown } | null>(null);
+  // The value the leaf held after the field's last write: an edit holds while the leaf still holds it, so an undo or any
+  // other write shows the reference again. `wrote` marks a write whose result, which the store may have normalized,
+  // the leaf has yet to report.
+  const [editing, setEditing] = useState<{ readonly value: unknown; readonly wrote?: boolean } | null>(null);
+  if (editing?.wrote) setEditing({ value: ctx.value });
   const field = useRef<HTMLSpanElement>(null);
-  const open = editing !== null && Object.is(editing.value, ctx.value);
+  const open = editing !== null && (editing.wrote === true || Object.is(editing.value, ctx.value));
   useEffect(() => {
     if (open) field.current?.querySelector<HTMLElement>('input, textarea')?.focus();
   }, [open]);
@@ -41,7 +43,7 @@ function TokenReference({ ctx, refer, onOpen }: {
         value={ctx.value}
         values={ctx.values}
         onChange={(value) => {
-          if (open) setEditing({ value });
+          if (open) setEditing({ value, wrote: true });
           ctx.setValue(value);
         }}
         disabled={ctx.disabled}

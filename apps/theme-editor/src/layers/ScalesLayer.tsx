@@ -3,7 +3,7 @@ import type { ThemeDefinition } from '@weasel-js/theme';
 import type { Lookup, ScaleDef } from '@weasel-js/theme/engine';
 import { Button } from '@weasel-js/ui/components/Button';
 import { PropertyField, PropertyGroup, PropertyPanel } from '@weasel-js/ui/components/Properties';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import styles from '../ThemeEditor.module.css';
 import { draftChain, type DerivedDraft } from '../theme/draft';
 import { issuesAt } from '../theme/issues';
@@ -33,6 +33,30 @@ const pxOf = (v: string | undefined): number | undefined => {
   return m ? Number.parseFloat(m[1]) : undefined;
 };
 
+type Param = (typeof PARAMS)[number];
+
+/**
+ * A parameter's slider, its bounds widened to reach the theme's own value. They only grow, so a drag back toward
+ * the default range does not pull the track out from under the pointer.
+ */
+function ScaleParam({ param, value, onWrite }: { param: Param; value: number; onWrite: (v: number) => void }) {
+  const [reach, setReach] = useState({ min: Math.min(param.min, value), max: Math.max(param.max, value) });
+  if (value < reach.min || value > reach.max) setReach({ min: Math.min(reach.min, value), max: Math.max(reach.max, value) });
+  return (
+    <PropertyField
+      kind="number"
+      control="slider"
+      label={param.label}
+      value={value}
+      min={Math.min(reach.min, value)}
+      max={Math.max(reach.max, value)}
+      step={param.step}
+      onChange={onWrite}
+      onInput={onWrite}
+    />
+  );
+}
+
 function ScaleSection({
   name,
   entry,
@@ -52,7 +76,8 @@ function ScaleSection({
     }
   }, [draft, derived, lookup, name]);
   const own = Object.hasOwn(draft.scales ?? {}, name);
-  const widest = Math.max(1, maxOf(table.columns.flatMap((c) => Object.values(c.values).flatMap((v) => pxOf(v) ?? []))));
+  // A bar draws a length's magnitude: a negative step (tracking, an offset) is as long as its positive twin.
+  const widest = Math.max(1, maxOf(table.columns.flatMap((c) => Object.values(c.values).flatMap((v) => Math.abs(pxOf(v) ?? 0)))));
   return (
     <section className={styles.ramp} aria-label={`${name} scale`}>
       <header className={styles.rampHeader}>
@@ -108,7 +133,7 @@ function ScaleSection({
                     return (
                       <td key={c.label} className={styles.ladderCell}>
                         <span className={styles.num}>{value}</span>
-                        {px !== undefined && <span className={styles.ladderBar} style={{ width: `${(px / widest) * 100}%` }} />}
+                        {px !== undefined && <span className={styles.ladderBar} style={{ width: `${(Math.abs(px) / widest) * 100}%` }} />}
                       </td>
                     );
                   })}
@@ -130,20 +155,8 @@ function ScaleSection({
                 </p>
               );
             }
-            return (
-              <PropertyField
-                kind="number"
-                control="slider"
-                key={p.key}
-                label={p.label}
-                value={raw}
-                min={p.min}
-                max={p.max}
-                step={p.step}
-                onChange={(v) => onChange(setScale(draft, lookup, name, (e) => ({ ...e, [p.key]: v })), `scales.${name}.${p.key}`)}
-                onInput={(v) => onChange(setScale(draft, lookup, name, (e) => ({ ...e, [p.key]: v })), `scales.${name}.${p.key}`)}
-              />
-            );
+            const write = (v: number) => onChange(setScale(draft, lookup, name, (e) => ({ ...e, [p.key]: v })), `scales.${name}.${p.key}`);
+            return <ScaleParam key={p.key} param={p} value={raw} onWrite={write} />;
           })}
         </PropertyGroup>
       </PropertyPanel>

@@ -89,4 +89,37 @@ describe('<ThemeEditor> reload', () => {
     expect(await screen.findByText(/Couldn't discard harbor: the browser refused to remove the stored draft/)).toBeInTheDocument();
     expect(loadDraft('harbor')).not.toBeNull();
   });
+
+  it('offers to discard a theme whose file was deleted after its draft was saved against it', async () => {
+    stubStorage();
+    await persistDraft({ definition: { ...starterDefinition('harbor'), pins: { fg: '{nope}' } }, baseHash: 'h1' });
+    persistLastTheme('harbor');
+    const stored: StoredTheme = { name: 'weasel', hash: 'h1', emits: true, definition: weasel };
+    renderWithIcons(<ThemeEditor api={{ list: async () => [stored], get: vi.fn(), put: vi.fn() }} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Discard this unsaved theme' }));
+    await new Promise((r) => setTimeout(r, 100));
+    expect(loadDraft('harbor')).toBeNull();
+  });
+
+  it('leaves the theme open now alone when a reload of another one finishes after the switch', async () => {
+    stubStorage();
+    await persistDraft({ definition: { ...weasel, description: 'edited' }, baseHash: 'h1' });
+    const stored: StoredTheme = { name: 'weasel', hash: 'h1', emits: true, definition: weasel };
+    const other: StoredTheme = { name: 'harbor', hash: 'h2', emits: true, definition: starterDefinition('harbor') };
+    let read = (_: StoredTheme) => {};
+    const api: ThemeApi = {
+      list: async () => [stored, other],
+      get: () => new Promise<StoredTheme>((done) => (read = done)),
+      put: vi.fn(async () => ({ status: 'conflict', hash: 'h9' }) as PutResult),
+    };
+    renderWithIcons(<ThemeEditor api={api} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Save, with unsaved changes' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Reload from disk' }));
+    await userEvent.click(screen.getByRole('button', { name: /^weasel/ }));
+    await userEvent.click(await screen.findByRole('option', { name: 'harbor' }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Scales,/ }));
+    read({ ...stored, hash: 'h9' });
+    await new Promise((r) => setTimeout(r, 100));
+    expect(screen.getByRole('region', { name: 'Scales layer' })).toBeInTheDocument();
+  });
 });

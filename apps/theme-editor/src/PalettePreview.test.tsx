@@ -63,4 +63,16 @@ describe('<PalettePreview> copy as tokens', () => {
       'swatch-back\\slash': { $value: '#445566' },
     });
   });
+
+  it('stops saying Copied once the palette changes from the one copied', async () => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn(() => Promise.resolve()) }, configurable: true });
+    const swatches = [{ name: 'a', hex: '#112233' }];
+    const view = renderWithIcons(<PalettePreview palette={{ ...palette, swatches } as unknown as Palette} constraints={DEFAULT_CONSTRAINTS} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Copy as tokens' }));
+    await act(async () => {});
+    expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument();
+    const edited = [{ name: 'a', hex: '#445566' }];
+    view.rerender(<PalettePreview palette={{ ...palette, swatches: edited } as unknown as Palette} constraints={DEFAULT_CONSTRAINTS} />);
+    expect(screen.getByRole('button', { name: 'Copy as tokens' })).toBeInTheDocument();
+  });
 });

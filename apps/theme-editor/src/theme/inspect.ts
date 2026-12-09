@@ -1,6 +1,6 @@
 import { compareSpecificity, specificity, splitTopLevel, type Specificity } from '@weasel-js/svg';
 
-const VAR = /var\(\s*--([\w-]+)/g;
+const VAR = /^var\(\s*--([\w-]+)\s*/;
 const STRING = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g;
 const IMPORTANT = /!\s*important\s*$/i;
 const TOKEN = 'wzl-';
@@ -94,15 +94,41 @@ const closestOrNull = (el: Element, selector: string): Element | null => {
   }
 };
 
-const varsIn = (value: string): string[] => Array.from(value.replace(STRING, '').matchAll(VAR), (m) => m[1]);
+/** A `var()` in a value: the custom property it reads, and the fallback text that stands in when that property is unset. */
+interface VarRef {
+  readonly name: string;
+  readonly fallback: string | null;
+}
+
+/** The outermost `var()`s in `value`; one nested in another's fallback is that fallback's own. */
+function varsIn(value: string): VarRef[] {
+  const s = value.replace(STRING, '');
+  const refs: VarRef[] = [];
+  for (let i = s.indexOf('var('); i >= 0; i = s.indexOf('var(', i)) {
+    const m = VAR.exec(s.slice(i));
+    let close = i + 4;
+    for (let depth = 1; close < s.length; close++) {
+      if (s[close] === '(') depth++;
+      else if (s[close] === ')' && --depth === 0) break;
+    }
+    if (m) {
+      const after = i + m[0].length;
+      refs.push({ name: m[1], fallback: s[after] === ',' ? s.slice(after + 1, close) : null });
+    }
+    i = m ? close + 1 : i + 4;
+  }
+  return refs;
+}
 
 /**
  * Every `--wzl-*` token read by a stylesheet or style attribute declaration in force on `target` or an element between it and `root` (exclusive), in
  * the order the rules appear. Only the declaration the cascade picks for each element and property counts. A custom property
  * counts only through a property that reads it, as a component's `--btn-radius: var(--wzl-button-radius)` does through
  * `border-radius: var(--btn-radius)`, and holds what its nearest declaration on that element or an ancestor gives it.
+ * A `var()`'s fallback counts only when its property is unset: declared on none of those elements and, for a token,
+ * not one `defined` says the theme sets.
  */
-export function tokensReadAt(target: Element, root: Element, sheets: Iterable<CSSStyleSheet>): string[] {
+export function tokensReadAt(target: Element, root: Element, sheets: Iterable<CSSStyleSheet>, defined: (token: string) => boolean = () => true): string[] {
   const chain: Element[] = [];
   for (let el: Element | null = target; el && el !== root; el = el.parentElement) chain.push(el);
   const winners = chain.map(() => new Map<string, Winner>());
@@ -181,7 +207,14 @@ export function tokensReadAt(target: Element, root: Element, sheets: Iterable<CS
     const at = layers.findIndex((w, i) => i >= from && w.has(`--${name}`));
     if (at < 0 || seen.has(`${tag}${at}:${name}`)) return;
     seen.add(`${tag}${at}:${name}`);
-    for (const next of varsIn(layers[at].get(`--${name}`)!.value)) follow(layers, tag, next, at);
+    for (const ref of varsIn(layers[at].get(`--${name}`)!.value)) read(layers, tag, ref, at);
+  };
+  // A fallback stands in only for a property nothing sets: not on these elements, nor, for a token, by the theme.
+  const isSet = (layers: readonly Map<string, Winner>[], name: string, from: number) =>
+    layers.some((w, i) => i >= from && w.has(`--${name}`)) || (name.startsWith(TOKEN) && defined(name.slice(TOKEN.length)));
+  const read = (layers: readonly Map<string, Winner>[], tag: string, ref: VarRef, from: number): void => {
+    follow(layers, tag, ref.name, from);
+    if (ref.fallback !== null && !isSet(layers, ref.name, from)) for (const next of varsIn(ref.fallback)) read(layers, tag, next, from);
   };
   const readsIn = (layers: readonly Map<string, Winner>[], tag: string, own: number) =>
     layers
@@ -191,7 +224,7 @@ export function tokensReadAt(target: Element, root: Element, sheets: Iterable<CS
     ...readsIn(winners, '', winners.length),
     ...[...pseudos].flatMap(([pseudo, held]) => readsIn([held, ...winners], pseudo, 1)),
   ].sort((a, b) => a.winner.order - b.winner.order);
-  for (const { winner, i, layers, tag } of reads) for (const name of varsIn(winner.value)) follow(layers, tag, name, i);
+  for (const { winner, i, layers, tag } of reads) for (const ref of varsIn(winner.value)) read(layers, tag, ref, i);
   return [...names];
 }
 

@@ -1,0 +1,282 @@
+{
+ "area": "apps.theme-editor.src.editor",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "apps/theme-editor/src/PresetBar.tsx",
+  "apps/theme-editor/src/SwatchPanel.tsx",
+  "apps/theme-editor/src/ThemeEditor.module.css",
+  "apps/theme-editor/src/ThemeEditor.tsx",
+  "apps/theme-editor/src/ThemePrefs.module.css",
+  "apps/theme-editor/src/ThemePrefs.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.21756379999999997,
+   "minutes": 0.15253333333333333,
+   "at": "2026-12-04T04:37:52.196Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.136004,
+   "minutes": 0.09893333333333333,
+   "at": "2026-12-05T00:16:09.549Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "024e8ad90a8ccacac043993f5f762b56c97d94fd",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Reload completion increments a generation shared by every workbench key, so a pending reload of theme A remounts theme B's workbench and drops its local state",
+   "where": "apps/theme-editor/src/ThemeEditor.tsx:106",
+   "severity": "low",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "apps.theme-editor.src",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1,
+   "scenario": "User clicks Reload from disk on theme A, switches to theme B before the read and draft deletion finish; the generation bump remounts B's workbench, dropping its local state and any draft that fails to derive",
+   "cause": "reload generation shared across all theme keys",
+   "fix": [
+    "apps/theme-editor/src/ThemeEditor.tsx"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "A draft left for a theme whose file was deleted becomes an undiscardable theme entry that can only fail to reload",
+   "where": "apps/theme-editor/src/ThemeEditor.tsx:23 (withUnsavedDrafts); apps/theme-editor/src/ThemeWorkbench.tsx:220 (dead-draft actions)",
+   "severity": "medium",
+   "scenario": "theme `foo` is saved (draft stored with `baseHash: \"<sha>\"`), then `foo.json` is deleted on disk. On load, `withUnsavedDrafts` re-adds `foo` from its draft with `hash: ''`, and `start` is the stored draft, so `baseHash` is the old sha, not null. The workbench treats it as on-disk: the dead-draft screen offers only \"Discard the draft and reload from disk\", whose `api.get('foo')` throws; the healthy screen offers no discard at all, and a save with the stale base hash answers a conflict whose \"Reload from disk\" fails the same way. The theme cannot be dropped from the UI. Should: a theme not in `listed` with `hash === ''` is treated as unsaved (baseHash null / discard offered) whatever its draft says.",
+   "fix": [
+    "apps/theme-editor/src/ThemeEditor.tsx"
+   ],
+   "size": "function",
+   "cause": "draft's baseHash trusted over the list",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.theme-editor.src",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D8",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The hex Pin button pins an already-pinned color, giving the generator two identical anchors",
+   "where": "apps/theme-editor/src/SwatchPanel.tsx:172 (Pin button / add)",
+   "severity": "low",
+   "scenario": "The swatch grid treats pinning as a toggle by color (`isPinned` and `colorOf`), so the same color never goes in twice from there. The hex row's Pin button checks only `full` and `HEX6`. Pin `#e0e11c`, then press Pin again: `add` renames the second one to `<name>-2` and appends an anchor of the same color. Two anchors at distance 0 make any non-zero `minDistance` gate infeasible, and they take two slots. The grid would have shown that color as pinned and offered to unpin it.",
+   "size": "line",
+   "cause": "hex path skips the pinned-color check the grid applies",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.theme-editor.src",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D18",
+    "sightings": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Saving a preset under an existing custom name silently overwrites it with no prompt or undo",
+   "where": "apps/theme-editor/src/PresetBar.tsx:37",
+   "severity": "p3",
+   "scenario": "User types an existing custom preset's name and clicks Save; the old preset is removed from the visible and persisted lists and replaced by the current palette",
+   "fix": [
+    "apps/theme-editor/src/PresetBar.tsx"
+   ],
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "apps.theme-editor.src",
+ "carried": {
+  "area": "apps.theme-editor.src",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1628134,
+    "minutes": 0.10606666666666667,
+    "at": "2026-11-25T21:13:20.455Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.4362082,
+    "minutes": 2.929583333333333,
+    "at": "2026-11-26T11:06:16.011Z",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.2501398000000001,
+    "minutes": 4.38665,
+    "at": "2026-11-26T11:10:39.371Z",
+    "findings": 2
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.000173,
+    "minutes": 3.70135,
+    "at": "2026-11-26T11:14:21.602Z",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.1210278,
+    "minutes": 3.8447,
+    "at": "2026-11-26T11:18:12.416Z",
+    "findings": 5
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.8108328,
+    "minutes": 2.7255833333333332,
+    "at": "2026-11-26T11:20:56.082Z",
+    "findings": 2
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.1402574,
+    "minutes": 4.040266666666667,
+    "at": "2026-11-26T11:24:58.639Z",
+    "findings": 1
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.1549117999999998,
+    "minutes": 4.450033333333333,
+    "at": "2026-11-26T11:29:25.770Z",
+    "findings": 3
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 1.2239922,
+    "minutes": 3.4819833333333334,
+    "at": "2026-11-26T11:32:54.845Z",
+    "findings": 1
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 1.1697946,
+    "minutes": 4.242649999999999,
+    "at": "2026-11-26T11:37:09.538Z",
+    "findings": 2
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 1.5546927999999998,
+    "minutes": 5.07265,
+    "at": "2026-11-26T11:42:14.056Z",
+    "findings": 4
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 1.5718432,
+    "minutes": 5.9671,
+    "at": "2026-11-26T11:48:12.203Z",
+    "findings": 2
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 2.1322006,
+    "minutes": 6.9596,
+    "at": "2026-11-26T11:55:09.899Z",
+    "findings": 2
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 2.636008800000001,
+    "minutes": 4.3360666666666665,
+    "at": "2026-11-28T00:31:56.325Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 968,
+ "firstArea": "apps.theme-editor.src_2"
+}

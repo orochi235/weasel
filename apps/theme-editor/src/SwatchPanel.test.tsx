@@ -31,6 +31,19 @@ describe('<SwatchPanel>', () => {
     expect(onChange.mock.calls[0][0]).toHaveLength(1);
   });
 
+  it('refuses to pin a hex color that is already pinned', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    renderWithIcons(<SwatchPanel anchors={[anchorFromHex('#123456')]} onChange={onChange} count={4} />);
+    const field = screen.getByRole('textbox', { name: 'Hex color to pin' });
+    await user.clear(field);
+    await user.type(field, '#123456');
+    const pin = screen.getByRole('button', { name: 'Pin' });
+    expect(pin).toHaveAttribute('aria-disabled', 'true');
+    await user.click(pin);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('refuses a hex that is not six digits', async () => {
     const user = userEvent.setup();
     renderWithIcons(<SwatchPanel anchors={[]} onChange={() => {}} count={4} />);

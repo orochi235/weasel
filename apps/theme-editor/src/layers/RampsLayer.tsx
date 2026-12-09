@@ -12,7 +12,7 @@ import {
 } from '@weasel-js/theme/engine';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Dialog } from '@weasel-js/ui/components/Dialog';
-import { PropertyField, PropertyGroup, PropertyPanel } from '@weasel-js/ui/components/Properties';
+import { PropertyField, PropertyGroup, PropertyPanel, PropertyRow } from '@weasel-js/ui/components/Properties';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnchorList } from '../AnchorList';
 import { PinIcon } from '../PinIcon';
@@ -105,6 +105,7 @@ function LightnessParams({ name, entry, draft, lookup, onChange, readOnly }: Edi
 }
 
 const GATE_DEFAULTS: Readonly<Record<string, unknown>> = { ...DEFAULT_CONSTRAINTS };
+const HEX6 = /^#[0-9a-f]{6}$/i;
 
 function GatesEditor({ name, entry, draft, merged, lookup, onChange, readOnly, infeasible }: EditorProps<CategoricalRampDef> & { readonly merged: ThemeDefinition; readonly infeasible: boolean }) {
   // A gate written as a variation by axis or a reference is shown as written, never overwritten by a slider.
@@ -139,10 +140,19 @@ function GatesEditor({ name, entry, draft, merged, lookup, onChange, readOnly, i
     onChange(setRamp(draft, lookup, name, (e) => update(e as CategoricalRampDef) as RampDef), key);
   const setGate: SetConstraint = (key, value) => edit((e) => ({ ...e, gates: { ...(e.gates as object | undefined), [key]: value } as CategoricalRampDef['gates'] }),`ramps.${name}.gates.${String(key)}`);
   const unmet = palette && !palette.feasible ? unmetGates(c, palette.stats) : [];
+  // The palette lab picks its surface itself, so the panel has no surface control: the ramp's goes here.
+  const surface =
+    Object.hasOwn(held, 'surface') || !HEX6.test(c.surface) ? (
+      <PropertyRow label="Surface">
+        <code>{JSON.stringify(getOwn(held, 'surface') ?? c.surface)}</code>
+      </PropertyRow>
+    ) : (
+      <PropertyField kind="color" label="Surface" value={c.surface} onChange={(v) => setGate('surface', v)} />
+    );
   return (
     <div className={styles.gates}>
       <PropertyPanel title={`${name} gates`}>
-        <ConstraintsPanel c={c} onSet={setGate} fixedCount held={held} />
+        <ConstraintsPanel c={c} onSet={setGate} fixedCount held={held} setRows={surface} />
         <AnchorList anchors={c.anchors} onChange={(anchors) => edit((e) => ({ ...e, anchors }), `ramps.${name}.anchors`)} />
       </PropertyPanel>
       {infeasible && (

@@ -31,6 +31,7 @@ export function PresetBar({ state, saved, onSavedChange, onLoad }: PresetBarProp
 
   const trimmed = name.trim();
   const builtin = BUILTIN_PRESETS.some((p) => p.name === trimmed);
+  const replacing = saved.some((p) => p.name === trimmed);
 
   const save = () => {
     if (!trimmed || builtin) return;
@@ -95,10 +96,11 @@ export function PresetBar({ state, saved, onSavedChange, onLoad }: PresetBarProp
           aria-label="Preset name"
         />
         <Button size="sm" onClick={save} disabled={!trimmed || builtin}>
-          Save
+          {replacing ? 'Replace' : 'Save'}
         </Button>
       </div>
       {builtin && <p role="status">{trimmed} is a built-in preset: give this one another name.</p>}
+      {replacing && <p role="status">{trimmed} is already saved: Replace overwrites it with what is on screen.</p>}
       {unkept && <p role="status">Presets are not being kept in the browser, which refused to store them: a reload loses them.</p>}
     </section>
   );

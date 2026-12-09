@@ -256,7 +256,8 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, on
     setHighlight(tokens);
   };
   const inspect = (target: Element, pane: Element) => {
-    const known = tokensReadAt(target, pane, documentSheets()).filter((t) => Object.hasOwn(derived.primary.result.tokens, t));
+    const set = (t: string) => Object.hasOwn(derived.primary.result.tokens, t);
+    const known = tokensReadAt(target, pane, documentSheets(), set).filter(set);
     setReads(known);
     jump(known);
   };
@@ -330,7 +331,8 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, on
           )}
           {error && (
             <p role="status" className={styles.status}>
-              This draft does not derive: {error}. The preview shows the last version that did.
+              This draft does not derive: {error}. The preview shows the last version that did, and the browser keeps that one
+              until this derives again: a reload opens it, not these edits.
             </p>
           )}
           {liveIssues.length > 0 && <IssueList title="Issues" issues={liveIssues} />}

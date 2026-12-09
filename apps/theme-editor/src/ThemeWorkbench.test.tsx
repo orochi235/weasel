@@ -104,6 +104,12 @@ describe('<ThemeWorkbench>', () => {
       expect(screen.getAllByRole('region', { name: / scale$/ }).length).toBeGreaterThan(0);
     });
 
+    it('says a reload opens the last version that derived, not the edits since', () => {
+      renderBench();
+      breakIt();
+      expect(screen.getByText(/the browser keeps that one until this derives again: a reload opens it, not these edits/)).toBeInTheDocument();
+    });
+
     it('holds Save while the draft does not derive', () => {
       const put = vi.fn();
       renderBench({ api: apiWith(put) });

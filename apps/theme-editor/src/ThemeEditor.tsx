@@ -49,7 +49,8 @@ function NoThemes({ onNew }: { readonly onNew: (name: string) => string | null }
 export function ThemeEditor({ api }: { readonly api?: ThemeApi }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [name, setName] = useState<string | null>(loadLastTheme);
-  const [generation, setGeneration] = useState(0);
+  // Per theme, so a reload that finishes after a switch remounts only the theme it reloaded.
+  const [generations, setGenerations] = useState<ReadonlyMap<string, number>>(() => new Map());
 
   useEffect(() => {
     let live = true;
@@ -97,15 +98,17 @@ export function ThemeEditor({ api }: { readonly api?: ThemeApi }) {
   };
   const current = loaded.themes.find((t) => t.name === name) ?? loaded.themes[0];
   if (!current) return <NoThemes onNew={create} />;
-  const draft = loadDraft(current.name);
+  const onDisk = current.hash !== '' || loaded.listed.has(current.name);
+  const stored = loadDraft(current.name);
+  // A draft outlives its file: once the file is gone, its base hash names nothing to reload or save over.
+  const draft = stored && !onDisk ? { ...stored, baseHash: null } : stored;
   const reload = async () => {
     const fresh = await loaded.api.get(current.name);
     if (!(await clearDraft(current.name))) throw new Error(KEPT_DRAFT);
     clearDraftHistory(current.name);
     replace(fresh);
-    setGeneration((g) => g + 1);
+    setGenerations((g) => new Map(g).set(current.name, (g.get(current.name) ?? 0) + 1));
   };
-  const onDisk = current.hash !== '' || loaded.listed.has(current.name);
   const discard = async () => {
     if (!(await clearDraft(current.name))) throw new Error(KEPT_DRAFT);
     clearDraftHistory(current.name);
@@ -114,7 +117,7 @@ export function ThemeEditor({ api }: { readonly api?: ThemeApi }) {
 
   return (
     <ThemeWorkbench
-      key={`${current.name}:${generation}`}
+      key={`${current.name}:${generations.get(current.name) ?? 0}`}
       api={loaded.api}
       themes={loaded.themes}
       stored={current}

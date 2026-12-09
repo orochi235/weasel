@@ -1,11 +1,11 @@
-# apps.theme-editor.src_6: saturation
+# apps.theme-editor.src.model: saturation
 
-Repeated blind reviews of the area `apps.theme-editor.src_6` (12 files, 978 lines) at the frozen commit
+Repeated blind reviews of the area `apps.theme-editor.src.model` (12 files, 978 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.22, or 40 occasions have run.
-Not stopped yet. `skulkr scour report apps.theme-editor.src_6` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.27. `skulkr scour report apps.theme-editor.src.model` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -16,6 +16,7 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
 |   1 | codex  |        0 |   0 |        0 |   0 |   0 |          – |      – |        – | $0.00 |        – |     0.0 |
+|   2 | codex  |        1 |   1 |        1 |   1 |   0 |        1.0 |    0.0 |     0.0% | $0.14 |    $0.14 |     0.1 |
 
 ## Estimates
 
@@ -24,9 +25,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         2 |        1 |        1.0 |    0.0 |     0.0% |       – |
+| codex       | Chao2     |         3 |        2 |        2.7 |    0.7 |    50.0% |       – |
 | claude      | Chao2     |        13 |       10 |       18.3 |    8.3 |    33.4% |       – |
-| all sources | Chao2     |        15 |       10 |        1.0 |    8.4 |    31.8% |       – |
+| all sources | Chao2     |        16 |       11 |        2.0 |   11.5 |    35.5% |       – |
 
 ## Defects
 
@@ -44,3 +45,4 @@ Each source's column counts the occasions that found the defect.
 | D8  | A saved history whose last step is a coalesced burst is dropped instead of stepped back to the state the page opens on                   | apps/theme-editor/src/useLabHistory.ts:30 (stepsBackTo)                                                        |     – |     0 | medium   |
 | D9  | Dragging a lightness slider on a ramp with no `lightness` writes an object instead of the two-number tuple                               | apps/theme-editor/src/theme/ramps.ts:84 (writeParam)                                                           |     – |     0 | low      |
 | D10 | Click-to-inspect never reports tokens read through a custom property declared in an element's inline style                               | apps/theme-editor/src/theme/inspect.ts:91 (tokensReadAt)                                                       |     – |     0 | medium   |
+| D11 | Inspector reports tokens that appear only in unused var() fallback arguments as reads of the inspected element                           | apps/theme-editor/src/theme/inspect.ts:97 (tokensReadAt)                                                       |     2 |     1 | low      |

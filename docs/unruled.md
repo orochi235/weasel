@@ -5296,3 +5296,7 @@ Calls the lanes made without a ruling:
 - `apps.draw.src.document` D8 (`packages/modes/src/historySession.ts`): a history session cannot see an entry the
   history limit evicts. It needs a new `History` signal, and a call on discard after partial eviction: refuse, report
   partial, or hold eviction while a session is open.
+## Audit scour fix 452 (2026-12-09): the theme editor
+
+- 2026-12-09 (the fixer's call): the palette lab's preset Save reads Replace, with a note saying it overwrites, once
+  the typed name matches a saved custom preset. A confirm dialog, or undo for the preset list, was the alternative.
