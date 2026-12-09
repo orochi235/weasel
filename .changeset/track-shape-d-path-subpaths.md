@@ -2,6 +2,6 @@
 '@weasel-js/geom': patch
 ---
 
-`trackShapeD` drawing part of a path track made of several subpaths, or drawing it backward, lifts the pen between them rather than joining them with a line that is not on the track.
+`trackShapeD` lifts the pen between a path track's subpaths when drawing part of it or drawing it backward.
 
 <!-- entry: fix visual -->

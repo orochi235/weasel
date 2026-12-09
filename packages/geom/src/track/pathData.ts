@@ -1,3 +1,4 @@
+import { createPart } from '@weasel-js/registry';
 import type { Point } from '../paths/cubicMath';
 import { wrapPositive } from '../angle';
 import type { ArcTrackShape } from './arc';
@@ -58,20 +59,13 @@ interface Lift {
   after: Point;
 }
 
-const liftCache = new WeakMap<PathTrackShape, readonly Lift[]>();
-
 /** The pen lifts along a path shape, ascending. */
-function liftsOf(shape: PathTrackShape): readonly Lift[] {
-  let lifts = liftCache.get(shape);
-  if (!lifts) {
-    const m = measurePath(shape.path);
-    lifts = m && m.length > 0
-      ? m.breaks.filter((k) => k.lift).map((k) => ({ f: k.s / m.length, before: k.before.point, after: k.after.point }))
-      : [];
-    liftCache.set(shape, lifts);
-  }
-  return lifts;
-}
+const liftsOf = createPart((shape: PathTrackShape): readonly Lift[] => {
+  const m = measurePath(shape.path);
+  return m && m.length > 0
+    ? m.breaks.filter((k) => k.lift).map((k) => ({ f: k.s / m.length, before: k.before.point, after: k.after.point }))
+    : [];
+});
 
 /** A 64-step polyline over `from..to`, starting a new subpath at each pen lift a path shape makes on the way. */
 function polylineD(shape: TrackShape, from: number, to: number): string {

@@ -2,6 +2,6 @@
 '@weasel-js/geom': patch
 ---
 
-An object whose only key `JSON.stringify` writes is `__raw`, its other keys `undefined` or functions, reads back as itself after `tagTypedArrays` or `typedArrayReplacer`, rather than as its `__raw` value.
+An object whose only key JSON writes is `__raw` reads back as itself after `tagTypedArrays` or `typedArrayReplacer`.
 
 <!-- entry: fix data -->
