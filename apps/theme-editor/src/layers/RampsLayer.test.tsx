@@ -62,6 +62,15 @@ describe('<RampsLayer>', () => {
     expect(screen.getByRole('slider', { name: 'Min hue gap' })).toBeInTheDocument();
   });
 
+  it("shows and edits the surface a categorical ramp's gates are measured against", async () => {
+    const swatch = weasel.ramps!.swatch as { gates?: object };
+    const def = { ...weasel, ramps: { ...weasel.ramps!, swatch: { ...swatch, gates: { ...swatch.gates, surface: '#ffffff' } } } } as unknown as ThemeDefinition;
+    const lookup = lookupOf(def);
+    renderWithIcons(<RampsLayer draft={def} derived={deriveDraft(def, lookup, {})} lookup={lookup} highlight={[]} focused={null} onFocus={vi.fn()} onChange={vi.fn()} />);
+    await userEvent.click(within(screen.getByRole('region', { name: 'swatch ramp' })).getByRole('button', { name: 'Edit gates' }));
+    expect(screen.getByLabelText('Surface', { selector: 'input[type="color"]' })).toHaveValue('#ffffff');
+  });
+
   it('reads its gates from the draft when the draft does not derive', async () => {
     const swatch = weasel.ramps!.swatch as { gates?: object };
     const draft = {
