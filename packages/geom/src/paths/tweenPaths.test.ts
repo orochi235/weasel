@@ -72,6 +72,16 @@ describe('tweenPaths', () => {
     expect(moves(tweenPaths(two, ring, 1))).toBe(1);
   });
 
+  it('grows the seam of an open contour tweened into a closed one, with no jump at the middle', () => {
+    const tween = prepareTween(pathFromD('M0 0 L100 0'), pathFromD('M0 0 L100 0 L50 80 Z'), { autoAlign: false });
+    expect(pathToD(tween.at(0.49))).not.toMatch(/Z$/);
+    expect(pathToD(tween.at(0.51))).not.toMatch(/Z$/);
+    const before = anchors(tween.at(0.5 - 1e-6)).flat(2);
+    const after = anchors(tween.at(0.5 + 1e-6)).flat(2);
+    after.forEach((v, i) => expect(v).toBeCloseTo(before[i]!, 3));
+    expect(pathToD(tween.at(1))).toMatch(/Z$/);
+  });
+
   it('keeps each shape\'s own closing at its end of a tween between a closed contour and an open one', () => {
     const closed = pathFromD('M0 0 L10 0 L10 10 L0 10 Z');
     const open = pathFromD('M0 0 L10 0 L10 10 L0 10');

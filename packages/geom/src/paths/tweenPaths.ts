@@ -229,9 +229,11 @@ function correspondence(a: CubicContour, b: CubicContour): number {
   return sum;
 }
 
+/** `a` and `b` lerped `t` of the way. Where only one is closed, every step between is open, so the
+ *  closed one's own closing segment grows or shrinks the seam rather than a closing stroke appearing at once. */
 function lerpContour(a: CubicContour, b: CubicContour, t: number): CubicContour {
   return {
-    closed: t < 0.5 ? a.closed : b.closed,
+    closed: t <= 0 ? a.closed : t >= 1 ? b.closed : a.closed && b.closed,
     segs: a.segs.map((sa, i) => {
       const sb = b.segs[i]!;
       const c = sa.c.map((v, j) => lerp(v, sb.c[j]!, t)) as CubicSegment['c'];
