@@ -1,4 +1,4 @@
-import { amount, present, presentRange, presentVector, unitSymbol, type Display, type Presentation, type Quantity } from '@weasel-js/quantity';
+import { present, presentRange, presentVector, unitSymbol, type Display, type Presentation, type Quantity } from '@weasel-js/quantity';
 import s from './QuantityText.module.css';
 import { useFieldLocale } from '../../useFieldLocale';
 
@@ -59,6 +59,14 @@ function presented(props: Exclude<QuantityTextProps, { unit: string }>, locale: 
   return present(props.value, display, { locale });
 }
 
+/** One value's HTML with its MathML drawn in place of its parts, inside the same `<data>` and so with its tone, and
+ *  the parts kept beside it, hidden, so a copy reads the text form. */
+function stackedHtml(html: string, mathml: string): string {
+  const open = html.indexOf('>') + 1;
+  const close = html.lastIndexOf('</data>');
+  return `${html.slice(0, open)}<span class="${s.math}">${mathml}</span><span class="${s.hidden}" aria-hidden="true">${html.slice(open, close)}</span></data>`;
+}
+
 /**
  * A quantity, a range of two, or a vector of several, drawn as the HTML form
  * `@weasel-js/quantity` writes: a `<data value>` for each value, a
@@ -88,16 +96,7 @@ export function QuantityText(props: QuantityTextProps) {
       data-hang={props.hang ? (unitText !== undefined && unitSymbol(unitText).attaches ? 'unit' : '') : undefined}
     >
       {/* The package escapes every run it writes, a consumer's labels and separators included. */}
-      {drawsMath ? (
-        <span aria-hidden={reads || undefined}>
-          <data value={String(amount(props.value))}>
-            <span className={s.math} dangerouslySetInnerHTML={{ __html: mathml }} />
-            <span className={s.hidden} aria-hidden="true">{text}</span>
-          </data>
-        </span>
-      ) : (
-        <span aria-hidden={reads || undefined} dangerouslySetInnerHTML={{ __html: html }} />
-      )}
+      <span aria-hidden={reads || undefined} dangerouslySetInnerHTML={{ __html: drawsMath ? stackedHtml(html, mathml) : html }} />
       {reads && <span className={s.hidden}>{spoken}</span>}
     </span>
   );

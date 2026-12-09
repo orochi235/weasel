@@ -1,5 +1,5 @@
 import { cleanup, render } from '@testing-library/react';
-import { decimal, fraction, present, presentRange, presentVector, tag, unit } from '@weasel-js/quantity';
+import { decimal, fraction, present, presentRange, presentVector, rarityTones, tag, unit, withTones } from '@weasel-js/quantity';
 import { afterEach, expect, it } from 'vitest';
 import { I18nProvider } from '../../useFieldLocale';
 import { QuantityText } from './QuantityText';
@@ -94,8 +94,8 @@ it('draws a stacked fraction as its MathML form inside its <data value>, with th
   const data = form.querySelector('data')!;
   expect(data.getAttribute('value')).toBe('0.5');
   expect(data.querySelector('math mfrac')?.outerHTML).toBe('<mfrac><mn>1</mn><mn>2</mn></mfrac>');
-  expect(data.querySelector('[data-part]')).toBeNull();
   expect(data.lastElementChild?.textContent).toBe('1/2');
+  expect(data.lastElementChild?.getAttribute('aria-hidden')).toBe('true');
   expect(form.getAttribute('aria-hidden')).toBe('true');
   expect(spoken).toBe('1 over 2');
 });
@@ -105,6 +105,14 @@ it('gives a screen reader nothing of a muted stacked fraction', () => {
   const { spoken } = drawn(container);
   expect(container.firstElementChild!.getAttribute('aria-hidden')).toBe('true');
   expect(spoken).toBeUndefined();
+});
+
+it('marks a stacked value with its tone, as an inline one is', () => {
+  const toned = (form: 'stacked' | 'inline') => tag(0.8, withTones(fraction({ form }), rarityTones()));
+  for (const form of ['stacked', 'inline'] as const) {
+    expect(render(<QuantityText value={toned(form)} />).container.querySelector('data')?.getAttribute('data-tone')).toBe('epic');
+    cleanup();
+  }
 });
 
 it('keeps the HTML form for a fraction that is not stacked, and for a range of stacked ones', () => {
