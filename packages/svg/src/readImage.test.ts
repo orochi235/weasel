@@ -57,3 +57,15 @@ describe('a cropped image under a clip of its own', () => {
     expect(nodes[0]).toMatchObject({ kind: 'group', clip: expect.anything(), children: [{ kind: 'image' }] });
   });
 });
+
+describe('an <image> fit other than stretched', () => {
+  it.each(['', ' preserveAspectRatio="xMidYMid meet"'])('warns that the box is taken literally, under%s', (par) => {
+    const { nodes, warnings } = parse(`<image href="a.png" width="200" height="100"${par}/>`);
+    expect(nodes).toMatchObject([{ kind: 'image', width: 200, height: 100 }]);
+    expect(warnings).toEqual(['<image> preserveAspectRatio is not modeled; the box is taken literally']);
+  });
+
+  it('says nothing for preserveAspectRatio="none"', () => {
+    expect(parse('<image href="a.png" width="200" height="100" preserveAspectRatio="none"/>').warnings).toEqual([]);
+  });
+});

@@ -23,11 +23,16 @@ export function parseImageElement(
     return null;
   }
   const node = imageNodeAt(el, el, href, ctm, onWarn, fontSize);
-  if (node && el.hasAttribute('preserveAspectRatio')
-    && el.getAttribute('preserveAspectRatio') !== 'none') {
-    onWarn('<image> preserveAspectRatio is not modeled; the box is taken literally');
-  }
+  if (node) warnUnlessStretched(el, onWarn);
   return node;
+}
+
+/** Warn where `el` fits its content to its box other than stretched: any `preserveAspectRatio` but `none`, SVG's
+ *  default `xMidYMid meet` included. */
+function warnUnlessStretched(el: Element, onWarn: (m: string) => void): void {
+  if (el.getAttribute('preserveAspectRatio')?.trim() !== 'none') {
+    onWarn(`<${tagOf(el)}> preserveAspectRatio is not modeled; the box is taken literally`);
+  }
 }
 
 export function imageHref(el: Element): string | null {
@@ -89,6 +94,8 @@ export function parseCroppedImage(
   if (!img || !href || !source) return null;
   const node = imageNodeAt(viewport, g, href, ctm, onWarn);
   if (!node) return null;
+  warnUnlessStretched(viewport, onWarn);
+  warnUnlessStretched(img, onWarn);
   if (source.x !== 0 || source.y !== 0 || source.width !== 1 || source.height !== 1) {
     node.source = source;
   }

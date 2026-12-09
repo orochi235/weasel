@@ -25,7 +25,7 @@ describe('clip-path', () => {
   it.each([
     ['path', '<path clip-path="url(#c)" d="M0 0h9v9z"/>'],
     ['rect', '<rect style="clip-path:url(#c)" width="9" height="9"/>'],
-    ['image', '<image clip-path="url(#c)" width="9" height="9" href="a.png"/>'],
+    ['image', '<image clip-path="url(#c)" width="9" height="9" href="a.png" preserveAspectRatio="none"/>'],
     ['text', '<text clip-path="url(#c)">a</text>'],
   ])('clips a <%s> by wrapping it in a clipped group', (_tag, body) => {
     const out = parse(body);
