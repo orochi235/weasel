@@ -105,6 +105,7 @@ export function renderLeaf(ctx: LeafContext, parts: LeafParts, name = ctx.pref.n
       field: leafField(ctx, parts.surface, parts.nested),
       disabled: ctx.disabled,
       active: ctx.active,
+      selectionKey: ctx.selectionKey,
       row: () => renderLeaf(ctx, parts, name),
     });
   }

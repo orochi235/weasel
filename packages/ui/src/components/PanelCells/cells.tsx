@@ -53,6 +53,8 @@ const rendererPathOf = (cell: LeafCell): string => cell.rendererPath ?? cell.ctx
 /** A cell's content, once the run it belongs to has been decided. */
 export interface RenderedCell {
   key: string;
+  /** The key of every leaf the cell draws: its own, or each flag of a run fused into a bar. */
+  drawn: readonly string[];
   /** The leaf that names the cell — the run's first, for a flag bar. */
   leaf: PrefLeaf;
   block: boolean;
@@ -108,7 +110,7 @@ export function renderCells(
     if (!isFlagCell(cell, renderers)) {
       const content = cell.render();
       if (content != null) {
-        out.push({ key: cell.key, leaf: cell.leaf, block: cell.leaf.block === true || prefDrawsNoControl(cell.leaf) || builtinActionRow(cell, renderers), disabled: cell.ctx.disabled === true, hidden: cell.ctx.hidden === true, ...(selfHeld(cell, renderers) ? { selfHeld: true } : {}), content, ...(cell.pair ? { pair: cell.pair } : {}) });
+        out.push({ key: cell.key, drawn: [cell.key], leaf: cell.leaf, block: cell.leaf.block === true || prefDrawsNoControl(cell.leaf) || builtinActionRow(cell, renderers), disabled: cell.ctx.disabled === true, hidden: cell.ctx.hidden === true, ...(selfHeld(cell, renderers) ? { selfHeld: true } : {}), content, ...(cell.pair ? { pair: cell.pair } : {}) });
       }
       i += 1;
       continue;
@@ -124,6 +126,7 @@ export function renderCells(
     const run = cells.slice(i, j);
     out.push({
       key: cell.key,
+      drawn: run.map((c) => c.key),
       leaf: cell.leaf,
       block: run.every((c) => c.leaf.block === true),
       disabled: run.every((c) => c.ctx.disabled === true),

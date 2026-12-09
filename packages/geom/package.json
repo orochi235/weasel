@@ -43,7 +43,7 @@
     "./package.json": "./package.json"
   },
   "dependencies": {
-    "@msb235/blits": "1.8.2"
+    "@msb235/blits": "1.9.1"
   },
   "peerDependencies": {
     "earcut": "^3.2.4",

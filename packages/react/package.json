@@ -27,13 +27,15 @@
     "react": ">=18"
   },
   "peerDependenciesMeta": {
-    "react": { "optional": true }
+    "react": {
+      "optional": true
+    }
   },
   "dependencies": {
     "@weasel-js/registry": "2.0.0"
   },
   "devDependencies": {
-    "@msb235/blits": "1.8.2"
+    "@msb235/blits": "1.9.1"
   },
   "author": "orochi235",
   "homepage": "https://orochi235.github.io/weasel/",

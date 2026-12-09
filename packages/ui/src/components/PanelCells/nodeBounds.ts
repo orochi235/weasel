@@ -10,6 +10,17 @@ export function leafAt(leaf: PrefLeaf, record: PanelRecord): PrefLeaf {
   return leaf.kind === 'number' ? prefBoundedNumber(leaf as PrefNumber, (path) => record.valueAt(path)) : leaf;
 }
 
+/** `record` as a bound read reads it once `value` is written at `path`: a field bounded by its neighbor in the same
+ *  write is held to what that write stores there. */
+export function recordAfter(record: PanelRecord, path: string, value: unknown): PanelRecord {
+  return {
+    valueAt: (at) => {
+      if (at === path) return value;
+      return at.startsWith(`${path}.`) ? prefObjectField(value as Record<string, unknown>, at.slice(path.length + 1)) : record.valueAt(at);
+    },
+  };
+}
+
 /**
  * What a write of `value` stores into `record` at `leaf`: a number held to that
  * record's bounds, and an object with each field the write changed from `held`

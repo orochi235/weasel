@@ -113,4 +113,19 @@ describe('SelectionPanel markHidden', () => {
     expect(screen.getByRole('heading', { name: 'Edges' }).closest('section')).not.toHaveAttribute('data-pref-hidden');
     expect(at(container, 'data.feather')).toHaveAttribute('data-pref-hidden');
   });
+
+  it('marks a hidden tab once, on its panel, as a hidden headed section is', () => {
+    const scene = createScene<Data, 'default', Record<string, number>>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'default' }] });
+    scene.add({ id: asNodeId('n'), kind: 'mark', layer: 'default', pose: {}, data: { kind: 'thing', on: false } });
+    const tabbed: PrefSection['members'] = { look: { name: 'Look', as: 'tab', showIf: on, members: { 'data.radius': num('Radius') } } };
+    const { container } = render(
+      <SelectionPanel scene={scene} selection={{ current: ['n'] } as unknown as SelectionApi}
+        properties={[{ name: 'thing', schema: { name: 'Properties', members: tabbed } }]} routing={routing} markHidden />,
+    );
+    const panel = screen.getByRole('tabpanel');
+    expect(panel).toHaveAttribute('data-pref-hidden');
+    expect(within(panel).getAllByText('hidden')).toHaveLength(1);
+    expect(at(container, 'data.radius')).not.toHaveAttribute('data-pref-hidden');
+  });
 });
+

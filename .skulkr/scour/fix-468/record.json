@@ -1,0 +1,209 @@
+{
+ "run": 468,
+ "area": "ui.components.PanelCells.render",
+ "commit": "ffa52ec5d5430c3f18a4e49770f99b85c18a3788",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 12,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T21:00:09.437Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "ffa52ec5d5430c3f18a4e49770f99b85c18a3788",
+   "defects": [
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PanelCells/sameMeaning.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PanelCells/sameMeaning.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PanelCells/sameMeaning.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PanelCells/sameMeaning.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PanelCells/selection.tsx"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PanelCells/selection.tsx"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/objectFieldContext.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PanelCells/conditions.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PanelCells/panelSource.ts",
+      "packages/ui-canvas/src/components/inspector/SelectionPanel/commitLeaf.ts",
+      "packages/ui/src/components/PrefsSource/leafContext.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PanelCells/cells.tsx"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/GroupTabs.tsx"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/renderLeaf.tsx",
+      "packages/ui/src/components/Bar/renderBarLeaf.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed e5e69c21ef (guided)",
+     "sha": "e5e69c21ef"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed d05da55381 (guided)",
+     "sha": "d05da55381"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 0fd0fd303a (guided)",
+     "sha": "0fd0fd303a"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 0a236e08ea (guided)",
+     "sha": "0a236e08ea"
+    },
+    {
+     "id": "D18",
+     "verdict": "not fixed",
+     "line": "[D18] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D28",
+     "verdict": "not fixed",
+     "line": "[D28] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed b6e9989470 (guided)",
+     "sha": "b6e9989470"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed ffa1c8f322 (guided)",
+     "sha": "ffa1c8f322"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 874f66311d (guided)",
+     "sha": "874f66311d"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 32369f3433 (guided)",
+     "sha": "32369f3433"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 109d53b5c1 (guided)",
+     "sha": "109d53b5c1"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 9f2c7addb9 (guided)",
+     "sha": "9f2c7addb9"
+    }
+   ],
+   "commits": 12,
+   "branch": "scour467-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 32,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3922,
+     "total": 3922
+    },
+    "gui": true,
+    "tip": "b77dc93170efa05da79bce278d2e201198ef01d2"
+   },
+   "repairs": 0,
+   "costUsd": 5.599132246153844,
+   "minutes": 19.749666666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 467,
+   "area": "ui.components.PanelCells.cells"
+  },
+  {
+   "run": 468,
+   "area": "ui.components.PanelCells.render"
+  }
+ ]
+}

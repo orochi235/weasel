@@ -477,13 +477,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 - **(P3) [agent] svg: a SMIL animation that lets go writes the static value over a frozen animation beneath it** (2026-12-06, scour `svg.part4_1` D16). `withRest` (`smilLayout.ts`) encodes removal as a key at the element's own value, so a later animation of `x` ending at 3s puts `x` back to its static 0 over an earlier one frozen at 10. Part of the P2 above on stacked animations of one attribute (animator's holds mix by weight). Closes when a removed animation reveals what is under it, checked in `smilChromium.browser.test.ts`.
 - **(P3) [agent] svg: an element's own paint animation blocks one it inherits even before it begins** (2026-12-06, scour `svg.part4_1` D24). `animatedFromOf` (`smilShapes.ts`) names one source per paint property for the whole clip, so a rect with no authored fill whose own `fill` animation begins at 1s shows its static color from 0s, not its group's animated one. Needs provenance that falls back to the inherited animation while the element's own is not active. Closes when the rect follows the group until its own animation begins, checked in `smilChromium.browser.test.ts`.
 
-## Timing on blits
-
-- **(P3) [agent] blits' `passAt` counts an infinite pass past the double range.** For an endless run whose
-  `elapsed / duration` overflows (a `duration` of `Number.MIN_VALUE`), `passAt` returns `Infinity`. The clock
-  package's `placeOf` (`packages/clock/src/place.ts`) guards it by reading the largest double instead. Closes when
-  a blits release returns a finite pass there and that guard is removed.
-
 ## Audio
 
 - **(P3) [agent] Enforce the worklet bus voice limit on the audio thread during main-thread stalls** (2026-12-05).

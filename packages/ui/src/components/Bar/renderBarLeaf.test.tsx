@@ -29,6 +29,18 @@ function prefCtx(pref: PrefLeaf): LeafContext {
 }
 
 describe('renderBarLeaf', () => {
+  it("remounts a paint's field when the selection changes, so its kind memory is not carried to another node", () => {
+    const fill = { kind: 'paint', name: 'Fill', description: '', default: '#000000' } as unknown as PrefLeaf;
+    const field = { kind: 'paint', value: '#000000', onChange: () => {} } as unknown as Parameters<typeof renderBarLeaf>[0]['field'];
+    const draw = (selectionKey: string) => <>{renderBarLeaf({ leaf: fill, path: 'p', name: 'Fill', field, selectionKey, row: () => null })}</>;
+    const { container, rerender } = render(draw('a'));
+    const first = container.firstElementChild;
+    rerender(draw('a'));
+    expect(container.contains(first)).toBe(true);
+    rerender(draw('b'));
+    expect(container.contains(first)).toBe(false);
+  });
+
   it('draws a leaf that is one control as a bar field', () => {
     const field = { kind: 'number', value: 12, onChange: () => {} } as const;
     const { container } = render(<>{renderBarLeaf({ leaf: size, path: 'p', name: 'Size', field, row: () => null })}</>);

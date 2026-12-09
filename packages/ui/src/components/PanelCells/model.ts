@@ -265,14 +265,14 @@ export function effectiveSections(
  *  gets a working read gets a working write. */
 export function setAtPath(root: object, segments: readonly string[], value: unknown): object {
   const [head, ...rest] = segments as [string, ...string[]];
-  const copy = (Array.isArray(root) ? [...root] : { ...root }) as Record<string, unknown>;
+  const copy = (Array.isArray(root) ? root.slice() : { ...root }) as Record<string, unknown>;
   if (rest.length === 0) {
     put(copy, head, value);
     return copy;
   }
   const child = Object.hasOwn(root, head) ? (root as Record<string, unknown>)[head] : undefined;
   const childObj = Array.isArray(child)
-    ? [...child]
+    ? child.slice()
     : child != null && typeof child === 'object'
       ? { ...child }
       : {};

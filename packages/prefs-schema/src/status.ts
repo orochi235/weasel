@@ -4,10 +4,10 @@
 // asks here.
 
 import type { PrefAction } from './action';
-import type { PrefAlias } from './alias';
+import { prefAliasTarget, type PrefAlias } from './alias';
 import { type PrefCondition, prefConditionReadsItem } from './condition';
 import type { PrefGroup, PrefSection } from './groups';
-import { isPrefLeaf, isPrefSection, setOwnPrefValue } from './helpers';
+import { isPrefLeaf, isPrefSection, prefLeafAt, setOwnPrefValue } from './helpers';
 import { resolvePrefGroupConditions } from './groupConditions';
 import { deferEntryConditions, type PrefConditionJudge } from './judge';
 import type { PrefList } from './list';
@@ -42,7 +42,8 @@ export interface PrefConditionsApplied<T> {
    * since `shown` then holds none.
    */
   hidden: ReadonlySet<string>;
-  /** The value path of every `action` leaf whose `activeIf` holds, named as `disabled` names what is disabled. */
+  /** The value path of every `action` leaf whose `activeIf` holds, and of every alias of one, named as `disabled` names
+   *  what is disabled. */
   active: ReadonlySet<string>;
 }
 
@@ -87,8 +88,18 @@ function leafWalk({ keepEmpty, keepHidden, inItem, aliasOver, aliasHolds, answer
     node: PrefLeaf, path: string, above: PrefStatus, holds: PrefConditionJudge, entry?: string, switchOf?: PrefOwner,
   ): PrefLeaf | null => {
     const own = prefStatusUnder(above, node, holds);
-    const status = node.kind === 'alias' && aliasOver ? prefAliasStatus(own, node as PrefAlias, aliasOver, aliasHolds ?? holds) : own;
-    return status.shown || keepHidden ? inside(node, path, status, holds, above, entry, false, switchOf) : null;
+    const isAlias = node.kind === 'alias' && aliasOver !== undefined;
+    const status = isAlias ? prefAliasStatus(own, node as PrefAlias, aliasOver, aliasHolds ?? holds) : own;
+    if (!status.shown && !keepHidden) return null;
+    if (isAlias) activeThrough(node as PrefAlias, path, aliasHolds ?? holds);
+    return inside(node, path, status, holds, above, entry, false, switchOf);
+  };
+
+  /** Marks an alias of an action active while the action's `activeIf` holds, asked of the action's side. */
+  const activeThrough = (alias: PrefAlias, path: string, theirs: PrefConditionJudge): void => {
+    const target = prefAliasTarget(alias, (at) => prefLeafAt(aliasOver!, at));
+    const activeIf = target?.leaf.kind === 'action' ? (target.leaf as PrefAction).activeIf : undefined;
+    if (activeIf !== undefined && answers(activeIf, theirs) && theirs(activeIf, 'activeIf')) active.add(path);
   };
 
   /** `node`, whose status is `status` in `above`, without what its own value hides: a field, or part of a list's or a

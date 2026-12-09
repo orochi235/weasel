@@ -1,8 +1,8 @@
 import type { NodeId } from '@weasel-js/routing';
 import type { NodePropertiesEntry, Scene } from '@weasel-js/core';
-import { prefHoldsValue, prefObjectField } from '@weasel-js/prefs';
+import { prefHoldsValue } from '@weasel-js/prefs';
 import { createWarnOnce, isDev } from '@weasel-js/registry';
-import { boundAt } from '@weasel-js/ui/components/PanelCells';
+import { boundAt, recordAfter } from '@weasel-js/ui/components/PanelCells';
 import { declaredField, nodeRoot } from './declaredFields';
 import { nodeLeafValue, setAtPath, type PanelLeaf, type PanelPaintAbove, type PanelRecord } from '@weasel-js/ui/components/PanelCells';
 import { nodeValueAt, type AnyNode } from './nodeModel';
@@ -22,18 +22,6 @@ export function nodeRecord(node: AnyNode, paintAbove?: (node: AnyNode) => PanelP
   return paintAbove && node.parent != null ? { valueAt, paintAbove: () => paintAbove(node) } : { valueAt };
 }
 
-/** `node` as a bound read reads it once `value` is written at `path`: a field bounded by its neighbor in the same
- *  write is held to what that write stores there. */
-function recordAfter(node: AnyNode, path: string, value: unknown): PanelRecord {
-  const before = nodeRecord(node);
-  return {
-    valueAt: (at) => {
-      if (at === path) return value;
-      return at.startsWith(`${path}.`) ? prefObjectField(value as Record<string, unknown>, at.slice(path.length + 1)) : before.valueAt(at);
-    },
-  };
-}
-
 /** Writes, into every node of `ids`, what `next` derives from the value that node holds at the leaf's path, passing
  *  over a locked node. A node whose properties entry has a `settle` stores what that returns, after a write to a
  *  declared field too. */
@@ -51,7 +39,7 @@ export function writeLeaf<TData, TLayer extends string, TPose>(
     if (!node || scene.isLocked(id)) continue;
     const held = nodeValueAt(node as AnyNode, leaf.path);
     const given = next(nodeLeafValue(leaf.leaf, held), siblingsOf(node as AnyNode, leaf.path));
-    const value = boundAt(leaf.leaf, recordAfter(node as AnyNode, leaf.path, given), given, held);
+    const value = boundAt(leaf.leaf, recordAfter(nodeRecord(node as AnyNode), leaf.path, given), given, held);
     const prev = { pose: node.pose as unknown, data: node.data as unknown };
     let written: Roots | null;
     if (declared) {

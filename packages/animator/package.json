@@ -56,13 +56,15 @@
     "react": ">=18"
   },
   "peerDependenciesMeta": {
-    "react": { "optional": true }
+    "react": {
+      "optional": true
+    }
   },
   "publishConfig": {
     "access": "public",
     "provenance": true
   },
   "devDependencies": {
-    "@msb235/blits": "1.8.2"
+    "@msb235/blits": "1.9.1"
   }
 }

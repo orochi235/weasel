@@ -8,9 +8,6 @@ export function placeOf(
   passes: number,
   edge: boolean,
 ): { pass: number; phase: number } {
-  // A pass too short for the quotient to stay in the double range counts no pass; the largest double stands for it.
-  if (!Number.isFinite(passes) && Number.isFinite(duration) && elapsed / duration === Number.POSITIVE_INFINITY)
-    return { pass: Number.MAX_VALUE, phase: 0 };
   return { pass: passAt(elapsed, duration, passes, edge), phase: phaseAt(elapsed, duration, passes, edge) };
 }
 
