@@ -41,3 +41,18 @@ test('a hug row is as wide as its label and control, at the leading edge of its 
   const box = screen.getByRole('checkbox', { name: 'Visible' }).getBoundingClientRect();
   expect(box.left - labelOf('Visible').getBoundingClientRect().right).toBeLessThan(16);
 });
+
+test('a heading of any level spans a paired list, so the rows after it pair with each other', () => {
+  render(
+    <div style={{ width: 320 }}>
+      <PropertyList pack="pairs">
+        <h4>Stroke</h4>
+        <PropertyField kind="color" label="Fill" value="#b08adb" onChange={() => {}} />
+        <PropertyField kind="color" label="Edge" value="#1a1428" onChange={() => {}} />
+      </PropertyList>
+    </div>,
+  );
+  const heading = screen.getByRole('heading', { name: 'Stroke' });
+  expect(heading.getBoundingClientRect().width).toBe(heading.parentElement!.getBoundingClientRect().width);
+  expect(labelOf('Fill').getBoundingClientRect().top).toBe(labelOf('Edge').getBoundingClientRect().top);
+});

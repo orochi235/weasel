@@ -241,7 +241,7 @@
   --wzl-focus-ring: color-mix(in oklab, var(--_s-recolor) 70%, var(--wzl-fg));
 }
 
-:where(.panel)[data-tint] {
+:where(.panel)[data-tint]:not(:where([data-tint-accent])) {
   --wzl-accent: var(--_s-accent);
   --wzl-accent-base: var(--_s-accent);
   --wzl-accent-strong: color-mix(in oklab, var(--_s-accent) 70%, var(--wzl-fg));

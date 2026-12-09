@@ -47,3 +47,10 @@ test('a nested stance with no accent keeps the one its container gave it, stance
   expect(accent('inStance')).toBe('rgb(0, 200, 0)');
   expect(accent('inTint')).toBe('rgb(255, 0, 0)');
 });
+
+test('a tint that reads the accent keeps the accent around it', () => {
+  const accent = accentOf(
+    `<div style="--wzl-accent: rgb(0, 0, 255)">${panel('data-tint="accent" data-tint-accent style="--wzl-tint: var(--wzl-accent)" data-part-of="tinted"')}</div>`,
+  );
+  expect(accent('tinted')).toBe('rgb(0, 0, 255)');
+});

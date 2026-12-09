@@ -25,4 +25,12 @@ describe('useAppearance', () => {
     expect(result.current['data-tint']).toBe('2');
     expect(result.current.style?.['--wzl-tint' as never]).toBeDefined();
   });
+
+  it('marks a tint that reads the accent, and no other', () => {
+    const marked = (tint: Parameters<typeof useAppearance>[0]['tint']) =>
+      renderHook(() => useAppearance({ tint })).result.current['data-tint-accent'];
+    expect(marked({ ref: 'accent' })).toBe('');
+    expect(marked({ ref: 'accent-strong' })).toBe('');
+    expect(marked({ space: 'srgb', coords: [0, 0, 1] })).toBeUndefined();
+  });
 });

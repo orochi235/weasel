@@ -1,5 +1,6 @@
 import { createElement, useId, useState, type ReactNode } from 'react';
 import { Disclosure } from '../Disclosure';
+import { drawn } from '../MotifFrame/root';
 import s from './Properties.module.css';
 
 /** The props every container in the family folds by. */
@@ -24,7 +25,8 @@ export interface CollapseProps {
    * a press on the title folds them, and the twisty is still reached by
    * keyboard, showing while it holds focus. A panel's trails its header and
    * holds no room while hidden, so the title never moves; a section's or a
-   * group's stays where its heading puts it and keeps its room. Default
+   * group's stays where its heading puts it and keeps its room. An untitled
+   * container keeps its twisty shown, having no title to press. Default
    * `'always'`.
    */
   twisty?: 'always' | 'folded';
@@ -50,6 +52,15 @@ export function useCollapse({ collapsible, defaultCollapsed, collapsed, onCollap
     control: { 'aria-expanded': !folded, 'aria-controls': id, onClick: toggle },
     body: { id, hidden: folded },
   };
+}
+
+/**
+ * `useCollapse` for a container drawn with `title`. `twisty="folded"` hides the
+ * twisty because the title folds in its place, so an untitled container keeps
+ * its twisty shown: otherwise nothing a pointer can press would fold it.
+ */
+export function useTitledCollapse(props: CollapseProps, title: ReactNode): Fold {
+  return useCollapse(drawn(title) ? props : { ...props, twisty: 'always' });
 }
 
 /** What `useCollapse` answers: whether the container folds, its state, and its toggle. */

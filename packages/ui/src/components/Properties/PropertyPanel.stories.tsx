@@ -2,11 +2,13 @@ import type { Meta, StoryObj } from '@weasel-js/forge';
 import { useState, type ComponentProps } from 'react';
 import { decimal } from '@weasel-js/quantity';
 import { EMPHASES, GRADES, STANCES } from '@weasel-js/theme';
-import { EffectList, type EffectKind, type EffectListItem } from '@weasel-js/ui/components/EffectList';
-import { Subpanel, PropertyField, PropertyList, type PropertyListPack, PropertySpan, PropertyPanel, PropertyRow } from '@weasel-js/ui/components/Properties';
+import { EffectList } from '@weasel-js/ui/components/EffectList';
+import { PropertyField, PropertyList, type PropertyListPack, PropertySpan, PropertyPanel, PropertyRow } from '@weasel-js/ui/components/Properties';
 import { Switch } from '@weasel-js/ui/components/Switch';
 import { Sequence, valuesSweep } from '@weasel-js/ui/components/Sequence';
+import { LiveColor, LiveSlider } from './liveFields.story';
 import s from './PropertyPanel.stories.module.css';
+import { createTail, type Tail, TAIL_KINDS, TailBody } from './tails.story';
 
 // Args common to most stories — exposed as controls so the
 // title, pack mode, and container width can be tweaked live.
@@ -89,11 +91,11 @@ export const Default: Story = {
 
 export const NoTitle: Story = {
   args: { title: '' },
-  render: ({ title, width }) => (
+  render: ({ title, pack, width }) => (
     <div style={{ width }}>
       <PropertyPanel title={title || undefined}>
-        <PropertyList>
-          <PropertyField kind="number" control="slider" label="Just a slider" value={50} min={0} max={100} onChange={() => {}} />
+        <PropertyList pack={pack}>
+          <LiveSlider label="Just a slider" initial={50} min={0} max={100} />
         </PropertyList>
       </PropertyPanel>
     </div>
@@ -186,9 +188,9 @@ export const ListWithoutChrome: Story = {
   render: ({ pack, width }) => (
     <div style={{ width }}>
       <PropertyList pack={pack}>
-        <PropertyField kind="number" control="slider" label="Bare" value={50} min={0} max={100} onChange={() => {}} />
-        <PropertyField kind="color" label="Color A" value="#b08adb" onChange={() => {}} />
-        <PropertyField kind="color" label="Color B" value="#1a1428" onChange={() => {}} />
+        <LiveSlider label="Bare" initial={50} min={0} max={100} />
+        <LiveColor label="Color A" initial="#b08adb" />
+        <LiveColor label="Color B" initial="#1a1428" />
       </PropertyList>
     </div>
   ),
@@ -335,116 +337,6 @@ function BodyPanel() {
   );
 }
 
-// A single tail's editor body — demonstrates pack='pairs' + a Subpanel
-// divider for the shape-specific section (e.g. Bubbles parameters).
-function TailBody() {
-  const [shape, setShape] = useState<'classic' | 'bubbles' | 'lightning' | 'wavy'>('bubbles');
-  const [angle, setAngle] = useState(115);
-  const [outAngle, setOutAngle] = useState(0);
-  const [arc, setArc] = useState(0);
-  const [size, setSize] = useState(60);
-  const [bubbleDiameter, setBubbleDiameter] = useState(30);
-  const [count, setCount] = useState(3);
-  const [gap, setGap] = useState(0.15);
-  const [radial, setRadial] = useState(0);
-
-  return (
-    <PropertyList pack="pairs">
-      <PropertyField
-        kind="enum"
-        label="Shape"
-        value={shape}
-        onChange={(v) => setShape(v as typeof shape)}
-        options={[
-          { value: 'classic', label: 'classic' },
-          { value: 'bubbles', label: 'bubbles' },
-          { value: 'lightning', label: 'lightning' },
-          { value: 'wavy', label: 'wavy' },
-        ]}
-      />
-      <PropertyField
-        kind="number"
-        control="slider"
-        label="Angle"
-        value={angle}
-        min={0}
-        max={359}
-        unit="°"
-        onChange={setAngle}
-      />
-      <PropertyField
-        kind="number"
-        control="slider"
-        label="Tip angle"
-        value={outAngle}
-        min={-90}
-        max={90}
-        unit="°"
-        onChange={setOutAngle}
-      />
-      <PropertyField
-        kind="number"
-        control="slider"
-        label="Bend"
-        value={arc}
-        min={-1}
-        max={1}
-        step={0.02}
-        display={decimal({ places: 2 })}
-        onChange={setArc}
-      />
-      <PropertyField
-        kind="number"
-        control="slider"
-        label="Length"
-        value={size}
-        min={8}
-        max={220}
-        step={0.5}
-        unit="px"
-        onChange={setSize}
-      />
-      {shape === 'bubbles' && (
-        <Subpanel title="Bubbles">
-          <PropertyField
-            kind="number"
-            control="slider"
-            label="Size"
-            value={bubbleDiameter}
-            min={8}
-            max={120}
-            unit="px"
-            onChange={setBubbleDiameter}
-          />
-          <PropertyField kind="number" control="slider" label="Count" value={count} min={1} max={8} onChange={setCount} />
-          <PropertyField
-            kind="number"
-            control="slider"
-            label="Gap"
-            value={gap}
-            min={-1}
-            max={1}
-            step={0.02}
-            display={decimal({ places: 2 })}
-            onChange={setGap}
-          />
-          <PropertyField
-            kind="number"
-            control="slider"
-            label="Base distance"
-            value={radial}
-            min={-60}
-            max={60}
-            step={0.5}
-            unit="px"
-            onChange={setRadial}
-          />
-        </Subpanel>
-      )}
-    </PropertyList>
-  );
-}
-
 function StrokePanel() {
   const [width, setWidth] = useState(2);
   const [color, setColor] = useState('#161921');
@@ -553,12 +445,6 @@ export const Sidebar: Story = {
   ),
 };
 
-const TAIL_KINDS: Record<string, EffectKind> = {
-  classic: { label: 'Classic', color: 0 },
-  bubbles: { label: 'Bubbles', color: 1 },
-  wavy: { label: 'Wavy', color: 2 },
-};
-
 /**
  * A panel of like items, each a card that reorders, opens and goes away: an
  * `EffectList` inside the panel. Each tail's kind takes the next tint of the theme's
@@ -567,32 +453,32 @@ const TAIL_KINDS: Record<string, EffectKind> = {
  * parameters a `Subpanel`.
  */
 export const TintList: Story = {
-  render: () => {
-    function Tails() {
-      const [tails, setTails] = useState<EffectListItem[]>([
-        { id: '1', kind: 'classic', name: 'classic', on: true },
-        { id: '2', kind: 'bubbles', name: 'bubbles', on: true },
-        { id: '3', kind: 'wavy', name: 'wavy', on: true },
-      ]);
-      const [open, setOpen] = useState<string | null>('1');
-      return (
-        <PropertyPanel title="Tails">
-          <EffectList
-            aria-label="Tails"
-            items={tails}
-            kinds={TAIL_KINDS}
-            onChange={setTails}
-            selected={open}
-            onSelectionChange={setOpen}
-            renderBody={() => <TailBody />}
-          />
-        </PropertyPanel>
-      );
-    }
-    return (
-      <div className={s.wide}>
-        <Tails />
-      </div>
-    );
-  },
+  render: () => (
+    <div className={s.wide}>
+      <Tails />
+    </div>
+  ),
 };
+
+function Tails() {
+  const [tails, setTails] = useState<Tail[]>(() => [
+    createTail('1', 'classic'),
+    createTail('2', 'bubbles'),
+    createTail('3', 'wavy'),
+  ]);
+  const [open, setOpen] = useState<string | null>('1');
+  const replace = (next: Tail): void => setTails((all) => all.map((t) => (t.id === next.id ? next : t)));
+  return (
+    <PropertyPanel title="Tails">
+      <EffectList
+        aria-label="Tails"
+        items={tails}
+        kinds={TAIL_KINDS}
+        onChange={setTails}
+        selected={open}
+        onSelectionChange={setOpen}
+        renderBody={(tail) => <TailBody tail={tail} onChange={replace} />}
+      />
+    </PropertyPanel>
+  );
+}

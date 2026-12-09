@@ -65,7 +65,35 @@ describe('spacing and align classes', () => {
       expect(`${sheet}${frameSheets}`, `${token} is never read`).toContain(`var(${token},`);
     }
   });
+
+  it("states in spacing='normal' the value each metric falls back to when unset", () => {
+    // `normal` is how an inner container goes back to the default, so it must be the default.
+    const normal = /\.spacingNormal\s*\{([^}]*)\}/.exec(sheet)?.[1] ?? '';
+    const stated = [...normal.matchAll(/(--wzl-prop-[\w-]+):\s*([^;]+);/g)];
+    expect(stated.length).toBeGreaterThan(0);
+    for (const [, token, value] of stated) {
+      for (const fallback of fallbacksOf(`${sheet}${frameSheets}`, token)) {
+        expect(value.trim(), `${token}'s fallback`).toBe(fallback);
+      }
+    }
+  });
 });
+
+/** Every fallback written for `token` in `css`: the rest of each `var(<token>, …)`, to its closing parenthesis. */
+function fallbacksOf(css: string, token: string): string[] {
+  const out: string[] = [];
+  const open = `var(${token},`;
+  for (let at = css.indexOf(open); at !== -1; at = css.indexOf(open, at + 1)) {
+    let depth = 1;
+    let end = at + open.length;
+    for (; depth > 0 && end < css.length; end++) {
+      if (css[end] === '(') depth++;
+      else if (css[end] === ')') depth--;
+    }
+    out.push(css.slice(at + open.length, end - 1).trim());
+  }
+  return out;
+}
 
 describe('container metric props', () => {
   const containers: ReadonlyArray<

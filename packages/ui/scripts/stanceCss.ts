@@ -1,4 +1,5 @@
 import { EMPHASIS_SLOTS, GRADE_SLOTS, STANCE_SLOTS, STANCES } from '@weasel-js/theme';
+import { accentFamilyFor } from '../src/components/accentFamily';
 
 /** Build-time only: `npm run gen:stances` writes each surface's rules into its stylesheet. */
 
@@ -49,24 +50,8 @@ const end = (id: string) => `/* END GENERATED stance rules: ${id} */`;
 /** `var(--wzl-stance-<name>, <fallback>)`, spelled so the token-read checker sees no literal read. */
 const stanceVar = (name: string, fallback: string) => `var(${`--wzl-stance-${name}`}, ${fallback})`;
 
-/**
- * The accent family a surface hands its controls, every name derived from `accent` alone. Derived
- * against fg, so the family lightens in a dark mode and darkens in a light one, as the theme's own
- * accent steps do. No name reads another of the family: under a stance with no accent of its own,
- * each one is invalid by itself and falls back to the accent it inherited.
- */
-const accentFamily = (accent: string): string[] => {
-  const strong = `color-mix(in oklab, ${accent} 70%, var(--wzl-fg))`;
-  return [
-    `  --wzl-accent: ${accent};`,
-    `  --wzl-accent-base: ${accent};`,
-    `  --wzl-accent-strong: ${strong};`,
-    `  --wzl-accent-soft: color-mix(in oklab, ${accent} 45%, var(--wzl-surface));`,
-    `  --wzl-accent-hover: ${strong};`,
-    `  --wzl-accent-fg: ${strong};`,
-    `  --wzl-focus-ring: ${strong};`,
-  ];
-};
+/** The accent family's declarations, from `accent`; see `accentFamilyFor`. */
+const accentFamily = (accent: string): string[] => accentFamilyFor(accent).map(([name, value]) => `  ${name}: ${value};`);
 
 /**
  * Registered as colors so a declaration whose stance accent is unset is invalid at computed-value
@@ -157,7 +142,10 @@ export function stanceCss(surface: StanceSurface): string {
   // Zero specificity, so a named tint's rule below wins at any nesting. With no stance accent,
   // `--_s-recolor` is unset and every name of the family keeps the value it inherited.
   if (stanceRecolors) rules.push(`:where(${sel}[data-stance]) {\n${accentFamily('var(--_s-recolor)').join('\n')}\n}`);
-  if ('accent' in surface.base) rules.push(`${sel}[data-tint] {\n${accentFamily('var(--_s-accent)').join('\n')}\n}`);
+  // A tint that reads the accent keeps the inherited one: rescoped, the two would read each other.
+  if ('accent' in surface.base) {
+    rules.push(`${sel}[data-tint]:not(:where([data-tint-accent])) {\n${accentFamily('var(--_s-accent)').join('\n')}\n}`);
+  }
   return [begin(surface.id), ...(stanceRecolors ? [ACCENT_REGISTRATIONS] : []), ...rules, end(surface.id)].join('\n\n');
 }
 

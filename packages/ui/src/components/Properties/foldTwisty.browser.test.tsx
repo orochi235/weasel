@@ -97,3 +97,14 @@ it.each([
   expect(shown.bottom).toBeLessThanOrEqual(panel.bottom + 1);
   expect(shown.right).toBeLessThanOrEqual(panel.right + 1);
 });
+
+it.each([
+  ['PropertyPanel', <PropertyPanel key="panel" twisty="folded" collapsible>rows</PropertyPanel>],
+  ['Subpanel', <Subpanel key="subpanel" title="" twisty="folded" collapsible>rows</Subpanel>],
+  ['PropertyGroup', <PropertyGroup key="group" title={null} twisty="folded" collapsible>rows</PropertyGroup>],
+] as const)('keeps the twisty of an open untitled %s shown, with no title to fold it from', (_, container) => {
+  render(container);
+  const twisty = getComputedStyle(screen.getByRole('button'));
+  expect(twisty.opacity).toBe('1');
+  expect(twisty.pointerEvents).not.toBe('none');
+});
