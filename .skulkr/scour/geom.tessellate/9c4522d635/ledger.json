@@ -24,6 +24,51 @@
    "minutes": 0.13001666666666667,
    "at": "2026-11-25T21:18:57.030Z",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2177878,
+   "minutes": 0.16868333333333332,
+   "at": "2026-12-06T05:40:17.639Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "41b79be53fe0747c2bb511a86edd4a503f632ad3",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4781954,
+   "minutes": 2.1414833333333334,
+   "at": "2026-12-06T05:46:45.527Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5260942,
+   "minutes": 2.9694166666666666,
+   "at": "2026-12-06T05:49:44.437Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5262842,
+   "minutes": 2.5021166666666668,
+   "at": "2026-12-06T05:52:14.984Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 11
   }
  ],
  "defects": [
@@ -34,13 +79,23 @@
    "severity": "medium",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     3,
+     4,
+     5
     ]
-   }
+   },
+   "scenario": "Trim 9.75 units from the start of [(1000000,0),(1000010,0),(1000010,10)]. The sample is (1000009.75,0), a representable Float32 point four steps away from the corner. The roughly 0.477 distance threshold removes the sample and the remaining horizontal leg. The same trim after shifting the polyline to the origin leaves the 0.25-unit leg.",
+   "cause": "coordinate-scaled snap radius exceeds the actual rounding error",
+   "size": "function",
+   "confidence": "sure"
   },
   {
    "id": "D2",
@@ -49,13 +104,340 @@
    "severity": "medium",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     3,
+     4,
+     5
+    ]
+   },
+   "scenario": "Place two adjacent 100-by-100 rectangles that share an edge alongside a separate rectangle 10 units wide and 0.0005 units high, with its base at y = 0. Keep their coordinates near zero and the narrow rectangle survives boundary rebuilding. Translate the coordinates by 1e6 on x and the weld tolerance becomes about 0.001. The narrow rectangle's top and bottom corners weld together at both ends, so its two remaining opposite edges cancel and the contour disappears during rebuilding. The shift leaves both its x endpoints and its y separation distinct in Float32.",
+   "cause": "contact tolerance scales with distance from coordinate origin",
+   "fix": [
+    "packages/geom/src/tessellate/evenOdd.ts"
+   ],
+   "size": "design",
+   "confidence": "sure"
+  },
+  {
+   "id": "D3",
+   "claim": "A path opening with a curve gives interior samples equal anchor IDs, so the curve-position mapper treats them as boundaries and maps positions on the first curve to a short subdivision",
+   "where": "packages/geom/src/tessellate/polyline.ts (extractPolygon); packages/geom/src/tessellate/atCurve.ts (anchorIndices)",
+   "severity": "low",
+   "scenario": "path starting with a curve command; a stroke trim or outline point along the first curve maps to a short subdivision and is misplaced",
+   "fix": [
+    "packages/geom/src/tessellate/polyline.ts",
+    "packages/geom/src/tessellate/atCurve.ts",
+    "packages/geom/src/tessellate/tessellate.ts",
+    "packages/geom/src/along/pathTable.ts"
+   ],
+   "cause": "segment boundaries identified by equal anchor IDs",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   },
+   "size": "design"
+  },
+  {
+   "id": "D4",
+   "claim": "Rebuilding a crossing copies one edge's anchor colors onto the other edge",
+   "where": "packages/geom/src/tessellate/crossings.ts:134 (cutAtCrossings)",
+   "severity": "medium",
+   "scenario": "Tessellate an even-odd bow tie with a red first diagonal and a blue second diagonal. Both cuts share the same node and anchor tuple, computed from the edge visited first. Every emitted copy of the crossing therefore takes that diagonal's color, including the endpoint used when interpolating along a piece of the other diagonal.",
+   "size": "design",
+   "cause": "shared coordinates and per-edge anchor data stored in one node",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/geom/src/tessellate/tessellate.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "A crossing shared by many cuts makes nonzero fill take quadratic time in the number of cuts",
+   "where": "packages/geom/src/tessellate/crossings.ts:187 (weld)",
+   "severity": "medium",
+   "scenario": "Tessellate a nonzero compound path with many narrow triangular wedges whose long edges pass through a common center, as in repeated rotated triangles. With N distinct diameters crossing there, the sweep records order N squared cuts at that point. Weld stores both references from every cut pair and compares every pair in the resulting dense cluster, even for identical coordinates, taking order N to the fourth work on the synchronous tessellation path.",
+   "size": "function",
+   "cause": "pairwise weld scans repeated coincident nodes",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Curve placement translates endpoints but leaves Bézier control points behind, distorting the placed curve",
+   "where": "packages/geom/src/tessellate/atCurve.ts:34 (polylineAtCurve)",
+   "severity": "medium",
+   "scenario": "Use a length run for the quadratic from (0,0) via (5,10) to (10,0) with a flattening translated 100 units on x, as the function documents supporting. At t = 0.5 the function reports (55,5) instead of (105,5), because the endpoints come from the translated flattening while the control is still (5,10). It also projects the misplaced point to compute the polyline length.",
+   "size": "function",
+   "cause": "mixed coordinate frames for Bézier control and endpoints",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Curve placement ignores a curved closing segment when the flattening has one point",
+   "where": "packages/geom/src/tessellate/atCurve.ts:28 (polylineAtCurve)",
+   "severity": "medium",
+   "scenario": "Pass a closed length run with one anchor at (0,0) and a quadratic closing control (0.4,0), together with its one-point flattening at tolerance 0.5 after dropping the coincident closing endpoint. The length table supports a curved one-anchor closed run. At segment 0, t = 0.5, the function returns (0,0) instead of the curve point (0.2,0). The flattened measure should still be zero.",
+   "size": "function",
+   "cause": "closing segment omitted whenever there is only one flattened point",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Repeated close commands can drop several authored anchors",
+   "where": "packages/geom/src/tessellate/polyline.ts:129 (createContourBuilder.close)",
+   "severity": "low",
+   "scenario": "Extract a contour with M(0,0), L(10,0), L(0,10), L(0,0), L(0,0), Z, Z. The first Z saves closeAnchor 4 and removes the duplicate point. The second Z removes anchor 3 and replaces closeAnchor with 3. Repeated Z leaves the pen in the same place and should preserve the contour and closeAnchor from the first Z.",
+   "size": "line",
+   "cause": "close mutates an already closed contour",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Trim drops positive-length runs shorter than its fixed epsilon",
+   "where": "packages/geom/src/tessellate/trim.ts:95 (trimPolyline)",
+   "severity": "low",
+   "scenario": "Trim 2e-10 units from the start of a straight run 1e-9 units long, with no end inset. The operation leaves a positive 8e-10-unit ribbon, but the fixed world-unit cutoff returns null. The same cutoff in sampleAt also makes any cut inside a chord at or below that length use the chord's start instead of the requested position, even if the retained run is long.",
+   "size": "function",
+   "cause": "absolute epsilon used as a minimum retained length",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Importing the public polyline exports loads the optional triangulation dependency, so the import fails when it is absent",
+   "where": "packages/geom/src/tessellate/index.ts:8 (tessellate re-export)",
+   "severity": "medium",
+   "scenario": "Install geom without optional peers and use native ESM to import extractPolylines from @weasel-js/geom/tessellate. Module loading follows the static tessellate re-export to the external earcut import and fails before extractPolylines can run. The entry describes its polyline half as independent of earcut.",
+   "fix": [
+    "packages/geom/src/tessellate/tessellate.ts",
+    "packages/geom/tsup.config.ts",
+    "packages/geom/package.json"
+   ],
+   "size": "design",
+   "cause": "eager ESM dependency through a shared entry point",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The sweep misses proper intersections that lie near a long edge's endpoint",
+   "where": "packages/geom/src/tessellate/sweep.ts:68 (crossingParams)",
+   "severity": "low",
+   "scenario": "Use opposite sides (0,0)–(100,100) and (-1,1.00000016)–(0.00000016,0) in a bow-tie contour. The intersection is approximately (8e-8,8e-8), strictly inside both edges, but its fraction along the first is about 8e-10 and the sweep drops it. The endpoint-to-edge distances are about 1.13e-7, outside the contact tolerance of 1.01e-7, so the contact pass cannot supply the missing cut. Boundary reconstruction never gets a node where the edges really cross.",
+   "fix": [
+    "packages/geom/src/tessellate/crossings.ts"
+   ],
+   "size": "function",
+   "cause": "fixed fractional endpoint exclusion disagrees with contact distance",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Cutting a shared edge at another contour's corner gives the cut the corner's anchor instead of the edge's own",
+   "where": "packages/geom/src/tessellate/crossings.ts:207 (cutAt)",
+   "severity": "medium",
+   "scenario": "Union two same-winding rectangles [0,10]×[0,10] and [10,20]×[3,7] by tessellating their nonzero compound path. At (10,3) and (10,7) the vertical side of the first rectangle has surviving boundary pieces. Their cut vertices use the second rectangle's anchor colors instead of interpolation along the first rectangle's side.",
+   "fix": [
+    "packages/geom/src/tessellate/tessellate.ts"
+   ],
+   "size": "design",
+   "cause": "contact cuts copy the touching vertex's interpolation data",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Collinear contacts get past the even-odd resolver's work limit, so its cost is no longer capped",
+   "where": "packages/geom/src/tessellate/crossings.ts:84 (resolve)",
+   "severity": "medium",
+   "scenario": "Feed 256 overlapping rectangles [i,i+256]×[0,10] for i=0 through 255 to the even-odd tessellator. Their 1024 edges fit the budget with zero proper crossings, yet their shared horizontal sides are cut at tens of thousands of interior endpoints. Each resulting piece scans all 1024 edges, exceeding the stated work limit by two orders of magnitude with no stencil fallback.",
+   "size": "function",
+   "cause": "budget counts interior crossings only",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A marker inset at one end of a trimmed polyline can remove the other endpoint, which the trim never touched",
+   "where": "packages/geom/src/tessellate/trim.ts:102 (trimPolyline)",
+   "severity": "medium",
+   "scenario": "Call trimPolyline on [(10000,0),(10000.003,0),(10000.003,1)] with zero start inset and end inset 0.25. The head is within the coordinate-based snap distance of the next vertex, so the output starts at (10000.003,0) and loses the entire initial horizontal segment and its anchor metadata. A zero start inset should retain the original start. The same rule can erase an untouched short final segment when trimming only the start.",
+   "size": "function",
+   "cause": "endpoint snapping applies to ends with zero inset",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The contact sweep does quadratic work when disjoint contours are stacked vertically",
+   "where": "packages/geom/src/tessellate/evenOdd.ts:78 (anyContact)",
+   "severity": "medium",
+   "scenario": "Import a compound even-odd path of 20,000 disjoint rectangles, each spanning x=0 to x=10 and y=3i to y=3i+1. The x sweep compares almost every contour pair before the y test rejects it, performing billions of checks on an outline without any contact. This happens before the resolver's stencil fallback can limit work.",
+   "fix": [
+    "packages/geom/src/tessellate/nesting.ts"
+   ],
+   "size": "design",
+   "cause": "broad-phase ordering only indexes x",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A contour made only of a move command changes the interpolated colors of a nonzero fill",
+   "where": "packages/geom/src/tessellate/tessellate.ts:195 (tessellateNonzero)",
+   "severity": "medium",
+   "scenario": "Tessellate a red square with an extra move to an interior point whose anchor is blue. The ring classification skips the move-only contour, but the fast path still passes it to Earcut as a singleton hole. Earcut inserts that point into the square's triangles as a Steiner vertex, so blue appears inside a square that should remain solid red.",
+   "size": "function",
+   "cause": "fast path uses all contour starts after filtering the rings",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
     ]
    }
   }
- ]
+ ],
+ "lines": 1412
 }

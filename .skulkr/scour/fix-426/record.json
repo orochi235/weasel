@@ -1,0 +1,237 @@
+{
+ "run": 426,
+ "area": "geom.tessellate",
+ "commit": "a52c3f177063ecac7270e1d53e51706e1d08ede6",
+ "on": "main",
+ "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+ "size": 15,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T04:53:09.499Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "a52c3f177063ecac7270e1d53e51706e1d08ede6",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/tessellate/tessellate.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/tessellate/tessellate.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/tessellate/tessellate.ts",
+      "packages/geom/tsup.config.ts",
+      "packages/geom/package.json"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/tessellate/tessellate.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/tessellate/crossings.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/tessellate/crossings.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/tessellate/crossings.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/tessellate/trim.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/tessellate/trim.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/tessellate/trim.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/tessellate/atCurve.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/tessellate/atCurve.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/tessellate/evenOdd.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/tessellate/nesting.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/tessellate/polyline.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 715a22127e (guided)",
+     "sha": "715a22127e"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 715a22127e (guided)",
+     "sha": "715a22127e"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 7854d70363 (guided)",
+     "sha": "7854d70363"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 8d21ba870a (guided)",
+     "sha": "8d21ba870a"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 2fb28c4c55 (guided)",
+     "sha": "2fb28c4c55"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 38ce06e5a3 (guided)",
+     "sha": "38ce06e5a3"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 8cf39803ec (guided)",
+     "sha": "8cf39803ec"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 9d99f84e53 (guided)",
+     "sha": "9d99f84e53"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed acd8114d77 (guided)",
+     "sha": "acd8114d77"
+    },
+    {
+     "id": "D14",
+     "verdict": "not fixed",
+     "line": "[D14] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 7ff4a16295 (guided)",
+     "sha": "7ff4a16295"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 504790e815 (guided)",
+     "sha": "504790e815"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed eae1ab6b04 (guided)",
+     "sha": "eae1ab6b04"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed cbfa354feb (guided)",
+     "sha": "cbfa354feb"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 6a15034012 (guided)",
+     "sha": "6a15034012"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour426-geom.tessellate-b1",
+   "verify": {
+    "ok": true,
+    "files": 30,
+    "testFiles": {
+     "failed": 0,
+     "passed": 5171,
+     "total": 5171
+    },
+    "gui": true,
+    "tip": "e255f59d1c8a59cbe25f8b44bf150f336e799c76"
+   },
+   "repairs": 0,
+   "costUsd": 6.728994600000001,
+   "minutes": 17.93885,
+   "guided": true
+  }
+ ]
+}
