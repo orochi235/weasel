@@ -1,7 +1,8 @@
 /**
  * `@weasel-js/geom/tessellate` — paths to triangle meshes and polylines. The
- * fill tessellator needs `earcut`, which geom takes as an optional peer; the
- * polyline half does not.
+ * fill tessellator needs `earcut`, which geom takes as an optional peer, and
+ * importing anything from this entry loads it: install `earcut` to import the
+ * polyline functions too.
  *
  * @packageDocumentation
  */
