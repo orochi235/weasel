@@ -40,6 +40,9 @@ export interface WriteQueue {
   flush(now?: boolean): Promise<boolean>;
   /** Stop sending rejected writes again on a timer. */
   stopRetrying(): void;
+  /** For a cache that has begun to close: take what is queued now and send it after any batch on its way, stop both
+   *  timers, and resolve as `flush` does. Anything queued after is left for `closed()` to refuse. */
+  close(): Promise<boolean>;
   /** Drop every queued write and every timer. */
   discard(): void;
 }
@@ -109,18 +112,26 @@ export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
     }
   }
 
+  /** Everything queued, moved onto its way to storage. */
+  function take(): [name: string, value: unknown, id: symbol][] {
+    const batch = [...queued].map(([name, value]): [string, unknown, symbol] => {
+      const newest = Symbol(name);
+      inFlight.set(name, { count: (inFlight.get(name)?.count ?? 0) + 1, newest });
+      return [name, value, newest];
+    });
+    queued.clear();
+    return batch;
+  }
+
   async function send(): Promise<boolean> {
     if (queued.size === 0) return true;
     if (!writable() || closed()) return false;
     stopRetrying();
-    const batch = [...queued];
-    queued.clear();
-    const sent = batch.map(([name, value]) => {
-      const newest = Symbol(name);
-      inFlight.set(name, { count: (inFlight.get(name)?.count ?? 0) + 1, newest });
-      return write(name, value, newest);
-    });
-    const landed = await Promise.all(sent);
+    return deliver(take());
+  }
+
+  async function deliver(batch: [name: string, value: unknown, id: symbol][]): Promise<boolean> {
+    const landed = await Promise.all(batch.map(([name, value, id]) => write(name, value, id)));
     if (landed.every(Boolean)) {
       warned = false;
       backoff.reset();
@@ -151,6 +162,22 @@ export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
     schedule,
     flush,
     stopRetrying,
+    close: () => {
+      cancelSend?.();
+      cancelSend = null;
+      firstQueuedAt = null;
+      stopRetrying();
+      if (queued.size === 0) return sending ?? Promise.resolve(true);
+      if (!writable()) return Promise.resolve(false);
+      const batch = take();
+      const ahead = sending;
+      const mine = ahead ? ahead.then(async (landed) => (await deliver(batch)) && landed) : deliver(batch);
+      sending = mine;
+      void mine.finally(() => {
+        if (sending === mine) sending = null;
+      });
+      return mine;
+    },
     discard: () => {
       queued.clear();
       cancelSend?.();

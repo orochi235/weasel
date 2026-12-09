@@ -428,14 +428,16 @@ describe('writing', () => {
     expect(backing.get('lk:t:layout')).toEqual({ a: 1 });
   });
 
-  it('sends a write made while a close is on its way before the close resolves', async () => {
+  it('sends only what was queued when close was called, and reads as not writable from then', async () => {
     const backing = new Map<string, unknown>();
     const cache = await openRecords({ storage: createMemoryAdapter(backing), prefix: PREFIX });
     cache.set('layout', { a: 1 });
     const closing = cache.close();
+    expect(cache.writable).toBe(false);
     cache.set('layout', { a: 2 });
-    expect(await closing).toBe(true);
-    expect(backing.get('lk:t:layout')).toEqual({ a: 2 });
+    expect(await closing).toBe(false);
+    expect(cache.get('layout')).toEqual({ a: 2 });
+    expect(backing.get('lk:t:layout')).toEqual({ a: 1 });
   });
 
   it('seeds records without writing them', async () => {
