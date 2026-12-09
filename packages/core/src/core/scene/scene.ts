@@ -223,7 +223,7 @@ function buildScene<TData, TLayer extends string, TPose>(
 
     loadState(json, opts) {
       // Validate + map up front: throws on a bad version or registry key before live state is touched.
-      const specs = quantizedSpecs(foldable(specsFromSerialized(json, registry, { composition: scene.composition, ...opts }), options.composition), options.quantize, json.doc);
+      const specs = quantizedSpecs(foldable(specsFromSerialized(json, registry, { ...opts, composition: scene.composition }), options.composition), options.quantize, json.doc);
       refuseLoadMidEdit(mode.open(), recording.journalOpen());
       buildScene(options, json.systemLayers.map(layerFromSerialized), () => specs, json.doc); // a dry run: a bad snapshot keeps the document
       // Session state, and every id is a new node after this.
