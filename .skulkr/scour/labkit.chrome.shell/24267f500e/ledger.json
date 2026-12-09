@@ -1,0 +1,275 @@
+{
+ "area": "labkit.chrome.shell",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/labkit/src/chrome/ChromeRegions.stories.tsx",
+  "packages/labkit/src/chrome/LabChrome.tsx",
+  "packages/labkit/src/chrome/builtins.tsx",
+  "packages/labkit/src/chrome/index.ts",
+  "packages/labkit/src/chrome/labTypes.ts",
+  "packages/labkit/src/chrome/merge.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.22636060000000002,
+   "minutes": 0.14761666666666667,
+   "at": "2026-12-05T14:51:29.120Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "c1cbb7b3ca6e50574bff36ac5dd65e36e4f22ce3",
+   "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.47940859999999996,
+   "minutes": 1.4906333333333333,
+   "at": "2026-12-05T15:15:16.303Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.5074966,
+   "minutes": 1.94885,
+   "at": "2026-12-05T15:17:13.528Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5642309999999999,
+   "minutes": 2.1105,
+   "at": "2026-12-05T15:19:20.495Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5191790000000001,
+   "minutes": 1.7330166666666666,
+   "at": "2026-12-05T15:21:06.256Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "useBoundShortcuts' useSyncExternalStore has no server snapshot, so LabHeaderRegion throws during server rendering",
+   "where": "packages/labkit/src/chrome/LabChrome.tsx:116 (LabHeaderRegion)",
+   "severity": "medium",
+   "scenario": "Server-rendering a lab header, even with an empty contribution list or outside an actions provider, throws",
+   "fix": [
+    "packages/labkit/src/chrome/LabChrome.tsx"
+   ],
+   "size": "line",
+   "cause": "missing getServerSnapshot",
+   "confidence": "sure",
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "labkit.chrome",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D2",
+   "claim": "The trial zoom slider's range cannot reach zoom levels the camera allows",
+   "where": "packages/labkit/src/chrome/builtins.tsx:224 (zoomContributions)",
+   "severity": "medium",
+   "scenario": "Give a canvas maxZoom 16 and start at 100%. The zoom-in button can take the camera beyond 800%, but the percentage field clamps a typed 1200% to 800% and the slider saturates at 800%. With maxZoom 2, the slider still offers an 800% range, leaving most of its travel clamped at 200%. The continuous control should use the same range as the camera.",
+   "fix": [
+    "packages/labkit/src/chrome/types.ts",
+    "packages/labkit/src/trial/useTrialChromeContext.ts"
+   ],
+   "size": "design",
+   "cause": "camera range omitted from ZoomControl props",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A custom sidebar section can share a fold flag with a Settings group, so folding one folds the other",
+   "where": "packages/labkit/src/chrome/builtins.tsx:344 (builtinContributions)",
+   "severity": "low",
+   "scenario": "Declare a Settings group labeled Display and a custom sidebar contribution with id settings/Display. The ids pass contribution merge because the built-in section id is settings. Folding the custom section writes settings/Display, which groupFolds reads as Display, so it also folds the Settings group. Toggling the group writes the same flag and folds the custom section.",
+   "fix": [
+    "packages/labkit/src/chrome/types.ts",
+    "packages/labkit/src/trial/useTrialChromeContext.ts",
+    "packages/labkit/src/chrome/regions/SidebarPanes.tsx",
+    "packages/labkit/src/chrome/regions/SidebarRegion.tsx"
+   ],
+   "size": "design",
+   "cause": "Settings groups and arbitrary section ids share string keys",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The chrome stories show tool shortcuts that are not bound and do nothing when pressed",
+   "where": "packages/labkit/src/chrome/ChromeRegions.stories.tsx:31 (FullInstrument)",
+   "severity": "low",
+   "scenario": "Open EveryRegion, hover Pan to see H, then press H with focus in the trial. The tool remains Draw. The instrument supplies display-only D, H and M shortcuts but never binds them. The displayed keys should select the corresponding tools.",
+   "size": "function",
+   "cause": "tool tooltip shortcuts declared without an instrument keymap",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Orbit trials lose the viewport zoom controls even though they report a camera zoom",
+   "where": "packages/labkit/src/chrome/builtins.tsx:191 (zoomContributions)",
+   "severity": "medium",
+   "scenario": "Open an instrument with an orbit camera and a measured view. The orbit adapter exposes magnification and supports zooming, but the no-canvas/no-stage DOM check omits the trial's zoom buttons and percentage control. The orbit adapter is expressly designed to drive those controls by changing camera distance.",
+   "size": "function",
+   "cause": "DOM classification used to gate camera controls",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "LabHeaderItem.keys documentation promises the shortcut fires from editable fields, which it does not",
+   "where": "packages/labkit/src/chrome/labTypes.ts:38 (LabHeaderItem.keys)",
+   "severity": "low",
+   "scenario": "Bind a header command to Mod+J and focus a text input in the lab. The key runs the command from the page body, but does nothing in the input despite the promise that it works wherever focus is in the lab. The editable-field exception is intentional and covered by LabCommands.test.tsx, so the public property documentation should state it.",
+   "size": "line",
+   "cause": "key scope documentation omits the editable-field exception",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Built-in contributions added conditionally can collide on id only once a trial is already in use, so mergeContributions misses the collision up front",
+   "where": "packages/labkit/src/chrome/merge.ts:17 (mergeContributions)",
+   "severity": "medium",
+   "scenario": "A trial declares a custom action with id `snapshot-load` and starts without saved snapshots. The merge accepts it. Saving the first snapshot adds the built-in under the same id and the next render throws, even if the lab already lists `snapshot-load` in `suppress`. The namespace check should reject the conflicting declaration before the user can reach that state.",
+   "fix": [
+    "packages/labkit/src/trial/useTrialContributions.ts"
+   ],
+   "size": "function",
+   "cause": "duplicate validation sees only currently mounted built-ins",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "labkit.chrome",
+ "carried": {
+  "area": "labkit.chrome",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1707534,
+    "minutes": 0.19428333333333334,
+    "at": "2026-11-26T05:08:56.181Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 842,
+ "firstArea": "labkit.chrome_1"
+}

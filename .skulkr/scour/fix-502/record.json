@@ -1,0 +1,150 @@
+{
+ "run": 502,
+ "area": "labkit.chrome.shell",
+ "commit": "76c5f58feef714f3380a821263a7f6b0b3641ed5",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 7,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T22:45:26.387Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "76c5f58feef714f3380a821263a7f6b0b3641ed5",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/chrome/types.ts",
+      "packages/labkit/src/trial/useTrialChromeContext.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/chrome/types.ts",
+      "packages/labkit/src/trial/useTrialChromeContext.ts",
+      "packages/labkit/src/chrome/regions/SidebarPanes.tsx",
+      "packages/labkit/src/chrome/regions/SidebarRegion.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/chrome/builtins.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/chrome/ChromeRegions.stories.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/chrome/LabChrome.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/chrome/labTypes.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/trial/useTrialContributions.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 5851dcbe59 (guided)",
+     "sha": "5851dcbe59"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 54ca850b65 (guided)",
+     "sha": "54ca850b65"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 3e354eb14c (guided)",
+     "sha": "3e354eb14c"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 93b5aecdea (guided)",
+     "sha": "93b5aecdea"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 3b26c789c4 (guided)",
+     "sha": "3b26c789c4"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed ef76b7e384 (guided)",
+     "sha": "ef76b7e384"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 1b519b9745 (guided)",
+     "sha": "1b519b9745"
+    }
+   ],
+   "commits": 23,
+   "branch": "scour500-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 47,
+    "testFiles": {
+     "failed": 0,
+     "passed": 631,
+     "total": 631
+    },
+    "gui": true,
+    "tip": "3dc1f195ed0831b57c48b782f8f2e681d4853f3f"
+   },
+   "repairs": 0,
+   "costUsd": 4.675270880000001,
+   "minutes": 33.220016666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 500,
+   "area": "labkit.chrome.bars"
+  },
+  {
+   "run": 501,
+   "area": "labkit.chrome.panes"
+  },
+  {
+   "run": 502,
+   "area": "labkit.chrome.shell"
+  }
+ ],
+ "verifyRefused": "2026-12-09T23:16:57.374Z"
+}
