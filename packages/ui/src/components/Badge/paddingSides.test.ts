@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { liftPadding, paddingStyle } from './paddingSides';
+import { liftPadding, paddingStyle, varReference } from './paddingSides';
 
 const sides = (padding: number | string) => {
   const style = paddingStyle(padding) as Record<string, string>;
@@ -86,3 +86,16 @@ describe('liftPadding', () => {
   });
 });
 
+
+describe('varReference', () => {
+  it('reads the property and fallback of a padding that is one var()', () => {
+    expect(varReference('var(--chip-padding)')).toEqual({ name: '--chip-padding', fallback: '' });
+    expect(varReference('var(--p, 2px 8px)')).toEqual({ name: '--p', fallback: '2px 8px' });
+  });
+
+  it('answers null for any other padding', () => {
+    expect(varReference(4)).toBeNull();
+    expect(varReference('var(--a) var(--b)')).toBeNull();
+    expect(varReference('calc(var(--a) + 1px)')).toBeNull();
+  });
+});

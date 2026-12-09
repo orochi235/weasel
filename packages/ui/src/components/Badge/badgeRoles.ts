@@ -40,8 +40,15 @@ export function badgeRoles(props: RoleInputs): BadgeRoles {
 
 let warnedUnnamed = false;
 
-/** Warns once, in development, of a tooltip badge drawn as an image with no name: one whose label has no text. */
-export function useUnnamedImageWarning(unnamed: boolean): void {
+type NameAttrs = { role?: string; 'aria-label'?: string; 'aria-labelledby'?: string } | undefined;
+
+/**
+ * Warns once, in development, of a tooltip badge drawn as an image with no name: one whose label has no text and
+ * that neither its own attributes nor `labelProps` name.
+ */
+export function useUnnamedImageWarning(roles: Omit<BadgeRoles, 'element'>, labelProps: NameAttrs, domProps: NameAttrs): void {
+  const named = roles.ariaLabel ?? labelProps?.['aria-label'] ?? labelProps?.['aria-labelledby'] ?? domProps?.['aria-labelledby'];
+  const unnamed = roles.tooltipOnPlainBadge && named === undefined && (roles.split || domProps?.role === undefined);
   useEffect(() => {
     if (!unnamed || warnedUnnamed || !isDev()) return;
     warnedUnnamed = true;

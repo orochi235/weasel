@@ -15,6 +15,8 @@ import { useInsets } from './useInsets';
 import type { BadgeShape, BadgeVariant, BadgeSize } from './types';
 import { useSvgBox } from './useSvgBox';
 import { useFocusOwner } from './useFocusOwner';
+import { useResolvedPadding } from './useResolvedPadding';
+import { useObjectRef } from 'react-aria';
 import { BadgeRemove, BadgeTarget } from './BadgeLabel';
 import { BadgeRoot } from './BadgeRoot';
 import { badgeRoles, useUnnamedImageWarning } from './badgeRoles';
@@ -105,6 +107,14 @@ function badgeStyle(
   };
 }
 
+/** The module that draws `shape`, or pill's for a shape the registry does not hold, and its params with defaults. */
+function resolveShape(shape: BadgeShape, shapeParams: unknown) {
+  const known = registryEntry(SHAPES, shape);
+  const shapeModule = known ?? SHAPES.pill;
+  const params = withDefaults<Record<string, unknown>>(shapeModule.defaults ?? {}, shapeParams as Record<string, unknown> | undefined);
+  return { shapeModule, resolvedShape: known ? shape : 'pill', params };
+}
+
 /**
  * A small labelled chip. Renders as a `<span>`, or as a `<button>`/`<a>` when
  * given `onClick`/`href` — override with `as`.
@@ -154,13 +164,9 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
     ...domProps
   } = usePowerlineProps(props);
   const { element, tooltipOnPlainBadge, split, ariaLabel } = badgeRoles(props);
-  const named = ariaLabel ?? labelProps?.['aria-label'] ?? labelProps?.['aria-labelledby'] ?? domProps['aria-labelledby'];
-  useUnnamedImageWarning(tooltipOnPlainBadge && named === undefined && (split || domProps.role === undefined));
+  useUnnamedImageWarning({ tooltipOnPlainBadge, split, ariaLabel }, labelProps, domProps);
   const [focused, setFocusOwner] = useFocusOwner();
-  const known = registryEntry(SHAPES, shape);
-  const shapeModule = known ?? SHAPES.pill;
-  const resolvedShape = known ? shape : 'pill';
-  const params = withDefaults<Record<string, unknown>>(shapeModule.defaults ?? {}, shapeParams as Record<string, unknown> | undefined);
+  const { shapeModule, resolvedShape, params } = resolveShape(shape, shapeParams);
 
   const phase = useCrawlPhase(crawl);
   // Unsplit, the root is the element that takes the action, so it carries what the label would.
@@ -186,7 +192,9 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
     contentRef,
     composeBase ? { effects: resolvedEffects, bloat: bloat ?? 0 } : undefined,
   );
-  const style = badgeStyle(appearance.style, insets, padding, breakStyle, styleOverride);
+  const rootRef = useObjectRef(ref);
+  const resolved = useResolvedPadding(rootRef, padding, styleOverride);
+  const style = badgeStyle(appearance.style, insets, resolved.padding, breakStyle, resolved.style);
 
   const commonProps = {
     ...domProps,
@@ -237,7 +245,7 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
   );
 
   return (
-    <BadgeRoot element={element} split={split} rootProps={commonProps} rootRef={ref} href={href} onClick={rootClick} tooltip={tooltip}>
+    <BadgeRoot element={element} split={split} rootProps={commonProps} rootRef={rootRef} href={href} onClick={rootClick} tooltip={tooltip}>
       {inner}
     </BadgeRoot>
   );
