@@ -18,6 +18,11 @@ describe('paddingStyle', () => {
     expect(sides('1px 2px 3px 4px')).toEqual(['1px', '2px', '3px', '4px']);
   });
 
+  it('gives a bare zero a unit, so the stylesheet can add an inset to it', () => {
+    expect(sides('0 12px')).toEqual(['0px', '12px', '0px', '12px']);
+    expect(liftPadding({ paddingLeft: '0' })).toEqual({ '--badge-pad-left': '0px' });
+  });
+
   it('keeps a function with spaces in it as one side', () => {
     expect(sides('calc(1px + 2px) var(--x, 3px)')).toEqual(['calc(1px + 2px)', 'var(--x, 3px)', 'calc(1px + 2px)', 'var(--x, 3px)']);
   });
