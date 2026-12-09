@@ -84,7 +84,8 @@ export function ColorField(props: ColorFieldProps) {
   // compose against (rgb6 is the placeholder black), so keep it disabled
   // until the first color edit lands.
   const alphaLocked = (mixed || unset) && picked === null;
-  const pickRgb = (rgb: string): string => ((mixed || unset) && alphaDraft === null ? rgb : compose(rgb, visibleAlpha));
+  // A pick that began on a placeholder stays RGB-only, though a preview has since made the field determinate.
+  const pickRgb = (rgb: string, began: boolean): string => (began && alphaDraft === null ? rgb : compose(rgb, visibleAlpha));
 
   const recordApplied = useRecordApplied();
   const apply = (next: string) => onChange(next) ?? next;
@@ -106,14 +107,14 @@ export function ColorField(props: ColorFieldProps) {
           refuses={hold.refuses}
           {...hold.attrs}
           aria-label={props['aria-label'] ?? 'Color'}
-          onInput={(rgb) => {
+          onInput={(rgb, began) => {
             setPicked(rgb);
-            onInput?.(pickRgb(rgb));
+            onInput?.(pickRgb(rgb, began));
           }}
-          onChange={(rgb) => {
+          onChange={(rgb, began) => {
             setPicked(null);
             setAlphaDraft(null);
-            return apply(pickRgb(rgb));
+            return apply(pickRgb(rgb, began));
           }}
           onCancel={() => {
             setPicked(null);

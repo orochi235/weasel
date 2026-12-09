@@ -14,6 +14,8 @@ export function useRecordApplied(): (applied: AppliedColor, picked: string) => v
 interface Draft {
   rgb: string;
   from: string;
+  /** Whether the pick began on a placeholder: a gesture keeps the scope it started with. */
+  placeholder: boolean;
 }
 
 /** Props for {@link ColorChip}. */
@@ -23,11 +25,11 @@ export interface ColorChipProps
   value: string;
   /** `value` stands in for colors that are not one (a mixed or unset field), so every pick is a change. */
   placeholder?: boolean;
-  /** Every tick of the picker, as `#rrggbb`. */
-  onInput?: (rgb: string) => void;
+  /** Every tick of the picker, as `#rrggbb`, and whether the pick began on a placeholder. */
+  onInput?: (rgb: string, placeholder: boolean) => void;
   /** Once when the picker closes or the chip loses focus, if the pick moved or `value` is a placeholder. Return the color actually applied
    *  when it differs from the pick, and the recent colors record that instead. */
-  onChange: (rgb: string) => AppliedColor;
+  onChange: (rgb: string, placeholder: boolean) => AppliedColor;
   /** Once when the picker closes or the chip loses focus on the color the pick began from, after `onInput` reported
    *  its ticks: the pick ended with nothing to commit. */
   onCancel?: () => void;
@@ -56,7 +58,8 @@ export function ColorChip(
     const draft = held.current;
     if (draft === null) return;
     setDraft(null);
-    if (placeholder || draft.rgb.toLowerCase() !== draft.from.toLowerCase()) recordApplied(onChange(draft.rgb), draft.rgb);
+    if (draft.placeholder || draft.rgb.toLowerCase() !== draft.from.toLowerCase())
+      recordApplied(onChange(draft.rgb, draft.placeholder), draft.rgb);
     else onCancel?.();
   };
   const picker = usePickerClose(commit);
@@ -71,8 +74,9 @@ export function ColorChip(
       onInput={(e) => {
         if (refuses) return;
         const rgb = (e.target as HTMLInputElement).value;
-        setDraft({ rgb, from: held.current?.from ?? value });
-        onInput?.(rgb);
+        const began = held.current ?? { from: value, placeholder };
+        setDraft({ rgb, from: began.from, placeholder: began.placeholder });
+        onInput?.(rgb, began.placeholder);
       }}
       onBlur={commit}
     />
