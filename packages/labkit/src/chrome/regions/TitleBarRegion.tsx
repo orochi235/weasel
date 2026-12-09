@@ -26,8 +26,17 @@ function renderEntry(c: TrialContribution, ctx: TrialChromeContext): ReactNode {
 
 /** One title-bar command as the title bar draws it, for a `render` contribution that has to hold state of its own. */
 export function TitleBarButton({ item, ctx }: { item: ToolbarItem; ctx: TrialChromeContext }) {
-  const { icon, label, shortcut, disabled, disabledReason, danger, pressed, showLabel, onActivate } =
-    item;
+  const {
+    icon,
+    label,
+    shortcut,
+    disabled,
+    disabledReason,
+    danger,
+    pressed,
+    showLabel,
+    onActivate,
+  } = item;
   const glyph = <Icon name={icon} size={16} />;
   const keys = formatShortcut(shortcut);
   const common = {

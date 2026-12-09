@@ -31,7 +31,10 @@ const contributions: TrialContribution[] = [
 
 test.each([
   ['a narrow well', 'lk-viewport-test-well'],
-  ['a well too narrow for the slider beside its field', 'lk-viewport-test-well lk-viewport-test-well--narrow'],
+  [
+    'a well too narrow for the slider beside its field',
+    'lk-viewport-test-well lk-viewport-test-well--narrow',
+  ],
 ])('a zoom control stays inside the cluster in %s', (_, well) => {
   const { container } = render(
     <div className="lk-root">

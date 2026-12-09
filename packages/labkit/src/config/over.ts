@@ -92,12 +92,19 @@ export function overValuesIn(
   return heldBy(values, root);
 }
 
-function heldBy(values: Readonly<Record<string, unknown>>, node: PrefGroup): Record<string, unknown> {
+function heldBy(
+  values: Readonly<Record<string, unknown>>,
+  node: PrefGroup,
+): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(values)) {
     const child = schemaChildAt(node, key);
     if (child === undefined) continue;
-    setOwn(out, key, 'children' in child && isRecord(value) ? heldBy(value, child as PrefGroup) : value);
+    setOwn(
+      out,
+      key,
+      'children' in child && isRecord(value) ? heldBy(value, child as PrefGroup) : value,
+    );
   }
   return out;
 }

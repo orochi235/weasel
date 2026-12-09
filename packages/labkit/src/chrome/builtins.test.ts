@@ -173,7 +173,9 @@ describe('builtinContributions', () => {
 
   it('ranges the zoom slider over the camera’s zoom range', () => {
     const withRange = { ...ctx, zoomRange: { min: 0.25, max: 16 } };
-    const control = builtinContributions(withCanvas, withRange).find((c) => c.id === 'zoom-control');
+    const control = builtinContributions(withCanvas, withRange).find(
+      (c) => c.id === 'zoom-control',
+    );
     const el = control?.render?.(withRange) as ReactElement<{ min?: number; max?: number }>;
     expect([el.props.min, el.props.max]).toEqual([0.25, 16]);
   });
@@ -181,7 +183,9 @@ describe('builtinContributions', () => {
   it('gives an orbit trial reporting a zoom the zoom controls, and no scale bar', () => {
     const withOrbit = { ...bare, orbit: {} } as unknown as Instrument;
     const shown = ids(withOrbit, ctxWithZoom(2));
-    expect(shown).toEqual(expect.arrayContaining(['zoom-out', 'zoom-in', 'actual-size', 'zoom-control']));
+    expect(shown).toEqual(
+      expect.arrayContaining(['zoom-out', 'zoom-in', 'actual-size', 'zoom-control']),
+    );
     expect(shown).not.toContain('scale');
   });
 

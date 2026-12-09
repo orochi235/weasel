@@ -1,5 +1,5 @@
-import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';

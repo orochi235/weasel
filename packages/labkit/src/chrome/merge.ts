@@ -2,7 +2,8 @@
 export const SECTION_SEPARATOR = '/';
 
 /** The key a section labeled `label` inside contribution `id` folds under. */
-export const foldKeyFor = (id: string, label: string): string => `${id}${SECTION_SEPARATOR}${label}`;
+export const foldKeyFor = (id: string, label: string): string =>
+  `${id}${SECTION_SEPARATOR}${label}`;
 
 /**
  * Concatenate contribution bundles into one list, preserving order — order

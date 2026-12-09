@@ -27,7 +27,7 @@ describe('withBoundShortcuts', () => {
 describe('useBoundShortcuts on a server', () => {
   function Header() {
     const [out] = useBoundShortcuts([header]);
-    return createElement('output', null, (out?.item as { label: string }).label);
+    return createElement('output', null, (out?.item as { label: string } | undefined)?.label);
   }
 
   it('renders outside an actions provider', () => {

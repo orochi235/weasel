@@ -351,7 +351,9 @@ export function builtinContributions(
             {...settingsWrites(ctx)}
             renderers={renderers}
             collapsed={groupFolds(ctx.collapsedSections, 'settings')}
-            onCollapse={(label, next) => ctx.setSectionCollapsed(foldKeyFor('settings', label), next)}
+            onCollapse={(label, next) =>
+              ctx.setSectionCollapsed(foldKeyFor('settings', label), next)
+            }
           />
         ),
       },

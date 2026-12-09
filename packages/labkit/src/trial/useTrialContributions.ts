@@ -53,7 +53,12 @@ export function useTrialContributions({
 }: TrialContributionSources): { offered: TrialContribution[]; shown: TrialContribution[] } {
   const floating = sidebar === 'float';
   const offered = useMemo(() => {
-    refuseTransientIds([instrument.tools?.tools ?? [], instrument.chrome ?? [], trialChrome ?? [], chrome ?? []]);
+    refuseTransientIds([
+      instrument.tools?.tools ?? [],
+      instrument.chrome ?? [],
+      trialChrome ?? [],
+      chrome ?? [],
+    ]);
     const kept = suppressContributions(
       mergeContributions(
         floating ? [floatToggle] : [],
