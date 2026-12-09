@@ -1,10 +1,10 @@
 import type * as t from '@babel/types';
 import type { StoryViewport } from '../protocol/messages.ts';
 import { getOwn } from './ownKeys.ts';
-import { type Bindings, calleeName, calleeOf, isLiteralValue, stringLiteral, uncast, type Wrappers } from './ast.ts';
+import { type Bindings, calleeName, calleeOf, isLiteralValue, prop, stringLiteral, uncast, valueOf, type Wrappers } from './ast.ts';
 import { patternNames } from './topLevel.ts';
 
-type Fn = t.ArrowFunctionExpression | t.FunctionExpression | t.FunctionDeclaration;
+type Fn = t.ArrowFunctionExpression | t.FunctionExpression | t.FunctionDeclaration | t.ObjectMethod;
 
 export const isFn = (node: t.Node | undefined): node is Fn =>
   node?.type === 'ArrowFunctionExpression' || node?.type === 'FunctionExpression' || node?.type === 'FunctionDeclaration';
@@ -101,7 +101,7 @@ function declaredIn(stmts: readonly t.Statement[]): string[] {
 
 /** The names `fn` binds itself: its own name, its parameters, and what its body declares. */
 function namesBoundBy(fn: Fn): string[] {
-  const own = fn.type !== 'ArrowFunctionExpression' && fn.id ? [fn.id.name] : [];
+  const own = (fn.type === 'FunctionExpression' || fn.type === 'FunctionDeclaration') && fn.id ? [fn.id.name] : [];
   const params = fn.params.flatMap((p) => patternNames(p));
   return [...own, ...params, ...(fn.body.type === 'BlockStatement' ? declaredIn(fn.body.body) : [])];
 }
@@ -164,6 +164,22 @@ export function mayReturnStory(fn: Fn, outer: Scope, depth = 0): boolean {
   return fn.body.type === 'BlockStatement' ? returnsStory(fn.body.body, scope, depth + 1) : mayBeStory(fn.body, scope, depth + 1);
 }
 
+/**
+ * Whether calling `callee`, a member access, may hand back a story. A method an object literal declares is read by what
+ * it returns; any other method of a literal or a global's never; anything else may.
+ */
+function methodMayCallStory(callee: t.MemberExpression, scope: Scope, depth: number): boolean {
+  const own = uncast(callee.object);
+  const object = own?.type === 'ObjectExpression' ? own : valueOf(own, scope.bindings);
+  const name = memberName(callee);
+  if (object?.type === 'ObjectExpression' && name !== undefined) {
+    const method = prop(object, name, scope.bindings, scope.wrappers);
+    if (method?.type === 'ObjectMethod') return method.kind !== 'method' || mayReturnStory(method, scope, depth);
+    if (method) return mayCallStory(method, scope, depth + 1);
+  }
+  return !isLiteralValue(callee.object, scope.bindings) && !isGlobal(callee.object, scope);
+}
+
 /** Whether calling `node`, the value a callee is bound to, may hand back a story: a function by what it returns, else by whether a call made it. */
 export function mayCallStory(node: t.Node | undefined, scope: Scope, depth = 0): boolean {
   const bare = uncast(node);
@@ -205,7 +221,7 @@ export function mayBeStory(node: t.Node | undefined, scope: Scope, depth = 0): b
       if (sources) return copyMayBeStory(sources, scope, depth);
       const wrapper = scope.wrappers.get(calleeName(callee) ?? '');
       if (wrapper) return wrapper === 'story';
-      if (callee.type === 'MemberExpression') return !isLiteralValue(callee.object, scope.bindings) && !isGlobal(callee.object, scope);
+      if (callee.type === 'MemberExpression') return methodMayCallStory(callee, scope, depth);
       if (callee.type !== 'Identifier' || scope.bindings.has(callee.name)) return mayCallStory(callee, scope, depth);
       return scope.locals?.has(callee.name) || (scope.foreign?.call(callee.name) ?? true);
     }

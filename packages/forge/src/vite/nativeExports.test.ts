@@ -119,4 +119,17 @@ export const Copied = { ...other, ...basic };
 `;
     expect(names(code)).toEqual(['Restored', 'Copied']);
   });
+
+  it("reads a method an object literal declares by what it returns, and a literal's other methods as no story", () => {
+    const code = `
+const examples = { make: () => story({ render: () => null }), plain: () => ({ a: 1 }) };
+const helpers = { build() { return story({ render: () => null }); } };
+export const Basic = examples.make();
+export const Built = helpers.build();
+export const Inline = ({ make: () => story({ render: () => null }) }).make();
+export const value = examples.plain();
+export const text = examples.toString();
+`;
+    expect(names(code)).toEqual(['Basic', 'Built', 'Inline']);
+  });
 });
