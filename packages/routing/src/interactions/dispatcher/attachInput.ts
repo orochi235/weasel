@@ -8,7 +8,7 @@ import type { CursorSink, PaintedCursorState } from '@weasel-js/cursor';
 import { capturedMoveOf, createDispatchCore, holdSurface, landedNestedIn, type DispatchCore, type DispatchCoreSources } from './dispatchCore';
 import type { Dispatcher } from './dispatcherApi';
 import type { HeldPointerFeed } from './gestureDispatcherOptions';
-import { dispatcherWatch } from './dispatcherWatch';
+import { trackDispatchers } from './trackDispatchers';
 import { carryInput } from './channels/carry';
 import { contextMenuInput } from './channels/contextMenu';
 import { hoverCursorInput, type HoverCursorInput } from './channels/hoverCursor';
@@ -154,43 +154,6 @@ export function attachInput(
     for (const d of tracked.reach()) d.cancelAll('cancel', { keepUi: true });
     tracked.stop();
     src.context().keymaps?.closeAll();
-  };
-}
-
-/**
- * The dispatchers a listener set repaints for and ends at teardown: the live list, and any an event ran on that left
- * it with a gesture still held. Dispatcher-only overlays (marquee, lasso) repaint on nothing else, and the event that
- * closes a gesture still has to clear its overlay.
- */
-function trackDispatchers(
-  src: Pick<InputSources, 'dispatchers' | 'dispatchersChanged' | 'requestRedraw'>,
-  changed: () => void,
-  disposed: () => boolean,
-) {
-  const redraw = dispatcherWatch(() => {
-    src.requestRedraw();
-    changed();
-  });
-  redraw.sync(src.dispatchers());
-  const used = new Set<Dispatcher>();
-  const unsubscribe = src.dispatchersChanged(() => {
-    if (disposed()) return;
-    const live = src.dispatchers();
-    for (const d of used) if (!live.includes(d) && d.inFlight().size === 0) used.delete(d);
-    redraw.sync(live);
-  });
-  return {
-    /** An event is about to run on `d`, which may have left the live list with a gesture still held, whose ending must repaint. */
-    uses(d: Dispatcher): void {
-      used.add(d);
-      const live = src.dispatchers();
-      redraw.sync(live.includes(d) ? live : [...live, d]);
-    },
-    /** Stop hearing the live list change. The watch stays, so a re-bind's cancel clears the overlay it leaves. */
-    unsubscribe,
-    /** Every dispatcher a cancel-everything has to reach. */
-    reach: (): Set<Dispatcher> => new Set([...src.dispatchers(), ...[...used].filter((d) => d.inFlight().size > 0)]),
-    stop: (): void => { redraw.stop(); },
   };
 }
 
