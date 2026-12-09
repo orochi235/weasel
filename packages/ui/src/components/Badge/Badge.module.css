@@ -203,12 +203,18 @@ a.badge {
 .badge[data-shape='pill'] { --_edge: var(--badge-stroke-width, 1px); }
 .badge[data-shape='plain'] { --_edge: 0px; }
 .badge:is([data-shape='pill'], [data-shape='plain']) {
-  --_hit-left: calc(var(--_pad-left) + var(--_edge));
-  --_hit-right: calc(var(--_pad-right) + var(--_edge));
+  --_hit-start: calc(var(--_pad-left) + var(--_edge));
+  --_hit-end: calc(var(--_pad-right) + var(--_edge));
+}
+/* The padding is physical, so in right-to-left text the label starts over the right side's. */
+.badge:is([data-shape='pill'], [data-shape='plain']):dir(rtl) {
+  --_hit-start: calc(var(--_pad-right) + var(--_edge));
+  --_hit-end: calc(var(--_pad-left) + var(--_edge));
 }
 .badge:is([data-shape='pill'], [data-shape='plain']) > .content > .target {
-  padding: calc(var(--_pad-top) + var(--_edge)) 0 calc(var(--_pad-bottom) + var(--_edge)) var(--_hit-left);
-  margin-left: calc(-1 * var(--_hit-left));
+  padding-block: calc(var(--_pad-top) + var(--_edge)) calc(var(--_pad-bottom) + var(--_edge));
+  padding-inline: var(--_hit-start) 0;
+  margin-inline-start: calc(-1 * var(--_hit-start));
 }
 /* The label ends in a tail joined to its last word. Being nowrap is what keeps the control on
    that word's line: Chromium breaks before an inline-block whatever the text before it says,
@@ -218,11 +224,11 @@ a.badge {
 .badge:is([data-shape='pill'], [data-shape='plain']) > .content > :has(+ .remove)::after {
   content: '\2060';
   white-space: nowrap;
-  padding-right: calc(var(--wzl-space-1) + var(--_remove-size) + var(--_hit-right));
-  margin-right: calc(-1 * (var(--_remove-size) + var(--_hit-right)));
+  padding-inline-end: calc(var(--wzl-space-1) + var(--_remove-size) + var(--_hit-end));
+  margin-inline-end: calc(-1 * (var(--_remove-size) + var(--_hit-end)));
 }
 .badge:is([data-shape='pill'], [data-shape='plain']) > .content > .remove {
-  margin-left: 0;
+  margin-inline-start: 0;
 }
 .badge:is([data-shape='pill'], [data-shape='plain']) > .content > .target::after {
   padding-block: calc(var(--_pad-top) + var(--_edge)) calc(var(--_pad-bottom) + var(--_edge));
@@ -232,14 +238,14 @@ a.badge {
    closing is drawn where the tail leaves off, so the tail keeps its width and the control backs
    up into it instead. */
 .badge[data-break='clone']:is([data-shape='pill'], [data-shape='plain']) > .content > .target {
-  padding-right: var(--_hit-right);
-  margin-right: calc(-1 * var(--_hit-right));
+  padding-inline-end: var(--_hit-end);
+  margin-inline-end: calc(-1 * var(--_hit-end));
 }
 .badge[data-break='clone']:is([data-shape='pill'], [data-shape='plain']) > .content > .target::after {
-  margin-right: calc(-1 * var(--_hit-right));
+  margin-inline-end: calc(-1 * var(--_hit-end));
 }
 .badge[data-break='clone']:is([data-shape='pill'], [data-shape='plain']) > .content > .target + .remove {
-  margin-left: calc(-1 * var(--_remove-size));
+  margin-inline-start: calc(-1 * var(--_remove-size));
 }
 
 /* Mixed from what the edge is made of: a property that reads itself is a cycle, and resolves to nothing. */
@@ -261,7 +267,7 @@ a.badge:hover,
   display: inline-block;
   width: var(--_remove-size);
   height: var(--_remove-size);
-  margin-left: var(--wzl-space-1);
+  margin-inline-start: var(--wzl-space-1);
   padding: 0;
   background: transparent;
   border: 0;
