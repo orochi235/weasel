@@ -3,6 +3,8 @@ import { arcShape } from './arc';
 import { ellipseShape } from './ellipse';
 import { trackShapeD } from './pathData';
 import { lineShape } from './shape';
+import { pathShape } from './path';
+import { pathFromD } from '../paths/pathFromD';
 
 const C = { x: 0, y: 0 };
 
@@ -32,5 +34,15 @@ describe('trackShapeD', () => {
     expect(trackShapeD(quarter, -2, 1)).toBe(trackShapeD(quarter));
     const ring = ellipseShape({ center: C, radiusX: 100, radiusY: 50, start: 0, end: 0 });
     expect(trackShapeD(ring, -0.5, 0.5)).toBe(trackShapeD(ring, 0, 0.5));
+  });
+  test("a stretch of a path of two subpaths lifts the pen between them, either way round", () => {
+    const strokes = pathShape(pathFromD('M 0 0 L 100 0 M 0 50 L 100 50'))!;
+    const forward = trackShapeD(strokes, 0, 0.8);
+    expect(forward).toContain('L 100 0 M 0 50');
+    expect(forward.endsWith('L 60 50')).toBe(true);
+    const back = trackShapeD(strokes, 1, 0);
+    expect(back.startsWith('M 100 50')).toBe(true);
+    expect(back).toContain('L 0 50 M 100 0');
+    expect(back.endsWith('L 0 0')).toBe(true);
   });
 });
