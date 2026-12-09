@@ -67,9 +67,9 @@ export function inLayoutOrder<T extends ContributionBase>(contributions: readonl
 }
 
 /** The contributions addressed to `region`, `render` ones included: all a region lays out, and all it groups. */
-export function inRegion<T extends { region: string }>(
+export function inRegion<T extends { region: string }, R extends string>(
   contributions: readonly T[],
-  region: string,
-): T[] {
-  return contributions.filter((c) => c.region === region);
+  region: R,
+): (T & { region: R })[] {
+  return contributions.filter((c): c is T & { region: R } => c.region === region);
 }
