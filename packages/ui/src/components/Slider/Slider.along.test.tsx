@@ -114,8 +114,9 @@ describe('Slider on a curve', () => {
     const onRemoveThumb = vi.fn(() => true);
     const { thumbs, onChange } = mount({ thumbs: [{ value: 50 }], onRemoveThumb });
     const { point, normal } = run.at(0.5);
-    drag(thumbs[0]!, point, { x: point.x + normal.x * off, y: point.y + normal.y * off });
-    fireEvent.pointerUp(document, { pointerId: 1 });
+    const to = { x: point.x + normal.x * off, y: point.y + normal.y * off };
+    drag(thumbs[0]!, point, to);
+    fireEvent.pointerUp(document, { clientX: to.x, clientY: to.y, pointerId: 1 });
     expect(onRemoveThumb).toHaveBeenCalledTimes(removed ? 1 : 0);
     // Straight out from the arc moves no value: kept, the thumb was not edited, so nothing commits.
     if (removed) expect(values(onChange)).toHaveLength(0);

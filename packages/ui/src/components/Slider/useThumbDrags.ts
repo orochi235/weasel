@@ -77,7 +77,6 @@ export function useThumbDrags<T extends Thumb>({ props, span, scale, geometry }:
       const start = copy(thumbs);
       dragBufferRef.current = copy(seed ?? thumbs);
       setDragged(index);
-      let droppedOff = false;
       // A track press that moved a thumb previews the move as the drag begins; one that landed on its value sends nothing.
       let previewed = seed !== undefined && !sameThumbValues(seed, start);
       if (previewed) onInput(copy(seed!));
@@ -88,7 +87,6 @@ export function useThumbDrags<T extends Thumb>({ props, span, scale, geometry }:
         const buffer = dragBufferRef.current;
         if (!m || !buffer) return;
         const v = draggedValue(buffer, index, valueAt(m.g, m.length, ev.altKey), bounds);
-        if (props.onRemoveThumb) droppedOff = m.across > DROP_OFF * m.reach;
         buffer[index] = { ...buffer[index], value: v };
         previewed = true;
         onInput(copy(buffer));
@@ -100,11 +98,13 @@ export function useThumbDrags<T extends Thumb>({ props, span, scale, geometry }:
         finish(buffer, start, false, previewed, handlers);
       };
 
-      const onEnd = () => {
+      // Where the pointer is released decides a drop, and the handler the latest render passed whether it is taken.
+      const onEnd = (ev: PointerEvent) => {
         const buffer = release();
         setDragged(null);
         if (!buffer) return;
-        if (droppedOff && handlers.onRemoveThumb(index)) {
+        const m = geometry.measure(ev.clientX, ev.clientY);
+        if (m && m.across > DROP_OFF * m.reach && handlers.onRemoveThumb(index)) {
           const next = copy(buffer.filter((_, i) => i !== index));
           onInput(next);
           onChange(next);
@@ -115,7 +115,7 @@ export function useThumbDrags<T extends Thumb>({ props, span, scale, geometry }:
 
       sessionRef.current = openPointerSession(origin, down, { onMove, onEnd, onCancel }, NO_CAPTURE);
     },
-    [thumbs, onInput, onChange, handlers, valueAt, dragSpan, props, geometry, release],
+    [thumbs, onInput, onChange, handlers, valueAt, dragSpan, geometry, release],
   );
 
   const beginShiftAllDrag = useCallback(

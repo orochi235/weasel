@@ -80,6 +80,25 @@ describe('Slider remove (drag-off and right-click)', () => {
     expect(last).toEqual([{ value: 0.7 }]);
   });
 
+  it('decides a drop where the pointer is released, with the removal handler passed by then', () => {
+    const onRemoveThumb = vi.fn(() => true);
+    const ui = (remove?: (i: number) => boolean) => <Slider min={0} max={1} thumbs={[{ value: 0.3 }, { value: 0.7 }]} onInput={() => {}} onRemoveThumb={remove} />;
+    const { container, rerender } = render(ui(onRemoveThumb));
+    const thumbs = container.querySelectorAll<HTMLElement>('[role="slider"]');
+    stubRect(thumbs[0].parentElement!, { left: 0, width: 200, top: 0, bottom: 24, height: 24 });
+    fireEvent.pointerDown(thumbs[0], { clientX: 60, clientY: 12, pointerId: 1, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 60, clientY: 100, pointerId: 1 });
+    fireEvent.pointerUp(document, { clientX: 60, clientY: 12, pointerId: 1 });
+    expect(onRemoveThumb).not.toHaveBeenCalled();
+
+    rerender(ui(undefined));
+    fireEvent.pointerDown(thumbs[0], { clientX: 60, clientY: 12, pointerId: 1, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 60, clientY: 100, pointerId: 1 });
+    rerender(ui(onRemoveThumb));
+    fireEvent.pointerUp(document, { clientX: 60, clientY: 100, pointerId: 1 });
+    expect(onRemoveThumb).toHaveBeenCalledWith(0);
+  });
+
   it('right-click on thumb removes via onRemoveThumb', () => {
     const onInput = vi.fn();
     const { container } = render(
