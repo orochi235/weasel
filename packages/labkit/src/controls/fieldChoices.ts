@@ -23,5 +23,9 @@ export function FieldChoicesFrom({
   schema: PrefGroup | PrefSection;
   children: ReactNode;
 }) {
-  return createElement(FieldChoicesContext.Provider, { value: useFieldChoicesOf(schema) }, children);
+  return createElement(
+    FieldChoicesContext.Provider,
+    { value: useFieldChoicesOf(schema) },
+    children,
+  );
 }

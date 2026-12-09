@@ -56,4 +56,3 @@ export function tabRunKey(
   while (i > 0 && isTab(paths[i - 1] as string)) i--;
   return paths[i] ?? first;
 }
-
