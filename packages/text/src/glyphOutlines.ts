@@ -69,6 +69,10 @@ export function assertOutlinable(run: ResolvedRun, caller: string): void {
   // A substitute still loading serves the run once it lands.
   const { family, weight, style } = r.awaiting ?? r.resolved;
   const status = outlineStatus(family, weight, style);
+  if (status === null && requested === 'failed') {
+    fail('outlines-failed', 'the outlines registered for it failed to load; the console has the reason. '
+      + 'Register a source that loads.');
+  }
   if (status === null) {
     fail('no-outlines', `served by ${family} ${weight}/${style}, which has no outlines ` +
       'registered. Call registerFontOutlines for it.');

@@ -333,6 +333,22 @@ describe('textToPath failures', () => {
     const src = { text: 'H', style: { fontFamily: 'broken', fontSize: 40 } };
     expect(() => textToPath(src, POSE)).toThrow(expect.objectContaining({ reason: 'outlines-failed' }));
   });
+
+  it('reports an outline-only family whose bytes failed, not the substitute standing in for it', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await registerAtlas('stand-in');
+    setDefaultFontFamily('stand-in');
+    try {
+      registerFontOutlines('broken-only', {}, new ArrayBuffer(4));
+      await loadFontOutlines('broken-only');
+      const src = { text: 'H', style: { fontFamily: 'broken-only', fontSize: 40 } };
+      expect(() => textToPath(src, POSE)).toThrow(expect.objectContaining({
+        reason: 'outlines-failed', family: 'broken-only',
+      }));
+    } finally {
+      _resetFallbackForTests();
+    }
+  });
 });
 
 describe('textToPathsByPaint', () => {
