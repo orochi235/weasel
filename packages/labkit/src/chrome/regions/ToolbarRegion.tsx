@@ -25,12 +25,15 @@ export interface ToolbarRegionProps<TCtx = TrialChromeContext> {
 function renderMenu<TCtx>(id: string, item: ToolbarMenuItem<TCtx>, ctx: TCtx): ReactNode {
   const { icon, label, showLabel, shortcut, disabled, disabledReason, entries } = item;
   const glyph = icon === undefined ? null : <Icon name={icon} size={16} />;
+  const iconOnly = glyph !== null && !showLabel;
+  const keys = formatShortcut(shortcut);
   return (
     <MenuButton
       key={id}
       aria-label={label}
+      tooltip={iconOnly && !keys ? label : undefined}
       label={
-        glyph && !showLabel ? (
+        iconOnly ? (
           glyph
         ) : (
           <>
@@ -39,7 +42,7 @@ function renderMenu<TCtx>(id: string, item: ToolbarMenuItem<TCtx>, ctx: TCtx): R
           </>
         )
       }
-      shortcut={formatShortcut(shortcut)}
+      shortcut={keys}
       disabled={disabled}
       disabledReason={disabledReason}
       entries={typeof entries === 'function' ? () => entries(ctx) : entries}
