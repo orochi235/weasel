@@ -211,6 +211,11 @@ describe('ColorField', () => {
     expect(picked('#ff0000')).toBe('#00ff00');
   });
 
+  it('marks a read-only swatch as unavailable, since a color input takes no aria-readonly', () => {
+    render(<ColorField value="#112233" readOnly onChange={() => {}} aria-label="Fill" />);
+    expect(screen.getByLabelText('Fill')).toHaveAttribute('aria-disabled', 'true');
+  });
+
   it('hides the opacity slider without alpha', () => {
     render(<ColorField value="#112233" onChange={() => {}} aria-label="Fill" />);
     expect(screen.queryByLabelText('Fill opacity')).toBeNull();

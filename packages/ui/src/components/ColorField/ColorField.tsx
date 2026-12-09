@@ -91,7 +91,7 @@ export function ColorField(props: ColorFieldProps) {
   const recordApplied = useRecordApplied();
   const apply = (next: string) => onChange(next) ?? next;
 
-  const hold = useNativeHold(props, { readonlyRole: false });
+  const hold = useNativeHold(props, { readonlyRole: false, changes: true });
 
   return (
     <span
