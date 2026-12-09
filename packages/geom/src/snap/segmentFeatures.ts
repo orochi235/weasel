@@ -34,7 +34,9 @@ export function segmentExtremaT(s: Seg): number[] {
   const axis = (k: 'x' | 'y'): number[] => d.length === 2
     ? unitQuadraticRoots(0, d[1][k] - d[0][k], d[0][k])
     : unitQuadraticRoots(d[0][k] - 2 * d[1][k] + d[2][k], 2 * (d[1][k] - d[0][k]), d[0][k]);
-  return [...axis('x'), ...axis('y')].sort((p, q) => p - q);
+  // A double root, or a cusp where both axes turn at once, is one parameter.
+  const ts = [...axis('x'), ...axis('y')].sort((p, q) => p - q);
+  return ts.filter((t, i) => i === 0 || t - ts[i - 1] > 1e-9);
 }
 
 /** Roots of `f` on [0, 1]: sign changes between samples, closed by bisection. */
