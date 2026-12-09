@@ -19,6 +19,20 @@ function item(id: string, over: Partial<TrialContribution> = {}): TrialContribut
 }
 
 describe('ToolbarRegion', () => {
+  it('sets every end group past one spacer, together at the far end', () => {
+    const { container } = renderWithIcons(
+      <ToolbarRegion
+        contributions={[
+          item('draw'),
+          item('load', { group: 'trial', end: true }),
+          item('share', { group: 'custom', end: true }),
+        ]}
+        ctx={ctx}
+      />,
+    );
+    expect(container.querySelectorAll('[data-bar-spacer]')).toHaveLength(1);
+  });
+
   it('renders nothing when it has no contributions', () => {
     const { container } = renderWithIcons(<ToolbarRegion contributions={[]} ctx={ctx} />);
     expect(container).toBeEmptyDOMElement();

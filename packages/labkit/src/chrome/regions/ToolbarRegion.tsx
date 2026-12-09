@@ -79,7 +79,7 @@ function renderEntry<TCtx>(c: RegionContribution<TCtx>, ctx: TCtx): ReactNode {
   );
 }
 
-/** Lays a bar's contributions out, grouped by their `group`. */
+/** Lays a bar's contributions out, grouped by their `group`. Groups marked `end` sit past one spacer at the far end. */
 export function ToolbarRegion<TCtx = TrialChromeContext>({
   contributions,
   ctx,
@@ -89,12 +89,14 @@ export function ToolbarRegion<TCtx = TrialChromeContext>({
   const mine = inRegion(contributions, region);
   if (mine.length === 0) return null;
   const groups = groupsOf(mine);
+  // One spacer before the end groups, so they sit together at the far end rather than spread across the bar.
+  const firstEnd = groups.find((g) => g.end);
   // A trial's bar is a compact strip of its own; the lab's sits in the shell header, which draws the strip.
   const strip = region !== 'header';
   return (
     <Bar label={label} roving size={strip ? 'sm' : undefined} framed={strip ? 'band' : undefined}>
       {groups.map((g) => (
-        <Bar.Group key={g.id} end={g.end} aria-label={g.named ? g.key : undefined}>
+        <Bar.Group key={g.id} end={g === firstEnd} aria-label={g.named ? g.key : undefined}>
           {g.entries.map((c) => renderEntry(c, ctx))}
         </Bar.Group>
       ))}
