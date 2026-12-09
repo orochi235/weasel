@@ -124,9 +124,9 @@ function createContourBuilder(): ContourBuilder {
       aT![lastIdx] = 0;
     },
     close() {
-      if (!current) return;
+      if (!current || current.closed) return;
       current.closed = true;
-      if (pts && aA && aB && aT) dropped = dropDuplicateClosingPoint(pts, aA, aB, aT) ?? dropped;
+      if (pts && aA && aB && aT) dropped = dropDuplicateClosingPoint(pts, aA, aB, aT);
     },
     finish() {
       if (current) commit(current);
