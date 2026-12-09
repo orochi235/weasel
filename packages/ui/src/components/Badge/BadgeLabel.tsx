@@ -1,4 +1,4 @@
-import type { FocusEvent, HTMLAttributes, KeyboardEvent, MouseEvent, ReactNode } from 'react';
+import type { ComponentProps, FocusEvent, HTMLAttributes, KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import s from './Badge.module.css';
 import { Focusable, Tooltip, TooltipTrigger } from '../Tooltip';
 
@@ -55,11 +55,12 @@ export function BadgeTarget(props: BadgeTargetProps) {
   const onOwnKey = (key: string, act: (e: KeyboardEvent) => void) => (e: KeyboardEvent) => {
     if (e.key === key && e.target === e.currentTarget) act(e);
   };
-  let target;
+  let target: ComponentProps<typeof Focusable>['children'];
   if (element === 'a') {
     target = <a {...shared} href={href}>{children}</a>;
   } else if (element === 'button') {
     target = (
+      // biome-ignore lint/a11y/useSemanticElements: the label wraps with the badge's text, and a <button> is an atomic inline-block that cannot.
       <span
         {...shared}
         role="button"

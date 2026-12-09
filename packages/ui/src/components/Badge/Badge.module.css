@@ -285,7 +285,9 @@ a.badge:hover,
   align-self: baseline;
   margin-top: calc(-1 * var(--_remove-size));
   bottom: calc(0.35em - var(--_remove-size) / 2);
-  bottom: calc(0.5cap - var(--_remove-size) / 2);
+}
+@supports (height: 1cap) {
+  .remove { bottom: calc(0.5cap - var(--_remove-size) / 2); }
 }
 .remove:hover { background: color-mix(in oklab, currentColor 20%, transparent); }
 .remove > svg {
