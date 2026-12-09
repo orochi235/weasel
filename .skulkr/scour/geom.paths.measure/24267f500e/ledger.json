@@ -780,6 +780,33 @@
      5
     ]
    }
+  },
+  {
+   "id": "D30",
+   "claim": "roundRectPath writes duplicate consecutive points when the radius is half a side (pill shapes)",
+   "where": "packages/geom/src/paths/markers.ts:79 (roundRectPath)",
+   "severity": "low",
+   "scenario": "`roundRectPath(0, 0, 40, 20, 10)` clamps the radius to 10 = height/2. The right corners' arcs then end and start at the same point (x+w, y+r): the top-right arc's last sample and the bottom-right arc's first sample. The path gets a zero-length `L` at each side that has no straight run. A stroked pill marker then has degenerate segments, where join and miter math has no direction to work from. The answer should skip a corner's first sample when it equals the previous corner's last.",
+   "size": "function",
+   "cause": "every corner emits both of its end samples, even when the straight run between corners has no length",
+   "confidence": "sure",
+   "fix": [
+    "packages/geom/src/paths/markers.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D4",
+    "sightings": [
+     2,
+     7,
+     10,
+     12,
+     13
+    ]
+   }
   }
  ],
  "target": 2600,
