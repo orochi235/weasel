@@ -57,7 +57,7 @@ function wholePicture(el: HTMLElement | null): string {
   return svg.outerHTML;
 }
 
-/** The picture, inside a pane that shows part of it and starts scrolled partway when the condition asks. */
+/** The picture, inside a pane that shows part of it when the condition asks. */
 function Stage({
   config,
   picture,
@@ -67,10 +67,6 @@ function Stage({
   picture: RefObject<HTMLDivElement | null>;
   frame: RefObject<HTMLDivElement | null>;
 }) {
-  const size = pictureSize(config);
-  useLayoutEffect(() => {
-    if (config.scrolled && frame.current) frame.current.scrollTop = size.height * SCROLLED_STARTS;
-  }, [config.scrolled, size.height]);
   // The scrolled pane's height follows the picture's, which only the condition knows.
   const height = {
     ['--lk-cal-frame-h' as string]: `${scrolledPaneHeight(config)}px`,
@@ -100,6 +96,11 @@ function Trial({
 }) {
   const ref = useTrialPicture(pictures, trial);
   const frame = useRef<HTMLDivElement | null>(null);
+  const height = pictureSize(config).height;
+  // A scrolled pane starts scrolled partway down.
+  useLayoutEffect(() => {
+    if (config.scrolled && frame.current) frame.current.scrollTop = height * SCROLLED_STARTS;
+  }, [config.scrolled, height]);
   return (
     <div className="lk-cal">
       <Stage config={config} picture={ref} frame={frame} />
