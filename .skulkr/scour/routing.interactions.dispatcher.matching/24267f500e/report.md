@@ -5,7 +5,7 @@ Repeated blind reviews of the area `routing.interactions.dispatcher.matching` (1
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (15.6%). The next defect should cost about $0.19. `skulkr scour report routing.interactions.dispatcher.matching` rewrites this file from the ledger.
+Not stopped yet. The next defect should cost about $0.19. `skulkr scour report routing.interactions.dispatcher.matching` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -31,7 +31,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         3 |       16 |       20.5 |    4.5 |    22.5% |       – |
 | all sources | Chao2     |        45 |       53 |        8.0 |   15.4 |    15.6% |       – |
 
 ## Defects

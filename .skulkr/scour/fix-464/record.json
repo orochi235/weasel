@@ -1,0 +1,87 @@
+{
+ "run": 464,
+ "area": "routing.interactions.dispatcher.matching",
+ "commit": "3a4feaf0b67ad4d632974d44dc92784577d80271",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 2,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T20:39:35.525Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "3a4feaf0b67ad4d632974d44dc92784577d80271",
+   "defects": [
+    {
+     "id": "D45",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/predict.ts",
+      "packages/routing/src/interactions/dispatcher/channels/keyboard.ts"
+     ]
+    },
+    {
+     "id": "D51",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/gestureRun.ts",
+      "packages/routing/src/interactions/dispatcher/dispatcher.ts",
+      "packages/routing/src/interactions/dispatcher/predict.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D45",
+     "verdict": "fixed",
+     "line": "[D45] (scour): fixed 1ddac59175 (guided)",
+     "sha": "1ddac59175"
+    },
+    {
+     "id": "D51",
+     "verdict": "fixed",
+     "line": "[D51] (scour): fixed 34525411f2 (guided)",
+     "sha": "34525411f2"
+    }
+   ],
+   "commits": 13,
+   "branch": "scour461-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 40,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3754,
+     "total": 3754
+    },
+    "gui": true,
+    "tip": "eb7d1a3a25e8efa28d9c9779040ad23ec359d635"
+   },
+   "repairs": 0,
+   "costUsd": 1.0819924857142857,
+   "minutes": 20.12845,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 461,
+   "area": "routing.interactions.dispatcher_1"
+  },
+  {
+   "run": 462,
+   "area": "routing.interactions.dispatcher.channels"
+  },
+  {
+   "run": 463,
+   "area": "routing.interactions.dispatcher.gestures"
+  },
+  {
+   "run": 464,
+   "area": "routing.interactions.dispatcher.matching"
+  }
+ ]
+}
