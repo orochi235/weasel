@@ -25,7 +25,7 @@ describe('isDeclarationHonored', () => {
     ['opacity', '50%'], ['fill-opacity', '25%'], ['font-size', '150%'], ['fill', 'context-stroke'],
     ['display', 'none'], ['visibility', 'hidden'],
     ['fill', 'initial'], ['fill', 'unset'], ['opacity', 'initial'], ['opacity', 'unset'],
-    ['vector-effect', 'inherit'], ['dominant-baseline', 'central'],
+    ['vector-effect', 'inherit'], ['clip-path', 'inherit'], ['dominant-baseline', 'central'],
   ])('honors %s: %s', (prop, value) => {
     expect(isDeclarationHonored(prop, value)).toBe(true);
   });

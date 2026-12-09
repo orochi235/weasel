@@ -157,8 +157,9 @@ export function presentationAttribute(el: Element, prop: PropertyName): string |
   return raw == null || isDeclarationInvalid(prop, raw) ? null : raw;
 }
 
-/** The properties that do not inherit whose reader follows an explicit `inherit` to the parent (`isNonScalingStroke`). */
-const FOLLOWS_INHERIT: ReadonlySet<string> = new Set(['vector-effect']);
+/** The properties that do not inherit whose reader follows an explicit `inherit` to the parent (`isNonScalingStroke`,
+ *  `clipFor`). */
+const FOLLOWS_INHERIT: ReadonlySet<string> = new Set(['vector-effect', 'clip-path']);
 
 /**
  * Whether a declaration of `prop: value` would change what this parser

@@ -80,6 +80,17 @@ function resetsToNone(raw: string): boolean {
   return word !== 'inherit' && CSS_WIDE_KEYWORDS.has(word);
 }
 
+/** `el`'s cascaded `clip-path`, an explicit `inherit` taking its parent's; null where none is set. */
+function cascadedClipPath(el: Element): string | null {
+  let at: Element | null = el;
+  let raw = ownProp(el, 'clip-path');
+  while (raw?.trim().toLowerCase() === 'inherit') {
+    at = at?.parentElement ?? null;
+    raw = at ? ownProp(at, 'clip-path') : null;
+  }
+  return raw;
+}
+
 /** The outline a `clip-path` attribute names, in the element's own user space
  *  — the space `ctm` maps into, which is also where its children's geometry
  *  lands. */
@@ -89,7 +100,7 @@ export function clipFor(
   clips: ClipTable,
   onWarn: (m: string) => void,
 ): Path | undefined {
-  const raw = ownProp(el, 'clip-path');
+  const raw = cascadedClipPath(el);
   if (raw == null || resetsToNone(raw)) return undefined;
   const ref = readProperty('clip-path', raw);
   if (ref === 'none') return undefined;

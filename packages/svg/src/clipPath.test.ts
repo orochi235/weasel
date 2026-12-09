@@ -118,3 +118,18 @@ describe('a <clipPath> with no geometry', () => {
     expect(clip).toMatchObject({ kind: 'rect', width: 0, height: 0 });
   });
 });
+
+describe('clip-path: inherit', () => {
+  it("takes the parent's clip reference, in the child's own user space", () => {
+    const out = parse(`<g clip-path="url(#c)"><g clip-path="inherit" transform="translate(10 0)">${INNER}</g></g>`);
+    expect(out.warnings).toEqual([]);
+    const inner = (out.nodes[0] as SvgGroupNode).children[0] as SvgGroupNode;
+    expect(inner.clip).toEqual({ kind: 'rect', x: 11, y: 2, width: 3, height: 4 });
+  });
+
+  it('clips nothing where the parent sets no clip', () => {
+    const out = parse(`<g><g style="clip-path: inherit">${INNER}</g></g>`);
+    expect(out.warnings).toEqual([]);
+    expect(((out.nodes[0] as SvgGroupNode).children[0] as SvgGroupNode).clip).toBeUndefined();
+  });
+});
