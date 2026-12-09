@@ -207,21 +207,9 @@ function missing(ex: Exercise, marks: readonly Annotation[], content: Dims): Exe
   };
 }
 
-/** One exercise's score: the mark of the expected kind in its cell that fits its guide best. */
-export function scoreExercise(
-  ex: Exercise,
-  marks: readonly Annotation[],
-  content: Dims,
-  pxPerUnit: number,
-): ExerciseScore {
-  let best: { m: Annotation; g: Geometry } | null = null;
-  for (const m of marks) {
-    if (m.kind !== ex.expect || !inArea(ex, m, content)) continue;
-    const g = geometry(ex, m, content);
-    if (!best || g.error < best.g.error) best = { m, g };
-  }
-  if (!best) return missing(ex, marks, content);
-  const { m, g } = best;
+/** How one mark scores against the exercise. */
+function scoreMark(ex: Exercise, m: Annotation, content: Dims, pxPerUnit: number): ExerciseScore {
+  const g = geometry(ex, m, content);
   const style = styleChecks(ex, m);
   const reasons = [
     failure(ex, g, pxPerUnit),
@@ -243,6 +231,29 @@ export function scoreExercise(
     ...style,
     ...(reasons.length > 0 ? { reason: reasons.join('; ') } : {}),
   };
+}
+
+/** Whether `a` ranks above `b`: a pass above a failure, then the smaller error. */
+function ranksAbove(a: ExerciseScore, b: ExerciseScore): boolean {
+  if (a.status !== b.status) return a.status === 'pass';
+  return (a.error ?? Infinity) < (b.error ?? Infinity);
+}
+
+/** One exercise's score: of the marks of the expected kind in its cell, a passing one if any does, the one that fits
+ *  its guide best among those. */
+export function scoreExercise(
+  ex: Exercise,
+  marks: readonly Annotation[],
+  content: Dims,
+  pxPerUnit: number,
+): ExerciseScore {
+  let best: ExerciseScore | null = null;
+  for (const m of marks) {
+    if (m.kind !== ex.expect || !inArea(ex, m, content)) continue;
+    const s = scoreMark(ex, m, content, pxPerUnit);
+    if (!best || ranksAbove(s, best)) best = s;
+  }
+  return best ?? missing(ex, marks, content);
 }
 
 /** Every exercise's score, in exercise order. */

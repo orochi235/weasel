@@ -409,6 +409,15 @@ describe('width and color', () => {
     expect(scoreExercise(ex, [m], CONTENT, 1).status).toBe('pass');
   });
 
+  test('a passing retry is scored over a closer failed attempt', () => {
+    const ex = exercise('band');
+    const { a, b } = segOf(ex);
+    const thin = lineMark('line', a, b);
+    const thick = lineMark('line', shift(a, 1), b, { width: 8 });
+    const s = scoreExercise(ex, [thin, thick], CONTENT, 1);
+    expect(s).toMatchObject({ status: 'pass', markId: thick.id });
+  });
+
   test('exercises asking for no width or color report none', () => {
     const ex = exercise('rect');
     const s = scoreExercise(ex, [mark('rect', boxOf(ex), undefined, { width: 9 })], CONTENT, 1);
