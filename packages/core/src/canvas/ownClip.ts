@@ -1,7 +1,8 @@
 import { pathThroughPoseFrame, type Path } from '@weasel-js/geom';
-import { findShapeSilhouette, type NodeShapes } from 'canvas/NodeShape';
+import { findShapeSilhouette, nodeShapesOf, type NodeShapes } from 'canvas/NodeShape';
 import { isRectPose } from 'core/geometry/autoPoseDescriptor';
 import { nodeMemo } from 'core/scene/nodeMemo';
+import { setDepClipReader } from 'core/scene/booleanOfChildren';
 import type { ClipFromPoseFn, Node, NodeClip } from 'core/scene/types';
 import { groupBoxPath } from './nodeShapes/groupBoxPainter';
 
@@ -44,3 +45,8 @@ export function ownClipOf<TPose>(
   if (node.clip !== 'outline') return null;
   return clipOutline(node as unknown as Node<unknown, string, TPose>, pose, derived, shapes, scale);
 }
+
+// A group operand of a boolean group is cut to the clip it shows its children through.
+setDepClipReader((dep) => ownClipOf(
+  dep.node as ClipBearing<unknown>, dep.pose, () => dep.path, dep.scene ? nodeShapesOf(dep.scene) : undefined,
+));

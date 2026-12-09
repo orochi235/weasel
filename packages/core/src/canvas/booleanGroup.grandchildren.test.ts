@@ -10,6 +10,7 @@ import type { NodeId, RectPose, Scene } from 'core/scene/types';
 import type { PoseComposition } from 'core/scene/composeFrame';
 import { sceneDerivedPathOf } from './derivedPath';
 import './NodeShape';
+import './ownClip';
 
 type Data = { shape?: string; boolean?: string };
 const box = (x: number, y: number, width = 100, height = 100): RectPose => ({ x, y, width, height });
@@ -58,4 +59,15 @@ describe('a group inside a boolean group', () => {
     scene.overrides.set(b, { pose: box(400, 400) } as never);
     expect(covers(pathOf(scene, group), 450, 450)).toBe(true);
   });
+
+  it('shows only what its clip lets through', () => {
+    const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const group = scene.add({ ...booleanGroupFields<RectPose>(), layer: 'main', pose: box(0, 0, 0, 0), data: { boolean: 'union' } });
+    const clipped = scene.add({ kind: 'group', layer: 'main', parent: group, pose: box(0, 0, 50, 100), data: {}, clip: 'outline' });
+    scene.add({ kind: 'mark', layer: 'main', parent: clipped, pose: box(0, 0), data: { shape: 'rect' } });
+    scene.add({ kind: 'mark', layer: 'main', parent: group, pose: box(300, 0), data: { shape: 'rect' } });
+    const p = pathOf(scene, group);
+    expect([covers(p, 25, 50), covers(p, 75, 50), covers(p, 350, 50)]).toEqual([true, false, true]);
+  });
 });
+

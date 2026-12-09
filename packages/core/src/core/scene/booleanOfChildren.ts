@@ -27,11 +27,27 @@ export function setDepOutlineReader(read: DepOutline): void {
   outlineOf = read;
 }
 
-/** `dep`'s outline as one operand: a group's is the union of everything shown inside it. */
+/** The clip a dependency imposes on its children in world coordinates, or `null` for none. */
+export type DepClip = (dep: DerivedDep<unknown>) => Path | null;
+
+// Clips are read by the canvas layer (`canvas/ownClip`), which installs this when it loads.
+let clipOf: DepClip = () => null;
+
+/** @internal Installed by `canvas/ownClip`. */
+export function setDepClipReader(read: DepClip): void {
+  clipOf = read;
+}
+
+/** `dep`'s outline as one operand: a group's is the union of everything shown inside it, cut to its own clip. */
 export function operandOf(dep: DerivedDep<unknown>): Path | null {
   if (dep.node.kind !== 'group') return outlineOf(dep);
   const inside = outlinesOf(dep.children ?? []);
-  return inside.length <= 1 ? inside[0] ?? null : booleanOfPaths('union', inside);
+  const shown = inside.length <= 1 ? inside[0] ?? null : booleanOfPaths('union', inside);
+  if (shown === null) return null;
+  const clip = clipOf(dep);
+  if (clip === null) return shown;
+  const cut = booleanOfPaths('intersect', [shown, clip]);
+  return cut.commands.length === 0 ? null : cut;
 }
 
 function outlinesOf(deps: readonly (DerivedDep<unknown> | undefined)[]): Path[] {
