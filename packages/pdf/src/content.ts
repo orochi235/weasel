@@ -18,7 +18,8 @@ const below = (x: number) => (x > 0 && x < 1 ? -Math.floor(Math.log10(x)) : 0);
 export function affinePlaces(m: readonly number[], decimals = 4): number[] {
   const [a, b, c, d] = [m[0]!, m[1]!, m[2]!, m[3]!];
   const [ab, cd] = [Math.hypot(a, b), Math.hypot(c, d)];
-  const angle = below(Math.abs(a * d - b * c) / (ab * cd));
+  const sine = Math.abs(a * d - b * c) / (ab * cd);
+  const angle = sine > 0 && sine < 1 ? Math.floor(-Math.log10(sine)) : 0;
   const [pa, pc] = [decimals + angle + below(ab), decimals + angle + below(cd)];
   return [pa, pa, pc, pc, decimals, decimals];
 }
