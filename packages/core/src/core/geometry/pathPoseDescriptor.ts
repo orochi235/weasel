@@ -3,6 +3,8 @@ import {
   boundsOfPath,
   coordsFrom,
   lerp,
+  originFor,
+  ORIGIN_THRESHOLD,
   lerpCorners,
   translatePath,
   transformPath,
@@ -17,6 +19,19 @@ function samePolygonShape(a: PolygonPath, b: PolygonPath): boolean {
   if (a.coords.length !== b.coords.length || a.commands.length !== b.commands.length) return false;
   for (let i = 0; i < a.commands.length; i++) if (a.commands[i] !== b.commands[i]) return false;
   return true;
+}
+
+/** `base` moved to the interleaved world pairs `world`, measured from its own origin while every pair lies within
+ *  `ORIGIN_THRESHOLD` of it, else from the origin `originFor` picks for them. */
+function withWorldCoords(base: PolygonPath, world: ArrayLike<number>): PolygonPath {
+  const ox = base.origin?.x ?? 0, oy = base.origin?.y ?? 0;
+  let fits = true;
+  for (let i = 0; i + 1 < world.length && fits; i += 2) {
+    fits = Math.abs(world[i]! - ox) < ORIGIN_THRESHOLD && Math.abs(world[i + 1]! - oy) < ORIGIN_THRESHOLD;
+  }
+  const origin = fits ? base.origin : originFor(world);
+  const { origin: _origin, ...rest } = base;
+  return origin ? { ...rest, coords: coordsFrom(origin, world), origin } : { ...rest, coords: coordsFrom(undefined, world) };
 }
 
 /**
@@ -52,11 +67,9 @@ export const pathPoseDescriptor: PoseDescriptor<Path> = {
       const mid = new Float64Array(aw.length);
       for (let i = 0; i < aw.length; i++) mid[i] = lerp(aw[i], bw[i], t);
       // What does not interpolate is the nearer end's, as `lerpCorners` takes a corner's shape.
-      const near = t < 0.5 ? a : b;
-      const next = coordsFrom(near.origin, mid);
-      const { corners: _a, ...bare } = near;
+      const { corners: _a, ...bare } = withWorldCoords(t < 0.5 ? a : b, mid);
       const corners = lerpCorners(a.corners, b.corners, t);
-      return corners ? { ...bare, coords: next, corners } : { ...bare, coords: next };
+      return corners ? { ...bare, corners } : bare;
     }
     throw new Error('pathPoseDescriptor.lerp: incompatible path shapes');
   },
@@ -86,12 +99,12 @@ export const pathPoseDescriptor: PoseDescriptor<Path> = {
     return {
       count,
       to: (p) => (fits(p) ? Array.from(worldCoords(p)) : []),
-      from: (a) => ({ ...like, coords: coordsFrom(like.origin, a as ArrayLike<number>) }),
+      from: (a) => withWorldCoords(like, a as ArrayLike<number>),
       add: (p, d) => {
         if (!fits(p)) return p;
         const moved = Float64Array.from(worldCoords(p));
         for (let i = 0; i < moved.length; i++) moved[i]! += d[i]!;
-        return { ...p, coords: coordsFrom(p.origin, moved) };
+        return withWorldCoords(p, moved);
       },
       write: (p, out, at) => {
         if (!fits(p)) return;
