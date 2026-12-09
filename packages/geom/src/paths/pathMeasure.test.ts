@@ -72,6 +72,25 @@ describe('measurePath', () => {
   });
 });
 
+describe('measurePath at a coarse flattening tolerance', () => {
+  it('measures a curved loop by its length, not as a point', () => {
+    const path = pathFromD('M0 0 C0 10 10 10 0 0 Z');
+    const m = measurePath(path, { flattenTolerance: 100 })!;
+    expect(m.length).toBeCloseTo(pathLengthTable(path).total, 9);
+    expect(m.length).toBeGreaterThan(0);
+    const half = m.at(m.length / 2).point;
+    expect(Math.hypot(half.x, half.y)).toBeGreaterThan(1);
+  });
+
+  it('finds a point lying on the curve at no distance', () => {
+    const m = measurePath(pathFromD('M0 0 Q0 20 10 0'), { flattenTolerance: 100 })!;
+    const hit = m.nearest({ x: 2.5, y: 10 });
+    expect(hit.distance).toBeLessThan(1e-6);
+    expect(hit.point.x).toBeCloseTo(2.5, 6);
+    expect(hit.point.y).toBeCloseTo(10, 6);
+  });
+});
+
 describe('measurePath at a pen lift', () => {
   it('answers at the length where one run ends with that run\'s end, as the length table does', () => {
     const lifted = pathFromD('M0 0 H10 M100 0 H110');
