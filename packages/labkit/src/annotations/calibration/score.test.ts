@@ -397,6 +397,15 @@ describe('scoreAll', () => {
     expect(scores.every((s) => s.status === 'missing')).toBe(true);
   });
 
+  test('a stroke centered on the edge two cells share is scored in only one of them', () => {
+    const m = mark('stroke', { x: 310, y: 188, width: 20, height: 0 }, [
+      { x: 310, y: 188 },
+      { x: 330, y: 188 },
+    ]);
+    const scores = scoreAll(EXERCISES, [m], CONTENT, 1);
+    expect(scores.filter((s) => s.markId === m.id).map((s) => s.id)).toEqual(['freehand-sine']);
+  });
+
   test('one mark fills only its own exercise', () => {
     const ex = exercise('ellipse');
     const scores = scoreAll(EXERCISES, [mark('ellipse', boxOf(ex))], CONTENT, 1);

@@ -146,10 +146,16 @@ function geometry(ex: Exercise, m: Annotation, content: Dims): Geometry {
 
 const center = (b: Box): Pt => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
 
+/** Whether `p` is in the cell `b`, which holds its top and left edges but not its bottom and right ones, so a point on
+ *  an edge two cells share belongs to one of them. */
+function inCell(p: Pt, b: Box): boolean {
+  return p.x >= b.x && p.x < b.x + b.width && p.y >= b.y && p.y < b.y + b.height;
+}
+
 /** Whether a mark sits in the exercise's cell: its bounds' center does, or a text label's origin. */
 function inArea(ex: Exercise, m: Annotation, content: Dims): boolean {
   const box = markBox(m, content);
-  return inBox(ex.expect === 'text' ? box : center(box), ex.area);
+  return inCell(ex.expect === 'text' ? box : center(box), ex.area);
 }
 
 function normalColor(c: string): string {
