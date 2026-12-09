@@ -1,0 +1,234 @@
+{
+ "run": 500,
+ "area": "labkit.chrome.bars",
+ "commit": "76c5f58feef714f3380a821263a7f6b0b3641ed5",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 12,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T22:45:26.365Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "76c5f58feef714f3380a821263a7f6b0b3641ed5",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/chrome/regions/StatusRegion.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/chrome/regions/TitleBarRegion.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/chrome/regions/ToolbarRegion.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/chrome/regions/StatusRegion.tsx",
+      "packages/labkit/src/chrome/regions/TitleBarRegion.tsx",
+      "packages/labkit/src/chrome/regions/ViewportRegion.tsx",
+      "packages/labkit/src/chrome/regions/ToolbarRegion.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/chrome/regions/ToolbarRegion.tsx"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/chrome/regions/ViewportRegion.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/chrome/trialActions.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/chrome/trialActions.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/chrome/trialActions.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/chrome/types.ts",
+      "packages/labkit/src/chrome/merge.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/chrome/types.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ZoomControl/ZoomControl.module.css"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed f1831be302 (guided)",
+     "sha": "f1831be302"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 58561d0a41 (guided)",
+     "sha": "58561d0a41"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed f5e50e9671 (guided)",
+     "sha": "f5e50e9671"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 58561d0a41 (guided)",
+     "sha": "58561d0a41"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 9ca3003fe3 (guided)",
+     "sha": "9ca3003fe3"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 49692857f7 (guided)",
+     "sha": "49692857f7"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed ef59875ba0 (guided)",
+     "sha": "ef59875ba0"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed bc79c03d7c (guided)",
+     "sha": "bc79c03d7c"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 647f42302e (guided)",
+     "sha": "647f42302e"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 5982bd4086 (guided)",
+     "sha": "5982bd4086"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed af0938a279 (guided)",
+     "sha": "af0938a279"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 90690db134 (guided)",
+     "sha": "90690db134"
+    }
+   ],
+   "commits": 23,
+   "branch": "scour500-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 47,
+    "testFiles": {
+     "failed": 0,
+     "passed": 631,
+     "total": 631
+    },
+    "gui": true,
+    "tip": "3dc1f195ed0831b57c48b782f8f2e681d4853f3f"
+   },
+   "repairs": 0,
+   "costUsd": 8.014750080000002,
+   "minutes": 33.21771666666667,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 500,
+   "area": "labkit.chrome.bars"
+  },
+  {
+   "run": 501,
+   "area": "labkit.chrome.panes"
+  },
+  {
+   "run": 502,
+   "area": "labkit.chrome.shell"
+  }
+ ],
+ "groupFiles": [
+  "packages/labkit/src/chrome/regions/StatusRegion.tsx",
+  "packages/labkit/src/chrome/regions/TitleBarRegion.tsx",
+  "packages/labkit/src/chrome/regions/ToolbarRegion.tsx",
+  "packages/labkit/src/chrome/regions/ViewportRegion.tsx",
+  "packages/labkit/src/chrome/trialActions.tsx",
+  "packages/labkit/src/chrome/types.ts",
+  "packages/labkit/src/chrome/merge.ts",
+  "packages/ui/src/components/ZoomControl/ZoomControl.module.css",
+  "packages/labkit/src/chrome/regions/SidebarRegion.tsx",
+  "packages/labkit/src/trial/useTrialChromeContext.ts",
+  "packages/labkit/src/chrome/regions/SidebarPanes.tsx",
+  "packages/labkit/src/chrome/builtins.tsx",
+  "packages/labkit/src/chrome/ChromeRegions.stories.tsx",
+  "packages/labkit/src/chrome/LabChrome.tsx",
+  "packages/labkit/src/chrome/labTypes.ts",
+  "packages/labkit/src/trial/useTrialContributions.ts"
+ ],
+ "verifyRefused": "2026-12-09T23:16:57.374Z",
+ "relanded": "2026-12-09T23:18:40.210Z"
+}

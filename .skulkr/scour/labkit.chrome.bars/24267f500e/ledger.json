@@ -1,0 +1,379 @@
+{
+ "area": "labkit.chrome.bars",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/labkit/src/chrome/regions/StatusRegion.tsx",
+  "packages/labkit/src/chrome/regions/TitleBarRegion.tsx",
+  "packages/labkit/src/chrome/regions/ToolbarRegion.tsx",
+  "packages/labkit/src/chrome/regions/ViewportRegion.less",
+  "packages/labkit/src/chrome/regions/ViewportRegion.tsx",
+  "packages/labkit/src/chrome/regions/groupsOf.ts",
+  "packages/labkit/src/chrome/trialActions.tsx",
+  "packages/labkit/src/chrome/types.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0151296,
+   "minutes": 0.14308333333333334,
+   "at": "2026-12-05T21:53:59.706Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "c1cbb7b3ca6e50574bff36ac5dd65e36e4f22ce3",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.304294,
+   "minutes": 2.1351666666666667,
+   "at": "2026-12-05T21:56:08.888Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2496348,
+   "minutes": 1.60775,
+   "at": "2026-12-05T21:57:45.642Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2950484,
+   "minutes": 1.8062833333333335,
+   "at": "2026-12-05T21:59:34.332Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3787176,
+   "minutes": 1.7233,
+   "at": "2026-12-05T22:01:18.020Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A contribution for another region can move a title-bar action into the trailing group.",
+   "where": "packages/labkit/src/chrome/regions/TitleBarRegion.tsx and packages/labkit/src/chrome/regions/groupsOf.ts",
+   "severity": "low",
+   "scenario": "In a mixed-region list, a contribution for another region shares a group with a title-bar action and marks the group as trailing. The title-bar action moves even though the other contribution never renders there.",
+   "fix": [
+    "packages/labkit/src/chrome/regions/TitleBarRegion.tsx"
+   ],
+   "cause": "The title bar computes group placement before filtering contributions by region.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Region renderers display custom contributions addressed to other regions.",
+   "where": "packages/labkit/src/chrome/regions/ToolbarRegion.tsx:51 (renderEntry), packages/labkit/src/chrome/regions/StatusRegion.tsx:38 (StatusRegion), packages/labkit/src/chrome/regions/TitleBarRegion.tsx:22 (renderEntry), packages/labkit/src/chrome/regions/ViewportRegion.tsx:31 (ViewportRegion)",
+   "severity": "medium",
+   "scenario": "Pass one mixed TrialContribution array to the exported region components, with a status contribution that renders a live counter and a toolbar command. The counter renders in the toolbar, viewport and title bar as well as the status bar. A foreign contribution sharing a group can also move local items to the end. Each region should only use the contributions addressed to it.",
+   "size": "function",
+   "cause": "region matching happens after grouping and only applies to item contributions",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/chrome/regions/StatusRegion.tsx",
+    "packages/labkit/src/chrome/regions/TitleBarRegion.tsx",
+    "packages/labkit/src/chrome/regions/ViewportRegion.tsx",
+    "packages/labkit/src/chrome/regions/ToolbarRegion.tsx"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "Start-marked entries can render behind unmarked entries.",
+   "where": "packages/labkit/src/chrome/regions/groupsOf.ts:43 (groupsOf)",
+   "severity": "low",
+   "scenario": "Declare a start-marked toolbar action in group tools, a second start-marked action with no group, and an ordinary action in group tools. After merge puts both start entries first, grouping pulls the ordinary tools member in front of the second start entry, despite ContributionBase.start promising precedence over every unmarked entry. A start-only action in a group with an end member likewise moves behind ordinary near-end groups.",
+   "fix": [
+    "packages/labkit/src/chrome/types.ts",
+    "packages/labkit/src/chrome/merge.ts"
+   ],
+   "size": "design",
+   "cause": "the documented start precedence can conflict with group contiguity and end placement",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Icon-only toolbar menus omit their label tooltip.",
+   "where": "packages/labkit/src/chrome/regions/ToolbarRegion.tsx:42 (renderMenu)",
+   "severity": "medium",
+   "scenario": "Add a toolbar menu with an icon, a label of Export formats, and no keyboard shortcut. The trigger hides its text label, and hovering or keyboard-focusing the glyph never shows Export formats. The hidden text label should be available as a tooltip, as it is for an icon-only toolbar command.",
+   "size": "line",
+   "cause": "MenuButton only synthesizes a tooltip from the accessible label when a shortcut is present",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A conditional readout leaves a blank cell and separator when it returns null.",
+   "where": "packages/labkit/src/chrome/regions/StatusRegion.tsx:38 (StatusRegion)",
+   "severity": "low",
+   "scenario": "Put a custom selection readout next to a Zoom readout and have its render callback return null while the selection is empty. StatusRegion still wraps null in Bar.Readout and Bar inserts a separator next to the blank cell. If the conditional readout is the only end entry, it also leaves a spacer. The null readout should disappear from the rendered bar.",
+   "size": "function",
+   "cause": "spacer and divider layout uses contribution presence instead of the rendered readouts",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The built-in zoom control overflows the narrow viewport cluster.",
+   "where": "packages/labkit/src/chrome/regions/ViewportRegion.less:22 (viewport control item sizing)",
+   "severity": "medium",
+   "scenario": "Shrink a tile's well to around 100px, for example by dragging its docked sidebar wider. The cluster wraps and the zoom item's wrapper shrinks, but ZoomControl still requires a 64px slider plus its gap and fixed-size percentage field. The control extends outside the cluster and can be clipped at the edge of the well. Its contents need to fit or reflow when the cluster narrows.",
+   "fix": [
+    "packages/ui/src/components/ZoomControl/ZoomControl.module.css"
+   ],
+   "size": "function",
+   "cause": "min-width zero on the wrapper leaves the child slider and number field's combined minimum intact",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Copy settings includes lab values unrelated to the trial.",
+   "where": "packages/labkit/src/chrome/trialActions.tsx:28 (settingsJson)",
+   "severity": "medium",
+   "scenario": "Give Lab an over store containing settings for two preference schemas. A trial drawn over one schema exports the other schema's values too, because settingsConfig merges every key of the shared over store into the JSON. The copied JSON should contain the trial's settings and the applicable shared values.",
+   "size": "function",
+   "cause": "settings serialization reuses a lookup record that is deliberately populated with the whole over store",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Copy settings omits an unresolved auto field whose default is displayed in the panel.",
+   "where": "packages/labkit/src/chrome/trialActions.tsx:26 (settingsJson)",
+   "severity": "medium",
+   "scenario": "Declare a number with a default of 12 and a bare auto declaration, leave it unpinned, and copy settings before the instrument reports. The Settings panel reads 12 through createLabConfigSource's prefValueOrDefault fallback. ResolveAutoConfig removes the unresolved path and JSON.stringify omits it entirely. The copy action promises the values shown in Settings, so it should include the displayed fallback in this state.",
+   "size": "function",
+   "cause": "export serializes resolved runtime config without applying the panel's per-leaf value fallback",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Copy settings silently fails when clipboard access is unavailable.",
+   "where": "packages/labkit/src/chrome/trialActions.tsx:86 (trialActions)",
+   "severity": "low",
+   "scenario": "Open a lab served over plain HTTP on a LAN host and click Copy settings as JSON. copyText returns false and the action discards it, so the clipboard still contains its previous contents and the user receives no failure feedback. The action should report that the copy failed.",
+   "size": "function",
+   "cause": "the action discards the clipboard result",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Multiple end groups spread across the toolbar instead of clustering at its far end.",
+   "where": "packages/labkit/src/chrome/regions/ToolbarRegion.tsx:96 (ToolbarRegion)",
+   "severity": "medium",
+   "scenario": "With spare width, show a normal command, the built-in snapshot load group, and a separate custom group marked end. Bar inserts a flex-growing spacer before each end group, so the snapshot group sits partway across the bar with another large gap after it. Both end groups should sit together at the far end, as StatusRegion does using a single spacer.",
+   "size": "function",
+   "cause": "every end group asks Bar for a spacer",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The chrome context incorrectly tells consumers that a 3D trial has no zoom.",
+   "where": "packages/labkit/src/chrome/types.ts:200 (TrialChromeContext)",
+   "severity": "low",
+   "scenario": "A contribution uses ctx.zoom === null to distinguish 3D trials, following the public field comment. An Orbit trial with a registered camera returns a numeric home-distance ratio via orbitZoomView.zoomOf, so the contribution takes the 2D branch. The comment should describe availability of camera zoom.",
+   "size": "line",
+   "cause": "the field comment predates orbit camera zoom",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Viewport arrow navigation intercepts arrow-key input on buttons inside custom controls.",
+   "where": "packages/labkit/src/chrome/regions/ViewportRegion.tsx:20 (ViewportRegion)",
+   "severity": "medium",
+   "scenario": "Add a rendered viewport control with a segmented pair of buttons that manages its own tab order but has no weasel roving-root marker. The region's default selector collects both nested buttons alongside Zoom in and Zoom out, overwrites their tabIndex, and can move focus out of the pair on an arrow key. The custom control should retain its own focus behavior.",
+   "size": "function",
+   "cause": "roving navigation selects all descendant buttons",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "labkit.chrome",
+ "carried": {
+  "area": "labkit.chrome",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1707534,
+    "minutes": 0.19428333333333334,
+    "at": "2026-11-26T05:08:56.181Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 770,
+ "firstArea": "labkit.chrome_3"
+}
