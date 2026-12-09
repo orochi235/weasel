@@ -29,3 +29,8 @@ test('a solid badge on a fill just under the old flip takes the ink that reads b
   const fill = parseComputedColor(getComputedStyle(badge).backgroundColor);
   expect(contrastOver(ink, fill)).toBeGreaterThanOrEqual(4.5);
 });
+
+test('a plaque badge\'s label carries its embossed shadow', () => {
+  const { getByTestId } = render(<Badge data-testid="badge" shape="plaque">Title</Badge>);
+  expect(getComputedStyle(getByTestId('badge').lastElementChild!).textShadow).not.toBe('none');
+});

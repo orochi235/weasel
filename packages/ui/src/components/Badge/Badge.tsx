@@ -192,7 +192,7 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
     ...(tooltipOnPlainBadge && !split && domProps.role === undefined && { role: 'img' }),
     className: cls,
     style,
-    'data-shape': composeBase ? 'compose' : resolvedShape,
+    'data-shape': compose.fromProp ? 'compose' : resolvedShape,
     'data-variant': variant,
     'data-size': size,
     'data-break': breakStyle,
