@@ -12,7 +12,7 @@ export function secondsText(ms: number, places: number, locale: string): { text:
   const spoken = textOf(intlParts(ms / 1000, locale, {
     style: 'unit', unit: 'second', unitDisplay: 'long', minimumFractionDigits: places, maximumFractionDigits: places, useGrouping: false,
   }));
-  return { text: `${fixed(ms / 1000, places, locale)}s`, spoken: spokenSign(spoken) };
+  return { text: `${fixed(ms / 1000, places, locale)}s`, spoken: spokenSign(spoken, locale) };
 }
 
 /** `ms` at `places` decimals in `locale`: `250ms`. */

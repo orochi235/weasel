@@ -220,3 +220,12 @@ it("writes and speaks its times in the locale its rate follows", () => {
   expect(screen.getByTestId('timeline-time')).toHaveTextContent('1,50s / 2,00s');
   expect(screen.getByRole('slider', { name: 'Position' }).getAttribute('aria-valuetext')).toBe('1,50 Sekunden');
 });
+
+it('speaks a time before zero with the sign in its locale', () => {
+  renderWithIcons(
+    <I18nProvider locale="fr-FR">
+      <Transport {...props} start={-2000} playhead={-1500} onSeek={() => {}} />
+    </I18nProvider>,
+  );
+  expect(screen.getByRole('slider', { name: 'Position' }).getAttribute('aria-valuetext')).toMatch(/^moins 1,50 /);
+});
