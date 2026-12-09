@@ -135,6 +135,14 @@ describe('createInsert3dDep with a node factory', () => {
     expect(sc.get(built.id)).toBeUndefined();
   });
 
+  it('calls its options and its world as methods, so they keep their receivers', () => {
+    const sc = scene();
+    const world = { scene: sc, pane: TOP, up, viewport() { return this.pane; } };
+    const opts = { world, tag: 'own', node(this: { tag: string }, f: Footprint) { return { ...boxOn(f), data: { tag: this.tag } }; } };
+    const id = createInsert3dDep(opts).commit(DRAG, { kind: 'rect' })!;
+    expect(sc.get(id)!.data).toEqual({ tag: 'own' });
+  });
+
   it('says what it needs when the world carries no scene', () => {
     expect(() => createInsert3dDep({ world: { viewport: () => TOP }, node: boxOn })).toThrow(/needs `world.scene`/);
   });

@@ -145,10 +145,10 @@ function nodeMinter<TData, TLayer extends string>(
  * comes from the plane, not from the caller.
  */
 export function createInsert3dDep<TData = unknown, TLayer extends string = string>(opts: InsertOptions<TData, TLayer>): InsertDep {
-  const { viewport } = opts.world;
   const minExtent = opts.minExtent ?? 0.25;
-  const made = opts.node ? nodeMinter(opts.world?.scene, opts.node, opts.selection) : null;
-  const mint = made ? made.mint : opts.mint!;
+  // Each option is called as a method of the object it came on, so one that reads `this` keeps it.
+  const made = opts.node ? nodeMinter(opts.world?.scene, (f, e) => opts.node!(f, e), opts.selection) : null;
+  const mint: MintFn = made ? made.mint : (f, e, select) => opts.mint!(f, e, select);
 
   const footprintOf = (
     bounds: Rect, ends: InsertEnds | undefined,
@@ -156,7 +156,7 @@ export function createInsert3dDep<TData = unknown, TLayer extends string = strin
     // Read per call, as the camera reads it: a host may turn the world's up between gestures.
     const up = opts.world.up ?? DEFAULT_UP;
     const { u, v } = groundAxes(up);
-    const vp = viewport(opts.viewId);
+    const vp = opts.world.viewport(opts.viewId);
     const { points: hits, center: given } = footprintPoints(bounds, ends, (p) => groundHit(vp, p, up));
     if (hits.length === 0) return null;
 
