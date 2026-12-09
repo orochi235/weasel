@@ -77,8 +77,8 @@ export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
     cancelSend?.();
     cancelSend = null;
     firstQueuedAt = null;
-    // A batch sent now leaves in this tick, which a flush on `pagehide` depends on. Substrates apply writes in the
-    // order they were made, so it still lands after the batch already on its way.
+    // A batch sent now leaves in this tick, which a flush on `pagehide` depends on. `StorageAdapter` lands writes in
+    // the order they were made, so it still lands after the batch already on its way.
     const ahead = sending;
     const mine = ahead && !now ? ahead.then(send) : send();
     sending = ahead && now ? Promise.all([ahead, mine]).then(([, sent]) => sent) : mine;

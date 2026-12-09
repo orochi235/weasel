@@ -12,8 +12,13 @@ export interface StorageAdapter {
    *  can answer synchronously implement it. */
   listSync?(prefix: string): [string, unknown][];
   /** Rejects when the value did not land. `undefined` is no value a key can
-   *  hold: setting it deletes the key. */
+   *  hold: setting it deletes the key. Writes, sets and deletes alike, must land
+   *  in the order they were made, though the caller does not wait for one before
+   *  making the next: a record cache flushing for a page that is going away sends
+   *  its newest writes beside a batch still on its way. A server-backed adapter
+   *  serializes its requests to keep that order. */
   set(key: string, value: unknown): Promise<void>;
+  /** Rejects when the delete did not land. Lands in order with every other write, as `set` does. */
   delete(key: string): Promise<void>;
   /** Whether `read`, read back from this store, is what writing `written` stored. Omit for a store that keeps
    *  structured clones; one that keeps JSON answers with `sameStored`. */

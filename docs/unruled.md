@@ -1282,9 +1282,6 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-12-02 (my call, scour fix 142, under the 2026-11-30 ruling to compare versions before taking a cross-tab
   change): no adapter carries a version, so a record cache reads storage back, and takes what it holds, for any change
   heard to a record it has written, rather than taking the change. Versioned records would change what is stored.
-- 2026-12-02 (my call, scour fix 142): a record cache's flush on `pagehide` or a hidden page sends its queued writes
-  beside a batch already on its way rather than after it, trusting the substrate to apply writes in the order they
-  were made, as IndexedDB, Web Storage, the URL hash, and memory do; a custom adapter that reorders them can land the older one last.
 - 2026-12-02 (my call, scour fix 142): `defaultStorage()` and `fallbackStorage` give the preferred adapter 5 s to
   answer before falling back, so an IndexedDB open blocked by another tab's connection does not hang every caller; a
   slow first open past that uses localStorage for the page.

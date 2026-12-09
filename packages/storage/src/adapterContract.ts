@@ -115,6 +115,15 @@ export function describeAdapterContract(name: string, setup: () => AdapterHarnes
       expect(await adapter.list('lk:x:')).toEqual([]);
     });
 
+    it('lands writes in the order they were made, though none waits for the one before', async () => {
+      const { adapter } = setup();
+      const key = 'lk:x:order';
+      await Promise.all([adapter.set(key, 1), adapter.set(key, 2), adapter.delete(key), adapter.set(key, 3)]);
+      expect(await adapter.get(key)).toBe(3);
+      await Promise.all([adapter.set(key, 4), adapter.delete(key)]);
+      expect(await adapter.get(key)).toBeUndefined();
+    });
+
     it('keeps binary values exactly when it says it can', async () => {
       const { adapter, binary } = setup();
       if (!binary) return;
