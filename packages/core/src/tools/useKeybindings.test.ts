@@ -320,6 +320,24 @@ describe('useKeybindings', () => {
       expect(result.current.active).toBe('select');
     });
 
+    it('returns to the tool active when the hook was enabled, not the one at its first render', () => {
+      const select = defineTool({ id: 'select' });
+      const pen    = defineTool({ id: 'pen', keybinding: { key: 'p' } });
+      const hand   = defineTool({ id: 'hand' });
+      const { result, rerender } = renderHook(({ on }: { on: boolean }) => {
+        const tools = useTools({ active: 'select', registry: { select, pen, hand } });
+        useKeybindings(tools, { enabled: on });
+        return tools;
+      }, { wrapper: makeWrapper('select', true), initialProps: { on: false } });
+
+      act(() => { result.current.setActive('hand'); });
+      rerender({ on: true });
+      act(() => press('p'));
+      expect(result.current.active).toBe('pen');
+      act(() => press('Escape'));
+      expect(result.current.active).toBe('hand');
+    });
+
     it('explicit defaultTool wins over the snapshotted initial', () => {
       const select = defineTool({ id: 'select' });
       const pen    = defineTool({ id: 'pen', keybinding: { key: 'p' } });

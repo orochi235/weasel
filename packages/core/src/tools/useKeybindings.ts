@@ -18,8 +18,8 @@ export interface UseKeybindingsOptions {
   /** Wire the shortcuts. Default true; false skips all wiring, for touch apps or test isolation. */
   enabled?: boolean;
   /** Tool id Escape switches to. When omitted, defaults to whatever
-   *  `tools.active` was when the hook first ran (i.e. the initial active
-   *  tool). Pass `null` to disable Escape-returns-to-default behavior. */
+   *  `tools.active` was when the hook was first enabled. Pass `null` to
+   *  disable Escape-returns-to-default behavior. */
   defaultTool?: string | null;
   /**
    * The modes that gate keyboard tool activation: a key is refused when the
@@ -42,10 +42,9 @@ export function useKeybindings(
 ): void {
   const toolsRef = useLatest(tools);
   const optionsRef = useLatest(options);
-  // Snapshot the initial active tool — used as the Escape target when the
-  // consumer doesn't pass an explicit `defaultTool`. Captured in a ref
-  // (not state) so it survives re-renders without re-syncing.
-  const initialActiveRef = useRef(tools.active);
+  // The active tool when the hook is first enabled: the Escape target when the consumer passes no `defaultTool`.
+  // Not the first render's, since a disabled instance (one waiting for a tools takeover) can be handed another api.
+  const initialActiveRef = useRef<{ id: typeof tools.active } | null>(null);
 
   // Held-key engagement is not here: a tool declares `ToolDef.hotkey` and
   // assembly registers `tool.offhand` from the declaration.
@@ -62,6 +61,7 @@ export function useKeybindings(
   const { enabled = true } = options;
   useEffect(() => {
     if (!enabled) return;
+    initialActiveRef.current ??= { id: toolsRef.current.active };
     if (!registry) return;
     // No tools, no tool keys: nothing to activate and nothing to return to.
     if (Object.keys(toolsRef.current.registry).length === 0) return;
@@ -110,7 +110,7 @@ export function useKeybindings(
     unregisters.push(registry.register(createToolResetToDefaultAction(() => {
       const opt = optionsRef.current.defaultTool;
       if (opt === null) return null;
-      const target = opt ?? initialActiveRef.current;
+      const target = opt ?? initialActiveRef.current?.id;
       if (!target) return null;
       const api = toolsRef.current;
       if (!api.has(target) || api.active === target || !allowed(target)) return null;

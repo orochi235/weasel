@@ -9,8 +9,8 @@ import { useContributionRoles, type VersionCheck } from './useContributionRoles'
  * Runs `useKeybindings`, whose `tool.activate` / `tool.offhand` /
  * `tool.resetToDefault` registrations land in this canvas's scope.
  *
- * Two calls: the hook snapshots the initial active tool for
- * Escape-returns-to-default, so the internal and consumer-supplied `ToolsApi`
+ * Two calls: the hook snapshots the active tool for Escape-returns-to-default
+ * when it is first enabled, so the internal and consumer-supplied `ToolsApi`
  * each need their own instance and the hook count has to stay stable across
  * the takeover branch.
  */
