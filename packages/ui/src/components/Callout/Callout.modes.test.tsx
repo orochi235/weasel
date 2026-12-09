@@ -8,7 +8,7 @@ import { renderWithIcons } from '../../testing/withIcons';
 const RECT = { x: 100, y: 100, width: 20, height: 20 };
 
 function enclosingOverlay() {
-  return { isOpen: true, setOpen: vi.fn(), open: vi.fn(), close: vi.fn(), toggle: vi.fn() };
+  return { isOpen: true, setOpen: vi.fn(), open: vi.fn(), close: vi.fn(), toggle: vi.fn(), point: null, setPoint: vi.fn() };
 }
 
 describe('Callout with open state of its own', () => {
