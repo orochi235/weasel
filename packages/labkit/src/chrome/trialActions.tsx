@@ -3,7 +3,7 @@ import { copyText } from '@weasel-js/react';
 import { resolveAutoConfig } from '../config/autoConfig';
 import { withAutoReports } from '../config/autoReports';
 import { configLeaves } from '../config/leaves';
-import { withOverValues } from '../config/over';
+import { overValuesIn, withOverValues } from '../config/over';
 import { configValueAt, withConfigValueAt } from '../config/path';
 import { isEncodedLeaf } from '../config/storedDefault';
 import type { ResolvedConfig } from '../config/types';
@@ -49,7 +49,10 @@ export function settingsJson(ctx: TrialChromeContext): string {
   const resolved = resolveAutoConfig(ctx.configSchema, ctx.config, ctx.auto);
   const reported = withAutoReports(resolved, ctx.reported, ctx.auto);
   const config = withAutoDefaults(ctx.configSchema, reported, ctx.auto);
-  return JSON.stringify(settingsConfig({ ...ctx, config }), settingsReplacer, 2);
+  // The panel reads the lab's whole `over` store; the copy keeps only the trial's schema's share of it.
+  const { over } = ctx.configSchema;
+  const overValues = over && ctx.overValues ? overValuesIn(ctx.overValues, over) : undefined;
+  return JSON.stringify(settingsConfig({ ...ctx, config, overValues }), settingsReplacer, 2);
 }
 
 /** The snapshot loader, once there is a snapshot to load, and the title bar's actions on the trial itself. */
