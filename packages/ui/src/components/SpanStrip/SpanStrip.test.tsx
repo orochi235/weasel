@@ -326,4 +326,12 @@ describe('rulerTicks', () => {
       expect(() => rulerTicks({ from: 0, to: 100 }, 640, { steps: [st], format: String })).toThrow(RangeError);
     }
   });
+
+  it('returns on a window whose tick index passes 2^53', () => {
+    const win = { from: 1_700_000_000_000, to: 1_700_000_000_000.001 };
+    const ticks = rulerTicks(win, 1024, { steps: [0.0001], format: String });
+    expect(ticks.length).toBeGreaterThan(0);
+    expect(ticks.length).toBeLessThanOrEqual(11);
+    expect(new Set(ticks.map((t) => t.at)).size).toBe(ticks.length);
+  });
 });
