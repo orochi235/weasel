@@ -453,33 +453,32 @@ export const Sidebar: Story = {
  * parameters a `Subpanel`.
  */
 export const TintList: Story = {
-  render: () => {
-    function Tails() {
-      const [tails, setTails] = useState<Tail[]>(() => [
-        createTail('1', 'classic'),
-        createTail('2', 'bubbles'),
-        createTail('3', 'wavy'),
-      ]);
-      const [open, setOpen] = useState<string | null>('1');
-      const replace = (next: Tail): void => setTails((all) => all.map((t) => (t.id === next.id ? next : t)));
-      return (
-        <PropertyPanel title="Tails">
-          <EffectList
-            aria-label="Tails"
-            items={tails}
-            kinds={TAIL_KINDS}
-            onChange={setTails}
-            selected={open}
-            onSelectionChange={setOpen}
-            renderBody={(tail) => <TailBody tail={tail} onChange={replace} />}
-          />
-        </PropertyPanel>
-      );
-    }
-    return (
-      <div className={s.wide}>
-        <Tails />
-      </div>
-    );
-  },
+  render: () => (
+    <div className={s.wide}>
+      <Tails />
+    </div>
+  ),
 };
+
+function Tails() {
+  const [tails, setTails] = useState<Tail[]>(() => [
+    createTail('1', 'classic'),
+    createTail('2', 'bubbles'),
+    createTail('3', 'wavy'),
+  ]);
+  const [open, setOpen] = useState<string | null>('1');
+  const replace = (next: Tail): void => setTails((all) => all.map((t) => (t.id === next.id ? next : t)));
+  return (
+    <PropertyPanel title="Tails">
+      <EffectList
+        aria-label="Tails"
+        items={tails}
+        kinds={TAIL_KINDS}
+        onChange={setTails}
+        selected={open}
+        onSelectionChange={setOpen}
+        renderBody={(tail) => <TailBody tail={tail} onChange={replace} />}
+      />
+    </PropertyPanel>
+  );
+}
