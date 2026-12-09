@@ -1,0 +1,268 @@
+{
+ "run": 410,
+ "area": "gestures_3",
+ "commit": "b0a9ee65ac7c5d10988a9e8c6222b41f8c519869",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 17,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T22:41:29.559Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "b0a9ee65ac7c5d10988a9e8c6222b41f8c519869",
+   "defects": [
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/ui/clientScale.ts",
+      "packages/gestures/src/ui/fixedSeat.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/ui/clientScale.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": true,
+     "files": [
+      "packages/gestures/src/ui/fixedSeat.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/ui/fixedSeat.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/ui/clientScale.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/ui/fixedSeat.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/ui/controlTarget.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": true,
+     "files": [
+      "packages/gestures/src/ui/controlTarget.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/ui/controlTarget.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/recognizer/multiTouch.ts",
+      "packages/gestures/src/recognizer/pointerRecognizer.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/recognizer/pointerRecognizer.ts",
+      "packages/gestures/src/recognizer/pointerRecognizer.pbt.test.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/ui/heldPointers.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/ui/heldPointers.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/ui/domNode.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/ui/fixedSeat.test.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/ui/formatShortcut.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/ui/ingestTypes.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 29dbc06d1b (guided)",
+     "sha": "29dbc06d1b"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed b3ee98e460 (guided)",
+     "sha": "b3ee98e460"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 0750caf036 (guided)",
+     "sha": "0750caf036"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 2e1bdf4263 (guided)",
+     "sha": "2e1bdf4263"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 2e1bdf4263 (guided)",
+     "sha": "2e1bdf4263"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 2e1bdf4263 (guided)",
+     "sha": "2e1bdf4263"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed c6d551034d (guided)",
+     "sha": "c6d551034d"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 8824371481 (guided)",
+     "sha": "8824371481"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 7abad11fa4 (guided)",
+     "sha": "7abad11fa4"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed fdf9bf0eec (guided)",
+     "sha": "fdf9bf0eec"
+    },
+    {
+     "id": "D11",
+     "verdict": "not fixed",
+     "line": "[D11] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 2f2dfef5ed (guided)",
+     "sha": "2f2dfef5ed"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 317c5a39c9 (guided)",
+     "sha": "317c5a39c9"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed ab1df64b6f (guided)",
+     "sha": "ab1df64b6f"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 2e1bdf4263 (guided)",
+     "sha": "2e1bdf4263"
+    },
+    {
+     "id": "D1",
+     "verdict": "not fixed",
+     "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 1cd9e8ed5a (guided)",
+     "sha": "1cd9e8ed5a"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour410-gestures_3-b1",
+   "verify": {
+    "ok": true,
+    "files": 37,
+    "testFiles": {
+     "failed": 0,
+     "passed": 4071,
+     "total": 4071
+    },
+    "gui": true,
+    "tip": "af66bb7afe7b31d2a497470a788459dccce69803",
+    "round": 2
+   },
+   "repairs": 0,
+   "costUsd": 6.284150000000002,
+   "minutes": 182.87166666666667,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-09T00:28:06.340Z",
+ "relanded": "2026-12-09T01:44:22.388Z",
+ "stopped": true
+}
