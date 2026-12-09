@@ -1,4 +1,4 @@
-import { isDev } from '@weasel-js/react';
+import { isDev, useLatest } from '@weasel-js/react';
 import { DialogRow, type DialogRowProps } from '@weasel-js/ui/components/Properties';
 import { type ReactNode, useRef, useState } from 'react';
 
@@ -36,11 +36,14 @@ export function DraftDialogRow({ value, setValue, commit, children, ...row }: Dr
     live.current = 0;
     setDraft(null);
   };
+  // A body may write after an await: it reads the row as it is then, not as the render that drew it.
+  const now = useLatest({ disabled: row.disabled });
   const writer =
     (opening: number) =>
     (fn: (prev: unknown) => unknown): void => {
       if (opening !== 0 && live.current === opening) {
-        if (!row.disabled) setDraft((prev) => ({ value: fn(prev === null ? value : prev.value) }));
+        if (!now.current.disabled)
+          setDraft((prev) => ({ value: fn(prev === null ? value : prev.value) }));
       } else if (isDev()) console.warn(lateWrite(row.label));
     };
   return (
