@@ -51,13 +51,13 @@ describe('EasingPicker', () => {
 
   it('converts a named easing to control points on request', () => {
     const onChange = vi.fn();
-    render(<EasingPicker value="easeInOutCubic" onChange={onChange} />);
+    render(<EasingPicker value="easeInOutSine" onChange={onChange} />);
     fireEvent.click(screen.getByRole('button', { name: /convert to bezier/i }));
-    expect(onChange).toHaveBeenCalledWith({ bezier: [0.62489, -0.04052, 0.37511, 1.04052] });
+    expect(onChange).toHaveBeenCalledWith({ bezier: [0.36434, 0, 0.63566, 1] });
   });
 
   it('converts every named curve that has a cubic to its own control points, never the CSS default', () => {
-    for (const name of ['easeOutExpo', 'easeInQuart', 'easeOutBack', 'easeInCirc'] as const) {
+    for (const name of ['easeOutExpo', 'easeInCubic', 'easeOutBack', 'easeInCirc'] as const) {
       const onChange = vi.fn();
       const { unmount } = render(<EasingPicker value={name} onChange={onChange} />);
       fireEvent.click(screen.getByRole('button', { name: /convert to bezier/i }));
@@ -67,7 +67,7 @@ describe('EasingPicker', () => {
   });
 
   it('offers no conversion of a curve no single cubic draws', () => {
-    for (const name of ['easeOutElastic', 'easeInOutBounce', 'easeInOutQuad', 'easeInOutBack'] as const) {
+    for (const name of ['easeOutElastic', 'easeInOutBounce', 'easeInOutQuad', 'easeInOutBack', 'easeInOutCubic', 'easeInQuart'] as const) {
       const { unmount } = render(<EasingPicker value={name} onChange={() => {}} />);
       expect(screen.queryByRole('button', { name: /convert to bezier/i })).toBeNull();
       unmount();
@@ -76,7 +76,7 @@ describe('EasingPicker', () => {
 
   it('marks its convert button as held while read-only, and tells the reason', () => {
     const onChange = vi.fn();
-    render(<EasingPicker value="easeInOutCubic" onChange={onChange} readOnly readOnlyReason="Shared" />);
+    render(<EasingPicker value="easeInOutSine" onChange={onChange} readOnly readOnlyReason="Shared" />);
     const convert = screen.getByRole('button', { name: /convert to bezier/i });
     expect(convert).toHaveAttribute('aria-disabled', 'true');
     expect(convert).toHaveAttribute('data-disabled');
