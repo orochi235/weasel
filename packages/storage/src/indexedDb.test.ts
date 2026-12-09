@@ -159,6 +159,40 @@ describe('createIndexedDbAdapter — databases and stores whose names run togeth
   });
 });
 
+describe('createIndexedDbAdapter — its channel', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('holds no channel open once its last subscriber stops, nor after a write with none', async () => {
+    const opened: { closed: boolean }[] = [];
+    const Real = BroadcastChannel;
+    vi.stubGlobal(
+      'BroadcastChannel',
+      class extends Real {
+        state = { closed: false };
+        constructor(name: string) {
+          super(name);
+          opened.push(this.state);
+        }
+        override close(): void {
+          this.state.closed = true;
+          super.close();
+        }
+      },
+    );
+    const adapter = createIndexedDbAdapter({ database: fresh() });
+    const stopA = adapter.subscribe!('', () => {});
+    const stopB = adapter.subscribe!('a', () => {});
+    expect(opened).toEqual([{ closed: false }]);
+    stopA();
+    stopA();
+    expect(opened).toEqual([{ closed: false }]);
+    stopB();
+    expect(opened).toEqual([{ closed: true }]);
+    await adapter.set('k', 1);
+    expect(opened).toEqual([{ closed: true }, { closed: true }]);
+  });
+});
+
 describe('createIndexedDbAdapter — a late announcement', () => {
   it('hands its subscriber what the database holds, not the older value announced', async () => {
     const database = fresh();
