@@ -108,8 +108,9 @@ describe('Slider on a curve', () => {
     expect(values(far.onInput)[0]).toBeCloseTo(50 + (12 / run.length) * 100, 5);
   });
 
-  // jsdom applies no stylesheet, so the reach is the 14px unstyled tick and the boundary sits 21px off the arc.
-  test.each([[22, true], [20, false]])('dragging %ipx out from the arc removes the thumb: %s', (off, removed) => {
+  // jsdom applies no stylesheet, and with no stop ticks drawn the reach is the 7px unstyled band: the boundary sits
+  // 10.5px off the arc.
+  test.each([[12, true], [9, false]])('dragging %ipx out from the arc removes the thumb: %s', (off, removed) => {
     const onRemoveThumb = vi.fn(() => true);
     const { thumbs, onChange } = mount({ thumbs: [{ value: 50 }], onRemoveThumb });
     const { point, normal } = run.at(0.5);
