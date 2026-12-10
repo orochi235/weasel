@@ -5,7 +5,13 @@ import { keyLegendsFromFormatted } from './keyLegendsFromFormatted';
 
 /** Props for {@link ShortcutKeys}: a shortcut written out, or one held as data. */
 export type ShortcutKeysProps = { className?: string } & (
-  | { legend: string; shortcut?: never; format?: never }
+  | {
+    /** The shortcut as `formatShortcut` writes it, split back into keymaps at each `SHORTCUT_LEADER_SEPARATOR`.
+     *  A keymap whose label holds that separator comes back as two, so pass such a shortcut as `shortcut`. */
+    legend: string;
+    shortcut?: never;
+    format?: never;
+  }
   | {
     shortcut: ShortcutInput;
     legend?: never;

@@ -59,7 +59,9 @@ export function formatShortcutParts(
  *  key, after each keymap that leads to it (`Loupe ▸ ⌘2`). On macOS the glyphs run together (`⌘⇧Z`); elsewhere the keys are
  *  spelled out and joined with `+` (`Ctrl+Shift+Z`). Returns `undefined` for
  *  `undefined` input so callers can `??` a fallback. When `key` is an array,
- *  the first element is used. `shift: 'optional'` is treated as falsy. */
+ *  the first element is used. `shift: 'optional'` is treated as falsy. A keymap's label is written as it is, so one
+ *  holding `SHORTCUT_LEADER_SEPARATOR` cannot be split back out of the string: keep the shortcut as data where a
+ *  label may hold it. */
 export function formatShortcut(
   b: ShortcutInput | undefined,
   opts: FormatShortcutOptions = {},
