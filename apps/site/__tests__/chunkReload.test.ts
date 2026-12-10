@@ -32,6 +32,13 @@ describe('reloadOnce', () => {
     expect(reloadOnce(store, 1_000 + RELOAD_WINDOW_MS)).toBe(true);
   });
 
+  it("keeps each app's last reload apart, so one app's reload refuses none in another", () => {
+    const store = memory();
+    expect(reloadOnce(store, 1_000, '/weasel/draw/')).toBe(true);
+    expect(reloadOnce(store, 1_001, '/weasel/ui-lab/')).toBe(true);
+    expect(reloadOnce(store, 1_002, '/weasel/draw/')).toBe(false);
+  });
+
   it('reloads again once the clock has been set back past the last reload', () => {
     const store = memory();
     expect(reloadOnce(store, 10 * RELOAD_WINDOW_MS)).toBe(true);
@@ -61,5 +68,12 @@ describe('reloadOnStaleChunks', () => {
     } finally {
       add.mockRestore();
     }
+  });
+
+  it('leaves a lazy module that loaded and threw to its error, without reloading', () => {
+    reloadOnStaleChunks();
+    const event = Object.assign(new Event('vite:preloadError', { cancelable: true }), { payload: new Error('boom') });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
   });
 });

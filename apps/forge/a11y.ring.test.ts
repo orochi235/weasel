@@ -107,6 +107,14 @@ describe('unringed', () => {
     const start = () => document.querySelector<HTMLElement>('button')!;
     expect(await unringed(host, keyboard(() => [start(), first, portal, last]))).toEqual(['<button> "last"']);
   });
+
+  it('reports a stop outside the host that draws no ring', async () => {
+    const first = button('first', true);
+    host.append(first);
+    const portal = document.body.appendChild(button('portal', false));
+    const start = () => document.querySelector<HTMLElement>('button')!;
+    expect(await unringed(host, keyboard(() => [start(), first, portal]))).toEqual(['<button> "portal"']);
+  });
 });
 
 describe('unringed at its cap', () => {

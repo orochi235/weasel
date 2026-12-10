@@ -1,12 +1,17 @@
 import type { History, Op } from '@weasel-js/history';
+import { inverseOf, trackSessionEntries } from './sessionEntries';
 
 /** A soft mode's edits recorded straight onto `history`, with no journal of their own. */
 export interface HistorySession {
-  /** Return `history` to where it stood when the session began. */
+  /** Return `history` to where it stood when the session began. Edits a capped history evicted, which no undo
+   *  reaches, are taken back by one entry of their own. */
   discard(): void;
   /** Stop following `history`. */
   stop(): void;
 }
+
+/** The label of the entry a discard records when the history evicted some of the session's edits. */
+const DISCARD_LABEL = 'Discard';
 
 /** Follow `history` from now, so the edits made since can be taken back. */
 export function beginHistorySession(history: History): HistorySession {
@@ -20,7 +25,10 @@ export function beginHistorySession(history: History): HistorySession {
    *  edit joining its insert does on purpose), its forward ops and what the session added. */
   const topAtEntryId: number | undefined = entryIds[entryIds.length - 1];
   let coalesced: { label: string; ops: readonly Op[]; added: Op[] } | null = null;
-  const stop = history.observe((step) => {
+  /** The entries from before the session it has undone and not redone. */
+  const undoneNow = new Set<number>();
+  const own = trackSessionEntries(history, firstEntryId);
+  const stopFollowing = history.observe((step) => {
     if (step.kind === 'coalesce') {
       for (const e of step.entries) {
         if (e.id !== topAtEntryId) continue;
@@ -28,11 +36,18 @@ export function beginHistorySession(history: History): HistorySession {
       }
       return;
     }
+    if (step.kind === 'redo') for (const e of step.entries) undoneNow.delete(e.id);
     if (step.kind !== 'undo' && step.kind !== 'goto') return;
+    const onStack = step.kind === 'goto' ? new Set(history.entries().undo.map((e) => e.id)) : null;
     for (const e of step.entries) {
-      if (e.id < firstEntryId) undoneBeforeEntry.set(e.id, { label: e.label, ops: e.ops });
+      if (e.id >= firstEntryId) continue;
+      undoneBeforeEntry.set(e.id, { label: e.label, ops: e.ops });
+      if (onStack?.has(e.id)) undoneNow.delete(e.id);
+      else undoneNow.add(e.id);
     }
   });
+
+  const stop = (): void => { stopFollowing(); own.stop(); };
 
   const topId = (stack: readonly { id: number }[]): number | undefined => stack[stack.length - 1]?.id;
 
@@ -55,6 +70,10 @@ export function beginHistorySession(history: History): HistorySession {
       for (let k = 0; k < ahead; k++) history.undo();
     }
     restoreTopAtEntry();
+    if (own.evicted().length > 0) {
+      takeBackEvicted();
+      return;
+    }
     const top = topId(history.entries().undo);
     const start = top === undefined ? 0 : entryIds.indexOf(top) + 1;
     if (start === 0 && top !== undefined) return;
@@ -70,6 +89,19 @@ export function beginHistorySession(history: History): HistorySession {
       }
       const lost = undoneBeforeEntry.get(id);
       if (!lost) break;
+      history.seal();
+      history.applyOps([...lost.ops], lost.label);
+    }
+  }
+
+  /** With the session's edits the history still holds undone, take back those it evicted, as one entry, since no undo
+   *  reaches them. Every entry from before the session was evicted first, so each the session undid is applied again. */
+  function takeBackEvicted(): void {
+    history.seal();
+    history.applyOps(inverseOf(own.evicted()), DISCARD_LABEL);
+    for (const id of entryIds) {
+      const lost = undoneBeforeEntry.get(id);
+      if (!lost || !undoneNow.has(id)) continue;
       history.seal();
       history.applyOps([...lost.ops], lost.label);
     }

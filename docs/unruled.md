@@ -5399,3 +5399,9 @@ Calls the lanes made without a ruling:
 - 2026-12-09 (the fixer's call): devtools' client gives up a handshake after a fixed 5 seconds with no `sup`, kept
   private rather than an option on a published type, and a late `sup` still moves the client to `connected`
   (devtools D23, 7febcde7ad).
+## Audit scour fix 587 (2026-12-09): soft-mode discard on a capped history
+
+- 2026-12-09 (the fixer's call): discarding a soft mode with `journalSoftModes` off, after a `historyLimit` history
+  evicted some of the mode's edits, takes those back with one new undo entry labeled `Discard`, so the document returns
+  to where it stood at entry though the history cannot. Keeping them applied and reporting a partial discard was the
+  alternative.
