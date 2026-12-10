@@ -4,8 +4,8 @@ Repeated blind reviews of the area `path-tools.girth` (8 files, 795 lines) at th
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Stopped: D2 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.16. `skulkr scour report path-tools.girth` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Stopped: D2 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.15. `skulkr scour report path-tools.girth` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -15,8 +15,8 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
-|   1 | codex  |        2 |   2 |        2 |   2 |   0 |          – |      – |        – | $0.01 |    $0.00 |     0.2 |
-|   2 | codex  |       14 |  13 |       15 |  14 |   1 |       37.8 |   22.8 |    76.6% | $0.39 |    $0.03 |     3.6 |
+|   1 | codex  |        2 |   1 |        2 |   2 |   0 |          – |      – |        – | $0.01 |    $0.00 |     0.2 |
+|   2 | codex  |       14 |  12 |       15 |  14 |   1 |       37.8 |   22.8 |    76.6% | $0.39 |    $0.03 |     3.6 |
 |   3 | codex  |       12 |   2 |       17 |   7 |   9 |       18.8 |    1.8 |    10.9% | $0.24 |    $0.04 |     1.9 |
 |   4 | codex  |       12 |   2 |       19 |   8 |   3 |       27.0 |    8.0 |    16.4% | $0.22 |    $0.05 |     1.8 |
 |   5 | codex  |       14 |   1 |       20 |   7 |   3 |       26.5 |    6.5 |    11.1% | $0.38 |    $0.06 |     2.6 |

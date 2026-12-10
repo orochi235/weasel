@@ -13,7 +13,9 @@ import {
   type PointOrigin,
   type PolygonPath,
 } from '@weasel-js/geom';
-import { classifyPathStorage, resolveEditablePathOf, type EditableShape } from '@weasel-js/core';
+import {
+  classifyPathStorage, pathEditPathOf, resolveEditablePathOf, type EditableShape, type PathEditExtension,
+} from '@weasel-js/core';
 import { deepEqual } from '@weasel-js/registry';
 
 const NONE: readonly PathConstraint[] = [];
@@ -46,15 +48,20 @@ export function conflictsIn(path: PolygonPath, constraints: readonly PathConstra
 /**
  * Indices of `node`'s constraints that do not hold in its committed path, and
  * the others each conflict needs: every member of a smallest set that cannot
- * all hold. Edits leave the ones that do not hold out of the solve, and so
+ * all hold. The path is the one path edit shows through `extensions`, whose
+ * anchors the constraints number: a spiro's control points where the spiro
+ * extension is among them. Edits leave the ones that do not hold out of the solve, and so
  * does a whole-shape transform — resize, rotate, flip — which carries the
  * list unchanged: a constraint the transform breaks, such as a set length
  * under a scale or an equal length under a non-uniform one, is reported here
  * rather than solved back.
  */
-export function constraintConflictsOf(node: EditableShape | null | undefined): number[] {
+export function constraintConflictsOf(
+  node: EditableShape | null | undefined,
+  extensions: readonly PathEditExtension[] = [],
+): number[] {
   const constraints = constraintsOf(node?.data);
-  const path = constraints.length > 0 ? resolveEditablePathOf(node) : null;
+  const path = constraints.length > 0 ? pathEditPathOf(node, extensions) : null;
   if (!path) return [];
   return conflictsIn(path, constraints, constraintAxisOf(node));
 }

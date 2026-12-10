@@ -1,0 +1,68 @@
+{
+ "run": 705,
+ "area": "path-tools.fillet",
+ "commit": "8a5688401b70432f238128f6bee784aeedfb0af2",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T18:14:25.042Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "8a5688401b70432f238128f6bee784aeedfb0af2",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/fillet/cornerRadii.ts",
+      "packages/geom/src/paths/corners.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "not fixed",
+     "line": "[D4] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 9,
+   "branch": "scour704-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 18,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3356,
+     "total": 3356
+    },
+    "gui": true,
+    "tip": "cf682e44804e77dddb2895d4d43961595069b139"
+   },
+   "repairs": 0,
+   "costUsd": 0.4749027882352942,
+   "minutes": 16.387166666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 704,
+   "area": "path-tools.constraintLinks"
+  },
+  {
+   "run": 705,
+   "area": "path-tools.fillet"
+  },
+  {
+   "run": 706,
+   "area": "path-tools.girth"
+  }
+ ]
+}
