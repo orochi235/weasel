@@ -602,8 +602,12 @@ describe('useTiledSurface', () => {
     act(() => {
       handle?.registerPainter('a', paintA);
       handle?.registerPainter('b', paintB);
-      handle?.invalidate('a');
     });
+    // Registering paints each placed tile once; only what is dirtied after that paints again.
+    flushFrames();
+    paintA.mockClear();
+    paintB.mockClear();
+    act(() => handle?.invalidate('a'));
     flushFrames();
 
     // The rect, not just the call: a painter handed the wrong origin paints

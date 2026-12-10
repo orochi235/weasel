@@ -12,6 +12,7 @@ import { createToastQueue, ToastRegion } from '@weasel-js/ui/components/Toast';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ButtonsAndToggles } from './ButtonsAndToggles';
+import { LabChrome } from './LabChrome';
 import { OverlaysAndFeedback } from './OverlaysAndFeedback';
 import { PanelsAndRows } from './PanelsAndRows';
 import { ShapePanelCell } from './ShapePanelCell';
@@ -28,6 +29,14 @@ describe('specimen cells', () => {
     fireEvent.input(rings, { target: { value: '33' } });
     fireEvent.change(rings);
     expect(Number(rings.value)).toBe(33);
+  });
+
+  it('cancels the JobProgress job from its Cancel button and starts it again', () => {
+    renderWithIcons(<LabChrome />);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Start job' }));
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
   });
 
   it('hides the sidebar panel from its hide button and brings it back', () => {

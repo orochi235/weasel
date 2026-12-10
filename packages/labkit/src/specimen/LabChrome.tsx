@@ -4,8 +4,8 @@ import { FloatingPanel } from '@weasel-js/ui/components/FloatingPanel';
 import { Legend, type LegendEntry } from '@weasel-js/ui/components/Legend';
 import { ScaleBar } from '@weasel-js/ui/components/ScaleBar';
 import { ZoomControl } from '@weasel-js/ui/components/ZoomControl';
-import { useState } from 'react';
-import type { JobHandle } from '../job/types';
+import { useMemo, useState } from 'react';
+import type { JobHandle, JobStatus } from '../job/types';
 import { JobProgress } from '../primitives/JobProgress';
 import { Split } from '../primitives/Split';
 import { Cell } from './Cell';
@@ -18,18 +18,26 @@ const LEGEND: LegendEntry[] = [
   { key: 'replaced', label: 'replaced', color: 'var(--wzl-danger)', mark: 'band' },
 ];
 
-const JOB: JobHandle = {
-  status: 'running',
-  done: 34,
-  total: 120,
-  failures: [],
-  error: null,
-  start: () => {},
-  cancel: () => {},
-};
+/** A job held partway through: Cancel puts it back to idle, which `JobProgress` hides, and Start runs it again. */
+function useSpecimenJob(): JobHandle {
+  const [status, setStatus] = useState<JobStatus>('running');
+  return useMemo(
+    () => ({
+      status,
+      done: 34,
+      total: 120,
+      failures: [],
+      error: null,
+      start: () => setStatus('running'),
+      cancel: () => setStatus('idle'),
+    }),
+    [status],
+  );
+}
 
 export function LabChrome() {
   const [zoom, setZoom] = useState(1);
+  const job = useSpecimenJob();
   return (
     <Section title="Lab chrome">
       <Cell label="Bar" wide>
@@ -45,7 +53,8 @@ export function LabChrome() {
       </Cell>
       <Cell label="Legend, JobProgress">
         <Legend entries={LEGEND} />
-        <JobProgress job={JOB} />
+        <JobProgress job={job} />
+        {job.status === 'idle' && <ActionButton label="Start job" onPress={job.start} />}
       </Cell>
       <Cell label="ScaleBar, ZoomControl">
         <ScaleBar zoom={zoom} />

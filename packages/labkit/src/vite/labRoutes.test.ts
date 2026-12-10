@@ -45,9 +45,14 @@ describe('pageUrlFor', () => {
     );
   });
 
-  it('leaves a path that already has an extension alone', () => {
+  it('leaves a path to a page or another file alone', () => {
     expect(pageUrlFor(doc('/fastmoney.html'), pages)).toBeUndefined();
-    expect(pageUrlFor(doc('/fastmoney.tsx'), site(['/lab/fastmoney.tsx.html']))).toBeUndefined();
+    const both = site(['/lab/fastmoney.tsx', '/lab/fastmoney.tsx.html']);
+    expect(pageUrlFor(doc('/fastmoney.tsx'), both)).toBeUndefined();
+  });
+
+  it('sends a page whose name holds a dot to its .html, as the switcher links it', () => {
+    expect(pageUrlFor(doc('/report.v2'), site(['/lab/report.v2.html']))).toBe('/report.v2.html');
   });
 
   it('reads paths under the base and nothing outside it', () => {

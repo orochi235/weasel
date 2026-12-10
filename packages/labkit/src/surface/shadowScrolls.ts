@@ -1,11 +1,11 @@
-import { boxParent } from './clip';
+import { boxParent, isShadowRoot } from './clip';
 
 /** Every shadow root holding `el` or one of its ancestors in the flattened tree. */
 function shadowRootsAbove(el: Element): Set<ShadowRoot> {
   const roots = new Set<ShadowRoot>();
   for (let n: Element | null = el; n; n = boxParent(n)) {
     const root = n.getRootNode();
-    if (root instanceof ShadowRoot) roots.add(root);
+    if (isShadowRoot(root)) roots.add(root);
   }
   return roots;
 }

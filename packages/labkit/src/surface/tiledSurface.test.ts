@@ -128,6 +128,28 @@ describe('TiledSurface', () => {
     expect(frames[0]?.retiled).toBe(true);
   });
 
+  it('paints a tile whose painter arrives after its last frame', () => {
+    const { surface } = settled();
+    const paint = vi.fn();
+    surface.holdPainter('a', paint);
+    surface.step(() => {});
+    expect(paint).toHaveBeenCalledTimes(1);
+  });
+
+  it('changes nothing when an id nothing holds is dropped', () => {
+    const { surface, frames } = settled();
+    frames.length = 0;
+    surface.setScope(document.body);
+    while (surface.step((f) => frames.push(f)));
+    frames.length = 0;
+    const heard = vi.fn();
+    surface.subscribeScope(heard);
+    expect(surface.placeTile('gone', null)).toBe(false);
+    expect(heard).not.toHaveBeenCalled();
+    surface.step((f) => frames.push(f));
+    expect(frames).toHaveLength(0);
+  });
+
   it('tells scope listeners when a tile is placed or dropped under a scope', () => {
     const surface = new TiledSurface();
     const scope = div();
