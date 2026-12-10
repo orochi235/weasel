@@ -4,7 +4,7 @@ import { useRun } from '../Run';
 import type { HoldProps } from '../Disabled';
 import { ownHold, useControlHold } from '../Disabled/controlHold';
 import {
-  heldApply, SwatchButton, swatchesIn, swatchKeyDown, swatchKeys, swatchMarks, useSwatchApply, useSwatchStop, type SwatchSelect, type SwatchValue,
+  heldApply, PALETTE_ROOT, SwatchButton, swatchesIn, swatchKeyDown, swatchKeys, swatchMarks, useSwatchApply, useSwatchStop, type SwatchSelect, type SwatchValue,
 } from './SwatchButton';
 import { tiling } from '../../tiling';
 import { SwatchRings } from './SwatchRings';
@@ -111,6 +111,7 @@ function SwatchGridLine(props: SwatchGridProps): ReactElement {
       aria-label={props['aria-label']}
       style={tiles.style}
       data-held={hold.held}
+      {...{ [PALETTE_ROOT]: '' }}
       onBlur={(e) => {
         tab.onBlur(e);
         readout.blur(e);

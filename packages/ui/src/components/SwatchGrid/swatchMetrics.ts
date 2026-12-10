@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { cssPx } from '../../cssPx';
+import { swatchesIn } from './SwatchButton';
 
 /** What the rings are spaced by: a swatch's size across and the gap between two along a ring, read off the first
  *  swatch drawn, and how thick each palette's lead is. */
@@ -14,11 +15,11 @@ const sameMetrics = (a: SwatchMetrics, b: SwatchMetrics): boolean =>
 
 /** The metrics under `root`, and the elements they were read off. */
 function readMetrics(root: HTMLElement | null): { metrics: SwatchMetrics; read: Element[] } {
-  const swatch = root?.querySelector<HTMLElement>('[data-swatch]');
+  const groups = [...(root?.querySelectorAll(':scope > [role="group"]') ?? [])];
+  // A swatch of the rings' own: a lead may hold a palette of its own, drawn at another size.
+  const swatch = groups.flatMap(swatchesIn)[0];
   const ring = swatch?.parentElement;
-  const leadEls = [...(root?.querySelectorAll(':scope > [role="group"]') ?? [])].map(
-    (group) => group.querySelector<HTMLElement>('[data-ring-item="lead"]'),
-  );
+  const leadEls = groups.map((group) => group.querySelector<HTMLElement>('[data-ring-item="lead"]'));
   const leads = leadEls.map((lead) => lead?.offsetHeight ?? 0);
   const metrics = { size: swatch?.offsetHeight ?? 0, gap: ring ? cssPx(getComputedStyle(ring).columnGap) : 0, leads };
   return { metrics, read: [swatch, ...leadEls].filter((el): el is HTMLElement => el != null) };
