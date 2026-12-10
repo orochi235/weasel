@@ -26,9 +26,11 @@ const isDocumentRequest = (req: PageRequest): boolean => {
   return (Array.isArray(accept) ? accept.join(',') : (accept ?? '')).includes('text/html');
 };
 
-/** The URL a document request for an extensionless page is served from: its
- *  path with `.html` added, query kept, when that file exists under `dir`.
- *  Undefined for anything else, which is then served as it would be anyway. */
+/** The URL a document request for a page's clean path is served from: its
+ *  path with `.html` added, query kept, when that file exists under `dir` and
+ *  the path names no file itself. A clean path is a page's with `.html` cut, as
+ *  the switcher links it, so it may hold a dot (`report.v2`). Undefined for
+ *  anything else, which is then served as it would be anyway. */
 export function pageUrlFor(req: PageRequest, site: PageSite): string | undefined {
   if (!req.url || !isDocumentRequest(req)) return undefined;
   const cut = req.url.search(/[?#]/);
@@ -41,9 +43,10 @@ export function pageUrlFor(req: PageRequest, site: PageSite): string | undefined
   } catch {
     return undefined;
   }
-  if (rel === '' || rel.includes('\0') || posix.extname(rel) !== '') return undefined;
+  if (rel === '' || rel.includes('\0') || posix.extname(rel) === '.html') return undefined;
   const clean = posix.normalize(rel);
   if (clean.startsWith('..') || posix.isAbsolute(clean)) return undefined;
+  if (site.isFile(resolve(site.dir, clean))) return undefined;
   return site.isFile(resolve(site.dir, `${clean}.html`)) ? `${path}.html${query}` : undefined;
 }
 
@@ -81,8 +84,8 @@ const rewrite =
  * only to a trustworthy origin and never to a LAN address over http. So
  * `/fastmoney` beside a `fastMoney.tsx` returns script on a case-insensitive
  * disk. This rewrites a document request (a `GET` whose `Sec-Fetch-Dest` is
- * `document` or whose `Accept` takes `text/html`) for a path with no extension
- * to its `.html` when that file exists, before Vite sees it. Every other request
+ * `document` or whose `Accept` takes `text/html`) for a path naming no file to
+ * its `.html` when that file exists, before Vite sees it. Every other request
  * passes untouched.
  */
 export function labRoutes(): Plugin {
