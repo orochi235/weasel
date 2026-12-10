@@ -9,6 +9,7 @@ bundle imports it.
 | `TrialOverview.tsx` | The panel: its fit, content, and the parts below |
 | `overviewCanvases.tsx` | A canvas instrument's layers, and the visible rect and crosshair |
 | `OverviewInput.tsx` | Its own dispatcher, and the events it keeps from the stage |
+| `overviewKeys.ts` | The arrow and Home keys that move the stage's camera from the focused box |
 | `OverviewMarks.tsx` | Every annotation target's marks, read-only, as SVG |
 
 ## How it reads the trial

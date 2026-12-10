@@ -19,6 +19,7 @@ import {
 import { OverviewInput } from './OverviewInput';
 import { OverviewMarks } from './OverviewMarks';
 import { ChromeCanvas, LayersCanvas } from './overviewCanvases';
+import { OVERVIEW_KEYS, useOverviewKeys } from './overviewKeys';
 
 /** What the view id each overview publishes its pointer under starts with; each adds its own suffix, so two overviews
  *  tell their pointers apart. */
@@ -113,6 +114,7 @@ function Overview({
   const picture = camera.content ?? content;
   const boxRef = useRef<HTMLDivElement | null>(null);
   const viewId = `${OVERVIEW_VIEW_ID}:${useId()}`;
+  useOverviewKeys(boxRef, camera, content);
 
   return (
     <PersistedFloatingPanel
@@ -121,7 +123,18 @@ function Overview({
       {...(persist ? { persist } : {})}
     >
       <div className="lk-overview__title">{title}</div>
-      <div ref={boxRef} className="lk-overview__box" data-no-drag style={boxVars(size)}>
+      <div
+        ref={boxRef}
+        className="lk-overview__box"
+        data-no-drag
+        style={boxVars(size)}
+        role="application"
+        aria-roledescription="overview"
+        aria-label={`${title}: arrow keys move the view, Home centers it`}
+        aria-keyshortcuts={OVERVIEW_KEYS}
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: role="application" is the interactive case — its arrow and Home keys reach it only with focus.
+        tabIndex={0}
+      >
         {render && picture ? (
           <div className="lk-overview__content" style={contentVars(fit, picture)}>
             {render({ size: { width: picture.width, height: picture.height } })}

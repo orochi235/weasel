@@ -55,9 +55,9 @@ async function mount(overviews = 1) {
     stage: {
       size: { width: 400, height: 300 },
       overlay: () =>
-        Array.from({ length: overviews }, (_, i) => (
+        ['first', 'second'].slice(0, overviews).map((key) => (
           <TrialOverview
-            key={i}
+            key={key}
             width={200}
             height={150}
             render={() => <div data-testid="thumb" />}
