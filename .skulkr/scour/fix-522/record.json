@@ -1,0 +1,204 @@
+{
+ "run": 522,
+ "area": "ui.components.Button",
+ "commit": "8e8bb3605729175dc42028d435d46d93bdc81564",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 10,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T00:45:40.386Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "8e8bb3605729175dc42028d435d46d93bdc81564",
+   "defects": [
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Button/Button.tsx"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Button/Button.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Button/Button.tsx"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Button/Button.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Button/Button.tsx"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Button/Button.tsx"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Tooltip/buttonTooltip.tsx"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/nodeText.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Button/Button/Button.module.css"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Button/lab/ButtonLab.stories.module.css"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 56846fbd6b (guided)",
+     "sha": "56846fbd6b"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 4b6ee862fc (guided)",
+     "sha": "4b6ee862fc"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 2a7f508b87 (guided)",
+     "sha": "2a7f508b87"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed df3bceebfe (guided)",
+     "sha": "df3bceebfe"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed e49f2840e0 (guided)",
+     "sha": "e49f2840e0"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed a9537337d3 (guided)",
+     "sha": "a9537337d3"
+    },
+    {
+     "id": "D16",
+     "verdict": "not fixed",
+     "line": "[D16] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 90233b2bd4 (guided)",
+     "sha": "90233b2bd4"
+    },
+    {
+     "id": "D5",
+     "verdict": "not fixed",
+     "line": "[D5] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed f14afc679c (guided)",
+     "sha": "f14afc679c"
+    }
+   ],
+   "commits": 14,
+   "branch": "scour515-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 35,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1601,
+     "total": 1601
+    },
+    "gui": true,
+    "tip": "b21fb8522c067fb29ecb161b91456f0a098075cf"
+   },
+   "repairs": 0,
+   "costUsd": 3.8271608888888897,
+   "minutes": 13.462366666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 515,
+   "area": "ui.components.Along.lab"
+  },
+  {
+   "run": 516,
+   "area": "ui.components.Badge.bases"
+  },
+  {
+   "run": 517,
+   "area": "ui.components.Badge.effects_1"
+  },
+  {
+   "run": 518,
+   "area": "ui.components.Badge.effects_2"
+  },
+  {
+   "run": 519,
+   "area": "ui.components.Badge.geometry"
+  },
+  {
+   "run": 520,
+   "area": "ui.components.Badge.shapes"
+  },
+  {
+   "run": 521,
+   "area": "ui.components.BandEditor"
+  },
+  {
+   "run": 522,
+   "area": "ui.components.Button"
+  }
+ ]
+}
