@@ -1,0 +1,77 @@
+{
+ "run": 543,
+ "area": "ui.components.Properties.fields",
+ "commit": "6354872aeed5f366dbac971f9614496bdf2ea3a2",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T02:03:23.268Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "6354872aeed5f366dbac971f9614496bdf2ea3a2",
+   "defects": [
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyHelp.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D35",
+     "verdict": "fixed",
+     "line": "[D35] (scour): fixed fc6a7eb977 (guided)",
+     "sha": "fc6a7eb977"
+    }
+   ],
+   "commits": 21,
+   "branch": "scour540-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 49,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1237,
+     "total": 1237
+    },
+    "gui": true,
+    "tip": "9e7911a2a8791f83e08741edd056d5a4341b831e"
+   },
+   "repairs": 0,
+   "costUsd": 0.39088296000000006,
+   "minutes": 108.61898333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 540,
+   "area": "ui.components.part5_1"
+  },
+  {
+   "run": 541,
+   "area": "ui.components.part9_1"
+  },
+  {
+   "run": 542,
+   "area": "ui.components.Properties.controls"
+  },
+  {
+   "run": 543,
+   "area": "ui.components.Properties.fields"
+  },
+  {
+   "run": 544,
+   "area": "ui.components.Properties.rows"
+  }
+ ],
+ "verifyRefused": "2026-12-10T03:10:11.634Z",
+ "relanded": "2026-12-10T03:01:38.393Z"
+}
