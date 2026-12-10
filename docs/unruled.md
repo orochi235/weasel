@@ -5585,3 +5585,16 @@ Calls the lanes made without a ruling:
   `[0, 1]` and `[3]` to `[0, 1, 3]` (geom.constraints D26 and D32, 32208ba2d9).
 - 2026-12-10 (the fixer's call): a group's rerun replaces the joint answer only when fewer of its constraints fail once
   judged, or as many by a smaller margin (geom.constraints D16, 9d3596fe66).
+
+## Audit scour fix 729 (2026-12-10): diagram outlines
+
+- 2026-12-10 (question, open): the published `growToBody(pose, floor)` still grows each axis to its plain max, so an
+  outside caller's body can overflow a non-rectangular outline; fixing it changes a published type (`BodyFloor` or
+  `growToBody` taking the outline). Inside weasel, `buildBody`, relayout, and `fromData` use the new internal
+  `growToFit` (diagram.outlines D12, 530129134e).
+- 2026-12-10 (the fixer's call, following the ruling): start and end dots sit over a label strip as tall as the dot
+  (`figureOver`, share 0.5), so their stencils, Mermaid's start/end states, and architecture junctions place a box
+  twice as tall (20×40, junctions 12×24); a dot in an existing 20×20 box, such as a drawio import, now draws at 10 px;
+  a tall bar has no strip (diagram.outlines D11, 5f5972961f).
+- 2026-12-10 (the fixer's call): a near-square stadium's content keeps widening as its box widens, a 100×100 one
+  offering a row about 35 px wide across its middle (diagram.outlines D8, 530129134e).
