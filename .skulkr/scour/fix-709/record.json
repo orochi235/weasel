@@ -1,0 +1,80 @@
+{
+ "run": 709,
+ "area": "prefs.edit.conditions",
+ "commit": "95e68cf44c8a30feae03e401284c40cbb56d75d3",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 2,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T18:28:08.938Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "95e68cf44c8a30feae03e401284c40cbb56d75d3",
+   "defects": [
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/conditionCheck.ts"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/edit/draft.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D23",
+     "verdict": "not fixed",
+     "line": "[D23] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D29",
+     "verdict": "not fixed",
+     "line": "[D29] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 12,
+   "branch": "scour707-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 29,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1281,
+     "total": 1281
+    },
+    "gui": true,
+    "tip": "2f9ba4b0e5b993021b3f7a4632341c987e2aa32e"
+   },
+   "repairs": 0,
+   "costUsd": 0.769579292307693,
+   "minutes": 12.603933333333334,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 707,
+   "area": "prefs.defaults"
+  },
+  {
+   "run": 708,
+   "area": "prefs.edit.assets"
+  },
+  {
+   "run": 709,
+   "area": "prefs.edit.conditions"
+  }
+ ]
+}

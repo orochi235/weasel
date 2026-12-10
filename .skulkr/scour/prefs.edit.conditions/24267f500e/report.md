@@ -4,8 +4,8 @@ Repeated blind reviews of the area `prefs.edit.conditions` (13 files, 1411 lines
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Stopped: D4 has been found 7 times, so it goes to a spot fix first. The next defect should cost about $0.30. `skulkr scour report prefs.edit.conditions` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.30. `skulkr scour report prefs.edit.conditions` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -15,7 +15,7 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
-|   1 | codex  |        1 |   1 |        1 |   1 |   0 |          – |      – |        – | $0.23 |    $0.23 |     0.3 |
+|   1 | codex  |        1 |   0 |        1 |   1 |   0 |          – |      – |        – | $0.23 |    $0.23 |     0.3 |
 |   2 | codex  |       13 |  13 |       14 |  14 |   0 |       59.5 |   45.5 |    86.7% | $0.78 |    $0.07 |     3.2 |
 |   3 | codex  |       13 |   5 |       19 |  11 |   8 |       24.0 |    5.0 |    23.6% | $0.70 |    $0.09 |     7.2 |
 |   4 | codex  |       12 |   4 |       23 |  12 |   6 |       32.0 |    9.0 |    23.1% | $0.54 |    $0.10 |     2.4 |
@@ -31,7 +31,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         9 |       36 |       46.9 |   10.9 |    13.5% |       – |
 | all sources | Chao2     |         9 |       36 |        8.0 |   10.9 |    13.5% |       – |
 
 ## Defects

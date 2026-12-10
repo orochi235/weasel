@@ -1007,5 +1007,61 @@
  },
  "firstArea": "prefs.edit_2",
  "lines": 1411,
- "reviewAt": "d793f27767eb6fb752981d7e9ee5ca022faa80e5"
+ "reviewAt": "514c53bbef9d30fe48667bb00ea4f9de00b28f00",
+ "fixMoves": [
+  {
+   "run": 388,
+   "after": 8,
+   "from": "d793f27767eb6fb752981d7e9ee5ca022faa80e5",
+   "to": "b41d0593672dee42afbe2e065c350266ce2167ab",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "b41d0593672dee42afbe2e065c350266ce2167ab",
+   "to": "514c53bbef9d30fe48667bb00ea4f9de00b28f00",
+   "changed": false
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "514c53bbef9d30fe48667bb00ea4f9de00b28f00",
+   "to": "514c53bbef9d30fe48667bb00ea4f9de00b28f00",
+   "changed": false
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "514c53bbef9d30fe48667bb00ea4f9de00b28f00",
+   "to": "514c53bbef9d30fe48667bb00ea4f9de00b28f00",
+   "changed": false
+  },
+  {
+   "id": "D10",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "514c53bbef9d30fe48667bb00ea4f9de00b28f00",
+   "to": "514c53bbef9d30fe48667bb00ea4f9de00b28f00",
+   "changed": false
+  },
+  {
+   "id": "D14",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "514c53bbef9d30fe48667bb00ea4f9de00b28f00",
+   "to": "514c53bbef9d30fe48667bb00ea4f9de00b28f00",
+   "changed": false
+  }
+ ]
 }
