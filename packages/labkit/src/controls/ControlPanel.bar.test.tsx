@@ -81,7 +81,10 @@ describe('<ControlPanel> group drawn as a bar', () => {
       ...base,
       group: {
         ...base.group,
-        children: { ...base.group.children, text: { ...text, children: { ...text.children, bold } } },
+        children: {
+          ...base.group.children,
+          text: { ...text, children: { ...text.children, bold } },
+        },
       },
     };
     const setConfig = vi.fn();

@@ -103,8 +103,12 @@ test('a switch turned on moves its thumb to the inline end, right to left too', 
     </div>,
   );
   const [off, on] = [...document.querySelectorAll('.lk-control-matrix__switch')].map((sw) => {
-    const track = (sw.querySelector('.lk-control-matrix__track') as Element).getBoundingClientRect();
-    const thumb = (sw.querySelector('.lk-control-matrix__thumb') as Element).getBoundingClientRect();
+    const track = (
+      sw.querySelector('.lk-control-matrix__track') as Element
+    ).getBoundingClientRect();
+    const thumb = (
+      sw.querySelector('.lk-control-matrix__thumb') as Element
+    ).getBoundingClientRect();
     return thumb.left + thumb.width / 2 - (track.left + track.width / 2);
   });
   // Off sits at the inline start, the right; on at the inline end, the left.
