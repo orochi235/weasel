@@ -114,6 +114,21 @@ describe('sequenceLayout', () => {
     expect(badge.x + badge.width).toBeLessThanOrEqual(l.width);
   });
 
+  it('widens a fragment to a later section\'s guard', () => {
+    const l = sequenceLayout({
+      participants: [{ id: 'a' }, { id: 'b' }],
+      steps: [{ kind: 'fragment', id: 'f', type: 'alt', sections: [
+        { label: 'ok', steps: [msg('m1', 'a', 'b')] },
+        { label: 'a guard far wider than the fragment its short contents give', steps: [msg('m2', 'b', 'a')] },
+      ] }],
+    });
+    const f = l.fragments[0]!;
+    const guard = f.sections[1]!.label!;
+    expect(guard.x).toBeGreaterThanOrEqual(f.box.x);
+    expect(guard.x + guard.width).toBeLessThanOrEqual(f.box.x + f.box.width);
+    expect(f.box.x + f.box.width).toBeLessThanOrEqual(l.width);
+  });
+
   it('ends a bar still open at a destruction at the cross, not the foot', () => {
     const doomed: SequenceData = {
       participants: [{ id: 'a' }, { id: 'b' }],

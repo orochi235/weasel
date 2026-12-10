@@ -208,7 +208,11 @@ class RowWalk {
     this.frames.pop();
     this.y += SEQ.rowGap / 2;
     const reach = frame.length > 0 ? spanOf(frame) : { x0: this.cols.x[0] ?? 0, x1: this.cols.x.at(-1) ?? 0 };
-    const minWidth = (tab?.width ?? 0) + (labels[0]?.width ?? 0) + SEQ.tabPad * 4;
+    // The first label sits beside the tab; each later one is centered on its divider.
+    const minWidth = Math.max(
+      (tab?.width ?? 0) + (labels[0]?.width ?? 0) + SEQ.tabPad * 4,
+      ...labels.slice(1).map((l) => (l === null ? 0 : l.width + SEQ.tabPad * 2)),
+    );
     const x0 = reach.x0 - SEQ.fragmentPad / 2;
     const width = Math.max(reach.x1 - reach.x0 + SEQ.fragmentPad, minWidth);
     const box = { x: x0, y: top, width, height: this.y - top };
