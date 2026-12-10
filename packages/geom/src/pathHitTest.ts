@@ -7,21 +7,23 @@
  * `nonzero`), and every closed subpath counts — the hole of a donut is not
  * part of the shape under `evenodd`. An open subpath counts as closed where a
  * fill closes it and encloses nothing where one does not: see
- * `fillsOpenSubpaths`.
+ * `fillsOpenSubpaths`. Every test counts boundaries in, a path's outline and
+ * a query's edges alike, as a rect path's arithmetic does, so a rect path and
+ * the same square as a polygon answer the same.
  */
 
-import { polygonContainsPoint, segmentsCross } from './polyline';
 import { pointSegmentDistance2 } from './points2';
 import { rectsIntersect, type Rect, rectContainsPoint } from './box';
-import type { Path } from './path';
+import type { Path, PolygonPath } from './path';
 import type { CurveSpan } from './along/curvePosition';
-import { closedSubpaths, flatSubpaths, regionSubpaths } from './pathSubpaths';
+import { closedSubpaths, flatSubpaths, regionSubpaths, type FlatSubpaths } from './pathSubpaths';
 import { DEFAULT_FLATTEN_TOLERANCE } from './flatten';
 import { someSegment, type SegmentVisit } from './outlineSegments';
 import type { Affine } from './affine';
 import type { Point } from './paths/cubicMath';
 import { capsuleWithinPx, isSimilarity, stretchOf, type Linear2 } from './screenBand';
 import { lerp } from './scalar';
+import { type HitRegion, polygonRegion, rectRegion, segmentEnters, segmentLeaves, segmentMeets } from './hitRegion';
 
 
 /** Options for the path hit-tests. */
@@ -55,7 +57,7 @@ export interface StrokeHitTestOptions {
 
 // ─── Point vs path ──────────────────────────────────────────────────────────
 
-/** Whether (x, y) lies within the filled region of `path`. Rect short-circuits to AABB; polygons run ray-cast / winding per `fillRule`. */
+/** Whether (x, y) lies within the filled region of `path`, its outline included. Rect short-circuits to AABB; polygons run ray-cast / winding per `fillRule`. */
 export function pathContainsPoint(
   path: Path,
   x: number,
@@ -72,8 +74,11 @@ export function pathContainsPoint(
     for (let i = 0; i < n; i += 2) {
       const j = (i + 2) % n;
       const ay = sub[i + 1], by = sub[j + 1];
-      if ((ay > y) === (by > y)) continue;
+      if ((y < ay && y < by) || (y > ay && y > by)) continue;
       const ax = sub[i], bx = sub[j];
+      // On the outline is in the shape, as on a rect's edge is.
+      if ((bx - ax) * (y - ay) === (by - ay) * (x - ax) && (x - ax) * (x - bx) <= 0) return true;
+      if ((ay > y) === (by > y)) continue;
       if (x >= lerp(ax, bx, (y - ay) / (by - ay))) continue;
       crossings++;
       winding += ay <= y ? 1 : -1;
@@ -121,48 +126,14 @@ function walk(path: Path, opts: StrokeHitTestOptions, visit: SegmentVisit): bool
 
 // ─── Region vs path ─────────────────────────────────────────────────────────
 
-function rectToVerts(r: Rect): Point[] {
-  return [
-    { x: r.x, y: r.y },
-    { x: r.x + r.width, y: r.y },
-    { x: r.x + r.width, y: r.y + r.height },
-    { x: r.x, y: r.y + r.height },
-  ];
-}
+type Runs = readonly (readonly number[])[];
 
-/** Flatten a vertex array into an interleaved [x0,y0,x1,y1,...] array. */
-function flattenVerts(poly: readonly Point[]): number[] {
-  const flat: number[] = new Array(poly.length * 2);
-  for (let i = 0; i < poly.length; i++) {
-    flat[i * 2] = poly[i].x;
-    flat[i * 2 + 1] = poly[i].y;
-  }
-  return flat;
-}
-
-/** Edge-vs-edge segment intersection check between two closed polygons. */
-function polygonsIntersect(a: readonly Point[], b: readonly Point[]): boolean {
-  if (a.length === 0 || b.length === 0) return false;
-  if (polygonContainsPoint(flattenVerts(a), b[0].x, b[0].y)) return true;
-  if (polygonContainsPoint(flattenVerts(b), a[0].x, a[0].y)) return true;
-  for (let i = 0; i < a.length; i++) {
-    const a0 = a[i], a1 = a[(i + 1) % a.length];
-    for (let j = 0; j < b.length; j++) {
-      const b0 = b[j], b1 = b[(j + 1) % b.length];
-      if (segmentsCross(a0.x, a0.y, a1.x, a1.y, b0.x, b0.y, b1.x, b1.y)) return true;
-    }
-  }
-  return false;
-}
-
-/** Run `visit` over every edge of every closed subpath until it answers true. */
-function anyEdge(
-  subpaths: readonly (readonly number[])[],
-  visit: (ax: number, ay: number, bx: number, by: number) => boolean,
-): boolean {
-  for (const sub of subpaths) {
+/** Run `visit` over every edge of `runs` until it answers true; `closed` adds each run's edge back to its first vertex. */
+function anyEdge(runs: Runs, closed: boolean, visit: SegmentVisit): boolean {
+  for (const sub of runs) {
     const n = sub.length;
-    for (let i = 0; i < n; i += 2) {
+    const last = closed ? n : n - 2;
+    for (let i = 0; i < last; i += 2) {
       const j = (i + 2) % n;
       if (visit(sub[i], sub[i + 1], sub[j], sub[j + 1])) return true;
     }
@@ -170,61 +141,47 @@ function anyEdge(
   return false;
 }
 
-function anyEdgeCrossesRect(subpaths: readonly (readonly number[])[], r: Rect): boolean {
-  const x0 = r.x, y0 = r.y, x1 = r.x + r.width, y1 = r.y + r.height;
-  return anyEdge(subpaths, (ax, ay, bx, by) =>
-    segmentsCross(ax, ay, bx, by, x0, y0, x1, y0) ||
-    segmentsCross(ax, ay, bx, by, x1, y0, x1, y1) ||
-    segmentsCross(ax, ay, bx, by, x1, y1, x0, y1) ||
-    segmentsCross(ax, ay, bx, by, x0, y1, x0, y0),
-  );
-}
+const rectRing = (r: Rect): Runs => [rectRegion(r).ring];
 
-function anyEdgeCrossesPolygon(subpaths: readonly (readonly number[])[], poly: readonly Point[]): boolean {
-  if (poly.length === 0) return false;
-  return anyEdge(subpaths, (ax, ay, bx, by) => {
-    for (let i = 0; i < poly.length; i++) {
-      const p0 = poly[i], p1 = poly[(i + 1) % poly.length];
-      if (segmentsCross(ax, ay, bx, by, p0.x, p0.y, p1.x, p1.y)) return true;
-    }
-    return false;
-  });
-}
-
-/** `anyEdgeCrossesPolygon` for open runs: no edge back to the first vertex. */
-function anyOpenEdgeCrossesPolygon(runs: readonly (readonly number[])[], poly: readonly Point[]): boolean {
-  for (const run of runs) {
-    for (let i = 0; i + 3 < run.length; i += 2) {
-      const ax = run[i], ay = run[i + 1], bx = run[i + 2], by = run[i + 3];
-      for (let k = 0; k < poly.length; k++) {
-        const p0 = poly[k], p1 = poly[(k + 1) % poly.length];
-        if (segmentsCross(ax, ay, bx, by, p0.x, p0.y, p1.x, p1.y)) return true;
-      }
-    }
+/** Whether the region `q` lies wholly in `path`'s fill, boundary included. */
+function fillContains(path: PolygonPath, q: HitRegion, opts: PathHitTestOptions): boolean {
+  const closed = closedSubpaths(path, opts);
+  if (closed.length === 0) return false;
+  const ring = q.ring;
+  for (let i = 0; i < ring.length; i += 2) {
+    if (!pathContainsPoint(path, ring[i], ring[i + 1], opts)) return false;
   }
-  return false;
+  // Every corner is filled, but any contour reaching in (the boundary of a
+  // hole, or a concave notch) leaves part of it unfilled.
+  if (anyEdge(closed, true, (ax, ay, bx, by) => segmentEnters(q, ax, ay, bx, by))) return false;
+  // With no contour inside, the region's interior is all filled or all not.
+  const inner = q.interiorPoint();
+  return inner === null || pathContainsPoint(path, inner.x, inner.y, opts);
 }
 
-function anyVertexInRect(subpaths: readonly (readonly number[])[], r: Rect): boolean {
-  for (const sub of subpaths) {
-    for (let i = 0; i < sub.length; i += 2) {
-      const x = sub[i], y = sub[i + 1];
-      if (rectContainsPoint(r, x, y)) return true;
-    }
+/** Whether the region `q` shares any point with `path`'s fill or with an open subpath's line, which encloses nothing. */
+function fillMeets(path: PolygonPath, q: HitRegion, opts: PathHitTestOptions): boolean {
+  const { closed, open } = regionSubpaths(path, opts);
+  const meets: SegmentVisit = (ax, ay, bx, by) => segmentMeets(q, ax, ay, bx, by);
+  if (anyEdge(open, false, meets)) return true;
+  if (closed.length === 0) return false;
+  const ring = q.ring;
+  for (let i = 0; i < ring.length; i += 2) {
+    if (pathContainsPoint(path, ring[i], ring[i + 1], opts)) return true;
   }
-  return false;
+  return anyEdge(closed, true, meets);
 }
 
-function anyVertexInPolygon(subpaths: readonly (readonly number[])[], flatPoly: readonly number[]): boolean {
-  for (const sub of subpaths) {
-    for (let i = 0; i < sub.length; i += 2) {
-      if (polygonContainsPoint(flatPoly, sub[i], sub[i + 1])) return true;
-    }
+/** Whether the region `q` shares any point with the rect, edges included. */
+function rectMeets(rect: Rect, q: HitRegion): boolean {
+  const ring = q.ring;
+  for (let i = 0; i < ring.length; i += 2) {
+    if (rectContainsPoint(rect, ring[i], ring[i + 1])) return true;
   }
-  return false;
+  return anyEdge(rectRing(rect), true, (ax, ay, bx, by) => segmentMeets(q, ax, ay, bx, by));
 }
 
-/** Returns true if `rect` is entirely contained within `path`. */
+/** Returns true if `rect` lies entirely within `path`'s fill, edges included. */
 export function pathContainsRect(path: Path, rect: Rect, opts: PathHitTestOptions = {}): boolean {
   if (path.kind === 'rect') {
     return (
@@ -234,76 +191,48 @@ export function pathContainsRect(path: Path, rect: Rect, opts: PathHitTestOption
       rect.y + rect.height <= path.y + path.height
     );
   }
-  const subpaths = closedSubpaths(path, opts);
-  if (subpaths.length === 0) return false;
-  for (const c of rectToVerts(rect)) {
-    if (!pathContainsPoint(path, c.x, c.y, opts)) return false;
-  }
-  // Every corner is filled, but any contour reaching into the rect — the
-  // boundary of a hole, or a concave notch — leaves part of it unfilled.
-  return !anyVertexInRect(subpaths, rect) && !anyEdgeCrossesRect(subpaths, rect);
+  return fillContains(path, rectRegion(rect), opts);
 }
 
-/** Returns true if `rect` overlaps (intersects or contains) `path`. */
+/** Returns true if `rect` shares any point with `path`: its fill, or an open subpath's line. */
 export function pathIntersectsRect(path: Path, rect: Rect, opts: PathHitTestOptions = {}): boolean {
   if (path.kind === 'rect') return rectsIntersect(path, rect);
-  const subpaths = closedSubpaths(path, opts);
-  if (subpaths.length === 0) return false;
-  for (const c of rectToVerts(rect)) {
-    if (pathContainsPoint(path, c.x, c.y, opts)) return true;
-  }
-  if (anyVertexInRect(subpaths, rect)) return true;
-  return anyEdgeCrossesRect(subpaths, rect);
+  return fillMeets(path, rectRegion(rect), opts);
 }
 
-/** Returns true if every vertex of `polygon` lies inside `path`. */
+/** Returns true if all of `polygon` lies inside `path`'s fill, edges included. */
 export function pathContainsPolygon(
   path: Path,
   polygon: readonly Point[],
   opts: PathHitTestOptions = {},
 ): boolean {
   if (polygon.length === 0) return false;
-  if (path.kind === 'rect') {
-    return polygon.every(
-      (p) =>
-        p.x >= path.x &&
-        p.x <= path.x + path.width &&
-        p.y >= path.y &&
-        p.y <= path.y + path.height,
-    );
-  }
-  const subpaths = closedSubpaths(path, opts);
-  if (subpaths.length === 0) return false;
-  for (const p of polygon) {
-    if (!pathContainsPoint(path, p.x, p.y, opts)) return false;
-  }
-  return !anyVertexInPolygon(subpaths, flattenVerts(polygon)) &&
-    !anyEdgeCrossesPolygon(subpaths, polygon);
+  if (path.kind === 'rect') return polygon.every((p) => rectContainsPoint(path, p.x, p.y));
+  return fillContains(path, polygonRegion(polygon), opts);
 }
 
-/** Returns true if `polygon` overlaps (intersects or is contained by) `path`. */
+/** Returns true if `polygon` shares any point with `path`: its fill, or an open subpath's line. */
 export function pathIntersectsPolygon(
   path: Path,
   polygon: readonly Point[],
   opts: PathHitTestOptions = {},
 ): boolean {
   if (polygon.length === 0) return false;
-  if (path.kind === 'rect') {
-    return polygonsIntersect(rectToVerts(path), polygon);
-  }
-  const subpaths = closedSubpaths(path, opts);
-  if (subpaths.length === 0) return false;
-  for (const p of polygon) {
-    if (pathContainsPoint(path, p.x, p.y, opts)) return true;
-  }
-  if (anyVertexInPolygon(subpaths, flattenVerts(polygon))) return true;
-  return anyEdgeCrossesPolygon(subpaths, polygon);
+  const q = polygonRegion(polygon);
+  return path.kind === 'rect' ? rectMeets(path, q) : fillMeets(path, q, opts);
+}
+
+/** `path`'s runs as `polygonContainsPath` and an unfilled `polygonIntersectsPath` read them: with
+ *  `filled`, closed where a fill closes them; without, an open run is only its drawn line. */
+function drawnRuns(path: Path, filled: boolean, opts: PathHitTestOptions): FlatSubpaths {
+  if (path.kind === 'rect') return { closed: rectRing(path), open: [] };
+  return filled ? regionSubpaths(path, opts) : flatSubpaths(path, opts.flattenTolerance ?? DEFAULT_FLATTEN_TOLERANCE);
 }
 
 /**
  * Returns true if all of `path` — every subpath, open ones included, beziers
- * flattened — lies inside the closed `polygon`: the inverse of
- * {@link pathContainsPolygon}. A lasso enclosing a shape asks this.
+ * flattened — lies inside the closed `polygon`, its edges included: the
+ * inverse of {@link pathContainsPolygon}. A lasso enclosing a shape asks this.
  */
 export function polygonContainsPath(
   polygon: readonly Point[],
@@ -311,30 +240,18 @@ export function polygonContainsPath(
   opts: PathHitTestOptions = {},
 ): boolean {
   if (polygon.length < 3) return false;
-  let subpaths: (readonly number[])[];
-  if (path.kind === 'rect') {
-    subpaths = [flattenVerts(rectToVerts(path))];
-  } else {
-    const { closed, open } = regionSubpaths(path, opts);
-    subpaths = [...closed, ...open];
-  }
-  if (subpaths.length === 0) return false;
-  const flatPoly = flattenVerts(polygon);
-  for (const sub of subpaths) {
-    for (let i = 0; i < sub.length; i += 2) {
-      if (!polygonContainsPoint(flatPoly, sub[i], sub[i + 1])) return false;
-    }
-  }
-  // Every vertex is inside, but a concave polygon can still cut an edge. An
-  // open subpath is checked as if closed, so this can only err toward false.
-  return !anyEdgeCrossesPolygon(subpaths, polygon);
+  const { closed, open } = drawnRuns(path, true, opts);
+  if (closed.length === 0 && open.length === 0) return false;
+  const q = polygonRegion(polygon);
+  const leaves: SegmentVisit = (ax, ay, bx, by) => segmentLeaves(q, ax, ay, bx, by);
+  return !anyEdge(closed, true, leaves) && !anyEdge(open, false, leaves);
 }
 
 /**
- * Returns true if any of `path` meets the closed `polygon`: its filled region,
- * or the line of an open subpath, which encloses nothing. With `filled: false`
- * a closed subpath is a line too. Beziers are
- * flattened, so a control point off the curve never counts. The companion of
+ * Returns true if any of `path` meets the closed `polygon`, edges included: its
+ * filled region, or the line of an open subpath, which encloses nothing. With
+ * `filled: false` a closed subpath is a line too. Beziers are flattened, so a
+ * control point off the curve never counts. The companion of
  * {@link polygonContainsPath}; a lasso touching a shape asks this.
  */
 export function polygonIntersectsPath(
@@ -343,18 +260,9 @@ export function polygonIntersectsPath(
   opts: PolygonIntersectsPathOptions = {},
 ): boolean {
   if (polygon.length < 3) return false;
-  const filled = opts.filled !== false;
-  if (path.kind === 'rect' && filled) return polygonsIntersect(rectToVerts(path), polygon);
-  // Unfilled, an open subpath is only its drawn line: the open-fill rule's closing edge is not drawn.
-  const { closed, open } = path.kind === 'rect'
-    ? { closed: [flattenVerts(rectToVerts(path))], open: [] }
-    : filled ? regionSubpaths(path, opts) : flatSubpaths(path, opts.flattenTolerance ?? DEFAULT_FLATTEN_TOLERANCE);
-  const flatPoly = flattenVerts(polygon);
-  if (anyVertexInPolygon(closed, flatPoly) || anyVertexInPolygon(open, flatPoly)) return true;
-  if (anyEdgeCrossesPolygon(closed, polygon) || anyOpenEdgeCrossesPolygon(open, polygon)) {
-    return true;
-  }
-  // No vertex inside and no crossing: the polygon lies wholly in one region
-  // of the path, so one of its vertices decides whether that region is filled.
-  return filled && closed.length > 0 && pathContainsPoint(path, polygon[0].x, polygon[0].y, opts);
+  const q = polygonRegion(polygon);
+  if (opts.filled !== false) return path.kind === 'rect' ? rectMeets(path, q) : fillMeets(path, q, opts);
+  const { closed, open } = drawnRuns(path, false, opts);
+  const meets: SegmentVisit = (ax, ay, bx, by) => segmentMeets(q, ax, ay, bx, by);
+  return anyEdge(closed, true, meets) || anyEdge(open, false, meets);
 }

@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import type { Rect } from './box';
+import type { Path } from './path';
+import {
+  pathContainsPoint, pathContainsPolygon, pathContainsRect, pathIntersectsPolygon, pathIntersectsRect,
+  polygonIntersectsPath,
+} from './pathHitTest';
+import { pathFromD } from './paths/pathFromD';
+
+const corners = (r: Rect) => [
+  { x: r.x, y: r.y }, { x: r.x + r.width, y: r.y }, { x: r.x + r.width, y: r.y + r.height }, { x: r.x, y: r.y + r.height },
+];
+
+describe('a rect path and the same square as a polygon', () => {
+  const asRect: Path = { kind: 'rect', x: 0, y: 0, width: 100, height: 100 };
+  const asPolygon = pathFromD('M0 0 L100 0 L100 100 L0 100 Z');
+  const flush: Rect[] = [
+    { x: 0, y: 0, width: 50, height: 50 },
+    { x: 50, y: 50, width: 50, height: 50 },
+    { x: 0, y: 0, width: 100, height: 100 },
+  ];
+
+  it('both contain a box flush with their edges, as a snapped marquee or child box is', () => {
+    for (const r of flush) {
+      for (const path of [asRect, asPolygon]) {
+        expect(pathContainsRect(path, r)).toBe(true);
+        expect(pathContainsPolygon(path, corners(r))).toBe(true);
+      }
+    }
+  });
+
+  it('both contain a point on their edge', () => {
+    expect(pathContainsPoint(asRect, 100, 50)).toBe(true);
+    expect(pathContainsPoint(asPolygon, 100, 50)).toBe(true);
+  });
+
+  it('neither contains a box sticking out past an edge', () => {
+    const out = { x: 50, y: 50, width: 60, height: 10 };
+    expect(pathContainsRect(asRect, out)).toBe(false);
+    expect(pathContainsRect(asPolygon, out)).toBe(false);
+  });
+});
+
+describe('an open line', () => {
+  const line = pathFromD('M0 0 L100 0');
+
+  it('meets a rect and a polygon straddling it, whichever side asks', () => {
+    const across = { x: 40, y: -5, width: 20, height: 10 };
+    expect(pathIntersectsRect(line, across)).toBe(true);
+    expect(pathIntersectsPolygon(line, corners(across))).toBe(true);
+    expect(polygonIntersectsPath(corners(across), line)).toBe(true);
+  });
+
+  it('meets no rect clear of it', () => {
+    expect(pathIntersectsRect(line, { x: 40, y: 5, width: 20, height: 10 })).toBe(false);
+  });
+});
+
+describe('a lasso and a stroke lying along its edge', () => {
+  const square = corners({ x: 0, y: 0, width: 10, height: 10 });
+
+  it('meet', () => {
+    const stroke = pathFromD('M10 2 L10 8');
+    expect(polygonIntersectsPath(square, stroke, { filled: false })).toBe(true);
+    expect(polygonIntersectsPath(square, stroke)).toBe(true);
+  });
+});
