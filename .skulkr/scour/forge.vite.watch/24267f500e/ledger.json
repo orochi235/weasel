@@ -639,6 +639,235 @@
      5
     ]
    }
+  },
+  {
+   "id": "D27",
+   "claim": "Watcher recovery treats a deleted served file (stat returns no mtime) like an untracked file, so the stale module stays in place and the story is never removed",
+   "where": "packages/forge/src/vite/watchRecovery.ts:86 (missed)",
+   "severity": "medium",
+   "scenario": "The watcher is silent (the case this plugin exists for) and a served file is deleted. `missed` gets `mtimeOf(file) === undefined` and answers false, so no `unlink` is replayed: the page keeps the deleted module and vite's graph still holds it. The `stamps` entry is only removed by an `unlink` event, and that event is exactly what went missing, so the entry stays. Every `quietMs` after that, `sweep` calls `statSync` on the deleted file and the stat throws. A stamped file that no longer exists should be replayed as `unlink` (and its entries dropped).",
+   "cause": "missing-file case treated as unchanged",
+   "fix": [
+    "packages/forge/src/vite/watchRecovery.ts"
+   ],
+   "size": "function",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D1",
+    "sightings": [
+     1,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "On a restart that reuses plugin objects, the old server's buildEnd clears the new server's sweep timer",
+   "where": "packages/forge/src/vite/watchRecovery.ts:172 (watchRecovery, buildEnd) and :150 (configureServer)",
+   "severity": "low",
+   "scenario": "with a plugin instance reused across `server.restart()` (inline config), the new server's `configureServer` assigns `timer = setInterval(sweep, …)`, overwriting the old handle without clearing it; then the old server's teardown calls `buildEnd`, which clears `timer` — the new interval. The old interval stays alive (unref'd, but it keeps sweeping `stamps` and replaying changes through the now-reassigned `server`), and the live server never sweeps, so a missed edit is only recovered on request. `stamps`/`fileOfUrl` also carry over from the old server. Clear the previous timer in `configureServer` and tie teardown to the server that set it.",
+   "size": "function",
+   "cause": "one timer slot shared by successive servers",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D4",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "watchRecovery's URL-to-file map is never pruned, so it grows without bound",
+   "where": "packages/forge/src/vite/watchRecovery.ts:165 (transform handler)",
+   "severity": "low",
+   "scenario": "every module served adds `fileOfUrl.set(url, file)`. An `unlink` deletes the file's `stamps` entry but not its URLs, so a long dev session spent renaming or generating files grows the map without bound, and a stale URL still maps to a deleted file (`missed` then returns false, so it does no harm beyond the leak).",
+   "size": "line",
+   "cause": "unlink skips fileOfUrl",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D12",
+    "sightings": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "fileEventsArrive leaks the watcher when an injected watch reports synchronously",
+   "where": "packages/forge/src/vite/watchProbe.ts:68 (fileEventsArrive)",
+   "severity": "low",
+   "scenario": "a `watch` option whose `onEvent` fires before it returns (or the default `write()` triggering a synchronous callback in a test double): `settle` runs while `stop` is still undefined, so `stop?.()` does nothing; then `watch` returns its stopper, which is assigned but never called — the watcher stays open. Should call `stop` after assignment when already settled.",
+   "size": "function",
+   "cause": "stopper assigned after settle can run",
+   "confidence": "likely",
+   "fix": [
+    "packages/forge/src/vite/watchProbe.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D16",
+    "sightings": [
+     5,
+     7,
+     19,
+     20,
+     26,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Config modules and frame styles are written as platform paths while every other id is posix",
+   "where": "packages/forge/src/vite/virtualModules.ts:42 (virtualModules, configModule/frameStyles)",
+   "severity": "low",
+   "scenario": "on Windows, `resolve(src.root(), path)` yields `C:\\\\proj\\\\forge.config.ts`; story files, watch paths and module ids all go through `posixResolve`. The virtual module then imports a backslash path that does not match vite's id for the same file, so an edit to the config file may not be matched to the imported module (duplicate module / no HMR). Same in plugin.ts's `optimizeDeps.entries` (`resolve(at, path)`).",
+   "fix": [
+    "packages/forge/src/vite/virtualModules.ts",
+    "packages/forge/src/vite/plugin.ts"
+   ],
+   "size": "line",
+   "cause": "resolve instead of posixResolve",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D17",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "watchRecovery's transform takes a pending read that the client load recorded, even when the transform runs in another environment",
+   "where": "packages/forge/src/vite/watchRecovery.ts:160 (transform handler)",
+   "severity": "low",
+   "scenario": "`load` records a pending read only for the `client` environment, but `transform` calls `read.take(id)` in every environment before checking anything. With an ssr (or other dev) environment transforming the same id between the client's load and transform, the ssr transform consumes the entry and stamps it from its own module graph; the client's transform then finds nothing, so the client module is never stamped and an unreported edit to it is never recovered. The take should be guarded by `this.environment.name === 'client'` like the load.",
+   "size": "line",
+   "cause": "environment guard missing on take",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D20",
+    "sightings": [
+     6,
+     15,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "fileEventsArrive with a NaN waitMs never settles and keeps rewriting its temp file forever",
+   "where": "packages/forge/src/vite/watchProbe.ts:83 (fileEventsArrive)",
+   "severity": "low",
+   "scenario": "`waitMs: NaN` (e.g. computed from an unset env var) on a machine whose watcher reports nothing: `NaN <= LONGEST_TIMER_MS` is false, so no deadline is set, the 250 ms rewrite interval runs for the life of the process and the temp directory is never removed. The doc only promises waiting forever past 2^31-1 and at Infinity; NaN (and negative values, which fire at once and report false) are not rejected the way `watchRecovery` rejects a bad `quietMs`.",
+   "size": "line",
+   "cause": "unvalidated wait",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D29",
+    "sightings": [
+     13,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "watchRecovery's quiet sweep replays an edit the watcher is about to report, warning \"changed with no file event\" and pushing the change twice",
+   "where": "packages/forge/src/vite/watchRecovery.ts:105 (sweep / missed)",
+   "severity": "low",
+   "scenario": "a file is saved at T; the sweep interval fires at T+δ, before chokidar reports the change (off macOS `settledWatch` holds every change for awaitWriteFinish's 50 ms stability; fsevents itself reports ~100 ms late). `lastEvent` is older than `quietMs`, `missed(file)` sees the new mtime, so `recover` logs the \"[watch] … changed with no file event; pushing it to the page\" warning and emits `change`. Then the real event arrives and vite processes the same edit again: a false warning on a healthy watcher and a double HMR update/reload. With a 2 s sweep and ~50–100 ms latency this hits a few percent of ordinary saves. The check should only treat a change as missed once its mtime is older than the watcher's own latency (e.g. `Date.now() - mtime > grace`).",
+   "size": "function",
+   "cause": "no grace period between mtime and expected event",
+   "confidence": "likely",
+   "fix": [
+    "packages/forge/src/vite/watchRecovery.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D32",
+    "sightings": [
+     17,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "The recovering warning promises a sweep \"within seconds\", but a quietMs longer than one timer means the sweep never runs",
+   "where": "packages/forge/src/vite/watchProbe.ts:91 (RECOVERING / warnWhenWatchIsSilent)",
+   "severity": "low",
+   "scenario": "`watchRecovery({ quietMs: Infinity })` beside a silent watcher: `warnWhenWatchIsSilent` sees the plugin by name and logs that edits are found \"within seconds once the watcher is quiet\", but `watchRecovery` starts no interval past `LONGEST_TIMER_MS`, so edits are only found on request.",
+   "fix": [
+    "packages/forge/src/vite/watchProbe.ts",
+    "packages/forge/src/vite/watchRecovery.ts"
+   ],
+   "size": "function",
+   "cause": "message ignores the plugin's option",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D38",
+    "sightings": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "typeText prints a template literal type without escaping backticks or `${` in its text parts, so the printed type is malformed",
+   "where": "packages/forge/src/vite/typedoc/print.ts:39 (typeText, case 'templateLiteral')",
+   "severity": "low",
+   "scenario": "a prop typed `` `a\\`b${string}` `` (or with a literal `${` written `\\${`): TypeDoc's `head`/`tail` hold the cooked text with a bare backtick, and the printed signature is `` `a`b${string}` ``, which is not valid TypeScript and misreads as two types. `head` and each tail text need `` ` ``, `\\` and `${` escaped as `literalText` does for string literals.",
+   "size": "line",
+   "cause": "unescaped template text",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D40",
+    "sightings": [
+     21,
+     22
+    ]
+   }
   }
  ],
  "target": 1000,
