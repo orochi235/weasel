@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { useColorModePreference } from '@weasel-js/theme/react';
+import { ModeScope } from '../Foundations/modeScope.story';
 import { CycleButton, COLOR_MODE_OPTIONS, type CycleButtonOption } from '@weasel-js/ui/components/CycleButton';
 import { Icon } from '@weasel-js/ui/components/Icon';
 import { icon } from '../../icons.gen';
@@ -13,13 +14,13 @@ const meta: Meta<typeof CycleButton> = {
 export default meta;
 type Story = StoryObj<typeof CycleButton>;
 
-/** `COLOR_MODE_OPTIONS` wired to `useColorModePreference`: a theme switch. The readout shows
- *  what `auto` resolves to. Shift-click steps backwards. */
+/** `COLOR_MODE_OPTIONS` wired to `useColorModePreference`: a theme switch, whose resolved mode themes the preview
+ *  around it. The readout shows what `auto` resolves to. Shift-click steps backwards. */
 export const ColorMode: Story = {
   render: function Render({ size, variant }) {
     const { preference, setPreference, mode } = useColorModePreference();
     return (
-      <div className={s.row}>
+      <ModeScope mode={mode} className={`${s.row} ${s.preview}`}>
         <CycleButton
           value={preference}
           onChange={setPreference}
@@ -31,7 +32,7 @@ export const ColorMode: Story = {
         <span>
           {preference} → {mode}
         </span>
-      </div>
+      </ModeScope>
     );
   },
 };

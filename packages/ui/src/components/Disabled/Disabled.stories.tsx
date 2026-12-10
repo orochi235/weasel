@@ -20,9 +20,10 @@ const ALIGN = [{ value: 'start', label: 'Start' }, { value: 'center', label: 'Ce
 
 function Controls() {
   const [align, setAlign] = useState<string | null>('start');
+  const [exports, setExports] = useState(0);
   return (
     <Bar label="Controls" wrap>
-      <Button>Export</Button>
+      <Button onClick={() => setExports((n) => n + 1)}>{`Export (${exports})`}</Button>
       <Checkbox defaultSelected>Snap</Checkbox>
       <Input aria-label="Name" defaultValue="Layer 1" />
       <Select aria-label="Align" options={ALIGN} defaultSelectedKey="center" />

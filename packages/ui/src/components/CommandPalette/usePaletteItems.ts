@@ -1,15 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useActionsRegistry, useOptionalDepRegistry } from '@weasel-js/routing/react';
+import { actionScopeOf, useActionsRegistry, useOptionalDepRegistry } from '@weasel-js/routing/react';
 import {
   actionItems,
-  eligibleNow,
   matchActionItem,
   type Action,
   type ActionItem,
   type ActionEnabledResult,
   type ActionsRegistry,
 } from '@weasel-js/routing';
-import { itemDepsFor, itemEnabledFor } from '../ActionBar/itemEnabled';
+import { itemDepsFor, itemEligibleFor, itemEnabledFor } from '../ActionBar/itemEnabled';
 
 export interface PaletteItems {
   registry: ActionsRegistry | null;
@@ -62,16 +61,17 @@ export function usePaletteItems(open: boolean, query: string): PaletteItems {
 
   const enabledByKey = useMemo<ReadonlyMap<string, ActionEnabledResult>>(() => {
     const m = new Map<string, ActionEnabledResult>();
-    const ruleCtx = depReg?.get('ruleCtx');
+    // Asked where the registry runs them, its active scope, which can be a scope below the palette's.
+    const scope = actionScopeOf(registry);
     for (const item of allItems) {
-      if (!eligibleNow(item.action, ruleCtx)) {
+      if (!itemEligibleFor(item, scope, depReg)) {
         m.set(item.key, { enabled: false });
         continue;
       }
-      m.set(item.key, itemEnabledFor(item, itemDepsFor(item, depReg)));
+      m.set(item.key, itemEnabledFor(item, itemDepsFor(item, scope, depReg)));
     }
     return m;
-  }, [allItems, depReg]);
+  }, [allItems, registry, depReg]);
 
   const { filtered, tags } = useMemo(() => {
     const byTag = new Map<string, string>();

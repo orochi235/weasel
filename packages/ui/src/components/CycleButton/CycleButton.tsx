@@ -1,6 +1,6 @@
-import { forwardRef, useEffect, type ReactElement, type ReactNode, type Ref } from 'react';
+import { forwardRef, useEffect, useId, type ReactElement, type ReactNode, type Ref } from 'react';
 import type { ColorModePreference } from '@weasel-js/theme';
-import { Button, type ButtonBase, type ButtonVariant } from '../Button/Button';
+import { Button, ValueButton, type ButtonBase, type ButtonVariant } from '../Button/Button';
 import { composeHandler } from '../../nativeProps';
 import { useControlSize, type ControlSize } from '../ControlSize';
 import { COLOR_MODES } from '../ColorModeControl/colorModes';
@@ -48,6 +48,7 @@ function CycleButtonInner<T extends string = string>(
   ref: Ref<HTMLButtonElement>,
 ): ReactElement {
   const resolved = useControlSize(size, 'sm');
+  const stateId = useId();
   const count = options.length;
   const index = options.findIndex((o) => o.value === value);
   useEffect(() => {
@@ -62,20 +63,31 @@ function CycleButtonInner<T extends string = string>(
   const next = options[(index + 1) % count];
   const previous = options[index < 0 ? count - 1 : (index - 1 + count) % count];
   const name = `${ariaLabel}${current ? `: ${current.label}` : ''} — click for ${next.label}`;
+  // A label of the caller's own names the button over `aria-label`, so the state it would drop is referenced after it.
+  const labelledBy = rest['aria-labelledby'];
 
-  return (
-    <Button
+  const button = (
+    <ValueButton
       {...rest}
       ref={ref}
       variant={variant}
       size={resolved}
       iconOnly
+      holdsValue
       aria-label={name}
+      aria-labelledby={labelledBy ? `${labelledBy} ${stateId}` : undefined}
       tooltip={name}
       onClick={composeHandler(onClick, (event) => onChange((event.shiftKey ? previous : next).value))}
     >
       {current?.icon}
-    </Button>
+    </ValueButton>
+  );
+  if (!labelledBy) return button;
+  return (
+    <>
+      {button}
+      <span id={stateId} hidden>{`${current ? `${current.label} — ` : ''}click for ${next.label}`}</span>
+    </>
   );
 }
 

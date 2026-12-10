@@ -1,0 +1,18 @@
+import type { Action } from './action';
+import { actionsNodeOf } from './ActionsProvider';
+import type { ActionDeps } from './invoker';
+import type { ActionsRegistry } from './registry';
+
+/** Where a registry runs an action from: its active scope, which `trigger` and `begin` ask and run it in. */
+export interface ActionScope {
+  /** The deps `a` is asked and run with there. */
+  depsOf(a: Action): ActionDeps;
+  /** Whether `a`'s `eligible` rule lets it run there now, read through that scope's `ruleCtx` dep. */
+  eligibleNow(a: Action): boolean;
+}
+
+/** The scope `registry` runs an action from, so chrome listing its actions asks each one as `trigger` would: `null`
+ *  for a registry that is not one of the kit's. */
+export function actionScopeOf(registry: ActionsRegistry | null): ActionScope | null {
+  return actionsNodeOf(registry);
+}

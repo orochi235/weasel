@@ -1,7 +1,7 @@
-import { useLayoutEffect, useReducer, useSyncExternalStore } from 'react';
-import { eligibleNow, checkActive, type ActionItem } from '@weasel-js/routing';
-import { useOptionalDepRegistry } from '@weasel-js/routing/react';
-import { itemDepsFor, itemEnabledFor } from './itemEnabled';
+import { useCallback, useLayoutEffect, useReducer, useSyncExternalStore } from 'react';
+import { checkActive, type ActionItem } from '@weasel-js/routing';
+import { actionScopeOf, useActionsRegistry, useOptionalDepRegistry } from '@weasel-js/routing/react';
+import { itemDepsFor, itemEligibleFor, itemEnabledFor } from './itemEnabled';
 
 /** What chrome shows of one action: whether it can run, and whether it is on. */
 export interface ActionState {
@@ -19,18 +19,19 @@ const noSubscribe = (): (() => void) => () => {};
  * come from `actionItems` (`@weasel-js/core`), and each is asked with its own
  * params, so every variant of a parametric action has a state of its own.
  *
- * Deps resolve through the nearest dep registry, when there is one. An
- * action's deps are thunks nothing can watch, so this re-reads when the dep
- * registry says a source changed, and once more after a commit whose render
- * read a dep that the same commit then published. A change that touches no
- * item's state costs no render.
+ * Each is asked where the actions registry in scope runs it, its active scope, else through the nearest dep
+ * registry, when there is one. An action's deps are thunks nothing can watch, so this re-reads when the dep registry
+ * says a source changed or the actions registry changes (another scope turning active), and once more after a commit
+ * whose render read a dep that the same commit then published. A change that touches no item's state costs no render.
  */
 export function useActionStates(items: readonly ActionItem[]): ActionState[] {
   const depReg = useOptionalDepRegistry();
+  const registry = useActionsRegistry();
+  const scope = actionScopeOf(registry);
   const read = (item: ActionItem): ActionState => {
-    const deps = itemDepsFor(item, depReg);
+    const deps = itemDepsFor(item, scope, depReg);
     const active = checkActive(item.action, deps, item.params);
-    if (!eligibleNow(item.action, depReg?.get('ruleCtx'))) return { disabled: true, active };
+    if (!itemEligibleFor(item, scope, depReg)) return { disabled: true, active };
     const { enabled, reason } = itemEnabledFor(item, deps);
     return { disabled: !enabled, active, ...(reason !== undefined ? { disabledReason: reason } : {}) };
   };
@@ -39,7 +40,12 @@ export function useActionStates(items: readonly ActionItem[]): ActionState[] {
   const key = (state: ActionState): [boolean, boolean | null, string | null] =>
     [state.disabled, state.active ?? null, state.disabledReason ?? null];
   const states = (): string => JSON.stringify(items.map((item) => key(read(item))));
-  useSyncExternalStore(depReg?.subscribe ?? noSubscribe, states, states);
+  const subscribe = useCallback((listener: () => void) => {
+    const deps = (depReg?.subscribe ?? noSubscribe)(listener);
+    const actions = registry?.subscribe(listener);
+    return () => { deps(); actions?.(); };
+  }, [depReg, registry]);
+  useSyncExternalStore(subscribe, states, states);
 
   const shown = items.map(read);
   const [, recheck] = useReducer((n: number) => n + 1, 0);

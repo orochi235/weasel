@@ -1,8 +1,10 @@
-import { render, renderHook, screen } from '@testing-library/react';
-import { ActionDisabledReason } from '@weasel-js/routing';
-import type { ReactNode } from 'react';
+import { act, render, renderHook, screen } from '@testing-library/react';
+import { ActionDisabledReason, type DepName } from '@weasel-js/routing';
+import { useEffect, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
-import { ActionsProvider, useAction } from '@weasel-js/routing/react';
+import {
+  ActionsProvider, DepRegistryProvider, InputScope, useAction, useActionsRegistry, useDepSource,
+} from '@weasel-js/routing/react';
 import { usePaletteItems } from './usePaletteItems';
 
 function Wrapper({ children }: { children: ReactNode }) {
@@ -70,5 +72,40 @@ describe('usePaletteItems while open', () => {
     expect(screen.getByTestId('labels').textContent).toBe('Group');
     rerender(view(false));
     expect(screen.getByTestId('labels').textContent).toBe('');
+  });
+});
+
+/** A canvas's scope: a selection-gated action and the dep that opens it, which the root's dep registry cannot see. */
+function GatedScope({ active }: { active: boolean }) {
+  useDepSource('gate' as DepName, () => true as never);
+  useAction({
+    id: 'gated',
+    label: 'Gated',
+    requires: ['gate' as DepName],
+    enabled: (deps) => ((deps as Record<string, unknown>).gate === true) || ActionDisabledReason.NotApplicable,
+    invoker: { timing: 'immediate' as const, run: () => {} },
+  });
+  const registry = useActionsRegistry();
+  useEffect(() => { if (active) registry?.activate(); }, [active, registry]);
+  return null;
+}
+
+function Enabled() {
+  const items = usePaletteItems(true, 'gated');
+  return <span data-testid="enabled">{items.filtered.map((i) => String(items.enabledOf(i).enabled)).join()}</span>;
+}
+
+describe('usePaletteItems in an active scope below it', () => {
+  it("asks an action with that scope's deps, as trigger runs it", () => {
+    render(
+      <DepRegistryProvider>
+        <ActionsProvider>
+          <InputScope><GatedScope active /></InputScope>
+          <Enabled />
+        </ActionsProvider>
+      </DepRegistryProvider>,
+    );
+    act(() => {});
+    expect(screen.getByTestId('enabled').textContent).toBe('true');
   });
 });

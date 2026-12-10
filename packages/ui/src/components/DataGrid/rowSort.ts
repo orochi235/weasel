@@ -43,13 +43,21 @@ function compareCells(a: string | number, b: string | number): number {
   return compareText(a, b);
 }
 
-/** `rows` in `sort`'s order, a copy either way; input order with no sort or no such column. */
-export function sortedRows<Row>(rows: readonly Row[], columns: readonly DataGridColumn<Row>[], sort: SortState): Row[] {
-  if (!sort) return [...rows];
+/** `sort` while it names a column of `columns` that sorts, else none: a column that leaves or stops sorting takes its
+ *  sort with it. */
+export function sortIn<Row>(sort: SortState, columns: readonly DataGridColumn<Row>[]): SortState {
+  if (!sort) return null;
   const col = columns.find((c) => c.id === sort.columnId);
-  if (!col) return [...rows];
+  return col && col.sortable !== false ? sort : null;
+}
+
+/** `rows` in `sort`'s order, a copy either way; input order with no sort, or none `sortIn` keeps. */
+export function sortedRows<Row>(rows: readonly Row[], columns: readonly DataGridColumn<Row>[], sort: SortState): Row[] {
+  const kept = sortIn(sort, columns);
+  const col = kept && columns.find((c) => c.id === kept.columnId);
+  if (!kept || !col) return [...rows];
   const get = valueOf(col);
-  const dir = sort.direction === 'asc' ? 1 : -1;
+  const dir = kept.direction === 'asc' ? 1 : -1;
   return [...rows].sort((a, b) => {
     const av = get(a);
     const bv = get(b);

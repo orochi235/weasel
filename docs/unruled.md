@@ -5364,3 +5364,19 @@ Calls the lanes made without a ruling:
 - 2026-12-09 (the fixer's call): a leaf lifted into a heading by `.heading()` shows its `changed` mark as an accent
   dot before its control and its error as an alert beside it. Keeping such a leaf a row while it has an error was
   the alternative.
+## Audit scour fix 535 (2026-12-09): DataGrid, CycleButton, ControlSize, and Dialog
+
+- 2026-12-09 (the fixer's call): a `DataGrid` sorts only by a sortable column, so a `defaultSort` naming a
+  `sortable: false` column sorts nothing and its header shows no arrow or `aria-sort`. Honoring such a `defaultSort` as
+  a fixed order the user cannot clear was the alternative.
+- 2026-12-09 (the fixer's call): a `DataGrid` column's `className` stays on its header cell as well as its body cells,
+  and its documentation now says so: devtools' tables size and align whole columns by it. Dropping it from the header
+  and adding a header class of its own, a change to a published type, was the alternative.
+- 2026-12-09 (question, not fixed): `Dialog`'s `title` documentation promised a custom header passed as children, which
+  has no render path: children always scroll in the body. The documentation now says so (ui.components.part3 D35). Should
+  `Dialog` take a `header` slot, a change to a published type, that replaces the default header and keeps the close
+  button beside it?
+- 2026-12-09 (question, not fixed): `DialogProps` takes no `aria-describedby` or `aria-labelledby`, so an `alertdialog`
+  cannot point its description at a paragraph by id; a `<Text slot="description">` in its body is the only way, and
+  only outside `inline`. Adding them, passed to the element with the dialog role, is a change to a published type
+  (ui.components.part3 D37).

@@ -1,4 +1,7 @@
-import { forwardRef, type ButtonHTMLAttributes, type ReactElement, type ReactNode, type Ref } from 'react';
+import {
+  forwardRef, type ButtonHTMLAttributes, type ForwardRefExoticComponent, type ReactElement, type ReactNode, type Ref,
+  type RefAttributes,
+} from 'react';
 import {
   buttonParts, measureButton, type ButtonFace, type ButtonLayout, type ButtonPart, type ButtonSize,
   type HeadlessComponent,
@@ -87,6 +90,7 @@ export const Button = forwardRef(function Button(
   props: ButtonProps,
   ref: Ref<HTMLButtonElement>,
 ) {
+  const { holdsValue = props.pressed !== undefined, ...own } = props as ButtonProps & ValueHeld;
   const {
     variant = 'solid',
     stance,
@@ -110,7 +114,7 @@ export const Button = forwardRef(function Button(
     leadingIcon: _leadingIcon,
     trailingIcon: _trailingIcon,
     ...native
-  } = props;
+  } = own;
   const scoped = useControlSize(props.size === 'xs' ? undefined : props.size);
   const size: ButtonSize = props.size === 'xs' ? 'xs' : scoped;
 
@@ -137,7 +141,7 @@ export const Button = forwardRef(function Button(
       tip={{ tooltip, shortcut, ariaLabel, label: children }}
       disabled={disabled}
       disabledReason={disabledReason}
-      holdsValue={pressed !== undefined}
+      holdsValue={holdsValue}
     >
       <button
         {...native}
@@ -156,6 +160,15 @@ export const Button = forwardRef(function Button(
     </ButtonTooltip>
   );
 });
+
+/** Whether a button shows a value, which a read-only scope holds as it holds a toggle. Unset, one with `pressed` does. */
+interface ValueHeld {
+  holdsValue?: boolean;
+}
+
+/** {@link Button} for the kit's own value controls that are not toggles, such as `CycleButton`, which a read-only scope
+ *  holds too. Not exported from the package. */
+export const ValueButton = Button as ForwardRefExoticComponent<ButtonProps & ValueHeld & RefAttributes<HTMLButtonElement>>;
 
 /** What a {@link Button} with `props` shows, as the shared measure reads it: its children are the label, or the
  *  icon when `iconOnly`, and a label that is not text is measured by `labelText`, by default its text content.
