@@ -64,6 +64,15 @@ void main() {`);
     expect(withIdOutput(CUSTOM_VERT_SRC, helper)).not.toBeNull();
   });
 
+  it('names its wrapper and output apart from a shader\'s own of the same names', () => {
+    const taken = FRAG.replace('void main() {', 'float weasel_main(float weasel_idOut) { return weasel_idOut; }\nvoid main() {');
+    const out = withIdOutput(CUSTOM_VERT_SRC, taken)!;
+    expect(out.frag).toContain('float weasel_main(float weasel_idOut)');
+    expect(out.frag).toContain('void weasel_main1() {');
+    expect(out.frag).toContain('layout(location = 1) out highp vec4 weasel_idOut1;');
+    expect(out.frag).toMatch(/void main\(\) \{\n {2}weasel_main1\(\);\n {2}weasel_idOut1 = /);
+  });
+
   it('leaves a shader alone that declares outputs of its own beyond one color', () => {
     const two = FRAG.replace('out vec4 fragColor;', 'layout(location = 0) out vec4 a;\nlayout(location = 1) out vec4 b;');
     expect(withIdOutput(CUSTOM_VERT_SRC, two)).toBeNull();

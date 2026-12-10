@@ -59,9 +59,18 @@ export function wrappableFrag(source: string): { frag: string; color: string } |
   return { frag: placed, color };
 }
 
-/** `frag` with its `main` renamed `name`, ready for a new `main` that calls it. */
-export function renamedMain(frag: string, name: string): string {
-  return frag.replace(MAIN, `void ${name}()`);
+/** `base`, or `base` numbered, whichever `src` does not already use as a word. */
+export function freeName(src: string, base: string): string {
+  const used = new Set(src.match(/[A-Za-z_]\w*/g));
+  let name = base;
+  for (let k = 1; used.has(name); k++) name = `${base}${k}`;
+  return name;
+}
+
+/** `frag` with its `main` renamed to a name it does not use, led by `base`, ready for a new `main` that calls it. */
+export function renamedMain(frag: string, base: string): { frag: string; main: string } {
+  const main = freeName(frag, base);
+  return { frag: frag.replace(MAIN, `void ${main}()`), main };
 }
 
 /**
@@ -72,16 +81,18 @@ export function renamedMain(frag: string, name: string): string {
 export function withIdOutput(vert: string, source: string): { vert: string; frag: string } | null {
   if (count(MAIN, stripComments(vert)) !== 1) return null;
   const shape = wrappableFrag(source);
-  if (!shape || shape.frag.includes(ID_UNIFORM) || shape.frag.includes('weasel_idOut')) return null;
-  const { frag, color } = shape;
+  if (!shape || shape.frag.includes(ID_UNIFORM)) return null;
+  const { frag, main } = renamedMain(shape.frag, 'weasel_main');
+  const { color } = shape;
+  const idOut = freeName(frag, 'weasel_idOut');
   return {
     vert,
-    frag: `${renamedMain(frag, 'weasel_main')}
+    frag: `${frag}
 uniform highp vec4 ${ID_UNIFORM};
-layout(location = 1) out highp vec4 weasel_idOut;
+layout(location = 1) out highp vec4 ${idOut};
 void main() {
-  weasel_main();
-  weasel_idOut = ${color}.a > 0.0 && ${color}.a >= ${ID_UNIFORM}.a ? vec4(${ID_UNIFORM}.rgb, 1.0) : vec4(0.0);
+  ${main}();
+  ${idOut} = ${color}.a > 0.0 && ${color}.a >= ${ID_UNIFORM}.a ? vec4(${ID_UNIFORM}.rgb, 1.0) : vec4(0.0);
 }
 `,
   };

@@ -6,7 +6,7 @@
  * the identity, so a draw that never sets them (an effect pass, a paint kind's) paints as the source says.
  */
 import type { ShaderProgram } from './ShaderProgram';
-import { renamedMain, wrappableFrag } from './idOutput';
+import { freeName, renamedMain, wrappableFrag } from './idOutput';
 
 /** One minus the group's alpha. */
 const FADE = 'weasel_fade';
@@ -26,16 +26,18 @@ export const KIT_COLOR_UNIFORMS = [FADE, DELTA, BIAS] as const;
 export function withKitColor(source: string): string {
   const shape = wrappableFrag(source);
   if (!shape || shape.frag.includes(FADE)) return source;
-  const { frag, color: c } = shape;
-  return `${renamedMain(frag, 'weasel_kitMain')}
+  const { color: c } = shape;
+  const { frag, main } = renamedMain(shape.frag, 'weasel_kitMain');
+  const m = freeName(frag, 'weasel_m');
+  return `${frag}
 uniform highp float ${FADE};
 uniform highp mat4 ${DELTA};
 uniform highp vec4 ${BIAS};
 void main() {
-  weasel_kitMain();
+  ${main}();
   if (${c}.a > 0.0 && (${DELTA} != mat4(0.0) || ${BIAS} != vec4(0.0))) {
-    vec4 weasel_m = clamp((mat4(1.0) + ${DELTA}) * vec4(${c}.rgb / ${c}.a, ${c}.a) + ${BIAS}, 0.0, 1.0);
-    ${c} = vec4(weasel_m.rgb * weasel_m.a, weasel_m.a);
+    vec4 ${m} = clamp((mat4(1.0) + ${DELTA}) * vec4(${c}.rgb / ${c}.a, ${c}.a) + ${BIAS}, 0.0, 1.0);
+    ${c} = vec4(${m}.rgb * ${m}.a, ${m}.a);
   }
   ${c} *= 1.0 - ${FADE};
 }
