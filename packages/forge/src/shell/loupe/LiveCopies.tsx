@@ -144,10 +144,13 @@ function LensCopy({ request, trialId, layout, setup, trialConfig, storyGlobals, 
     to.scrollTop = from.scrollTop;
     to.scrollLeft = from.scrollLeft;
   }, [main, slot]);
+  // Heard on the host as it captures, so a scroller that replaces the one there at mount is still followed.
   useEffect(() => {
-    const from = scrollerOf(main);
-    from?.addEventListener('scroll', sync, { passive: true });
-    return () => from?.removeEventListener('scroll', sync);
+    const onScroll = (event: Event) => {
+      if (event.target === scrollerOf(main)) sync();
+    };
+    main.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    return () => main.removeEventListener('scroll', onScroll, { capture: true });
   }, [main, sync]);
 
   return (

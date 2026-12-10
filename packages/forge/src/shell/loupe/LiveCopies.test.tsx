@@ -266,4 +266,24 @@ describe('LiveCopies', () => {
     expect((await inSlot().findByTestId('label')).textContent).toBe('B');
     expect(inSlot().getByTestId('mode').textContent).toBe('light');
   });
+
+  it('follows the scroll of a scroller that replaced the one its trial mounted with', async () => {
+    renderWithIcons(<Harness />);
+    await main().findByTestId('mode');
+    attach({ x: 100, y: 100 });
+    await inSlot().findByTestId('mode');
+    // jsdom keeps no scroll position, so each scroller's is stood in for.
+    const fresh = document.createElement('div');
+    fresh.className = 'fg-story__scroll';
+    Object.defineProperties(fresh, { scrollTop: { value: 40 }, scrollLeft: { value: 7 } });
+    mainHost().prepend(fresh);
+    const copied: number[] = [];
+    const copyScroller = slot.querySelector<HTMLElement>(':scope > .fg-lens-copy > [data-fg-copy] > .fg-story__scroll')!;
+    Object.defineProperties(copyScroller, {
+      scrollTop: { set: (value: number) => copied.push(value), get: () => 0 },
+      scrollLeft: { set: () => {}, get: () => 0 },
+    });
+    fireEvent.scroll(fresh);
+    expect(copied).toEqual([40]);
+  });
 });
