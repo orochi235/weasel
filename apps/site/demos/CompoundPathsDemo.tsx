@@ -36,11 +36,12 @@ function duck(): Path {
   // Body is the "parent" frame; head/beak/eye are authored in the body's
   // local space (origin at body's top-left) and lifted via composePath. Eye
   // is a small inner subpath rather than a separate shape so the duck stays
-  // one selectable/draggable unit.
+  // one selectable/draggable unit. Body, head and beak wind one way and the
+  // eye the other, so the joined path's nonzero fill punches out only the eye.
   const body = polygonFromPoints([
-    { x: 20, y: 60 }, { x: 0, y: 95 }, { x: 30, y: 130 },
-    { x: 130, y: 130 }, { x: 160, y: 100 }, { x: 150, y: 70 },
-    { x: 90, y: 60 },
+    { x: 90, y: 60 }, { x: 150, y: 70 }, { x: 160, y: 100 },
+    { x: 130, y: 130 }, { x: 30, y: 130 }, { x: 0, y: 95 },
+    { x: 20, y: 60 },
   ]);
   // Head/beak/eye in body's local frame (origin at body AABB top-left = (0, 60)).
   const headLocal = polygonFromPoints([
@@ -51,7 +52,7 @@ function duck(): Path {
     { x: 130, y: -35 }, { x: 165, y: -30 }, { x: 165, y: -18 }, { x: 130, y: -22 },
   ]);
   const eyeLocal = polygonFromPoints([
-    { x: 95, y: -35 }, { x: 102, y: -35 }, { x: 102, y: -28 }, { x: 95, y: -28 },
+    { x: 95, y: -35 }, { x: 95, y: -28 }, { x: 102, y: -28 }, { x: 102, y: -35 },
   ]);
   return joinPaths([body, ...[headLocal, beakLocal, eyeLocal].map((p) => asPolygonPath(composePath(body, p)))]);
 }
