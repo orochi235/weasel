@@ -141,11 +141,15 @@ describe('advanceWorld', () => {
     // A coin the player would reach a few steps after the hit.
     g.coins = [{ x, y: y - 20, taken: false }];
     const elapsed = g.elapsed;
+    const clock = g.clock;
     advanceWorld(g, 0.1, () => idle, NO_HOOKS);
     expect(g.outcome).toBe('lost');
     expect(g.elapsed).toBeCloseTo(elapsed + STEP, 9);
     expect(g.score).toBe(0);
     expect(g.lives).toBe(0);
+    // The rest of the frame goes to the ending.
+    expect(g.clock).toBeCloseTo(clock + 0.1, 9);
+    expect(g.accumulator).toBe(0);
   });
 });
 
