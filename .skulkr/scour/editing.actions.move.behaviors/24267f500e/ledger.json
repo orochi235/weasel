@@ -1,0 +1,404 @@
+{
+ "area": "editing.actions.move.behaviors",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/editing/src/actions/move/action.ts",
+  "packages/editing/src/actions/move/behaviors/clampMove.ts",
+  "packages/editing/src/actions/move/behaviors/index.ts",
+  "packages/editing/src/actions/move/behaviors/layoutDrop.ts",
+  "packages/editing/src/actions/move/behaviors/pageDrop.ts",
+  "packages/editing/src/actions/move/behaviors/reparentOnDrop.ts",
+  "packages/editing/src/actions/move/behaviors/snapBackOrDelete.ts",
+  "packages/editing/src/actions/move/behaviors/snapToContainer.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.137039,
+   "minutes": 0.11838333333333333,
+   "at": "2026-12-05T02:59:54.198Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Move commit passes a rejected non-finite release pointer to drop behaviors while the delta comes from the last valid frame",
+   "where": "packages/editing/src/actions/move/action.ts:84 (commitMove)",
+   "severity": "low",
+   "scenario": "A release event carries a non-finite world point: finiteFrame keeps the last valid delta, but commitMove hands the rejected point to drop resolution as the release pointer",
+   "fix": [
+    "packages/editing/src/actions/move/action.ts"
+   ],
+   "size": "line",
+   "cause": "last pointer replaced before the frame is validated",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A move answered by a non-translating behavior (swap, delete, layout placement) is still recorded as a translate by the drag delta for \"transform again\"",
+   "where": "packages/editing/src/actions/move/action.ts:80 (moveAction invoker onEnd)",
+   "severity": "medium",
+   "scenario": "drag one node with `swapOnDrop: 'dwell'`, rest over another until armed, release → `swapOps` trades the two nodes' places, `committed` is true, and `recordTransform(scene, { kind: 'translate', ...frame.delta }, subject)` records the pointer delta. Transform-again then translates the next selection by that delta, although the swap moved nothing by it. The same happens when `snapBackOrDelete({ onFreeRelease: 'delete' })` deletes the dragged nodes (a translate is recorded against deleted ids), and when a layout container's `commitDrop` places the node in a slot unrelated to the delta. Only a commit that actually translated by `frame.delta` (the default translate, reparent and page drops that keep the dragged world pose) should record one; the others should record nothing, or call `forgetTransform`.",
+   "fix": [
+    "packages/editing/src/actions/move/action.ts",
+    "packages/editing/src/actions/move/commit/index.ts"
+   ],
+   "size": "function",
+   "cause": "commit success taken as \"translated by delta\"",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "editing.actions.move",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D3",
+    "sightings": [
+     2,
+     11,
+     12,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A page that refuses a drop with a reason gives no feedback during the drag; the release is refused silently",
+   "where": "packages/editing/src/actions/move/behaviors/pageDrop.ts:17 (pageDrop)",
+   "severity": "medium",
+   "scenario": "a paged scene has a `canDropInto` dep that refuses a page child landing on page P, with a reason (\"page is full\"). The move binding is at its default `reparentOnDrop: 'off'`. Dragging a node from page Q over P draws no overlay during the drag. At release, `pageDrops` answers `'refused'` (commit/pageDrop.ts:74) and the move snaps back. `pageDrop` has no `onMove`. For drops that aren't layout drops, `reparentOnDrop.onMove` is the only thing that draws a refusal, and its `dropAt` returns null whenever `reparentOnDrop() === 'off'` (behaviors/reparentOnDrop.ts:20). So the page's refusal never reaches `refusalOverlays`. The layout drop and reparent-on-drop both draw, during the drag, any refusal they will act on at release. The page drop should too.",
+   "fix": [
+    "packages/editing/src/actions/move/behaviors/pageDrop.ts",
+    "packages/editing/src/actions/move/commit/pageDrop.ts"
+   ],
+   "size": "function",
+   "cause": "page-drop refusal has no onMove path",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "editing.actions.move",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D5",
+    "sightings": [
+     3,
+     4,
+     5,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A release frame that throws skips every behavior's onEnd and onCancel, so dwell timers outlive the gesture and refresh republishes the dropped preview hold",
+   "where": "packages/editing/src/actions/move/action.ts:82 (moveAction onEnd), :58 (refresh)",
+   "severity": "low",
+   "scenario": "the pointer is released past the last move point, so `onEnd` runs `show(endCtx)` for a final frame. A behavior's `onMove` throws in that frame: a binding behavior, or the layout drop calling a strategy's `getDropTargets`. Control goes straight to `finally`.",
+   "size": "function",
+   "cause": "release-frame throw bypasses end/cancel; refresh not disarmed at close",
+   "confidence": "likely",
+   "fix": [
+    "packages/editing/src/actions/move/action.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "editing.actions.move",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D7",
+    "sightings": [
+     3,
+     8,
+     9,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "snapToContainer reparents the node into a container on a higher layer without moving it onto that container, so the scene throws.",
+   "where": "packages/editing/src/actions/move/behaviors/snapToContainer.ts:178 (plantOps, `reparent`)",
+   "severity": "medium",
+   "scenario": "the node is on layer `content` and `findTarget` answers a container on a layer above it (say `structures`). The release commits `coreOps.reparent` straight into that container. `Scene.move` rejects any move that drops a node below its new parent's layer (packages/core/src/core/scene/types.ts:205), so the whole commit throws. The move commit's own `landOps` (commit/reparent.ts:130) handles this case by detaching the node, running `setLayer`, then reparenting; plantOps never does. The clone path (`end.copyOps`) may have the same gap.",
+   "fix": [
+    "packages/editing/src/actions/move/behaviors/snapToContainer.ts",
+    "packages/editing/src/actions/move/commit/reparent.ts"
+   ],
+   "size": "function",
+   "cause": "layer change missing on reparent; two pathways for \"land a node in a container\"",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "editing.actions.move",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D17",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The move's refresh stays wired after the gesture ends, so a dwell timer that outlives onEnd repaints a closed drag on the normal path, not only after a throw.",
+   "where": "packages/editing/src/actions/move/action.ts:57 (start, `session.gestureCtx.refresh`)",
+   "severity": "low",
+   "scenario": "the timers from snapToContainer and swapOnDrop are cleared only in their own `onEnd` or `onCancel`. In onEnd's commit branch, `show(endCtx)` (nextFrame / behavior onMove) and `endBehaviors`' `draggedStoredPose` loop both run before `reduceBehaviorEnd`. If either throws, no behavior gets `onEnd` or `onCancel`. The `finally` block then runs `closeRun`, but the pending `after` still fires later, calls `ctx.refresh`, and so runs `show(lastMove)` → `hold.set(preview.poses())` on a hold that was already dropped, leaving the old drag's preview overrides on the scene. The fix is to clear `refresh` in the `finally` block, and to cancel the behaviors whenever the commit throws before they ran.",
+   "fix": [
+    "packages/editing/src/actions/move/action.ts"
+   ],
+   "size": "line",
+   "cause": "refresh closure not torn down on close",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "editing.actions.move",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D18",
+    "sightings": [
+     7,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "snapBackOrDelete records a flat index across all nodes as each root's sibling index, so snap-back or delete reinserts roots at the wrong position",
+   "where": "packages/editing/src/actions/move/behaviors/snapBackOrDelete.ts:62 (onStart), consumed at :87-93 (onEnd)",
+   "severity": "low",
+   "scenario": "`indexes` is `adapter.getNodes().findIndex(...)`, a position in the flat list of every node. `ops.delete`'s `index` is the ordinal among the node's siblings (delete.ts:28 \"Sibling ordinal\"). For a nested root, or a root after another tree's descendants, the recorded index is too large. It is only a seed that apply re-observes, but the \"topmost first\" sort of several roots also uses these flat positions. For roots under different parents that order means nothing, and a slot the adapter cannot observe falls back to the wrong index on undo.",
+   "fix": [
+    "packages/editing/src/actions/move/behaviors/snapBackOrDelete.ts"
+   ],
+   "size": "line",
+   "cause": "flat node index used as sibling ordinal",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "editing.actions.move",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D21",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "clampMove does not clamp an Alt-drag clone, so the clone can be placed outside the clamp bounds.",
+   "where": "packages/editing/src/actions/move/behaviors/clampMove.ts:43 (clampMove)",
+   "severity": "low",
+   "scenario": "a select tool's `move.behaviors: [clampMove({ bounds })]`. `selectionContributions.ts:54` hands the clone binding only each behavior's `clone` part, and `clampMove` returns none, so an Alt-drag copies the selection and lets it be dropped anywhere, outside the bounds the doc says the dragged nodes stay inside. `snapToContainer` and `snapBackOrDelete` each ship a `clone` part for this reason.",
+   "size": "function",
+   "cause": "missing clone half",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "editing.actions.move",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D24",
+    "sightings": [
+     14
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "editing.actions.move",
+ "carried": {
+  "area": "editing.actions.move",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1644334,
+    "minutes": 0.1439,
+    "at": "2026-11-25T21:17:17.839Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.0658987999999998,
+    "minutes": 2.9520833333333334,
+    "at": "2026-11-26T16:19:50.731Z",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 3.9476151999999995,
+    "minutes": 9.705066666666667,
+    "at": "2026-11-26T16:33:59.611Z",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 3.0972736100000002,
+    "minutes": 7.9818,
+    "at": "2026-11-26T16:42:09.891Z",
+    "matcher": "claude-haiku-5-5",
+    "findings": 7
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 2.4652931299999996,
+    "minutes": 6.2825999999999995,
+    "at": "2026-11-26T16:49:34.196Z",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.5414340500000003,
+    "minutes": 3.408783333333333,
+    "at": "2026-11-26T16:52:58.930Z",
+    "findings": 3
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.68872135,
+    "minutes": 3.5610833333333334,
+    "at": "2026-11-26T16:56:32.777Z",
+    "findings": 3
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 0.74014515,
+    "minutes": 2.8569,
+    "at": "2026-11-26T16:59:24.356Z",
+    "findings": 2
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.9538733500000001,
+    "minutes": 3.6632333333333333,
+    "at": "2026-11-26T17:03:04.327Z",
+    "findings": 2
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 1.13405085,
+    "minutes": 5.033616666666666,
+    "at": "2026-11-26T17:08:06.628Z",
+    "findings": 4
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 0.61672885,
+    "minutes": 2.3387000000000002,
+    "at": "2026-11-26T17:10:27.228Z",
+    "findings": 1
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 0.8030745500000002,
+    "minutes": 3.1283833333333333,
+    "at": "2026-11-26T17:13:35.186Z",
+    "findings": 3
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 1.2908773500000004,
+    "minutes": 4.761666666666667,
+    "at": "2026-11-26T17:18:21.098Z",
+    "findings": 3
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 0.93035165,
+    "minutes": 3.969116666666667,
+    "at": "2026-11-26T17:22:19.487Z",
+    "findings": 3
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 0.8155624499999999,
+    "minutes": 3.8147,
+    "at": "2026-11-26T17:26:08.685Z",
+    "findings": 2
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 0.66870255,
+    "minutes": 2.90805,
+    "at": "2026-11-26T17:29:03.468Z",
+    "findings": 2
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 0.9435189500000001,
+    "minutes": 3.6915,
+    "at": "2026-11-26T17:32:45.207Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 754,
+ "firstArea": "editing.actions.move_1"
+}

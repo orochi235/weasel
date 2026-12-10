@@ -1,0 +1,96 @@
+{
+ "run": 633,
+ "area": "editing.actions.move.behaviors",
+ "commit": "407e2dede68ff356756718afdd4a78f819a012eb",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T04:56:36.864Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "407e2dede68ff356756718afdd4a78f819a012eb",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/move/action.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed e46610b97c (guided)",
+     "sha": "e46610b97c"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour630-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 35,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1658,
+     "total": 1658
+    },
+    "gui": true,
+    "tip": "70f4c8595d946d91503af3ef74559881531097e6"
+   },
+   "repairs": 0,
+   "costUsd": 0.6318926400000003,
+   "minutes": 26.044983333333334,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 630,
+   "area": "editing.actions"
+  },
+  {
+   "run": 631,
+   "area": "editing.actions.edit"
+  },
+  {
+   "run": 632,
+   "area": "editing.actions.insert"
+  },
+  {
+   "run": 633,
+   "area": "editing.actions.move.behaviors"
+  },
+  {
+   "run": 634,
+   "area": "editing.actions.move.commit"
+  },
+  {
+   "run": 635,
+   "area": "editing.actions.move.drag"
+  },
+  {
+   "run": 636,
+   "area": "editing.actions.move.layout"
+  },
+  {
+   "run": 637,
+   "area": "editing.booleans"
+  },
+  {
+   "run": 638,
+   "area": "editing.chrome"
+  },
+  {
+   "run": 639,
+   "area": "editing.engine"
+  }
+ ],
+ "verifyRefused": "2026-12-10T05:20:18.841Z"
+}
