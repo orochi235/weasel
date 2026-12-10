@@ -4,7 +4,7 @@
  * has left it, outside undo history, so a pan records nothing and the visibility index hears of each
  * node by its id rather than rebuilding.
  */
-import { createPlaneScheme, TileStream, type PlaneTileKey, type PlaneTileView } from '@weasel-js/tiles';
+import { createPlaneScheme, TileStream, type PlaneTileKey, type PlaneTileView, type TileScheme } from '@weasel-js/tiles';
 import type { Dims } from 'core/layers/dims';
 import type { View } from 'core/viewport/view';
 import type { AddNodeSpec, NodeId, Scene } from 'core/scene/types';
@@ -61,8 +61,18 @@ export function streamScene<TData, TLayer extends string, TPose>(
   source: SceneSource<TData, TLayer, TPose>,
   opts: StreamSceneOptions = {},
 ): SceneStream {
-  // One cell a tile at level 0 of a scheme whose tiles are a cell wide.
-  const scheme = createPlaneScheme(source.cellSize);
+  // One cell a tile at level 0 of a scheme whose tiles are a cell wide. A coarser tile spans several cells,
+  // which a source cannot answer as one, so the stream is given no coarser level to fall back to.
+  const plane = createPlaneScheme(source.cellSize);
+  const noCoarser = (z: number) => {
+    if (z < 0) throw new RangeError(`streamScene: no level coarser than a cell (${z})`);
+  };
+  const scheme: TileScheme<PlaneTileKey, PlaneTileView> = {
+    ...plane,
+    levelFor: () => 0,
+    wanted: (v, z) => (noCoarser(z), plane.wanted(v, z)),
+    shownCount: (v, z) => (noCoarser(z), plane.shownCount!(v, z)),
+  };
   const cellOf = (k: PlaneTileKey): SceneCell => {
     const b = scheme.boundsOf(k);
     return { x: k.x, y: k.y, box: [b[0]!, b[1]!, b[2]!, b[3]!] };

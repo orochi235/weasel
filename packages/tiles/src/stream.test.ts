@@ -96,6 +96,15 @@ describe('TileStream views a fixed level cannot serve', () => {
   });
 });
 
+describe('TileStream coarsening', () => {
+  it('steps coarser from its own level when that level already wants more than maxHeld', () => {
+    const { stream, started } = setup(1000, 64);
+    stream.update({ box: [0, 0, 1000, 1000], pxPerUnit: 1, ring: 0 });
+    expect(started).toHaveLength(25);
+    expect(started.every((id) => id.startsWith('-1/'))).toBe(true);
+  });
+});
+
 describe('TileStream.dispose', () => {
   it('releases every payload when one release throws', async () => {
     const released: string[] = [];
