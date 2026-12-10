@@ -1,0 +1,115 @@
+{
+ "run": 670,
+ "area": "apps.site.Packages",
+ "commit": "01b0b0084bf05418d862673c48c1581ba0b564a0",
+ "on": "main",
+ "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+ "size": 3,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T14:49:04.521Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "01b0b0084bf05418d862673c48c1581ba0b564a0",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/site/Packages/reference/Reference.tsx",
+      "apps/site/Packages/reference/ReferenceView.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/site/Packages/reference/Reference.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/site/Packages/reference/Reference.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 1cc95db590 (guided)",
+     "sha": "1cc95db590"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 1cc95db590 (guided)",
+     "sha": "1cc95db590"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 1cc95db590 (guided)",
+     "sha": "1cc95db590"
+    }
+   ],
+   "commits": 14,
+   "branch": "scour666-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 22,
+    "testFiles": {
+     "failed": 1,
+     "passed": 6587,
+     "total": 6588
+    },
+    "gui": true,
+    "baseline": [
+     "scripts/ci-checks.gate.ts"
+    ],
+    "tip": "79ec59f110c23fb45a981d5ddf53f729624d2556",
+    "round": 2
+   },
+   "repairs": 0,
+   "costUsd": 0.7623840631578946,
+   "minutes": 30.776866666666667,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 666,
+   "area": "apps.site.demos.timeline"
+  },
+  {
+   "run": 667,
+   "area": "apps.site.demos.warp"
+  },
+  {
+   "run": 668,
+   "area": "apps.site.FrontPage"
+  },
+  {
+   "run": 669,
+   "area": "apps.site.icons"
+  },
+  {
+   "run": 670,
+   "area": "apps.site.Packages"
+  },
+  {
+   "run": 671,
+   "area": "apps.site.routes"
+  },
+  {
+   "run": 672,
+   "area": "apps.site.shell"
+  }
+ ],
+ "verifyRefused": "2026-12-10T15:19:38.843Z"
+}
