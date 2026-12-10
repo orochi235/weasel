@@ -5,7 +5,7 @@ import type { PinValue } from '../definition.ts';
 import { defineTheme, type Theme } from '../theme.ts';
 import { cssOfPref, prefOfCss } from './leaf.ts';
 import { scopeByAxis, themeAxisOf, themeTokenOf } from './schema.ts';
-import { foldAxes, rowCssAt, tokenTable } from './tokens.ts';
+import { foldAxes, hookUnsetCss, rowCssAt, tokenHookFor, tokenTable } from './tokens.ts';
 
 /** What the bridge reads of a store over a {@link themePrefsSchema}: any `PrefsStore` is one. */
 export interface ThemePrefsSource {
@@ -26,14 +26,25 @@ function optionsIn(schema: PrefGroup): OptionsOf {
   };
 }
 
-/** `held` in theme's `{ by, … }` form, each option without a value of its own given the scope's shared one. */
-function pinOf(leaf: PrefLeaf, held: unknown, options: OptionsOf): Varying<PinValue> {
-  if (!isPrefScope(held)) return cssOfPref(leaf, held);
-  const out: Record<string, unknown> = { by: themeAxisOf(held.$by) ?? held.$by };
+/**
+ * `held` in theme's `{ by, … }` form, each option without a value of its own given the scope's shared one. A value
+ * whose CSS is `unset`, a hook's own fallback, is left out, and so is a split left with no member: kit CSS resolves
+ * that fallback per element, which a pin would freeze where the theme is applied.
+ */
+function pinOf(leaf: PrefLeaf, held: unknown, options: OptionsOf, unset: string | undefined): Varying<PinValue> | undefined {
+  if (!isPrefScope(held)) {
+    const css = cssOfPref(leaf, held);
+    return css === unset ? undefined : css;
+  }
+  const out: Record<string, unknown> = {};
+  const put = (value: string, member: unknown): void => {
+    const pin = pinOf(leaf, member, options, unset);
+    if (pin !== undefined) setOwn(out, value, pin);
+  };
   const shared = Object.hasOwn(held, PREF_ELSE);
-  for (const value of shared ? options(held.$by) : []) setOwn(out, value, pinOf(leaf, held[PREF_ELSE], options));
-  for (const [value, member] of Object.entries(held.$in)) setOwn(out, value, pinOf(leaf, member, options));
-  return out as Varying<PinValue>;
+  for (const value of shared ? options(held.$by) : []) put(value, held[PREF_ELSE]);
+  for (const [value, member] of Object.entries(held.$in)) put(value, member);
+  return Object.keys(out).length === 0 ? undefined : ({ by: themeAxisOf(held.$by) ?? held.$by, ...out } as Varying<PinValue>);
 }
 
 /** The value of each axis as the store has it set: the selection to resolve or apply its theme at. */
@@ -51,14 +62,18 @@ export function themePrefsSelection(store: ThemePrefsSource): AxisChoice {
  * `ThemeDefinition`: a split value in theme's `{ by, … }` form, a color as
  * hex, a number in its unit, and a string as it is held. A leaf following its
  * default is no pin, so the token keeps its rule in the theme the pins go
- * over: an alias left alone still follows a primitive that was pinned.
+ * over: an alias left alone still follows a primitive that was pinned. Nor
+ * is an override hook held at its own fallback, at a selection or at all.
  */
 export function themePrefsPins(store: ThemePrefsSource): Record<string, Varying<PinValue>> {
   const out: Record<string, Varying<PinValue>> = {};
   const options = optionsIn(store.schema);
   for (const [path, leaf] of prefLeaves(store.schema)) {
     if (themeAxisOf(path) !== undefined || !store.isSet(path)) continue;
-    setOwn(out, themeTokenOf(path), pinOf(leaf, store.scope(path) ?? store.get(path), options));
+    const name = themeTokenOf(path);
+    const hook = tokenHookFor(name);
+    const pin = pinOf(leaf, store.scope(path) ?? store.get(path), options, hook && hookUnsetCss(hook));
+    if (pin !== undefined) setOwn(out, name, pin);
   }
   return out;
 }

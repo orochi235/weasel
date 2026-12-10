@@ -109,6 +109,16 @@ describe('a store over a theme, back as a theme', () => {
     store.set('swatch.swatch-size', 20);
     expect(resolveTheme(themeFromPrefs(store, weaselTheme))['--wzl-swatch-size' as never]).toBe('20px');
   });
+
+  it('pins no hook held at its own fallback, which kit CSS resolves per element', () => {
+    const store = open(SCHEMA);
+    store.setAuto('button.button-h', false);
+    expect(themePrefsPins(store)).toEqual({});
+    const lit = defineTheme({ name: 'lit', pins: { 'field-border': { by: 'mode', light: '2px solid red' } } });
+    const split = open(themePrefsSchema(lit));
+    split.setAuto('field.field-border', false);
+    expect(themePrefsPins(split)).toEqual({ 'field-border': { by: 'mode', light: '2px solid red' } });
+  });
 });
 
 describe('values a store kept when every token was split by every axis', () => {

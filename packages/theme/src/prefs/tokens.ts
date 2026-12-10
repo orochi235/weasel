@@ -3,6 +3,7 @@
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { enumerateAxisChoices, isByAxis, axisChoiceKey, type AxisDefs, type AxisChoice } from '../axes.ts';
 import { TOKEN_MANIFEST, type TokenManifestEntry } from '../generated/manifest.ts';
+import { TOKEN_HOOKS, type TokenHook } from '../hooks.ts';
 import { resolveTheme, themeAxes, themeChain } from '../resolveTheme.ts';
 import type { Theme } from '../theme.ts';
 import { tokenGroupOf } from '../tokenGroup.ts';
@@ -19,6 +20,8 @@ export interface TokenRow {
   readonly css: Readonly<Record<string, string>>;
   /** Axes its pref is scoped by even where its CSS does not differ along them: every `scope` its definitions give. */
   readonly scope?: readonly string[];
+  /** The override hook it is, where it is one. */
+  readonly hook?: TokenHook;
 }
 
 /** A theme's tokens and the axes they were resolved along. */
@@ -28,6 +31,13 @@ export interface TokenTable {
 }
 
 const MANIFEST = new Map<string, TokenManifestEntry>(TOKEN_MANIFEST.map((entry) => [entry.name.slice(PREFIX.length), entry]));
+const HOOKS = new Map<string, TokenHook>(TOKEN_HOOKS.map((hook) => [hook.name, hook]));
+
+/** The override hook named `name` (without `--wzl-`), or `undefined` for a theme token. */
+export const tokenHookFor = (name: string): TokenHook | undefined => HOOKS.get(name);
+
+/** What a hook reads as where nothing sets it, as the prefs hold it. */
+export const hookUnsetCss = (hook: TokenHook): string => hook.value;
 
 type DeclaredToken = { type?: string; description?: string; scope?: readonly string[] } | undefined;
 
@@ -58,8 +68,8 @@ function declared(theme: Theme): Map<string, { type: string | undefined; descrip
 
 /**
  * Every token `theme` resolves, then every override hook it leaves alone, each
- * with its CSS at every selection of the theme's axes. A hook reads as its
- * fallback at all of them.
+ * with its CSS at every selection of the theme's axes. A hook reads as
+ * {@link hookUnsetCss} at all of them.
  */
 export function tokenTable(theme: Theme): TokenTable {
   const axes = themeAxes(theme);
@@ -73,12 +83,13 @@ export function tokenTable(theme: Theme): TokenTable {
   const rows: TokenRow[] = [];
   for (const name of names) {
     const listed = MANIFEST.get(name);
+    const hook = HOOKS.get(name);
     const said = own.get(name);
     const css: Record<string, string> = {};
     for (const [key, tokens] of resolved) {
       const value = getOwn(tokens, PREFIX + name);
       // A hook a `by` leaves out at some selection draws its fallback there.
-      const drawn = value ?? (listed?.hook ? listed.defaultValue : undefined);
+      const drawn = value ?? (hook ? hookUnsetCss(hook) : undefined);
       if (drawn !== undefined) setOwn(css, key, drawn);
     }
     rows.push({
@@ -88,12 +99,14 @@ export function tokenTable(theme: Theme): TokenTable {
       description: said?.description || listed?.description || '',
       css,
       ...(said?.scope.length ? { scope: said.scope } : {}),
+      ...(hook ? { hook } : {}),
     });
   }
   for (const [name, listed] of MANIFEST) {
-    if (!listed.hook || names.has(name)) continue;
-    const css = Object.fromEntries(resolved.map(([key]) => [key, listed.defaultValue]));
-    rows.push({ name, type: listed.type, group: listed.group, description: listed.description, css });
+    const hook = HOOKS.get(name);
+    if (!hook || names.has(name)) continue;
+    const css = Object.fromEntries(resolved.map(([key]) => [key, hookUnsetCss(hook)]));
+    rows.push({ name, type: listed.type, group: listed.group, description: listed.description, css, hook });
   }
   return { axes, rows };
 }
