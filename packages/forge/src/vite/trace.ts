@@ -12,6 +12,11 @@ export interface Trace {
   declaring(at: string, name: string): Promise<string | null>;
 }
 
+/** A name more than one `export *` declares differently: unlike a missing one, it hides every other `export *`'s answer. */
+const AMBIGUOUS = Symbol('ambiguous');
+/** What a name is declared as: `file#local`, nothing, or ambiguous. */
+type Declared = string | null | typeof AMBIGUOUS;
+
 /**
  * Follows imports and re-exports to the binding a name was declared as. Each file is parsed once per tracer; `entry`,
  * where given, is a file's source as the caller has it, read in place of what `read` would give for it.
@@ -53,9 +58,12 @@ export function createTracer(read: (file: string) => string): (resolve: ResolveI
         if (!id) trace.unresolved = true;
         return id && !id.startsWith('\0') ? id : null;
       },
-      declaring: (at, name) => declaring(at, name, 0, new Set()),
+      declaring: async (at, name) => {
+        const found = await declaring(at, name, 0, new Set());
+        return found === AMBIGUOUS ? null : found;
+      },
     };
-    const declaring = async (at: string, name: string, depth: number, seen: Set<string>): Promise<string | null> => {
+    const declaring = async (at: string, name: string, depth: number, seen: Set<string>): Promise<Declared> => {
       trace.reads.add(at);
       const mod = infoFor(at);
       if (!mod || depth > 32 || seen.has(`${at}#${name}`)) return null;
@@ -75,13 +83,16 @@ export function createTracer(read: (file: string) => string): (resolve: ResolveI
         return next ? declaring(next, exp.imported, depth + 1, seen) : null;
       }
       if (name === 'default') return null;
-      // A name two `export *` modules declare differently is ambiguous, and the module exports neither.
+      // A name two `export *` modules declare differently is ambiguous, and the module exports neither; so is one an
+      // `export *` module is ambiguous in, which JavaScript reports as ambiguous rather than missing.
       const found = new Set<string>();
       for (const spec of mod.stars) {
         const next = await trace.target(spec, at);
         const binding = next ? await declaring(next, name, depth + 1, seen) : null;
+        if (binding === AMBIGUOUS) return AMBIGUOUS;
         if (binding) found.add(binding);
       }
+      if (found.size > 1) return AMBIGUOUS;
       return found.size === 1 ? [...found][0]! : null;
     };
     return trace;
