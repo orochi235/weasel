@@ -5678,3 +5678,6 @@ Calls the lanes made without a ruling:
 
 - 2026-12-10 (the fixer's call): the `clearable` rule moves into `UnsetValueOf`, so one type says when any leaf can
   read `undefined` (prefs-schema.kinds D12, 24c54513a9).
+- 2026-12-10 (the fixer's call): prefs-schema's entry exports its recursive helper types, as `PrefPathKey`,
+  `PrefPathJoined`, `PrefKeyNamed`, `PrefFlatFieldsOf`, `PrefNestedFields`, `PrefDottedHead`, `PrefHeldValueOf`, and
+  `PrefUnsetValueOf`, so its public declarations name nothing unexported; a `minor` changeset (80fcc869df).
