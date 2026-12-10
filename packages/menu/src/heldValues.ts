@@ -7,8 +7,10 @@ interface Held<T> { value: T | undefined; disabled?: boolean; set?(value: T): vo
 export function createHeld<E extends Held<T>, T>(changed: () => void, closed: () => boolean) {
   const held = new Map<E, T>();
   const valueOf = (e: E): T | undefined => (held.has(e) ? held.get(e) : e.value);
-  const write = (e: E, value: T): void => {
-    if (closed() || e.disabled || !e.set || value === valueOf(e)) return;
+  /** Whether the row takes `value`: false while it is disabled, without a `set`, or once the menu has closed. */
+  const write = (e: E, value: T): boolean => {
+    if (closed() || e.disabled || !e.set) return false;
+    if (value === valueOf(e)) return true;
     const had = held.has(e);
     const was = held.get(e);
     // Held before the setter runs, so a host that reads the row back from inside it sees the new value.
@@ -21,6 +23,7 @@ export function createHeld<E extends Held<T>, T>(changed: () => void, closed: ()
       throw err;
     }
     changed();
+    return true;
   };
   return { valueOf, write };
 }
@@ -37,5 +40,10 @@ export interface MenuHeldValues {
 export function createHeldValues(changed: () => void, closed: () => boolean): MenuHeldValues {
   const text = createHeld<MenuTextEntry, string>(changed, closed);
   const color = createHeld<MenuColorEntry, string>(changed, closed);
-  return { textValue: text.valueOf, setText: text.write, colorValue: color.valueOf, setColor: color.write };
+  return {
+    textValue: text.valueOf,
+    setText: (e, value) => { text.write(e, value); },
+    colorValue: color.valueOf,
+    setColor: (e, value) => { color.write(e, value); },
+  };
 }

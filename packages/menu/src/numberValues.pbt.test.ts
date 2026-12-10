@@ -80,7 +80,8 @@ class Spin implements fc.Command<Model, Real> {
       expect(menuNumberCanStep(e, from, this.key === 'ArrowUp' ? 1 : -1)).toBe(next !== null && next !== from);
     }
     const landed = next !== null && !Number.isNaN(clampToBounds(next, bounds)) && land(m, m.nums, i, e, clampToBounds(next, bounds));
-    expect(r.num.spin(e, this.key)).toBe(next !== null);
+    const taken = next !== null && !Number.isNaN(clampToBounds(next, bounds)) && !m.closed && !e.disabled && !!e.set;
+    expect(r.num.spin(e, this.key)).toBe(taken);
     if (landed) t.count('spun');
     check(m, r);
   }

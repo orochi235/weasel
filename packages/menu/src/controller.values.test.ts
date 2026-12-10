@@ -76,6 +76,15 @@ describe('a number row', () => {
     expect(keyStep(setup().entries, [0], '+').handled).toBe(false);
   });
 
+  it('reports a spin key as not taken while disabled or once the menu has closed', () => {
+    const off = setup(8, { disabled: true });
+    expect(off.c.spin(off.zoom, 'ArrowUp')).toBe(false);
+    const { c, zoom } = setup();
+    expect(c.spin(zoom, 'ArrowUp')).toBe(true);
+    c.key('Escape');
+    expect(c.spin(zoom, 'ArrowUp')).toBe(false);
+  });
+
   it('chooses nothing on Enter, and closes on nothing but a dismissal', () => {
     const { c, set, onClose } = setup();
     c.hover(0, 1);

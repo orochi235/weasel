@@ -6,6 +6,8 @@ import { createHeld } from './heldValues';
 export interface MenuNumberValues {
   numberValue(e: MenuNumberEntry): number | undefined;
   setNumber(e: MenuNumberEntry, value: number): void;
+  /** Whether the key moved the row, or held it at the bound it heads for; false for a key that does not spin, and
+   *  when the row takes no write. */
   spin(e: MenuNumberEntry, key: string): boolean;
 }
 
@@ -24,15 +26,13 @@ export function menuNumberCanStep(e: MenuNumberEntry, value: number | undefined,
  *  written once `closed` says so. */
 export function createNumberValues(changed: () => void, closed: () => boolean): MenuNumberValues {
   const { valueOf: numberValue, write } = createHeld<MenuNumberEntry, number>(changed, closed);
-  const setNumber = (e: MenuNumberEntry, value: number) => {
+  const writeNumber = (e: MenuNumberEntry, value: number): boolean => {
     const next = clampToBounds(value, bounds(e));
-    if (!Number.isNaN(next)) write(e, next);
+    return !Number.isNaN(next) && write(e, next);
   };
   const spin = (e: MenuNumberEntry, key: string): boolean => {
     const next = spinKey(key, stepFrom(e, numberValue(e)), bounds(e));
-    if (next === null) return false;
-    setNumber(e, next);
-    return true;
+    return next !== null && writeNumber(e, next);
   };
-  return { numberValue, setNumber, spin };
+  return { numberValue, setNumber: (e, value) => { writeNumber(e, value); }, spin };
 }

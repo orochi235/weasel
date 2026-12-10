@@ -50,7 +50,8 @@ export interface MenuController {
   numberValue(e: MenuNumberEntry): number | undefined;
   /** Write a number row, held within its bounds. The menu stays open; subscribers hear it. */
   setNumber(e: MenuNumberEntry, value: number): void;
-  /** Move a number row by a spin-button key: an arrow, Page Up or Down, Home or End. False for any other key. */
+  /** Move a number row by a spin-button key: an arrow, Page Up or Down, Home or End. False for any other key, and
+   *  when the row takes no write, being disabled or the menu closed. */
   spin(e: MenuNumberEntry, key: string): boolean;
   /** What a text row holds now: the last value set while the menu is open, else the one it opened with. */
   textValue(e: MenuTextEntry): string | undefined;
