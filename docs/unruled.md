@@ -5577,3 +5577,11 @@ Calls the lanes made without a ruling:
   unmount: the prefs write queue's 300 ms `after`, storage `remote.settled`'s 30 s wait, `swallowNextClick`'s 500 ms,
   `hoverCursor`'s `refreshSoon`, ActionLeaf's simulated 1500 ms action (and 32 more from React Aria's tooltip and
   announcer timers). Fixing it needs a ruling on how a timer declares it may outlive its owner.
+
+## Audit scour fix 727 (2026-12-10): geom constraints
+
+- 2026-12-10 (the fixer's call): a lone vertical constraint on a horizontal edge now holds by turning the edge, so a
+  conflict names its other members too; path-tools' `editAnchors.constraints.test.tsx` expectations went from `[1]` to
+  `[0, 1]` and `[3]` to `[0, 1, 3]` (geom.constraints D26 and D32, 32208ba2d9).
+- 2026-12-10 (the fixer's call): a group's rerun replaces the joint answer only when fewer of its constraints fail once
+  judged, or as many by a smaller margin (geom.constraints D16, 9d3596fe66).
