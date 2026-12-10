@@ -1,0 +1,371 @@
+{
+ "area": "minimap.view",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/minimap/src/index.ts",
+  "packages/minimap/src/layers.ts",
+  "packages/minimap/src/minimapMath.ts",
+  "packages/minimap/src/pbt.fixture.ts",
+  "packages/minimap/src/useFitView.ts",
+  "packages/minimap/src/useMinimapInput.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0085568,
+   "minutes": 0.1367,
+   "at": "2026-12-06T04:56:29.465Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.25865520000000003,
+   "minutes": 1.8486666666666667,
+   "at": "2026-12-06T04:58:23.274Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2741888,
+   "minutes": 1.8296166666666667,
+   "at": "2026-12-06T05:00:14.012Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2354984,
+   "minutes": 1.5379833333333333,
+   "at": "2026-12-06T05:01:48.613Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2695868,
+   "minutes": 1.6197166666666667,
+   "at": "2026-12-06T05:03:28.592Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Indicator dash lengths are converted using only the x scale, distorting vertical dashes under nonuniform custom fits",
+   "where": "packages/minimap/src/minimapMath.ts:155",
+   "severity": "medium",
+   "scenario": "custom fit with x scale 2 and y scale 4: a vertical dash covers twice the requested screen length while horizontal dashes are correct",
+   "fix": [
+    "packages/minimap/src/minimapMath.ts"
+   ],
+   "size": "function",
+   "cause": "single-axis scale used for both axes",
+   "confidence": "sure",
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "minimap",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D2",
+   "claim": "An unrelated minimap render can discard pending camera movement.",
+   "where": "packages/minimap/src/useMinimapInput.ts:42",
+   "severity": "medium",
+   "scenario": "If the parent defers a camera update and a linked-cursor render commits first, the next wheel or pinch sample computes from the stale main-view prop and loses part of the movement.",
+   "cause": "Every commit clears the last requested camera view.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "size": "function",
+   "confidence": "sure",
+   "fix": [
+    "packages/minimap/src/useMinimapInput.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "Consumed operands expand the minimap fit beyond the visible result.",
+   "where": "packages/minimap/src/minimapMath.ts:85 (sceneLeafBounds)",
+   "severity": "medium",
+   "scenario": "A Boolean intersection mark consumes a large operand and paints a small overlap → the renderer skips the operands, but the fit includes their boxes and makes the visible result much smaller than it should be.",
+   "size": "line",
+   "cause": "box collection descends into consumed children",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/minimap/src/minimapMath.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "A stretched minimap distorts the indicator's CSS-pixel stroke width.",
+   "where": "packages/minimap/src/minimapMath.ts:155 (computeIndicatorCommand)",
+   "severity": "medium",
+   "scenario": "A supported custom fit returns scale { x: 2, y: 4 } → the default 2 px dash becomes 4 px on vertical edges, and the default 1 px stroke becomes 2 px thick on horizontal edges. Both edges should keep the requested pixel dimensions.",
+   "size": "function",
+   "cause": "stroke and dash compensate for only the horizontal scale",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/minimap/src/minimapMath.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "The browser can take over touch drags and pinches on a detached minimap.",
+   "where": "packages/minimap/src/useMinimapInput.ts:90 (useMinimapInput)",
+   "severity": "medium",
+   "scenario": "On a phone, drag the detached minimap inside a scrollable page or pinch it on a page that allows pinch zoom → its dispatcher listens for pointer events, but the canvas still has the browser's default touch-action. The browser can scroll or zoom the page and cancel the pointer sequence before the minimap finishes moving the main camera.",
+   "fix": [
+    "packages/minimap/src/MinimapCanvas.tsx",
+    "packages/core/src/canvas/SceneViewCanvas.tsx"
+   ],
+   "size": "function",
+   "cause": "pointer input is wired to a surface without the kit's input touch-action",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The deep property-test override accepts an infinite run count.",
+   "where": "packages/minimap/src/pbt.fixture.ts:6 (runs)",
+   "severity": "low",
+   "scenario": "Set WEASEL_PBT_RUNS=1e309 in a deep run → numeric conversion produces Infinity, so a passing property receives an unbounded run count and timeoutFor also returns Infinity. An invalid override should leave the finite default in effect or fail immediately.",
+   "size": "line",
+   "cause": "run count is checked for positivity only",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/minimap/src/pbt.fixture.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "Resizing the detached minimap with CSS offsets pointer navigation.",
+   "where": "packages/minimap/src/useMinimapInput.ts:86 (useMinimapInput)",
+   "severity": "medium",
+   "scenario": "Give the minimap width={200} and a class that sets its CSS width to 100 px. Clicking the displayed center yields local x=50, which the fit camera interprets in the 200 px drawing space. The main camera recenters on the point drawn a quarter of the way across, and two-finger zoom has the same mismatch because its centroid comes through the dispatcher's default local mapping.",
+   "size": "function",
+   "cause": "element CSS coordinates are used directly as drawing coordinates",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A fitted parallax layer can paint outside the minimap.",
+   "where": "packages/minimap/src/minimapMath.ts:128 (computeFitView)",
+   "severity": "medium",
+   "scenario": "Fit a scene whose only visible mark sits far from the origin on a layer with zero parallax pan. The fit pans toward the mark's world bounds, but the renderer ignores that pan for the layer. The mark can remain entirely offscreen instead of appearing in the fitted minimap.",
+   "fix": [
+    "packages/minimap/src/MinimapCanvas.tsx",
+    "packages/minimap/src/createMinimapContribution.ts",
+    "packages/minimap/src/minimapMath.ts"
+   ],
+   "size": "design",
+   "cause": "fit uses one world camera while parallax rendering applies a different camera per layer",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The CrosshairRect documentation names fields that the helper never returns.",
+   "where": "packages/minimap/src/layers.ts:51 (CrosshairRect)",
+   "severity": "low",
+   "scenario": "A JavaScript consumer follows the exported type's doc comment and passes a bar's x, y, w and h to fillRect. The last two arguments are undefined, so no bar appears. The documented properties should match the returned width and height.",
+   "size": "line",
+   "cause": "stale field names in public doc comment",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A layer can stop painting while its bounds still contribute to the cached minimap fit.",
+   "where": "packages/minimap/src/useFitView.ts:21 (useFitView)",
+   "severity": "low",
+   "scenario": "Replace an empty visibility record with one containing a nonenumerable own property `scene:notes` set to false. The renderer reads that own property and hides the layer. Both records serialize as {}, so the fit stays centered on the now-hidden notes until another dependency changes.",
+   "size": "function",
+   "cause": "cache key serializes enumerable properties while the visibility gate reads all own properties",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Editing the fitted camera returned for an empty scene changes future fits.",
+   "where": "packages/minimap/src/minimapMath.ts:129 (computeFitView)",
+   "severity": "low",
+   "scenario": "A caller gets the fit of an empty scene and sets `view.x = 100` while adjusting its local camera. The returned `View` is mutable and aliases the shared fallback, so later fits of unrelated empty scenes start at x=100. Adjusting the returned camera should affect only the caller's camera.",
+   "size": "function",
+   "cause": "mutable fallback shared between calls",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "minimap",
+ "carried": {
+  "area": "minimap",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1674734,
+    "minutes": 0.19141666666666668,
+    "at": "2026-11-26T05:14:21.996Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 459,
+ "firstArea": "minimap_2"
+}

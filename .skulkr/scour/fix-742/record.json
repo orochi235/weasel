@@ -1,0 +1,175 @@
+{
+ "run": 742,
+ "area": "minimap.view",
+ "commit": "f4c39471e7239b77020871c99264cd0f9db9af8d",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 10,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T22:55:34.286Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "f4c39471e7239b77020871c99264cd0f9db9af8d",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/minimap/src/minimapMath.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/minimap/src/MinimapCanvas.tsx",
+      "packages/minimap/src/createMinimapContribution.ts",
+      "packages/minimap/src/minimapMath.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/minimap/src/minimapMath.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/minimap/src/minimapMath.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/minimap/src/minimapMath.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/minimap/src/MinimapCanvas.tsx",
+      "packages/core/src/canvas/SceneViewCanvas.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/minimap/src/useMinimapInput.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/minimap/src/useMinimapInput.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/minimap/src/layers.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/minimap/src/useFitView.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed f4b2ec3d02 (guided)",
+     "sha": "f4b2ec3d02"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 242d89da8f (guided)",
+     "sha": "242d89da8f"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 4851850aac (guided)",
+     "sha": "4851850aac"
+    },
+    {
+     "id": "D1",
+     "verdict": "not fixed",
+     "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D4",
+     "verdict": "not fixed",
+     "line": "[D4] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 25dedafdcb (guided)",
+     "sha": "25dedafdcb"
+    },
+    {
+     "id": "D2",
+     "verdict": "not fixed",
+     "line": "[D2] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed cde41f1b15 (guided)",
+     "sha": "cde41f1b15"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 07ac1d2229 (guided)",
+     "sha": "07ac1d2229"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 0e70b8c10c (guided)",
+     "sha": "0e70b8c10c"
+    }
+   ],
+   "commits": 7,
+   "branch": "scour742-minimap.view-b1",
+   "verify": {
+    "ok": true,
+    "files": 21,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2643,
+     "total": 2643
+    },
+    "gui": true,
+    "tip": "242d89da8faccc292fed9511eb19b7b4bfa3f787"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 16.76625,
+   "guided": true
+  }
+ ],
+ "stopped": true,
+ "relanded": "2026-12-10T23:12:21.298Z"
+}
