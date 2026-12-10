@@ -3,3 +3,10 @@
   align-items: center;
   gap: var(--wzl-space-6);
 }
+
+/* The preview the switch themes, painted in its own mode's surface so the change shows. */
+.preview {
+  padding: var(--wzl-space-6);
+  background: var(--wzl-surface);
+  color: var(--wzl-fg);
+}
