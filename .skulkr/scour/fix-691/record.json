@@ -1,0 +1,95 @@
+{
+ "run": 691,
+ "area": "labkit.config.auto",
+ "commit": "abad31c0f5a0014c6de34e24b3f5cedb908ebee3",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T17:54:01.338Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "abad31c0f5a0014c6de34e24b3f5cedb908ebee3",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": true,
+     "files": [
+      "packages/labkit/src/config/autoConfig.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 050ec81cb4 (guided)",
+     "sha": "050ec81cb4"
+    }
+   ],
+   "commits": 17,
+   "branch": "scour691-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 30,
+    "testFiles": {
+     "failed": 0,
+     "passed": 643,
+     "total": 643
+    },
+    "gui": true,
+    "tip": "bad75f6a372deaba4d8a71597f9fa6ebefea7309"
+   },
+   "repairs": 0,
+   "costUsd": 0.3872034875000001,
+   "minutes": 12.525283333333334,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 691,
+   "area": "labkit.config.auto"
+  },
+  {
+   "run": 692,
+   "area": "labkit.dragging"
+  },
+  {
+   "run": 693,
+   "area": "labkit.lab.page"
+  },
+  {
+   "run": 694,
+   "area": "labkit.lab.presentation"
+  },
+  {
+   "run": 695,
+   "area": "labkit.lab.shell"
+  },
+  {
+   "run": 696,
+   "area": "labkit.lightbox"
+  }
+ ],
+ "groupFiles": [
+  "packages/labkit/src/config/autoConfig.ts",
+  "packages/labkit/src/dragdrop/DragDropRuntime.tsx",
+  "packages/labkit/src/dragdrop/DragGhost.less",
+  "packages/labkit/src/dragdrop/feedbackLayer.ts",
+  "packages/labkit/src/dragdrop/Palette.less",
+  "packages/labkit/src/dragdrop/Palette.tsx",
+  "packages/labkit/src/fontCascade.fixtures.tsx",
+  "packages/labkit/src/lab/Lab.tsx",
+  "packages/labkit/src/lab/LabProviders.tsx",
+  "packages/routing/src/interactions/dispatcher/attachInput.ts",
+  "packages/labkit/src/lab/LabZoom.tsx",
+  "packages/labkit/src/lab/presentation.tsx",
+  "packages/labkit/src/lab/LabSwitcher.tsx",
+  "packages/labkit/src/lightbox/useLightboxModal.ts"
+ ]
+}

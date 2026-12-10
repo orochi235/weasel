@@ -251,5 +251,15 @@
   ]
  },
  "lines": 842,
- "firstArea": "labkit.config_1"
+ "firstArea": "labkit.config_1",
+ "reviewAt": "f9078e36f4b7e344a25f82580e91e49a85d9396f",
+ "fixMoves": [
+  {
+   "run": 689,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "f9078e36f4b7e344a25f82580e91e49a85d9396f",
+   "changed": true
+  }
+ ]
 }
