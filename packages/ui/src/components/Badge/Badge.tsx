@@ -95,6 +95,7 @@ export type BadgeProps = {
 function badgeStyle(
   appearance: CSSProperties | undefined, insets: { top: number; right: number; bottom: number; left: number },
   padding: number | string | undefined, breakStyle: 'slice' | 'clone' | undefined, override: CSSProperties | undefined,
+  writingMode: string,
 ): CSSProperties {
   return {
     ...appearance,
@@ -103,7 +104,7 @@ function badgeStyle(
     ['--badge-inset-bottom' as never]: `${insets.bottom}px`,
     ['--badge-inset-left' as never]: `${insets.left}px`,
     ...(breakStyle !== undefined && { boxDecorationBreak: breakStyle, WebkitBoxDecorationBreak: breakStyle }),
-    ...liftPadding(override, padding),
+    ...liftPadding(override, padding, writingMode),
   };
 }
 
@@ -194,7 +195,7 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
   );
   const rootRef = useObjectRef(ref);
   const resolved = useResolvedPadding(rootRef, padding, styleOverride);
-  const style = badgeStyle(appearance.style, insets, resolved.padding, breakStyle, resolved.style);
+  const style = badgeStyle(appearance.style, insets, resolved.padding, breakStyle, resolved.style, resolved.writingMode);
 
   const commonProps = {
     ...domProps,
