@@ -22,9 +22,14 @@ export interface StoryIndexOptions {
   onRead?(files: ReadonlySet<string>): void;
 }
 
-/** What an update did to the index: the new index, and whether the set of files with stories changed. */
+/**
+ * What an update did: the new index and whether it changed, and whether the set of files with stories changed. Either
+ * can change alone: a file whose only story id another file already declares adds an importable file to an unchanged
+ * index.
+ */
 export interface IndexUpdate {
   index: IndexEntry[];
+  indexChanged: boolean;
   importablesChanged: boolean;
 }
 
@@ -156,8 +161,9 @@ export function createStoryIndex(options: StoryIndexOptions): StoryIndex {
     }
     await settle([...(own && event !== 'unlink' ? [file] : []), ...through], resolveImport);
     const next = index();
-    if (JSON.stringify(next) === before) return null;
-    return { index: next, importablesChanged: importable() !== importableBefore };
+    const indexChanged = JSON.stringify(next) !== before;
+    const importablesChanged = importable() !== importableBefore;
+    return indexChanged || importablesChanged ? { index: next, indexChanged, importablesChanged } : null;
   };
 
   return {

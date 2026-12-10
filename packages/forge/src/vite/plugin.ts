@@ -151,12 +151,12 @@ export function forge(options: ForgeOptions): Plugin[] {
   /** Each open server's capture endpoint, oldest first: a restart opens the new server's before closing the old. */
   const captures: CaptureEndpoint[] = [];
 
-  /** Re-reads a story file after `event` and pushes the index when it changed; true when it did. */
+  /** Re-reads a story file after `event` and pushes the index or the importers when either changed; true when one did. */
   async function reindex(server: ViteDevServer, file: string, event: 'add' | 'change' | 'unlink'): Promise<boolean> {
     const update = await stories.update(file, event, clientResolver(server));
     if (!update) return false;
     invalidateVirtual(server, ['index.js', 'importers.js']);
-    server.ws.send({ type: 'custom', event: 'forge:index', data: update.index });
+    if (update.indexChanged) server.ws.send({ type: 'custom', event: 'forge:index', data: update.index });
     // Nothing imports a file that was just added, so vite has no update of its own to hand the open page the importer.
     const importers = server.environments.client.moduleGraph.getModuleById(`\0${PREFIX}importers.js`);
     // Logged here, so a failed reload still lets the caller push the deps the new index needs.

@@ -77,6 +77,21 @@ describe('createStoryIndex', () => {
     expect(index.files().get(broken)).toEqual([]);
   });
 
+  it('reports an added file whose only story id another file declares as a change of the importable files', async () => {
+    const { index } = indexIn({ 'a.stories.tsx': story('ui/A', 'First') });
+    expect(index.index().map((e) => e.id)).toEqual(['ui-a--first']);
+
+    const added = join(dir, 'b.stories.tsx');
+    writeFileSync(added, story('ui/A', 'First'));
+    const colliding = await index.update(added, 'add', resolveImport);
+    expect(colliding).toMatchObject({ indexChanged: false, importablesChanged: true });
+
+    writeFileSync(added, story('ui/A', 'Second'));
+    const unique = await index.update(added, 'change', resolveImport);
+    expect(unique?.index.map((e) => e.id)).toEqual(['ui-a--first', 'ui-a--second']);
+    expect(unique).toMatchObject({ indexChanged: true, importablesChanged: false });
+  });
+
   it('skips a dangling symlink the story globs match', () => {
     const { index } = indexIn({ 'a.stories.tsx': story('ui/A', 'First') });
     symlinkSync(join(dir, 'gone.tsx'), join(dir, 'dangling.stories.tsx'));
