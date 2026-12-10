@@ -65,13 +65,24 @@ const holds = new WeakMap<Element, number>();
  * the rest.
  */
 export function inertOutside(root: Element, keep: Element): () => void {
-  const made: Element[] = [];
+  const made = new Set<Element>();
   const hold = (el: Element) => {
+    if (made.has(el)) return;
     const n = holds.get(el);
     if (n === undefined && el.hasAttribute('inert')) return;
     holds.set(el, (n ?? 0) + 1);
     if (n === undefined) el.setAttribute('inert', '');
-    made.push(el);
+    made.add(el);
+  };
+  const release = (el: Element) => {
+    if (!made.delete(el)) return;
+    const n = holds.get(el) ?? 1;
+    if (n > 1) {
+      holds.set(el, n - 1);
+    } else {
+      holds.delete(el);
+      el.removeAttribute('inert');
+    }
   };
   const isOverlay = (el: Element) => el.hasAttribute('data-weasel-overlay');
   const parents: Element[] = [];
@@ -87,6 +98,9 @@ export function inertOutside(root: Element, keep: Element): () => void {
   }
   const observer = new MutationObserver((records) => {
     for (const r of records) {
+      for (const removed of Array.from(r.removedNodes)) {
+        if (removed instanceof Element) release(removed);
+      }
       for (const added of Array.from(r.addedNodes)) {
         if (added instanceof Element && !added.contains(keep) && !isOverlay(added)) hold(added);
       }
@@ -95,15 +109,7 @@ export function inertOutside(root: Element, keep: Element): () => void {
   for (const parent of parents) observer.observe(parent, { childList: true });
   return () => {
     observer.disconnect();
-    for (const el of made) {
-      const n = holds.get(el) ?? 1;
-      if (n > 1) {
-        holds.set(el, n - 1);
-      } else {
-        holds.delete(el);
-        el.removeAttribute('inert');
-      }
-    }
+    for (const el of Array.from(made)) release(el);
   };
 }
 

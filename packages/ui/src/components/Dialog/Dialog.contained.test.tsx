@@ -227,6 +227,24 @@ describe('inertOutside', () => {
     releaseLower();
   });
 
+  it('frees an element moved out of the root while it holds', async () => {
+    const root = document.createElement('div');
+    const keep = document.createElement('div');
+    const toolbar = document.createElement('div');
+    root.append(keep, toolbar);
+    document.body.append(root);
+    const release = inertOutside(root, keep);
+    expect(toolbar.hasAttribute('inert')).toBe(true);
+    document.body.append(toolbar);
+    await waitFor(() => expect(toolbar.hasAttribute('inert')).toBe(false));
+    root.append(toolbar);
+    await waitFor(() => expect(toolbar.hasAttribute('inert')).toBe(true));
+    release();
+    expect(toolbar.hasAttribute('inert')).toBe(false);
+    root.remove();
+    toolbar.remove();
+  });
+
   it('leaves alone what was inert before it', () => {
     const root = document.createElement('div');
     const keep = document.createElement('div');
