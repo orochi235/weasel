@@ -11,9 +11,9 @@ import { n } from '../../icons/scripts/lib/base.mjs';
 // wing roots sit on the body's straight edges, so the outline is their union exactly.
 const TO_NOSE = [
   [-7.4, -0.9], // the tail's top end
-  [-7.7, -3.6], // the fin's trailing tip
-  [-6.5, -3.6], // the fin's leading tip
-  [-4.4, -0.97], // the fin's leading root, on the top edge
+  [-8.6, -3.5], // the fin's trailing tip, swept back as an airliner's is
+  [-7.4, -3.5], // the fin's leading tip
+  [-4.8, -0.97], // the fin's leading root, on the top edge
   [5.2, -1.1], // the nose's upper shoulder
 ];
 const NOSE = [[7.4, -1.1], [7.5, 0.05], [7.4, 1.2], [5.2, 1.2]];
