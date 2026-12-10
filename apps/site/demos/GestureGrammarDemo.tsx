@@ -117,6 +117,8 @@ export function GestureGrammarDemo() {
   const padRef = useRef<HTMLDivElement>(null);
   const press = useRef<{ id: number; x: number; y: number; mods: ReturnType<typeof modsOf>; dragging: boolean } | null>(null);
   const engagedRef = useRef(false);
+  // Whether each of the last two presses ended without a click: the native dblclick after them is then no double click.
+  const releases = useRef<[boolean, boolean]>([false, false]);
   const counter = useRef(0);
 
   const emit = (event: InputEvent) => {
@@ -136,6 +138,7 @@ export function GestureGrammarDemo() {
   const endPress = (pointerId: number) => {
     if (press.current?.id !== pointerId) return;
     press.current = null;
+    releases.current = [releases.current[1], true];
     setEngagedBoth(false);
   };
 
@@ -208,12 +211,16 @@ export function GestureGrammarDemo() {
             const p = press.current;
             if (!p || p.id !== e.pointerId) return;
             press.current = null;
+            releases.current = [releases.current[1], p.dragging];
             if (p.dragging) setEngagedBoth(false);
             else emit({ kind: 'click', ...modsOf(e), ...bodyAt(e.clientX, e.clientY) });
           }}
           onPointerCancel={(e) => endPress(e.pointerId)}
           onLostPointerCapture={(e) => endPress(e.pointerId)}
-          onDoubleClick={(e) => emit({ kind: 'doubleclick', ...modsOf(e), ...bodyAt(e.clientX, e.clientY) })}
+          onDoubleClick={(e) => {
+            if (releases.current[0] || releases.current[1]) return;
+            emit({ kind: 'doubleclick', ...modsOf(e), ...bodyAt(e.clientX, e.clientY) });
+          }}
           onContextMenu={(e) => {
             e.preventDefault();
             emit({ kind: 'contextmenu', ...modsOf(e), ...bodyAt(e.clientX, e.clientY) });
