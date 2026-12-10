@@ -301,6 +301,18 @@ describe('replayRecording when stopped', () => {
     await expect(Promise.race([done.then(() => 'ended'), new Promise((r) => setTimeout(() => r('pending'), 50))])).resolves.toBe('ended');
   });
 
+  it('ends on abort while its baseline is still being prepared, dispatching nothing', async () => {
+    const seen: string[] = [];
+    canvas.addEventListener('pointerdown', () => seen.push('pointerdown'));
+    const controller = new AbortController();
+    const done = replayRecording(baseRecording([{ type: 'pointerdown', t: 0, clientX: 0, clientY: 0, target: 'canvas' }]), {
+      canvas, mode: 'flush', signal: controller.signal, beforeFirstEvent: () => new Promise<void>(() => {}),
+    });
+    controller.abort();
+    await done;
+    expect(seen).toEqual([]);
+  });
+
   it('dispatches no event once its progress callback aborts the replay', async () => {
     const canvas = document.body.appendChild(document.createElement('canvas'));
     const seen: string[] = [];

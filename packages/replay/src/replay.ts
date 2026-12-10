@@ -20,7 +20,7 @@ export interface ReplayOptions {
   canvas: Element;
   /** Pacing. Defaults to `'realtime'`. */
   mode?: 'realtime' | 'flush';
-  /** Runs once before the first event fires. Awaited if it returns a Promise.
+  /** Runs once before the first event fires. Awaited if it returns a Promise, until `signal` aborts.
    *  Typical use: restore the recording's bundled scene snapshot. */
   beforeFirstEvent?: () => Promise<void> | void;
   /** Per-event progress callback — fired just before dispatch. */
@@ -52,6 +52,16 @@ function sleep(ms: number, signal: AbortSignal | undefined): Promise<void> {
     const done = () => { cancel(); signal?.removeEventListener('abort', done); resolve(); };
     const cancel = after(ms, done);
     signal?.addEventListener('abort', done);
+  });
+}
+
+/** Wait for `work`, or until `signal` aborts: the host's preparation is a wait like any other. */
+function untilAborted(work: Promise<void> | void, signal: AbortSignal | undefined): Promise<void> {
+  if (!signal || work === undefined) return Promise.resolve(work);
+  return new Promise((resolve, reject) => {
+    const done = () => { signal.removeEventListener('abort', done); resolve(); };
+    signal.addEventListener('abort', done);
+    work.then(done, (err: unknown) => { signal.removeEventListener('abort', done); reject(err); });
   });
 }
 
@@ -203,7 +213,8 @@ export async function replayRecording(rec: Recording, opts: ReplayOptions): Prom
   const { signal } = opts;
   if (signal?.aborted) return;
   if (opts.beforeFirstEvent) {
-    await opts.beforeFirstEvent();
+    await untilAborted(opts.beforeFirstEvent(), signal);
+    if (signal?.aborted) return;
   }
   const shift = shiftOf(rec, opts.canvas);
   /** The presses of the gestures in flight, so their moves replay held rather than as hovers. */
