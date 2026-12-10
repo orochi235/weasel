@@ -33,6 +33,7 @@ export function pressRecordOf(type: RecordedEvent['type'], pe: PointerEvent, t: 
     ...modifiersOf(pe),
     pointerType: pe.pointerType,
     pointerId: pe.pointerId,
+    ...(pe.isPrimary ? {} : { isPrimary: false }),
     ...penOf(pe),
     target,
   };

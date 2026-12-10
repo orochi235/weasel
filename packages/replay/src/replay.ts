@@ -93,7 +93,7 @@ function pickTarget(rec: RecordedEvent, canvas: Element): EventTarget {
 
 /**
  * A recorded move leaves out the fields its press already carries; `press` supplies them.
- * `primary` is whether the event's pointer is the first of those held.
+ * `primary` is whether the event's pointer is its type's primary one.
  */
 function buildPointerEvent(rec: RecordedEvent, press: RecordedEvent | undefined, primary: boolean, shift: Shift): PointerEvent {
   const from = rec.type === 'pointermove' && press ? press : rec;
@@ -116,34 +116,43 @@ function buildPointerEvent(rec: RecordedEvent, press: RecordedEvent | undefined,
   });
 }
 
-/** The presses held at each point of a replay, by pointer, in the order they went down. */
+/** The presses held at each point of a replay, by pointer, in the order they went down, each with whether its pointer
+ *  was primary. */
 class HeldPresses {
-  private readonly byId = new Map<number, RecordedEvent>();
+  private readonly byId = new Map<number, { press: RecordedEvent; primary: boolean }>();
 
   /** The press a pointer event belongs to: its own pointer's, or for a move that names
    *  none, the latest held. */
   of(rec: RecordedEvent): RecordedEvent | undefined {
-    if (rec.pointerId !== undefined) return this.byId.get(rec.pointerId);
-    return rec.type === 'pointermove' ? [...this.byId.values()].at(-1) : undefined;
+    if (rec.pointerId !== undefined) return this.byId.get(rec.pointerId)?.press;
+    return rec.type === 'pointermove' ? [...this.byId.values()].at(-1)?.press : undefined;
   }
 
-  /** Whether `rec`'s pointer is the first held, or would be on pressing. */
-  isPrimary(rec: RecordedEvent, pointerId: number | undefined): boolean {
-    const first = this.byId.keys().next();
-    if (first.done) return true;
-    return rec.type !== 'pointerdown' && first.value === pointerId;
+  /** Whether `rec`'s pointer is primary: as its press recorded it, through its release. A press that does not say
+   *  (a recording made before presses kept it) is primary when no other pointer of its type is held. */
+  isPrimary(rec: RecordedEvent, press: RecordedEvent | undefined): boolean {
+    const id = rec.pointerId ?? press?.pointerId ?? 1;
+    const held = rec.type === 'pointerdown' ? undefined : this.byId.get(id);
+    if (held) return held.primary;
+    if (rec.isPrimary !== undefined) return rec.isPrimary;
+    const type = rec.pointerType ?? 'mouse';
+    for (const [other, { press: down }] of this.byId) if (other !== id && (down.pointerType ?? 'mouse') === type) return false;
+    return true;
   }
 
   /** Track `rec`, once its event has been built. */
   track(rec: RecordedEvent): void {
     const id = rec.pointerId ?? 1;
-    if (rec.type === 'pointerdown') this.byId.set(id, rec);
-    else if (rec.type === 'pointerup' || rec.type === 'pointercancel') this.byId.delete(id);
+    if (rec.type === 'pointerdown') {
+      const primary = this.isPrimary(rec, undefined);
+      this.byId.delete(id);
+      this.byId.set(id, { press: rec, primary });
+    } else if (rec.type === 'pointerup' || rec.type === 'pointercancel') this.byId.delete(id);
   }
 
   /** A `pointercancel` for each press still held, in the order they went down. */
   cancels(): RecordedEvent[] {
-    return [...this.byId.values()].map((press) => ({ ...press, type: 'pointercancel' as const, buttons: 0 }));
+    return [...this.byId.values()].map(({ press }) => ({ ...press, type: 'pointercancel' as const, buttons: 0 }));
   }
 }
 
@@ -195,8 +204,7 @@ function buildEvent(rec: RecordedEvent, held: HeldPresses, shift: Shift): Event 
     case 'pointerup':
     case 'pointercancel': {
       const press = held.of(rec);
-      const pointerId = rec.pointerId ?? press?.pointerId;
-      return buildPointerEvent(rec, press, held.isPrimary(rec, pointerId), shift);
+      return buildPointerEvent(rec, press, held.isPrimary(rec, press), shift);
     }
     case 'wheel':
       return buildWheelEvent(rec, shift);

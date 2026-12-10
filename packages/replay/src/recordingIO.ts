@@ -19,6 +19,7 @@ const NUMBER_FIELDS = [
   'button', 'buttons', 'deltaX', 'deltaY', 'deltaMode', 'm', 'pointerId', 'pressure', 'tiltX', 'tiltY', 'twist',
 ] as const satisfies readonly (keyof RecordedEvent)[];
 const STRING_FIELDS = ['key', 'code', 'pointerType'] as const satisfies readonly (keyof RecordedEvent)[];
+const BOOLEAN_FIELDS = ['repeat', 'isPrimary'] as const satisfies readonly (keyof RecordedEvent)[];
 
 /** What keeps `e` from being an event replay can dispatch as recorded, or null for nothing. */
 function eventFault(e: unknown): string | null {
@@ -33,7 +34,9 @@ function eventFault(e: unknown): string | null {
   const number = NUMBER_FIELDS.find((k) => ev[k] !== undefined && !Number.isFinite(ev[k]));
   if (number) return `has a ${number} that is not a number`;
   const string = STRING_FIELDS.find((k) => ev[k] !== undefined && typeof ev[k] !== 'string');
-  return string ? `has a ${string} that is not text` : null;
+  if (string) return `has a ${string} that is not text`;
+  const flag = BOOLEAN_FIELDS.find((k) => ev[k] !== undefined && typeof ev[k] !== 'boolean');
+  return flag ? `has a ${flag} that is not true or false` : null;
 }
 
 const isObject = (v: unknown): boolean => typeof v === 'object' && v !== null && !Array.isArray(v);

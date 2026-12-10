@@ -64,6 +64,9 @@ export interface RecordedEvent {
   shiftKey?: boolean;
   pointerType?: string;
   pointerId?: number;
+  /** `false` on a press, release or cancel whose pointer was not its type's primary one, as a second finger is; omitted
+   *  when it was. Replay gives a pointer's moves its press's. */
+  isPrimary?: boolean;
   /** A pen's `pressure`, `tiltX`, `tiltY` and `twist`, on its presses and moves; omitted for other pointers. */
   pressure?: number;
   tiltX?: number;
