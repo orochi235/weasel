@@ -131,8 +131,9 @@ void main() { gl_Position = vec4(a_position + u_offsets[0], 0.0, 1.0); }
       u_m4: new Float32Array(32),
     })]);
 
+    // The kit's color wrap writes its matrix through uniformMatrix4fv too.
     const one = (fn: string) => {
-      const calls = uploads(rec, fn);
+      const calls = uploads(rec, fn).filter((c) => c.args[0] !== locationOf(rec, 'weasel_colorDelta'));
       expect(calls, fn).toHaveLength(1);
       return calls[0].args;
     };
@@ -224,9 +225,9 @@ describe('re-registered program source', () => {
     mark();
     r.render([shader(h, { u_b: 0.5 })]);
 
-    // The uploaded source carries the id output (`shaders/idOutput.ts`) after FRAG_B's own lines.
+    // The uploaded source carries the kit's color wrap (`shaders/kitColor.ts`) after FRAG_B's own lines.
     const body = FRAG_B.slice(FRAG_B.indexOf('void main'));
-    expect(uploads(rec, 'shaderSource').some((c) => String(c.args[1]).includes(body.replace('void main', 'void weasel_main')))).toBe(true);
+    expect(uploads(rec, 'shaderSource').some((c) => String(c.args[1]).includes(body.replace('void main', 'void weasel_kitMain')))).toBe(true);
     const [second] = createdPrograms();
     expect(second).toBeDefined();
     expect(uploads(rec, 'deleteProgram').map((c) => c.args[0])).toEqual([first]);
