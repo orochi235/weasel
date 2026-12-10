@@ -1,0 +1,120 @@
+{
+ "area": "apps.site.demos_13",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "apps/site/demos/SequenceDiagramDemo.tsx",
+  "apps/site/demos/ShapeBuilderLabDemo.tsx",
+  "apps/site/demos/ShapeToolsDemo.tsx",
+  "apps/site/demos/SharedBrushSizeDemo.tsx",
+  "apps/site/demos/SkinDemo.tsx",
+  "apps/site/demos/SliceDemo.tsx",
+  "apps/site/demos/SlideNavigationDemo.tsx",
+  "apps/site/demos/SmallCapsDemo.tsx",
+  "apps/site/demos/SnipLabDemo.tsx",
+  "apps/site/demos/SpacingHintsLabDemo.tsx",
+  "apps/site/demos/SpiroLabDemo.tsx",
+  "apps/site/demos/StickyNotesDemo.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.13626899999999997,
+   "minutes": 0.09668333333333333,
+   "at": "2026-12-05T00:09:56.427Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "024e8ad90a8ccacac043993f5f762b56c97d94fd",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.13626400000000002,
+   "minutes": 0.10893333333333333,
+   "at": "2026-12-05T00:10:12.837Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "effc2d7db0de8bd74b3e54c13aa3274d998afb6f",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0,
+   "minutes": 0,
+   "at": "2026-12-05T00:33:51.724Z",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 0
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Eraser tests dots against individual pointer samples only, so dots between widely spaced samples survive an erase stroke",
+   "where": "apps/site/demos/SharedBrushSizeDemo.tsx:74",
+   "severity": "low",
+   "scenario": "Fast pointer movement or a small brush size makes successive samples more than two radii apart; a dot centered on the stroke between them lies outside both sample circles and is not erased",
+   "fix": [
+    "apps/site/demos/SharedBrushSizeDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "point-sample hit test instead of segment sweep",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Changing skin falloff during playback rebinds the rig and restarts both looping tracks at the straight pose, snapping both arms back",
+   "where": "apps/site/demos/SkinDemo.tsx:72 (playback effect)",
+   "severity": "",
+   "scenario": "Drag the falloff slider while playback runs: each change rebinds the rig and restarts both tracks at the straight pose",
+   "fix": [
+    "apps/site/demos/SkinDemo.tsx",
+    "packages/core/src/animation/rig/useRig.ts"
+   ],
+   "cause": "playback effect depends on a rig that is rebound whenever the skin map changes",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "apps.site.demos.part5",
+ "carried": {
+  "area": "apps.site.demos.part5",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.15865839999999998,
+    "minutes": 0.08163333333333334,
+    "at": "2026-11-25T21:12:58.974Z",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 944,
+ "firstArea": "apps.site.demos.part5_2"
+}
