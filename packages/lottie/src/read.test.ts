@@ -154,6 +154,15 @@ describe('readLottie', () => {
     expect(read.animatedTransforms).toBeUndefined();
   });
 
+  it('leaves out what a still scale of 0 hides, recording no transform its moving parts would lower against', () => {
+    const turning = { a: 1, k: [{ t: 0, s: [0], o: { x: [0], y: [0] }, i: { x: [1], y: [1] } }, { t: 20, s: [90] }] };
+    const group = { ty: 'gr', nm: 'turns', it: [...shapeLayer({}).shapes, { ty: 'tr', r: turning }] };
+    const flat = { a: still([0, 0]), p: still([0, 0]), s: still([0, 0]), r: still(0), o: still(100) };
+    const read = readLottie(anim([shapeLayer({ ks: flat, shapes: [group] })]));
+    expect(leaves(read.nodes)).toEqual([]);
+    expect(read.animatedTransforms).toBeUndefined();
+  });
+
   it('moves the scene: a trim edge, a fill color and a rotation', () => {
     const played = playLottie(shapes);
     played.at(750);

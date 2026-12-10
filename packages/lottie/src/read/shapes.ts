@@ -157,6 +157,7 @@ function groupOf(item: RawShape, gid: string, ctm: Affine, styles: readonly Styl
   const tr = (item.it ?? []).find((i) => i.ty === 'tr');
   const what = `group "${item.nm ?? gid}"`;
   const chain = chainOf(tr as RawTransform | undefined, gid, ctm, ctx, tracks, what);
+  if (chain.collapsed) return null;
   const children = itemsOf(item.it ?? [], gid, chain.inner, styles, trims, walk);
   if (children.length === 0) return null;
   const o = mapProp(readScalar(tr?.o as RawProp, 100, ctx, `${what}'s opacity`), (v) => v / 100);

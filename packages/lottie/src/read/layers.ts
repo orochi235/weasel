@@ -152,14 +152,19 @@ export function compOf(comp: Comp, ctm: Affine, ctx: ReadCtx): CompRead {
     }
     warnLayer(raw, ctx);
     let at = ctm;
+    let collapsed = false;
     const wraps: ((n: SvgNode[]) => SvgNode[])[] = [];
     for (const up of ancestorsOf(raw, byInd)) {
       const chain = chainOf(up.raw.ks, `${id}^${up.id}`, at, ctx, tracks, `layer "${up.raw.nm}"`);
+      collapsed = chain.collapsed;
+      if (collapsed) break;
       at = chain.inner;
       wraps.push(chain.wrap);
     }
+    if (collapsed) continue;
     const own: ClipTrack[] = [];
     const chain = chainOf(raw.ks, id, at, ctx, own, `layer "${raw.nm}"`);
+    if (chain.collapsed) continue;
     const content = contentOf(layer, comp, chain.inner, ctx, own);
     const o = mapProp(readScalar(raw.ks?.o, 100, ctx, `layer "${raw.nm}"'s opacity`), (v) => v / 100);
     const fade = trackOf(`${id}.opacity`, o, ctx, `layer "${raw.nm}"'s opacity`);
