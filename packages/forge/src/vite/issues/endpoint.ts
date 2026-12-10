@@ -101,7 +101,7 @@ const json = (res: ServerResponse, status: number, body: unknown) => {
 
 /**
  * Answers a GET of `<base>__forge/issues?component=<name>` with an `IssuesAnswer`: the open issues labeled
- * `forge:<name>` in the repository `origin` names, listed by `gh` under the machine's own login, and the branch and
+ * `forge:<name>` in the repository `origin` pushes to, listed by `gh` under the machine's own login, and the branch and
  * commit checked out at `root`. A request whose `Host` or `Origin` is not this server's is refused, since it answers
  * ahead of vite's own host check.
  */
@@ -114,7 +114,7 @@ export function serveIssues(
   const answer = async (component: string): Promise<{ status: number; body: IssuesAnswer }> => {
     const cwd = root();
     const [remote, head, commit] = await Promise.all([
-      attempt(() => git(['remote', 'get-url', 'origin'], cwd)),
+      attempt(() => git(['remote', 'get-url', '--push', 'origin'], cwd)),
       attempt(() => git(['rev-parse', '--abbrev-ref', 'HEAD'], cwd)),
       attempt(() => git(['rev-parse', 'HEAD'], cwd)),
     ]);

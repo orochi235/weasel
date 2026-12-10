@@ -436,6 +436,16 @@ export const Shown = {};
     expect(ids(code)).toEqual([['ui-tag--shown', 'Shown']]);
   });
 
+  it('matches a sticky regex from the name\'s start, as the loader does', () => {
+    const code = `
+export default { title: 'ui/Tag', includeStories: /Example/y };
+export const BadExample = {};
+export const ExampleTwo = {};
+export const Example = {};
+`;
+    expect(indexFile(code, FILE, 'ui/Auto').map((e) => e.exportName)).toEqual(['ExampleTwo', 'Example']);
+  });
+
   it('titles with the auto title when the meta names none', () => {
     const code = `
 export default {};

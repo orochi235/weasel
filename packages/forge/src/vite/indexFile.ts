@@ -44,9 +44,10 @@ export function indexFile(
   wrappers: Wrappers = new Map(),
   foreign?: Foreign,
   unread?: (what: UnreadExport) => void,
+  projectTags?: readonly string[],
 ): IndexEntry[] {
   try {
-    return indexProgram(parseFile(code, file), file, autoTitle, wrappers, foreign, unread);
+    return indexProgram(parseFile(code, file), file, autoTitle, wrappers, foreign, unread, projectTags);
   } catch (err) {
     throw new Error(`${file}: ${messageOf(err)}`, { cause: err });
   }
@@ -131,6 +132,7 @@ export function indexProgram(
   extra: Wrappers,
   foreign?: Foreign,
   unread?: (what: UnreadExport) => void,
+  projectTags: readonly string[] = [],
 ): IndexEntry[] {
   const { bindings, wrappers, imports } = scan(program, extra);
 
@@ -174,7 +176,8 @@ export function indexProgram(
   const componentNode = uncast(prop(meta, 'component', bindings, wrappers));
   const componentName = componentNode && dottedName(componentNode);
   const metaIsolate = isolateOf(meta, bindings, wrappers, 'default') ?? undefined;
-  const metaTags = tagsOf(meta, bindings, wrappers);
+  const ownMetaTags = tagsOf(meta, bindings, wrappers);
+  const metaTags = projectTags.length === 0 ? ownMetaTags : [...projectTags, ...(ownMetaTags ?? [])];
   const native = wrappers.has(calleeOf(metaNode, bindings) ?? '');
 
   return inNamedExportsOrder(exported, bindings)

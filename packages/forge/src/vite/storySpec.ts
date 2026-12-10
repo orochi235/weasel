@@ -1,5 +1,6 @@
 import type * as t from '@babel/types';
 import type { StoryViewport } from '../protocol/messages.ts';
+import { regexFilter } from '../story/exportFilter.ts';
 import { type Bindings, isLiteralValue, isUndefined, objectOf, prop, stringOf, stringsOf, valueOf as expressionOf, type Wrappers } from './ast.ts';
 
 /**
@@ -58,10 +59,7 @@ export function combineTags(meta: string[] | undefined, own: string[] | undefine
 /** `includeStories`/`excludeStories` as a predicate, when written as an array of strings or a regex literal. */
 export function storyFilter(obj: t.ObjectExpression | null, key: string, bindings: Bindings, wrappers: Wrappers): ((name: string) => boolean) | null {
   const value = expressionOf(prop(obj, key, bindings, wrappers), bindings);
-  if (value?.type === 'RegExpLiteral') {
-    const re = new RegExp(value.pattern, value.flags.replace(/[gy]/g, ''));
-    return (name) => re.test(name);
-  }
+  if (value?.type === 'RegExpLiteral') return regexFilter(value.pattern, value.flags);
   const names = stringsOf(value, bindings);
   if (names?.every((n) => n !== undefined)) {
     const set = new Set(names);

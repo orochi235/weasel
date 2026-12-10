@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FrameImporters } from '../frame/mountFrame';
+import type { ComponentGraph } from '../story/types';
 import { followEdits, type HotEvents } from './followEdits';
 import { createRevision } from './loupe/captureContext';
 import { endpoint, hosts, payload, request, settle, shown, stubBitmaps } from './loupe/pixels.fixture';
@@ -52,6 +53,23 @@ describe('followEdits', () => {
     expect(w.reloadStory.mock.calls).toEqual([['/a.stories.tsx'], ['/b.stories.tsx']]);
     edits.importers(next);
     expect(w.reloadStory).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps a pushed graph over the initial one deps.js loaded after it', () => {
+    const { events, emit } = hot();
+    const w = workshop();
+    const edits = followEdits(events, w);
+    const pushed = { A: { source: 'new.tsx' } } as unknown as ComponentGraph;
+    emit('forge:deps', pushed);
+    edits.dependencies({ A: { source: 'old.tsx' } } as unknown as ComponentGraph);
+    expect(w.setDependencies.mock.calls).toEqual([[pushed]]);
+  });
+
+  it('applies the initial graph when nothing was pushed before it', () => {
+    const w = workshop();
+    const initial = { A: { source: 'a.tsx' } } as unknown as ComponentGraph;
+    followEdits(hot().events, w).dependencies(initial);
+    expect(w.setDependencies).toHaveBeenCalledWith(initial);
   });
 
   it('marks every capture stale on a stylesheet-only update', async () => {

@@ -25,6 +25,48 @@
    "minutes": 0.11668333333333333,
    "at": "2026-11-25T21:18:19.019Z",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.5502758,
+   "minutes": 0.8082666666666667,
+   "at": "2026-11-29T12:55:52.697Z",
+   "findings": 0
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.7250724,
+   "minutes": 1.2882,
+   "at": "2026-12-03T02:33:26.271Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.49461560000000004,
+   "minutes": 1.1933333333333334,
+   "at": "2026-12-03T02:34:38.508Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.1722532,
+   "minutes": 0.80195,
+   "at": "2026-12-03T02:35:26.992Z",
+   "findings": 0
   }
  ],
  "defects": [
@@ -42,6 +84,31 @@
      1
     ]
    }
+  },
+  {
+   "id": "D2",
+   "claim": "An index page's custom render is taken from whichever file appears first in the index rather than from the primary file",
+   "where": "packages/forge/src/story/indexBundle.ts:92 (loadIndexBundle)",
+   "severity": "low",
+   "scenario": "title `ui/Bar` has stories in `lab/BarArc.stories.tsx` and `Bar.stories.tsx`, and the index lists BarArc's entries first (for example, sorted by path). Both metas set `index` (or `parameters.forge.index`). `files` is built in index order, so `mods.map(indexRenderOf).find(...)` returns BarArc's render. The bundle's description, library and `api` all come from the primary file, `Bar.stories.tsx` (`byComponent`/`primaryFile`, and `indexEntries` routes the page to that file), so the page uses Bar's description with BarArc's layout. The primary file's `index` should win, with the other files as a fallback.",
+   "fix": [
+    "packages/forge/src/story/indexBundle.ts"
+   ],
+   "size": "line",
+   "cause": "render lookup ignores primary-file precedence",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4
+    ]
+   }
   }
- ]
+ ],
+ "lines": 612
 }
