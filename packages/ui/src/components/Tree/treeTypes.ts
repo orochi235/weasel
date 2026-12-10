@@ -102,7 +102,7 @@ export interface TreeProps extends HoldProps {
 
   /** Drag-to-reorder and keyboard moves. Off unless given. Called with the
    *  dragged ids in tree order and where they land; `Tree` never reorders
-   *  `nodes` itself. */
+   *  `nodes` itself. A drag let go off the tree's box lands nowhere. */
   onMove?(ids: string[], target: TreeDropTarget): void;
   /** A drag with Alt held copies: the rows stay put, and this is called with them and where the copies land.
    *  `Tree` makes no copy itself. Without it Alt changes nothing, and the drag moves. Needs `onMove`. */

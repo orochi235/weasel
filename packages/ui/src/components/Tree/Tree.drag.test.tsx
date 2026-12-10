@@ -17,9 +17,14 @@ const NODES: TreeNode[] = [
 ];
 const ROW = 24;
 
-/** Stamp each visible row's box, in document order, as real layout would: each level 16px in from its inline start. */
+/** Stamp each visible row's box, in document order, as real layout would: each level 16px in from its inline start.
+ *  The tree's own box holds its rows. */
 function stamp(tree: HTMLElement, rtl = false) {
   const items = Array.from(tree.querySelectorAll<HTMLElement>('[role="treeitem"]'));
+  Object.defineProperty(tree, 'getBoundingClientRect', {
+    configurable: true, writable: true,
+    value: () => ({ top: 0, height: items.length * ROW, left: 0, width: 200, bottom: items.length * ROW, right: 200, x: 0, y: 0 } as DOMRect),
+  });
   items.forEach((li, i) => {
     const level = Number(li.getAttribute('aria-level'));
     const row = li.firstElementChild as HTMLElement;
@@ -403,6 +408,20 @@ describe('Tree — drag to reorder', () => {
     expect(ref.current).toBe(screen.getByRole('tree'));
     rerender(<Tree aria-label="T" nodes={[]} ref={ref} />);
     expect(ref.current).toBeNull();
+  });
+
+  it('drops nothing released off the tree\'s box, as a drop from outside lands nowhere there', () => {
+    const { onMove, tree, row } = setup();
+    press(row('Zed'), 80);
+    move(30);
+    move(30, 500);
+    expect(tree.querySelector('[data-drop]')).toBeNull();
+    release(30, 500);
+    expect(onMove).not.toHaveBeenCalled();
+    press(row('Zed'), 80);
+    move(300);
+    release(300);
+    expect(onMove).not.toHaveBeenCalled();
   });
 
   it('draws no drop mark where a drop would leave the row in place', () => {

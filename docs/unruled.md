@@ -5614,3 +5614,9 @@ Calls the lanes made without a ruling:
 - 2026-12-10 (the fixer's call, 5ef9eca124): a value row redrawn through `setEntries` keeps what was set while the
   menu is open, unless the redrawn row brings a value other than the one its predecessor opened with, which wins as
   newer (menu D10).
+
+## Audit scour fix 736 (2026-12-10): ui's quantities, tree drags, row controls, and text fields
+
+- 2026-12-10 (the fixer's call): a drag begun in a `Tree` and let go off the tree's box lands nowhere, unless
+  `onDragOutside` takes it, as a drop from outside already did; it used to snap to the nearest row and call `onMove`.
+  A release just past the last row of a tree whose box ends there drops nothing too (ui.components.Tree D4).

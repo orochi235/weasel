@@ -118,8 +118,11 @@ export function useTreeDrag(opts: UseTreeDragOptions) {
 
   useEffect(() => () => { drag.current?.cancel(); hover.clear(); }, [hover]);
 
+  // Off the tree's box nothing lands, whether the drag began in the tree or outside it.
   const resolve = useCallback((ids: readonly string[], x: number, y: number, effect: TreeDragEffect = 'move'): ResolvedDrop | null => {
-    const { visible, expanded, rowEl, nodes, canDrop } = o.current;
+    const { visible, expanded, rowEl, nodes, canDrop, container } = o.current;
+    const box = container();
+    if (!box || outsideOf(box, x, y)) return null;
     const hit = dropAt(visible, rowEl, expanded, x, y);
     // A copy or a link dropped where its original sits is a second row beside it, and not nothing.
     if (landsInside(nodes, ids, hit.target) || (effect === 'move' && isNoopMove(nodes, ids, hit.target))) return null;
@@ -149,7 +152,7 @@ export function useTreeDrag(opts: UseTreeDragOptions) {
   // A hold that starts mid-drag ends the drag, as it would refuse the press that began it: nothing lands, by any effect.
   useEffect(() => { if (opts.held && drag.current?.isDragging()) drag.current.cancel(); }, [opts.held]);
 
-  const external = useOutsideDrop({ at: opts.externalDrag, latest: o, resolve, handle: opts.dropRef, held: opts.held });
+  const external = useOutsideDrop({ at: opts.externalDrag, resolve, handle: opts.dropRef, held: opts.held });
 
   const onPointerDown = useCallback((id: string, e: ReactPointerEvent<HTMLElement>) => {
     const { enabled, container } = o.current;
