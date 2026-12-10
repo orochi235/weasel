@@ -1,0 +1,7 @@
+/* Inline-block: `min-width` on an inline box does nothing. Two digits fit the radius's 24. */
+.readout {
+  composes: numeric from '@weasel-js/theme/numeric.module.css';
+  display: inline-block;
+  min-width: 2ch;
+  text-align: end;
+}
