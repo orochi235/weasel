@@ -1,0 +1,305 @@
+{
+ "area": "apps.site.demos_6",
+ "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+ "files": [
+  "apps/site/demos/MenuDemo.tsx",
+  "apps/site/demos/MermaidKindsDemo.tsx",
+  "apps/site/demos/MinimapDemo.module.css",
+  "apps/site/demos/MinimapDemo.tsx",
+  "apps/site/demos/ModesDemo.module.css",
+  "apps/site/demos/ModesDemo.tsx",
+  "apps/site/demos/MoveSnapDemo.tsx",
+  "apps/site/demos/MultiSelectDemo.tsx",
+  "apps/site/demos/PTouchLabelDemo.module.css",
+  "apps/site/demos/PTouchLabelDemo.tsx",
+  "apps/site/demos/PageGridDemo.module.css",
+  "apps/site/demos/PageGridDemo.tsx",
+  "apps/site/demos/PaintDemo.module.css",
+  "apps/site/demos/PaintDemo.tsx",
+  "apps/site/demos/PaintKindsDemo.module.css",
+  "apps/site/demos/PaintKindsDemo.tsx",
+  "apps/site/demos/PanZoomDemo.tsx",
+  "apps/site/demos/ParallaxDemo.tsx",
+  "apps/site/demos/PathAnchorEditDemo.tsx",
+  "apps/site/demos/PathConstraintsLabDemo.module.css",
+  "apps/site/demos/PathConstraintsLabDemo.tsx",
+  "apps/site/demos/PathDirectionLabDemo.tsx",
+  "apps/site/demos/PathMotionDemo.tsx",
+  "apps/site/demos/PathPoseDemo.tsx",
+  "apps/site/demos/PathSnapLabDemo.tsx",
+  "apps/site/demos/PdfDemo.module.css"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.6110903999999995,
+   "minutes": 2.8503666666666665,
+   "at": "2026-11-30T05:06:50.347Z",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.5513638,
+   "minutes": 1.3187666666666666,
+   "at": "2026-11-30T05:08:09.708Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.6908158,
+   "minutes": 1.6276,
+   "at": "2026-11-30T05:09:47.557Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.3665280000000001,
+   "minutes": 1.1796,
+   "at": "2026-11-30T05:10:58.516Z",
+   "findings": 0
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.9012821999999999,
+   "minutes": 2.5674166666666665,
+   "at": "2026-11-30T05:13:32.801Z",
+   "findings": 0
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 1.029537,
+   "minutes": 2.4402166666666667,
+   "at": "2026-11-30T05:15:59.456Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 1.2304678,
+   "minutes": 3.17095,
+   "at": "2026-11-30T05:19:09.940Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2178158,
+   "minutes": 0.11853333333333334,
+   "at": "2026-12-04T04:31:12.233Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 1
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.136549,
+   "minutes": 0.09985,
+   "at": "2026-12-05T00:05:09.540Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "4be5d81b83a65064c415547a4b0bf3416d9990a8",
+   "findings": 1
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.140274,
+   "minutes": 0.13816666666666666,
+   "at": "2026-12-05T00:05:26.905Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "effc2d7db0de8bd74b3e54c13aa3274d998afb6f",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Hill polygons carry duplicate anchors at both bottom corners, visible and separately draggable in path edit",
+   "where": "apps/site/demos/ParallaxDemo.tsx:96 (hill)",
+   "severity": "low",
+   "scenario": "`top` runs i = 0..N, so it already starts at (0, h) and ends at (w, h·(1 − sin π)) ≈ (w, h); the code then appends `{ x: w, y: h }` and `{ x: 0, y: h }`, and `polygonFromPoints` closes back to top[0] = (0, h). Each hill therefore has a doubled anchor at the bottom-right and a doubled one at the bottom-left (plus a zero-length closing edge). The demo mounts `pathTools.paths`, so double-clicking a hill shows two stacked anchors at each bottom corner; dragging one leaves its twin behind and tears a sliver into the hill. Expected: one anchor per corner (append nothing, or build `top` from i = 1..N−1).",
+   "fix": [
+    "apps/site/demos/ParallaxDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "endpoints of the sine sweep repeated by the appended base points",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "PageGridDemo's paper layer paints over the scene whenever the grid is hidden",
+   "where": "apps/site/demos/PageGridDemo.tsx:40 (PageGridDemo)",
+   "severity": "medium",
+   "scenario": "turn the grid's \"visible\" pref off in the form → `usePageGrid` returns `layer: undefined` (packages/editor/src/usePageGrid.ts:54), so `layers` holds only `paper: { before: 'grid' }`. `composeOrderedLayers` finds no `grid` key, warns \"dangling reference \\\"grid\\\"\" and places paper at the tail (packages/core/src/canvas/layerOrder.ts:103-147), after the scene. The opaque white page then covers both rects. It should stay under the scene whether or not the grid shows.",
+   "fix": [
+    "apps/site/demos/PageGridDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "anchor names an optional layer",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Print requests the USB/serial device only after awaiting a full label render, so the browser can refuse the request for lack of user activation",
+   "where": "apps/site/demos/PTouchLabelDemo.tsx:87 (print)",
+   "severity": "low",
+   "scenario": "click Print with no device paired yet → `print` first awaits `renderLabel(...)` (font load, rasterization), then `printLabel({ requestDevice: true })` calls `navigator.usb/serial.requestDevice`, which needs transient user activation. If the render outlasts the activation window (slow font load, a large label, a throttled tab), the picker throws a SecurityError and the status line shows it instead of the device chooser. Requesting the device first, or rendering before the click (the preview effect already renders the same image), keeps the request inside the gesture.",
+   "fix": [
+    "apps/site/demos/PTouchLabelDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "async work before a gesture-gated API",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "ParallaxDemo pins the ground and anchors zoom to the stage height at mount rather than the stage's current size, so both go wrong after a resize",
+   "where": "apps/site/demos/ParallaxDemo.tsx:24 (pinGround), apps/site/demos/ParallaxDemo.tsx:154 (zoomTo)",
+   "severity": "medium",
+   "scenario": "the reader drags the DemoStage's bottom handle to make the stage taller (DemoStage supports this: `--demo-stage-dh`, see apps/site/demos/DemoStage.tsx). `pinGround` still sets `y = H - H / scale` with the constant `H = 400`, which keeps screen row 400 on world y = 400. On a 520 px tall stage the ground band (world y 320–400) ends 120 px above the stage's bottom edge, with empty background below it, which breaks the stated \"keeps the stage's bottom edge on world y = H\". `zoomTo` also zooms about `{ x: W / 2, y: H }`, which is no longer the bottom center. Both should read the canvas's live size (`onResize`), as MinimapDemo does with `mainSize`.",
+   "fix": [
+    "apps/site/demos/ParallaxDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "constant stage size used for a resizable stage",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "claude": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Changing the Mermaid kind shows the previous diagram or error under the new selection until the async read completes",
+   "where": "apps/site/demos/MermaidKindsDemo.tsx:27",
+   "severity": "low",
+   "scenario": "User selects a new kind; while the read is pending the old kind's diagram or error alert stays on screen under the new selection",
+   "fix": [
+    "apps/site/demos/MermaidKindsDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "effect does not clear stale diagram/error on kind change",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Menu row pointer-down activates commands for any mouse button, so a secondary press toggles settings like Show grid",
+   "where": "apps/site/demos/MenuDemo.tsx:80",
+   "severity": "p3",
+   "scenario": "Pressing the secondary mouse button on the Show grid row toggles the setting just as a primary press does",
+   "fix": [
+    "apps/site/demos/MenuDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "row handler never checks the pointer button",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A throw from documentSpecs inside the fulfillment handler escapes the rejection handler, leaving the old diagram shown with no error feedback",
+   "where": "apps/site/demos/MermaidKindsDemo.tsx:27",
+   "severity": "",
+   "scenario": "a parsed Mermaid document whose conversion throws; the old diagram stays visible under the newly selected kind and the error escapes the demo's alert",
+   "fix": [
+    "apps/site/demos/MermaidKindsDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "conversion runs outside the rejection handler's reach",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "apps.site.demos.part3",
+ "lines": 1820,
+ "firstArea": "apps.site.demos.part3_2"
+}

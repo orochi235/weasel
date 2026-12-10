@@ -1,0 +1,160 @@
+{
+ "run": 657,
+ "area": "apps.site.demos_6",
+ "commit": "3c66ee9041718103bd019e2ac187e140e0a49860",
+ "on": "main",
+ "ledgerCommit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+ "size": 7,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T14:38:58.642Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "3c66ee9041718103bd019e2ac187e140e0a49860",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/MermaidKindsDemo.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/MermaidKindsDemo.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/ParallaxDemo.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/ParallaxDemo.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/MenuDemo.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/PageGridDemo.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/PTouchLabelDemo.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 6131ceea82 (guided)",
+     "sha": "6131ceea82"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 725883f5bd (guided)",
+     "sha": "725883f5bd"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 5ddf65b2e4 (guided)",
+     "sha": "5ddf65b2e4"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 0a16af3057 (guided)",
+     "sha": "0a16af3057"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed cd5fb636f5 (guided)",
+     "sha": "cd5fb636f5"
+    },
+    {
+     "id": "D2",
+     "verdict": "not fixed",
+     "line": "[D2] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 5caa624ef5 (guided)",
+     "sha": "5caa624ef5"
+    }
+   ],
+   "commits": 17,
+   "branch": "scour655-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 25,
+    "testFiles": {
+     "failed": 1,
+     "passed": 35,
+     "total": 36
+    },
+    "gui": true,
+    "baseline": [
+     "scripts/ci-checks.gate.ts"
+    ],
+    "tip": "e04707ea4dcc455c6962a9586cc7d2a76878739d"
+   },
+   "repairs": 0,
+   "costUsd": 1.9836155888888891,
+   "minutes": 9.879366666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 655,
+   "area": "apps.site.demos_4"
+  },
+  {
+   "run": 656,
+   "area": "apps.site.demos_5"
+  },
+  {
+   "run": 657,
+   "area": "apps.site.demos_6"
+  },
+  {
+   "run": 658,
+   "area": "apps.site.demos_9"
+  },
+  {
+   "run": 659,
+   "area": "apps.site.demos.platformer.physics"
+  },
+  {
+   "run": 660,
+   "area": "apps.site.demos.platformer.world"
+  }
+ ]
+}
