@@ -141,4 +141,14 @@ describe('CycleButton', () => {
     expect(onChange).not.toHaveBeenCalled();
     expect(button).toHaveAttribute('data-readonly');
   });
+
+  it('keeps what is current and what a click chooses in its name when a label of its own names it', () => {
+    renderWithIcons(
+      <>
+        <span id="theme-label">Theme</span>
+        <CycleButton value="auto" onChange={() => {}} options={COLOR_MODE_OPTIONS} aria-label="Theme" aria-labelledby="theme-label" />
+      </>,
+    );
+    expect(screen.getByRole('button', { name: 'Theme Auto — click for Light' })).toBeTruthy();
+  });
 });
