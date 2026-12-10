@@ -1,0 +1,87 @@
+{
+ "run": 512,
+ "area": "renderer.draw.batching",
+ "commit": "5e7d671368c8ed34c41c8a89316304f59fc5701e",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T00:35:51.815Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "5e7d671368c8ed34c41c8a89316304f59fc5701e",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/draw/clip.ts",
+      "packages/renderer/src/draw/mesh.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 375e578f78 (guided)",
+     "sha": "375e578f78"
+    }
+   ],
+   "commits": 14,
+   "branch": "scour512-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 45,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3361,
+     "total": 3361
+    },
+    "gui": true,
+    "tip": "5063884e9500e2b9b0316cbe351df1e832dccaf0"
+   },
+   "repairs": 0,
+   "costUsd": 0.8523429846153845,
+   "minutes": 31.037266666666667,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 512,
+   "area": "renderer.draw.batching"
+  },
+  {
+   "run": 513,
+   "area": "renderer.draw.effects"
+  },
+  {
+   "run": 514,
+   "area": "renderer.draw.paint"
+  }
+ ],
+ "groupFiles": [
+  "packages/renderer/src/draw/clip.ts",
+  "packages/renderer/src/draw/mesh.ts",
+  "packages/renderer/src/draw/groupEffects.ts",
+  "packages/renderer/src/draw/effects.ts",
+  "packages/renderer/src/retain/contentBounds.ts",
+  "packages/renderer/src/draw/idComposite.ts",
+  "packages/renderer/src/gpu/webgpu/wgsl/idComposite.ts",
+  "packages/renderer/src/draw/customShader.ts",
+  "packages/renderer/src/gpu/webgpu/wgsl/customPrelude.ts",
+  "packages/renderer/src/draw/foldColor.ts",
+  "packages/renderer/src/draw/gradient.ts",
+  "packages/renderer/src/paintedBounds.ts",
+  "packages/renderer/src/draw.ts",
+  "packages/renderer/src/draw/quad.ts",
+  "packages/renderer/src/draw/retained.ts"
+ ],
+ "verifyRefused": "2026-12-10T01:04:09.693Z",
+ "relanded": "2026-12-10T01:06:54.721Z"
+}
