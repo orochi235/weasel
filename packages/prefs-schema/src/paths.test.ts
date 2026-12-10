@@ -218,6 +218,17 @@ describe('an object leaf', () => {
   });
 });
 
+describe('a leaf that reads undefined unset', () => {
+  it('adds undefined for an auto leaf with no auto value and an enum defaulting to undefined', () => {
+    type Auto = { kind: 'number'; default: number; auto: { on: true } };
+    type AutoValued = { kind: 'number'; default: number; auto: { on: true; value: 3 } };
+    type Unset = { kind: 'enum'; default: undefined; options: readonly [{ value: 'a' }] };
+    expectTypeOf<PrefValueOf<Auto>>().toEqualTypeOf<number | undefined>();
+    expectTypeOf<PrefValueOf<AutoValued>>().toEqualTypeOf<number>();
+    expectTypeOf<PrefValueOf<Unset>>().toEqualTypeOf<'a' | undefined>();
+  });
+});
+
 describe('an encoded leaf', () => {
   it('holds what its encoding writes, not the choice its control shows', () => {
     type Italic = {

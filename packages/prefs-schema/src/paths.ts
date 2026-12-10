@@ -74,15 +74,26 @@ type DottedHead<K> = K extends `${infer H}.${string}` ? H : never;
  *  `fromScalar` takes), and a union one variant's fields
  *  under that variant's tag — where the schema keeps `tag` a literal
  *  (`tag: 'type' as const`); one widened to `string` is typed by its default.
- *  A boolean or an enum with an `encoding` holds what its `write` stores. */
-export type PrefValueOf<L> =
+ *  A boolean or an enum with an `encoding` holds what its `write` stores.
+ *  Any leaf may also hold `undefined` where it reads that unset: a `clearable`
+ *  one, an enum defaulting to `undefined`, or one opting into `auto` with no
+ *  `auto.value`, which reads `undefined` while auto. */
+export type PrefValueOf<L> = HeldValueOf<L> | UnsetValueOf<L>;
+
+/** `undefined` where the leaf `L` can read that with nothing set, beyond its kind's own value type. */
+type UnsetValueOf<L> =
+  | (L extends { clearable: true } ? undefined : never)
+  | (L extends { auto: infer A extends object } ? (A extends { value: infer V } ? Extract<V, undefined> : undefined) : never)
+  | (L extends { kind: 'enum'; default: undefined } ? undefined : never);
+
+/** What the leaf `L` holds when set: {@link PrefValueOf} without what it reads unset. */
+type HeldValueOf<L> =
   L extends { kind: 'boolean' | 'enum'; encoding: { write: (...args: never) => infer W } } ? W
-  : L extends { kind: 'number' } ? L extends { clearable: true } ? number | undefined : number
+  : L extends { kind: 'number' } ? number
   : L extends { kind: 'boolean' } ? boolean
   : L extends { kind: 'string' | 'color' | 'field' } ? string
   : L extends { kind: 'paint' } ? unknown
-  : L extends { kind: 'enum'; options: readonly { value: infer T }[] }
-    ? L extends { clearable: true } ? T | undefined : T
+  : L extends { kind: 'enum'; options: readonly { value: infer T }[] } ? T
   : L extends { kind: 'list'; item: infer I } ? PrefValueOf<I>[]
   : L extends { kind: 'map'; item: infer I } ? Record<string, PrefValueOf<I>>
   : L extends { kind: 'union'; tag: infer T extends string; variants: infer V; default: infer D }
