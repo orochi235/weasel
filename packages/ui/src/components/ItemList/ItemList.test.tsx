@@ -326,9 +326,9 @@ describe('ItemList', () => {
 
     it('leaves a click in a portal a control opened to the control', () => {
       const onAction = vi.fn();
-      const menu = (id: string) => createPortal(<div role="menuitem">Rename {id}</div>, document.body);
+      const menu = (id: string) => createPortal(<button type="button">Rename {id}</button>, document.body);
       render(<ItemList selectionMode="single" onAction={onAction} rows={[{ id: 'a', label: 'A', trailing: menu('a') }]} />);
-      fireEvent.click(screen.getByRole('menuitem', { name: 'Rename a' }));
+      fireEvent.click(screen.getByText('Rename a'));
       expect(onAction).not.toHaveBeenCalled();
     });
 
