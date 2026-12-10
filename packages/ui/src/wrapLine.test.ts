@@ -47,4 +47,16 @@ describe('wrapLine', () => {
     gapAt(rows, 120, 30);
     expect(reads).toBeLessThanOrEqual(2 * rows.length);
   });
+
+  it('keeps chips of different heights that share a line on one line, top-aligned', () => {
+    const chip = (left: number, height: number) => {
+      const el = document.createElement('span');
+      el.getBoundingClientRect = () => new DOMRect(left, 0, 80, height);
+      document.body.append(el);
+      return el;
+    };
+    const rows = [chip(0, 40), chip(100, 16), chip(200, 40)];
+    expect(gapAt(rows, 90, 8)).toBe(1);
+    expect(gapAt(rows, 190, 30)).toBe(2);
+  });
 });
