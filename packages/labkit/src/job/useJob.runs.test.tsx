@@ -73,4 +73,18 @@ describe('useJob runs', () => {
     for (const update of queued) state = update(state);
     expect(state.items).toEqual([]);
   });
+
+  it('fails a run whose begin the setter never runs, rather than leave it running', async () => {
+    const capability: JobCapability<State, unknown, number> = {
+      run: gated(1).run,
+      onItem: (item, state) => ({ items: [...state.items, item] }),
+      begin: () => ({ items: [] }),
+    };
+    const { result } = renderHook(() =>
+      useJob({ capability, config: null, state: { items: [] }, setState: () => {} }),
+    );
+    act(() => result.current.start());
+    await waitFor(() => expect(result.current.status).toBe('error'));
+    expect(result.current.error).toMatch(/begin never ran/);
+  });
 });

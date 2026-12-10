@@ -23,6 +23,8 @@ export interface UseJobOptions<TS, TC, TItem> {
 }
 
 interface Progress {
+  /** The run whose start set this progress, 0 for none. */
+  run: number;
   status: JobStatus;
   done: number;
   total: number | null;
@@ -30,7 +32,9 @@ interface Progress {
   error: string | null;
 }
 
-const IDLE: Progress = { status: 'idle', done: 0, total: null, failures: [], error: null };
+const IDLE: Progress = { run: 0, status: 'idle', done: 0, total: null, failures: [], error: null };
+
+const NEVER_BEGAN = "[labkit] the job's begin never ran: the state setter dropped its update";
 
 function sameKey(a: readonly unknown[] | null, b: readonly unknown[] | null): boolean {
   if (a === null || b === null) return a === b;
@@ -150,7 +154,7 @@ export function useJob<TS, TC, TItem>({
     abort.current?.abort();
     const controller = new AbortController();
     abort.current = controller;
-    setProgress({ ...IDLE, status: 'running' });
+    setProgress({ ...IDLE, run: mine, status: 'running' });
     const cap = capRef.current;
     const begin = cap.begin;
     const startConfig = configRef.current;
@@ -175,8 +179,18 @@ export function useJob<TS, TC, TItem>({
     );
   }, [capRef, configRef, setStateRef, stateRef]);
 
+  // The commit showing a run as running also applied every update its start queued, `begin`'s included, so a
+  // `begin` still not run then never will be: the setter dropped it.
   useLayoutEffect(() => {
-    if (pendingLaunch.current?.()) pendingLaunch.current = null;
+    const retry = pendingLaunch.current;
+    if (!retry || retry()) {
+      pendingLaunch.current = null;
+      return;
+    }
+    if (progress.run !== token.current) return;
+    pendingLaunch.current = null;
+    token.current += 1;
+    setProgress((p) => ({ ...p, status: 'error', error: NEVER_BEGAN }));
   });
 
   // Re-run when the declared key changes. `auto` covers the first mount too.
