@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { deepEqual } from '@weasel-js/registry';
 import type { Thumb } from '../Slider';
 import {
   generatedAmounts,
@@ -28,10 +29,20 @@ interface Gesture {
   moved: Set<string>;
   touched: Set<string>;
   refit: boolean;
+  /** What it has previewed, last value per step and the rule last sent, for its release to commit. */
+  sent: Map<string, string | null>;
+  rule?: TokenScale;
+}
+
+/** What a scale's slider previews while it drags, and is told of a drag abandoned; see `TokenPanelProps`. */
+export interface ScaleDragCallbacks {
+  onInput?: OnTokenChange;
+  onScaleInput?: (group: string, scale: TokenScale) => void;
+  onCancel?: () => void;
 }
 
 /** What a scale's slider edits: its steps as they stand, and where an edit to one goes. */
-export interface ScaleEditArgs {
+export interface ScaleEditArgs extends ScaleDragCallbacks {
   group: string;
   tokens: readonly TokenEntry[];
   amounts: readonly number[];
@@ -48,10 +59,11 @@ export interface ScaleEditArgs {
 
 /**
  * A scale slider's gestures: each begins at a press (or a key's first edit), writes the steps its thumbs move as
- * token edits or a refit of the generator's factors, and on a cancel puts back what it wrote.
+ * token edits or a refit of the generator's factors, and on a cancel puts back what it wrote. Given `onInput`, what
+ * it writes is a preview, and its end commits what the previews left, once; without it, each write is a commit.
  */
 export function useScaleEdits(a: ScaleEditArgs) {
-  const { group, tokens, amounts, thumbs, unit, round, finest, generator, onChange, onScaleChange } = a;
+  const { group, tokens, amounts, thumbs, unit, round, finest, generator, onChange, onScaleChange, onInput, onScaleInput, onCancel } = a;
   const factors = generator?.rule.kind === 'factors' && onScaleChange ? generator.rule.factors : null;
   // What the gesture began from, so Escape can put back each step it wrote and the rule it refit.
   const pressed = useRef<Gesture | null>(null);
@@ -68,18 +80,28 @@ export function useScaleEdits(a: ScaleEditArgs) {
     moved: new Set(),
     touched: new Set(),
     refit: false,
+    sent: new Map(),
   });
+  // Where a gesture's writes go: a preview where the host takes one, else a commit.
+  const put = (was: Gesture, name: string, value: string | null) => {
+    was.sent.set(name, value);
+    (onInput ?? onChange)(name, value);
+  };
+  const putRule = (was: Gesture, scale: TokenScale) => {
+    was.rule = scale;
+    (onInput ? onScaleInput : onScaleChange)?.(group, scale);
+  };
   // Each named step as the gesture found it: its override dropped, or its own put back.
   const restore = (was: Gesture, names: Iterable<string>) => {
     for (const name of names) {
       const entry = was.steps.get(name)?.entry;
-      if (entry) onChange(name, entry.overridden ? entry.value : null);
+      if (entry) put(was, name, entry.overridden ? entry.value : null);
     }
   };
   // A consumer regenerates a refit scale's steps as overrides, so the rule put back puts back their own state too.
   const restoreRule = (was: Gesture) => {
     if (!was.generator) return;
-    onScaleChange?.(group, was.generator);
+    putRule(was, was.generator);
     restore(was, was.generator.tokens);
   };
   const commit = (next: StepThumb[]) => {
@@ -106,17 +128,17 @@ export function useScaleEdits(a: ScaleEditArgs) {
         fitted = fitted.map((f, j) => (j === at ? factor : f));
       } else if (home) {
         // Back where it began: the step it wrote goes back to what it was, override or none.
-        if (was.touched.delete(thumb.token)) onChange(thumb.token, from.entry.overridden ? from.entry.value : null);
+        if (was.touched.delete(thumb.token)) put(was, thumb.token, from.entry.overridden ? from.entry.value : null);
       } else {
         was.touched.add(thumb.token);
-        onChange(thumb.token, `${amount}${unit}`);
+        put(was, thumb.token, `${amount}${unit}`);
       }
     }
     if (fitted !== factors && fitted && generator) {
       was.refit = true;
       const back = startFactors?.length === fitted.length && fitted.every((f, j) => f === startFactors[j]);
       if (back) restoreRule(was);
-      else onScaleChange?.(group, { ...generator, rule: { kind: 'factors', factors: fitted } });
+      else putRule(was, { ...generator, rule: { kind: 'factors', factors: fitted } });
     }
   };
   /** Where an arrow key takes a thumb: by the least amount the step's edit can tell apart, a factor's places on a
@@ -141,6 +163,19 @@ export function useScaleEdits(a: ScaleEditArgs) {
     if (!was) return;
     restore(was, was.touched);
     if (was.refit) restoreRule(was);
+    onCancel?.();
+  };
+  // The previews a gesture left, committed once: its rule first, since a host regenerates the steps from it, then each
+  // step it left other than as it found it.
+  const end = () => {
+    const was = pressed.current;
+    pressed.current = null;
+    if (!was || !onInput) return;
+    if (was.rule && was.generator && !deepEqual(was.rule, was.generator)) onScaleChange?.(group, was.rule);
+    for (const [name, value] of was.sent) {
+      const entry = was.steps.get(name)?.entry;
+      if (!entry || value !== (entry.overridden ? entry.value : null)) onChange(name, value);
+    }
   };
   return {
     /** Start a gesture from the steps as they stand. */
@@ -151,8 +186,7 @@ export function useScaleEdits(a: ScaleEditArgs) {
     keyStep,
     cancel,
     /** End the gesture, keeping what it wrote. */
-    end: () => {
-      pressed.current = null;
-    },
+    end,
   };
 }
+

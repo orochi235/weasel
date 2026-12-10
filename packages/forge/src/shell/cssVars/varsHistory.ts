@@ -29,8 +29,15 @@ const mountedViews = new Map<string, { readonly current: VarsHistory }[]>();
 export interface VarsHistory {
   /** The state as the last edit or step left it, ahead of the render that shows it. */
   current(): VarsState;
-  /** Put `next` in force as one step back. Commits in one tick are one step, as are those sharing a `key` close together. */
+  /**
+   * Put `next` in force as one step back, from the state before any preview since the last commit. Commits in one
+   * tick are one step, as are those sharing a `key` close together.
+   */
   commit(next: VarsState, key: string): void;
+  /** Put `next` in force as a preview: no step, until a commit makes the previews since the last one a single step. */
+  preview(next: VarsState): void;
+  /** Put back the state the previews since the last commit began from. */
+  cancel(): void;
   step(to: 'undo' | 'redo'): void;
   canUndo: boolean;
   canRedo: boolean;
@@ -61,6 +68,9 @@ export function useVarsHistory(state: VarsState, apply: (from: VarsState, to: Va
   };
   const swap = (before: VarsState, after: VarsState, coalesceKey?: string) =>
     ops.swap({ name: SWAP, label: 'edit vars', before, after, emit, ...(coalesceKey !== undefined ? { coalesceKey } : {}) });
+
+  // The state before the previews since the last commit, which that commit's step goes back to.
+  const unpreviewed = useRef<VarsState | null>(null);
 
   // Set while a commit after the tick's first applies, which merges into it whatever the window is.
   const sameTick = useRef(false);
@@ -103,20 +113,33 @@ export function useVarsHistory(state: VarsState, apply: (from: VarsState, to: Va
           tick.current = null;
         });
       }
+      const from = unpreviewed.current ?? current();
+      unpreviewed.current = null;
       try {
-        history.applyOps([swap(current(), next, tick.current)], 'edit vars');
+        history.applyOps([swap(from, next, tick.current)], 'edit vars');
       } finally {
         sameTick.current = false;
       }
       keep();
     },
+    preview(next) {
+      unpreviewed.current ??= current();
+      emit(next);
+    },
+    cancel() {
+      const from = unpreviewed.current;
+      unpreviewed.current = null;
+      if (from) emit(from);
+    },
     step(to) {
+      unpreviewed.current = null;
       history[to]();
       keep();
     },
     canUndo: history.canUndo(),
     canRedo: history.canRedo(),
     reset(next) {
+      unpreviewed.current = null;
       emit(next);
       history.clear();
       store(null);
@@ -141,6 +164,8 @@ export function useVarsHistory(state: VarsState, apply: (from: VarsState, to: Va
   return {
     current: () => acting().current(),
     commit: (next, key) => acting().commit(next, key),
+    preview: (next) => acting().preview(next),
+    cancel: () => acting().cancel(),
     step: (to) => acting().step(to),
     canUndo: own.canUndo,
     canRedo: own.canRedo,
