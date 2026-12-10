@@ -42,6 +42,11 @@ describe('Legend', () => {
     expect(swatches(container)[0].style.getPropertyValue('--legend-ink')).toBe('#7d7f86');
   });
 
+  it('names its list role outright, since Safari drops it from a list without markers', () => {
+    render(<Legend entries={entries} />);
+    expect(screen.getByRole('list')).toHaveAttribute('role', 'list');
+  });
+
   it('renders an empty list for no entries', () => {
     render(<Legend entries={[]} />);
     expect(screen.getByRole('list')).toBeInTheDocument();
