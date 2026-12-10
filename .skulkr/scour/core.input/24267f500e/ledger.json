@@ -100,6 +100,18 @@
    "at": "2026-12-04T14:30:11.904Z",
    "matcher": "claude-opus-5-5",
    "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.14316399999999999,
+   "minutes": 0.15468333333333334,
+   "at": "2026-12-05T00:25:15.683Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "de0cefd2b21863013c47074631217af414c4082a",
+   "findings": 1
   }
  ],
  "defects": [
@@ -302,6 +314,28 @@
    "sources": {
     "claude": [
      6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A single outside flag shared across pointer IDs is cleared by another pointer's move inside, so the first pointer's outside release doesn't clear its published position",
+   "where": "packages/core/src/input/usePublishPointer.ts:49",
+   "severity": "low",
+   "scenario": "A held pointer leaves the element, another pointer moves inside and clears the flag, then the first pointer moves outside again through the document listener and is released; release cleanup is gated on the flag, so subscribers keep seeing the stale outside position",
+   "fix": [
+    "packages/core/src/input/usePublishPointer.ts"
+   ],
+   "size": "line",
+   "cause": "outside flag not tracked per pointer ID",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
     ]
    }
   }
