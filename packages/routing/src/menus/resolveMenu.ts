@@ -1,7 +1,7 @@
 import type { MenuEntry } from '@weasel-js/menu';
 import {
   isBuiltinPref, isPrefLeaf, isPrefSection, ROOT_PREF_STATUS, prefAliasedLeaf, prefAliasTarget, prefConditionHolds, prefLeafAt,
-  prefStatusAt, prefStatusIn, prefStatusUnder, prefValueAt, resolvePrefGroupConditions,
+  prefStatusAt, prefStatusIn, prefStatusUnder, prefSwitchOf, prefValueAt, resolvePrefGroupConditions,
   type PrefConditionJudge, type PrefOwner,
   type PrefAction, type PrefActions, type PrefBoolean, type PrefColor, type PrefConditionReader, type PrefEnum, type PrefGroup,
   type PrefField, type PrefGroupAs, type PrefLeaf, type PrefList, type PrefMap, type PrefNumber, type PrefObject,
@@ -61,6 +61,9 @@ type Ctx = {
   entry?: string;
   /** The entry's item as the owner of the fields it draws, so its `enableIf` spares a field it reads. */
   itemOwner?: PrefOwner;
+  /** The leaf drawn now as the owner of its fields, by its path: its own `enableIf` spares the field it reads, and
+   *  where it is spared only on the way to an outer owner's switch, everything else in it stays disabled. */
+  leafOwner?: { path: string; owner: PrefOwner };
 };
 
 type Children = Record<string, PrefLeaf | PrefGroup | PrefSection>;
@@ -241,8 +244,9 @@ function rowsOf(ctx: Ctx, leaf: PrefLeaf, key: string, path: string, off: boolea
 function through(ctx: Ctx, access: MenuAccess, entry = ctx.entry): Ctx {
   const { values, onChange } = access;
   const { onChange: _outer, ...src } = ctx.src;
+  const { leafOwner: _drawn, ...rest } = ctx;
   return {
-    ...ctx,
+    ...rest,
     src: { ...src, values, ...(onChange ? { onChange } : {}) },
     entry,
     read: (p, from) => (from === 'item' ? (entry === undefined ? undefined : values(`${entry}.${p}`)) : values(p)),
@@ -272,13 +276,18 @@ function drawIn(ctx: Ctx, values: (path: string) => unknown): MenuDraw {
     fields: (fields, prefix, access, off) => {
       const { itemOwner, ...inner } = through(ctx, access);
       const status = { ...ROOT_PREF_STATUS, enabled: !off };
-      const owner = itemOwner?.status.enabled === !off
-        ? itemOwner
-        : { node: {}, status, above: status, ...(inner.entry ? { entry: inner.entry } : {}) };
+      const drawn = ctx.leafOwner?.path === prefix ? ctx.leafOwner.owner : undefined;
+      const owner = drawn?.status.enabled === !off
+        ? drawn
+        : itemOwner?.status.enabled === !off
+          ? itemOwner
+          : { node: {}, status, above: status, ...(inner.entry ? { entry: inner.entry } : {}) };
       return tidy(groupRows(inner, fields, prefix, owner));
     },
   };
 }
+
+const withSwitch = (switchOf: PrefOwner | undefined): { switchOf?: PrefOwner } => (switchOf ? { switchOf } : {});
 
 /** Whether a condition holds where `ctx` reads; every one does where nothing is read. */
 const holdsIn = ({ read }: Ctx): PrefConditionJudge => (condition) => read === undefined || prefConditionHolds(condition, read);
@@ -306,7 +315,8 @@ function groupRows(ctx: Ctx, children: Children, prefix: string, owner: PrefOwne
     const disabled = !status.enabled;
     const inner: PrefOwner = { node, status, above: sits, ...(owner.entry ? { entry: owner.entry } : {}) };
     if (isPrefLeaf(node)) {
-      out.push(...leafRows(ctx, node, path, path, disabled));
+      const owns: PrefOwner = { ...inner, ...withSwitch(prefSwitchOf(owner, path)) };
+      out.push(...leafRows({ ...ctx, leafOwner: { path, owner: owns } }, node, path, path, disabled));
       continue;
     }
     const kids: Children = isPrefSection(node) ? node.members : node.children;

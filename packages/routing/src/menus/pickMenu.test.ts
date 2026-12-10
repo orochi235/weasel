@@ -48,6 +48,14 @@ describe('mergeMenuDefs', () => {
     const merged = mergeMenuDefs([{ def: first, owner: null }, { def: again, owner: null }], null);
     expect(labels(merged[0]!)).toEqual(['cut', 'toolA', 'separator', 'toolB']);
   });
+  it("keeps a contribution's own keys where it put them, out of reach of a separator or a renamed key", () => {
+    const again: MenuDef = { id: 'sel', menu: pref.group('', { cut: pref.action('toolA'), '~sep1': pref.action('toolB'), 'cut~1': pref.action('cut') }) };
+    const merged = mergeMenuDefs([{ def: sel, owner: null }, { def: again, owner: null }], null);
+    const children = merged[0]!.menu.children;
+    expect(children['~sep1']).toBe(again.menu.children['~sep1']);
+    expect(children['cut~1']).toBe(again.menu.children['cut~1']);
+    expect(Object.keys(children)).toHaveLength(5);
+  });
 
   it("takes the first `when` among an id's defs, even from a later def", () => {
     const ambient: MenuDef = { id: 'sel', menu: one('cut') };

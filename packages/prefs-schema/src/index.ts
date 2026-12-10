@@ -49,6 +49,7 @@ export {
   prefStatusAt,
   prefStatusIn,
   prefSectionPath,
+  prefSwitchOf,
   prefStatusUnder,
   type PrefConditionField,
   type PrefConditionJudge,

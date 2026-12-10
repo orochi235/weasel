@@ -17,7 +17,7 @@ import { PREF_ENTRY, ROOT_PREF_STATUS, prefAliasStatus, prefHeldVariants, prefLe
 import type { PrefUnion } from './union';
 
 export { PREF_CONDITION_FIELDS, prefJudge, prefReader, type PrefConditionField, type PrefConditionJudge, type PrefEntry } from './judge';
-export { PREF_ENTRY, ROOT_PREF_STATUS, prefStatusAt, prefStatusIn, prefStatusUnder, prefSectionPath, type PrefOwner, type PrefStatus, type PrefStatusAtOptions } from './statusAt';
+export { PREF_ENTRY, ROOT_PREF_STATUS, prefStatusAt, prefStatusIn, prefStatusUnder, prefSectionPath, prefSwitchOf, type PrefOwner, type PrefStatus, type PrefStatusAtOptions } from './statusAt';
 
 const under = (prefix: string, key: string): string => (prefix === '' ? key : `${prefix}.${key}`);
 

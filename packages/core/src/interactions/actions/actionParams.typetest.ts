@@ -47,6 +47,11 @@ const boundUnnamed: GestureBinding = { spec, actionId: 'typetest.unnamed', opts:
 const boundRuntime: GestureBinding = { spec, actionId: runtimeId, opts: { params: { size: 2 } } };
 // @ts-expect-error `bindAction` checks as a literal binding does
 const boundHelper = bindAction(spec, STAMP_ID, { params: { size: 'wrong' } });
+declare const round: boolean;
+// One of several ids takes params every one of them takes.
+const boundEither = bindAction(spec, round ? STAMP_ID : 'typetest.stampRect', { params: { size: 5, width: 2 } });
+// @ts-expect-error params only one of the ids takes leave the other's required key out
+const boundOne = bindAction(spec, round ? STAMP_ID : 'typetest.stampRect', { params: { size: 5 } });
 
 const tool = defineTool({ id: 'typetest.tool', bindings: [{ spec, actionId: STAMP_ID, opts: { params: () => ({ size: size() }) } }] });
 const toolWrong = defineTool({
@@ -140,7 +145,8 @@ export function Stamper(): null {
 }
 
 void registered; void id; void tuned; void tunedWrong; void bound; void boundWrong; void boundMissing; void boundThunk;
-void boundUnnamed; void boundRuntime; void boundHelper; void tool; void toolWrong; void ran; void resolved;
+void boundUnnamed; void boundRuntime; void boundHelper; void boundEither; void boundOne; void tool; void toolWrong;
+void ran; void resolved;
 void immediate; void ongoing; void wrongVariant; void unnamed;
 
 // An id chosen at runtime states its params; variants and bindings are read against them, not inferred.

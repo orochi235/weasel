@@ -47,7 +47,7 @@ export type {
 } from '../interactions/actions/actionParamSchema';
 export { bindAction, defineAction, dynamicActionId, bindingOptionsOf } from '@weasel-js/routing';
 export type {
-  ActionOf, ActionParamsOf, ActionSettingsOf, ActionVariantOf, BindingOf, DynamicActionId, InvokeParams,
+  ActionOf, ActionParamsOf, ActionSettingsOf, ActionVariantOf, BindingOf, DynamicActionId, EveryActionParams, InvokeParams,
   KnownActionId, NoParams,
 } from '@weasel-js/routing';
 export { eligibleNow, checkActive, checkEnabled, createActionDeps } from '@weasel-js/routing';

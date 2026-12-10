@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ActionsNode } from './ActionsProvider';
 import { dynamicActionId } from './actionIds';
+import { ActionDisabledReason } from './action';
 import { createDispatcher } from '../dispatcher/dispatcher';
 
 describe('ActionsRegistry.begin', () => {
@@ -36,5 +37,21 @@ describe('ActionsRegistry.begin under a tuning', () => {
     control.update();
     control.update({ value: 2 });
     expect(seen).toEqual([{ step: 0.1 }, { step: 0.1 }, { step: 0.1, value: 2 }]);
+  });
+});
+
+describe('ActionsRegistry.begin over a handle in flight', () => {
+  it('refuses a second start the first handle’s commit leaves unavailable', () => {
+    const node = new ActionsNode(null, true, () => null);
+    node.registry.setDispatcher(createDispatcher({ getAction: (id) => node.registry.list().find((a) => a.id === id) }));
+    let selected = 1;
+    const start = vi.fn(() => ({ onEnd: (_ctx: unknown, reason: string) => { if (reason === 'commit') selected = 0; } }));
+    node.registry.register({
+      id: 'test.consume', label: 'Consume', enabled: () => (selected > 0 ? true : ActionDisabledReason.SelectionRequired), invoker: { timing: 'ongoing', start },
+    });
+    expect(node.registry.begin(dynamicActionId('test.consume'))).not.toBeNull();
+    expect(node.registry.begin(dynamicActionId('test.consume'))).toBeNull();
+    expect(selected).toBe(0);
+    expect(start).toHaveBeenCalledTimes(1);
   });
 });

@@ -40,9 +40,10 @@ const SelectionContext = createContext<SelectionContextValue | null>(null);
 /** What a publisher last published into a slot, and when, by the slot's count of publishes. */
 interface Held { ids: readonly NodeId[]; kinds: readonly (string | undefined)[] | undefined; serialized: string; seq: number }
 
-/** A slot's last published content and what each live publisher into it holds, keyed by its `publishSelection`. */
+/** A slot's last published content, the publisher that wrote it (none for an imperative call), and what each
+ *  live publisher into it holds, keyed by its `publishSelection`. */
 const slotOf = createPart((_publish: SelectionContextValue['publishSelection']) =>
-  ({ last: '', seq: 0, held: new Map<object, Held>() }));
+  ({ last: '', seq: 0, writer: undefined as object | undefined, held: new Map<object, Held>() }));
 
 /**
  * Wrap the part of the React tree that should share a selection context.
@@ -58,6 +59,7 @@ export function SelectionContextProvider({ children }: { children: ReactNode }):
     kinds?: readonly (string | undefined)[],
   ): void {
     const slot = slotOf(publishSelection);
+    slot.writer = undefined;
     const next = JSON.stringify([ids, kinds]);
     if (next === slot.last) return;
     slot.last = next;
@@ -100,8 +102,8 @@ export function SelectionContextProviderIfRoot({
 
 /**
  * Publishes `ids` into the surrounding `<SelectionContextProvider>` whenever
- * their content changes. On unmount, when the slot still holds what this
- * publisher wrote, the slot goes to the live publisher that published most
+ * their content changes. On unmount, when this publisher made the slot's last
+ * write, the slot goes to the live publisher that published most
  * recently, or is cleared when none is left. No-op when there's no provider in scope.
  */
 export function usePublishSelection(
@@ -124,19 +126,20 @@ export function usePublishSelection(
     const slot = slotOf(publish);
     slot.held.set(token, { ids: idsRef.current, kinds: kindsRef.current, serialized, seq: ++slot.seq });
     publish(idsRef.current, kindsRef.current);
+    slot.writer = token;
   }, [publish, serialized, idsRef, kindsRef, token]);
   useEffect(() => {
     if (!publish) return;
     return () => {
-      const { last, held } = slotOf(publish);
-      const mine = held.get(token);
-      held.delete(token);
-      if (!mine || last !== mine.serialized) return;
-      let heir: Held | undefined;
-      for (const h of held.values()) if (!heir || h.seq > heir.seq) heir = h;
-      if (heir?.serialized === mine.serialized) return;
-      if (heir) publish(heir.ids, heir.kinds);
-      else publish([]);
+      const slot = slotOf(publish);
+      const mine = slot.held.get(token);
+      slot.held.delete(token);
+      if (!mine || slot.writer !== token) return;
+      let heir: [object, Held] | undefined;
+      for (const entry of slot.held) if (!heir || entry[1].seq > heir[1].seq) heir = entry;
+      if (!heir) { publish([]); return; }
+      publish(heir[1].ids, heir[1].kinds);
+      slot.writer = heir[0];
     };
   }, [publish, token]);
 }

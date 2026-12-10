@@ -38,7 +38,7 @@ export function bindAction<Id extends string>(
   actionId: Id,
   opts?: BindingOptions<InvokeParams<Id>>,
 ): GestureBinding {
-  // `InvokeParams` gives each id of `Id` its own entry's params, as a binding of that id alone takes.
+  // `InvokeParams` asks params every id of `Id` takes, so the binding holds whichever id it names.
   return { spec, actionId, ...(opts !== undefined ? { opts } : {}) } as GestureBinding;
 }
 

@@ -7,6 +7,7 @@ import { defineAction } from '@weasel-js/core';
 declare module '@weasel-js/routing' {
   interface ActionParamSchema {
     'typetest.stamp': { size: number };
+    'typetest.stampRect': { width: number };
   }
 }
 

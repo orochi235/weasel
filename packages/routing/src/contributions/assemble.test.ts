@@ -40,3 +40,18 @@ describe('assembleEntries', () => {
     expect(scopeBindings(ordered, state).map((b) => b.scope)).toEqual(['hotkey']);
   });
 });
+
+describe('scopeBindings under an offhand override', () => {
+  const engaged = { focusedId: null, engagedIds: new Set(['hand']) };
+
+  it('lets a held tool drag with the modifier its rebound hold keeps down', () => {
+    const overrides = new Map([['tool.offhand.hand', { kind: 'keyHeld' as const, key: 'Shift' }]]);
+    expect(scopeBindings([tool('hand', { offhand: 'space' })], engaged, overrides)[0]!.binding.spec.mods)
+      .toEqual({ shift: 'optional' });
+  });
+
+  it('relaxes nothing once the hold is rebound off a modifier', () => {
+    const overrides = new Map([['tool.offhand.hand', { kind: 'keyHeld' as const, key: ' ' }]]);
+    expect(scopeBindings([tool('hand', { offhand: 'shift' })], engaged, overrides)[0]!.binding.spec.mods).toBeUndefined();
+  });
+});

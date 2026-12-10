@@ -35,4 +35,16 @@ describe('containsComposed, slotted content', () => {
     expect(containsComposed(aside, label)).toBe(false);
     host.remove();
   });
+
+  it('counts light content slotted into a closed shadow root as inside the element holding the slot', () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    const surface = document.createElement('div');
+    surface.appendChild(document.createElement('slot'));
+    host.attachShadow({ mode: 'closed' }).appendChild(surface);
+    const button = host.appendChild(document.createElement('button'));
+    const label = button.appendChild(document.createElement('span'));
+    expect(containsComposed(surface, button)).toBe(true);
+    expect(containsComposed(surface, label)).toBe(true);
+    host.remove();
+  });
 });

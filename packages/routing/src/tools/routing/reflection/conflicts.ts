@@ -2,7 +2,7 @@ import type { Contribution } from '../../../contributions/types';
 import type { Action } from '../../../interactions/actions/action';
 import { actionBindings, type GestureBinding } from '../../../interactions/actions/binding';
 import { withBindingRoleMods } from '../../../interactions/actions/modifierRoles';
-import { overriddenBindings, type ResolvedBindingOverrides } from '../../../interactions/actions/bindingOverrides';
+import { NO_OVERRIDES, overriddenBindings, type ResolvedBindingOverrides } from '../../../interactions/actions/bindingOverrides';
 import { formatRoute } from '../routeGrammar';
 import { activeModeOf, DEFAULT_MODES, type ActiveMode } from '@weasel-js/modes';
 import { ALWAYS, type Rule } from '../../../eligibility';
@@ -11,7 +11,7 @@ import { bindingKeyOf, bindingRuleFor, findConflictsKeyed, type Conflict, type K
 import type { RegistryEntry } from './registry';
 import { shadowsOf } from './shadows';
 import { routeArgShown } from './registry';
-import { heldModifierOf } from '../../../contributions/heldModifier';
+import { heldModifierFor } from '../../../contributions/heldModifier';
 import type { HotkeyTrigger } from '../../../contributions/types';
 import { ownsAffordance } from '../../../contributions/eligibility';
 
@@ -172,6 +172,7 @@ function scopeGroups(scopes: ToolScopes) {
  */
 export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
   const { registry, ambient, keymaps, gatedActions, gatedHotkey, hotkeyActions, rules, actionRules, modes } = scopeGroups(scopes);
+  const overrides = scopes.overrides ?? NO_OVERRIDES;
 
   // A pass that finds bindings another pass reported, with more beside them, reports them once with the rest.
   let reported: { ids: ReadonlySet<string>; conflict: Conflict }[] = [];
@@ -203,7 +204,7 @@ export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
   const hotkey = [...held, ...hotkeyActions, ...gatedHotkey];
   // Held tools are walked newest hold first, so neither of two comes first for certain; hotkey actions follow them.
   const heldOn = new Map(held.flatMap((t) => {
-    const key = heldModifierOf(t.eligibility?.offhand ?? (t as { def?: { hotkey?: HotkeyTrigger } }).def?.hotkey);
+    const key = heldModifierFor(t.id, t.eligibility?.offhand ?? (t as { def?: { hotkey?: HotkeyTrigger } }).def?.hotkey, overrides);
     return key ? [[t, key] as const] : [];
   }));
   if (hotkey.length > 1) add(findConflictsKeyed(hotkey, { rules, actionRules, modes, reorderable: new Set(held), heldOn }));

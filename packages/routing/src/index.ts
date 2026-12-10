@@ -145,7 +145,7 @@ export { actionBindings, bindAction, bindingOptionsOf } from './interactions/act
 export type { GestureBinding, BindingOf, BoundGesture, BindingSource } from './interactions/actions/binding';
 export { dynamicActionId } from './interactions/actions/actionIds';
 export type {
-  ActionParamsOf, DynamicActionId, InvokeParams, KnownActionId, NoParams,
+  ActionParamsOf, DynamicActionId, EveryActionParams, InvokeParams, KnownActionId, NoParams,
 } from './interactions/actions/actionIds';
 export { defineAction } from './interactions/actions/defineAction';
 export type { ActionOf, ActionSettingsOf, ActionVariantOf } from './interactions/actions/defineAction';

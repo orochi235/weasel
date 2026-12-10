@@ -91,7 +91,10 @@ describe('holdPreview', () => {
     r.send('keyup', 'u');
     expect(r.hidden).toHaveBeenCalledTimes(1);
     // With the press's deps: the release's own ctx carries none.
-    expect(r.run).toHaveBeenCalledWith({ op: 'union' }, expect.objectContaining({ keymaps: expect.anything() }));
+    expect(r.run).toHaveBeenCalledWith(
+      { viewId: null, op: 'union' },
+      expect.objectContaining({ keymaps: expect.anything() }),
+    );
   });
 
   it("runs with a thunked binding param's value at the release", () => {
@@ -102,7 +105,7 @@ describe('holdPreview', () => {
     expect(r.shown).toHaveBeenCalledWith({ op: 'union' }, expect.anything());
     op = 'intersect';
     r.send('keyup', 'u');
-    expect(r.run).toHaveBeenCalledWith({ op: 'intersect' }, expect.anything());
+    expect(r.run).toHaveBeenCalledWith({ viewId: null, op: 'intersect' }, expect.anything());
   });
 
   it('takes the preview down and runs nothing when the hold is canceled', () => {
@@ -158,7 +161,7 @@ describe('holdPreview', () => {
     r.send('keydown', 'u');
     expect(r.shown).toHaveBeenCalledTimes(1);
     r.send('keyup', 'u');
-    expect(r.run).toHaveBeenCalledWith({ op: 'union' }, expect.anything());
+    expect(r.run).toHaveBeenCalledWith({ viewId: null, op: 'union' }, expect.anything());
     expect(error).toHaveBeenCalledWith(expect.stringContaining('preview of "unite" threw'), expect.any(Error));
     error.mockRestore();
   });
@@ -173,6 +176,29 @@ describe('holdPreview', () => {
     expect(r.run).not.toHaveBeenCalled();
   });
 
+  it('runs nothing when the action it holds is muted while the key is down', () => {
+    const r = rig();
+    r.tap('p');
+    r.send('keydown', 'u');
+    expect(r.shown).toHaveBeenCalledTimes(1);
+    act(() => { r.registry.mute('unite'); });
+    r.send('keyup', 'u');
+    expect(r.run).not.toHaveBeenCalled();
+  });
+
+  it('runs the action registered over the held one while the key is down', () => {
+    const r = rig();
+    const replaced = vi.fn();
+    r.tap('p');
+    r.send('keydown', 'u');
+    act(() => {
+      r.registry.register({ id: 'unite', label: 'Unite', requires: ['keymaps'], invoker: { timing: 'immediate', run: replaced } });
+    });
+    r.send('keyup', 'u');
+    expect(r.run).not.toHaveBeenCalled();
+    expect(replaced).toHaveBeenCalledTimes(1);
+  });
+
   it("previews and runs with the action's tunings, under the binding's params", () => {
     const r = rig();
     act(() => { r.registry.tune('unite', { params: { op: 'tuned', keep: true } }); });
@@ -180,7 +206,7 @@ describe('holdPreview', () => {
     r.send('keydown', 'u');
     expect(r.shown).toHaveBeenCalledWith({ op: 'union', keep: true }, expect.anything());
     r.send('keyup', 'u');
-    expect(r.run).toHaveBeenCalledWith({ op: 'union', keep: true }, expect.anything());
+    expect(r.run).toHaveBeenCalledWith({ viewId: null, op: 'union', keep: true }, expect.anything());
   });
 
   it('runs the action registered over the one it was made from', () => {
@@ -222,5 +248,6 @@ describe('a hold, on its own', () => {
     hold.invoker.start(ctx, {}).onEnd?.(ctx, 'commit');
     expect(seen).toEqual([{ at: undefined, viewId: 'detail' }, { at: undefined, viewId: 'detail' }]);
     expect(run).toHaveBeenCalledTimes(1);
+    expect(run).toHaveBeenCalledWith({}, expect.objectContaining({ viewId: 'detail' }));
   });
 });

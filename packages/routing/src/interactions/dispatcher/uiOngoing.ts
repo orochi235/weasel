@@ -11,7 +11,7 @@ import { isEmptyOngoingHandle, type InFlightGestures } from './inFlightGestures'
 import { uiInvocationCtx } from './invocationCtx';
 
 export interface UiOngoing {
-  begin(actionId: string, deps: ActionDeps, params?: Record<string, unknown>, action?: Action): UiOngoingControl | null;
+  begin(actionId: string, deps: ActionDeps, params?: Record<string, unknown>, action?: Action, admit?: () => boolean): UiOngoingControl | null;
   /** Forget which action each handle belongs to, once every UI handle has been taken out of flight, and cancel a
    *  handle a `start` running now returns. */
   clear(): void;
@@ -81,7 +81,7 @@ export function createUiOngoing(
   }
 
   return {
-    begin(actionId, deps, params, given) {
+    begin(actionId, deps, params, given, admit) {
       if (!given && !getAction) {
         console.warn('weasel dispatcher: beginUiOngoing called but no getAction was provided to createDispatcher');
         return null;
@@ -94,6 +94,7 @@ export function createUiOngoing(
       commitPrior(actionId);
       // The prior handle's commit ended every UI handle, this one's start among them.
       if (endings !== before) return null;
+      if (admit && !admit()) return null;
 
       const gestureId = uiGestureId(actionId, ++seq);
       let handle: OngoingHandle;

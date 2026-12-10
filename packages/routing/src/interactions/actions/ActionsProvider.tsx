@@ -91,7 +91,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     this.holding.add(a.id);
     try {
       const held = this.resolve(target);
-      return held ? this.tuned(holdingLive(a, held)) : undefined;
+      return held ? this.tuned(holdingLive(a, held, () => this.resolve(target))) : undefined;
     } finally {
       this.holding.delete(a.id);
     }
@@ -222,8 +222,9 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
 
   override activate(opts?: { keys?: boolean }): void {
     if (opts?.keys !== false) takeKeys(this);
-    super.activate();
+    // Deps and tools move first, so an actions subscriber reading them sees the canvas whose actions it was told of.
     for (const f of this.onActivate) f();
+    super.activate();
   }
 
   readonly registry: ActionsRegistry = {
@@ -310,7 +311,9 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
       const given = params as Record<string, unknown> | undefined;
       const deps = leaf.depsOf(a);
       if (!enabledFor(a, deps, given)) return null;
-      return disp.beginUiOngoing(id, deps, given, a) as UiOngoingControl<InvokeParams<Id>> | null;
+      // Asked again once the action's prior handle has committed, against what that commit left.
+      const admit = (): boolean => leaf.eligibleNow(a) && enabledFor(a, leaf.depsOf(a), given);
+      return disp.beginUiOngoing(id, deps, given, a, admit) as UiOngoingControl<InvokeParams<Id>> | null;
     },
     activate: (opts?: { keys?: boolean }) => this.activate(opts),
     isActive: () => this.isActive(),
