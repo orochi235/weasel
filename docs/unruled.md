@@ -5419,3 +5419,12 @@ Calls the lanes made without a ruling:
 - 2026-12-09 (question, not fixed): `diagram.layered.placement` D1: chains can cross an unheld pin's real box. Should
   unheld pins become obstacles during ordering and placement, or should other chains be rerouted around a pin's box
   afterward? Dropping the waypoints of chains that cross a pin would not guarantee clearance.
+
+## Audit scour fix 617 (2026-12-09): diagram's sequence authoring and themes
+
+- 2026-12-09 (the fixer's call): `addBox` taking members out of the middle of another box gathers them just past
+  that box's last member, so the box they left keeps its remaining members side by side; splitting the old box, or
+  refusing the new one, were the alternatives (diagram.sequence.authoring D1).
+- 2026-12-09 (the fixer's call): applying a theme moves a connector's end markers and trim to the new theme's only
+  where they still match the theme it was in, so ends a diagram type or an author set stay; no `ownLine`-style
+  field records them (diagram.theme D2).

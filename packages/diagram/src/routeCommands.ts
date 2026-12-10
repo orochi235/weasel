@@ -47,11 +47,14 @@ export function createRemoveWaypointAction<TPose>(opts: RouteEditOptions<TPose>)
   };
   /** The removal a double-click at `at` makes, read off the handles as the layer places them. */
   const removalAt = (deps: ActionDeps | undefined, at: Vec2): RouteEdit | null => {
-    const reach = hitRadiusPx / Math.abs(deps?.view?.get().scale.x || 1);
+    // The handle is a square `hitRadiusPx` across on screen, along each axis.
+    const scale = deps?.view?.get().scale;
+    const rx = hitRadiusPx / Math.abs(scale?.x || 1);
+    const ry = hitRadiusPx / Math.abs(scale?.y || 1);
     for (const edgeId of opts.selected()) {
       const route = routeOf(edgeId, deps);
       for (const handle of route?.handles ?? []) {
-        if (Math.max(Math.abs(handle.at.x - at.x), Math.abs(handle.at.y - at.y)) > reach) continue;
+        if (Math.abs(handle.at.x - at.x) > rx || Math.abs(handle.at.y - at.y) > ry) continue;
         const waypoints = removalOf(route!, handle);
         if (waypoints !== null) return { edgeId, waypoints };
       }

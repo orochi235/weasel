@@ -76,15 +76,16 @@ export function sequenceLayout(data: SequenceData, opts: SequenceLayoutOptions =
     const around = unionRects(heads);
     if (around === null) return [];
     const label = (b.label ?? '') === '' ? null : m.text(b.label!);
-    const x = around.x - SEQ.boxPad;
-    const width = around.width + SEQ.boxPad * 2;
+    // Wide enough for its label, which `columnsOf` leaves room for beside its neighbors.
+    const width = Math.max(around.width + SEQ.boxPad * 2, (label?.width ?? 0) + SEQ.boxPad * 2);
+    const x = around.x + around.width / 2 - width / 2;
     const y = SEQ.margin;
     const box = { x, y, width, height: foot + SEQ.boxPad - y };
     return [{ id: b.id, box, ...(label ? { label: { x: x + (width - label.width) / 2, y: y + 2, ...label } } : {}) }];
   });
   const all = unionRects([
     ...rows.heads.map((h) => h.box), ...rows.notes.map((n) => n.box), ...rows.fragments.map((f) => f.box), ...boxes.map((b) => b.box),
-    ...rows.messages.flatMap((msg) => (msg.text ? [msg.text] : [])),
+    ...rows.messages.flatMap((msg) => [...(msg.text ? [msg.text] : []), ...(msg.number ? [msg.number.box] : [])]),
     { x: 0, y: 0, width: cols.right, height: foot },
   ])!;
   return {

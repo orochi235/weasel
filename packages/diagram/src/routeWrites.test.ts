@@ -8,7 +8,7 @@ import { layered } from './layered';
 import { planOf } from './layout';
 import { applyLayout } from './layoutAction';
 import { sceneParticipants } from './portLayer';
-import { routesOf } from './routeWrites';
+import { routeWrites, routesOf } from './routeWrites';
 import { tree } from './tree';
 
 function load(data: DiagramData) {
@@ -86,5 +86,25 @@ describe('an avoid connector under layout', () => {
     const { relayout, edge } = load({ ...SPAN, edges: SPAN.edges.map(({ router: _r, ...e }) => e) });
     relayout();
     expect(edge(AC).waypoints?.length).toBeGreaterThan(0);
+  });
+});
+
+describe('a locked connector', () => {
+  it('keeps its label where it sits on the route it keeps', () => {
+    const nodes = [
+      { id: 'e', data: { diagram: { from: { node: 'a' }, to: { node: 'b' } } } },
+      { id: 'e/label', data: { diagram: { label: { text: 'x', at: 'mid' } } }, dependsOn: ['e'] },
+    ];
+    const scene = {
+      get: (id: string) => nodes.find((n) => n.id === id),
+      isLocked: (id: string) => id === 'e',
+      renderOrderNodes: () => nodes,
+    };
+    const writes = routeWrites(scene as never, {
+      edges: new Set(['e']),
+      waypoints: new Map([['e', [{ x: 5, y: 40 }]]]),
+      labels: new Map([['e', { x: 5, y: 40 }]]),
+    });
+    expect(writes.size).toBe(0);
   });
 });

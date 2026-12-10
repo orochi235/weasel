@@ -82,6 +82,17 @@ describe('themeWrites', () => {
     expect([...writes.keys()].sort()).toEqual(['a', ...scene.childrenOf('a' as never)].sort());
   });
 
+  it('moves a connector\'s end markers to the theme\'s where they are still the old theme\'s', () => {
+    const night = DIAGRAM_THEMES.night!;
+    const plain = { ...night, edge: { ...night.edge, markerEnd: null } };
+    const scene = themedScene();
+    const bc = scene.get(BC as never)!.data as { stroke: Record<string, unknown> };
+    scene.update(BC as never, { data: { ...bc, stroke: { ...bc.stroke, markerEnd: 'arrow-open' } } });
+    const writes = themeWrites(scene as unknown as ThemedScene, plain, undefined, night) as Map<string, { stroke: Record<string, unknown> }>;
+    expect(writes.get(AB)!.stroke).not.toHaveProperty('markerEnd');
+    expect(writes.get(BC)?.stroke.markerEnd ?? 'arrow-open').toBe('arrow-open');
+  });
+
   it('writes nothing a second time', () => {
     const scene = themedScene();
     for (const [id, data] of themeWrites(scene as unknown as ThemedScene, blueprint)) scene.update(id as never, { data });

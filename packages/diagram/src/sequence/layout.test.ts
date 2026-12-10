@@ -93,6 +93,42 @@ describe('sequenceLayout', () => {
     expect(l.boxes[0]!.label).toBeDefined();
   });
 
+  it('widens a box to its label, keeps its neighbors clear of it, and reports it in the bounds', () => {
+    const label = 'A label far wider than the one head it is drawn over';
+    for (const members of [['b'], ['c'], ['a', 'b']]) {
+      const l = sequenceLayout({ participants: [{ id: 'a' }, { id: 'b' }, { id: 'c' }], steps: [], boxes: [{ id: 'x', label, members }] });
+      const { box, label: text } = l.boxes[0]!;
+      expect(text!.x).toBeGreaterThanOrEqual(box.x);
+      expect(text!.x + text!.width).toBeLessThanOrEqual(box.x + box.width);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(l.width);
+      for (const h of l.heads.filter((q) => !members.includes(q.id))) {
+        expect(h.box.x + h.box.width <= box.x || h.box.x >= box.x + box.width).toBe(true);
+      }
+    }
+  });
+
+  it('reports a wide autonumber badge on the rightmost lifeline in the bounds', () => {
+    const l = sequenceLayout({ participants: [{ id: 'a' }, { id: 'b' }], autonumber: 1e20, steps: [msg('m1', 'b', 'a')] });
+    const badge = l.messages[0]!.number!.box;
+    expect(badge.x + badge.width).toBeLessThanOrEqual(l.width);
+  });
+
+  it('widens a fragment to a later section\'s guard', () => {
+    const l = sequenceLayout({
+      participants: [{ id: 'a' }, { id: 'b' }],
+      steps: [{ kind: 'fragment', id: 'f', type: 'alt', sections: [
+        { label: 'ok', steps: [msg('m1', 'a', 'b')] },
+        { label: 'a guard far wider than the fragment its short contents give', steps: [msg('m2', 'b', 'a')] },
+      ] }],
+    });
+    const f = l.fragments[0]!;
+    const guard = f.sections[1]!.label!;
+    expect(guard.x).toBeGreaterThanOrEqual(f.box.x);
+    expect(guard.x + guard.width).toBeLessThanOrEqual(f.box.x + f.box.width);
+    expect(f.box.x + f.box.width).toBeLessThanOrEqual(l.width);
+  });
+
   it('ends a bar still open at a destruction at the cross, not the foot', () => {
     const doomed: SequenceData = {
       participants: [{ id: 'a' }, { id: 'b' }],

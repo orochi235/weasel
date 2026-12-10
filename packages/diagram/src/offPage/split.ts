@@ -27,11 +27,16 @@ function refAt(n: number): string {
   return out;
 }
 
+/** The index of the first ref at or after the `from`th that `used` does not hold. */
+function freeRefFrom(used: ReadonlySet<string>, from: number): number {
+  let n = from;
+  while (used.has(refAt(n))) n++;
+  return n;
+}
+
 /** The first ref, in A…Z, AA… order, that `used` does not hold. */
 export function nextOffPageRef(used: ReadonlySet<string>): string {
-  let n = 0;
-  while (used.has(refAt(n))) n++;
-  return refAt(n);
+  return refAt(freeRefFrom(used, 0));
 }
 
 /**
@@ -58,8 +63,11 @@ export function offPageSplits(input: OffPageSplitInput): Map<string, OffPageSpli
       fresh.push({ id, from, to });
     }
   }
+  // `used` only grows, so the first free ref never moves back: each search starts past the last one taken.
+  let cursor = 0;
   for (const split of fresh) {
-    const ref = nextOffPageRef(used);
+    cursor = freeRefFrom(used, cursor);
+    const ref = refAt(cursor++);
     used.add(ref);
     out.set(split.id, { ref, from: split.from, to: split.to });
   }

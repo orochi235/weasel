@@ -5,7 +5,8 @@
  * was given.
  */
 import { getOwn } from '@weasel-js/registry';
-import { freshSeqId, seqIdTaken } from './author';
+import { freshSeqId, seqIdTaken, seqIdsOf } from './author';
+import { flatSteps } from './columns';
 import { findStep, hasId, mapSteps, placeOf, pruneSteps, stepListOf, withList } from './edit';
 import type { SeqFragment, SeqMark, SeqMarkRef, SeqMessage, SeqNote, SeqStep, SequenceData, StepPlace } from './types';
 
@@ -48,10 +49,24 @@ function arrowFrom(arrow: SeqArrowName | SeqArrow): SeqArrow {
 /** The fragment types that hold more than one section: an alt's branches, a par's threads, a critical's options. */
 export const SEQ_MULTI_SECTION: ReadonlySet<SeqFragment['type']> = new Set(['alt', 'par', 'critical']);
 
-/** `step` inserted at `at`, whose index is clamped to its list. Nothing changes where `at` names no list, or the step's id is taken. */
+/** Whether every id `step` holds, its own and those of the steps inside it, is free in `data` and used once. */
+function idsFree(data: SequenceData, step: SeqStep): boolean {
+  const taken = seqIdsOf(data);
+  for (const s of flatSteps([step])) {
+    if (!hasId(s)) continue;
+    if (taken.has(s.id)) return false;
+    taken.add(s.id);
+  }
+  return true;
+}
+
+/**
+ * `step` inserted at `at`, whose index is clamped to its list. Nothing changes where `at` names no list, or an id
+ * the step holds, its own or one inside it, is taken or used twice.
+ */
 export function insertStep(data: SequenceData, step: SeqStep, at: StepPlace): SequenceData {
   const list = stepListOf(data.steps, at.parent);
-  if (list === null || (hasId(step) && seqIdTaken(data, step.id))) return data;
+  if (list === null || !idsFree(data, step)) return data;
   const index = Math.max(0, Math.min(at.index, list.length));
   return { ...data, steps: withList(data.steps, at.parent, (l) => [...l.slice(0, index), step, ...l.slice(index)]) };
 }
@@ -204,7 +219,7 @@ function withFragment(data: SequenceData, id: string, fn: (f: SeqFragment) => Se
 export function addSection(data: SequenceData, id: string, label?: string, index?: number): SequenceData {
   return withFragment(data, id, (f) => {
     if (!SEQ_MULTI_SECTION.has(f.type)) return f;
-    const at = Math.max(1, Math.min(index ?? f.sections.length, f.sections.length));
+    const at = Math.max(0, Math.min(index ?? f.sections.length, f.sections.length));
     const section = { ...(label ? { label } : {}), steps: [] };
     return { ...f, sections: [...f.sections.slice(0, at), section, ...f.sections.slice(at)] };
   });
