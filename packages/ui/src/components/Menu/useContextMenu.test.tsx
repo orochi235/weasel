@@ -53,6 +53,26 @@ it('highlights the first row of a menu raised from the keyboard, and none of one
   expect(fire({ mozInputSource: 6 })).toBe(screen.getByRole('menuitem', { name: 'Delete' }).id);
 });
 
+it('reads a plain mouse event, as WebKit fires, as from the keyboard when the ContextMenu key or Shift+F10 raised it', () => {
+  mount('row');
+  const row = screen.getByText('row');
+  const fire = () => {
+    fireEvent(row, new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    return screen.getByRole('menu').getAttribute('aria-activedescendant');
+  };
+  fireEvent.keyDown(row, { key: 'ContextMenu' });
+  expect(fire()).toBe(screen.getByRole('menuitem', { name: 'Delete' }).id);
+  // The key raised one menu only.
+  expect(fire()).toBeNull();
+  fireEvent.keyDown(row, { key: 'ContextMenu' });
+  fireEvent.pointerDown(row);
+  expect(fire()).toBeNull();
+  fireEvent.keyDown(row, { key: 'F10', shiftKey: true });
+  expect(fire()).toBe(screen.getByRole('menuitem', { name: 'Delete' }).id);
+  fireEvent.keyDown(row, { key: 'a' });
+  expect(fire()).toBeNull();
+});
+
 function Nested() {
   useAction(del);
   useAction(paste);

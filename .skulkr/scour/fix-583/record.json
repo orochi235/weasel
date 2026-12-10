@@ -1,0 +1,187 @@
+{
+ "run": 583,
+ "area": "ui.components.ToolbarDock",
+ "commit": "e453bdb14cd984fecb7eb14a7f0e6fa9aede6e31",
+ "on": "main",
+ "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "size": 10,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T03:56:09.883Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "e453bdb14cd984fecb7eb14a7f0e6fa9aede6e31",
+   "defects": [
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolbarDock/ToolbarDock.module.css"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolbarDock/floatingLayer.tsx",
+      "packages/ui/src/components/ToolbarDock/ToolbarDock.module.css"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolbarDock/floatingLayer.tsx",
+      "packages/ui/src/components/ToolbarDock/ToolbarDock.module.css"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolbarDock/ToolbarDock.module.css"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolbarDock/floatingLayer.tsx",
+      "packages/ui/src/components/ToolbarDock/dockDrop.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolbarDock/ToolbarDock.module.css"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolbarDock/ToolbarDock.module.css"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolbarDock/ToolbarDock.module.css"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolbarDock/lab/ToolbarDock.stories.tsx"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolbarDock/dockContext.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed d76ebf4331 (guided)",
+     "sha": "d76ebf4331"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 9e93b65af2 (guided)",
+     "sha": "9e93b65af2"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 9e93b65af2 (guided)",
+     "sha": "9e93b65af2"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 5ee5756a10 (guided)",
+     "sha": "5ee5756a10"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 654c011b39 (guided)",
+     "sha": "654c011b39"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 2e599c383f (guided)",
+     "sha": "2e599c383f"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed cfe54fb3fe (guided)",
+     "sha": "cfe54fb3fe"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 2e4df0ff59 (guided)",
+     "sha": "2e4df0ff59"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed c10442a235 (guided)",
+     "sha": "c10442a235"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed df82c07ca5 (guided)",
+     "sha": "df82c07ca5"
+    }
+   ],
+   "commits": 14,
+   "branch": "scour581-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 41,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1050,
+     "total": 1050
+    },
+    "gui": true,
+    "tip": "be2e7054255800a81f78bc19eaa1656b8c4cdd4b"
+   },
+   "repairs": 0,
+   "costUsd": 7.50454042857143,
+   "minutes": 19.7815,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 581,
+   "area": "ui.components.Prefs.leaves"
+  },
+  {
+   "run": 582,
+   "area": "ui.components.TokenPanel.scale"
+  },
+  {
+   "run": 583,
+   "area": "ui.components.ToolbarDock"
+  }
+ ]
+}

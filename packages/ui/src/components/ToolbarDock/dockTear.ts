@@ -1,7 +1,7 @@
 import { DEFAULT_INSET } from 'windease';
 import { dragPlacement, floatingItem } from '../FloatingPanel/dragPlacement';
 import { barElement, drawnBars, dropAt, locateBar, measureDocks, ownElements, type DockBox, type DockDropMark, type DockPoint } from './dockDrop';
-import { canEnter, dockRows, floatOf, homeDock, isVerticalEdge, type BarTarget, type DockBar, type DockSpec, type FloatPlace, type ToolbarLayout } from './layout';
+import { canEnter, dockRows, floatOf, homeDock, isVerticalEdge, type BarTarget, type DockBar, type DockEdge, type DockSpec, type FloatPlace, type ToolbarLayout } from './layout';
 
 /** How far across its dock row a docked bar is dragged before it lifts off to float, in pixels. */
 export const TEAR_PX = 24;
@@ -26,6 +26,8 @@ export interface DockGrab {
   emptyDocks: string[];
   /** The strips of empty docks the bar may enter; null until the drag has drawn them, a move or two after it began. */
   empties: EmptyBox[] | null;
+  /** How far in from its side of the floating layer each edge's drawn docks reach, where an edge's strips start. */
+  edges: Partial<Record<DockEdge, number>>;
   /** The extent across its dock of the row the bar sat in; null for a bar that floats. */
   row: { vertical: boolean; start: number; end: number } | null;
   /** The bar's place in the floating layer at the press. */
@@ -76,12 +78,29 @@ export function grabBar(root: HTMLElement, layer: HTMLElement, docks: readonly D
     drawn,
     emptyDocks,
     empties: emptyDocks.length ? null : [],
+    edges: measureEdges(root, l),
     row,
     from: floatHere(root, layer, bar.id, orientation),
     size: { w: r?.width ?? 0, h: r?.height ?? 0 },
     container: { w: l.width, h: l.height },
     origin: { x: o.left, y: o.top },
   };
+}
+
+/**
+ * How far in from its own side of `layer` each edge drawn under `root` reaches. A left or right edge is measured from
+ * whichever side it is drawn on, as right to left a left dock is drawn on the right.
+ */
+function measureEdges(root: HTMLElement, layer: DOMRect): Partial<Record<DockEdge, number>> {
+  const out: Partial<Record<DockEdge, number>> = {};
+  for (const el of ownElements(root, `[data-dock-edge]:not([${DOCK_EMPTY}])`)) {
+    const edge = el.getAttribute('data-dock-edge') as DockEdge;
+    const r = el.getBoundingClientRect();
+    if (edge === 'top') out.top = r.bottom - layer.top;
+    else if (edge === 'bottom') out.bottom = layer.bottom - r.top;
+    else out[edge] = r.left - layer.left < layer.right - r.right ? r.right - layer.left : layer.right - r.left;
+  }
+  return out;
 }
 
 /** How far the dock's root has moved on screen since `grab` measured it, as when a pane round the dock scrolls. */
@@ -115,7 +134,8 @@ export function tearStep(grab: DockGrab, bar: DockBar, press: DockPoint, p: Dock
   const offered = (id: string) => docks.some((d) => d.id === id);
   const boxes = grab.boxes.filter((d) => offered(d.id));
   const empties = (grab.empties ?? []).filter((e) => offered(e.id));
-  const drop = dropAt(boxes, bar, p, bar.float ? TEAR_PX : 0) ?? emptyDropAt(empties, p);
+  // A strip lies beside its edge's drawn docks, not over them, so it goes first only to win over their new-row zones.
+  const drop = emptyDropAt(empties, p) ?? dropAt(boxes, bar, p, bar.float ? TEAR_PX : 0);
   const row = grab.row;
   if (bar.float && row && !torn.now) {
     const cross = row.vertical ? p.clientX : p.clientY;

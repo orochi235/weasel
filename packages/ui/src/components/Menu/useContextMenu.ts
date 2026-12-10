@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import type { MouseEvent } from 'react';
 import { useMenuHost } from '@weasel-js/routing/react';
 
@@ -12,6 +12,7 @@ export function useContextMenu(
 ): (e: MouseEvent) => void {
   const host = useMenuHost();
   const { params } = opts;
+  useEffect(watchMenuKeys, []);
   return useCallback((e: MouseEvent) => {
     if (!host || e.defaultPrevented) return;
     const source = fromKeyboard(e.nativeEvent) ? 'keyboard' : 'pointer';
@@ -19,9 +20,31 @@ export function useContextMenu(
   }, [host, menu, params]);
 }
 
+let watching = false;
+let menuKeyDown = false;
+let fromMenuKey = false;
+
+/** Start noting whether the last press was Shift+F10 or the ContextMenu key, for {@link fromKeyboard} in a browser
+ *  whose `contextmenu` says nothing of its source. Each `contextmenu` takes the note, so a later one raised some other
+ *  way reads as the pointer's. Idempotent; a component reading `fromKeyboard` calls it on mount. */
+export function watchMenuKeys(): void {
+  if (watching || typeof window === 'undefined') return;
+  watching = true;
+  window.addEventListener('keydown', (e) => {
+    menuKeyDown = e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey);
+  }, true);
+  window.addEventListener('pointerdown', () => { menuKeyDown = false; }, true);
+  window.addEventListener('contextmenu', () => {
+    fromMenuKey = menuKeyDown;
+    menuKeyDown = false;
+  }, true);
+}
+
 /** Whether a `contextmenu` came from Shift+F10 or the ContextMenu key: Chromium fires it as a pointer event of no
- *  pointer type, Firefox marks its input source as the keyboard (6). */
+ *  pointer type, Firefox marks its input source as the keyboard (6), and WebKit, whose plain mouse event says neither,
+ *  follows the last press {@link watchMenuKeys} saw. */
 export function fromKeyboard(e: Event): boolean {
   const n = e as Event & { pointerType?: string; mozInputSource?: number };
-  return n.pointerType === '' || n.mozInputSource === 6;
+  if ('pointerType' in n || 'mozInputSource' in n) return n.pointerType === '' || n.mozInputSource === 6;
+  return fromMenuKey;
 }

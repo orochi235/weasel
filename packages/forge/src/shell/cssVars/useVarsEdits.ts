@@ -16,6 +16,10 @@ export interface VarsEdits {
   write(name: string, value: string | null): void;
   /** Regenerate a group's scale from `next`, overriding each of its steps. */
   editScale(group: string, next: TokenScale): void;
+  /** `write` and `editScale` as previews: in force at once, and one undo step with the next commit, or put back by `cancelPreview`. */
+  previewWrite(name: string, value: string | null): void;
+  previewScale(group: string, next: TokenScale): void;
+  cancelPreview(): void;
 }
 
 /**
@@ -40,19 +44,26 @@ export function useVarsEdits(send: ((msg: ToFrame) => void) | null): VarsEdits {
     commit: (next, key) => opened.commit(live(next), key),
     reset: (next) => opened.reset(live(next)),
   };
-  const write = (name: string, value: string | null) => {
+  const written = (name: string, value: string | null): VarsState => {
     const now = history.current();
     const { [name]: _dropped, ...rest } = now.overrides;
-    history.commit({ ...now, overrides: value === null ? rest : { ...rest, [name]: value } }, `token:${name}`);
+    return { ...now, overrides: value === null ? rest : { ...rest, [name]: value } };
   };
-  const editScale = (group: string, next: TokenScale) => {
+  const scaled = (group: string, next: TokenScale): VarsState | null => {
     const values = scaleValuesFor(group, next);
-    if (!values) return;
+    if (!values) return null;
     const now = history.current();
-    history.commit(
-      { overrides: { ...now.overrides, ...Object.fromEntries(values) }, scales: { ...now.scales, [group]: next } },
-      `scale:${group}`,
-    );
+    return { overrides: { ...now.overrides, ...Object.fromEntries(values) }, scales: { ...now.scales, [group]: next } };
   };
-  return { overrides, edited, history, write, editScale };
+  const write = (name: string, value: string | null) => history.commit(written(name, value), `token:${name}`);
+  const editScale = (group: string, next: TokenScale) => {
+    const state = scaled(group, next);
+    if (state) history.commit(state, `scale:${group}`);
+  };
+  const previewWrite = (name: string, value: string | null) => history.preview(written(name, value));
+  const previewScale = (group: string, next: TokenScale) => {
+    const state = scaled(group, next);
+    if (state) history.preview(state);
+  };
+  return { overrides, edited, history, write, editScale, previewWrite, previewScale, cancelPreview: history.cancel };
 }

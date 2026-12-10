@@ -26,8 +26,8 @@ describe('dropAt', () => {
 
   it('drops before the only bar of a right-to-left row with the pointer on its right', () => {
     const rtl: DockBox = { ...top, rows: [{ start: 0, end: 40, from: 1000, to: 0, bars: [{ id: 't1', at: 500, end: false }] }] };
-    expect(dropAt([rtl], bar, { clientX: 700, clientY: 20 })?.mark).toEqual({ bar: 't1', side: 'before' });
-    expect(dropAt([rtl], bar, { clientX: 300, clientY: 20 })?.mark).toEqual({ bar: 't1', side: 'after' });
+    expect(dropAt([rtl], bar, { clientX: 700, clientY: 20 })?.mark).toEqual({ bar: 't1', side: 'before', rtl: true });
+    expect(dropAt([rtl], bar, { clientX: 300, clientY: 20 })?.mark).toEqual({ bar: 't1', side: 'after', rtl: true });
   });
 
   it('drops across the columns of a right-to-left left dock, which run from the right', () => {

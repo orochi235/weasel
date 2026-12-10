@@ -37,11 +37,12 @@ export function bindRowPointer(
       // A press focuses the item too, and the pointer's own rest is what opens the tooltip then.
       if (tipped && e.currentTarget.matches(':focus-visible')) rowTip.rest(node.id, host.rowBox(node.id)!);
     },
-    onBlur: (e) => { if (e.target === e.currentTarget) rowTip.clear(); },
+    // Only this row's own tip: another row's, opened by the pointer resting on it, stays open.
+    onBlur: (e) => { if (e.target === e.currentTarget) rowTip.clear(node.id); },
     onPress: (e) => { if (!isInControlWithin(pressedElementOf(e.nativeEvent), e.currentTarget)) host.activate(node, modsOf(e)); },
     onToggle: () => { host.toggle(node); },
     onPointerEnter: tipped ? (e) => rowTip.rest(node.id, e.currentTarget) : undefined,
-    onPointerLeave: tipped ? rowTip.clear : undefined,
+    onPointerLeave: tipped ? () => rowTip.clear(node.id) : undefined,
     onPointerDown: (e) => {
       rowTip.clear();
       drag?.(node.id, e);

@@ -35,6 +35,9 @@ export interface DockHandle {
 
 const KEYS = 'Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown';
 
+/** Marks a dock handle, so a keyboard move finds it again to keep focus on it once its bar is drawn elsewhere. */
+export const DOCK_HANDLE = 'data-dock-handle';
+
 /** The handle for the bar a movable `ToolbarDock` is drawing, else `null`. */
 export function useDockHandle(): DockHandle | null {
   const bar = useContext(DockBarContext);
@@ -44,6 +47,7 @@ export function useDockHandle(): DockHandle | null {
     props: {
       role: 'button',
       tabIndex: 0,
+      ...({ [DOCK_HANDLE]: '' } as HTMLAttributes<HTMLElement>),
       'aria-label': `Move ${bar.label} toolbar`,
       'aria-keyshortcuts': bar.float ? `${KEYS} Alt+Enter` : KEYS,
       onPointerDown: bar.onPointerDown,

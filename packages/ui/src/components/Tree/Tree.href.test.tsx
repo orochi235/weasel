@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { Tree, type TreeNode } from './Tree';
 
 afterEach(cleanup);
@@ -79,13 +79,15 @@ describe('Tree rows with an href', () => {
 });
 
 describe('Tree rows with an href, in a tree that drags', () => {
-  /** Presses and releases `el` without moving, as a click does, then clicks it with `init`. */
+  /** Presses and releases `el` without moving, as a click does, then clicks it with `init`. jsdom never retargets a
+   *  click to the element holding the pointer, so the press capturing nothing stands in for the click reaching `el`. */
   function pressClick(el: Element, init: MouseEventInit = {}): boolean {
     const tree = screen.getByRole('tree');
     tree.setPointerCapture = vi.fn();
     tree.releasePointerCapture = vi.fn();
     fireEvent.pointerDown(el, { pointerId: 1, button: 0, clientX: 10, clientY: 10, ...init });
     fireEvent.pointerUp(document, { pointerId: 1, button: 0, clientX: 10, clientY: 10, ...init });
+    expect(tree.setPointerCapture).not.toHaveBeenCalled();
     // Read after the dispatch: the drag stops the click in capture, before any listener of the test's could see it.
     const click = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, ...init });
     el.dispatchEvent(click);
@@ -97,6 +99,13 @@ describe('Tree rows with an href, in a tree that drags', () => {
     render(<Tree aria-label="Pages" nodes={NODES} defaultExpandedIds={['docs']} onAction={onAction} onMove={vi.fn()} />);
     expect(pressClick(link('Intro'))).toBe(false);
     expect(onAction).toHaveBeenCalledWith('intro', expect.objectContaining({ metaKey: false }));
+  });
+
+  it('leaves focus on the row a plain click activates, not on its link, so the row\'s keys still work', () => {
+    render(<Tree aria-label="Pages" nodes={NODES} defaultExpandedIds={['docs']} onMove={vi.fn()} />);
+    act(() => link('Intro').focus());
+    pressClick(link('Intro'));
+    expect(document.activeElement).toBe(item('Intro'));
   });
 
   it.each([{ metaKey: true }, { ctrlKey: true }, { altKey: true }])('leaves a click with %o to the browser', (mods) => {

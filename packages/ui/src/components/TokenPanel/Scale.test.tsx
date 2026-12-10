@@ -200,3 +200,47 @@ describe('Scale slider on a generated scale', () => {
     expect(onScaleChange).toHaveBeenLastCalledWith('f', { ...stock, base: 10, rule: { kind: 'step', step: 4 } });
   });
 });
+
+describe('Scale slider with onInput', () => {
+  const stock: TokenScale = { tokens: ['--f-0', '--f-1', '--f-2'], base: 10, rule: { kind: 'factors', factors: [1, 1.2, 1.8] } };
+
+  it('previews a drag and commits it once, at its release', () => {
+    const [onInput, onChange] = [vi.fn(), vi.fn()];
+    renderWithIcons(<TokenPanel tokens={px('s', [8, 16, 32])} onChange={onChange} onInput={onInput} />);
+    const at = rail(slider('s', '--s-1'), 8 / 1.5, 32 * 1.5);
+    fireEvent.pointerDown(slider('s', '--s-1'), { ...at(16), button: 0 });
+    fireEvent.pointerMove(document, at(18));
+    fireEvent.pointerMove(document, at(20));
+    expect(onInput.mock.calls).toEqual([['--s-1', '18px'], ['--s-1', '20px']]);
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.pointerUp(document, at(20));
+    expect(onChange.mock.calls).toEqual([['--s-1', '20px']]);
+  });
+
+  it('puts back an abandoned drag’s previews and commits nothing', () => {
+    const [onInput, onChange, onCancel] = [vi.fn(), vi.fn(), vi.fn()];
+    renderWithIcons(<TokenPanel tokens={px('s', [8, 16, 32])} onChange={onChange} onInput={onInput} onCancel={onCancel} />);
+    const at = rail(slider('s', '--s-1'), 8 / 1.5, 32 * 1.5);
+    fireEvent.pointerDown(slider('s', '--s-1'), { ...at(16), button: 0 });
+    fireEvent.pointerMove(document, at(20));
+    fireEvent.keyDown(slider('s', '--s-1'), { key: 'Escape' });
+    fireEvent.pointerUp(document, at(20));
+    expect(onInput.mock.calls.at(-1)).toEqual(['--s-1', null]);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('previews a factor drag’s rule and commits it once, at its release', () => {
+    const [onScaleInput, onScaleChange, onChange] = [vi.fn(), vi.fn(), vi.fn()];
+    const tokens = stock.tokens.map((name, i) => ({ name, type: 'dimension', group: 'f', value: `${10 * [1, 1.2, 1.8][i]!}px` }));
+    renderWithIcons(<TokenPanel tokens={tokens} scales={{ f: stock }} onChange={onChange} onInput={() => {}} onScaleChange={onScaleChange} onScaleInput={onScaleInput} />);
+    const at = rail(slider('f', '--f-1'), 10 / 1.5, 18 * 1.5);
+    fireEvent.pointerDown(slider('f', '--f-1'), { ...at(12), button: 0 });
+    fireEvent.pointerMove(document, at(14));
+    expect(onScaleInput).toHaveBeenCalled();
+    expect(onScaleChange).not.toHaveBeenCalled();
+    fireEvent.pointerUp(document, at(14));
+    expect(onScaleChange.mock.calls).toEqual([onScaleInput.mock.calls.at(-1)]);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});

@@ -107,3 +107,31 @@ describe('useVarsEdits', () => {
     expect(edits[1]!.overrides).toEqual({ '--wzl-b': 'blue' });
   });
 });
+
+describe('useVarsEdits previews', () => {
+  it('makes the previews before a commit one step back to where they began', async () => {
+    const edits = await mount(1, { history: { coalesceMs: 0 } });
+    act(() => edits[0]!.previewWrite('--wzl-a', 'red'));
+    await act(async () => {});
+    act(() => edits[0]!.previewWrite('--wzl-a', 'blue'));
+    await act(async () => {});
+    expect(edits[0]!.overrides).toEqual({ '--wzl-a': 'blue' });
+    expect(edits[0]!.history.canUndo).toBe(false);
+    act(() => edits[0]!.write('--wzl-a', 'green'));
+    act(() => edits[0]!.history.step('undo'));
+    expect(edits[0]!.overrides).toEqual({});
+    expect(edits[0]!.history.canUndo).toBe(false);
+  });
+
+  it('leaves no step for previews that are canceled', async () => {
+    const edits = await mount(1, { history: { coalesceMs: 0 } });
+    act(() => edits[0]!.write('--wzl-a', 'red'));
+    await act(async () => {});
+    act(() => edits[0]!.previewWrite('--wzl-a', 'blue'));
+    await act(async () => {});
+    act(() => edits[0]!.cancelPreview());
+    expect(edits[0]!.overrides).toEqual({ '--wzl-a': 'red' });
+    act(() => edits[0]!.history.step('undo'));
+    expect(edits[0]!.overrides).toEqual({});
+  });
+});

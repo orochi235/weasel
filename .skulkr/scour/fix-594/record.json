@@ -1,0 +1,85 @@
+{
+ "run": 594,
+ "area": "ui.components.Menu",
+ "commit": "dd7de37649e15dd2f5d58242641129d84942c613",
+ "on": "main",
+ "ledgerCommit": "cd10d283d884d05e19c1feb55ddb848c42749ffa",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T04:16:10.490Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "dd7de37649e15dd2f5d58242641129d84942c613",
+   "defects": [
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/useContextMenu.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed bf02f0eb1e (guided)",
+     "sha": "bf02f0eb1e"
+    }
+   ],
+   "commits": 18,
+   "branch": "scour594-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 32,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1907,
+     "total": 1907
+    },
+    "gui": true,
+    "tip": "a667ec331ef140e936f99b58b0e763df84584ba6"
+   },
+   "repairs": 0,
+   "costUsd": 0.42817795000000014,
+   "minutes": 14.8358,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 594,
+   "area": "ui.components.Menu"
+  },
+  {
+   "run": 595,
+   "area": "ui.components.part3"
+  },
+  {
+   "run": 596,
+   "area": "ui.components.part7"
+  },
+  {
+   "run": 597,
+   "area": "ui.components.Tree"
+  }
+ ],
+ "groupFiles": [
+  "packages/ui/src/components/Menu/useContextMenu.ts",
+  "packages/ui/src/components/Dialog/Dialog.tsx",
+  "packages/ui/src/components/QuantityText/QuantityText.tsx",
+  "packages/ui/src/components/ReorderHandle/ReorderHandle.tsx",
+  "packages/ui/src/components/Tree/Tree.tsx",
+  "packages/ui/src/components/Tree/useTreeDrag.ts",
+  "packages/ui/src/components/Tree/TreeRowLead.tsx",
+  "packages/ui/src/components/Tree/Tree.href.test.tsx",
+  "packages/ui/src/components/Tree/Tree.module.css",
+  "packages/ui/src/components/Tree/RowTip.tsx",
+  "packages/ui/src/components/Tree/treeRowKeys.ts",
+  "packages/ui/src/components/Tree/treeRowPointer.ts"
+ ]
+}

@@ -5,6 +5,7 @@ import { maxOf, minOf } from '@weasel-js/geom';
 import { Slider } from '../Slider';
 import own from './Scale.module.css';
 import { type OnTokenChange, splitUnit, type TokenEntry, type TokenScale } from './tokenTypes';
+import type { ScaleDragCallbacks } from './useScaleEdits';
 import { type StepThumb, useScaleEdits } from './useScaleEdits';
 
 /** Room past the outermost steps, as a factor, so an end thumb can still be dragged outward. */
@@ -25,6 +26,7 @@ export function ScaleSlider({
   generator,
   onChange,
   onScaleChange,
+  drag,
 }: {
   group: string;
   tokens: readonly TokenEntry[];
@@ -33,6 +35,7 @@ export function ScaleSlider({
   generator?: TokenScale;
   onChange: OnTokenChange;
   onScaleChange?: (group: string, scale: TokenScale) => void;
+  drag?: ScaleDragCallbacks;
 }) {
   const amounts = tokens.map((t) => splitUnit(t.value)?.amount ?? 0);
   // Fine enough to move the smallest step by a third of itself or less, however round the amounts are now.
@@ -76,7 +79,7 @@ export function ScaleSlider({
     valueText: `${amounts[i]}${unit}`,
   }));
 
-  const edits = useScaleEdits({ group, tokens, amounts, thumbs, unit, round, finest, generator, onChange, onScaleChange });
+  const edits = useScaleEdits({ group, tokens, amounts, thumbs, unit, round, finest, generator, onChange, onScaleChange, ...drag });
 
   return (
     // A drag that ends where it began commits nothing, so a press, not a commit, starts a gesture afresh, from the

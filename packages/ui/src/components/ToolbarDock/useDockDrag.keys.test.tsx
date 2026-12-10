@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { act, fireEvent } from '@testing-library/react';
+import { useDockHandle } from './dockContext';
 import { placeWords } from './dockDrop';
 import type { DockSpec } from './layout';
 import { bar, bars, handle, installDockGeometry, setup, start } from './testing/dockHarness';
@@ -47,5 +48,20 @@ describe('what a keyboard move announces', () => {
       'File toolbar, top dock 2, row 1, position 1 of 1',
       'File toolbar, Status, row 1, position 1 of 1',
     ]);
+  });
+});
+
+function Custom() {
+  const h = useDockHandle();
+  return <span {...h?.props}>Grip</span>;
+}
+
+describe('a custom bar built on useDockHandle', () => {
+  it('keeps focus on its handle once a keyboard move draws it in another dock', () => {
+    setup(start([['custom', 'file']]), [bar('custom', { render: () => <Custom /> }), bars[0]!]);
+    handle('Custom').focus();
+    key(handle('Custom'), 'ArrowDown');
+    expect(document.querySelector('[data-dock="left"]')).toContainElement(handle('Custom'));
+    expect(handle('Custom')).toHaveFocus();
   });
 });
