@@ -1,7 +1,7 @@
 /** The pen continuing an existing node's open subpath: picking it up by an end, and writing it back. */
 import { commitSelectionFrom } from '@weasel-js/core';
 import type { ActionDeps } from '@weasel-js/routing';
-import { editAnchorSetTracked, pathToAnchors, reverseAnchors, worldCoords, type PolygonPath } from '@weasel-js/geom';
+import { anchorsToPath, editAnchorSetTracked, pathToAnchors, reverseAnchors, worldCoords, type PolygonPath } from '@weasel-js/geom';
 import { buildPath } from './penScratch';
 import { mapPenPath, openEndNear, penPathPlane } from './penTargets';
 import type { PenContinuation, PenDraftAnchor, PenScratch, PenSubpath } from './usePenTool';
@@ -77,7 +77,9 @@ export function commitContinuation(s: PenScratch, trailing: PenSubpath | null, d
     set.anchors.push(...added.slice(1));
     set.closed.push(...addedClosed.slice(1));
   })!;
-  if (samePath(next.path, cont.original)) return;
+  // Against the original as the anchor model writes it back, which turns a quadratic into its cubic.
+  const was = pathToAnchors(cont.original);
+  if (samePath(next.path, anchorsToPath(was.anchors, was.closed, cont.original))) return;
   edit.applyEdit(cont.id, next.path, 'Continue path', next.origins, autoSelect ? commitSelectionFrom(deps.operands) : undefined);
 }
 

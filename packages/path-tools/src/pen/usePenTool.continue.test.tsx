@@ -87,6 +87,14 @@ describe('usePenTool', () => {
       expect(p.scratch.current).toBeNull();
     });
 
+    it('finishing a picked-up quadratic path without adding anything writes nothing', () => {
+      const p = setup({ paths: { n1: poly('M 0 0 Q 50 60 100 0 L 200 0') } });
+      p.click(200, 0);
+      p.enter();
+      expect(p.applyEdit).not.toHaveBeenCalled();
+      expect(p.scratch.current).toBeNull();
+    });
+
     it('Escape drops the pick-up without touching the node', () => {
       const p = setup({ paths: { n1: poly('M 0 0 L 100 0') } });
       p.click(100, 0);
