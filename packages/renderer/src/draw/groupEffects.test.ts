@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { mat3 } from '@weasel-js/geom';
 import type { DrawCommand, GroupDrawCommand } from '../DrawCommand';
 import { blur, vignette } from '../effects/builtins';
@@ -50,6 +50,13 @@ describe('effectsWindow', () => {
       .toEqual({ x: -8, y: -8, width: 416, height: 316 });
   });
 
+  it('spends a capped side on the visible part first, then on the margins its effects read', () => {
+    const group: GroupDrawCommand = { kind: 'group', effects: blur({ radius: 4 }), children: [rect(-100, 10, 500, 10)] };
+    const capped = (maxSide: number) => effectsWindow(group, mat3.identity(), BUFFER, 400, 300, 1, maxSide)!;
+    expect(capped(400)).toMatchObject({ x: 0, width: 400 });
+    expect(capped(404)).toMatchObject({ x: -2, width: 404 });
+  });
+
   it('runs a composite that clears outside its group over the whole window', () => {
     expect(at({ composite: 'destination-in', children: [rect(10, 10, 5, 5)] })).toEqual(BUFFER);
   });
@@ -70,5 +77,22 @@ describe('an offscreen pass', () => {
     const viewports = viewportsOf([{ kind: 'group', effects: blur({ radius: 4 }), children: [rect(200, 100, 20, 10)] }]);
     expect(viewports.length).toBeGreaterThan(1);
     for (const [x, y] of viewports) expect(Math.min(x, y)).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe('a group whose effect has no program', () => {
+  it('paints its children straight through, each faded on its own, rather than isolating them', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const rec = createGLRecorder();
+    const r = new WeaselRenderer({ gl: rec.gl, width: 400, height: 300, dpr: 1 });
+    rec.reset();
+    r.render([{
+      kind: 'group', alpha: 0.5,
+      effects: [{ program: { id: 'group-effects-test-never-registered' }, uniforms: {} }],
+      children: [rect(10, 10, 20, 20), rect(20, 20, 20, 20)],
+    } as DrawCommand]);
+    r.dispose();
+    warn.mockRestore();
+    expect(rec.calls.filter((c) => c.name === 'createFramebuffer')).toHaveLength(0);
   });
 });

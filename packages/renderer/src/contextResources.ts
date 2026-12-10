@@ -17,6 +17,7 @@ import type { GlyphPaintKind } from './draw';
 import { DrawBatch } from './drawBatch';
 import { QUAD_VERTICES, QUAD_INDICES } from './shaders/customPrelude';
 import { createWhiteTexture } from './cache/whiteTexture';
+import { deleteQuadGeometry } from './draw/quad';
 
 /**
  * The GPU state a renderer draws with that dies with its context: the
@@ -180,6 +181,7 @@ export class ContextResources {
         const quad = this.quad;
         this.quad = null;
         if (quad) {
+          deleteQuadGeometry(gpu, quad);
           gpu.deleteBuffer(quad.vertices);
           gpu.deleteBuffer(quad.indices);
         }

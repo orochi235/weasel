@@ -3,7 +3,7 @@ import { mat3, type GlMat3 } from '@weasel-js/geom';
 import type { GradientUV } from '../drawBatch';
 import { PAINT_MODE_PLAIN, PAINT_MODE_RADIAL, PAINT_MODE_CONIC } from '../shaders/batchFill';
 import { RAMP_U_OFFSET, RAMP_U_SCALE } from '../cache/GradientRampAtlas';
-import { devicePerCss, type DrawContext } from './drawContext';
+import { deviceScaleOf, type DrawContext } from './drawContext';
 import { patternBatchPaint, type PatternBatchPaint } from './patternBatch';
 
 /** A paint a run can express, resolved from a `Paint` by `batchPaint`. */
@@ -190,6 +190,6 @@ export function spaceToDevice(ctx: DrawContext, units: PaintUnits | undefined): 
   const inverse = gradientSpaceInverse(ctx, units);
   const toScreen = inverse && mat3.invert(inverse);
   if (!toScreen) return null;
-  const ratio = devicePerCss(ctx);
-  return mat3.multiply(mat3.scaled(mat3.identity(), ratio, ratio), toScreen);
+  const scale = deviceScaleOf(ctx);
+  return mat3.multiply(mat3.scaled(mat3.identity(), scale.x, scale.y), toScreen);
 }

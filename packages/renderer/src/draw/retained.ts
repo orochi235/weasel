@@ -15,14 +15,15 @@ import { compositeOver, insideBuffer, returnToRenderTarget, windowProjection } f
 import type { GpuTarget } from '../gpu/types';
 import { enterGroupClip } from './clip';
 import { flushBatch } from './flushBatch';
+import { createPart } from '@weasel-js/registry';
 
 type Dispatch = (ctx: DrawContext, cmd: DrawCommand) => void;
 
 const COMPOSITE_AS_DRAWN = { alpha: 1, colorMatrix: IDENTITY_COLOR_MATRIX };
 
-/** The scratch buffer as a render target: retained draws share it, so one
- *  cannot be drawn inside another. */
-const scratchTargets = new WeakSet<object>();
+/** How many retained draws are under way on a context: they share the scratch buffer, so one cannot be drawn inside
+ *  another, however many render targets (a group's effects buffer) lie between them. */
+const drawingRetained = createPart((_ctx: DrawContext) => ({ depth: 0 }));
 
 /**
  * Draw a group carrying `retain` from the pixels it left last time, drawing
@@ -56,7 +57,7 @@ export function drawRetainedGroup(
   const width = ctx.deviceWidth;
   const height = ctx.deviceHeight;
   if (!store || !width || !height) return false;
-  const inScratch = ctx.renderTarget != null && scratchTargets.has(ctx.renderTarget);
+  const inScratch = drawingRetained(ctx).depth > 0;
   // A shader reading raw gl_FragCoord would restart its pattern at each tile of the surface.
   if (inScratch || isOwnComposite(cmd.composite) || readsBackdrop(cmd.children) || holdsRawFragShader(cmd.children)) {
     store.decline();
@@ -154,6 +155,8 @@ function drawInto(
   const inside = insideBuffer(rect, width, height);
   ctx.projection = inside ? undefined : windowProjection(rect, scale);
 
+  const drawing = drawingRetained(ctx);
+  drawing.depth++;
   try {
     gpu.endPass();
     for (const tile of tiles) {
@@ -162,9 +165,7 @@ function drawInto(
         ? { x: -tile.x, y: bottom - height, width, height }
         : { x: rect.x - tile.x, y: bottom - rect.y - rect.height, width: rect.width, height: rect.height };
       const pass = { target: scratch, viewport, scissor: { x: 0, y: 0, width: tile.width, height: tile.height } };
-      const target = { pass, fragOrigin: [-tile.x, bottom - height] as const, window: tile };
-      scratchTargets.add(target);
-      ctx.renderTarget = target;
+      ctx.renderTarget = { pass, fragOrigin: [-tile.x, bottom - height] as const, window: tile };
       ctx.clipDepth = 0;
       ctx.clipStack = [];
       ctx.drawBatch.clip = null;
@@ -177,6 +178,7 @@ function drawInto(
       draw.resolve(tile);
     }
   } finally {
+    drawing.depth--;
     ctx.drawBatch.reset();
     ctx.batchState = undefined;
     ctx.clipDepth = parentClipDepth;

@@ -31,6 +31,7 @@ export function setUniformData(
 ): void {
   const upload = UPLOADS[type];
   const fn = gl[upload.fn] as (...args: unknown[]) => void;
+  data = asDeclared(upload.fn, data);
   const ranged = offset !== undefined || count !== undefined;
   const args: unknown[] = upload.matrix ? [loc, false, data] : [loc, data];
   if (ranged) {
@@ -40,4 +41,14 @@ export function setUniformData(
     args.push(offset ?? 0, length);
   }
   fn.apply(gl, args);
+}
+
+type ScalarArray = Float32ArrayConstructor | Int32ArrayConstructor | Uint32ArrayConstructor;
+
+/** `data` in the typed array class `fn` takes: WebGL refuses a typed array of another class, where a plain array of
+ *  numbers serves any. */
+function asDeclared(fn: UniformCall, data: GpuUniformData): GpuUniformData {
+  if (Array.isArray(data)) return data;
+  const want: ScalarArray = fn.endsWith('uiv') ? Uint32Array : fn.endsWith('iv') ? Int32Array : Float32Array;
+  return data instanceof want ? data : want.from(data as ArrayLike<number>);
 }

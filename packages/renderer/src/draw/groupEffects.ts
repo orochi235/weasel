@@ -6,6 +6,7 @@ import { effectsReach } from '../effects/types';
 import { boxWithin, contentBox } from '../retain/contentBounds';
 import type { GlMat3, Rect } from '@weasel-js/geom';
 import type { DrawContext } from './drawContext';
+import type { ShaderProgram } from '../shaders/ShaderProgram';
 import { warnOnceUniform } from './customShader';
 import { compositeOver, drawFullscreenQuad, insideBuffer, returnToRenderTarget, windowProjection } from './effects';
 import { clipTest } from './stencil';
@@ -55,13 +56,11 @@ export function effectsWindow(
   if (rect.width === 0 || rect.height === 0) return coversWindow ? window : null;
   if (coversWindow) {
     const combined = unionRects([window, rect])!;
-    // Preserve the entire destination if the effect input exceeds the texture limit.
-    const x = Math.max(combined.x, window.x + window.width - maxSide);
-    const y = Math.max(combined.y, window.y + window.height - maxSide);
+    const w = Math.min(maxSide, combined.width), h = Math.min(maxSide, combined.height);
     return {
-      x, y,
-      width: Math.min(maxSide, combined.x + combined.width - x),
-      height: Math.min(maxSide, combined.y + combined.height - y),
+      x: cappedStart(combined.x, combined.width, window.x, window.x + window.width, w),
+      y: cappedStart(combined.y, combined.height, window.y, window.y + window.height, h),
+      width: w, height: h,
     };
   }
   // Grown toward the buffer's far edges, and back inside it where it was, so
@@ -70,10 +69,34 @@ export function effectsWindow(
   const h = Math.min(maxSide, Math.ceil(rect.height / SIDE_STEP) * SIDE_STEP);
   const inside = insideBuffer(rect, width, height);
   return {
-    x: inside && w <= width ? Math.min(rect.x, width - w) : rect.x,
-    y: inside && h <= height ? Math.min(rect.y, height - h) : rect.y,
+    x: w < rect.width ? cappedStart(rect.x, rect.width, window.x, window.x + window.width, w)
+      : inside && w <= width ? Math.min(rect.x, width - w) : rect.x,
+    y: h < rect.height ? cappedStart(rect.y, rect.height, window.y, window.y + window.height, h)
+      : inside && h <= height ? Math.min(rect.y, height - h) : rect.y,
     width: w, height: h,
   };
+}
+
+/**
+ * Where a span of `cap` starts along one axis of a window `size` long from `start` that it cannot hold whole: over
+ * the part of it between `visibleStart` and `visibleEnd` first, what is left of `cap` shared out to the margins
+ * either side, so only pixels an effect reads off screen are lost.
+ */
+function cappedStart(start: number, size: number, visibleStart: number, visibleEnd: number, cap: number): number {
+  const end = start + size;
+  const v0 = Math.min(Math.max(start, visibleStart), end);
+  const v1 = Math.max(Math.min(end, visibleEnd), v0);
+  if (v1 - v0 >= cap) return v0;
+  const spare = cap - (v1 - v0);
+  const before = Math.min(v0 - start, Math.max(Math.floor(spare / 2), spare - (end - v1)));
+  return v0 - before;
+}
+
+/** The compiled program of the effect `id`, or `null`, said once, where there is none. */
+export function effectProgram(ctx: DrawContext, id: string): ShaderProgram | null {
+  const program = ctx.ensureProgram?.(id) ?? null;
+  if (!program) warnOnceUniform(id, '(program)');
+  return program;
 }
 
 /**
@@ -150,11 +173,8 @@ export function drawGroupWithEffects(
       // Passes replace rather than blend: each writes every texel of its target
       // from the whole of its source, and no pass target has a clip's bits.
       for (const effect of cmd.effects ?? []) {
-        const program = ctx.ensureProgram?.(effect.program.id) ?? null;
-        if (!program) {
-          warnOnceUniform(effect.program.id, '(program)');
-          continue;
-        }
+        const program = effectProgram(ctx, effect.program.id);
+        if (!program) continue;
         const back = targets.acquire(rect.width, rect.height);
         const source = front;
         front = back;
@@ -190,7 +210,7 @@ export function drawGroupWithEffects(
       // The color alone: the ids composite next, from the group's own.
       compositeOver(ctx, composite, front.target.color!, rect, composited, { stencil, blend, ids: false });
       if (ids && own.target.ids) {
-        compositeIds(ctx, ids, front.target.color!, own.target.ids, rect, composited, groupId, stencil);
+        compositeIds(ctx, ids, front.target.color!, own.target.ids, rect, composited, groupId, stencil, blend);
       }
     }
   } finally {

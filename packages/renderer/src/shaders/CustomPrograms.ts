@@ -5,6 +5,7 @@ import { extractUniformArrays, extractUniformNames } from './extractUniformNames
 import { getProgramSource, sameProgramSource, type ProgramSource } from './registerProgram';
 import { wgslModuleOf } from '../gpu/webgpu/wgsl/customPrelude';
 import { warnMissingProgram } from '../warnOnce';
+import { KIT_COLOR_UNIFORMS } from './kitColor';
 
 /** Every uniform a custom program may be written through. Both stages, not
  *  just the fragment one: a name never looked up is written through `null`,
@@ -23,8 +24,8 @@ function compileCustomProgram(gpu: GpuDevice, id: string, src: ProgramSource): S
   if (!src.glsl) throw new MissingSourceError(id, 'glsl');
   const { frag } = src.glsl;
   const vertSrc = src.glsl.vert ?? CUSTOM_VERT_SRC;
-  const program = gpu.createProgram({ glsl: { vert: vertSrc, frag } });
-  program.lookupUniforms(customUniformNames(vertSrc, frag));
+  const program = gpu.createProgram({ glsl: { vert: vertSrc, frag } }, { kitColor: true });
+  program.lookupUniforms([...customUniformNames(vertSrc, frag), ...KIT_COLOR_UNIFORMS]);
   program.lookupUniformArrays(new Map([...extractUniformArrays(vertSrc), ...extractUniformArrays(frag)]));
   program.lookupAttributes(CUSTOM_ATTRIBUTES);
   // Waited for here, so a source that fails is declined at registration and not at its first draw.

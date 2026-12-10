@@ -143,8 +143,8 @@ export interface GroupDrawCommand {
   retain?: string;
   /**
    * The id this group's pixels carry into an id frame
-   * (`WeaselRenderer.renderIds`): an integer from 1 to `MAX_PICK_ID`, or 0 for
-   * pixels that claim nothing. Absent inherits the enclosing group's; paint
+   * (`WeaselRenderer.renderIds`): an integer from 1 to `MAX_PICK_ID`, or 0 to
+   * claim its pixels for nothing, hiding the ids beneath. Absent inherits the enclosing group's; paint
    * with none above it carries none, and leaves the ids beneath it as they
    * were, so chrome drawn over a node does not hide it. A pixel holds the id
    * of the last thing carrying one to paint it with at least the frame's
@@ -305,6 +305,9 @@ export interface SpritesDrawCommand {
  * `program` is the handle the module-level `registerProgram()` returned. Each
  * renderer compiles it the first time it draws one, so a layer emits this
  * command with nothing set up on the canvas or the renderer beforehand.
+ *
+ * What the shader paints takes the enclosing groups' `alpha` and `colorMatrix`
+ * as any other paint does: the kit maps the color the shader's `main` writes.
  */
 export interface ShaderDrawCommand {
   kind: 'shader';

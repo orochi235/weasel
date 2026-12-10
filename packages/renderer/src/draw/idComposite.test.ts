@@ -33,3 +33,25 @@ describe('the id composite pass', () => {
     expect(ID_COMPOSITE_WGSL).toContain('select(0.0, saturate((u.u_colorMatrix * vec4f(rgb, src.a) + u.u_colorBias).a) * u.u_alpha, src.a > 0.0)');
   });
 });
+
+describe('the id composite under an operator drawing none of the group', () => {
+  it('erases the parent\'s id by what the operator leaves of it, and claims none of the group\'s', () => {
+    const rec = createGLRecorder();
+    const r = new WeaselRenderer({ gl: rec.gl, width: 100, height: 100, dpr: 1 });
+    rec.reset();
+    const rect: DrawCommand = {
+      kind: 'path', path: { kind: 'rect', x: 10, y: 10, width: 20, height: 20 }, fill: { paint: { color: '#fff' } },
+    };
+    r.renderIds([
+      { kind: 'group', pickId: 7, composite: 'destination-out', children: [rect] },
+      { kind: 'group', pickId: 8, composite: 'destination-in', children: [rect] },
+      { kind: 'group', pickId: 9, composite: 'source-atop', children: [rect] },
+    ]);
+    const erase = rec.calls.find((c) => c.name === 'getUniformLocation' && c.args[1] === 'u_idErase');
+    expect(erase).toBeDefined();
+    const writes = rec.calls.filter((c) => c.name === 'uniform4f' && c.args[0] === erase!.result);
+    expect(writes.map((c) => c.args.slice(1))).toEqual([[1, 1, -1, 0], [1, 0, 1, 0], [0, 0, 0, 0]]);
+    expect(ID_COMPOSITE_FRAG).toContain('u_idErase.y + u_idErase.z * a < u_groupId.a');
+    expect(ID_COMPOSITE_WGSL).toContain('u.u_idErase.y + u.u_idErase.z * a < u.u_groupId.a');
+  });
+});

@@ -7,7 +7,7 @@ import { SOURCE_QUAD_LOCATIONS, SOURCE_QUAD_WGSL } from './composite';
  * write mask of 0. `u_ids` is read with `textureLoad` and has no sampler.
  */
 export const ID_COMPOSITE_WGSL = /* wgsl */ `${uniformsWgsl([
-  'u_colorMatrix: mat4x4f', 'u_colorBias: vec4f', 'u_groupId: vec4f', 'u_resolution: vec2f', 'u_alpha: f32',
+  'u_colorMatrix: mat4x4f', 'u_colorBias: vec4f', 'u_groupId: vec4f', 'u_idErase: vec4f', 'u_resolution: vec2f', 'u_alpha: f32',
 ], false)}
 ${textureWgsl('u_source', 0)}@group(1) @binding(2) var u_ids: texture_2d<f32>;
 ${SOURCE_QUAD_WGSL}
@@ -27,7 +27,12 @@ struct IdOut {
   let inner = textureLoad(u_ids, vec2i(texel.x, rows - 1 - texel.y), 0);
   var o: IdOut;
   o.id = vec4f(0.0);
-  if (a > 0.0 && a >= u.u_groupId.a) {
+  if (u.u_idErase.x > 0.5) {
+    // An operator drawing none of the group: the parent's id goes where too little of the parent is left.
+    if (u.u_idErase.y + u.u_idErase.z * a < u.u_groupId.a) {
+      o.id = vec4f(0.0, 0.0, 0.0, 1.0);
+    }
+  } else if (a > 0.0 && a >= u.u_groupId.a) {
     if (inner.a > 0.5) {
       o.id = inner;
     } else if (u.u_groupId.r >= 0.0) {

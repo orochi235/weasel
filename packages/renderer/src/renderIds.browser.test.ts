@@ -113,6 +113,15 @@ describe('renderIds, in a real context', () => {
     expect(at(ids, 30, 10)).toBe(0);
   });
 
+  it('takes the id away where a destination-out group erases, and claims none for the eraser', () => {
+    const ids = open().renderIds([
+      tagged(1, box(0, 0, 40, 20)),
+      { kind: 'group', pickId: 2, composite: 'destination-out', children: [box(10, 0, 10, 20)] },
+      { kind: 'group', pickId: 3, composite: 'destination-in', children: [box(0, 0, 30, 20)] },
+    ]);
+    expect([5, 15, 25, 35].map((x) => at(ids, x, 10))).toEqual([1, 0, 1, 0]);
+  });
+
   it('claims with a fragment of at least minAlpha', () => {
     const faint: DrawCommand = { kind: 'group', pickId: 4, alpha: 0.3, children: [box(0, 0, 40, 20)] };
     expect(at(open().renderIds([faint]), 10, 10)).toBe(4);

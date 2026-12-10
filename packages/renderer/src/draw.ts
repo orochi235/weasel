@@ -5,7 +5,7 @@ import { isOwnComposite } from './effects/compositeOp';
 import type { DrawContext } from './draw/drawContext';
 import { drawShader } from './draw/customShader';
 import { enterGroupClip, leaveClip, flushForOwnDraw } from './draw/clip';
-import { drawGroupWithEffects } from './draw/groupEffects';
+import { drawGroupWithEffects, effectProgram } from './draw/groupEffects';
 import { drawRetainedGroup } from './draw/retained';
 import { drawPath } from './draw/pathPaint';
 import { drawText } from './draw/text';
@@ -26,19 +26,20 @@ export function dispatch(ctx: DrawContext, cmd: DrawCommand): void {
   }
 }
 
-/** Whether `cmd` draws into a buffer of its own before joining its parent. */
-function ownsSurface(cmd: GroupDrawCommand): boolean {
+/** Whether `cmd` draws into a buffer of its own before joining its parent. Effects whose programs are all missing
+ *  do not make it: such a group paints straight through, as one with no effects would. */
+function ownsSurface(ctx: DrawContext, cmd: GroupDrawCommand): boolean {
   return cmd.isolate === true || isOwnComposite(cmd.composite)
-    || (cmd.effects !== undefined && cmd.effects.length > 0);
+    || (cmd.effects !== undefined && cmd.effects.some((effect) => effectProgram(ctx, effect.program.id) !== null));
 }
 
 export function drawGroup(ctx: DrawContext, cmd: GroupDrawCommand): void {
-  if (cmd.retain !== undefined && drawRetainedGroup(ctx, cmd, ownsSurface(cmd), dispatch)) return;
+  if (cmd.retain !== undefined && drawRetainedGroup(ctx, cmd, ownsSurface(ctx, cmd), dispatch)) return;
   // A group with effects, or an isolated one, is a render-target boundary
   // rather than another accumulating frame. Without a renderer's buffer pool behind the context
   // there is nowhere to draw, so the effects are skipped and the children
   // paint straight through — a frame missing its blur, not a frame missing.
-  if (ownsSurface(cmd) && ctx.effectTargets && ctx.deviceWidth && ctx.deviceHeight) {
+  if (ownsSurface(ctx, cmd) && ctx.effectTargets && ctx.deviceWidth && ctx.deviceHeight) {
     // The clip cuts the composite, so it goes on the parent's buffer, in the
     // group's own space.
     if (cmd.clip) {

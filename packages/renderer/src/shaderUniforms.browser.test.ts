@@ -101,3 +101,35 @@ void main() {
     renderer.dispose();
   });
 });
+
+describe('a custom shader inside a group', () => {
+  const RED = `#version 300 es
+precision highp float;
+out vec4 outColor;
+void main() { outColor = vec4(1.0, 0.0, 0.0, 1.0); }`;
+  /** Red into blue: blue takes red's value, red and green go to zero. */
+  const SWAP = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0];
+
+  const pixel = (isolate: boolean, alpha: number, colorMatrix?: number[]): number[] => {
+    const { gl, renderer } = setup();
+    const program = registerProgram('browser-group-red', { glsl: { frag: RED } }, { replace: true });
+    renderer.render([{
+      kind: 'group', isolate, alpha, ...(colorMatrix && { colorMatrix }),
+      children: [{ kind: 'shader', program, uniforms: {}, bounds: { x: 0, y: 0, width: W, height: 1 } }],
+    }]);
+    const px = new Uint8Array(4);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    renderer.dispose();
+    return Array.from(px);
+  };
+
+  it('draws nothing at group alpha 0, isolated or not', () => {
+    expect(pixel(false, 0)).toEqual([0, 0, 0, 0]);
+    expect(pixel(true, 0)).toEqual([0, 0, 0, 0]);
+  });
+
+  it('takes the group\'s color matrix, isolated or not', () => {
+    expect(pixel(false, 1, SWAP)).toEqual([0, 0, 255, 255]);
+    expect(pixel(true, 1, SWAP)).toEqual([0, 0, 255, 255]);
+  });
+});

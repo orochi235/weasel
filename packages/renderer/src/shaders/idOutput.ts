@@ -38,24 +38,40 @@ function count(re: RegExp, src: string): number {
 }
 
 /**
- * `vert` and `frag` with the id output added, or `null` where `frag` is not
- * the shape the rewrite understands: one `main`, one `vec4` output at
- * location 0 or none named, and no other output. A program built from `null`
- * writes no ids, and an id frame draws it with attachment 1 switched off.
+ * `source` as a fragment shader the kit can wrap, comments stripped and its color output placed at location 0 under
+ * the name `color`, or `null` where it is not that shape: one `main`, one `vec4` output at location 0 or none named,
+ * and no other output.
  */
-export function withIdOutput(vert: string, source: string): { vert: string; frag: string } | null {
+export function wrappableFrag(source: string): { frag: string; color: string } | null {
   const frag = stripComments(source);
-  if (count(MAIN, stripComments(vert)) !== 1 || count(MAIN, frag) !== 1) return null;
+  if (count(MAIN, frag) !== 1) return null;
   if (count(COLOR_OUT, frag) !== 1 || count(ANY_OUT, frag) !== 1) return null;
-  if (frag.includes(ID_UNIFORM) || frag.includes('weasel_idOut')) return null;
   let color = '';
   const placed = frag.replace(COLOR_OUT, (_m, indent: string, _layout, precision: string | undefined, name: string) => {
     color = name;
     return `${indent}layout(location = 0) out ${precision ?? ''}vec4 ${name};`;
   });
+  return { frag: placed, color };
+}
+
+/** `frag` with its `main` renamed `name`, ready for a new `main` that calls it. */
+export function renamedMain(frag: string, name: string): string {
+  return frag.replace(MAIN, `void ${name}()`);
+}
+
+/**
+ * `vert` and `frag` with the id output added, or `null` where `frag` is not
+ * the shape `wrappableFrag` takes. A program built from `null`
+ * writes no ids, and an id frame draws it with attachment 1 switched off.
+ */
+export function withIdOutput(vert: string, source: string): { vert: string; frag: string } | null {
+  if (count(MAIN, stripComments(vert)) !== 1) return null;
+  const shape = wrappableFrag(source);
+  if (!shape || shape.frag.includes(ID_UNIFORM) || shape.frag.includes('weasel_idOut')) return null;
+  const { frag, color } = shape;
   return {
     vert,
-    frag: `${placed.replace(MAIN, 'void weasel_main()')}
+    frag: `${renamedMain(frag, 'weasel_main')}
 uniform highp vec4 ${ID_UNIFORM};
 layout(location = 1) out highp vec4 weasel_idOut;
 void main() {

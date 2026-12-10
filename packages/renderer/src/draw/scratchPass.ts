@@ -3,7 +3,7 @@ import type { ShaderProgram } from '../shaders/ShaderProgram';
 import type { GpuTexture } from '../gpu/types';
 import type { Mesh } from '@weasel-js/geom/tessellate';
 import type { ScreenBox } from '../paintedBounds';
-import { devicePerCss, type DrawContext } from './drawContext';
+import { deviceScaleOf, type DrawContext } from './drawContext';
 import { drawTriangles } from './drawTriangles';
 import { setProjAndModel } from './uniforms';
 import { returnToRenderTarget } from './effects';
@@ -43,22 +43,22 @@ interface ScratchPaint {
 export function renderPaintToScratch(ctx: DrawContext, fill: Paint, rect: ScreenBox): ScratchPaint | null {
   const scratch = ctx.paintScratch;
   if (!scratch || !paintDrawKind(fill.kind)?.bind) return null;
-  const ratio = devicePerCss(ctx);
+  const { x: rx, y: ry } = deviceScaleOf(ctx);
   const deviceW = ctx.deviceWidth ?? Math.round(ctx.widthCss);
   const deviceH = ctx.deviceHeight ?? Math.round(ctx.heightCss);
   // The target's window: inside an effects buffer reaching past the drawing
   // buffer, glyphs there are drawn and need their paint too.
   const win = ctx.renderTarget?.window ?? { x: 0, y: 0, width: deviceW, height: deviceH };
-  const px0 = Math.max(win.x, Math.floor(rect.minX * ratio));
-  const py0 = Math.max(win.y, Math.floor(rect.minY * ratio));
+  const px0 = Math.max(win.x, Math.floor(rect.minX * rx));
+  const py0 = Math.max(win.y, Math.floor(rect.minY * ry));
   const maxSide = ctx.imageCache.maxTextureSide;
-  const pw = Math.min(maxSide, Math.min(win.x + win.width, Math.ceil(rect.maxX * ratio)) - px0);
-  const ph = Math.min(maxSide, Math.min(win.y + win.height, Math.ceil(rect.maxY * ratio)) - py0);
+  const pw = Math.min(maxSide, Math.min(win.x + win.width, Math.ceil(rect.maxX * rx)) - px0);
+  const ph = Math.min(maxSide, Math.min(win.y + win.height, Math.ceil(rect.maxY * ry)) - py0);
   if (!(pw > 0 && ph > 0)) return null;
 
   // The region in screen px, and the two matrices a kind's vertex stage
   // multiplies: the unit quad onto it, and it onto the whole of clip space.
-  const x0 = px0 / ratio, y0 = py0 / ratio, w = pw / ratio, h = ph / ratio;
+  const x0 = px0 / rx, y0 = py0 / ry, w = pw / rx, h = ph / ry;
   const model = new Float32Array([w, 0, 0, 0, h, 0, x0, y0, 1]);
   const proj = new Float32Array([2 / w, 0, 0, 0, 2 / h, 0, -1 - (2 * x0) / w, -1 - (2 * y0) / h, 1]);
 
@@ -78,8 +78,8 @@ export function renderPaintToScratch(ctx: DrawContext, fill: Paint, rect: Screen
   return {
     texture: target.target.color!,
     uvFromScreen: new Float32Array([
-      ratio / target.width, 0, 0,
-      0, ratio / target.height, 0,
+      rx / target.width, 0, 0,
+      0, ry / target.height, 0,
       -px0 / target.width, -py0 / target.height, 1,
     ]),
   };

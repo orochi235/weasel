@@ -6,6 +6,7 @@
  */
 import { ShaderCompileError, POSITION_ATTRIBUTE_LOCATION } from '../../shaders/ShaderProgram';
 import { ID_UNIFORM, withIdOutput } from '../../shaders/idOutput';
+import { withKitColor } from '../../shaders/kitColor';
 import type {
   GpuProgram, GpuProgramOptions, GpuTexture, GpuUniformArray, GpuUniformData, GpuUniformType,
 } from '../types';
@@ -56,6 +57,7 @@ export class GlProgram implements GpuProgram {
     options: GpuProgramOptions = {},
   ) {
     const gl = host.gl;
+    if (options.kitColor) fragSrc = withKitColor(fragSrc);
     const rewritten = options.ids === false ? null : withIdOutput(vertSrc, fragSrc);
     if (rewritten) ({ vert: vertSrc, frag: fragSrc } = rewritten);
     const vs = this.compile(gl.VERTEX_SHADER, vertSrc);

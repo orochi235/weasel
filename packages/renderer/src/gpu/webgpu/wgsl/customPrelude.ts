@@ -20,10 +20,13 @@ struct Kit {
   proj: mat3x3f,
   view: mat3x3f,
   screenToLocal: mat3x3f,
+  colorDelta: mat4x4f,
+  colorBias: vec4f,
   bounds: vec4f,
   weaselId: vec4f,
   worldOrigin: vec2f,
   fragOrigin: vec2f,
+  fade: f32,
 }
 @group(0) @binding(0) var<uniform> kit: Kit;
 
@@ -51,6 +54,18 @@ fn kitVertex(v: KitVertex) -> Varyings {
   o.position = vec4f(clip.xy, 0.0, 1.0);
   return o;
 }
+// The group's color matrix and alpha on what fragment() paints, as shaders/kitColor.ts does in GLSL.
+fn weasel_kitColor(c: vec4f) -> vec4f {
+  var o = c;
+  if (c.a > 0.0 && (any(kit.colorBias != vec4f(0.0)) || any(kit.colorDelta[0] != vec4f(0.0))
+      || any(kit.colorDelta[1] != vec4f(0.0)) || any(kit.colorDelta[2] != vec4f(0.0))
+      || any(kit.colorDelta[3] != vec4f(0.0)))) {
+    let m = saturate((WEASEL_IDENTITY_4 + kit.colorDelta) * vec4f(c.rgb / c.a, c.a) + kit.colorBias);
+    o = vec4f(m.rgb * m.a, m.a);
+  }
+  return o * (1.0 - kit.fade);
+}
+const WEASEL_IDENTITY_4 = mat4x4f(1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0);
 ${ID_OUT_WGSL}${NDC_WGSL}`;
 
 /** The kit uniforms a custom program's draw sets, by the names the draw sets
@@ -65,6 +80,9 @@ export const CUSTOM_KIT_WGSL_NAMES: Readonly<Record<string, string>> = {
   u_worldOrigin: 'worldOrigin',
   u_fragOriginTop: 'fragOrigin',
   u_weaselId: 'weaselId',
+  weasel_fade: 'fade',
+  weasel_colorDelta: 'colorDelta',
+  weasel_colorBias: 'colorBias',
 };
 
 /** Whether `code` is a whole module, declaring its own entry points, rather
@@ -93,7 +111,7 @@ ${vert}
 }
 
 @fragment fn weasel_fs(in: Varyings) -> WeaselOut {
-  return weasel_out(fragment(in), kit.weaselId);
+  return weasel_out(weasel_kitColor(fragment(in)), kit.weaselId);
 }
 `;
 }
