@@ -1,0 +1,92 @@
+{
+ "run": 696,
+ "area": "labkit.lightbox",
+ "commit": "abad31c0f5a0014c6de34e24b3f5cedb908ebee3",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 2,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T17:54:01.439Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "abad31c0f5a0014c6de34e24b3f5cedb908ebee3",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/lightbox/useLightboxModal.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/lightbox/useLightboxModal.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed f70caf1c43 (guided)",
+     "sha": "f70caf1c43"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed f70caf1c43 (guided)",
+     "sha": "f70caf1c43"
+    }
+   ],
+   "commits": 17,
+   "branch": "scour691-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 30,
+    "testFiles": {
+     "failed": 0,
+     "passed": 643,
+     "total": 643
+    },
+    "gui": true,
+    "tip": "bad75f6a372deaba4d8a71597f9fa6ebefea7309"
+   },
+   "repairs": 0,
+   "costUsd": 0.7744069750000002,
+   "minutes": 12.528016666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 691,
+   "area": "labkit.config.auto"
+  },
+  {
+   "run": 692,
+   "area": "labkit.dragging"
+  },
+  {
+   "run": 693,
+   "area": "labkit.lab.page"
+  },
+  {
+   "run": 694,
+   "area": "labkit.lab.presentation"
+  },
+  {
+   "run": 695,
+   "area": "labkit.lab.shell"
+  },
+  {
+   "run": 696,
+   "area": "labkit.lightbox"
+  }
+ ]
+}
