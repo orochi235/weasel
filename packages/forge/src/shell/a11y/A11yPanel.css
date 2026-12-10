@@ -61,6 +61,17 @@
   color: var(--wzl-fg);
 }
 
+.fg-a11y__target {
+  display: block;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
 .fg-a11y__help {
   display: flex;
   align-items: baseline;

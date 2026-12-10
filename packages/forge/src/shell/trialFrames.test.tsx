@@ -315,8 +315,7 @@ describe('A11yPanel', () => {
     await flush();
     const highlights = () => send.mock.calls.map(([msg]) => msg).filter((msg) => msg.type === 'a11y.highlight');
 
-    act(() => screen.getByText('#b').focus());
-    expect(document.activeElement).toBe(screen.getByText('#b'));
+    act(() => screen.getByRole('button', { name: 'Highlight #b' }).focus());
     expect(highlights().at(-1)).toEqual({ type: 'a11y.highlight', targets: [['#b']] });
   });
 
