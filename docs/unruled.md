@@ -5481,7 +5481,7 @@ Calls the lanes made without a ruling:
 - 2026-12-10 (the fixer's call): every path hit test counts boundaries in, a polygon path's outline as a rect path's
   edges already were: `pathContainsPoint` answers true on the outline, a box flush with a shape's edge is contained,
   and a region touching a shape meets it. Making the rect path half-open instead was the alternative (geom_3 D7,
-  f6650f6bd0).
+  17af6d834e).
 - 2026-12-10 (the fixer's call): `meshGridFrom`, and so `meshGridOver`, `clothOver`, and `resizeCloth`, throw a
   `RangeError` for a `rows` or `cols` that is not finite, rather than building a grid of no points or looping without
   end (geom.warp D2).
