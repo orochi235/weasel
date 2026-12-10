@@ -127,7 +127,7 @@ describe('useGirthTool', () => {
       peek: (h) => {
         expect(t.widths()).toBeUndefined();
         expect(h.previewIds?.()).toEqual([t.line]);
-        expect((h.previewData?.(t.line) as Data).stroke?.vertexWidths?.[1]).toBe(20);
+        expect((h.previewData?.(t.line) as Data | undefined)?.stroke?.vertexWidths?.[1]).toBe(20);
       },
     });
   });

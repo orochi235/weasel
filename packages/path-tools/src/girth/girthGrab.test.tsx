@@ -66,7 +66,9 @@ describe('a Girth drag', () => {
       expect(colors).toHaveLength(12);
       expect(colors!.slice(0, 4)).toEqual([1, 0, 0, 1]);
       expect(colors!.slice(8)).toEqual([0, 0, 1, 1]);
-      [0.5, 0, 0.5, 1].forEach((v, k) => expect(colors![4 + k]).toBeCloseTo(v));
+      [0.5, 0, 0.5, 1].forEach((v, k) => {
+        expect(colors![4 + k]).toBeCloseTo(v);
+      });
     }
   });
 });
