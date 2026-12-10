@@ -18,7 +18,7 @@ export function replaceRunRange(
   let pos = 0;
   let placed = false;
   const place = (): void => {
-    if (!placed) out.push(...insert.map((r) => ({ ...r })));
+    if (!placed) for (const r of insert) out.push({ ...r });
     placed = true;
   };
   for (const r of runs) {

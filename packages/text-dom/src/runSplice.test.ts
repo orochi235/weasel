@@ -20,6 +20,11 @@ describe('replaceRunRange', () => {
     expect(replaceRunRange([], 0, 0, X)).toEqual(X);
   });
 
+  it('inserts more runs than an engine takes as arguments', () => {
+    const many: StyledRun[] = Array.from({ length: 200_000 }, (_, i) => ({ text: 'x', ...(i % 2 ? { bold: true } : {}) }));
+    expect(replaceRunRange([], 0, 0, many)).toHaveLength(many.length);
+  });
+
   it('replaces a range across runs, dropping the ones inside it', () => {
     expect(replaceRunRange(RUNS, 1, 5, X)).toEqual([
       { text: 'a', bold: true }, { text: 'X', underline: true }, { text: 'f', italic: true },
