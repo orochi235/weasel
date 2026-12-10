@@ -39,7 +39,7 @@ export function DevtoolsPanel({ transport, tabs, defaultTab, className }: Devtoo
     <section className={[s.panel, className].filter(Boolean).join(' ')} aria-label="Devtools">
       <div className={s.bar}>
         <RootPicker roots={state.roots} value={rootId} onChange={setPicked} />
-        <span className={s.status}>{statusText(state.status, state.kitVersion, state.error)}</span>
+        <span className={s.status}>{statusText(state.status, state.kitVersion)}</span>
       </div>
       {rootId && shown.length === 1 ? (
         <div className={s.tabPanel}>{renderView(shown[0]!.View, client, rootId)}</div>
@@ -60,7 +60,10 @@ export function DevtoolsPanel({ transport, tabs, defaultTab, className }: Devtoo
           ))}
         </Tabs>
       ) : (
-        <p className={s.empty}>{emptyText(state.status)}</p>
+        <>
+          <p className={s.empty}>{emptyText(state.status)}</p>
+          {state.status === 'error' && <p className={s.reason}>{state.error ?? 'The connection failed.'}</p>}
+        </>
       )}
     </section>
   );
@@ -71,15 +74,15 @@ function renderView(View: DevtoolsTab['View'], client: DevtoolsClient, rootId: s
   return <View key={rootId} client={client} rootId={rootId} />;
 }
 
-/** What the body says with no canvas to show. The bar carries an error's message. */
+/** What the body says with no canvas to show. An error's message follows it in full, since the bar's is clipped. */
 function emptyText(status: DevtoolsClientState['status']): string {
   if (status === 'connected') return 'No canvas on this page.';
   if (status === 'connecting') return 'Connecting…';
   return 'Not connected.';
 }
 
-function statusText(status: string, kitVersion: string | null, error: string | null): string {
-  if (status === 'error') return error ?? 'error';
+function statusText(status: string, kitVersion: string | null): string {
+  if (status === 'error') return 'error';
   if (status === 'connected') return `weasel ${kitVersion ?? ''}`;
   return status;
 }
