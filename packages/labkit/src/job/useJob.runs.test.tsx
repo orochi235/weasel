@@ -62,9 +62,7 @@ describe('useJob runs', () => {
     const setState = (next: State | ((prev: State) => State)): void => {
       queued.push(typeof next === 'function' ? next : () => next);
     };
-    const { result } = renderHook(() =>
-      useJob({ capability, config: null, state, setState }),
-    );
+    const { result } = renderHook(() => useJob({ capability, config: null, state, setState }));
     act(() => result.current.start());
     source.next();
     await drain();

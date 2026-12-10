@@ -1,5 +1,11 @@
 import type { IconSpec } from '@weasel-js/icons';
-import { type PrefCondition, type PrefGroup, type PrefLeaf, type PrefSection, prefHoldsValue } from '@weasel-js/prefs';
+import {
+  type PrefCondition,
+  type PrefGroup,
+  type PrefLeaf,
+  type PrefSection,
+  prefHoldsValue,
+} from '@weasel-js/prefs';
 import type { Motif } from '@weasel-js/ui/components/MotifFrame';
 import { BaseNode, conditioned } from './baseNode';
 import {
@@ -249,7 +255,11 @@ function numberLeaf(def?: number): NumberNode<number | undefined> {
 function shapeDefaults(shape: ConfigShape): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [key, entry] of Object.entries(shape)) {
-    if (!isConfigBranch(entry) && entry.kind !== null && !prefHoldsValue({ kind: entry.kind } as PrefLeaf))
+    if (
+      !isConfigBranch(entry) &&
+      entry.kind !== null &&
+      !prefHoldsValue({ kind: entry.kind } as PrefLeaf)
+    )
       continue;
     setOwn(
       out,
