@@ -12,7 +12,7 @@ import {
   type AnyScene,
 } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
-import { diagramContainerOf, headerBox } from '../containers/trait';
+import { diagramContainerOf, headerBox, regionHeaderOf } from '../containers/trait';
 import { diagramEdgeOf } from '../edgeTrait';
 import { diagramClusterOf } from '../clusterBox';
 import { diagramLabelOf } from '../labelTrait';
@@ -101,7 +101,7 @@ export function avoidSceneInput<TPose>(
     const isParticipant = diagramNodeOf(node as never, opts.read) !== null;
     if (!isParticipant && container?.role !== 'lane') continue;
     const box = poseDescriptor.getBounds(pose(node));
-    const header = container === null ? null : headerBox(box, container.header);
+    const header = container === null ? null : headerBox(box, regionHeaderOf(node));
     if (header !== null) obstacles.push({ id: headerIdOf(node.id), kind: 'shape', box: header });
     if (container?.role === 'lane') continue;
     const region = container !== null || diagramClusterOf(node) !== null;

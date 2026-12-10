@@ -5,7 +5,7 @@ import { DIAGRAM_TRAIT_KEY } from '../trait';
 import { childVerdict, definesFrame, targetTransformOf, worldToLocal, type CanDropIntoDep, type ChildReader, type DropVerdict } from '@weasel-js/core';
 import { poolAxisOf } from './containerStencils';
 import { regionAxisOf } from './laneStack';
-import { bodyBox, diagramContainerOf, type ContainerRole } from './trait';
+import { bodyBox, diagramContainerOf, regionHeaderOf, type ContainerRole } from './trait';
 
 /** Whether the nodes `ids` may move into the container or lane `container`. */
 export type CanReparent = (ids: readonly string[], container: string) => DropVerdict;
@@ -61,7 +61,7 @@ function hasDiagramTrait(node: { data: unknown }): boolean {
 export interface DropParentScene {
   readonly roots: readonly string[];
   childrenOf(id: never): readonly string[];
-  get(id: never): { id: string; kind: 'mark' | 'group'; data: unknown; pose: unknown; dependsOn?: unknown; derivePose?: unknown } | undefined;
+  get(id: never): { id: string; kind: 'mark' | 'group'; data: unknown; pose: unknown; dependsOn?: unknown; derivePose?: unknown; layout?: unknown } | undefined;
   /** Whether a node takes no edits; a locked region takes no insert. Absent, nothing is locked. */
   isLocked?(id: never): boolean;
   /** Whether a node is out of sight; an insert never lands in a hidden region. Absent, nothing is hidden. */
@@ -98,7 +98,7 @@ export function diagramDropParentAt(
       // region takes nothing (`childVerdict`), but what it holds may be on a layer still drawn.
       if (trait !== null) {
         const p = worldToLocal(targetTransformOf(world), point.x, point.y);
-        const holds = p !== null && rectContainsPointHalfOpen(bodyBox(world, trait.header), p.x, p.y);
+        const holds = p !== null && rectContainsPointHalfOpen(bodyBox(world, regionHeaderOf(node)), p.x, p.y);
         const takes = trait.role === 'container' || trait.role === 'lane';
         if (holds && takes && childVerdict(scene as unknown as ChildReader, id as never, [], verdict) === true) best = id;
       }

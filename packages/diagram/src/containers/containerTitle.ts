@@ -11,7 +11,7 @@ import {
   type GestureBinding,
   type RectPose,
 } from '@weasel-js/core';
-import { diagramContainerOf, headerBox, titleIdOf } from './trait';
+import { diagramContainerOf, headerBox, regionHeaderOf, titleIdOf } from './trait';
 import type {} from '../actionParamSchema';
 import { rectContainsPointHalfOpen } from '@weasel-js/geom';
 import { worldWith } from '../worldWith';
@@ -31,7 +31,7 @@ export function regionHeaderAt(deps: ActionDeps | undefined, at: { x: number; y:
     const trait = node === undefined ? null : diagramContainerOf(node);
     if (node === undefined || trait === null) continue;
     const box = world!(id as string) as RectPose;
-    const h = headerBox(box, trait.header);
+    const h = headerBox(box, regionHeaderOf(node));
     // Tested in the region's unturned box, so a rotated region's header is where it draws, and half-open as its body
     // is, so the edge between them is the body's.
     const p = worldToLocal(targetTransformOf(box), at.x, at.y);

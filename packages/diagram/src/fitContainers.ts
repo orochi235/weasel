@@ -13,7 +13,7 @@ import {
   type Scene,
 } from '@weasel-js/core';
 import { maxOf, minOf } from '@weasel-js/geom';
-import { diagramContainerOf, headerBox, isFittedContainer, titleIdOf, type DiagramContainer } from './containers/trait';
+import { diagramContainerOf, headerBox, isFittedContainer, regionHeaderOf, titleIdOf, type DiagramContainer } from './containers/trait';
 import { grownBy } from './footprint';
 import { fittedInsetOf } from './graph';
 import type { LayoutFrame } from './layoutFrame';
@@ -90,7 +90,7 @@ function refitOne<TPose>(ctx: FitContext<TPose>, out: Map<string, TPose>, id: st
   const stored = rebaseLocalPose(decided, frame.fromBox(box, world), scene.get(id as never)!.parent, compose, decompose);
   if (stored === null) return;
   out.set(id, stored);
-  const header = headerBox(box, region.header);
+  const header = headerBox(box, regionHeaderOf(scene.get(id as never)!));
   for (const [c, was] of kept) {
     const now = c === titleIdOf(id) && header !== null ? frame.fromBox(header, was) : was;
     const local = rebaseLocalPose(decided, now, decided.getParent(c), compose, decompose);

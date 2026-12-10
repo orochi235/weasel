@@ -3,6 +3,7 @@ import { commitOps, createScene, type ActionDeps, type NodeId, type RectPose } f
 import { withDiagramRegistry } from '../edge';
 import { CONTAINER_STENCILS, containerBuild, lanesOf } from './containerStencils';
 import { regionHeaderAt } from './containerTitle';
+import { CONTAINER_LAYOUTS } from './layouts';
 
 describe('regionHeaderAt', () => {
   it('finds a lane\'s header where it draws, in a pool away from the origin', () => {
@@ -43,5 +44,15 @@ describe('regionHeaderAt', () => {
       const deps = { scene, nodeAtPoint: () => built.id as NodeId } as unknown as ActionDeps;
       expect(regionHeaderAt(deps, { x: 10, y: 120 })).toBeNull();
     }
+  });
+
+  it('finds the header a region\'s layout draws when its trait names none', () => {
+    const scene = createScene<Record<string, unknown>, 'main', RectPose>({ systemLayers: [{ id: 'main' }], registry: withDiagramRegistry() });
+    scene.add({
+      id: 'k', kind: 'group', layer: 'main', pose: { x: 0, y: 0, width: 200, height: 120 },
+      data: { diagram: { outline: 'rect', container: { role: 'container' } } }, layout: CONTAINER_LAYOUTS['diagram:container'],
+    } as never);
+    const deps = { scene, nodeAtPoint: () => 'k' as NodeId } as unknown as ActionDeps;
+    expect(regionHeaderAt(deps, { x: 100, y: 10 })).toBe('k');
   });
 });

@@ -207,4 +207,14 @@ describe('diagramDropParentAt', () => {
     expect(diagramDropParentAt(view as never, { x: 400, y: 300 }, null)).toBe('inner');
     expect(diagramDropParentAt(view as never, { x: 150, y: 300 }, null)).toBeNull();
   });
+
+  it('keeps an insert on a header its layout draws out of the region', () => {
+    const scene = createScene<Record<string, unknown>, 'main', RectPose>({ systemLayers: [{ id: 'main' }], registry: withDiagramRegistry() });
+    scene.add({
+      id: 'k', kind: 'group', layer: 'main', pose: { x: 0, y: 0, width: 200, height: 120 },
+      data: { diagram: { outline: 'rect', container: { role: 'container' } } }, layout: CONTAINER_LAYOUTS['diagram:container'],
+    } as never);
+    expect(diagramDropParentAt(scene as never, { x: 100, y: 10 }, null)).toBe(null);
+    expect(diagramDropParentAt(scene as never, { x: 100, y: 80 }, null)).toBe('k');
+  });
 });
