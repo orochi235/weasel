@@ -246,10 +246,11 @@ function gridOver(boxes: number[], count: number): Grid | null {
   const span = new Int32Array(count * 4);
   let entries = 0;
   for (let t = 0; t < count; t++) {
-    const c0 = span[t * 4] = Math.min(cols - 1, Math.floor((boxes[t * 4] - x0) / cell));
-    const c1 = span[t * 4 + 1] = Math.min(cols - 1, Math.floor((boxes[t * 4 + 2] - x0) / cell));
-    const r0 = span[t * 4 + 2] = Math.min(rows - 1, Math.floor((boxes[t * 4 + 1] - y0) / cell));
-    const r1 = span[t * 4 + 3] = Math.min(rows - 1, Math.floor((boxes[t * 4 + 3] - y0) / cell));
+    const c0 = Math.min(cols - 1, Math.floor((boxes[t * 4] - x0) / cell));
+    const c1 = Math.min(cols - 1, Math.floor((boxes[t * 4 + 2] - x0) / cell));
+    const r0 = Math.min(rows - 1, Math.floor((boxes[t * 4 + 1] - y0) / cell));
+    const r1 = Math.min(rows - 1, Math.floor((boxes[t * 4 + 3] - y0) / cell));
+    span.set([c0, c1, r0, r1], t * 4);
     entries += (c1 - c0 + 1) * (r1 - r0 + 1);
     if (entries > MAX_TRIANGLE_CUT_WORK) return null;
   }

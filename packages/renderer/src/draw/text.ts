@@ -1,4 +1,4 @@
-import type { Paint, TexturePaint } from '@weasel-js/paint';
+import type { Paint, Stroke, TexturePaint } from '@weasel-js/paint';
 import { type LaidOutGroup, type LaidOutDecoration, type PaintRunsOptions, cachedPaintRuns } from '@weasel-js/text';
 import { laidOutText } from '../textLayout';
 import type { TextDrawCommand } from '../DrawCommand';
@@ -103,7 +103,7 @@ function drawTextOutlineGroup(ctx: DrawContext, group: LaidOutGroup, dx: number,
   const colors = stroke.vertexColors?.length ? stroke.vertexColors : undefined;
   const align = stroke.align ?? 'center';
   if (colors && align !== 'center') {
-    drawAlignedGlyphStroke(ctx, group, dx, dy, { paint: strokePaint, vertexColors: colors }, align);
+    drawAlignedGlyphStroke(ctx, group, dx, dy, alignedGlyphStroke(stroke), { paint: strokePaint, vertexColors: colors }, align);
     return;
   }
   const ribbon = outlineGroupStrokeMesh(group, dx, dy, ctx.state.transform);
@@ -114,15 +114,15 @@ function drawTextOutlineGroup(ctx: DrawContext, group: LaidOutGroup, dx: number,
 
 /**
  * An aligned glyph stroke with per-anchor colors, which the CPU cut drops with
- * the anchors: its ribbon at twice its width drawn on its side of the glyphs
- * through the stencil, as an aligned path stroke with them is.
+ * the anchors: `doubled`, its ribbon at twice its width, drawn on its side of
+ * the glyphs through the stencil, as an aligned path stroke with them is.
  */
 function drawAlignedGlyphStroke(
-  ctx: DrawContext, group: LaidOutGroup, dx: number, dy: number,
+  ctx: DrawContext, group: LaidOutGroup, dx: number, dy: number, doubled: Stroke,
   paint: { paint: Paint; vertexColors: number[] }, align: 'inner' | 'outer',
 ): void {
   const fill = outlineGroupMesh(group, dx, dy);
-  const ribbon = outlineGroupStrokeMesh(group, dx, dy, ctx.state.transform, alignedGlyphStroke(group.stroke!));
+  const ribbon = outlineGroupStrokeMesh(group, dx, dy, ctx.state.transform, doubled);
   if (!fill || !ribbon) return;
   flushForOwnDraw(ctx);
   const cache = ctx.meshCache;
