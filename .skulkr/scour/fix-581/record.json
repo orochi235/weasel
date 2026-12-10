@@ -1,0 +1,93 @@
+{
+ "run": 581,
+ "area": "ui.components.Prefs.leaves",
+ "commit": "e453bdb14cd984fecb7eb14a7f0e6fa9aede6e31",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 2,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T03:56:09.856Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "e453bdb14cd984fecb7eb14a7f0e6fa9aede6e31",
+   "defects": [
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/PrefsRow.tsx"
+     ]
+    },
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/ObjectLeaf.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D21",
+     "verdict": "not fixed",
+     "line": "[D21] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D33",
+     "verdict": "fixed",
+     "line": "[D33] (scour): fixed 4190d0245a (guided)",
+     "sha": "4190d0245a"
+    }
+   ],
+   "commits": 14,
+   "branch": "scour581-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 41,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1050,
+     "total": 1050
+    },
+    "gui": true,
+    "tip": "be2e7054255800a81f78bc19eaa1656b8c4cdd4b"
+   },
+   "repairs": 0,
+   "costUsd": 1.500908085714286,
+   "minutes": 19.779616666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 581,
+   "area": "ui.components.Prefs.leaves"
+  },
+  {
+   "run": 582,
+   "area": "ui.components.TokenPanel.scale"
+  },
+  {
+   "run": 583,
+   "area": "ui.components.ToolbarDock"
+  }
+ ],
+ "groupFiles": [
+  "packages/ui/src/components/Prefs/PrefsRow.tsx",
+  "packages/ui/src/components/Prefs/ObjectLeaf.tsx",
+  "packages/ui/src/components/TokenPanel/TokenPanel.tsx",
+  "packages/forge/src/shell/cssVars/useVarsEdits.ts",
+  "packages/ui/src/components/Slider/SliderBody.tsx",
+  "packages/ui/src/components/Slider/thumbKeys.ts",
+  "packages/ui/src/components/ToolbarDock/ToolbarDock.module.css",
+  "packages/ui/src/components/ToolbarDock/floatingLayer.tsx",
+  "packages/ui/src/components/ToolbarDock/dockDrop.ts",
+  "packages/ui/src/components/ToolbarDock/lab/ToolbarDock.stories.tsx",
+  "packages/ui/src/components/ToolbarDock/dockContext.ts"
+ ]
+}
