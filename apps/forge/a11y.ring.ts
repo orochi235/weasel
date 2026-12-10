@@ -83,8 +83,24 @@ async function testRing(el: HTMLElement, away: HTMLElement, browser: Browser): P
 }
 
 /**
+ * `testRing` for a stop in a portal outside the story host, judged against a probe beside it, since focus leaving a
+ * popover or menu can close it and end the sweep. The probe goes once judged.
+ */
+async function testPortalRing(el: HTMLElement, browser: Browser): Promise<boolean> {
+  const probe = document.createElement('span');
+  probe.tabIndex = -1;
+  Object.assign(probe.style, { position: 'fixed', width: '0', height: '0', overflow: 'hidden' });
+  el.after(probe);
+  try {
+    return await testRing(el, probe, browser);
+  } finally {
+    probe.remove();
+  }
+}
+
+/**
  * Tabs through `host` from just before it, as a keyboard does, and returns each element Tab reached that is drawn
- * the same focused as not (`testRing`). Throws when Tab is still finding new stops after `max` of them, since the
+ * the same focused as not (`testRing`), a stop the story portaled outside `host` included. Throws when Tab is still finding new stops after `max` of them, since the
  * stops past the cap would go unchecked.
  */
 export async function unringed(host: HTMLElement, browser: Browser, max = 40): Promise<string[]> {
@@ -105,9 +121,7 @@ export async function unringed(host: HTMLElement, browser: Browser, max = 40): P
       if (!el || el === document.body || el === start || reached.has(el)) break;
       if (reached.size === max) throw new Error(`unringed: Tab reached more than ${max} stops; the rest go unchecked unless max is raised`);
       reached.add(el);
-      // A stop in a portal sits between the host's own; the host's stops after it are still judged.
-      if (!host.contains(el)) continue;
-      if (!(await testRing(el, start, browser))) out.push(shown(el));
+      if (!(await (host.contains(el) ? testRing(el, start, browser) : testPortalRing(el, browser)))) out.push(shown(el));
     }
   } finally {
     (document.activeElement as HTMLElement | null)?.blur();
