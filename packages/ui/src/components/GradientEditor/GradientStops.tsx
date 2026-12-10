@@ -115,7 +115,8 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
   // Handles are keyed by index, so focus left on the track would stay on whatever stop shifts into its place.
   const removed = (index: number, refocus: boolean): void => {
     const { next, lost } = afterRemoval(index);
-    const focus = refocus || (trackRef.current?.contains(document.activeElement) ?? false);
+    const track = trackRef.current;
+    const focus = refocus || (track?.contains((track.getRootNode() as Document | ShadowRoot).activeElement) ?? false);
     focusNext.request(next, stops.length - 1, { focus, report: lost });
   };
   const remove = (index: number, refocus: boolean): void => {

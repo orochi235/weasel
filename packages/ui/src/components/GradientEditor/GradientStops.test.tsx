@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { screen, fireEvent } from '@testing-library/react';
+import { screen, fireEvent, within } from '@testing-library/react';
 import type { GradientPaint, Paint } from '@weasel-js/paint';
 import { stubRect } from '../Slider/testing/stubRect';
 import { GradientEditor, type GradientEditorProps } from './GradientEditor';
@@ -203,6 +203,19 @@ describe('GradientEditor stops', () => {
       fireEvent.focus(handle(3));
       fireEvent.contextMenu(handle(1));
       expect(document.activeElement).toBe(handle(2));
+    });
+
+    it('keeps focus on its stop inside a shadow root when a right-click removes one before it', () => {
+      const host = document.body.appendChild(document.createElement('div'));
+      const shadow = host.attachShadow({ mode: 'open' });
+      const container = shadow.appendChild(document.createElement('div'));
+      renderWithIcons(<Live initial={THREE} />, { container });
+      const inShadow = (place: number) => within(container).getByRole('slider', { name: `Gradient stop ${place}` });
+      inShadow(3).focus();
+      fireEvent.focus(inShadow(3));
+      fireEvent.contextMenu(inShadow(1));
+      expect(shadow.activeElement).toBe(inShadow(2));
+      host.remove();
     });
 
     it('follows a stop the track removed', () => {
