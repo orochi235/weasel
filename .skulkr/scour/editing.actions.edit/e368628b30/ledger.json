@@ -29,6 +29,18 @@
    "minutes": 0.09738333333333334,
    "at": "2026-11-25T21:17:06.214Z",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.13430399999999998,
+   "minutes": 0.1626,
+   "at": "2026-12-05T02:59:15.309Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 1
   }
  ],
  "defects": [
@@ -46,6 +58,29 @@
      1
     ]
    }
+  },
+  {
+   "id": "D2",
+   "claim": "Paint gesture commit overwrites the whole fill/stroke record from gesture-start state, reverting concurrent edits to other paint fields",
+   "where": "packages/editing/src/actions/edit/createPaintAction.ts:178",
+   "severity": "medium",
+   "scenario": "A stroke-width change lands while a stroke-opacity gesture is open; releasing the opacity gesture restores the old width",
+   "fix": [
+    "packages/editing/src/actions/edit/createPaintAction.ts"
+   ],
+   "size": "line",
+   "cause": "commit merges into gesture-start paint, not current paint",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
   }
- ]
+ ],
+ "lines": 1264
 }
