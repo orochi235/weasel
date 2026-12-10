@@ -12,7 +12,7 @@ describe('stateOp', () => {
     const c = cell<number[]>([1]);
     const op = stateOp(c.read(), c.read, c.write);
     c.value.push(2);
-    op.invert().apply();
+    op.invert().apply(null);
     expect(c.value).toEqual([1]);
   });
 
@@ -21,9 +21,9 @@ describe('stateOp', () => {
     const op = stateOp(c.read(), c.read, c.write);
     c.value = undefined;
     const undo = op.invert();
-    undo.apply();
+    undo.apply(null);
     expect(c.value).toBe(4);
-    undo.invert().apply();
+    undo.invert().apply(null);
     expect(c.value).toBeUndefined();
   });
 });
