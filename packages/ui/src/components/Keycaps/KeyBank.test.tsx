@@ -1,5 +1,7 @@
 import { resolve } from 'node:path';
 import { render } from '@testing-library/react';
+import { useRef, type ReactNode } from 'react';
+import { FitScope, useFitScope } from '../FitLabel/FitLabel';
 import { afterEach, expect, it, vi } from 'vitest';
 import { readModuleCss } from '../../testing/readModuleCss';
 import { KeyBank } from './KeyBank';
@@ -61,4 +63,21 @@ it('measures a fixed key again when its class or style changes its type', () => 
   const afterClass = calls();
   rerender(tree('wide', 'monospace'));
   expect([afterClass > first, calls() > afterClass]).toEqual([true, true]);
+});
+
+function Scope({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const fit = useFitScope(ref, { scale: { min: 0.5, property: '--other-scale' } });
+  return <FitScope value={fit}><div ref={ref}>{children}</div></FitScope>;
+}
+
+it('fits a key only in a bank: not in a generic fit scope outside one, and in its bank under one nested inside', () => {
+  const { container } = render(
+    <>
+      <Scope><KeyCap label="Backspace" fixed /></Scope>
+      <KeyBank><Scope><KeyCap label="Backspace" fixed /></Scope></KeyBank>
+    </>,
+  );
+  expect([...container.querySelectorAll('kbd')].map((k) => k.hasAttribute('data-banked'))).toEqual([false, true]);
+  expect(vi.mocked(measureLegend).mock.calls.map(([el]) => el)).not.toContain(container.querySelector('kbd'));
 });

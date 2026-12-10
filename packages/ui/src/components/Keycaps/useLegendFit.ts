@@ -1,5 +1,4 @@
 import { useContext, useId, useLayoutEffect, useState, type RefObject } from 'react';
-import { useFitScale } from '../FitLabel/FitLabel';
 import { measureLegend, samePick, type LegendPick } from './legendMeasure';
 import { KeyBankContext } from './keyBankContext';
 import { clampScale, KEY_SPELLINGS } from './legendFit';
@@ -9,14 +8,14 @@ interface Fit extends LegendPick {
 }
 
 /**
- * Joins a key to the scale stage of its enclosing fit scope — a `KeyBank`'s —
- * which picks the spelling it prints and the scale it shares. Returns the label
- * to print, whether the key is banked, and the key's own scale when its
- * spelling is a two-line one. Only a `fixed` key — one whose box its layout
+ * Joins a key to the scale stage of its nearest `KeyBank`, never a generic fit
+ * scope's, which picks the spelling it prints and the scale it shares. Returns
+ * the label to print, whether the key is banked, and the key's own scale when
+ * its spelling is a two-line one. Only a `fixed` key — one whose box its layout
  * sizes — is fitted: a key sized by its legend has no room of its own to fit,
- * so it prints its first spelling at the bank's scale. Outside a scale stage
- * nothing is measured. A legend written on two lines prints on two lines
- * whether or not it is measured. `look` names whatever sets the legend's type,
+ * so it prints its first spelling at the bank's scale. Outside a bank nothing
+ * is measured. A legend written on two lines prints on two lines whether or
+ * not it is measured. `look` names whatever sets the legend's type,
  * so a change to it measures the key again though its box stays the same.
  */
 export function useLegendFit(
@@ -24,8 +23,8 @@ export function useLegendFit(
   label: string,
   { wrap: wrapOverride, look, fixed }: { wrap: boolean | undefined; look: string; fixed: boolean },
 ): { label: string; banked: boolean; wrapped: boolean; scale?: number } {
-  const scale = useFitScale();
   const bank = useContext(KeyBankContext);
+  const scale = bank?.scale ?? null;
   const id = useId();
   const [fit, setFit] = useState<Fit | null>(null);
   const wrap = wrapOverride ?? bank?.wrap ?? false;
