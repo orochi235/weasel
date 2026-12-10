@@ -7,6 +7,8 @@ import {
   withConfigValueAt,
 } from '@weasel-js/labkit/config';
 import { ControlMatrix, type ControlMatrixColumn, ControlPanel } from '@weasel-js/labkit/controls';
+import { PropertyRow } from '@weasel-js/ui/components/Properties';
+import { Select } from '@weasel-js/ui/components/Select';
 import { useMemo, useState } from 'react';
 import './ControlMatrix.stories.less';
 
@@ -138,15 +140,37 @@ export const BesideControlPanel: Story = {
   },
 };
 
+type Ease = { steps: number } | string;
+const eases = [
+  { value: 'linear', label: 'linear' },
+  { value: 'easeIn', label: 'easeIn' },
+  { value: 'easeOut', label: 'easeOut' },
+  { value: 'steps:4', label: '4 steps' },
+  { value: 'steps:8', label: '8 steps' },
+];
+const easeKey = (ease: Ease): string => (typeof ease === 'string' ? ease : `steps:${ease.steps}`);
+const easeOf = (key: string): Ease =>
+  key.startsWith('steps:') ? { steps: Number(key.slice('steps:'.length)) } : key;
+
 const channel = () => ({
   delay: f.number(0).range(0, 1000).step(10).input().suffix('ms'),
-  ease: f.custom<{ steps: number } | string>('ease', 'linear'),
+  ease: f.custom<Ease>('ease', 'linear').render((ctx) => (
+    <PropertyRow label="Ease">
+      <Select
+        aria-label="Ease"
+        selectedKey={easeKey(ctx.value as Ease)}
+        options={eases}
+        disabled={ctx.disabled === true}
+        onSelectionChange={(key) => ctx.setValue(easeOf(key))}
+      />
+    </PropertyRow>
+  )),
 });
 const channels = ['x', 'y', 'opacity'] as const;
 const timing = f.schema(Object.fromEntries(channels.map((c) => [c, f.group(channel())])));
 
 /** A plain grid: every column its own, none inheriting. The `ease` row is a custom leaf, read through the
- *  row's summary. */
+ *  row's summary and edited by its own `.render`. */
 export const PlainGrid: Story = {
   render: function Render(args) {
     const schema = useMemo(() => resolveConfigSchema(timing, []), []);
