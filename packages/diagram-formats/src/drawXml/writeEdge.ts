@@ -48,14 +48,24 @@ function labelGeometry(placement: DiagramLabel | undefined, line: readonly Vec2[
   return { x: fraction * 2 - 1, y: placement.offset ?? 0 };
 }
 
+/** Where on its end's box a port sits, as fractions across it; `undefined` for a port that is not on the perimeter. */
+const anchorOf = (page: EdgePage, end: string, port: string | undefined) =>
+  port === undefined ? undefined : (page.nodes.get(end)?.ports ?? DEFAULT_PORTS).find((p) => p.id === port)?.at;
+
 function portParts(page: EdgePage, end: string, port: string | undefined, side: 'exit' | 'entry'): StylePart[] {
   if (port === undefined) return [];
-  const anchor = (page.nodes.get(end)?.ports ?? DEFAULT_PORTS).find((p) => p.id === port)?.at;
+  const anchor = anchorOf(page, end, port);
   if (anchor === undefined) {
     page.warn('Connectors ending on a port in a row were written meeting the shape wherever it is nearest.');
     return [];
   }
   return [[`${side}X`, anchor.u], [`${side}Y`, anchor.v], [`${side}Dx`, 0], [`${side}Dy`, 0]];
+}
+
+/** Where the written connector leaves or meets a box: its port, where it is fixed to one, else the box's middle. */
+function endPoint(page: EdgePage, end: string, port: string | undefined, box: Rect): Vec2 {
+  const anchor = anchorOf(page, end, port);
+  return anchor === undefined ? center(box) : { x: box.x + anchor.u * box.width, y: box.y + anchor.v * box.height };
 }
 
 /** An edge cell on the page's layer, or `null`, with a warning, when an end is not on the page. */
@@ -67,12 +77,15 @@ export function writeEdge(edge: DataEdge, page: EdgePage): string | null {
     return null;
   }
   const points = edge.waypoints ?? edge.routed ?? [];
+  const fromPort = edge.fromPort ?? edge.routedPorts?.from;
+  const toPort = edge.toPort ?? edge.routedPorts?.to;
   const style = writeStyle([
     ...edgeStyle(edge, page.theme, page.warn),
-    ...portParts(page, edge.from, edge.fromPort ?? edge.routedPorts?.from, 'exit'),
-    ...portParts(page, edge.to, edge.toPort ?? edge.routedPorts?.to, 'entry'),
+    ...portParts(page, edge.from, fromPort, 'exit'),
+    ...portParts(page, edge.to, toPort, 'entry'),
   ]);
-  const label = labelGeometry(edge.labelPlacement, [center(from), ...points, center(to)]);
+  const line = [endPoint(page, edge.from, fromPort, from), ...points, endPoint(page, edge.to, toPort, to)];
+  const label = labelGeometry(edge.labelPlacement, line);
   const id = freshId(edgeIdOf(edge), page.taken, { from: 2, bare: true });
   page.taken.add(id);
   const ends = (['from', 'to'] as const).filter((end) => edge.endLabels?.[end]).map((end) => {
