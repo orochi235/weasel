@@ -76,4 +76,9 @@ describe('Dialog', () => {
     expect(screen.getByRole('dialog', { name: 'Preview' })).toBeTruthy();
     expect(document.activeElement).toBe(input);
   });
+
+  it('offers no close button inline with nothing to close it', () => {
+    renderWithIcons(<Dialog inline title="Preview" showCloseButton>body</Dialog>);
+    expect(screen.queryByRole('button', { name: 'Close dialog' })).toBeNull();
+  });
 });
