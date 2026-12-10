@@ -20,8 +20,8 @@ describe('stacksLayoutFor', () => {
   it('stacks each column bottom to top from the baseline, one pitch apart', () => {
     const layout = stacksLayoutFor(COLUMNS, 3, SIZES);
     expect(layout.base).toBe(8 + 2 * 7 + 2);
-    expect(layout.tiles.map((t) => [t.item.key, t.column, t.x, t.y])).toEqual([
-      ['a', 1, 0, 17], ['b', 1, 0, 10], ['a', 3, 76, 17],
+    expect(layout.tiles.map((t) => [t.item.key, t.column, t.level, t.x, t.y])).toEqual([
+      ['a', 1, 0, 0, 17], ['b', 1, 1, 0, 10], ['a', 3, 0, 76, 17],
     ]);
     expect(layout.empties).toEqual([{ column: 2, x: 38 }]);
   });
@@ -100,6 +100,14 @@ describe('TileStacks', () => {
     rerender(<TileStacks aria-label="Passes" columns={[[COLUMNS[0]![0]!]]} onTrace={onTrace} />);
     expect(onTrace.mock.calls).toEqual([['b'], [null]]);
     expect(container.querySelector('svg')!.getAttribute('class')).not.toMatch(/tracing/);
+  });
+
+  it('draws a key twice in one column as two tiles', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { container } = draw({ columns: [[{ key: 'a' }, { key: 'a' }]] });
+    expect(tiles(container)).toHaveLength(2);
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
   });
 
   it('shows the trace it is given, and fades nothing for a key it does not hold', () => {

@@ -64,8 +64,8 @@ export function TileStacks({
           {emptyTitle && <title>{emptyTitle(column)}</title>}
         </polygon>
       ))}
-      {layout.tiles.map(({ item, column, x, y }) => (
-        <IsoTile key={`${column}-${item.key}`} x={x} y={y} width={tileWidth} height={tileHeight} depth={depth}
+      {layout.tiles.map(({ item, column, level, x, y }) => (
+        <IsoTile key={`${column}-${level}-${item.key}`} x={x} y={y} width={tileWidth} height={tileHeight} depth={depth}
           tone={item.tone} title={item.title} name={item.title ?? item.key} traced={item.key === traced}
           onPointerEnter={() => hover(item.key)} onPointerLeave={() => hover(null)}
           onFocus={() => focus(item.key)} onBlur={() => focus(null)}
