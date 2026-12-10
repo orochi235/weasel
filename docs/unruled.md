@@ -5645,3 +5645,8 @@ Calls the lanes made without a ruling:
   context, its first one included, so the host opens another page for the next render rather than failing every
   render on the same one. On a machine with no WebGL2 at all, each render now opens a page, and in a browser the
   host launched, a browser, before failing (headless D7).
+
+## Audit scour fix 744 (2026-12-10): prefs-schema kinds
+
+- 2026-12-10 (the fixer's call): the `clearable` rule moves into `UnsetValueOf`, so one type says when any leaf can
+  read `undefined` (prefs-schema.kinds D12, 24c54513a9).
