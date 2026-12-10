@@ -26,8 +26,8 @@ function nearestGridCell(p: Vec2, area: Dims): Vec2 {
   };
 }
 
-/** A flick in flight, and how to record it where it stands. */
-interface Flight { handle: PhysicsHandle<Pose>; land(): void }
+/** A flick in flight, how to record it where it stands, and how to keep its snap on a stage that resized. */
+interface Flight { handle: PhysicsHandle<Pose>; land(): void; refit(): void }
 
 /**
  * Move behavior: on release, coast on the flick velocity, then retarget the
@@ -69,7 +69,8 @@ function flickToGrid(args: {
 
       let live: Pose = release;
       let landed = false;
-      let snapped = false;
+      /** The cell the spring is snapping to, once the coast is over. */
+      let aim: Vec2 | null = null;
       let handle: PhysicsHandle<Pose> | undefined;
       const land = (settled = false): void => {
         if (landed) return;
@@ -77,7 +78,7 @@ function flickToGrid(args: {
         if (handle && flight.current?.handle === handle) flight.current = null;
         handle?.cancel();
         // A flick too slow to coast rests before the retarget below, so it snaps here.
-        const to = settled && !snapped
+        const to = settled && !aim
           ? { ...live, ...nearestGridCell(live, area()) }
           // The target committed the landing untracked; put the document back so the op records the move.
           : target.committed();
@@ -97,13 +98,20 @@ function flickToGrid(args: {
         onDone: () => land(true),
       });
       if (landed) return null;
-      const self: Flight = { handle, land: () => land() };
+      const snap = (cell: Vec2): void => {
+        aim = cell;
+        self.handle.setTarget({ ...live, ...cell });
+      };
+      const self: Flight = {
+        handle,
+        land: () => land(),
+        refit: () => { if (aim) snap(nearestGridCell(aim, area())); },
+      };
       flight.current = self;
       // A newer flick, or the demo unmounting, has already ended this one.
       setTimeout(() => {
         if (flight.current !== self) return;
-        snapped = true;
-        self.handle.setTarget({ ...live, ...nearestGridCell(live, area()) });
+        snap(nearestGridCell(live, area()));
       }, FLICK_COAST_MS);
       return null;
     },
@@ -142,7 +150,7 @@ export function FlickSnapPanel({ animator }: { animator: Animator }) {
       <DemoStage width={FLICK_W} height={FLICK_H}>
         <SceneCanvas features={[pick, move]}
           className="ckd-canvas"
-          onResize={(s) => { size.current = s; }}
+          onResize={(s) => { size.current = s; flight.current?.refit(); }}
           scene={scene}
           selection={selection}
           selectTool={{ move: { behaviors } }}
