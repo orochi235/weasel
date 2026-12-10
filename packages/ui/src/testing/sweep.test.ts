@@ -26,4 +26,22 @@ describe('sweepAcross', () => {
       ['pointerup', 0, 0, true],
     ]);
   });
+
+  it('measures each item as the pointer reaches it, after the press moved it', () => {
+    const items = [0, 1].map(() => document.body.appendChild(document.createElement('div')));
+    let left = 20;
+    items[0]!.getBoundingClientRect = () => new DOMRect(0, 0, 20, 20);
+    items[1]!.getBoundingClientRect = () => new DOMRect(left, 0, 20, 20);
+    items[0]!.addEventListener('pointerdown', () => {
+      left = 60;
+    });
+    document.elementFromPoint = (x: number) => (x < 20 ? items[0]! : x >= left && x < left + 20 ? items[1]! : null);
+    const hit: [string, Element][] = [];
+    for (const type of ['pointermove', 'pointerup']) document.body.addEventListener(type, (e) => hit.push([e.type, e.target as Element]));
+    sweepAcross(items);
+    expect(hit).toEqual([
+      ['pointermove', items[1]],
+      ['pointerup', items[1]],
+    ]);
+  });
 });

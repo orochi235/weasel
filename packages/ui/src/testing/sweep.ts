@@ -19,12 +19,16 @@ function fireAt(type: string, at: { x: number; y: number }, init: PointerEventIn
 }
 
 /** A drag in real layout from the first of `path` through each of the others to the last, released there: a sweep
- *  across those switches. `init` adds to every event, `{ altKey: true }` for an Alt-drag. For browser tests. */
+ *  across those switches. Each item is measured as the pointer reaches it, after what the events before did to the
+ *  layout. `init` adds to every event, `{ altKey: true }` for an Alt-drag. For browser tests. */
 export function sweepAcross(path: readonly Element[], init: PointerEventInit = {}): void {
-  const points = path.map(middleOf);
-  const [first, ...rest] = points;
+  const [first, ...rest] = path;
   if (!first) return;
-  fireAt('pointerdown', first, init);
-  for (const p of rest) fireAt('pointermove', p, { button: -1, ...init });
-  fireAt('pointerup', points.at(-1)!, { ...init, buttons: 0 });
+  let at = middleOf(first);
+  fireAt('pointerdown', at, init);
+  for (const el of rest) {
+    at = middleOf(el);
+    fireAt('pointermove', at, { button: -1, ...init });
+  }
+  fireAt('pointerup', at, { ...init, buttons: 0 });
 }
