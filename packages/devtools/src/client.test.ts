@@ -365,6 +365,17 @@ describe('createInPagePanelTransport', () => {
     const client = connectDevtools(createInPagePanelTransport(null));
     expect(client.state()).toMatchObject({ status: 'error', error: /no devtools hook/ });
   });
+  it('refuses a yo in another protocol, leaving the panel it serves connected', async () => {
+    const t = setup();
+    const shared = createInPagePanelTransport(t.hook);
+    const working = connectDevtools(shared);
+    const heard: PageMessage[] = [];
+    shared.onMessage((m) => heard.push(m));
+    shared.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL - 1, session: 'old' } as PanelMessage);
+    expect(heard).toEqual([expect.objectContaining({ type: 'error', session: 'old', message: /protocol mismatch/ })]);
+    expect(working.state().status).toBe('connected');
+    await expect(working.request(t.root.id, { type: 'get-state' })).resolves.toMatchObject({ activeTool: 'select' });
+  });
 });
 
 describe('followTrace', () => {
