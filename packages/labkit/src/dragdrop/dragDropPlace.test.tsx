@@ -22,7 +22,7 @@ const ITEM: PaletteItem = { id: 'a', label: 'A' };
 function cameraOver(el: HTMLElement): CameraContextValue {
   return {
     view: {
-      get: () => ({ zoom: 1, pan: { x: 0, y: 0 } }),
+      get: () => ({ x: 0, y: 0, scale: { x: 1, y: 1 } }),
     } as unknown as CameraContextValue['view'],
     frame: undefined as unknown as CameraContextValue['frame'],
     element: () => el,
