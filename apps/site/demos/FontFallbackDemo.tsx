@@ -57,6 +57,10 @@ function tierOf(r: ResolveResult): string {
   return 'nothing';
 }
 
+/** The policy from before the first live instance, restored once the last one unmounts: an instance's own
+ *  saved policy could be another instance's choice. */
+let policyHeld: { before: FontFallbackPolicy; count: number } | null = null;
+
 export function FontFallbackDemo() {
   const scene = useScene<NodeData, 'default'>({ systemLayers: [{ id: 'default' }], initial: NODES });
   const [policy, setPolicy] = useState<FontFallbackPolicy>(getFontFallbackPolicy);
@@ -64,10 +68,15 @@ export function FontFallbackDemo() {
   // Both the policy and canvas enrollment are process-wide: every other demo
   // resolves through them too, so put them back on the way out.
   useEffect(() => {
-    const before = getFontFallbackPolicy();
+    const held = (policyHeld ??= { before: getFontFallbackPolicy(), count: 0 });
+    held.count += 1;
     const release = registerCanvasFont(CANVAS_FAMILY);
     return () => {
-      setFontFallbackPolicy(before);
+      held.count -= 1;
+      if (held.count === 0) {
+        setFontFallbackPolicy(held.before);
+        policyHeld = null;
+      }
       release();
     };
   }, []);
