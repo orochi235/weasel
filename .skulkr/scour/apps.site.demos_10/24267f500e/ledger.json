@@ -1,0 +1,95 @@
+{
+ "area": "apps.site.demos_10",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "apps/site/demos/ResizeSnapDemo.tsx",
+  "apps/site/demos/RigDemo.tsx",
+  "apps/site/demos/RigToolsDemo.tsx",
+  "apps/site/demos/RotatedResizeMathDemo.css",
+  "apps/site/demos/RotatedResizeMathDemo.tsx",
+  "apps/site/demos/RoutingDemo.module.css"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.136349,
+   "minutes": 0.11446666666666666,
+   "at": "2026-12-05T00:08:04.013Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "024e8ad90a8ccacac043993f5f762b56c97d94fd",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.139354,
+   "minutes": 0.15576666666666666,
+   "at": "2026-12-05T00:08:29.234Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "effc2d7db0de8bd74b3e54c13aa3274d998afb6f",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0,
+   "minutes": 0,
+   "at": "2026-12-05T00:33:12.573Z",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 0
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Secondary press on a resize handle opens drag preview ghosts that no pointer session ever cleans up",
+   "where": "apps/site/demos/RotatedResizeMathDemo.tsx:176",
+   "severity": "low",
+   "scenario": "Right-click a green resize handle and dismiss the context menu; the preview ghosts remain because no pointer session owns the press to run cleanup",
+   "fix": [
+    "apps/site/demos/RotatedResizeMathDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "preview state initialized before the hook confirms the session started",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "apps.site.demos.part4",
+ "carried": {
+  "area": "apps.site.demos.part4",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1589084,
+    "minutes": 0.10568333333333334,
+    "at": "2026-11-25T21:12:57.550Z",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 828,
+ "firstArea": "apps.site.demos.part4_4"
+}

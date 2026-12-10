@@ -1,0 +1,82 @@
+{
+ "run": 648,
+ "area": "apps.site.demos_10",
+ "commit": "7679f7352df27d24c16415943ad347501e8825df",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T14:23:28.817Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "7679f7352df27d24c16415943ad347501e8825df",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/RotatedResizeMathDemo.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed befac64212 (guided)",
+     "sha": "befac64212"
+    }
+   ],
+   "commits": 20,
+   "branch": "scour647-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 32,
+    "testFiles": {
+     "failed": 1,
+     "passed": 3597,
+     "total": 3598
+    },
+    "gui": true,
+    "baseline": [
+     "scripts/ci-checks.gate.ts"
+    ],
+    "tip": "aeb643d188705747a03dfca66624bbd77a51a262"
+   },
+   "repairs": 0,
+   "costUsd": 0.4375262500000002,
+   "minutes": 15.252233333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 647,
+   "area": "apps.site.demos_1"
+  },
+  {
+   "run": 648,
+   "area": "apps.site.demos_10"
+  },
+  {
+   "run": 649,
+   "area": "apps.site.demos_12"
+  },
+  {
+   "run": 650,
+   "area": "apps.site.demos_13"
+  },
+  {
+   "run": 651,
+   "area": "apps.site.demos_17"
+  },
+  {
+   "run": 652,
+   "area": "apps.site.demos_18"
+  }
+ ]
+}
