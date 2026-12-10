@@ -25,9 +25,11 @@ type Story = StoryObj<typeof SidebarPanel>;
 export const StaticHeader: Story = {};
 export const Collapsible: Story = { args: { onCollapsedChange: () => {} } };
 export const Closeable: Story = {
+  render: (args) => <InteractiveSidebarPanel {...args} />,
   args: { onCollapsedChange: () => {}, onHide: () => {} },
 };
 export const WithActions: Story = {
+  render: (args) => <InteractiveSidebarPanel {...args} />,
   args: {
     onCollapsedChange: () => {},
     onHide: () => {},

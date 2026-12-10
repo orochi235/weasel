@@ -23,7 +23,7 @@ export const Progress: Story = {};
 /** Every span finished; the last one stopped short. */
 export const Failed: Story = {
   args: {
-    at: 1_440_000,
+    at: 1_425_000,
     spans: RUN.map((s) => (s.id === 'patch' ? { ...s, label: 'conflict', state: 'failed', color: 'var(--wzl-danger)' } : { ...s, state: 'done' })),
   },
 };
@@ -57,6 +57,8 @@ export const Seekable: Story = {
 };
 
 function Seeking(props: SpanStripProps) {
-  const [at, setAt] = useState(props.at);
-  return <SpanStrip {...props} at={at} onSeek={(ms) => setAt(ms)} />;
+  const [seek, setSeek] = useState({ arg: props.at, at: props.at });
+  if (seek.arg !== props.at) setSeek({ arg: props.at, at: props.at });
+  return <SpanStrip {...props} at={seek.arg === props.at ? seek.at : props.at}
+    onSeek={(at) => setSeek({ arg: props.at, at })} />;
 }
