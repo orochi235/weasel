@@ -202,7 +202,9 @@ export const domButton: HeadlessComponent<DomButtonState, ButtonLayout, DomTarge
     if (state.variant === 'link') {
       throw new Error('domButton.measure: a `link` Button is sized by the text around it, not the button tokens');
     }
-    return measureButton(buttonFaceOf(state, state.labelText), c, env);
+    // `.fullWidth` draws the button across all the width it is offered; an icon-only one stays square.
+    const fills = state.fullWidth && !state.iconOnly && Number.isFinite(c.maxWidth);
+    return measureButton(buttonFaceOf(state, state.labelText), fills ? { ...c, minWidth: Math.max(c.minWidth, c.maxWidth) } : c, env);
   },
   draw: ({ labelText: _, ...props }, target) => <Button ref={target.ref} {...props} size={props.size ?? 'md'} />,
 };

@@ -33,6 +33,12 @@ describe('domButton', () => {
     expect(screen.getByRole('button').className).toMatch(/size_md/);
   });
 
+  it('measures a full-width button across the width it is offered, as it draws', () => {
+    const offered = { minWidth: 20, maxWidth: 200, minHeight: 0, maxHeight: Infinity };
+    expect(domButton.measure({ fullWidth: true, children: 'Go' }, offered, env).width).toBe(200);
+    expect(domButton.measure({ fullWidth: true, children: 'Go' }, UNBOUNDED, env).width).toBe(36);
+  });
+
   it('refuses to measure a link button, which the surrounding text sizes', () => {
     expect(() => domButton.measure({ variant: 'link', children: 'More' }, UNBOUNDED, env)).toThrow(/link/);
   });
