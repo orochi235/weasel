@@ -54,6 +54,9 @@ const point = fc.nat({ max: 6 });
 
 const press = point.map((p) => cmd(`press ${p}`, (m, r) => {
   r.hold.press(p, 0);
+  // A press anywhere ends the hold before it, whether or not it lands on a chip.
+  m.held = null;
+  m.wait = null;
   const chip = chipAtPoint(r.rows, p);
   if (!chip) return;
   const row = r.rows.indexOf(chip.entry);
