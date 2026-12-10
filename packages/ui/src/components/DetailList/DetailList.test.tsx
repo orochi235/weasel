@@ -183,7 +183,7 @@ describe('DetailRow values', () => {
 describe('DetailList styles', () => {
   it('sets figures right-aligned in a minimum-width column, in equal-width digits, spaces kept', () => {
     expect(css).toMatch(
-      /\.list\[data-values='figures'\]:not\(\[data-layout='block'\]\)\s*\{\s*grid-template-columns:\s*var\(--wzl-params-label-width,\s*auto\)\s+minmax\(min-content,\s*1fr\)/,
+      /\.list\[data-values='figures'\]:not\(\[data-layout='block'\]\)[^{]*\{\s*grid-template-columns:\s*var\(--wzl-params-label-width,\s*auto\)\s+minmax\(min-content,\s*1fr\)/,
     );
     const body = rule('.figures');
     expect(body).toMatch(/composes:\s*numeric from '@weasel-js\/theme\/numeric\.module\.css'/);

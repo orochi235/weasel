@@ -41,7 +41,7 @@ export function JogAlong({ parts, shape, align, className, held }: {
   const scrubLength = Math.max(SCRUB_MIN, run.length - rest);
   const row = useRunRow({ root, keyOf: jogKeyOf, run, lengths: order.map((key) => (key === 'scrub' ? scrubLength : lengths.get(key) ?? 0)), gap, align, overflow: 'center' });
   // Rounded, so a re-render that moves nothing hands the scrubber the same shape and it does not re-measure.
-  const center = Math.round(row.place(order.indexOf('scrub')).at * run.length * 1e3) / 1e3;
+  const center = scrubs ? Math.round(row.place(order.indexOf('scrub')).at * run.length * 1e3) / 1e3 : 0;
   const scrubShape = useMemo<TrackShape | undefined>(
     () => (scrubs ? scrubShapeFor(run, center - scrubLength / 2, center + scrubLength / 2, SCRUB_MIN) : undefined),
     [scrubs, run, center, scrubLength],
