@@ -20,15 +20,15 @@ export interface SnapPointOptions<TPose> {
   pattern: SnapPattern;
   /** Spacing for the 'grid' pattern, in world units. Default 50; one that is
    *  not a positive finite number offers no points. A grid of more than 129 × 129 points
-   *  offers only the 129 × 129 around the dragged child's pose, none past
-   *  its far edges. */
+   *  offers only the 129 × 129 around the dragged child's probe (the point
+   *  the snap measures from), none past its far edges. */
   gridSpacing?: number;
   /** Tolerance for the default snap policy (nearestWithin). Default Infinity. */
   tolerance?: number;
   snap?: LayoutSnap<TPose>;
 }
 
-/** Grid points either side of the dragged pose, on each axis, that a grid too dense to list whole offers. */
+/** Grid points either side of the dragged child's probe, on each axis, that a grid too dense to list whole offers. */
 const GRID_REACH = 64;
 
 /** The grid lines `[lo, hi]` of `count + 1` (0 to `count`) that one axis offers, around `at` when there are too many. */
@@ -36,6 +36,20 @@ function gridRange(count: number, at: number): [number, number] {
   if (count <= 2 * GRID_REACH) return [0, count];
   const mid = Math.min(Math.max(Math.round(at), GRID_REACH), count - GRID_REACH);
   return [mid - GRID_REACH, mid + GRID_REACH];
+}
+
+/** Whole grid steps across `length`, counting a last step that floating point leaves a hair short (0.3 / 0.1). */
+function stepsAcross(length: number, spacing: number): number {
+  const q = length / spacing;
+  const r = Math.round(q);
+  return Math.abs(q - r) <= 1e-9 * Math.max(1, r) ? r : Math.floor(q);
+}
+
+/** Grid line `i` from `start`, or null past `end`; a line a rounding error past `end` is `end` itself. */
+function gridLine(start: number, i: number, spacing: number, end: number): number | null {
+  const v = start + i * spacing;
+  if (v <= end) return v;
+  return v - end <= spacing * 1e-9 ? end : null;
 }
 
 function buildPoints(
@@ -64,16 +78,17 @@ function buildPoints(
     case 'grid': {
       const out: Vec2[] = [];
       if (!(gridSpacing > 0 && gridSpacing < Infinity)) return out;
-      const [i0, i1] = gridRange(Math.floor(bounds.width / gridSpacing), (near.x - bounds.x) / gridSpacing);
-      const [j0, j1] = gridRange(Math.floor(bounds.height / gridSpacing), (near.y - bounds.y) / gridSpacing);
+      const [i0, i1] = gridRange(stepsAcross(bounds.width, gridSpacing), (near.x - bounds.x) / gridSpacing);
+      const [j0, j1] = gridRange(stepsAcross(bounds.height, gridSpacing), (near.y - bounds.y) / gridSpacing);
       // Written so a NaN range, which a non-finite container gives, offers nothing too.
       if (!(i1 - i0 <= 2 * GRID_REACH && j1 - j0 <= 2 * GRID_REACH)) return out;
       // Counted from 0, since `i++` from an index past a safe integer never moves.
       for (let dj = 0; dj <= j1 - j0; dj++) {
         for (let di = 0; di <= i1 - i0; di++) {
-          const p = { x: bounds.x + (i0 + di) * gridSpacing, y: bounds.y + (j0 + dj) * gridSpacing };
           // Far along an axis cut finer than a double counts, the last index rounds past the far edge.
-          if (p.x <= bounds.x + bounds.width && p.y <= bounds.y + bounds.height) out.push(p);
+          const x = gridLine(bounds.x, i0 + di, gridSpacing, bounds.x + bounds.width);
+          const y = gridLine(bounds.y, j0 + dj, gridSpacing, bounds.y + bounds.height);
+          if (x !== null && y !== null) out.push({ x, y });
         }
       }
       return out;
@@ -94,7 +109,7 @@ export function snapPoint<TPose extends Vec2>(
 
   /** The points offered to `member`, its top-left anchored on each. */
   const offersFor = (container: LayoutContainer, member: LayoutDropMember<TPose>): Offer<TPose, TPose>[] =>
-    buildPoints(container.bounds, opts.pattern, gridSpacing, member.pose).map((p) => {
+    buildPoints(container.bounds, opts.pattern, gridSpacing, member.probe).map((p) => {
       const pose = { ...member.pose, x: p.x, y: p.y } as TPose;
       return { at: pose, target: { pose, origin: p } };
     });
@@ -105,7 +120,9 @@ export function snapPoint<TPose extends Vec2>(
     if (!lead || !target) return new Map();
     const out = new Map<string, TPose>([[lead.id, target.pose]]);
     const picked = pickFollowers(snap, followers, [], (m) => offersFor(container, m)) ?? [];
-    picked.forEach((pose, i) => out.set(followers[i]!.id, pose));
+    picked.forEach((pose, i) => {
+      out.set(followers[i]!.id, pose);
+    });
     return out;
   };
 

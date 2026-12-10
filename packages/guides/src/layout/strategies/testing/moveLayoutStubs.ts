@@ -8,6 +8,7 @@ import {
   RECT_POSE_COMPOSITION,
   type PoseComposition,
 } from '@weasel-js/core';
+import { getOwn } from '@weasel-js/registry';
 import { tileGrid } from '../tileGrid';
 import { PATH_M, PATH_L, PATH_Z, type PolygonPath } from '@weasel-js/geom';
 
@@ -75,7 +76,7 @@ export function makeScene(
     get(id) {
       if (!p.has(id)) return undefined;
       // A node given a child list is a group, so it takes a drop with no `canDropInto` dep.
-      return { kind: c.has(id) ? 'group' : 'mark', pose: p.get(id)!, parent: (parents[id] ?? null) as NodeId | null };
+      return { kind: c.has(id) ? 'group' : 'mark', pose: p.get(id)!, parent: (getOwn(parents, id) ?? null) as NodeId | null };
     },
     childrenOf(id) { return c.get(id) ?? []; },
     applyBatch(ops, label) {
@@ -102,7 +103,7 @@ export function makeCtx(
     ? defaultGet
     : typeof getLayout === 'function'
       ? getLayout
-      : (id) => ((getLayout as Record<string, unknown>)[id] as never) ?? null;
+      : (id) => (getOwn(getLayout as Record<string, unknown>, id) as never) ?? null;
   const layout: LayoutDep = { getLayout: resolve };
   const deps: Record<string, unknown> = {
     operands: { get: () => selectionIds as NodeId[] },

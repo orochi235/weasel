@@ -173,6 +173,18 @@ describe('slots', () => {
     expect(got.get('b')!.rotation).toBeCloseTo(Math.PI / 2);
   });
 
+  it('puts a custom centerOf point on the slot by default, so the order holds on the next layout', () => {
+    const byLeft = slots<P>({ arrangement: rowSlots(), centerOf: (p) => ({ x: p.x, y: p.y + p.height / 2 }) });
+    const box = { id: 'C', bounds: { x: 0, y: 0, width: 200, height: 100 } };
+    const first = byLeft.childPoses(box, [
+      { id: 'z', pose: { x: 50, y: 45, width: 20, height: 10 } },
+      { id: 'a', pose: { x: 150, y: 45, width: 180, height: 10 } },
+    ]);
+    expect([first.get('z')!.x, first.get('a')!.x]).toEqual([50, 150]);
+    const again = byLeft.childPoses(box, [...first].map(([id, pose]) => ({ id, pose })));
+    expect([again.get('z')!.x, again.get('a')!.x]).toEqual([50, 150]);
+  });
+
   it('commits a sibling whose slot turns in place', () => {
     type Turned = P & { angle: number };
     const turning = slots<Turned>({

@@ -10,17 +10,24 @@ export interface SlotsOptions<TPose> {
   arrangement: Arrangement;
   /** Which slot a drag means. Default `nearestSnap()`. */
   snap?: LayoutSnap<TPose>;
-  /** The pose a child takes in a slot. Default centers the child's own
-   *  `width`/`height` on the slot and keeps every other field. */
+  /** The pose a child takes in a slot. Default moves the child's `x`/`y` so
+   *  its `centerOf` point sits on the slot — with the default `centerOf`, its
+   *  own `width`/`height` centered there — and keeps every other field. One of
+   *  your own must put that same point on the slot too, or the child reads as
+   *  in another slot on the next layout. */
   slotToPose?(slot: Slot, pose: TPose): TPose;
   /** The point that decides which slot a child sits in. Default is the
    *  center of a `RectPose`, and the point itself for a point pose. */
   centerOf?(pose: TPose): { x: number; y: number };
 }
 
-function defaultSlotToPose<TPose>(slot: Slot, pose: TPose): TPose {
-  const { width = 0, height = 0 } = pose as { width?: number; height?: number };
-  return { ...(pose as object), x: slot.x - width / 2, y: slot.y - height / 2 } as TPose;
+/** A `slotToPose` that moves a pose's `x`/`y` so its `centerOf` point lands on the slot. */
+function slotToPoseFor<TPose>(centerOf: (pose: TPose) => { x: number; y: number }): (slot: Slot, pose: TPose) => TPose {
+  return (slot, pose) => {
+    const { x = 0, y = 0 } = pose as { x?: number; y?: number };
+    const anchor = centerOf(pose);
+    return { ...(pose as object), x: slot.x - (anchor.x - x), y: slot.y - (anchor.y - y) } as TPose;
+  };
 }
 
 function nearestSlot(at: { x: number; y: number }, places: readonly Slot[]): number {
@@ -48,8 +55,8 @@ function nearestSlot(at: { x: number; y: number }, places: readonly Slot[]): num
  */
 export function slots<TPose>(opts: SlotsOptions<TPose>): LayoutStrategy<TPose> {
   const { arrangement } = opts;
-  const slotToPose = opts.slotToPose ?? defaultSlotToPose;
   const centerOf = opts.centerOf ?? defaultCenterOf;
+  const slotToPose = opts.slotToPose ?? slotToPoseFor(centerOf);
 
   return sequenceLayout<TPose>({
     snap: opts.snap ?? nearestSnap<TPose>(),

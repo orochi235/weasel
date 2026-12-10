@@ -35,11 +35,41 @@ export interface TileGrid<TPose> {
   cells: number;
   /** The container bounds that hold `lineCount` lines at this pitch. */
   boundsFor(lineCount: number): ContainerBounds;
+  /** The cells among the first `slots` within 64 lines of `at` on each axis — every one of them in a grid no
+   *  bigger than that — in index order, so a huge declared grid is never listed whole. */
+  cellsAround(at: { x: number; y: number }, slots: number): number[];
+}
+
+/** Lines either side of a point, on each axis, that a grid too big to list whole offers around it. */
+const CELL_REACH = 64;
+
+/** The lines `[lo, hi)` of `count` that one axis offers around line `at`: every one when there are few enough. */
+function windowOf(count: number, at: number): [number, number] {
+  if (count <= 2 * CELL_REACH + 1) return [0, count];
+  const mid = Math.min(Math.max(Math.round(at), CELL_REACH), count - CELL_REACH - 1);
+  return [mid - CELL_REACH, mid + CELL_REACH + 1];
 }
 
 /** How many lines `n` children fill, never fewer than declared. */
 export function linesFor(shape: TileShape<unknown>, n: number): number {
   return Math.max(shape.minLines, Math.ceil(n / shape.perLine));
+}
+
+/** The gap between `n` cells across `length`: `gap`, or less where those gaps alone would overrun `length`, so a cell never goes below zero size. */
+function gapWithin(gap: number, length: number, n: number): number {
+  return n > 1 ? Math.min(gap, Math.max(0, length) / (n - 1)) : gap;
+}
+
+/** The line of cells `size` wide every `pitch` from `start` that `v` falls in, or null before the first or in a
+ *  gap. Read against `start + k * pitch`, the edges `rectAt` places, so a cell's own corner falls in it however
+ *  the division rounds; a cell squeezed to zero size holds the point it sits on. */
+function lineAt(v: number, start: number, size: number, pitch: number): number | null {
+  let k = Math.floor((v - start) / pitch);
+  if (start + k * pitch > v) k--;
+  else if (start + (k + 1) * pitch <= v) k++;
+  if (!(k >= 0)) return null;
+  const offset = v - (start + k * pitch);
+  return (size > 0 ? offset < size : offset <= 0) ? k : null;
 }
 
 /** The grid over `bounds` while it holds `n` children: its cell pitch, and
@@ -54,8 +84,10 @@ export function tileGridOf<TPose>(
   const lines = overflow === 'grow' ? linesFor(shape, sized) : minLines;
   const c = byColumn ? lines : cols;
   const r = byColumn ? rows : lines;
-  const cw = (bounds.width - gap * (c - 1)) / c;
-  const ch = (bounds.height - gap * (r - 1)) / r;
+  const gx = gapWithin(gap, bounds.width, c);
+  const gy = gapWithin(gap, bounds.height, r);
+  const cw = (bounds.width - gx * (c - 1)) / c;
+  const ch = (bounds.height - gy * (r - 1)) / r;
 
   return {
     rectAt(index) {
@@ -63,23 +95,35 @@ export function tileGridOf<TPose>(
       const line = Math.floor(index / perLine);
       const col = byColumn ? line : along;
       const row = byColumn ? along : line;
-      return { x: bounds.x + col * (cw + gap), y: bounds.y + row * (ch + gap), width: cw, height: ch };
+      return { x: bounds.x + col * (cw + gx), y: bounds.y + row * (ch + gy), width: cw, height: ch };
     },
     indexOf(pose) {
       const p = shape.centerOf(pose);
-      const col = Math.floor((p.x - bounds.x) / (cw + gap));
-      const row = Math.floor((p.y - bounds.y) / (ch + gap));
-      if (col < 0 || row < 0) return null;
-      if (p.x - bounds.x - col * (cw + gap) >= cw) return null;
-      if (p.y - bounds.y - row * (ch + gap) >= ch) return null;
+      const col = lineAt(p.x, bounds.x, cw, cw + gx);
+      const row = lineAt(p.y, bounds.y, ch, ch + gy);
+      if (col === null || row === null) return null;
       if (byColumn ? row >= rows : col >= cols) return null;
       return byColumn ? col * rows + row : row * cols + col;
     },
     cells: overflow === 'reject' ? cols * rows : linesFor(shape, n) * perLine,
     boundsFor(lineCount) {
       return byColumn
-        ? { ...bounds, width: lineCount * cw + gap * (lineCount - 1) }
-        : { ...bounds, height: lineCount * ch + gap * (lineCount - 1) };
+        ? { ...bounds, width: lineCount * cw + gx * (lineCount - 1) }
+        : { ...bounds, height: lineCount * ch + gy * (lineCount - 1) };
+    },
+    cellsAround(at, slots) {
+      const lines = Math.ceil(slots / perLine);
+      const [c0, c1] = windowOf(byColumn ? lines : perLine, (at.x - bounds.x) / (cw + gx));
+      const [r0, r1] = windowOf(byColumn ? perLine : lines, (at.y - bounds.y) / (ch + gy));
+      const out: number[] = [];
+      // Counted from 0, since `i++` from an index past a safe integer never moves.
+      for (let dr = 0; dr < r1 - r0; dr++) {
+        for (let dc = 0; dc < c1 - c0; dc++) {
+          const i = byColumn ? (c0 + dc) * perLine + r0 + dr : (r0 + dr) * perLine + c0 + dc;
+          if (i < slots) out.push(i);
+        }
+      }
+      return byColumn ? out.sort((a, b) => a - b) : out;
     },
   };
 }
@@ -167,7 +211,7 @@ function byCell<TPose>(
     });
 }
 
-/** The free cell among the first `slots` whose center is nearest `at`, or -1 when none is free. */
+/** The free cell among the first `slots` whose center is nearest `at`, of those `cellsAround` it, or -1 when none is free. */
 export function nearestFreeCell(
   grid: TileGrid<unknown>,
   slots: number,
@@ -176,7 +220,7 @@ export function nearestFreeCell(
 ): number {
   let best = -1;
   let bestD = Infinity;
-  for (let i = 0; i < slots; i++) {
+  for (const i of grid.cellsAround(at, slots)) {
     if (taken.has(i)) continue;
     const r = grid.rectAt(i);
     const dx = r.x + r.width / 2 - at.x;
