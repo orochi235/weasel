@@ -1,0 +1,408 @@
+{
+ "area": "gestures.keys",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/gestures/src/ui/inputEvent.ts",
+  "packages/gestures/src/ui/keyLegendFromCode.ts",
+  "packages/gestures/src/ui/keyLegendsFromMods.ts",
+  "packages/gestures/src/ui/keyLegendsFromShortcut.ts",
+  "packages/gestures/src/ui/keyLetter.ts",
+  "packages/gestures/src/ui/keyOwner.ts",
+  "packages/gestures/src/ui/keySugar.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.1375302,
+   "minutes": 1.8724500000000002,
+   "at": "2026-12-04T14:14:20.526Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.6615038,
+   "minutes": 1.5276166666666666,
+   "at": "2026-12-04T14:15:53.277Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.9345024,
+   "minutes": 2.21105,
+   "at": "2026-12-04T14:18:06.644Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.87846,
+   "minutes": 2.1969,
+   "at": "2026-12-04T14:20:18.853Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.75136,
+   "minutes": 1.9173666666666667,
+   "at": "2026-12-04T14:22:14.604Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "focusedControlOwnsKey reads the retargeted target, so page shortcuts steal Space/arrow keys from focused shadow-root controls",
+   "where": "packages/gestures/src/ui/keyOwner.ts:88 (focusedControlOwnsKey)",
+   "severity": "medium",
+   "scenario": "a document-level keydown listener gets Space on a custom element whose open shadow root has a focused `<button>` (or a `<select>`, or a range input) inside it. The event is retargeted, so `e.target` is the shadow host. `isEditableTarget` follows `shadowRoot.activeElement` to the inner field, but `activatesFocusedControl`, `selectOwnsKey` and `stepperOwnsKey` test the host itself. So `focusedControlOwnsKey` answers false, the page claims the key (for example space-to-pan `keyHeld`), and its preventDefault cancels the inner button's activation or the select's type-ahead. It should resolve to the shadow root's focused element the same way `isEditableTarget` does.",
+   "cause": "shadow-root resolution exists only in isEditableTarget",
+   "size": "function",
+   "confidence": "sure",
+   "fix": [
+    "packages/gestures/src/ui/keyOwner.ts",
+    "packages/gestures/src/ui/controlTarget.ts"
+   ],
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     5
+    ]
+   },
+   "carried": {
+    "area": "gestures",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D2",
+   "claim": "held('Shift') / key('Alt') sugar builds a spec that its own modifier key event can never match",
+   "where": "packages/gestures/src/ui/keySugar.ts:45 (held); packages/gestures/src/ui/match.ts:217 (matchSpec)",
+   "severity": "low",
+   "scenario": "`held('Shift')` → `{ kind: 'keyHeld', key: 'Shift' }` with no mods. The Shift keydown carries `shiftKey: true`; matchModifiers treats the omitted `shift` as forbidden, so the spec never matches. Callers in core/routing work around it by hand with `mods: { shift: 'optional' }` (toolOffhand's `heldKeySpec`, useGestureDispatcher.keyCode.test). The sugar should mark the modifier the key itself is as optional (or the matcher should ignore the modifier flag a modifier key sets on itself).",
+   "fix": [
+    "packages/gestures/src/ui/keySugar.ts"
+   ],
+   "size": "function",
+   "cause": "modifier key's own flag counted against strict mods",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D8",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "keyLegendFromCode skips key-name labels for modifier codes that keyLegendFromKey honors",
+   "where": "packages/gestures/src/ui/keyLegendFromCode.ts:29 (keyLegendFromCode)",
+   "severity": "low",
+   "scenario": "`opts.labels = { Shift: 'Umschalt' }` (labels by `KeyboardEvent.key`, as KeyLegendOptions documents). `keyLegendFromKey('Shift', opts)` → 'Umschalt'; `keyLegendFromCode('ShiftLeft', opts)` goes straight to `keyLegendsFromMods([{name:'shift'}])`, which only reads `labels.shift`, and draws ⇧. The doc says code labels fall back \"as it does for keyLegendFromKey\". Map the code to the key name (`Shift`, `Control`, `Alt`, `Meta`) and call keyLegendFromKey.",
+   "size": "line",
+   "cause": "modifier codes bypass keyLegendFromKey's label lookup",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "gestures",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D9",
+    "sightings": [
+     5
+    ]
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "packages/gestures/src/ui/keyLegendFromCode.ts",
+    "Shift/Control/Alt/Meta"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "keyLegendFromCode drops a lowercase letter label for a letter key",
+   "where": "packages/gestures/src/ui/keyLegendFromCode.ts:30 (keyLegendFromCode)",
+   "severity": "medium",
+   "scenario": "`keyLegendFromCode('KeyZ', { labels: { z: 'Я' } })` — the doc says labels answer \"as it does for keyLegendFromKey\", and `keyLegendFromKey('z', { labels: { z: 'Я' } })` gives `Я`. But the code passes the uppercase capture `'Z'` to `keyLegendFromKey`, which looks up `'Z'`, `'Z'` and `'Z'.toUpperCase()` — never `'z'` — so the result is `Z`. `KeyboardEvent.key` for an unshifted letter is lowercase, which is how the labels option documents keys (`z`), so a layout table keyed that way is ignored for every code-named letter.",
+   "fix": [
+    "packages/gestures/src/ui/keyLegendFromCode.ts",
+    "keyLegendsFromMods.ts",
+    "packages/gestures/src/ui/keyLegendsFromMods.ts"
+   ],
+   "size": "line",
+   "cause": "uppercased key passed; override lookup only upcases",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "keyLegendFromCode prints numpad keys as their raw code instead of a readable label",
+   "where": "packages/gestures/src/ui/keyLegendFromCode.ts:31 (keyLegendFromCode)",
+   "severity": "low",
+   "scenario": "`keyLegendFromCode('Numpad5')` → `{ label: 'Numpad5' }`, `NumpadAdd` → `'NumpadAdd'`, `NumpadDecimal` → `'NumpadDecimal'`. Only `NumpadEnter` is mapped; a binding by numpad code (common for zoom/view shortcuts) draws the DOM code name instead of the `5` / `+` the key bears.",
+   "size": "function",
+   "cause": "numpad codes missing from the code→legend table",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "keyLegendFromKey gives an uppercase letter key no lowercase letter label",
+   "where": "packages/gestures/src/ui/keyLegendsFromMods.ts:195 (keyLegendFromKey)",
+   "severity": "low",
+   "scenario": "`opts.labels = { z: 'Я' }` (labels are documented as keyed by `KeyboardEvent.key`, example `z`). `keyLegendFromKey('z', opts)` gives `Я`, but `keyLegendFromCode('KeyZ', opts)` calls `keyLegendFromKey('Z')`, which looks up `'Z'` (raw, key, and `toUpperCase()`) and never `'z'`, so it prints `Z`. Same for a shortcut spelled with an uppercase key (`key('Mod+Z')` / `{ key: 'Z' }`, matched case-insensitively). One key, two labels depending on how it was spelled.",
+   "fix": [
+    "packages/gestures/src/ui/keyLegendsFromMods.ts"
+   ],
+   "size": "line",
+   "cause": "override lookup tries uppercase but not lowercase",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "claude": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "keyLegendFromKey looks up named keys case-sensitively while the matcher matches keys case-insensitively, so a named key in different case gets no legend",
+   "where": "packages/gestures/src/ui/keyLegendsFromMods.ts:195 (keyLegendFromKey)",
+   "severity": "low",
+   "scenario": "a binding written `{ kind: 'key', key: 'enter' }` (or `'escape'`, `'tab'`, `'arrowup'`, `'delete'`, `'shift'`) matches the Enter keystroke, since `matchKey` lowercases both sides (`packages/gestures/src/ui/match.ts:78`), but its legend is `getOwn(NAMED_KEY, 'enter')` → miss, `MOD_KEYS` miss → label `'enter'` instead of `↵`/`Enter`; `'arrowup'` prints `arrowup` instead of `↑`. Only `Esc` and `Space` are case-folded (via `eventKeyName`). The legend should read named keys in any case, as the matcher does.",
+   "size": "function",
+   "cause": "case-sensitive table lookup vs case-insensitive match",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "keyLegendFromCode prints legacy OS-key codes (OSLeft/OSRight) as raw code names instead of a readable label",
+   "where": "packages/gestures/src/ui/keyLegendFromCode.ts:30 (keyLegendFromCode)",
+   "severity": "low",
+   "scenario": "a `code`-bound shortcut on the numpad (`Numpad1`, `NumpadAdd`, `NumpadSubtract`, `NumpadMultiply`, `NumpadDecimal`) falls through to `keyLegendFromKey(code)` → label `'Numpad1'`/`'NumpadAdd'`, where the key prints `1`/`+`. Only `NumpadEnter` is mapped. Likewise `OSLeft`/`OSRight` (the code Firefox before 118 reports for the Windows/Super key) is not in `MOD_CODES` and prints `'OSLeft'` instead of `⊞`.",
+   "size": "line",
+   "cause": "incomplete code tables",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "ARIA slider/radio widgets don't own their arrow keys, though native range and radio inputs do, so page shortcuts take arrows from them",
+   "where": "packages/gestures/src/ui/keyOwner.ts:62 (stepperOwnsKey)",
+   "severity": "low",
+   "scenario": "focus on a `[role=\"slider\"]` (or a `[role=\"radio\"]` in a radiogroup) and press ArrowLeft: `stepperOwnsKey` returns false because it checks only `isInputElement` with `type` `range`/`radio`, so a page-level arrow binding (nudge selection) fires alongside the widget's own step. The same file already treats ARIA roles as equivalent to native controls for Space/Enter (`[role=\"checkbox\"]`, `[role=\"radio\"]`, `[role=\"switch\"]` in `ACTIVATED_BY_SPACE`), so the native/ARIA question is answered two ways.",
+   "size": "function",
+   "cause": "native-only check in stepperOwnsKey",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "keyLegendFromKey uppercases German ß to \"SS\", drawing the wrong key legend",
+   "where": "packages/gestures/src/ui/keyLegendsFromMods.ts:197 (keyLegendFromKey)",
+   "severity": "low",
+   "scenario": "`keyLegendFromKey('ß')`, from a shortcut bound to the ß key on a German layout, or from `keyLegendFromCode('Minus', { labels })` when a layout table hands back nothing. `key.length === 1`, and `'ß'.toUpperCase()` is `'SS'`, so the keycap reads `SS`. The physical key is printed `ß`. Other characters whose uppercase is longer than one character (`ŉ`, `ǰ`, ligatures) do the same.",
+   "size": "line",
+   "cause": "toUpperCase used without checking the result is still one character",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "keySpecRoute returns null for a spec spelled `Esc` or `space`, though the route grammar accepts those spellings",
+   "where": "packages/gestures/src/ui/keySugar.ts:95 (readsBack)",
+   "severity": "low",
+   "scenario": "`keySpecRoute({ kind: 'key', key: 'Esc' })` builds `[*:*] keyDown(Esc)`. That parses back to `key: 'Escape'` (through `eventKeyName`), and `back.key === k` compares `'Escape'` with `'Esc'`, so it returns `null`. The host is then told the spec can't be written as a route. A spec with key `'space'` does the same (it reads back as `' '`). Both specs match the same keystrokes as the route, so the round-trip check should compare `eventKeyName(k)` with `back.key`.",
+   "size": "line",
+   "cause": "round-trip compares spellings, not normalized key names",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "gestures",
+ "carried": {
+  "area": "gestures",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1652334,
+    "minutes": 0.13146666666666668,
+    "at": "2026-11-25T21:19:04.796Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 2.055786,
+    "minutes": 4.330733333333334,
+    "at": "2026-11-26T17:40:35.210Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.8887204,
+    "minutes": 4.188766666666666,
+    "at": "2026-11-26T23:01:00.239Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.1587636000000001,
+    "minutes": 5.176550000000001,
+    "at": "2026-11-26T23:06:11.008Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.9638312,
+    "minutes": 3.522383333333333,
+    "at": "2026-11-26T23:09:42.510Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   }
+  ]
+ },
+ "lines": 885,
+ "firstArea": "gestures_4"
+}

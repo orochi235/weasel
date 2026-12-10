@@ -1,0 +1,197 @@
+{
+ "run": 684,
+ "area": "gestures.keys",
+ "commit": "e7930601156a065fdce3002d07ccb2ca7fbf24cf",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 10,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T15:32:02.405Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "e7930601156a065fdce3002d07ccb2ca7fbf24cf",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/ui/keyLegendFromCode.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/ui/keyLegendFromCode.ts",
+      "packages/gestures/src/ui/keyLegendsFromMods.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/ui/keyLegendFromCode.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/ui/keyLegendFromCode.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/ui/keyLegendsFromMods.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/ui/keyLegendsFromMods.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/ui/keyLegendsFromMods.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/ui/keySugar.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/ui/keySugar.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/ui/keyOwner.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 3b0d76906a (guided)",
+     "sha": "3b0d76906a"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed d89a3d1456 (guided)",
+     "sha": "d89a3d1456"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed e88647026e (guided)",
+     "sha": "e88647026e"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed e88647026e (guided)",
+     "sha": "e88647026e"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed d89a3d1456 (guided)",
+     "sha": "d89a3d1456"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed a30fffd47a (guided)",
+     "sha": "a30fffd47a"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 7744250eef (guided)",
+     "sha": "7744250eef"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed db18382699 (guided)",
+     "sha": "db18382699"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed fcdb1fd2d9 (guided)",
+     "sha": "fcdb1fd2d9"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 8d63757048 (guided)",
+     "sha": "8d63757048"
+    }
+   ],
+   "commits": 11,
+   "branch": "scour684-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 23,
+    "testFiles": {
+     "failed": 1,
+     "passed": 4123,
+     "total": 4124
+    },
+    "gui": true,
+    "baseline": [
+     "scripts/ci-checks.gate.ts"
+    ],
+    "tip": "974a7966226832a0a0367994f088b4e271774081"
+   },
+   "repairs": 0,
+   "costUsd": 3.847769538461539,
+   "minutes": 25.6753,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 684,
+   "area": "gestures.keys"
+  },
+  {
+   "run": 685,
+   "area": "gestures.matching"
+  },
+  {
+   "run": 686,
+   "area": "gestures.recognizer"
+  }
+ ],
+ "groupFiles": [
+  "packages/gestures/src/ui/keyLegendFromCode.ts",
+  "packages/gestures/src/ui/keyLegendsFromMods.ts",
+  "packages/gestures/src/ui/keySugar.ts",
+  "packages/gestures/src/ui/keyOwner.ts",
+  "packages/gestures/src/ui/match.ts",
+  "packages/gestures/src/grammar/specKinds.ts",
+  "packages/gestures/src/recognizer/pointerRecognizer.ts"
+ ]
+}
