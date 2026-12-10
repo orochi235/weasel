@@ -19,6 +19,18 @@ describe('draggedOnLevel', () => {
     expect(dot(up, moved.position)).toBeCloseTo(dot(up, pose.position), 9);
   });
 
+  it('stops where the camera stops drawing its plane when dragged over the horizon, not back where it began', () => {
+    const up: Vec3 = { x: 0, y: 1, z: 0 };
+    const vp: Viewport3d = { camera: createCamera({ distance: 12, pitch: 0.15, yaw: 0, far: 100 }), width: 800, height: 600 };
+    const pose = pose3({ x: 0, y: 0, z: 0 });
+    const box = projectAabbToScreen(aabbOfPose(pose), viewProjectionOf(vp), { x: 0, y: 0, width: 800, height: 600 })!;
+    const over = draggedOnLevel(vp, box, pose, { x: 0, y: -400 }, up, 'y');
+    const further = draggedOnLevel(vp, box, pose, { x: 0, y: -2000 }, up, 'y');
+    expect(over.position.z).toBeLessThan(-50);
+    expect(further.position.z).toBeCloseTo(over.position.z, 1);
+    expect(over.position.y).toBe(0);
+  });
+
   it('keeps the height exactly along an axis up', () => {
     const up: Vec3 = { x: 0, y: 1, z: 0 };
     const vp: Viewport3d = { camera: createCamera({ distance: 12, pitch: 0.5, yaw: 0.3 }), width: 800, height: 600 };

@@ -4,12 +4,14 @@
  * depth the pose already has.
  */
 
-import { add, dot, len, quatIdentity, scale as scaleBy, sub, type Aabb, type Vec3 } from '@weasel-js/geom/3d';
+import {
+  add, dot, intersectRayPlane, len, pointOnRay, quatIdentity, scale as scaleBy, sub, type Aabb, type Vec3,
+} from '@weasel-js/geom/3d';
 import { cameraBasis } from './camera';
 import type { Axis } from './ground';
 import type { Pose3 } from './pose3';
 import type { ScreenRect } from './screen';
-import { castOntoPlane, type Viewport3d } from './project';
+import { castOntoPlane, rayAt, type Viewport3d } from './project';
 
 /**
  * The plane through `p` that faces the camera.
@@ -41,16 +43,45 @@ function movedOnLevel(pose: Pose3, delta: Vec3, up: Vec3, upAxis: Axis): Pose3 {
   return { ...pose, position: onAxis ? { ...moved, [upAxis]: pose.position[upAxis] } : moved };
 }
 
-/** `pose` dragged `d` on screen from the middle of `box`, its screen box, across the plane through it normal to `up`. */
+/** How many halvings find where a drag leaves what the camera draws of its level plane: under a millionth of it. */
+const REACH_STEPS = 24;
+
+/** Where the ray through `point` meets `plane` no further along than `reach` (1 is the far plane), or `null`. */
+function castWithin(
+  vp: Viewport3d, plane: { normal: Vec3; offset: number }, point: { x: number; y: number }, reach: number,
+): { at: Vec3; t: number } | null {
+  const ray = rayAt(vp, point);
+  const t = ray && intersectRayPlane(ray, plane.normal, plane.offset);
+  return ray && t !== null && t <= reach ? { at: pointOnRay(ray, t), t } : null;
+}
+
+/**
+ * `pose` dragged `d` on screen from the middle of `box`, its screen box, across the plane through it normal to `up`.
+ * Dragged past where the camera draws that plane, toward or over its horizon, it stops at the last place the
+ * camera draws, rather than flying off or going back to where it started.
+ */
 export function draggedOnLevel(
   vp: Viewport3d, box: ScreenRect, pose: Pose3,
   d: { x: number; y: number }, up: Vec3, upAxis: Axis,
 ): Pose3 {
   const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   const level = { normal: up, offset: dot(up, pose.position) };
-  const before = onPlane(vp, level, from);
-  const after = onPlane(vp, level, { x: from.x + d.x, y: from.y + d.y });
-  return before && after ? movedOnLevel(pose, sub(after, before), up, upAxis) : pose;
+  const before = castWithin(vp, level, from, Infinity);
+  if (!before) return pose;
+  // A node already past the far plane may move as far as it is.
+  const reach = Math.max(1, before.t);
+  const at = (s: number) => castWithin(vp, level, { x: from.x + d.x * s, y: from.y + d.y * s }, reach);
+  let after = at(1);
+  if (!after) {
+    let [lo, hi] = [0, 1];
+    for (let i = 0; i < REACH_STEPS; i++) {
+      const mid = (lo + hi) / 2;
+      if (at(mid)) lo = mid;
+      else hi = mid;
+    }
+    after = (lo > 0 ? at(lo) : null) ?? before;
+  }
+  return movedOnLevel(pose, sub(after.at, before.at), up, upAxis);
 }
 
 /**
