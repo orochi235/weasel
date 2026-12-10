@@ -1,0 +1,82 @@
+{
+ "run": 514,
+ "area": "renderer.draw.paint",
+ "commit": "5e7d671368c8ed34c41c8a89316304f59fc5701e",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 2,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T00:35:51.836Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "5e7d671368c8ed34c41c8a89316304f59fc5701e",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/draw/quad.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/draw/retained.ts",
+      "packages/renderer/src/draw/groupEffects.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed f01809eb06 (guided)",
+     "sha": "f01809eb06"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 2a75d7b3e6 (guided)",
+     "sha": "2a75d7b3e6"
+    }
+   ],
+   "commits": 14,
+   "branch": "scour512-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 45,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3361,
+     "total": 3361
+    },
+    "gui": true,
+    "tip": "5063884e9500e2b9b0316cbe351df1e832dccaf0"
+   },
+   "repairs": 0,
+   "costUsd": 1.704685969230769,
+   "minutes": 31.039083333333334,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 512,
+   "area": "renderer.draw.batching"
+  },
+  {
+   "run": 513,
+   "area": "renderer.draw.effects"
+  },
+  {
+   "run": 514,
+   "area": "renderer.draw.paint"
+  }
+ ],
+ "verifyRefused": "2026-12-10T01:04:09.693Z"
+}
