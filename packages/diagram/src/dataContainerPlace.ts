@@ -3,7 +3,7 @@
  * layout has run, and the specs the regions are drawn with.
  */
 import type { Vec2 } from '@weasel-js/core/math';
-import { maxOf, minOf, type Rect } from '@weasel-js/geom';
+import { maxOf, minOf, rectsOverlap, type Rect } from '@weasel-js/geom';
 import type { ClusterInset } from './cluster';
 import { containerShape } from './containers/layouts';
 import { stackedLanes } from './containers/laneStack';
@@ -24,28 +24,40 @@ export interface PlacedNodeSize {
   margin?: ClusterInset;
 }
 
-/** Fill `out` with where the nodes no `at` places sit: in rows across `seat`'s body, in order. */
-function seedRows(out: Map<string, Rect>, ids: readonly string[], body: Rect, sizes: ReadonlyMap<string, PlacedNodeSize>, pad: number): void {
-  let x = body.x + pad;
+/** Fill `out` with where the nodes no `at` places sit: in rows across `seat`'s body, in order, each clear of
+ *  `occupied`, the footprints of what already sits there. */
+function seedRows(
+  out: Map<string, Rect>, ids: readonly string[], body: Rect, sizes: ReadonlyMap<string, PlacedNodeSize>, pad: number,
+  occupied: readonly Rect[],
+): void {
+  const left = body.x + pad;
+  let x = left;
   let y = body.y + pad;
-  let row = 0;
+  let bottom = y;
   for (const id of ids) {
     const { width, height } = sizes.get(id)!;
-    if (x > body.x + pad && x + width > body.x + body.width - pad) {
-      x = body.x + pad;
-      y += row + pad;
-      row = 0;
+    for (;;) {
+      if (x > left && x + width > body.x + body.width - pad) {
+        x = left;
+        y = bottom + pad;
+        bottom = y;
+      }
+      const at = { x, y, width, height };
+      const hit = occupied.find((o) => rectsOverlap(o, at));
+      if (hit === undefined) break;
+      x = hit.x + hit.width + pad;
+      bottom = Math.max(bottom, hit.y + hit.height);
     }
     out.set(id, { x, y, width, height });
     x += width + pad;
-    row = Math.max(row, height);
+    bottom = Math.max(bottom, y + height);
   }
 }
 
 /**
  * Every region's box, and where each node inside a boxed region sits. A node
  * with an `at` moves by as much as layout moved its outermost boxed region;
- * one without is seeded in its nearest boxed region's body. A fitted
+ * one without is seeded in its nearest boxed region's body, clear of what sits there. A fitted
  * container's box is the union of what it holds, grown by its inset.
  * `placed` is where layout put everything it saw.
  */
@@ -103,14 +115,15 @@ export function placeContainers(
     const seat = seatOf(id)!;
     unseated.set(seat, [...(unseated.get(seat) ?? []), id]);
   }
-  for (const [seat, ids] of unseated) {
-    seedRows(out, ids, bodyBox(out.get(seat.id)!, containerShape(seat.role, seat.axis).header), seated, pad);
-  }
   const footprint = (id: string): Rect | undefined => {
     if (byId.has(id)) return out.get(id);
     const at = out.get(id) ?? placed.get(id);
     return at === undefined ? undefined : grownBy(at, sizes.get(id)?.margin);
   };
+  for (const [seat, ids] of unseated) {
+    const occupied = [...out.keys()].filter((id) => seatOf(id) === seat).map(footprint).filter((b): b is Rect => b !== undefined);
+    seedRows(out, ids, bodyBox(out.get(seat.id)!, containerShape(seat.role, seat.axis).header), seated, pad, occupied);
+  }
   for (const r of [...regions].reverse()) {
     if (!r.fitted) continue;
     const rs = r.direct.map(footprint).filter((b): b is Rect => b !== undefined);

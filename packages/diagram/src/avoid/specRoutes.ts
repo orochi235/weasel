@@ -6,7 +6,7 @@
 import { RIGID_POSE_COMPOSITION, type PoseComposition, type RectPose } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
 import { diagramClusterOf } from '../clusterBox';
-import { diagramContainerOf, headerBox } from '../containers/trait';
+import { diagramContainerOf, headerBox, regionHeaderOf } from '../containers/trait';
 import { diagramEdgeOf, type DiagramEdge } from '../edgeTrait';
 import type { DiagramSpec } from '../dataTypes';
 import { diagramLabelOf } from '../labelTrait';
@@ -48,7 +48,7 @@ function obstaclesOf(specs: readonly DiagramSpec[], world: ReadonlyMap<string, R
     const container = diagramContainerOf(spec);
     if (diagramNodeOf(node) === null && container?.role !== 'lane') continue;
     const box = world.get(node.id) ?? (spec.pose as RectPose);
-    const header = container === null ? null : headerBox(box, container.header);
+    const header = container === null ? null : headerBox(box, regionHeaderOf(spec));
     if (header !== null) out.push({ id: headerIdOf(node.id), kind: 'shape', box: header });
     if (container?.role === 'lane') continue;
     out.push(container === null && !cluster

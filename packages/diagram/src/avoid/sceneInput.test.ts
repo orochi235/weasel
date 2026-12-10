@@ -32,6 +32,15 @@ describe('avoidSceneInput', () => {
     expect(edge!.labels?.map((l) => l.id)).toEqual(['ab/label', endLabelIdOf('ab', 'from')]);
   });
 
+  it('makes the label of a connector on another router an obstacle', () => {
+    const scene = sceneOf([
+      box('a', 0, 0), box('b', 400, 0), box('c', 0, 200), box('d', 400, 200),
+      connector('ab', 'a', 'b'), connector('cd', 'c', 'd', { router: 'straight' }),
+      edgeLabelSpec('cd', 'note', { layer: 'main' }),
+    ]);
+    expect(avoidSceneInput(scene).obstacles.find((o) => o.id === 'cd/label')).toMatchObject({ kind: 'label', edge: 'cd' });
+  });
+
   /** A scene holding a container at (300, 200), shape `in` inside it at world (340, 260), and `out` at (0, 0). */
   function nested() {
     const scene = sceneOf([box('out', 0, 0)]);

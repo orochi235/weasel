@@ -64,4 +64,16 @@ describe('diagramScene lays a boxed region out as one node', () => {
       expect(apart).toBe(true);
     }
   });
+
+  it('seeds a member with no position clear of one the data placed', () => {
+    const data: DiagramData = {
+      nodes: [node('m1', { x: 1000, y: 1028 }), node('m2')],
+      edges: [],
+      containers: [{ id: 'k', role: 'container', label: 'K', members: ['m1', 'm2'], box: { x: 1000, y: 1000, width: 220, height: 100 }, pinned: true }],
+    };
+    const specs = diagramScene(data);
+    const [m1, m2] = ['m1', 'm2'].map((id) => boxOf(specs, id));
+    const apart = m2!.x >= m1!.x + m1!.width || m2!.y >= m1!.y + m1!.height || m2!.x + m2!.width <= m1!.x || m2!.y + m2!.height <= m1!.y;
+    expect(apart).toBe(true);
+  });
 });

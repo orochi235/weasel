@@ -23,3 +23,18 @@ describe('fullRoute', () => {
     expect(dirty.map((e) => e.id)).toEqual(['ab']);
   });
 });
+
+describe('dirtyEdges', () => {
+  it('dirties a connector that found no path when an obstacle away from its fallback line changes', () => {
+    const keys = new Map([['ab', stopsKey(pathless)]]);
+    const far = { x: 2000, y: 2000, width: 40, height: 40 };
+    const dirty = dirtyEdges([pathless], keys, { ids: new Set(['far']), boxes: [far] }, (e) => [fullRoute(e)], new Set(['ab']));
+    expect(dirty.map((e) => e.id)).toEqual(['ab']);
+  });
+
+  it('leaves a connector that found no path alone when no obstacle changed', () => {
+    const keys = new Map([['ab', stopsKey(pathless)]]);
+    const dirty = dirtyEdges([pathless], keys, { ids: new Set(), boxes: [] }, (e) => [fullRoute(e)], new Set(['ab']));
+    expect(dirty).toEqual([]);
+  });
+});

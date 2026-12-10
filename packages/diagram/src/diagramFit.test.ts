@@ -33,6 +33,16 @@ describe('fitDiagram', () => {
     expect(bounds.x + bounds.width).toBeGreaterThan(60);
   });
 
+  it('takes in the corners of a turned body', () => {
+    const specs = diagramScene({ nodes: [{ id: 'a', lines: [], width: 200, height: 20, at: { x: 0, y: 0 } }], edges: [] }, { layout: 'none' });
+    const turned = specs.map((s) => (s.id === 'a' ? { ...s, pose: { ...(s.pose as object), rotation: Math.PI / 2 } } : s));
+    const bounds = diagramViewBounds(turned as never, 0)!;
+    // Turned a quarter about its center, it runs its width up and down from there.
+    const { y, width, height } = specs.find((s) => s.id === 'a')!.pose as { y: number; width: number; height: number };
+    expect(bounds.y).toBeCloseTo(y + height / 2 - width / 2);
+    expect(bounds.y + bounds.height).toBeCloseTo(y + height / 2 + width / 2);
+  });
+
   it('keeps a fit inside bounds, centering a diagram smaller than the box', () => {
     const specs = diagramScene({ nodes: [{ id: 'a', lines: [], width: 40, height: 40, at: { x: 0, y: 0 } }], edges: [] }, { layout: 'none' });
     const bounds = diagramViewBounds(specs, 10)!;

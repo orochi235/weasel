@@ -57,4 +57,10 @@ describe('loading a diagram saved under the old cluster names', () => {
   it('leaves a node in the current names as it is', () => {
     for (const n of newSave().nodes) expect(upgradeClusterNames(n)).toBe(n);
   });
+
+  it('keeps a node’s cluster over the legacy group it still carries', () => {
+    const node = { id: 'G', kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 1, height: 1 }, data: { diagram: { group: { label: 'old' }, cluster: { label: 'new' } } } };
+    const up = upgradeClusterNames(node as never) as { data: { diagram: Record<string, unknown> } };
+    expect(up.data.diagram).toEqual({ cluster: { label: 'new' } });
+  });
 });

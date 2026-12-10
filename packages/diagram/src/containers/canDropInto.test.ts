@@ -97,6 +97,13 @@ describe('diagramCanDropInto', () => {
     expect(asked).toEqual([[['shape'], 'lane'], [['shape'], 'box']]);
   });
 
+  it('lets a pool keep a node that is no lane but already sits in it', () => {
+    const nodes: Record<string, N & { parent?: string | null }> = { ...NODES, held: { ...NODES.shape!, id: 'held', parent: 'pool' } };
+    const canIn = diagramCanDropInto({ get: (id: never) => nodes[id as string] });
+    expect(canIn('pool', ['held'])).toBe(true);
+    expect(canIn('pool', ['held', 'shape'])).toBe(false);
+  });
+
   it('leaves lanes out of the participants a connector can end on', () => {
     expect(dataKeyReader(NODES.lane!)).toBeNull();
     expect(dataKeyReader(NODES.pool!)).not.toBeNull();
@@ -206,5 +213,15 @@ describe('diagramDropParentAt', () => {
     };
     expect(diagramDropParentAt(view as never, { x: 400, y: 300 }, null)).toBe('inner');
     expect(diagramDropParentAt(view as never, { x: 150, y: 300 }, null)).toBeNull();
+  });
+
+  it('keeps an insert on a header its layout draws out of the region', () => {
+    const scene = createScene<Record<string, unknown>, 'main', RectPose>({ systemLayers: [{ id: 'main' }], registry: withDiagramRegistry() });
+    scene.add({
+      id: 'k', kind: 'group', layer: 'main', pose: { x: 0, y: 0, width: 200, height: 120 },
+      data: { diagram: { outline: 'rect', container: { role: 'container' } } }, layout: CONTAINER_LAYOUTS['diagram:container'],
+    } as never);
+    expect(diagramDropParentAt(scene as never, { x: 100, y: 10 }, null)).toBe(null);
+    expect(diagramDropParentAt(scene as never, { x: 100, y: 80 }, null)).toBe('k');
   });
 });

@@ -95,11 +95,17 @@ export function laneStackLayout(opts: LaneStackOptions): LayoutStrategy<RectPose
     if (children.some((c) => c.id === titleIdOf(container.id))) poses.set(titleIdOf(container.id), titlePose(bounds, headerOf(container)));
     return poses;
   };
-  /** The pool sized to hold `lanes`, and where they sit in it. A pool left with no lane keeps its size. */
-  const resized = (container: LayoutContainer, children: readonly Lane[], lanes: readonly Lane[]): LayoutArrival<RectPose> => {
+  /** The pool sized to hold `lanes`, and where they sit in it. A pool left with no lane keeps its size; one that
+   *  `grows` never shrinks, its last lane taking up the room the others leave. */
+  const resized = (container: LayoutContainer, children: readonly Lane[], lanes: readonly Lane[], grows = false): LayoutArrival<RectPose> => {
     if (lanes.length === 0) return { poses: withTitle(container, children, new Map()) };
     const sizes = sized(lanes);
-    const total = sizes.reduce((s, l) => s + l.size, 0);
+    let total = sizes.reduce((s, l) => s + l.size, 0);
+    const room = along(container.bounds) - total;
+    if (grows && room > 0) {
+      sizes[sizes.length - 1]!.size += room;
+      total += room;
+    }
     const bounds = axis === 'y' ? { ...container.bounds, height: total } : { ...container.bounds, width: total };
     return { poses: withTitle(container, children, stackedLanes(axis, bounds, headerOf(container), sizes), bounds), bounds };
   };
@@ -166,7 +172,7 @@ export function laneStackLayout(opts: LaneStackOptions): LayoutStrategy<RectPose
       dropOpsFor(children, drop, shifted(container, children, drop, target), { drop: 'Move lane', shift: 'Shift lane' },
         (a, b) => a.x === b.x && a.y === b.y),
 
-    arrive: (container, children) => resized(container, children, lanesOf(container, children)),
+    arrive: (container, children) => resized(container, children, lanesOf(container, children), true),
     depart: (container, children) => resized(container, children, lanesOf(container, children)),
 
     dropRegion(container) {

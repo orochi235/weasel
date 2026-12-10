@@ -14,7 +14,7 @@ import type { NodeStyle } from '../dataTypes';
 import { diagramThemeOf } from '../theme/resolve';
 import { themeWrites, type ThemedScene } from '../theme/themeWrites';
 import { DIAGRAM_THEME_KEY } from '../theme/types';
-import { laneMiddle, poolHeader, regionAxisOf, stackedLanes } from './laneStack';
+import { laneMiddle, MIN_LANE_SIZE, poolHeader, regionAxisOf, stackedLanes } from './laneStack';
 import { firstLaneTitles, firstLanes, poolHolding, regionSpecs, type ContainerBuildOptions } from './regionSpecs';
 import { bodyBox, diagramContainerOf, regionHeaderOf, titleIdOf, type DiagramContainer } from './trait';
 import { EPS, type Rect } from '@weasel-js/geom';
@@ -107,7 +107,7 @@ function poolBox(scene: AnyScene, pool: { id: NodeId; pose: unknown }) {
 
 /** Whether restacking pool `poolId` would write a locked node: the pool, its title, a lane of `kept` (which lead the
  *  stack) not already where the stack puts it, or a lane of `moved` or anything one of those holds. */
-function restackLocked(scene: AnyScene, poolId: NodeId, kept: readonly NodeId[], moved: readonly NodeId[]): boolean {
+export function restackLocked(scene: AnyScene, poolId: NodeId, kept: readonly NodeId[], moved: readonly NodeId[]): boolean {
   const pool = scene.get(poolId);
   const trait = pool === undefined ? null : diagramContainerOf(pool);
   if (pool === undefined || trait === null) return false;
@@ -118,7 +118,8 @@ function restackLocked(scene: AnyScene, poolId: NodeId, kept: readonly NodeId[],
   // A lane's place in the pool is read back through its world pose, so it carries rounding as large as the pool's.
   const scale = Math.max(1, Math.abs(box.x) + box.width, Math.abs(box.y) + box.height);
   const near = (a: number, b: number) => Math.abs(a - b) <= EPS * scale;
-  const sizes = kept.map((id, k) => ({ id: id as string, size: (axis === 'y' ? at[k]?.height : at[k]?.width) ?? 0 }));
+  // Sized as the pool's layout writes them, at least MIN_LANE_SIZE.
+  const sizes = kept.map((id, k) => ({ id: id as string, size: Math.max(MIN_LANE_SIZE, (axis === 'y' ? at[k]?.height : at[k]?.width) ?? 0) }));
   const stacked = stackedLanes(axis, local, regionHeaderOf(pool) ?? poolHeader(axis), sizes);
   const shifted = kept.filter((id, k) => {
     const p = at[k];
@@ -138,7 +139,7 @@ export function addLaneLocked(scene: AnyScene, poolId: string, index?: number): 
 /**
  * Add a lane to `poolId` before the lane at `index`, or at the end of the
  * stack when `index` is absent or past the last lane, as one history entry.
- * The pool grows to hold it. Returns the new lane's id, or null, changing
+ * The pool grows to hold it; one with no lanes keeps its size, the lane filling it. Returns the new lane's id, or null, changing
  * nothing, when `poolId` is not a pool or the add would move or restyle a
  * locked node. Throws a `RangeError` for a negative or fractional `index`.
  */
