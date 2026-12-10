@@ -179,11 +179,12 @@ export function rowHeights(spec: BodySpec, measure?: MeasureRowText): number[] {
   return spec.rows.map((row) => measureRow(row, measure).height);
 }
 
-/**
- * The smallest box `spec`'s rows fit in. A node's pose is maxed against this,
- * never set to it.
- */
-export function measureBody(spec: BodySpec, measure?: MeasureRowText): BodyFloor {
+/** What `spec`'s rows need: the content box they fit in, padding included, and a header's band above it.
+ *  `content` is `undefined` for a header with no rows under it. */
+export function bodyNeedOf(spec: BodySpec, measure?: MeasureRowText): {
+  content?: Pick<Bounds, 'width' | 'height'>;
+  band?: Pick<Bounds, 'width' | 'height'>;
+} {
   const padding = spec.padding ?? DEFAULT_PADDING;
   const gap = spec.gap ?? DEFAULT_GAP;
   const { header, rows } = splitHeader(spec.rows);
@@ -194,15 +195,23 @@ export function measureBody(spec: BodySpec, measure?: MeasureRowText): BodyFloor
     width = Math.max(width, m.width);
     height += m.height + (i > 0 ? gap : 0);
   }
+  const content = header !== undefined && rows.length === 0 ? undefined : { width: width + padding * 2, height: height + padding * 2 };
+  if (header === undefined) return { content };
+  const band = measureRow(header, measure);
+  return { content, band: { width: band.width + padding * 2, height: band.height } };
+}
+
+/**
+ * The smallest box `spec`'s rows fit in. A node's pose is maxed against this,
+ * never set to it.
+ */
+export function measureBody(spec: BodySpec, measure?: MeasureRowText): BodyFloor {
+  const { content, band } = bodyNeedOf(spec, measure);
   // The rows fit the *content* box; the node's own box has to be whatever
   // contains that, or a diamond's label lands outside the diamond.
-  const box = header !== undefined && rows.length === 0 ? { width: 0, height: 0 } : boxForContent(spec.outline, {
-    width: width + padding * 2,
-    height: height + padding * 2,
-  });
-  if (header === undefined) return { minWidth: box.width, minHeight: box.height };
-  const band = measureRow(header, measure);
-  return { minWidth: Math.max(box.width, band.width + padding * 2), minHeight: box.height + band.height };
+  const box = content === undefined ? { width: 0, height: 0 } : boxForContent(spec.outline, content);
+  if (band === undefined) return { minWidth: box.width, minHeight: box.height };
+  return { minWidth: Math.max(box.width, band.width), minHeight: box.height + band.height };
 }
 
 /** `rows` with its header taken off the front. Throws on a header anywhere else. */

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { boundsOfPath, rectPath } from '@weasel-js/core';
 import { boxForContent, contentBox, outlineDetail, outlinePath, type Bounds } from '../outline';
-import { outlineFromD, outlineRegistry, registerOutline } from './table';
+import { onOutlinesChange, outlineFromD, outlineRegistry, registerOutline } from './table';
 
 const BOX: Bounds = { x: 10, y: 20, width: 100, height: 40 };
 
@@ -71,6 +71,18 @@ describe('registerOutline', () => {
     expect(outlinePath('diamond', BOX)).toEqual(rectPath(10, 20, 100, 40));
     dispose();
     expect(outlinePath('diamond', BOX)).toEqual(before);
+  });
+});
+
+describe('onOutlinesChange', () => {
+  it('keeps calling a listener subscribed twice after one of its subscriptions ends', () => {
+    const fn = vi.fn();
+    const first = onOutlinesChange(fn);
+    const second = onOutlinesChange(fn);
+    onTestFinished(second);
+    first();
+    registerOutline('test:watched', { path: (b) => rectPath(b.x, b.y, b.width, b.height) })();
+    expect(fn).toHaveBeenCalled();
   });
 });
 

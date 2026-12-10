@@ -12,6 +12,7 @@ import { placeContainers, containerSpecs } from './dataContainerPlace';
 import { containerLayoutNodes, resolveContainers, type ContainerLayout } from './dataContainers';
 import { clusterSpecs, resolveClusters, type ResolvedCluster } from './dataClusters';
 import { bodyLayoutOf } from './bodyRelayout';
+import { growToFit } from './bodyFit';
 import { bodyTrait, measureBody, growToBody, type BodySpec, type MeasureRowText, type Row, type RowTextStyle } from './body';
 import { buildBody } from './buildBody';
 import { measureInFace } from './faceMeasure';
@@ -207,10 +208,10 @@ function mainSpecs(data: DiagramData, opts: DiagramSceneOptions): DiagramSpec[] 
     // A collapsed node keeps the width its rows would give it open, so it does not jump on a toggle.
     const floor = measureBody(bodies[i]!, measure);
     const width = folded(n) ? Math.max(floor.minWidth, measureBody({ ...bodies[i]!, rows: n.rows! }, measure).minWidth) : floor.minWidth;
-    const pose = growToBody(
-      { ...(n.at ?? { x: i, y: i }), width: n.width ?? opts.minWidth ?? MIN_WIDTH, height: folded(n) ? 0 : n.height ?? 0 },
-      { minWidth: width, minHeight: floor.minHeight },
-    );
+    const at = { ...(n.at ?? { x: i, y: i }), width: n.width ?? opts.minWidth ?? MIN_WIDTH, height: folded(n) ? 0 : n.height ?? 0 };
+    const pose = folded(n)
+      ? growToBody(at, { minWidth: width, minHeight: floor.minHeight })
+      : growToFit(at, bodies[i]!, measure, floor);
     const { ports, outline, margin } = bodyTrait(bodies[i]!, pose, measure);
     return { id: n.id, bounds: pose, pinned: n.pinned === true, ...(ports !== undefined ? { ports } : {}),
       ...(outline !== undefined ? { outline } : {}), ...(margin !== undefined ? { margin } : {}) };

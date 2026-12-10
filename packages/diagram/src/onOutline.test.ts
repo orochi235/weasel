@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { PathBuilder } from '@weasel-js/core/math';
+import { boundsOfPath } from '@weasel-js/geom';
+import { outlinePath } from './outline';
 import { outlinePolyline, outlineRings, portsOnOutline, rayHit } from './onOutline';
 import { portsOf } from './ports';
 import type { Bounds } from './outline';
@@ -43,10 +45,10 @@ describe('outlineRings', () => {
   });
 
   it('puts a port on a piece of the shape, never on the step between two pieces', () => {
-    // The ray to the north-west corner leaves the body's top edge at (40, 40),
-    // and passes beside the head; the step from body to head would meet it at (26.7, 26.7).
+    // The ray to the painted box's north-west corner, (20, 0), leaves the body's top edge at (44, 40),
+    // and passes beside the head; the step from body to head would meet it at (30.9, 18.2).
     const [moved] = portsOnOutline([port(0, 0)], twoPiece, SQUARE);
-    expect(moved!.point.x).toBeCloseTo(40);
+    expect(moved!.point.x).toBeCloseTo(44);
     expect(moved!.point.y).toBeCloseTo(40);
   });
 });
@@ -119,6 +121,17 @@ describe('portsOf — on the outline', () => {
   it("keeps a rect's ports on its bounds", () => {
     const ports = portsOf(node('rect'), BOX);
     expect(ports.find((p) => p.id === 'e')!.point).toEqual({ x: 100, y: 20 });
+  });
+
+  it("puts a figure's side ports on the figure it draws over its label strip", () => {
+    const b = { x: 0, y: 0, width: 40, height: 160 };
+    const figure = boundsOfPath(outlinePath('event', b));
+    const ports = portsOf(node('event'), b);
+    for (const [id, x] of [['e', 40], ['w', 0]] as const) {
+      const p = ports.find((q) => q.id === id)!.point;
+      expect(p.x).toBeCloseTo(x, 3);
+      expect(p.y).toBeCloseTo(figure.y + figure.height / 2, 3);
+    }
   });
 
   it('leaves a participant with no outline on its bounds', () => {

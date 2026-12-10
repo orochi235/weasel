@@ -25,7 +25,7 @@ describe('reading a Mermaid architecture diagram', () => {
     expect(node('disk1').outline).toBe('disk');
     expect(node('fn').outline).toBe('roundRect');
     expect(node('web')).toEqual({ id: 'web', lines: ['Web App'], outline: 'roundRect' });
-    expect(node('mid')).toMatchObject({ lines: [], outline: 'start', width: 12, height: 12 });
+    expect(node('mid')).toMatchObject({ lines: [], outline: 'start', width: 12, height: 24 });
   });
 
   it('reads groups as containers, nested by `in`', () => {

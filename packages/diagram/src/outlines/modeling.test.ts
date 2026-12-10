@@ -26,6 +26,13 @@ describe('component', () => {
     expect(c.x + c.width).toBeLessThanOrEqual(glyph.x + 1e-9);
   });
 
+  it('leaves its rows room beside the glyph in a narrow box', () => {
+    const b = { x: 0, y: 0, width: 55, height: 70 };
+    const c = contentBox('component', b);
+    expect(c.width).toBeGreaterThanOrEqual(20);
+    expect(c.x + c.width).toBeLessThanOrEqual(boundsOfPath(outlineDetail('component', b)!).x);
+  });
+
   it('draws its glyph at full size in a roomy box', () => {
     const got = boundsOfPath(outlineDetail('component', { x: 0, y: 0, width: 240, height: 160 })!);
     expect(got.width).toBeCloseTo(17, 5);

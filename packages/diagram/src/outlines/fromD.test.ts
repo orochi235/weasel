@@ -4,7 +4,7 @@ import { outlineFromD, parseUnitD } from './fromD';
 const SQUARE = 'M0 0H1V1H0Z';
 
 describe('parseUnitD', () => {
-  it.each(['M0.5 0.5', 'M0 0M1 1'])('reports path data that only moves, %s', (d) => {
+  it.each(['M0.5 0.5', 'M0 0M1 1', 'M0 0Z', 'M0.5 0.5ZM0.2 0.2Z'])('reports path data that only moves or closes, %s', (d) => {
     const problems: string[] = [];
     expect(parseUnitD(d, (m) => problems.push(m)).ok).toBe(false);
     expect(problems).toEqual(['it draws nothing']);
@@ -30,5 +30,12 @@ describe('outlineFromD content', () => {
   it('accepts a box that fills the unit square', () => {
     expect(() => outlineFromD(SQUARE, { content: { x: 0, y: 0, width: 1, height: 1 } })).not.toThrow();
     expect(() => outlineFromD(SQUARE, { content: { x: 0.25, y: 0.5, width: 0.75, height: 0.5 } })).not.toThrow();
+  });
+
+  it('keeps the content box it was given when the caller later changes that object', () => {
+    const content = { x: 0, y: 0, width: 0.5, height: 0.5 };
+    const outline = outlineFromD(SQUARE, { content });
+    content.width = 0;
+    expect(outline.boxForContent!({ width: 10, height: 10 })).toEqual({ width: 20, height: 20 });
   });
 });

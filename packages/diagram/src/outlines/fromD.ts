@@ -1,5 +1,5 @@
 import type { Path } from '@weasel-js/core/math';
-import { PATH_M, pathFromD, transformPath } from '@weasel-js/geom';
+import { PATH_M, PATH_Z, pathFromD, transformPath } from '@weasel-js/geom';
 import type { Bounds, OutlineDef } from './types';
 
 /** Parse unit-square path data, reporting each command that does not parse and a path that draws nothing.
@@ -10,7 +10,7 @@ export function parseUnitD(d: string, onProblem?: (message: string) => void): { 
     ok = false;
     onProblem?.(message);
   });
-  if (path.kind === 'polygon' && path.commands.every((c) => c === PATH_M)) {
+  if (path.kind === 'polygon' && path.commands.every((c) => c === PATH_M || c === PATH_Z)) {
     ok = false;
     onProblem?.('it draws nothing');
   }
@@ -35,7 +35,8 @@ const unitMatrix = (b: Bounds): [number, number, number, number, number, number]
 export function outlineFromD(d: string, opts: { detail?: string; content?: Bounds } = {}): OutlineDef {
   const path = strictD(d, 'path data');
   const detail = opts.detail === undefined ? undefined : strictD(opts.detail, 'detail');
-  const unit = opts.content ?? { x: 0, y: 0, width: 1, height: 1 };
+  const { x, y, width, height } = opts.content ?? { x: 0, y: 0, width: 1, height: 1 };
+  const unit = { x, y, width, height };
   if (!(unit.width > 0 && unit.height > 0 && Number.isFinite(unit.width) && Number.isFinite(unit.height))) {
     throw new RangeError(`outlineFromD: content must have a finite, positive width and height, not ${unit.width}×${unit.height}`);
   }

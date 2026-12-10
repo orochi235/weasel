@@ -90,18 +90,28 @@ const ellipse: OutlineDef = {
   boxForContent: (c) => ({ width: c.width * Math.SQRT2, height: c.height * Math.SQRT2 }),
 };
 
-/** A stadium reports the flat span between its rounded ends, giving up a
- *  little height near them. Its inverse assumes the wide orientation and adds
- *  one height's worth of end caps. */
+/** A stadium's content along its long axis: the flat span between its rounded ends, full across, once that span is
+ *  at least the side of the square inscribed in an end's circle. Shorter, it reaches into the ends, giving up height,
+ *  by half the span's shortfall, so a square stadium (a circle) still offers half that square's side and the content
+ *  widens with every widening of the box. Its inverse assumes the wide orientation. */
+const stadiumSpan = (long: number, across: number): { inset: number; along: number; across: number } => {
+  const r = across / 2;
+  const flat = Math.max(long - across, 0);
+  const reach = Math.max(0, (r * Math.SQRT2 - flat) / 4);
+  return { inset: r - reach, along: flat + reach * 2, across: 2 * Math.sqrt(Math.max(r * r - reach * reach, 0)) };
+};
+
 const stadium: OutlineDef = {
   path: ({ x, y, width: w, height: h }) => stadiumPath(x, y, w, h),
   content: ({ x, y, width: w, height: h }) => {
-    const r = Math.min(w, h) / 2;
-    return w >= h
-      ? { x: x + r, y, width: Math.max(w - r * 2, 0), height: h }
-      : { x, y: y + r, width: w, height: Math.max(h - r * 2, 0) };
+    if (w >= h) {
+      const s = stadiumSpan(w, h);
+      return { x: x + s.inset, y: y + (h - s.across) / 2, width: s.along, height: s.across };
+    }
+    const s = stadiumSpan(h, w);
+    return { x: x + (w - s.across) / 2, y: y + s.inset, width: s.across, height: s.along };
   },
-  boxForContent: (c) => ({ width: c.width + c.height, height: c.height }),
+  boxForContent: (c) => ({ width: Math.max(c.width, c.height / Math.SQRT2) + c.height, height: c.height }),
 };
 
 /** A rect with semicircular ends — the Minkowski sum of a segment and a disc,
