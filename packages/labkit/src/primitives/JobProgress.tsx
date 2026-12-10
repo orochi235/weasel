@@ -25,6 +25,12 @@ export function JobProgress({ job, className }: JobProgressProps) {
   // Only a running job sweeps: one that ended without a total says how it ended.
   const sweeping = !determinate && status === 'running';
   const fraction = determinate ? handled / range : status === 'done' ? 1 : 0;
+  // One that ended without a total reports its full or empty bar as a fraction of 1, and how it ended.
+  const value = determinate
+    ? { now: handled, max: range, text: undefined }
+    : sweeping
+      ? null
+      : { now: fraction, max: 1, text: status === 'done' ? 'Done' : 'Failed' };
   const cls = ['lk-job', `lk-job--${status}`, className].filter(Boolean).join(' ');
 
   return (
@@ -33,9 +39,10 @@ export function JobProgress({ job, className }: JobProgressProps) {
         className={`lk-job__track${sweeping ? ' lk-job__track--indeterminate' : ''}`}
         role="progressbar"
         aria-label="Job progress"
-        aria-valuenow={determinate ? handled : undefined}
-        aria-valuemin={determinate ? 0 : undefined}
-        aria-valuemax={determinate ? range : undefined}
+        aria-valuenow={value?.now}
+        aria-valuemin={value ? 0 : undefined}
+        aria-valuemax={value?.max}
+        aria-valuetext={value?.text}
       >
         {/* Scaling a full-width bar keeps the fill off the layout path, so
             progress updates never reflow the status bar. */}
