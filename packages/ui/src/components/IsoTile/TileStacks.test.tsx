@@ -93,6 +93,15 @@ describe('TileStacks', () => {
     expect(onTrace.mock.calls).toEqual([['a'], ['b'], ['a'], [null]]);
   });
 
+  it('clears the trace when the hovered tile goes away', () => {
+    const onTrace = vi.fn();
+    const { container, rerender } = draw({ onTrace });
+    fireEvent.pointerEnter(tiles(container)[1]!);
+    rerender(<TileStacks aria-label="Passes" columns={[[COLUMNS[0]![0]!]]} onTrace={onTrace} />);
+    expect(onTrace.mock.calls).toEqual([['b'], [null]]);
+    expect(container.querySelector('svg')!.getAttribute('class')).not.toMatch(/tracing/);
+  });
+
   it('shows the trace it is given, and fades nothing for a key it does not hold', () => {
     const { container, rerender } = draw({ traced: 'b' });
     expect(traced(container)).toEqual([false, true, false]);

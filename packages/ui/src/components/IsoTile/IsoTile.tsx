@@ -1,4 +1,4 @@
-import type { KeyboardEvent, ReactElement, ReactNode } from 'react';
+import { type KeyboardEvent, type ReactElement, type ReactNode, useEffect, useRef } from 'react';
 import { sideFaceOf, topFaceOf } from './isoGeometry';
 import s from './IsoTile.module.css';
 
@@ -30,10 +30,11 @@ export interface IsoTileProps {
   /** Marks the tile `data-traced`, so a tone can restyle the traced tile (`.mine[data-traced]`). */
   traced?: boolean;
   onPointerEnter?: () => void;
+  /** The pointer leaving, or the tile unmounting while hovered. */
   onPointerLeave?: () => void;
   /** Keyboard focus arriving, on a tile that has `onClick`. */
   onFocus?: () => void;
-  /** Keyboard focus leaving, on a tile that has `onClick`. */
+  /** Keyboard focus leaving, or the tile unmounting while focused, on a tile that has `onClick`. */
   onBlur?: () => void;
   /** Given, the tile shows a pointer cursor, hears clicks, and is a button named by its `name`: it takes focus and
    *  answers Enter and Space. */
@@ -53,15 +54,16 @@ export function IsoTile({
   x, y, width, height, depth, tone, title, name = title, traced = false, onPointerEnter, onPointerLeave, onFocus, onBlur, onClick, children,
 }: IsoTileProps): ReactElement {
   const box = { x, y, width, height, depth };
+  const { enter, leave, gain, lose } = useHeldUntilUnmount(onPointerEnter, onPointerLeave, onFocus, onBlur);
   const className = [s.tile, tone, onClick ? s.pickable : ''].filter(Boolean).join(' ');
   const press = onClick && ((e: KeyboardEvent) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     e.preventDefault();
     if (!e.repeat) onClick();
   });
-  const button = onClick ? { role: 'button', tabIndex: 0, 'aria-label': name, onKeyDown: press, onFocus, onBlur } : {};
+  const button = onClick ? { role: 'button', tabIndex: 0, 'aria-label': name, onKeyDown: press, onFocus: gain, onBlur: lose } : {};
   return (
-    <g className={className} data-traced={traced ? '' : undefined} onPointerEnter={onPointerEnter} onPointerLeave={onPointerLeave}
+    <g className={className} data-traced={traced ? '' : undefined} onPointerEnter={enter} onPointerLeave={leave}
       onClick={onClick} {...button}>
       {title !== undefined && <title>{title}</title>}
       <rect className={s.face} x={x} y={y} width={width} height={height} />
@@ -70,4 +72,31 @@ export function IsoTile({
       {children}
     </g>
   );
+}
+
+/** Wraps a tile's hover and focus handlers so that unmounting while hovered or focused still hears the leave or blur,
+ *  which React never fires for a removed element. */
+function useHeldUntilUnmount(onEnter?: () => void, onLeave?: () => void, onFocus?: () => void, onBlur?: () => void) {
+  const held = useRef({ hovered: false, focused: false, onLeave, onBlur });
+  useEffect(() => {
+    held.current.onLeave = onLeave;
+    held.current.onBlur = onBlur;
+  });
+  useEffect(() => {
+    const h = held.current;
+    return () => {
+      if (h.hovered) h.onLeave?.();
+      if (h.focused) h.onBlur?.();
+    };
+  }, []);
+  const mark = (key: 'hovered' | 'focused', on: boolean, then?: () => void) => () => {
+    held.current[key] = on;
+    then?.();
+  };
+  return {
+    enter: mark('hovered', true, onEnter),
+    leave: mark('hovered', false, onLeave),
+    gain: mark('focused', true, onFocus),
+    lose: mark('focused', false, onBlur),
+  };
 }
