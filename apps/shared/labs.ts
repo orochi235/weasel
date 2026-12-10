@@ -4,14 +4,20 @@ import ports from '../../scripts/dev-ports.json' with { type: 'json' };
 // The dev servers each run on their own port, so a dev link names its host; built, the labs share one site.
 const dev = import.meta.env.DEV;
 
+/** The dev server on `port` of the machine serving this page, so a lab browsed from another machine on the LAN links
+ *  to its own server's labs rather than the browsing machine's. */
+export function devOrigin(port: number, at: Pick<Location, 'protocol' | 'hostname'> | undefined = globalThis.location): string {
+  return `${at?.protocol ?? 'http:'}//${at?.hostname || 'localhost'}:${port}`;
+}
+
 export const FORGE_LAB: LabPage = {
   label: 'weaselforge',
-  href: dev ? `http://localhost:${ports.forge}` : '/weasel/docs/ui/forge/',
+  href: dev ? devOrigin(ports.forge) : '/weasel/docs/ui/forge/',
 };
 
 export const PALETTE_LAB: LabPage = {
   label: 'Palette lab',
-  href: dev ? `http://localhost:${ports.themeEditor}/weasel/theme-editor/` : '/weasel/theme-editor/',
+  href: dev ? `${devOrigin(ports.themeEditor)}/weasel/theme-editor/` : '/weasel/theme-editor/',
 };
 
 export const THEME_EDITOR_LAB: LabPage = {
@@ -26,7 +32,7 @@ export const THEME_PREFS_LAB: LabPage = {
 
 export const BADGE_LAB: LabPage = {
   label: 'Badge lab',
-  href: dev ? `http://localhost:${ports.uiLab}/weasel/ui-lab/` : '/weasel/ui-lab/',
+  href: dev ? `${devOrigin(ports.uiLab)}/weasel/ui-lab/` : '/weasel/ui-lab/',
 };
 
 export const BADGE_SHAPES_LAB: LabPage = {
