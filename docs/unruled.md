@@ -5399,3 +5399,9 @@ Calls the lanes made without a ruling:
 - 2026-12-09 (the fixer's call): devtools' client gives up a handshake after a fixed 5 seconds with no `sup`, kept
   private rather than an option on a published type, and a late `sup` still moves the client to `connected`
   (devtools D23, 7febcde7ad).
+
+## Audit scour fix 617 (2026-12-09): diagram's sequence authoring
+
+- 2026-12-09 (the fixer's call): `addBox` taking members out of the middle of another box gathers them just past
+  that box's last member, so the box they left keeps its remaining members side by side; splitting the old box, or
+  refusing the new one, were the alternatives (diagram.sequence.authoring D1).

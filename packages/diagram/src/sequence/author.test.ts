@@ -77,6 +77,14 @@ describe('boxes', () => {
     expect(addBox(data, { id: 'b1', members: ['zed'] })).toBe(data);
   });
 
+  it('gathers a box taken from the middle of another past that box\'s last member, so neither straddles the other', () => {
+    const all = addBox(data, { id: 'b1', members: ['a', 'b', 'c'] });
+    const split = addBox(all, { id: 'b2', members: ['b'] });
+    expect(ids(split)).toEqual(['a', 'c', 'b']);
+    expect(split.boxes).toEqual([{ id: 'b1', members: ['a', 'c'] }, { id: 'b2', members: ['b'] }]);
+    expect(ids(addBox(all, { id: 'b2', members: ['a'] }))).toEqual(['a', 'b', 'c']);
+  });
+
   it('removes a box and leaves its members', () => {
     const boxed = addBox(data, { id: 'b1', members: ['b'] });
     expect(removeBox(boxed, 'b1')).toEqual(data);

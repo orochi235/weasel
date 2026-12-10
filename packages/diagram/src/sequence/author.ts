@@ -90,24 +90,37 @@ export function setParticipantOutline(data: SequenceData, id: string, outline: O
  * `box` drawn around its members: ids naming no participant are dropped, each
  * member leaves any box it was in (one left empty goes), and the members are
  * gathered side by side where the first of them stands, since a box spans
- * every column between its ends. Nothing changes for a box naming no one, or
- * whose id is taken.
+ * every column between its ends. Where that place falls inside a box the
+ * members leave, they are gathered just past its last member instead, so it
+ * still spans only its own. Nothing changes for a box naming no one, or whose
+ * id is taken.
  */
 export function addBox(data: SequenceData, box: SeqBox): SequenceData {
   const members = data.participants.filter((p) => box.members.includes(p.id));
   if (members.length === 0 || seqIdTaken(data, box.id)) return data;
   const taken = new Set(members.map((p) => p.id));
   const first = data.participants.findIndex((p) => taken.has(p.id));
-  const before = data.participants.slice(0, first).filter((p) => !taken.has(p.id));
-  const after = data.participants.slice(first).filter((p) => !taken.has(p.id));
+  const rest = data.participants.filter((p) => !taken.has(p.id));
   const others = (data.boxes ?? []).flatMap((b) => {
     const left = b.members.filter((m) => !taken.has(m));
     return left.length === 0 ? [] : [left.length === b.members.length ? b : { ...b, members: left }];
   });
+  const at = outsideBoxes(rest, others, data.participants.slice(0, first).filter((p) => !taken.has(p.id)).length);
   return {
-    ...data, participants: [...before, ...members, ...after],
+    ...data, participants: [...rest.slice(0, at), ...members, ...rest.slice(at)],
     boxes: [...others, { ...box, members: members.map((p) => p.id) }],
   };
+}
+
+/** `at`, an index among `participants`, moved past the last member of any of `boxes` it would fall between. */
+function outsideBoxes(participants: readonly SeqParticipant[], boxes: readonly SeqBox[], at: number): number {
+  const index = new Map(participants.map((p, i) => [p.id, i]));
+  let out = at;
+  for (const b of boxes) {
+    const places = b.members.map((m) => index.get(m) ?? -1);
+    if (Math.min(...places) < out && Math.max(...places) >= out) out = Math.max(...places) + 1;
+  }
+  return out;
 }
 
 /** Box `id` removed; its members stay. */
