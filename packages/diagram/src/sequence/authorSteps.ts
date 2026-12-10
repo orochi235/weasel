@@ -204,7 +204,7 @@ function withFragment(data: SequenceData, id: string, fn: (f: SeqFragment) => Se
 export function addSection(data: SequenceData, id: string, label?: string, index?: number): SequenceData {
   return withFragment(data, id, (f) => {
     if (!SEQ_MULTI_SECTION.has(f.type)) return f;
-    const at = Math.max(1, Math.min(index ?? f.sections.length, f.sections.length));
+    const at = Math.max(0, Math.min(index ?? f.sections.length, f.sections.length));
     const section = { ...(label ? { label } : {}), steps: [] };
     return { ...f, sections: [...f.sections.slice(0, at), section, ...f.sections.slice(at)] };
   });

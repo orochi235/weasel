@@ -108,6 +108,11 @@ describe('fragments', () => {
     expect(removeSection(loop, 'L', 0)).toBe(loop);
   });
 
+  it('adds a section at the index it is given, first included', () => {
+    const f = findStep(addSection(data, 'f1', 'is away', 0).steps, 'f1');
+    expect(f?.kind === 'fragment' && f.sections.map((s) => s.label)).toEqual(['is away', 'is well', 'is sick']);
+  });
+
   it('retypes a fragment only to a type that holds its sections', () => {
     expect(findStep(setFragmentType(data, 'f1', 'par').steps, 'f1')).toMatchObject({ type: 'par' });
     expect(setFragmentType(data, 'f1', 'loop')).toBe(data);
