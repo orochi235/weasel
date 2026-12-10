@@ -206,5 +206,5 @@ export const domButton: HeadlessComponent<DomButtonState, ButtonLayout, DomTarge
     const fills = state.fullWidth && !state.iconOnly && Number.isFinite(c.maxWidth);
     return measureButton(buttonFaceOf(state, state.labelText), fills ? { ...c, minWidth: Math.max(c.minWidth, c.maxWidth) } : c, env);
   },
-  draw: ({ labelText: _, ...props }, target) => <Button ref={target.ref} {...props} size={props.size ?? 'md'} />,
+  draw: ({ labelText: _, ...props }, target) => <Button {...props} ref={target.ref} size={props.size ?? 'md'} />,
 };

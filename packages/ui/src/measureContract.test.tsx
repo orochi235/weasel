@@ -1,7 +1,8 @@
+import { createRef } from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { UNBOUNDED, type MeasureEnv } from '@weasel-js/ui-logic';
-import { buttonFaceOf, domButton } from './components/Button';
+import { buttonFaceOf, domButton, type DomButtonState } from './components/Button';
 import { domItemList, itemListFaceOf } from './components/ItemList';
 import { nodeText } from './nodeText';
 import { ControlSizeScope } from './components/ControlSize';
@@ -37,6 +38,13 @@ describe('domButton', () => {
     const offered = { minWidth: 20, maxWidth: 200, minHeight: 0, maxHeight: Infinity };
     expect(domButton.measure({ fullWidth: true, children: 'Go' }, offered, env).width).toBe(200);
     expect(domButton.measure({ fullWidth: true, children: 'Go' }, UNBOUNDED, env).width).toBe(36);
+  });
+
+  it('hands the target ref the button it draws, over a ref among the props', () => {
+    const target = createRef<HTMLButtonElement>();
+    const own = createRef<HTMLButtonElement>();
+    render(domButton.draw({ children: 'Save', ref: own } as DomButtonState, { ref: target }));
+    expect(target.current).toBe(screen.getByRole('button'));
   });
 
   it('refuses to measure a link button, which the surrounding text sizes', () => {
