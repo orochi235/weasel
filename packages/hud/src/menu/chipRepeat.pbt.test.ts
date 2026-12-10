@@ -28,15 +28,16 @@ const chipAtPoint = (rows: readonly MenuNumberEntry[], p: number): MenuChip | nu
   return entry.disabled ? null : { entry, dir: (p - 1) % 2 === 0 ? -1 : 1 };
 };
 
-const canStep = (e: MenuNumberEntry, v: number, dir: 1 | -1) => (dir > 0 ? e.max === undefined || v < e.max : e.min === undefined || v > e.min);
-const from = (m: Model, r: Real, row: number) => m.values[row] ?? r.rows[row]!.min ?? 0;
+const clampRow = (e: MenuNumberEntry, v: number) => Math.min(e.max ?? Infinity, Math.max(e.min ?? -Infinity, v));
+const canStep = (e: MenuNumberEntry, v: number, dir: 1 | -1) => clampRow(e, v + dir) !== v;
+// A row with no value lands on its minimum at its first step.
+const from = (m: Model, r: Real, row: number) => {
+  const min = r.rows[row]!.min;
+  return m.values[row] ?? (min === undefined ? 0 : min - 1);
+};
 
 function step(m: Model, r: Real, row: number, dir: 1 | -1): void {
-  const e = r.rows[row]!;
-  let v = from(m, r, row) + dir;
-  if (e.min !== undefined) v = Math.max(e.min, v);
-  if (e.max !== undefined) v = Math.min(e.max, v);
-  m.values[row] = v;
+  m.values[row] = clampRow(r.rows[row]!, from(m, r, row) + dir);
 }
 
 function check(m: Model, r: Real): void {
@@ -53,6 +54,9 @@ const point = fc.nat({ max: 6 });
 
 const press = point.map((p) => cmd(`press ${p}`, (m, r) => {
   r.hold.press(p, 0);
+  // A press anywhere ends the hold before it, whether or not it lands on a chip.
+  m.held = null;
+  m.wait = null;
   const chip = chipAtPoint(r.rows, p);
   if (!chip) return;
   const row = r.rows.indexOf(chip.entry);

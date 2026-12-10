@@ -76,6 +76,15 @@ describe('a number row', () => {
     expect(keyStep(setup().entries, [0], '+').handled).toBe(false);
   });
 
+  it('reports a spin key as not taken while disabled or once the menu has closed', () => {
+    const off = setup(8, { disabled: true });
+    expect(off.c.spin(off.zoom, 'ArrowUp')).toBe(false);
+    const { c, zoom } = setup();
+    expect(c.spin(zoom, 'ArrowUp')).toBe(true);
+    c.key('Escape');
+    expect(c.spin(zoom, 'ArrowUp')).toBe(false);
+  });
+
   it('chooses nothing on Enter, and closes on nothing but a dismissal', () => {
     const { c, set, onClose } = setup();
     c.hover(0, 1);
@@ -86,11 +95,14 @@ describe('a number row', () => {
     expect(set).not.toHaveBeenCalled();
   });
 
-  it('starts an unknown value from its lower bound', () => {
+  it('lands an unknown value on its lower bound at the first step either way', () => {
     const { c, zoom } = setup(null);
     expect(c.numberValue(zoom)).toBeUndefined();
     c.spin(zoom, 'ArrowUp');
-    expect(c.numberValue(zoom)).toBe(3);
+    expect(c.numberValue(zoom)).toBe(2);
+    const down = setup(null);
+    down.c.spin(down.zoom, 'ArrowDown');
+    expect(down.c.numberValue(down.zoom)).toBe(2);
   });
 });
 
@@ -164,6 +176,21 @@ describe('a text row', () => {
     c.key('Escape');
     c.setText(name, 'x');
     expect(set).not.toHaveBeenCalled();
+  });
+});
+
+describe('a value row whose setter throws', () => {
+  it('keeps the value it held, and passes a retry of the same value to the setter', () => {
+    let refuse = true;
+    const set = vi.fn((v: string) => { if (refuse) throw new Error(`no ${v}`); });
+    const name: MenuTextEntry = { kind: 'text', key: 'name', label: 'Name', value: 'a', set };
+    const c = createMenuController({ entries: [name], onClose: () => {} });
+    expect(() => c.setText(name, 'b')).toThrow('no b');
+    expect(c.textValue(name)).toBe('a');
+    refuse = false;
+    c.setText(name, 'b');
+    expect(set).toHaveBeenCalledTimes(2);
+    expect(c.textValue(name)).toBe('b');
   });
 });
 

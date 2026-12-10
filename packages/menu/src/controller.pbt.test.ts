@@ -71,11 +71,20 @@ function nextRow(rows: readonly MenuEntry[], at: number | null, dir: 1 | -1): nu
   return null;
 }
 
+/** The stack moved to `next`: a search typed into the old top level ends once the top level is another. */
+function moveTo(m: Model, next: Stack): void {
+  const n = Math.min(m.stack.length, next.length);
+  let changed = 0;
+  while (changed < n && m.stack[changed] === next[changed]) changed++;
+  if (next.length !== m.stack.length || changed < next.length - 1) m.typed = EMPTY_TYPEAHEAD;
+  m.stack = next;
+}
+
 function choose(m: Model, level: number, index: number): void {
   const e = levelOf(m.root, m.stack, level)[index];
   if (e?.kind !== 'item' || e.disabled) return;
   if (e.keepOpen) {
-    m.stack = [...m.stack.slice(0, level), index];
+    moveTo(m, [...m.stack.slice(0, level), index]);
     m.ran.push(e.key);
     t.count('kept open');
     return;
@@ -87,11 +96,11 @@ function choose(m: Model, level: number, index: number): void {
 function openAt(m: Model, level: number, index: number): void {
   const e = levelOf(m.root, m.stack, level)[index];
   const base = [...m.stack.slice(0, level), index];
-  m.stack = enabledSub(e) ? [...base, null] : base;
+  moveTo(m, enabledSub(e) ? [...base, null] : base);
 }
 
 function stepNumber(m: Model, e: MenuNumberEntry, dir: 1 | -1): void {
-  const from = m.numbers.get(e) ?? e.value ?? e.min ?? 0;
+  const from = m.numbers.get(e) ?? e.value ?? (e.min === undefined ? 0 : e.min - (e.step ?? 1));
   const next = spinKey(dir > 0 ? 'ArrowUp' : 'ArrowDown', from, { step: e.step ?? 1, min: e.min, max: e.max });
   if (next !== null && !Number.isNaN(next) && next !== from) m.numbers.set(e, next);
 }
@@ -104,13 +113,19 @@ function keyModel(m: Model, key: string, dir: MenuDirection): boolean {
   const at = m.stack[level] ?? null;
   const e = at === null ? undefined : rows[at];
   const before = m.stack;
-  const nav = (next: Stack) => { m.stack = next; if (!same(next, before)) m.typed = EMPTY_TYPEAHEAD; m.pending = null; return true; };
+  // A key that neither moves the stack nor acts leaves a pending submenu open.
+  const nav = (next: Stack, acts = false) => {
+    m.stack = next;
+    if (!same(next, before)) m.typed = EMPTY_TYPEAHEAD;
+    if (acts || !same(next, before)) m.pending = null;
+    return true;
+  };
   const inward = dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
   const outward = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
   const top = (i: number | null) => [...m.stack.slice(0, -1), i];
   const search = (step = typeaheadStep(rows, at, m.typed, key, m.now)): boolean => {
-    m.pending = null;
     m.typed = step.buffer;
+    if (step.hit !== null && step.hit !== at) m.pending = null;
     if (step.hit !== null) {
       expect(isRow(rows[step.hit]!)).toBe(true);
       m.stack = [...m.stack.slice(0, level), step.hit];
@@ -133,48 +148,48 @@ function keyModel(m: Model, key: string, dir: MenuDirection): boolean {
     case 'End': return nav(top(nextRow(rows, null, -1)));
     case 'Escape':
       if (level > 0) return nav(m.stack.slice(0, -1));
-      nav(m.stack);
+      nav(m.stack, true);
       m.closed = true;
       return true;
     case 'Tab':
-      nav(m.stack);
+      nav(m.stack, true);
       m.closed = true;
       return true;
     case 'Enter':
     case ' ':
       if (enabledSub(e)) return nav([...m.stack, firstRowOf(e.entries)]);
-      nav(m.stack);
+      nav(m.stack, e !== undefined && e.kind !== 'separator' && !e.disabled);
       if (e?.kind === 'item' && !e.disabled) choose(m, level, at!);
       return true;
   }
   if (key === inward) {
     if (enabledSub(e)) return nav([...m.stack, firstRowOf(e.entries)]);
-    nav(m.stack);
+    nav(m.stack, true);
     m.edges.push(1);
     return true;
   }
   if (key === outward) {
     if (level > 0) return nav(m.stack.slice(0, -1));
-    nav(m.stack);
+    nav(m.stack, true);
     m.edges.push(-1);
     return true;
   }
   if ((key === '+' || key === '=' || key === '-') && e?.kind === 'number' && !e.disabled) {
-    nav(m.stack);
+    nav(m.stack, true);
     stepNumber(m, e, key === '-' ? -1 : 1);
     t.count('stepped');
     return true;
   }
   if (!isOneChar(key) || key === ' ') return false;
-  m.pending = null;
   const letter = rows.findIndex((r) => isRow(r) && accessLetter(r.access) === foldText(key));
   if (letter >= 0) {
     const r = rows[letter]!;
     m.typed = EMPTY_TYPEAHEAD;
     t.count('access');
-    if (r.kind === 'item') { if (!r.disabled) choose(m, level, letter); return true; }
     if (r.kind === 'separator' || r.disabled) return true;
-    m.stack = r.kind === 'submenu' ? [...m.stack.slice(0, level), letter, firstRowOf(r.entries)] : [...m.stack.slice(0, level), letter];
+    if (r.kind === 'item') { m.pending = null; choose(m, level, letter); return true; }
+    const next = r.kind === 'submenu' ? [...m.stack.slice(0, level), letter, firstRowOf(r.entries)] : [...m.stack.slice(0, level), letter];
+    if (!same(next, m.stack)) { m.pending = null; moveTo(m, next); }
     return true;
   }
   return search();
@@ -189,7 +204,7 @@ function hoverModel(m: Model, level: number, row: number | null): void {
   if (sameRow && m.pending) return;
   m.pending = null;
   if (index === null && m.stack.length !== level + 1) return;
-  m.stack = [...m.stack.slice(0, level), index];
+  moveTo(m, [...m.stack.slice(0, level), index]);
   if (index !== null && enabledSub(rows[index])) m.pending = { level, index, at: m.now + SUBMENU_OPEN_MS };
 }
 
