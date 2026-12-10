@@ -63,7 +63,7 @@ describe('clipConvexPolygon', () => {
 
   it('turns a diamond into an octagon when the rect cuts every corner off', () => {
     const diamond = new Float32Array([0, -2, 0, 2, 0, 0, 0, 2, 0, -2, 0, 0]);
-    expect(cut(diamond, 4, { x0: -1, y0: -1, x1: 1, y1: 1 })).toHaveLength(8);
+    expect(cut(diamond, 4, { x0: -1.5, y0: -1.5, x1: 1.5, y1: 1.5 })).toHaveLength(8);
   });
 });
 
