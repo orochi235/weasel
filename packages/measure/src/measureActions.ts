@@ -4,7 +4,7 @@ import {
   type AnyScene, commitOps, type NodeId, SNAP_ANGLE_STEP, SNAP_ROLES, snapMods, createSpanSnap, createUnitFrameLookup,
 } from '@weasel-js/core';
 import {
-  measureBetween, measureEndsOf, withMeasureEnd,
+  measureBetween, measureEndsOf, samePoint, withMeasureEnd,
   type MeasureEnd, type MeasureFrameAt, type MeasurePoint,
 } from './measurement';
 import type { Measurements } from './measurements';
@@ -63,7 +63,7 @@ export function measureCreateAction(ms: Measurements): Action {
               ms.draft.set(null);
               if (reason !== 'commit' || !scene) return;
               const end = endAt(endCtx);
-              if (end.x === start.x && end.y === start.y) return;
+              if (samePoint(start, end)) return;
               const { id, op } = addMeasureOp(scene, ms.layer, start, end, between(end).frames);
               commitOps(deps, [op], 'Measure');
               ms.picked.set(id);

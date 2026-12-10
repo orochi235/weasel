@@ -37,6 +37,15 @@ describe('editing a measurement', () => {
     expect(rig.ids()).toEqual([]);
   });
 
+  it('keeps a measurement whose end is dragged onto its other end as it was, as adding one refuses no length', () => {
+    const rig = setup();
+    rig.measure({ x: 0, y: 0 }, { x: 50, y: 0 });
+    const [id] = rig.ids();
+    rig.deps['snap'] = sessionDep(rig.scene as unknown as AnyScene, [gridSource(10)]);
+    rig.drag(MEASURE_ACTION_IDS.drag, { x: 0, y: 0 }, { x: 52, y: 1 }, { affordance: onHit({ id: id!, part: 'start' }) });
+    expect(rig.ends(id!)).toEqual({ start: { x: 0, y: 0 }, end: { x: 50, y: 0 } });
+  });
+
   it('carries the whole measurement when the drag starts on its line', () => {
     const rig = setup();
     rig.measure({ x: 0, y: 0 }, { x: 50, y: 0 });

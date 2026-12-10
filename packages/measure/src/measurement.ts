@@ -76,9 +76,14 @@ export type MeasureFrameAt = (p: MeasurePoint) => NodeId | null;
 export type MeasureEnd = 'start' | 'end';
 
 
+/** Whether `a` and `b` are the same point: two ends there make a measurement with no length, which is never kept. */
+export function samePoint(a: MeasurePoint, b: MeasurePoint): boolean {
+  return a.x === b.x && a.y === b.y;
+}
+
 /** Whether two measurements' ends sit at the same points, landed in the same frames. */
 export function sameMeasure(a: MeasureData['measure'], b: MeasureData['measure']): boolean {
-  return a.start.x === b.start.x && a.start.y === b.start.y && a.end.x === b.end.x && a.end.y === b.end.y
+  return samePoint(a.start, b.start) && samePoint(a.end, b.end)
     && (a.frames?.start ?? null) === (b.frames?.start ?? null)
     && (a.frames?.end ?? null) === (b.frames?.end ?? null);
 }
