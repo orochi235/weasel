@@ -29,7 +29,8 @@ export interface DataGridColumn<Row> {
   /** Default true. Set false to suppress the sort affordance on this column; a sort on it, `defaultSort`'s or the
    *  user's, then sorts nothing. */
   sortable?: boolean;
-  /** Optional CSS class on every <td> in this column. */
+  /** A class on every cell of this column, its header included, so a width or an alignment holds for the whole
+   *  column; a rule meant for body cells alone selects `td`. */
   className?: string;
   /** A column of figures: equal-width digits, aligned to the end so the column
    *  reads down. Header included, so its label sits over the numbers. */

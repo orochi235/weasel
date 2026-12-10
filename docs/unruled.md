@@ -5369,3 +5369,6 @@ Calls the lanes made without a ruling:
 - 2026-12-09 (the fixer's call): a `DataGrid` sorts only by a sortable column, so a `defaultSort` naming a
   `sortable: false` column sorts nothing and its header shows no arrow or `aria-sort`. Honoring such a `defaultSort` as
   a fixed order the user cannot clear was the alternative.
+- 2026-12-09 (the fixer's call): a `DataGrid` column's `className` stays on its header cell as well as its body cells,
+  and its documentation now says so: devtools' tables size and align whole columns by it. Dropping it from the header
+  and adding a header class of its own, a change to a published type, was the alternative.
