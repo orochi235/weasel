@@ -15,4 +15,15 @@ describe('stateOp', () => {
     op.invert().apply();
     expect(c.value).toEqual([1]);
   });
+
+  it('redoes a change that left the value undefined', () => {
+    const c = cell<number | undefined>(4);
+    const op = stateOp(c.read(), c.read, c.write);
+    c.value = undefined;
+    const undo = op.invert();
+    undo.apply();
+    expect(c.value).toBe(4);
+    undo.invert().apply();
+    expect(c.value).toBeUndefined();
+  });
 });

@@ -9,16 +9,17 @@ import type { Op } from '@weasel-js/core';
  * keeps neither it nor anything older: it is for a value outside the trial's
  * record, which a reload would not bring back beside the history.
  */
-export function stateOp<T>(before: T, read: () => T | undefined, write: (value: T) => void): Op {
+export function stateOp<T>(before: T, read: () => T, write: (value: T) => void): Op {
   const was = structuredClone(before);
-  let after: T | undefined;
+  // Boxed, so a change that left the value `undefined` (a path unset) redoes too.
+  let after: { value: T } | null = null;
   const forward: Op = {
     label: 'state',
     apply: () => {
-      if (after !== undefined) write(structuredClone(after));
+      if (after) write(structuredClone(after.value));
     },
     invert: () => {
-      after = structuredClone(read());
+      after = { value: structuredClone(read()) };
       return { label: 'state', apply: () => write(structuredClone(was)), invert: () => forward };
     },
   };
