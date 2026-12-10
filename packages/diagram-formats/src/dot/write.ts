@@ -165,6 +165,15 @@ function edgeLine(out: GraphOut, edge: DataEdge): string | null {
   ])};`;
 }
 
+/** The root `label` Graphviz draws as the page's title, since it draws no graph id. A name across lines is left as
+ *  the id alone, with a warning, since the reader joins a label's lines into one name. */
+function titleLines(out: GraphOut, name: string | undefined): string[] {
+  if (name === undefined || name === '') return [];
+  if (!name.includes('\n')) return [`  label=${quoteLabel([name])};`];
+  out.warnings.add('A page name holding a line break was written as the DOT graph\'s id alone, which Graphviz draws as no title.');
+  return [];
+}
+
 /** Writes the page `opts.page` names, else the first, as a DOT digraph. */
 export function writeDot(doc: DiagramDocument, opts?: WriteOptions): ExportResult {
   const out = graphOut(doc, opts, 'DOT');
@@ -185,6 +194,7 @@ export function writeDot(doc: DiagramDocument, opts?: WriteOptions): ExportResul
   const lines = [
     `digraph ${page.name !== undefined ? dotId(page.name) : ''}${page.name !== undefined ? ' ' : ''}{`,
     ...(rankdir !== null ? [`  rankdir=${rankdir};`] : []),
+    ...titleLines(out, page.name),
     ...(placed ? [`  bb="0,0,${dotNumber(page.width)},${dotNumber(page.height)}";`] : []),
     `  node${attrList([
       'shape=box', nodeStyles.length === 0 ? null : nodeStyles.length > 1 ? `style="${nodeStyles.join(',')}"` : `style=${nodeStyles[0]}`,

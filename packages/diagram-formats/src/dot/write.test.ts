@@ -48,7 +48,7 @@ describe('writing DOT', () => {
 
   it('writes a digraph named for its page, running the way the page does', () => {
     const { text } = writeDot(pageOf(FLOW, { name: 'My flow', direction: 'left' }));
-    expect(text).toMatch(/^digraph "My flow" \{\n {2}rankdir=RL;/);
+    expect(text).toMatch(/^digraph "My flow" \{\n {2}rankdir=RL;\n {2}label="My flow";/);
     expect(back(pageOf(FLOW, { name: 'My flow', direction: 'left' }))).toMatchObject({ name: 'My flow', direction: 'left' });
     expect(writeDot(pageOf(FLOW)).text).not.toMatch(/rankdir/);
   });
