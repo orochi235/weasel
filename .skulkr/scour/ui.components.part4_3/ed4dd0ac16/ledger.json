@@ -344,6 +344,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part5_1",
+    "id": "D27"
    }
   },
   {
@@ -371,6 +375,10 @@
      5,
      6
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part5_1",
+    "id": "D28"
    }
   },
   {
@@ -489,6 +497,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part5_1",
+    "id": "D29"
    }
   },
   {
@@ -527,6 +539,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part5_1",
+    "id": "D30"
    }
   },
   {
@@ -633,9 +649,97 @@
      5
     ]
    }
+  },
+  {
+   "id": "D25",
+   "claim": "A short curved Jog can stack all three transport buttons at one endpoint.",
+   "where": "packages/ui/src/components/Jog/JogAlong.tsx:42 (JogAlong)",
+   "severity": "medium",
+   "scenario": "Render a seekable Jog on a 20px arc. With three 24px buttons, a 30px readout and 4px gaps, the 198px row starts at -89px. The three buttons end at -65px, -37px and -9px, so useRunRow holds all three at the start of the arc. They overlap and the covered buttons cannot be clicked. The reserved 80px scrubber is also clipped to at most 20px.",
+   "size": "design",
+   "cause": "centered overflow pins whole controls to the same endpoint",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part5_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D9",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The bottom-rim Jog scrubber increases in the opposite direction to the row's reading order.",
+   "where": "packages/ui/src/components/Jog/JogAlong.tsx:83 (scrubStretch)",
+   "severity": "medium",
+   "scenario": "Put a Jog with onSeek on a clockwise bottom semicircle from 90° to 270°. Jog reverses the run to place its buttons in left-to-right order, but sorting the slice bounds loses that reversal. The LTR Slider puts its minimum at the slice's clockwise start, on the right, so dragging left increases the step.",
+   "size": "function",
+   "cause": "slice loses reading direction",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part5_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D18",
+    "sightings": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The curved Jog fails to preserve the minimum scrub length on short arcs.",
+   "where": "packages/ui/src/components/Jog/JogAlong.tsx:78 (scrubStretch)",
+   "severity": "medium",
+   "scenario": "Put a multi-step Jog on a short arc with a long caption. If the run is 30 px and the caption is 260 px, centering the overflowing row puts the scrubber's entire nominal 80 px span before the arc. Both fractions clamp to the same endpoint, so the scrubber degenerates to a point and cannot seek along the arc despite the reserved minimum length.",
+   "size": "design",
+   "cause": "overflow placement and scrub clipping disagree",
+   "confidence": "sure",
+   "fix": [
+    "packages/geom/src/track/slice.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part5_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D21",
+    "sightings": [
+     3,
+     4,
+     5
+    ]
+   }
   }
  ],
  "target": 1000,
  "parent": "ui.components.part4",
- "lines": 937
+ "lines": 937,
+ "spotFixes": [
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "to": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "changed": true
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "to": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "changed": false
+  }
+ ],
+ "reviewAt": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e"
 }

@@ -1,0 +1,144 @@
+{
+ "run": 539,
+ "area": "ui.components.part4_3",
+ "commit": "4d453f9f6132df84086ccab4ae22090eb66d025f",
+ "on": "main",
+ "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "size": 7,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T01:49:35.965Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "4d453f9f6132df84086ccab4ae22090eb66d025f",
+   "defects": [
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Input/Input.tsx"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Input/Input.tsx"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Jog/JogAlong.tsx"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Jog/JogAlong.tsx"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Field/Field.module.css"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Input/Input.module.css"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/track/slice.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 8ed75ef626 (guided)",
+     "sha": "8ed75ef626"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed b0f9a22364 (guided)",
+     "sha": "b0f9a22364"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 0d7a5ed0eb (guided)",
+     "sha": "0d7a5ed0eb"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 1ff368d2ce (guided)",
+     "sha": "1ff368d2ce"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 17ed3701bf (guided)",
+     "sha": "17ed3701bf"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed dc59ad9c9a (guided)",
+     "sha": "dc59ad9c9a"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed de0d1bb24e (guided)",
+     "sha": "de0d1bb24e"
+    }
+   ],
+   "commits": 23,
+   "branch": "scour538-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 42,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1915,
+     "total": 1915
+    },
+    "gui": true,
+    "tip": "987954447e5bf5ef6c0868bf3a795b4617a03a00",
+    "round": 2
+   },
+   "repairs": 0,
+   "costUsd": 2.792560915789474,
+   "minutes": 89.5889,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 538,
+   "area": "ui.components.part2_3"
+  },
+  {
+   "run": 539,
+   "area": "ui.components.part4_3"
+  }
+ ],
+ "verifyRefused": "2026-12-10T03:16:17.976Z",
+ "relanded": "2026-12-10T03:04:39.878Z"
+}
