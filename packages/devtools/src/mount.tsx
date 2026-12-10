@@ -13,7 +13,8 @@ const ID = 'devtools';
 
 /**
  * The `devtools` contribution from `@weasel-js/devtools/hook`, behind a dynamic import: a bundle that never attaches
- * it never loads the hook. The canvas registers once the import resolves.
+ * it never loads the hook. The canvas registers once the import resolves; an import that fails is logged to
+ * `console.error`, and the canvas goes uninspected.
  */
 export const lazyDevtools: SurfaceContribution = {
   id: ID,
@@ -27,7 +28,7 @@ export const lazyDevtools: SurfaceContribution = {
       },
       // A load that fails after the canvas went has nothing to attach to: a test's module runner closing under it.
       (error: unknown) => {
-        if (!gone) throw error;
+        if (!gone) console.error('weasel devtools: the devtools hook failed to load, so this canvas cannot be inspected', error);
       },
     );
     return () => {
