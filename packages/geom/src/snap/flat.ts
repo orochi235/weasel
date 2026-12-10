@@ -186,8 +186,8 @@ export function nearestBetweenFlats(a: Flat, b: Flat): { onA: Vec; onB: Vec } {
   const x = solveLeastSquares([...qa, ...qb.map((q) => q.map((v) => -v))], d);
   const onA = a.at.slice();
   const onB = b.at.slice();
-  qa.forEach((q, j) => q.forEach((v, i) => { onA[i] += x[j] * v; }));
-  qb.forEach((q, j) => q.forEach((v, i) => { onB[i] += x[qa.length + j] * v; }));
+  qa.forEach((q, j) => { q.forEach((v, i) => { onA[i] += x[j] * v; }); });
+  qb.forEach((q, j) => { q.forEach((v, i) => { onB[i] += x[qa.length + j] * v; }); });
   return { onA, onB };
 }
 
