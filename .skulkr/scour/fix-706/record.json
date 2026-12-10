@@ -1,0 +1,177 @@
+{
+ "run": 706,
+ "area": "path-tools.girth",
+ "commit": "8a5688401b70432f238128f6bee784aeedfb0af2",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 9,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T18:14:25.058Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "8a5688401b70432f238128f6bee784aeedfb0af2",
+   "defects": [
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/stroke/src/strokeEdge.ts",
+      "packages/path-tools/src/girth/widthEdit.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/girth/widthEdit.ts",
+      "packages/stroke/src/strokeEdge.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": true,
+     "files": [
+      "packages/path-tools/src/girth/widthEdit.ts",
+      "packages/stroke/src/strokeEdge.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/girth/girthOverlay.ts",
+      "packages/path-tools/src/girth/girthActions.ts",
+      "packages/path-tools/src/girth/widthEdit.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/girth/widthEdit.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/stroke/src/strokeEdge.ts",
+      "packages/path-tools/src/girth/widthEdit.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/girth/widthEdit.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/girth/widthEdit.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/girth/useGirthTool.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 7abd2f96d2 (guided)",
+     "sha": "7abd2f96d2"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 027523f4f5 (guided)",
+     "sha": "027523f4f5"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 0432d588a3 (guided)",
+     "sha": "0432d588a3"
+    },
+    {
+     "id": "D8",
+     "verdict": "not fixed",
+     "line": "[D8] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed a5402bb1fb (guided)",
+     "sha": "a5402bb1fb"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 251a3d6f52 (guided)",
+     "sha": "251a3d6f52"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed d5b7428191 (guided)",
+     "sha": "d5b7428191"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed db2df2196d (guided)",
+     "sha": "db2df2196d"
+    },
+    {
+     "id": "D4",
+     "verdict": "not fixed",
+     "line": "[D4] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 9,
+   "branch": "scour704-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 18,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3356,
+     "total": 3356
+    },
+    "gui": true,
+    "tip": "cf682e44804e77dddb2895d4d43961595069b139"
+   },
+   "repairs": 0,
+   "costUsd": 4.274125094117648,
+   "minutes": 16.387883333333335,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 704,
+   "area": "path-tools.constraintLinks"
+  },
+  {
+   "run": 705,
+   "area": "path-tools.fillet"
+  },
+  {
+   "run": 706,
+   "area": "path-tools.girth"
+  }
+ ]
+}
