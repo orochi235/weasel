@@ -166,14 +166,14 @@ export const ItemList = forwardRef(function ItemList(
 
   useUntabbedTrailing(mode === 'grid', input.targets);
 
-  const cls = [s.list, className].filter(Boolean).join(' ');
+  const cls = [s.list, className, containerProps?.className].filter(Boolean).join(' ');
   if (rows.length === 0) {
     // A list role wants items it does not have; a group can carry the list's name and its hold.
     return hold.wrap(hold.scope(
       <div
+        {...containerProps}
         className={cls}
         ref={setRefs}
-        {...containerProps}
         role="group"
         aria-disabled={hold.focus['aria-disabled']}
         aria-describedby={describedBy(containerProps?.['aria-describedby'], hold.focus['aria-describedby'])}
@@ -188,9 +188,9 @@ export const ItemList = forwardRef(function ItemList(
   const roles = LIST_ROLES[mode];
   return hold.wrap(hold.scope(
     <div
+      {...containerProps}
       className={cls}
       ref={setRefs}
-      {...containerProps}
       role={roles.container}
       aria-multiselectable={selectionMode === 'multiple' && mode !== 'list' ? true : undefined}
       aria-readonly={hold.focus['aria-readonly']}
@@ -208,13 +208,14 @@ export const ItemList = forwardRef(function ItemList(
         return [...listCuts.before(i), (
           <div
             key={`row:${row.id}`}
+            {...heldRowProps(row, hold)}
             className={[
               s.row,
               row.selected && s.selected,
               row.muted && s.muted,
               row.className,
+              row.rowProps?.className,
             ].filter(Boolean).join(' ')}
-            {...heldRowProps(row, hold)}
             role={roles.row}
             aria-selected={selectionMode && mode !== 'list' ? !!row.selected : undefined}
             ref={(el) => {

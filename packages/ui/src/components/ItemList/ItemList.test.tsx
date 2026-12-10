@@ -63,6 +63,17 @@ describe('ItemList', () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
+  it('adds the classes containerProps and rowProps give to its own', () => {
+    const rows = [{ id: 'a', label: 'Plain' }, { id: 'b', label: 'Hooked', rowProps: { className: 'row-hook' } }];
+    const { container } = render(<ItemList rows={rows} containerProps={{ className: 'list-hook' }} />);
+    const list = container.firstElementChild!;
+    expect(list.classList).toContain('list-hook');
+    expect(list.classList.length).toBeGreaterThan(1);
+    const plain = screen.getByText('Plain').parentElement!;
+    const hooked = screen.getByText('Hooked').parentElement!;
+    expect([...hooked.classList]).toEqual([...plain.classList, 'row-hook']);
+  });
+
   it('renders the overlay inside the container, before the rows', () => {
     render(<ItemList
       rows={[{ id: 'a', label: 'Row' }]}
