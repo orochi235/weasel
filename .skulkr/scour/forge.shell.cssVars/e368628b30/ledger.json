@@ -116,6 +116,18 @@
    "at": "2026-12-03T02:32:38.195Z",
    "matcher": "claude-opus-5-5",
    "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.150199,
+   "minutes": 0.16413333333333333,
+   "at": "2026-12-05T03:08:30.215Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 1
   }
  ],
  "defects": [
@@ -456,7 +468,40 @@
      9
     ]
    }
+  },
+  {
+   "id": "D17",
+   "claim": "A successful theme save resets the whole undo history, dropping undo entries for edits made while the save was pending (no remount needed)",
+   "where": "packages/forge/src/shell/cssVars/useThemeSave.ts:147 (save); varsHistory.ts:121",
+   "severity": "medium",
+   "scenario": "User edits a token control while a save request is pending; save succeeds, filters only the overrides it wrote so the later edit stays visible and unsaved, then resets the whole history, so that later edit can no longer be undone",
+   "fix": [
+    "packages/forge/src/shell/cssVars/useThemeSave.ts",
+    "packages/forge/src/shell/cssVars/varsHistory.ts"
+   ],
+   "cause": "save resets whole history instead of only the saved entries",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
- "lines": 1350
+ "lines": 1350,
+ "spotFixes": [
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "e368628b3040756c18b348d5f430643e730b71cb",
+   "to": "4df71516b1dc0a35b03c6d8a8f3e93b53cb25687"
+  }
+ ],
+ "reviewAt": "4df71516b1dc0a35b03c6d8a8f3e93b53cb25687"
 }

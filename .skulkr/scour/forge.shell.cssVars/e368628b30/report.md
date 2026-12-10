@@ -4,8 +4,8 @@ Repeated blind reviews of the area `forge.shell.cssVars` (15 files, 1350 lines) 
 `e368628b30`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.19, or 40 occasions have run.
-Stopped: D5 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.69. `skulkr scour report forge.shell.cssVars` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.38. `skulkr scour report forge.shell.cssVars` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -24,6 +24,7 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   7 | claude |        1 |   0 |       10 |   8 |   0 |       34.0 |   24.0 |    54.5% | $1.23 |    $0.66 |     2.5 |
 |   8 | claude |        5 |   4 |       14 |  12 |   0 |       71.8 |   57.8 |    61.6% | $0.91 |    $0.54 |     3.1 |
 |   9 | claude |        4 |   2 |       16 |  13 |   1 |       50.7 |   34.7 |    55.5% | $1.02 |    $0.53 |     3.1 |
+|  10 | codex  |        1 |   1 |       17 |  14 |   1 |       57.9 |   40.9 |    57.4% | $0.15 |    $0.51 |     0.2 |
 
 ## Estimates
 
@@ -32,10 +33,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         1 |        2 |          – |      – |        – |       – |
-| claude         | Chao2     |         8 |       14 |       38.1 |   24.1 |    51.1% |       – |
-| all sources    | Chao2     |         9 |       16 |       50.7 |   34.7 |    55.5% |       – |
-| codex × claude | Chapman   |         – |       16 |       44.0 |   28.0 |        – |       0 |
+| codex          | Chao2     |         1 |        1 |          – |      – |        – |       – |
+| all sources    | Chao2     |        10 |       17 |       10.0 |   42.0 |    71.2% |       – |
+| codex × claude | Chapman   |         – |       17 |       59.0 |   42.0 |        – |       0 |
 
 ## Defects
 
@@ -59,3 +59,4 @@ Each source's column counts the occasions that found the defect.
 | D14 | The panel's scales memo never hits because it depends on `shown`, which is rebuilt on every render                                                  | packages/forge/src/shell/cssVars/CssVarsPanel.tsx:101 (TrialVarsPanel)                                  |     8 |     0 |      1 | low      |
 | D15 | Clicking the already-lit section in the jump bar does nothing, so it cannot scroll back to that section's start                                     | packages/forge/src/shell/cssVars/SectionJump.tsx:96 (SectionJump, onChange={jump} with value={current}) |     9 |     0 |      1 | medium   |
 | D16 | Revealing a variable the story reports but does not use drops it while "Show variables the story doesn't use" is off                                | packages/forge/src/shell/cssVars/reveal.ts:53 (useRevealToken subscriber)                               |     9 |     0 |      1 | low      |
+| D17 | A successful theme save resets the whole undo history, dropping undo entries for edits made while the save was pending (no remount needed)          | packages/forge/src/shell/cssVars/useThemeSave.ts:147 (save); varsHistory.ts:121                         |    10 |     1 |      0 | medium   |
