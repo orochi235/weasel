@@ -318,7 +318,7 @@ describe('createSnap3dDep: a 3D insert', () => {
     const vp = world.viewport();
     let minted: Footprint | null = null;
     const deps = {
-      insert: createInsert3dDep({ world, mint: (f) => ((minted = f), 'n' as NodeId) }),
+      insert: createInsert3dDep({ world, mint: (f) => { minted = f; return 'n' as NodeId; } }),
       snap: createSnap3dDep(world, { sources: [groundGridSource({ world, step: 1 })] }),
     };
     const ctx = (p: Vec3): InvocationCtx => {
@@ -342,7 +342,7 @@ describe('createSnap3dDep: a 3D insert', () => {
     const vp = world.viewport();
     let minted: Footprint | null = null;
     const deps = {
-      insert: createInsert3dDep({ world, mint: (f) => ((minted = f), 'n' as NodeId) }),
+      insert: createInsert3dDep({ world, mint: (f) => { minted = f; return 'n' as NodeId; } }),
       snap: createSnap3dDep(world),
     };
     const ctx = (p: Vec3): InvocationCtx => {
@@ -365,7 +365,7 @@ describe('createSnap3dDep: a 3D insert', () => {
     const vp = world.viewport();
     let minted: Footprint | null = null;
     const deps = {
-      insert: createInsert3dDep({ world, mint: (f) => ((minted = f), 'n' as NodeId) }),
+      insert: createInsert3dDep({ world, mint: (f) => { minted = f; return 'n' as NodeId; } }),
       snap: createSnap3dDep(world, { sources: [groundGridSource({ world, step: 1 })] }),
     };
     const click = projectPoint({ x: 1.3, y: 0, z: -0.8 }, vp)!;
@@ -391,7 +391,7 @@ describe('createSnap3dDep: a 3D insert', () => {
   it('tells its sources the container an insert lands in', () => {
     const { world } = worldOf([]);
     const told: Array<string | undefined> = [];
-    const spy: SnapSource<Vec3> = { id: 'spy', roles: ['pointer'], *collect(q) { told.push(q.parent); } };
+    const spy: SnapSource<Vec3> = { id: 'spy', roles: ['pointer'], collect(q) { told.push(q.parent); return []; } };
     const snap = createSnap3dDep(world, { sources: [spy] });
     const press = projectPoint({ x: 0, y: 0, z: 0 }, world.viewport())!;
     snap.begin({ gesture: 'point', press, parent: 'g' }).at(press, FREE);

@@ -148,7 +148,10 @@ function planesOf(boxes: readonly Aabb[]): Map<Axis, Map<number, Vec3[]>> {
         if (!Number.isFinite(value)) continue;
         const on = { ...center, [axis]: value };
         let ends = planes.get(value);
-        if (!ends) planes.set(value, (ends = []));
+        if (!ends) {
+          ends = [];
+          planes.set(value, ends);
+        }
         if (Number.isFinite(on.x) && Number.isFinite(on.y) && Number.isFinite(on.z)) ends.push(on);
       }
     }
