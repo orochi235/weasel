@@ -143,7 +143,8 @@ export function regionTakesByBounds(region: SelectRegion, mode: LassoHitMode, b:
  *
  * - `intersect` — the outline meets the region anywhere: its interior too,
  *   unless `filled` says nothing paints it.
- * - `enclosed` — the whole outline lies inside it.
+ * - `enclosed` — the whole outline lies inside it, and the edge a fill closes
+ *   an open subpath with too, unless `filled` says nothing paints it.
  * - `centers` — the center of `b` lies inside it.
  *
  * `b` only rejects: it encloses the outline and may reach past it, so a node
@@ -168,7 +169,7 @@ export function regionTakes(
       [ab.x, ab.y, ab.x + ab.width, ab.y + ab.height],
       [b.x, b.y, b.x + b.width, b.y + b.height],
     )) return false;
-    return polygonContainsPath(region.verts, silhouette ? pose : outline());
+    return polygonContainsPath(region.verts, silhouette ? pose : outline(), { filled: filled() });
   }
   const drawn = silhouette ? pose : outline();
   if (!filled()) return polygonIntersectsPath(region.verts, drawn, { filled: false });

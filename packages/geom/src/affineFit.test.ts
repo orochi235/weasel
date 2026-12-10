@@ -34,4 +34,11 @@ describe('fitAffine', () => {
     expect(got).not.toBeNull();
     got!.slice(0, 4).forEach((x, i) => expect(x).toBeCloseTo(m[i], 9));
   });
+
+  it('fits distinct points far from the origin', () => {
+    const from = Float64Array.of(1e13, 0, 1e13 + 1, 0);
+    const got = fitAffine(from, from);
+    expect(got).not.toBeNull();
+    got!.slice(0, 4).forEach((x, i) => expect(x).toBeCloseTo([1, 0, 0, 1][i], 9));
+  });
 });
