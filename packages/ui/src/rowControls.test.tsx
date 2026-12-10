@@ -54,3 +54,11 @@ it.each([
   fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
   expect(document.activeElement).toBe(screen.getByText('row'));
 });
+
+it.each(['altKey', 'ctrlKey', 'metaKey', 'shiftKey'])('leaves an arrow held with %s to the browser', (mod) => {
+  render(<Row />);
+  const last = screen.getByRole('button', { name: 'last' });
+  last.focus();
+  expect(fireEvent.keyDown(last, { key: 'ArrowLeft', [mod]: true })).toBe(true);
+  expect(document.activeElement).toBe(last);
+});

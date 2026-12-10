@@ -12,6 +12,7 @@ export function untabControls(cell: ParentNode): void {
  *  enters them; from a control, the arrows step across them, and back out to the row's cell past the first.
  *  In a list whose rows run across (`across: 'vertical'`, a horizontal list) Down and Up do this instead.
  *  A control that edits its own value with the arrows (a text field, a slider, a select) keeps them; Escape still leaves it.
+ *  An arrow held with Alt, Ctrl, Meta, or Shift is left to the browser, as `useRovingTabIndex` leaves it.
  *  Returns whether focus moved into the controls or along them. */
 export function walkControls(
   e: KeyboardEvent<HTMLElement>, controlCell: HTMLElement, target: HTMLElement, onTarget: boolean,
@@ -20,6 +21,7 @@ export function walkControls(
   const controls = Array.from(controlCell.querySelectorAll<HTMLElement>(CONTROL_SELECTOR))
     .filter((c) => !c.matches(':disabled'));
   const by = arrowDir(e.key, { orientation: across, dir: inlineDirection(e.currentTarget) });
+  if (by !== 0 && (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey)) return false;
   if (onTarget) {
     if (by !== 1 || !controls[0]) return false;
     e.preventDefault();
