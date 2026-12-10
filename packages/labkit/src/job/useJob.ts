@@ -39,7 +39,7 @@ function sameKey(a: readonly unknown[] | null, b: readonly unknown[] | null): bo
 
 /**
  * One run of `cap`, the capability as the run started: its items folded into state and its events into progress
- * while `live()` holds. A superseded run ends without touching either.
+ * while `live()` holds. A superseded run ends without touching either, a fold it queued before then included.
  */
 async function drive<TS, TC, TItem>(
   cap: JobCapability<TS, TC, TItem>,
@@ -60,7 +60,7 @@ async function drive<TS, TC, TItem>(
         }));
       } else {
         const item = event.item;
-        setState((prev) => cap.onItem(item, prev));
+        setState((prev) => (live() ? cap.onItem(item, prev) : prev));
         setProgress((p) => ({ ...p, done: p.done + 1 }));
       }
     }
@@ -89,6 +89,7 @@ function beginThenLaunch<TS>(
 ): (() => boolean) | null {
   const began: { state?: TS; done: boolean } = { done: false };
   setState((prev) => {
+    if (!live()) return prev;
     began.state = begin(prev);
     began.done = true;
     return began.state;

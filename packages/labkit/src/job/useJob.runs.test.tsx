@@ -50,4 +50,27 @@ describe('useJob runs', () => {
     await waitFor(() => expect(result.current.status).toBe('done'));
     expect(state.items).toEqual([0, 1]);
   });
+
+  it('drops an item a canceled run queued before the setter ran its update', async () => {
+    const source = gated(1);
+    const capability: JobCapability<State, unknown, number> = {
+      run: source.run,
+      onItem: (item, state) => ({ items: [...state.items, item] }),
+    };
+    let state: State = { items: [] };
+    const queued: ((prev: State) => State)[] = [];
+    const setState = (next: State | ((prev: State) => State)): void => {
+      queued.push(typeof next === 'function' ? next : () => next);
+    };
+    const { result } = renderHook(() =>
+      useJob({ capability, config: null, state, setState }),
+    );
+    act(() => result.current.start());
+    source.next();
+    await drain();
+    expect(queued).toHaveLength(1);
+    act(() => result.current.cancel());
+    for (const update of queued) state = update(state);
+    expect(state.items).toEqual([]);
+  });
 });
