@@ -25,12 +25,6 @@ describe('projectPoint', () => {
   it('answers null behind the camera', () => {
     expect(projectPoint(BEHIND, VP)).toBeNull();
   });
-
-  it('answers null past the far plane, where the camera draws nothing', () => {
-    const vp: Viewport3d = { ...VP, camera: createCamera({ distance: 10, far: 15 }) };
-    expect(projectPoint({ x: 0, y: 0, z: -4 }, vp)).not.toBeNull();
-    expect(projectPoint({ x: 0, y: 0, z: -6 }, vp)).toBeNull();
-  });
 });
 
 describe('projectSnapMarks', () => {
@@ -44,6 +38,15 @@ describe('projectSnapMarks', () => {
     const { lines, points } = projectSnapMarks(marks, VP);
     expect(points).toEqual([{ at: projectPoint(FRONT, VP), glyph: 'corner' }]);
     expect(lines).toEqual([{ from: projectPoint(FRONT, VP), to: projectPoint(ALSO_FRONT, VP) }]);
+  });
+
+  it('drops a point mark past the far plane, where the camera draws nothing', () => {
+    const vp: Viewport3d = { ...VP, camera: createCamera({ distance: 10, far: 15 }) };
+    const marks: SnapMark<Vec3>[] = [
+      { kind: 'point', at: { x: 0, y: 0, z: -4 }, glyph: 'corner' },
+      { kind: 'point', at: { x: 0, y: 0, z: -6 }, glyph: 'corner' },
+    ];
+    expect(projectSnapMarks(marks, vp).points).toEqual([{ at: projectPoint({ x: 0, y: 0, z: -4 }, vp), glyph: 'corner' }]);
   });
 
   it('draws the part of a line in front of the near plane when one end is behind the camera', () => {

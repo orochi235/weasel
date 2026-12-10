@@ -1,6 +1,6 @@
 import type { SnapMark } from '@weasel-js/core/engine';
 import type { Vec3 } from '@weasel-js/geom/3d';
-import { projectPoint, projectSegment, type Viewport3d } from '../project';
+import { projectDrawn, projectSegment, type Viewport3d } from '../project';
 import type { Point } from '@weasel-js/geom';
 
 /** A snap mark's segment on screen: a line, a gap, or a distance. */
@@ -33,7 +33,7 @@ export function projectSnapMarks(
   const points: ScreenPoint[] = [];
   for (const m of marks) {
     if (m.kind === 'point') {
-      const at = projectPoint(m.at, viewport);
+      const at = projectDrawn(m.at, viewport);
       if (at) {
         points.push({
           at, glyph: m.glyph,

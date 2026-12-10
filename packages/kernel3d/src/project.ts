@@ -64,10 +64,19 @@ export function castOntoPlane(viewport: Viewport3d, point: Point, normal: Vec3, 
   return ray && t !== null ? pointOnRay(ray, t) : null;
 }
 
-/** Where `p` draws in the viewport, or null when it is in front of the near
- *  plane or past the far one, where the camera draws nothing, the pane has no
- *  area, or it projects to nothing finite. */
+/** Where `p` draws in the viewport, or null when it is behind the near plane,
+ *  the pane has no area, or it projects to nothing finite. A point past the far
+ *  plane still projects; `projectDrawn` leaves it out. */
 export function projectPoint(p: Vec3, viewport: Viewport3d): Point | null {
+  if (!(viewport.width > 0 && viewport.height > 0)) return null;
+  const clip = transformPoint4(viewProjectionOf(viewport), p);
+  // GL's near plane is z = -w. A NaN depth, as planes with no depth between them give, draws nowhere.
+  return clip[2] >= -clip[3] ? clipToScreen(clip, rectOf(viewport)) : null;
+}
+
+/** Where `p` draws in the viewport when the camera draws it at all: as `projectPoint`, and null past the far plane
+ *  too, as `projectAabbToScreen` and `projectSegment` clip. */
+export function projectDrawn(p: Vec3, viewport: Viewport3d): Point | null {
   if (!(viewport.width > 0 && viewport.height > 0)) return null;
   const clip = transformPoint4(viewProjectionOf(viewport), p);
   return inDepth(clip) ? clipToScreen(clip, rectOf(viewport)) : null;
