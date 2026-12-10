@@ -18,3 +18,18 @@ it('finds a cut bar inside a shadow root, which its document sees only as the ho
     delete (document as Partial<Document>).elementFromPoint;
   }
 });
+
+it('leaves a bar of a list nested inside the surface to that list', () => {
+  const outer = document.body.appendChild(document.createElement('div'));
+  const head = outer.appendChild(document.createElement('div'));
+  const inner = head.appendChild(document.createElement('div'));
+  const bar = inner.appendChild(document.createElement('div'));
+  bar.setAttribute(CUT_SLOT_ATTR, '0');
+  Object.assign(document, { elementFromPoint: () => bar });
+  try {
+    expect(slotAt(outer, { x: 5, y: 5 })).toBeNull();
+    expect(slotAt(inner, { x: 5, y: 5 })).toBe(0);
+  } finally {
+    delete (document as Partial<Document>).elementFromPoint;
+  }
+});
