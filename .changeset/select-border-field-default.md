@@ -2,6 +2,6 @@
 '@weasel-js/theme': patch
 ---
 
-The `--wzl-select-border` hook lists a field's border as a boxed Select's unset value, so theme preferences show and pin the border the trigger really draws.
+Theme preferences show a boxed Select's real unset border, a field's border, for `--wzl-select-border`.
 
 <!-- entry: fix -->
