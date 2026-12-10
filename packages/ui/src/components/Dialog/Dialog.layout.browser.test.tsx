@@ -53,3 +53,15 @@ test('a dialog whose header and footer outgrow its overlay scrolls to its footer
     root.remove();
   }
 });
+
+test('a long unbroken title wraps and leaves the close button inside the dialog', () => {
+  const root = box(320, 300);
+  try {
+    const modal = open(root, <Dialog open onOpenChange={() => {}} title={'export-'.repeat(30)}>Body</Dialog>);
+    const close = screen.getByRole('button', { name: 'Close dialog' }).getBoundingClientRect();
+    expect(close.right).toBeLessThanOrEqual(modal.getBoundingClientRect().right);
+  } finally {
+    cleanup();
+    root.remove();
+  }
+});
