@@ -42,6 +42,11 @@ export interface FloatPlace {
   y: number;
   anchor: Corner | null;
   orientation: BarOrientation;
+  /**
+   * Where the bar stacks among the floating bars: a higher `z` draws over a lower one, and bars without one stack
+   * below those with one, in `floating`'s key order. {@link moveBar} sets it to raise a moved bar.
+   */
+  z?: number;
 }
 
 /**
@@ -68,6 +73,20 @@ export const dockRows = (layout: ToolbarLayout, id: string): string[][] | undefi
 /** Where `layout` floats bar `id`, read as an own key. */
 export const floatOf = (layout: ToolbarLayout, id: string): FloatPlace | undefined =>
   getOwn(layout.floating, id);
+
+/** `layout`'s floating bars bottom to top: by `z`, those without one first, and in key order where `z` ties. */
+export function floatStack(layout: ToolbarLayout): [string, FloatPlace][] {
+  return Object.entries(layout.floating).sort(([, a], [, b]) => (a.z ?? 0) - (b.z ?? 0));
+}
+
+/** The `z` that stacks bar `id` over every other floating bar of `layout`; none where no other bar floats. */
+function zOnTop(layout: ToolbarLayout, id: string): number | undefined {
+  const others = Object.entries(layout.floating).filter(([at]) => at !== id);
+  if (!others.length) return undefined;
+  const top = Math.max(...others.map(([, p]) => p.z ?? 0));
+  const own = floatOf(layout, id)?.z;
+  return own !== undefined && own > top ? own : top + 1;
+}
 
 /** Whether `layout` sits bar `id` at the far end of its row. */
 export const isAtEnd = (layout: ToolbarLayout, id: string): boolean => layout.atEnd?.includes(id) ?? false;
@@ -106,7 +125,7 @@ export function canEnter(bar: DockBar, dock: { id: string; edge: DockEdge }): bo
  * or floats at the origin where it has no home dock and may float. A bar with neither is left out.
  * A bar stays at the far end of its row only where the stored layout docked it there.
  * A stored floating place is coerced: a non-finite `x` or `y` becomes 0, an anchor that is
- * not a corner becomes null, and a bar without `vertical` floats horizontal.
+ * not a corner becomes null, a non-finite `z` is dropped, and a bar without `vertical` floats horizontal.
  */
 export function resolveLayout(
   docks: readonly DockSpec[],
@@ -140,6 +159,7 @@ export function resolveLayout(
       y: Number.isFinite(at.y) ? at.y : 0,
       anchor: (FLOATING_CORNERS as readonly unknown[]).includes(at.anchor) ? at.anchor : null,
       orientation: bar.vertical && at.orientation === 'vertical' ? 'vertical' : 'horizontal',
+      ...(Number.isFinite(at.z) ? { z: at.z } : {}),
     });
   }
 
@@ -168,7 +188,7 @@ export function homeDock(docks: readonly DockSpec[], bar: DockBar): DockSpec | u
 }
 
 /** Takes a bar out of wherever it sits and places it at `to`, among its row's end bars with `end`. A fractional row
- *  is the row it falls in. Does not check permissions. */
+ *  is the row it falls in. A bar floated over others is raised above them by its `z`. Does not check permissions. */
 export function moveBar(layout: ToolbarLayout, barId: string, to: BarTarget): ToolbarLayout {
   const rowsOf = (rows: string[][]) => rows.map((r) => r.filter((id) => id !== barId));
   const out: ToolbarLayout = { docks: {}, floating: {} };
@@ -176,7 +196,9 @@ export function moveBar(layout: ToolbarLayout, barId: string, to: BarTarget): To
   for (const [id, at] of Object.entries(layout.floating)) if (id !== barId) setOwn(out.floating, id, at);
 
   if ('float' in to) {
-    setOwn(out.floating, barId, { ...to.float });
+    const { z: _, ...place } = to.float;
+    const z = zOnTop(layout, barId);
+    setOwn(out.floating, barId, z === undefined ? place : { ...place, z });
   } else {
     if (!dockRows(out, to.dock)) setOwn(out.docks, to.dock, []);
     const rows = dockRows(out, to.dock)!;

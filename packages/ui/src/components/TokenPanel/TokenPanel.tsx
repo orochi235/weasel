@@ -8,6 +8,7 @@ import { Tooltip, TooltipTrigger } from '../Tooltip';
 import { itemsOf, rowRuns } from './items';
 import { familyStepName, Reset, shortName, stepLabels, tipOf } from './parts';
 import { Scale } from './Scale';
+import type { ScaleDragCallbacks } from './useScaleEdits';
 import { TokenControl } from './TokenControl';
 import s from './TokenPanel.module.css';
 import {
@@ -32,6 +33,17 @@ export interface TokenPanelProps extends HoldProps {
   scales?: Readonly<Record<string, TokenScale>>;
   /** A scale's new base or rule. The panel does not regenerate the steps; the consumer does, through `onChange`. */
   onScaleChange?: (group: string, scale: TokenScale) => void;
+  /**
+   * A step's value to preview while a scale's slider is dragged or stepped by a key. Given, that edit previews through
+   * `onInput` and `onScaleInput` and commits once at its end, through `onScaleChange` and then `onChange` for each step
+   * it left changed; an abandoned one previews its start again and calls `onCancel`. Without it, the slider writes
+   * through `onChange` and `onScaleChange` as it goes. See "Edit callbacks" in `docs/conventions.md`.
+   */
+  onInput?: OnChange;
+  /** A scale's rule to preview while its slider is dragged, as `onInput` is for a step. */
+  onScaleInput?: (group: string, scale: TokenScale) => void;
+  /** A scale slider's edit abandoned, by Escape or a lost pointer, after its previews are put back. */
+  onCancel?: () => void;
   /** Files a token under a section. Defaults to `tokenCategory`. */
   categorize?: (token: TokenEntry) => TokenCategory;
   /** The fewest colors, or sizes, sharing a group that draw as one row of swatches or one slider of steps. Default 3.
@@ -169,6 +181,7 @@ function Section({
   prefix,
   onChange,
   onScaleChange,
+  drag,
 }: {
   id: TokenCategory;
   title: string;
@@ -182,6 +195,7 @@ function Section({
   byGroup: ReadonlyMap<string, readonly TokenEntry[]>;
   onChange: OnChange;
   onScaleChange?: (group: string, scale: TokenScale) => void;
+  drag: ScaleDragCallbacks;
 }) {
   const items = useMemo(() => itemsOf(tokens, familySize, scales), [tokens, familySize, scales]);
   const runs = useMemo(() => rowRuns(items, prefix), [items, prefix]);
@@ -224,6 +238,7 @@ function Section({
                 prefix={prefix}
                 onChange={onChange}
                 onScaleChange={onScaleChange}
+                drag={drag}
               />
             ) : (
               <Family
@@ -264,6 +279,9 @@ function HeldTokenPanel({
   onCollapsedChange,
   scales,
   onScaleChange,
+  onInput,
+  onScaleInput,
+  onCancel,
   categorize = tokenCategory,
   familySize = 3,
   namePrefix = '',
@@ -297,6 +315,14 @@ function HeldTokenPanel({
     () => onScaleChange && ((group: string, scale: TokenScale) => { if (!held) onScaleChange(group, scale); }),
     [held, onScaleChange],
   );
+  const drag = useMemo<ScaleDragCallbacks>(
+    () => ({
+      onInput: onInput && ((name, value) => { if (!held) onInput(name, value); }),
+      onScaleInput: onScaleInput && ((group, scale) => { if (!held) onScaleInput(group, scale); }),
+      onCancel: onCancel && (() => { if (!held) onCancel(); }),
+    }),
+    [held, onInput, onScaleInput, onCancel],
+  );
 
   return (
     <div className={[s.panel, className].filter(Boolean).join(' ')} data-held={held ? access.state : undefined}>
@@ -321,6 +347,7 @@ function HeldTokenPanel({
             prefix={namePrefix}
             onChange={change}
             onScaleChange={scaleChange}
+            drag={drag}
           />
         );
       })}

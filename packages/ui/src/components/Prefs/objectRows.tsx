@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from 'react';
-import { isPrefLeaf, prefSectionPath, prefTabRuns, type PrefLeaf, type PrefObject, type PrefSection } from '@weasel-js/prefs';
+import { isPrefLeaf, prefHeadingKey, prefSectionPath, prefTabRuns, type PrefLeaf, type PrefObject, type PrefSection } from '@weasel-js/prefs';
+import { getOwn } from '@weasel-js/registry';
 import { Bar } from '../Bar/Bar';
 import { barNodeChildren, type BarNode } from '../PrefsBar/barNodes';
 import type { ControlForm } from '../ActionButton/controlForm';
@@ -13,6 +14,8 @@ export interface ObjectSectionAt {
   indent: boolean;
   /** The path the section is named by (`prefSectionPath`), which a surface asks `disabledAt` about. */
   path: string;
+  /** The control of the field the section marks `heading`, left out of its rows for its heading or panel title. */
+  control?: ReactNode;
 }
 
 /** One tab of a run inside an object leaf. */
@@ -41,6 +44,11 @@ export interface ObjectLeafParts<Cell> {
   off?(path: string): boolean;
   /** Attributes for the element a bar draws for the field at `path`. Default: none. */
   barAttrs?(path: string, leaf: boolean): Record<string, string | undefined>;
+  /**
+   * The control of field `key`, which `section` marks `heading` (`prefHeadingKey`), to draw in the section's heading
+   * and not among its rows; undefined keeps it a row, as where the surface has its own renderer for it. Default: a row.
+   */
+  heading?(key: string, leaf: PrefLeaf, section: PrefSection): ReactNode | undefined;
   /** A section drawn in place, with `inner` its rows: under a heading, in a panel, or as a fragment. */
   frame(key: string, section: PrefSection, inner: ReactNode[], at: ObjectSectionAt): ReactNode[];
 }
@@ -50,7 +58,7 @@ type Drawn<Cell> =
   | { kind: 'cell'; cell: Cell }
   | { kind: 'bar'; key: string; section: PrefSection; nodes: BarNode[]; off: boolean }
   | { kind: 'tab'; tab: ObjectTab }
-  | { kind: 'frame'; key: string; section: PrefSection; inner: ReactNode[]; labeled: boolean; path: string };
+  | { kind: 'frame'; key: string; section: PrefSection; inner: ReactNode[]; labeled: boolean; path: string; control?: ReactNode };
 
 /** The children in order, each as it is drawn, and a section with nothing to draw as `undefined`. `within` is the
  *  path a section among them is named under. */
@@ -69,17 +77,27 @@ function drawnChildren<Cell>(children: PrefObject['children'], parts: ObjectLeaf
       continue;
     }
     const labeled = child.name !== '' && child.as !== 'fragment';
-    const inner = objectRows(child.members, parts, labeled && child.as !== 'tab', path);
-    if (inner.length === 0) {
-      out.push(undefined);
-    } else if (child.as === 'tab') {
+    if (child.as === 'tab') {
+      const inner = objectRows(child.members, parts, false, path);
       const content = [...(parts.lead?.(key, child) ?? []), ...inner];
-      out.push({ kind: 'tab', tab: { id: key, name: child.name, section: child, content, disabled: off } });
-    } else {
-      out.push({ kind: 'frame', key, section: child, inner, labeled, path });
+      out.push(inner.length === 0 ? undefined : { kind: 'tab', tab: { id: key, name: child.name, section: child, content, disabled: off } });
+      continue;
     }
+    const { members, control } = lifted(child, labeled, parts);
+    const inner = objectRows(members, parts, labeled, path);
+    out.push(inner.length === 0 && control == null ? undefined : { kind: 'frame', key, section: child, inner, labeled, path, ...(control == null ? {} : { control }) });
   }
   return out;
+}
+
+/** `section`'s members less the field it marks `heading`, where the surface draws that field's control in its heading. */
+function lifted<Cell>(section: PrefSection, labeled: boolean, parts: ObjectLeafParts<Cell>): { members: PrefSection['members']; control?: ReactNode } {
+  const key = labeled ? prefHeadingKey(section) : undefined;
+  const leaf = key === undefined ? undefined : getOwn(section.members, key);
+  const control = key !== undefined && leaf !== undefined && isPrefLeaf(leaf) ? parts.heading?.(key, leaf, section) : undefined;
+  if (control == null) return { members: section.members };
+  const { [key!]: _, ...members } = section.members;
+  return { members, control };
 }
 
 /**
@@ -117,7 +135,7 @@ export function objectRows<Cell>(children: PrefObject['children'], parts: Object
         </Bar>,
       );
     } else if (drawn.kind === 'frame') {
-      out.push(...parts.frame(drawn.key, drawn.section, drawn.inner, { labeled: drawn.labeled, indent, path: drawn.path }));
+      out.push(...parts.frame(drawn.key, drawn.section, drawn.inner, { labeled: drawn.labeled, indent, path: drawn.path, ...(drawn.control == null ? {} : { control: drawn.control }) }));
     }
   }
   flush();

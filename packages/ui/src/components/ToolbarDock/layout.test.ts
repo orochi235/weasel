@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canEnter, homeDock, moveBar, resolveLayout, type DockBar, type DockSpec, type FloatPlace, type ToolbarLayout } from './layout';
+import { canEnter, floatStack, homeDock, moveBar, resolveLayout, type DockBar, type DockSpec, type FloatPlace, type ToolbarLayout } from './layout';
 
 const docks: DockSpec[] = [
   { id: 'top', edge: 'top' },
@@ -223,5 +223,23 @@ describe('ids that name Object.prototype members', () => {
   it('moves a bar to a fractional row as to the row it falls in', () => {
     const was: ToolbarLayout = { docks: { top: [['a'], ['b']] }, floating: {} };
     expect(moveBar(was, 'c', { dock: 'top', row: 0.5, index: 1 }).docks.top).toEqual([['a', 'c'], ['b']]);
+  });
+});
+
+describe('the floating stack', () => {
+  const ids = (layout: ToolbarLayout) => floatStack(layout).map(([id]) => id);
+
+  it('raises a moved floating bar over the others, numeric ids too', () => {
+    const was: ToolbarLayout = { docks: {}, floating: { 1: place, 2: place } };
+    const moved = moveBar(was, '1', { float: { ...place, x: 50 } });
+    expect(ids(moved)).toEqual(['2', '1']);
+    expect(ids(moveBar(moved, '2', { float: place }))).toEqual(['1', '2']);
+  });
+
+  it('keeps a stored layout without z stacked in key order, and its z through resolveLayout', () => {
+    expect(ids({ docks: {}, floating: { b: place, a: place } })).toEqual(['b', 'a']);
+    const stored: ToolbarLayout = { docks: {}, floating: { a: { ...place, z: 3 }, b: place } };
+    const out = resolveLayout(docks, [bar('a', { float: true }), bar('b', { float: true })], stored);
+    expect(ids(out)).toEqual(['b', 'a']);
   });
 });

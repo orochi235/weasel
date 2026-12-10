@@ -11,6 +11,7 @@ import { offAttrs, offTitle } from '../Prefs/offTitle';
 import { pathWithin, selectionAttrs } from '../Prefs/selection';
 import { renderCells, type CellPair, type LeafCell } from './cells';
 import { objectFieldCell, type ObjectFieldOwner } from './objectField';
+import { rendererOf } from '../PrefsSource/rendererOf';
 import { objectFieldRows } from './objectFieldRows';
 import type { LeafContext, LeafRenderer } from './renderContext';
 import { PanelMarksContext, PanelTabs } from './selection';
@@ -85,20 +86,31 @@ export function ObjectLeaf({
         }))}
       />
     ),
+    // Named for its section, and kept a row where the panel has its own renderer for it or a pair shares it.
+    heading: (key, leaf, section) => {
+      const cell = objectFieldCell(owner, key, { ...leaf, name: section.name }, 'row');
+      if (cell.pair || rendererOf(renderers, cell.ctx.path, leaf.kind)) return undefined;
+      const drawn = renderCells([cell], renderers)[0];
+      return drawn && <span key={`heading:${key}`} className={s.headingControl}>{drawn.content}</span>;
+    },
     // Depth is drawn only where a label marks it.
-    frame: (key, section, inner, { labeled, indent, path }) => [
-      prefDrawsAsBox(section.as) ? (
-        <MotifFrame key={`group:${key}`} motif={section.motif} fallback={FORM_FRAMES.labeled} title={labeled ? offTitle(section.name, sectionOff(path)) : undefined} level={5} className={s.objectPanel}
-          attrs={offAttrs(sectionOff(path))}>
-          <div>{inner}</div>
-        </MotifFrame>
-      ) : (
-        <div key={`group:${key}`} className={labeled && indent ? s.objectGroup : undefined}>
-          {labeled && <h5 className={s.sectionTitle}>{offTitle(section.name, sectionOff(path))}</h5>}
-          {inner}
-        </div>
-      ),
-    ],
+    frame: (key, section, inner, { labeled, indent, path, control }) => {
+      const title = labeled && <h5 className={s.sectionTitle}>{offTitle(section.name, sectionOff(path))}</h5>;
+      return [
+        prefDrawsAsBox(section.as) ? (
+          <MotifFrame key={`group:${key}`} motif={section.motif} fallback={FORM_FRAMES.labeled} title={labeled ? offTitle(section.name, sectionOff(path)) : undefined} inline={labeled ? control : undefined} level={5} className={s.objectPanel}
+            attrs={offAttrs(sectionOff(path))}>
+            <div>{inner}</div>
+          </MotifFrame>
+        ) : (
+          <div key={`group:${key}`} className={labeled && indent ? s.objectGroup : undefined}>
+            {/* The title dims itself, so the control sits beside it rather than in it, where it would dim too. */}
+            {title && control != null ? <div className={s.sectionHead}>{title}{control}</div> : title}
+            {inner}
+          </div>
+        ),
+      ];
+    },
   };
 
   const rows = objectRows(pref.children, parts, !allGrouped);

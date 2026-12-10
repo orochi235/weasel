@@ -39,6 +39,8 @@ function fakeHistory(overrides: CssOverrides): VarsHistory & { reset: ReturnType
   return {
     current: () => now,
     commit: vi.fn(),
+    preview: vi.fn(),
+    cancel: vi.fn(),
     step: vi.fn(),
     canUndo: false,
     canRedo: false,

@@ -3,6 +3,7 @@ import { NumberField } from '../NumberField';
 import { SegmentedBar, type SegmentedBarItem } from '../Segmented';
 import { Reset, shortName, stepLabels, tipOf } from './parts';
 import { ScaleSlider } from './ScaleSlider';
+import type { ScaleDragCallbacks } from './useScaleEdits';
 import s from './TokenPanel.module.css';
 import {
   generatedAmounts,
@@ -93,6 +94,7 @@ export function Scale({
   prefix,
   onChange,
   onScaleChange,
+  drag,
 }: {
   group: string;
   tokens: readonly TokenEntry[];
@@ -103,6 +105,7 @@ export function Scale({
   prefix: string;
   onChange: OnTokenChange;
   onScaleChange?: (group: string, scale: TokenScale) => void;
+  drag?: ScaleDragCallbacks;
 }) {
   const labels = useMemo(() => stepLabels(tokens.map((t) => shortName(t.name, prefix))), [tokens, prefix]);
   // CSS units are case-insensitive, so 4PX and 8px share one.
@@ -145,6 +148,7 @@ export function Scale({
             generator={generator}
             onChange={onChange}
             onScaleChange={onScaleChange}
+            drag={drag}
           />
         ) : null}
         {/* A typed step is a token edit, where a dragged one may refit the rule's factors. */}

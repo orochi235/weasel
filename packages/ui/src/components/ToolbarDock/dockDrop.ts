@@ -25,12 +25,13 @@ export const barElement = (root: HTMLElement, id: string): HTMLElement | undefin
 
 /**
  * Where a drag would drop a bar: beside a bar in a row, as a new row at `row` of `dock`, or against the start or the
- * far end of a row with no bars at that end.
+ * far end of a row with no bars at that end. `rtl` marks a row measured right to left, whatever set its direction, so
+ * the mark is drawn on the side the drop goes.
  */
 export type DockDropMark =
-  | { bar: string; side: 'before' | 'after' }
+  | { bar: string; side: 'before' | 'after'; rtl?: true }
   | { dock: string; row: number }
-  | { dock: string; row: number; at: 'start' | 'end' };
+  | { dock: string; row: number; at: 'start' | 'end'; rtl?: true };
 
 /**
  * A dock row as measured at a drag's start: its extent across the dock, the points along the dock where it starts
@@ -159,7 +160,8 @@ export function dropAt(boxes: readonly DockBox[], bar: DockBar, p: DockPoint, re
     const far = others[starts]?.at ?? box.to;
     const end = index > starts || (index === starts && Math.abs(along - far) < Math.abs(along - near));
     const target = { dock: dock.id, row, index, ...(end ? { end: true } : {}) };
-    return { target, mark: rowMark(others, starts, index, end, dock.id, row) };
+    const mark = rowMark(others, starts, index, end, dock.id, row);
+    return { target, mark: back ? { ...mark, rtl: true } : mark };
   }
   for (const dock of boxes) {
     const { along, cross } = axes(dock, p);
@@ -192,7 +194,7 @@ const overRows = (dock: DockBox, along: number): boolean => dock.rows.some((r) =
 /** `layout` with `barId` moved to `to`, or null where that changes nothing. */
 export function movedLayout(layout: ToolbarLayout, barId: string, to: BarTarget): ToolbarLayout | null {
   const next = moveBar(layout, barId, to);
-  // eslint-disable-next-line no-restricted-syntax -- key order counts: `floating`'s is the order its bars stack in.
+  // eslint-disable-next-line no-restricted-syntax -- key order counts: it breaks ties in how `floating`'s bars stack.
   return JSON.stringify(next) === JSON.stringify(layout) ? null : next;
 }
 
