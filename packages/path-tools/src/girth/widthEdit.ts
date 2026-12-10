@@ -220,7 +220,8 @@ export function gripAt(hit: GirthEdgeHit): GirthGrip | null {
   const { target, edge } = hit;
   const count = anchorPoints(target.path).length;
   const widths = widthsOf(target, count);
-  const factor = edge.factor > 0.05 ? edge.factor : 1;
+  // Only a nib edge-on to the path, which no width moves, has no factor to divide by.
+  const factor = edge.factor > 0 ? edge.factor : 1;
   const base = { target, side: edge.side, factor };
   if (hit.index !== null) {
     const start = vertexHalfWidths(widths[hit.index], target.fallback);
