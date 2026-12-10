@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import {
   DiagramView, diagramScene, dragItemProps,
-  type CanConnect, type CanDropItem, type CanReparent, type DataEdge, type DataNode, type DiagramData, type ItemDrop, type NodeMove,
+  type CanConnect, type CanDropItem, type CanReparent, type DataEdge, type DataNode, type DiagramData, type DropVerdict, type ItemDrop,
+  type NodeMove,
 } from '@weasel-js/diagram';
 import { FONT, connected } from './diagram/shared';
 import { DemoStage } from './DemoStage';
@@ -50,23 +51,21 @@ function dataOf(st: State): DiagramData {
 
 const canConnect: CanConnect = (from, to) =>
   from.nodeId === to.nodeId ? false : to.nodeId === 'source' ? { refuse: 'The source takes no inputs' } : true;
-/** A note is a node minted from the palette's `note`, whose id says so. */
-const isNote = (id: string) => id.startsWith('note-');
-const canReparent: CanReparent = (ids, into) =>
-  into === 'shelf' ? { refuse: 'The shelf is locked' }
-    : into === 'row' && ids.some(isNote) ? { refuse: 'Notes stay out of the row' }
+/** The palette kind a node was minted from, which its id leads with; `null` for the nodes the demo starts with. */
+const kindOf = (id: string): Kind | null => PALETTE.find((kind) => id.startsWith(`${kind}-`)) ?? null;
+/** Whether nodes of `kinds` may go into `container`: the one rule a palette drop and a drag on the canvas share. */
+const canPlace = (kinds: readonly (Kind | null)[], container: string | null): DropVerdict =>
+  container === 'shelf' ? { refuse: 'The shelf is locked' }
+    : container === 'row' && kinds.includes('note') ? { refuse: 'Notes stay out of the row' }
       : true;
+const canReparent: CanReparent = (ids, into) => canPlace(ids.map(kindOf), into);
+const canDropItem: CanDropItem = (item, t) => canPlace([item as Kind], t.container);
 
 let made = 0;
 
 export function DiagramDropDemo() {
   const [st, setSt] = useState<State>(START);
   const specs = useMemo(() => diagramScene(dataOf(st), { font: FONT, layout: 'none' }), [st]);
-  const canDropItem: CanDropItem = (item, t) => {
-    if (t.container === 'shelf') return { refuse: 'The shelf is locked' };
-    if (item === 'note' && t.container === 'row') return { refuse: 'Notes stay out of the row' };
-    return true;
-  };
   const onDropItem = ({ item, container, index, at }: ItemDrop) => setSt((was) => {
     const id = `${item as Kind}-${++made}`;
     if (container === 'row' && index !== null) return { ...was, row: [...was.row.slice(0, index), id, ...was.row.slice(index)] };
