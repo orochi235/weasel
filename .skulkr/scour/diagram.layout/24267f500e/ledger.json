@@ -1,0 +1,124 @@
+{
+ "area": "diagram.layout",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/diagram/src/labels/labels.bench.ts",
+  "packages/diagram/src/labels/place.ts",
+  "packages/diagram/src/labels/specLabels.ts",
+  "packages/diagram/src/labels/station.ts",
+  "packages/diagram/src/labels/useLabelPlacement.ts",
+  "packages/diagram/src/layered.ts",
+  "packages/diagram/src/layout.entry.ts",
+  "packages/diagram/src/layout.ts",
+  "packages/diagram/src/layoutAction.ts",
+  "packages/diagram/src/layoutFixture.ts",
+  "packages/diagram/src/layoutFrame.ts",
+  "packages/diagram/src/live.ts",
+  "packages/diagram/src/liveFixture.ts",
+  "packages/diagram/src/livePlan.ts",
+  "packages/diagram/src/liveProducers.ts",
+  "packages/diagram/src/liveRoutes.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.140609,
+   "minutes": 0.13288333333333333,
+   "at": "2026-12-05T02:55:55.922Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "8ae91537ceade8d22f17bf42201d4db12559feae",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Async layout plan survives replacement of an edge by a different-ID edge between the same nodes; sameGraph accepts stale routes keyed by the removed edge",
+   "where": "packages/diagram/src/livePlan.ts:18 (sameGraph)",
+   "severity": "medium",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "diagram.part3",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1,
+   "scenario": "An edit replaces a connector with one of a different identity, or changes its named ports, but keeps the same endpoints and boxes; the pending-plan callback then applies the old result, whose routes refer to the earlier connector or ports",
+   "cause": "staleness check compares only endpoint node ID pairs and node boxes",
+   "fix": [
+    "packages/diagram/src/livePlan.ts"
+   ],
+   "size": "function"
+  },
+  {
+   "id": "D2",
+   "claim": "Negative frame count makes easedProducer never reach progress 1, never report done, and ease outside its interval",
+   "where": "packages/diagram/src/liveProducers.ts:39 (easedProducer)",
+   "severity": "low",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.part3",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "sameGraph ignores a change to an edge's named ports, so a pending layout plan routed to the old ports is still applied",
+   "where": "packages/diagram/src/livePlan.ts:18 (sameGraph)",
+   "severity": "",
+   "scenario": "An edit replaces a connector with one of a different identity, or changes its named ports, but keeps the same endpoints and boxes; the pending-plan callback then applies the old result, whose routes refer to the earlier connector or ports",
+   "fix": [
+    "packages/diagram/src/livePlan.ts"
+   ],
+   "size": "function",
+   "cause": "staleness check compares only endpoint node ID pairs and node boxes",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "diagram.part3",
+ "carried": {
+  "area": "diagram.part3",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.16739340000000003,
+    "minutes": 0.14153333333333334,
+    "at": "2026-11-25T21:16:34.305Z",
+    "findings": 3
+   }
+  ]
+ },
+ "lines": 2363,
+ "firstArea": "diagram.part3_1"
+}
