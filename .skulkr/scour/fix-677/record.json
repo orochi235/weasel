@@ -1,0 +1,224 @@
+{
+ "run": 677,
+ "area": "forge.vite.stories",
+ "commit": "d6808703c60c5236293b971cfb4207cafec552fd",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 10,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T15:09:49.370Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "d6808703c60c5236293b971cfb4207cafec552fd",
+   "defects": [
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/plugin.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/plugin.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/forge/src/vite/storyIndex.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/storyIndex.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/typeDefs.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/typeDefs.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/titleReport.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/trace.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/frame/index/TypeText.tsx"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/story/api.ts",
+      "packages/forge/src/frame/index/IndexApi.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 14ead3057a (guided)",
+     "sha": "14ead3057a"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 0cc4749dbf (guided)",
+     "sha": "0cc4749dbf"
+    },
+    {
+     "id": "D1",
+     "verdict": "not fixed",
+     "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed b362dc9a1b (guided)",
+     "sha": "b362dc9a1b"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed a14956b0fc (guided)",
+     "sha": "a14956b0fc"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 8490b7e2b6 (guided)",
+     "sha": "8490b7e2b6"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 1ab66b5f7b (guided)",
+     "sha": "1ab66b5f7b"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed a89a29b699 (guided)",
+     "sha": "a89a29b699"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 4791add65b (guided)",
+     "sha": "4791add65b"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 02d0a039a8 (guided)",
+     "sha": "02d0a039a8"
+    }
+   ],
+   "commits": 22,
+   "branch": "scour677-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 47,
+    "testFiles": {
+     "failed": 1,
+     "passed": 6590,
+     "total": 6591
+    },
+    "gui": true,
+    "baseline": [
+     "scripts/ci-checks.gate.ts"
+    ],
+    "tip": "e6ec9b632ff4f72a9b97c5b1807e1de1f7e594f6",
+    "round": 2
+   },
+   "repairs": 0,
+   "costUsd": 4.5457792,
+   "minutes": 43.1364,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 677,
+   "area": "forge.vite.stories"
+  },
+  {
+   "run": 678,
+   "area": "forge.vite.watch"
+  }
+ ],
+ "groupFiles": [
+  "packages/forge/src/vite/plugin.ts",
+  "packages/forge/src/vite/storyIndex.ts",
+  "packages/forge/src/vite/typeDefs.ts",
+  "packages/forge/src/vite/titleReport.ts",
+  "packages/forge/src/vite/trace.ts",
+  "packages/forge/src/frame/index/TypeText.tsx",
+  "packages/forge/src/story/api.ts",
+  "packages/forge/src/frame/index/IndexApi.tsx",
+  "packages/forge/src/vite/typedoc/json.ts",
+  "packages/forge/src/vite/watchSettle.ts",
+  "packages/forge/src/vite/indexStory.ts"
+ ],
+ "verifyRefused": "2026-12-10T15:52:18.244Z",
+ "relanded": "2026-12-10T15:52:58.295Z",
+ "landing": "left out: scour677-group-b1 is not in main; red: batch/2026-12-10-scour677 and its branches kept; worktree /Users/mike/src/weasel/.worktrees/batch-2026-12-10-scour677; logs in /Users/mike/.local/state/weasel-skulkr/scour/fix-677; capstone repair: unattributed: apps/theme-editor/src/ThemeEditor.reload.test.tsx, scripts/ci-checks.gate.ts; nothing to retest; main red at 0f42d0ddce: 1 failures it has too (scripts/ci-checks.gate.ts)",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 1,
+   "ok": true,
+   "commits": 1,
+   "verify": {
+    "ok": true,
+    "files": 48,
+    "testFiles": {
+     "failed": 1,
+     "passed": 6590,
+     "total": 6591
+    },
+    "gui": true,
+    "baseline": [
+     "scripts/ci-checks.gate.ts"
+    ]
+   },
+   "costUsd": 0.4672154,
+   "at": "2026-12-10T16:36:48.418Z"
+  }
+ ]
+}

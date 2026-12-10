@@ -672,6 +672,402 @@
      5
     ]
    }
+  },
+  {
+   "id": "D27",
+   "claim": "An in-flight wrapper resolution in settle can restore a story file removed by a concurrent unlink, inserting it back as an empty entry or overwriting a newer wrapper decision",
+   "where": "packages/forge/src/vite/storyIndex.ts:105 (settle)",
+   "severity": "medium",
+   "scenario": "`settleAll` (first load of `virtual:forge/index.js`) or one `update`'s settle is awaiting `decide(file, …)` for story S; meanwhile the watcher reports S unlinked and a concurrent `update` runs `current.delete(S)`/`wrappersOf.delete(S)`. When the await returns, settle does `wrappersOf.set(S, next)` and, the resolution differing from the now-undefined `before`, `readInto(current, S)`, whose `readFileSync` throws ENOENT: an error is logged and S is set back into the map with `[]`. S stays in `files()` (fed to propControls' TypeScript roots, re-settled on later events) and its stale `wrappersOf` entry keeps triggering re-reads, though the file is gone. The `current.has(file)` check is made only before the await; it should be repeated after it.",
+   "cause": "membership check not repeated after await",
+   "fix": [
+    "packages/forge/src/vite/storyIndex.ts",
+    "packages/forge/src/vite/plugin.ts"
+   ],
+   "size": "function",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D2",
+    "sightings": [
+     1,
+     6,
+     11,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Two separate implementations of the nearest package.json's name lookup disagree on the answer",
+   "where": "packages/forge/src/vite/typedoc/index.ts:102 (packageNameOf)",
+   "severity": "low",
+   "scenario": "`typedoc/index.ts` defines its own `packageNameOf(dir)` (undefined on none, no `top` bound, starts at the dir given) beside `packageName.ts`'s exported `packageNameOf(file, top)` (null on none, bounded by `top`, starts at `dirname(file)`), which `apiTable.ts` and `history.ts` use. The same question has two implementations that can drift; `exportIn` should call `packageNameOf(file)` from `packageName.ts`.",
+   "fix": [
+    "packages/forge/src/vite/typedoc/index.ts",
+    "packages/forge/src/vite/packageName.ts"
+   ],
+   "size": "function",
+   "cause": "duplicated lookup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D5",
+    "sightings": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     26,
+     27,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "TypeDoc source paths written with `../` never match, so the component gets no TypeDoc docs",
+   "where": "packages/forge/src/vite/typedoc/index.ts:76 (suffixOf)",
+   "severity": "low",
+   "scenario": "TypeDoc writes `sources[].fileName` relative to its base path; a component outside that base (a monorepo run from one package with `entryPoints` reaching a sibling) is written `../other/src/Button.tsx`. `suffixOf` strips only a leading `./`, and `at.endsWith('/../other/src/Button.tsx')` is false for every absolute file, so `exportIn` finds nothing and the API panel loses descriptions, overloads and the page link. Stripping leading `../` segments before the suffix match (the suffix scoring already ranks ties) would keep them.",
+   "size": "line",
+   "cause": "only `./` prefix normalized",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D7",
+    "sightings": [
+     3,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A merged interface's definition prints only its first declaration",
+   "where": "packages/forge/src/vite/typeDefs.ts:55 (addTypeDef)",
+   "severity": "low",
+   "scenario": "a project type `interface Theme { a: string }` augmented elsewhere with `interface Theme { b: number }` (declaration merging, common for theme/registry types). `getDeclarations().find(definedBy)` takes the first and prints it, so the API panel's definition of `Theme` shows `a` only while the props table (read from the checker) shows a prop typed `Theme` that also takes `b`. Every interface declaration should be printed, or the merged members shown.",
+   "size": "function",
+   "cause": "first declaration taken as the whole type",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D8",
+    "sightings": [
+     3,
+     11,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Workshop pages answer GET only, so HEAD for `/` or `/frame.html` falls through to vite's 404",
+   "where": "packages/forge/src/vite/servePages.ts:27 (servePages middleware)",
+   "severity": "low",
+   "scenario": "`curl -I http://localhost:5173/` (or any health check / link checker using HEAD) reaches `next()` because `req.method === 'GET'` fails; forge's pages are virtual, so vite has no `index.html` to fall back to and answers 404 although a GET of the same URL is 200. HEAD should get the same status and headers without the body.",
+   "size": "line",
+   "cause": "method check excludes HEAD",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D9",
+    "sightings": [
+     3,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "TypeDoc prop docs keep the first declaration seen, so a prop redeclared after Omit<Base, 'x'> shows Base's comment instead of its own",
+   "where": "packages/forge/src/vite/typedoc/index.ts:141 (collect)",
+   "severity": "medium",
+   "scenario": "`type Props = Omit<ButtonProps, 'onClick'> & { /** Fires with the row id. */ onClick(id: string): void }`. The intersection's first part is `Omit`, a reference outside the project, so `collect` walks its type arguments into `ButtonProps` and stores `ButtonProps.onClick` under `onClick`; the later reflection's own `onClick` is skipped by `!props.has(child.name)`. The API panel shows ButtonProps' description, deprecation, default and `inheritedFrom` for a prop the component redeclared. `Omit`/`Pick`'s key argument is ignored, so omitted keys are collected too, and first-wins lets them shadow the real declaration.",
+   "fix": [
+    "packages/forge/src/vite/typedoc/index.ts"
+   ],
+   "size": "function",
+   "cause": "first-wins merge, Omit keys ignored",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D10",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "addTypeDefs treats every identifier-shaped word in a type's text as a type reference, string literals and property names included",
+   "where": "packages/forge/src/vite/typeDefs.ts:39 (addTypeDefs)",
+   "severity": "low",
+   "scenario": "a prop typed `{ kind: 'Color' | 'Size' }` (or `mode: 'Theme'`) has its text scanned with `/[A-Za-z_$][\\w$]*/g`, so `Color`, `Size`, `kind` are all looked up in scope; where the project declares a type `Color`, the API panel shows `Color`'s definition for a prop that never references it (and property keys that collide with type names do the same). Words inside quotes and before `:` in a member should be excluded, or the names taken from the type's references instead of its text.",
+   "size": "function",
+   "cause": "regex scan over printed text",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D18",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "TypeDoc lookup accepts a class component but reads no props from it, so its docs come out empty",
+   "where": "packages/forge/src/vite/typedoc/index.ts:84 (exportIn) / :118 (propsTypeOf)",
+   "severity": "low",
+   "scenario": "`exportIn` admits `Kind.Class` exports, but `propsTypeOf` reads only `signatures[0].parameters[0].type ?? type`; a class reflection has neither (its props are in `extendedTypes`, `Component<P>`), so `collect` gets `undefined` and the component's TypeDoc props and ref members are always empty: no descriptions, deprecations or `inheritedFrom` reach the panel for a class component that TypeDoc documents, while it is still matched and given its `href`.",
+   "size": "function",
+   "cause": "class reflection shape not read",
+   "confidence": "likely",
+   "fix": [
+    "packages/forge/src/vite/typedoc/index.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D19",
+    "sightings": [
+     6,
+     11,
+     22,
+     24,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A ref handle's accessor members lose their TypeDoc description",
+   "where": "packages/forge/src/vite/typedoc/index.ts:205 (memberDocs)",
+   "severity": "low",
+   "scenario": "TypeDoc writes an accessor's comment on its `getSignature`/`setSignature`, not on the accessor reflection; `memberDocs` falls back only to `signatures[0]?.comment`, which an accessor does not have, so `get value(): number` documented with `/** The current value. */` on a ref handle class shows no description or `@deprecated` in the panel.",
+   "size": "line",
+   "cause": "accessor comment location not read",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D21",
+    "sightings": [
+     6,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A type definition declared `export default interface` prints with a stray `default` keyword",
+   "where": "packages/forge/src/vite/typeDefs.ts:71 (addTypeDef)",
+   "severity": "low",
+   "scenario": "a props type written `export default interface ButtonProps { … }` prints as `export default interface ButtonProps {…}`; the regex `^(export\\s+)?(declare\\s+)?` strips `export ` only, leaving `default interface ButtonProps {…}` in the API panel's type definition.",
+   "size": "line",
+   "cause": "modifier regex misses `default`",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D24",
+    "sightings": [
+     9,
+     14,
+     15,
+     16,
+     19,
+     22,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Wrapper tracing stops at a local const alias, so a project helper re-exporting forge's meta that way is not recognized",
+   "where": "packages/forge/src/vite/trace.ts:51 (declaring)",
+   "severity": "low",
+   "scenario": "helper module `import { meta } from '@weasel-js/forge'; export const defineMeta = meta;` and a story calling `defineMeta({...})`. `declaring` finds export `defineMeta` as `local`, finds no import named `defineMeta`, and returns `helper#defineMeta`, which is not forge's `meta` key, so the callee is not a wrapper and the story's meta reads as no meta at all. `export { meta as defineMeta }` works, the `const` alias spelling of the same thing does not. `moduleInfo` already records `refs`, but `declaring` never follows a binding whose initializer is a bare identifier.",
+   "fix": [
+    "packages/forge/src/vite/moduleInfo.ts"
+   ],
+   "size": "function",
+   "cause": "identifier initializers not followed",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D28",
+    "sightings": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "warnOnce's per-logger set of seen messages has no bound and never forgets, unlike registry's capped createWarnOnce",
+   "where": "packages/forge/src/vite/warnOnce.ts:9 (warnOnce)",
+   "severity": "low",
+   "scenario": "across a long dev session every distinct message is kept forever: each `story id X is declared by …` from `warnShared` (one per id and file set, and the text includes paths) and each dropped `allowOrigins` entry. The set only grows. There is a second consequence: once a story-id collision is fixed and then reintroduced, the same text is never logged again, so the workshop silently shows only the first story and gives no warning. Registry's `createWarnOnce`, which the comment says this replaces, has a `cap` (unruled.md, round 85) and forgets old messages. This copy leaves that out.",
+   "size": "function",
+   "cause": "unbounded seen-set",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D31",
+    "sightings": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A component documented in one package hands its TypeDoc docs to a same-named component in an undocumented package",
+   "where": "packages/forge/src/vite/typedoc/index.ts:81 (exportIn)",
+   "severity": "medium",
+   "scenario": "TypeDoc (packages strategy) writes paths relative to each package, so package A's `Button` has `sources[0].fileName = 'src/Button.tsx'`. Package B also exports `Button` from `packages/b/src/Button.tsx` but is not in the TypeDoc run. For B's story, `suffixOf` matches A's export (B's path ends with `/src/Button.tsx`), there is only one candidate, and `found.length <= 1` returns it without the package check that the tie branch applies. B's API panel shows A's descriptions, deprecations, overloads and `href`. The package-name check should apply whenever the suffix is shorter than the full path, not only on ties.",
+   "size": "function",
+   "cause": "package check only on ties",
+   "confidence": "likely",
+   "fix": [
+    "packages/forge/src/vite/typedoc/index.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D34",
+    "sightings": [
+     17,
+     21,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "TypeDoc prop docs are never found for a memo-wrapped component",
+   "where": "packages/forge/src/vite/typedoc/index.ts:131 (collect)",
+   "severity": "low",
+   "scenario": "`export const Button = memo(function Button(props: ButtonProps) {…})`. TypeDoc types the export as `MemoExoticComponent<(props: ButtonProps) => Element>`. `collect` looks through the external reference to its type argument, which is a `reflection` holding a call signature and no `children`. The `reflection` branch reads only `declaration.children`, so it collects no props. Every prop row then keeps only the live reader's text, with no TypeDoc description, `@deprecated` or inheritedFrom. `forwardRef` works only because its argument is an intersection of references. The lookup should go through a lone call signature's first parameter, the same way `propsTypeOf` does for a function export.",
+   "fix": [
+    "packages/forge/src/vite/typedoc/index.ts"
+   ],
+   "size": "line",
+   "cause": "reflection branch ignores signatures",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D36",
+    "sightings": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A name exported by two `export *` modules resolves to the first one, where ES modules treat it as ambiguous and export neither",
+   "where": "packages/forge/src/vite/trace.ts:61 (declaring)",
+   "severity": "low",
+   "scenario": "`export * from './a'; export * from './b'` with both declaring `story`: the ambiguous binding is not exported by the module (importing it is a SyntaxError), but `declaring` returns `a`'s, so a callee can be taken for forge's `story`/`meta` through a module that does not export it.",
+   "fix": [
+    "packages/forge/src/vite/trace.ts"
+   ],
+   "size": "function",
+   "cause": "star exports searched first-match",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D39",
+    "sightings": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A prop declared as a method signature gets no TypeDoc docs because entryDocs reads prop.comment while TypeDoc puts the comment on the signature",
+   "where": "packages/forge/src/vite/typedoc/index.ts:62 (readTypedoc.component)",
+   "severity": "low",
+   "scenario": "`interface Props { /** Called with {@link Item}. @deprecated use onPick */ onSelect(id: string): void }` — TypeDoc writes the comment on `signatures[0].comment`. `entryDocs(prop, prop.comment, linker)` passes undefined, so the row loses the resolved `{@link}`, the `@deprecated` and the `@default`. `memberDocs` already falls back to `signatures[0]?.comment` for ref members; props answer the same question differently.",
+   "fix": [
+    "packages/forge/src/vite/typedoc/index.ts"
+   ],
+   "size": "line",
+   "cause": "missing signature-comment fallback for props",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D42",
+    "sightings": [
+     22
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -963,5 +1359,26 @@
   ]
  },
  "lines": 1033,
- "firstArea": "forge.vite.part2_2"
+ "firstArea": "forge.vite.part2_2",
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "changed": false
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "f2a51e56010aae56429a64d3ca136643fadfcec0",
+   "changed": true
+  }
+ ],
+ "reviewAt": "f2a51e56010aae56429a64d3ca136643fadfcec0"
 }
