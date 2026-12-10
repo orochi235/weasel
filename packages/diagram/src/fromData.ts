@@ -123,7 +123,7 @@ function nodeSpecs(
         ? slotData(at.row, style)
         : text === '' ? null : { ...textData(text, at.row), bodyRow: at.index, ...(at.row.kind === 'field' ? { bodyField: at.row.label } : {}) },
     aside: (text, at) => ({ text, style: asideFace(look.text(at.row)), fill: asideFillOf(style), bodyRow: at.index, bodyAside: true }),
-    portLabel: (text) => textData(text, undefined),
+    portLabel: (text, at) => ({ ...textData(text, undefined), bodyPort: at.port.id }),
   });
   return built.specs.map((s, k) => ({ ...s, ...(s.id !== undefined ? {} : { id: `${n.id}/${k}` }) }) as DiagramSpec);
 }

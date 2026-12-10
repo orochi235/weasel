@@ -263,6 +263,8 @@ export interface DiagramSceneData {
   bodyAside?: true;
   /** A body's `field` row: the label its `text` starts with, as `"label: value"`. */
   bodyField?: string;
+  /** On a port label of a body: the id of the port it names, which it moves with when the body is resized. */
+  bodyPort?: string;
   /** An off-page tag's box, behind its text, and the room between them. */
   background?: { paint: { color: string } };
   padding?: number;
