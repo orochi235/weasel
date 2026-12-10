@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { DiagramData, LayoutDirection } from '@weasel-js/diagram';
+import { DIAGRAM_THEMES, type DiagramData, type DiagramTheme, type LayoutDirection } from '@weasel-js/diagram';
 import type { DiagramDocument, GraphPage } from '../document';
+import { readDot } from './read';
 import { writeDot } from './write';
 
 const pageOf = (data: DiagramData, extra: Partial<Omit<GraphPage, 'kind'>> = {}): DiagramDocument =>
@@ -22,6 +23,16 @@ describe('writing DOT values', () => {
     }));
     expect(text).not.toContain('var(');
     expect(warnings).toContain('DOT has no form for these colors, which were left out: var(--line), var(--brand).');
+  });
+
+  it('writes a node\'s own fill as filled where the theme\'s fill has no DOT form', () => {
+    const paper = DIAGRAM_THEMES.paper!;
+    const roles = Object.fromEntries(Object.entries(paper.roles).map(([id, r]) => [id, { ...r, fill: 'var(--node)' }]));
+    const theme: DiagramTheme = { ...paper, roles };
+    const doc: DiagramDocument = { ...pageOf({ nodes: [{ id: 'a', colors: { fill: '#ff0000' } }, { id: 'b' }], edges: [] }), theme };
+    const read = readDot(writeDot(doc).text).document.pages[0] as GraphPage;
+    expect(read.data.nodes[0]!.colors?.fill).toBe('#ff0000');
+    expect(read.data.nodes[1]!.colors?.fill).toBeUndefined();
   });
 
   it('warns that a routed connector\'s bends were dropped', () => {
