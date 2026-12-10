@@ -115,6 +115,18 @@
    "at": "2026-11-29T02:15:43.907Z",
    "matcher": "claude-opus-5-5",
    "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.141584,
+   "minutes": 0.1569,
+   "at": "2026-12-05T02:59:35.103Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 1
   }
  ],
  "defects": [
@@ -450,6 +462,28 @@
    "sources": {
     "claude": [
      8
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Drag insertion commits the last move's frame instead of the release position, so the shape lands short of where the pointer was released",
+   "where": "packages/editing/src/actions/insert/action.ts:123 (onEnd)",
+   "severity": "low",
+   "scenario": "pointer-up arrives at a position different from the last move; the end handler takes the release trail but commits the previous move's frame, so a rectangle or line lands short",
+   "fix": [
+    "packages/editing/src/actions/insert/action.ts"
+   ],
+   "size": "line",
+   "cause": "commit uses stale move frame, not release point",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
     ]
    }
   }

@@ -4,8 +4,8 @@ Repeated blind reviews of the area `editing.actions.insert` (14 files, 1018 line
 `e368628b30`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.18, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (17.2%). The next defect should cost about $1.59. `skulkr scour report editing.actions.insert` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.44. `skulkr scour report editing.actions.insert` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -24,6 +24,7 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   7 | claude |        3 |   1 |       12 |   6 |   3 |       17.1 |    5.1 |    22.4% | $0.91 |    $0.50 |     2.5 |
 |   8 | claude |        4 |   2 |       14 |   7 |   4 |       19.4 |    5.4 |    22.3% | $1.27 |    $0.52 |     3.4 |
 |   9 | claude |        4 |   0 |       14 |   6 |   3 |       19.3 |    5.3 |    17.2% | $0.71 |    $0.57 |     1.8 |
+|  10 | codex  |        1 |   1 |       15 |   7 |   3 |       22.4 |    7.4 |    20.0% | $0.14 |    $0.54 |     0.2 |
 
 ## Estimates
 
@@ -32,10 +33,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         1 |        2 |          – |      – |        – |       – |
-| claude         | Chao2     |         8 |       13 |       16.6 |    3.6 |    14.7% |       – |
-| all sources    | Chao2     |         9 |       14 |       19.3 |    5.3 |    17.2% |       – |
-| codex × claude | Chapman   |         – |       14 |       20.0 |    6.0 |        – |       1 |
+| codex          | Chao2     |         1 |        1 |          – |      – |        – |       – |
+| all sources    | Chao2     |        10 |       15 |       10.0 |   12.0 |    44.4% |       – |
+| codex × claude | Chapman   |         – |       15 |       27.0 |   12.0 |        – |       1 |
 
 ## Defects
 
@@ -57,3 +57,4 @@ Each source's column counts the occasions that found the defect.
 | D12 | Click-to-place ignores a polygon or star's aspect, so the placed shape does not keep its requested proportions                                                                                     | packages/editing/src/actions/insert/placeAction.ts:74 (placeAction.run)                                                                    |     7 |     0 |      1 | medium   |
 | D13 | When a behavior's onStart throws, the behaviors whose onStart already ran never get onCancel or onSettled                                                                                          | packages/editing/src/actions/insert/session.ts:132 (beginInsert)                                                                           |     8 |     0 |      1 | low      |
 | D14 | A behavior's Op[] answer is dropped when the canvas has no scene, even though applyOps is available                                                                                                | packages/editing/src/actions/insert/commit.ts:36 (commitInsert)                                                                            |     8 |     0 |      1 | low      |
+| D15 | Drag insertion commits the last move's frame instead of the release position, so the shape lands short of where the pointer was released                                                           | packages/editing/src/actions/insert/action.ts:123 (onEnd)                                                                                  |    10 |     1 |      0 | low      |
