@@ -85,6 +85,33 @@ test('the column headers line up over their columns under a divider panel motif'
   });
 });
 
+test('a switch turned on moves its thumb to the inline end, right to left too', () => {
+  const looks = {
+    defaults: { background: false, glow: 0.25 },
+    window: { background: true, glow: 0.25 },
+  };
+  render(
+    <div className="lk-root" dir="rtl">
+      <ControlMatrix
+        schema={schema}
+        columns={columns}
+        rows={[{ key: 'background' }]}
+        config={{ looks }}
+        auto={new Set()}
+        setConfig={() => {}}
+      />
+    </div>,
+  );
+  const [off, on] = [...document.querySelectorAll('.lk-control-matrix__switch')].map((sw) => {
+    const track = (sw.querySelector('.lk-control-matrix__track') as Element).getBoundingClientRect();
+    const thumb = (sw.querySelector('.lk-control-matrix__thumb') as Element).getBoundingClientRect();
+    return thumb.left + thumb.width / 2 - (track.left + track.width / 2);
+  });
+  // Off sits at the inline start, the right; on at the inline end, the left.
+  expect(off).toBeGreaterThan(0);
+  expect(on).toBeLessThan(0);
+});
+
 test('under forced colors a switch draws its thumb apart from its track', async () => {
   await commands.forcedColors('active');
   try {
