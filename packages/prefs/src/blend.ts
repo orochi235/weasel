@@ -59,9 +59,10 @@ function foldWeights(given: readonly PrefWeighted[]): readonly PrefWeighted[] {
 }
 
 /**
- * The value `members` fold into for `leaf`: the member itself where one holds
- * all the weight, the leaf's default where none weighs anything, and otherwise
- * what the kind's blend makes of them. `blends` is keyed by `kind`, and one
+ * The value `members` fold into for `leaf`: the leaf's default where there are
+ * no members, the member itself where one holds all the weight, and otherwise
+ * what the kind's blend makes of them, members that all weigh nothing counted
+ * at equal weight. `blends` is keyed by `kind`, and one
  * given for a built-in kind replaces that kind's own.
  */
 export function blendPref(leaf: PrefLeaf, members: readonly PrefWeighted[], blends?: Readonly<Record<string, PrefBlend>>): unknown {

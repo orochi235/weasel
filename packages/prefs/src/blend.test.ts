@@ -11,7 +11,7 @@ describe('blendPref', () => {
     expect(blendPref(leaf('object'), at([value, 1]))).toBe(value);
   });
 
-  it('is the default where no member weighs anything', () => {
+  it('is the default where there are no members', () => {
     expect(blendPref(leaf('number', { default: 7 }), [])).toBe(7);
   });
 
