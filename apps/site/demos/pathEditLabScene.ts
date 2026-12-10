@@ -1,6 +1,6 @@
 import { solid } from '@weasel-js/paint';
 import { asNodeId, createScene, pathFromD, pathNode, type NodeId, type Path, type RectPose } from '@weasel-js/core';
-import { type SceneTrialState, useTrialScene, type RenderContext } from '@weasel-js/labkit';
+import { type SceneTrialState, useTrialScene, useTrialSceneReset, type RenderContext } from '@weasel-js/labkit';
 import { createPathEditHost } from '@weasel-js/path-tools';
 import { useState } from 'react';
 import { useSelection } from '@weasel-js/editing';
@@ -42,11 +42,16 @@ export function createPathLabScene(d: string | Path, style?: LabPathStyle) {
 /**
  * The scene, selection and path-edit host of a trial that opens with {@link LAB_PATH_ID} selected
  * and its anchors up for editing. `d` and `style` are read once, as the trial's first scene is
- * made; the host is the trial's for its life, so a Reset reopens the same path.
+ * made; the host is the trial's for its life, and a Reset reopens {@link LAB_PATH_ID} in it with
+ * no anchors selected.
  */
 export function usePathEditTrial<TC>(ctx: RenderContext<PathLabState, TC>, d: string | Path, style?: LabPathStyle) {
   const scene = useTrialScene(ctx, () => createPathLabScene(d, style));
   const selection = useSelection({ scene, initial: [LAB_PATH_ID] });
   const [pathEdit] = useState(() => createPathEditHost({ id: LAB_PATH_ID }));
+  useTrialSceneReset(scene, () => {
+    pathEdit.setEditingId(LAB_PATH_ID);
+    pathEdit.setSelectedAnchors(new Set());
+  });
   return { scene, selection, pathEdit };
 }

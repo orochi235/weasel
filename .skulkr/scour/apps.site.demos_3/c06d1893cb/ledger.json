@@ -1,0 +1,251 @@
+{
+ "area": "apps.site.demos_3",
+ "commit": "c06d1893cb74ebf02786bb0bb58d4425d1b41691",
+ "files": [
+  "apps/site/demos/DiagramNodesDemo.tsx",
+  "apps/site/demos/DiagramOverlaysDemo.tsx",
+  "apps/site/demos/DiagramReorderDemo.tsx",
+  "apps/site/demos/DitherDemo.module.css",
+  "apps/site/demos/DitherDemo.tsx",
+  "apps/site/demos/DownloadLink.module.css",
+  "apps/site/demos/DownloadLink.tsx",
+  "apps/site/demos/DrapeLabDemo.tsx",
+  "apps/site/demos/EasingsDemo.module.css",
+  "apps/site/demos/EasingsDemo.tsx",
+  "apps/site/demos/EditingDemo.module.css",
+  "apps/site/demos/EditingDemo.tsx",
+  "apps/site/demos/EditingSessionsDemo.module.css",
+  "apps/site/demos/EditingSessionsDemo.tsx",
+  "apps/site/demos/EffectChartDemo.tsx",
+  "apps/site/demos/EffectsDemo.tsx",
+  "apps/site/demos/ExportDemo.module.css",
+  "apps/site/demos/ExportDemo.tsx",
+  "apps/site/demos/FairingLabDemo.module.css",
+  "apps/site/demos/FairingLabDemo.tsx",
+  "apps/site/demos/FilletLabDemo.module.css",
+  "apps/site/demos/FilletLabDemo.tsx",
+  "apps/site/demos/FilletPanel.tsx",
+  "apps/site/demos/FontFallbackDemo.module.css",
+  "apps/site/demos/FontFallbackDemo.tsx",
+  "apps/site/demos/ForceGraphDemo.module.css",
+  "apps/site/demos/ForceGraphDemo.tsx",
+  "apps/site/demos/GeomDemo.module.css"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.1656748,
+   "minutes": 2.4399,
+   "at": "2026-11-30T04:32:57.282Z",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.339872,
+   "minutes": 2.7876666666666665,
+   "at": "2026-11-30T04:35:46.366Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.9950744,
+   "minutes": 2.2802000000000002,
+   "at": "2026-11-30T04:38:04.059Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 1.6392644,
+   "minutes": 3.1880333333333337,
+   "at": "2026-11-30T04:41:17.044Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 1.1132942000000001,
+   "minutes": 2.5302000000000002,
+   "at": "2026-11-30T04:43:51.140Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2175038,
+   "minutes": 0.12756666666666666,
+   "at": "2026-12-04T04:30:18.640Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.138534,
+   "minutes": 0.13058333333333333,
+   "at": "2026-12-05T00:03:38.687Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "4be5d81b83a65064c415547a4b0bf3416d9990a8",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.135459,
+   "minutes": 0.10115,
+   "at": "2026-12-05T00:03:56.363Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "effc2d7db0de8bd74b3e54c13aa3274d998afb6f",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "DitherDemo's view stays on whole dots only for the dpr it opened at",
+   "where": "apps/site/demos/DitherDemo.tsx:93 (DitherDemo, `useState(() => openingView(180, ratio))` / `pickGrid`)",
+   "severity": "low",
+   "scenario": "open the demo on a 1× screen, then drag the window to a 2× screen (or zoom the browser). `ratio` from `useDeviceProfile` changes and the export pane's `--print-w`/`--print-h` effect follows it, but the canvas view was computed by `wholeDots(outputGrid(grid), STAGE, dpr)` with the old dpr and is never recomputed. The 180/300 dpi canvas now shows a fractional number of device pixels per dot, so the dither grid beats against the device pixels, which the opening view is there to prevent. It should re-open (or re-snap) the view when `ratio` changes and the user hasn't moved it, or at least on the next `pickGrid`. Today only an explicit grid pick fixes it.",
+   "fix": [
+    "apps/site/demos/DitherDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "opening view keyed on grid only, not dpr",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "EffectsDemo's blur-radius readout grows from one digit to two (9 to 10), which shifts the Vignette checkbox beside it",
+   "where": "apps/site/demos/EffectsDemo.tsx:94 (EffectsDemo)",
+   "severity": "low",
+   "scenario": "drag \"Blur radius\" from 9 to 10 → Field's `<output>` (last in the Field, but the Field is not last in `.ckd-controls`) grows by one digit, so the whole Field widens and the \"Vignette\" checkbox after it jumps right on every crossing of 9/10. DitherDemo answers the same question by pinning its threshold readout in a `min-width: 3ch` inline-block (`DitherDemo.module.css` `.readout`); this demo passes the bare number.",
+   "fix": [
+    "apps/site/demos/EffectsDemo.tsx",
+    "EffectsDemo.module.css"
+   ],
+   "size": "line",
+   "cause": "variable-length readout without a fixed-width cell",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "DownloadLink labels a 1024-byte unit \"kB\" (should be KiB, or divide by 1000)",
+   "where": "apps/site/demos/DownloadLink.tsx:14 (DownloadLink)",
+   "severity": "low",
+   "scenario": "a 100 000-byte export → the link reads \"97.7 kB\", where kB (SI, 1000 bytes) should read \"100.0 kB\"; dividing by 1024 makes the unit KiB, so the label and the figure disagree by 2.4%",
+   "fix": [
+    "apps/site/demos/DownloadLink.tsx"
+   ],
+   "size": "line",
+   "cause": "binary divisor under a decimal unit label",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Selection export crops to a rectangle computed before the export, so a selection moved during async preparation is clipped or omitted",
+   "where": "apps/site/demos/ExportDemo.tsx:54",
+   "severity": "low",
+   "scenario": "User moves a selected shape while the export's async preparation runs; the exporter retries on the new revision with the original rectangle, and the download clips or omits the moved selection",
+   "fix": [
+    "apps/site/demos/ExportDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "selection bounds captured before export instead of resolved per revision",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Overlapping FontFallbackDemo instances restore a stale global fallback policy on unmount, leaving another instance's temporary policy in effect",
+   "where": "apps/site/demos/FontFallbackDemo.tsx:67 (FontFallbackDemo)",
+   "severity": "low",
+   "scenario": "Instance A changes the policy, instance B mounts and saves A's temporary value, A unmounts, then B unmounts and restores A's temporary policy, which then affects text elsewhere on the page",
+   "fix": [
+    "apps/site/demos/FontFallbackDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "per-instance save/restore of process-wide state",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "apps.site.demos.part2",
+ "lines": 2068,
+ "firstArea": "apps.site.demos.part2_1"
+}

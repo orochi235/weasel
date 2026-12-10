@@ -80,4 +80,15 @@ describe('forceGraph overrides', () => {
     });
     expect(scene.overrides.ids()).toEqual([]);
   });
+
+  it('leaves another writer\'s override in place when it bakes', () => {
+    const { scene, nodes } = setup();
+    const preview = { pose: { x: 90, y: 90, width: R * 2, height: R * 2 } };
+    scene.overrides.set('b' as never, preview);
+    syncGraphPoses(scene, nodes, R);
+    bakeGraphPoses(scene, nodes, R);
+
+    expect(scene.overrides.has('b' as never, preview)).toBe(true);
+    expect(scene.overrides.ids()).toEqual(['b']);
+  });
 });

@@ -1,0 +1,118 @@
+{
+ "run": 654,
+ "area": "apps.site.demos_3",
+ "commit": "7679f7352df27d24c16415943ad347501e8825df",
+ "on": "main",
+ "ledgerCommit": "c06d1893cb74ebf02786bb0bb58d4425d1b41691",
+ "size": 5,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T14:26:00.408Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "7679f7352df27d24c16415943ad347501e8825df",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/DitherDemo.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/DownloadLink.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/EffectsDemo.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/ExportDemo.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/FontFallbackDemo.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 530d93dcf1 (guided)",
+     "sha": "530d93dcf1"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 3ed3cda54e (guided)",
+     "sha": "3ed3cda54e"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed d3f0e6db65 (guided)",
+     "sha": "d3f0e6db65"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 8a33991a72 (guided)",
+     "sha": "8a33991a72"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 3fd5f7b574 (guided)",
+     "sha": "3fd5f7b574"
+    }
+   ],
+   "commits": 18,
+   "branch": "scour653-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 25,
+    "testFiles": {
+     "failed": 1,
+     "passed": 41,
+     "total": 42
+    },
+    "gui": true,
+    "baseline": [
+     "scripts/ci-checks.gate.ts"
+    ],
+    "tip": "c3c6bee3096d97afea4fb680c3725915161488af"
+   },
+   "repairs": 0,
+   "costUsd": 1.779021625,
+   "minutes": 14.028033333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 653,
+   "area": "apps.site.demos_19"
+  },
+  {
+   "run": 654,
+   "area": "apps.site.demos_3"
+  }
+ ]
+}
