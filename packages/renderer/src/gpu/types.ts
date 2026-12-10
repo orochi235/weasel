@@ -216,6 +216,9 @@ export interface GpuProgramOptions {
   /** Add the id output. Default `true`; `false` for a program that writes
    *  location 1 itself. */
   readonly ids?: boolean;
+  /** Map the color a GLSL fragment shader writes by the group's alpha and color matrix (`shaders/kitColor.ts`), for
+   *  a custom program; a WGSL one maps it in its prelude. Default `false`. */
+  readonly kitColor?: boolean;
   /** The locations the source's own `layout(location = N)` qualifiers give its attributes, by name.
    *  `attribute` answers these without waiting for a link still running in the background. */
   readonly attributes?: Readonly<Record<string, number>>;
