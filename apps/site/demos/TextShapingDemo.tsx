@@ -68,7 +68,7 @@ export function TextShapingDemo() {
       </div>
       <div className={s.stage}>
         <dl className={s.rows}>
-          <div><dt>one glyph per character</dt><dd className={s.count}>{apart.flat().length}</dd></div>
+          <div><dt>one glyph per character</dt><dd className={s.count}>{apart.flatMap((a) => a.glyphs).length}</dd></div>
           <div><dt>shaped</dt><dd className={s.count} aria-label="shaped glyphs">{shaped.length}</dd></div>
         </dl>
         <DemoStage width={W} height={H}>
