@@ -32,9 +32,10 @@ const unwarned = firstSight();
  *  {@link registerOutline} added, a later registration shadowing an earlier one. */
 export const outlineRegistry: Reflection<OutlineDef> = table.reflection;
 
-/** Call `fn` whenever a registration or its disposer changes what a name resolves to. Returns the unsubscriber. */
+/** Call `fn` whenever a registration or its disposer changes what a name resolves to. Returns the unsubscriber,
+ *  which ends this subscription alone when the same `fn` is subscribed more than once. */
 export function onOutlinesChange(fn: () => void): () => void {
-  return table.subscribe(fn);
+  return table.subscribe(() => fn());
 }
 
 /** Register `def` under `name`, shadowing any definition already there.
