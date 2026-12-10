@@ -68,4 +68,10 @@ describe('reading DOT places and sizes', () => {
     expect(readDot('digraph { a [shape=doublecircle] }').warnings).not.toContain(dropped);
     expect(readDot('digraph { a [shape=ellipse, peripheries=2] }').warnings).not.toContain(dropped);
   });
+
+  it('reads peripheries=0 as no outline, keeping the fill', () => {
+    const text = 'digraph { a [shape=box, style=filled, fillcolor=red, peripheries=0] }';
+    expect(page(text).data.nodes[0]).toMatchObject({ outline: 'rect', colors: { fill: 'red', stroke: 'transparent' } });
+    expect(readDot(text).warnings).not.toContain('DOT attributes a diagram does not hold were dropped: peripheries.');
+  });
 });

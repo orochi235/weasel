@@ -107,7 +107,10 @@ function readNode(r: DotReader, id: string, attrs: Attrs): DataNode {
   if (named !== undefined && !known) r.warnings.list('DOT outlines a diagram does not have were read from the shape', named);
   const rings = numberAttr(r, attrs, 'peripheries');
   let outline: Outline | null = known ? named : outlineOf(shape, styles, rings);
-  if ((rings ?? ringsOf(shape)) !== (outline === 'doubleEllipse' ? 2 : 1)) r.warnings.list('DOT attributes a diagram does not hold were dropped', 'peripheries');
+  // Graphviz draws no outline at all for zero rings.
+  const ringCount = rings ?? ringsOf(shape);
+  const ringless = ringCount <= 0;
+  if (!ringless && ringCount !== (outline === 'doubleEllipse' ? 2 : 1)) r.warnings.list('DOT attributes a diagram does not hold were dropped', 'peripheries');
   const bare = BARE_SHAPES.has(shape.toLowerCase());
   if (outline === null) {
     if (!bare) r.warnings.list('DOT shapes read as rectangles', shape);
@@ -116,7 +119,7 @@ function readNode(r: DotReader, id: string, attrs: Attrs): DataNode {
   const point = shape.toLowerCase() === 'point';
   const drawn = nodeColors(r, attrs, point ? [...styles, 'filled'] : styles, point ? 'black' : 'lightgrey');
   // Graphviz draws a bare shape's text alone, filled only when its style says so.
-  const colors = bare && !known ? { fill: 'transparent', ...drawn, stroke: 'transparent' } : drawn;
+  const colors = bare && !known ? { fill: 'transparent', ...drawn, stroke: 'transparent' } : ringless ? { ...drawn, stroke: 'transparent' } : drawn;
   // Graphviz holds a node's size to at least 0.01in.
   let width = atLeast(numberAttr(r, attrs, 'width'), 0.01);
   let height = atLeast(numberAttr(r, attrs, 'height'), 0.01);
