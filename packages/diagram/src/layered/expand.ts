@@ -63,10 +63,22 @@ function labelRowsOf(
     if (a === null || b === null || a[1] >= b[0]) continue;
     gapOf.set(d.id, a[1] + Math.floor((b[0] - a[1] - 1) / 2));
   }
-  const gaps = [...new Set(gapOf.values())];
-  const rowOf = (r: number) => r + gaps.filter((g) => g < r).length;
+  const gaps = [...new Set(gapOf.values())].sort((a, b) => a - b);
+  const rowOf = (r: number) => r + below(gaps, r);
   const rows = new Map([...ranks].map(([id, r]) => [id, rowOf(r)]));
   return { rows, labelRow: new Map([...gapOf].map(([id, g]) => [id, rowOf(g) + 1])) };
+}
+
+/** How many of `sorted`, ascending, are below `r`. */
+function below(sorted: readonly number[], r: number): number {
+  let lo = 0;
+  let hi = sorted.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (sorted[mid]! < r) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
 }
 
 /**
