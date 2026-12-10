@@ -28,6 +28,13 @@ describe('the button-gloss hook', () => {
   });
 });
 
+describe('the select-border hook', () => {
+  it('lists the field border a boxed trigger falls back to as its unset value', () => {
+    expect(stylesheet('Select/Select.module.css')).toContain('--_frame-border: var(--wzl-select-border);');
+    expect(stylesheet('Field/Field.module.css')).toContain(`border: var(--_frame-border, ${hook('select-border').value});`);
+  });
+});
+
 describe('the cut-color hook', () => {
   it('says the line takes the accent in a drag, which the hook does not reach', () => {
     expect(stylesheet('ItemList/CutBar.module.css')).toMatch(/\.cut\[data-dragging\] \.line \{\s*background: var\(--wzl-accent\);/);

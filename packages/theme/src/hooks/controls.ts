@@ -126,9 +126,9 @@ export const CONTROL_HOOKS: readonly TokenHook[] = [
   {
     name: 'select-border',
     type: 'border',
-    value: '1px solid var(--wzl-border)',
+    value: 'var(--wzl-field-border, 1px solid color-mix(in srgb, var(--wzl-border), var(--wzl-border-strong) 30%))',
     description:
-      'Border of a Select’s trigger. Unset, a boxed trigger draws --wzl-border and a bare one a transparent border of the same width.',
+      'Border of a Select’s trigger. Unset, a boxed trigger draws a field’s border, --wzl-field-border, and a bare one a transparent border 1px wide.',
     varies: true,
   },
   {
