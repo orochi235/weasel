@@ -1,0 +1,421 @@
+{
+ "area": "labkit.controls.controlBar",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/labkit/src/controls/AutoControls.stories.tsx",
+  "packages/labkit/src/controls/CompoundRow.tsx",
+  "packages/labkit/src/controls/ControlBar.tsx",
+  "packages/labkit/src/controls/ControlMatrix.less",
+  "packages/labkit/src/controls/ControlMatrix.stories.less",
+  "packages/labkit/src/controls/ControlMatrix.stories.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0067408,
+   "minutes": 0.07138333333333333,
+   "at": "2026-12-05T22:10:09.153Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "c1cbb7b3ca6e50574bff36ac5dd65e36e4f22ce3",
+   "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3605656,
+   "minutes": 2.2800666666666665,
+   "at": "2026-12-05T22:12:27.075Z",
+   "findings": 11
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.27003160000000004,
+   "minutes": 1.7403166666666667,
+   "at": "2026-12-05T22:14:11.768Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.32660680000000003,
+   "minutes": 1.8316166666666667,
+   "at": "2026-12-05T22:16:01.950Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2924976,
+   "minutes": 1.6546333333333334,
+   "at": "2026-12-05T22:17:41.506Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A hidden subgroup can leave an empty popover button in a control bar",
+   "where": "packages/labkit/src/controls/ControlBar.tsx:108 (ControlBar)",
+   "severity": "medium",
+   "scenario": "Give a bar an always-visible toggle and a nested panel whose group has a false showIf. The toggle keeps the bar visible, and the hidden panel still has a button that opens an empty popover. The condition should remove the panel button.",
+   "fix": [
+    "packages/ui/src/components/PrefsBar/barNodes.tsx",
+    "packages/labkit/src/controls/panelNode.tsx"
+   ],
+   "size": "function",
+   "cause": "Visibility is filtered only for leaves passed to the cell renderer.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A disabled subgroup still opens from its control bar button",
+   "where": "packages/labkit/src/controls/ControlBar.tsx:108 (ControlBar)",
+   "severity": "medium",
+   "scenario": "Give a nested panel inside an enabled bar an enableIf that evaluates to false. Its fields are disabled, but its button remains operable and opens the popover. The group condition should disable its trigger as it does for a compound leaf.",
+   "fix": [
+    "packages/ui/src/components/PrefsBar/barNodes.tsx"
+   ],
+   "size": "function",
+   "cause": "Group popover triggers receive no per-path enabled state.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A strip still draws a separator whose showIf is false",
+   "where": "packages/labkit/src/controls/ControlBar.tsx:108 (ControlBar)",
+   "severity": "medium",
+   "scenario": "Place a conditional separator between two visible controls in a bar and turn its showIf off. The divider remains because barNodeChildren renders it directly before the cell filter runs. The divider should disappear.",
+   "fix": [
+    "packages/ui/src/components/PrefsBar/barNodes.tsx",
+    "packages/labkit/src/controls/panelNode.tsx"
+   ],
+   "size": "function",
+   "cause": "Separator nodes bypass the visibility filter.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Conditions in a compound alias dialog keep reading committed values",
+   "where": "packages/labkit/src/controls/CompoundRow.tsx:50 (CompoundControl)",
+   "severity": "medium",
+   "scenario": "Draw an alias into an external schema for an object whose second field has an enableIf reading the first field. Change the first field in the dialog and leave it open. The second field's enablement stays tied to the saved value until the draft is committed. It should update during the edit, as it does in the original field's dialog.",
+   "fix": [
+    "packages/labkit/src/controls/ControlRow.tsx",
+    "packages/labkit/src/config/visible.ts"
+   ],
+   "size": "function",
+   "cause": "The external alias reuses condition callbacks that closed over the committed config.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Paired toggle flags lose the sibling values their encodings need",
+   "where": "packages/labkit/src/controls/ControlBar.tsx:69 (ControlBar)",
+   "severity": "medium",
+   "scenario": "Pair two toggle booleans in a bar and give one an encoding that reads a sibling setting and uses it to choose the stored representation when switched on. The standalone toggle receives the containing object, but the fused flag receives undefined for siblings. It can show the wrong pressed state or write the wrong representation as soon as it is paired.",
+   "size": "line",
+   "cause": "The companion context for fused flags omits siblings.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "ControlPanel showHidden cannot reveal a hidden leaf inside a bar",
+   "where": "packages/labkit/src/controls/ControlBar.tsx:108 (ControlBar)",
+   "severity": "medium",
+   "scenario": "Render a panel with showHidden enabled and a bar containing both a normal leaf and a leaf marked hidden. The hidden leaf is absent even though the panel's visibility callback allows it. The same leaf outside a bar is visible.",
+   "fix": [
+    "packages/ui/src/components/PrefsBar/barNodes.tsx"
+   ],
+   "size": "function",
+   "cause": "Static hidden leaves are pruned before the panel's visibility callback runs.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Matrix numbers can silently lose digits in narrow value columns",
+   "where": "packages/labkit/src/controls/ControlMatrix.less:184 (.lk-control-matrix__value.is-number)",
+   "severity": "medium",
+   "scenario": "Put a value such as 12345.67 in a seven-column matrix in a 360px sidebar. A value column has about 36px before cell and button padding, so the text can exceed its content box. The hidden overflow clips the number without an ellipsis or a full-value tooltip. The readout should preserve all digits or visibly signal truncation and expose the full number.",
+   "size": "function",
+   "cause": "Fixed columns combine hidden overflow with unmarked clipping for numbers.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/controls/MatrixCell.tsx"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Matrix stories force horizontal overflow on narrow viewports",
+   "where": "packages/labkit/src/controls/ControlMatrix.stories.less:6 (.lk-control-matrix-story)",
+   "severity": "low",
+   "scenario": "Open any matrix story in a 320px preview. The 360px wrapper exceeds the viewport even before the story's padded layout is applied, so rightmost columns extend beyond the preview. The wrapper should fit the available width while keeping its 360px width when space permits.",
+   "size": "line",
+   "cause": "Fixed story width without a container-width cap.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The PlainGrid story opens an unwired editor for its Ease cells",
+   "where": "packages/labkit/src/controls/ControlMatrix.stories.tsx:143 (channel)",
+   "severity": "low",
+   "scenario": "Click the Ease cell showing 4 steps. The summary renders, but the cell opens a popover that reads “no control for ‘ease’” with no way to make an edit. The story should wire the custom leaf's editor or present the cell as read-only.",
+   "size": "function",
+   "cause": "The custom leaf supplies a cell summary but no renderer.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Auto-capable fields lose their pin controls when drawn in a bar",
+   "where": "packages/labkit/src/controls/ControlBar.tsx:77 (ControlBar)",
+   "severity": "medium",
+   "scenario": "Put a number with an auto resolver inside a ControlPanel bar and start it auto. Its bar field shows the computed value as an ordinary field. Editing pins it, but the bar provides no indication that it started auto and no way to return that field to auto. Outside the bar the same field has the auto readout and pin toggle.",
+   "fix": [
+    "packages/labkit/src/controls/panelNode.tsx"
+   ],
+   "size": "function",
+   "cause": "The bar field path reduces the panel's auto-aware row to a bare field.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Lifted matrix headers lose column alignment under an alternate panel motif",
+   "where": "packages/labkit/src/controls/ControlMatrix.less:52 (.lk-control-matrix-panel)",
+   "severity": "medium",
+   "scenario": "Render a titled matrix with short column labels under a DefaultMotif that sets panel to divider(). The divider's heading rule takes the free width and its actions size to their content, so the column labels bunch at the right instead of lining up over the table's value columns.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/divider.module.css"
+   ],
+   "size": "design",
+   "cause": "The lifted header width depends on an actions-basis property the divider motif ignores.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Compound dialogs stay editable when their row becomes disabled.",
+   "where": "packages/labkit/src/controls/CompoundRow.tsx:102 (CompoundRow)",
+   "severity": "medium",
+   "scenario": "Open a compound dialog while its row is enabled, then have the host update a setting that makes the row's function-valued enableIf false. The trigger is disabled but the already-open dialog still accepts edits and Done can commit them. The row's disabled state should prevent further edits and commits.",
+   "size": "function",
+   "cause": "row disablement reaches the trigger only",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Matrix switch thumbs move in the wrong direction in RTL.",
+   "where": "packages/labkit/src/controls/ControlMatrix.less:213 (switch thumb)",
+   "severity": "low",
+   "scenario": "Open a matrix in an Arabic or Hebrew interface with dir=\"rtl\" and toggle a boolean. Off is at the physical left and on moves right, while the corresponding panel switch puts off at inline start and moves left when turned on.",
+   "size": "line",
+   "cause": "physical left offset and positive translation in both directions",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "labkit.controls",
+ "carried": {
+  "area": "labkit.controls",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.17541840000000003,
+    "minutes": 0.20093333333333332,
+    "at": "2026-11-26T05:09:46.372Z",
+    "findings": 3
+   }
+  ]
+ },
+ "lines": 869,
+ "firstArea": "labkit.controls_1"
+}
