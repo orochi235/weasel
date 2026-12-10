@@ -23,8 +23,9 @@ async function watched() {
   const named = Promise.resolve(`${dir}\n${dir}\n`);
   stops.push(watchGitRefs('/repo', onMove, (err) => { throw err; }, () => named));
   await named;
-  // fs.watch can miss a write made the moment it starts.
-  await new Promise((done) => setTimeout(done, 50));
+  // macOS can report the setup's own writes after the watch starts, and miss a write made the moment it does.
+  await new Promise((done) => setTimeout(done, 400));
+  onMove.mockClear();
   return { dir, onMove };
 }
 
