@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { solid } from '@weasel-js/paint';
 import { IDENTITY_POSE_COMPOSITION, SceneCanvas, asPolygonPath, effectivePose, composePath, pathPoseDescriptor, PathBuilder, polygonFromPoints, useScene, asNodeId, translatePath, textCommandFromRuns } from '@weasel-js/core';
 import { joinPaths } from '@weasel-js/geom';
 import styles from './CompoundPathsDemo.module.css';
-import type { Fill, Path, Stroke } from '@weasel-js/core';
+import type { Fill, Path, SceneCanvasApi, Stroke } from '@weasel-js/core';
 import { DemoStage } from './DemoStage';
 import { move, pick, transform } from '@weasel-js/editing/presets';
 
@@ -36,11 +36,12 @@ function duck(): Path {
   // Body is the "parent" frame; head/beak/eye are authored in the body's
   // local space (origin at body's top-left) and lifted via composePath. Eye
   // is a small inner subpath rather than a separate shape so the duck stays
-  // one selectable/draggable unit.
+  // one selectable/draggable unit. Body, head and beak wind one way and the
+  // eye the other, so the joined path's nonzero fill punches out only the eye.
   const body = polygonFromPoints([
-    { x: 20, y: 60 }, { x: 0, y: 95 }, { x: 30, y: 130 },
-    { x: 130, y: 130 }, { x: 160, y: 100 }, { x: 150, y: 70 },
-    { x: 90, y: 60 },
+    { x: 90, y: 60 }, { x: 150, y: 70 }, { x: 160, y: 100 },
+    { x: 130, y: 130 }, { x: 30, y: 130 }, { x: 0, y: 95 },
+    { x: 20, y: 60 },
   ]);
   // Head/beak/eye in body's local frame (origin at body AABB top-left = (0, 60)).
   const headLocal = polygonFromPoints([
@@ -51,12 +52,12 @@ function duck(): Path {
     { x: 130, y: -35 }, { x: 165, y: -30 }, { x: 165, y: -18 }, { x: 130, y: -22 },
   ]);
   const eyeLocal = polygonFromPoints([
-    { x: 95, y: -35 }, { x: 102, y: -35 }, { x: 102, y: -28 }, { x: 95, y: -28 },
+    { x: 95, y: -35 }, { x: 95, y: -28 }, { x: 102, y: -28 }, { x: 102, y: -35 },
   ]);
   return joinPaths([body, ...[headLocal, beakLocal, eyeLocal].map((p) => asPolygonPath(composePath(body, p)))]);
 }
 
-function hamburglar(): Path {
+function pilferer(): Path {
   // Disjoint subpaths under one pose: hat + cape, no touching.
   const b = new PathBuilder();
   // Hat brim + crown.
@@ -119,7 +120,7 @@ function octopus(): Path {
 const INITIAL: Shape[] = [
   { id: 'ghost',      pose: translatePath(ghost(),      40,  40), fill: '#e8e8f0', stroke: '#1a130d' },
   { id: 'duck',       pose: translatePath(duck(),      330,  60), fill: '#f5c542', stroke: '#7a5b10' },
-  { id: 'hamburglar', pose: translatePath(hamburglar(),540,  60), fill: '#2a2a32', stroke: '#000' },
+  { id: 'pilferer',   pose: translatePath(pilferer(),  540,  60), fill: '#2a2a32', stroke: '#000' },
   { id: 'goose',      pose: translatePath(goose(),     620, 200), fill: '#fafafa', stroke: '#1a130d' },
   { id: 'octopus',    pose: translatePath(octopus(),    50, 240), fill: '#c47ad4', stroke: '#5a2e6a' },
 ];
@@ -141,11 +142,18 @@ export function CompoundPathsDemo() {
 
   // A drag shows through pose overrides, which bump no scene version: follow them too.
   useSyncExternalStore(scene.overrides.subscribe, scene.overrides.getGeneration);
+  // World (0, 0) is the canvas's content corner, inside its border, not the stage's corner.
+  const canvasRef = useRef<SceneCanvasApi | null>(null);
+  const [origin, setOrigin] = useState({ x: 0, y: 0 });
+  useLayoutEffect(() => {
+    const el = canvasRef.current?.element;
+    if (el) setOrigin({ x: el.offsetLeft + el.clientLeft, y: el.offsetTop + el.clientTop });
+  }, []);
   const honkBounds = () => {
     const g = scene.get(asNodeId('goose'));
     if (!g) return null;
     const b = pathPoseDescriptor.getBounds(effectivePose(scene, g));
-    return { x: b.x + b.width / 2 - 18, y: b.y - 22, width: 36, height: 16 };
+    return { x: origin.x + b.x + b.width / 2 - 18, y: origin.y + b.y - 22, width: 36, height: 16 };
   };
 
   return (
@@ -153,6 +161,7 @@ export function CompoundPathsDemo() {
       <div className={styles.stage}>
         <DemoStage width={W} height={H}>
           <SceneCanvas features={[pick, move, transform]}
+            ref={canvasRef}
             className="ckd-canvas"
             scene={scene}
             backgroundFill={{ color: '#87ceeb' }}
@@ -179,15 +188,15 @@ export function CompoundPathsDemo() {
               },
             }}
           />
+          <HonkButton
+            getBounds={honkBounds}
+            onHonk={() => {
+              setToast('HONK');
+              window.clearTimeout(toastTimer.current);
+              toastTimer.current = window.setTimeout(() => setToast(null), 900);
+            }}
+          />
         </DemoStage>
-        <HonkButton
-          getBounds={honkBounds}
-          onHonk={() => {
-            setToast('HONK');
-            window.clearTimeout(toastTimer.current);
-            toastTimer.current = window.setTimeout(() => setToast(null), 900);
-          }}
-        />
         {toast && (
           <div className={styles.toast}>
             {toast}
@@ -196,14 +205,14 @@ export function CompoundPathsDemo() {
       </div>
       <aside className={styles.story}>
         <h3 className={styles.title}>
-          The Tale of the Ghost, the Duck, the Hamburglar, the Goose, and the Octopus
+          The Tale of the Ghost, the Duck, the Pilferer, the Goose, and the Octopus
         </h3>
         <p className={styles.lead}>
           The afternoon hung over the canvas like a damp beach towel —
           cyan, patient, vaguely chlorinated. The Ghost drifted in expecting
           a quiet haunt and found instead a crime in progress, which is the
           ghost equivalent of going out for milk and walking into a heist.
-          The Hamburglar (a hat and a cape with no discernible body, like
+          The Pilferer (a hat and a cape with no discernible body, like
           a noun without a verb) was attempting to abscond with the Duck's
           lunch: a tidy stack of compound polygons, evenodd-filled, lightly
           seasoned.
@@ -217,7 +226,7 @@ export function CompoundPathsDemo() {
           morning for an excuse and roughly a decade for an audience. The
           honk landed like a dropped piano in a library. The button above
           her head depressed itself out of sheer peer pressure. The
-          Hamburglar froze the way only a hat can freeze — which is to say,
+          Pilferer froze the way only a hat can freeze — which is to say,
           theatrically, and slightly to the left. The cape rippled. The hat
           trembled. Somewhere, a metaphor wept.
         </p>
@@ -226,7 +235,7 @@ export function CompoundPathsDemo() {
           is <em>always</em> a dock — the Octopus unspooled six tentacles,
           then seven, then eight, like a magician pulling regret out of a
           sleeve. With the gentleness of a sommelier and the precision of a
-          tax audit, she relieved the Hamburglar of the stolen polygons.
+          tax audit, she relieved the Pilferer of the stolen polygons.
           The cape collapsed in defeat. The hat sighed. (Hats can sigh.
           You've just never listened.)
         </p>

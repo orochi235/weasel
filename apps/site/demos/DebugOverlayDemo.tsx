@@ -42,6 +42,9 @@ const NONE: Record<DebugFeature, boolean> = {
   snap: false, layers: false, ids: false, fps: false, viewport: false,
 };
 
+/** The canvas's CSS background, which the GL canvas composites over. */
+const backgroundOf = (el: HTMLElement | null) => (el ? getComputedStyle(el).backgroundColor : '') || undefined;
+
 export function DebugOverlayDemo() {
   const scene = useScene<Box>({ items: INITIAL });
 
@@ -51,6 +54,7 @@ export function DebugOverlayDemo() {
   const canvasRef = useRef<SceneCanvasApi | null>(null);
   const [size, setSize] = useState<Dims>({ width: W, height: H });
   const [shot, setShot] = useState<{ url: string; size: Dims } | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
   // One object URL at a time: revoke the last when a new one replaces it or the demo unmounts.
   useEffect(() => () => { if (shot) URL.revokeObjectURL(shot.url); }, [shot]);
   const live = useRef(false);
@@ -66,6 +70,7 @@ export function DebugOverlayDemo() {
   const debug: DebugFlags | false = Object.values(enabled).some(Boolean) ? enabled : false;
 
   const sizeRef = useLatest(size);
+  const debugRef = useLatest(debug);
   /** What the canvas shows now: its view, its size, and the debug records of its last frame, which the sink
    *  keeps live. */
   const snapshotArgs = (api: SceneCanvasApi, sink: NonNullable<ReturnType<SceneCanvasApi['getDebug']>>, config: DebugFlags) => ({
@@ -73,7 +78,7 @@ export function DebugOverlayDemo() {
     view: api.getView(),
     size: sizeRef.current,
     pixelRatio: window.devicePixelRatio || 1,
-    background: '#6a6a6a', // .ckd-canvas's CSS background, which the GL canvas composites over
+    background: backgroundOf(api.element),
     debug: sink.snapshot(),
     config,
   });
@@ -84,9 +89,16 @@ export function DebugOverlayDemo() {
     if (!api || !sink || !debug) return;
     await warmRender({ render: debugSnapshotArgs(snapshotArgs(api, sink, debug)) }).catch(() => {});
     // Read again after the wait, so the camera, the scene and the overlay all come from the same moment.
-    const args = snapshotArgs(api, sink, debug);
-    const png = await rasterToPng(renderDebugSnapshot(args));
-    if (live.current) setShot({ url: URL.createObjectURL(png), size: args.size });
+    const config = debugRef.current;
+    if (!config) return;
+    const args = snapshotArgs(api, sink, config);
+    setFailure(null);
+    try {
+      const png = await rasterToPng(renderDebugSnapshot(args));
+      if (live.current) setShot({ url: URL.createObjectURL(png), size: args.size });
+    } catch (err) {
+      if (live.current) setFailure(`Snapshot failed: ${String(err)}`);
+    }
   };
 
   return (
@@ -104,6 +116,7 @@ export function DebugOverlayDemo() {
         <Button onClick={allOn}>all on</Button>
         <Button onClick={allOff}>all off</Button>
         <Button onClick={snapshot} disabled={!debug}>snapshot</Button>
+        {failure && <span role="alert">{failure}</span>}
       </div>
       <DemoStage width={W} height={H}>
         <SceneCanvas features={[presets.view, presets.pick, presets.move, presets.transform]}

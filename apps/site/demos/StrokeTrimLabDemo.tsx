@@ -131,6 +131,7 @@ function PdfExport({ scene }: { scene: ExportScene }) {
   const [error, setError] = useState<string | null>(null);
   const write = async () => {
     setError(null);
+    setUrl(null);
     try {
       const blob = await exportRegionsPdf(scene, [PAGE], { background: '#ffffff', title: 'Stroke trim' });
       if (live.current) setUrl(URL.createObjectURL(blob));
@@ -167,7 +168,8 @@ function TrimTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
       <aside className={s.exports} aria-label="Exports">
         <h3 className={s.heading}>Exported SVG</h3>
         <SvgExport scene={scene} version={version} />
-        <PdfExport scene={scene} />
+        {/* A new configuration drops the PDF written under the last one. */}
+        <PdfExport key={version} scene={scene} />
       </aside>
     </div>
   );

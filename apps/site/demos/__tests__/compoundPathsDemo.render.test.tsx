@@ -1,6 +1,6 @@
 import { act, fireEvent, render } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import { asNodeId, translatePath, type Path, type Scene } from '@weasel-js/core';
+import { asNodeId, effectivePose, pathPoseDescriptor, translatePath, type Path, type Scene } from '@weasel-js/core';
 
 const scenes = vi.hoisted(() => [] as Scene<unknown, string, Path>[]);
 vi.mock('@weasel-js/core', async (importOriginal) => {
@@ -62,5 +62,24 @@ describe('the honk button', () => {
       scene.overrides.commit();
     });
     expect(parseFloat(honk.style.left)).toBeCloseTo(left + 50);
+  });
+});
+
+describe('the honk button over the bordered canvas', () => {
+  it('measures from the canvas inside its border, where world (0, 0) is drawn', () => {
+    const border = vi.spyOn(Element.prototype, 'clientLeft', 'get').mockReturnValue(1);
+    const top = vi.spyOn(Element.prototype, 'clientTop', 'get').mockReturnValue(1);
+    try {
+      scenes.length = 0;
+      const { getByRole } = render(<CompoundPathsDemo />);
+      const scene = scenes.at(-1)!;
+      const b = pathPoseDescriptor.getBounds(effectivePose(scene, scene.get(asNodeId('goose'))!));
+      const honk = getByRole('button', { name: 'honk' });
+      expect(parseFloat(honk.style.left)).toBeCloseTo(1 + b.x + b.width / 2 - 18);
+      expect(parseFloat(honk.style.top)).toBeCloseTo(1 + b.y - 22);
+    } finally {
+      border.mockRestore();
+      top.mockRestore();
+    }
   });
 });
