@@ -103,6 +103,26 @@ describe('PropertyRow help with no icon', () => {
     }
   });
 
+  it('opens only the inner help for focus on a row nested in another row\'s control', () => {
+    vi.useFakeTimers();
+    try {
+      plain(
+        <PropertyRow label="Shadow" description="The drop shadow." group>
+          <PropertyRow label="Blur" description="How soft its edge is.">
+            <input type="text" defaultValue="x" />
+          </PropertyRow>
+        </PropertyRow>,
+      );
+      const blur = screen.getByRole('textbox', { name: 'Blur' });
+      expect(blur).toHaveAccessibleDescription('How soft its edge is.');
+      act(() => blur.focus());
+      act(() => { vi.advanceTimersByTime(600); });
+      expect(screen.getAllByRole('tooltip').map((tip) => tip.textContent)).toEqual(['How soft its edge is.']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('lets a click on the label reach the row\'s control', () => {
     const onChange = vi.fn();
     plain(

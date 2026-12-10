@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { paintKindOf } from '@weasel-js/paint-kinds';
-import { qty, unitSymbol } from '@weasel-js/quantity';
+import { qty } from '@weasel-js/quantity';
 import { solidColorOf, INHERIT, withAlpha01 } from '@weasel-js/paint';
 import { fontWeightLabel } from '../FontOptions/fontOptions';
 import { useFieldLocale } from '../../useFieldLocale';
@@ -75,8 +75,8 @@ function NumberText(p: PropertyNumberFieldProps): ReactNode {
   if (typeof p.value !== 'number' || Number.isNaN(p.value)) return none();
   const text = p.format ? p.format(p.value) : qty(p.value, p.display ?? defaultDisplay(p), { locale }).text;
   if (p.unit == null || !Number.isFinite(p.value)) return text;
-  if (attachesUnit(p.unit)) return <span className={family.unitHost}>{text}<UnitSuffix unit={p.unit} /></span>;
-  return <>{text}<span className={s.unit} data-wzl-subordinate="">{typeof p.unit === 'string' ? unitSymbol(p.unit).text : p.unit}</span></>;
+  if (attachesUnit(p.unit)) return <span className={`${family.unitHost} ${s.unitRoom}`}>{text}<UnitSuffix unit={p.unit} /></span>;
+  return <>{text}<UnitSuffix unit={p.unit} className={s.unit} /></>;
 }
 
 /** A chip of `color`, which is data and so reaches the stylesheet as a custom property. Also what a menu color row shows. */

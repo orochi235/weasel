@@ -299,6 +299,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part4_3",
+    "id": "D25"
    }
   },
   {
@@ -508,6 +512,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part4_3",
+    "id": "D26"
    }
   },
   {
@@ -575,7 +583,11 @@
    },
    "fix": [
     "packages/geom/src/track/slice.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "ui.components.part4_3",
+    "id": "D27"
+   }
   },
   {
    "id": "D22",
@@ -677,6 +689,90 @@
    "sources": {
     "codex": [
      5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Jog stories switch to Pause without advancing.",
+   "where": "packages/ui/src/components/Jog/Jog.stories.tsx:15 (useLive)",
+   "severity": "medium",
+   "scenario": "Click Play in the Steps or Beats story and wait → the button changes to Pause, but the index and scrubber stay where they were. The story should advance while playing and settle at its endpoint so it shows how to wire the controlled transport.",
+   "size": "function",
+   "cause": "story toggles playback state without driving the index",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_3",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D11",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Live Jog stories ignore updates to the index and playing args.",
+   "where": "packages/ui/src/components/Jog/Jog.stories.tsx:17 (useLive)",
+   "severity": "low",
+   "scenario": "Change index or playing in the story controls after the preview mounts → Jog keeps the old local state because the args only seed useState and the return object overwrites them. The controls should update the preview even after a user has interacted with it.",
+   "size": "function",
+   "cause": "state initialized from args without handling later arg changes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_3",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D12",
+    "sightings": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "An empty caption takes up space that the Jog scrubber could use.",
+   "where": "packages/ui/src/components/Jog/Jog.tsx:152 (jogParts)",
+   "severity": "low",
+   "scenario": "Pass caption={showCaption && hasCaption} when both flags are true, or pass an empty mapped caption array. React has no caption content to draw, but Jog adds an empty caption span. The straight flex row adds a gap and the curved layout deducts a gap from the run available to the scrubber.",
+   "size": "line",
+   "cause": "caption presence check accepts React nodes that draw nothing",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_3",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D17",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A long Jog caption shrinks the scrubber and shifts the readout.",
+   "where": "packages/ui/src/components/Jog/Jog.module.css:24 (.caption)",
+   "severity": "medium",
+   "scenario": "In a fixed-width straight Jog, switch from a short caption to a long beat caption → the caption uses its text width as its flex basis, so it competes with the scrubber for space before ellipsizing and shifts the readout. The Steps story describes the caption as unable to shove the row.",
+   "size": "line",
+   "cause": "the caption has an intrinsic flex basis while the scrubber is shrinkable",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_3",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D19",
+    "sightings": [
+     4
     ]
    }
   }

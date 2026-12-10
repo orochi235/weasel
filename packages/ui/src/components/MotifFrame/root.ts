@@ -1,5 +1,6 @@
 import { EMPHASIS_FG, type Emphasis } from '@weasel-js/theme';
 import type { CSSProperties, ReactNode } from 'react';
+import { shows as drawn } from '../Field/fieldSemantics';
 import type { HeadingLevel, HeadingParts, RootProps } from './types';
 
 /** `root` with `className` added — for a motif's own class on the frame's root. */
@@ -17,10 +18,8 @@ export function twistySides({ twisty, twistyAt }: Pick<HeadingParts, 'twisty' | 
   return twistyAt === 'end' ? { start: null, end: twisty } : { start: twisty, end: null };
 }
 
-/** Whether React draws anything for `node`: `null`, `undefined`, booleans and `''` draw nothing, as `cond && <X/>` gives. */
-export function drawn(node: ReactNode): boolean {
-  return node != null && typeof node !== 'boolean' && node !== '' && (!Array.isArray(node) || node.some(drawn));
-}
+/** Whether React draws anything for `node`: one answer with a field's slots. */
+export { drawn };
 
 /** Whether a frame's heading row has anything to draw: an untitled frame with no controls draws none. */
 export function headed({ title, inline, twisty, leading, actions }: HeadingParts): boolean {

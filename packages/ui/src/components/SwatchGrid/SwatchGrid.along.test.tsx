@@ -7,7 +7,7 @@ import { createRecentColorsStore } from '../RecentColors';
 import { SwatchStrip } from '../SwatchStrip';
 import type { SwatchPalette } from '../SwatchStrip';
 import { SwatchGrid, type SwatchGridOption } from './SwatchGrid';
-import { ringStep } from './SwatchRings';
+import { ringStep, SwatchRings } from './SwatchRings';
 
 // jsdom lays nothing out and applies no stylesheet: a swatch is 20 square, anything else 40 wide, and rings have no gap.
 const realOffset = ['offsetWidth', 'offsetHeight'].map((k) => [k, Object.getOwnPropertyDescriptor(HTMLElement.prototype, k)!] as const);
@@ -95,6 +95,20 @@ describe('SwatchGrid along a curve', () => {
     expect(b(5)).toHaveFocus();
     fireEvent.keyDown(b(5), { key: 'Home' });
     expect(b(0)).toHaveFocus();
+  });
+
+  test('Home and End keep to the palette, past one nested in its lead', () => {
+    const lead = <SwatchGrid options={[{ value: '#ffffffff', label: 'lead0' }, { value: '#eeeeeeff', label: 'lead1' }]} columns={2} onSelect={() => {}} aria-label="Lead" />;
+    render(
+      <SwatchRings shape={ARCS['top, clockwise'][0]} align="center" onSelect={() => {}}
+        groups={[{ key: 'own', label: 'Own', options: options(4), columns: 4, lead }]} />,
+    );
+    const b = (i: number) => screen.getByRole('button', { name: `c${i}` });
+    b(2).focus();
+    fireEvent.keyDown(b(2), { key: 'Home' });
+    expect(b(0)).toHaveFocus();
+    fireEvent.keyDown(b(0), { key: 'End' });
+    expect(b(3)).toHaveFocus();
   });
 
   test('one tab stop, on the current swatch', () => {

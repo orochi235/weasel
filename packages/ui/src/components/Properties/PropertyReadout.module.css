@@ -13,6 +13,12 @@
   user-select: text;
 }
 
+/* A glyph that attaches (`°`, `%`) hangs past the number, so the readout keeps a digit's room for it, as a boxed
+   field keeps the end padding. */
+.unitRoom {
+  margin-inline-end: 1ch;
+}
+
 .unit {
   color: var(--wzl-fg-muted);
   font-size: var(--wzl-font-size-2xs);

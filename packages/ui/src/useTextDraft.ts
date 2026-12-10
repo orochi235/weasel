@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useLatest } from '@weasel-js/react';
 import { useIdleSettle } from './useIdleSettle';
 
 /** What {@link useTextDraft} edits: the committed text and where an edit to it lands. */
@@ -12,6 +13,8 @@ export interface TextDraftTarget {
   onCancel?: () => void;
   /** Overrides the `typing.settleWhenIdle` kit setting. */
   settleWhenIdle?: boolean;
+  /** The field takes no edits, disabled or read-only: a draft left from before neither shows nor commits. */
+  held?: boolean;
 }
 
 /**
@@ -22,7 +25,9 @@ export interface TextDraftTarget {
  * `drop` discards the draft for a caller that has written it some other way.
  */
 export function useTextDraft(p: TextDraftTarget) {
-  const [draft, setDraft] = useState<string | null>(null);
+  const [kept, setDraft] = useState<string | null>(null);
+  const held = p.held === true;
+  const draft = held ? null : kept;
   // Escape leaves by blurring, and that blur runs the handler of the render before the draft was dropped.
   const canceled = useRef(false);
   // The text the edit began from, or last committed: a caller previewing through `onInput` holds the draft as its
@@ -40,9 +45,15 @@ export function useTextDraft(p: TextDraftTarget) {
     from.current = null;
     setDraft(null);
   };
+  const release = useLatest(drop);
+  useEffect(() => {
+    if (held) release.current();
+  }, [held, release]);
   return {
     draft,
     shown: draft ?? value,
+    /** The text the open draft began from, or last committed, or `null` with none. Outside render only. */
+    began: (): string | null => from.current,
     /** `began` is the text an edit starting with this keystroke begins from, for a caller whose `value` moves to
      *  another text in the same event; it defaults to `value`. */
     type: (next: string, began: string = value) => {

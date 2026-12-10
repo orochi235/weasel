@@ -30,6 +30,13 @@ describe('a read-only field', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
+  it('draws a word unit as the editable field draws it', () => {
+    const { container: field } = render(<PropertyControl kind="number" name="Area" value={3} unit="m2" onChange={noop} />);
+    const { container: readout } = render(<PropertyControl kind="number" name="Area" value={3} unit="m2" readOnly onChange={noop} />);
+    const unitOf = (root: HTMLElement) => root.querySelector('[data-wzl-subordinate]')?.innerHTML.replace(/ class="[^"]*"/g, '');
+    expect(unitOf(readout)).toBe(unitOf(field));
+  });
+
   it('draws an unset switch as the dash, not Off', () => {
     render(<PropertyControl kind="boolean" name="Snap" value={undefined} readOnly onChange={noop} />);
     expect(shown('Snap')).toBe('—');

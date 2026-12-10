@@ -23,7 +23,7 @@ export function KeymapHint({ className }: KeymapHintProps) {
       {open && (
         <div className={s.hint}>
           <div id={titleId} className={s.title}>{open.label}</div>
-          <ul className={s.rows}>
+          <ul className={s.rows} role="list">
             {open.rows.map((row, i) => (
               <li key={i} className={s.row}>
                 {row.shortcut

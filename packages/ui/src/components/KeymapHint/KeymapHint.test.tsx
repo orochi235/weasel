@@ -29,7 +29,8 @@ describe('KeymapHint', () => {
     const hint = screen.getByRole('status');
     expect(hint).toBe(region);
     expect(hint).toHaveAccessibleName('Loupe');
-    expect([...hint.querySelectorAll('li')].map((li) => li.textContent)).toEqual([
+    expect(screen.getByRole('list')).toHaveAttribute('role', 'list');
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
       expect.stringContaining('Close'),
       expect.stringContaining('Zoom in'),
     ]);

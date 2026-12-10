@@ -921,5 +921,43 @@
  },
  "lines": 1373,
  "firstArea": "ui.components.Properties.part1_2",
- "reviewAt": "d793f27767eb6fb752981d7e9ee5ca022faa80e5"
+ "reviewAt": "044a36b836c9417ab22affb73896c51e44380494",
+ "fixMoves": [
+  {
+   "run": 403,
+   "after": 8,
+   "from": "d793f27767eb6fb752981d7e9ee5ca022faa80e5",
+   "to": "27ad192289f8dd78c1f3e36b6a5654b3838e93eb",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "27ad192289f8dd78c1f3e36b6a5654b3838e93eb",
+   "to": "044a36b836c9417ab22affb73896c51e44380494",
+   "changed": false
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "044a36b836c9417ab22affb73896c51e44380494",
+   "to": "044a36b836c9417ab22affb73896c51e44380494",
+   "changed": false
+  },
+  {
+   "id": "D10",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "044a36b836c9417ab22affb73896c51e44380494",
+   "to": "044a36b836c9417ab22affb73896c51e44380494",
+   "changed": false
+  }
+ ]
 }

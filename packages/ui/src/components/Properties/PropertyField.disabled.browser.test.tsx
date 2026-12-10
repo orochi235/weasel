@@ -1,7 +1,7 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
-import { PropertyField } from '@weasel-js/ui/components/Properties';
+import { PropertyField, PropertyRow } from '@weasel-js/ui/components/Properties';
 
 // Opacity multiplies down the tree, so a control dimmed inside something already dimmed reads fainter than the
 // rest of its row. Only a browser resolves which rule wins.
@@ -29,6 +29,18 @@ it('draws a disabled number\'s steppers at the strength of its field', () => {
   const field = screen.getByRole('spinbutton', { name: 'Size' });
   expect(drawnAt(field)).toBe(0.5);
   for (const stepper of screen.getAllByRole('button', { hidden: true })) expect(drawnAt(stepper)).toBe(0.5);
+});
+
+it('dims a disabled row\'s plain readout after its control, as it dims one in its label', () => {
+  for (const layout of ['inline', 'block'] as const) {
+    render(
+      <PropertyRow label="Tempo" layout={layout} readout={`120 bpm ${layout}`} disabled>
+        <input type="range" disabled />
+      </PropertyRow>,
+    );
+    expect(drawnAt(screen.getByText(`120 bpm ${layout}`))).toBe(0.5);
+    cleanup();
+  }
 });
 
 it('leaves an enabled row at full strength', () => {

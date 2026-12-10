@@ -72,8 +72,11 @@
   color: var(--wzl-warning);
 }
 
-/* As `Checkbox` dims the text beside a disabled box: the control dims itself. */
-.row[data-disabled] > .rowLabel {
+/* As `Checkbox` dims the text beside a disabled box: the control dims itself. An inline row's readout, drawn after
+   the control rather than in the label, dims with the label. */
+.row[data-disabled] > .rowLabel,
+.row[data-disabled] > .readoutAfter,
+.row[data-disabled] > .readoutPair > .readoutAfter {
   opacity: 0.5;
   filter: var(--wzl-disabled-filter);
 }
@@ -82,8 +85,10 @@
   cursor: not-allowed;
 }
 
-/* A slider's readout sits in the label, which has dimmed it once already. */
-.row[data-disabled] > .rowLabel .readoutInput:is(:disabled, [data-disabled]) {
+/* A slider's readout sits in the label or the trailing readout, which has dimmed it once already. */
+.row[data-disabled] > .rowLabel .readoutInput:is(:disabled, [data-disabled]),
+.row[data-disabled] > .readoutAfter .readoutInput:is(:disabled, [data-disabled]),
+.row[data-disabled] > .readoutPair > .readoutAfter .readoutInput:is(:disabled, [data-disabled]) {
   opacity: 1;
 }
 

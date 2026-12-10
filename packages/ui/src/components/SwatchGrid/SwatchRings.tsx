@@ -9,7 +9,7 @@ import { RunBand, RunEnds, useRunRow, type RunItemPlace } from '../Along/useRunR
 import type { HoldProps } from '../Disabled';
 import { useControlHold, type ControlHold } from '../Disabled/controlHold';
 import {
-  heldApply, SwatchButton, swatchesIn, swatchKeyDown, swatchKeys, swatchMarks, useSwatchApply, useSwatchStop, type SwatchApply, type SwatchSelect,
+  heldApply, PALETTE_ROOT, SwatchButton, swatchesIn, swatchKeyDown, swatchKeys, swatchMarks, useSwatchApply, useSwatchStop, type SwatchApply, type SwatchSelect,
   type SwatchValue,
 } from './SwatchButton';
 import type { SwatchGridOption } from './SwatchGrid';
@@ -153,6 +153,7 @@ function RingGroup({ group, rings, align, apply, hold, hover, onSpan }: RingGrou
 
   return (
     <div ref={root} className={group.className ? `${s.ringGroup} ${group.className}` : s.ringGroup} role="group" aria-label={group.label}
+      {...{ [PALETTE_ROOT]: '' }}
       onBlur={(e) => {
         tab.onBlur(e);
         follow.blurred(e);
