@@ -244,6 +244,10 @@ describe('keyLegendFromKey — modifier keys and aliases', () => {
     expect(keyLegendFromKey('SPACE', { platform: 'windows' })).toEqual({ label: 'Space' });
   });
 
+  it('prints a letter whose capital is two characters as it is', () => {
+    expect(keyLegendFromKey('ß').label).toBe('ß');
+  });
+
   it('reads every named key in any case, as the matcher does', () => {
     expect(keyLegendFromKey('enter', { platform: 'macos' })).toEqual({ label: '↵' });
     expect(keyLegendFromKey('arrowup', { platform: 'windows' })).toEqual({ label: '↑' });
