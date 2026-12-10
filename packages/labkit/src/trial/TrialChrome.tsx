@@ -29,6 +29,7 @@ import { LabStoreContext } from '../state/context';
 import type { TrialRecord } from '../state/types';
 import { FloatSidebarContext } from './FloatSidebar';
 import { cameraOf } from './homeView';
+import { useSectionBodies } from './sectionBodies';
 import { TrialBody } from './TrialBody';
 import type { TrialActions } from './TrialScope';
 import { TrialTheme } from './TrialTheme';
@@ -200,7 +201,7 @@ export function TrialChrome({
 
   const inRegion = (region: TrialRegion): TrialContribution[] =>
     shown.filter((c) => c.region === region);
-  const sections = inRegion('sidebar');
+  const { slotted: sections, kept } = useSectionBodies(inRegion('sidebar'), ctx);
   const docked = <SidebarRegion key="docked" contributions={sections} ctx={ctx} />;
   const undocked = <Undocked key="undocked" sections={sections} ctx={ctx} />;
 
@@ -242,6 +243,7 @@ export function TrialChrome({
           <ViewportRegion contributions={inRegion('viewport')} ctx={ctx} />
           {floating ? undocked : null}
         </TrialBody>
+        {kept}
       </div>
       <TrialStatus job={job} contributions={inRegion('status')} ctx={ctx} />
     </section>

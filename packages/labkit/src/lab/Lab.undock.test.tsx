@@ -2,7 +2,7 @@ import { act, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import type { TrialContribution } from '../chrome/types';
 import type { Instrument } from '../instrument/types';
@@ -106,6 +106,40 @@ describe('undocking a sidebar section', () => {
     expect(mounts).toBe(1);
     await userEvent.click(screen.getByRole('button', { name: 'Undock Floater' }));
     expect(screen.getByTestId('floater-body')).toBeInTheDocument();
+    expect(mounts).toBe(1);
+  });
+
+  it('keeps a section body mounted, with its own state, as it undocks and docks', async () => {
+    let mounts = 0;
+    function Tally() {
+      const [n, setN] = useState(0);
+      useEffect(() => {
+        mounts += 1;
+      }, []);
+      return (
+        <button type="button" onClick={() => setN(n + 1)}>
+          {`tally ${n}`}
+        </button>
+      );
+    }
+    const tally: TrialContribution = {
+      id: 'tally',
+      region: 'sidebar',
+      item: { title: 'Tally', body: <Tally /> },
+    };
+    const { container } = await renderSettled(
+      <Lab title="T" instruments={[bare]} chrome={[tally]} />,
+      { wrapper: withIcons },
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'tally 0' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Undock Tally' }));
+    expect(container.querySelector('.lk-panel-tile')).toContainElement(
+      screen.getByRole('button', { name: 'tally 1' }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Dock Tally' }));
+    expect(container.querySelector('.lk-trial__sidebar')).toContainElement(
+      screen.getByRole('button', { name: 'tally 1' }),
+    );
     expect(mounts).toBe(1);
   });
 

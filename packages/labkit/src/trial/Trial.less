@@ -192,3 +192,9 @@
   color: var(--wzl-fg);
   outline: none;
 }
+
+// A sidebar section body's slot and the element it moves in, so docking moves it without a remount; boxless.
+.lk-sidebar-body-slot,
+.lk-sidebar-body-host {
+  display: contents;
+}
