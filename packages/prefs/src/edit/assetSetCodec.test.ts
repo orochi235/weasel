@@ -194,6 +194,16 @@ describe('assetSetCodec', () => {
     expect(nodeAt(rootOf(back.value(), 'settings'), 'view/zoom')).toEqual(ZOOM);
   });
 
+  it('drops the step a layout followed a dialog rename in once the dialog’s source took the rename alone', () => {
+    const renamed = renameInAsset(ASSET_SET, 'settings', 'view/grid', 'lines');
+    const { storage } = saved(ASSET_SET, [() => renamed]);
+    const base: AssetSet = { assets: [{ ...ASSET_SET.assets[0]!, root: rootOf(renamed, 'settings') }, ASSET_SET.assets[1]!] };
+    const opened = codec.openDraft(KEY, base, storage)!;
+    expect(rootOf(opened.value, 'settings')).toBe(rootOf(base, 'settings'));
+    expect((nodeAt(rootOf(opened.value, 'code'), 'grid') as PrefAlias).of).toBe('view.lines');
+    expect(opened.stacks?.undoStack).toEqual([]);
+  });
+
   it('opens nothing, and removes the draft, when the source took the reader’s only edit', () => {
     const { storage } = saved(ASSET_SET, [nameGrid('Grid')]);
     expect(codec.openDraft(KEY, sourceMoved('Grid'), storage)).toBeNull();

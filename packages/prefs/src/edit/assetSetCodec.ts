@@ -46,7 +46,6 @@ function zipStacks(each: ReadonlyArray<SerializedHistory | null | undefined>, ba
   if (!first || each.includes(undefined)) return null;
   type Side = 'before' | 'after';
   type Ops = 'forwardOps' | 'baseOps';
-  type Stack = 'undoStack' | 'redoStack';
   const root = (stacks: SerializedHistory, stack: Stack, i: number, ops: Ops, j: number, side: Side): SchemaRoot => {
     const args = stacks[stack][i]?.[ops][j]?.args as Record<Side, SchemaRoot> | undefined;
     if (!args) throw new Error('steps do not line up');
@@ -69,6 +68,44 @@ function zipStacks(each: ReadonlyArray<SerializedHistory | null | undefined>, ba
   }
 }
 
+type Stack = 'undoStack' | 'redoStack';
+/** Which of a history's steps change what they step through, each way. */
+type Moves = Record<Stack, boolean[]>;
+
+function movesOf(stacks: SerializedHistory): Moves {
+  const moves = (e: SerializedHistoryEntry) => e.forwardOps.some((op) => {
+    const { before, after } = op.args as { before: unknown; after: unknown };
+    return before !== after;
+  });
+  return { undoStack: stacks.undoStack.map(moves), redoStack: stacks.redoStack.map(moves) };
+}
+
+/** The moves of the steps a stored asset entry kept, which name its schemas by index; `null` when it kept none. */
+function savedMovesOf(entry: unknown): Moves | null {
+  try {
+    const steps = isPlainObject(entry) && isPlainObject(entry.steps) ? entry.steps.stacks : undefined;
+    return isPlainObject(steps) ? movesOf(steps as unknown as SerializedHistory) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * `stacks` without each step, and every step beyond it, that carrying the draft onto a moved source parted: one asset
+ * changed in it when saved and changes no longer, while another still does, so undoing it would move only one of the
+ * assets it kept together, as a layout's alias without the dialog rename it followed.
+ */
+function withoutParted(stacks: SerializedHistory, saved: ReadonlyArray<Moves | null>, now: ReadonlyArray<Moves | null>): SerializedHistory {
+  const nearest = (stack: Stack): SerializedHistoryEntry[] => {
+    const parted = (i: number): boolean => saved.some((s, a) => s?.[stack][i] === true && now[a]?.[stack][i] !== true
+      && now.some((n, b) => b !== a && n?.[stack][i] === true));
+    let from = 0;
+    stacks[stack].forEach((_, i) => { if (parted(i)) from = i + 1; });
+    return stacks[stack].slice(from);
+  };
+  return { ...stacks, undoStack: nearest('undoStack'), redoStack: nearest('redoStack') };
+}
+
 function readAssetSet(key: string, storage?: DraftStorage): StoredAssetSet | null {
   const draft = readLocal(key, storage);
   return isPlainObject(draft) && typeof draft.savedAt === 'number' && isPlainObject(draft.assets) ? (draft as unknown as StoredAssetSet) : null;
@@ -86,7 +123,7 @@ export function assetSetCodec(types: PrefTypes): DocumentCodec<AssetSet> {
       // An asset the draft does not hold, or holds nothing of that the source does not say now, is the baseline's.
       const opened = base.assets.map((asset) => {
         const entry = getOwn(draft.assets, asset.id);
-        return entry === undefined ? null : { draft: openDraft(asset.id, asset.root, shim(JSON.stringify(entry)), types) };
+        return entry === undefined ? null : { draft: openDraft(asset.id, asset.root, shim(JSON.stringify(entry)), types), saved: savedMovesOf(entry) };
       });
       const at = assetSets(base);
       const value = at(base.assets.map((a, i) => opened[i]?.draft?.schema ?? a.root));
@@ -97,10 +134,12 @@ export function assetSetCodec(types: PrefTypes): DocumentCodec<AssetSet> {
       }
       // An entry that opens as nothing was carried there: `draft.ts` drops only a draft whose source moved.
       const met = opened.flatMap((o) => (o ? [o.draft?.met ?? 'carried'] : []));
+      const stacks = zipStacks(opened.map((o) => (o?.draft ? o.draft.stacks ?? undefined : null)), base, at);
+      const now = opened.map((o) => (o?.draft?.stacks ? movesOf(o.draft.stacks) : null));
       return {
         savedAt: draft.savedAt,
         value,
-        stacks: zipStacks(opened.map((o) => (o?.draft ? o.draft.stacks ?? undefined : null)), base, at),
+        stacks: stacks && met.includes('carried') ? withoutParted(stacks, opened.map((o) => o?.saved ?? null), now) : stacks,
         met: met.includes('carried') ? 'carried' : met.includes('unknown') ? 'unknown' : 'same',
       };
     },
