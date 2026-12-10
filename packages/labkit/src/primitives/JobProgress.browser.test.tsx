@@ -52,8 +52,11 @@ test('the indeterminate sweep never stalls or backs up while it is on the track'
   }
 });
 
-test('the count holds its width as it climbs, so the controls after it stay put', async () => {
-  const at = (done: number) => ({ ...running, done, total: 120 });
+test.each([
+  ['with a total', 120],
+  ['with no total', null],
+])('the count holds its width as it climbs %s, so the controls after it stay put', async (_, total) => {
+  const at = (done: number) => ({ ...running, done, total });
   const { container, rerender } = render(<JobProgress job={at(9)} />);
   // The faces load on first use and swap in (`font-display: swap`); one landing mid-loop moved the
   // cancel button 0.5 px at 100 on a loaded node.

@@ -8,6 +8,9 @@ export interface JobProgressProps {
   className?: string;
 }
 
+/** The digits a count with no total reserves, so it climbs to 99999 without moving what follows it. */
+const OPEN_COUNT_DIGITS = 5;
+
 /** A running job's progress, failures and outcome. Determinate once the job
  *  reports a total; a job that cannot count up front never sends one, so the
  *  bar sweeps while it runs rather than inventing a denominator, and ends full
@@ -57,12 +60,13 @@ export function JobProgress({ job, className }: JobProgressProps) {
           {handled}
           {determinate ? ` / ${range}` : ''}
         </span>
-        {/* The widest count this job reaches, unseen, holds the cell's width as the count climbs. */}
-        {determinate ? (
-          <span className="lk-job__count-sizer" aria-hidden="true">
-            {`${range} / ${range}`}
-          </span>
-        ) : null}
+        {/* The widest count this job reaches, unseen, holds the cell's width as the count climbs;
+            with no total to bound it, a reserve of digits does. */}
+        <span className="lk-job__count-sizer" aria-hidden="true">
+          {determinate
+            ? `${range} / ${range}`
+            : '0'.repeat(Math.max(String(handled).length, OPEN_COUNT_DIGITS))}
+        </span>
       </span>
 
       {failures.length > 0 && (
