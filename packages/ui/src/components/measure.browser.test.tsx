@@ -26,6 +26,8 @@ const boxIn = (el: Element, origin: Element) => {
 const near = (got: number, want: number) => expect(Math.abs(got - want)).toBeLessThanOrEqual(1);
 
 const ICON = <svg viewBox="0 0 16 16" data-icon=""><rect width="16" height="16" /></svg>;
+/** An image icon wider than any button's icon slot. */
+const IMAGE = <img alt="" width={20} height={20} src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" />;
 
 describe('a DOM button is the box measureButton gives', () => {
   test.each<[string, ButtonProps]>([
@@ -36,6 +38,7 @@ describe('a DOM button is the box measureButton gives', () => {
     ['an xs label after an icon', { children: 'Pin', size: 'xs', leadingIcon: ICON }],
     ['an xs icon alone', { iconOnly: true, 'aria-label': 'Add', size: 'xs', children: ICON }],
     ['a spinner', { children: 'Saving', loading: true }],
+    ['an image icon wider than the slot', { children: 'Save', leadingIcon: IMAGE }],
   ])('%s', (_, props) => {
     render(<div data-testid="host"><Button {...props} /></div>);
     const button = screen.getByRole('button');
