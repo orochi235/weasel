@@ -1,0 +1,233 @@
+{
+ "area": "apps.site.demos_5",
+ "commit": "810a8a00402d891c8e4eab60e6a7204f197c1420",
+ "files": [
+  "apps/site/demos/KeymapDemo.tsx",
+  "apps/site/demos/KitSettingsDemo.module.css",
+  "apps/site/demos/KitSettingsDemo.tsx",
+  "apps/site/demos/KneadLabDemo.tsx",
+  "apps/site/demos/LabLoupeDemo.tsx",
+  "apps/site/demos/LassoDemo.module.css",
+  "apps/site/demos/LassoDemo.tsx",
+  "apps/site/demos/LayerListDemo.module.css",
+  "apps/site/demos/LayerListDemo.tsx",
+  "apps/site/demos/LayeredCurveDemo.module.css",
+  "apps/site/demos/LayeredCurveDemo.tsx",
+  "apps/site/demos/LayoutDemo.module.css",
+  "apps/site/demos/LayoutDemo.tsx",
+  "apps/site/demos/LevelOfDetailDemo.tsx",
+  "apps/site/demos/Lines3dDemo.module.css",
+  "apps/site/demos/Lines3dDemo.tsx",
+  "apps/site/demos/LoupeDemo.module.css",
+  "apps/site/demos/LoupeDemo.tsx",
+  "apps/site/demos/LoupeModelDemo.module.css",
+  "apps/site/demos/LoupeModelDemo.tsx",
+  "apps/site/demos/MeasureLabDemo.module.css",
+  "apps/site/demos/MeasureLabDemo.tsx",
+  "apps/site/demos/MenuDemo.module.css"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 0.9834535999999999,
+   "minutes": 1.7121333333333333,
+   "at": "2026-11-30T04:53:49.569Z",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.2840012,
+   "minutes": 1.9843666666666666,
+   "at": "2026-11-30T04:55:49.097Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 1.0757890000000003,
+   "minutes": 2.6247333333333334,
+   "at": "2026-11-30T04:58:28.585Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 1.3532854000000003,
+   "minutes": 3.1512,
+   "at": "2026-11-30T05:01:37.897Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.8885366000000001,
+   "minutes": 2.2252833333333335,
+   "at": "2026-11-30T05:03:51.648Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2123158,
+   "minutes": 0.10498333333333333,
+   "at": "2026-12-04T04:30:55.283Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 0
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.13944900000000002,
+   "minutes": 0.10476666666666666,
+   "at": "2026-12-05T00:04:40.350Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "4be5d81b83a65064c415547a4b0bf3416d9990a8",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.135329,
+   "minutes": 0.09786666666666667,
+   "at": "2026-12-05T00:04:54.894Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "effc2d7db0de8bd74b3e54c13aa3274d998afb6f",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Lines3dDemo never rebuilds its line pass after a lost WebGL context, so the lines vanish for good",
+   "where": "apps/site/demos/Lines3dDemo.tsx:50 (Lines3dDemo, the webgl2 effect)",
+   "severity": "medium",
+   "scenario": "the site page mounts several GL demos, and the browser drops the oldest live context once it passes its cap (LabLoupeDemo.tsx:186 handles exactly this case). Lines3dDemo listens for neither `webglcontextlost` nor `webglcontextrestored`. After a loss, the loop keeps drawing through a `LinePass` whose buffers and programs belong to the dead context. When the context comes back, nothing calls `createLinePass` again, so the overlay stays blank until a remount. The fix: on `webglcontextlost`, `preventDefault` and drop the pass; on `webglcontextrestored`, rebuild it and request the loop, as ForeignGl does.",
+   "fix": [
+    "apps/site/demos/Lines3dDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "no context-loss handling, unlike the sibling demo",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "LayeredCurveDemo's module doc says each layer's onChange keeps the seam, but the layers use onInput",
+   "where": "apps/site/demos/LayeredCurveDemo.tsx:15 (module doc comment)",
+   "severity": "low",
+   "scenario": "a reader copying the demo wires C0 sync in `onChange` as the doc says; the code (lines 168, 172, 174) does it in `onInput`, which fires during the drag. Wired on `onChange` (commit), the neighbor curve's seam anchor would lag the drag and jump on release. The comment should name `onInput`.",
+   "size": "line",
+   "cause": "stale doc comment",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "LoupeDemo's \"under the aim point\" and \"clicked\" readouts go stale when \"edit through the lens\" rebuilds the loupe",
+   "where": "apps/site/demos/LoupeDemo.tsx:127 (Demo, the createLoupe effect)",
+   "severity": "low",
+   "scenario": "aim the loupe so the readout shows a color, then tick \"edit through the lens\". The effect disposes the loupe and builds a new one with a fresh aim, but `color` and `picked` keep the old loupe's values, so the row reports a color the new lens is not aimed at until the pointer moves again. Only `mode` and `factor` are carried across (through `settings`); the readouts are neither reset nor re-read from the new loupe.",
+   "fix": [
+    "apps/site/demos/LoupeDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "readout state outlives the loupe it came from",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Lines3dDemo shows a blank canvas with no indication when the WebGL2 context can't be created at setup",
+   "where": "apps/site/demos/Lines3dDemo.tsx:75 (setup effect)",
+   "severity": "low",
+   "scenario": "WebGL2 context creation fails at setup; the effect returns early and the demo shows an empty scene, indistinguishable from a successful render",
+   "fix": [
+    "apps/site/demos/Lines3dDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "no failure state or fallback UI for context creation",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "apps.site.demos.part3",
+ "lines": 1729,
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "810a8a00402d891c8e4eab60e6a7204f197c1420",
+   "to": "fd1f083c9106b11515c0a9278b2b49f8d59247eb"
+  }
+ ],
+ "reviewAt": "fd1f083c9106b11515c0a9278b2b49f8d59247eb",
+ "firstArea": "apps.site.demos.part3_1"
+}

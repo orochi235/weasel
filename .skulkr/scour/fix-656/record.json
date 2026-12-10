@@ -1,0 +1,82 @@
+{
+ "run": 656,
+ "area": "apps.site.demos_5",
+ "commit": "3c66ee9041718103bd019e2ac187e140e0a49860",
+ "on": "main",
+ "ledgerCommit": "810a8a00402d891c8e4eab60e6a7204f197c1420",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T14:38:58.632Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "3c66ee9041718103bd019e2ac187e140e0a49860",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/Lines3dDemo.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 56042cf6ee (guided)",
+     "sha": "56042cf6ee"
+    }
+   ],
+   "commits": 17,
+   "branch": "scour655-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 25,
+    "testFiles": {
+     "failed": 1,
+     "passed": 35,
+     "total": 36
+    },
+    "gui": true,
+    "baseline": [
+     "scripts/ci-checks.gate.ts"
+    ],
+    "tip": "e04707ea4dcc455c6962a9586cc7d2a76878739d"
+   },
+   "repairs": 0,
+   "costUsd": 0.28337365555555555,
+   "minutes": 9.87855,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 655,
+   "area": "apps.site.demos_4"
+  },
+  {
+   "run": 656,
+   "area": "apps.site.demos_5"
+  },
+  {
+   "run": 657,
+   "area": "apps.site.demos_6"
+  },
+  {
+   "run": 658,
+   "area": "apps.site.demos_9"
+  },
+  {
+   "run": 659,
+   "area": "apps.site.demos.platformer.physics"
+  },
+  {
+   "run": 660,
+   "area": "apps.site.demos.platformer.world"
+  }
+ ]
+}
