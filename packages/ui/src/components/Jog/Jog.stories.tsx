@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
-import { useArgs } from '@weasel-js/forge/preview-api';
 import { useVisibleRaf } from '@weasel-js/react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Jog, type JogProps } from '@weasel-js/ui/components/Jog';
 import { Along, type AlongArc } from '@weasel-js/ui/components/Along';
 import s from './Jog.stories.module.css';
@@ -17,17 +16,25 @@ type Story = StoryObj<typeof Jog>;
 /** Steps a playing story advances a second. */
 const STEPS_PER_SECOND = 4;
 
-/** A Jog wired to the story's own `index` and `playing` args, so the controls and the transport move the same two
- *  values. Playing advances a step at a time and stops on the last. */
+/** A Jog holding its own `index` and `playing`, taken up again from the args whenever either changes, so the controls
+ *  reach the preview after any click. Playing advances a step at a time and stops on the last. */
 function useLive(args: JogProps, scrub?: boolean): JogProps {
-  const [, updateArgs] = useArgs();
-  const { count, index, playing } = args;
+  const { count } = args;
   const last = Math.max(0, count - 1);
-  const seek = (next: number) => updateArgs({ index: Math.min(last, Math.max(0, next)) });
-  useEvery(playing, 1000 / STEPS_PER_SECOND, () => (index >= last ? updateArgs({ playing: false }) : seek(index + 1)));
+  const [index, setIndex] = useState(args.index);
+  const [playing, setPlaying] = useState(args.playing);
+  useEffect(() => setIndex(args.index), [args.index]);
+  useEffect(() => setPlaying(args.playing), [args.playing]);
+  const seek = (next: number) => setIndex(Math.min(last, Math.max(0, next)));
+  useEffect(() => {
+    if (playing && index >= last) setPlaying(false);
+  }, [playing, index, last]);
+  useEvery(playing, 1000 / STEPS_PER_SECOND, () => setIndex((i) => Math.min(last, i + 1)));
   return {
     ...args,
-    onPlayingChange: (next) => updateArgs({ playing: next }),
+    index,
+    playing,
+    onPlayingChange: setPlaying,
     onStep: (by) => seek(index + by),
     ...(scrub ? { onSeek: seek } : {}),
   };
