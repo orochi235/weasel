@@ -5,7 +5,7 @@ import { inlineDirection } from './useRovingTabIndex';
 
 /** Takes the controls in a row's control cell out of the tab order: the row is the list's one tab stop. */
 export function untabControls(cell: ParentNode): void {
-  cell.querySelectorAll(CONTROL_SELECTOR).forEach((c) => c.setAttribute('tabindex', '-1'));
+  for (const c of cell.querySelectorAll(CONTROL_SELECTOR)) c.setAttribute('tabindex', '-1');
 }
 
 /** Left, Right and Escape in a grid row's control cell: from the row's own cell, the arrow toward the controls
