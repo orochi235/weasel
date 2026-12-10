@@ -120,6 +120,19 @@ describe('DataGrid reorder', () => {
     expect(onReorder).toHaveBeenCalledWith(['c'], 0);
   });
 
+  it('moves nothing when the grid turns read-only while a drag is under way', () => {
+    const onReorder = vi.fn();
+    const grid = (readOnly: boolean) => <DataGrid<Row> rows={ROWS} columns={COLUMNS} onReorder={onReorder} readOnly={readOnly} />;
+    const { container, rerender } = render(grid(false));
+    stubGeometry(container);
+    const handle = screen.getAllByRole('button', { name: /^Drag to reorder / })[2]!;
+    fireEvent(handle, pointer('pointerdown', 105));
+    fireEvent(handle, pointer('pointermove', 35));
+    rerender(grid(true));
+    fireEvent(handle, pointer('pointerup', 35));
+    expect(onReorder).not.toHaveBeenCalled();
+  });
+
   it('reports items.length when the drop lands past the last row', () => {
     const onReorder = vi.fn();
     const { container } = render(<DataGrid<Row> rows={ROWS} columns={COLUMNS} onReorder={onReorder} />);

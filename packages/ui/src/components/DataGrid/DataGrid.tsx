@@ -116,7 +116,8 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
   const drag = useReorderDragList({
     items: shownRows.map((r) => ({ id: r.id, label: '' })),
     selectedIds: [],
-    onReorder: onReorder ?? (() => {}),
+    // Read at release, so a grid held while a drag was under way moves nothing.
+    onReorder: (ids, target) => { if (!hold.held) onReorder?.(ids, target); },
     rowSelector: ':not([data-detail-of])',
   });
   const dragEnabled = !!onReorder;
