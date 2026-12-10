@@ -89,7 +89,7 @@ export function LabLoupe({ lenses = [] }: LabLoupeProps = {}) {
   return (
     <>
       <span hidden className="lk-lab-loupe" ref={attachMarker} />
-      <LensOverlay scene={scene} sources={sources} onFocusLens={onFocusLens} />
+      <LensOverlay scene={scene} sources={sources} onFocusLens={onFocusLens} riding={api.latched} />
       <LensActions api={api} bodyRef={bodyRef} opposite={NO_COMPARISON} />
       <KeymapHint className="lk-lab-loupe-hint" />
     </>

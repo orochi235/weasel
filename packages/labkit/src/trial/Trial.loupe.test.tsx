@@ -119,6 +119,14 @@ describe('the trial toolbar’s Loupe toggle', () => {
     await waitFor(() => expect(at()).not.toEqual(moved));
   });
 
+  it('gives the latched lens’s body no hit box, so it never covers the toggle that turns it off', async () => {
+    const user = userEvent.setup();
+    await renderSettled(<Lab instruments={[plain]} />, { wrapper: withIcons });
+    await user.click(await loupeButton());
+    await waitFor(() => expect(lensCount()).toBe(1));
+    expect(document.querySelector('.lk-lens-hit')).toBeNull();
+  });
+
   it('turns off when the latched lens is undone away', async () => {
     const user = userEvent.setup();
     await renderSettled(<Lab instruments={[plain]} />, { wrapper: withIcons });
