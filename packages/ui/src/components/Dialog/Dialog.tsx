@@ -1,9 +1,11 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useId, type ReactNode } from 'react';
 import {
+  DEFAULT_SLOT,
   Modal as RACModal,
   ModalOverlay,
   Dialog as RACDialog,
   Heading,
+  HeadingContext,
   type ModalOverlayProps,
   type DialogProps as RACDialogProps,
 } from 'react-aria-components';
@@ -11,7 +13,7 @@ import { filterDOMProps } from 'react-aria/filterDOMProps';
 import { CONTAINED_UNHELD_OVERLAY_PROPS, useContainedRoot, useOverlayPortal, type OverlayPortalProps, type WithoutPortalTarget } from '../../overlays/portalHost';
 import { ContainedModal } from './ContainedModal';
 import { Button, CLOSE_BUTTON_PROPS } from '../Button';
-import { type AppearanceProps, useAppearance } from '../appearance';
+import { type AppearanceAttrs, type AppearanceProps, useAppearance } from '../appearance';
 import s from './Dialog.module.css';
 
 /** Props for {@link Dialog}, on top of React Aria's `ModalOverlay` props. */
@@ -112,11 +114,9 @@ export function Dialog(props: DialogProps) {
   );
   if (inline) {
     return (
-      <div className={[s.modal, s.inline, className].filter(Boolean).join(' ')} {...appearance}>
-        <RACDialog role={role} className={s.dialog} aria-label={ariaLabel}>
-          {box(() => onOpenChange?.(false))}
-        </RACDialog>
-      </div>
+      <InlineDialog role={role} aria-label={ariaLabel} titled={title !== undefined} className={className} appearance={appearance}>
+        {box(() => onOpenChange?.(false))}
+      </InlineDialog>
     );
   }
 
@@ -166,5 +166,27 @@ export function Dialog(props: DialogProps) {
         </ModalOverlay>
       )}
     </>
+  );
+}
+
+/** A dialog's box drawn in the page's flow. A plain element with the dialog's role rather than React Aria's dialog,
+ *  which takes focus when it mounts: a preview appearing beside a field must leave the user typing there. */
+function InlineDialog({ role, 'aria-label': ariaLabel, titled, className, appearance, children }: {
+  role: RACDialogProps['role'];
+  'aria-label': string | undefined;
+  titled: boolean;
+  className: string | undefined;
+  appearance: AppearanceAttrs;
+  children: ReactNode;
+}) {
+  const titleId = useId();
+  return (
+    <div className={[s.modal, s.inline, className].filter(Boolean).join(' ')} {...appearance}>
+      <section role={role} className={s.dialog} aria-label={ariaLabel} aria-labelledby={ariaLabel || !titled ? undefined : titleId}>
+        <HeadingContext.Provider value={{ slots: { [DEFAULT_SLOT]: {}, title: { id: titleId, level: 2 } } }}>
+          {children}
+        </HeadingContext.Provider>
+      </section>
+    </div>
   );
 }

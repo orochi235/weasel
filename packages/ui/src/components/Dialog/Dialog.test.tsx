@@ -61,4 +61,19 @@ describe('Dialog', () => {
     fireEvent.keyDown(dialog, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
   });
+
+  it('leaves focus where it is when an inline dialog mounts beside it', () => {
+    const view = (preview: boolean) => (
+      <>
+        <input aria-label="Name" />
+        {preview && <Dialog inline title="Preview">body</Dialog>}
+      </>
+    );
+    const { rerender } = renderWithIcons(view(false));
+    const input = screen.getByRole('textbox', { name: 'Name' });
+    input.focus();
+    rerender(view(true));
+    expect(screen.getByRole('dialog', { name: 'Preview' })).toBeTruthy();
+    expect(document.activeElement).toBe(input);
+  });
 });
