@@ -1,0 +1,149 @@
+{
+ "run": 652,
+ "area": "apps.site.demos_18",
+ "commit": "7679f7352df27d24c16415943ad347501e8825df",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 6,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T14:23:28.860Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "7679f7352df27d24c16415943ad347501e8825df",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/curveLab/presets.ts",
+      "apps/site/demos/curveLab/RepresentationPanel.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/curveLab/presets.ts",
+      "apps/site/demos/curveLab/RepresentationPanel.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/curveLab/ReadoutHud.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/curveLab/ReadoutHud.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/animation/FlickSnapPanel.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/ditherDemoExport.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed b65893abd8 (guided)",
+     "sha": "b65893abd8"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed b65893abd8 (guided)",
+     "sha": "b65893abd8"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 3a678f9f9a (guided)",
+     "sha": "3a678f9f9a"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 7cd9bf8cbf (guided)",
+     "sha": "7cd9bf8cbf"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 5898f8a412 (guided)",
+     "sha": "5898f8a412"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 19c6240eea (guided)",
+     "sha": "19c6240eea"
+    }
+   ],
+   "commits": 20,
+   "branch": "scour647-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 32,
+    "testFiles": {
+     "failed": 1,
+     "passed": 3597,
+     "total": 3598
+    },
+    "gui": true,
+    "baseline": [
+     "scripts/ci-checks.gate.ts"
+    ],
+    "tip": "aeb643d188705747a03dfca66624bbd77a51a262"
+   },
+   "repairs": 0,
+   "costUsd": 2.6251575000000016,
+   "minutes": 15.254783333333334,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 647,
+   "area": "apps.site.demos_1"
+  },
+  {
+   "run": 648,
+   "area": "apps.site.demos_10"
+  },
+  {
+   "run": 649,
+   "area": "apps.site.demos_12"
+  },
+  {
+   "run": 650,
+   "area": "apps.site.demos_13"
+  },
+  {
+   "run": 651,
+   "area": "apps.site.demos_17"
+  },
+  {
+   "run": 652,
+   "area": "apps.site.demos_18"
+  }
+ ]
+}
