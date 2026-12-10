@@ -5614,3 +5614,12 @@ Calls the lanes made without a ruling:
 - 2026-12-10 (the fixer's call, 5ef9eca124): a value row redrawn through `setEntries` keeps what was set while the
   menu is open, unless the redrawn row brings a value other than the one its predecessor opened with, which wins as
   newer (menu D10).
+
+## Audit scour fix 735 (2026-12-10): replay
+
+- 2026-12-10 (the fixer's call): `fieldChord` and `typedWithAltGraph` moved into gestures, routing re-exporting them,
+  so replay's recorder can use them without pulling routing and React into replay's main entry (replay D26,
+  496f1b5cb5).
+- 2026-12-10 (the fixer's call): `RecordedEvent` gains `isPrimary?: boolean`, recorded `false` only on a press,
+  release, or cancel of a non-primary pointer; a press without it falls back to inference by pointer type, and
+  `deserializeRecording` refuses a non-boolean `isPrimary` or `repeat` (replay D10, dcbfe5870b).
