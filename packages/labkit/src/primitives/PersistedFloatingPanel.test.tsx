@@ -85,6 +85,24 @@ describe('PersistedFloatingPanel', () => {
     expect(panelIn(container)?.style.top).toBe('90px');
   });
 
+  it('follows a changed anchor until it is first dragged', async () => {
+    const backing = new Map<string, unknown>();
+    const panel = (anchor: 'top-right' | 'bottom-left') => (
+      <Persistence storageKey="fp" storage={createMemoryAdapter(backing)}>
+        <div>
+          <PersistedFloatingPanel className={PANEL} persist="legend" anchor={anchor}>
+            x
+          </PersistedFloatingPanel>
+        </div>
+      </Persistence>
+    );
+    const { container, rerender } = render(panel('top-right'));
+    await waitFor(() => expect(panelIn(container)?.style.top).toBe('12px'));
+    rerender(panel('bottom-left'));
+    await waitFor(() => expect(panelIn(container)?.style.top).toBe('248px'));
+    expect(panelIn(container)?.style.left).toBe('12px');
+  });
+
   it('writes nothing without a persist name', async () => {
     const backing = new Map<string, unknown>();
     const { container, unmount } = persisted(
