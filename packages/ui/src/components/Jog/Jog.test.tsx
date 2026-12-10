@@ -39,6 +39,11 @@ describe('Jog', () => {
     expect(screen.getByText('0')).toBeInTheDocument();
   });
 
+  it.each([['true', true], ['an empty list', []]])('draws no caption for %s', (_, caption) => {
+    const { container } = renderWithIcons(<Jog {...props} caption={caption} />);
+    expect(container.querySelector('[dir="auto"]')).toBeNull();
+  });
+
   it('steps back and forward by one', () => {
     const onStep = vi.fn();
     renderWithIcons(<Jog {...props} onStep={onStep} />);

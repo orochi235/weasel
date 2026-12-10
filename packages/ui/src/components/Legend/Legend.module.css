@@ -33,12 +33,10 @@
 }
 
 .swatch[data-mark='dot'] {
-  width: 6px;
+  /* The 15px column every swatch takes, in pixels as theirs are, with the dot drawn at its middle: labels line up
+     across marks whatever the spacing scale. */
   height: 6px;
-  margin-block: 0;
-  margin-inline: 5px var(--wzl-space-2);
-  border-radius: 50%;
-  background: var(--legend-ink);
+  background: radial-gradient(circle, var(--legend-ink) 2.75px, transparent 3px);
 }
 
 .swatch[data-mark='band'] {

@@ -47,4 +47,16 @@ describe('useTextDraft', () => {
     expect(onInput).toHaveBeenLastCalledWith('a');
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  it('drops a draft and commits nothing once the field is held', () => {
+    const onChange = vi.fn();
+    const { result, rerender } = renderHook(({ held }) => useTextDraft({ value: 'a', onChange, held }), { initialProps: { held: false } });
+    act(() => result.current.type('ab'));
+    rerender({ held: true });
+    expect(result.current.shown).toBe('a');
+    act(() => result.current.settle());
+    rerender({ held: false });
+    expect(result.current.shown).toBe('a');
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });

@@ -72,8 +72,12 @@ export function heldApply(apply: SwatchApply, hold: ControlHold): SwatchApply {
 
 const GRID_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
 
-/** The swatches of one palette, under `root`, in order. */
-export const swatchesIn = (root: Element | null): HTMLElement[] => [...(root?.querySelectorAll<HTMLElement>('[data-swatch]') ?? [])];
+/** The attribute on a palette's root: what tells its swatches from those of a palette nested in it, as in a lead. */
+export const PALETTE_ROOT = 'data-swatch-palette';
+
+/** The swatches of the palette whose root is `root`, in order, and none of a palette nested in it. */
+export const swatchesIn = (root: Element | null): HTMLElement[] =>
+  [...(root?.querySelectorAll<HTMLElement>('[data-swatch]') ?? [])].filter((el) => el.parentElement?.closest(`[${PALETTE_ROOT}]`) === root);
 
 /** The key handler of swatch `i`: arrows rove focus among `swatches()`, Shift+Enter applies to the alternate target. */
 export function swatchKeyDown(i: number, options: readonly SwatchGridOption[], columns: number, apply: SwatchApply, swatches: () => HTMLElement[], lastRow: LastRow = 'start') {

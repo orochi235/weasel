@@ -6,6 +6,7 @@ import { Button } from '../Button';
 import { useControlAccess, type HoldProps } from '../Disabled';
 import { heldState, ownHold } from '../Disabled/controlHold';
 import { Slider } from '../Slider/Slider';
+import { shows } from '../Field/fieldSemantics';
 import { JogAlong } from './JogAlong';
 import s from './Jog.module.css';
 import { icon } from '../../icons.gen';
@@ -149,7 +150,7 @@ function jogParts(props: JogProps, access: ControlAccess): JogParts {
         {pad(ordinal, count)}/{count}
       </span>
     ),
-    caption: caption != null && caption !== false && caption !== '' ? <span className={s.caption} dir="auto">{caption}</span> : null,
+    caption: shows(caption) ? <span className={s.caption} dir="auto">{caption}</span> : null,
   };
 }
 

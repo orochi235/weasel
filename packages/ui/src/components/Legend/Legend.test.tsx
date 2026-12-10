@@ -42,6 +42,11 @@ describe('Legend', () => {
     expect(swatches(container)[0].style.getPropertyValue('--legend-ink')).toBe('#7d7f86');
   });
 
+  it('names its list role outright, since Safari drops it from a list without markers', () => {
+    render(<Legend entries={entries} />);
+    expect(screen.getByRole('list')).toHaveAttribute('role', 'list');
+  });
+
   it('renders an empty list for no entries', () => {
     render(<Legend entries={[]} />);
     expect(screen.getByRole('list')).toBeInTheDocument();
@@ -55,9 +60,9 @@ describe('Legend', () => {
 });
 
 describe('Legend dot swatch', () => {
-  it('pads the dot to the swatch column on its inline sides, so it lines up in either direction', () => {
+  it('takes the 15px column every other swatch takes, with no width or margin of its own', () => {
     const dot = css.split(".swatch[data-mark='dot'] {")[1]?.split('}')[0] ?? '';
-    expect(dot).toContain('margin-inline: 5px var(--wzl-space-2);');
-    expect(dot).not.toMatch(/margin(-left|-right)?:/);
+    expect(dot).not.toMatch(/\b(width|margin[\w-]*):/);
+    expect(css).toMatch(/\.swatch \{[^}]*width: 15px;/);
   });
 });

@@ -22,7 +22,8 @@ export interface LegendProps {
 /** A color key. Presentational only — no handlers, no state, no hover behavior. */
 export function Legend({ entries, className }: LegendProps) {
   return (
-    <ul className={className ? `${s.legend} ${className}` : s.legend}>
+    // `role` restates the list Safari drops from a list with its markers reset.
+    <ul className={className ? `${s.legend} ${className}` : s.legend} role="list">
       {entries.map((entry) => (
         <li className={s.row} key={entry.key}>
           <span
