@@ -129,4 +129,22 @@ describe('createDepsFeed', () => {
     await settle();
     expect(send).toHaveBeenCalledWith(expect.objectContaining({ event: 'forge:deps', data: graph('after.tsx') }));
   });
+
+  it('drops a rebuild that finishes after a deps.js build started later was served', async () => {
+    const feed = createDepsFeed({ root: () => '/repo', index: () => [], logError: (err) => { throw err; } });
+    const send = vi.fn();
+    const server = { ws: { send } } as unknown as ViteDevServer;
+    const first = feed.module(async () => null);
+    builds.shift()!(graph('first.tsx'));
+    await first;
+
+    feed.redeps(server);
+    const rebuilding = builds.shift()!;
+    const served = feed.module(async () => null);
+    builds.shift()!(graph('new.tsx'));
+    expect(await served).toContain('new.tsx');
+    rebuilding(graph('old.tsx'));
+    await settle();
+    expect(send).not.toHaveBeenCalled();
+  });
 });
