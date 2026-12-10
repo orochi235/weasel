@@ -114,6 +114,30 @@
    "at": "2026-12-01T19:18:25.647Z",
    "matcher": "claude-opus-5-5",
    "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2178478,
+   "minutes": 0.13006666666666666,
+   "at": "2026-12-04T04:28:01.108Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 1
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.22035,
+   "minutes": 0.12056666666666667,
+   "at": "2026-12-04T13:57:27.983Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+   "findings": 1
   }
  ],
  "defects": [
@@ -139,13 +163,17 @@
    "severity": "low",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    9
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     9
     ]
-   }
+   },
+   "scenario": "A story leaves a playing animation at playback rate zero; the settle wait never completes and the test times out",
+   "confidence": "likely"
   },
   {
    "id": "D3",
@@ -322,6 +350,27 @@
    "sources": {
     "claude": [
      5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Focus-ring sweep skips portal-rendered story controls (checks only elements inside the story host), so a portal control with no visible focus indicator is never reported",
+   "where": "apps/forge/a11y.ring.ts:103",
+   "severity": "",
+   "scenario": "A story renders a focusable control in a portal outside the story host; Tab reaches it, it shows no focus indicator, and the sweep reports no focus-ring failure",
+   "fix": [
+    "apps/forge/a11y.ring.ts"
+   ],
+   "size": "line",
+   "cause": "host-containment filter on the ring check",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
     ]
    }
   }
