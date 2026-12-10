@@ -88,6 +88,33 @@ describe('resolveAutoConfig', () => {
     expect(out).toEqual({ a: 10, b: 30 });
   });
 
+  it('resolves a nested auto path a resolver reads, declared after it', () => {
+    const nested = resolveConfigSchema(
+      f.schema({
+        gap: f.number(0).auto((c) => (c.grid as { size: number }).size / 2),
+        grid: f.group({ size: f.number(8).auto(() => 20) }),
+      }),
+    );
+    const out = resolveAutoConfig(
+      nested,
+      { gap: 0, grid: { size: 8 } },
+      new Set(['gap', 'grid.size']),
+    );
+    expect(out).toEqual({ gap: 10, grid: { size: 20 } });
+  });
+
+  it('throws naming the path when nested resolvers cycle', () => {
+    const cyclic = resolveConfigSchema(
+      f.schema({
+        a: f.number(1).auto((c) => (c.grid as { b: number }).b + 1),
+        grid: f.group({ b: f.number(2).auto((c) => (c.a as number) + 1) }),
+      }),
+    );
+    expect(() =>
+      resolveAutoConfig(cyclic, { a: 1, grid: { b: 2 } }, new Set(['a', 'grid.b'])),
+    ).toThrow(/cycle at "a"/);
+  });
+
   it('throws naming the path when resolvers cycle', () => {
     const cyclic = resolveConfigSchema(
       f.schema({
