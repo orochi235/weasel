@@ -6,7 +6,7 @@
  */
 import type { NodeId, Scene } from 'core/scene/types';
 import { isRectPose } from 'core/geometry/autoPoseDescriptor';
-import { scenePoseAdapter } from 'core/scene/scenePoseAdapter';
+import { sceneViewPoseAdapter } from 'core/scene/scenePoseAdapter';
 import { poseFrame, scenePoseFrame, type PoseReading } from 'interactions/actions/poseFrame';
 import { documentPose, effectivePose, type PosedNode, type PoseSource } from 'core/scene/effectivePose';
 
@@ -95,7 +95,7 @@ export function shownNodeOf(
   const frame = reading === 'shown'
     ? nodeFrameOf(scene, node)
     : node.parent !== null && isRectPose(node.pose)
-      ? frameUnder(poseFrame(scenePoseAdapter(scene), scene.composition), node.id)
+      ? frameUnder(poseFrame(sceneViewPoseAdapter(scene), scene.composition), node.id)
       : null;
   return shownIn(frame, shown);
 }
