@@ -100,6 +100,11 @@ describe('TileStacks', () => {
     expect([...two!.querySelectorAll(':scope > g')].map((g) => g.hasAttribute('data-traced'))).toEqual([true, false, true]);
   });
 
+  it('names a pickable tile with no title by its key', () => {
+    draw({ onPick: vi.fn() });
+    expect(screen.getByRole('button', { name: 'b' })).toBeInTheDocument();
+  });
+
   it('passes a clicked tile\'s key to onPick', () => {
     const onPick = vi.fn();
     const { container } = draw({ onPick });

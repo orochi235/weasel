@@ -8,7 +8,7 @@ export interface TileItem {
   key: string;
   /** Class names giving the tile its color by setting `--tile`. Default: a neutral gray. */
   tone?: string;
-  /** The tile's hover text. */
+  /** The tile's hover text, and its name as a button. Without one, a pickable tile is named by its `key`. */
   title?: string;
 }
 
@@ -25,6 +25,8 @@ export interface IsoTileProps {
   /** Class names giving the tile its color by setting `--tile`. */
   tone?: string;
   title?: string;
+  /** The button's accessible name, on a tile that has `onClick`. Default: its `title`. */
+  name?: string;
   /** Marks the tile `data-traced`, so a tone can restyle the traced tile (`.mine[data-traced]`). */
   traced?: boolean;
   onPointerEnter?: () => void;
@@ -33,7 +35,7 @@ export interface IsoTileProps {
   onFocus?: () => void;
   /** Keyboard focus leaving, on a tile that has `onClick`. */
   onBlur?: () => void;
-  /** Given, the tile shows a pointer cursor, hears clicks, and is a button named by its `title`: it takes focus and
+  /** Given, the tile shows a pointer cursor, hears clicks, and is a button named by its `name`: it takes focus and
    *  answers Enter and Space. */
   onClick?: () => void;
   /** Drawn after the faces, in the same coordinates: a marker on the tile. */
@@ -48,7 +50,7 @@ export interface IsoTileProps {
  * `--tile-edge` (default 0.5) set the top face's brightness and the faces' edge width.
  */
 export function IsoTile({
-  x, y, width, height, depth, tone, title, traced = false, onPointerEnter, onPointerLeave, onFocus, onBlur, onClick, children,
+  x, y, width, height, depth, tone, title, name = title, traced = false, onPointerEnter, onPointerLeave, onFocus, onBlur, onClick, children,
 }: IsoTileProps): ReactElement {
   const box = { x, y, width, height, depth };
   const className = [s.tile, tone, onClick ? s.pickable : ''].filter(Boolean).join(' ');
@@ -57,7 +59,7 @@ export function IsoTile({
     e.preventDefault();
     if (!e.repeat) onClick();
   });
-  const button = onClick ? { role: 'button', tabIndex: 0, 'aria-label': title, onKeyDown: press, onFocus, onBlur } : {};
+  const button = onClick ? { role: 'button', tabIndex: 0, 'aria-label': name, onKeyDown: press, onFocus, onBlur } : {};
   return (
     <g className={className} data-traced={traced ? '' : undefined} onPointerEnter={onPointerEnter} onPointerLeave={onPointerLeave}
       onClick={onClick} {...button}>

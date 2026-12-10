@@ -26,7 +26,8 @@ export interface TileStacksProps {
   /** Hears a hover start (the tile's key) or end (`null`). */
   onTrace?: (key: string | null) => void;
   /** Given, tiles show a pointer cursor, a click passes the tile's key, and each tile is a button named by its
-   *  `title` that takes focus (tracing its key) and answers Enter and Space. The chart is then a group, not an image. */
+   *  `title` (its key without one) that takes focus (tracing its key) and answers Enter and Space. The chart is then
+   *  a group, not an image. */
   onPick?: (key: string) => void;
   'aria-label': string;
   className?: string;
@@ -65,7 +66,7 @@ export function TileStacks({
       ))}
       {layout.tiles.map(({ item, column, x, y }) => (
         <IsoTile key={`${column}-${item.key}`} x={x} y={y} width={tileWidth} height={tileHeight} depth={depth}
-          tone={item.tone} title={item.title} traced={item.key === traced}
+          tone={item.tone} title={item.title} name={item.title ?? item.key} traced={item.key === traced}
           onPointerEnter={() => setTraced(item.key)} onPointerLeave={() => setTraced(null)}
               onFocus={() => setTraced(item.key)} onBlur={() => setTraced(null)}
           onClick={onPick ? () => onPick(item.key) : undefined} />
