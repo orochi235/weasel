@@ -95,11 +95,13 @@ export function replaceChart(scene: ChartScene, file: ChartFile, label: string):
       for (const spec of file.specs) scene.add(spec);
     });
     replaceDoc(scene, file.doc);
+    latestChartLoad.delete(scene);
   });
 }
 
 /** Replaces everything in the chart, nodes, pages and document values, with the diagram document `drawn`, placed on
  *  its pages, or on one page of the chart page size where it has none. One undo entry. */
 export function replaceChartWithDocument(scene: ChartScene, drawn: DocumentScene<ChartLayer>, label: string): void {
+  latestChartLoad.delete(scene);
   addDocumentScene(scene, drawn.pages.length > 0 ? drawn : { ...drawn, pages: [...CHART_PAGES.pages] }, label);
 }
