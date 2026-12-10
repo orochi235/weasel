@@ -23,7 +23,7 @@ function yieldedPress() {
   const input = pointerInput(core, {
     longPress: () => undefined, kitSettings: () => ({ get: () => undefined }) as unknown as KitSettingsStore,
     onClick: () => undefined, onDoubleClick: () => undefined, clicks: { last: null },
-    hover: { moved: () => {}, released, onLeave: () => {} }, controls: () => 'leave', secondaryDrags: false,
+    hover: { moved: () => {}, released, onLeave: () => {} }, controls: () => 'leave', presses: () => 'all', secondaryDrags: false,
   });
   const down = new PointerEvent('pointerdown', { pointerId: 7, button: 0, buttons: 1, pointerType: 'mouse', bubbles: true });
   input.onPointerDown(down);

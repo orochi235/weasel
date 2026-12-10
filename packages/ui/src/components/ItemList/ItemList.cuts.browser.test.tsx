@@ -2,6 +2,7 @@ import '@weasel-js/theme/tokens.css';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { useState } from 'react';
+import { userEvent } from 'vitest/browser';
 import { ItemList, type ItemListProps } from '@weasel-js/ui/components/ItemList';
 import { useReorderDragList, type ReorderItem } from '@weasel-js/ui';
 
@@ -197,4 +198,18 @@ test('a right-to-left horizontal list drags its cuts the way its rows run', () =
   dragFrom(bars()[0]!, to);
   release(to);
   expect(seen).toHaveBeenLastCalledWith(['letter']);
+});
+
+test('a grid list with editable cuts still activates a row clicked on its label, and its bars still drag', async () => {
+  const onAction = vi.fn();
+  const seen = vi.fn();
+  const rows = rowsOf(IDS).map((row) => ({ ...row, trailing: <button type="button">Hide {row.id}</button> }));
+  render(<Cuts rows={rows} selectionMode={undefined} onAction={onAction} seen={seen} />);
+  const cell = screen.getAllByRole('gridcell').find((el) => el.textContent === 'outline')!;
+  await userEvent.click(cell);
+  expect(onAction).toHaveBeenCalledWith('outline', 1, expect.anything());
+  const to = { x: mid(cell).x, y: mid(screen.getAllByRole('gridcell').find((el) => el.textContent === 'ink')!).y + 2 };
+  dragFrom(bars()[0]!, to);
+  release(to);
+  expect(seen).toHaveBeenLastCalledWith(['color', 'letter']);
 });

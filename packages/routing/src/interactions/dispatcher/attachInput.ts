@@ -24,7 +24,7 @@ import { wheelInput } from './channels/wheel';
 /** What a listener set reads. Each thunk answers for the hook's latest render. */
 export interface InputSources
   extends Pick<DispatchCoreSources, 'root' | 'views' | 'clientToLocal' | 'context' | 'actions' | 'yieldKeys'>,
-    Pick<PointerInputOptions, 'longPress' | 'kitSettings' | 'onClick' | 'onDoubleClick' | 'clicks' | 'controls'> {
+    Pick<PointerInputOptions, 'longPress' | 'kitSettings' | 'onClick' | 'onDoubleClick' | 'clicks' | 'controls' | 'presses'> {
   /** Every live dispatcher — what a cancel-everything has to reach. */
   dispatchers(): Dispatcher[];
   /** Whether a wheel that landed in a nested surface is this one's to take first. */
@@ -86,6 +86,7 @@ export function attachInput(
     clicks: src.clicks,
     hover,
     controls: src.controls,
+    presses: src.presses,
     secondaryDrags: channels.contextMenu,
   });
 

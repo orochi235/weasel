@@ -90,6 +90,7 @@ function Dispatch(props: CutDraggerProps): null {
     entriesById: NO_ENTRIES,
     keyboard: false,
     hears: 'own',
+    presses: 'resolved',
     channels: CHANNELS,
   });
   return null;

@@ -30,6 +30,8 @@ export interface PointerInputOptions {
   hover: Pick<HoverCursorInput, 'moved' | 'released' | 'onLeave'>;
   /** See `UseGestureDispatcherOptions.controls`. */
   controls(): 'leave' | 'take';
+  /** See `UseGestureDispatcherOptions.presses`. */
+  presses(): 'all' | 'resolved';
   /** Whether a secondary press may drag. Only while the contextmenu channel
    *  is on: a drag has to keep the native menu from opening under it. */
   secondaryDrags: boolean;
@@ -296,12 +298,13 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
       const press: PressSample = {
         ...sampleOf(e), x: w.x, y: w.y, pointerType: e.pointerType, ...where, ...(button !== 'primary' ? { pointerButton: button } : {}),
       };
+      // A press nothing would drag stays the browser's: its autoscroll, its paste, its menu, or a primary press's click.
+      if ((button !== 'primary' || opts.presses() === 'resolved')
+        && core.dispatcherNow().resolveOnly(pointerDownEvent(press), core.ctxNow()) === null) {
+        routeRelease(e.pointerId);
+        return;
+      }
       if (button !== 'primary') {
-        // A press nothing would drag stays the browser's: its autoscroll, its paste, its menu.
-        if (core.dispatcherNow().resolveOnly(pointerDownEvent(press), core.ctxNow()) === null) {
-          routeRelease(e.pointerId);
-          return;
-        }
         if (button === 'middle') e.preventDefault();
         else menus.pressed(e.pointerId);
       }
