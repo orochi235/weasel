@@ -175,4 +175,20 @@ describe('watchElementMove', () => {
     await baseline();
     expect(onMove).not.toHaveBeenCalled();
   });
+
+  it('reports a box shrinking inside its frame, and a move within the frame it had before', async () => {
+    page = document.createElement('div');
+    page.innerHTML = '<div style="width:200px;height:100px;margin:0 auto"></div>';
+    page.style.width = '400px';
+    document.body.appendChild(page);
+    const box = page.firstElementChild as HTMLDivElement;
+    const onMove = vi.fn();
+    stop = watchElementMove(box, onMove);
+    await baseline();
+    box.style.width = '160px';
+    await expect.poll(() => onMove.mock.calls.length).toBe(1);
+    await baseline();
+    box.style.transform = 'translateX(-10px)';
+    await expect.poll(() => onMove.mock.calls.length).toBe(2);
+  });
 });

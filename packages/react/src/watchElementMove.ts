@@ -96,7 +96,9 @@ function awaitArea(element: Element, onArea: () => void): () => void {
  * There is no observer for position, so this frames the element's current box
  * with an `IntersectionObserver` whose root margin is that box exactly. Any move
  * changes how much of the element the frame holds, which the observer reports,
- * and the frame is then rebuilt around the new box.
+ * and the frame is then rebuilt around the new box. A resize that keeps the box
+ * inside its frame changes nothing the frame holds, so the element's size is
+ * watched as well.
  *
  * A frame only watches from its first report on, so that report is checked
  * against the box the frame was built around: a move in between is reported too.
@@ -214,6 +216,10 @@ export function watchElementMove(element: Element, onMove: () => void): () => vo
     );
     observer = io;
     io.observe(element);
+    // A box resized wholly inside its frame changes no ratio the observer watches, so its size is watched too.
+    unwatchSize = watchResize(element, () => {
+      if (!stopped && observer === io && movedTo(box, element.getBoundingClientRect()) && report()) frame(1);
+    });
   };
 
   const unwatchClip = clipRoot ? watchElementMove(clipRoot, () => void report()) : undefined;
