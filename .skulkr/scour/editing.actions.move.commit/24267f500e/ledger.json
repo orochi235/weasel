@@ -1,0 +1,411 @@
+{
+ "area": "editing.actions.move.commit",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/editing/src/actions/move/behaviors/swapOnDrop.ts",
+  "packages/editing/src/actions/move/capture.ts",
+  "packages/editing/src/actions/move/commit/geometryData.ts",
+  "packages/editing/src/actions/move/commit/index.ts",
+  "packages/editing/src/actions/move/commit/layoutDrop.ts",
+  "packages/editing/src/actions/move/commit/layoutRelease.ts",
+  "packages/editing/src/actions/move/commit/pageDrop.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.136859,
+   "minutes": 0.10266666666666667,
+   "at": "2026-12-05T03:00:11.206Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A drop that resizes a node without moving or rotating it skips the geometry projection, so the data geometry stays at the old size",
+   "where": "packages/editing/src/actions/move/commit/geometryData.ts:9",
+   "severity": "medium",
+   "scenario": "A layout drop returns a transform with a different size but the same center and angle; the projection derives only rotation and center translation, sees no change, and skips writing the data geometry",
+   "fix": [
+    "packages/editing/src/actions/move/commit/geometryData.ts"
+   ],
+   "size": "function",
+   "cause": "projection ignores size change",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Swap dwell timer callback arms the captured target ID without rechecking that the node still exists or is eligible, previewing an absent target",
+   "where": "packages/editing/src/actions/move/behaviors/swapOnDrop.ts:133",
+   "severity": "low",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "editing.actions.move",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A layout exit that lands a child back in the page it already belongs to appends it, losing its paint/stack order",
+   "where": "packages/editing/src/actions/move/commit/layoutRelease.ts:152 (layoutReleaseOps, exit reparent)",
+   "severity": "low",
+   "scenario": "a page node has a layout, and the pasteboard is off. The exit pass treats any parent that `getLayout` answers for as a source layout; only `pickContainer` skips page structure. Drag one of the page's children so the drop center falls off every page, and release. `resolveLayoutExits` → `onPage` returns the node's own page (layout/exits.ts:63-65), so `toParent === node.parent`. The exit then pushes `coreOps.reparent({ fromParentId: page, toParentId: page })` with no `toIndex`, which appends the child to the end of the page's children. It jumps to the top of the paint order, and to the end of the page layout's order. The 2026-11-25 ruling (docs/unruled.md, round 87) says a drop that lands a node in the parent it already has keeps its place. `landAbove`/`landOps` do that for reparent-on-drop and the page drop, but this path bypasses them.",
+   "fix": [
+    "packages/editing/src/actions/move/commit/layoutRelease.ts",
+    "packages/editing/src/actions/move/layout/exits.ts"
+   ],
+   "size": "line",
+   "cause": "exit reparent skips landAbove / same-parent check",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "editing.actions.move",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D6",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A layout drop's undo returns the dragged node to the strategy's originPose, not its stored pose",
+   "where": "packages/editing/src/actions/move/commit/layoutDrop.ts:25 (layoutDropOps / rebaseOpToLocal); packages/editing/src/actions/move/commit/layoutRelease.ts:36 (releaseFrom / rebaseReleased)",
+   "severity": "medium",
+   "scenario": "Strategies write the dragged node's op as `from: dragged.originPose` (`guides/.../sequence.ts`, `freeform.ts`), and `setPose.invert` restores `from`. That pose has two problems.",
+   "fix": [
+    "packages/editing/src/actions/move/commit/layoutDrop.ts",
+    "packages/editing/src/actions/move/commit/layoutRelease.ts"
+   ],
+   "size": "function",
+   "cause": "undo `from` taken from strategy op instead of the node's stored pose",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "editing.actions.move",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D9",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Swap's armed bounds are in the target's plane but are tested against, and drawn with, the edited-plane pointer",
+   "where": "packages/editing/src/actions/move/behaviors/swapOnDrop.ts:83 (arm), :128 (onMove inside(s.armed.bounds, point))",
+   "severity": "low",
+   "scenario": "with `swapOnDrop: 'dwell'`, the drag is over a target node on a layer on another plane. `arm` measures `home` and `bounds` with `frame.world(...)` in each node's own plane, but `point` is `ctx.pointer.worldX/Y` in the edited plane. While armed, `inside(bounds, point)` decides whether the pointer still holds the target, so a pointer resting visibly over the target disarms (or a pointer elsewhere stays armed), and `outline(armed.bounds)` is drawn at the wrong place. When the dragged node and the target are on different planes, the preview slide `home - bounds` also mixes two planes' coordinates.",
+   "fix": [
+    "packages/editing/src/actions/move/behaviors/swapOnDrop.ts"
+   ],
+   "size": "function",
+   "cause": "plane map not applied to armed bounds",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "editing.actions.move",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D15",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A layout drop throws when the destination, a dragged node or a reflowed sibling is removed between the last move and the release",
+   "where": "packages/editing/src/actions/move/commit/layoutDrop.ts:44, :49, :70",
+   "severity": "low",
+   "scenario": "the drop pass is computed on the last `onMove`; a remote edit or a timer-driven command deletes the destination container, a dragged root, or a source-reflow sibling before the pointer is let go. `layoutDropOps` dereferences each with `!` (and `landOps` does `scene.get(id)!` then `node.layer`), so the release throws a TypeError instead of skipping the missing node, as `reparentOps` (\"A node removed mid-drag is skipped\") and `pageDrops` do. The move's commit fails with an exception rather than committing or aborting cleanly.",
+   "fix": [
+    "packages/editing/src/actions/move/commit/layoutDrop.ts",
+    "packages/editing/src/actions/move/commit/reparent.ts"
+   ],
+   "size": "function",
+   "cause": "non-null assertions on nodes read at release",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "editing.actions.move",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D16",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A cross-layer layout drop records the dragged node's undo pose in the destination's plane instead of the node's own plane, so undo restores it wrongly.",
+   "where": "packages/editing/src/actions/move/commit/layoutDrop.ts:27 (layoutDropOps rebaseOpToLocal)",
+   "severity": "low",
+   "scenario": "a node on a layer with its own plane (parallax `planeOf(view, layer)` non-identity) is dropped into a layout container on another plane. `placeAll` hands `commitDrop` the dragged child carried into the destination's plane (`carryDragged`), and strategies answer `from: dragged.originPose` (diagram's `containerLayout.ts:44`, `laneStack.ts:168`). `rebaseOpToLocal` rebases that `from` under the node's pre-commit parent without carrying it back to the source layer's plane. Undo replays the setPose inverse with that `from`, then the reparent/setLayer inverses, leaving the node back on its old layer but displaced by the plane difference. Should: carry `from` back to the source layer's plane (or use `session.startPoses`) before rebasing it under `curParent`.",
+   "size": "line",
+   "cause": "`from` rebased in the wrong plane",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "editing.actions.move",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D23",
+    "sightings": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "pageDropOps computes a landing index against a cached child list that still holds a root an earlier op moved out, so the index is wrong",
+   "where": "packages/editing/src/actions/move/commit/pageDrop.ts:131 (pageDropOps, childrenOf cache)",
+   "severity": "low",
+   "scenario": "Two dragged roots sit on pages A and B. On release, root R1's box mostly overlaps page B, so it moves A→B. Root R2 lands on page A (the page under the pointer) with `reparentOnDrop: 'above'`, so it should land just above the hit sibling H. `childrenOf(A)` is first read from the scene when R2 is handled, after R1's reparent op is already queued but before any op has run. The list therefore still includes R1. If R1 came before H in A, `landAbove` returns `indexOf(H) + 1`, which counts R1. When the ops apply, R1 has already left A, so R2 lands one slot too high: above the node above H instead of directly above H. `childrenOf` only tracks arrivals, which `landAbove` splices in. It never tracks departures from a parent through earlier `landOps`. That includes the orphaning reparent to `null` on a layer change, which `scene.roots` also misses.",
+   "fix": [
+    "packages/editing/src/actions/move/commit/pageDrop.ts"
+   ],
+   "size": "function",
+   "cause": "sibling cache ignores departures",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "editing.actions.move",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D25",
+    "sightings": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A root reparented by a layout drop or snap slot carries its envelope descendants by a stored-pose delta that mixes the old and new parent frames, so they land in the wrong place",
+   "where": "packages/editing/src/actions/move/commit/layoutDrop.ts:44 (layoutDropOps), packages/editing/src/actions/move/behaviors/snapToContainer.ts:197 (plantOps, slotted loop)",
+   "severity": "medium",
+   "scenario": "Drag a group whose pose is not a frame (an envelope: its children are stored in its parent's frame), and drop it into a layout container, or a `snapToContainer` slot, whose frame is turned or scaled. These paths write only the root's ops: a `transform` from its old-parent-local pose to a pose local to the destination. `commitMove` then runs `landedDescendantOps`, which moves every non-carried descendant by `to.bounds − from.bounds` of the root. Those two boxes are in different frames, so under a turned/scaled destination the delta is not the world motion. The descendants are left in the old frame's numbers shifted by that delta, and land away from the group, rotated wrong. The other landing paths do this properly: `reparentOps`, page drops and layout exits use `landedCascadeOps`, and the unslotted roots in `plantOps` use `keptInPlace`, which rebase each descendant through world. So the same question gets two answers, and one of them is wrong under any non-translation frame.",
+   "fix": [
+    "packages/editing/src/actions/move/commit/layoutDrop.ts",
+    "packages/editing/src/actions/move/behaviors/snapToContainer.ts"
+   ],
+   "size": "function",
+   "cause": "delta between poses in two different frames",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "editing.actions.move",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D26",
+    "sightings": [
+     17
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "editing.actions.move",
+ "carried": {
+  "area": "editing.actions.move",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1644334,
+    "minutes": 0.1439,
+    "at": "2026-11-25T21:17:17.839Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.0658987999999998,
+    "minutes": 2.9520833333333334,
+    "at": "2026-11-26T16:19:50.731Z",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 3.9476151999999995,
+    "minutes": 9.705066666666667,
+    "at": "2026-11-26T16:33:59.611Z",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 3.0972736100000002,
+    "minutes": 7.9818,
+    "at": "2026-11-26T16:42:09.891Z",
+    "matcher": "claude-haiku-5-5",
+    "findings": 7
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 2.4652931299999996,
+    "minutes": 6.2825999999999995,
+    "at": "2026-11-26T16:49:34.196Z",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.5414340500000003,
+    "minutes": 3.408783333333333,
+    "at": "2026-11-26T16:52:58.930Z",
+    "findings": 3
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.68872135,
+    "minutes": 3.5610833333333334,
+    "at": "2026-11-26T16:56:32.777Z",
+    "findings": 3
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 0.74014515,
+    "minutes": 2.8569,
+    "at": "2026-11-26T16:59:24.356Z",
+    "findings": 2
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.9538733500000001,
+    "minutes": 3.6632333333333333,
+    "at": "2026-11-26T17:03:04.327Z",
+    "findings": 2
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 1.13405085,
+    "minutes": 5.033616666666666,
+    "at": "2026-11-26T17:08:06.628Z",
+    "findings": 4
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 0.61672885,
+    "minutes": 2.3387000000000002,
+    "at": "2026-11-26T17:10:27.228Z",
+    "findings": 1
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 0.8030745500000002,
+    "minutes": 3.1283833333333333,
+    "at": "2026-11-26T17:13:35.186Z",
+    "findings": 3
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 1.2908773500000004,
+    "minutes": 4.761666666666667,
+    "at": "2026-11-26T17:18:21.098Z",
+    "findings": 3
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 0.93035165,
+    "minutes": 3.969116666666667,
+    "at": "2026-11-26T17:22:19.487Z",
+    "findings": 3
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 0.8155624499999999,
+    "minutes": 3.8147,
+    "at": "2026-11-26T17:26:08.685Z",
+    "findings": 2
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 0.66870255,
+    "minutes": 2.90805,
+    "at": "2026-11-26T17:29:03.468Z",
+    "findings": 2
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 0.9435189500000001,
+    "minutes": 3.6915,
+    "at": "2026-11-26T17:32:45.207Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 935,
+ "firstArea": "editing.actions.move_2"
+}
