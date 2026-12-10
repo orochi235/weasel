@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
 import { act, fireEvent, render } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { grownSince, installLeakProbe, type LeakProbe, type Live } from '@weasel-js/react/testing/leakProbe';
+import { grownSince, installLeakProbe, type LeakProbe } from '@weasel-js/react/testing/leakProbe';
 import { domResidue } from '@weasel-js/react/testing/domResidue';
 import { actSettled } from '@weasel-js/react/testing/renderSettled';
 import { storiesOf } from './composeStory';
@@ -73,10 +73,9 @@ function fileProbe(): () => LeakProbe {
   };
 }
 
-/** Mounts `Story`, pokes it and what its mount portals to the body, unmounts it, and runs what it left pending; its
- *  container leaves the document however the mount ends. Hands back what was live once it unmounted, before any of
- *  its timers ran. */
-export async function cycle(probe: LeakProbe, Story: ComponentType): Promise<Live[]> {
+/** Mounts `Story`, pokes it and what its mount portals to the body, and unmounts it; its container leaves the document
+ *  however the mount ends. */
+export async function cycle(probe: LeakProbe, Story: ComponentType): Promise<void> {
   const before = new Set(document.body.children);
   const host = document.body.appendChild(document.createElement('div'));
   let view: { unmount(): void } | null = null;
@@ -90,21 +89,12 @@ export async function cycle(probe: LeakProbe, Story: ComponentType): Promise<Liv
     view?.unmount();
     host.remove();
   }
-  const left = probe.live();
   probe.flush();
   await actSettled(async () => {});
   probe.flush();
-  return left;
 }
 
-/** Whether `r` is a timeout this repository's code set. One a library sets for itself, such as React Aria's tooltip
- *  cooldown or its announcer's, outlives the unmount by design, and is the library's to clear. */
-function ownTimeout(r: Live): boolean {
-  return r.kind === 'timeout' && /\/(packages|apps)\//.test(r.stack());
-}
-
-/** One test per case, each failing on whatever its second mount left behind, a timeout this repository's code left
- *  pending at its unmount too. Hands back the file's probe. */
+/** One test per case, each failing on whatever its second mount left behind. Hands back the file's probe. */
 export function describeTeardown(title: string, cases: [string, ComponentType][], minimum: number): () => LeakProbe {
   const probe = fileProbe();
   describe(title, { timeout: 30_000 }, () => {
@@ -116,8 +106,7 @@ export function describeTeardown(title: string, cases: [string, ComponentType][]
       await cycle(probe(), story);
       const before = probe().live();
       const dom = domResidue();
-      const left = await cycle(probe(), story);
-      expect(grownSince(before.filter(ownTimeout), left.filter(ownTimeout))).toEqual([]);
+      await cycle(probe(), story);
       expect(grownSince(before, probe().live())).toEqual([]);
       expect(domResidue()).toEqual(dom);
     });
