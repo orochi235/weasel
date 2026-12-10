@@ -4,7 +4,7 @@ import { Kind, type TdReflection } from './json';
 import { signatureText, typeText } from './print';
 
 const base: TdReflection = { id: 2, name: 'Base', kind: 256 };
-const constructor = (flags: TdReflection['flags'], on: 'signature' | 'declaration'): string =>
+const constructorText = (flags: TdReflection['flags'], on: 'signature' | 'declaration'): string =>
   typeText({
     type: 'reflection',
     declaration: {
@@ -18,9 +18,9 @@ const constructor = (flags: TdReflection['flags'], on: 'signature' | 'declaratio
 
 describe('a constructor type', () => {
   it('keeps its abstract, wherever TypeDoc flags it', () => {
-    expect(constructor({ isAbstract: true }, 'signature')).toBe('abstract new () => Base');
-    expect(constructor({ isAbstract: true }, 'declaration')).toBe('abstract new () => Base');
-    expect(constructor({}, 'signature')).toBe('new () => Base');
+    expect(constructorText({ isAbstract: true }, 'signature')).toBe('abstract new () => Base');
+    expect(constructorText({ isAbstract: true }, 'declaration')).toBe('abstract new () => Base');
+    expect(constructorText({}, 'signature')).toBe('new () => Base');
   });
 });
 

@@ -121,10 +121,10 @@ describe('indexStoryResolved, with a helper holding its own forge', () => {
       'forge/package.json': JSON.stringify({ name: '@weasel-js/forge' }),
       'forge/index.ts': forge,
       'helper/package.json': JSON.stringify({ name: 'helper' }),
-      'helper/index.ts': "export { meta, story } from '@weasel-js/forge';\nexport const format = (n) => String(n);\n",
+      'helper/index.ts': "export { meta, story } from '@weasel-js/forge';\nexport function rowsOf(n) { return Array.from({ length: n }); }\n",
       'helper/node_modules/@weasel-js/forge/package.json': JSON.stringify({ name: '@weasel-js/forge' }),
       'helper/node_modules/@weasel-js/forge/index.ts': forge,
-      'src/Thing.stories.tsx': "import { meta, story, format } from '../helper';\nexport default meta({ title: 'ui/Thing' });\nexport const Basic = story({ render: () => null });\nexport const label = format(1);\n",
+      'src/Thing.stories.tsx': "import { meta, story, rowsOf } from '../helper';\nexport default meta({ title: 'ui/Thing' });\nexport const Basic = story({ render: () => null });\nexport const rows = rowsOf(3);\n",
     };
     for (const [path, text] of Object.entries(tree)) {
       mkdirSync(dirname(join(root, path)), { recursive: true });
