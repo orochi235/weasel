@@ -67,6 +67,17 @@
    "at": "2026-12-06T03:10:12.616Z",
    "matcher": "gpt-6.2-sol",
    "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.9734444,
+   "minutes": 2.4559,
+   "at": "2026-12-06T05:32:14.679Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
   }
  ],
  "defects": [
@@ -418,6 +429,66 @@
      5
     ]
    }
+  },
+  {
+   "id": "D15",
+   "claim": "CustomSeparator story's ` then ` separator loses its surrounding spaces, so it renders without the spaces in `G then I`",
+   "where": "packages/ui/src/components/Keycaps/KeySequence.stories.tsx:136 (CustomSeparator)",
+   "severity": "low",
+   "scenario": "`separator: ' then '` is rendered in `<span className={s.sep}>`, which `Keycaps.module.css:58` makes `display: inline-flex`. The text becomes an anonymous flex item, and its leading and trailing whitespace collapses away. The row shows `G`, `then`, `I` separated only by the row's 3px gap, not the `G then I` the story's blurb promises. Any consumer copying the story's separator gets the same result.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/Keycaps.module.css"
+   ],
+   "size": "line",
+   "cause": "whitespace trimmed in an inline-flex separator",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "InverseOptional story docs say the dotted border takes the legend color, but the stylesheet gives it a different color",
+   "where": "packages/ui/src/components/Keycaps/Keycap.stories.tsx:97 (InverseOptional doc)",
+   "severity": "low",
+   "scenario": "the blurb says \"the border becomes dotted in the legend color, and the legend drops to 60% opacity\". `Keycaps.module.css:183-187` sets the legend to `color-mix(var(--wzl-fg) 60%)` and the border to `color-mix(var(--wzl-fg) 40%)`, so the border is fainter than the legend. Its own comment says \"the dotted border to 40%\". The story documents a look the component does not draw.",
+   "size": "line",
+   "cause": "story doc drifted from the CSS",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Marked story says to set `linger` to hide the diagram, but its default args already set `linger: 2`",
+   "where": "packages/ui/src/components/Keycaps/KeyDiagram.stories.tsx:64 (Marked)",
+   "severity": "low",
+   "scenario": "the story's args are `{ linger: 2 }`, so the diagram starts hidden (`opacity: 0`, `inert`) until a key it draws is held. A reader following the blurb sees an empty canvas and is told to set something that is already set. The way to keep it showing is to set `linger` to 0, which the story maps to `undefined`.",
+   "size": "line",
+   "cause": "story doc inverted relative to its args",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -440,5 +511,17 @@
   ]
  },
  "lines": 926,
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "b36bc17ca5280e57b13def57695b56559c2187af",
+   "changed": true
+  }
+ ],
+ "reviewAt": "b36bc17ca5280e57b13def57695b56559c2187af",
  "firstArea": "ui.components.Keycaps_1"
 }

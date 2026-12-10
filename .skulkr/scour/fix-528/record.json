@@ -1,0 +1,97 @@
+{
+ "run": 528,
+ "area": "ui.components.Keycaps.diagram",
+ "commit": "eb5e3bb8b3dc9b87e1c7eb46607babb2609334ea",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 3,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T01:34:30.734Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "eb5e3bb8b3dc9b87e1c7eb46607babb2609334ea",
+   "defects": [
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Keycaps/Keycap.stories.tsx"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Keycaps/KeyDiagram.stories.tsx"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Keycaps/Keycaps.module.css"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed a55616ef29 (guided)",
+     "sha": "a55616ef29"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 649dce1d55 (guided)",
+     "sha": "649dce1d55"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed cae815de37 (guided)",
+     "sha": "cae815de37"
+    }
+   ],
+   "commits": 19,
+   "branch": "scour526-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 50,
+    "testFiles": {
+     "failed": 0,
+     "passed": 4099,
+     "total": 4099
+    },
+    "gui": true,
+    "tip": "4203cf4f302270e6053a013815ecc5c4c0365032"
+   },
+   "repairs": 0,
+   "costUsd": 0.9876850941176472,
+   "minutes": 14.88065,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 526,
+   "area": "ui.components.Badge.geometry"
+  },
+  {
+   "run": 527,
+   "area": "ui.components.IsoTile"
+  },
+  {
+   "run": 528,
+   "area": "ui.components.Keycaps.diagram"
+  },
+  {
+   "run": 529,
+   "area": "ui.components.Keycaps.legends"
+  }
+ ]
+}
