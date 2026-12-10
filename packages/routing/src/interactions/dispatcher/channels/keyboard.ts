@@ -1,7 +1,7 @@
 /** The keyboard channel: window keydown and keyup as `key` and `keyHeld` input. */
 import { focusedElementOf } from '@weasel-js/gestures';
 import { flatParentOf } from '../../elementAt';
-import { focusedControlOwnsKey, isEditableTarget, typedWithAltGraph } from '../../keyHelpers';
+import { fieldChord, focusedControlOwnsKey, isEditableTarget, typedWithAltGraph } from '../../keyHelpers';
 import { noteRefusal } from '../../actions/refusal';
 import { eventTaken, takeEvent, type DispatchCore } from '../dispatchCore';
 import type { KeyReach } from '../dispatcherApi';
@@ -23,10 +23,6 @@ function keystrokeEvents(e: KeyboardEvent, mods: { altKey: boolean; ctrlKey: boo
 
 /** The Alt and Ctrl a keystroke reports, as pressed. */
 const typedMods = (e: KeyboardEvent) => ({ altKey: e.altKey, ctrlKey: e.ctrlKey });
-
-/** A keystroke in a text field that a binding may still take: a chord with Ctrl or Cmd, or a function key, which a field
- *  has no use for. Any other key, AltGr's included, is typing. */
-const fieldChord = (e: KeyboardEvent): boolean => e.metaKey || (e.ctrlKey && !typedWithAltGraph(e)) || /^F(?:[1-9]|1\d|2[0-4])$/.test(e.key);
 
 /** True inside an open ARIA menu, which owns every key typed in it, a shadow root's host counting as around it. */
 function inMenu(t: Element | null): boolean {

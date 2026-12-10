@@ -96,6 +96,15 @@ export function typedWithAltGraph(e: KeyboardEvent): boolean {
   return base === undefined || base.toLowerCase() !== e.key.toLowerCase();
 }
 
+/**
+ * True for a keystroke in a text field that a binding may still take, as the gesture dispatcher offers it to `inFields`
+ * bindings: a chord with Ctrl or Cmd, or a function key, which a field has no use for. Any other key, AltGr's
+ * included, is typing.
+ */
+export function fieldChord(e: KeyboardEvent): boolean {
+  return e.metaKey || (e.ctrlKey && !typedWithAltGraph(e)) || /^F(?:[1-9]|1\d|2[0-4])$/.test(e.key);
+}
+
 const NUMPAD_OPS: Readonly<Record<string, string>> = { Add: '+', Subtract: '-', Multiply: '*', Divide: '/' };
 
 /** The character the key at `code` types on every layout, if it is one of those. */
