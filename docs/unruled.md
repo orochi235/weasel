@@ -5620,3 +5620,8 @@ Calls the lanes made without a ruling:
 - 2026-12-10 (the fixer's call): a drag begun in a `Tree` and let go off the tree's box lands nowhere, unless
   `onDragOutside` takes it, as a drop from outside already did; it used to snap to the nearest row and call `onMove`.
   A release just past the last row of a tree whose box ends there drops nothing too (ui.components.Tree D4).
+- 2026-12-10 (question, not fixed): should `useDebouncedText` wait for an owner that applies a write on a later tick,
+  or keep reading a `value` unchanged after a write as a refusal (0dbdd8d6aa, pinned by "falls back to the value when
+  the owner refuses the write")? The hook cannot tell the two apart without `write` saying whether it took the text,
+  a change to its contract. Its one caller, `StringControl`, never shows `local`, so what is lost is `onInput` previews
+  typed in that window. ui.part2_1 D1 stays open.
