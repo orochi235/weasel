@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { RefObject } from 'react';
 import { useActionsRegistry, useDepSource, useGestureDispatcher } from '@weasel-js/routing/react';
+import { clientToCanvasRect, contentBoxOf } from '@weasel-js/routing';
 import { useLatest } from '@weasel-js/react';
 import type { Tool } from '@weasel-js/routing';
-import { clientToCanvas, viewScreenToWorld, type View, type ViewApi, type ZoomClampOptions } from '@weasel-js/core';
+import { viewScreenToWorld, type View, type ViewApi, type ZoomClampOptions } from '@weasel-js/core';
 import { minimapBindings, createMinimapCenterAction, createMinimapPanAction, createMinimapTouchZoomAction, createMinimapZoomAction } from './actions';
 
 // Unscoped: this dispatcher routes no views, so every input on it is the minimap's.
@@ -80,18 +81,30 @@ export function useMinimapInput(opts: MinimapInputOptions): (cx: number, cy: num
     return () => { for (const u of off) u(); };
   }, [actions, zoomOn, zoomRef]);
 
+  /** Client point → the minimap's drawing space, `size`, which a CSS rule can stretch the element away from. */
+  const clientToLocal = useCallback((cx: number, cy: number) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return { x: cx, y: cy };
+    const box = contentBoxOf(canvas);
+    const [x, y] = clientToCanvasRect(box, cx, cy);
+    const { width, height } = sizeRef.current;
+    return {
+      x: box.width > 0 && width > 0 ? x * (width / box.width) : x,
+      y: box.height > 0 && height > 0 ? y * (height / box.height) : y,
+    };
+  }, [canvasRef, sizeRef]);
+
   /** Client point → world, through the fit camera. */
   const clientToWorld = useCallback((cx: number, cy: number) => {
-    const canvas = canvasRef.current;
-    const [x, y] = canvas ? clientToCanvas(canvas, cx, cy) : [cx, cy];
-    return viewScreenToWorld(fitViewRef.current, { x, y });
-  }, [canvasRef, fitViewRef]);
+    return viewScreenToWorld(fitViewRef.current, clientToLocal(cx, cy));
+  }, [clientToLocal, fitViewRef]);
 
   useGestureDispatcher({
     canvasRef: canvasRef,
     actions: actions!,
     entriesById: zoomOn ? PAN_ZOOM_TOOLS : PAN_TOOLS,
     clientToWorld,
+    clientToLocal,
     keyboard: false,
     channels: zoomOn ? PAN_ZOOM_CHANNELS : PAN_CHANNELS,
   });
