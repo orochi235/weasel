@@ -1,0 +1,112 @@
+{
+ "run": 690,
+ "area": "labkit.instrument",
+ "commit": "e7930601156a065fdce3002d07ccb2ca7fbf24cf",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 4,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T15:43:34.731Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "e7930601156a065fdce3002d07ccb2ca7fbf24cf",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/job/useJob.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/job/useJob.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/job/useJob.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/job/types.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 5726a7a9da (guided)",
+     "sha": "5726a7a9da"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 44e2328f8f (guided)",
+     "sha": "44e2328f8f"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed c2d28723fc (guided)",
+     "sha": "c2d28723fc"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed e5d64c5224 (guided)",
+     "sha": "e5d64c5224"
+    }
+   ],
+   "commits": 13,
+   "branch": "scour687-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 18,
+    "testFiles": {
+     "failed": 0,
+     "passed": 667,
+     "total": 667
+    },
+    "gui": true,
+    "tip": "980c25170a7a0d104359fd3551ad69e09ae00d40",
+    "round": 2
+   },
+   "repairs": 0,
+   "costUsd": 1.6009533473684214,
+   "minutes": 32.832366666666665,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 687,
+   "area": "labkit.annotations.part1"
+  },
+  {
+   "run": 688,
+   "area": "labkit.annotations.part2"
+  },
+  {
+   "run": 689,
+   "area": "labkit.config.auto"
+  },
+  {
+   "run": 690,
+   "area": "labkit.instrument"
+  }
+ ],
+ "verifyRefused": "2026-12-10T16:14:01.627Z"
+}

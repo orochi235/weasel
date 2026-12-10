@@ -1,0 +1,181 @@
+{
+ "area": "labkit.instrument",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/labkit/src/instrument/defineInstrument.ts",
+  "packages/labkit/src/instrument/serializers.ts",
+  "packages/labkit/src/instrument/types.ts",
+  "packages/labkit/src/instrument/undo.ts",
+  "packages/labkit/src/job/index.ts",
+  "packages/labkit/src/job/types.ts",
+  "packages/labkit/src/job/useJob.ts",
+  "packages/labkit/src/kitSettings.ts",
+  "packages/labkit/src/layers/index.ts",
+  "packages/labkit/src/lightbox/Lightbox.less"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2188078,
+   "minutes": 0.17916666666666667,
+   "at": "2026-12-05T14:42:40.564Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.6018773999999999,
+   "minutes": 1.2578333333333334,
+   "at": "2026-12-05T14:44:03.155Z",
+   "findings": 0
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.5749304,
+   "minutes": 1.4479166666666667,
+   "at": "2026-12-05T14:45:32.852Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.29235,
+   "minutes": 1.0715166666666667,
+   "at": "2026-12-05T14:46:37.752Z",
+   "findings": 0
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.7727528,
+   "minutes": 1.7230333333333334,
+   "at": "2026-12-05T14:48:23.058Z",
+   "findings": 0
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Queued setState updaters in drive and begin fold items from a canceled or superseded run because they never re-check the run token",
+   "where": "packages/labkit/src/job/useJob.ts:64 (drive)",
+   "severity": "medium",
+   "scenario": "With a deferred setter, a run enqueues an item, is canceled or superseded before the updater runs, and the updater still folds the stale item into state",
+   "fix": [
+    "packages/labkit/src/job/useJob.ts"
+   ],
+   "size": "function",
+   "cause": "run token checked only before enqueuing, not inside the updater",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.part1",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Replacing a capability with the same key and epoch leaves the run active, and its old iterator's items are folded by the new capability's onItem",
+   "where": "packages/labkit/src/job/useJob.ts:62",
+   "severity": "medium",
+   "scenario": "Capability replaced with same key and epoch while a run is active; the run stays live and its items are folded by the replacement's onItem, producing incorrect state, with no cancellation involved",
+   "fix": [
+    "packages/labkit/src/job/useJob.ts"
+   ],
+   "size": "line",
+   "cause": "onItem read live, not captured at launch",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "JobCapability.key doc says a keyless job runs only on start(), but an auto job without a key starts on mount and on every trial restart",
+   "where": "packages/labkit/src/job/types.ts:22 (JobCapability.key)",
+   "severity": "low",
+   "scenario": "an instrument declares `job: { auto: true, run, onItem }` with no `key`. The `key` doc says it \"runs only when something calls `start()`\", but `useJob`'s key effect (useJob.ts:192-194) calls `start()` on mount (`started.current` is false), and again on every epoch change from `useTrialJob` (Reset or a loaded snapshot). An author who reads the `key` doc expects no run until a button is pressed and gets one on every load. The sentence should say it applies to a job that is not `auto`.",
+   "fix": [
+    "packages/labkit/src/job/types.ts"
+   ],
+   "size": "line",
+   "cause": "doc stops before the auto case",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A begin whose updater the trial's setter never runs leaves the job running forever and retries on every layout effect",
+   "where": "packages/labkit/src/job/useJob.ts:90-109 (beginThenLaunch), 179-181 (layout-effect retry)",
+   "severity": "low",
+   "scenario": "`useTrialJob` passes `setState: next => store.getState().updateTrialState(trialId, next)`. If that call never runs the updater, for example when the trial record is gone or the setter skips the update, `began.done` stays false. `start()` has already set `status: 'running'`, `tryLaunch` returns false, and `pendingLaunch` keeps the retry. The layout effect then calls it on every render, and nothing clears it or ends the run. Expected: the run fails, or launches from `stateRef.current`, instead of leaving `status: 'running'` with nothing behind it. A `useState` setter reaches the same state when React bails out of re-rendering the component that holds `useJob`.",
+   "fix": [
+    "packages/labkit/src/job/useJob.ts"
+   ],
+   "size": "function",
+   "cause": "retry has no bound or fallback",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "labkit.part1",
+ "carried": {
+  "area": "labkit.part1",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.18075839999999999,
+    "minutes": 0.2543,
+    "at": "2026-11-26T05:11:04.020Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 864,
+ "firstArea": "labkit.part1_2"
+}
