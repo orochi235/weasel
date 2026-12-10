@@ -4,7 +4,8 @@ import { applyStyleToRange, type RunStylePatch, type StyledRun } from '@weasel-j
 
 /**
  * `runs` with the characters `[start, end)` replaced by `insert`, splitting
- * whichever runs span the two ends. The result is normalized (empty runs
+ * whichever runs span the two ends. An inverted range (`end < start`) is empty,
+ * so `insert` goes in at `start`. The result is normalized (empty runs
  * dropped, identical neighbors merged) by the same algebra every other write
  * goes through.
  */
@@ -14,6 +15,7 @@ export function replaceRunRange(
   end: number,
   insert: readonly StyledRun[],
 ): StyledRun[] {
+  const stop = Math.max(start, end);
   const out: StyledRun[] = [];
   let pos = 0;
   let placed = false;
@@ -26,7 +28,7 @@ export function replaceRunRange(
     pos += r.text.length;
     if (from < start) out.push({ ...r, text: r.text.slice(0, start - from) });
     if (pos >= start) place();
-    if (pos > end) out.push({ ...r, text: r.text.slice(Math.max(0, end - from)) });
+    if (pos > stop) out.push({ ...r, text: r.text.slice(Math.max(0, stop - from)) });
   }
   place();
   // An empty patch over an empty range: this is the array-wide normalization
