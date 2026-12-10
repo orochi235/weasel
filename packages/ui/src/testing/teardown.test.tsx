@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { installLeakProbe } from '@weasel-js/react/testing/leakProbe';
@@ -58,5 +59,22 @@ describe('cycle', () => {
       probe.restore();
     }
     expect(pressed).toEqual(['close']);
+  });
+
+  it('hands back a timeout the unmount left pending, though its flush runs it', async () => {
+    function Story() {
+      useEffect(() => {
+        setTimeout(() => {}, 60_000);
+      }, []);
+      return null;
+    }
+    const probe = installLeakProbe();
+    try {
+      const left = await cycle(probe, Story);
+      expect(left.filter((r) => r.kind === 'timeout')).toHaveLength(1);
+      expect(probe.live().filter((r) => r.kind === 'timeout')).toHaveLength(0);
+    } finally {
+      probe.restore();
+    }
   });
 });
