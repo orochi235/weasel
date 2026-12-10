@@ -558,5 +558,17 @@
  "target": 1000,
  "parent": "ui.components.TokenPanel",
  "lines": 751,
- "firstArea": "ui.components.TokenPanel_1"
+ "firstArea": "ui.components.TokenPanel_1",
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "to": "78bcdf3851a202ccdf8b9e2044e4771aa3f804f8",
+   "changed": true
+  }
+ ],
+ "reviewAt": "78bcdf3851a202ccdf8b9e2044e4771aa3f804f8"
 }

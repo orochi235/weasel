@@ -1,0 +1,117 @@
+{
+ "run": 551,
+ "area": "ui.components.TokenPanel.scale",
+ "commit": "e1cd61aa2960742f7a1ae621ab10e26895d602cb",
+ "on": "main",
+ "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "size": 5,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T03:05:37.021Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "e1cd61aa2960742f7a1ae621ab10e26895d602cb",
+   "defects": [
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/TokenPanel.module.css"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/TokenPanel.module.css"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/TokenPanel.tsx",
+      "packages/forge/src/shell/cssVars/useVarsEdits.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/SliderBody.tsx",
+      "packages/ui/src/components/Slider/thumbKeys.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/TokenControl.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 16aea97f7c (guided)",
+     "sha": "16aea97f7c"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 16aea97f7c (guided)",
+     "sha": "16aea97f7c"
+    },
+    {
+     "id": "D4",
+     "verdict": "not fixed",
+     "line": "[D4] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D21",
+     "verdict": "not fixed",
+     "line": "[D21] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 16aea97f7c (guided)",
+     "sha": "16aea97f7c"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour550-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 20,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1067,
+     "total": 1067
+    },
+    "gui": true,
+    "tip": "16aea97f7c990185460749d56bb22a20fec0df9e"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 2.5191333333333334,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 550,
+   "area": "ui.components.Prefs.leaves"
+  },
+  {
+   "run": 551,
+   "area": "ui.components.TokenPanel.scale"
+  }
+ ]
+}

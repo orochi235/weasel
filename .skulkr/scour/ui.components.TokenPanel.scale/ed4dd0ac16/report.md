@@ -1,11 +1,11 @@
-# ui.components.TokenPanel_1: saturation
+# ui.components.TokenPanel.scale: saturation
 
-Repeated blind reviews of the area `ui.components.TokenPanel_1` (4 files, 751 lines) at the frozen commit
+Repeated blind reviews of the area `ui.components.TokenPanel.scale` (4 files, 751 lines) at the frozen commit
 `ed4dd0ac16`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.84, or 40 occasions have run.
-Stopped: D1 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.11. `skulkr scour report ui.components.TokenPanel_1` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.10. `skulkr scour report ui.components.TokenPanel.scale` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -28,7 +28,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       21 |       27.5 |    6.5 |    15.7% |       – |
 | all sources | Chao2     |         5 |       21 |        5.0 |    6.5 |    15.7% |       – |
 
 ## Defects
