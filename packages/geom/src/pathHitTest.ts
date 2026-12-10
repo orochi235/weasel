@@ -39,6 +39,14 @@ export interface PolygonIntersectsPathOptions extends PathHitTestOptions {
   filled?: boolean;
 }
 
+/** Options for {@link polygonContainsPath}. */
+export interface PolygonContainsPathOptions extends PathHitTestOptions {
+  /** False when nothing paints the path's interior: an open subpath is then
+   *  only its drawn line, and the edge a fill would close it with need not lie
+   *  inside the polygon. Default true. */
+  filled?: boolean;
+}
+
 /** Options for {@link strokeHitTest}. */
 export interface StrokeHitTestOptions {
   /** Bezier flattening tolerance in world units. Default 0.5. */
@@ -233,14 +241,16 @@ function drawnRuns(path: Path, filled: boolean, opts: PathHitTestOptions): FlatS
  * Returns true if all of `path` — every subpath, open ones included, beziers
  * flattened — lies inside the closed `polygon`, its edges included: the
  * inverse of {@link pathContainsPolygon}. A lasso enclosing a shape asks this.
+ * With `filled: false` an open subpath is only its drawn line, so the edge a
+ * fill would close it with need not lie inside.
  */
 export function polygonContainsPath(
   polygon: readonly Point[],
   path: Path,
-  opts: PathHitTestOptions = {},
+  opts: PolygonContainsPathOptions = {},
 ): boolean {
   if (polygon.length < 3) return false;
-  const { closed, open } = drawnRuns(path, true, opts);
+  const { closed, open } = drawnRuns(path, opts.filled !== false, opts);
   if (closed.length === 0 && open.length === 0) return false;
   const q = polygonRegion(polygon);
   const leaves: SegmentVisit = (ax, ay, bx, by) => segmentLeaves(q, ax, ay, bx, by);

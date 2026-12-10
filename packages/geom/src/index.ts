@@ -155,7 +155,7 @@ export {
   pathContainsPoint, pathContainsRect, pathIntersectsRect,
   pathContainsPolygon, pathIntersectsPolygon,
   polygonContainsPath, polygonIntersectsPath,
-  type PathHitTestOptions, type PolygonIntersectsPathOptions, type StrokeHitTestOptions,
+  type PathHitTestOptions, type PolygonContainsPathOptions, type PolygonIntersectsPathOptions, type StrokeHitTestOptions,
 } from './pathHitTest';
 export { transformCoords } from './affine';
 export { fitAffine } from './affineFit';

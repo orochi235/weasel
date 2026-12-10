@@ -3,7 +3,7 @@ import type { Rect } from './box';
 import type { Path } from './path';
 import {
   pathContainsPoint, pathContainsPolygon, pathContainsRect, pathIntersectsPolygon, pathIntersectsRect,
-  polygonIntersectsPath,
+  polygonContainsPath, polygonIntersectsPath,
 } from './pathHitTest';
 import { pathFromD } from './paths/pathFromD';
 
@@ -63,5 +63,22 @@ describe('a lasso and a stroke lying along its edge', () => {
     const stroke = pathFromD('M10 2 L10 8');
     expect(polygonIntersectsPath(square, stroke, { filled: false })).toBe(true);
     expect(polygonIntersectsPath(square, stroke)).toBe(true);
+  });
+});
+
+describe('a lasso hugging an open "C"', () => {
+  const c = pathFromD('M100 0 C0 0 0 100 100 100');
+  // Around the C, notched in at its mouth without touching it.
+  const lasso = [
+    { x: -10, y: -10 }, { x: 110, y: -10 }, { x: 110, y: 10 }, { x: 60, y: 10 },
+    { x: 60, y: 90 }, { x: 110, y: 90 }, { x: 110, y: 110 }, { x: -10, y: 110 },
+  ];
+
+  it('encloses it unfilled, when the edge a fill closes it with runs through the notch', () => {
+    expect(polygonContainsPath(lasso, c, { filled: false })).toBe(true);
+  });
+
+  it('does not enclose it filled, since the fill reaches the notch', () => {
+    expect(polygonContainsPath(lasso, c)).toBe(false);
   });
 });
