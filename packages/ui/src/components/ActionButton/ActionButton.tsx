@@ -26,7 +26,7 @@ export type ActionButtonPopup =
  *  writes `aria-haspopup` and `aria-expanded` over passed ones. */
 export type ActionButtonOwnedAttribute =
   | 'aria-label' | 'aria-pressed' | 'aria-current' | 'aria-disabled'
-  | 'disabled' | 'type' | 'form' | 'children' | 'draggable';
+  | 'disabled' | 'type' | 'form' | 'children' | 'dangerouslySetInnerHTML' | 'draggable';
 
 /** Props for {@link ActionButton}. `tooltip` replaces the tooltip outright. Every native `<button>` attribute and
  *  handler it does not write itself passes through. */

@@ -178,6 +178,8 @@ describe('Button forwards the native <button> contract', () => {
     expectTypeOf<ButtonProps>().not.toHaveProperty('aria-busy');
     // @ts-expect-error a native button has no `href`
     void (<Button href="/x">x</Button>);
+    // Its parts are its content, so raw HTML has nowhere to go.
+    expectTypeOf<ButtonProps>().not.toHaveProperty('dangerouslySetInnerHTML');
   });
 });
 
