@@ -43,9 +43,10 @@ export function usePublishPointer(
       store.set(at);
       if (store.getVersion() !== before) {
         mine = store.get();
-        mineId = e.pointerId;
+      } else if (store.get() !== mine) {
+        mine = null;
       }
-      else if (store.get() !== mine) mine = null;
+      mineId = mine === null ? null : e.pointerId;
     };
     const held = heldPointers(el);
     const clear = (): void => {
