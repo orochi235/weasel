@@ -1,0 +1,58 @@
+import { render } from '@testing-library/react';
+import { ActionsProvider } from '@weasel-js/core';
+import { act } from 'react';
+import { describe, expect, it } from 'vitest';
+import { CameraContext, type CameraContextValue } from '../canvas/cameraScope';
+import type { DragDropCapability, PaletteItem, Point } from '../instrument/types';
+import { type UseDragDropResult, useDragDrop } from './DragDropRuntime';
+
+type Cells = Point[];
+
+/** One item per spot: a second drop where one already sits is refused. */
+const capability: DragDropCapability<Cells, Record<string, never>> = {
+  palette: [],
+  onDragOver: (at, _item, cells) =>
+    cells.some((c) => c.x === at.x && c.y === at.y) ? { ok: false, reason: 'taken' } : { ok: true },
+  onDrop: (at, _item, cells) => [...cells, at],
+};
+
+const ITEM: PaletteItem = { id: 'a', label: 'A' };
+
+/** A camera over `el`, at zoom 1 with no pan. */
+function cameraOver(el: HTMLElement): CameraContextValue {
+  return {
+    view: { get: () => ({ zoom: 1, pan: { x: 0, y: 0 } }) } as unknown as CameraContextValue['view'],
+    frame: undefined as unknown as CameraContextValue['frame'],
+    element: () => el,
+  };
+}
+
+/** `useDragDrop` over a store that applies each write at once, as a lab's does, its target mounted over `el`. */
+function placing(el: HTMLElement) {
+  let cells: Cells = [];
+  const setState = (next: Cells | ((prev: Cells) => Cells)) => {
+    cells = typeof next === 'function' ? next(cells) : next;
+  };
+  const hook: { current: UseDragDropResult | null } = { current: null };
+  function Host() {
+    const dragDrop = useDragDrop({ capability, state: [] as Cells, config: {}, setState, emit: () => {} });
+    hook.current = dragDrop;
+    return dragDrop.target;
+  }
+  render(
+    <ActionsProvider>
+      <CameraContext.Provider value={cameraOver(el)}>
+        <Host />
+      </CameraContext.Provider>
+    </ActionsProvider>,
+  );
+  return { place: (item: PaletteItem) => hook.current?.place(item), cells: () => cells };
+}
+
+describe('useDragDrop place', () => {
+  it('places nothing on a canvas with no size, as one hidden with `display: none` has', () => {
+    const { place, cells } = placing(document.createElement('div'));
+    act(() => place(ITEM));
+    expect(cells()).toEqual([]);
+  });
+});

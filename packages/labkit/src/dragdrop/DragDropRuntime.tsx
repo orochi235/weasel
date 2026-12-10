@@ -22,7 +22,7 @@ import {
 } from 'react';
 import { CameraContext } from '../canvas/CameraInput';
 import { frameLocalToWorld } from '../canvas/cameraView';
-import { hostBox } from '../canvas/hostBox';
+import { layoutSize } from '../canvas/hostBox';
 import type { WorldFrame } from '../canvas/worldSpec';
 import type { DragDropCapability, DragFeedback, PaletteItem, Point } from '../instrument/types';
 import { DragGhost } from './DragGhost';
@@ -240,9 +240,10 @@ function PaletteDropTarget({
   useEffect(() => {
     const at = (): Point | null => {
       const cam = cameraRef.current;
-      const box = cam && hostBox(cam.element());
-      if (!cam || !box) return null;
-      const [x, y] = screenToWorld(box.width / 2, box.height / 2, viewToTransform(cam.view.get()));
+      // A collapsed canvas (`display: none`) has no view to find the center of.
+      const size = cam && layoutSize(cam.element());
+      if (!cam || !size) return null;
+      const [x, y] = screenToWorld(size.width / 2, size.height / 2, viewToTransform(cam.view.get()));
       return frameLocalToWorld({ x, y }, cam.frame);
     };
     centerRef.current = at;
