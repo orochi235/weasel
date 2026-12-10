@@ -67,8 +67,9 @@ export interface UseDragDropResult {
 
 /** What the drop action calls back into the hook with, in the instrument's world. */
 interface DropSink {
-  /** Whether `item` is the one this hook's own palette is carrying: a canvas takes only its own palette's drags. */
-  carries(item: unknown): item is PaletteItem;
+  /** The item a carry's `value` stands for when it is this hook's own live drag, else `null`: a canvas takes only its
+   *  own palette's drags. */
+  carried(value: unknown): PaletteItem | null;
   over(world: Point | null): void;
   drop(world: Point, item: PaletteItem): void;
 }
@@ -96,6 +97,9 @@ export function useDragDrop<TS, TC>({
   /** Where the carry is over the canvas, for the next frame's probe. */
   const pendingWorld = useRef<Point | null>(null);
   const carryRef = useRef<Carry | null>(null);
+  /** What the live carry holds as its value: a copy of the item, so two drags of one item are never taken for each
+   *  other. */
+  const carriedRef = useRef<PaletteItem | null>(null);
   const liveRef = useLatest({ capability, state, config, setState, emit });
   /** The world point at the center of the view, set by the mounted `target`. */
   const centerRef = useRef<(() => Point | null) | null>(null);
@@ -121,7 +125,8 @@ export function useDragDrop<TS, TC>({
 
   const sink = useMemo<DropSink>(
     () => ({
-      carries: (item): item is PaletteItem => item != null && dragRef.current?.item === item,
+      carried: (value) =>
+        value != null && value === carriedRef.current ? (dragRef.current?.item ?? null) : null,
       over: (world) => {
         pendingWorld.current = world;
         if (world) {
@@ -155,6 +160,7 @@ export function useDragDrop<TS, TC>({
     pendingWorld.current = null;
     frameLoop.cancel();
     carryRef.current = null;
+    carriedRef.current = null;
     update(null);
   }, [frameLoop, update]);
 
@@ -168,10 +174,12 @@ export function useDragDrop<TS, TC>({
         screenPos: { x: e.clientX, y: e.clientY },
         feedback: null,
       });
+      const value = { ...item };
+      carriedRef.current = value;
       carryRef.current = startCarry(
         e.currentTarget,
         e,
-        { type: PALETTE_CARRY_TYPE, value: item },
+        { type: PALETTE_CARRY_TYPE, value },
         {
           onMove: (ev) => {
             const current = dragRef.current;
@@ -225,8 +233,8 @@ function paletteDropAction(sink: DropSink, frame: () => WorldFrame | undefined):
     invoker: {
       timing: 'ongoing',
       start: (ctx) => {
-        const item = ctx.carry?.value;
-        if (!sink.carries(item)) return {};
+        const item = sink.carried(ctx.carry?.value);
+        if (!item) return {};
         sink.over(world(ctx));
         return {
           onMove: (c) => sink.over(world(c)),
