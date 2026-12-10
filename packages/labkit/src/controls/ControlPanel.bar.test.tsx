@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
 import { PARAMS_TEXT_WAIT_MS } from '@weasel-js/ui/components/Prefs';
 import { act } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -56,6 +57,47 @@ describe('<ControlPanel> group drawn as a bar', () => {
     const style = screen.getByRole('group', { name: 'Style' });
     expect(within(style).getByRole('button', { name: /bold/i })).toBeInTheDocument();
     expect(within(style).getByRole('button', { name: /italic/i })).toBeInTheDocument();
+  });
+
+  it("hands a fused flag's encoding the object it is a field of", () => {
+    const base = resolveConfigSchema(
+      f.schema({
+        text: f
+          .group({
+            bold: f.boolean(false).toggle().pair({ with: 'text.italic', label: 'Style' }),
+            italic: f.boolean(false).toggle(),
+          })
+          .as('bar'),
+      }),
+      [],
+    );
+    const text = base.group.children.text as PrefGroup;
+    const encoding = {
+      read: (_v: unknown, siblings?: Record<string, unknown>) => siblings?.lock === 'on',
+      write: (on: boolean, siblings?: Record<string, unknown>) => `${on}:${String(siblings?.lock)}`,
+    };
+    const bold = { ...text.children.bold, encoding } as PrefLeaf;
+    const schema = {
+      ...base,
+      group: {
+        ...base.group,
+        children: { ...base.group.children, text: { ...text, children: { ...text.children, bold } } },
+      },
+    };
+    const setConfig = vi.fn();
+    render(
+      <ControlPanel
+        schema={schema}
+        config={{ text: { lock: 'on', bold: 'x', italic: false } }}
+        setConfig={setConfig}
+      />,
+    );
+    const button = within(screen.getByRole('group', { name: 'Style' })).getByRole('button', {
+      name: /bold/i,
+    });
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(button);
+    expect(setConfig).toHaveBeenCalledWith('text.bold', 'false:on');
   });
 
   it('opens what does not fit from a button where the group says so', () => {

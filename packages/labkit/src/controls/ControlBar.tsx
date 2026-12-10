@@ -70,10 +70,13 @@ export function ControlBar(props: ControlBarProps) {
   } = props;
   const cell = ({ path: at, leaf }: BarLeafNode) => {
     const drawn = bind(leaf);
+    const around = siblings?.(at);
     return {
+      // A fused flag's `encoding` reads and writes against the same object its lone control would.
       ctx: {
         ...loneLeafContext(at, drawn, value(at, leaf), (v) => write(at, v)),
         disabled: !enabled(at),
+        ...(around === undefined ? {} : { siblings: around }),
       },
       render: () =>
         custom(at, leaf) ? (
@@ -83,7 +86,7 @@ export function ControlBar(props: ControlBarProps) {
             path={at}
             leaf={drawn}
             value={value(at, leaf)}
-            siblings={siblings?.(at)}
+            siblings={around}
             write={(v) => write(at, v)}
             draft={draft && ((v) => draft(at, v))}
             cancel={cancel && (() => cancel(at))}
