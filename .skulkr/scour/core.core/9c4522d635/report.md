@@ -5,7 +5,7 @@ Repeated blind reviews of the area `core.core` (28 files, 1821 lines) at the fro
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (18.4%). The next defect should cost about $1.14. `skulkr scour report core.core` rewrites this file from the ledger.
+Not stopped yet. The next defect should cost about $1.14. `skulkr scour report core.core` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -32,8 +32,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         4 |        5 |       12.5 |    7.5 |    85.7% |       – |
-| claude         | Chao2     |         5 |       12 |       15.3 |    3.3 |    16.0% |       – |
 | all sources    | Chao2     |         9 |       14 |        9.0 |    5.3 |    18.4% |       – |
 | codex × claude | Chapman   |         – |       14 |       18.5 |    4.5 |        – |       3 |
 
