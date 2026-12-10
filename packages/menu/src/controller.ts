@@ -182,7 +182,8 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
       if (closed) return false;
       const plan = planKey(root, stack, typed, key, sched.now(), dir);
       if (!plan) return false;
-      cancel();
+      // A key that moves nothing leaves a pending submenu open, and the pointer's diagonal, as they were.
+      if (plan.stack !== stack || plan.effect.kind !== 'none') cancel();
       typed = plan.typed;
       if (plan.stack !== stack) set(plan.stack);
       applyKeyEffect(plan.effect, opts, { choose, finish, entryAt, spin: numbers.spin });

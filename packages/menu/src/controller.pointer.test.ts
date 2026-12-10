@@ -53,3 +53,14 @@ describe('typeahead', () => {
     expect(c.stack()).toEqual([1, 0]);
   });
 });
+
+describe('a pending submenu open', () => {
+  it('survives a typed letter that finds no row', () => {
+    const { c, advance } = setup([item('cut'), sub('arrange', [item('forward')])]);
+    c.hover(0, 1);
+    advance(100);
+    expect(c.key('z')).toBe(true);
+    advance(100);
+    expect(c.stack()).toEqual([1, null]);
+  });
+});
