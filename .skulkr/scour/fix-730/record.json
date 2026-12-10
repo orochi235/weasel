@@ -1,0 +1,201 @@
+{
+ "run": 730,
+ "area": "kernel3d.snap",
+ "commit": "8a0339c82b7e86977e4c4d572df0564fabd6c9a4",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 12,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T21:48:54.257Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "8a0339c82b7e86977e4c4d572df0564fabd6c9a4",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/screen.ts",
+      "packages/kernel3d/src/deps.ts",
+      "packages/kernel3d/src/screen.test.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/screenPose.ts",
+      "packages/kernel3d/src/deps.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/screenPose.ts",
+      "packages/kernel3d/src/deps.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/screenPose.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": true,
+     "files": [
+      "packages/kernel3d/src/screenPose.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/pose3.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/pose3.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/pose3.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/snap/marks.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/snap/marks.ts",
+      "packages/kernel3d/src/project.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/snap/boxIndex.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/snap/probes3d.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "not fixed",
+     "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed d92ec4fc83 (guided)",
+     "sha": "d92ec4fc83"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 929e8b3ba8 (guided)",
+     "sha": "929e8b3ba8"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed a83b8a76af (guided)",
+     "sha": "a83b8a76af"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 01e30297b5 (guided)",
+     "sha": "01e30297b5"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed bc4258bbf2 (guided)",
+     "sha": "bc4258bbf2"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed df96b5b566 (guided)",
+     "sha": "df96b5b566"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed b675bd54dc (guided)",
+     "sha": "b675bd54dc"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed a6e2ef27fc (guided)",
+     "sha": "a6e2ef27fc"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 77816c297c (guided)",
+     "sha": "77816c297c"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 7137261aab (guided)",
+     "sha": "7137261aab"
+    },
+    {
+     "id": "D9",
+     "verdict": "not fixed",
+     "line": "[D9] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 12,
+   "branch": "scour730-kernel3d.snap-b1",
+   "verify": {
+    "ok": true,
+    "files": 21,
+    "testFiles": {
+     "failed": 0,
+     "passed": 625,
+     "total": 625
+    },
+    "gui": true,
+    "tip": "5410886c513bd0d61ef74217c300207ca96c033b"
+   },
+   "repairs": 0,
+   "costUsd": 4.543616199999998,
+   "minutes": 15.734716666666667,
+   "guided": true
+  }
+ ]
+}
