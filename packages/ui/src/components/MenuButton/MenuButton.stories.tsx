@@ -41,7 +41,7 @@ export const ReadsItsValue: Story = {
     return (
       <MenuButton
         {...args}
-        label={INSTRUMENTS.find((i) => i.value === held)!.label}
+        label={(args.items ?? INSTRUMENTS).find((i) => i.value === held)?.label ?? held}
         onAction={setHeld}
       />
     );
