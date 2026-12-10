@@ -1,0 +1,325 @@
+{
+ "area": "ui.components.IsoTile",
+ "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "files": [
+  "packages/ui/src/components/IsoTile/IsoTile.module.css",
+  "packages/ui/src/components/IsoTile/IsoTile.stories.module.css",
+  "packages/ui/src/components/IsoTile/IsoTile.stories.tsx",
+  "packages/ui/src/components/IsoTile/IsoTile.tsx",
+  "packages/ui/src/components/IsoTile/TileShelf.module.css",
+  "packages/ui/src/components/IsoTile/TileShelf.stories.tsx",
+  "packages/ui/src/components/IsoTile/TileShelf.tsx",
+  "packages/ui/src/components/IsoTile/TileStacks.module.css",
+  "packages/ui/src/components/IsoTile/TileStacks.stories.tsx",
+  "packages/ui/src/components/IsoTile/TileStacks.tsx",
+  "packages/ui/src/components/IsoTile/index.ts",
+  "packages/ui/src/components/IsoTile/isoGeometry.ts",
+  "packages/ui/src/components/IsoTile/tileShelfLayout.ts",
+  "packages/ui/src/components/IsoTile/tileStacksLayout.ts",
+  "packages/ui/src/components/IsoTile/useTrace.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2240838,
+   "minutes": 0.242,
+   "at": "2026-12-05T17:03:47.663Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.9038608,
+   "minutes": 1.7528833333333333,
+   "at": "2026-12-05T17:05:39.335Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.4608624,
+   "minutes": 1.58335,
+   "at": "2026-12-05T17:07:15.422Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.42517479999999996,
+   "minutes": 1.2190166666666666,
+   "at": "2026-12-05T17:08:36.321Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.43585019999999997,
+   "minutes": 1.2063,
+   "at": "2026-12-05T17:09:49.062Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Ending a hover clears the shared trace key while a tile still has keyboard focus, dropping the focused tile's trace",
+   "where": "packages/ui/src/components/IsoTile/TileShelf.tsx:60, TileStacks.tsx:69",
+   "severity": "medium",
+   "scenario": "Keyboard user focuses a tile, then the pointer moves across a tile and out; the trace key is cleared though focus remains",
+   "fix": [
+    "packages/ui/src/components/IsoTile/TileShelf.tsx",
+    "packages/ui/src/components/IsoTile/TileStacks.tsx",
+    "packages/ui/src/components/IsoTile/useTrace.ts",
+    "TileShelf.tsx",
+    "TileStacks.tsx"
+   ],
+   "cause": "one trace key shared by focus and hover",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1
+    ],
+    "claude": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "Holding Space repeatedly invokes the pick handler on keyboard auto-repeat",
+   "where": "packages/ui/src/components/IsoTile/IsoTile.tsx:55",
+   "severity": "low",
+   "scenario": "Sustained Space press invokes the pick callback on every repeat keydown, so a toggling consumer ends with an unexpected selection",
+   "fix": [
+    "packages/ui/src/components/IsoTile/IsoTile.tsx"
+   ],
+   "size": "line",
+   "cause": "keydown handler ignores event.repeat",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1
+    ],
+    "claude": [
+     4
+    ]
+   },
+   "confidence": "sure"
+  },
+  {
+   "id": "D3",
+   "claim": "A pickable tile with no title renders as a button with no accessible name",
+   "where": "packages/ui/src/components/IsoTile/IsoTile.tsx:59 (IsoTile)",
+   "severity": "medium",
+   "scenario": "`TileItem.title` is optional, and items without one are common (TileStacks.stories' SharedTrace shelf, TileShelf.stories' `done` group). Passing `onPick` to such a chart makes every tile `role=\"button\"` with `aria-label={undefined}` and no `<title>`, so screen readers announce a run of unnamed \"button\"s. The `onPick` docs promise \"a button named by its `title`\" but do nothing when the title is missing; no fallback such as the item's key is used.",
+   "fix": [
+    "packages/ui/src/components/IsoTile/TileShelf.tsx",
+    "packages/ui/src/components/IsoTile/TileStacks.tsx",
+    "packages/ui/src/components/IsoTile/IsoTile.tsx"
+   ],
+   "size": "function",
+   "cause": "optional name, no fallback",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The same key appearing twice in one column produces duplicate React keys",
+   "where": "packages/ui/src/components/IsoTile/TileStacks.tsx:65 (TileStacks)",
+   "severity": "low",
+   "scenario": "the docs say \"a key may stand in several columns\", but nothing stops the same key appearing twice in one column (for example, an item counted twice in one pass). Both tiles get the React key `${column}-${item.key}`. React warns, and on reorder it can reuse or drop the wrong tile. The stack index `k` is already available from the layout and would make the key unique.",
+   "fix": [
+    "packages/ui/src/components/IsoTile/tileStacksLayout.ts"
+   ],
+   "size": "line",
+   "cause": "React key ignores stack index",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Only the first tile carrying a traced key gets outlined; later tiles with that key do not",
+   "where": "packages/ui/src/components/IsoTile/TileShelf.tsx:51 (TileShelf)",
+   "severity": "low",
+   "scenario": "`TileItem.key` is documented as \"tracing one key lights every tile carrying it\". If a shelf holds the key in two groups, both groups stay unfaded (`data-traced` is computed per group), but `.find` returns only the first match, so only one tile gets the outline. The second tile carrying the key looks identical to its untraced neighbors. A key twice within one group also collides on React key `item.key`.",
+   "size": "function",
+   "cause": "find instead of filter",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Shelf layout ignores label width, so labels overlap each other and overflow the SVG box",
+   "where": "packages/ui/src/components/IsoTile/tileShelfLayout.ts:25 (shelfLayoutFor)",
+   "severity": "low",
+   "scenario": "a group's horizontal extent comes from its tiles alone: one tile is 13 units wide, and groups are 14 apart. A one- or two-tile group labeled with an ordinary word (\"pending\", \"blocked\") centers a label wider than the group plus the gap, so it overlaps the neighboring group's label. The first and last labels also extend past x=0 and `width`. The viewBox excludes them, so they draw outside the element's layout box (through `overflow: visible`) over adjacent content, or get clipped by a scrolling ancestor.",
+   "fix": [
+    "packages/ui/src/components/IsoTile/TileShelf.tsx"
+   ],
+   "size": "function",
+   "cause": "label width not reserved in layout",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A tile that unmounts while hovered or focused leaves its key traced forever",
+   "where": "packages/ui/src/components/IsoTile/useTrace.ts:5 (useTrace)",
+   "severity": "medium",
+   "scenario": "the pointer is over a tile (or a pickable tile has focus) when `columns`/`groups` change and that tile is removed. React fires neither `onPointerLeave` nor `onBlur` on unmount, so `setTraced(null)` never runs. Uncontrolled, the chart's own state keeps the key: when the key comes back (a later pass sees it again), its tiles light and the others fade with nothing hovered. Controlled, `onTrace` never hears `null`, so a shared trace keeps a sibling chart faded. It should clear the trace when the traced tile goes away.",
+   "fix": [
+    "packages/ui/src/components/IsoTile/IsoTile.tsx"
+   ],
+   "size": "function",
+   "cause": "trace cleared only by leave/blur events, no unmount cleanup",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "claude": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "In TileStacks, tiles drawn after a focused tile paint over most of its focus ring",
+   "where": "packages/ui/src/components/IsoTile/IsoTile.module.css:17 (.pickable:focus-visible .face), packages/ui/src/components/IsoTile/TileStacks.tsx:64",
+   "severity": "low",
+   "scenario": "a TileStacks with `onPick` and a column two or more tiles tall. Tab to a lower tile. The ring is a stroke on its own faces, but the tile above is drawn later: its front rect (height 7) and side cover the lower tile's top face (depth 8) and the upper part of its side, so the ring shows only along the bottom and left. TileShelf draws an outline after every tile for exactly this reason (TileShelf.tsx:70); TileStacks has no outline. What should happen: TileStacks draws the focused or traced tile's outline last, as the shelf does.",
+   "fix": [
+    "packages/ui/src/components/IsoTile/TileStacks.tsx"
+   ],
+   "size": "function",
+   "cause": "the stacks chart lacks the shelf's outline drawn last",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "An empty shelf group still takes up layout space and its label is placed wrongly",
+   "where": "packages/ui/src/components/IsoTile/tileShelfLayout.ts:33 (shelfLayoutFor)",
+   "severity": "low",
+   "scenario": "a group with `items: []`. Its `end` is `start - gap + depth`, so it adds `depth - gap + groupGap` of room with nothing in it, and its label is centered at `start + (depth - gap)/2`. A shelf whose groups are all empty gets a width of `depth - gap` (4 at the defaults) rather than 0. What should happen: an empty group adds no tile room (end = start), or the layout skips it.",
+   "size": "line",
+   "cause": "adds depth and subtracts gap without checking for an empty group",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "TileStacks sizes its chart and places its trailing label from pitch alone, ignoring tile width and depth, so tiles and label can overflow or misplace",
+   "where": "packages/ui/src/components/IsoTile/tileStacksLayout.ts:25-34 (stacksLayoutFor)",
+   "severity": "low",
+   "scenario": "The last column's tile reaches `colX(span) + tileWidth + depth`, but `width` is `span * pitch` and `trailingX` is `columns.length * pitch + 6`. With `tileWidth={40}` and the default pitch (38) and depth (8), each tile is 48 wide. The last stack overflows the viewBox by 10 units, which `overflow: visible` paints over whatever sits to the right of the chart, and the trailing label is drawn over the last stack. The defaults clear it by 2 units only because 28 + 8 < 38. Width and `trailingX` should be measured from the last column's right edge, `colX(n) + tileWidth + depth`.",
+   "size": "line",
+   "cause": "extent computed from pitch, not tile extent",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "lines": 532
+}

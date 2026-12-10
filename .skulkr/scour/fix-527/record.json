@@ -1,0 +1,192 @@
+{
+ "run": 527,
+ "area": "ui.components.IsoTile",
+ "commit": "eb5e3bb8b3dc9b87e1c7eb46607babb2609334ea",
+ "on": "main",
+ "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "size": 10,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T01:34:30.725Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "eb5e3bb8b3dc9b87e1c7eb46607babb2609334ea",
+   "defects": [
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/IsoTile/TileStacks.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/IsoTile/IsoTile.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/IsoTile/TileShelf.tsx",
+      "packages/ui/src/components/IsoTile/TileStacks.tsx",
+      "packages/ui/src/components/IsoTile/IsoTile.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/IsoTile/TileShelf.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/IsoTile/TileShelf.tsx",
+      "packages/ui/src/components/IsoTile/TileStacks.tsx",
+      "packages/ui/src/components/IsoTile/useTrace.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/IsoTile/TileShelf.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/IsoTile/IsoTile.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/IsoTile/tileStacksLayout.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/IsoTile/tileStacksLayout.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/IsoTile/tileShelfLayout.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 9d29a3f890 (guided)",
+     "sha": "9d29a3f890"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed bd534ca2c6 (guided)",
+     "sha": "bd534ca2c6"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed d8135538a8 (guided)",
+     "sha": "d8135538a8"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 2380045823 (guided)",
+     "sha": "2380045823"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 5ded3e84dd (guided)",
+     "sha": "5ded3e84dd"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed a40457f2d5 (guided)",
+     "sha": "a40457f2d5"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 2bf29040e5 (guided)",
+     "sha": "2bf29040e5"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed b05832f938 (guided)",
+     "sha": "b05832f938"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 14d21056a2 (guided)",
+     "sha": "14d21056a2"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 981acdb591 (guided)",
+     "sha": "981acdb591"
+    }
+   ],
+   "commits": 19,
+   "branch": "scour526-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 50,
+    "testFiles": {
+     "failed": 0,
+     "passed": 4099,
+     "total": 4099
+    },
+    "gui": true,
+    "tip": "4203cf4f302270e6053a013815ecc5c4c0365032"
+   },
+   "repairs": 0,
+   "costUsd": 3.2922836470588246,
+   "minutes": 14.879766666666667,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 526,
+   "area": "ui.components.Badge.geometry"
+  },
+  {
+   "run": 527,
+   "area": "ui.components.IsoTile"
+  },
+  {
+   "run": 528,
+   "area": "ui.components.Keycaps.diagram"
+  },
+  {
+   "run": 529,
+   "area": "ui.components.Keycaps.legends"
+  }
+ ]
+}
