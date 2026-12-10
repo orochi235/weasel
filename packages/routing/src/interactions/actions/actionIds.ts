@@ -30,7 +30,11 @@ export type NoParams = { readonly 'an id ActionParamSchema does not name takes p
 /**
  * The params an invocation of `Id` may pass — a binding's `opts.params`, `trigger`'s, `begin`'s: the whole of its
  * schema entry, every required key included; any record for a {@link DynamicActionId}; and none for an id the schema
- * does not name.
+ * does not name. For a union of known ids, params every one of them takes, since the call may name any.
  */
 export type InvokeParams<Id extends string> =
-  Id extends DynamicActionId ? Record<string, unknown> : Id extends KnownActionId ? ActionParamSchema[Id] : NoParams;
+  [Id] extends [DynamicActionId] ? Record<string, unknown> : [Id] extends [KnownActionId] ? EveryEntryOf<Id> : NoParams;
+
+/** The intersection of the schema entries of each id in `Id`: its one entry, whole, for a single id. */
+type EveryEntryOf<Id extends KnownActionId> =
+  (Id extends unknown ? (params: ActionParamSchema[Id]) => void : never) extends (params: infer P) => void ? P : never;
