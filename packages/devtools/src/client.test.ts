@@ -317,6 +317,23 @@ describe('the end of a connection', () => {
     client.open();
     expect(client.state()).toMatchObject({ status: 'error', error: 'unplugged' });
   });
+  it('leaves the requests of a connection a subscriber reopens on hearing the close', async () => {
+    const t = manual();
+    const client = connectDevtools(t.transport);
+    let reopened: Promise<unknown> | null = null;
+    client.subscribe(() => {
+      if (client.state().status !== 'closed' || reopened) return;
+      client.open();
+      reopened = client.request('a', { type: 'get-state' });
+    });
+    client.close();
+    const settled = vi.fn();
+    void reopened!.then(settled, settled);
+    await Promise.resolve();
+    expect(settled).not.toHaveBeenCalled();
+    expect(client.state().status).toBe('connecting');
+    client.close();
+  });
   it('takes an untagged sup as its own from a page that does not tag', () => {
     const t = manual();
     const client = connectDevtools(t.transport);

@@ -63,9 +63,12 @@ interface Pending {
 
 const messageOf = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
-function rejectAll(pending: Map<number, Pending>, err: Error): void {
-  for (const p of pending.values()) p.reject(err);
+/** Take every pending request out of `pending`, to settle once the state that ended them is published: a subscriber
+ *  that reopens on hearing it issues requests this end must leave alone. */
+function takeAll(pending: Map<number, Pending>): Pending[] {
+  const taken = [...pending.values()];
   pending.clear();
+  return taken;
 }
 
 /** Reject what is pending about a root that went: the page never answers one, and the relay drops one in flight to a
@@ -105,8 +108,9 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
 
   // The page will not answer this connection again: it refused it, or serves another panel in its place.
   const end = (message: string): void => {
+    const lost = takeAll(pending);
     set({ status: 'error', kitVersion: null, roots: [], error: message });
-    rejectAll(pending, new Error(message));
+    for (const p of lost) p.reject(new Error(message));
   };
   const replaced = (): void => end('another devtools panel connected to this page in place of this one');
 
@@ -197,8 +201,9 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
         off();
         off = null;
       }
+      const lost = takeAll(pending);
       set({ status: 'closed', kitVersion: null, roots: [], error: null });
-      rejectAll(pending, new Error('the devtools connection is closed'));
+      for (const p of lost) p.reject(new Error('the devtools connection is closed'));
     },
   };
 }
