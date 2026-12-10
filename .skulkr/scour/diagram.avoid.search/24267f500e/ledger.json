@@ -1,0 +1,111 @@
+{
+ "area": "diagram.avoid.search",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/diagram/src/avoid/router.ts",
+  "packages/diagram/src/avoid/sceneInput.ts",
+  "packages/diagram/src/avoid/scenes.fixture.ts",
+  "packages/diagram/src/avoid/search.ts",
+  "packages/diagram/src/avoid/segments.ts",
+  "packages/diagram/src/avoid/specRoutes.ts",
+  "packages/diagram/src/avoid/stateTable.ts",
+  "packages/diagram/src/avoid/turns.ts",
+  "packages/diagram/src/avoid/types.ts",
+  "packages/diagram/src/avoid/useAvoidRouting.ts",
+  "packages/diagram/src/avoid/visibility.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.14179399999999998,
+   "minutes": 0.18603333333333333,
+   "at": "2026-12-05T01:53:11.460Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "8ae91537ceade8d22f17bf42201d4db12559feae",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Exhausted preview budget returns old preview route for a now-locked connector before checking locked",
+   "where": "packages/diagram/src/avoid/router.ts:209",
+   "severity": "low",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.avoid",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Early return on no eligible edges keeps stale held routes and committed input, so a returning edge ID reuses an unmaintained route",
+   "where": "packages/diagram/src/avoid/specRoutes.ts:129",
+   "severity": "",
+   "scenario": "All eligible edges disappear, then an edge returns with the same ID; its old route is treated as current",
+   "fix": [
+    "packages/diagram/src/avoid/specRoutes.ts"
+   ],
+   "size": "line",
+   "cause": "early return skips cache clear and empty commit",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Labels of non-avoiding connectors are not obstacles, so avoiding connectors route through them",
+   "where": "packages/diagram/src/avoid/sceneInput.ts:85",
+   "severity": "",
+   "scenario": "A straight or orthogonal connector's label sits beside an avoiding connector, which is drawn through the label",
+   "fix": [
+    "packages/diagram/src/avoid/sceneInput.ts"
+   ],
+   "size": "function",
+   "cause": "label obstacles filtered to avoiding-router edges",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "diagram.avoid",
+ "carried": {
+  "area": "diagram.avoid",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1625334,
+    "minutes": 0.10685,
+    "at": "2026-11-25T21:15:57.823Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 1493,
+ "firstArea": "diagram.avoid_2"
+}

@@ -1,0 +1,114 @@
+{
+ "run": 603,
+ "area": "diagram.avoid.search",
+ "commit": "70078668afe7ca5ba6f34637dc2945fa23d03476",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 3,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T04:31:13.303Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "70078668afe7ca5ba6f34637dc2945fa23d03476",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/avoid/router.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/avoid/sceneInput.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/avoid/specRoutes.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 0ce4171a65 (guided)",
+     "sha": "0ce4171a65"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 5f47825089 (guided)",
+     "sha": "5f47825089"
+    },
+    {
+     "id": "D2",
+     "verdict": "not fixed",
+     "line": "[D2] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 16,
+   "branch": "scour602-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 43,
+    "testFiles": {
+     "failed": 0,
+     "passed": 389,
+     "total": 389
+    },
+    "gui": true,
+    "tip": "0461eb0917362c51ba20c080f134bc6fdfc60022"
+   },
+   "repairs": 0,
+   "costUsd": 1.9432864875000002,
+   "minutes": 33.55141666666667,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 602,
+   "area": "diagram.avoid.obstacles"
+  },
+  {
+   "run": 603,
+   "area": "diagram.avoid.search"
+  },
+  {
+   "run": 604,
+   "area": "diagram.body"
+  },
+  {
+   "run": 605,
+   "area": "diagram.clusters"
+  },
+  {
+   "run": 606,
+   "area": "diagram.connectors"
+  },
+  {
+   "run": 607,
+   "area": "diagram.containers"
+  },
+  {
+   "run": 608,
+   "area": "diagram.data"
+  },
+  {
+   "run": 609,
+   "area": "diagram.effect.looks"
+  }
+ ],
+ "verifyRefused": "2026-12-10T04:52:00.145Z"
+}
