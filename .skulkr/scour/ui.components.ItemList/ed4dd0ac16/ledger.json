@@ -767,5 +767,17 @@
   }
  ],
  "target": null,
- "lines": 1382
+ "lines": 1382,
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "to": "b36bc17ca5280e57b13def57695b56559c2187af",
+   "changed": true
+  }
+ ],
+ "reviewAt": "b36bc17ca5280e57b13def57695b56559c2187af"
 }

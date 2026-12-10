@@ -1,0 +1,221 @@
+{
+ "run": 530,
+ "area": "ui.components.ItemList",
+ "commit": "eb5e3bb8b3dc9b87e1c7eb46607babb2609334ea",
+ "on": "main",
+ "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "size": 11,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T01:34:43.256Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "eb5e3bb8b3dc9b87e1c7eb46607babb2609334ea",
+   "defects": [
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ItemList/ItemList.tsx"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ItemList/ItemList.tsx"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ItemList/ItemList.tsx"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ItemList/ItemList.tsx"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ItemList/ItemList.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ItemList/ItemList.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ItemList/useRowInput.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ItemList/useRowInput.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ItemList/CutBar.tsx"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/channels/pointer.ts",
+      "packages/routing/src/interactions/dispatcher/gestureDispatcherOptions.ts",
+      "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ItemList/domItemList.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 4b6dfd16b0 (guided)",
+     "sha": "4b6dfd16b0"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed c5fc1946f2 (guided)",
+     "sha": "c5fc1946f2"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed 56c5e694ef (guided)",
+     "sha": "56c5e694ef"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed e632f204e5 (guided)",
+     "sha": "e632f204e5"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed c5fc1946f2 (guided)",
+     "sha": "c5fc1946f2"
+    },
+    {
+     "id": "D7",
+     "verdict": "not fixed",
+     "line": "[D7] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 3c47e7eab4 (guided)",
+     "sha": "3c47e7eab4"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 6596a9a3c9 (guided)",
+     "sha": "6596a9a3c9"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 9400d585fa (guided)",
+     "sha": "9400d585fa"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed bd9aef0ee2 (guided)",
+     "sha": "bd9aef0ee2"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 0512cf6246 (guided)",
+     "sha": "0512cf6246"
+    }
+   ],
+   "commits": 16,
+   "branch": "scour530-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 36,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3224,
+     "total": 3224
+    },
+    "gui": true,
+    "tip": "23e62637d5fa613e667d38e6715855acc23e603e"
+   },
+   "repairs": 0,
+   "costUsd": 3.5571461749999997,
+   "minutes": 12.84305,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 530,
+   "area": "ui.components.ItemList"
+  },
+  {
+   "run": 531,
+   "area": "ui.components.LayerList"
+  },
+  {
+   "run": 532,
+   "area": "ui.components.Menu"
+  },
+  {
+   "run": 533,
+   "area": "ui.components.MenuBar"
+  },
+  {
+   "run": 534,
+   "area": "ui.components.MotifFrame_1"
+  }
+ ],
+ "groupFiles": [
+  "packages/ui/src/components/ItemList/ItemList.tsx",
+  "packages/ui/src/components/ItemList/useRowInput.ts",
+  "packages/ui/src/components/ItemList/CutBar.tsx",
+  "packages/routing/src/interactions/dispatcher/channels/pointer.ts",
+  "packages/routing/src/interactions/dispatcher/gestureDispatcherOptions.ts",
+  "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx",
+  "packages/ui/src/components/ItemList/domItemList.tsx",
+  "packages/ui/src/components/LayerList/layerTree.ts",
+  "packages/ui/src/components/Menu/useContextMenu.ts",
+  "packages/ui/src/components/MenuBar/MenuBar.tsx",
+  "packages/ui/src/components/MenuBar/useMenuBarFocus.ts",
+  "packages/ui/src/components/MotifFrame/motifs/plaque.module.css"
+ ]
+}
