@@ -16,9 +16,21 @@ function containsPaint(style: CSSStyleDeclaration): boolean {
   return style.contentVisibility === 'auto';
 }
 
-/** Whether an element displayed as `display` has a box its `overflow` applies to: `contents` has none, and a
- *  non-replaced inline one is never a scroll container. */
-const hasClipBox = (display: string): boolean => display !== 'contents' && display !== 'inline';
+/** Displays whose box neither `overflow` nor paint containment applies to: `contents` has none, a non-replaced
+ *  inline one is never a scroll container, and of a table's internal boxes only a cell is a block container. */
+const NO_CLIP_BOX = new Set([
+  'contents',
+  'inline',
+  'table-row',
+  'table-row-group',
+  'table-header-group',
+  'table-footer-group',
+  'table-column',
+  'table-column-group',
+]);
+
+/** Whether an element displayed as `display` has a box its `overflow` applies to. */
+const hasClipBox = (display: string): boolean => !NO_CLIP_BOX.has(display);
 
 const px = (v: string): number => Number.parseFloat(v) || 0;
 

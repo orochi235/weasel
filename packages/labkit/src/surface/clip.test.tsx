@@ -134,7 +134,13 @@ describe('clipToAncestors', () => {
   });
 
   it('skips an ancestor whose overflow applies to no box', () => {
-    for (const display of ['contents', 'inline']) {
+    for (const display of [
+      'contents',
+      'inline',
+      'table-row',
+      'table-row-group',
+      'table-header-group',
+    ]) {
       const { inner, tile } = nest('', `display: ${display}; ${BOTH}`);
       stubBox(inner, 0, 0, 0, 0);
       expect(clipToAncestors(tile, box)).toEqual(box);
