@@ -7,6 +7,7 @@ import { matchIngestTypes } from './ingestTypes';
 import { matchTarget } from './matchTarget';
 import { isApplePlatform } from './platform';
 import { chordKey, codeLetter } from './keyLetter';
+import { eventKeyName } from '../grammar/keyRouteGrammar';
 
 export { matchTarget, parseTargetSpec } from './matchTarget';
 export type { TargetSpecForm } from './matchTarget';
@@ -74,13 +75,12 @@ function checkKey(req: KeyRequirement, held: boolean): boolean {
   return true;
 }
 
-/** Case-insensitive key match; supports string or string[] (any-of). */
+/** Case-insensitive key match; supports string or string[] (any-of). A spec key may use the names a route or a
+ *  shortcut gives a key (`Space`, `Esc`), as {@link eventKeyName} reads them. */
 export function matchKey(eventKey: string, specKey: string | readonly string[]): boolean {
   const lower = eventKey.toLowerCase();
-  if (typeof specKey !== 'string') {
-    return specKey.some((k) => k.toLowerCase() === lower);
-  }
-  return specKey.toLowerCase() === lower;
+  const same = (k: string): boolean => eventKeyName(k).toLowerCase() === lower;
+  return typeof specKey === 'string' ? same(specKey) : specKey.some(same);
 }
 
 /** A key event against a key spec: by `code` first when the spec names one,
