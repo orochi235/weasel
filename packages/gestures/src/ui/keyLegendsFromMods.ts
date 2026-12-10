@@ -2,6 +2,7 @@ import { isApplePlatform } from './platform';
 import { getOwn } from '@weasel-js/registry';
 import type { ModifierKey } from '../grammar/routeGrammar';
 import { eventKeyName } from '../grammar/keyRouteGrammar';
+import { MODIFIER_OF_KEY } from '../grammar/modifierNames';
 
 /** One key of a shortcut as a keyboard prints it. */
 export interface KeyLegend {
@@ -175,18 +176,18 @@ function isOneCharacter(key: string): boolean {
   return !it.next().done && !!it.next().done;
 }
 
-/** The modifier each modifier key's `KeyboardEvent.key` names. */
-const MOD_KEYS: Readonly<Record<string, ModifierKey>> = {
-  Shift: 'shift', Control: 'ctrl', Alt: 'alt', Meta: 'meta',
-};
+/** Each named or modifier key's name by its lowercase: the legend reads a key in any case, as the matcher does. */
+const KEY_NAME_BY_LOWER: ReadonlyMap<string, string> = new Map(
+  [...Object.keys(NAMED_KEY), ...Object.keys(MODIFIER_OF_KEY)].map((k) => [k.toLowerCase(), k]),
+);
 
 /**
  * Render a raw `KeyboardEvent.key` value as a platform-appropriate
  * `KeyLegend`. Named keys (Esc, Enter, Tab, Space, Backspace, Delete,
  * arrows) get the platform's conventional form, and a modifier key
  * (`Shift`, `Control`, `Alt`, `Meta`) the label {@link keyLegendsFromMods}
- * gives it. `Esc` and `Space` are read in any case, as the matcher reads
- * them. A key of one character, however many code points it takes, passes
+ * gives it. Named keys, `Esc` and `Space` among them, are read in any case,
+ * as the matcher reads them. A key of one character, however many code points it takes, passes
  * through upper-cased; any other key as it is.
  *
  * ```ts
@@ -205,12 +206,13 @@ export function keyLegendFromKey(
   const platform = opts.platform ?? detectPlatform();
   const legend = opts.legend ?? 'auto';
   const key = eventKeyName(raw);
+  const name = KEY_NAME_BY_LOWER.get(key.toLowerCase()) ?? key;
   const single = isOneCharacter(key);
-  const override = getOwn(opts.labels, raw) ?? getOwn(opts.labels, key)
+  const override = getOwn(opts.labels, raw) ?? getOwn(opts.labels, key) ?? getOwn(opts.labels, name)
     ?? (single ? getOwn(opts.labels, key.toUpperCase()) ?? getOwn(opts.labels, key.toLowerCase()) : undefined);
-  const mod = getOwn(MOD_KEYS, key);
+  const mod = getOwn(MODIFIER_OF_KEY, name);
   if (mod) return keyLegendsFromMods([{ name: mod, optional: opts.optional }], override === undefined ? opts : { ...opts, labels: { [mod]: override } })[0]!;
-  const entry = getOwn(NAMED_KEY, key);
+  const entry = getOwn(NAMED_KEY, name);
   const label = override ?? (entry ? entry[platform][legend] : single ? key.toUpperCase() : key);
   return opts.optional ? { label, optional: true } : { label };
 }

@@ -243,4 +243,11 @@ describe('keyLegendFromKey — modifier keys and aliases', () => {
     expect(keyLegendFromKey('space', { platform: 'macos' })).toEqual({ label: '␣' });
     expect(keyLegendFromKey('SPACE', { platform: 'windows' })).toEqual({ label: 'Space' });
   });
+
+  it('reads every named key in any case, as the matcher does', () => {
+    expect(keyLegendFromKey('enter', { platform: 'macos' })).toEqual({ label: '↵' });
+    expect(keyLegendFromKey('arrowup', { platform: 'windows' })).toEqual({ label: '↑' });
+    expect(keyLegendFromKey('shift', { platform: 'macos' })).toEqual({ label: '⇧', modifier: true });
+    expect(keyLegendFromKey('home', { platform: 'linux', labels: { Home: 'Pos1' } })).toEqual({ label: 'Pos1' });
+  });
 });
