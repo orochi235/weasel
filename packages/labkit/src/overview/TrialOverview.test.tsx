@@ -83,6 +83,31 @@ describe('<TrialOverview>', () => {
     expect(h.box.querySelector('[data-testid="picture"]')).toBeNull();
   });
 
+  it('lays the content out where the stage does when bounds frame part of it', async () => {
+    const framedPart = defineInstrument<Record<string, never>, Record<string, never>>({
+      name: 'Framed',
+      initialState: () => ({}),
+      render: () => <div />,
+      stage: {
+        size: { width: 400, height: 300 },
+        overlay: () => (
+          <TrialOverview
+            width={200}
+            height={150}
+            bounds={{ x: 100, y: 50, width: 200, height: 100 }}
+            render={() => <div />}
+          />
+        ),
+      },
+    });
+    const r = await renderSettled(<Lab instruments={[framedPart]} />, { wrapper: withIcons });
+    const content = r.container.querySelector('.lk-overview__content') as HTMLElement;
+    // Fit: scale (200 - 12) / 200 = 0.94, centered on (200, 100), so the stage's origin sits at box x -88.
+    expect(content.style.getPropertyValue('--lk-overview-cw')).toBe('400px');
+    expect(content.style.getPropertyValue('--lk-overview-ch')).toBe('300px');
+    expect(px(content, '--lk-overview-x')).toBeCloseTo(-88, 1);
+  });
+
   it('moves the stage camera to the pressed point', async () => {
     const h = await mount();
     await act(async () => {

@@ -109,6 +109,8 @@ function Overview({
       framed ? fitRect({ x, y, width: w, height: h }, size) : { x: 0, y: 0, scale: { x: 1, y: 1 } },
     [framed, x, y, w, h, size],
   );
+  // The DOM content is the stage's, laid out where the stage lays it out, whatever part of it `bounds` frames.
+  const picture = camera.content ?? content;
   const boxRef = useRef<HTMLDivElement | null>(null);
   const viewId = `${OVERVIEW_VIEW_ID}:${useId()}`;
 
@@ -120,9 +122,9 @@ function Overview({
     >
       <div className="lk-overview__title">{title}</div>
       <div ref={boxRef} className="lk-overview__box" data-no-drag style={boxVars(size)}>
-        {render && content ? (
-          <div className="lk-overview__content" style={contentVars(fit, content)}>
-            {render({ size: { width: content.width, height: content.height } })}
+        {render && picture ? (
+          <div className="lk-overview__content" style={contentVars(fit, picture)}>
+            {render({ size: { width: picture.width, height: picture.height } })}
           </div>
         ) : null}
         {render ? null : <LayersCanvas fit={fit} size={size} frame={camera.frame} />}
