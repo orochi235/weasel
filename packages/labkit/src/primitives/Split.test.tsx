@@ -139,15 +139,15 @@ describe('Split', () => {
           </Split>,
         );
         const zone = container.querySelector('.lk-split') as HTMLElement;
-        const report = (el: Element | null) =>
+        const report = (el: Element | null, width: number) =>
           act(async () => {
-            for (const o of observed.filter((seen) => seen.el === el)) o.report(176);
+            for (const o of observed.filter((seen) => seen.el === el)) o.report(width);
           });
         // The strip renders no pane until it has an extent.
-        await report(zone);
-        expect(widths(container)).toEqual(['140px', '160px']);
-        // Split measures what the zone fills, not the zone, which grows to hold an overflow.
-        await report(zone.closest('.lk-split__frame')?.parentElement ?? null);
+        await report(zone, 176);
+        expect(widths(container)).toEqual(['16px', '160px']);
+        // A zone given less than its parent's width, beside a sibling or inside its own padding, lays out in its own.
+        await report(zone.closest('.lk-split__frame')?.parentElement ?? null, 500);
         expect(widths(container)).toEqual(['16px', '160px']);
       } finally {
         vi.unstubAllGlobals();

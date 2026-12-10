@@ -22,38 +22,63 @@ export function splitFloors(
   return { sidebar: hasSidebar ? held : sidebar, content: Math.min(content, zone - held) };
 }
 
+/** `el`'s horizontal padding and border, which its own content box leaves out. */
+function insetOf(el: Element | null): number {
+  if (!el) return 0;
+  const s = getComputedStyle(el);
+  return [s.paddingLeft, s.paddingRight, s.borderLeftWidth, s.borderRightWidth].reduce(
+    (sum, v) => sum + (Number.parseFloat(v) || 0),
+    0,
+  );
+}
+
 /** `el`'s content box width, as a `ResizeObserver` entry's `contentRect` gives it. */
-function contentWidth(el: Element): number {
-  const style = getComputedStyle(el);
-  const padding =
-    (Number.parseFloat(style.paddingLeft) || 0) + (Number.parseFloat(style.paddingRight) || 0);
-  return Math.max(0, el.clientWidth - padding);
+const contentWidth = (el: Element): number => Math.max(0, el.clientWidth - insetOf(el));
+
+/** Nothing laid out yet reads as no width: the observer reports it. */
+const laidOut = (width: number): number | null => (width > 0 ? width : null);
+
+/** The zone's content width, capped by what the element it fills leaves it, where either is known. */
+function allottedWidth(zone: number | null, room: number | null): number | null {
+  if (zone === null) return room;
+  return room === null ? zone : Math.max(0, Math.min(zone, room));
 }
 
 /**
  * The width of the strip whose boxless wrapper the returned ref attaches to: `fixed` when the caller supplies an
- * extent, else the content box of the element the strip fills. Null until it has been measured. Read as the
- * wrapper attaches, ahead of the strip's own first layout, so the floors hold from the first painted frame. The zone
- * itself is not what is measured: it grows past what it fills to hold panes that overflow, which the floors decide.
+ * extent, else the zone's own content box, which a sibling beside it or the zone's padding narrows below the element
+ * it fills. Null until it has been measured. Read as the wrapper attaches, ahead of the strip's own first layout, so
+ * the floors hold from the first painted frame. The zone grows past what it fills to hold panes that overflow, so
+ * what that element leaves it, less the zone's own padding and border, caps the zone's measure.
  */
 export function useZoneWidth(
   fixed: number | undefined,
 ): [width: number | null, frameRef: (el: HTMLElement | null) => void] {
-  const [measured, setMeasured] = useState<number | null>(null);
-  const [strip, setStrip] = useState<Element | null>(null);
+  const [zoneWidth, setZoneWidth] = useState<number | null>(null);
+  const [room, setRoom] = useState<number | null>(null);
+  const [els, setEls] = useState<{ parent: Element; zone: Element | null } | null>(null);
   const frameRef = useCallback((el: HTMLElement | null) => {
     const parent = el?.parentElement ?? null;
-    setStrip(parent);
-    // Nothing laid out yet reads as no width: the observer reports it.
-    const now = parent ? contentWidth(parent) : 0;
-    if (now > 0) setMeasured(now);
+    const zone = el?.querySelector(':scope > [data-node-container]') ?? null;
+    setEls(parent ? { parent, zone } : null);
+    if (parent) setRoom(laidOut(contentWidth(parent) - insetOf(zone)));
+    if (zone) setZoneWidth(laidOut(contentWidth(zone)));
   }, []);
   useLayoutEffect(() => {
-    if (fixed !== undefined || !strip) return;
-    return watchResize(strip, (entries) => {
+    if (fixed !== undefined || !els) return;
+    const { parent, zone } = els;
+    const offParent = watchResize(parent, (entries) => {
       const width = entries[0]?.contentRect.width;
-      if (width !== undefined) setMeasured(width);
+      if (width !== undefined) setRoom(laidOut(width - insetOf(zone)));
     });
-  }, [strip, fixed]);
-  return [fixed ?? measured, frameRef];
+    const offZone = watchResize(zone, (entries) => {
+      const width = entries[0]?.contentRect.width;
+      if (width !== undefined) setZoneWidth(laidOut(width));
+    });
+    return () => {
+      offParent();
+      offZone();
+    };
+  }, [els, fixed]);
+  return [fixed ?? allottedWidth(zoneWidth, room), frameRef];
 }
