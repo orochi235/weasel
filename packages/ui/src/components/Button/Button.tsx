@@ -3,7 +3,7 @@ import {
   buttonParts, measureButton, type ButtonFace, type ButtonLayout, type ButtonPart, type ButtonSize,
   type HeadlessComponent,
 } from '@weasel-js/ui-logic';
-import { nodeText, reusableNode } from '../../nodeText';
+import { nodeText, opaqueElementIn, reusableNode } from '../../nodeText';
 import type { DomTarget } from '../../createDomMeasureEnv';
 import s from './Button.module.css';
 import { Spinner } from '../Spinner';
@@ -173,7 +173,7 @@ export function buttonFaceOf(
 /** A {@link Button} as {@link domButton} reads it: its props, and how to read its label's text. */
 export type DomButtonState = ButtonProps & {
   /** The text a label renders, where its React node does not hold it, as a component rendering a translation does
-   *  not. Absent, the label is measured by its text content, which such a component has none of. */
+   *  not. Absent, the label is measured by its text content, and `measure` throws on a label holding a component. */
   labelText?(label: ReactNode): string;
 };
 
@@ -197,8 +197,9 @@ function ButtonPartSlot(
 /**
  * {@link Button} on the measure/draw contract a HUD button implements too: `measure` is `@weasel-js/ui-logic`'s
  * `measureButton` (pass `createDomMeasureEnv(el)` for any element in the themed root), and `draw` renders the button.
- * A `link` button is inline text with no box of its own, so `measure` throws on one. An unsized button is `md` on
- * both sides: `measure` cannot read a `ControlSizeScope`, so `draw` does not either.
+ * A `link` button is inline text with no box of its own, so `measure` throws on one. It throws too on a label holding a
+ * component, such as one rendering a translation, whose text it cannot see: pass the label's text as `labelText`. An
+ * unsized button is `md` on both sides: `measure` cannot read a `ControlSizeScope`, so `draw` does not either.
  */
 export const domButton: HeadlessComponent<DomButtonState, ButtonLayout, DomTarget<HTMLButtonElement>, ReactElement> = {
   measure: (state, c, env) => {
@@ -207,7 +208,12 @@ export const domButton: HeadlessComponent<DomButtonState, ButtonLayout, DomTarge
     }
     // `.fullWidth` draws the button across all the width it is offered; an icon-only one stays square.
     const fills = state.fullWidth && !state.iconOnly && Number.isFinite(c.maxWidth);
-    const face = buttonFaceOf({ ...state, children: reusableNode(state.children) }, state.labelText);
+    const children = reusableNode(state.children);
+    const opaque = state.iconOnly || state.labelText ? undefined : opaqueElementIn(children);
+    if (opaque !== undefined) {
+      throw new Error(`domButton.measure: the label holds <${opaque}>, whose rendered text it cannot read; pass that text as \`labelText\``);
+    }
+    const face = buttonFaceOf({ ...state, children }, state.labelText);
     return measureButton(face, fills ? { ...c, minWidth: Math.max(c.minWidth, c.maxWidth) } : c, env);
   },
   draw: ({ labelText: _, ...props }, target) => <Button {...props} ref={target.ref} size={props.size ?? 'md'} />,

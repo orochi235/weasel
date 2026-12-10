@@ -1,4 +1,4 @@
-import { isValidElement, type ReactNode } from 'react';
+import { Fragment, isValidElement, type ReactNode } from 'react';
 
 /** The text a React node renders: its strings, numbers and bigints, through elements' children and any iterable, in
  *  order. A label measured for layout is read this way. */
@@ -7,6 +7,23 @@ export function nodeText(node: ReactNode): string {
   if (isValidElement<{ children?: ReactNode }>(node)) return nodeText(node.props.children);
   if (isIterable(node)) return Array.from(node, nodeText).join('');
   return '';
+}
+
+/** The name of the first component element in `node` (any type but a host tag or a fragment), whose rendered text
+ *  {@link nodeText} cannot see, or `undefined` where it sees all of it. A single-use iterable is not read. */
+export function opaqueElementIn(node: ReactNode): string | undefined {
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      const found = opaqueElementIn(child as ReactNode);
+      if (found !== undefined) return found;
+    }
+    return undefined;
+  }
+  if (!isValidElement<{ children?: ReactNode }>(node)) return undefined;
+  const { type } = node;
+  if (typeof type === 'string' || type === Fragment) return opaqueElementIn(node.props.children);
+  const named = type as { displayName?: string; name?: string };
+  return named.displayName || named.name || 'component';
 }
 
 /** `node` with any single-use iterable in it (a generator), at its top or in an array, read into an array, so it can

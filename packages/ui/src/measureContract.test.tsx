@@ -85,6 +85,11 @@ describe('a label whose text a component renders', () => {
     expect(buttonFaceOf({ children: <Message text="Save" /> }, () => 'Save').label).toBe('Save');
   });
 
+  it('refuses to measure a button whose label holds one and no text is supplied, naming it', () => {
+    expect(() => domButton.measure({ children: <b><Message text="Save" /></b> }, UNBOUNDED, env)).toThrow(/<Message>/);
+    expect(domButton.measure({ children: <b>Save</b> }, UNBOUNDED, env).width).toBe(48);
+  });
+
   it('is measured by the text the caller supplies, for an item list row', () => {
     const rows = [{ id: 'a', label: <Message text="Alpha" /> }];
     expect(itemListFaceOf({ props: { rows }, labelText: () => 'Alpha' }).rows[0]!.label).toBe('Alpha');
