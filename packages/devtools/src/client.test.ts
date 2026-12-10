@@ -372,7 +372,7 @@ describe('createInPagePanelTransport', () => {
     const heard: PageMessage[] = [];
     shared.onMessage((m) => heard.push(m));
     shared.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL - 1, session: 'old' } as PanelMessage);
-    expect(heard).toEqual([expect.objectContaining({ type: 'error', session: 'old', message: /protocol mismatch/ })]);
+    expect(heard).toEqual([expect.objectContaining({ type: 'error', session: 'old', message: expect.stringMatching(/protocol mismatch/) })]);
     expect(working.state().status).toBe('connected');
     await expect(working.request(t.root.id, { type: 'get-state' })).resolves.toMatchObject({ activeTool: 'select' });
   });
