@@ -135,11 +135,23 @@ export function widthEdgeAt(scene: AnyScene, x: number, y: number, scale: number
   let index: number | null = null;
   let bestD = reach.px;
   const anchors = anchorPoints(found.target.path);
-  anchors.forEach((p, i) => {
+  const [from, to] = subpathOf(found.target.path, edge);
+  for (let i = from; i < to; i++) {
+    const p = anchors[i];
     const d = screenLength(p.x - edge.x, p.y - edge.y, reach);
     if (d <= bestD) { bestD = d; index = i; }
-  });
+  }
   return { ...found, index, at: index === null ? { x: edge.x, y: edge.y } : anchors[index] };
+}
+
+/** The flat anchor indices `[from, to)` of the subpath of `path` whose segment `point` lies nearest. */
+function subpathOf(path: PolygonPath, point: Point): [number, number] {
+  const set = pathToAnchors(path);
+  const seg = nearestSegmentT(set.anchors, point.x, point.y, set.closed);
+  if (!seg) return [0, set.anchors.flat().length];
+  let from = 0;
+  for (let s = 0; s < seg.sub; s++) from += set.anchors[s].length;
+  return [from, from + set.anchors[seg.sub].length];
 }
 
 /** `target`'s per-vertex widths, one per anchor; `NaN` where none is set. */
