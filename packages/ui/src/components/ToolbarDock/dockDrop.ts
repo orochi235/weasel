@@ -194,7 +194,7 @@ const overRows = (dock: DockBox, along: number): boolean => dock.rows.some((r) =
 /** `layout` with `barId` moved to `to`, or null where that changes nothing. */
 export function movedLayout(layout: ToolbarLayout, barId: string, to: BarTarget): ToolbarLayout | null {
   const next = moveBar(layout, barId, to);
-  // eslint-disable-next-line no-restricted-syntax -- key order counts: `floating`'s is the order its bars stack in.
+  // eslint-disable-next-line no-restricted-syntax -- key order counts: it breaks ties in how `floating`'s bars stack.
   return JSON.stringify(next) === JSON.stringify(layout) ? null : next;
 }
 

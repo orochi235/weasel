@@ -3,7 +3,7 @@ import { useFloatingPlacement } from '../FloatingPanel/useFloatingPlacement';
 import type { BarOrientation } from '../Bar';
 import { DOCK_BAR } from './dockDrop';
 import { DOCK_EMPTY } from './dockTear';
-import type { DockSpec, FloatPlace, ToolbarLayout } from './layout';
+import { floatStack, type DockSpec, type FloatPlace, type ToolbarLayout } from './layout';
 import type { DockDragView } from './useDockDrag';
 import s from './ToolbarDock.module.css';
 
@@ -23,9 +23,12 @@ export interface FloatingLayerProps {
   attach: (id: string) => (el: HTMLElement | null) => void;
 }
 
-/** Where each floating bar is drawn: its placement, or for the bar a drag has torn off, under the pointer. */
+/**
+ * Where each floating bar is drawn, bottom of the stack first: its placement, or for the bar a drag has torn off,
+ * under the pointer, keeping its place in the stack.
+ */
 export function floatPlaces(layout: ToolbarLayout, view: DockDragView | null): [string, FloatPlace][] {
-  const places = Object.entries(layout.floating).map(([id, place]): [string, FloatPlace] => [id, view?.barId === id && view.float ? view.float : place]);
+  const places = floatStack(layout).map(([id, place]): [string, FloatPlace] => [id, view?.barId === id && view.float ? { ...view.float, z: place.z } : place]);
   if (view?.float && !Object.hasOwn(layout.floating, view.barId)) places.push([view.barId, view.float]);
   return places;
 }
