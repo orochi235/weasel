@@ -65,12 +65,35 @@ function sameExtent(now: Aabb, box: Aabb, axis: 'x' | 'y' | 'z'): boolean {
   return Math.abs(to - was) <= SAME_EXTENT * Math.abs(was) + 4 * Number.EPSILON * corners;
 }
 
+const AXES = ['x', 'y', 'z'] as const;
+const UNIT_AXES: Record<'x' | 'y' | 'z', Vec3> = {
+  x: { x: 1, y: 0, z: 0 }, y: { x: 0, y: 1, z: 0 }, z: { x: 0, y: 0, z: 1 },
+};
+
+/** `pose`'s scale with each world axis's ratio in `k` carried to its local axes, each local axis taking the ratios
+ *  of the world axes it lies along, weighted by how much of it lies along each. */
+function scaledAlong(pose: Pose3, k: Record<'x' | 'y' | 'z', number>): Vec3 {
+  const out = { ...pose.scale };
+  for (const i of AXES) {
+    const dir = quatRotate(pose.rotation, UNIT_AXES[i]);
+    let weight = 0;
+    let sum = 0;
+    for (const a of AXES) {
+      weight += dir[a] * dir[a];
+      sum += dir[a] * dir[a] * k[a];
+    }
+    out[i] = pose.scale[i] * (weight > 0 ? sum / weight : k[i]);
+  }
+  return out;
+}
+
 /**
  * A pose like `pose` whose world box, of the primitive whose own box is
  * `local`, is `box`: moved and scaled to it, its rotation kept. Exact for an
- * unrotated pose; a rotated one is scaled per axis of its world box, which a
- * rotated box only approximates. A box that only moves, its extents the same to
- * within rounding, keeps the scale exactly.
+ * unrotated pose and one turned by right angles; under any other rotation each
+ * local axis takes the change of the world axes it lies along, in proportion,
+ * which a rotated box only approximates. A box that only moves, its extents the
+ * same to within rounding, keeps the scale exactly.
  */
 export function withAabb(pose: Pose3, box: Aabb, local: Aabb = UNIT_CUBE): Pose3 {
   const now = aabbOfPose(pose, local);
@@ -92,7 +115,7 @@ export function withAabb(pose: Pose3, box: Aabb, local: Aabb = UNIT_CUBE): Pose3
       },
     };
   }
-  const scale = { x: pose.scale.x * k.x, y: pose.scale.y * k.y, z: pose.scale.z * k.z };
+  const scale = scaledAlong(pose, k);
   // Where the local box's center lands, relative to the position, once scaled and rotated.
   const c = quatRotate(pose.rotation, {
     x: mid(local, 'x') * scale.x, y: mid(local, 'y') * scale.y, z: mid(local, 'z') * scale.z,

@@ -105,6 +105,17 @@ describe('withAabb', () => {
     for (const axis of ['x', 'y', 'z'] as const) expect(to.position[axis]).toBeCloseTo(pose.position[axis] + d[axis], 9);
   });
 
+  it('resizes the local axis that lies along the world axis asked, under a right-angle turn', () => {
+    const pose = { ...pose3({ x: 0, y: 0, z: 0 }, { x: 1, y: 3, z: 1 }), rotation: quatFromAxisAngle({ x: 0, y: 0, z: 1 }, Math.PI / 2) };
+    const now = aabbOfPose(pose);
+    const box = { min: { ...now.min, x: now.min.x - 1.5 }, max: { ...now.max, x: now.max.x + 1.5 } };
+    const got = aabbOfPose(withAabb(pose, box));
+    for (const axis of ['x', 'y', 'z'] as const) {
+      expect(got.min[axis]).toBeCloseTo(box.min[axis], 9);
+      expect(got.max[axis]).toBeCloseTo(box.max[axis], 9);
+    }
+  });
+
   it('keeps the scale exactly when a box far from the origin only moves', () => {
     const pose = pose3({ x: 1048575.5, y: -1048575.5, z: 7e5 });
     let moved = pose;
