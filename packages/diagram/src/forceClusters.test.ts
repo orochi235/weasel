@@ -37,3 +37,15 @@ describe('separateClusters with a cluster inside a cluster', () => {
     expect(v.o).toBeLessThan(0);
   });
 });
+
+describe('separateClusters in depth', () => {
+  const deep = (id: string, z: number, hd: number): ForceBody => ({ ...body(id, 0), z, hd, vz: 0 });
+
+  it("measures a cluster's depth overlap from its box, not its members' centers", () => {
+    // A's box spans z -100..100, its centers only 0..50; b's box, 140..160, clears it by 40.
+    const bodies = [deep('a1', 0, 100), deep('a2', 50, 0), deep('b', 150, 10)];
+    const clusters: GraphCluster[] = [{ id: 'A', members: ['a1', 'a2'], inset: insetOf(0) }];
+    separateClusters(clusters, bodies, new Map(bodies.map((x) => [x.id, x])), 24, true)(1);
+    expect(bodies.map((x) => [x.vx, x.vy, x.vz])).toEqual([[0, 0, 0], [0, 0, 0], [0, 0, 0]]);
+  });
+});

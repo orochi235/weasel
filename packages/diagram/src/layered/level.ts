@@ -16,6 +16,7 @@ import { boxAround } from '../cluster';
 import { grownBy } from '../footprint';
 import { center, coordOf, extent, pointOn, type LayoutAxes, type LayoutDirection, type LayoutPorts, type PlaneAxis } from '../layout';
 import { FACES, hasCompassPort, type Compass } from '../route';
+import { graphPortSites } from './expand';
 
 /** What {@link levelRoutes} reads. */
 export interface LevelInput {
@@ -67,7 +68,8 @@ export function levelRoutes(input: LevelInput): LevelRoutes {
     if (!overlaps(spanOf(a, axes.rank), spanOf(b, axes.rank)) || overlaps(spanOf(a, axes.cross), spanOf(b, axes.cross))) continue;
     const others = [...boxes].filter(([n]) => n !== from && n !== to).map(([, box]) => box);
     for (const { cluster, box } of clusters) if (!cluster.members.includes(from) && !cluster.members.includes(to)) others.push(box);
-    if (between(a, b, others, axes)) {
+    const ends = [endOnRank(graph, from, a, e.origin === undefined ? e.fromPort : undefined, axes), endOnRank(graph, to, b, e.origin === undefined ? e.toPort : undefined, axes)] as const;
+    if (between(a, b, ends, others, axes)) {
       const face = FACES[input.direction ?? 'down'].out;
       out.ports.set(id, named(graph, [from, face], [to, face]));
       out.waypoints.set(id, around(a, b, others, axes, input.rankGap));
@@ -108,13 +110,19 @@ function named(graph: Graph, [from, f]: [string, Compass], [to, t]: [string, Com
   return { ...(has(from, f) ? { from: f } : {}), ...(has(to, t) ? { to: t } : {}) };
 }
 
+/** Where an edge meets node `id`, standing at `box`, along the rank axis: at the port it names, else the middle. */
+function endOnRank(graph: Graph, id: string, box: Bounds, port: string | undefined, axes: LayoutAxes): number {
+  const node = port === undefined ? undefined : graph.node(id);
+  const site = node === undefined ? undefined : graphPortSites(node, box, port!)[0];
+  return site === undefined ? center(box, axes.rank) : coordOf(site.point, axes.rank);
+}
+
 /** Whether a box sits on the straight run from `a`'s facing side to `b`'s:
- *  across, the gap between them; along the rank axis, from one's middle to
- *  the other's. */
-function between(a: Bounds, b: Bounds, others: readonly Bounds[], axes: LayoutAxes): boolean {
+ *  across, the gap between them; along the rank axis, from where the edge
+ *  meets one (`ends`) to where it meets the other. */
+function between(a: Bounds, b: Bounds, [ma, mb]: readonly [number, number], others: readonly Bounds[], axes: LayoutAxes): boolean {
   const [ca, cb] = [spanOf(a, axes.cross), spanOf(b, axes.cross)];
   const gap = ca.hi <= cb.lo ? { lo: ca.hi, hi: cb.lo } : { lo: cb.hi, hi: ca.lo };
-  const [ma, mb] = [center(a, axes.rank), center(b, axes.rank)];
   const run = { lo: Math.min(ma, mb), hi: Math.max(ma, mb) };
   return others.some((o) => {
     const r = spanOf(o, axes.rank);

@@ -139,7 +139,7 @@ function clearance(a: Box, b: Box, padding: number): Push | null {
  */
 function inDepth(push: Push, a: Depth, b: Depth, padding: number): Push | null {
   if (a.c0 === a.c1 && b.c0 === b.c1 && a.c0 === b.c0) return push;
-  const dz = (b.c0 + b.c1) - (a.c0 + a.c1);
+  const dz = (b.z0 + b.z1) - (a.z0 + a.z1);
   const gapZ = (a.z1 - a.z0 + b.z1 - b.z0 - Math.abs(dz)) / 2 + padding;
   if (gapZ <= 0) return null;
   return gapZ < Math.abs(push.x + push.y) ? { x: 0, y: 0, z: (Math.sign(dz) || 1) * gapZ } : push;

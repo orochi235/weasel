@@ -5,7 +5,9 @@
 import type { Vec2 } from '@weasel-js/core/math';
 import { maxOf, minOf } from '@weasel-js/geom';
 import type { EdgeLabelRoom, Graph, GraphEdge, GraphNode } from '../graph';
+import type { Bounds } from '../outline';
 import { portSitesOf } from '../ports';
+import type { Port } from '../types';
 import { center, coordOf, extent, graphOrder, seededOrder, type LayoutAxes } from '../layout';
 import { PLACEHOLDER, type Hop, type Rows } from './types';
 import { compositeKey } from '@weasel-js/registry';
@@ -63,10 +65,22 @@ function labelRowsOf(
     if (a === null || b === null || a[1] >= b[0]) continue;
     gapOf.set(d.id, a[1] + Math.floor((b[0] - a[1] - 1) / 2));
   }
-  const gaps = [...new Set(gapOf.values())];
-  const rowOf = (r: number) => r + gaps.filter((g) => g < r).length;
+  const gaps = [...new Set(gapOf.values())].sort((a, b) => a - b);
+  const rowOf = (r: number) => r + below(gaps, r);
   const rows = new Map([...ranks].map(([id, r]) => [id, rowOf(r)]));
   return { rows, labelRow: new Map([...gapOf].map(([id, g]) => [id, rowOf(g) + 1])) };
+}
+
+/** How many of `sorted`, ascending, are below `r`. */
+function below(sorted: readonly number[], r: number): number {
+  let lo = 0;
+  let hi = sorted.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (sorted[mid]! < r) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
 }
 
 /**
@@ -90,6 +104,12 @@ function labelRoom(room: EdgeLabelRoom, axes: LayoutAxes, back: boolean, nodeGap
 
 const MIDDLE: readonly number[] = [0.5];
 
+/** Every place graph node `node`'s port `port` may sit, with the node standing at `bounds`. */
+export function graphPortSites(node: GraphNode, bounds: Bounds, port: string): readonly Port[] {
+  const trait = { ...(node.ports !== undefined ? { ports: node.ports } : {}), ...(node.outline !== undefined ? { outline: node.outline } : {}) };
+  return portSitesOf({ id: node.id, kind: 'mark', data: null }, bounds, port, { read: () => trait });
+}
+
 /**
  * Every place a port may sit, as `Hop.fromAt` reads one: along its node's
  * extent across the rank, 0 to 1, where `portsOf` puts it, on the node's
@@ -98,8 +118,7 @@ const MIDDLE: readonly number[] = [0.5];
 export function portPlaces(node: GraphNode | undefined, port: string | undefined, axes: LayoutAxes): readonly number[] {
   if (node === undefined || port === undefined) return MIDDLE;
   const { bounds } = node;
-  const trait = { ...(node.ports !== undefined ? { ports: node.ports } : {}), ...(node.outline !== undefined ? { outline: node.outline } : {}) };
-  const sites = portSitesOf({ id: node.id, kind: 'mark', data: null }, bounds, port, { read: () => trait });
+  const sites = graphPortSites(node, bounds, port);
   const size = extent(bounds, axes.cross);
   if (sites.length === 0 || size <= 0) return MIDDLE;
   const low = coordOf(bounds, axes.cross);

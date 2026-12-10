@@ -57,6 +57,12 @@ describe('layered, an edge between two nodes level along the rank axis', () => {
     expect(plan.waypoints.get('ab')).toEqual([{ x: 40, y: 188 }, { x: 440, y: 188 }]);
   });
 
+  it('goes around a node in the run between the ports the edge names, though clear of the one between their middles', () => {
+    const graph = pinnedGraph({ a: { x: 0, y: 0, height: 60 }, m: { x: 200, y: 50, height: 20 }, b: { x: 400, y: 0, height: 60 } }, [['a', 'b']]);
+    Object.assign(graph.edges[0]!, { fromPort: 's', toPort: 's' });
+    expect(layeredPlan(graph, { rankGap: 96 }).waypoints.get('ab')).toBeDefined();
+  });
+
   it('goes around a cluster box between them that neither end is in', () => {
     const graph = pinnedGraph({ a: { x: 0, y: 0 }, k1: { x: 200, y: -60 }, k2: { x: 200, y: 60 }, b: { x: 400, y: 0 } }, [['a', 'b']]);
     graph.nodes.find((n) => n.id === 'k1')!.cluster = 'K';

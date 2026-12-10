@@ -114,7 +114,11 @@ export function markShape<TPose>(opts: MarkShapeOptions<TPose> = {}): NodeShapeE
  *  options register one painter, so each may come and go on its own. */
 export function registerMarkShape<TPose>(opts: MarkShapeOptions<TPose> = {}): () => void {
   const entry = markEntries([opts.id, opts.poseDescriptor, opts.frame], () => markShape(opts as MarkShapeOptions<unknown>));
-  return registerNodeShape(entry, { priority: 'high' });
+  const unregister = registerNodeShape(entry.value, { priority: 'high' });
+  return () => {
+    unregister();
+    entry.release();
+  };
 }
 
 const markEntries = entryMemo<NodeShapeEntry<unknown, unknown>>();

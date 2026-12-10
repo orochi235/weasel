@@ -27,7 +27,6 @@ import { useMemo, type PointerEvent as ReactPointerEvent } from 'react';
 import type { DiagramSceneData } from './dataTypes';
 import { itemDropTargetAt, outlineOf, type ItemDropTarget } from './itemDropTarget';
 import type { ParticipantSource } from './portAffordance';
-import { compositeKey } from '@weasel-js/registry';
 
 export type { ItemDropTarget } from './itemDropTarget';
 
@@ -98,13 +97,10 @@ export function createItemDropAction(opts: ItemDropOptions): Action {
         const item = ctx.carry.value;
         // The dispatcher hands an ongoing handle's onEnd no deps, so report gets these.
         const { deps } = ctx;
-        // The host is asked once per place, not every frame.
-        const verdicts = new Map<string, DropVerdict>();
+        // Asked at each move, not once per place: the target hands the host the pointer too.
         const over = (c: InvocationCtx) => {
           const { gap, ...drop } = itemDropTargetAt(scene, participants, c.world);
-          const key = compositeKey([drop.target, drop.container, drop.index]);
-          if (!verdicts.has(key)) verdicts.set(key, canDrop(item, drop));
-          return { drop, gap, verdict: verdicts.get(key)! };
+          return { drop, gap, verdict: canDrop(item, drop) };
         };
         let now = over(ctx);
         let open = true;
