@@ -15,8 +15,13 @@ import type { SolveConstraintsOptions } from './solve';
 /** How freely an `onPath` parameter moves, over the square of its segment's chord: freely enough that the anchor slides along before anything bends. */
 const PARAM_MOBILITY = 1e6;
 
-/** How freely held and still anchors move, in that order. */
-export type Tiers = readonly [held: number, still: number];
+/** How freely held and still anchors move. */
+export interface Tiers {
+  held: number;
+  still: number;
+  /** Anchors whose group holds with its held and still anchors kept where they are: those stay put whatever the tier. */
+  firm?: ReadonlySet<number>;
+}
 
 interface Row {
   c: PathConstraint;
@@ -96,13 +101,13 @@ export function coordinatesOf(c: PathConstraint, count: number, param: number): 
 
 /**
  * How freely each coordinate moves: anchors and the handles a tangent reads, the held ones at
- * `heldMobility`, still ones at `stillMobility`, pinned ones not at all.
+ * `tiers.held`, still ones at `tiers.still`, pinned ones not at all.
  */
 function mobilityOf(
   points: readonly ConstraintPoint[],
   active: readonly PathConstraint[],
   opts: SolveConstraintsOptions,
-  [heldMobility, stillMobility]: Tiers,
+  { held: heldMobility, still: stillMobility, firm }: Tiers,
   pinned: ReadonlySet<number>,
 ): Float64Array {
   const count = points.length;
@@ -111,7 +116,7 @@ function mobilityOf(
   mobility.fill(1, 0, 2 * count);
   const hold = (anchors: Iterable<number> | undefined, by: number) => {
     for (const i of anchors ?? []) {
-      if (i >= 0 && i < count) mobility.fill(by, 2 * i, 2 * i + 2);
+      if (i >= 0 && i < count) mobility.fill(firm?.has(i) ? 0 : by, 2 * i, 2 * i + 2);
     }
   };
   hold(opts.still, stillMobility);
@@ -127,7 +132,7 @@ function mobilityOf(
   for (const { anchor, side } of opts.heldHandles ?? []) {
     if (anchor < 0 || anchor >= count) continue;
     const h = handleAt(count, anchor) + (side === 'out' ? 2 : 0);
-    if (mobility[h] > 0) mobility.fill(heldMobility, h, h + 2);
+    if (mobility[h] > 0) mobility.fill(firm?.has(anchor) ? 0 : heldMobility, h, h + 2);
   }
   for (const i of opts.locked ?? []) {
     mobility.fill(0, 2 * i, 2 * i + 2);

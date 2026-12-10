@@ -35,6 +35,15 @@ describe('solveConstraints', () => {
     expect(r.points[1].y).toBeCloseTo(0, 4);
   });
 
+  it('moves held anchors only in a group that cannot hold without them', () => {
+    const constraints: PathConstraint[] = [{ kind: 'horizontal', segment: [0, 1] }, { kind: 'horizontal', segment: [2, 3] }];
+    const r = solveConstraints([P(0, 0), P(10, 5), P(20, 0), P(30, 5)], constraints, { held: [0, 1, 2] });
+    expect(r.converged).toBe(true);
+    expect(r.points[0].y).toBeCloseTo(r.points[1].y, 6);
+    expect(r.points[2]).toEqual(P(20, 0));
+    expect(r.points[3].y).toBeCloseTo(0, 6);
+  });
+
   it('reads horizontal and vertical in the frame it is given', () => {
     const r = solveConstraints([P(0, 0), P(10, 100)], [{ kind: 'horizontal', segment: [0, 1] }], { axisAngle: Math.PI / 2 });
     expect(r.converged).toBe(true);

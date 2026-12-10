@@ -18,7 +18,7 @@ import { constraintApplies, pack, unpack, type ConstraintPoint, type HandleRef }
 import { residualRows } from './residuals';
 import { constraintGroups } from './groups';
 import { buildSystem, coordinatesOf, settle, type Tiers } from './system';
-import type { PathConstraint } from './types';
+import { constraintAnchors, type PathConstraint } from './types';
 
 /** How freely a held anchor moves, against 1 for any other: it gives way only when nothing else can. */
 const HELD_MOBILITY = 1e-3;
@@ -99,13 +99,20 @@ export function solveConstraints(
   const still = [...(opts.still ?? [])];
   const skip = [...(opts.skip ?? [])];
   const withHeld = { ...opts, held, heldHandles, still, skip };
+  const relaxed: Tiers = { held: HELD_MOBILITY, still: STILL_MOBILITY };
   if (held.length > 0 || heldHandles.length > 0 || still.length > 0) {
-    const firm = solveWith(points, constraints, withHeld, [0, 0]);
+    const firm = solveWith(points, constraints, withHeld, { held: 0, still: 0 });
     // One that cannot apply fails either way, so it is no reason to move what the edit held.
-    if (firm.result.unsatisfied.every((i) => skip.includes(i) || !constraintApplies(constraints[i], points))
-      && firm.settled) return firm.result;
+    const excused = (i: number) => skip.includes(i) || !constraintApplies(constraints[i], points);
+    if (firm.result.unsatisfied.every(excused) && firm.settled) return firm.result;
+    // Only a group that fails with them held gives way: the rest share no anchor with it.
+    const failing = new Set(firm.result.unsatisfied.filter((i) => !excused(i)));
+    const active = constraints.flatMap((_, i) => (excused(i) ? [] : [i]));
+    relaxed.firm = new Set(constraintGroups(constraints, active)
+      .filter((group) => !group.some((i) => failing.has(i)))
+      .flatMap((group) => group.flatMap((i) => constraintAnchors(constraints[i]))));
   }
-  return solveWith(points, constraints, withHeld, [HELD_MOBILITY, STILL_MOBILITY]).result;
+  return solveWith(points, constraints, withHeld, relaxed).result;
 }
 
 function solveWith(
