@@ -31,4 +31,11 @@ describe('outlineFromD content', () => {
     expect(() => outlineFromD(SQUARE, { content: { x: 0, y: 0, width: 1, height: 1 } })).not.toThrow();
     expect(() => outlineFromD(SQUARE, { content: { x: 0.25, y: 0.5, width: 0.75, height: 0.5 } })).not.toThrow();
   });
+
+  it('keeps the content box it was given when the caller later changes that object', () => {
+    const content = { x: 0, y: 0, width: 0.5, height: 0.5 };
+    const outline = outlineFromD(SQUARE, { content });
+    content.width = 0;
+    expect(outline.boxForContent!({ width: 10, height: 10 })).toEqual({ width: 20, height: 20 });
+  });
 });

@@ -35,7 +35,8 @@ const unitMatrix = (b: Bounds): [number, number, number, number, number, number]
 export function outlineFromD(d: string, opts: { detail?: string; content?: Bounds } = {}): OutlineDef {
   const path = strictD(d, 'path data');
   const detail = opts.detail === undefined ? undefined : strictD(opts.detail, 'detail');
-  const unit = opts.content ?? { x: 0, y: 0, width: 1, height: 1 };
+  const { x, y, width, height } = opts.content ?? { x: 0, y: 0, width: 1, height: 1 };
+  const unit = { x, y, width, height };
   if (!(unit.width > 0 && unit.height > 0 && Number.isFinite(unit.width) && Number.isFinite(unit.height))) {
     throw new RangeError(`outlineFromD: content must have a finite, positive width and height, not ${unit.width}×${unit.height}`);
   }
