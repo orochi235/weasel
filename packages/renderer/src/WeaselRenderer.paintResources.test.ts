@@ -123,4 +123,14 @@ describe('paint-kind resources', () => {
     expect(mat3.transformPoint(world, 1, 1)).toEqual([6, 6]);
     expect(seen[0].maxTextureSize).toBeGreaterThan(0);
   });
+
+  it('measures paint space by each axis\'s own device scale where the buffer rounds them apart', () => {
+    register();
+    const r = new WeaselRenderer({ gl: createGLRecorder().gl, width: 100, height: 21, dpr: 1.25 });
+    r.render(frame);
+    const screen = seen[0].spaceToDevice('screen')!;
+    const [x, y] = mat3.transformPoint(screen, 100, 21);
+    expect(x).toBeCloseTo(125, 9);
+    expect(y).toBeCloseTo(26, 9);
+  });
 });
