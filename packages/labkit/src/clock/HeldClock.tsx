@@ -64,10 +64,13 @@ function endsPass(duration: number, at: number): boolean {
   return pass * duration === at || (pass + 1) * duration === at;
 }
 
+/** Which side of a pass's line a held time stands on; unset, the end of the pass it closes. */
+type Line = 'start' | 'end' | undefined;
+
 /** Moves `handle`'s paused clock to `at`, as far as it can go. */
-function place(spec: ClockCapability, handle: TrialClockHandle, at: number): void {
+function place(spec: ClockCapability, handle: TrialClockHandle, at: number, line: Line): void {
   const { clock } = handle;
-  if (clock.seekable) clock.seek(at, endsPass(clock.duration, at) ? 'end' : 'start');
+  if (clock.seekable) clock.seek(at, line ?? (endsPass(clock.duration, at) ? 'end' : 'start'));
   else if (!runs(handle))
     warnOnce(
       spec,
@@ -96,15 +99,15 @@ function createHeldKeeper() {
   return {
     /** The handle to hold `at` with, for a render: the kept one where it can reach `at`, left where it stands for
      *  `keep` to move, else one opened and placed there, which nothing listens to yet. */
-    take(spec: ClockCapability, at: number): TrialClockHandle {
+    take(spec: ClockCapability, at: number, line: Line): TrialClockHandle {
       if (held && held.spec === spec && reaches(held.handle, at)) return held.handle;
       const handle = openHeld(spec);
-      place(spec, handle, at);
+      place(spec, handle, at, line);
       return handle;
     },
     /** Commits `handle` at `at`: moves it there if it is the one kept, and has its next sync report a frame. */
-    keep(spec: ClockCapability, handle: TrialClockHandle, at: number): void {
-      if (held?.handle === handle) place(spec, handle, at);
+    keep(spec: ClockCapability, handle: TrialClockHandle, at: number, line: Line): void {
+      if (held?.handle === handle) place(spec, handle, at, line);
       held = { spec, handle };
       markMoved(handle);
     },
@@ -132,14 +135,25 @@ function useDeclared(spec: ClockCapability): ClockCapability {
  * there, `step` ms a frame, from where it stands or, for an earlier `at`, from
  * its start again. It joins no registry, so the lab's transport and a still leave it be.
  */
-export function HeldClock({ spec, at, children }: HeldClockProps): ReactElement {
+export function HeldClock(props: HeldClockProps): ReactElement {
+  return <HeldAt {...props} line={undefined} />;
+}
+
+/** {@link HeldClock}, standing on `line`'s side of a pass's line. */
+function HeldAt({ spec, at, line, children }: HeldClockProps & { line: Line }): ReactElement {
   const declared = useDeclared(spec);
   const [keeper] = useState(createHeldKeeper);
   // A new object for each `at`, though the handle is kept, so each held time syncs once.
-  const held = useMemo(() => ({ handle: keeper.take(declared, at), at }), [keeper, declared, at]);
+  const held = useMemo(
+    () => ({ handle: keeper.take(declared, at, line), at, line }),
+    [keeper, declared, at, line],
+  );
   const { handle } = held;
   // The committed tree listens to a kept clock and a render can be dropped, so it moves only once `at` commits.
-  useLayoutEffect(() => keeper.keep(declared, held.handle, held.at), [keeper, declared, held]);
+  useLayoutEffect(
+    () => keeper.keep(declared, held.handle, held.at, held.line),
+    [keeper, declared, held],
+  );
   // Children's effects run first, so their frame listeners hear this one sync.
   useEffect(() => held.handle.clock.sync(performance.now()), [held]);
   return (
@@ -163,7 +177,8 @@ export type ClockFramesProps = Omit<SequenceProps<number>, 'sweep' | 'across' | 
     children: ReactNode | ((elapsed: number) => ReactNode);
   };
 
-/** The frames of `spec`'s run, `every` ms apart, each under a {@link HeldClock} at its time. */
+/** The frames of `spec`'s run, `every` ms apart, each under a {@link HeldClock} at its time. A frame on a pass's
+ *  line is the next pass's start, as the sweep walks it. */
 export function ClockFrames({
   spec,
   every,
@@ -179,9 +194,9 @@ export function ClockFrames({
   return (
     <Sequence {...rest} sweep={sweep}>
       {(t) => (
-        <HeldClock spec={declared} at={t}>
+        <HeldAt spec={declared} at={t} line="start">
           {typeof children === 'function' ? children(t) : children}
-        </HeldClock>
+        </HeldAt>
       )}
     </Sequence>
   );

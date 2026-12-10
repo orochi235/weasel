@@ -296,6 +296,29 @@ describe('ClockFrames', () => {
     );
   });
 
+  it("shows a frame on a pass's line as the next pass's start", () => {
+    function Phase() {
+      const clock = useTrialClock();
+      return <output aria-label="phase">{clock ? `${clock.pass}:${clock.phase}` : 'none'}</output>;
+    }
+    render(
+      <ClockFrames aria-label="Spin" spec={{ duration: 1000, loop: 2 }} every={250} passes="all">
+        <Phase />
+      </ClockFrames>,
+    );
+    expect(screen.getAllByLabelText('phase').map((o) => o.textContent)).toEqual([
+      '0:0',
+      '0:0.25',
+      '0:0.5',
+      '0:0.75',
+      '1:0',
+      '1:0.25',
+      '1:0.5',
+      '1:0.75',
+      '1:1',
+    ]);
+  });
+
   it('draws its first frame through a frame listener', () => {
     render(
       <ClockFrames aria-label="Spin" spec={{ duration: 400 }} every={200}>
