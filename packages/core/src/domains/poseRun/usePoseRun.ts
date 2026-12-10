@@ -106,6 +106,7 @@ export function usePoseRun<TPose>(opts: UsePoseRunOptions<TPose>): PoseRun {
   const holdNow = useCallback((): PoseHold<TPose> => {
     const { scene } = optsRef.current;
     if (held.current?.scene !== scene) {
+      if (held.current) previews.current.clear();
       held.current?.hold.drop();
       held.current = { scene, hold: scene.overrides.hold() };
     }
@@ -119,6 +120,10 @@ export function usePoseRun<TPose>(opts: UsePoseRunOptions<TPose>): PoseRun {
 
   const commit = (finished: boolean): void => {
     const scene = optsRef.current.scene;
+    if (held.current && held.current.scene !== scene) {
+      release();
+      return;
+    }
     const also = optsRef.current.commitWith;
     let moved = 0;
     try {

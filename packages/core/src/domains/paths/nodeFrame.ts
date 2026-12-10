@@ -6,7 +6,8 @@
  */
 import type { NodeId, Scene } from 'core/scene/types';
 import { isRectPose } from 'core/geometry/autoPoseDescriptor';
-import { scenePoseFrame, type PoseReading } from 'interactions/actions/poseFrame';
+import { sceneViewPoseAdapter } from 'core/scene/scenePoseAdapter';
+import { poseFrame, scenePoseFrame, type PoseReading } from 'interactions/actions/poseFrame';
 import { documentPose, effectivePose, type PosedNode, type PoseSource } from 'core/scene/effectivePose';
 
 /** The two directions between a node's stored pose and its world pose. */
@@ -89,5 +90,12 @@ export function shownNodeOf(
   reading: PoseReading = 'shown',
 ): ReturnType<Scene<unknown, string, unknown>['get']> {
   const node = scene.get(id as NodeId);
-  return node && shownIn(nodeFrameOf(scene, node), drawnNodeOf(scene, node, reading));
+  if (!node) return undefined;
+  const shown = drawnNodeOf(scene, node, reading);
+  const frame = reading === 'shown'
+    ? nodeFrameOf(scene, node)
+    : node.parent !== null && isRectPose(node.pose)
+      ? frameUnder(poseFrame(sceneViewPoseAdapter(scene), scene.composition), node.id)
+      : null;
+  return shownIn(frame, shown);
 }

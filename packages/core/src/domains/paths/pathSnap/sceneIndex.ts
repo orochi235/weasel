@@ -1,3 +1,4 @@
+import { nodeAsShown } from 'core/scene/nodeAsShown';
 import { createPart } from '@weasel-js/registry';
 import { nodeShapesOf } from 'canvas/nodeShapeRegistry';
 import {
@@ -28,13 +29,14 @@ export interface SceneSnapIndex {
  *  without geometry does not evict a gesture's. */
 export function createSceneSnapIndexer(scene: SnapScene): (also?: SnapGeometry) => SceneSnapIndex {
   type Slot = {
-    version: number; overrides: number; shapes: number; geometry: number; layers: unknown;
+    version: number; overrides: number; scroll: number; shapes: number; geometry: number; layers: unknown;
     also: SnapGeometry | undefined; built: SceneSnapIndex;
   };
   const slots: { bare: Slot | null; also: Slot | null } = { bare: null, also: null };
   return (also) => {
     const version = scene.getVersion();
     const overrides = scene.overrides.getGeneration();
+    const scroll = scene.scroll?.getGeneration() ?? 0;
     // An outline is a painter's silhouette, which the painter set and each painter's geometry
     // generation decide with no change to the scene.
     const shapes = nodeMemoGeneration(), geometry = geometryGenerationOf(nodeShapesOf(scene));
@@ -42,7 +44,7 @@ export function createSceneSnapIndexer(scene: SnapScene): (also?: SnapGeometry) 
     const key = also ? 'also' : 'bare';
     const cached = slots[key];
     if (
-      cached?.version === version && cached.overrides === overrides && cached.shapes === shapes
+      cached?.version === version && cached.overrides === overrides && cached.scroll === scroll && cached.shapes === shapes
       && cached.geometry === geometry
       && cached.layers === layers && cached.also === also
     ) return cached.built;
@@ -55,7 +57,7 @@ export function createSceneSnapIndexer(scene: SnapScene): (also?: SnapGeometry) 
     const painters = nodeShapesOf(scene);
     for (const node of scene.nodes.values()) {
       if (node.kind !== 'mark' || notes.has(node.layer) || gates.hidden(node.id)) continue;
-      const g = nodeSnapGeometry(node, shownIn(frameOf(node), drawnNodeOf(scene, node)).pose, painters);
+      const g = nodeSnapGeometry(nodeAsShown(scene.overrides, node), shownIn(frameOf(node), drawnNodeOf(scene, node)).pose, painters);
       if (!g) continue;
       for (const p of g.points) extra.push({ ...p, paths: [paths.length] });
       ids.push(node.id);
@@ -68,7 +70,7 @@ export function createSceneSnapIndexer(scene: SnapScene): (also?: SnapGeometry) 
       paths.push({ kind: 'polygon', commands: new Uint8Array(), coords: new Float32Array(), fillRule: 'nonzero' });
     }
     const built = { ids, index: createPathSnapIndex(paths, extra) };
-    slots[key] = { version, overrides, shapes, geometry, layers, also, built };
+    slots[key] = { version, overrides, scroll, shapes, geometry, layers, also, built };
     return built;
   };
 }

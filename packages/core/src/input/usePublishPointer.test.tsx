@@ -72,7 +72,7 @@ describe('usePublishPointer', () => {
     const { store, a } = mount();
     moveAt(a, 20, 40);
     expect(store.get()).toEqual({ world: { x: 10, y: 20 }, viewId: 'a' });
-    fireEvent.pointerLeave(a);
+    fireEvent.pointerLeave(a, { pointerId: 1 });
     expect(store.get()).toBeNull();
   });
 
@@ -90,6 +90,18 @@ describe('usePublishPointer', () => {
     fireEvent.pointerDown(a, { pointerId: 1, buttons: 1 });
     fireEvent.pointerLeave(a, { pointerId: 1, buttons: 1 });
     moveAt(document.body, 300, 8, 1);
+    fireEvent.pointerUp(document.body, { pointerId: 1 });
+    expect(store.get()).toBeNull();
+  });
+
+  it('clears a released outside pointer while another pointer remains held', () => {
+    const { store, a } = mount();
+    fireEvent.pointerDown(a, { pointerId: 1, buttons: 1 });
+    fireEvent.pointerDown(a, { pointerId: 2, buttons: 1 });
+    fireEvent.pointerLeave(a, { pointerId: 1, buttons: 1 });
+    moveAt(a, 20, 40, 1, 2);
+    moveAt(document.body, 300, 8, 1, 1);
+    expect(store.get()).toEqual({ world: { x: 150, y: 4 }, viewId: 'a' });
     fireEvent.pointerUp(document.body, { pointerId: 1 });
     expect(store.get()).toBeNull();
   });
@@ -125,7 +137,7 @@ describe('usePublishPointer', () => {
     const { store, a, b } = mount();
     moveAt(a, 2, 2);
     moveAt(b, 6, 6);
-    fireEvent.pointerLeave(a);
+    fireEvent.pointerLeave(a, { pointerId: 1 });
     expect(store.get()).toEqual({ world: { x: 3, y: 3 }, viewId: 'b' });
   });
 

@@ -2,11 +2,16 @@ import type { InvocationCtx } from '@weasel-js/routing';
 
 /** Whether every number in `v`, however deep in its arrays, maps, and objects, is finite. */
 export function finiteThroughout(v: unknown): boolean {
-  if (typeof v === 'number') return Number.isFinite(v);
-  if (v === null || typeof v !== 'object') return true;
-  if (ArrayBuffer.isView(v)) return Array.prototype.every.call(v, (n: unknown) => typeof n !== 'number' || Number.isFinite(n));
-  if (v instanceof Map) return [...v.values()].every(finiteThroughout);
-  return Object.values(v).every(finiteThroughout);
+  const seen = new WeakSet<object>();
+  const visit = (value: unknown): boolean => {
+    if (typeof value === 'number') return Number.isFinite(value);
+    if (value === null || typeof value !== 'object' || seen.has(value)) return true;
+    seen.add(value);
+    if (ArrayBuffer.isView(value)) return Array.prototype.every.call(value, visit);
+    if (value instanceof Map || value instanceof Set) return [...value.values()].every(visit);
+    return Object.values(value).every(visit);
+  };
+  return visit(v);
 }
 
 /**

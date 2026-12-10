@@ -52,7 +52,7 @@ export function createUnitFrameLookup(scene: Scene<unknown, string, unknown>): (
   const poses = scenePoseFrame(scene);
   const boxes: { id: NodeId; toLocal: Affine; width: number; height: number }[] = [];
   for (const node of scene.renderOrderNodes()) {
-    if ((node as { units?: unknown }).units === undefined) continue;
+    if (scene.isHidden(node.id) || (node as { units?: unknown }).units === undefined) continue;
     const frame = frames(node.id);
     const toLocal = frame && invert(frame);
     const { width, height } = poses.world(node.id) as { width?: unknown; height?: unknown };

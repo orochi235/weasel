@@ -4,16 +4,17 @@
  * says how far; the offset goes to `scene.scroll`, which moves what the view
  * shows and leaves the document where it is.
  */
-import { pathContainsPoint, type Rect, rectContainsPoint } from '@weasel-js/geom';
+import { invert, transformPoint, pathContainsPoint, type Rect, rectContainsPoint } from '@weasel-js/geom';
 import { ownClipOf } from 'canvas/ownClip';
 import { defineAction, type ActionDeps } from '@weasel-js/routing';
 import { poseDescriptorForNode, type PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { targetTransformOf, worldToLocal } from 'core/geometry/targetFrame';
 import { composeWorldPose } from 'core/scene/composePose';
 import { nodeGates } from 'core/scene/nodeGates';
-import { scenePoseAdapter, sceneViewPoseAdapter } from 'core/scene/scenePoseAdapter';
+import { scenePoseAdapter } from 'core/scene/scenePoseAdapter';
 import type { NodeId } from 'core/scene/types';
 import { wheelPan } from 'core/viewport/wheelHandler';
+import { scenePoseFrame } from '../poseFrame';
 import { poseDescriptorOf } from '../poseDescriptorDep';
 import type { AnyScene } from 'core/scene/anyScene';
 import type {} from '../actionParamSchema';
@@ -83,15 +84,14 @@ interface ShownScrollable extends ScrollableContainer { pose: unknown }
  *  clip hides what it holds from the point wherever it leaves the point out. */
 function scrollablesAt(scene: AnyScene, at: { x: number; y: number }, descriptor: PoseDescriptor<unknown>): ShownScrollable[] {
   const gates = nodeGates(scene);
-  const view = sceneViewPoseAdapter(scene);
-  const { compose } = scene.composition;
+  const view = scenePoseFrame(scene);
   const hits = new Map<NodeId, ShownScrollable>();
   let innermost: NodeId | null = null;
   const visit = (ids: readonly NodeId[]): void => {
     for (const id of ids) {
       const node = scene.get(id);
       if (!node || gates.hidden(id)) continue;
-      const pose = composeWorldPose(view, id, compose);
+      const pose = view.world(id);
       const range = scrollRange(scene, id, descriptor);
       if (range && canScroll(range) && shownAt(pose, at, () => poseDescriptorForNode(descriptor, node).getBounds(pose))) {
         hits.set(id, { id, range, pose });
@@ -146,17 +146,22 @@ export function scrollableAt(
   return hit ? { id: hit.id, range: hit.range } : null;
 }
 
-/** How far one unit of scroll along each of a container's own axes moves its
- *  content in the world, read from the composition's own `scroll`. */
-function worldPerScrollUnit(scene: AnyScene, pose: unknown): { x: number; y: number } {
+/** The wheel delta expressed in the container's scroll axes. */
+function localScrollDelta(scene: AnyScene, pose: unknown, by: { x: number; y: number }): { x: number; y: number } {
   const scroll = scene.composition.scroll;
+  if (!scroll) return by;
   const at = pose as Partial<Rect> | null;
-  const length = (offset: { x: number; y: number }): number => {
-    const moved = scroll?.(pose as never, offset) as Partial<Rect> | undefined;
-    const d = Math.hypot((moved?.x ?? NaN) - (at?.x ?? NaN), (moved?.y ?? NaN) - (at?.y ?? NaN));
-    return d > 0 && Number.isFinite(d) ? d : 1;
+  const basis = (offset: { x: number; y: number }) => {
+    const moved = scroll(pose, offset) as Partial<Rect> | undefined;
+    return [(at?.x ?? NaN) - (moved?.x ?? NaN), (at?.y ?? NaN) - (moved?.y ?? NaN)] as const;
   };
-  return { x: length({ x: 1, y: 0 }), y: length({ x: 0, y: 1 }) };
+  const [ax, ay] = basis({ x: 1, y: 0 });
+  const [bx, byAxis] = basis({ x: 0, y: 1 });
+  if (![ax, ay, bx, byAxis].every(Number.isFinite)) return by;
+  const local = invert([ax, ay, bx, byAxis, 0, 0]);
+  if (!local) return by;
+  const [x, y] = transformPoint(local, by.x, by.y);
+  return { x, y };
 }
 
 /** `from` moved by `d`, clamped to `range` but never past `from` in `d`'s
@@ -210,11 +215,11 @@ export const containerScrollAction = defineAction({
       const by = wheelPan({ x: 0, y: 0, scale: view.scale }, delta, { swapAxis: params?.swapAxis === true });
       for (const hit of wheelChain(scene, deps, world)) {
         const from = scene.scroll.get(hit.id) ?? { x: 0, y: 0 };
-        const unit = worldPerScrollUnit(scene, hit.pose);
+        const delta = localScrollDelta(scene, hit.pose, by);
         const to = {
           ...from,
-          x: stepToward(from.x, by.x / unit.x, hit.range.x),
-          y: stepToward(from.y, by.y / unit.y, hit.range.y),
+          x: stepToward(from.x, delta.x, hit.range.x),
+          y: stepToward(from.y, delta.y, hit.range.y),
         };
         if (to.x === from.x && to.y === from.y) continue;
         scene.scroll.set(hit.id, to);
