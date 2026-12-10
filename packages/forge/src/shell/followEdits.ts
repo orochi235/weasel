@@ -10,6 +10,8 @@ export interface HotEvents {
 /** What the shell entry hands an accepted importers module to. */
 export interface FollowedEdits {
   importers(next: FrameImporters | undefined): void;
+  /** Hands the workshop the graph `deps.js` first loaded with, unless a newer one was already pushed. */
+  dependencies(initial: ComponentGraph): void;
 }
 
 /**
@@ -20,8 +22,12 @@ export interface FollowedEdits {
  */
 export function followEdits(hot: HotEvents | undefined, workshop: MountedWorkshop): FollowedEdits {
   const stale = new Set<string>();
+  let pushed = false;
   hot?.on('forge:index', (next: readonly IndexEntry[]) => workshop.setIndex(next));
-  hot?.on('forge:deps', (next: ComponentGraph) => workshop.setDependencies(next));
+  hot?.on('forge:deps', (next: ComponentGraph) => {
+    pushed = true;
+    workshop.setDependencies(next);
+  });
   hot?.on('forge:story', ({ file }: { file: string }) => {
     stale.add(file);
     workshop.revise();
@@ -33,6 +39,9 @@ export function followEdits(hot: HotEvents | undefined, workshop: MountedWorksho
       workshop.setImporters(next);
       for (const file of stale) workshop.reloadStory(file);
       stale.clear();
+    },
+    dependencies(initial) {
+      if (!pushed) workshop.setDependencies(initial);
     },
   };
 }

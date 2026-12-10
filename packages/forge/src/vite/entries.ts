@@ -1,5 +1,9 @@
-/** The workshop page's entry module. `stories` are the globs, shown when they match nothing. */
-export function shellEntry(base: string, stories: readonly string[]): string {
+/**
+ * The workshop page's entry module. `stories` are the globs, shown when they match nothing. Only a dev server takes
+ * captures and lists issues, so a built workshop is given neither route.
+ */
+export function shellEntry(base: string, stories: readonly string[], serving: boolean): string {
+  const routes = serving ? `  captureBase: ${JSON.stringify(base)},\n  issuesBase: ${JSON.stringify(base)},\n` : '';
   return `import { followEdits, mountWorkshop } from '@weasel-js/forge/shell';
 import '@weasel-js/labkit/styles.css';
 import '@weasel-js/forge/shell.css';
@@ -14,13 +18,11 @@ const workshop = mountWorkshop({
   setup,
   config,
   frameUrl: ${JSON.stringify(`${base}frame.html`)},
-  captureBase: ${JSON.stringify(base)},
-  issuesBase: ${JSON.stringify(base)},
-  stories: ${JSON.stringify(stories)},
+${routes}  stories: ${JSON.stringify(stories)},
 });
-// Read from source on first request, so the graph costs nothing until the page is up.
-import('virtual:forge/deps.js').then((m) => workshop.setDependencies(m.default));
 const edits = followEdits(import.meta.hot, workshop);
+// Read from source on first request, so the graph costs nothing until the page is up.
+import('virtual:forge/deps.js').then((m) => edits.dependencies(m.default));
 import.meta.hot?.accept('virtual:forge/importers.js', (next) => edits.importers(next?.default));
 `;
 }

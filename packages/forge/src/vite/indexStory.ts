@@ -10,6 +10,8 @@ import { createWrapperResolver, type WrapperResolution } from './wrappers.ts';
 export interface StorySource {
   root: string;
   stories: readonly string[];
+  /** Tags every story starts with, before its meta's and its own, as Storybook's project tags; a `!tag` removes one. */
+  tags?: readonly string[] | undefined;
 }
 
 /**
@@ -25,7 +27,7 @@ export function indexStory(
   unread?: (what: UnreadExport) => void,
 ): IndexEntry[] {
   const foreign = resolved ? foreignFrom(resolved.foreign) : undefined;
-  return indexFile(code, file, autoTitle(file, source.root, source.stories), resolved?.wrappers, foreign, unread);
+  return indexFile(code, file, autoTitle(file, source.root, source.stories), resolved?.wrappers, foreign, unread, source.tags);
 }
 
 /**

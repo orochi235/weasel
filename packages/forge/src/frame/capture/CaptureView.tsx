@@ -53,7 +53,7 @@ function scrollTo(host: HTMLElement | null, { left, top }: CapturePayload['scrol
 }
 
 /** One story at the payload's playhead, config and state, writing nowhere. */
-function CapturedStory({ story, payload, setup }: { story: LoadedStory; payload: CapturePayload; setup: FrameSetup }) {
+function CapturedStory({ story, payload, globals, setup }: { story: LoadedStory; payload: CapturePayload; globals: StoryGlobals; setup: FrameSetup }) {
   const spec = useMemo(() => story.timeline?.(payload.config) ?? null, [story, payload.config]);
   const clock = useOwnClock(spec);
   // Held rather than sought, so a span the story sets once it runs can still reach the payload's time.
@@ -69,7 +69,7 @@ function CapturedStory({ story, payload, setup }: { story: LoadedStory; payload:
     setConfig: NO_WRITE,
     state,
     setState: NO_WRITE,
-    globals: payload.globals,
+    globals,
     title: story.title,
     name: story.name,
   };
@@ -88,7 +88,13 @@ function CapturedStory({ story, payload, setup }: { story: LoadedStory; payload:
  */
 export function CaptureView({ subject, graph = null, payload, setup, labTheme, onRendered }: CaptureViewProps) {
   const [host, setHost] = useState<HTMLDivElement | null>(null);
-  useHostConditions(host, { hostId: HOST_ID, globals: payload.globals, overrides: payload.overrides, setup });
+  const storyGlobals = subject.kind === 'story' ? subject.story.globals : undefined;
+  // A story's own globals win over the payload's on its host, as a workshop trial's and an isolated frame's do.
+  const globals = useMemo(
+    () => (storyGlobals && Object.keys(storyGlobals).length > 0 ? { ...payload.globals, ...storyGlobals } : payload.globals),
+    [payload.globals, storyGlobals],
+  );
+  useHostConditions(host, { hostId: HOST_ID, globals, overrides: payload.overrides, setup });
 
   const latest = useLatest({ onRendered, host, scroll: payload.scroll });
   useLayoutEffect(() => scrollTo(host, payload.scroll), [host, payload.scroll]);
@@ -119,7 +125,7 @@ export function CaptureView({ subject, graph = null, payload, setup, labTheme, o
   }, [host, raf]);
 
   const content: ReactNode = !host ? null : subject.kind === 'story' ? (
-    <CapturedStory story={subject.story} payload={payload} setup={setup} />
+    <CapturedStory story={subject.story} payload={payload} globals={globals} setup={setup} />
   ) : (
     <IndexPage
       env={indexEnvOf(subject.bundle, { graph, globals: payload.globals, decorators: frameDecorators(setup), open: NO_WRITE })}

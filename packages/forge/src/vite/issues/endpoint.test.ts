@@ -11,7 +11,9 @@ import { type Gh, ghRunner, type GhResult, repoOf, serveIssues } from './endpoin
 type Handler = (req: IncomingMessage, res: ServerResponse, next: (err?: unknown) => void) => void;
 
 const GIT: Record<string, string> = {
-  'remote get-url origin': 'git@github.com:acme/widgets.git\n',
+  // A fork's checkout: it fetches upstream and pushes to acme's.
+  'remote get-url origin': 'git@github.com:upstream/widgets.git\n',
+  'remote get-url --push origin': 'git@github.com:acme/widgets.git\n',
   'rev-parse --abbrev-ref HEAD': 'slider-fix\n',
   'rev-parse HEAD': 'abc1234def\n',
 };

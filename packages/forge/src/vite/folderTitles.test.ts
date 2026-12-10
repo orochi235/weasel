@@ -38,6 +38,7 @@ describe('folderTitles', () => {
     expect(fits('pkg/ui/src/components/Slider/lab/SliderArc.stories.tsx', 'ui/Slider')).toBe(true);
     expect(fits('pkg/ui/src/components/Keycaps/lab/Arc.stories.tsx', 'ui/Keycaps/KeyCap')).toBe(true);
     expect(fits('pkg/ui/src/components/Keycaps/lab/Arc.stories.tsx', 'ui/Keycaps/Arc')).toBe(false);
+    expect(fits('pkg/ui/src/components/Slider/lab/pointer/Drag.stories.tsx', 'ui/Slider')).toBe(true);
   });
 
   it('reads a lowercase group and the next folder as one folder', () => {
