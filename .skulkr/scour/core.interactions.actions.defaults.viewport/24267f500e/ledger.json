@@ -1,0 +1,76 @@
+{
+ "area": "core.interactions.actions.defaults.viewport",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/core/src/interactions/actions/defaults/toolActivate.ts",
+  "packages/core/src/interactions/actions/defaults/toolResetToDefault.ts",
+  "packages/core/src/interactions/actions/defaults/touchZoom.ts",
+  "packages/core/src/interactions/actions/defaults/undoRedo.ts",
+  "packages/core/src/interactions/actions/defaults/viewportDragPan.ts",
+  "packages/core/src/interactions/actions/defaults/viewportWheelPan.ts",
+  "packages/core/src/interactions/actions/defaults/viewportZoom.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.21495799999999998,
+   "minutes": 0.09106666666666667,
+   "at": "2026-12-04T13:58:32.347Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A drag coast converts release velocity using the pre-zoom base scale after an external zoom before pointer-up, so the fling travels at the wrong screen speed",
+   "where": "packages/core/src/interactions/actions/defaults/viewportDragPan.ts:148",
+   "severity": "low",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "core.interactions.actions.defaults",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1,
+   "scenario": "An external zoom changes the live view after the last drag movement and before pointer-up; the coast applies world deltas computed at the stale scale to the live camera",
+   "cause": "stale base scale used for velocity conversion",
+   "size": "line",
+   "confidence": "likely"
+  }
+ ],
+ "target": 1000,
+ "parent": "core.interactions.actions.defaults",
+ "carried": {
+  "area": "core.interactions.actions.defaults",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1646584,
+    "minutes": 0.16401666666666667,
+    "at": "2026-11-25T21:14:59.951Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 755,
+ "firstArea": "core.interactions.actions.defaults_2"
+}
