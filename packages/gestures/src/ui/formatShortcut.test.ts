@@ -80,7 +80,7 @@ describe('formatShortcutParts', () => {
   it('gives one chip per key in the platform legend, and no leader for a key outside a keymap', () => {
     expect(formatShortcutParts({ key: 'z', mod: true, shift: true }, mac)).toEqual({
       leader: [],
-      keys: [{ label: '⌘' }, { label: '⇧' }, { label: 'Z' }],
+      keys: [{ label: '⌘', modifier: true }, { label: '⇧', modifier: true }, { label: 'Z' }],
     });
     expect(formatShortcutParts({ key: 'z', mod: true, alt: true }, { platform: 'windows' })?.keys.map((k) => k.label))
       .toEqual(['Ctrl', 'Alt', 'Z']);
@@ -88,7 +88,7 @@ describe('formatShortcutParts', () => {
 
   it('marks an optional shift as an optional chip', () => {
     expect(formatShortcutParts({ key: 'z', shift: 'optional' }, mac)?.keys).toEqual([
-      { label: '⇧', optional: true },
+      { label: '⇧', optional: true, modifier: true },
       { label: 'Z' },
     ]);
   });
@@ -96,10 +96,10 @@ describe('formatShortcutParts', () => {
   it('gives each keymap leading to the key, outermost first, by its label and its leader key', () => {
     expect(formatShortcutParts(nested, mac)).toEqual({
       leader: [
-        { label: 'View', keys: [{ label: '⌥' }, { label: 'V' }] },
+        { label: 'View', keys: [{ label: '⌥', modifier: true }, { label: 'V' }] },
         { label: 'Loupe', keys: [{ label: 'L' }] },
       ],
-      keys: [{ label: '⌘' }, { label: '2' }],
+      keys: [{ label: '⌘', modifier: true }, { label: '2' }],
     });
   });
 

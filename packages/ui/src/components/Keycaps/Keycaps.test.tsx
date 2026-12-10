@@ -4,6 +4,7 @@ import { render } from '@testing-library/react';
 import { renderWithIcons } from '../../testing/withIcons';
 import { KeyCap } from './Keycap';
 import { KeySequence } from './Keycaps';
+import { keyLegendsFromChord } from './keyLegendsFromChord';
 import { keyLegendFromKey, keyLegendsFromMods, type Platform } from '@weasel-js/gestures';
 
 describe('KeyCap', () => {
@@ -174,6 +175,15 @@ describe('KeySequence', () => {
       />,
     );
     expect(chips(container).map((c) => c.textContent)).toEqual(['⌥', '⌘', 'B', 'A']);
+  });
+
+  it('draws a relabeled modifier as a modifier: first, and joined to the next modifier by no separator', () => {
+    const keys = keyLegendsFromChord('Mod+Shift+Z', { platform: 'windows', labels: { shift: 'Maj' } });
+    const { container } = renderWithIcons(<KeySequence keys={keys} />);
+    expect(container.textContent).toBe('CtrlMaj+Z');
+    expect(chips(container).map((c) => c.getAttribute('data-kind'))).toEqual(['modifier', 'modifier', 'square']);
+    const relabeled = renderWithIcons(<KeySequence keys={keyLegendsFromChord('Shift+Mod+Z', { platform: 'windows', labels: { mod: 'Strg' } })} />);
+    expect(chips(relabeled.container).map((c) => c.textContent)).toEqual(['Strg', '⇧', 'Z']);
   });
 
   it('defaults the separator to "+"', () => {

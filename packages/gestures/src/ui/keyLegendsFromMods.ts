@@ -10,6 +10,11 @@ export interface KeyLegend {
   /** When true, the key may be held but is not required to trigger the action
    *  (e.g. an optional modifier). Defaults to false. */
   optional?: boolean;
+  /** Whether the key is a modifier, whatever its label: a key sequence draws
+   *  modifiers first, with no separator between them. Set on every legend this
+   *  module makes for a modifier; left out, a reader goes by the label, which
+   *  knows only the built-in modifier legends. */
+  modifier?: boolean;
 }
 
 /** Detected (or overridden) platform. `'mod'` resolves to ⌘ on macOS,
@@ -125,7 +130,7 @@ export function keyLegendsFromMods(
   const legend = opts.legend ?? 'auto';
   return mods.map((m) => {
     const label = opts.labels?.[m.name] ?? MOD_BY_PLATFORM[m.name][platform][legend];
-    return m.optional ? { label, optional: true } : { label };
+    return m.optional ? { label, optional: true, modifier: true } : { label, modifier: true };
   });
 }
 
@@ -204,7 +209,7 @@ export function keyLegendFromKey(
   const override = getOwn(opts.labels, raw) ?? getOwn(opts.labels, key)
     ?? (single ? getOwn(opts.labels, key.toUpperCase()) : undefined);
   const mod = getOwn(MOD_KEYS, key);
-  if (override === undefined && mod) return keyLegendsFromMods([{ name: mod, optional: opts.optional }], opts)[0]!;
+  if (mod) return keyLegendsFromMods([{ name: mod, optional: opts.optional }], override === undefined ? opts : { ...opts, labels: { [mod]: override } })[0]!;
   const entry = getOwn(NAMED_KEY, key);
   const label = override ?? (entry ? entry[platform][legend] : single ? key.toUpperCase() : key);
   return opts.optional ? { label, optional: true } : { label };
