@@ -58,8 +58,12 @@ export function createPass(pipeline: EffectPipeline, opts: RunPipelineOptions): 
       const from = made.get(w.from.stage);
       const value = from && getOwn(from, w.from.port);
       if (value === undefined) continue;
-      if (many.has(w.to.port)) inputs.set(w.to.port, [...(inputs.get(w.to.port) as unknown[] | undefined ?? []), value]);
-      else inputs.set(w.to.port, value);
+      if (!many.has(w.to.port)) inputs.set(w.to.port, value);
+      else {
+        const list = inputs.get(w.to.port) as unknown[] | undefined;
+        if (list === undefined) inputs.set(w.to.port, [value]);
+        else list.push(value);
+      }
     }
     return Object.fromEntries(inputs);
   };
