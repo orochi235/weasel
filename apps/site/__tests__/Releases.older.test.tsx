@@ -65,6 +65,16 @@ describe('moving between the two release pages', () => {
     expect(window.location.search).toBe('?v=2.1.0&pkg=text-tools');
   });
 
+  it('gives the link to the other page the filter and no version by the time it can open in a new tab', () => {
+    window.history.replaceState(null, '', '/?v=1.9.0#__older_releases');
+    render(<OlderReleases />);
+    window.history.replaceState(null, '', '/?v=1.9.0&pkg=core#__older_releases');
+    const link = screen.getByRole('link', { name: '← Releases since 2.0' }) as HTMLAnchorElement;
+    fireEvent.pointerDown(link);
+    const url = new URL(link.href);
+    expect([url.search, url.hash]).toEqual(['?pkg=core', '#__releases']);
+  });
+
   it('leaves a modified click on the link to the browser, to open a new tab', () => {
     window.history.replaceState(null, '', '/?pkg=core#__releases');
     render(<Releases />);

@@ -94,21 +94,29 @@ function toggled<T extends string>(list: readonly T[], item: T): T[] {
   return list.includes(item) ? list.filter((x) => x !== item) : [...list, item].sort();
 }
 
-/** Open the other release history page, keeping the filter but not the version. */
-function openReleasesPage(id: string): void {
+/** The address of release history page `id`, keeping the filter but not the version. */
+function releasesPageUrl(id: string): URL {
   const url = new URL(window.location.href);
   url.searchParams.delete(VERSION_PARAM);
   url.hash = id;
-  window.history.pushState(null, '', url);
+  return url;
+}
+
+function openReleasesPage(id: string): void {
+  window.history.pushState(null, '', releasesPageUrl(id));
   window.dispatchEvent(new HashChangeEvent('hashchange'));
 }
 
-/** A link to the other release history page. */
+/** A link to the other release history page. Its address is the current one's, read again as a pointer or
+ *  focus reaches it, so a link opened in a new tab carries the filter as it is then and no version. */
 export function ReleasesPageLink({ id, children }: { id: string; children: ReactNode }) {
+  const refresh = (e: { currentTarget: HTMLAnchorElement }) => { e.currentTarget.href = releasesPageUrl(id).href; };
   return (
     <p className="ckd-releases-other">
       <a
         href={`#${id}`}
+        onPointerDown={refresh}
+        onFocus={refresh}
         onClick={(e) => {
           if (!isPlainClick(e)) return;
           e.preventDefault();
