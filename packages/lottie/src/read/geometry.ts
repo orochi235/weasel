@@ -58,13 +58,20 @@ const pathData = (raw: unknown): string | null => {
 const reversed = (triples: Triple[]): Triple[] =>
   [triples[0], ...triples.slice(1).reverse()].map(({ v, i, o }) => ({ v, i: o, o: i }));
 
-function rectTriples([px, py]: number[], [sw, sh]: number[], radius: number): Triple[] {
-  const [w, h] = [sw / 2, sh / 2];
-  const r = Math.min(w, h, radius);
+/** A rectangle's corner radius as lottie-web draws it: its own, capped at half its shorter side. */
+const cornerOf = ([sw, sh]: number[], radius: number): number => Math.min(sw / 2, sh / 2, radius);
+
+/**
+ * A rectangle's vertices: four where its corners are square, else eight, two at each corner.
+ * `rounded` takes eight at any radius, so keys of one rectangle whose radius reaches 0 morph.
+ */
+function rectTriples([px, py]: number[], size: number[], radius: number, rounded: boolean): Triple[] {
+  const [w, h] = [size[0] / 2, size[1] / 2];
+  const r = cornerOf(size, radius);
   const c = r * (1 - KAPPA);
   const [L, R, T, B] = [px - w, px + w, py - h, py + h];
   const t = (v: Pt, o: Pt, i: Pt): Triple => ({ v, o, i });
-  if (r === 0) return [t([R, T], [R, T], [R, T]), t([R, B], [R, B], [R, B]), t([L, B], [L, B], [L, B]), t([L, T], [L, T], [L, T])];
+  if (r === 0 && !rounded) return [t([R, T], [R, T], [R, T]), t([R, B], [R, B], [R, B]), t([L, B], [L, B], [L, B]), t([L, T], [L, T], [L, T])];
   return [
     t([R, T + r], [R, T + r], [R, T + c]), t([R, B - r], [R, B - c], [R, B - r]),
     t([R - r, B], [R - r, B], [R - c, B]), t([L + r, B], [L + c, B], [L + r, B]),
@@ -115,8 +122,11 @@ const PARAMS: Record<string, Record<string, number[]>> = {
   sr: { p: [0, 0], r: [0], pt: [5], or: [0], ir: [0], os: [0], is: [0] },
 };
 
-function builtD(ty: string, v: Record<string, number[]>, reverse: boolean, polygon: boolean): string {
-  let triples = ty === 'rc' ? rectTriples(v.p, v.s, v.r[0]) : ty === 'el' ? ellipseTriples(v.p, v.s) : starTriples(v, polygon);
+/** How a built shape is laid out apart from its parameters. */
+interface Build { reverse: boolean; polygon: boolean; rounded: boolean }
+
+function builtD(ty: string, v: Record<string, number[]>, { reverse, polygon, rounded }: Build): string {
+  let triples = ty === 'rc' ? rectTriples(v.p, v.s, v.r[0], rounded) : ty === 'el' ? ellipseTriples(v.p, v.s) : starTriples(v, polygon);
   if (reverse && triples.length > 2) triples = reversed(triples);
   return dOf(triples, true);
 }
@@ -133,23 +143,31 @@ function builtOutline(item: RawShape, names: Record<string, number[]>, ctx: Read
     const scalar = readScalar(raw, fallback[0], ctx, `${what}'s ${name}`);
     setOwn(props, name, { rest: [scalar.rest], keys: scalar.keys?.map((k) => ({ ...k, value: [k.value] })) });
   }
-  const reverse = item.d === 3;
-  const polygon = item.sy === 2;
-  const rest = builtD(item.ty, Object.fromEntries(Object.entries(props).map(([n, p]) => [n, p.rest])), reverse, polygon);
+  const entries = Object.entries(props);
+  const rest = Object.fromEntries(entries.map(([n, p]) => [n, p.rest]));
+  const build: Build = { reverse: item.d === 3, polygon: item.sy === 2, rounded: false };
   const moving = Object.values(props).filter((p) => p.keys);
-  if (moving.length === 0) return { rest };
+  if (moving.length === 0) return { rest: builtD(item.ty, rest, build) };
   const timing = (p: Prop<number[]>) => p.keys!.map((k) => [k.t, k.ease]);
   const together = moving.every((p) => deepEqual(timing(p), timing(moving[0])));
   if (!together) ctx.warn(`${what}'s properties move on keys of their own; its outline is keyed wherever any of them is, straight between`);
   if (together && Object.entries(props).some(([n, p]) => p.keys && n !== 'p' && n !== 's')) {
     ctx.warn(`${what} is keyed as whole outlines, whose vertices move in straight lines between keys where its own corners or points turn`);
   }
-  const entries = Object.entries(props);
-  const keys = keyRowsOf(entries.map(([, p]) => p.keys ?? [])).map(({ t, at }) => ({
-    t, value: builtD(item.ty, Object.fromEntries(entries.map(([n, p], k) => [n, at[k]?.value ?? valueAt(p, t)])), reverse, polygon),
+  const rows = keyRowsOf(entries.map(([, p]) => p.keys ?? [])).map(({ t, at }) => ({
+    t, v: Object.fromEntries(entries.map(([n, p], k) => [n, at[k]?.value ?? valueAt(p, t)])),
     ease: together ? at.find((k) => k !== null)!.ease[0] : undefined,
   }));
-  return { rest, keys };
+  build.rounded = item.ty === 'rc' && [rest, ...rows.map((r) => r.v)].some((v) => cornerOf(v.s, v.r[0]) !== 0);
+  const keys = rows.map(({ t, v, ease }) => ({ t, value: builtD(item.ty, v, build), ease }));
+  warnUnmorphable(keys.map((k) => k.value), ctx, what);
+  return { rest: builtD(item.ty, rest, build), keys };
+}
+
+/** Warns where outlines `ds`, the keys of one shape, differ in vertex count, which cannot morph. */
+function warnUnmorphable(ds: readonly string[], ctx: ReadCtx, what: string): void {
+  const counts = new Set(ds.map((d) => (d.match(/C/g) ?? []).length));
+  if (counts.size > 1) ctx.warn(`${what}'s keys have different vertex counts, so it jumps between them halfway rather than morphing`);
 }
 
 /** A path (`sh`) item's outline: its bezier, or its keyed beziers. */
@@ -157,8 +175,7 @@ function pathOutline(item: RawShape, ctx: ReadCtx, what: string): Outline | null
   const prop = readProp<string>(item.ks as RawProp, '', pathData, ctx, what);
   if (!prop.rest) return null;
   if (!prop.keys) return { rest: prop.rest };
-  const counts = new Set(prop.keys.map((k) => (k.value.match(/C/g) ?? []).length));
-  if (counts.size > 1) ctx.warn(`${what}'s keys have different vertex counts, so it jumps between them halfway rather than morphing`);
+  warnUnmorphable(prop.keys.map((k) => k.value), ctx, what);
   return { rest: prop.rest, keys: prop.keys.map((k) => ({ t: k.t, value: k.value, ease: k.ease[0] })) };
 }
 

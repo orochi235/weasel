@@ -137,6 +137,15 @@ describe('readLottie', () => {
     expect(keys.map((k) => k.easing)).toEqual([undefined, { bezier: [0.5, 0, 0.5, 1] }, { steps: 1 }, { bezier: [0.25, 0, 0.75, 1] }]);
   });
 
+  it('grows a rounded rectangle in from no size as a morph, keying every outline with its corners\' eight vertices', () => {
+    const warned: string[] = [];
+    const size = { a: 1, k: [{ t: 0, s: [0, 0], o: { x: [0], y: [0] }, i: { x: [1], y: [1] } }, { t: 20, s: [100, 100] }] };
+    const read = readLottie(anim([shapeLayer({ shapes: [{ ty: 'rc', p: still([50, 50]), s: size, r: still(10) }, shapeLayer({}).shapes[1]] })]), { onWarn: (m) => warned.push(m) });
+    const counts = trackFor(read.clip, 'l/fl1.d')!.keys.map((k) => (String(k.value).match(/C/g) ?? []).length);
+    expect(counts).toEqual([8, 8]);
+    expect(warned.join('\n')).not.toMatch(/vertex counts/);
+  });
+
   it('moves the scene: a trim edge, a fill color and a rotation', () => {
     const played = playLottie(shapes);
     played.at(750);
