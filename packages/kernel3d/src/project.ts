@@ -6,7 +6,7 @@
 
 import { intersectRayPlane, pointOnRay, transformPoint4, type Ray, type Vec3 } from '@weasel-js/geom/3d';
 import { cameraViewProjection, type Camera3d } from './camera';
-import { inDepth, ndcToScreen, rayThroughScreenPoint, type Clip, type ScreenRect } from './screen';
+import { clipAt, depthSpan, inDepth, ndcToScreen, rayThroughScreenPoint, type Clip, type ScreenRect } from './screen';
 import type { Point } from '@weasel-js/geom';
 
 /** The camera and the pane it draws into; `width`/`height` are the pane's
@@ -71,6 +71,22 @@ export function projectPoint(p: Vec3, viewport: Viewport3d): Point | null {
   if (!(viewport.width > 0 && viewport.height > 0)) return null;
   const clip = transformPoint4(viewProjectionOf(viewport), p);
   return inDepth(clip) ? clipToScreen(clip, rectOf(viewport)) : null;
+}
+
+/** The part of the segment `a`→`b` the camera draws, on screen: clipped at the
+ *  near and far planes, as `projectAabbToScreen` clips a box's edges. `null`
+ *  when none of it lies between them or the pane has no area. */
+export function projectSegment(a: Vec3, b: Vec3, viewport: Viewport3d): { from: Point; to: Point } | null {
+  if (!(viewport.width > 0 && viewport.height > 0)) return null;
+  const vp = viewProjectionOf(viewport);
+  const ca = transformPoint4(vp, a);
+  const cb = transformPoint4(vp, b);
+  const span = depthSpan(ca, cb);
+  if (!span) return null;
+  const rect = rectOf(viewport);
+  const from = clipToScreen(clipAt(ca, cb, span[0]), rect);
+  const to = clipToScreen(clipAt(ca, cb, span[1]), rect);
+  return from && to ? { from, to } : null;
 }
 
 /** Where a clip-space point already between the planes draws in `rect`, or null when that is not finite. */
