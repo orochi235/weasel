@@ -1,0 +1,439 @@
+{
+ "area": "renderer.draw.text",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/renderer/src/draw/text.ts",
+  "packages/renderer/src/draw/textLayer.ts",
+  "packages/renderer/src/draw/triangleCut.ts",
+  "packages/renderer/src/draw/uniforms.ts",
+  "packages/renderer/src/draw/vertexColors.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.008834799999999999,
+   "minutes": 0.12965,
+   "at": "2026-12-05T23:24:31.041Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.367574,
+   "minutes": 2.0959666666666665,
+   "at": "2026-12-05T23:26:37.950Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4026116,
+   "minutes": 2.4539,
+   "at": "2026-12-05T23:29:05.485Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3096088,
+   "minutes": 1.8306666666666667,
+   "at": "2026-12-05T23:30:55.613Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.359288,
+   "minutes": 1.8505166666666666,
+   "at": "2026-12-05T23:32:46.946Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "ID-only frames skip text-layer cache eviction, retaining obsolete command arrays and GPU buffers until renderer disposal.",
+   "where": "packages/renderer/src/draw/textLayer.ts:85,101; packages/renderer/src/WeaselRenderer.ts:280",
+   "severity": "medium",
+   "scenario": "Repeated ID frames submit fresh text command arrays without any color frames, causing the arrays and their GPU buffers to accumulate.",
+   "cause": "The shared ID frame path skips the text-layer cache's endFrame eviction.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/WeaselRenderer.ts"
+   ],
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "Mixed-size text applies the first glyph's area-coverage decision to the entire group.",
+   "where": "packages/renderer/src/draw/text.ts:166 (areaGrowth)",
+   "severity": "medium",
+   "scenario": "Draw a 36 px heading followed by a 7 px annotation in one text command, using the same atlas face, page and paint and keeping both below the outline threshold. The paint grouping merges the runs without comparing sizes. With an atlas where 7 px needs area coverage and 36 px does not, the annotation gets no area margin and takes the non-area batch path. Drawing the annotation by itself gives it the coverage and margin its size needs. The painted-atlas path also reuses the first glyph's margin.",
+   "fix": [
+    "packages/renderer/src/draw/textLayer.ts",
+    "packages/text/src/layout/paintGroups.ts"
+   ],
+   "size": "design",
+   "cause": "coverage decision shared across glyphs of different sizes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Disabling size-based outlines also drops explicit text strokes.",
+   "where": "packages/renderer/src/draw/text.ts:65 (drawText)",
+   "severity": "medium",
+   "scenario": "Render a stroked atlas-backed run whose face has outlines, with textOutlineMinScreenSize set to Infinity. drawText converts Infinity to undefined. glyphOutlineD then returns before its stroke exception, so filled letters lose their stroke and stroke-only letters disappear. A high finite threshold still preserves the stroke, even below that threshold.",
+   "fix": [
+    "packages/text/src/layout/paintRuns.ts"
+   ],
+   "size": "function",
+   "cause": "explicit strokes share the early exit for automatic outline promotion",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A distant first text command can collapse visible text in an instanced layer.",
+   "where": "packages/renderer/src/draw/textLayer.ts:184 (TextLayers.build)",
+   "severity": "medium",
+   "scenario": "Put a label at x=1000000000 first and a normal-size atlas label at x=0 second in the same layer, with the viewport near x=0. The second label's corners are stored as float32 offsets near -1000000000, where adjacent values are 64 units apart. Several glyph quads therefore collapse or jump by tens of pixels before the model applies its translation. Drawing each command normally preserves the visible label's dimensions.",
+   "size": "design",
+   "cause": "one float32 coordinate origin for widely separated labels",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/shaders/glyphLayer.ts",
+    "packages/renderer/src/gpu/webgpu/wgsl/glyphLayer.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "A text layer can select the non-area shader even when it contains small glyphs.",
+   "where": "packages/renderer/src/draw/textLayer.ts:224 (addProbe)",
+   "severity": "medium",
+   "scenario": "Put large and small same-paint runs of one atlas face and page in a text command in a layer, with the large run first. When the 7 px glyphs need area coverage and the 36 px glyphs do not, the shared group contributes only the large glyph's probe. With no other small probe, drawLayer selects the shader with no area path, even though its area variant would decide correctly for each instance.",
+   "size": "function",
+   "cause": "layer shader selection samples only the first quad per group",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Aligned-stroke triangle cuts can allocate a large grid before checking the cut budget.",
+   "where": "packages/renderer/src/draw/triangleCut.ts:237 (gridOver)",
+   "severity": "medium",
+   "scenario": "Import a compound path with thousands of disjoint, thin diagonal strips spanning most of the path's width and height, then give it an inner stroke. The triangles have large axis-aligned boxes even though they occupy little area. Grid construction can add each triangle to thousands of cells before the first budget check, and candidate collection walks those duplicated entries before charging any work. This can stall an interactive render that should take the stencil fallback.",
+   "size": "design",
+   "cause": "grid insertion and candidate traversal bypass the work budget",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A custom shader draw can leave a registered path paint with the wrong color bias.",
+   "where": "packages/renderer/src/draw/uniforms.ts:113 (setColorMatrixUniforms)",
+   "severity": "medium",
+   "scenario": "In one frame, draw a path with a registered paint program that consumes u_colorBias, use the same program in a shader command that supplies a red u_colorBias, and draw another path under the original group color matrix. The shader command writes the bias through setUniforms without updating the path uniform cache. The last path's original bias compares equal to the cached value, so it inherits the intervening shader command's red bias.",
+   "fix": [
+    "packages/renderer/src/draw/customShader.ts",
+    "packages/renderer/src/draw/paintBind.ts"
+   ],
+   "size": "function",
+   "cause": "per-program uniform cache ignores writes through the custom uniform API",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "An unrelated large font can disable instancing for an entire text layer.",
+   "where": "packages/renderer/src/draw/textLayer.ts:164 (TextLayers.build)",
+   "severity": "low",
+   "scenario": "Put a 64 px atlas-only heading and a 12 px regular-font caption in the same text command, using an outlined face only for the caption. At 1× with the default threshold, drawText uses atlases for both, while the caption's group makes TextLayers.build record the heading's size as an outline candidate. Every camera frame then draws the entire layer text by text, even if it also contains thousands of other atlas-only labels.",
+   "fix": [
+    "packages/text/src/layout/paintGroups.ts"
+   ],
+   "size": "design",
+   "cause": "maximum font size taken from all runs of a command",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Cached text layers retain atlas descriptors that can be recycled.",
+   "where": "packages/renderer/src/draw/textLayer.ts:178 (TextLayers.build)",
+   "severity": "medium",
+   "scenario": "Build a layer from a baked font, evict its runs from the text cache, then churn enough distinct layouts to evict the structural entry and reuse its pooled paint group for a different font. The layer still binds its original atlas ID, but its per-frame texture check now uploads the other font or fails and falls back if the recycled group became an outline group. The original batch should keep checking its own font.",
+   "size": "line",
+   "cause": "retained pooled paint group",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Repeated candidate grid scans can exceed the work bounded by the triangle-cut budget.",
+   "where": "packages/renderer/src/draw/triangleCut.ts:161 (candidates)",
+   "severity": "medium",
+   "scenario": "Clip a wide aligned stroke against a detailed concave polygon whose triangulation contains many long diagonals. Fill triangle boxes can populate much of the 64-by-64 grid, and a wide ribbon triangle can scan the same entries across thousands of cells before any budget is charged. Even candidates rejected by the bounding-box test can cost many scans. The stencil fallback should kick in before that search can monopolize a frame.",
+   "size": "function",
+   "cause": "broad-phase work omitted from cut budget",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "An intervening custom shader draw can leave a cached paint projection stale.",
+   "where": "packages/renderer/src/draw/uniforms.ts:170 (setProjAndModel)",
+   "severity": "medium",
+   "scenario": "Use a registered program for a custom path paint, then use the same program in a shader command inside an isolated group with a smaller target window, then use the path paint again on the canvas. The shader command writes the window projection directly to the program. The second paint bind sees the original canvas projection in the cache and skips restoring it, so it draws with the window projection.",
+   "fix": [
+    "packages/renderer/src/draw/customShader.ts"
+   ],
+   "size": "function",
+   "cause": "direct uniform setters bypass the per-program cache",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A shared custom program can retain the previous command's model matrix.",
+   "where": "packages/renderer/src/draw/uniforms.ts:200 (setProjAndModel)",
+   "severity": "medium",
+   "scenario": "Draw a path with a registered paint program, issue a shader command using that same program with its own translated `u_model`, then draw another path under the original model. The shader command writes the program directly, leaving the renderer's upload cache unchanged. The next path skips uploading its model and is drawn with the shader command's translation.",
+   "fix": [
+    "packages/renderer/src/draw/customShader.ts",
+    "packages/renderer/src/draw/paintBind.ts"
+   ],
+   "size": "function",
+   "cause": "direct uniform writes bypass per-program cache invalidation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Outlined text ignores per-anchor stroke colors.",
+   "where": "packages/renderer/src/draw/text.ts:103 (drawTextOutlineGroup)",
+   "severity": "medium",
+   "scenario": "Draw an outlined glyph with a solid white stroke paint and red per-anchor stroke colors. The merged ribbon is drawn through the ordinary paint-only fill path, so the stroke is white. Path strokes multiply the same stroke paint by the per-anchor colors.",
+   "fix": [
+    "packages/renderer/src/glyphOutlineMesh.ts"
+   ],
+   "size": "design",
+   "cause": "text stroke merge and draw discard anchor colors",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "renderer.draw",
+ "carried": {
+  "area": "renderer.draw",
+  "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1721234,
+    "minutes": 0.16136666666666666,
+    "at": "2026-11-26T05:21:07.600Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 2.05183655,
+    "minutes": 4.202416666666667,
+    "at": "2026-11-26T17:34:51.516Z",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.51343095,
+    "minutes": 5.057716666666667,
+    "at": "2026-11-26T17:39:55.497Z",
+    "findings": 2
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 3.2182654000000004,
+    "minutes": 7.166216666666666,
+    "at": "2026-11-26T23:14:24.554Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.1312292000000002,
+    "minutes": 3.90595,
+    "at": "2026-11-26T23:18:19.147Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 1265,
+ "firstArea": "renderer.draw_4"
+}

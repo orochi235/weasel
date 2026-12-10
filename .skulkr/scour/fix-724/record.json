@@ -1,0 +1,213 @@
+{
+ "run": 724,
+ "area": "renderer.draw.text",
+ "commit": "89fbfcaca877cc8f2264bd26b583e4e6a0908f9e",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 13,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T20:05:34.912Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "89fbfcaca877cc8f2264bd26b583e4e6a0908f9e",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/draw/textLayer.ts",
+      "packages/text/src/layout/paintGroups.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/layout/paintGroups.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/draw/textLayer.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/draw/textLayer.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/draw/customShader.ts",
+      "packages/renderer/src/draw/paintBind.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/draw/customShader.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/draw/customShader.ts",
+      "packages/renderer/src/draw/paintBind.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/draw/triangleCut.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/draw/triangleCut.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/layout/paintRuns.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/glyphOutlineMesh.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/WeaselRenderer.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/shaders/glyphLayer.ts",
+      "packages/renderer/src/gpu/webgpu/wgsl/glyphLayer.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed d52f2a3dbd (guided)",
+     "sha": "d52f2a3dbd"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 29cfb29ceb (guided)",
+     "sha": "29cfb29ceb"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed aa6572e8e5 (guided)",
+     "sha": "aa6572e8e5"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 2b528dd158 (guided)",
+     "sha": "2b528dd158"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 107f384166 (guided)",
+     "sha": "107f384166"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 107f384166 (guided)",
+     "sha": "107f384166"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 107f384166 (guided)",
+     "sha": "107f384166"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 5e8f382c23 (guided)",
+     "sha": "5e8f382c23"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 5e8f382c23 (guided)",
+     "sha": "5e8f382c23"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 0106266484 (guided)",
+     "sha": "0106266484"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed dce572ca3e (guided)",
+     "sha": "dce572ca3e"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 8098bd12e1 (guided)",
+     "sha": "8098bd12e1"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 62072ec4ec (guided)",
+     "sha": "62072ec4ec"
+    }
+   ],
+   "commits": 11,
+   "branch": "scour724-renderer.draw.text-b1",
+   "verify": {
+    "ok": true,
+    "files": 25,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3336,
+     "total": 3336
+    },
+    "gui": true,
+    "tip": "dff9317b589f25394544f2c512b37d3ec794405a"
+   },
+   "repairs": 0,
+   "costUsd": 7.485514799999998,
+   "minutes": 17.806033333333332,
+   "guided": true
+  }
+ ]
+}
