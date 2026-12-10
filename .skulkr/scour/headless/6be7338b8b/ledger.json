@@ -134,6 +134,92 @@
    "at": "2026-11-30T23:05:07.141Z",
    "matcher": "claude-opus-5-5",
    "findings": 2
+  },
+  {
+   "n": 12,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/12-claude.md",
+   "costUsd": 1.070738,
+   "minutes": 2.157016666666667,
+   "at": "2026-12-01T00:36:46.721Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 13,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/13-claude.md",
+   "costUsd": 0.9605742000000002,
+   "minutes": 2.527216666666667,
+   "at": "2026-12-01T00:39:22.153Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 14,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/14-claude.md",
+   "costUsd": 0.36408440000000003,
+   "minutes": 1.2933166666666667,
+   "at": "2026-12-01T00:40:41.671Z",
+   "findings": 0
+  },
+  {
+   "n": 15,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/15-claude.md",
+   "costUsd": 0.7000448,
+   "minutes": 1.9669333333333334,
+   "at": "2026-12-01T00:42:40.158Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 16,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/16-claude.md",
+   "costUsd": 1.4266147999999998,
+   "minutes": 4.099116666666666,
+   "at": "2026-12-01T00:46:46.567Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 17,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/17-claude.md",
+   "costUsd": 0.9520599999999999,
+   "minutes": 2.3413833333333334,
+   "at": "2026-12-01T00:49:07.395Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 18,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/18-claude.md",
+   "costUsd": 0.579121,
+   "minutes": 2.1377333333333333,
+   "at": "2026-12-01T00:51:15.940Z",
+   "findings": 0
+  },
+  {
+   "n": 19,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/19-claude.md",
+   "costUsd": 1.1251426,
+   "minutes": 3.154233333333333,
+   "at": "2026-12-01T00:54:25.526Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
   }
  ],
  "defects": [
@@ -241,7 +327,8 @@
     7,
     9,
     10,
-    11
+    11,
+    17
    ],
    "sources": {
     "claude": [
@@ -249,7 +336,8 @@
      7,
      9,
      10,
-     11
+     11,
+     17
     ]
    },
    "fix": [
@@ -291,12 +379,14 @@
    "firstOccasion": 7,
    "sightings": [
     7,
-    11
+    11,
+    12
    ],
    "sources": {
     "claude": [
      7,
-     11
+     11,
+     12
     ]
    }
   },
@@ -304,20 +394,29 @@
    "id": "D8",
    "claim": "dispose rejects when closing the page or browser fails, and every later dispose call rejects again",
    "where": "packages/headless/src/host.ts:196 (dispose)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "a host on a caller's `browser` (or its own launched one) whose browser has since gone away; the first render opened a page, then the browser disconnects while idle; the caller runs `await host.dispose()`. `close(opened)` (`context.close()` / `browser.close()`) can reject on a browser already gone, as `open`'s own catch says (\"A cleanup that fails too, as on a browser already gone\"), but `dispose` awaits it bare inside `Promise.all`, so `dispose` rejects, and since `disposing` is memoized every later `dispose()` / `[Symbol.asyncDispose]` rejects with the same error (an `await using` block throws on exit). `drop` and `open` both swallow this failure; `dispose` answers the same question the other way. Should: settle once the close has been attempted, as the doc promises (\"every call settles once the first has closed them\").",
    "size": "line",
    "cause": "close failure not caught in dispose, unlike drop/open",
    "confidence": "likely",
    "firstOccasion": 8,
    "sightings": [
-    8
+    8,
+    13,
+    15,
+    16
    ],
    "sources": {
     "claude": [
-     8
+     8,
+     13,
+     15,
+     16
     ]
-   }
+   },
+   "fix": [
+    "packages/headless/src/host.ts"
+   ]
   },
   {
    "id": "D9",
@@ -367,18 +466,112 @@
    "id": "D11",
    "claim": "a render that never settles in the page hangs the host's render forever, with no timeout",
    "where": "packages/headless/src/host.ts:128-131 (call)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "`opened.page.evaluate(... .render(r))` has no timeout. If the page's `render` never settles (e.g. `warmRender` waiting on an image or font load that never completes, or the GPU process wedging without a `crash` event), the caller's `render`/`renderPng` promise never settles, the page is never dropped, and every later render queues behind the same stuck page. Open has a 30 s ready bound; render has none.",
    "size": "function",
    "cause": "no deadline on page.evaluate",
    "confidence": "likely",
    "firstOccasion": 9,
    "sightings": [
-    9
+    9,
+    17
    ],
    "sources": {
     "claude": [
-     9
+     9,
+     17
+    ]
+   },
+   "fix": [
+    "packages/headless/src/host.ts",
+    "packages/headless/src/page.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "a WebGL context lost during a render rejects that render even though the page has already recovered",
+   "where": "packages/headless/src/page.ts:72 (serveHeadlessPage → render)",
+   "severity": "low",
+   "scenario": "the GPU process resets or Chromium evicts the context while `session.render(args)` draws, so `drawAndRead` throws \"the WebGL2 context was lost during render\". The catch calls `replaceIfLost()`, which opens a fresh session, and the probe succeeds, so `usable()` is true. The host (`host.ts` call's catch) then keeps the page and passes the error to the caller. The render fails even though the page could have drawn it on the fresh session at once. A loss seen between renders is handled silently by the `replaceIfLost()` before the render; a loss during the render is not, so the same event is handled two ways depending on when it lands. Expected: after replacing a lost session, retry the render once on the new session, and rethrow only when that also fails or the page is unusable.",
+   "fix": [
+    "packages/headless/src/page.ts"
+   ],
+   "size": "function",
+   "cause": "no retry after session replacement",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "claude": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "a single refused WebGL probe marks the page unusable for good, so a later ordinary render error makes the host relaunch the browser",
+   "where": "packages/headless/src/page.ts:59 (serveHeadlessPage → replaceIfLost / usable)",
+   "severity": "low",
+   "scenario": "the context is lost (GPU process restart), `replaceIfLost` runs while Chromium is still bringing the GPU process back, and `probeContext()` returns false, so `refused = true`. Later renders on the new session succeed, but `refused` and `replaced` are never cleared. The next render that throws for an unrelated reason (a scene naming a missing registry function, an unknown layer name) makes the host's `usable()` check return false, so `call` drops a working page and closes and relaunches Chromium. A successful render on the replacement session should clear `refused`.",
+   "fix": [
+    "packages/headless/src/page.ts"
+   ],
+   "size": "line",
+   "cause": "sticky refusal flag",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    19
+   ],
+   "sources": {
+    "claude": [
+     15,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "a toJSON() snapshot with no path has its node data's plain coords/commands arrays rewritten as Float32/Uint8 typed arrays",
+   "where": "packages/headless/src/protocol.ts:60 (sceneToWire)",
+   "severity": "low",
+   "scenario": "a scene of only `shape` marks (no `path` data, so no typed array anywhere) whose node `data` carries `coords: [40.712776, -74.005974]`, passed as `scene.toJSON()` — the form the README's usage example offers (\"a live Scene, or its toJSON() snapshot\"). `holdsTypedArray` finds none, so the snapshot is read as encoded: `decodeSnapshot` turns `data.coords` into a `Float32Array` (values rounded to float32, e.g. 40.71277618408203) and a `commands: [..]` array into a `Uint8Array` (values wrapped mod 256). A page script's painter reading that data gets different values and a different type than the live scene holds. Passing the live scene works, so the same scene renders differently by which of the two README-endorsed forms is sent. The `NodeRenderArgs.scene` jsdoc mentions the rule, the README does not.",
+   "fix": [
+    "packages/headless/README.md",
+    "packages/headless/src/protocol.ts"
+   ],
+   "size": "function",
+   "cause": "encoded-vs-decoded guessed from the absence of typed arrays",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "claude": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "difference reads past the end of each pixel when the byte length is not a multiple of 4",
+   "where": "packages/headless/src/testing/compareRaster.ts:26-31 (difference)",
+   "severity": "low",
+   "scenario": "Two rasters with matching `width`, `height` and `data.length`, but a `data.length` that is not `width × height × 4` (for example a truncated decode from `nodePixels`). The last loop step reads `a.data[i + c]` past the end. The step becomes `NaN`, so `maxStep` turns into `NaN` and a comparison against it always fails, without saying why. What should happen: the size guard checks `data.length === width * height * 4`.",
+   "size": "line",
+   "cause": "guard compares lengths with each other, not with the dimensions",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "claude": [
+     17
     ]
    }
   }
@@ -392,7 +585,15 @@
    "after": 5,
    "from": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
    "to": "a254a566143356220823a18baeb4fe84125e793b"
+  },
+  {
+   "id": "D5",
+   "run": 123,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "a254a566143356220823a18baeb4fe84125e793b",
+   "to": "94883ce3f871e57fada1b5a38cff18d665102885"
   }
  ],
- "reviewAt": "a254a566143356220823a18baeb4fe84125e793b"
+ "reviewAt": "94883ce3f871e57fada1b5a38cff18d665102885"
 }

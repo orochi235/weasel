@@ -1,0 +1,175 @@
+{
+ "run": 743,
+ "area": "headless",
+ "commit": "9ffe07ea536ebf9d58243fd571003b733d0a72f4",
+ "on": "main",
+ "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+ "size": 10,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T22:56:57.715Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "9ffe07ea536ebf9d58243fd571003b733d0a72f4",
+   "defects": [
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/headless/src/host.ts",
+      "packages/headless/src/page.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/headless/src/host.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/headless/src/page.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/headless/src/page.ts",
+      "packages/headless/src/host.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/headless/src/page.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/headless/README.md"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/headless/README.md"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/headless/src/protocol.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/headless/README.md",
+      "packages/headless/src/protocol.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/headless/src/testing/compareRaster.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed f71a044025 (guided)",
+     "sha": "f71a044025"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 345929dcbb (guided)",
+     "sha": "345929dcbb"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed b41d81ca81 (guided)",
+     "sha": "b41d81ca81"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 36328781d4 (guided)",
+     "sha": "36328781d4"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 29ff9a3da0 (guided)",
+     "sha": "29ff9a3da0"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 0c7870bc2a (guided)",
+     "sha": "0c7870bc2a"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed a4069ecb99 (guided)",
+     "sha": "a4069ecb99"
+    },
+    {
+     "id": "D6",
+     "verdict": "not fixed",
+     "line": "[D6] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D14",
+     "verdict": "not fixed",
+     "line": "[D14] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed bb7b272e9f (guided)",
+     "sha": "bb7b272e9f"
+    }
+   ],
+   "commits": 9,
+   "branch": "scour743-headless-b1",
+   "verify": {
+    "ok": true,
+    "files": 13,
+    "testFiles": {
+     "failed": 0,
+     "passed": 10,
+     "total": 10
+    },
+    "gui": true,
+    "tip": "5e2ab535e9d653bfba36749af43df8e1cba50f84"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 15.263533333333333,
+   "guided": true
+  }
+ ],
+ "stopped": true,
+ "relanded": "2026-12-10T23:12:14.398Z"
+}
