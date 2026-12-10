@@ -201,6 +201,23 @@ describe('PrefFieldsOf', () => {
   });
 });
 
+describe('an object leaf', () => {
+  it('holds its fields, each optional, whatever its default', () => {
+    const _stroke = {
+      kind: 'object', name: 'Stroke', description: '', default: { width: 1 },
+      children: { width: pref.number('Width', 1) },
+    } as const;
+    expectTypeOf<PrefValueOf<typeof _stroke>>().toEqualTypeOf<PrefFieldsOf<typeof _stroke.children>>();
+    expectTypeOf<{ width: 2 }>().toMatchTypeOf<PrefValueOf<typeof _stroke>>();
+    expectTypeOf<{}>().toMatchTypeOf<PrefValueOf<typeof _stroke>>();
+  });
+
+  it('holds the scalar its fromScalar takes', () => {
+    type Lifted = { kind: 'object'; children: {}; fromScalar: (value: string) => Record<string, unknown> };
+    expectTypeOf<string>().toMatchTypeOf<PrefValueOf<Lifted>>();
+  });
+});
+
 describe('PrefValuesOf', () => {
   it('types a built group as the object of its values, nested groups included', () => {
     const _view = pref.group('View', {

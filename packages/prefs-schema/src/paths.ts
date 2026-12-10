@@ -70,7 +70,8 @@ type DottedHead<K> = K extends `${infer H}.${string}` ? H : never;
 
 /** What a leaf holds: its kind's value type for a built-in kind, the type of
  *  its `default` for an app-defined one. A list holds an array of what its
- *  `item` holds, a map a record of it, and a union one variant's fields
+ *  `item` holds, a map a record of it, an object its fields (or a scalar its
+ *  `fromScalar` takes), and a union one variant's fields
  *  under that variant's tag — where the schema keeps `tag` a literal
  *  (`tag: 'type' as const`); one widened to `string` is typed by its default. */
 export type PrefValueOf<L> =
@@ -86,6 +87,8 @@ export type PrefValueOf<L> =
     ? string extends keyof V | T
       ? D
       : { [K in keyof V & PathKey]: { [P in T]: `${K}` } & (V[K] extends { children: infer C } ? PrefFieldsOf<C> : unknown) }[keyof V & PathKey]
+  : L extends { kind: 'object'; children: infer C }
+    ? PrefFieldsOf<C> | (L extends { fromScalar: (value: infer S) => unknown } ? S : never)
   : L extends { default: infer D } ? D
   : unknown;
 
