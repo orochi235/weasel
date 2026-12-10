@@ -258,10 +258,13 @@ export function movedSide(grip: GirthGrip, delta: number): number {
 }
 
 /** The width point's entry once its grabbed edge sits `moved` from the path:
- *  both edges there, or with `oneSided` only the grabbed one. */
+ *  both edges there, or with `oneSided` only the grabbed one, the other kept as
+ *  stored, so one that takes the stroke's own width goes on taking it. */
 export function draggedWidth(grip: GirthGrip, moved: number, oneSided: boolean): VertexWidth {
   if (!oneSided) return 2 * moved;
-  return grip.side === 'left' ? vertexWidthFromSides(moved, grip.start.right) : vertexWidthFromSides(grip.start.left, moved);
+  const kept = vertexHalfWidths(grip.widths[grip.index], NaN);
+  if (grip.side === 'left') return Number.isNaN(kept.right) ? { left: moved, right: NaN } : vertexWidthFromSides(moved, kept.right);
+  return Number.isNaN(kept.left) ? { left: NaN, right: moved } : vertexWidthFromSides(kept.left, moved);
 }
 
 /** The node's pose and data with `grip`'s geometry and `widths`, or null

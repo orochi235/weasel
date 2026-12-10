@@ -51,10 +51,14 @@ describe('useGirthTool', () => {
     expect(t.widths()).toEqual([NaN, 0]);
   });
 
-  it('moves only the grabbed edge on an Alt-drag, and collapses a pair whose sides meet', () => {
+  it('moves only the grabbed edge on an Alt-drag, the other going on taking the stroke\'s own width', () => {
     const t = setup();
     t.drag([[100, 2], [100, 10]], { alt: true });
-    expect(t.widths()).toEqual([NaN, { left: 2, right: 10 }]);
+    expect(t.widths()).toEqual([NaN, { left: NaN, right: 10 }]);
+  });
+
+  it('collapses a pair whose sides meet on an Alt-drag', () => {
+    const t = setup(LINE, { paint: { color: '#000' }, width: 4, vertexWidths: [NaN, { left: 2, right: 10 }] });
     t.drag([[100, 10], [100, 2]], { alt: true });
     expect(t.widths()).toEqual([NaN, 4]);
   });
@@ -66,7 +70,7 @@ describe('useGirthTool', () => {
     expect(t.widths()).toEqual([NaN, 20]);
     t.scene.undo();
     handle!.replay!({ oneSided: true });
-    expect(t.widths()).toEqual([NaN, { left: 2, right: 10 }]);
+    expect(t.widths()).toEqual([NaN, { left: NaN, right: 10 }]);
   });
 
   it('replays the drag with a smaller grab reach, adding a width point instead of taking the anchor', () => {
@@ -158,7 +162,7 @@ describe('useGirthTool', () => {
         expect(defaultPaintBounds(node, node.pose, VIEW)!.height).toBeGreaterThan(before.height);
       },
     });
-    expect(t.widths()).toEqual([NaN, { left: 2, right: 60 }]);
+    expect(t.widths()).toEqual([NaN, { left: NaN, right: 60 }]);
     const after = t.bounds();
     expect(after.y + after.height).toBeGreaterThanOrEqual(60);
     expect(after.height).toBeGreaterThan(before.height);
