@@ -31,6 +31,19 @@ export function useHoverTracking(args: UseHoverTrackingArgs): HoverTracking {
   const position = useRef<{ x: number; y: number } | null>(null);
   const nodeAtRef = useLatest(nodeAtClientPoint);
   const onChangeRef = useLatest(args.onChange);
+  const picking = useRef(false);
+  const currentTarget = useCallback(() => {
+    const at = position.current;
+    if (!at) return null;
+    // Picking itself can read the chrome rules, which read hover.
+    if (picking.current) return hoverRef.current;
+    picking.current = true;
+    try {
+      return nodeAtRef.current(at.x, at.y)?.id ?? null;
+    } finally {
+      picking.current = false;
+    }
+  }, [nodeAtRef]);
   const elementRef = useRef<HTMLElement | null>(null);
   const enabledRef = useRef(enabled);
   const detachRef = useRef<(() => void) | null>(null);
@@ -50,7 +63,7 @@ export function useHoverTracking(args: UseHoverTrackingArgs): HoverTracking {
     if (!el || !enabledRef.current) return;
     const onMove = (e: PointerEvent) => {
       position.current = { x: e.clientX, y: e.clientY };
-      hover(nodeAtRef.current(e.clientX, e.clientY)?.id ?? null);
+      hover(currentTarget());
     };
     const onLeave = () => {
       position.current = null;
@@ -62,7 +75,7 @@ export function useHoverTracking(args: UseHoverTrackingArgs): HoverTracking {
       el.removeEventListener('pointermove', onMove);
       el.removeEventListener('pointerleave', onLeave);
     };
-  }, [nodeAtRef, hover]);
+  }, [currentTarget, hover]);
 
   useEffect(() => {
     enabledRef.current = enabled;
@@ -80,10 +93,5 @@ export function useHoverTracking(args: UseHoverTrackingArgs): HoverTracking {
     elementRef.current = element;
     sync();
   }, [sync]);
-  const getHover = useCallback(() => {
-    const at = position.current;
-    return at ? nodeAtRef.current(at.x, at.y)?.id ?? null : null;
-  }, [nodeAtRef]);
-
-  return useMemo(() => ({ getHover, canvasRef }), [getHover, canvasRef]);
+  return useMemo(() => ({ getHover: currentTarget, canvasRef }), [currentTarget, canvasRef]);
 }
