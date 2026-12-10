@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { DrawCanvas } from '@weasel-js/core';
 import { pathFromD } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
-import { loadShaper, type ShapedGlyph, type TextShaper } from '@weasel-js/text-shaping';
+import { loadShaper, type TextShaper } from '@weasel-js/text-shaping';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import arabicUrl from '../assets/fonts/noto-sans-arabic-subset.ttf';
 import devanagariUrl from '../assets/fonts/noto-sans-devanagari-subset.ttf';
 import { DemoStage } from './DemoStage';
-import { visualOrder } from './shapedVisualOrder';
+import { visualOrder, type ShapedString } from './shapedVisualOrder';
 import s from './TextShapingDemo.module.css';
 
 const W = 520, H = 260, EM = 72;
@@ -24,7 +24,7 @@ const SAMPLES = [
 const INK = { paint: { color: '#1a1a1a' } };
 
 /** Separately shaped strings, in logical order, as paths along one line at `baseline`, in ems. */
-function line(shaper: TextShaper, face: ArrayBuffer, shaped: readonly (readonly ShapedGlyph[])[], baseline: number): DrawCommand[] {
+function line(shaper: TextShaper, face: ArrayBuffer, shaped: readonly ShapedString[], baseline: number): DrawCommand[] {
   let pen = 0;
   return visualOrder(shaped).flatMap((g) => {
     const d = shaper.glyphD(face, g.gid, pen + g.dx, baseline + g.dy);
@@ -54,10 +54,10 @@ export function TextShapingDemo() {
 
   const sample = SAMPLES.find((x) => x.value === text)!;
   const shaped = loaded ? loaded.shaper.shape(loaded.faces[sample.face], text) : [];
-  const apart = loaded ? [...text].map((c) => loaded.shaper.shape(loaded.faces[sample.face], c)) : [];
+  const apart = loaded ? [...text].map((c) => ({ text: c, glyphs: loaded.shaper.shape(loaded.faces[sample.face], c) })) : [];
   const commands = loaded ? [
     ...line(loaded.shaper, loaded.faces[sample.face], apart, 1.1),
-    ...line(loaded.shaper, loaded.faces[sample.face], [shaped], 2.7),
+    ...line(loaded.shaper, loaded.faces[sample.face], [{ text, glyphs: shaped }], 2.7),
   ] : [];
 
   return (
