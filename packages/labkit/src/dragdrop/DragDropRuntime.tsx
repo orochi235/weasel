@@ -184,6 +184,12 @@ export function useDragDrop<TS, TC>({
     [sink],
   );
 
+  // Feedback answers for the state and config it was asked under: a change to either asks again where the carry is.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a probe reads them through liveRef; they are its triggers.
+  useEffect(() => {
+    if (dragRef.current && pendingWorld.current) frameLoop.request();
+  }, [capability, state, config, frameLoop]);
+
   useEffect(() => () => carryRef.current?.cancel(), []);
 
   const target = useMemo(() => <PaletteDropTarget sink={sink} centerRef={centerRef} />, [sink]);
