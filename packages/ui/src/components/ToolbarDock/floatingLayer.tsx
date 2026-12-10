@@ -41,13 +41,19 @@ export function FloatingLayer({ layerRef, layout, view, empties, drawn, attach }
   return (
     <div ref={layerRef} className={s.layer} {...{ [DOCK_LAYER]: '' }}>
       {empties.map((dock) => (
-        <div key={dock.id} className={s.empty} {...{ [DOCK_EMPTY]: dock.id }} data-dock-edge={dock.edge} data-dock-drop={view?.drop && 'dock' in view.drop && view.drop.dock === dock.id ? 'row' : undefined} />
+        <div key={dock.id} className={s.empty} style={stripAt(empties, dock, view)} {...{ [DOCK_EMPTY]: dock.id }} data-dock-edge={dock.edge} data-dock-drop={view?.drop && 'dock' in view.drop && view.drop.dock === dock.id ? 'row' : undefined} />
       ))}
       {floatPlaces(layout, view).map(([id, place]) =>
         drawn(id, place.orientation) ? <FloatingBar key={id} id={id} place={place} layer={layerRef} dragging={view?.barId === id} attach={attach(id)} /> : null,
       )}
     </div>
   );
+}
+
+/** Where `dock`'s strip lies: past the docks drawn on its edge, after the strips of the empty docks listed before it there. */
+function stripAt(empties: readonly DockSpec[], dock: DockSpec, view: DockDragView | null): CSSProperties {
+  const k = empties.filter((d) => d.edge === dock.edge).indexOf(dock);
+  return { '--dock-empty-from': `${view?.edges[dock.edge] ?? 0}px`, '--dock-empty-k': k } as CSSProperties;
 }
 
 const IGNORE = () => {};

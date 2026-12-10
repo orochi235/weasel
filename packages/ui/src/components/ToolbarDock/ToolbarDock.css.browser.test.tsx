@@ -1,5 +1,6 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, render, screen } from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { commands, page } from 'vitest/browser';
 import { useDockHandle } from '@weasel-js/ui/components/ToolbarDock';
@@ -86,4 +87,52 @@ test('a row whose end bars are all hidden spends no gap on its spring', () => {
   row.style.inlineSize = 'max-content';
   const slot = document.querySelector('[data-dock-bar="shown"]')!.getBoundingClientRect();
   expect(row.getBoundingClientRect().width).toBeCloseTo(slot.width, 0);
+});
+
+const EDGE: DockSpec[] = [{ id: 'full', edge: 'top' }, { id: 'one', edge: 'top' }, { id: 'two', edge: 'top' }];
+const ANY: DockBar[] = ['a', 'b', 'c'].map((id) => ({ id, label: id, docks: ['full', 'one', 'two'], render: () => <Grip label={id} /> }));
+
+function Edge({ seen }: { seen: ToolbarLayout[] }) {
+  const [layout, setLayout] = useState<ToolbarLayout>({ docks: { full: [['a', 'b', 'c']] }, floating: {} });
+  const accept = (next: ToolbarLayout) => {
+    seen.push(next);
+    setLayout(next);
+  };
+  return (
+    <div className={s.frame}>
+      <ToolbarDock docks={EDGE} bars={ANY} layout={layout} onLayoutChange={accept} movable />
+    </div>
+  );
+}
+
+/** Drags bar `id` by its handle onto the middle of the strip for empty dock `into`, and lets go there. */
+async function dropOnStrip(id: string, into: string) {
+  const grab = mid(handle(id));
+  const off = { x: grab.x + 30, y: grab.y + 4 };
+  await commands.pointer([to(grab), { down: true }, ...line(grab, off).slice(1).map(to)]);
+  const strip = document.querySelector(`[data-dock-empty="${into}"]`)!;
+  await commands.pointer(line(off, mid(strip)).slice(1).map(to));
+  expect(strip).toHaveAttribute('data-dock-drop', 'row');
+  await commands.pointer([{ up: true }]);
+}
+
+test('empty docks on one edge each take a drop, laid beside each other and past the edge’s drawn docks', async () => {
+  const seen: ToolbarLayout[] = [];
+  render(<Edge seen={seen} />);
+  await dropOnStrip('c', 'two');
+  await dropOnStrip('b', 'one');
+  expect(seen.map((l) => l.docks)).toEqual([
+    { full: [['a', 'b']], one: [], two: [['c']] },
+    { full: [['a']], one: [['b']], two: [['c']] },
+  ]);
+});
+
+test('an empty dock’s strip lies past a drawn dock on its edge, and past the strips before it', async () => {
+  render(<Edge seen={[]} />);
+  const grab = mid(handle('a'));
+  await commands.pointer([to(grab), { down: true }, ...line(grab, { x: grab.x + 30, y: grab.y + 4 }).slice(1).map(to)]);
+  const row = document.querySelector('[data-dock="full"]')!.getBoundingClientRect();
+  const [one, two] = ['one', 'two'].map((id) => document.querySelector(`[data-dock-empty="${id}"]`)!.getBoundingClientRect());
+  expect(one!.top).toBeGreaterThanOrEqual(row.bottom - 0.5);
+  expect(two!.top).toBeGreaterThanOrEqual(one!.bottom - 0.5);
 });

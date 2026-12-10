@@ -5,7 +5,7 @@ import { DOCK_HANDLE } from './dockContext';
 import { barElement, drawnBars, drawnLayout, isRtlAt, keyTarget, movedLayout, placeWords, spreadTarget, type DockDropMark } from './dockDrop';
 import { startBarDrag } from './dockPointer';
 import { floatWhereDrawn, homeTarget } from './dockTear';
-import { floatOf, resolveLayout, type DockBar, type DockSpec, type FloatPlace, type ToolbarLayout } from './layout';
+import { floatOf, resolveLayout, type DockBar, type DockEdge, type DockSpec, type FloatPlace, type ToolbarLayout } from './layout';
 import { isNudgeChord } from '@weasel-js/ui-input';
 import { isPrimaryPress } from '@weasel-js/gestures';
 
@@ -18,6 +18,8 @@ export interface DockDragView {
   unavailable: ReadonlySet<string>;
   /** The docks the bar may enter that draw no bar, each drawn as a strip it can drop on. */
   empties: readonly string[];
+  /** How far in from its side each edge's drawn docks reach, past which that edge's strips are laid one after another. */
+  edges: Readonly<Partial<Record<DockEdge, number>>>;
   drop: DockDropMark | null;
   float: FloatPlace | null;
   /** The bar's size at the press: the room its dock slot keeps while it floats. */

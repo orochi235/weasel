@@ -63,7 +63,7 @@ export function startBarDrag(session: BarDragSession, e: ReactPointerEvent<HTMLE
       const g = grabBar(root, layer, now.current.docks, bar, now.current.layout);
       grab = g;
       const unavailable = new Set(g.boxes.filter((d) => !canEnter(bar, d)).map((d) => d.id));
-      session.setView(() => ({ barId: bar.id, unavailable, empties: g.emptyDocks, drop: null, float: g.row ? null : g.from, size: g.size }));
+      session.setView(() => ({ barId: bar.id, unavailable, empties: g.emptyDocks, edges: g.edges, drop: null, float: g.row ? null : g.from, size: g.size }));
     },
     onMove: (ev) => {
       if (!grab) return;
