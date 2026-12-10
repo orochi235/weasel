@@ -18,6 +18,8 @@ export interface ReloadStore {
 
 const KEY = 'weasel-demos:chunk-reload';
 const ARMED = Symbol.for(KEY);
+/** The app this module was built into, by its base path: the apps share an origin, and a tab moves between them. */
+const APP = import.meta.env.BASE_URL;
 
 /** How long after one reload for a missing chunk another is refused. */
 export const RELOAD_WINDOW_MS = 30_000;
@@ -25,13 +27,15 @@ export const RELOAD_WINDOW_MS = 30_000;
 /**
  * Whether a missing chunk should reload the page. A tab opened before a deploy asks for chunk names that no longer
  * exist, and one reload fetches the current ones; a chunk still missing after that shows its error instead of looping.
+ * Each `app` keeps its own last reload, so one app's reload refuses none in another the tab moves to.
  */
-export function reloadOnce(store: ReloadStore | undefined, now: number): boolean {
+export function reloadOnce(store: ReloadStore | undefined, now: number, app: string = APP): boolean {
   if (!store) return false;
+  const key = `${KEY}:${app}`;
   try {
-    const last = Number(store.getItem(KEY));
+    const last = Number(store.getItem(key));
     if (last > 0 && last <= now && now - last < RELOAD_WINDOW_MS) return false;
-    store.setItem(KEY, String(now));
+    store.setItem(key, String(now));
     return true;
   } catch {
     return false;
