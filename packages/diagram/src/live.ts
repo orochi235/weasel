@@ -69,7 +69,7 @@ export interface UseLiveLayoutOptions<TPose> extends FrameOptions<TPose> {
   layout?: LayoutOptions;
   /** The relaxation's forces, and when a live run of it counts as at rest. */
   force?: Omit<ForceProducerOptions<TPose>, 'poseDescriptor' | 'frame'>;
-  /** Frames an eased layout takes to arrive. Default 24. */
+  /** Frames an eased layout takes to arrive. Default 24; 0 or fewer arrives on the first. */
   frames?: number;
   easing?: EasingFn;
   read?: DiagramNodeReader;
