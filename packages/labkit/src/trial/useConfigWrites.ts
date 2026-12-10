@@ -3,7 +3,7 @@ import { deepEqual } from '@weasel-js/registry';
 import { type RefObject, useCallback, useMemo } from 'react';
 import { useStore } from 'zustand/react';
 import { isAuto } from '../config/auto';
-import { resolveAutoConfig } from '../config/autoConfig';
+import { applyConfigWrite, resolveAutoConfig } from '../config/autoConfig';
 import { writesOver } from '../config/over';
 import { configValueAt, hasConfigPath, schemaNodeAt, withConfigValueAt } from '../config/path';
 import type { ResolvedConfig } from '../config/types';
@@ -41,10 +41,12 @@ export interface ConfigWritesOptions {
 /** Whether writing `value` at `path` would leave `record` as it is. A write that changes nothing records nothing,
  *  as an edit that would change nothing does nothing. */
 function changesNothing(record: TrialRecord, path: string, value: unknown): boolean {
-  const unpinned = record.auto?.includes(path) ?? false;
-  return isAuto(value)
-    ? unpinned
-    : !unpinned && deepEqual(configValueAt(record.config, path), value);
+  const auto = record.auto ?? [];
+  const next = applyConfigWrite(record.config, auto, path, value);
+  return (
+    next.autoPaths === auto &&
+    deepEqual(configValueAt(next.config, path), configValueAt(record.config, path))
+  );
 }
 
 function warnUnknownPath(record: TrialRecord, schema: ResolvedConfig, path: string): void {
