@@ -56,16 +56,20 @@ export function useColorModePreference(
       return defaultPreference;
     }
   };
-  const [state, setState] = useState(() => ({ key: storageKey, preference: read() }));
+  const [state, setState] = useState(() => ({ key: storageKey, storage, preference: read() }));
   let { preference } = state;
-  if (state.key !== storageKey) {
-    preference = read();
-    setState({ key: storageKey, preference });
+  if (state.key !== storageKey || state.storage !== storage) {
+    const next = read();
+    // A storage rebuilt each render reads the same choice, so it must not set state each render.
+    if (state.key !== storageKey || next !== preference) {
+      preference = next;
+      setState({ key: storageKey, storage, preference });
+    }
   }
 
   const setPreference = useCallback(
     (next: ColorModePreference) => {
-      setState({ key: storageKey, preference: next });
+      setState({ key: storageKey, storage, preference: next });
       if (storageKey === undefined) return;
       try {
         (storage ?? defaultStorage())?.setItem(storageKey, next);
