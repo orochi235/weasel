@@ -1,0 +1,135 @@
+{
+ "run": 651,
+ "area": "apps.site.demos_17",
+ "commit": "7679f7352df27d24c16415943ad347501e8825df",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 5,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T14:23:28.845Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "7679f7352df27d24c16415943ad347501e8825df",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/VertexColorAnimationDemo.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/VertexColorAnimationDemo.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/ToolReflectionDemo.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/TrialClockDemo.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/TweenLabDemo.tsx",
+      "apps/site/demos/pathEffectLab.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "not fixed",
+     "line": "[D4] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed d5b1204d44 (guided)",
+     "sha": "d5b1204d44"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 8e28a3d1b2 (guided)",
+     "sha": "8e28a3d1b2"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 4773fa69ff (guided)",
+     "sha": "4773fa69ff"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed faa65b98ea (guided)",
+     "sha": "faa65b98ea"
+    }
+   ],
+   "commits": 20,
+   "branch": "scour647-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 32,
+    "testFiles": {
+     "failed": 1,
+     "passed": 3597,
+     "total": 3598
+    },
+    "gui": true,
+    "baseline": [
+     "scripts/ci-checks.gate.ts"
+    ],
+    "tip": "aeb643d188705747a03dfca66624bbd77a51a262"
+   },
+   "repairs": 0,
+   "costUsd": 2.1876312500000012,
+   "minutes": 15.254333333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 647,
+   "area": "apps.site.demos_1"
+  },
+  {
+   "run": 648,
+   "area": "apps.site.demos_10"
+  },
+  {
+   "run": 649,
+   "area": "apps.site.demos_12"
+  },
+  {
+   "run": 650,
+   "area": "apps.site.demos_13"
+  },
+  {
+   "run": 651,
+   "area": "apps.site.demos_17"
+  },
+  {
+   "run": 652,
+   "area": "apps.site.demos_18"
+  }
+ ]
+}

@@ -1,0 +1,245 @@
+{
+ "area": "apps.site.demos_17",
+ "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "files": [
+  "apps/site/demos/TiledSurfaceDemo.tsx",
+  "apps/site/demos/TimelineDemo.tsx",
+  "apps/site/demos/TimelineFramesDemo.tsx",
+  "apps/site/demos/ToolReflectionDemo.module.css",
+  "apps/site/demos/ToolReflectionDemo.tsx",
+  "apps/site/demos/TransformDemo.tsx",
+  "apps/site/demos/TrialClockDemo.module.css",
+  "apps/site/demos/TrialClockDemo.tsx",
+  "apps/site/demos/TugLabDemo.tsx",
+  "apps/site/demos/TweenLabDemo.tsx",
+  "apps/site/demos/UiInputDemo.module.css",
+  "apps/site/demos/UiInputDemo.tsx",
+  "apps/site/demos/UiLogicDemo.module.css",
+  "apps/site/demos/UiLogicDemo.tsx",
+  "apps/site/demos/VertexColorAnimationDemo.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 0.6102414,
+   "minutes": 0.96705,
+   "at": "2026-11-29T14:10:40.826Z",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.6503598,
+   "minutes": 1.5132999999999999,
+   "at": "2026-11-29T14:12:11.871Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.8644343999999999,
+   "minutes": 1.6016833333333333,
+   "at": "2026-11-29T14:13:48.180Z",
+   "findings": 0
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.6992102,
+   "minutes": 1.3753,
+   "at": "2026-11-29T14:15:10.908Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.5491843999999999,
+   "minutes": 1.2383833333333334,
+   "at": "2026-11-29T14:16:25.444Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.137349,
+   "minutes": 0.14041666666666666,
+   "at": "2026-12-05T00:12:15.056Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "024e8ad90a8ccacac043993f5f762b56c97d94fd",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.13647900000000002,
+   "minutes": 0.1693,
+   "at": "2026-12-05T00:12:38.220Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "effc2d7db0de8bd74b3e54c13aa3274d998afb6f",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0,
+   "minutes": 0,
+   "at": "2026-12-05T00:35:04.352Z",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 0
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "TweenLabDemo seeds its tween from the schema defaults, not the trial's config",
+   "where": "apps/site/demos/TweenLabDemo.tsx:64 (createLabScene)",
+   "severity": "medium",
+   "scenario": "a trial whose config differs from the defaults (e.g. a new trial opened with Steps = 12, or config carried over from another trial) builds its scene fresh through `createLabScene`, which reads `config.defaults()` (steps 5, distance 40, …) and also leaves out `direction`/`reverse`. The panel shows 12 steps while the seeded tween draws 5; `usePathEffectSettings` only pushes settings on a later config *change* (`useTrialConfigChange`), so the two disagree until the user touches a control. Should seed from the trial's own config (`settingsOf(ctx.config)`).",
+   "fix": [
+    "apps/site/demos/TweenLabDemo.tsx",
+    "apps/site/demos/pathEffectLab.tsx"
+   ],
+   "size": "function",
+   "cause": "scene factory reads schema defaults instead of the live config",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "claude": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "TrialClockDemo keeps its own play direction beside labkit's transport, so the two disagree and the demo drops the transport's speed",
+   "where": "apps/site/demos/TrialClockDemo.tsx:17 (Controls)",
+   "severity": "medium",
+   "scenario": "The demo holds the direction in React state (`useState<1 | -1>`) and resumes by setting `clock.rate = direction`, so the rate is always ±1. labkit already keeps the speed and direction a pause returns to, in `transportControl`'s `held` state (`packages/labkit/src/clock/transportControl.ts:61-120`, exposed as `useTransportControl`), and the lab's transport keys and presented transport drive the same clock through it. If a viewer reverses or changes speed through the lab's transport (keys, presentation controls), the demo's \"Reverse/Forward\" label still shows its own stale direction. The demo's Play then resumes at ±1, which throws away the chosen speed and possibly the direction. If a viewer reverses through the demo instead, the lab transport's `held.backward` never learns it, so its next play goes forward. Because both read and write one clock, they should share one source for its direction and speed. As a reference implementation, the demo also hand-rolls what `useTransportControl` provides (`play`/`pause`/`setBackward`/`backward`).",
+   "fix": [
+    "apps/site/demos/TrialClockDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "second copy of transport state beside labkit's",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "ToolReflectionDemo's conflicts panel passes the whole tool registry to findConflicts, which its own doc says over-reports conflicts",
+   "where": "apps/site/demos/ToolReflectionDemo.tsx:33 (ToolReflectionDemoInner)",
+   "severity": "medium",
+   "scenario": "`toolList = Object.values(tools.registry)` (every active-slot tool) goes to `findConflicts`. Its docstring (packages/routing/src/tools/routing/reflection/conflicts.ts:64-66) reads: \"Feeding this a whole tool *registry* over-reports, because registry tools take turns in the active slot and can't collide with each other — see `findScopedConflicts`.\" So any two registry tools that bind the same gesture (for example hand and select both on a drag) show up as conflicts that cannot happen. Real ambient and action-hotkey collisions, which `findScopedConflicts` checks, never show. The \"Conflicts (N)\" panel answers the question differently from the kit's scoped reflection, and the demo teaches the wrong call.",
+   "fix": [
+    "apps/site/demos/ToolReflectionDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "unscoped conflict finder used over a registry",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A mid-run click starts its animation from the previous target colors, not the ones on screen, and stacks a second animation on the stroke beside the first",
+   "where": "apps/site/demos/VertexColorAnimationDemo.tsx:67",
+   "severity": "low",
+   "scenario": "Click quickly a second time while a color animation is still running: the new animation starts from the old target colors and is combined with the first, so the stroke keeps moving toward the old target",
+   "fix": [
+    "apps/site/demos/VertexColorAnimationDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "starts from the previous target, not the current colors; never cancels the running animation",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "OKLCh checkbox only applies to Cycle; Tween and Stagger ignore the selected interpolation space",
+   "where": "apps/site/demos/VertexColorAnimationDemo.tsx:89",
+   "severity": "",
+   "scenario": "User enables OKLCh and runs Tween or Stagger; the animation still interpolates in the default space",
+   "fix": [
+    "apps/site/demos/VertexColorAnimationDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "space option passed only to the cycle helper",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "apps.site.demos.part6",
+ "carried": {
+  "area": "apps.site.demos.part6",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1595684,
+    "minutes": 0.09828333333333333,
+    "at": "2026-11-25T21:13:04.149Z",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 1339,
+ "firstArea": "apps.site.demos.part6_1"
+}
