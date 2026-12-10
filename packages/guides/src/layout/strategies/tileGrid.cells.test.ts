@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { tileGrid } from './tileGrid';
+import { dropOf } from './testing/drops';
 
 type P = { x: number; y: number; width: number; height: number };
 
@@ -23,5 +24,27 @@ describe('tileGrid cells', () => {
     const children = [2, 4, 9].map((i) => ({ id: `c${i}`, pose: { x: 1 + i * 0.1, y: 0 } }));
     const got = layout.childPoses(strip, children);
     for (const c of children) expect(got.get(c.id)).toEqual(c.pose);
+  });
+
+  it('offers no cell to a drop from outside a full grid whose children share a cell', () => {
+    const layout = tileGrid<P>({ cols: 2, rows: 1 });
+    const box = { id: 'C', bounds: { x: 0, y: 0, width: 100, height: 50 } };
+    const drop = dropOf({ id: 'd', originPose: at('d', 300).pose, pose: { x: 50, y: 0, width: 50, height: 50 }, sourceContainerId: null });
+    expect(layout.getDropTargets(box, [at('a', 0, 0, 50, 50), at('b', 10, 0, 30, 30)], drop)).toEqual([]);
+  });
+
+  it('offers a full growing grid the swap a resident and a newcomer make together', () => {
+    const layout = tileGrid<P>({ cols: 2, rows: 1, overflow: 'grow' });
+    const box = { id: 'C', bounds: { x: 0, y: 0, width: 100, height: 50 } };
+    const cell = (x: number) => ({ x, y: 0, width: 50, height: 50 });
+    const drop = dropOf(
+      { id: 'm', originPose: cell(0), pose: cell(50), sourceContainerId: 'C' },
+      { id: 'o', originPose: cell(300), pose: cell(0), sourceContainerId: null },
+    );
+    const targets = layout.getDropTargets(box, [{ id: 'r', pose: cell(50) }], drop);
+    const onR = targets.find((t) => (t.meta as { col: number }).col === 1);
+    expect(onR).toBeDefined();
+    const got = layout.reflowPoses(box, [{ id: 'r', pose: cell(50) }], drop, onR!);
+    expect(new Set([got.get('o')!.y, got.get('r')!.y])).toEqual(new Set([0, 50]));
   });
 });

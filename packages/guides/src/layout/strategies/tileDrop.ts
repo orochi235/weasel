@@ -10,8 +10,11 @@ interface TileDrop<TPose> {
   grid: TileGrid<TPose>;
   /** Who stays in each cell. */
   residentAt: Map<number, LayoutChild<TPose>>;
-  /** The cells a member from outside may take: every one nobody stays in, then, in a grid that overflows, as
-   *  many past its end as the members from outside need beyond those. */
+  /** The cells the drop may use: the grid's, then, in a grid that overflows, as many past its end as it takes
+   *  to give every child and member one. */
+  slots: number;
+  /** The cells a member from outside may take: every one of `slots` nobody stays in, or none when the grid
+   *  refuses overflow and the drop would overfill it. */
   open: number[];
 }
 
@@ -26,11 +29,12 @@ function tileDropOf<TPose>(
     const idx = grid.indexOf(c.pose);
     if (idx !== null && !residentAt.has(idx)) residentAt.set(idx, c);
   }
+  // Room is counted in children, not occupied cells: two stacked in one cell still need a cell each.
+  const needed = children.length + drop.members.length;
+  const slots = shape.overflow === 'reject' ? grid.cells : Math.max(grid.cells, needed);
   const open: number[] = [];
-  for (let i = 0; i < grid.cells; i++) if (!residentAt.has(i)) open.push(i);
-  const short = drop.members.length - inside - open.length;
-  if (shape.overflow !== 'reject') for (let i = 0; i < short; i++) open.push(grid.cells + i);
-  return { grid, residentAt, open };
+  if (needed <= slots) for (let i = 0; i < slots; i++) if (!residentAt.has(i)) open.push(i);
+  return { grid, residentAt, slots, open };
 }
 
 /** What each member is offered: any cell for one from inside, which swaps with whoever is there, and only the
@@ -74,7 +78,7 @@ function displacedBy<TPose>(
   const out = new Map<string, number>();
   for (const [k, cell] of displaced.entries()) {
     const resident = td.residentAt.get(cell)!;
-    const to = k < vacated.length ? vacated[k]! : nearestFreeCell(td.grid, td.grid.cells, taken, shape.centerOf(resident.pose));
+    const to = k < vacated.length ? vacated[k]! : nearestFreeCell(td.grid, td.slots, taken, shape.centerOf(resident.pose));
     if (to < 0) return null;
     taken.add(to);
     out.set(resident.id, to);
