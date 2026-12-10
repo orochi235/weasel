@@ -31,14 +31,17 @@ export interface CameraRulersProps {
 
 const NO_SIZE: ViewportSize = { width: 0, height: 0 };
 
-/** One guide's line across a `size` viewport, in screen px. */
-function guideLine(g: Guide, rulers: RulersModel, size: ViewportSize) {
+/** One guide's line in screen px: over its span where it has one, as the rulers take presses on it, else across a
+ *  `size` viewport. */
+export function guideLine(g: Guide, rulers: RulersModel, size: ViewportSize) {
   const view = rulers.get().view;
   if (!view) return null;
-  const at = viewWorldToScreen(view, { x: g.offset, y: g.offset });
-  return g.axis === 'x'
-    ? { x1: at.x, x2: at.x, y1: 0, y2: size.height }
-    : { x1: 0, x2: size.width, y1: at.y, y2: at.y };
+  const lo = viewWorldToScreen(view, { x: g.span?.min ?? g.offset, y: g.span?.min ?? g.offset });
+  const hi = viewWorldToScreen(view, { x: g.span?.max ?? g.offset, y: g.span?.max ?? g.offset });
+  if (g.axis === 'x') {
+    return { x1: lo.x, x2: lo.x, ...(g.span ? { y1: lo.y, y2: hi.y } : { y1: 0, y2: size.height }) };
+  }
+  return { y1: lo.y, y2: lo.y, ...(g.span ? { x1: lo.x, x2: hi.x } : { x1: 0, x2: size.width }) };
 }
 
 /**
