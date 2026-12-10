@@ -1,4 +1,4 @@
-import type { GpuGeometry } from '../gpu/types';
+import type { GpuBuffer, GpuDevice, GpuGeometry } from '../gpu/types';
 import type { ShaderProgram } from '../shaders/ShaderProgram';
 import type { DrawContext } from './drawContext';
 import { createPart } from '@weasel-js/registry';
@@ -30,4 +30,11 @@ export function quadGeometry(ctx: DrawContext, program: ShaderProgram): GpuGeome
     byLayout.set(key, geometry);
   }
   return geometry;
+}
+
+/** Delete every geometry `quadGeometry` built over `quad`, before its buffers go. */
+export function deleteQuadGeometry(gpu: GpuDevice, quad: { readonly vertices: GpuBuffer }): void {
+  const byLayout = layoutsOf(quad);
+  for (const geometry of byLayout.values()) gpu.deleteGeometry(geometry);
+  byLayout.clear();
 }

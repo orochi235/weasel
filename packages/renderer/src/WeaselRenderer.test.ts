@@ -344,6 +344,20 @@ describe('dispose', () => {
     expect(names).toContain('deleteVertexArray');
   });
 
+  it('deletes the vertex arrays a shader command built over the shared quad', () => {
+    const rec = createGLRecorder();
+    const r = new WeaselRenderer({ gl: rec.gl, width: 10, height: 10, dpr: 1 });
+    const program = registerProgram('dispose-quad-prog', { glsl: { frag: MINIMAL_FRAG } });
+    r.registerProgram(program);
+    rec.reset();
+    r.render([{ kind: 'shader', program, uniforms: {}, bounds: { x: 0, y: 0, width: 10, height: 10 } }]);
+    const made = rec.calls.filter((c) => c.name === 'createVertexArray').map((c) => c.result);
+    expect(made.length).toBeGreaterThan(0);
+    r.dispose();
+    const deleted = rec.calls.filter((c) => c.name === 'deleteVertexArray').map((c) => c.args[0]);
+    for (const vao of made) expect(deleted).toContain(vao);
+  });
+
   it('deletes a consumer-registered program alongside the built-ins', () => {
     const rec = createGLRecorder();
     const r = new WeaselRenderer({ gl: rec.gl, width: 10, height: 10, dpr: 1 });
