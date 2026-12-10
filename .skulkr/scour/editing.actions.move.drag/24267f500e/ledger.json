@@ -1,0 +1,455 @@
+{
+ "area": "editing.actions.move.drag",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/editing/src/actions/move/commit/rebase.ts",
+  "packages/editing/src/actions/move/commit/reparent.ts",
+  "packages/editing/src/actions/move/delta.ts",
+  "packages/editing/src/actions/move/dragSnap.ts",
+  "packages/editing/src/actions/move/frame.ts",
+  "packages/editing/src/actions/move/gestureAdapter.ts",
+  "packages/editing/src/actions/move/index.ts",
+  "packages/editing/src/actions/move/landedDescendants.ts",
+  "packages/editing/src/actions/move/layout/container.ts",
+  "packages/editing/src/actions/move/layout/dragged.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.143254,
+   "minutes": 0.13613333333333333,
+   "at": "2026-12-05T03:00:30.240Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Layout drop candidate traversal ignores the active view's layer filter, so a container on an unpainted layer can win the drop",
+   "where": "packages/editing/src/actions/move/layout/container.ts:87",
+   "severity": "medium",
+   "scenario": "A group with a layout is visible in the scene but excluded by the active view's layer filter; it stays eligible and can beat a visible container, moving the selection into an unseen layer",
+   "fix": [
+    "packages/editing/src/actions/move/layout/container.ts"
+   ],
+   "size": "function",
+   "cause": "child verdict lacks active-view layer info",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Selection midpoint (min + max) / 2 overflows to Infinity for large finite endpoints, so the drop misses the containing layout",
+   "where": "packages/editing/src/actions/move/layout/dragged.ts:80",
+   "severity": "low",
+   "scenario": "Dragged box endpoints near the upper double range; their sum overflows, giving an infinite drop center",
+   "fix": [
+    "packages/editing/src/actions/move/layout/dragged.ts"
+   ],
+   "size": "line",
+   "cause": "intermediate overflow in midpoint sum",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Riders of a reparented envelope root get only a translation, so a drop into a rotated parent leaves them unrotated",
+   "where": "packages/editing/src/actions/move/commit/reparent.ts:105 (landedCascadeOps)",
+   "severity": "medium",
+   "scenario": "drag a group that does not define a frame (its children are stored in the group's parent frame), with `reparentOnDrop: 'inside'`, into a group rotated 30°. The root's pose is rebased whole by `landedLocalPose` → `rebaseLocalPose`, which takes the rotation into the new frame. Each rider's landed local pose is computed the same way, but only its bounds' x/y difference is kept (`own.set(id, { dx: to.x - from.x, ... })`) and applied through `translateNodeOps`. The rider keeps its old local rotation, so in world it turns by 30° with the parent frame while the root does not: the children no longer sit where the drag showed them. The same function serves page drops (`pageDropOps`) and layout exits (`layoutReleaseOps`). The rider's stored pose should be the landed pose, not a translate of the start pose.",
+   "size": "function",
+   "cause": "rebased pose reduced to a translation delta",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "editing.actions.move",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D4",
+    "sightings": [
+     2,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "landedDescendantOps measures a caught root's landing from its shown pose, so its descendants land off by the catch offset",
+   "where": "packages/editing/src/actions/move/landedDescendants.ts:30 (landedDescendantOps)",
+   "severity": "medium",
+   "scenario": "`from` is `startPoses.get(id) ?? a.from`. For a root caught mid-glide, `startPoses` holds the shown pose S = D + c (document pose D plus catch offset c). A layout drop or `snapToContainer` lands the root at T, and its envelope descendants (not carried by a frame) are then moved from their document poses by T − S. The correct delta is T − D, so they end up c away from where the root took them. The translate commit adds `caught` for exactly this reason (`translate.ts:20`); this path does not.",
+   "size": "function",
+   "cause": "shown (caught) start pose used as the document \"from\"",
+   "confidence": "likely",
+   "fix": [
+    "packages/editing/src/actions/move/commit/layoutDrop.ts",
+    "packages/editing/src/actions/move/behaviors/snapToContainer.ts",
+    "packages/editing/src/actions/move/landedDescendants.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "editing.actions.move",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D10",
+    "sightings": [
+     4,
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Reparenting several roots above a sibling stacks them in reverse, while appending stacks them in order",
+   "where": "packages/editing/src/actions/move/commit/reparent.ts:62 (landAbove), :174 (reparentOps); packages/editing/src/actions/move/commit/pageDrop.ts:156 (pageDropOps)",
+   "severity": "low",
+   "scenario": "Roots `[A, B]` dropped with `reparentOnDrop: 'above'` over sibling S, where the destination's children are `[S, X]`. A gets `hit + 1 = 1` → `[S, A, X]`. B also gets `hit + 1 = 1` → `[S, B, A, X]`, so A paints over B. Dropped without a hit sibling, the same roots append as `[…, A, B]`, so B paints over A. The two modes order the same roots in opposite directions, and the 'above' result reverses the order the roots are processed in.",
+   "size": "function",
+   "cause": "every root inserted at the same index just above the hit",
+   "confidence": "sure",
+   "fix": [
+    "packages/editing/src/actions/move/commit/reparent.ts",
+    "packages/editing/src/actions/move/commit/pageDrop.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "editing.actions.move",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D11",
+    "sightings": [
+     4,
+     10,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A refused container on another plane is outlined at its own-plane bounds, not where the edited plane shows it",
+   "where": "packages/editing/src/actions/move/layout/container.ts:121 (pickContainer, `bounds: worldAabb`); packages/editing/src/actions/move/refusal.ts:26 (worldBoundsOf)",
+   "severity": "low",
+   "scenario": "With a parallax plane (`planeOf(view, layer)` non-null), `pickContainer` already carries the pointer into the container's plane (`toPlane(plane, center)`). The refusal it records keeps `worldAabb` in the container's own plane, and so does `resolveDrop` through `worldBoundsOf`. `refusalOverlays` then draws that rect, next to the reason label placed at the edited-plane pointer, so the \"refused\" outline is offset from the container it names.",
+   "fix": [
+    "packages/editing/src/actions/move/layout/container.ts",
+    "packages/editing/src/actions/move/refusal.ts",
+    "packages/editing/src/actions/move/layout/dropPass.ts"
+   ],
+   "size": "function",
+   "cause": "bounds not carried back into the edited plane",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "editing.actions.move",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D12",
+    "sightings": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "snapToContainer previews a secondary root's descendants at the primary root's offset, not at that root's own slot",
+   "where": "packages/editing/src/actions/move/frame.ts:62 (nextFrame); packages/editing/src/actions/move/behaviors/snapToContainer.ts:83 (snapped)",
+   "severity": "low",
+   "scenario": "Two roots are snapped into a container, each given its own slot by `findTarget`. `snapped` returns `poses` for the roots only and a `transform` equal to the primary root's offset to its slot. `nextFrame` previews every non-root id in `startPoses` with `draggedStoredPose(..., dx, dy)` using that one transform. The secondary root's envelope descendants are therefore drawn moved by the primary's offset, detached from their root at its own slot. At commit, `landedDescendantOps` moves them by that root's real landing, so preview and commit disagree.",
+   "fix": [
+    "packages/editing/src/actions/move/behaviors/snapToContainer.ts"
+   ],
+   "size": "function",
+   "cause": "per-root slot poses not propagated to descendants in the preview",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "editing.actions.move",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D13",
+    "sightings": [
+     4,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "landedDescendantOps passes a stored-frame delta to carriedDescendants, which translates world poses, so descendants land in the wrong frame",
+   "where": "packages/editing/src/actions/move/landedDescendants.ts:34 (landedDescendantOps)",
+   "severity": "medium",
+   "scenario": "`carriedDescendants`' `translate` receives each descendant's *world* pose and rebases the result (core `carryDescendants.ts:53`), but `dx, dy` here come from the bounds of the root's `from`/`to` as stored in its parent's frame. A layout reflow sibling inside a rotated (or scaled) layout container, or a dragged envelope group planted by `snapToContainer` / a layout `commitDrop` under a turned container, has envelope children stored in that container's frame: they get the local-frame delta applied along world axes, so on commit they land off their parent (rotated by the container's angle / scaled wrongly). The preview disagrees with the commit: `reflowCarry` in `layout/dropPass.ts:150` computes the same carry from world bounds, which is correct, so the children jump on release. With pure-translation frames the error cancels, which is why tests without turned containers pass.",
+   "fix": [
+    "packages/editing/src/actions/move/landedDescendants.ts",
+    "packages/editing/src/actions/move/commit/layoutDrop.ts",
+    "packages/editing/src/actions/move/behaviors/snapToContainer.ts"
+   ],
+   "size": "function",
+   "cause": "local delta applied as world delta",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "editing.actions.move",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D19",
+    "sightings": [
+     8,
+     10,
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Innermost layout-drop target breaks same-depth ties by tree index, not paint order, so a container on a lower layer can win over the one drawn above it.",
+   "where": "packages/editing/src/actions/move/layout/container.ts:62 (chooseContainer, innermost branch)",
+   "severity": "low",
+   "scenario": "two overlapping layout containers at the same depth on different layers, the one on the upper layer earlier in `scene.roots` (roots are not ordered by layer). Dropping where both contain the center picks the later-indexed one — the container painted underneath — while the user sees the drop land in the one on top. The `topmost` branch right above handles exactly this with `scene.renderOrder()` and says a sibling-index path cannot; the `innermost` tie-break claims \"higher z = later index\", which is false across layers (and across subtrees whose parents sit on different layers). Expected: equal-depth ties broken by render order, as `topmost` does.",
+   "size": "function",
+   "cause": "zPath sibling index used as paint order",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "editing.actions.move",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D20",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A root that a drop reparents skips its data-held geometry op, though the translate commit writes one",
+   "where": "packages/editing/src/actions/move/commit/reparent.ts:175 (reparentOps)",
+   "severity": "medium",
+   "scenario": "`geometryProjection` dep wired (geometry held in `data`), reparent-on-drop on. Drag a node over a group and release. The root gets a bare `coreOps.setPose` with no geometry data op. Its riders go through `translateNodeOps`, which does emit `createGeometryDataOp`. Result: the root's pose moves but its data-held geometry stays where it was, while its descendants' geometry moves. A plain translate of the same drag (`translateOps`) updates both. The same bare setPose for a landed root is in `pageDropOps` (commit/pageDrop.ts:160), the layout exits in `layoutReleaseOps` (commit/layoutRelease.ts:150), and the descendant ops `landedDescendantOps` adds (landedDescendants.ts:49). So the commit answers the geometry question one way on the translate path and another way on every landing path. (layoutDropOps carries a TODO saying it skips this; the other paths don't.)",
+   "fix": [
+    "packages/editing/src/actions/move/commit/reparent.ts",
+    "packages/editing/src/actions/move/commit/pageDrop.ts",
+    "packages/editing/src/actions/move/commit/layoutRelease.ts",
+    "packages/editing/src/actions/move/landedDescendants.ts"
+   ],
+   "size": "function",
+   "cause": "landing paths write setPose directly instead of going through translateNodeOps / createGeometryDataOp",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "editing.actions.move",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D22",
+    "sightings": [
+     12
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "editing.actions.move",
+ "carried": {
+  "area": "editing.actions.move",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1644334,
+    "minutes": 0.1439,
+    "at": "2026-11-25T21:17:17.839Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.0658987999999998,
+    "minutes": 2.9520833333333334,
+    "at": "2026-11-26T16:19:50.731Z",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 3.9476151999999995,
+    "minutes": 9.705066666666667,
+    "at": "2026-11-26T16:33:59.611Z",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 3.0972736100000002,
+    "minutes": 7.9818,
+    "at": "2026-11-26T16:42:09.891Z",
+    "matcher": "claude-haiku-5-5",
+    "findings": 7
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 2.4652931299999996,
+    "minutes": 6.2825999999999995,
+    "at": "2026-11-26T16:49:34.196Z",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.5414340500000003,
+    "minutes": 3.408783333333333,
+    "at": "2026-11-26T16:52:58.930Z",
+    "findings": 3
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.68872135,
+    "minutes": 3.5610833333333334,
+    "at": "2026-11-26T16:56:32.777Z",
+    "findings": 3
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 0.74014515,
+    "minutes": 2.8569,
+    "at": "2026-11-26T16:59:24.356Z",
+    "findings": 2
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.9538733500000001,
+    "minutes": 3.6632333333333333,
+    "at": "2026-11-26T17:03:04.327Z",
+    "findings": 2
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 1.13405085,
+    "minutes": 5.033616666666666,
+    "at": "2026-11-26T17:08:06.628Z",
+    "findings": 4
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 0.61672885,
+    "minutes": 2.3387000000000002,
+    "at": "2026-11-26T17:10:27.228Z",
+    "findings": 1
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 0.8030745500000002,
+    "minutes": 3.1283833333333333,
+    "at": "2026-11-26T17:13:35.186Z",
+    "findings": 3
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 1.2908773500000004,
+    "minutes": 4.761666666666667,
+    "at": "2026-11-26T17:18:21.098Z",
+    "findings": 3
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 0.93035165,
+    "minutes": 3.969116666666667,
+    "at": "2026-11-26T17:22:19.487Z",
+    "findings": 3
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 0.8155624499999999,
+    "minutes": 3.8147,
+    "at": "2026-11-26T17:26:08.685Z",
+    "findings": 2
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 0.66870255,
+    "minutes": 2.90805,
+    "at": "2026-11-26T17:29:03.468Z",
+    "findings": 2
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 0.9435189500000001,
+    "minutes": 3.6915,
+    "at": "2026-11-26T17:32:45.207Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 823,
+ "firstArea": "editing.actions.move_3"
+}
