@@ -181,6 +181,21 @@ describe('soft modes with journalSoftModes off', () => {
     expect(m.registry.current().id).toBe('normal');
   });
 
+  it('discardMode takes back the edits a capped history evicted, as one entry', () => {
+    const state = { n: 0 };
+    const add = (by: number): Op => ({ apply: () => { state.n += by; }, invert: () => add(-by) });
+    const history = createHistory(state, { historyLimit: 2 });
+    const m = createModeMachine({ modes: DEFAULT_MODES, history, journalSoftModes: () => false });
+    history.applyOps([add(1)], 'bump');
+    m.enterMode('path-edit', { targetId: 'p' });
+    for (const by of [10, 100, 1000]) history.applyOps([add(by)], 'bump');
+    m.discardMode();
+    expect(state.n).toBe(1);
+    expect(history.undoDepth()).toBe(1);
+    history.undo();
+    expect(state.n).toBe(11);
+  });
+
   it('still journals a strict mode', () => {
     const { m } = counter(() => false);
     m.enterMode('free-transform', { targetId: 'sel' });

@@ -5380,3 +5380,10 @@ Calls the lanes made without a ruling:
   cannot point its description at a paragraph by id; a `<Text slot="description">` in its body is the only way, and
   only outside `inline`. Adding them, passed to the element with the dialog role, is a change to a published type
   (ui.components.part3 D37).
+
+## Audit scour fix 587 (2026-12-09): soft-mode discard on a capped history
+
+- 2026-12-09 (the fixer's call): discarding a soft mode with `journalSoftModes` off, after a `historyLimit` history
+  evicted some of the mode's edits, takes those back with one new undo entry labeled `Discard`, so the document returns
+  to where it stood at entry though the history cannot. Keeping them applied and reporting a partial discard was the
+  alternative.
