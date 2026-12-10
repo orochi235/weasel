@@ -10,6 +10,20 @@ type Unbuilt = 'unbuilt';
 
 const pending = new Map<string, Promise<PackageReference | Unbuilt>>();
 
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
+
+/** `json` as a reference, checked as far as the page reads before it renders; throws for any other shape. */
+function requireReference(json: unknown, name: string): PackageReference {
+  const isModule = (m: unknown) =>
+    isObject(m) && typeof m.name === 'string' && typeof m.specifier === 'string'
+    && Array.isArray(m.groups) && Array.isArray(m.symbols);
+  if (
+    isObject(json) && typeof json.package === 'string' && typeof json.specifier === 'string'
+    && Array.isArray(json.modules) && json.modules.every(isModule)
+  ) return json as unknown as PackageReference;
+  throw new Error(`The reference for ${name} is not a package reference`);
+}
+
 /**
  * One package's reference, as `npm run build:api` wrote it beside the site.
  * Fetched, not bundled: the reference is built after the site is.
@@ -21,11 +35,8 @@ function loadReference(name: string): Promise<PackageReference | Unbuilt> {
       if (response.status === 404) return 'unbuilt';
       if (!response.ok) throw new Error(`The reference for ${name} answered ${response.status}`);
       // A dev server with no reference to serve answers any path with the app's own page.
-      try {
-        return (await response.json()) as PackageReference;
-      } catch {
-        return 'unbuilt';
-      }
+      if (response.headers.get('content-type')?.includes('text/html')) return 'unbuilt';
+      return requireReference(await response.json(), name);
     };
     load = fetch(`${import.meta.env.BASE_URL}reference/${name}.json`).then(fetched);
     // Only a reference is remembered: reopening the page after a failure, or after `build:api`, tries again.

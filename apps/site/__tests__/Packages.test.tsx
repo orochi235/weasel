@@ -99,6 +99,22 @@ describe('the package pages', () => {
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2), { timeout: 5000 });
   });
 
+  it('says a reference could not be loaded when it is not one, and fetches it again on return', async () => {
+    // Each its own package: a failed load is forgotten only once it settles.
+    const bodies = { text: 'null', svg: '{"modules":', stroke: '{"package":"stroke"}' };
+    for (const [pkg, body] of Object.entries(bodies)) {
+      const fetch = vi.fn(async () => new Response(body, { headers: { 'content-type': 'application/json' } }));
+      vi.stubGlobal('fetch', fetch);
+      go(`#pkg/${pkg}/reference`);
+      renderWithIcons(<WeaselDemos />);
+      await waitFor(() => expect(main().getByRole('status').textContent, body).toMatch(/could not be loaded/), { timeout: 5000 });
+      cleanup();
+      renderWithIcons(<WeaselDemos />);
+      await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2), { timeout: 5000 });
+      cleanup();
+    }
+  });
+
   it('fetches a reference again once the page reopens after it was not built', async () => {
     const fetch = vi.fn(async () => new Response('not built', { status: 404 }));
     vi.stubGlobal('fetch', fetch);
