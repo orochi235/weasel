@@ -134,6 +134,20 @@ describe('Tree held', () => {
     expect(row('Alpha').getAttribute('aria-disabled')).toBe('true');
   });
 
+  it('keeps a key off the consumer\'s onRowKeyDown on a disabled row, or in a disabled tree', () => {
+    const onRowKeyDown = vi.fn();
+    const nodes: TreeNode[] = [{ id: 'a', label: 'Alpha', disabled: true }, { id: 'b', label: 'Beta' }];
+    const { rerender } = render(<Tree aria-label="Files" nodes={nodes} onRowKeyDown={onRowKeyDown} />);
+    fireEvent.keyDown(row('Alpha'), { key: 'F2' });
+    expect(onRowKeyDown).not.toHaveBeenCalled();
+    fireEvent.keyDown(row('Beta'), { key: 'F2' });
+    expect(onRowKeyDown).toHaveBeenCalledWith('b', expect.anything());
+    onRowKeyDown.mockClear();
+    rerender(<Tree aria-label="Files" nodes={nodes} onRowKeyDown={onRowKeyDown} disabled disabledReason="Locked" />);
+    fireEvent.keyDown(row('Beta'), { key: 'F2' });
+    expect(onRowKeyDown).not.toHaveBeenCalled();
+  });
+
   it('an empty tree carries the hold on its empty state', () => {
     const { container } = render(<Tree aria-label="Files" nodes={[]} readOnly />);
     expect(container.querySelector('[data-held]')?.getAttribute('data-held')).toBe('readOnly');

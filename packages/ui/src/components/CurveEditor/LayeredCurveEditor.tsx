@@ -17,7 +17,7 @@ import {
   type TickSettings,
 } from '../Plot2D';
 import { dlog } from '../../dlog';
-import { fromKeyboard } from '../Menu/useContextMenu';
+import { fromKeyboard, watchMenuKeys } from '../Menu/useContextMenu';
 import s from './CurveEditor.module.css';
 import { dispatchContextMenu, dispatchKey, dispatchPress, type LayerEdit, type LayerPoint } from './layerDispatch';
 import { LayerHostContext, settleLayer, useLayerRegistry, type LayerHost } from './layerHost';
@@ -104,6 +104,7 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
   const { ctxFor: makeCtx, base: renderCtxBase } = usePlotLayerCtx(xRange, yRange, width, height);
   const { register, layers, onLeaveRef } = useLayerRegistry();
   const plotRef = useRef<Plot2DHandle | null>(null);
+  useEffect(watchMenuKeys, []);
 
   const { snapshot, record, undo, redo } = useLayerHistory(layers);
 

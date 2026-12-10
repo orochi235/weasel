@@ -62,6 +62,16 @@ describe('Tree row tooltips', () => {
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
+  it('keeps the tooltip the pointer opened on one row when focus leaves another', () => {
+    render(<Tree aria-label="Prefs" nodes={NODES} />);
+    const snap = screen.getByRole('treeitem', { name: 'Snap' });
+    act(() => snap.focus());
+    fireEvent.pointerEnter(row('Show grid'));
+    rest();
+    act(() => snap.blur());
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Draw the grid.');
+  });
+
   it('gives the item a string tooltip as its description', () => {
     render(<Tree aria-label="Prefs" nodes={NODES} />);
     expect(screen.getByRole('treeitem', { name: 'Show grid' })).toHaveAttribute('aria-description', 'Draw the grid.');

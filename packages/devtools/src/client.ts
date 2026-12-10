@@ -8,7 +8,7 @@ import {
   type DevtoolsRegistry, type DevtoolsRequest, type DevtoolsRootInfo, type DevtoolsRootState, type DevtoolsTraceSlice,
   type PanelTransport, type SerializedValue,
 } from './protocol';
-import { createEmitter, deepEqual } from '@weasel-js/registry';
+import { after, createEmitter, deepEqual } from '@weasel-js/registry';
 
 /** A request as a caller writes it: the client adds the protocol, the request id and the root. */
 export type DevtoolsRequestBody = DevtoolsRequest extends infer R
@@ -49,7 +49,8 @@ export interface DevtoolsClient {
   /** Send `body` about `rootId`. Rejects with the page's message when it refuses. */
   request<B extends DevtoolsRequestBody>(rootId: string, body: B): Promise<DevtoolsResultMap[B['type']]>;
   /** Say `yo` and start listening. Called again after {@link DevtoolsClient.close}, it reconnects. A `yo` whose send
-   *  throws leaves the client in `error`, holding the transport's message, and a later call tries again. */
+   *  throws leaves the client in `error`, holding the transport's message, and a later call tries again. A page that
+   *  says no `sup` within 5 seconds leaves it in `error` too, rejecting what is pending. */
   open(): void;
   /** Say `bye` and stop listening. Pending requests reject. It closes even when sending the `bye` throws. */
   close(): void;
@@ -61,10 +62,19 @@ interface Pending {
   reject(err: Error): void;
 }
 
-function rejectAll(pending: Map<number, Pending>, err: Error): void {
-  for (const p of pending.values()) p.reject(err);
+/** Take every pending request out of `pending`, to settle once the state that ended them is published: a subscriber
+ *  that reopens on hearing it issues requests this end must leave alone. */
+function takeAll(pending: Map<number, Pending>): Pending[] {
+  const taken = [...pending.values()];
   pending.clear();
+  return taken;
 }
+
+const messageOf = (err: unknown): string => (err instanceof Error ? err.message : String(err));
+
+/** How long an opened connection waits for the page's `sup` before ending with {@link NO_HOOK}. */
+const HANDSHAKE_TIMEOUT_MS = 5000;
+const NO_HOOK = 'no devtools hook on the page answered';
 
 /** Reject what is pending about a root that went: the page never answers one, and the relay drops one in flight to a
  *  frame that went. */
@@ -101,10 +111,18 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
     listeners.emit();
   };
 
-  // The page will not answer this connection again: it refused it, or serves another panel in its place.
+  let stopHandshake: (() => void) | null = null;
+  const settleHandshake = (): void => {
+    stopHandshake?.();
+    stopHandshake = null;
+  };
+
+  // The page will not answer this connection again: it refused it, serves another panel in its place, or never answered.
   const end = (message: string): void => {
+    settleHandshake();
+    const lost = takeAll(pending);
     set({ status: 'error', kitVersion: null, roots: [], error: message });
-    rejectAll(pending, new Error(message));
+    for (const p of lost) p.reject(new Error(message));
   };
   const replaced = (): void => end('another devtools panel connected to this page in place of this one');
 
@@ -118,6 +136,7 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
     }
     switch (m.type) {
       case 'sup':
+        settleHandshake();
         set({ status: 'connected', kitVersion: m.kitVersion, roots: m.roots, error: null });
         dropFor(pending, (id) => !m.roots.some((r) => r.id === id));
         return;
@@ -172,13 +191,15 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
       session = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
       off = transport.onMessage(receive);
       const before = state;
+      // A page with no hook never answers the yo; requests made meanwhile wait on the handshake, so it must end.
+      stopHandshake = after(HANDSHAKE_TIMEOUT_MS, () => end(NO_HOOK));
       try {
         transport.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL, session });
       } catch (err) {
         // Nothing is listening for this connection, so stop hearing the transport and leave a retry possible.
         off();
         off = null;
-        set({ status: 'error', error: (err as Error).message });
+        end(messageOf(err));
         return;
       }
       // Announced only once the yo is out, so a request made on hearing it follows the yo. A transport that
@@ -195,8 +216,10 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
         off();
         off = null;
       }
+      settleHandshake();
+      const lost = takeAll(pending);
       set({ status: 'closed', kitVersion: null, roots: [], error: null });
-      rejectAll(pending, new Error('the devtools connection is closed'));
+      for (const p of lost) p.reject(new Error('the devtools connection is closed'));
     },
   };
 }

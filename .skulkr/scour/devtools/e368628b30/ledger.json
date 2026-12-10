@@ -141,6 +141,51 @@
    "at": "2026-11-29T02:04:06.612Z",
    "matcher": "claude-opus-5-5",
    "findings": 4
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.138514,
+   "minutes": 0.1497,
+   "at": "2026-12-05T00:26:18.903Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "de0cefd2b21863013c47074631217af414c4082a",
+   "findings": 1
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.24143240000000002,
+   "minutes": 2.01905,
+   "at": "2026-12-05T19:05:35.514Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.2106832,
+   "minutes": 1.3379,
+   "at": "2026-12-05T19:06:56.077Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3284308,
+   "minutes": 2.2032333333333334,
+   "at": "2026-12-05T19:09:08.597Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
   }
  ],
  "defects": [
@@ -190,16 +235,24 @@
    "id": "D2",
    "claim": "open() publishes 'connecting' before sending yo, so a subscriber's request() goes out before the handshake and never gets a reply",
    "where": "packages/devtools/src/client.ts:170 (open)",
-   "severity": "low",
+   "severity": "medium",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    13,
+    14
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     13,
+     14
     ]
-   }
+   },
+   "scenario": "Subscribe before opening a client over the extension panel transport and request a known root when the client reports connecting. The request is sent before yo. The extension transport clears its request ID map when yo is sent, so it ignores the earlier request's asynchronous reply, including a refusal. A later sup listing the root leaves the client's promise pending. The request should wait for the handshake or reject promptly.",
+   "cause": "request treats connecting as ready to send",
+   "size": "function",
+   "confidence": "sure"
   },
   {
    "id": "D3",
@@ -333,7 +386,7 @@
    "id": "D8",
    "claim": "close() does nothing after a yo whose send threw, so the client never reaches the closed state",
    "where": "packages/devtools/src/client.ts:182 (close)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "`open()` with a transport whose `send` throws → the catch sets `off = null` and status `error`. A caller then calls `close()` (e.g. `useDevtoolsClient`'s effect cleanup on unmount, or a caller following the `DevtoolsClientState` doc, \"until the client is closed and opened again\") → `if (!off) return` exits early, so status stays `error`, and `request` keeps rejecting with the transport's message instead of \"the devtools connection is closed\". Separately, a `close()` after a page error (`requestId: null`) sets `status: 'closed'` but leaves `error` holding the old message, because the patch omits `error: null`. The result is a closed state that still reports an error. A closed client should read `{ status: 'closed', error: null }` whichever way it got there.",
    "fix": [
     "packages/devtools/src/client.ts"
@@ -344,12 +397,20 @@
    "firstOccasion": 6,
    "sightings": [
     6,
-    11
+    11,
+    13,
+    14,
+    15
    ],
    "sources": {
     "claude": [
      6,
      11
+    ],
+    "codex": [
+     13,
+     14,
+     15
     ]
    }
   },
@@ -357,20 +418,26 @@
    "id": "D9",
    "claim": "useDevtoolsClient gives no server snapshot, so rendering DevtoolsPanel on the server throws",
    "where": "packages/devtools/src/hooks.ts:15 (useDevtoolsClient)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "a page that server-renders (or prerenders) a component holding `<DevtoolsPanel>` → `useSyncExternalStore(client.subscribe, client.state)` has no third `getServerSnapshot` argument, so React throws \"Missing getServerSnapshot\" during the server render. It should render the initial `closed` state, e.g. by passing `client.state` as the third argument too.",
    "size": "line",
    "cause": "missing getServerSnapshot",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 6,
    "sightings": [
     6,
-    9
+    9,
+    13,
+    14
    ],
    "sources": {
     "claude": [
      6,
      9
+    ],
+    "codex": [
+     13,
+     14
     ]
    },
    "fix": [
@@ -427,18 +494,24 @@
    "id": "D12",
    "claim": "createInPagePanelTransport(null) leaves its client stuck at 'connecting'",
    "where": "packages/devtools/src/inPageTransport.ts:20 (createInPagePanelTransport → send)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "`installDevtoolsHook()` returns null (or a caller passes `null`). A `yo` isn't connected to any page, `panel.send` delivers it to nobody, and the client says \"Connecting…\" forever with no error. The send should throw (the client turns a throwing `yo` into `status: 'error'`) or the transport should report that no hook is present.",
-   "size": "line",
+   "size": "function",
    "cause": "a missing hook is silently ignored on `yo`",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 10,
    "sightings": [
-    10
+    10,
+    13,
+    14
    ],
    "sources": {
     "claude": [
      10
+    ],
+    "codex": [
+     13,
+     14
     ]
    }
   },
@@ -446,7 +519,7 @@
    "id": "D13",
    "claim": "A connection-level error keeps the client's roots, while replaced() clears them, so the two connection-over paths leave different state",
    "where": "packages/devtools/src/client.ts:132 (receive, case 'error') vs client.ts:96 (replaced)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "after a requestId-null error, `state.roots` still lists the canvases, so `DevtoolsPanel` keeps the picker enabled and every tab mounted, each view showing a rejection message, while the bar shows the error; after a replacement the same \"connection is over\" state shows \"Not connected.\" with no roots. `kitVersion` is likewise kept on one path and nulled on the other. One decision answered two ways.",
    "fix": [
     "packages/devtools/src/client.ts"
@@ -456,11 +529,275 @@
    "confidence": "sure",
    "firstOccasion": 11,
    "sightings": [
-    11
+    11,
+    13,
+    15
    ],
    "sources": {
     "claude": [
      11
+    ],
+    "codex": [
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A synchronous throw from the polling callback skips the next frame request, freezing the readout while the poll still appears enabled",
+   "where": "packages/devtools/src/hooks.ts:83 (polling hook)",
+   "severity": "low",
+   "scenario": "poll callback throws synchronously; next frame never requested; readout stops updating until poll restarts",
+   "size": "line",
+   "cause": "next frame requested after callback",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A subscriber can close the client during the connecting notification, after which open still sends a handshake that leaves a page session open.",
+   "where": "packages/devtools/src/client.ts:171 (createDevtoolsClient.open)",
+   "severity": "medium",
+   "scenario": "Subscribe before opening and call close when the client reports connecting, as when the owner cancels the connection. The subscriber removes the listener and sends bye before yo. Once it returns, open still sends yo, creating a page session with no listening client. A later close returns immediately, so the page session keeps its root subscriptions. The canceled open should leave both ends closed.",
+   "size": "function",
+   "cause": "handshake proceeds after synchronous state notification invalidates the open",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A throw while sending the handshake leaves pending requests unsettled.",
+   "where": "packages/devtools/src/client.ts:174 (createDevtoolsClient.open)",
+   "severity": "medium",
+   "scenario": "A custom transport queues outbound requests, and a subscriber requests a known root on the connecting notification. If sending yo throws, open removes the listener and publishes error while leaving the request pending. Calling close then returns at the missing-listener guard, leaving the promise pending and the status at error. The failed open should settle the request, and close should move the client to closed.",
+   "size": "function",
+   "cause": "failure clears the listener without settling requests, and close equates listener presence with client state",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Closing a connection can reject requests issued by its replacement.",
+   "where": "packages/devtools/src/client.ts:190 (createDevtoolsClient.close)",
+   "severity": "medium",
+   "scenario": "A state subscriber reacts to closed by reopening, and asks for state when the new connection's greeting arrives synchronously. If the transport delivers the new request's reply asynchronously, the request is still pending when the original close resumes and rejects it with \"the devtools connection is closed.\" The original close should settle only requests from the connection it closed.",
+   "size": "function",
+   "cause": "closing drains the shared pending map after publishing the closed state",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "An incompatible greeting displaces the working in-page panel.",
+   "where": "packages/devtools/src/inPageTransport.ts:18 (createInPagePanelTransport)",
+   "severity": "medium",
+   "scenario": "A working panel shares the transport with a consumer that sends a yo with an older protocol. The transport closes the working session before the page validates the greeting. The incompatible consumer gets a refusal, but the original panel still shows connected because it receives neither a replacement greeting nor a session error. Its subsequent requests cannot be served. An incompatible greeting should preserve the working session, as on the window transport.",
+   "size": "function",
+   "cause": "transport replaces the session before checking protocol compatibility",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Closing one in-page panel can clear another panel's active overlays.",
+   "where": "packages/devtools/src/inPageTransport.ts:19 (createInPagePanelTransport)",
+   "severity": "medium",
+   "scenario": "Two panel instances each create their own in-page transport over the same hook, and both enable an overlay on the same canvas. Both page sessions retain their overrides, but the canvas holds one override value. Closing the first panel calls setOverride(null), clearing the second panel's overlay while it is still connected. The active panel's override should survive teardown of the other panel.",
+   "fix": [
+    "packages/devtools/src/page/session.ts",
+    "packages/devtools/src/page/hook.ts"
+   ],
+   "size": "design",
+   "cause": "per-session ownership over a shared single override slot",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A narrow panel hides the connection failure message.",
+   "where": "packages/devtools/src/DevtoolsPanel.module.css:39 (.status)",
+   "severity": "low",
+   "scenario": "Open the panel in a narrow sidebar and receive a protocol mismatch or session replacement message. The canvas picker shares the row, and the status is clipped to one ellipsized line. There is no expansion, tooltip, or alternate visible rendering, so a sighted user cannot read the full failure reason from the panel. The full error should be available within the narrow layout.",
+   "fix": [
+    "packages/devtools/src/DevtoolsPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "connection details are rendered only in a clipped status label",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A failed lazy import becomes an unhandled promise rejection.",
+   "where": "packages/devtools/src/mount.tsx:24 (lazyDevtools.attach)",
+   "severity": "medium",
+   "scenario": "A mounted canvas requests the lazy hook chunk after a dev server refresh invalidates the chunk URL. The import rejects, its handler throws into a discarded promise, and the canvas stays unregistered while the browser emits unhandledrejection. The lazy attach should handle and surface the failure without leaving an unhandled rejection.",
+   "size": "function",
+   "cause": "detached promise chain rethrows the load error",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A transport that throws null leaves the client stuck connecting.",
+   "where": "packages/devtools/src/client.ts:178 (createDevtoolsClient)",
+   "severity": "low",
+   "scenario": "A transport forwards a failure reason such as null from an adapter by throwing it during yo. The catch unsubscribes, then reading null.message throws a TypeError before the client can enter error. A thrown string similarly produces an undefined error message.",
+   "size": "line",
+   "cause": "unchecked cast of a thrown value",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Requests remain pending indefinitely when the handshake receives no response.",
+   "where": "packages/devtools/src/client.ts:154 (createDevtoolsClient.request)",
+   "severity": "medium",
+   "scenario": "Connect a window transport on a page without an installed hook, then ask for a known root from a previous connection. postMessage succeeds but nothing answers yo or the read, and the read remains in pending until the caller closes the client. Further reads accumulate in the map. A request issued before a connection is ready needs to reject or wait for a handshake that can fail.",
+   "size": "design",
+   "cause": "requests admitted without an established session",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Importing the protocol entry loads core at runtime.",
+   "where": "packages/devtools/src/protocol.ts:10 (protocol barrel)",
+   "severity": "medium",
+   "scenario": "Import isPanelMessage from the documented standalone protocol entry in an extension worker. Its validator imports DEBUG_FEATURES from the root of @weasel-js/core at runtime. The library build externalizes core, so protocol consumers must resolve and load the core module graph despite the entry's explicit no-core contract.",
+   "fix": [
+    "packages/devtools/src/page/messageShape.ts"
+   ],
+   "size": "design",
+   "cause": "runtime overlay validation depends on the core barrel",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The WebGL test stub shares one device and context-loss target across separate canvases.",
+   "where": "packages/devtools/src/testing/mountCanvas.tsx:17 (stubWebGL)",
+   "severity": "low",
+   "scenario": "Mount two canvases to test inspecting them separately. Both get the same recording WebGL2 context, so openWebGL reuses the same device and listens for loss on the same gl.canvas event target. Simulating loss on one mocked context reaches both renderers, whereas two real canvases have independent contexts and loss events.",
+   "size": "function",
+   "cause": "a single recorder backs every canvas",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
     ]
    }
   }
@@ -482,7 +819,16 @@
    "after": 11,
    "from": "4e942ad906f17bd924849e04310282b5e00717a9",
    "to": "4e942ad906f17bd924849e04310282b5e00717a9"
+  },
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "fixed",
+   "after": 15,
+   "from": "4e942ad906f17bd924849e04310282b5e00717a9",
+   "to": "b15c8c723d802acdd1ed15fe755fe1d17f2499b7",
+   "changed": true
   }
  ],
- "reviewAt": "4e942ad906f17bd924849e04310282b5e00717a9"
+ "reviewAt": "b15c8c723d802acdd1ed15fe755fe1d17f2499b7"
 }

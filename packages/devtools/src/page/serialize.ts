@@ -153,10 +153,11 @@ export function serialize(value: unknown, limits: SerializeLimits = {}): Seriali
   const open = new Set<object>();
 
   const more = (count: number): SerializedValue => tagged({ $type: 'more', count: count - items });
+  const clip = (s: string): string => (s.length > chars ? `${s.slice(0, codePointFloor(s, chars))}…` : s);
 
   const walk = (v: unknown, level: number): SerializedValue => {
     switch (typeof v) {
-      case 'string': return v.length > chars ? `${v.slice(0, codePointFloor(v, chars))}…` : v;
+      case 'string': return clip(v);
       case 'number':
         return Number.isFinite(v) ? v : tagged({ $type: 'number', value: String(v) as 'NaN' | 'Infinity' | '-Infinity' });
       case 'boolean': return v;
@@ -166,7 +167,7 @@ export function serialize(value: unknown, limits: SerializeLimits = {}): Seriali
       case 'function': return tagged({ $type: 'function', name: v.name || 'anonymous' });
     }
     if (v === null) return null;
-    if (v instanceof Threw) return tagged({ $type: 'threw', value: describeThrown(v.error) });
+    if (v instanceof Threw) return tagged({ $type: 'threw', value: clip(describeThrown(v.error)) });
     const obj = v as object;
     if (open.has(obj)) return tagged({ $type: 'cycle' });
     if (level >= depth) return tagged({ $type: 'depth' });

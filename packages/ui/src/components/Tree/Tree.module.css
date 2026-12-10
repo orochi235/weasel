@@ -16,7 +16,7 @@
 
 /* Folded by its branches' leading glyphs, the gutter holds one and the space after it, and the glyph hangs in it as the mark would. */
 .tree[data-fold='leading'] {
-  --tree-mark: var(--wzl-tree-fold-size, 16px);
+  --tree-mark: var(--wzl-tree-fold-size, var(--wzl-tree-leading-size, 16px));
   --tree-gutter: calc(var(--tree-mark) + var(--wzl-space-3));
 }
 
@@ -36,6 +36,12 @@
 .tree[data-hang]:not([data-guides]) .item:not([data-branch]) > .row .leading {
   inline-size: var(--tree-hung);
   margin-inline-start: calc(-1 * (var(--tree-hung) + var(--wzl-space-2)));
+}
+
+/* Folded by leading glyphs, a leaf's hangs where a branch's fold glyph does, in the same box. */
+.tree[data-hang][data-fold='leading']:not([data-guides]) .item:not([data-branch]) > .row .leading {
+  inline-size: var(--tree-mark);
+  margin-inline: calc(-1 * var(--tree-gutter)) calc(var(--wzl-space-3) - var(--wzl-space-2));
 }
 
 /* One gutter, so a child's mark sits under its parent's label. */
@@ -158,7 +164,7 @@
 
 .leading[data-tree-twisty] {
   cursor: pointer;
-  width: var(--wzl-tree-leading-size, var(--wzl-tree-fold-size, 16px));
+  width: var(--tree-mark);
   /* The row's gap is narrower than the gutter leaves after the glyph: the label starts where the gutter ends. */
   margin-inline: calc(-1 * var(--tree-gutter)) calc(var(--wzl-space-3) - var(--wzl-space-2));
 }

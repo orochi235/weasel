@@ -5405,3 +5405,23 @@ Calls the lanes made without a ruling:
   evicted some of the mode's edits, takes those back with one new undo entry labeled `Discard`, so the document returns
   to where it stood at entry though the history cannot. Keeping them applied and reporting a partial discard was the
   alternative.
+## Audit scour fix 594 (2026-12-09): Menu, Tree, and open questions
+
+- 2026-12-09 (the fixer's call): a `Tree`'s `onRowKeyDown` is not called for a key on a disabled row, or on any row of
+  a disabled tree, since what a consumer binds there (a rename, a delete) acts on the row as an activation would.
+  Calling it and leaving the consumer to check `disabled` itself, as `LayerList` does for a held tree, was the
+  alternative (ui.components.Tree D1).
+- 2026-12-09 (question, not fixed): should a drag begun in a `Tree` and let go off the tree's box land nowhere, as a
+  drop from outside does (`useOutsideDrop`)? Today it snaps to the nearest row and moves. Refusing it also refuses a
+  drop in the empty space below the last row, a common way to move a row to the end, and every jsdom drag test that
+  leaves the tree's box unmeasured (`LayerList`'s, `prefs-editor`'s) would need one (ui.components.Tree D4).
+
+## Audit scour fix 610 (2026-12-09): diagram edges and layout, open questions
+
+- 2026-12-09 (question, not fixed): `diagram.effect.runner` D3: `runPipeline`'s documentation says a throwing `show` or
+  `preview` sets its stage's error and withholds its outputs from the stages after it, so a run's results depend on
+  whether `previews` is on. Should valid outputs flow downstream even when their preview fails, reversing that
+  documented contract?
+- 2026-12-09 (question, not fixed): `diagram.layered.placement` D1: chains can cross an unheld pin's real box. Should
+  unheld pins become obstacles during ordering and placement, or should other chains be rerouted around a pin's box
+  afterward? Dropping the waypoints of chains that cross a pin would not guarantee clearance.

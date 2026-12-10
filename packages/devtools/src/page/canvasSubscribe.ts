@@ -73,14 +73,22 @@ export function subscribeCanvas(
   return () => { offView(); offInspection(); };
 }
 
+/** Whether `r` may change the name `el` is listed under: a label attribute on it or an ancestor, or a move that
+ *  gives it other ancestors. */
+const touchesLabel = (r: MutationRecord, el: Node): boolean => (r.type === 'attributes'
+  ? r.target.contains(el)
+  : Array.prototype.some.call(r.addedNodes, (n: Node) => n.contains(el)));
+
 /** Call `listener` whenever the name `el` is listed under may have changed: an `aria-label` or `id` on it or an
- *  ancestor. Returns the stop. */
+ *  ancestor, or `el` moved under other ancestors. Returns the stop. */
 function watchLabelAttributes(el: HTMLElement | null, listener: () => void): () => void {
   if (!el || typeof MutationObserver === 'undefined') return () => {};
   const observer = new MutationObserver((records) => {
-    if (records.some((r) => r.target.contains(el))) listener();
+    if (records.some((r) => touchesLabel(r, el))) listener();
   });
-  observer.observe(el.ownerDocument.documentElement, { subtree: true, attributes: true, attributeFilter: ['aria-label', 'id'] });
+  observer.observe(el.ownerDocument.documentElement, {
+    subtree: true, childList: true, attributes: true, attributeFilter: ['aria-label', 'id'],
+  });
   return () => observer.disconnect();
 }
 

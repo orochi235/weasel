@@ -1,0 +1,400 @@
+{
+ "area": "ui.components.Tree",
+ "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "files": [
+  "packages/ui/src/components/Tree/RowTip.tsx",
+  "packages/ui/src/components/Tree/Tree.fixtures.ts",
+  "packages/ui/src/components/Tree/Tree.module.css",
+  "packages/ui/src/components/Tree/Tree.stories.module.css",
+  "packages/ui/src/components/Tree/Tree.stories.tsx",
+  "packages/ui/src/components/Tree/Tree.tsx",
+  "packages/ui/src/components/Tree/TreeGhost.tsx",
+  "packages/ui/src/components/Tree/TreeRow.tsx",
+  "packages/ui/src/components/Tree/TreeRowLead.tsx",
+  "packages/ui/src/components/Tree/index.ts",
+  "packages/ui/src/components/Tree/tree.fixture.ts",
+  "packages/ui/src/components/Tree/treeDropAt.ts",
+  "packages/ui/src/components/Tree/treeFilter.ts",
+  "packages/ui/src/components/Tree/treeGridKeys.ts",
+  "packages/ui/src/components/Tree/treeGuide.module.css",
+  "packages/ui/src/components/Tree/treeKeyboardMove.ts",
+  "packages/ui/src/components/Tree/treeMoves.ts",
+  "packages/ui/src/components/Tree/treeRowKeys.ts",
+  "packages/ui/src/components/Tree/treeRowPointer.ts",
+  "packages/ui/src/components/Tree/treeTypes.ts",
+  "packages/ui/src/components/Tree/treeUtils.ts",
+  "packages/ui/src/components/Tree/useOutsideDrop.ts",
+  "packages/ui/src/components/Tree/useRowTip.ts",
+  "packages/ui/src/components/Tree/useTreeDrag.ts",
+  "packages/ui/src/components/Tree/useTreeNav.ts",
+  "packages/ui/src/components/Tree/useTreeSelection.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.23340860000000002,
+   "minutes": 0.1989,
+   "at": "2026-12-05T17:03:48.629Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.6450410000000002,
+   "minutes": 3.36445,
+   "at": "2026-12-05T17:07:18.947Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.9204228,
+   "minutes": 3.705233333333333,
+   "at": "2026-12-05T17:11:10.302Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 1.3442156,
+   "minutes": 2.6210500000000003,
+   "at": "2026-12-05T17:13:48.877Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 1.0303056000000002,
+   "minutes": 3.2023166666666665,
+   "at": "2026-12-05T17:17:01.537Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.8243266,
+   "minutes": 2.8018833333333335,
+   "at": "2026-12-05T17:19:52.427Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.8018246,
+   "minutes": 2.1784833333333333,
+   "at": "2026-12-05T17:22:03.680Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Disabled but focusable tree rows still call the consumer's key hook, so bound commands (e.g. rename) run on them",
+   "where": "packages/ui/src/components/Tree/treeRowKeys.ts:27 (row key handler, hook forwarded at Tree.tsx:124)",
+   "severity": "low",
+   "scenario": "A disabled row is focused and the user presses a key bound through the consumer's key hook (e.g. rename); the consumer's command runs on the disabled row",
+   "fix": [
+    "packages/ui/src/components/Tree/treeRowKeys.ts"
+   ],
+   "size": "line",
+   "cause": "no disabled check before calling consumer key hook",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "In a tree with onMove, a Cmd/Ctrl/Alt click on an href row never reaches the link, so the browser opens nothing",
+   "where": "packages/ui/src/components/Tree/useTreeDrag.ts:204 (onPointerDown, onClick)",
+   "severity": "medium",
+   "scenario": "`<Tree onMove={…} nodes={[{ id: 'a', label: 'A', href: '/a' }]} />`, Cmd-click row A. `startThresholdDrag` is opened with `origin: box` and the default `captureAt: 'press'`, so the tree's list captures the pointer at the press (pointerSession.ts:215). The release is retargeted to the list, and the click that follows lands on the list, the common ancestor, never on the `<a>` (thresholdDrag.ts:19-20 says exactly this). `onClick` returns early \"leaving it to the browser\", but the anchor's activation behavior never runs: no new tab, and no activation either. The promise in `TreeNode.href` (\"a click with Cmd, Ctrl or Alt … are left to the browser\") holds only in a tree that does not drag. Tree.href.test.tsx:83-92 hides it by dispatching the click on the anchor itself, which a real browser does not do under capture.",
+   "fix": [
+    "packages/ui/src/components/Tree/useTreeDrag.ts",
+    "packages/ui/src/components/Tree/Tree.href.test.tsx"
+   ],
+   "size": "function",
+   "cause": "pointer captured at press retargets the link's click",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "claude": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "In a tree with onMove, a plain click on an href row leaves focus on the <a>, so the row's keys stop working",
+   "where": "packages/ui/src/components/Tree/useTreeDrag.ts:204 (onPointerDown, onClick); packages/ui/src/components/Tree/TreeRowLead.tsx:58 (TreeRowBox)",
+   "severity": "medium",
+   "scenario": "a plain `Tree` (not a treegrid) with `onMove` and a row with `href`; click the row, then press ArrowDown. The `<a>` has `tabIndex={-1}`, so the press focuses it, not the `li`. In a tree that does not drag, `TreeRowBox`'s click handler moves focus to the `li`. Here the drag's `swallowNextClick` stops that click, and `onClick` calls `onPress` without moving focus. Keydown then fires with the `<a>` as target, and `rowKeyDown` returns at `e.target !== e.currentTarget` (treeRowKeys.ts:26). The `li`'s `onFocus` also ignored the focus (treeRowPointer.ts:38), so the roving tab stop doesn't move. Expected: focus lands on the treeitem, as it does without `onMove`.",
+   "fix": [
+    "packages/ui/src/components/Tree/useTreeDrag.ts",
+    "packages/ui/src/components/Tree/TreeRowLead.tsx"
+   ],
+   "size": "function",
+   "cause": "focus redirect lives only in the click the drag swallows",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A drag that starts in the tree and is released far outside it still moves the rows, though a drop from outside is refused when it lands off the box",
+   "where": "packages/ui/src/components/Tree/useTreeDrag.ts:167 (update) and :195 (onEnd)",
+   "severity": "medium",
+   "scenario": "a tree with `onMove` and no `onDragOutside` (the default). Drag a row 300px off the side of the tree, or far below it, and let go to abandon the drag. `taken` is false, so `resolve` runs `dropAt` on the off-box point, and `resolveDrop` snaps it to the nearest row and level. The mark stays drawn, and the release calls `onMove`. `useOutsideDrop.hitAt` makes the opposite choice and returns `null` for any point off the tree's box (useOutsideDrop.ts:35). So the same question, whether a point off the box lands anywhere, gets two answers. Expected: off the box, no mark and no move, unless `onDragOutside` takes the drop.",
+   "fix": [
+    "packages/ui/src/components/Tree/useTreeDrag.ts"
+   ],
+   "size": "function",
+   "cause": "no off-box test on the internal drag path",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    7
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "With foldBy=\"leading\", a branch that has no leading gets no fold control at all",
+   "where": "packages/ui/src/components/Tree/TreeRowLead.tsx:31 (TreeRowLead)",
+   "severity": "low",
+   "scenario": "`<Tree foldBy=\"leading\" pressFolds={false} nodes={[{ id: 'b', label: 'B', children: [...] }]} />`, where the node has no `leading`. `foldBy === 'twisty'` is false, so no twisty is drawn, and `leading != null` is false, so no foldable glyph is drawn either. A pointer user has nothing to click to open B (only the arrow keys fold it). Its label also starts at the full gutter with nothing in it. Expected: a fallback fold mark, or a branch lead that folds anyway.",
+   "size": "line",
+   "cause": "fold handle gated on `leading != null`",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "claude": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "With hang and foldBy=\"leading\", a leaf's hung glyph does not line up with the column of branch glyphs",
+   "where": "packages/ui/src/components/Tree/Tree.module.css:37 (.tree[data-hang] … .leading)",
+   "severity": "low",
+   "scenario": "`hang` + `foldBy=\"leading\"`, both glyphs 16px. A branch's glyph starts at `-gutter`, x = 0 of the row's content box. The leaf's hung glyph starts at `gutter − hung − space-2` = `space-3 − space-2`. Leaf glyphs therefore sit that far right of the branch glyphs at the same level. A leaf's hung glyph has no rule for the `leading` gutter, which is `mark + space-3`. The twisty case sizes `.twisty` to `gutter − space-2`, so its glyphs line up there.",
+   "size": "line",
+   "cause": "hang offset assumes the twisty gutter's `space-2`",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The forwarded ref is null while the tree shows its empty state",
+   "where": "packages/ui/src/components/Tree/Tree.tsx:101 and :116",
+   "severity": "low",
+   "scenario": "`<Tree ref={r} nodes={[]} empty=\"No matches\" />` (a filter with no hits, as in the Filtered story). The empty `div` takes no ref, so `treeEl.current` is `null`, and `useImperativeHandle` hands the consumer `null`. The comment at :99 says the element behind the ref changes when the tree swaps with the empty state, but no element is behind it. A consumer that measures or focuses the tree through the ref gets `null` while it is filtered empty.",
+   "size": "line",
+   "cause": "empty-state div not given `treeEl`",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    6,
+    7
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Tree/Tree.tsx"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "RowTip restarts its rest timer on every render that passes a JSX `why`, because the effect depends on the `why` object's identity",
+   "where": "packages/ui/src/components/Tree/RowTip.tsx:15 (useEffect deps [rowId, why])",
+   "severity": "low",
+   "scenario": "a menu passes `why={<>Needs a selection</>}` or any element built in render. Each render of the host makes a new `why`, so the effect reruns and `rowTip.rest` cancels the pending `after(restMs)` and starts again. A host that re-renders more often than every 300 ms (a hover state, a live value) never shows the tooltip. The effect is meant to fire when what is shown changes, not on element identity.",
+   "fix": [
+    "packages/ui/src/components/Tree/RowTip.tsx"
+   ],
+   "size": "function",
+   "cause": "effect keyed on ReactNode identity",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    7
+   ],
+   "sources": {
+    "claude": [
+     3,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Under foldBy=\"leading\", a branch's label stops lining up with its leaves' labels when --wzl-tree-leading-size differs from the fold size",
+   "where": "packages/ui/src/components/Tree/Tree.module.css:147 (.leading[data-tree-twisty]) and :19 (.tree[data-fold='leading'])",
+   "severity": "low",
+   "scenario": "a host sets `--wzl-tree-leading-size: 20px` and leaves `--wzl-tree-fold-size` unset. The gutter is still `16px + space-3`. The branch's fold glyph is `20px` wide, pulled back by the gutter, with `space-3 − space-2` after it and the row gap. The branch's label starts at `20px + space-3`, and a leaf's at the gutter, `16px + space-3`. Branch labels sit 4 px right of their sibling leaves, which defeats the alignment the gutter exists for.",
+   "fix": [
+    "packages/ui/src/components/Tree/Tree.module.css"
+   ],
+   "size": "line",
+   "cause": "gutter and glyph width read different custom properties",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A press in a leaf's twisty gutter can't start a drag",
+   "where": "packages/ui/src/components/Tree/useTreeDrag.ts:155 (onPointerDown); packages/ui/src/components/Tree/TreeRowLead.tsx:29",
+   "severity": "low",
+   "scenario": "under the default `foldBy=\"twisty\"`, every row draws the gutter span with `data-tree-twisty=\"\"`, leaves included, which have no mark and no click handler. `onPointerDown` returns on `closest('[data-tree-twisty]')`, so a press in the leftmost 13 px of a leaf row activates it on release but never drags. Only a branch's mark should be exempt.",
+   "fix": [
+    "packages/ui/src/components/Tree/TreeRowLead.tsx"
+   ],
+   "size": "line",
+   "cause": "twisty marker attribute set on leaves too",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "When the tree becomes held mid-drag, onMove is dropped but onCopy, onLink and onDropOutside still fire",
+   "where": "packages/ui/src/components/Tree/Tree.tsx:91 (Tree → useTreeDrag options)",
+   "severity": "low",
+   "scenario": "a drag is in flight, and a `Disabled`/`ReadOnly` scope or the `readOnly` prop turns on before the release (for example, a save starts). `onMove` is passed as `hold.refuses ? undefined : move`, so a move release does nothing. But `onCopy`, `onLink` and `onDropOutside` are passed through raw, and `useTreeDrag`'s `onEnd` reads them from `o.current`. Releasing with Alt held still calls `onCopy` on a held tree, and a release outside still calls `onDropOutside`. The Held docs say that under a hold nothing moves, by drag or by key.",
+   "fix": [
+    "packages/ui/src/components/Tree/Tree.tsx",
+    "packages/ui/src/components/Tree/useTreeDrag.ts"
+   ],
+   "size": "line",
+   "cause": "hold gates only `onMove`",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "claude": [
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A row's blur closes the tooltip that another row opened under the pointer",
+   "where": "packages/ui/src/components/Tree/treeRowPointer.ts:42 (bindRowPointer → onBlur)",
+   "severity": "low",
+   "scenario": "keyboard focus is on row A. The pointer rests on row B, which has a `tooltip`, so B's tooltip opens (`rowTip` holds B). The user presses Tab to leave the tree, or focus moves away by script. A's `onBlur` calls `rowTip.clear()` unconditionally, and B's tooltip closes while the pointer is still resting on B. The tooltip does not reopen until the pointer leaves B and comes back. `onBlur` should clear only a tip that is A's own (`rowTip.tip?.id === node.id`), as focus opened it.",
+   "size": "line",
+   "cause": "clear() not scoped to the blurring row's own tip",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "lines": 2103
+}

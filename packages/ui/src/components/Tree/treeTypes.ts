@@ -95,7 +95,7 @@ export interface TreeProps extends HoldProps {
   /** A row was activated — click, Enter or Space — with the modifiers held. */
   onAction?(id: string, mods: EventModifiers): void;
   /** A key pressed on a row itself, ahead of the tree's own keys: `preventDefault()` keeps the tree out. Keys on a
-   *  row's controls do not reach it. */
+   *  row's controls do not reach it, nor do keys on a disabled row or in a disabled tree. */
   onRowKeyDown?(id: string, e: KeyboardEvent<HTMLElement>): void;
   /** A right-click on a row. The handler decides whether the browser's menu is blocked. */
   onRowContextMenu?(id: string, e: MouseEvent<HTMLElement>): void;

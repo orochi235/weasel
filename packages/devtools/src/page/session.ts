@@ -11,6 +11,7 @@ import {
 import { isPanelMessage } from './messageShape';
 import { describeThrown } from './serialize';
 import type { DevtoolsRoot } from './root';
+import type { LayOverride } from './overrides';
 import type { PageTransport } from './transport';
 
 export type { DevtoolsSchedule };
@@ -22,6 +23,8 @@ export interface SessionHost {
   /** Hear roots come and go. Returns the unsubscribe. */
   onRoots(listener: (event: { added: DevtoolsRoot } | { removed: string }) => void): () => void;
   schedule: DevtoolsSchedule;
+  /** Lay a session's override over a root beside the other sessions', or take it away with null. */
+  lay: LayOverride;
 }
 
 export interface DevtoolsSession {
@@ -37,6 +40,8 @@ export interface Override {
   highlight: readonly string[];
 }
 
+let nextSeq = 1;
+
 /** `onClose` runs once, when the session closes: on the panel's `bye` or a call to `close`. */
 export function openSession(host: SessionHost, transport: PageTransport, onClose?: () => void): DevtoolsSession {
   // The `session` the panel's `yo` named, tagged on everything sent it so a panel sharing the channel ignores it.
@@ -50,12 +55,13 @@ export function openSession(host: SessionHost, transport: PageTransport, onClose
   const notices = createNotices(host.root, host.schedule, (m) => { if (!closed) send(m); });
   // Each override keeps its root: a removed root is gone from the host by the time the session hears of it.
   const overrides = new Map<string, { root: DevtoolsRoot; override: Override }>();
+  const me = { seq: 0 };
 
   const dropOverride = (rootId: string): void => {
     const held = overrides.get(rootId);
     if (!held) return;
     overrides.delete(rootId);
-    held.root.source.setOverride(null);
+    host.lay(held.root, me, null);
   };
 
   const steer = (root: DevtoolsRoot, change: Partial<Override>): void => {
@@ -66,7 +72,7 @@ export function openSession(host: SessionHost, transport: PageTransport, onClose
     };
     if (Object.keys(next.overlays).length === 0 && next.highlight.length === 0) return dropOverride(root.id);
     overrides.set(root.id, { root, override: next });
-    root.source.setOverride(next);
+    host.lay(root, me, next);
   };
 
   const offRoots = host.onRoots((event) => {
@@ -98,6 +104,7 @@ export function openSession(host: SessionHost, transport: PageTransport, onClose
   // A second `yo` is a new panel instance: whatever the one before laid over the canvas goes with it.
   const greet = (): void => {
     release();
+    me.seq = nextSeq++;
     greeted = true;
     for (const root of host.roots()) notices.follow(root);
     send({ type: 'sup', protocol: DEVTOOLS_PROTOCOL, kitVersion: VERSION, roots: host.roots().map((r) => r.info()) });

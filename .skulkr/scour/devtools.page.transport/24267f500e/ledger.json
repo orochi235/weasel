@@ -1,0 +1,426 @@
+{
+ "area": "devtools.page.transport",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/devtools/src/page/protocol.ts",
+  "packages/devtools/src/page/registry.ts",
+  "packages/devtools/src/page/root.ts",
+  "packages/devtools/src/page/serialize.ts",
+  "packages/devtools/src/page/session.ts",
+  "packages/devtools/src/page/transport.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.13531400000000002,
+   "minutes": 0.10983333333333334,
+   "at": "2026-12-05T00:27:08.268Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Two sessions steering one canvas overwrite each other's override, and when one session drops its override it erases the other's",
+   "where": "packages/devtools/src/page/session.ts:58 (openSession, steer / dropOverride)",
+   "severity": "medium",
+   "scenario": "the hook serves any number of sessions (`connect` per in-page transport, plus the window one). Each session keeps its own `overrides` map but writes the whole override with `root.source.setOverride(next)`, which `canvasRoot` passes to `inspection.setDebugOverride`, replacing whatever was there. Panel A turns on `hitboxes`, panel B highlights a node: B's write drops A's `hitboxes`. When either closes (or clears its last flag), `dropOverride` calls `setOverride(null)`, removing the other live panel's overlays and highlight while that panel still shows them as on. Should: the overrides of all live sessions on a root are merged (or owned by the root), and one session's close removes only its own part.",
+   "fix": [
+    "packages/devtools/src/page/session.ts",
+    "packages/devtools/src/page/root.ts",
+    "packages/devtools/src/page/hook.ts"
+   ],
+   "size": "design",
+   "cause": "per-session override written as the root's whole override",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "devtools.page",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D14",
+    "sightings": [
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Getter error text bypasses the serializer's string limit, so a long thrown message produces an oversized inspector response",
+   "where": "packages/devtools/src/page/serialize.ts:169",
+   "severity": "low",
+   "scenario": "A getter throws with a long error message while the caller supplies a small character limit; the full message is emitted",
+   "fix": [
+    "packages/devtools/src/page/serialize.ts"
+   ],
+   "size": "line",
+   "cause": "error branch skips string limit",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A throwing getter at an array index makes the serializer throw and fails the whole request instead of showing a placeholder",
+   "where": "packages/devtools/src/page/serialize.ts:177",
+   "severity": "medium",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "devtools.page",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A capped Map/Set preview spreads the entire collection before applying the item limit, costing time proportional to collection size",
+   "where": "packages/devtools/src/page/serialize.ts:184",
+   "severity": "low",
+   "scenario": "a node's data holds a `Map` of 1e6 entries. Each `get-node` spreads all 1e6 `[k, v]` pairs into an array, then keeps 100. The work and garbage grow with the map's size, not the cap, on every inspector refresh. Expected: iterate and stop after `items` entries, taking the count from `size`.",
+   "cause": "`[...entries()]` materialized before `slice(0, items)`",
+   "size": "function",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "devtools.page",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3,
+     5,
+     6,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "`serialize` doesn't recognize `Float16Array` as a typed array",
+   "where": "packages/devtools/src/page/serialize.ts:81 (TYPED / isTyped)",
+   "severity": "low",
+   "scenario": "a node's data holds `new Float16Array(1000)`, which current Chrome, Firefox and Safari ship. `isTyped` checks the tag against a fixed list that lacks `Float16Array`, so the value falls through to the plain-object path. It comes out as `{$class:'Float16Array', '0':…, …'99':…, $more:900}` instead of `{$type:'Float16Array', length:1000}` like every other typed array.",
+   "size": "line",
+   "cause": "hard-coded constructor list; `ArrayBuffer.isView && !DataView` alone already identifies a typed array",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "devtools.page",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D6",
+    "sightings": [
+     2,
+     5,
+     6,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "`DevtoolsRootInfo.label`'s doc gives a label order the code does not follow",
+   "where": "packages/devtools/src/page/protocol.ts:17 (DevtoolsRootInfo.label)",
+   "severity": "low",
+   "scenario": "the doc says the label is the canvas's `aria-label`, else its DOM id, else its root id. `labelOf` (attach.ts:21) also takes the nearest `<DevtoolsLabel>`'s value, then the nearest labeled ancestor's `aria-label`, before falling back to the root id (root.ts:107). A canvas inside a `<DevtoolsLabel value=\"Minimap\">` is listed as \"Minimap\", which the doc says can't happen.",
+   "size": "line",
+   "cause": "stale doc",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "devtools.page",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D8",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A non-Date object whose Symbol.toStringTag is 'Date' makes serialize throw, failing the whole request",
+   "where": "packages/devtools/src/page/serialize.ts:175 (serialize / walk)",
+   "severity": "low",
+   "scenario": "a node's `data` holds `{ [Symbol.toStringTag]: 'Date', ... }` (or a class that sets that tag). `tagOf(obj) === 'Date'` passes, then `(obj as Date).getTime()` throws a TypeError. `get-node` answers with an error instead of the node. Map and Set are told apart by their internal slot (`hasSlot`), so they are safe here; Date is not. It should check with `Date.prototype.getTime.call` inside a try, the way the Map/Set check works.",
+   "size": "line",
+   "cause": "toStringTag trusted instead of internal slot",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "devtools.page",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D9",
+    "sightings": [
+     3,
+     4,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The protocol-mismatch error can carry requestId: undefined, which the panel's own message check rejects",
+   "where": "packages/devtools/src/page/session.ts:107 (openSession / receive)",
+   "severity": "low",
+   "scenario": "a mismatched-protocol message posted with a `requestId` key whose value is undefined. Structured clone keeps undefined-valued keys, and `isPanelMessage` allows them through `optional`. `'requestId' in message` is then true and the error goes out with `requestId: undefined`. `isPageMessage` accepts only `null` or a safe integer for an error, so the panel drops the reply and never learns of the mismatch. Use `message.requestId ?? null`.",
+   "fix": [
+    "packages/devtools/src/page/session.ts"
+   ],
+   "size": "line",
+   "cause": "`in` check instead of a value check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "devtools.page",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D10",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "One action whose enabled or active predicate throws fails the whole get-registry",
+   "where": "packages/devtools/src/page/registry.ts:78 (actionOf)",
+   "severity": "low",
+   "scenario": "an app action's `enabled` or `active` predicate reads a dep that is not ready and throws. `checkEnabled` / `checkActive` inside `actionOf` throw out of `describeRegistry`, and the panel gets an error in place of the whole registry: every tool, action and dep. A throwing probe gets `[threw: …]` in `rootState`, and the same per-entry handling belongs here (for example `enabled: 'threw: …'`, `active: null`).",
+   "size": "function",
+   "cause": "no per-entry isolation",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "devtools.page",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D12",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A handler that throws a non-Error yields an `error` reply with no `message`, which the panel discards, so the request hangs",
+   "where": "packages/devtools/src/page/session.ts:125 (receive)",
+   "severity": "medium",
+   "scenario": "an app's `selection.set`, a tool's `setActive`, or anything `answer` reaches throws a string or a plain object (`throw 'not ready'`). `(err as Error).message` is `undefined`; the page sends `{type:'error', message: undefined}`; `isPageMessage` requires `typeof m.message === 'string'` and rejects it, so the panel never hears a reply and its pending request never settles. A `throw null` makes the catch itself throw a TypeError out of `receive`, into the transport's listener. Should: describe the thrown value as `rootState`'s probe path should too (`String(err)` guarded, as serialize's `describeThrown` does).",
+   "fix": [
+    "packages/devtools/src/page/session.ts",
+    "packages/devtools/src/page/handlers.ts",
+    "packages/devtools/src/page/serialize.ts"
+   ],
+   "size": "line",
+   "cause": "unchecked `as Error` cast on caught value",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "devtools.page",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D18",
+    "sightings": [
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "`get-registry` reports `shortcut: null` for every action whose keys come from its bindings",
+   "where": "packages/devtools/src/page/registry.ts:88 (actionOf)",
+   "severity": "low",
+   "scenario": "an action bound to `Mod+D` through its bindings with no display `shortcut` string (the common case; `Action.shortcut` is documented as only an override of \"the keys the action's bindings name\", see `actionItemShortcuts`/`actionShortcuts` in routing) shows no shortcut in the panel, while menus and palettes show `⌘D`. Tools in the same reply get their shortcut computed from live keys (`formatShortcut(shortcuts[id])`). Should: answer the action's shortcut through the same routine the kit's surfaces use (`actionShortcuts`/`actionItemShortcuts`), falling back to it when `action.shortcut` is absent.",
+   "size": "line",
+   "cause": "display override read in place of the kit's shortcut resolution",
+   "confidence": "likely",
+   "fix": [
+    "packages/devtools/src/page/registry.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "devtools.page",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D19",
+    "sightings": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A second `yo` on a live session keeps the previous panel instance's overrides instead of clearing them",
+   "where": "packages/devtools/src/page/session.ts:113 (openSession → receive, `yo` branch)",
+   "severity": "low",
+   "scenario": "a panel on a persistent transport (in-page or extension port) reloads and sends `yo` again on the same session. `greet` sends a fresh `sup`, but the overlays and highlight the old panel instance laid stay on the canvas. The new panel has no record of them and cannot see that they come from a panel override. Over the window transport, `serveWindow` closes the old session first, so overrides are dropped there: the two transports answer this differently.",
+   "fix": [
+    "packages/devtools/src/page/session.ts"
+   ],
+   "size": "line",
+   "cause": "re-greet does not reset session state",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "devtools.page",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D21",
+    "sightings": [
+     10
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "devtools.page",
+ "carried": {
+  "area": "devtools.page",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1668184,
+    "minutes": 0.14153333333333334,
+    "at": "2026-11-25T21:15:25.959Z",
+    "findings": 3
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.494169,
+    "minutes": 3.0151,
+    "at": "2026-11-29T05:15:07.896Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.7589438000000001,
+    "minutes": 2.2746,
+    "at": "2026-11-29T05:17:24.624Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 7
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.2101138,
+    "minutes": 2.4089666666666667,
+    "at": "2026-11-29T05:19:49.400Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.1762557999999999,
+    "minutes": 3.179033333333333,
+    "at": "2026-11-29T05:23:02.138Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.713095,
+    "minutes": 2.2255499999999997,
+    "at": "2026-11-29T05:25:15.960Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.7886432,
+    "minutes": 2.204616666666667,
+    "at": "2026-11-29T05:27:28.485Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 0.8660445999999999,
+    "minutes": 2.6108166666666666,
+    "at": "2026-11-29T05:30:06.724Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.7608712000000001,
+    "minutes": 2.2005,
+    "at": "2026-11-29T05:32:18.934Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 0.9343976,
+    "minutes": 2.5713,
+    "at": "2026-11-29T05:34:53.431Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 7
+   }
+  ]
+ },
+ "lines": 922,
+ "firstArea": "devtools.page_2"
+}

@@ -11,12 +11,17 @@ const FEATURES = [presets.selection];
 type Data = { label: string; paint?: () => void };
 type Pose = { x: number; y: number; width: number; height: number };
 
-/** Hands every canvas a recording WebGL2 context, since jsdom has none, and returns what puts
+/** Hands each canvas a recording WebGL2 context of its own, since jsdom has none, and returns what puts
  *  `getContext` back — so `beforeAll(stubWebGL)` undoes it after the file's tests. */
 export function stubWebGL(): () => void {
-  const recorder = createGLRecorder();
+  const recorders = new WeakMap<object, ReturnType<typeof createGLRecorder>>();
   const proto = HTMLCanvasElement.prototype as unknown as { getContext: (...args: unknown[]) => unknown };
-  const spy = vi.spyOn(proto, 'getContext').mockImplementation((kind: unknown) => (kind === 'webgl2' ? recorder.gl : null));
+  const spy = vi.spyOn(proto, 'getContext').mockImplementation(function (this: object, kind: unknown) {
+    if (kind !== 'webgl2') return null;
+    const recorder = recorders.get(this) ?? createGLRecorder();
+    recorders.set(this, recorder);
+    return recorder.gl;
+  });
   return () => spy.mockRestore();
 }
 

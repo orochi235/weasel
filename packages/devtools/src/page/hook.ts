@@ -9,6 +9,7 @@ import { isPanelMessage } from './messageShape';
 import type { DevtoolsRoot } from './root';
 import type { DevtoolsSchedule } from './notices';
 import { openSession, type SessionHost } from './session';
+import { createOverrides } from './overrides';
 import { createWindowPageTransport, isDevtoolsEnvelope, postedBy, type PageTransport } from './transport';
 
 /** What `window.__weaselDevtools__` holds: the page's canvases, and the way a panel connects to them. */
@@ -47,6 +48,7 @@ export function createDevtoolsHook(opts: { schedule?: DevtoolsSchedule } = {}): 
     root: (id) => live.get(id),
     onRoots: (listener) => rootEvents.subscribe(listener),
     schedule: opts.schedule ?? nextFrame,
+    lay: createOverrides(),
   };
   return {
     protocol: DEVTOOLS_PROTOCOL,

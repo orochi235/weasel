@@ -1,0 +1,230 @@
+{
+ "run": 598,
+ "area": "devtools",
+ "commit": "1dc67a28dfbf17a795253c8732f998bbe0e0f77c",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 12,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T04:20:16.528Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "1dc67a28dfbf17a795253c8732f998bbe0e0f77c",
+   "defects": [
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/client.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/client.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/client.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/client.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/client.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/DevtoolsPanel.tsx"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/hooks.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/inPageTransport.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/page/session.ts",
+      "packages/devtools/src/page/hook.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/mount.tsx"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/page/messageShape.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/testing/mountCanvas.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 7febcde7ad (guided)",
+     "sha": "7febcde7ad"
+    },
+    {
+     "id": "D15",
+     "verdict": "not fixed",
+     "line": "[D15] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D16",
+     "verdict": "not fixed",
+     "line": "[D16] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed d69e721b01 (guided)",
+     "sha": "d69e721b01"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed bbd69508ce (guided)",
+     "sha": "bbd69508ce"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed ff7181bef2 (guided)",
+     "sha": "ff7181bef2"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 810078bac3 (guided)",
+     "sha": "810078bac3"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 623fd44adc (guided)",
+     "sha": "623fd44adc"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed d08ab1948b (guided)",
+     "sha": "d08ab1948b"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 525a367f3e (guided)",
+     "sha": "525a367f3e"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 13a4244e37 (guided)",
+     "sha": "13a4244e37"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed cefd715b2c (guided)",
+     "sha": "cefd715b2c"
+    }
+   ],
+   "commits": 16,
+   "branch": "scour598-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 34,
+    "testFiles": {
+     "failed": 0,
+     "passed": 650,
+     "total": 650
+    },
+    "gui": true,
+    "tip": "7da5f42962a8800e43aa5a18e9273feb98ba8772"
+   },
+   "repairs": 0,
+   "costUsd": 3.162028200000001,
+   "minutes": 12.594216666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 598,
+   "area": "devtools"
+  },
+  {
+   "run": 599,
+   "area": "devtools.page.handlers"
+  },
+  {
+   "run": 600,
+   "area": "devtools.page.transport"
+  },
+  {
+   "run": 601,
+   "area": "devtools.toolkit"
+  }
+ ],
+ "groupFiles": [
+  "packages/devtools/src/client.ts",
+  "packages/devtools/src/DevtoolsPanel.tsx",
+  "packages/devtools/src/hooks.ts",
+  "packages/devtools/src/inPageTransport.ts",
+  "packages/devtools/src/page/session.ts",
+  "packages/devtools/src/page/hook.ts",
+  "packages/devtools/src/mount.tsx",
+  "packages/devtools/src/page/messageShape.ts",
+  "packages/devtools/src/testing/mountCanvas.tsx",
+  "packages/devtools/src/page/canvasSubscribe.ts",
+  "packages/devtools/src/page/serialize.ts",
+  "packages/devtools/src/page/root.ts",
+  "packages/devtools/src/toolkit/gridCells.tsx"
+ ]
+}

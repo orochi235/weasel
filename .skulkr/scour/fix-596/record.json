@@ -1,0 +1,84 @@
+{
+ "run": 596,
+ "area": "ui.components.part7",
+ "commit": "dd7de37649e15dd2f5d58242641129d84942c613",
+ "on": "main",
+ "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "size": 2,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T04:16:10.509Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "dd7de37649e15dd2f5d58242641129d84942c613",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/QuantityText/QuantityText.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ReorderHandle/ReorderHandle.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "not fixed",
+     "line": "[D2] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D13",
+     "verdict": "not fixed",
+     "line": "[D13] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 18,
+   "branch": "scour594-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 32,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1907,
+     "total": 1907
+    },
+    "gui": true,
+    "tip": "a667ec331ef140e936f99b58b0e763df84584ba6"
+   },
+   "repairs": 0,
+   "costUsd": 0.8563559000000003,
+   "minutes": 14.83755,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 594,
+   "area": "ui.components.Menu"
+  },
+  {
+   "run": 595,
+   "area": "ui.components.part3"
+  },
+  {
+   "run": 596,
+   "area": "ui.components.part7"
+  },
+  {
+   "run": 597,
+   "area": "ui.components.Tree"
+  }
+ ]
+}

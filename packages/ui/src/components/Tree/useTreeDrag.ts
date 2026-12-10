@@ -146,6 +146,9 @@ export function useTreeDrag(opts: UseTreeDragOptions) {
     setState(IDLE);
   }, [leaveOutside, hover]);
 
+  // A hold that starts mid-drag ends the drag, as it would refuse the press that began it: nothing lands, by any effect.
+  useEffect(() => { if (opts.held && drag.current?.isDragging()) drag.current.cancel(); }, [opts.held]);
+
   const external = useOutsideDrop({ at: opts.externalDrag, latest: o, resolve, handle: opts.dropRef, held: opts.held });
 
   const onPointerDown = useCallback((id: string, e: ReactPointerEvent<HTMLElement>) => {
@@ -156,6 +159,9 @@ export function useTreeDrag(opts: UseTreeDragOptions) {
     if ((e.target as Element).closest('[data-tree-twisty]')) return;
     if (isInControlWithin(pressedElementOf(e.nativeEvent), e.currentTarget)) return;
     const mods = modsOf(e);
+    // A linked row's click must land on its link, so the press is not captured until it is a drag. TreeRowBox takes
+    // that click: activation and focus on the row for a plain one, the browser's under Cmd, Ctrl or Alt.
+    const linked = o.current.visible.find((v) => v.node.id === id)?.node.href != null;
     const rect = e.currentTarget.getBoundingClientRect();
     let ids: string[] = [];
 
@@ -183,8 +189,9 @@ export function useTreeDrag(opts: UseTreeDragOptions) {
     };
 
     drag.current = startThresholdDrag(e, {
-      origin: box, threshold: o.current.dragPx,
+      origin: box, threshold: o.current.dragPx, captureAt: linked ? 'threshold' : 'press',
       onStart: (ev) => {
+        if (o.current.held) { drag.current?.cancel(); return; }
         ids = draggedIdsFor(o.current.nodes, o.current.selected, id);
         update(ev);
         // The event carries the modifiers as they stand once this key has changed.
@@ -203,11 +210,9 @@ export function useTreeDrag(opts: UseTreeDragOptions) {
       },
       onClick: () => {
         reset();
-        // A linked row's click is the browser's under Cmd, Ctrl or Alt, and the row's alone otherwise, as TreeRowBox has it.
-        const linked = o.current.visible.find((v) => v.node.id === id)?.node.href != null;
-        if (linked && (mods.metaKey || mods.ctrlKey || mods.altKey)) return;
+        if (linked) return;
         o.current.onPress(id, mods);
-        swallowNextClick(box, { keepDefault: !linked });
+        swallowNextClick(box, { keepDefault: true });
       },
       onCancel: reset,
     });

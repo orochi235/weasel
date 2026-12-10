@@ -1,0 +1,217 @@
+{
+ "run": 597,
+ "area": "ui.components.Tree",
+ "commit": "dd7de37649e15dd2f5d58242641129d84942c613",
+ "on": "main",
+ "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "size": 12,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T04:16:10.521Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "dd7de37649e15dd2f5d58242641129d84942c613",
+   "defects": [
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Tree/Tree.tsx",
+      "packages/ui/src/components/Tree/useTreeDrag.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Tree/Tree.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Tree/TreeRowLead.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Tree/TreeRowLead.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Tree/useTreeDrag.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Tree/useTreeDrag.ts",
+      "packages/ui/src/components/Tree/Tree.href.test.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/Tree/useTreeDrag.ts",
+      "packages/ui/src/components/Tree/TreeRowLead.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Tree/Tree.module.css"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Tree/Tree.module.css"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Tree/RowTip.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Tree/treeRowKeys.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Tree/treeRowPointer.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 5f1c151821 (guided)",
+     "sha": "5f1c151821"
+    },
+    {
+     "id": "D7",
+     "verdict": "not fixed",
+     "line": "[D7] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 64faa92b4c (guided)",
+     "sha": "64faa92b4c"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 48fd08b395 (guided)",
+     "sha": "48fd08b395"
+    },
+    {
+     "id": "D4",
+     "verdict": "not fixed",
+     "line": "[D4] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 3c261c15ab (guided)",
+     "sha": "3c261c15ab"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 3c261c15ab (guided)",
+     "sha": "3c261c15ab"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed e11919a60c (guided)",
+     "sha": "e11919a60c"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 88864a2a34 (guided)",
+     "sha": "88864a2a34"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed dec302daf5 (guided)",
+     "sha": "dec302daf5"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 33aaedca4f (guided)",
+     "sha": "33aaedca4f"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed ba45eca8d8 (guided)",
+     "sha": "ba45eca8d8"
+    }
+   ],
+   "commits": 18,
+   "branch": "scour594-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 32,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1907,
+     "total": 1907
+    },
+    "gui": true,
+    "tip": "a667ec331ef140e936f99b58b0e763df84584ba6"
+   },
+   "repairs": 0,
+   "costUsd": 5.138135400000001,
+   "minutes": 14.838283333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 594,
+   "area": "ui.components.Menu"
+  },
+  {
+   "run": 595,
+   "area": "ui.components.part3"
+  },
+  {
+   "run": 596,
+   "area": "ui.components.part7"
+  },
+  {
+   "run": 597,
+   "area": "ui.components.Tree"
+  }
+ ]
+}

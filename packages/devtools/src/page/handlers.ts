@@ -1,5 +1,5 @@
 /** The answer to each devtools request, for one root. The session owns the override a steering request changes. */
-import type { AnyNode, AnyScene, DebugFlags, NodeId } from '@weasel-js/core';
+import { DEBUG_FEATURES, type AnyNode, type AnyScene, type DebugFlags, type NodeId } from '@weasel-js/core';
 import { setOwn } from '@weasel-js/registry';
 import type { DevtoolsRoot } from './root';
 import type {
@@ -126,8 +126,11 @@ export function answer(
     case 'highlight':
       steer({ highlight: [...req.ids] });
       return null;
-    case 'set-overlays':
+    case 'set-overlays': {
+      const stray = Object.keys(req.overlays).find((k) => !(DEBUG_FEATURES as readonly string[]).includes(k));
+      if (stray !== undefined) throw new Error(`not a debug feature: "${stray}"`);
       steer({ overlays: req.overlays });
       return null;
+    }
   }
 }
