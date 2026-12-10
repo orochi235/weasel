@@ -70,8 +70,38 @@ function rawCell(outer: Element, cell: Element, id: string): RawCell {
   };
 }
 
+/** Each found cell's id: its own, else `cell-<n>`, numbered on past any id the model holds; a repeat of an earlier
+ *  cell's id is given the next free `<id>-<n>`, so no two cells share one. */
+function uniqueIds(found: readonly [Element, Element][]): string[] {
+  const taken = new Set(found.map(([outer, cell]) => idAttr(outer, cell)).filter((id): id is string => id !== null));
+  const used = new Set<string>();
+  return found.map(([outer, cell], i) => {
+    const own = idAttr(outer, cell);
+    const id = own === null ? freshId(`cell-${i + 1}`, taken, { from: 2, bare: true }) : used.has(own) ? freshId(own, taken, { from: 2 }) : own;
+    taken.add(id);
+    used.add(id);
+    return id;
+  });
+}
+
+/** Resolves a reference to an id several cells hold as a draw app does: to the last of them before the referring cell,
+ *  else the first. */
+function referrer(found: readonly [Element, Element][], ids: readonly string[]): (ref: string | null, at: number) => string | null {
+  const holders = new Map<string, number[]>();
+  found.forEach(([outer, cell], i) => {
+    const own = idAttr(outer, cell);
+    if (own !== null) holders.set(own, [...(holders.get(own) ?? []), i]);
+  });
+  return (ref, at) => {
+    const list = ref === null ? undefined : holders.get(ref);
+    if (list === undefined || list.length < 2) return ref;
+    return ids[list.filter((i) => i < at).at(-1) ?? list[0]!]!;
+  };
+}
+
 /** The cells under a graph model's `root`, in document order. A cell with no id is given `cell-<n>`, numbered on past
- *  any id the model holds, so it is never taken for another cell. */
+ *  any id the model holds, so it is never taken for another cell, and a repeated id is renamed, so each cell keeps
+ *  its own place. */
 export function cellsOf(model: Element): RawCell[] {
   const root = childElements(model).find((c) => c.tagName === 'root');
   if (root === undefined) return [];
@@ -83,14 +113,11 @@ export function cellsOf(model: Element): RawCell[] {
       if (inner !== undefined) found.push([el, inner]);
     }
   }
-  const taken = new Set(found.map(([outer, cell]) => idAttr(outer, cell)).filter((id): id is string => id !== null));
+  const ids = uniqueIds(found);
+  const resolve = referrer(found, ids);
   return found.map(([outer, cell], i) => {
-    let id = idAttr(outer, cell);
-    if (id === null) {
-      id = freshId(`cell-${i + 1}`, taken, { from: 2, bare: true });
-      taken.add(id);
-    }
-    return rawCell(outer, cell, id);
+    const raw = rawCell(outer, cell, ids[i]!);
+    return { ...raw, parent: resolve(raw.parent, i), source: resolve(raw.source, i), target: resolve(raw.target, i) };
   });
 }
 
