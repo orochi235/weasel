@@ -119,7 +119,7 @@ export function measurePickAction(ms: Measurements): Action {
 }
 
 /** The `angleStep` a binding's params give, else 15°. */
-function angleStepOf(params: Parameters<typeof resolveParams>[0]): number {
+function angleStepOf(params: Record<string, unknown> | (() => Record<string, unknown>) | undefined): number {
   const step = resolveParams(params)?.['angleStep'];
   return typeof step === 'number' ? step : SNAP_ANGLE_STEP;
 }
