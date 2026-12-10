@@ -7,7 +7,7 @@ import { waypointFollower } from '../waypointFollower';
 import { diagramCanDropInto } from './canDropInto';
 import { CONTAINER_STENCILS, addLane, canReleaseMembers, containerBuild, lanesOf, releaseMembers } from './containerStencils';
 import { laneResizeFrame } from './containerActions';
-import { poolLanesOf } from './laneBoundaryLayer';
+import { laneResizeLocked, poolLanesOf } from './laneBoundaryLayer';
 import { laneStackLayout } from './laneStack';
 import { titleIdOf } from './trait';
 import { moveAction, resizeAction } from '@weasel-js/editing';
@@ -247,6 +247,17 @@ describe('pools in a scene', () => {
     const back = loadScene(save as never, { registry: withDiagramRegistry() });
     back.setLocked(second!, true);
     expect(addLane(back as never, pool)).toBeNull();
+  });
+
+  it('refuse a lane resize that would restack a locked lane before it sitting off its place', () => {
+    const scene = makeScene();
+    const pool = build(scene, 'pool-rows', { x: 0, y: 0, width: 480, height: 240 });
+    const [first] = lanesOf(scene as never, pool);
+    const save = JSON.parse(JSON.stringify(scene.toJSON())) as { nodes: { id: string; pose: RectPose }[] };
+    save.nodes.find((n) => n.id === first)!.pose.y = 10;
+    const back = loadScene(save as never, { registry: withDiagramRegistry() });
+    back.setLocked(first!, true);
+    expect(laneResizeLocked(back as never, poolLanesOf(back as never, pool)!, 1)).toBe(true);
   });
 
   it('add a lane past a locked lane in a pool at a fractional place, where the lane stays put', () => {

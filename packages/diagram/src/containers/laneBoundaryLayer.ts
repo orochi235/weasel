@@ -11,7 +11,6 @@ import {
   paintsLayer,
   PathBuilder,
   polylineFromPoints,
-  reachesLocked,
   rotatedRectCorners,
   viewToTransform,
   type Affordance,
@@ -24,7 +23,7 @@ import {
   type RenderLayer,
   type AnyScene,
 } from '@weasel-js/core';
-import { addLaneLocked, lanesOf, poolAxisOf } from './containerStencils';
+import { addLaneLocked, lanesOf, poolAxisOf, restackLocked } from './containerStencils';
 import { diagramContainerOf, titleIdOf } from './trait';
 import { payloadOf } from '../payload';
 
@@ -83,13 +82,15 @@ export function poolsOf(scene: AnyScene): PoolLanes[] {
   return out;
 }
 
-/** Whether resizing the lane at `index` of `pool` would write a locked node: the pool, the lane, the lane's or the
- *  pool's title, or a lane after it or anything it holds, which moves with it. The boundary is offered, and the resize
- *  runs, only where this is false. */
+/** Whether resizing the lane at `index` of `pool` would write a locked node: the lane or its title, or anything the
+ *  pool's restack after it writes (see `restackLocked`): the pool, its title, a lane before it not already where the
+ *  stack puts it, and a lane after it or anything that holds, which moves with it. The boundary is offered, and the
+ *  resize runs, only where this is false. */
 export function laneResizeLocked(scene: AnyScene, pool: PoolLanes, index: number): boolean {
-  const writes = [pool.id, titleIdOf(pool.id), titleIdOf(pool.lanes[index]!.id), pool.lanes[index]!.id];
-  return writes.some((id) => scene.isLocked(id as NodeId))
-    || reachesLocked(scene as never, pool.lanes.slice(index + 1).map((l) => l.id as NodeId));
+  const lane = pool.lanes[index]!.id;
+  if ([lane, titleIdOf(lane)].some((id) => scene.isLocked(id as NodeId))) return true;
+  const ids = pool.lanes.map((l) => l.id as NodeId);
+  return restackLocked(scene, pool.id as NodeId, ids.slice(0, index), ids.slice(index + 1));
 }
 
 /** Whether the boundary after the lane at `index` of `pool` is offered, and its resize runs: the lane is drawn, and

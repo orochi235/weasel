@@ -107,7 +107,7 @@ function poolBox(scene: AnyScene, pool: { id: NodeId; pose: unknown }) {
 
 /** Whether restacking pool `poolId` would write a locked node: the pool, its title, a lane of `kept` (which lead the
  *  stack) not already where the stack puts it, or a lane of `moved` or anything one of those holds. */
-function restackLocked(scene: AnyScene, poolId: NodeId, kept: readonly NodeId[], moved: readonly NodeId[]): boolean {
+export function restackLocked(scene: AnyScene, poolId: NodeId, kept: readonly NodeId[], moved: readonly NodeId[]): boolean {
   const pool = scene.get(poolId);
   const trait = pool === undefined ? null : diagramContainerOf(pool);
   if (pool === undefined || trait === null) return false;
