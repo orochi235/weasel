@@ -4,14 +4,15 @@
  * between two — and the per-vertex widths a drag leaves behind.
  */
 import {
-  editAnchorSetTracked, insertAnchorOnSegment, nearestSegmentT, pathToAnchors, scaleDelta, type PolygonPath, type Point,
+  editAnchorSetTracked, insertAnchorOnSegment, nearestSegmentT, pathToAnchors, scaleDelta, strokeHitTest, type PointOrigin,
+  type PolygonPath, type Point,
 } from '@weasel-js/geom';
 import {
   type HalfWidths, type Stroke, type VertexWidth, vertexHalfWidths, vertexWidthFromSides,
   resolveScreenLength,
 } from '@weasel-js/paint';
-import { nearestStrokeEdge, type StrokeEdgeHit, type StrokeSide } from '@weasel-js/stroke';
-import { pathNodesOf, withPath, type NodeId, type PathNode, type SceneNode, type AnyScene } from '@weasel-js/core';
+import { nearestStrokeEdge, trimSpan, type StrokeEdgeHit, type StrokeSide } from '@weasel-js/stroke';
+import { anchorDataPatch, pathNodesOf, withPath, type NodeId, type PathNode, type SceneNode, type AnyScene } from '@weasel-js/core';
 
 
 /** A stroked path node and its centerline in world space. */
@@ -43,6 +44,9 @@ export interface GirthGrip {
   index: number;
   at: Point;
   inserted: boolean;
+  /** Where each point of `path` came from on the target's path, when an anchor was inserted: what the node's other
+   *  per-anchor data, its vertex colors, is carried through. */
+  origins?: readonly (PointOrigin | null)[];
   /** The edge taken hold of, and the unit normal it moves along. */
   side: StrokeSide;
   normal: Point;
@@ -109,9 +113,20 @@ function edgeAt(
 ): { target: GirthTarget; edge: StrokeEdgeHit } | null {
   for (const target of targetsTopDown(scene, scale)) {
     const edge = nearestStrokeEdge(target.path, target.stroke, x, y, { scale });
-    if (edge && accept(edge)) return { target, edge };
+    if (edge && accept(edge) && drawnAt(target, edge, scale)) return { target, edge };
   }
   return null;
+}
+
+/** Screen px a hit's point on the flattening may sit from the trimmed outline and still count as on it. */
+const ON_SPAN_PX = 1;
+
+/** Whether the stretch of path under `edge` is one `target`'s trim leaves drawn. A dash's gaps count as drawn, as
+ *  picking counts them. */
+function drawnAt(target: GirthTarget, edge: StrokeEdgeHit, scale: number): boolean {
+  if (!target.stroke.trim) return true;
+  const span = trimSpan(target.path, target.stroke.trim);
+  return span !== null && strokeHitTest(target.path, edge.x, edge.y, ON_SPAN_PX / (scale > 0 ? scale : 1), { span });
 }
 
 /** The topmost stroke with a set width point whose line across it passes within `reach` of `(x, y)` on
@@ -127,19 +142,33 @@ export function setWidthPointAt(
 }
 
 /** The topmost stroke edge within `reach` of `(x, y)` on screen, and the width point a
- *  press there moves: the anchor within `reach` along the path, or a new one. */
+ *  press there moves: the corner whose cut it lies on, the anchor within `reach` along the path, or a new one. */
 export function widthEdgeAt(scene: AnyScene, x: number, y: number, scale: number, reach: GirthReach): GirthEdgeHit | null {
   const found = edgeAt(scene, x, y, scale, (edge) => gapWithin(edge, Math.abs(edge.gap), reach));
   if (!found) return null;
   const { edge } = found;
+  const anchors = anchorPoints(found.target.path);
+  // A cut corner's outline is that corner's anchor's: an anchor inserted there would shorten the sides it cuts.
+  if (edge.corner !== undefined && anchors[edge.corner]) return { ...found, index: edge.corner, at: anchors[edge.corner] };
   let index: number | null = null;
   let bestD = reach.px;
-  const anchors = anchorPoints(found.target.path);
-  anchors.forEach((p, i) => {
+  const [from, to] = subpathOf(found.target.path, edge);
+  for (let i = from; i < to; i++) {
+    const p = anchors[i];
     const d = screenLength(p.x - edge.x, p.y - edge.y, reach);
     if (d <= bestD) { bestD = d; index = i; }
-  });
+  }
   return { ...found, index, at: index === null ? { x: edge.x, y: edge.y } : anchors[index] };
+}
+
+/** The flat anchor indices `[from, to)` of the subpath of `path` whose segment `point` lies nearest. */
+function subpathOf(path: PolygonPath, point: Point): [number, number] {
+  const set = pathToAnchors(path);
+  const seg = nearestSegmentT(set.anchors, point.x, point.y, set.closed);
+  if (!seg) return [0, set.anchors.flat().length];
+  let from = 0;
+  for (let s = 0; s < seg.sub; s++) from += set.anchors[s].length;
+  return [from, from + set.anchors[seg.sub].length];
 }
 
 /** `target`'s per-vertex widths, one per anchor; `NaN` where none is set. */
@@ -208,7 +237,8 @@ export function gripAt(hit: GirthEdgeHit): GirthGrip | null {
   const { target, edge } = hit;
   const count = anchorPoints(target.path).length;
   const widths = widthsOf(target, count);
-  const factor = edge.factor > 0.05 ? edge.factor : 1;
+  // Only a nib edge-on to the path, which no width moves, has no factor to divide by.
+  const factor = edge.factor > 0 ? edge.factor : 1;
   const base = { target, side: edge.side, factor };
   if (hit.index !== null) {
     const start = vertexHalfWidths(widths[hit.index], target.fallback);
@@ -227,7 +257,10 @@ export function gripAt(hit: GirthEdgeHit): GirthGrip | null {
   const start = { left: edge.left / factor, right: edge.right / factor };
   widths.splice(inserted, 0, widths.some(isWidthSet) ? vertexWidthFromSides(start.left, start.right) : NaN);
   const normal = sideNormal(anchorNormals(next.path)[inserted], edge);
-  return { ...base, normal, path: next.path, widths, index: inserted, at: anchorPoints(next.path)[inserted], inserted: true, start };
+  return {
+    ...base, normal, path: next.path, widths, index: inserted, at: anchorPoints(next.path)[inserted], inserted: true, start,
+    origins: next.origins,
+  };
 }
 
 /** The path's own normal at a width point, turned toward the grabbed edge. The
@@ -245,10 +278,13 @@ export function movedSide(grip: GirthGrip, delta: number): number {
 }
 
 /** The width point's entry once its grabbed edge sits `moved` from the path:
- *  both edges there, or with `oneSided` only the grabbed one. */
+ *  both edges there, or with `oneSided` only the grabbed one, the other kept as
+ *  stored, so one that takes the stroke's own width goes on taking it. */
 export function draggedWidth(grip: GirthGrip, moved: number, oneSided: boolean): VertexWidth {
   if (!oneSided) return 2 * moved;
-  return grip.side === 'left' ? vertexWidthFromSides(moved, grip.start.right) : vertexWidthFromSides(grip.start.left, moved);
+  const kept = vertexHalfWidths(grip.widths[grip.index], NaN);
+  if (grip.side === 'left') return Number.isNaN(kept.right) ? { left: moved, right: NaN } : vertexWidthFromSides(moved, kept.right);
+  return Number.isNaN(kept.left) ? { left: NaN, right: moved } : vertexWidthFromSides(kept.left, moved);
 }
 
 /** The node's pose and data with `grip`'s geometry and `widths`, or null
@@ -257,8 +293,12 @@ export function storedWith(grip: GirthGrip, widths: readonly VertexWidth[]): { p
   const { node, stroke } = grip.target;
   const shaped = grip.inserted ? withPath(grip.target, grip.path) : { pose: node.pose, data: node.data };
   if (!shaped) return null;
-  const { vertexWidths: _old, ...rest } = stroke;
+  const { skin: _skinIsGeometryBound, ...carried } = grip.inserted && grip.origins
+    ? anchorDataPatch(node.data, grip.target.path, grip.path, grip.origins)
+    : ({} as Record<string, unknown>);
+  void _skinIsGeometryBound;
+  const { vertexWidths: _old, ...rest } = (carried.stroke as Stroke | undefined) ?? stroke;
   void _old;
   const next: Stroke = widths.some(isWidthSet) ? { ...rest, vertexWidths: [...widths] } : rest;
-  return { pose: shaped.pose, data: { ...(shaped.data as object), stroke: next } };
+  return { pose: shaped.pose, data: { ...(shaped.data as object), ...carried, stroke: next } };
 }

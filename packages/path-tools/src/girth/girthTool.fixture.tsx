@@ -19,10 +19,11 @@ export const centerOf = (cmd: DrawCommand) => {
 
 export function setup(
   path: Path = LINE, stroke: Stroke = { paint: { color: '#000' }, width: 4 }, given?: RectPose, tool: UseGirthToolOptions = {},
+  extra: Record<string, unknown> = {},
 ) {
   const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
   const pose = given ?? (path === LINE ? { x: 0, y: 0, width: 100, height: 0 } : { x: 0, y: -45, width: 100, height: 45 });
-  const line = scene.add({ kind: 'mark', layer: 'main', pose, data: { path, stroke } });
+  const line = scene.add({ kind: 'mark', layer: 'main', pose, data: { ...extra, path, stroke } });
   const { result } = renderHook(() => useGirthTool(tool));
   let view = VIEW;
   const deps = { scene, view: { get: () => view, set: (v: typeof VIEW) => { view = v; } } } as unknown as ActionDeps;

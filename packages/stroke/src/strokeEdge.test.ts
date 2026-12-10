@@ -32,9 +32,21 @@ describe('nearestStrokeEdge', () => {
     expect(nib.factor).toBeCloseTo(0.5, 5);
   });
 
-  it('measures a point past the end of a segment by its straight distance', () => {
-    const far = nearestStrokeEdge(LINE, stroke, 300, 1)!;
+  it('measures a point past a round-capped end by its straight distance', () => {
+    const far = nearestStrokeEdge(LINE, { ...stroke, cap: 'round' }, 300, 1)!;
     expect(far.gap).toBeCloseTo(Math.hypot(200, 1) - 2, 6);
+  });
+
+  it('measures a point past a butt-capped end to the end of the nearer edge', () => {
+    const wide: Stroke = { ...stroke, width: 40 };
+    expect(nearestStrokeEdge(LINE, wide, 120, 0)!.gap).toBeCloseTo(Math.hypot(20, 20), 6);
+    expect(nearestStrokeEdge(LINE, wide, -3, 24)!.gap).toBeCloseTo(5, 6);
+  });
+
+  it('measures a point beside a square cap to the edge it carries past the end', () => {
+    const wide: Stroke = { ...stroke, width: 40, cap: 'square' };
+    expect(nearestStrokeEdge(LINE, wide, 110, 24)!.gap).toBeCloseTo(4, 6);
+    expect(nearestStrokeEdge(LINE, wide, 123, 24)!.gap).toBeCloseTo(5, 6);
   });
 
   describe('an aligned stroke', () => {
