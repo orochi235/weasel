@@ -113,6 +113,26 @@ describe('GradientEditor selection', () => {
     expect(picks).not.toHaveBeenCalled();
   });
 
+  it('cancels an opacity scrub on the stop it began on when the caller moves the selection mid-scrub', () => {
+    const seen: Paint[] = [];
+    const onCancel = vi.fn();
+    const onChange = vi.fn();
+    const editor = (selected: number) => (
+      <GradientEditor value={THREE} selectedStop={selected} onInput={(next) => seen.push(next)} onChange={onChange} onCancel={onCancel} />
+    );
+    const { rerender } = renderWithIcons(editor(0));
+    const opacity = screen.getByLabelText('Stop 1 opacity');
+    fireEvent.pointerDown(opacity);
+    fireEvent.input(opacity, { target: { value: '25' } });
+    rerender(editor(1));
+    expect((seen.at(-1) as GradientPaint).stops).toEqual(THREE.stops);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    fireEvent.pointerUp(document);
+    fireEvent.keyDown(screen.getByLabelText('Stop 2 opacity'), { key: 'Escape' });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
   it('hands the selection to the neighbor of a stop pressed and dragged off the track', () => {
     renderWithIcons(<Live initial={THREE} />);
     const third = handle(3);

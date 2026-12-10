@@ -172,7 +172,9 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
         />
       </div>
 
+      {/* Keyed by the stop, so a selection change mid-edit unmounts the field, canceling its edit on the stop it began on. */}
       {stops.length > 0 && <StopEditor
+        key={selected}
         stop={stops[selected]}
         place={order.indexOf(selected) + 1}
         count={stops.length}
