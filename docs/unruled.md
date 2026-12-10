@@ -5419,3 +5419,9 @@ Calls the lanes made without a ruling:
 - 2026-12-09 (question, not fixed): `diagram.layered.placement` D1: chains can cross an unheld pin's real box. Should
   unheld pins become obstacles during ordering and placement, or should other chains be rerouted around a pin's box
   afterward? Dropping the waypoints of chains that cross a pin would not guarantee clearance.
+
+## Audit scour fix 630 (2026-12-09): editing's actions, chrome, and selection
+
+- 2026-12-09 (the fixer's call): distributing by gaps leaves every box where it is when the boxes overlap so much that
+  the shared gap would carry one box past the next, rather than reordering them, after which each repeat moved a
+  different box. Spacing them by left edges instead was the alternative (editing.actions D26).
