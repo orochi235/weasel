@@ -109,4 +109,24 @@ describe('createDepsFeed', () => {
     await settle();
     expect(events).toEqual(['served', 'pushed new.tsx']);
   });
+
+  it('holds an edit landing during two overlapping deps.js builds until both are served', async () => {
+    const feed = createDepsFeed({ root: () => '/repo', index: () => [], logError: (err) => { throw err; } });
+    const send = vi.fn();
+    const server = { ws: { send } } as unknown as ViteDevServer;
+    const first = feed.module(async () => null);
+    const second = feed.module(async () => null);
+    feed.redeps(server);
+    builds.shift()!(graph('before.tsx'));
+    await first;
+    await settle();
+    expect(builds).toHaveLength(1);
+    builds.shift()!(graph('before.tsx'));
+    await second;
+    await settle();
+    expect(builds).toHaveLength(1);
+    builds.shift()!(graph('after.tsx'));
+    await settle();
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ event: 'forge:deps', data: graph('after.tsx') }));
+  });
 });

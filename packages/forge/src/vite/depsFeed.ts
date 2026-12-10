@@ -54,8 +54,8 @@ export function createDepsFeed({ root, index, logError }: DepsFeedOptions): Deps
   let depsSent: string | null = null;
   /** Bumped by `reset`, so a rebuild running or queued for the old root drops what it built. */
   let generation = 0;
-  /** Whether a `module` build is running, and the server of an edit landing during it, rebuilt for once it is served. */
-  let serving = false;
+  /** How many `module` builds are running, and the server of an edit landing during one, rebuilt for once all are served. */
+  let serving = 0;
   let editedWhileServing: ViteDevServer | null = null;
 
   const componentGraph = (): ComponentGraphBuilder => (deps ??= createComponentGraph({ root: root(), read: (file) => readFileSync(file, 'utf8') }));
@@ -86,7 +86,7 @@ export function createDepsFeed({ root, index, logError }: DepsFeedOptions): Deps
   return {
     componentGraph,
     async module(resolveImport) {
-      serving = true;
+      serving++;
       try {
         for (;;) {
           const started = generation;
@@ -96,15 +96,17 @@ export function createDepsFeed({ root, index, logError }: DepsFeedOptions): Deps
           return `export default ${depsSent};\n`;
         }
       } finally {
-        serving = false;
+        serving--;
         const edited = editedWhileServing;
-        editedWhileServing = null;
-        if (edited && depsSent !== null) rebuild({ server: edited, started: generation });
+        if (serving === 0 && edited) {
+          editedWhileServing = null;
+          if (depsSent !== null) rebuild({ server: edited, started: generation });
+        }
       }
     },
     redeps(server) {
       // While deps.js is served, a rebuild finishing first would be overwritten by the older graph it serves.
-      if (serving) editedWhileServing = server;
+      if (serving > 0) editedWhileServing = server;
       else if (depsSent !== null) rebuild({ server, started: generation });
     },
     reset() {
