@@ -1,0 +1,316 @@
+{
+ "area": "diagram.connectors",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/diagram/src/connect.ts",
+  "packages/diagram/src/connectTargets.ts",
+  "packages/diagram/src/connectorTool.ts",
+  "packages/diagram/src/contribution.ts",
+  "packages/diagram/src/dataClusters.ts",
+  "packages/diagram/src/dataColors.ts",
+  "packages/diagram/src/dataContainerPlace.ts",
+  "packages/diagram/src/dataContainers.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.135639,
+   "minutes": 0.09505,
+   "at": "2026-12-05T02:54:51.533Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "8ae91537ceade8d22f17bf42201d4db12559feae",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Auto-placed unpositioned container members are laid out from the body origin ignoring positioned members, so they can overlap authored members",
+   "where": "packages/diagram/src/dataContainerPlace.ts:106",
+   "severity": "",
+   "scenario": "A container holds both authored (positioned) and unpositioned members; the unpositioned ones are placed from the body origin and overlap the authored ones",
+   "fix": [
+    "packages/diagram/src/dataContainerPlace.ts"
+   ],
+   "size": "function",
+   "cause": "seeding ignores occupied footprints",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A data node's own colors.header / colors.headerText are missing from ownStyle, so a theme change overwrites them",
+   "where": "packages/diagram/src/dataColors.ts:7 (NODE_FIELDS / ownNodeStyle)",
+   "severity": "medium",
+   "scenario": "`DataNode { rows: [{ kind: 'header', text: 'T' }, …], colors: { header: '#f00' } }` → `diagramScene` draws the band red (`withColors` applies `header`, `headerFillOf` writes `headerFill`), but `ownNodeStyle` lists only `fill`/`stroke`/`text`. A theme change then repaints the band from the theme (`themeWrites.paintBand` recolors to `look.style.header`, or drops `headerFill` when the theme names no header), losing the author's color. `DataNode.colors` documents \"Each one set is listed in the trait's `ownStyle`, so a theme change leaves it.\" Same for `headerText`, which colors the header row's text.",
+   "fix": [
+    "packages/diagram/src/dataColors.ts",
+    "packages/diagram/src/theme/styleField.ts",
+    "packages/diagram/src/theme/themeWrites.ts"
+   ],
+   "size": "function",
+   "cause": "own-color list omits header fields",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D3",
+    "sightings": [
+     2,
+     4,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A connect can glue to a body whose every port showsPort hides, so the edge routes to a hidden port",
+   "where": "packages/diagram/src/connectTargets.ts:189 (createResolver.landing), packages/diagram/src/connectTargets.ts:224 (portFor)",
+   "severity": "low",
+   "scenario": "`showsPort: (p) => p.type === 'data'` on a node whose ports are all untyped, `bodies: true`. `portTarget` rejects every port, but `landing` accepts the body because `portsOf(...)` (unfiltered) is non-empty, and `portFor` resolves the body end with `resolveEnd` over all ports. The edge lands on and is drawn to a port the option documents as \"never a target\". `landing` and `portFor` should filter by `showsPort` the way `portTarget` does.",
+   "size": "function",
+   "cause": "showsPort applied to port landings only, not body landings",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D5",
+    "sightings": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A pool with no box nested in a boxed container gets no lane boxes, so its lanes vanish and its members have no seat",
+   "where": "packages/diagram/src/dataContainerPlace.ts:76 (placeContainers)",
+   "severity": "medium",
+   "scenario": "`containers: [{ id: 'C', role: 'container', box: {...}, members: ['P'] }, { id: 'P', role: 'pool', lanes: [{ id: 'L', members: ['n'] }] }]`. P is hidden inside C, so layout never places it, and it has no `box`: `box === null` sends it down the \"empty\" branch (seated as `EMPTY_CONTAINER`, `continue`), skipping the pool branch that stacks its lanes. L never gets an entry in `out`. Node n (hidden, no `at`) is seated in L via `seatOf`, and `seedRows(..., bodyBox(out.get(L)!, ...))` gets `undefined` as the box: it throws or yields NaN rows. With `at` on n, `containerSpecs` still drops L (no box), leaving n's parent missing. The pool should be seeded at its default size (`DEFAULT_POOL_ACROSS` × lane sizes, as `startBox` gives a root pool) and its lanes stacked inside it.",
+   "fix": [
+    "packages/diagram/src/dataContainerPlace.ts",
+    "packages/diagram/src/dataContainers.ts"
+   ],
+   "size": "function",
+   "cause": "nested unboxed pool treated as an empty container",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D6",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "clusterBoxes wraps a cluster's box around its members' bare boxes, while CLUSTER_DERIVE_POSE grows each member by its margin, so the box and the members' margins disagree",
+   "where": "packages/diagram/src/dataClusters.ts:105 (clusterBoxes)",
+   "severity": "low",
+   "scenario": "a clustered node with `portLabels` gets a `margin` on its trait (bodyTrait → marginOf). `clusterBoxes` takes the union of `placedAt.get(m)` with no margin. `clusterDerivePose` (clusterBox.ts:91) and `placeContainers`' fitted-container footprint (dataContainerPlace.ts:111) both apply `grownBy(…, margin)`. So the cluster spec's pose, which `scenePageSplits` and `fitDiagram`/`diagramViewBounds` read from specs, is smaller than the box the scene derives and draws. The port labels fall outside the box as the specs report it. Two answers to one box.",
+   "fix": [
+    "packages/diagram/src/dataClusters.ts"
+   ],
+   "size": "function",
+   "cause": "margin not applied to members",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D11",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A pool box too small for its unsized lanes lets the lanes stack past the box",
+   "where": "packages/diagram/src/dataContainers.ts:139 (laneSizes)",
+   "severity": "low",
+   "scenario": "a pool with `box.height: 100` and three lanes that give no `size`. `share` = 33.3 and each lane is clamped up to `MIN_LANE_SIZE` (40). The last-lane correction is clamped to 40 again, so the lanes total 120. `stackedLanes` (dataContainerPlace.ts:83) places them from the box's top, and the third lane runs 20 units below the pool. The pool box is never grown to fit. Given sizes over `along` also get the last lane silently cut down (lanes of 150 and 150 in a box of 200 come out 150 and 50).",
+   "fix": [
+    "packages/diagram/src/dataContainerPlace.ts"
+   ],
+   "size": "function",
+   "cause": "min clamp applied after the share, never reconciled with the box",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D12",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "startFrom: 'body' starts a connect from a body with no ports, which landing refuses as a target",
+   "where": "packages/diagram/src/connect.ts:279 (createConnectAction › startEnd)",
+   "severity": "medium",
+   "scenario": "connector tool (`startFrom: 'body'`, `bodies: true`) pressed on a participant whose `portsOf` is empty (e.g. `ports: []`). `startEnd` takes `bodyAt(...)` with no port check, so the drag starts; the preview's `portFor(fixed, …)` resolves no port and draws nothing, yet a release on a valid target commits an edge glued to a body with nothing to route to. `connectTargets.landing` rejects exactly this case for the other end (\"A body with no ports is nothing, since an edge glued to it has nothing to route to\"), so the two ends answer the same question differently.",
+   "fix": [
+    "packages/diagram/src/connect.ts",
+    "packages/diagram/src/connectTargets.ts"
+   ],
+   "size": "line",
+   "cause": "port-less body check only on the landing side",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D14",
+    "sightings": [
+     7,
+     9,
+     10
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "diagram.part1",
+ "carried": {
+  "area": "diagram.part1",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1643684,
+    "minutes": 0.12931666666666666,
+    "at": "2026-11-25T21:16:30.642Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 2.1595044000000003,
+    "minutes": 3.5313666666666665,
+    "at": "2026-11-27T03:23:43.112Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.8112436000000001,
+    "minutes": 2.6504833333333333,
+    "at": "2026-11-27T03:26:22.437Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.2202688000000002,
+    "minutes": 3.414833333333333,
+    "at": "2026-11-27T03:29:47.666Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.9180723999999999,
+    "minutes": 3.56645,
+    "at": "2026-11-27T03:33:22.315Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.3882542,
+    "minutes": 4.454083333333333,
+    "at": "2026-11-27T03:37:50.360Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.3263753999999999,
+    "minutes": 3.9779166666666663,
+    "at": "2026-11-27T03:41:49.255Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 0.860669,
+    "minutes": 2.93475,
+    "at": "2026-11-27T03:44:45.927Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 1.2388824,
+    "minutes": 3.64035,
+    "at": "2026-11-27T03:48:24.644Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 1.9804629999999994,
+    "minutes": 3.0992333333333333,
+    "at": "2026-11-27T03:51:30.845Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   }
+  ]
+ },
+ "lines": 1399,
+ "firstArea": "diagram.part1_3"
+}
