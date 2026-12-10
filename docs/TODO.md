@@ -1409,6 +1409,12 @@ these entries are what is left of them.
   the cause is in the browser runner's setup. Closes when the sweep renders ClockFrames and its `UNSWEPT` entry goes,
   and when `Slider` names its thumbs so Field's `aria-input-field-name` entry goes.
 
+- **(P3) forge's focus-ring sweep (`npm run test:a11y`) reports portal stops with no ring** (2026-12-09, guided fix
+  590, apps.forge D10 at bcc390c01c). With that fix the on-demand sweep reaches stops it skipped: labkit `LensOverlay`'s
+  "Lenses" `role="application"` div (`tabIndex` 0, `outline: none`) in several stories, and the "resize trial 1/2"
+  separators. The sweep already failed on axe rules before (e.g. `dlitem` in Counts). Closes when `npm run test:a11y`
+  passes, or lists each remaining stop in `apps/forge/a11y.known.ts` with a reason.
+
 - **(P3) [waiting] The gate's `npm run lint` step failed in 93 ms with no output** in the full run of
   `0852e33894` (2026-11-18), while `npm run lint` alone on the same commit on the fleet linted the repo and exited
   0. 93 ms is too short for eslint to have linted anything, so it died starting up, printing nothing. The gate

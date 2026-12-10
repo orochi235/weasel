@@ -5380,3 +5380,16 @@ Calls the lanes made without a ruling:
   cannot point its description at a paragraph by id; a `<Text slot="description">` in its body is the only way, and
   only outside `inline`. Adding them, passed to the element with the dialog role, is a change to a published type
   (ui.components.part3 D37).
+
+## Audit scour fix 584 (2026-12-09): ten apps.* areas, open questions
+
+- 2026-12-09 (question, not fixed): `apps.draw.src.dev.toolkit` D15, now in
+  `packages/devtools/src/toolkit/ResolutionView.tsx` (8a83adc85e): `entriesById: new Map(tools.map(...))` misses preset
+  contributions and keeps the registry entry over the ambient one. The ruling ("resolve through the canvas's own
+  resolver") needs a public surface that hands out the live dispatcher's `resolveAll` with the canvas's context:
+  a `SceneCanvasApi` method, a `ToolsApi` member, or a devtools channel? (Same as 448's open question.)
+- 2026-12-09 (question, not fixed): `apps.draw.src.document` D2, `isInstalled` now in
+  `packages/font/src/machineFonts.ts`: Arial is metric-compatible with Helvetica and an alias draws identical pixels,
+  so no synchronous probe tells them apart. An async check (a `local()` `FontFace` load, making `registerAvailableFonts`
+  async, a published signature change), or a per-platform alias table (Windows maps Helvetica to Arial)? (Same as 448's
+  open question.)
