@@ -5,7 +5,7 @@
 import type { Mesh } from '@weasel-js/geom/tessellate';
 import type { LaidOutGroup, LaidOutOutlineGlyph } from '@weasel-js/text';
 import { scaleVertexWidth, scaledDash, strokeHasInk, type Stroke, type StrokeTrim, type TrimAt } from '@weasel-js/paint';
-import { strokeMetricOf } from '@weasel-js/stroke';
+import { alignedRibbonStroke, strokeMetricOf } from '@weasel-js/stroke';
 import type { GlMat3 } from '@weasel-js/geom';
 import { quantizeStrokeScale } from './cache/strokeMeshCache';
 import { outlineMesh } from './cache/outlineMeshCache';
@@ -35,15 +35,17 @@ export function outlineGroupMesh(group: LaidOutGroup, dx: number, dy: number): M
  *
  * A `{ px }` ribbon is built in the stretch of the whole em-to-screen map,
  * shear included, so it is that many pixels wide in every direction.
+ * `stroke` is the group's own unless given.
  */
 export function outlineGroupStrokeMesh(
   group: LaidOutGroup,
   dx: number,
   dy: number,
   transform: GlMat3,
+  given?: Stroke,
 ): Mesh | null {
-  if (!strokeHasInk(group.stroke)) return null;
-  const stroke = group.stroke;
+  const stroke = given ?? group.stroke;
+  if (!strokeHasInk(stroke)) return null;
   const width = stroke.width ?? 1;
   const withAnchors = (stroke.vertexColors?.length ?? 0) > 0;
   if (typeof width === 'object') {
@@ -74,6 +76,13 @@ export function outlineGroupStrokeMesh(
         scaledDash(emLengths(stroke, 1 / glyph.scale), 1 / glyph.scale),
       )
       : null, withAnchors);
+}
+
+/** An aligned glyph stroke's centered ribbon stroke at twice its width, `{ px }` widths kept in pixels. */
+export function alignedGlyphStroke(stroke: Stroke): Stroke {
+  const width = stroke.width ?? 1;
+  if (typeof width !== 'object') return alignedRibbonStroke(stroke);
+  return { ...alignedRibbonStroke({ ...stroke, width: 1 }), width: { px: 2 * width.px } };
 }
 
 /** `stroke`'s world-unit lengths besides width and dashes (`vertexWidths`, and a

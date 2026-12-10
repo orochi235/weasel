@@ -16,7 +16,7 @@ import {
   glyphFieldScale,
   SYNTH_BOLD_AMOUNT,
 } from '@weasel-js/font';
-import { outlineGroupMesh, outlineGroupStrokeMesh } from '../glyphOutlineMesh';
+import { alignedGlyphStroke, outlineGroupMesh, outlineGroupStrokeMesh } from '../glyphOutlineMesh';
 import type { BatchCut } from '../batchClip';
 import { placeGlyph, type PlacedGlyph } from '../glyphCorners';
 import { QuadGrowth } from './glyphArea';
@@ -34,7 +34,7 @@ import { solidColor, stageSolid, stageGlyphs, tryStageFill } from './batch';
 import { foldColor, foldColorInto } from './foldColor';
 import { batchPaint } from './gradient';
 import { bindPattern, bindGradient } from './paintBind';
-import { drawPathFillByKind, drawStrokeRibbon } from './pathPaint';
+import { drawPathFillByKind, drawRibbonOnSide, drawStrokeRibbon } from './pathPaint';
 import { renderPaintToScratch, bindScratchPaint } from './scratchPass';
 import type { ScreenBox } from '../paintedBounds';
 
@@ -97,13 +97,39 @@ function drawTextOutlineGroup(ctx: DrawContext, group: LaidOutGroup, dx: number,
   // Stroke after fill — Canvas2D's fillText-then-strokeText convention, and
   // SVG's default paint-order. A second batched draw call over the same
   // group, not a call per glyph.
-  const strokePaint = group.stroke?.paint;
+  const stroke = group.stroke;
+  const strokePaint = stroke?.paint;
   if (!strokePaint) return;
+  const colors = stroke.vertexColors?.length ? stroke.vertexColors : undefined;
+  const align = stroke.align ?? 'center';
+  if (colors && align !== 'center') {
+    drawAlignedGlyphStroke(ctx, group, dx, dy, { paint: strokePaint, vertexColors: colors }, align);
+    return;
+  }
   const ribbon = outlineGroupStrokeMesh(group, dx, dy, ctx.state.transform);
   if (!ribbon) return;
-  // Only a ribbon that kept its anchors can carry per-anchor colors; an aligned one is cut without them.
-  if (ribbon.anchorA && group.stroke?.vertexColors?.length) drawStrokeRibbon(ctx, strokePaint, group.stroke.vertexColors, ribbon);
+  if (ribbon.anchorA && colors) drawStrokeRibbon(ctx, strokePaint, colors, ribbon);
   else drawOutlineMesh(ctx, strokePaint, ribbon);
+}
+
+/**
+ * An aligned glyph stroke with per-anchor colors, which the CPU cut drops with
+ * the anchors: its ribbon at twice its width drawn on its side of the glyphs
+ * through the stencil, as an aligned path stroke with them is.
+ */
+function drawAlignedGlyphStroke(
+  ctx: DrawContext, group: LaidOutGroup, dx: number, dy: number,
+  paint: { paint: Paint; vertexColors: number[] }, align: 'inner' | 'outer',
+): void {
+  const fill = outlineGroupMesh(group, dx, dy);
+  const ribbon = outlineGroupStrokeMesh(group, dx, dy, ctx.state.transform, alignedGlyphStroke(group.stroke!));
+  if (!fill || !ribbon) return;
+  flushForOwnDraw(ctx);
+  const cache = ctx.meshCache;
+  drawRibbonOnSide(
+    ctx, ribbon.anchorA ? paint : { paint: paint.paint }, align,
+    fill, cache.uploadTransient(fill), ribbon, cache.uploadTransient(ribbon),
+  );
 }
 
 /**

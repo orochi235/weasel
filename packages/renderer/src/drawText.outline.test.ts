@@ -11,6 +11,7 @@ import { _resetOutlineMeshCacheForTests } from './cache/outlineMeshCache';
 import { dispatch, type DrawContext } from './draw';
 import { FLOATS_PER_VERTEX } from './drawBatch';
 import { createRecorderCtx, stagedVertices, paintModes, positionsOfMode } from './testing/recorderCtx';
+import { glProgramHandle } from './gpu/webgl/GlProgram';
 
 /**
  * The outline tier's renderer half. Layout decides *which* glyphs escalate
@@ -232,6 +233,19 @@ describe('drawText — outline tier', () => {
       dispatch(ctx, textCmd('A', { stroke: { paint: { kind: 'solid', color: '#fff' }, width: 4, vertexColors } }));
       expect(indicesColored(ctx, calls, [1, 1, 1, 1])).toHaveLength(0);
       expect(indicesColored(ctx, calls, BLUE).length).toBeGreaterThan(3);
+    });
+
+    it("paints an aligned stroke's per-anchor colors, which its CPU cut would drop, through the stencil", () => {
+      const { ctx, calls } = createRecorderCtx();
+      const vertexColors = Array.from({ length: 4 }, () => [0, 0, 1, 1]).flat();
+      dispatch(ctx, textCmd('A', { stroke: { paint: { kind: 'solid', color: '#fff' }, width: 4, align: 'outer', vertexColors } }));
+      const drawn: unknown[] = [];
+      let live: unknown = null;
+      for (const c of calls) {
+        if (c.name === 'useProgram') live = c.args[0];
+        else if (c.name === 'drawElements') drawn.push(live);
+      }
+      expect(drawn).toContain(glProgramHandle(ctx.pathFillVColor));
     });
 
     it('draws nothing extra for a zero-width stroke', () => {

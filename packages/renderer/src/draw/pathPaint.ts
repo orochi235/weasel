@@ -248,21 +248,36 @@ function drawPathStrokeStenciled(
   spaces: StrokeSpaces,
 ): void {
   const stroke = cmd.stroke;
-  const widerStroke = alignedRibbonStroke(stroke);
-
-  const useVColor = !!(stroke.vertexColors && stroke.vertexColors.length > 0);
-
   const fill = fillMesh(ctx, cmd.path);
-  const fillHandle = meshHandle(ctx, fill);
-  const ribbonMesh = strokeMesh(cmd.path, widerStroke, flattenToleranceOf(ctx), spaces);
+  const ribbonMesh = strokeMesh(cmd.path, alignedRibbonStroke(stroke), flattenToleranceOf(ctx), spaces);
   if (ribbonMesh.indices.length === 0) return;
   // The VAO records the per-draw color attribute, so a vertex-colored draw
   // cannot share a persistent one with a draw that has no vertex colors.
-  const ribbonHandle = useVColor
+  const ribbonHandle = hasVertexColors(stroke)
     ? ctx.meshCache.uploadTransient(ribbonMesh)
     : ctx.meshCache.uploadRecurring(ribbonMesh);
+  drawRibbonOnSide(ctx, stroke, align, fill, meshHandle(ctx, fill), ribbonMesh, ribbonHandle);
+}
 
-  const prog = useVColor ? ctx.pathFillVColor : ctx.pathFill;
+/** What paints a stroke ribbon: its paint, and the per-anchor colors over it where it has any. */
+export interface RibbonPaint {
+  readonly paint: Paint;
+  readonly vertexColors?: number[];
+}
+
+function hasVertexColors(stroke: RibbonPaint): boolean {
+  return !!(stroke.vertexColors && stroke.vertexColors.length > 0);
+}
+
+/**
+ * Draw `ribbon`, a stroke's centered ribbon at twice its width, on `align`'s side of `fill` through the stencil:
+ * how an aligned stroke draws where no CPU cut can, its per-anchor colors included. The caller flushes first.
+ */
+export function drawRibbonOnSide(
+  ctx: DrawContext, stroke: RibbonPaint, align: 'inner' | 'outer',
+  fill: Mesh, fillHandle: GLMeshHandle, ribbon: Mesh, ribbonHandle: GLMeshHandle,
+): void {
+  const prog = hasVertexColors(stroke) ? ctx.pathFillVColor : ctx.pathFill;
   // A rect's fill mesh carries an origin its ribbon does not.
   atMeshOrigin(ctx, fill.origin, () => {
     setProjAndModel(ctx, prog);
@@ -271,17 +286,17 @@ function drawPathStrokeStenciled(
       stencil: fillHandle.requiresStencil ? ALIGNED_FILL_PARITY : ALIGNED_FILL, colorWrite: false,
     });
   });
-  atMeshOrigin(ctx, ribbonMesh.origin, () => drawStenciledRibbon(ctx, stroke, align, prog, ribbonHandle));
+  atMeshOrigin(ctx, ribbon.origin, () => drawStenciledRibbon(ctx, stroke, align, prog, ribbonHandle));
   // Bit 0 only: the clips own bits 1-7.
   endParityMask(ctx);
 }
 
 function drawStenciledRibbon(
-  ctx: DrawContext, stroke: StrokedPathCommand['stroke'], align: 'inner' | 'outer',
+  ctx: DrawContext, stroke: RibbonPaint, align: 'inner' | 'outer',
   prog: ShaderProgram, ribbonHandle: GLMeshHandle,
 ): void {
   const paint = stroke.paint;
-  const useVColor = !!(stroke.vertexColors && stroke.vertexColors.length > 0);
+  const useVColor = hasVertexColors(stroke);
   setProjAndModel(ctx, prog);
 
   const stencil = alignedRibbonStencil(ctx.clipDepth, align === 'inner');
