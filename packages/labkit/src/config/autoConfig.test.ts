@@ -183,6 +183,13 @@ describe('applyConfigWrite', () => {
     expect(next.config).toBe(config);
   });
 
+  it('leaves the auto set alone when `AUTO` is written at a group with nothing under it auto', () => {
+    const config = { grid: { size: 8, gap: 2 } };
+    const next = applyConfigWrite(config, [], 'grid', AUTO);
+    expect(next.autoPaths).toEqual([]);
+    expect(next.config).toBe(config);
+  });
+
   it('unpins the leaves a group value holds `AUTO` at, and pins the rest', () => {
     const config = { grid: { size: 8, gap: 2 } };
     const next = applyConfigWrite(config, ['grid.gap'], 'grid', { size: AUTO, gap: 3 });
