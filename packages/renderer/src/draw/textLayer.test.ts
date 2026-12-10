@@ -3,17 +3,20 @@ import type { TextDrawCommand } from '../DrawCommand';
 import type { GpuDevice } from '../gpu/types';
 import type { DrawContext } from './drawContext';
 
+/** The group the paint cache last handed out, which a real cache pools and may give to another painting. */
+const handed = vi.hoisted(() => ({ group: null as null | Record<string, unknown> }));
+
 vi.mock('@weasel-js/text', async (real) => ({
   ...(await real<typeof import('@weasel-js/text')>()),
-  cachedPaintRuns: (laid: { family: string; decorate: boolean }) => ({
-    decorations: laid.decorate ? [{}] : [],
-    groups: [{
+  cachedPaintRuns: (laid: { family: string; decorate: boolean }) => {
+    handed.group = {
       source: 'atlas', family: laid.family, weight: 400, style: 'normal', page: 0,
       fill: { paint: { kind: 'solid', color: '#000' } },
       quadData: new Float32Array([0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0]),
       synthetic: { bold: false, italic: false },
-    }],
-  }),
+    };
+    return { decorations: laid.decorate ? [{}] : [], groups: [handed.group] };
+  },
 }));
 vi.mock('@weasel-js/font', async (real) => ({
   ...(await real<typeof import('@weasel-js/font')>()),
@@ -70,5 +73,15 @@ describe('text layers a tile bake builds', () => {
     expect(live.size).toBeGreaterThan(held);
     layers.endBake();
     expect(live.size).toBe(held);
+  });
+});
+
+describe('a text layer\'s atlases', () => {
+  it('keep naming the face they were built from after the paint cache recycles its group', () => {
+    const { gpu } = countingGpu();
+    const layers = new TextLayers(gpu);
+    const layer = layers.layerFor({} as DrawContext, [text('a')]);
+    Object.assign(handed.group!, { family: 'b', source: 'outline' });
+    expect(layer.spans[0].atlases[0].group).toMatchObject({ family: 'a', source: 'atlas' });
   });
 });

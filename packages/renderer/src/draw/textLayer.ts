@@ -194,7 +194,9 @@ export class TextLayers {
         let slot = atlases.findIndex((a) => a.id === id);
         if (slot < 0) {
           if (atlases.length === ATLAS_SLOTS) close();
-          atlases.push({ id, fieldScale, group });
+          // A copy: the paint cache pools its groups and may hand this one to another painting.
+          const { source, page, family, weight, style } = group;
+          atlases.push({ id, fieldScale, group: { source, page, family, weight, style } });
           slot = atlases.length - 1;
         }
         const tanItalic = group.synthetic.italic ? Math.tan(SYNTHETIC_ITALIC_RADIANS) : 0;
