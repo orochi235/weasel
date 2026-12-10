@@ -1696,3 +1696,4 @@
 {"area":"replay","commit":"65119ae9d11b99baee1faf39d92748f8909a799e","id":"D9","ruling":"fixed","why":"a move that names no button replays with button -1 (fixer 735)","in":"718a4f60bb","date":"2026-12-10T22:56:30.093Z"}
 {"area":"replay","commit":"65119ae9d11b99baee1faf39d92748f8909a799e","id":"D4","ruling":"fixed","why":"rafTick ends on abort (fixer 735)","in":"9ff5a29762","date":"2026-12-10T22:56:35.679Z"}
 {"area":"replay","commit":"65119ae9d11b99baee1faf39d92748f8909a799e","id":"D5","ruling":"fixed","why":"the signal is checked again after onEvent (fixer 735)","in":"1a365d05cf","date":"2026-12-10T22:56:40.711Z"}
+{"area":"replay","commit":"65119ae9d11b99baee1faf39d92748f8909a799e","id":"D21","ruling":"fixed","why":"eventFault refuses an unknown target and a non-number number field (fixer 735)","in":"121ce0b77e","date":"2026-12-10T22:56:46.566Z"}
