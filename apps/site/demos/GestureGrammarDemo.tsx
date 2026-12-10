@@ -132,6 +132,13 @@ export function GestureGrammarDemo() {
     setEngaged(v);
   };
 
+  // A cancel, or capture lost with no release (the press ended in another app), ends the press unlogged.
+  const endPress = (pointerId: number) => {
+    if (press.current?.id !== pointerId) return;
+    press.current = null;
+    setEngagedBoth(false);
+  };
+
   useEffect(() => {
     const pad = padRef.current;
     if (!pad) return;
@@ -204,11 +211,8 @@ export function GestureGrammarDemo() {
             if (p.dragging) setEngagedBoth(false);
             else emit({ kind: 'click', ...modsOf(e), ...bodyAt(e.clientX, e.clientY) });
           }}
-          onPointerCancel={(e) => {
-            if (press.current?.id !== e.pointerId) return;
-            press.current = null;
-            setEngagedBoth(false);
-          }}
+          onPointerCancel={(e) => endPress(e.pointerId)}
+          onLostPointerCapture={(e) => endPress(e.pointerId)}
           onDoubleClick={(e) => emit({ kind: 'doubleclick', ...modsOf(e), ...bodyAt(e.clientX, e.clientY) })}
           onContextMenu={(e) => {
             e.preventDefault();
