@@ -1,0 +1,411 @@
+{
+ "area": "kernel3d.tools",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/kernel3d/src/snap/session3d.ts",
+  "packages/kernel3d/src/snap/sources.ts",
+  "packages/kernel3d/src/testScene.ts",
+  "packages/kernel3d/src/toolSets.ts",
+  "packages/kernel3d/src/tools.ts",
+  "packages/kernel3d/src/world.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.015071600000000001,
+   "minutes": 0.15808333333333333,
+   "at": "2026-12-05T21:38:23.445Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "c1cbb7b3ca6e50574bff36ac5dd65e36e4f22ce3",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.23808839999999998,
+   "minutes": 1.61075,
+   "at": "2026-12-05T21:40:01.190Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3453,
+   "minutes": 2.31045,
+   "at": "2026-12-05T21:42:20.106Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2727324,
+   "minutes": 1.85535,
+   "at": "2026-12-05T21:44:11.700Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.21299159999999998,
+   "minutes": 1.3605500000000001,
+   "at": "2026-12-05T21:45:33.633Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "After an axis projection miss, the returned outcome can still report a held snap and show stale marks after the live readout clears.",
+   "where": "packages/kernel3d/src/snap/session3d.ts (unsnapped in createSession3d)",
+   "severity": "low",
+   "scenario": "An axis move with a held snap temporarily fails to project. The session clears the live readout, but an outcome consumer can still display the previous snap and marks.",
+   "fix": [
+    "packages/kernel3d/src/snap/session3d.ts"
+   ],
+   "cause": "The session reuses the entire previous outcome to preserve the last position.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "size": "line"
+  },
+  {
+   "id": "D2",
+   "claim": "World-radius culling drops targets within the screen-space snap radius.",
+   "where": "packages/kernel3d/src/snap/session3d.ts:206 (worldPerPx)",
+   "severity": "medium",
+   "scenario": "With a camera looking almost horizontally over the ground, move the pointer's ground hit one world unit farther along the view direction from a ground-level box corner. The separation can project to just a few pixels while the world radius for those pixels is much less than one unit. boxSnapSource rejects the corner before resolveSnap can apply its screen-distance check. Candidates inside the configured pixel reach should survive collection.",
+   "fix": [
+    "packages/kernel3d/src/snap/sources.ts",
+    "packages/kernel3d/src/snap/session3d.ts"
+   ],
+   "size": "design",
+   "cause": "constant-depth pixel scale used for depth-changing offsets",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A finite grid pitch can produce a non-finite grid line.",
+   "where": "packages/kernel3d/src/snap/sources.ts:176 (groundGridSource)",
+   "severity": "low",
+   "scenario": "Set the documented finite positive pitch to 1e308 and collect at a ground probe with x=1e308 and z=0. The grid index is 1 and passes the safe-integer check, but the neighboring coordinate overflows to Infinity, and multiplying the axis's zero components by Infinity introduces NaNs in the emitted locus. The source should emit only representable grid lines.",
+   "size": "function",
+   "cause": "unchecked grid-coordinate arithmetic",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/kernel3d/src/snap/sources.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "Constrained snapping searches for candidates around the raw pointer instead of the constrained landing point.",
+   "where": "packages/kernel3d/src/snap/session3d.ts:182 (candidatesOf)",
+   "severity": "medium",
+   "scenario": "With a nearly top-down view, drag on the ground with the axis constraint held. Put the unconstrained hit at world x=10, z=2, which constrains to x=10, z=0, and place a ground-level box corner at x=10.05, z=0. At 100 px per world unit with an 8 px reach the corner is within reach of the constrained position, but boxSnapSource searches around z=2 and drops it. The resolver measures reach from the constrained position, so candidate collection needs to cover that position.",
+   "size": "function",
+   "cause": "collection and resolution use different reach origins",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/kernel3d/src/snap/session3d.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "A depth-axis drag can freeze even when the axis is visible off center.",
+   "where": "packages/kernel3d/src/snap/session3d.ts:172 (facingAlong)",
+   "severity": "medium",
+   "scenario": "Use a level camera looking along -z and drag a node several units to the right of center along z. The node's projected x changes with depth, so its axis has a visible screen direction. facingAlong uses the camera's center forward vector, finds it parallel to the axis, and returns null for every pointer sample. The cast plane should account for the eye's direction from the subject, so this visible axis remains draggable.",
+   "size": "function",
+   "cause": "view-center direction used for an off-center perspective ray",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A zero world-up vector disables snap casts even though the camera remains usable.",
+   "where": "packages/kernel3d/src/snap/session3d.ts:57 (createSession3d)",
+   "severity": "low",
+   "scenario": "Configure world.up as {x:0,y:0,z:0}. The camera explicitly falls back to +y for a vector without direction, and the world still renders. The snap session normalizes the same vector to zero and uses it as the point or level-move cast-plane normal, so castOntoPlane always rejects the ray. Snap casts and grid source should use the same effective up as the camera.",
+   "fix": [
+    "packages/kernel3d/src/world.ts",
+    "packages/kernel3d/src/snap/sources.ts"
+   ],
+   "size": "function",
+   "cause": "inconsistent fallback for invalid up",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Dolly misplaces an already view-local anchor by subtracting the pane origin.",
+   "where": "packages/kernel3d/src/tools.ts:176 (cameraDollyAction)",
+   "severity": "medium",
+   "scenario": "Put a CanvasView at canvas x=300 and configure its camera dep origin to {x:300,y:0}. Wheel or use a Safari pinch at view-local x=100. Both dispatcher channels pass x=100 through clientX, then the action subtracts 300 and anchors at x=-200. The world point under the pointer drifts during the dolly instead of staying fixed.",
+   "fix": [
+    "packages/kernel3d/src/cameraDep.ts",
+    "packages/kernel3d/src/createCameraDep.ts",
+    "packages/kernel3d/src/actionParamSchema.ts",
+    "packages/kernel3d/src/tools.test.ts"
+   ],
+   "size": "function",
+   "cause": "duplicate canvas-to-view conversion",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Descendant traversal can throw on a wide group.",
+   "where": "packages/kernel3d/src/world.ts:107 (withDescendants)",
+   "severity": "low",
+   "scenario": "Pick or snap while excluding an imported group with roughly 150,000 immediate children. The traversal passes the full child list as arguments to Array.push and exceeds the argument limit in common JavaScript engines. A wide group should traverse like the same nodes arranged in smaller groups.",
+   "size": "line",
+   "cause": "unbounded argument spread",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/kernel3d/src/world.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "An axis drag can move off-axis before its first successful cast.",
+   "where": "packages/kernel3d/src/snap/session3d.ts:65 (createSession3d)",
+   "severity": "medium",
+   "scenario": "Start a z-axis drag with an oblique camera. Before its first move, replace the camera with a level view looking along z from above the node. The axis frame now has no facing plane, and because no landing has been cached, the session returns the raw input without a landing. The axis wrapper's unsourced session also fails, so pose translation uses its regular level-plane drag and a horizontal pointer move shifts the node in x. A failed axis cast should leave the node in place.",
+   "size": "function",
+   "cause": "first failed axis cast returns the regular move fallback",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Wheel dolly drops samples when camera writes are batched.",
+   "where": "packages/kernel3d/src/tools.ts:177 (cameraDollyAction)",
+   "severity": "medium",
+   "scenario": "Use a React-backed camera dep whose getter updates at render, as in Kernel3dDemo. Deliver two centered wheel events with deltaY 100 before the next render. Both run from distance 10 and queue distance 10 × exp(0.15), so the rendered result includes only one step. The distance should be 10 × exp(0.30). Incremental WebKit pinch samples have the same problem.",
+   "fix": [
+    "packages/kernel3d/src/cameraDep.ts",
+    "packages/kernel3d/src/createCameraDep.ts"
+   ],
+   "size": "design",
+   "cause": "relative dolly samples read a stale camera",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "An orbit drops part of the drag when an earlier camera write becomes visible.",
+   "where": "packages/kernel3d/src/tools.ts:63 (cameraStepper)",
+   "severity": "medium",
+   "scenario": "A render-backed dep still returns the initial camera during drags to 10 and 20 px. Its next read exposes the camera from 10 px while the 20 px write is pending. On the move to 30 px, the stepper mistakes that earlier write for an external update and applies only the last 10 px to it. The resulting yaw reflects 20 px of movement instead of 30 px.",
+   "size": "function",
+   "cause": "delayed-write detection tracks only the latest requested camera",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/kernel3d/src/tools.ts",
+    "packages/kernel3d/src/cameraDep.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "Orbit and pan ignore movement delivered with pointer release.",
+   "where": "packages/kernel3d/src/tools.ts:87 (dragCamera)",
+   "severity": "low",
+   "scenario": "Drag to 20 px and release at 35 px when there is no intervening move event. The dispatcher delivers the 35 px cumulative delta to the end callback, but the handle only implements onMove. The camera stops at the 20 px pose rather than reaching the release position.",
+   "size": "function",
+   "cause": "final drag sample is never applied",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The same grid line has different coordinates depending on the approach.",
+   "where": "packages/kernel3d/src/snap/sources.ts:182 (groundGridSource)",
+   "severity": "low",
+   "scenario": "For a pitch of 0.1, a probe at x=0.26 receives x=0.20000000000000004 as the lower line, while a probe at x=0.21 receives x=0.2 as the nearest line. When another target forces the lower line to be used, the exact landing can store a different coordinate for the same grid line. Each line should use its own integer index times the pitch.",
+   "size": "line",
+   "cause": "neighboring line computed by adding to an already rounded product",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "kernel3d",
+ "carried": {
+  "area": "kernel3d",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1638684,
+    "minutes": 0.14903333333333332,
+    "at": "2026-11-26T05:08:07.816Z",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 898,
+ "firstArea": "kernel3d_5"
+}
