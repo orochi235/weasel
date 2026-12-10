@@ -11,7 +11,7 @@ import { IDENTITY_POSE_COMPOSITION,
 import { measureNode } from '../measurement';
 import { createMeasurements } from '../measurements';
 import { createMeasurementsContribution } from '../measureContribution';
-import { useState } from 'react';
+import { useMemo } from 'react';
 import { MeasureReadout } from './MeasureReadout';
 import s from './MeasureReadout.stories.module.css';
 import { RegisterActions } from '@weasel-js/routing/testing/registerAction';
@@ -29,14 +29,16 @@ function Deps({ scene, selected }: { scene: AnyScene; selected: readonly string[
 /** One measurement from `from` to `to` on an annotation layer, with the
  *  measurement commands registered and `selected` as the content selection. */
 function Held({ from, to, selected }: { from: Pt; to: Pt; selected: readonly string[] }) {
-  const [{ scene, ms, actions }] = useState(() => {
+  const { x: fx, y: fy } = from;
+  const { x: tx, y: ty } = to;
+  const { scene, ms, actions } = useMemo(() => {
     const sc = createScene<unknown, 'main' | 'notes', unknown>({ composition: IDENTITY_POSE_COMPOSITION,
       systemLayers: [{ id: 'main' }, { id: 'notes', annotation: true }],
     }) as unknown as AnyScene;
-    sc.add(measureNode('m' as NodeId, 'notes', from, to));
+    sc.add(measureNode('m' as NodeId, 'notes', { x: fx, y: fy }, { x: tx, y: ty }));
     const m = createMeasurements({ layer: 'notes' });
     return { scene: sc, ms: m, actions: createMeasurementsContribution(sc, m).actions ?? [] };
-  });
+  }, [fx, fy, tx, ty]);
   return (
     <DepRegistryProvider>
       <ActionsProvider>
