@@ -9,8 +9,17 @@ export function createHeld<E extends Held<T>, T>(changed: () => void, closed: ()
   const valueOf = (e: E): T | undefined => (held.has(e) ? held.get(e) : e.value);
   const write = (e: E, value: T): void => {
     if (closed() || e.disabled || !e.set || value === valueOf(e)) return;
+    const had = held.has(e);
+    const was = held.get(e);
+    // Held before the setter runs, so a host that reads the row back from inside it sees the new value.
     held.set(e, value);
-    e.set(value);
+    try {
+      e.set(value);
+    } catch (err) {
+      if (had) held.set(e, was as T);
+      else held.delete(e);
+      throw err;
+    }
     changed();
   };
   return { valueOf, write };

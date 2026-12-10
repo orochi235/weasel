@@ -167,6 +167,21 @@ describe('a text row', () => {
   });
 });
 
+describe('a value row whose setter throws', () => {
+  it('keeps the value it held, and passes a retry of the same value to the setter', () => {
+    let refuse = true;
+    const set = vi.fn((v: string) => { if (refuse) throw new Error(`no ${v}`); });
+    const name: MenuTextEntry = { kind: 'text', key: 'name', label: 'Name', value: 'a', set };
+    const c = createMenuController({ entries: [name], onClose: () => {} });
+    expect(() => c.setText(name, 'b')).toThrow('no b');
+    expect(c.textValue(name)).toBe('a');
+    refuse = false;
+    c.setText(name, 'b');
+    expect(set).toHaveBeenCalledTimes(2);
+    expect(c.textValue(name)).toBe('b');
+  });
+});
+
 describe('a color row', () => {
   function color(extra: Partial<MenuColorEntry> = {}) {
     const set = vi.fn();
