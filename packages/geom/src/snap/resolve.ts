@@ -3,6 +3,7 @@
 
 import { nearestOnFlat, nearestInSpan, flatDim, intersectFlats, type Flat, type Vec } from './flat';
 import { distance } from '../points';
+import { screenNearest, type Nearest } from './screenMetric';
 
 /** A `fallback` candidate holds only the axes no `target` claims. */
 export type SnapTier = 'target' | 'fallback';
@@ -56,7 +57,7 @@ export interface SnapProblem<M> {
 
 /** The move `resolveSnap` chose and the candidates it meets. */
 export interface SnapResolution<M> {
-  /** `nearestOnFlat(input, delta0)` when nothing snaps. */
+  /** The point of `input` nearest `delta0` on screen when nothing snaps. */
   delta: Vec;
   members: readonly SnapCandidate<M>[];
   /** Every in-reach candidate the result meets: the ones whose marks show. */
@@ -98,13 +99,16 @@ interface Measure {
   /** Screen pixels the probe moves going from δ0 (projected into `H`) to
    *  `delta`; NaN when either end has no finite screen position. */
   move(probeId: string, probe: Vec, delta: Vec): number;
+  /** The point of a flat in δ-space nearest a δ, measured on screen. */
+  near: Nearest;
   eps: number;
 }
 
-function makeMeasure<M>(problem: SnapProblem<M>, base: Vec, eps: number): Measure {
+function makeMeasure<M>(problem: SnapProblem<M>, base: Vec, near: Nearest, eps: number): Measure {
   const home = new Map<string, Vec>();
   return {
     eps,
+    near,
     move(probeId, probe, delta) {
       let h = home.get(probeId);
       if (!h) {
@@ -148,13 +152,20 @@ function placed<M>(problem: SnapProblem<M>, eps: number): Placed[] {
   });
 }
 
+/** The candidates that can be met on their own. A spanned one is measured where its bounded part is nearest,
+ *  not where its unbounded locus is, so one whose span ends short of that still combines with others. */
 function liveCandidates<M>(problem: SnapProblem<M>, at: readonly Placed[], m: Measure): Live<M>[] {
   const live: Live<M>[] = [];
   for (const [i, c] of problem.candidates.entries()) {
     const p = at[i];
     if (!p) continue;
     const { probe, within } = p;
-    const px = meets(m, c, probe, nearestOnFlat(within, problem.delta0));
+    let delta = m.near(within, problem.delta0);
+    if (c.span) {
+      delta = minus(nearestInSpan(c.locus, plus(probe, delta), c.span), probe);
+      if (!(distance(nearestOnFlat(within, delta), delta) <= m.eps)) continue;
+    }
+    const px = meets(m, c, probe, delta);
     if (px !== null) live.push({ c, probe, within, px });
   }
   return live;
@@ -200,13 +211,13 @@ function extend<M>(parent: Combo<M>, l: Live<M>, input: Flat, delta0: Vec, m: Me
   if (!flat) return null;
   const dim = flatDim(flat);
   if (dim >= parent.dim && !(l.c.required && !parent.members.some((p) => p.c.required))) return null;
-  const delta = nearestOnFlat(flat, delta0);
+  const delta = m.near(flat, delta0);
   if (!isFiniteVec(delta)) return null;
   const members = [...parent.members, l];
   const targetFlat = l.c.tier === 'target'
     ? intersectFlats(parent.targetFlat, l.within, m.eps) ?? flat
     : parent.targetFlat;
-  const reachAt = nearestOnFlat(targetFlat, delta0);
+  const reachAt = m.near(targetFlat, delta0);
   for (const mem of members) if (meets(m, mem.c, mem.probe, delta, reachAt) === null) return null;
   const kept = prune(members, input, dim, flatDim(targetFlat), m.eps);
   let px = 0;
@@ -284,24 +295,36 @@ function satisfiedBy<M>(
     const world = plus(p.probe, delta);
     if (!(distance(nearestOnFlat(c.locus, world), world) <= m.eps)) return false;
     const own = c.tier === 'target' ? intersectFlats(targetFlat, p.within, m.eps) : null;
-    return meets(m, c, p.probe, delta, own ? nearestOnFlat(own, problem.delta0) : delta) !== null;
+    return meets(m, c, p.probe, delta, own ? m.near(own, problem.delta0) : delta) !== null;
   });
 }
 
-/** The move nearest `delta0` within `H` that meets the best-ranked set of
- *  candidates in reach, or `delta0` projected into `H` when none is. */
+/** Nearest points on screen, from `toScreen`'s linear part where the first probe lands with `delta0` held to `H`
+ *  (world units when that is not finite). */
+function screenMetricFor<M>(problem: SnapProblem<M>): Nearest {
+  const world = nearestOnFlat(problem.input, problem.delta0);
+  const at = problem.probes[0] ? plus(problem.probes[0].at, world) : world;
+  return isFiniteVec(at) ? screenNearest(problem.toScreen, at) : nearestOnFlat;
+}
+
+/** The move within `H` nearest `delta0` on screen that meets the best-ranked set of
+ *  candidates in reach, or the point of `H` nearest `delta0` on screen when none is. */
 export function resolveSnap<M>(problem: SnapProblem<M>): SnapResolution<M> {
   const { input, delta0 } = problem;
-  let base = nearestOnFlat(input, delta0);
+  const near = screenMetricFor(problem);
+  let base = near(input, delta0);
   if (!isFiniteVec(base)) base = isFiniteVec(input.at) ? input.at : input.at.map(() => 0);
-  const m = makeMeasure(problem, base, problem.tolerance ?? DEFAULT_EPS);
+  const m = makeMeasure(problem, base, near, problem.tolerance ?? DEFAULT_EPS);
   const hDim = flatDim(input);
   const root: Combo<M> = {
     members: [], flat: input, dim: hDim, targetFlat: input, delta: base, codim: 0, targetCodim: 0, px: 0,
   };
   const at = placed(problem, m.eps);
   const live = pool(liveCandidates(problem, at, m), problem.poolSize ?? DEFAULT_POOL);
-  const win = search(live, root, delta0, m);
+  // Search reaches a combination only along a path whose dimension drops each step, so a fallback
+  // tried first could pin every axis before a target is tried.
+  const ordered = [...live.filter((l) => l.c.tier === 'target'), ...live.filter((l) => l.c.tier !== 'target')];
+  const win = search(ordered, root, delta0, m);
   return {
     delta: win.delta,
     members: win.members.map((l) => l.c),

@@ -122,6 +122,38 @@ describe('resolveSnap', () => {
     expect(r.members).toEqual([seg]);
   });
 
+  it('measures nearness on screen when the view scales its axes apart', () => {
+    const line = cand({ at: [10, 0], dirs: [[-1, 1]] }, { reachPx: 12 });
+    const r = resolveSnap(problem({ candidates: [line], toScreen: (w) => [4 * w[0], w[1]] }));
+    expectVecClose(r.delta, [10 / 17, 160 / 17]);
+    expect(r.members).toEqual([line]);
+  });
+
+  it('combines a segment whose own projection falls off its end', () => {
+    const seg = cand(hline(5), { span: [[0, 10]] });
+    const guide = cand(vline(10));
+    const r = resolveSnap(problem({ delta0: [11, 4], candidates: [seg, guide] }));
+    expectVecClose(r.delta, [10, 5]);
+    expect(new Set(r.members)).toEqual(new Set([seg, guide]));
+  });
+
+  it('combines a target with a fallback whichever comes first', () => {
+    const target = cand(vline(2));
+    const fallback = cand(point(2, 1), { tier: 'fallback' });
+    for (const candidates of [[fallback, target], [target, fallback]]) {
+      const r = resolveSnap(problem({ candidates }));
+      expectVecClose(r.delta, [2, 1]);
+      expect(new Set(r.members)).toEqual(new Set([target, fallback]));
+    }
+  });
+
+  it('meets a span its repeated directions cover only together', () => {
+    const seg = cand({ at: [-1.5, 0], dirs: [[1, 0], [1, 0]] }, { span: [[0, 1], [0, 1]] });
+    const r = resolveSnap(problem({ candidates: [seg] }));
+    expectVecClose(r.delta, [0, 0]);
+    expect(r.members).toEqual([seg]);
+  });
+
   it('required forces a member', () => {
     const line1: Flat = { at: [0], dirs: [[1]] };
     const radius = 100;

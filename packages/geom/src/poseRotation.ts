@@ -43,7 +43,9 @@ export function rotatePathAbout(path: Path, cx: number, cy: number, rotation: nu
   const cos = Math.cos(rotation);
   const sin = Math.sin(rotation);
   const about: Affine = [cos, sin, -sin, cos, cx - cx * cos + cy * sin, cy - cx * sin - cy * cos];
-  return transformPath(path.kind === 'rect' ? rectCorners(path) : path, about) as PolygonPath;
+  // A rect is rotated in doubles before its corners are stored; one the turn leaves a rect is cornered after.
+  const out = transformPath(path, about);
+  return out.kind === 'rect' ? rectCorners(out) : out as PolygonPath;
 }
 
 /** A rect's four corners as a closed polygon, measured from an origin where they lie far out. */

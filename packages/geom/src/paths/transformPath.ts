@@ -5,14 +5,16 @@ import type { Path, PolygonPath } from '../path';
 import { scaleCorners } from './cornerSpec';
 import { coordsFrom, originFor } from './pathOrigin';
 
-/** Below this, a matrix's rotation and shear terms are rounding left by
- *  composing transforms (a half turn's sine is 1.2e-16), not a slant. */
+/** A rotation or shear term moving a rect's edge by less than this fraction of
+ *  the rect's mapped extent along it is rounding left by composing transforms
+ *  (a half turn's sine is 1.2e-16), not a slant. */
 const AXIS_ALIGNED_EPSILON = 1e-9;
 
 /** Apply an `Affine` to a path's geometry. Never mutates the input.
  *
- * Axis-aligned maps (no rotation/shear: `m[1]` and `m[2]` within 1e-9 of 0) keep a
- * `RectPath` a rect, normalizing negative extent (mirror). Rotation or
+ * Axis-aligned maps keep a `RectPath` a rect, normalizing negative extent
+ * (mirror): those whose rotation and shear shift each edge of the rect by under
+ * 1e-9 of its mapped extent along that edge. Rotation or
  * shear promotes the rect's four corners to a `PolygonPath`.
  *
  * A polygon that had no origin and lands past `ORIGIN_THRESHOLD` is measured
@@ -23,7 +25,8 @@ const AXIS_ALIGNED_EPSILON = 1e-9;
 export function transformPath(path: Path, m: Affine, opts: TransformPathOptions = {}): Path {
   const [a, b, c, d, e, f] = m;
   if (path.kind === 'rect') {
-    if (Math.abs(b) < AXIS_ALIGNED_EPSILON && Math.abs(c) < AXIS_ALIGNED_EPSILON) {
+    const xShift = Math.abs(c * path.height), yShift = Math.abs(b * path.width);
+    if (xShift <= AXIS_ALIGNED_EPSILON * Math.abs(a * path.width) && yShift <= AXIS_ALIGNED_EPSILON * Math.abs(d * path.height)) {
       // Pure scale + translate — corners remain axis-aligned. The extent scales
       // on its own, so a far-out rect keeps a size its edges' difference would round away.
       const x0 = a * path.x + e;

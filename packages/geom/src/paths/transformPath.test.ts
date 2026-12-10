@@ -27,6 +27,12 @@ describe('transformPath', () => {
     expect(boundsOfPath(out)).toEqual({ kind: 'rect', x: -10, y: -20, width: 10, height: 20 });
   });
 
+  it('promotes a tall rect under a shear small as a term but visible across its height', () => {
+    // 5e-10 of shear over a height of 1e9 moves the top half a unit across a 20-unit width.
+    const out = transformPath(rectPath(0, 0, 20, 1e9), [1, 0, 5e-10, 1, 0, 0]);
+    expect(out.kind).toBe('polygon');
+  });
+
   it('keeps a far-out rect its size under an axis-aligned map', () => {
     expect(transformPath(rectPath(2 ** 54, 0, 1, 1), [1, 0, 0, 1, 0, 0])).toEqual({ kind: 'rect', x: 2 ** 54, y: 0, width: 1, height: 1 });
     expect(transformPath(rectPath(2 ** 54, 0, 4, 1), [-1, 0, 0, 1, 0, 0])).toEqual({ kind: 'rect', x: -(2 ** 54) - 4, y: 0, width: 4, height: 1 });

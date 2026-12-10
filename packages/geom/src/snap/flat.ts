@@ -88,20 +88,57 @@ export function nearestOnFlat(f: Flat, p: Vec): Vec {
   return out;
 }
 
-/** The point of `f` nearest `p`, its coordinates along `f.dirs` clamped to
+/** The point of `f` nearest `p` whose coordinates along `f.dirs` lie in
  *  `span`'s ranges: on a segment or a bounded face, where its bounds allow.
- *  With no `span`, `nearestOnFlat`. */
+ *  A direction with no range is unbounded. With no `span`, `nearestOnFlat`. */
 export function nearestInSpan(f: Flat, p: Vec, span?: readonly (readonly [number, number])[]): Vec {
-  const near = nearestOnFlat(f, p);
-  if (!span) return near;
-  const u = solveLeastSquares(f.dirs, near.map((x, i) => x - f.at[i]));
-  const out = f.at.slice();
-  f.dirs.forEach((d, j) => {
+  if (!span) return nearestOnFlat(f, p);
+  const k = f.dirs.length;
+  const rel = p.map((x, i) => x - f.at[i]);
+  let best: Vec | null = null;
+  let bestGap = Infinity;
+  // Each coordinate free, at its low bound, or at its high bound: one of these is the optimum.
+  for (let code = 0; code < 3 ** k; code++) {
+    const u = boundedCase(f.dirs, rel, span, code);
+    if (!u) continue;
+    const out = f.at.slice();
+    f.dirs.forEach((d, j) => { for (let i = 0; i < out.length; i++) out[i] += u[j] * d[i]; });
+    const gap = Math.hypot(...out.map((v, i) => v - p[i]));
+    if (gap < bestGap || !best) {
+      best = out;
+      bestGap = gap;
+      if (code === 0) break;
+    }
+  }
+  return best ?? nearestOnFlat(f, p);
+}
+
+/** The coordinates `code` picks, base 3 per direction (0 free, 1 low bound,
+ *  2 high bound), its free ones solved by least squares against what the
+ *  fixed ones leave; null when a free one leaves its range or `code` bounds
+ *  a direction with no range. */
+function boundedCase(dirs: readonly Vec[], rel: Vec, span: readonly (readonly [number, number])[], code: number): number[] | null {
+  const u = new Array<number>(dirs.length).fill(0);
+  const free: number[] = [];
+  const rest = rel.slice();
+  for (let j = 0, c = code; j < dirs.length; j++, c = Math.floor(c / 3)) {
     const r = span[j];
-    const t = r ? Math.min(Math.max(u[j], r[0]), r[1]) : u[j];
-    for (let i = 0; i < out.length; i++) out[i] += t * d[i];
-  });
-  return out;
+    const pick = c % 3;
+    if (pick === 0) {
+      free.push(j);
+      continue;
+    }
+    if (!r) return null;
+    u[j] = r[pick - 1];
+    for (let i = 0; i < rest.length; i++) rest[i] -= u[j] * dirs[j][i];
+  }
+  const x = solveLeastSquares(free.map((j) => dirs[j]), rest);
+  for (const [n, j] of free.entries()) {
+    const r = span[j];
+    if (r && !(x[n] >= r[0] && x[n] <= r[1])) return null;
+    u[j] = x[n];
+  }
+  return u;
 }
 
 /**
@@ -134,7 +171,7 @@ export function solveLeastSquares(given: readonly Vec[], rhs: Vec): number[] {
   for (let p = kept.length - 1; p >= 0; p--) {
     const col = kept[p];
     let s = m[col][k];
-    for (let c = col + 1; c < k; c++) s -= m[col][c] * x[c];
+    for (let q = p + 1; q < kept.length; q++) s -= m[col][kept[q]] * x[kept[q]];
     x[col] = s / m[col][col];
   }
   return x.map((v, j) => v / scales[j]!);
@@ -149,17 +186,15 @@ export function nearestBetweenFlats(a: Flat, b: Flat): { onA: Vec; onB: Vec } {
   const x = solveLeastSquares([...qa, ...qb.map((q) => q.map((v) => -v))], d);
   const onA = a.at.slice();
   const onB = b.at.slice();
-  qa.forEach((q, j) => q.forEach((v, i) => { onA[i] += x[j] * v; }));
-  qb.forEach((q, j) => q.forEach((v, i) => { onB[i] += x[qa.length + j] * v; }));
+  qa.forEach((q, j) => { q.forEach((v, i) => { onA[i] += x[j] * v; }); });
+  qb.forEach((q, j) => { q.forEach((v, i) => { onB[i] += x[qa.length + j] * v; }); });
   return { onA, onB };
 }
 
 /** `a ∩ b`, or null when they miss each other by more than `eps`. */
 export function intersectFlats(a: Flat, b: Flat, eps = 1e-6): Flat | null {
   const { onA, onB } = nearestBetweenFlats(a, b);
-  let gap2 = 0;
-  for (let i = 0; i < onA.length; i++) gap2 += (onA[i] - onB[i]) ** 2;
-  if (!(Math.sqrt(gap2) <= eps) || !isFiniteVec(onA)) return null;
+  if (!(Math.hypot(...onA.map((v, i) => v - onB[i])) <= eps) || !isFiniteVec(onA)) return null;
   const n = a.at.length;
   const normals = orthonormalize([
     ...complement(orthonormalize(a.dirs), n),

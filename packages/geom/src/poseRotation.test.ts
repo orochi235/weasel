@@ -66,6 +66,11 @@ describe('rotatePathAbout far from 0', () => {
     expect(Math.abs(y - ey)).toBeLessThan(1e-4);
   });
 
+  it('keeps a narrow rect its width when its corners would round together before the turn', () => {
+    const out = rotatePathAbout({ kind: 'rect', x: 10000, y: 0, width: 0.0002, height: 1 }, 10000, 0, Math.PI / 2);
+    expect(Math.abs(at(out, 1)[1] - 0.0002)).toBeLessThan(1e-9);
+  });
+
   it('keeps a polygon rotated out to far from 0 to its doubles', () => {
     const p: PolygonPath = {
       kind: 'polygon',
