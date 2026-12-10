@@ -1,0 +1,418 @@
+{
+ "area": "apps.site.demos.diagram",
+ "commit": "f5f565054f8b9c8ec08e602d602b433cd64b3f56",
+ "files": [
+  "apps/site/demos/ClockDemo.module.css",
+  "apps/site/demos/ClockDemo.tsx",
+  "apps/site/demos/ClothWarpLabDemo.tsx",
+  "apps/site/demos/ColorMatrixDemo.module.css",
+  "apps/site/demos/ColorMatrixDemo.tsx",
+  "apps/site/demos/CompoundPathsDemo.module.css",
+  "apps/site/demos/CompoundPathsDemo.tsx",
+  "apps/site/demos/ContextMenuDemo.tsx",
+  "apps/site/demos/CursorDemo.module.css",
+  "apps/site/demos/CursorDemo.tsx",
+  "apps/site/demos/CurvatureCombLabDemo.tsx",
+  "apps/site/demos/CurveLabDemo.tsx",
+  "apps/site/demos/CustomShaderDemo.module.css",
+  "apps/site/demos/CustomShaderDemo.tsx",
+  "apps/site/demos/D3SortableDemo.tsx",
+  "apps/site/demos/DebugOverlayDemo.tsx",
+  "apps/site/demos/DemoStage.tsx",
+  "apps/site/demos/DevtoolsDemo.module.css",
+  "apps/site/demos/DevtoolsDemo.tsx",
+  "apps/site/demos/DiagramClustersDemo.tsx",
+  "apps/site/demos/DiagramDataDemo.tsx",
+  "apps/site/demos/DiagramDrawOnDemo.tsx",
+  "apps/site/demos/DiagramDropDemo.module.css",
+  "apps/site/demos/DiagramDropDemo.tsx",
+  "apps/site/demos/DiagramEdgesDemo.tsx",
+  "apps/site/demos/DiagramElkDemo.tsx",
+  "apps/site/demos/DiagramLayoutDemo.tsx",
+  "apps/site/demos/DiagramLiveDemo.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 0.9781706,
+   "minutes": 1.8906833333333333,
+   "at": "2026-11-30T04:02:34.914Z",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.906279,
+   "minutes": 2.4476500000000003,
+   "at": "2026-11-30T04:05:02.136Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.5439470000000001,
+   "minutes": 2.1789833333333335,
+   "at": "2026-11-30T04:07:13.668Z",
+   "findings": 0
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.7829674000000001,
+   "minutes": 2.8018,
+   "at": "2026-11-30T04:10:04.496Z",
+   "findings": 0
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 1.0631182000000003,
+   "minutes": 3.8695666666666666,
+   "at": "2026-11-30T04:13:56.980Z",
+   "findings": 0
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.6738406,
+   "minutes": 3.452316666666667,
+   "at": "2026-11-30T04:17:25.676Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 1.0361742,
+   "minutes": 3.0902,
+   "at": "2026-11-30T04:20:31.751Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 0.8923325999999999,
+   "minutes": 2.8198499999999997,
+   "at": "2026-11-30T04:23:21.374Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 0.5822594000000001,
+   "minutes": 1.6122,
+   "at": "2026-11-30T04:24:58.418Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 10,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/10-claude.md",
+   "costUsd": 0.9479799999999999,
+   "minutes": 2.7773833333333338,
+   "at": "2026-11-30T04:27:45.348Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 11,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/11-claude.md",
+   "costUsd": 0.8558216,
+   "minutes": 2.611066666666667,
+   "at": "2026-11-30T04:30:22.245Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.2145238,
+   "minutes": 0.09971666666666666,
+   "at": "2026-12-04T04:29:58.780Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 0
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.139669,
+   "minutes": 0.16261666666666666,
+   "at": "2026-12-05T00:03:20.594Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "4be5d81b83a65064c415547a4b0bf3416d9990a8",
+   "findings": 1
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.13810899999999998,
+   "minutes": 0.12446666666666667,
+   "at": "2026-12-05T00:32:19.515Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "DebugOverlayDemo's snapshot leaves a rasterize failure as an unhandled rejection",
+   "where": "apps/site/demos/DebugOverlayDemo.tsx:83 (snapshot)",
+   "severity": "low",
+   "scenario": "the snapshot button's async handler catches `warmRender`'s failure but not `rasterToPng(renderDebugSnapshot(args))`. When the raster fails (for example, the GL context is lost or the canvas is too large to encode), the promise the click handler returns rejects with nothing to catch it, so the page logs an unhandled rejection and the user sees nothing. It should fail quietly the way the warm step does, or show that it failed.",
+   "size": "line",
+   "cause": "uncaught await in an event handler",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    10,
+    13
+   ],
+   "sources": {
+    "claude": [
+     1,
+     10
+    ],
+    "codex": [
+     13
+    ]
+   },
+   "fix": [
+    "apps/site/demos/DebugOverlayDemo.tsx"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "Snapshot hard-codes the canvas background it composites over, duplicating .ckd-canvas's CSS",
+   "where": "apps/site/demos/DebugOverlayDemo.tsx:72 (snapshotArgs)",
+   "severity": "low",
+   "scenario": "`.ckd-canvas { background: #6a6a6a }` in apps/site/canvas-kit-demo.css:296 is the color the live GL canvas composites over. The snapshot repeats it as a literal `'#6a6a6a'`. If the stylesheet's color changes (a theme pass, a token), the PNG gets a background the canvas on screen no longer shows. It should read the canvas element's computed background, or both should take one shared constant.",
+   "fix": [
+    "apps/site/demos/DebugOverlayDemo.tsx",
+    "apps/site/canvas-kit-demo.css"
+   ],
+   "size": "line",
+   "cause": "one color defined in two places",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Each refusal rule is stated twice, once for palette drops and once for reparenting",
+   "where": "apps/site/demos/DiagramDropDemo.tsx:61 (canReparent), apps/site/demos/DiagramDropDemo.tsx:70 (canDropItem)",
+   "severity": "low",
+   "scenario": "\"the shelf is locked\" and \"notes stay out of the row\" are written once in `canReparent` (for nodes dragged on the canvas) and again in `canDropItem` (for items dropped from the palette), each with its own copy of the refuse string. Edit one and not the other, say to unlock the shelf, and a palette drop is still refused where a canvas drag is allowed, or the other way round. Both should call one predicate on (kind, container).",
+   "size": "function",
+   "cause": "one rule duplicated across two callbacks",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "claude": [
+     2,
+     6
+    ]
+   },
+   "fix": [
+    "apps/site/demos/DiagramDropDemo.tsx"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "A node id is minted inside a state updater, so under StrictMode's double-invoked updaters ids get skipped",
+   "where": "apps/site/demos/DiagramDropDemo.tsx:77 (onDropItem)",
+   "severity": "low",
+   "scenario": "in development (React StrictMode double-invokes `setSt` updaters) a drop of `step` runs `++made` twice; the first drop is named `step-2`, the next `step-4`. The updater should be pure: mint the id before calling `setSt`.",
+   "size": "line",
+   "cause": "side effect in a state updater",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The demo tells a note apart in two different ways instead of one shared test",
+   "where": "apps/site/demos/DiagramDropDemo.tsx:68 (canDropItem)",
+   "severity": "low",
+   "scenario": "`canReparent` (line 59) and `canDropItem` (line 68) each hold the same two refusals. One finds a note by its palette kind (`item === 'note'`), the other by its id prefix (`isNote`). If one rule is edited (another locked container, a renamed kind), a palette drop and a drag of an existing node give different answers for the same move. One predicate over (is a note, target container) should serve both.",
+   "fix": [
+    "apps/site/demos/DiagramDropDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "one decision defined in two places",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The honk button is placed in world coordinates against .stage, ignoring the canvas's 1px border, so it sits offset from its target",
+   "where": "apps/site/demos/CompoundPathsDemo.tsx:254 (HonkButton)",
+   "severity": "low",
+   "scenario": "`.ckd-canvas` has `border: 1px solid` (apps/site/canvas-kit-demo.css:297), so world (0, 0) is drawn 1px right of and 1px below the corner of `.ckd-stage`/`.stage`. `honkBounds` returns world coordinates, and `HonkButton` uses them as CSS `left`/`top` inside `.stage`. The button therefore sits 1px up and left of where it should be over the goose. It should be offset by the canvas's client origin, or placed in the canvas's own box.",
+   "fix": [
+    "apps/site/demos/CompoundPathsDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "world-to-CSS mapping skips the canvas border",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "claude": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "CurvatureCombLabDemo rebuilds its feature list on every comb slider tick, though the comb preset reads its options each frame",
+   "where": "apps/site/demos/CurvatureCombLabDemo.tsx:36 (CombTrial)",
+   "severity": "low",
+   "scenario": "dragging \"Comb scale\" or \"Teeth per segment\" changes `scale`/`teeth` → the `features` memo makes a new array with a new `createCurvatureCombPreset(...)` (new `showCombAction` registration, new `pathEdit` comb extension) on every step. `createCurvatureCombPreset` takes a thunk documented as \"read every frame\" (packages/path-tools/src/featurePresets.ts:123-126), so the preset should be built once with a thunk reading the latest config (`useLatest`), keeping the features stable; as written, each tick tears down and re-registers the canvas's feature contributions, and the demo teaches consumers to rebuild presets for a value change the API already handles.",
+   "fix": [
+    "apps/site/demos/CurvatureCombLabDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "config captured by value in memo deps instead of read through the thunk",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "claude": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "CompoundPathsDemo names and draws a trademarked mascot on the public site",
+   "where": "apps/site/demos/CompoundPathsDemo.tsx:68 (hamburglar), 128 (INITIAL), 214 (story)",
+   "severity": "medium",
+   "scenario": "the published site's compound-paths demo includes a shape with the id `hamburglar` (a hat and a cape), and its story is built around McDonald's Hamburglar character. Anyone loading the demo sees a third party's trademarked character used in the project's own material. It should be an original character: rename the shape and its story line, and keep the same hat-and-cape geometry, which is what shows the disjoint subpaths.",
+   "size": "function",
+   "cause": "borrowed third-party character",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "claude": [
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "apps/site/demos/CompoundPathsDemo.tsx"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "The duck path keeps the default nonzero fill rule, so its eye fills solid instead of punching out",
+   "where": "apps/site/demos/CompoundPathsDemo.tsx:36 (duck)",
+   "severity": "low",
+   "scenario": "the comment says the eye is \"a small inner subpath\" of the head, the same device `ghost()` uses for its eye holes. But `ghost()` sets `setFillRule('evenodd')` and `duck()` builds its path through `polygonFromPoints` and `joinPaths` with no fill rule. The eye square (95,-35)→(102,-35)→(102,-28)→(95,-28) and the head (70,-50)→(110,-55)→(130,-30)… both wind clockwise in y-down space. Under nonzero the eye fills yellow like the head and shows only as its 1.5px stroke outline. It should be a hole, or the comment should stop claiming it is one.",
+   "size": "line",
+   "cause": "missing evenodd fill rule",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "claude": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Snapshot pairs overlay flags captured before the warmup await with view/size/debug records read after it, so the image can mix two moments",
+   "where": "apps/site/demos/DebugOverlayDemo.tsx:66, :81 (snapshot)",
+   "severity": "",
+   "scenario": "Overlay toggles change during renderer warmup; the downloaded image combines the old overlay configuration with newer frame data and differs from the canvas",
+   "size": "line",
+   "cause": "stale closure over flags across an await",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "apps.site.demos.part1",
+ "lines": 2270,
+ "firstArea": "apps.site.demos.part1_2"
+}

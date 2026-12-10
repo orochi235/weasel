@@ -1,0 +1,209 @@
+{
+ "run": 661,
+ "area": "apps.site.demos.diagram",
+ "commit": "3c66ee9041718103bd019e2ac187e140e0a49860",
+ "on": "main",
+ "ledgerCommit": "f5f565054f8b9c8ec08e602d602b433cd64b3f56",
+ "size": 10,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T14:40:14.891Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "3c66ee9041718103bd019e2ac187e140e0a49860",
+   "defects": [
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/CompoundPathsDemo.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/CompoundPathsDemo.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/CompoundPathsDemo.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/DebugOverlayDemo.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/DebugOverlayDemo.tsx",
+      "apps/site/canvas-kit-demo.css"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/DebugOverlayDemo.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/DiagramDropDemo.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/DiagramDropDemo.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/DiagramDropDemo.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/CurvatureCombLabDemo.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed ce1dc6b13d (guided)",
+     "sha": "ce1dc6b13d"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 428e1de50d (guided)",
+     "sha": "428e1de50d"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 46d1e5d1a3 (guided)",
+     "sha": "46d1e5d1a3"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed e029430564 (guided)",
+     "sha": "e029430564"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 4d3975c899 (guided)",
+     "sha": "4d3975c899"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 89591acd3a (guided)",
+     "sha": "89591acd3a"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed e0469f279b (guided)",
+     "sha": "e0469f279b"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed e0469f279b (guided)",
+     "sha": "e0469f279b"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed f6752eaf79 (guided)",
+     "sha": "f6752eaf79"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 7f7be2156f (guided)",
+     "sha": "7f7be2156f"
+    }
+   ],
+   "commits": 18,
+   "branch": "scour661-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 19,
+    "testFiles": {
+     "failed": 1,
+     "passed": 23,
+     "total": 24
+    },
+    "gui": true,
+    "baseline": [
+     "scripts/ci-checks.gate.ts"
+    ],
+    "tip": "5a3fa4c1d19a0822421d77ef4c069ec4fb557a05"
+   },
+   "repairs": 0,
+   "costUsd": 3.8618844705882376,
+   "minutes": 17.001183333333334,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 661,
+   "area": "apps.site.demos.diagram"
+  },
+  {
+   "run": 662,
+   "area": "apps.site.demos.prefs"
+  },
+  {
+   "run": 663,
+   "area": "apps.site.demos.scene"
+  },
+  {
+   "run": 664,
+   "area": "apps.site.demos.stroke"
+  },
+  {
+   "run": 665,
+   "area": "apps.site.demos.text"
+  }
+ ],
+ "groupFiles": [
+  "apps/site/demos/CompoundPathsDemo.tsx",
+  "apps/site/demos/DebugOverlayDemo.tsx",
+  "apps/site/canvas-kit-demo.css",
+  "apps/site/demos/DiagramDropDemo.tsx",
+  "apps/site/demos/CurvatureCombLabDemo.tsx",
+  "apps/site/demos/PlotKindsDemo.tsx",
+  "apps/site/demos/QuadtreeDemo.tsx",
+  "apps/site/demos/RoutingDemo.tsx",
+  "apps/site/demos/StrokeTrimLabDemo.tsx",
+  "apps/site/demos/SvgDemo.tsx",
+  "apps/site/demos/SymmetryLabDemo.tsx"
+ ]
+}
