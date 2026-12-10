@@ -212,11 +212,19 @@
   box-shadow: 0 2px 0 var(--wzl-accent);
 }
 
-/* The open length between a row's start bars and its end bars, which pushes the end bars to its far end. */
+/* The open length between a row's start bars and its end bars, which pushes the end bars to its far end. Its margin
+   takes back the row gap it adds, so it costs no room where every end bar is hidden. */
 .spring {
   flex: 1 1 0;
   min-inline-size: 0;
   min-block-size: 0;
+  margin-inline-end: calc(-1 * var(--wzl-dock-gap, var(--wzl-space-2)));
+}
+
+.left > .dock > .row > .spring,
+.right > .dock > .row > .spring {
+  margin-inline-end: 0;
+  margin-block-end: calc(-1 * var(--wzl-dock-gap, var(--wzl-space-2)));
 }
 
 /* A row end the lifted bar would land against, where that end has no bars to mark beside. */

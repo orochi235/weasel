@@ -70,3 +70,20 @@ test('a dock nested in a side dock’s bar keeps its top row horizontal', () => 
   expect(getComputedStyle(rows[0]!).flexDirection).toBe('column');
   expect(getComputedStyle(rows[1]!).flexDirection).toBe('row');
 });
+
+test('a row whose end bars are all hidden spends no gap on its spring', () => {
+  const bars: DockBar[] = [
+    { id: 'shown', label: 'Shown', docks: ['top'], render: () => <Grip label="Shown" /> },
+    { id: 'hidden', label: 'Hidden', docks: ['top'], render: () => null },
+  ];
+  const layout: ToolbarLayout = { docks: { top: [['shown', 'hidden']] }, floating: {}, atEnd: ['hidden'] };
+  render(
+    <div className={s.frame}>
+      <ToolbarDock docks={top} bars={bars} layout={layout} />
+    </div>,
+  );
+  const row = document.querySelector<HTMLElement>('[data-dock-row]')!;
+  row.style.inlineSize = 'max-content';
+  const slot = document.querySelector('[data-dock-bar="shown"]')!.getBoundingClientRect();
+  expect(row.getBoundingClientRect().width).toBeCloseTo(slot.width, 0);
+});
