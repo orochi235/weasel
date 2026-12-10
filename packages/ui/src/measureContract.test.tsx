@@ -38,7 +38,7 @@ describe('domButton', () => {
   });
 
   it('gives a label that renders nothing no label part', () => {
-    for (const children of [null, false, true, '']) {
+    for (const children of [null, false, true, '', <>{false}</>, <>{null}{''}</>]) {
       expect(buttonFaceOf({ leadingIcon: '+', children }).label).toBeUndefined();
       render(domButton.draw({ leadingIcon: '+', children }, {}));
       expect(screen.getByRole('button').children).toHaveLength(1);

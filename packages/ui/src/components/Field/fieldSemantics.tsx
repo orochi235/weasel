@@ -1,4 +1,7 @@
-import { createContext, useCallback, useContext, useId, useLayoutEffect, useState, type ReactElement, type ReactNode } from 'react';
+import {
+  createContext, Fragment, isValidElement, useCallback, useContext, useId, useLayoutEffect, useState, type ReactElement,
+  type ReactNode,
+} from 'react';
 import { describedBy } from '../Disabled/HoldReason';
 
 /**
@@ -150,8 +153,9 @@ export function useFieldIds({
 }
 
 /** Whether a slot (a label, an output, a description, an error) has anything to show: React draws nothing for `true`,
- *  as for `false`, nor for an array of nothing. */
+ *  as for `false`, nor for an array or a fragment of nothing. */
 export function shows(slot: ReactNode): boolean {
   if (Array.isArray(slot)) return slot.some(shows);
+  if (isValidElement<{ children?: ReactNode }>(slot) && slot.type === Fragment) return shows(slot.props.children);
   return slot != null && typeof slot !== 'boolean' && slot !== '';
 }
