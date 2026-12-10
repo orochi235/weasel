@@ -20,11 +20,13 @@ const OFFSET = 12;
 export function DragGhost({ item, screenPos, from, reason }: DragGhostProps) {
   const ref = useRef<HTMLSpanElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
+  // Measured again when what it shows changes; the position alone never resizes it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the label and reason are what its size answers to
   useLayoutEffect(() => {
     const box = ref.current?.parentElement?.getBoundingClientRect();
     if (box && (box.width !== size.width || box.height !== size.height))
       setSize({ width: box.width, height: box.height });
-  });
+  }, [item.label, reason, size.width, size.height]);
   const view = from.ownerDocument.documentElement;
   return (
     <UiDragGhost
