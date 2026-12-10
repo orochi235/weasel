@@ -81,6 +81,38 @@ describe('GradientEditor selection', () => {
     expect(document.activeElement).toBe(handle(2));
   });
 
+  it('leaves focus where the user moved it before a late caller applies a removal', async () => {
+    const picks = vi.fn();
+    renderWithIcons(<><Owned initial={THREE} picks={picks} later /><button type="button">Elsewhere</button></>);
+    handle(3).focus();
+    fireEvent.keyDown(handle(3), { key: 'Delete' });
+    const elsewhere = screen.getByRole('button', { name: 'Elsewhere' });
+    elsewhere.focus();
+    picks.mockClear();
+    await act(async () => { await Promise.resolve(); });
+    expect(screen.getByRole('group', { name: /of 2$/ })).toBeInTheDocument();
+    expect(document.activeElement).toBe(elsewhere);
+    expect(picks).not.toHaveBeenCalled();
+  });
+
+  it('forgets a declined removal once focus leaves, so a later list of its stops pulls nothing back', () => {
+    const picks = vi.fn();
+    const editor = (value: GradientPaint) => (
+      <>
+        <GradientEditor value={value} selectedStop={2} onSelectionChange={picks} onChange={() => {}} />
+        <button type="button">Elsewhere</button>
+      </>
+    );
+    const { rerender } = renderWithIcons(editor(THREE));
+    handle(3).focus();
+    fireEvent.keyDown(handle(3), { key: 'Delete' });
+    const elsewhere = screen.getByRole('button', { name: 'Elsewhere' });
+    elsewhere.focus();
+    rerender(editor({ ...THREE, stops: THREE.stops.slice(0, 2) }));
+    expect(document.activeElement).toBe(elsewhere);
+    expect(picks).not.toHaveBeenCalled();
+  });
+
   it('hands the selection to the neighbor of a stop pressed and dragged off the track', () => {
     renderWithIcons(<Live initial={THREE} />);
     const third = handle(3);

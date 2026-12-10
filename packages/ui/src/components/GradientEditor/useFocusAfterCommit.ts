@@ -1,4 +1,4 @@
-import { useLayoutEffect, useReducer, useRef } from 'react';
+import { useEffect, useLayoutEffect, useReducer, useRef, type RefObject } from 'react';
 import type { GradStop } from '@weasel-js/paint';
 import { useLatest } from '@weasel-js/react';
 import { deepEqual } from '@weasel-js/registry';
@@ -21,9 +21,14 @@ interface Pending {
  * A handle to select, and maybe focus, once an edit's commit renders, if the commit left the list at the length the
  * edit expects. A caller that applies the commit later is waited for while the list stays as it was; once it changes,
  * a list the caller applied at once lands at the expected length, and a later one only as the very list committed. A
- * caller that declines the edit leaves nothing armed to fire on some later list of that length.
+ * declined edit cannot be told from a late one by the list alone, so the wait ends when focus moves to something
+ * outside `root`: a caller that declines leaves nothing armed to pull focus back once the user has moved on.
  */
-export function useFocusAfterCommit(stops: readonly GradStop[], land: (index: number, how: Landing) => void): {
+export function useFocusAfterCommit(
+  stops: readonly GradStop[],
+  root: RefObject<HTMLElement | null>,
+  land: (index: number, how: Landing) => void,
+): {
   /** Arms a selection of `index` for when the list is `count` long. */
   request: (index: number, count: number, how: Landing) => void;
   /** Called with the edit's commit and the list it commits: the next change of the list settles the request. */
@@ -46,6 +51,16 @@ export function useFocusAfterCommit(stops: readonly GradStop[], land: (index: nu
     const arrived = commit.waited ? deepEqual(stops, commit.to) : stops.length === want.count;
     if (arrived) land(want.index, want.how);
   });
+  useEffect(() => {
+    const doc = root.current?.ownerDocument;
+    if (!doc) return;
+    // Focus moving within a shadow root reaches the document retargeted to its host; the path names the element.
+    const moved = (e: FocusEvent): void => {
+      if (!root.current?.contains(e.composedPath()[0] as Node)) pending.current = null;
+    };
+    doc.addEventListener('focusin', moved);
+    return () => doc.removeEventListener('focusin', moved);
+  }, [root]);
   return {
     request: (index, count, how) => { pending.current = { index, count, how, commit: null }; },
     committing: (to) => {

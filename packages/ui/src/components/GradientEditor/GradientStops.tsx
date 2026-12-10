@@ -89,11 +89,12 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
   const position = useMemo(() => new Intl.NumberFormat(locale, POSITION_FORMAT), [locale]);
   const { selected, select, afterRemoval } = useStopSelection(stops, props.selectedStop, props.onSelectionChange);
 
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const handleEls = (): HTMLElement[] => Array.from(trackRef.current?.querySelectorAll<HTMLElement>(HANDLE) ?? []);
   // Set while a landing focuses its handle: the selection it reports is already sent.
   const landing = useRef(false);
-  const focusNext = useFocusAfterCommit(stops, (index, how) => {
+  const focusNext = useFocusAfterCommit(stops, rootRef, (index, how) => {
     select(index, how.report);
     if (!how.focus) return;
     landing.current = true;
@@ -128,7 +129,7 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
   const thumbs = stopThumbs(stops, order, selected, position);
 
   return (
-    <>
+    <div ref={rootRef} className={s.stops}>
       <div
         ref={trackRef}
         onFocus={(e) => {
@@ -185,6 +186,6 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
       />}
 
       {spaceBar}
-    </>
+    </div>
   );
 }
