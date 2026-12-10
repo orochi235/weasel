@@ -80,6 +80,13 @@ describe('solveConstraints', () => {
     );
     expect(equal.converged).toBe(true);
     expect(dist(equal.points[0], equal.points[1])).toBeCloseTo(30, 3);
+    const vertical = solveConstraints(
+      [P(0, 0), P(0, 0)],
+      [{ kind: 'fixed', anchor: 0 }, { kind: 'vertical', segment: [0, 1] }, { kind: 'length', segment: [0, 1], length: 10 }],
+    );
+    expect(vertical.converged).toBe(true);
+    expect(vertical.points[1].x).toBeCloseTo(0, 6);
+    expect(Math.abs(vertical.points[1].y)).toBeCloseTo(10, 5);
   });
 
   it('sets a length and joins coincident anchors', () => {

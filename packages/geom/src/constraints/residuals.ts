@@ -158,17 +158,19 @@ function segmentGrad(grad: Grad, row: number, [a, b]: AnchorPair, gx: number, gy
 
 /**
  * Segment `s`'s length, its derivative handed to `grad` times `sign`. A segment
- * with no length has no direction, so it takes the x axis's: any unit vector
- * is a gradient of the length there, and one that is not zero lets a solve
- * open the segment.
+ * with no length has no direction: any unit vector is a gradient of the length
+ * there, so it takes the one halfway between `frame`'s axes, which a
+ * `horizontal` or `vertical` on the segment can still turn as the solve opens it.
  */
-function lengthOf(x: ArrayLike<number>, s: AnchorPair, grad: Grad | undefined, row: number, sign: number): number {
+function lengthOf(
+  x: ArrayLike<number>, s: AnchorPair, frame: ConstraintFrame, grad: Grad | undefined, row: number, sign: number,
+): number {
   const ux = dx(x, s);
   const uy = dy(x, s);
   const len = Math.hypot(ux, uy);
   if (!grad) return len;
   if (len > 1e-12) segmentGrad(grad, row, s, (sign * ux) / len, (sign * uy) / len);
-  else segmentGrad(grad, row, s, sign, 0);
+  else segmentGrad(grad, row, s, (sign * (frame.cos - frame.sin)) / Math.SQRT2, (sign * (frame.sin + frame.cos)) / Math.SQRT2);
   return len;
 }
 
@@ -236,7 +238,7 @@ export function writeResiduals(
       if (grad) segmentGrad(grad, 0, c.segment, frame.cos, frame.sin);
       return;
     case 'length':
-      out[at] = lengthOf(x, c.segment, grad, 0, 1) - c.length;
+      out[at] = lengthOf(x, c.segment, frame, grad, 0, 1) - c.length;
       return;
     case 'coincident': {
       const { projection, count } = space;
@@ -252,7 +254,7 @@ export function writeResiduals(
       return;
     }
     case 'equalLength':
-      out[at] = lengthOf(x, c.segments[0], grad, 0, 1) - lengthOf(x, c.segments[1], grad, 0, -1);
+      out[at] = lengthOf(x, c.segments[0], frame, grad, 0, 1) - lengthOf(x, c.segments[1], frame, grad, 0, -1);
       return;
     case 'parallel':
       out[at] = angleRow(x, c.segments, true, grad, 0);
