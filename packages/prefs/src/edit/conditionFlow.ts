@@ -70,7 +70,8 @@ function testLines({ test, negated }: TestRow, found: ConditionLeaf | undefined)
  * `condition` as a flow from a first box to a last: the condition holds where a path runs between them through
  * tests that hold. The parts of an `all` stand in a line, each after the one before; the parts of an `any` stand
  * side by side, any one of them a way through. A `not` is a cluster round what it wraps, passed where no path gets
- * through it, but for the ones a single comparison says: is not set, and is none of. An `all` of nothing is the
+ * through it, but for the ones a single comparison says: is not set, and is none of; a route through it that meets
+ * no test is an `always` box in the cluster, which nothing then leaves. An `all` of nothing is the
  * bare path and an `any` of nothing a box nothing leaves, as each evaluates.
  */
 export function prefConditionFlow(condition: PrefCondition | undefined, schema: PrefGroup | PrefSection, opts: ConditionFlowOptions = {}): ConditionFlow {
@@ -92,13 +93,19 @@ export function prefConditionFlow(condition: PrefCondition | undefined, schema: 
       return { exits: [id], made: [id] };
     }
     if (part.not !== undefined) {
-      const inner = draw(part.not, [], `${at}.not`);
+      // Drawn from a stand-in entry, so a route through it that meets no test reaches its exits.
+      const opening = `open:${at}`;
+      const inner = draw(part.not, [opening], `${at}.not`);
+      flow.edges = flow.edges.filter((e) => e.from !== opening);
       const id = `not:${at}`;
       // Nothing inside to pass or fail: the not of what always holds is a dead end.
       if (inner.made.length === 0) return { exits: [], made: [box(`never:${at}`, ['never'], entries)] };
-      flow.clusters.push({ id, members: inner.made, label: 'not' });
+      const always = inner.exits.includes(opening);
+      // A route that always passes is a box of its own, and leaves the not nothing to pass.
+      const members = always ? [...inner.made, box(`always:${at}`, ['always'], [])] : inner.made;
+      flow.clusters.push({ id, members, label: 'not' });
       join(entries, id);
-      return { exits: [id], made: [id] };
+      return { exits: always ? [] : [id], made: [id] };
     }
     if (part.all !== undefined) {
       let exits = [...entries];
