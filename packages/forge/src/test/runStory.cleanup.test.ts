@@ -68,6 +68,21 @@ describe('runStory faults outside the story', () => {
     expect(document.body.children).toHaveLength(0);
   });
 
+  it('mounts nothing for a timed-out run whose prepare settles after the next run started', async () => {
+    let release: () => void = () => {};
+    const prepare = () =>
+      new Promise<void>((resolve) => {
+        release = resolve;
+      });
+    const stale = runStory(mod, 'Plain', FILE, 'Auto', { setup: { prepare } });
+    await expect(runStory(mod, 'Plain', FILE, 'Auto')).resolves.toBeUndefined();
+    vi.mocked(createRoot).mockClear();
+    release();
+    await expect(stale).resolves.toBeUndefined();
+    expect(createRoot).not.toHaveBeenCalled();
+    expect(document.body.children).toHaveLength(0);
+  });
+
   it('unmounts the story a timed-out run left behind when the next run starts', async () => {
     // The test runner would have timed this out and moved on. It can still
     // reject later, once the next run unmounts its host.

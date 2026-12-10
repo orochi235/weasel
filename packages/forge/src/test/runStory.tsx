@@ -91,9 +91,11 @@ export async function runStory(
   container.style.height = story.viewport ? `${story.viewport.height}px` : '100vh';
   document.body.append(container);
   let root: Root | undefined;
+  let stopped = false;
   /** Returns what unmounting threw, having released everything else regardless. */
   const cleanup = (): { error: unknown } | null => {
     if (leftover === cleanup) leftover = null;
+    stopped = true;
     let thrown: { error: unknown } | null = null;
     try {
       root?.unmount();
@@ -127,6 +129,8 @@ export async function runStory(
   try {
     try {
       await setup.prepare?.(story);
+      // The next run stopped this one while it prepared: it has timed out, and its container is gone.
+      if (stopped) return;
       root = createRoot(container, { onUncaughtError: fail });
       root.render(
         <StoryGlobalsContext.Provider value={globals}>
