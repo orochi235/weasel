@@ -6,6 +6,7 @@ import { effectsReach } from '../effects/types';
 import { boxWithin, contentBox } from '../retain/contentBounds';
 import type { GlMat3, Rect } from '@weasel-js/geom';
 import type { DrawContext } from './drawContext';
+import type { ShaderProgram } from '../shaders/ShaderProgram';
 import { warnOnceUniform } from './customShader';
 import { compositeOver, drawFullscreenQuad, insideBuffer, returnToRenderTarget, windowProjection } from './effects';
 import { clipTest } from './stencil';
@@ -74,6 +75,13 @@ export function effectsWindow(
     y: inside && h <= height ? Math.min(rect.y, height - h) : rect.y,
     width: w, height: h,
   };
+}
+
+/** The compiled program of the effect `id`, or `null`, said once, where there is none. */
+export function effectProgram(ctx: DrawContext, id: string): ShaderProgram | null {
+  const program = ctx.ensureProgram?.(id) ?? null;
+  if (!program) warnOnceUniform(id, '(program)');
+  return program;
 }
 
 /**
@@ -150,11 +158,8 @@ export function drawGroupWithEffects(
       // Passes replace rather than blend: each writes every texel of its target
       // from the whole of its source, and no pass target has a clip's bits.
       for (const effect of cmd.effects ?? []) {
-        const program = ctx.ensureProgram?.(effect.program.id) ?? null;
-        if (!program) {
-          warnOnceUniform(effect.program.id, '(program)');
-          continue;
-        }
+        const program = effectProgram(ctx, effect.program.id);
+        if (!program) continue;
         const back = targets.acquire(rect.width, rect.height);
         const source = front;
         front = back;
