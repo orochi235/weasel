@@ -4,7 +4,7 @@
  *  Listeners are only attached between `start()` and `stop()`. It records input events, not scene edits.
  */
 import { focusedControlOwnsKey, isEditableTarget, isElement, isNode } from '@weasel-js/gestures';
-import { keyRecordOf, wheelRecordOf, type Target } from './eventRecords';
+import { keyRecordOf, physicalKeyOf, wheelRecordOf, type Target } from './eventRecords';
 import { PointerLog } from './pointerLog';
 import type { InputRecorder, RecordedEvent, Recording, RecordingBaseline, RecordingProfile } from './recording';
 
@@ -109,7 +109,7 @@ export function createInputRecorder<TView = unknown>(opts: {
   const keysDown = new Set<string>();
   const handleKey = (type: 'keydown' | 'keyup') => (e: Event): void => {
     const ke = e as KeyboardEvent;
-    const physical = ke.code || ke.key;
+    const physical = physicalKeyOf(ke);
     const releasing = type === 'keyup' && keysDown.delete(physical);
     if (!releasing && (opts.skipKey?.(ke) || ownedByFocus(ke))) return;
     if (type === 'keydown') keysDown.add(physical);

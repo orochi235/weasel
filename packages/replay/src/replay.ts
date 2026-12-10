@@ -11,6 +11,7 @@
  */
 
 import { after } from '@weasel-js/registry';
+import { physicalKeyOf } from './eventRecords';
 import { decodeModifiers, type Recording, type RecordedEvent } from './recorder';
 
 /** Options for {@link replayRecording}: where events land, how they are paced, and how to stop. */
@@ -161,7 +162,7 @@ class HeldKeys {
   private readonly byKey = new Map<string, RecordedEvent>();
 
   track(rec: RecordedEvent): void {
-    const physical = rec.code || rec.key || '';
+    const physical = physicalKeyOf(rec);
     if (rec.type === 'keydown') this.byKey.set(physical, rec);
     else if (rec.type === 'keyup') this.byKey.delete(physical);
   }

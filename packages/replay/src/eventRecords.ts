@@ -1,6 +1,10 @@
 /** Each DOM input event as the `RecordedEvent` a recording keeps of it. */
 import { MOD_ALT, MOD_CTRL, MOD_META, MOD_SHIFT, type RecordedEvent } from './recording';
 
+/** The physical key a key event names: its `code`, or with none its `key` case-folded, since Shift pressed mid-hold
+ *  changes the `key` its release reports. */
+export const physicalKeyOf = (e: { code?: string; key?: string }): string => e.code || (e.key ?? '').toLowerCase();
+
 /** What an event's `target` is recorded as. */
 export type Target = RecordedEvent['target'];
 

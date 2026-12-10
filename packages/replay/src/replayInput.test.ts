@@ -58,3 +58,20 @@ describe('replayed pointers', () => {
     expect(seen).toEqual([true, false, true]);
   });
 });
+
+describe('replayed keys', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('ends a key that came up with another case, in a recording without physical codes, with no second release', async () => {
+    const canvas = document.body.appendChild(document.createElement('canvas'));
+    const ups: string[] = [];
+    document.addEventListener('keyup', (e) => ups.push(e.key));
+    const key = (type: 'keydown' | 'keyup', k: string): RecordedEvent => ({ type, t: 0, key: k, target: 'document' });
+    await replayRecording(recordingOf([key('keydown', 'o'), key('keydown', 'Shift'), key('keyup', 'O'), key('keyup', 'Shift')]), {
+      canvas, mode: 'realtime',
+    });
+    expect(ups).toEqual(['O', 'Shift']);
+  });
+});
