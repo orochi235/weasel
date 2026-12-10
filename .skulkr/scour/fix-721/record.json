@@ -1,0 +1,200 @@
+{
+ "run": 721,
+ "area": "theme.prefs",
+ "commit": "dd3ccc1657d6b5b9eebc676b75bcb149c160a9cf",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 11,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T19:47:36.916Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "dd3ccc1657d6b5b9eebc676b75bcb149c160a9cf",
+   "defects": [
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/generated/manifest.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/generated/manifest.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/prefs/prefs.test.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/prefs/prefs.test.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/prefs/schema.ts",
+      "packages/theme/src/prefs/tokens.ts",
+      "packages/theme/src/hooks.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/prefs/schema.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Dialog/Dialog.module.css"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/widgets/window/windowLook.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/pbt.fixture.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/cssNumber.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "apps/theme-editor/src/ThemePrefs.tsx",
+      "apps/theme-editor/src/usePrefsHistory.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 988954af45 (guided)",
+     "sha": "988954af45"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 38ce07b0ff (guided)",
+     "sha": "38ce07b0ff"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 369630499b (guided)",
+     "sha": "369630499b"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed b06956f5a5 (guided)",
+     "sha": "b06956f5a5"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 722ff42a71 (guided)",
+     "sha": "722ff42a71"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed b06956f5a5 (guided)",
+     "sha": "b06956f5a5"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 7d1f53f6d5 (guided)",
+     "sha": "7d1f53f6d5"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 17eda317d7 (guided)",
+     "sha": "17eda317d7"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 57a9c54965 (guided)",
+     "sha": "57a9c54965"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 8b1ee82e3f (guided)",
+     "sha": "8b1ee82e3f"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 07967fb43e (guided)",
+     "sha": "07967fb43e"
+    }
+   ],
+   "commits": 13,
+   "branch": "scour720-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 33,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1949,
+     "total": 1949
+    },
+    "gui": true,
+    "tip": "042b8733fac8101c0c5796f54542f31feee4a55c"
+   },
+   "repairs": 0,
+   "costUsd": 4.399330906666667,
+   "minutes": 17.890833333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 720,
+   "area": "theme.dtcg"
+  },
+  {
+   "run": 721,
+   "area": "theme.prefs"
+  },
+  {
+   "run": 722,
+   "area": "theme.themes"
+  }
+ ]
+}

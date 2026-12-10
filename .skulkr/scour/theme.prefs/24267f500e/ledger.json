@@ -134,6 +134,40 @@
    "at": "2026-12-04T03:37:57.662Z",
    "matcher": "claude-opus-5-5",
    "findings": 2
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.0087028,
+   "minutes": 0.1235,
+   "at": "2026-12-05T17:51:23.175Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 1
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.36345679999999997,
+   "minutes": 2.895983333333333,
+   "at": "2026-12-05T17:54:19.229Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.45913240000000005,
+   "minutes": 3.1086666666666667,
+   "at": "2026-12-05T17:57:27.564Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
   }
  ],
  "defects": [
@@ -155,7 +189,8 @@
     1,
     5,
     7,
-    11
+    11,
+    14
    ],
    "sources": {
     "claude": [
@@ -163,7 +198,14 @@
      5,
      7,
      11
+    ],
+    "codex": [
+     14
     ]
+   },
+   "movedTo": {
+    "area": "theme.dtcg",
+    "id": "D34"
    }
   },
   {
@@ -186,6 +228,10 @@
     "claude": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "theme.dtcg",
+    "id": "D35"
    }
   },
   {
@@ -214,21 +260,25 @@
    "id": "D4",
    "claim": "`.inherited` leaves the accent-derived tokens on the primary accent, so a focused auto row rings in the primary color",
    "where": "packages/theme/src/inherited.module.css:4 (.inherited)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "`PropertyRow.auto.css` composes `.inherited` onto every auto row (`.rowAuto`). Focus a field in that row, or render a curve editor in it. In `generated/tokens.css`, `--wzl-focus-ring: var(--wzl-accent-strong)`, `--wzl-glass-tint: var(--wzl-accent)` and `--wzl-curve-color: var(--wzl-accent-strong)` are all resolved at `:root`, and the file's own comment says each name \"resolves where it is declared\". Remapping `--wzl-accent-*` on the row moves none of them. The row's fills and text are in the secondary accent, but its focus ring (`Field.module.css:96`, `0 0 0 1px var(--wzl-focus-ring)`), its accent-tinted glass and its curve stroke stay in the primary accent. Every accent-derived name should be restated, the way `ui/scripts/stanceCss.ts:129` restates `--wzl-focus-ring` for a tinted surface.",
    "fix": [
     "packages/theme/src/inherited.module.css"
    ],
-   "size": "line",
+   "size": "design",
    "cause": "derived accent tokens not restated",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 4,
    "sightings": [
-    4
+    4,
+    13
    ],
    "sources": {
     "claude": [
      4
+    ],
+    "codex": [
+     13
     ]
    }
   },
@@ -290,19 +340,28 @@
    "scenario": "a consumer reads the hook docs (theme editor, manifest) and sets `--wzl-cut-color: red`, then drags a movable cut. The description says the line and label are the cut color, and that unset, each is the muted one \"under the pointer or in a drag\". In fact `packages/ui/src/components/ItemList/CutBar.module.css:62` gives `.cut[data-dragging] .line { background: var(--wzl-accent) }`, so during a drag the line is the accent whether the hook is set or not. The description should say the line takes the accent in a drag, or the CSS should read the hook there.",
    "fix": [
     "packages/theme/src/hooks/controls.ts",
-    "packages/ui/src/components/ItemList/CutBar.module.css)"
+    "packages/ui/src/components/ItemList/CutBar.module.css)",
+    "packages/theme/src/generated/manifest.ts"
    ],
    "size": "line",
    "cause": "description out of step with the stylesheet",
    "confidence": "sure",
    "firstOccasion": 6,
    "sightings": [
-    6
+    6,
+    13
    ],
    "sources": {
     "claude": [
      6
+    ],
+    "codex": [
+     13
     ]
+   },
+   "movedTo": {
+    "area": "theme.dtcg",
+    "id": "D36"
    }
   },
   {
@@ -344,6 +403,10 @@
     "claude": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "theme.dtcg",
+    "id": "D37"
    }
   },
   {
@@ -375,21 +438,356 @@
    "id": "D11",
    "claim": "A color token edited through theme prefs is written back clipped to 8-bit sRGB hex",
    "where": "packages/theme/src/prefs/leaf.ts:10 (hexOf), :23 (tokenLeafKind)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "a theme (user-defined via `defineTheme`) declares a color as `oklch(0.7 0.3 30)` or another out-of-sRGB-gamut color. `tokenLeafKind` makes it a `color` leaf because `tryParseColor` parses it, but parsing chroma-clips into sRGB (`packages/paint/src/color.ts:264`), so the leaf's default and `auto.value` are the clipped hex. Turning auto off, or editing one axis branch of a scoped leaf so the store pins the others at what they read, writes that hex as a pin, and the token silently loses its wide-gamut color (and in-gamut oklch values lose precision to 8-bit rounding). A color the leaf cannot hold exactly should be edited as a `string`, or compared after round-trip.",
    "fix": [
-    "packages/theme/src/prefs/leaf.ts"
+    "packages/theme/src/prefs/leaf.ts",
+    "packages/theme/src/prefs/schema.ts",
+    "packages/theme/src/prefs/pins.ts"
    ],
-   "size": "function",
+   "size": "design",
    "cause": "lossy color parse accepted as exact",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 9,
    "sightings": [
-    9
+    9,
+    12,
+    13,
+    14
    ],
    "sources": {
     "claude": [
      9
+    ],
+    "codex": [
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Titlebar alignment sets flex justification even though the hook advertises text alignment.",
+   "where": "packages/theme/src/hooks/frame.ts:19 (FRAME_HOOKS)",
+   "severity": "low",
+   "scenario": "Use the documented text-alignment meaning to set `--wzl-titlebar-align: justify`. That is valid for text alignment but invalid for the `justify-content` declaration in titlebar.module.css, so the requested alignment is ignored. The hook also moves the controls beside the label with it because it justifies their shared flex container.",
+   "fix": [
+    "packages/theme/src/generated/manifest.ts"
+   ],
+   "size": "line",
+   "cause": "wrong CSS property described",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Pinning the advertised dialog position defaults disables the dialog size caps.",
+   "where": "packages/theme/src/hooks/panels.ts:135 (PANEL_HOOKS)",
+   "severity": "medium",
+   "scenario": "Explicitly declare the manifest's default `auto` for `--wzl-dialog-top` or `--wzl-dialog-left` to retain a centered modal. Dialog.module.css accepts it for the inset but substitutes it into the corresponding size-cap calculation, making that declaration invalid. A tall or wide dialog can then overflow where the unset hook would cap it inside the overlay.",
+   "fix": [
+    "packages/ui/src/components/Dialog/Dialog.module.css"
+   ],
+   "size": "design",
+   "cause": "inset keyword and numeric cap share one custom property",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Button hook examples reference local CSS variables that are unavailable from a theme container.",
+   "where": "packages/theme/src/hooks/controls.ts:32 (CONTROL_HOOKS)",
+   "severity": "medium",
+   "scenario": "In theme prefs, edit the offered `button-radius` expression from `calc(var(--btn-height) * 0.1)` to `calc(var(--btn-height) * 0.2)`. The pin resolves on the theme container, above the Button that defines `--btn-height`. The custom property becomes invalid and the Button keeps its original one-tenth radius.",
+   "fix": [
+    "packages/theme/src/generated/manifest.ts",
+    "packages/theme/src/prefs/tokens.ts"
+   ],
+   "size": "design",
+   "cause": "component-local fallbacks exposed as inheritable pin values",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   },
+   "movedTo": {
+    "area": "theme.dtcg",
+    "id": "D31"
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Clearing one branch of a scoped pin can leave the preferences form and preview showing different values.",
+   "where": "packages/theme/src/prefs/pins.ts:94 (themePrefsValues)",
+   "severity": "medium",
+   "scenario": "Store a surface scope with only a dark member and select light. The prefs store reads the missing light member as the schema leaf's scalar default, which for a dark-default theme is the base dark surface. The generated theme pin has no light member, so the preview correctly draws the base light surface. themePrefsValues keeps the wrong form value because the leaf is marked set even at a selection where the scope contributes nothing.",
+   "size": "function",
+   "cause": "whole-leaf set check for a partially pinned scope",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "packages/theme/src/prefs/prefs.test.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "Turning off auto can pin an alias's stale value.",
+   "where": "packages/theme/src/prefs/pins.ts:83 (themePrefsValues)",
+   "severity": "medium",
+   "scenario": "Change accent-base in Theme Prefs, then click the auto toggle to pin the accent row at the color it shows. themePrefsValues displayed the current resolved alias but the toggle calls store.setAuto, which captures the base-theme value held in the store. The accent immediately jumps back to the original color. A corresponding split value needs to capture the displayed branches as well.",
+   "fix": [
+    "apps/theme-editor/src/ThemePrefs.tsx",
+    "apps/theme-editor/src/usePrefsHistory.ts"
+   ],
+   "size": "function",
+   "cause": "display and pinning read different values",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Different casing of the same CSS unit can cause a numeric preference to render as a text field.",
+   "where": "packages/theme/src/prefs/leaf.ts:26 (tokenLeafKind)",
+   "severity": "low",
+   "scenario": "A dimension uses `8PX` in light mode and `10px` in dark mode. The two CSS lengths use the same case-insensitive unit, but the leaf compares their suffixes case-sensitively and downgrades the control to text. A previously built px leaf also rejects a value with an uppercase suffix in prefOfCss.",
+   "fix": [
+    "packages/theme/src/cssNumber.ts"
+   ],
+   "size": "line",
+   "cause": "CSS unit suffix compared without normalization",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Whole-value reference lookup misses CSS variable references written with uppercase function names.",
+   "where": "packages/theme/src/prefs/schema.ts:104 (WHOLE_VAR)",
+   "severity": "low",
+   "scenario": "Enter `VAR(--wzl-gray-50)` in a string token. CSS recognizes the case-insensitive function name, but the theme editor shows no reference link. A CSS comment between the opening parenthesis and the property causes the same mismatch.",
+   "size": "function",
+   "cause": "regex handles one spelling of the CSS function",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Canvas stance slots return unresolved CSS references.",
+   "where": "packages/theme/src/panel.ts:76 (resolveStanceSlots)",
+   "severity": "medium",
+   "scenario": "Pin `stance-aside-border-color` to `var(--wzl-border-strong)`. The DOM stance resolves the reference through the cascade. resolveTheme preserves the CSS expression, and resolveStanceSlots passes it through to the HUD window's solid border paint instead of returning the referenced color. The documented CSS-equivalent lookup gives the two surfaces different input colors.",
+   "size": "function",
+   "cause": "stance lookup returns CSS expressions directly to a non-CSS painter",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "packages/hud/src/widgets/window/windowLook.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "The property-test run-count setting accepts infinity.",
+   "where": "packages/theme/src/pbt.fixture.ts:14 (runs)",
+   "severity": "low",
+   "scenario": "Set `WEASEL_PBT_RUNS=Infinity`, for instance after using that setting to mean an unrestricted deep run. Every property gets an infinite run count and timeoutFor returns Infinity instead of a usable timeout. The fixture should reject a non-finite or fractional count and use the supplied default or report invalid configuration.",
+   "size": "line",
+   "cause": "positivity check accepts non-finite and non-integer values",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Pinning the Tree leading-size default breaks hung glyph spacing.",
+   "where": "packages/theme/src/hooks/controls.ts:189 (CONTROL_HOOKS)",
+   "severity": "medium",
+   "scenario": "Pin the theme editor's displayed `auto` default for `tree-leading-size` and open a Tree with hung leading glyphs. Tree uses the hook as a length in its hung-gutter arithmetic and as the width of a fold glyph. The explicit `auto` invalidates the arithmetic and removes the fold width fallback, although an unset hook reserves 16px for the hung gutter and uses `tree-fold-size` for the fold glyph.",
+   "fix": [
+    "packages/ui/src/components/Tree/Tree.module.css"
+   ],
+   "size": "design",
+   "cause": "one explicit keyword is exposed for reads with incompatible fallbacks",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   },
+   "movedTo": {
+    "area": "theme.dtcg",
+    "id": "D32"
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "An alias keeps displaying an obsolete value when its target changes CSS format.",
+   "where": "packages/theme/src/prefs/pins.ts:96 (themePrefsValues)",
+   "severity": "medium",
+   "scenario": "Define a CSS-text token with value `8px` and a dimension token aliasing it. The alias gets a px number field. Edit the CSS-text token to `calc(1rem + 2px)`. The preview now uses the calculation, but the still-Auto alias remains at 8px in the form because the new CSS cannot be represented by the original leaf. The form needs to show the new CSS in a representation that can hold it.",
+   "fix": [
+    "packages/theme/src/prefs/leaf.ts",
+    "apps/theme-editor/src/ThemePrefs.tsx"
+   ],
+   "size": "design",
+   "cause": "fixed leaf representation silently drops incompatible resolved values",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The titlebar's solid-color theme setting prevents entering a gradient.",
+   "where": "packages/theme/src/hooks/frame.ts:6 (FRAME_HOOKS)",
+   "severity": "medium",
+   "scenario": "Start with a theme that sets `titlebar-surface` to `#334455`. Its theme preferences use a color picker because the hook is declared as a color and its current value is parseable. The picker cannot enter a `linear-gradient(...)` or repeating gradient, even though both are supported values for the titlebar background and its hook explicitly advertises them.",
+   "fix": [
+    "packages/theme/src/generated/manifest.ts"
+   ],
+   "size": "line",
+   "cause": "a background hook that accepts images is classified as color-only",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The Select border hook documents the wrong default for a boxed trigger.",
+   "where": "packages/theme/src/hooks/controls.ts:126 (CONTROL_HOOKS)",
+   "severity": "low",
+   "scenario": "Give a theme a zero-width `field-border` because its sunken bevel supplies the edge. An unset `select-border` on a boxed Select follows that zero-width field border through `--_frame-border`, although the hook reference and theme preferences report a 1px `--wzl-border` outline. Pinning the displayed default adds just such an outline.",
+   "fix": [
+    "packages/theme/src/generated/manifest.ts"
+   ],
+   "size": "line",
+   "cause": "hook metadata omits the boxed trigger's Field fallback",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   },
+   "movedTo": {
+    "area": "theme.dtcg",
+    "id": "D33"
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Whole-value CSS variable references containing comments lose their token link.",
+   "where": "packages/theme/src/prefs/schema.ts:104 (themePrefsReferences)",
+   "severity": "low",
+   "scenario": "Enter a CSS-text value such as `var(--wzl-border /* keep in sync with the frame */)`. CSS still reads the whole value as one reference with no fallback. The theme editor instead shows plain text because the matcher only accepts whitespace between the custom property and closing parenthesis.",
+   "fix": [
+    "packages/theme/src/prefs/prefs.test.ts"
+   ],
+   "size": "function",
+   "cause": "whole-variable matcher treats CSS comments as syntax",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
     ]
    }
   }
@@ -423,8 +821,17 @@
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "a1d69b504a8d86e57a40f50c546dbd04d55506f2",
    "changed": true
+  },
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 14,
+   "from": "a1d69b504a8d86e57a40f50c546dbd04d55506f2",
+   "to": "01f95dc05b6634a40f1701f96a5373b8131d9618",
+   "changed": true
   }
  ],
- "reviewAt": "a1d69b504a8d86e57a40f50c546dbd04d55506f2",
+ "reviewAt": "01f95dc05b6634a40f1701f96a5373b8131d9618",
  "firstArea": "theme.part2_1"
 }
