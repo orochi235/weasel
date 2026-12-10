@@ -46,4 +46,9 @@ describe('shown', () => {
     const el = sized('<div id="wrap" style="opacity: 0"><span id="text">12</span></div>', { wrap: [200, 20], text: [20, 14] });
     expect(shown(el)).toBe(false);
   });
+
+  it('sees text in a thin inline box, which cannot clip what overflows it', () => {
+    const el = sized('<p><span id="text" style="display: inline; width: 1px; overflow: hidden">12</span></p>', { text: [1, 14] });
+    expect(shown(el)).toBe(true);
+  });
 });
