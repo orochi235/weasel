@@ -24,6 +24,12 @@ describe('the width point a Girth press takes', () => {
     expect(t.widths()![1]).toBe(20);
   });
 
+  it('passes over a press beyond a butt cap, where nothing is drawn', () => {
+    const t = setup(undefined, { paint: { color: '#000' }, width: 40 });
+    t.drag([[120, 0], [130, 0]]);
+    expect(t.widths()).toBeUndefined();
+  });
+
   it('takes a press over a dash\'s gap', () => {
     const t = setup(undefined, { paint: { color: '#000' }, width: 4, dash: [10, 30] });
     t.drag([[25, 2], [25, 10]]);
