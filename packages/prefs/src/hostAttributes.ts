@@ -33,8 +33,8 @@ export function claimAttributes(host: Element, owner: object, attributes: Record
     }
   }
   for (const [name, value] of Object.entries(attributes)) {
-    let claim = byName.get(name);
-    if (claim === undefined) byName.set(name, (claim = { owners: new Map(), before: host.getAttribute(name) }));
+    const claim = byName.get(name) ?? { owners: new Map<object, string>(), before: host.getAttribute(name) };
+    byName.set(name, claim);
     claim.owners.delete(owner);
     claim.owners.set(owner, value);
     show(host, name, claim, byName);
