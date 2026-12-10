@@ -42,7 +42,7 @@ export function scoreRoll(
         kind: 'rect',
         x: note.step * stepWidth,
         y: (1 - (midiOf(note) - ROLL_PITCHES.low) / span) * (size.height - ROW),
-        width: (note.length ?? 1) * stepWidth - GAP,
+        width: Math.max(0, (note.length ?? 1) * stepWidth - GAP),
         height: ROW,
       },
       fill: { paint: { color: NOTE, opacity: 0.35 + 0.65 * level } },
