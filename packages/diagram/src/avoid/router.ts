@@ -206,13 +206,13 @@ function previewFrame(
 ): AvoidRoutes {
   const out: AvoidRoutes = new Map();
   for (const id of frame.dirty) {
+    const edge = edgeOf(id);
+    if (edge === undefined || edge.locked === true) continue;
     if (spent()) {
       const last = previews.get(id);
       if (last !== undefined) out.set(id, last);
       continue;
     }
-    const edge = edgeOf(id);
-    if (edge === undefined || edge.locked === true) continue;
     const full = routeEdge(edge, { index: frame.index, options, limit: frame.limit });
     const route = full === null ? null : full.slice(1, -1);
     previews.set(id, route);

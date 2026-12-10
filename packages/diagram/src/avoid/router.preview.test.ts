@@ -19,6 +19,16 @@ describe('a preview over its budget', () => {
     expect(router.update(input(210), { preview: true, budgetMs: -1 }).get('ab')).toEqual(first);
   });
 
+  it('leaves out a connector locked since an earlier frame', () => {
+    const router = createAvoidRouter();
+    router.seed({ obstacles: [a, b], edges: input(0).edges });
+    router.beginPreview();
+    router.update(input(200), { preview: true });
+    const locked = input(210);
+    locked.edges = locked.edges.map((e) => ({ ...e, locked: true }));
+    expect(router.update(locked, { preview: true, budgetMs: -1 }).has('ab')).toBe(false);
+  });
+
   it('leaves out a route a drag before this one previewed', () => {
     const router = createAvoidRouter();
     router.seed({ obstacles: [a, b], edges: input(0).edges });
