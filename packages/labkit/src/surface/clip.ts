@@ -118,14 +118,18 @@ const cut = (out: Edges, edges: Edges, x: boolean, y: boolean): void => {
   }
 };
 
-/** Whether `el` is drawn in the top layer, where no ancestor's overflow reaches. */
+const TOP_LAYER = [':modal', ':fullscreen', ':popover-open'];
+
+/** Whether `el` is drawn in the top layer, where no ancestor's overflow reaches. Each pseudo-class is tried on its
+ *  own: a browser that cannot parse one throws for a whole list holding it, and one it lacks is never matched. */
 function inTopLayer(el: Element): boolean {
-  try {
-    return el.matches(':popover-open, :modal, :fullscreen');
-  } catch {
-    // jsdom knows none of the three.
-    return false;
-  }
+  return TOP_LAYER.some((selector) => {
+    try {
+      return el.matches(selector);
+    } catch {
+      return false;
+    }
+  });
 }
 
 /** The element `el`'s box is laid out inside: its slot when it is slotted, its shadow host when it heads a shadow

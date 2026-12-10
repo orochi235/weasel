@@ -149,6 +149,16 @@ describe('clipToAncestors', () => {
     }
   });
 
+  it('stops at a modal ancestor where the browser cannot parse `:popover-open`', () => {
+    const { outer, inner, tile } = nest(BOTH, '');
+    stubBox(outer, 150, 0, 1000, 1000);
+    vi.spyOn(inner, 'matches').mockImplementation((selector) => {
+      if (selector.includes(':popover-open')) throw new SyntaxError(`unknown ${selector}`);
+      return selector === ':modal';
+    });
+    expect(clipToAncestors(tile, box)).toEqual(box);
+  });
+
   it('cuts a scroll container to its padding box, whatever its `overflow-clip-margin`', () => {
     const { outer, tile } = nest(`${BOTH}; overflow-clip-margin: 20px`, '');
     stubBox(outer, 150, 120, 100, 40);
