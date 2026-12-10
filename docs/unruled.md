@@ -5380,3 +5380,10 @@ Calls the lanes made without a ruling:
   cannot point its description at a paragraph by id; a `<Text slot="description">` in its body is the only way, and
   only outside `inline`. Adding them, passed to the element with the dialog role, is a change to a published type
   (ui.components.part3 D37).
+
+## Audit scour fix 594 (2026-12-09): Menu, Tree, and open questions
+
+- 2026-12-09 (the fixer's call): a `Tree`'s `onRowKeyDown` is not called for a key on a disabled row, or on any row of
+  a disabled tree, since what a consumer binds there (a rename, a delete) acts on the row as an activation would.
+  Calling it and leaving the consumer to check `disabled` itself, as `LayerList` does for a held tree, was the
+  alternative (ui.components.Tree D1).

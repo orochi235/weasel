@@ -121,7 +121,7 @@ export const Tree = forwardRef(function Tree(
   }
 
   const keysHost: TreeRowKeysHost = {
-    grid, expanded, onRowKeyDown,
+    grid, expanded, onRowKeyDown, held: hold.disabled,
     moves: onMove && { nodes, selected, expanded, expand, canDrop, onMove, focusAfterMove: nav.focusLater },
     step: (id, delta, extend) => nav.go(id, (indexOf.get(id) ?? 0) + delta, extend),
     navKey: nav.onKeyDown,
