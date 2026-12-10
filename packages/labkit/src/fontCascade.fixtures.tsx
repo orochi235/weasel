@@ -2,7 +2,7 @@ import { createClock, createClockRegistry } from '@weasel-js/clock';
 import { createCamera } from '@weasel-js/kernel3d';
 import { type ComponentType, useState } from 'react';
 import { Orbit } from './canvas/Orbit';
-import { ClockFrames, TrialTransport } from './clock';
+import { ClockFrames, HeldClock, TrialTransport } from './clock';
 import { ClockRegistryContext } from './clock/contexts';
 import { LabBoundary } from './lab/LabBoundary';
 
@@ -41,6 +41,14 @@ export const FIXTURES: [string, ComponentType][] = [
       <ClockFrames aria-label="Frames" spec={{ duration: 1000, loop: true }} every={250}>
         {(elapsed) => <span>{elapsed} ms</span>}
       </ClockFrames>
+    ),
+  ],
+  [
+    'fixture#HeldClock',
+    () => (
+      <HeldClock spec={{ duration: 1000 }} at={250}>
+        <span>Held at 250 ms</span>
+      </HeldClock>
     ),
   ],
   ['fixture#Orbit', Camera],

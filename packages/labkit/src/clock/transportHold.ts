@@ -88,3 +88,11 @@ export const transportHoldOf = createPart((clock: TrialClock): TransportHoldStor
 export function carryTransportHold(from: TrialClock, to: TrialClock): void {
   if (holding.has(from)) transportHoldOf(to).adopt(transportHoldOf(from));
 }
+
+/** The signed rate `clock`'s transports play it at once a pause ends: its hold's speed and direction where one is
+ *  kept, else its declared speed forward. A rate written for a moment at this value leaves the hold as it was. */
+export function resumeRateOf(clock: TrialClock): number {
+  if (!holding.has(clock)) return clock.speed;
+  const { speed, backward } = transportHoldOf(clock).get();
+  return backward && clock.seekable ? -speed : speed;
+}

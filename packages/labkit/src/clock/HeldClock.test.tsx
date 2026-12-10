@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react';
-import { useState } from 'react';
+import { act, render, screen } from '@testing-library/react';
+import { Suspense, startTransition, use, useLayoutEffect, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { ClockFrames, HeldClock } from './HeldClock';
 import { useClockFrame, useTrialClock, useTrialClockHandle } from './hooks';
@@ -152,6 +152,89 @@ describe('HeldClock', () => {
   });
 });
 
+describe('HeldClock moving a clock it keeps', () => {
+  it('runs a clock that is not seekable on once the new `at` commits, not while it renders', () => {
+    let phase = 'idle';
+    const heard: string[] = [];
+    function Mark() {
+      useLayoutEffect(() => {
+        phase = 'committed';
+      });
+      return null;
+    }
+    function Listen() {
+      useClockFrame(() => heard.push(phase));
+      return null;
+    }
+    const spec = { duration: 1000, seekable: false, step: 100 };
+    const held = (at: number) => (
+      <HeldClock spec={spec} at={at}>
+        <Mark />
+        <Listen />
+      </HeldClock>
+    );
+    const { rerender } = render(held(300));
+    heard.length = 0;
+    phase = 'rendering';
+    rerender(held(700));
+    expect(heard.length).toBeGreaterThan(0);
+    expect(heard).not.toContain('rendering');
+  });
+
+  it('leaves the clock the screen shows where it stands while a new `at` waits to commit', async () => {
+    const never = new Promise<never>(() => {});
+    function Suspends() {
+      use(never);
+      return null;
+    }
+    let shown: TrialClockHandle | null = null;
+    function Grab() {
+      const handle = useTrialClockHandle();
+      useLayoutEffect(() => {
+        shown = handle;
+      });
+      return null;
+    }
+    let go = (): void => {};
+    function Host() {
+      const [at, setAt] = useState(100);
+      const [wait, setWait] = useState(false);
+      go = () =>
+        startTransition(() => {
+          setAt(600);
+          setWait(true);
+        });
+      return (
+        <Suspense fallback={null}>
+          <HeldClock spec={{ duration: 1000 }} at={at}>
+            <Grab />
+            {wait ? <Suspends /> : null}
+          </HeldClock>
+        </Suspense>
+      );
+    }
+    render(<Host />);
+    await act(async () => go());
+    expect((shown as TrialClockHandle | null)?.clock.elapsed).toBe(100);
+  });
+
+  it('draws the end of the run for a frame listener mounted as the clock runs there', () => {
+    const spec = { duration: 1000, seekable: false, step: 100 };
+    const { rerender } = render(
+      <HeldClock spec={spec} at={500}>
+        <Readout />
+      </HeldClock>,
+    );
+    rerender(
+      <HeldClock spec={spec} at={1000}>
+        <Readout />
+        <Drawn />
+      </HeldClock>,
+    );
+    expect(screen.getByLabelText('drawn')).toHaveTextContent('1000');
+  });
+});
+
 describe('HeldClock at a pass boundary', () => {
   it('shows the end of the pass it closes, not the start of the next', () => {
     let seen: { pass: number; phase: number } | null = null;
@@ -166,6 +249,22 @@ describe('HeldClock at a pass boundary', () => {
       </HeldClock>,
     );
     expect(seen).toEqual({ pass: 0, phase: 1 });
+  });
+
+  it('finds the line where the pass length is not a whole number of ms', () => {
+    let seen: { pass: number; phase: number } | null = null;
+    function Phase() {
+      const clock = useTrialClock();
+      seen = clock ? { pass: clock.pass, phase: clock.phase } : null;
+      return null;
+    }
+    const duration = 1000 / 60;
+    render(
+      <HeldClock spec={{ duration, loop: true }} at={3 * duration}>
+        <Phase />
+      </HeldClock>,
+    );
+    expect(seen).toEqual({ pass: 2, phase: 1 });
   });
 });
 
@@ -195,6 +294,29 @@ describe('ClockFrames', () => {
     expect(screen.getAllByRole('figure').at(2)?.querySelector('figcaption')).toHaveTextContent(
       '200 ms',
     );
+  });
+
+  it("shows a frame on a pass's line as the next pass's start", () => {
+    function Phase() {
+      const clock = useTrialClock();
+      return <output aria-label="phase">{clock ? `${clock.pass}:${clock.phase}` : 'none'}</output>;
+    }
+    render(
+      <ClockFrames aria-label="Spin" spec={{ duration: 1000, loop: 2 }} every={250} passes="all">
+        <Phase />
+      </ClockFrames>,
+    );
+    expect(screen.getAllByLabelText('phase').map((o) => o.textContent)).toEqual([
+      '0:0',
+      '0:0.25',
+      '0:0.5',
+      '0:0.75',
+      '1:0',
+      '1:0.25',
+      '1:0.5',
+      '1:0.75',
+      '1:1',
+    ]);
   });
 
   it('draws its first frame through a frame listener', () => {

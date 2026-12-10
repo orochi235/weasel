@@ -7,6 +7,7 @@ import { Lab } from '../lab/Lab';
 import { LabContext, type LabContextValue } from '../lab/LabContext';
 import { it as liveTest } from '../testing/liveTest';
 import { TrialTransport, type TrialTransportProps } from './TrialTransport';
+import { transportHoldOf } from './transportHold';
 import type { ClockCapability, TrialClock } from './trialClock';
 
 let clock: TrialClock | null = null;
@@ -218,6 +219,21 @@ describe('<TrialTransport>', () => {
     act(() => c().seek(1000));
     act(() => vi.advanceTimersByTime(5000));
     expect(c().elapsed).toBe(1000);
+  });
+
+  it('replays nothing once the clock is worked by hand before the transport renders again', async ({
+    mount,
+  }) => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    await mount({ duration: 1000 }, { replay: 3000 });
+    act(() => c().seek(1000));
+    // Outside act, so the timer fires before React renders the change and cleans up the old effect.
+    transportHoldOf(c()).touch();
+    c().seek(400);
+    vi.advanceTimersByTime(3000);
+    expect(c().elapsed).toBe(400);
+    expect(c().rate).toBe(0);
+    await act(async () => {});
   });
 
   it('keeps replaying after a key that changes nothing', async ({ mount }) => {

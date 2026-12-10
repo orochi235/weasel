@@ -7,6 +7,7 @@ import { spanOf, type TrialClock } from './trialClock';
  * held here.
  */
 export interface TransportControl {
+  /** Whether the clock moves or a ramp is taking it somewhere. */
   readonly playing: boolean;
   /** Unsigned, one of the clock's `speeds` or whatever it opened at. */
   readonly speed: number;
@@ -40,7 +41,7 @@ export interface TransportControl {
 /** Whether `clock` has played out in the direction it plays, so play starts it over: a forward run at its end, a
  *  backward one at its start. */
 export function playedOut(clock: TrialClock, backward: boolean): boolean {
-  if (backward && clock.seekable) return clock.elapsed <= 0 && Number.isFinite(clock.duration);
+  if (backward && clock.seekable) return clock.elapsed <= 0;
   return clock.ended;
 }
 
@@ -61,12 +62,26 @@ export function transportControl(
   const length = finite ? Math.min(clock.duration, spanOf(clock) - passStart) : clock.elapsed;
   const signed = (speed: number, backward: boolean): number =>
     backward && clock.seekable ? -speed : speed;
-  // Read live, so calls made before a fresh control is made build on each other.
-  const playingNow = (): boolean => clock.rate !== 0;
+  // Read live, so calls made before a fresh control is made build on each other. A ramp is motion on its way, even
+  // from a rate of 0.
+  const playingNow = (): boolean => clock.rate !== 0 || clock.ramping;
   let kept = { speed: held.speed, backward: held.backward };
   const keep = (next: { speed: number; backward: boolean }, chosen = false): void => {
     kept = next;
     hold(next, chosen);
+  };
+  /** Starts a played-out run over, as a player's play does; a run with nowhere to start from stays where it is. */
+  const restart = (): void => {
+    if (!clock.seekable) reset?.();
+    else if (kept.backward) {
+      // An endless run starts over from the end of its first pass; one with no length has no end to start from.
+      const end = Number.isFinite(spanOf(clock)) ? spanOf(clock) : clock.duration;
+      if (Number.isFinite(end)) clock.seek(end, 'end');
+    } else {
+      reset?.();
+      // A run that opens at its end starts over from its start instead.
+      if (clock.ended || !reset) clock.seek(0);
+    }
   };
   const control: TransportControl = {
     playing: playingNow(),
@@ -79,17 +94,9 @@ export function transportControl(
     scrubs,
     touch,
     play() {
-      // A run played out starts over, the way a player's play does.
       if (playedOut(clock, kept.backward)) {
-        if (!clock.seekable) reset?.();
-        // An endless run starts over from the end of its first pass.
-        else if (kept.backward)
-          clock.seek(Number.isFinite(spanOf(clock)) ? spanOf(clock) : clock.duration, 'end');
-        else {
-          reset?.();
-          // A run that opens at its end starts over from its start instead.
-          if (clock.ended || !reset) clock.seek(0);
-        }
+        restart();
+        if (playedOut(clock, kept.backward)) return;
       }
       clock.rate = signed(kept.speed, kept.backward);
     },
