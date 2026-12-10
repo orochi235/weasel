@@ -35,6 +35,17 @@ describe('selfLoop', () => {
     expect(loop.via).toEqual({ x: 50, y: -10 });
   });
 
+  it('picks the same ports however two facing alike are listed', () => {
+    const north = port('n', 20, 0, { x: 0, y: -1 });
+    const high = port('e1', 40, 10, { x: 1, y: 0 });
+    const low = port('e2', 40, 30, { x: 1, y: 0 });
+    const one = selfLoop([high, low, north], 20)!;
+    const other = selfLoop([low, high, north], 20)!;
+    expect([one.from.id, one.to.id]).toEqual(['e1', 'n']);
+    expect([other.from.id, other.to.id]).toEqual(['e1', 'n']);
+    expect(other.via).toEqual(one.via);
+  });
+
   it('has no answer without two sides that face different ways', () => {
     expect(selfLoop([SIDES[1]!], 20)).toBeNull();
     expect(selfLoop([SIDES[1]!, port('e2', 40, 30, { x: 1, y: 0 })], 20)).toBeNull();
