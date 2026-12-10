@@ -5372,3 +5372,11 @@ Calls the lanes made without a ruling:
 - 2026-12-09 (the fixer's call): a `DataGrid` column's `className` stays on its header cell as well as its body cells,
   and its documentation now says so: devtools' tables size and align whole columns by it. Dropping it from the header
   and adding a header class of its own, a change to a published type, was the alternative.
+- 2026-12-09 (question, not fixed): `Dialog`'s `title` documentation promised a custom header passed as children, which
+  has no render path: children always scroll in the body. The documentation now says so (ui.components.part3 D35). Should
+  `Dialog` take a `header` slot, a change to a published type, that replaces the default header and keeps the close
+  button beside it?
+- 2026-12-09 (question, not fixed): `DialogProps` takes no `aria-describedby` or `aria-labelledby`, so an `alertdialog`
+  cannot point its description at a paragraph by id; a `<Text slot="description">` in its body is the only way, and
+  only outside `inline`. Adding them, passed to the element with the dialog role, is a change to a published type
+  (ui.components.part3 D37).

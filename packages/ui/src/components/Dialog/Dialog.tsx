@@ -29,8 +29,8 @@ export type DialogProps = Omit<
     dismissable?: boolean;
     /** Escape does not close it. Default false. */
     keyboardDismissDisabled?: boolean;
-    /** Heading rendered in the dialog's default header. Omit when supplying
-     *  a custom `header` slot via children. */
+    /** Heading rendered in the dialog's header, which stays put while the body scrolls. Omitted, the dialog has no
+     *  heading, so name it with `aria-label`; children always go in the scrolling body. */
     title?: ReactNode;
     /** Show the built-in close button. Defaults to true when `onOpenChange`
      *  is wired so the user has an escape hatch. */
