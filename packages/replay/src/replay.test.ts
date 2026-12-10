@@ -108,6 +108,18 @@ describe('replayRecording', () => {
       expect(seen).toEqual(['pointerdown', 'pointermove', 'pointermove', 'pointerup']);
     });
 
+    it('realtime mode waits out the recorded gap before the first event too', async () => {
+      const late = events.map((e) => ({ ...e, t: e.t + 30 }));
+      const done = replayRecording(baseRecording(late), { canvas, mode: 'realtime' });
+      await vi.advanceTimersByTimeAsync(29);
+      expect(seen).toEqual([]);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(seen).toEqual(['pointerdown']);
+      await vi.advanceTimersByTimeAsync(120);
+      await done;
+      expect(seen).toHaveLength(4);
+    });
+
     it('flush mode replays every event without waiting on the clock', async () => {
       await replayRecording(baseRecording(events), { canvas, mode: 'flush' });
       expect(seen).toEqual(['pointerdown', 'pointermove', 'pointermove', 'pointerup']);

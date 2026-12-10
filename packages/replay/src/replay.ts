@@ -219,13 +219,8 @@ export async function replayRecording(rec: Recording, opts: ReplayOptions): Prom
   try {
     for (let i = 0; i < rec.events.length; i++) {
       const ev = rec.events[i];
-      if (i > 0) {
-        if (mode === 'realtime') {
-          await sleep(ev.t - prevT, signal);
-        } else {
-          await rafTick(signal);
-        }
-      }
+      if (mode === 'realtime') await sleep(ev.t - prevT, signal);
+      else if (i > 0) await rafTick(signal);
       if (signal?.aborted) return;
       opts.onEvent?.(ev, i);
       if (signal?.aborted) return;
