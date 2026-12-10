@@ -117,14 +117,20 @@ const starts = (counts: readonly number[]) => counts.reduce<number[]>((acc, n, i
 
 /**
  * Link anchor `a`, numbered over `paths` with `counts`, as a global index, given each item's `offsets`;
- * undefined for every anchor of a link naming a path that is not one of the items.
+ * undefined for every anchor of a link naming a path that is not one of the items. `seen`, when given,
+ * collects the place in `paths` each global index was reached through, in the order they were asked for.
  */
-function linkToGlobal(link: PathLink, counts: readonly number[], offsets: readonly number[]) {
+function linkToGlobal(link: PathLink, counts: readonly number[], offsets: readonly number[], seen?: Map<number, number[]>) {
   if (!link.paths.every((p) => Number.isInteger(p) && p >= 0 && p < counts.length)) return () => undefined;
   const local = starts(link.paths.map((p) => counts[p]));
   return (a: number): number | undefined => {
     for (let k = 0; k < link.paths.length; k++) {
-      if (a >= local[k] && a < local[k + 1]) return offsets[link.paths[k]] + a - local[k];
+      if (!(a >= local[k] && a < local[k + 1])) continue;
+      const g = offsets[link.paths[k]] + a - local[k];
+      const at = seen?.get(g);
+      if (at) at.push(k);
+      else seen?.set(g, [k]);
+      return g;
     }
     return undefined;
   };
@@ -193,11 +199,13 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
     }
   });
   const ownCount = all.length;
-  for (const link of links) {
-    all.push(mapConstraintAnchors(link.constraint, linkToGlobal(link, was.map((p) => p.length), wasStart))
+  // Where in its `paths` each link reached an anchor, so a path it lists twice keeps each anchor's place.
+  const reached = links.map(() => new Map<number, number[]>());
+  links.forEach((link, l) => {
+    all.push(mapConstraintAnchors(link.constraint, linkToGlobal(link, was.map((p) => p.length), wasStart, reached[l]))
       ?? { kind: 'fixed', anchor: -1 });
     angles.push(0);
-  }
+  });
 
   const wasAll = was.flat();
   const nowAll = now.flat();
@@ -277,16 +285,31 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
       out.constraints.push(mapConstraintAnchors(c, (g) => g - nowStart[item])!);
       return;
     }
-    const link = links[old - ownCount];
-    const local = starts(link.paths.map((p) => now[p].length));
-    const toLocal = (g: number) => {
-      const { item, anchor } = itemOf(g, nowStart);
-      const k2 = link.paths.indexOf(item);
-      return k2 < 0 ? undefined : local[k2] + anchor;
-    };
+    const toLocal = linkToLocal(links[old - ownCount], now.map((p) => p.length), nowStart, wasAnchor, reached[old - ownCount]);
     outLinks[old - ownCount] = { constraint: mapConstraintAnchors(c, toLocal), satisfied: !failing.has(k) };
   });
   return { items: outItems, links: outLinks, converged: solved.converged };
+}
+
+/**
+ * Global anchor `g` after the edit numbered over `link.paths` again, at the place in them `reached` says
+ * it was reached through before the edit, or else its item's first place there.
+ */
+function linkToLocal(
+  link: PathLink,
+  counts: readonly number[],
+  offsets: readonly number[],
+  wasAnchor: readonly (number | undefined)[],
+  reached: ReadonlyMap<number, number[]>,
+) {
+  const local = starts(link.paths.map((p) => counts[p]));
+  return (g: number): number | undefined => {
+    const { item, anchor } = itemOf(g, offsets);
+    const was = wasAnchor[g];
+    const at = was === undefined ? undefined : reached.get(was)?.shift();
+    const k = at !== undefined && link.paths[at] === item ? at : link.paths.indexOf(item);
+    return k < 0 ? undefined : local[k] + anchor;
+  };
 }
 
 /** For each anchor of `it.after`, whether its subpath now runs the other way through it. */
