@@ -301,7 +301,9 @@ export function LensOverlay<C>({
   const boxes = hitBoxesOf(scene, selected, view, preview);
   const rider = riding?.() ?? null;
   const pressable =
-    rider === null ? boxes : boxes.filter((b) => scene.get(b.nodeId as NodeId)?.data.lensId !== rider);
+    rider === null
+      ? boxes
+      : boxes.filter((b) => scene.get(b.nodeId as NodeId)?.data.lensId !== rider);
   useWheelPassThrough(input, layer);
 
   const pressFocus = useFocusReports(scene, onFocusLens);
