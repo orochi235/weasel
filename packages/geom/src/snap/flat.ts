@@ -134,7 +134,7 @@ export function solveLeastSquares(given: readonly Vec[], rhs: Vec): number[] {
   for (let p = kept.length - 1; p >= 0; p--) {
     const col = kept[p];
     let s = m[col][k];
-    for (let c = col + 1; c < k; c++) s -= m[col][c] * x[c];
+    for (let q = p + 1; q < kept.length; q++) s -= m[col][kept[q]] * x[kept[q]];
     x[col] = s / m[col][col];
   }
   return x.map((v, j) => v / scales[j]!);
