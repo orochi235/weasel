@@ -64,7 +64,7 @@ export function padQuery(box: number[]): number[] {
  *  index's own box query reads it. */
 function meets({ min, max }: Aabb, q: BoxN): boolean {
   return (
-    min.x <= q[3]! && max.x >= q[0]! && min.y <= q[4]! && max.y >= q[1]! && min.z <= q[5]! && max.z >= q[2]!
+    min.x <= q[3] && max.x >= q[0] && min.y <= q[4] && max.y >= q[1] && min.z <= q[5] && max.z >= q[2]
   );
 }
 

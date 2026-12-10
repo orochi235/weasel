@@ -221,11 +221,10 @@ export function poseFromBounds(vp: Viewport3d, bounds: ScreenRect, template: Pos
     corners.push(corner);
   }
 
-  const width = len(sub(corners[1]!, corners[0]!));
-  const height = len(sub(corners[2]!, corners[0]!));
+  const [c0, c1, c2, c3] = corners as [Vec3, Vec3, Vec3, Vec3];
   return {
-    position: scaleBy(add(add(corners[0]!, corners[1]!), add(corners[2]!, corners[3]!)), 0.25),
+    position: scaleBy(add(add(c0, c1), add(c2, c3)), 0.25),
     rotation: quatIdentity(),
-    scale: extentsCovering(width, height, basis),
+    scale: extentsCovering(len(sub(c1, c0)), len(sub(c2, c0)), basis),
   };
 }
