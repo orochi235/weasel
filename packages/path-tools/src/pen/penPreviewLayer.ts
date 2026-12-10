@@ -118,8 +118,9 @@ function handleMarks(ax: number, ay: number, handle: Point, view: View, r: numbe
   ];
 }
 
-/** A dot on every anchor of the current subpath, and the latest anchor's handles. */
-function anchorMarks(anchors: PenDraftAnchor[], view: View, r: Radii, style: Style): DrawCommand[] {
+/** A dot on every anchor of the current subpath, and the handles of the
+ *  anchor at `active`: the one whose handle is being dragged, else the latest. */
+function anchorMarks(anchors: PenDraftAnchor[], active: number, view: View, r: Radii, style: Style): DrawCommand[] {
   const out: DrawCommand[] = [];
   for (let i = 0; i < anchors.length; i++) {
     const a = anchors[i];
@@ -130,7 +131,7 @@ function anchorMarks(anchors: PenDraftAnchor[], view: View, r: Radii, style: Sty
       fill: { paint: { kind: 'solid', color: style.anchorFill } },
       stroke: { paint: { kind: 'solid', color: style.anchorStroke }, width: 1 },
     });
-    if (i === anchors.length - 1) {
+    if (i === active) {
       if (a.outHandle) out.push(...handleMarks(ax, ay, a.outHandle, view, r.handleDot, style.handleStroke));
       if (a.inHandle) out.push(...handleMarks(ax, ay, a.inHandle, view, r.handleDot, style.handleStroke));
     }
@@ -161,7 +162,7 @@ function penPreviewCommands(s: PenScratch, view: View, r: Radii, style: Style): 
   if (cur.anchors.length > 0 && s.cursor && s.draggingHandleAt === null) {
     out.push(rubberBand(cur.anchors[cur.anchors.length - 1], s.cursor, view, style.rubberBandStroke));
   }
-  out.push(...anchorMarks(cur.anchors, view, r, style));
+  out.push(...anchorMarks(cur.anchors, s.draggingHandleAt ?? cur.anchors.length - 1, view, r, style));
   if (s.closeHintActive && cur.anchors.length >= 3) {
     out.push(closeHint(cur.anchors[0], view, r.closeHint, style.closeHintFill));
   }
