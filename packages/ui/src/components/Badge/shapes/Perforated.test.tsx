@@ -27,3 +27,15 @@ describe('perforated holes', () => {
     expect(holes({ holeRadius: 8, holePitch: 4 })).toHaveLength(24);
   });
 });
+
+describe('a focused perforated badge', () => {
+  it('draws its focus ring outside the body, unmasked by the body mask that would hide it', () => {
+    const C = Perforated.Component!;
+    const { container } = render(
+      <svg viewBox="0 0 100 100"><C variant="solid" focused params={{}} phase={0} /></svg>,
+    );
+    const ring = container.querySelector('.badge-focus')!;
+    expect(Number(ring.getAttribute('x'))).toBeLessThan(0);
+    expect(ring.hasAttribute('mask')).toBe(false);
+  });
+});
