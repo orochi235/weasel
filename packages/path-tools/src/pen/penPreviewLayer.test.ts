@@ -138,6 +138,18 @@ describe('createPenPreviewLayer', () => {
     expect((tree[0] as { path: PolygonPath }).path.corners).toEqual([null, { shape: 'round', radius: 20 }]);
   });
 
+  it('draws the latest anchor\'s in-handle when it has no out-handle', () => {
+    const { scratch, layer } = setup();
+    // A picked-up cubic end: the curve into it shapes its in-handle, and nothing leaves it yet.
+    scratch.current = { anchors: [{ x: 0, y: 0, outHandle: { x: 20, y: 40 } }, { x: 100, y: 0, inHandle: { x: 80, y: 40 } }], closed: false };
+    const tree = layer.draw(undefined, { x: 0, y: 0, scale: { x: 1, y: 1 } }, DIMS);
+    const lines = tree
+      .map((c) => (c as { path: PolygonPath }).path)
+      .filter((p) => p.commands.length === 2)
+      .map((p) => Array.from(p.coords));
+    expect(lines).toContainEqual([100, 0, 80, 40]);
+  });
+
   it('emits one path for each finished subpath', () => {
     const { scratch, layer } = setup();
     scratch.finishedSubpaths = [

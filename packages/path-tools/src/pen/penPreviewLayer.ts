@@ -130,8 +130,8 @@ function anchorMarks(anchors: PenDraftAnchor[], view: View, r: Radii, style: Sty
       fill: { paint: { kind: 'solid', color: style.anchorFill } },
       stroke: { paint: { kind: 'solid', color: style.anchorStroke }, width: 1 },
     });
-    if (i === anchors.length - 1 && a.outHandle) {
-      out.push(...handleMarks(ax, ay, a.outHandle, view, r.handleDot, style.handleStroke));
+    if (i === anchors.length - 1) {
+      if (a.outHandle) out.push(...handleMarks(ax, ay, a.outHandle, view, r.handleDot, style.handleStroke));
       if (a.inHandle) out.push(...handleMarks(ax, ay, a.inHandle, view, r.handleDot, style.handleStroke));
     }
   }
