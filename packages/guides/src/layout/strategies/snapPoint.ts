@@ -120,7 +120,9 @@ export function snapPoint<TPose extends Vec2>(
     if (!lead || !target) return new Map();
     const out = new Map<string, TPose>([[lead.id, target.pose]]);
     const picked = pickFollowers(snap, followers, [], (m) => offersFor(container, m)) ?? [];
-    picked.forEach((pose, i) => out.set(followers[i]!.id, pose));
+    picked.forEach((pose, i) => {
+      out.set(followers[i]!.id, pose);
+    });
     return out;
   };
 
