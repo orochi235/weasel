@@ -4,7 +4,7 @@ import { outlineFromD, parseUnitD } from './fromD';
 const SQUARE = 'M0 0H1V1H0Z';
 
 describe('parseUnitD', () => {
-  it.each(['M0.5 0.5', 'M0 0M1 1'])('reports path data that only moves, %s', (d) => {
+  it.each(['M0.5 0.5', 'M0 0M1 1', 'M0 0Z', 'M0.5 0.5ZM0.2 0.2Z'])('reports path data that only moves or closes, %s', (d) => {
     const problems: string[] = [];
     expect(parseUnitD(d, (m) => problems.push(m)).ok).toBe(false);
     expect(problems).toEqual(['it draws nothing']);
