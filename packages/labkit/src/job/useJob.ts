@@ -23,6 +23,8 @@ export interface UseJobOptions<TS, TC, TItem> {
 }
 
 interface Progress {
+  /** The run whose start set this progress, 0 for none. */
+  run: number;
   status: JobStatus;
   done: number;
   total: number | null;
@@ -30,7 +32,9 @@ interface Progress {
   error: string | null;
 }
 
-const IDLE: Progress = { status: 'idle', done: 0, total: null, failures: [], error: null };
+const IDLE: Progress = { run: 0, status: 'idle', done: 0, total: null, failures: [], error: null };
+
+const NEVER_BEGAN = "[labkit] the job's begin never ran: the state setter dropped its update";
 
 function sameKey(a: readonly unknown[] | null, b: readonly unknown[] | null): boolean {
   if (a === null || b === null) return a === b;
@@ -38,18 +42,18 @@ function sameKey(a: readonly unknown[] | null, b: readonly unknown[] | null): bo
 }
 
 /**
- * One run of the capability `cap()` reads: its items folded into state and its events into progress while `live()`
- * holds. A superseded run ends without touching either.
+ * One run of `cap`, the capability as the run started: its items folded into state and its events into progress
+ * while `live()` holds. A superseded run ends without touching either, a fold it queued before then included.
  */
 async function drive<TS, TC, TItem>(
-  cap: () => JobCapability<TS, TC, TItem>,
+  cap: JobCapability<TS, TC, TItem>,
   args: { config: TC; state: TS; signal: AbortSignal },
   live: () => boolean,
   setState: (fold: (prev: TS) => TS) => void,
   setProgress: Dispatch<SetStateAction<Progress>>,
 ): Promise<void> {
   try {
-    for await (const event of cap().run(args)) {
+    for await (const event of cap.run(args)) {
       if (!live()) return;
       if (event.kind === 'total') {
         setProgress((p) => ({ ...p, total: event.total }));
@@ -59,9 +63,8 @@ async function drive<TS, TC, TItem>(
           failures: [...p.failures, { index: event.index, error: event.error }],
         }));
       } else {
-        const fold = cap().onItem;
         const item = event.item;
-        setState((prev) => fold(item, prev));
+        setState((prev) => (live() ? cap.onItem(item, prev) : prev));
         setProgress((p) => ({ ...p, done: p.done + 1 }));
       }
     }
@@ -90,6 +93,7 @@ function beginThenLaunch<TS>(
 ): (() => boolean) | null {
   const began: { state?: TS; done: boolean } = { done: false };
   setState((prev) => {
+    if (!live()) return prev;
     began.state = begin(prev);
     began.done = true;
     return began.state;
@@ -150,12 +154,13 @@ export function useJob<TS, TC, TItem>({
     abort.current?.abort();
     const controller = new AbortController();
     abort.current = controller;
-    setProgress({ ...IDLE, status: 'running' });
-    const begin = capRef.current.begin;
+    setProgress({ ...IDLE, run: mine, status: 'running' });
+    const cap = capRef.current;
+    const begin = cap.begin;
     const startConfig = configRef.current;
     const launch = (startState: TS): void =>
       void drive(
-        () => capRef.current,
+        cap,
         { config: startConfig, state: startState, signal: controller.signal },
         () => token.current === mine,
         (fold) => setStateRef.current(fold),
@@ -177,6 +182,15 @@ export function useJob<TS, TC, TItem>({
   useLayoutEffect(() => {
     if (pendingLaunch.current?.()) pendingLaunch.current = null;
   });
+  // The commit showing a run as running also applied every update its start queued, `begin`'s included, so a
+  // `begin` still not run then never will be: the setter dropped it.
+  const shown = progress.run;
+  useLayoutEffect(() => {
+    if (!pendingLaunch.current || shown !== token.current) return;
+    pendingLaunch.current = null;
+    token.current += 1;
+    setProgress((p) => ({ ...p, status: 'error', error: NEVER_BEGAN }));
+  }, [shown]);
 
   // Re-run when the declared key changes. `auto` covers the first mount too.
   const lastKey = useRef<readonly unknown[] | null>(null);

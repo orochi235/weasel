@@ -5475,3 +5475,12 @@ Calls the lanes made without a ruling:
   pointer, where it was asked once per target, container, and index (diagram.labels D1, 5792f38e34).
 - 2026-12-09 (the fixer's call): an edge's end handles route with the options its own `edgeDerivePath` was made
   with, `EdgeEndOptions` laid over them where both set one (diagram.edges D2, 0fffbbecdb).
+
+## Audit scour fix 687 (2026-12-10): labkit's auto config and jobs
+
+- 2026-12-10 (the fixer's call): an `.auto(fn)` resolver reading its own key gets `undefined`, as `in` says, where it
+  threw `auto resolver cycle`; reading another key still being resolved is still a cycle (labkit.config.auto D7,
+  156700dc65).
+- 2026-12-10 (the fixer's call): a job whose `begin` the state setter never applies ends with status `'error'` once
+  the commit showing it running has passed; launching from the state as it stands was the alternative
+  (labkit.instrument D4, c2d28723fc).
