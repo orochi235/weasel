@@ -28,6 +28,149 @@
    "minutes": 0.1706,
    "at": "2026-11-26T05:14:04.424Z",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.2295552,
+   "minutes": 3.2757,
+   "at": "2026-11-29T00:16:07.747Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.7830275999999999,
+   "minutes": 2.8331666666666666,
+   "at": "2026-11-29T00:18:57.870Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.6632302,
+   "minutes": 2.4354833333333334,
+   "at": "2026-11-29T00:21:24.138Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.6377474000000001,
+   "minutes": 2.1968,
+   "at": "2026-11-29T00:23:36.125Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.8797744000000002,
+   "minutes": 2.9873833333333337,
+   "at": "2026-11-29T00:26:35.518Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.8584082,
+   "minutes": 2.7648666666666664,
+   "at": "2026-11-29T00:29:21.550Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 0.8937938,
+   "minutes": 3.193233333333333,
+   "at": "2026-11-29T00:32:33.289Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 1.1302478,
+   "minutes": 2.7990166666666667,
+   "at": "2026-12-04T05:40:34.021Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/10-claude.md",
+   "costUsd": 1.1794448,
+   "minutes": 2.7053166666666666,
+   "at": "2026-12-04T15:34:18.112Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 11,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/11-claude.md",
+   "costUsd": 1.5010388,
+   "minutes": 3.2946166666666667,
+   "at": "2026-12-04T18:05:17.884Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 12,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/12-claude.md",
+   "costUsd": 0.5184584,
+   "minutes": 1.6711333333333334,
+   "at": "2026-12-04T18:07:00.538Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 13,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/13-claude.md",
+   "costUsd": 0.7748304000000001,
+   "minutes": 2.31035,
+   "at": "2026-12-04T18:09:19.515Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 14,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/14-claude.md",
+   "costUsd": 0.5497628,
+   "minutes": 1.5749,
+   "at": "2026-12-04T18:10:54.385Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
   }
  ],
  "defects": [
@@ -65,14 +208,253 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    3,
+    6,
+    8,
+    9
    ],
    "sources": {
     "codex": [
      1
+    ],
+    "claude": [
+     3,
+     6,
+     8,
+     9
+    ]
+   },
+   "size": "line"
+  },
+  {
+   "id": "D3",
+   "claim": "A pointer move to another menu level keeps the typeahead buffer, so the next letter typed searches the old query in the new level",
+   "where": "packages/menu/src/controller.ts:118 (hoverNow)",
+   "severity": "low",
+   "scenario": "at level 0 the user types `s` (highlight lands on \"Share\", a submenu). The pointer rests on it and the",
+   "fix": [
+    "packages/menu/src/controller.ts"
+   ],
+   "size": "line",
+   "cause": "typeahead reset only on the key path",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    7,
+    9
+   ],
+   "sources": {
+    "claude": [
+     2,
+     7,
+     9
     ]
    }
+  },
+  {
+   "id": "D4",
+   "claim": "spin reports an arrow key on a disabled number row or in a closed menu as handled though the value does not change",
+   "where": "packages/menu/src/numberValues.ts:28 (createNumberValues → spin)",
+   "severity": "low",
+   "scenario": "a renderer calls `controller.spin(e, 'ArrowUp')` on a highlighted row with `disabled: true`, or after the menu closed. `spinKey` returns a number, `setNumber` → `write` drops it because the row is disabled or `closed()` is true, and `spin` still returns `true`. `MenuController.spin` promises that it returns true only when it moved the row (\"False for any other key\"). A host that routes keys as `spin(...) || key(...)` swallows ArrowUp/ArrowDown on a disabled number row, so the keyboard highlight cannot leave it. It should return false when the write is refused. No caller in the tree reaches this today: hud's `chipRepeat` checks `disabled` itself.",
+   "fix": [
+    "packages/menu/src/numberValues.ts",
+    "packages/menu/src/heldValues.ts"
+   ],
+   "size": "function",
+   "cause": "return value ignores whether the write landed",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    8,
+    12
+   ],
+   "sources": {
+    "claude": [
+     4,
+     8,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Pressing a different submenu row while one is open keeps the old child panel's rect for the diagonal allowance",
+   "where": "packages/menu/src/controller.ts:118 (openAt), set at controller.ts:88",
+   "severity": "low",
+   "scenario": "stack `[A, 2]` with A's submenu panel recorded at level 1 by `setPanel`. The user presses submenu row B at level 0: `press` → `openAt(0, B)` → `set([B, null])`. That stack is as long as the old one, so `set` deletes no panel ≥ 2 and keeps level 1's rect, which is A's submenu. Until the renderer calls `setPanel(1, …)` for B's panel, `headingIntoChild` builds its triangle toward where A's submenu was, so a hover moving that way gets deferred for `DIAGONAL_GRACE_MS` (or one heading toward B's real panel doesn't). The fix is to drop panels at levels past `level` whenever the index at `level` changes, not only when the stack gets shorter.",
+   "fix": [
+    "packages/menu/src/controller.ts"
+   ],
+   "size": "line",
+   "cause": "panels pruned by stack length, not by path change",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    12
+   ],
+   "sources": {
+    "claude": [
+     5,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "ArrowUp on an empty number row with a min skips over min",
+   "where": "packages/menu/src/numberValues.ts:28 (createNumberValues → spin)",
+   "severity": "low",
+   "scenario": "a number row with `value: undefined`, `min: 5` and `step: 1`. ArrowUp (or `+` through the controller's `step` effect) calls `spinKey('ArrowUp', 5, …)`, and `finiteSpin` adds one step, so the row becomes 6. The value 5 can't be reached by stepping up from empty. An HTML number input treats empty as 0, steps, then clamps, which lands on 5. Starting from `min - step` (clamped), or writing `min` on the first step from empty, would land on `min`.",
+   "size": "line",
+   "cause": "empty value stands in as min, then gets stepped",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8,
+    14
+   ],
+   "sources": {
+    "claude": [
+     5,
+     8,
+     14
+    ]
+   },
+   "fix": [
+    "packages/menu/src/numberValues.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "A typed key that misses cancels a pending hover-open, so the submenu under a resting pointer never opens",
+   "where": "packages/menu/src/controller.ts:142 (createMenuController → key)",
+   "severity": "low",
+   "scenario": "the pointer rests on a submenu row, which arms the 200 ms `open` timer. Within that time the user types a letter that matches no row. `planKey` returns a non-null plan with the stack unchanged, and `key()` calls `cancel()`, which drops the open timer. The pointer stays on the row, but nothing re-arms the timer until it moves, so the submenu never opens. `cancel()` should run only when the plan moves the stack or has an effect.",
+   "size": "line",
+   "cause": "unconditional cancel on every handled key",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "claude": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The diagonal allowance measures from a stale pointer position after the keyboard opened the submenu",
+   "where": "packages/menu/src/controller.ts:150 (createMenuController → hover, headingIntoChild)",
+   "severity": "low",
+   "scenario": "the pointer last moved over row 1 of level 0, which sets `lastPoint`. The user presses ArrowDown to row 3, a submenu, then ArrowRight to open it. Now the pointer moves a pixel onto row 2. `headingIntoChild` builds its triangle from the old row-1 point to the child's near edge, row 2 lies inside it, and the hover is deferred. The highlight stays on row 3 for `DIAGONAL_GRACE_MS` instead of following the pointer. Nothing about this movement was heading for the submenu. `key()` (or opening a level from the keyboard) should clear `lastPoint`.",
+   "size": "line",
+   "cause": "lastPoint not reset when the keyboard moves the stack",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "claude": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A Turkish `İ` access letter matches case-insensitively in only one direction",
+   "where": "packages/menu/src/access.ts:7 (accessLetter), :12 (accessMatch)",
+   "severity": "low",
+   "scenario": "A row declares `access: 'İ'` (U+0130, the Turkish capital dotted I). `accessLetter` takes the first code point and then folds it, and `'İ'.toLowerCase()` is `i` + U+0307, so the stored letter is two code points. The plain `i` key folds to `i` and never matches, so on a Turkish keyboard only Shift+İ reaches the row. The entries doc promises that access letters are \"compared ignoring case\". By contrast, `access: 'I'` matches both `i` and `I`.",
+   "fix": [
+    "packages/menu/src/access.ts"
+   ],
+   "size": "line",
+   "cause": "fold applied after taking the first code point; the fold can expand to two",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "claude": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A redraw through setEntries drops every held value set while the menu is open, so number, text and color rows snap back",
+   "where": "packages/menu/src/heldValues.ts:8 (createHeld), packages/menu/src/controller.ts:189 (setEntries)",
+   "severity": "medium",
+   "scenario": "open a menu with a number row `{ key: 'zoom', value: 8 }`, step it to 10 with `+` (held map: oldEntry → 10). The host redraws, as `OpenPanels` in packages/ui/src/components/Menu/ContextMenuHost.tsx now does whenever `open.entries` changes, and passes a rebuilt entry `{ key: 'zoom', value: 8 }`. This can happen because the host's snapshot is stale, or because the model applies the write later, or because the redraw was for something else entirely. `numberValue(newEntry)` returns 8, because `held` is keyed by entry object identity and the new object has no record, and the next `+` steps from 8 and writes 9. The controller's own contract (`numberValue`: \"the last value set while the menu is open, else the one it opened with\") says 10. `setEntries` carries the highlight across by `key`, but the held values don't come with it. Text and color rows behave the same way.",
+   "fix": [
+    "packages/menu/src/heldValues.ts",
+    "packages/menu/src/numberValues.ts",
+    "packages/menu/src/controller.ts"
+   ],
+   "size": "function",
+   "cause": "held values keyed by entry identity, not row key",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "claude": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "setEntries cancels a pending submenu hover-open, so a submenu under a resting pointer never opens while the host keeps redrawing",
+   "where": "packages/menu/src/controller.ts:191 (setEntries)",
+   "severity": "medium",
+   "scenario": "the pointer rests on a submenu row, so `hoverNow` arms `later('open', …, SUBMENU_OPEN_MS)`. Before 200 ms pass, the host calls `setEntries`, for example after a live value or an enablement change. `setEntries` calls `cancel()`, and the row stays highlighted (carryStack keeps it), but nothing arms the timer again until a later pointer move reaches `hover`. A pointer that holds still waits forever, and if redraws keep arriving faster than every 200 ms the submenu can't open even on hover. A pending diagonal deferral (`deferred`) is dropped the same way, so the old submenu stays open over the row the pointer moved to. A carried-over row should keep its pending open (or have it re-armed) when it is still a submenu that opens.",
+   "size": "function",
+   "cause": "redraw cancels timers for rows it kept",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    13
+   ],
+   "sources": {
+    "claude": [
+     10,
+     11,
+     13
+    ]
+   },
+   "fix": [
+    "packages/menu/src/controller.ts",
+    "packages/menu/src/carryStack.ts"
+   ]
   }
  ],
- "lines": 826
+ "lines": 826,
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+   "to": "8fd8ff4d7f275e4e5f226e9ee6ef30501ee98c56",
+   "changed": true
+  }
+ ],
+ "reviewAt": "8fd8ff4d7f275e4e5f226e9ee6ef30501ee98c56"
 }

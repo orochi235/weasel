@@ -1,0 +1,174 @@
+{
+ "run": 731,
+ "area": "menu",
+ "commit": "d7b6b797d451b71914549a6694a0331746560df5",
+ "on": "main",
+ "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+ "size": 10,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T22:03:28.924Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "d7b6b797d451b71914549a6694a0331746560df5",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/menu/src/controller.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/menu/src/controller.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/menu/src/controller.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/menu/src/controller.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/menu/src/controller.ts",
+      "packages/menu/src/carryStack.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/menu/src/heldValues.ts",
+      "packages/menu/src/numberValues.ts",
+      "packages/menu/src/controller.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/menu/src/heldValues.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/menu/src/numberValues.ts",
+      "packages/menu/src/heldValues.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/menu/src/numberValues.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/menu/src/access.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed ce62c9f73a (guided)",
+     "sha": "ce62c9f73a"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed c1d5103141 (guided)",
+     "sha": "c1d5103141"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed a70e847089 (guided)",
+     "sha": "a70e847089"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 4e1c6f32dc (guided)",
+     "sha": "4e1c6f32dc"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 7b31e0908d (guided)",
+     "sha": "7b31e0908d"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 5ef9eca124 (guided)",
+     "sha": "5ef9eca124"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 9124dc7ee8 (guided)",
+     "sha": "9124dc7ee8"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 22596db685 (guided)",
+     "sha": "22596db685"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed e089488453 (guided)",
+     "sha": "e089488453"
+    },
+    {
+     "id": "D9",
+     "verdict": "not fixed",
+     "line": "[D9] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 12,
+   "branch": "scour731-menu-b1",
+   "verify": {
+    "ok": true,
+    "files": 23,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1180,
+     "total": 1180
+    },
+    "gui": true,
+    "tip": "b3ccab5d97c4f40c79838c8949703a96f3853e8a"
+   },
+   "repairs": 0,
+   "costUsd": 5.329951000000002,
+   "minutes": 15.42125,
+   "guided": true
+  }
+ ]
+}
