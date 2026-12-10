@@ -5549,3 +5549,9 @@ Calls the lanes made without a ruling:
   (routing.interactions.actions.bindings D21, 3ee26059b7).
 - 2026-12-10 (the fixer's call): a held shortcut's run params, and a direct shortcut's through `immediateRunParams`,
   carry `viewId: null` when no view is routed (routing.interactions.actions.bindings D9, fea6083448).
+
+## Audit scour fix 710 (2026-12-10): renderer, new public API
+
+- 2026-12-10 (the fixer's call, minor changeset): `GpuLimits` gains an optional `horizontalTieUp` (false on WebGPU),
+  carried on `WindowMap`, since WebGPU's stencil keeps a hull's top edge and drops its bottom, the reverse of WebGL
+  (measured on Metal, teitou; renderer.batch D5, 67059a79d1).
