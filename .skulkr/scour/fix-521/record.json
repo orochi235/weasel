@@ -1,0 +1,87 @@
+{
+ "run": 521,
+ "area": "ui.components.BandEditor",
+ "commit": "8e8bb3605729175dc42028d435d46d93bdc81564",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T00:45:40.374Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "8e8bb3605729175dc42028d435d46d93bdc81564",
+   "defects": [
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/BandEditor/BandStrip.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed beee5b0446 (guided)",
+     "sha": "beee5b0446"
+    }
+   ],
+   "commits": 14,
+   "branch": "scour515-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 35,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1601,
+     "total": 1601
+    },
+    "gui": true,
+    "tip": "b21fb8522c067fb29ecb161b91456f0a098075cf"
+   },
+   "repairs": 0,
+   "costUsd": 0.382716088888889,
+   "minutes": 13.461633333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 515,
+   "area": "ui.components.Along.lab"
+  },
+  {
+   "run": 516,
+   "area": "ui.components.Badge.bases"
+  },
+  {
+   "run": 517,
+   "area": "ui.components.Badge.effects_1"
+  },
+  {
+   "run": 518,
+   "area": "ui.components.Badge.effects_2"
+  },
+  {
+   "run": 519,
+   "area": "ui.components.Badge.geometry"
+  },
+  {
+   "run": 520,
+   "area": "ui.components.Badge.shapes"
+  },
+  {
+   "run": 521,
+   "area": "ui.components.BandEditor"
+  },
+  {
+   "run": 522,
+   "area": "ui.components.Button"
+  }
+ ]
+}
