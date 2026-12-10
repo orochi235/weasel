@@ -93,3 +93,31 @@ describe('sections', () => {
     expect(subs.map((e) => e.entries[0]!.key)).toEqual(['a', 'b']);
   });
 });
+
+describe('an object leaf holding a switch', () => {
+  /** A store holding values whole at each top-level key, read at a dotted path. */
+  const nested = (held: Record<string, unknown>): MenuSources => ({
+    actions: () => actions, depsFor: () => undefined, trigger: () => true, onChange: () => {},
+    values: (path) => path.split('.').reduce<unknown>(
+      (cur, seg) => (cur !== null && typeof cur === 'object' ? new Map(Object.entries(cur)).get(seg) : undefined), held),
+  });
+  const options = (own: Partial<PrefLeaf> = {}) => ({
+    kind: 'object', name: 'Options', description: '', default: { enabled: false, opacity: 1 },
+    children: { enabled: pref.boolean('Enabled', false), opacity: pref.number('Opacity', 1) }, ...own,
+  }) as unknown as PrefLeaf;
+  const fieldsOf = (schema: PrefGroup, held: Record<string, unknown>) => {
+    const sub = resolveSchemaMenu(schema, nested(held)).find((e) => e.kind === 'submenu') as MenuSubmenuEntry;
+    return disabledOf(sub.entries);
+  };
+
+  it('keeps only the field its group\'s enableIf reads enabled while that switch is off', () => {
+    const schema = pref.group('', { options: options() }, { enableIf: { path: 'options.enabled', is: true } });
+    expect(fieldsOf(schema, { options: { enabled: false, opacity: 1 } })).toEqual([false, true]);
+    expect(fieldsOf(schema, { options: { enabled: true, opacity: 1 } })).toEqual([false, false]);
+  });
+
+  it('keeps the field its own enableIf reads enabled, as the switch that turns the rest on', () => {
+    const schema = pref.group('', { options: options({ enableIf: { path: 'options.enabled', is: true } }) });
+    expect(fieldsOf(schema, { options: { enabled: false, opacity: 1 } })).toEqual([false, true]);
+  });
+});
