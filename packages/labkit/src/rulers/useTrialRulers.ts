@@ -1,6 +1,8 @@
 import type { SurfaceContribution } from '@weasel-js/core';
 import { createRulers, type Rulers, type RulersYAxis } from '@weasel-js/guides';
 import { PIXELS, type UnitScope } from '@weasel-js/quantity';
+import { useStableByContent } from '@weasel-js/react';
+import { deepEqual } from '@weasel-js/registry';
 import { useEffect, useMemo } from 'react';
 import { trialRulersEntry } from './rulersEntry';
 import type { TrialGuides } from './trialGuides';
@@ -9,9 +11,11 @@ import type { RulersOption } from './types';
 /** What a ruler reads in when its instrument names no unit. */
 export const CSS_PX: UnitScope = { system: PIXELS };
 
+const sameContent = (a: unknown, b: unknown): boolean => deepEqual(a, b);
+
 /**
  * Rulers for `option`, writing `guides`' guides and offered to its trial while mounted: `null` with no option or no
- * trial. `yAxis` is which way the instrument's world runs against the canvas world the rulers read.
+ * trial. The option is read by its contents, so one written inline keeps the same rulers. `yAxis` is which way the instrument's world runs against the canvas world the rulers read.
  */
 export function useOfferedRulers(
   option: RulersOption | undefined,
@@ -20,8 +24,9 @@ export function useOfferedRulers(
 ): Rulers | null {
   const on = option !== undefined && option !== false;
   const opts = typeof option === 'object' ? option : null;
-  const unit = opts?.unit;
-  const lengths = opts?.lengths;
+  // By content: an option written inline is a fresh object each render, and new rulers lose their view.
+  const unit = useStableByContent(opts?.unit, sameContent);
+  const lengths = useStableByContent(opts?.lengths, sameContent);
   const store = guides?.store;
   const rulers = useMemo(
     () =>

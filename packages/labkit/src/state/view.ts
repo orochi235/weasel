@@ -31,10 +31,24 @@ export function normalize2DView(view: ViewTransform2D): ViewTransform2D {
 /** An orbit trial's view: kernel3d's camera, held as plain numbers. */
 export type ViewTransform3D = Camera3d;
 
+const DEFAULT_CAMERA = createCamera({});
+
+/** The clip distances a stored camera keeps: each usable one, with its default for the
+ *  other, unless that leaves `near` at or past `far`, which no perspective can draw; then
+ *  both defaults. */
+function clipOf(
+  near: number | undefined,
+  far: number | undefined,
+): { near?: number; far?: number } {
+  if ((near ?? DEFAULT_CAMERA.near) >= (far ?? DEFAULT_CAMERA.far)) return {};
+  return { ...(near !== undefined ? { near } : {}), ...(far !== undefined ? { far } : {}) };
+}
+
 /** The 3D counterpart of `as2DView`: the view as an orbit camera, or `null`
  *  when it is not one. A lens field that is missing or unusable gets its
- *  default, and pitch and distance come back inside `limits`. Returns `view`
- *  itself when it already holds. */
+ *  default, a `near` at or past `far` gives both theirs, and pitch and
+ *  distance come back inside `limits`. Returns `view` itself when it already
+ *  holds. */
 export function as3DView(view: unknown, limits?: Partial<OrbitLimits>): ViewTransform3D | null {
   if (typeof view !== 'object' || view === null) return null;
   const v = view as Partial<Record<keyof Camera3d, unknown>>;
@@ -57,8 +71,13 @@ export function as3DView(view: unknown, limits?: Partial<OrbitLimits>): ViewTran
   }
   const positive = (n: unknown): n is number => isFiniteNumber(n) && n > 0;
   const depthKnown = v.depth === 'log' || v.depth === 'standard';
+  const clip = clipOf(positive(v.near) ? v.near : undefined, positive(v.far) ? v.far : undefined);
   const whole =
-    positive(v.fov) && positive(v.near) && positive(v.far) && (depthKnown || v.depth === undefined);
+    positive(v.fov) &&
+    positive(v.near) &&
+    positive(v.far) &&
+    clip.near === v.near &&
+    (depthKnown || v.depth === undefined);
   const camera = whole
     ? (view as Camera3d)
     : createCamera({
@@ -67,8 +86,7 @@ export function as3DView(view: unknown, limits?: Partial<OrbitLimits>): ViewTran
         pitch: v.pitch,
         distance: v.distance,
         ...(positive(v.fov) ? { fov: v.fov } : {}),
-        ...(positive(v.near) ? { near: v.near } : {}),
-        ...(positive(v.far) ? { far: v.far } : {}),
+        ...clip,
         ...(depthKnown ? { depth: v.depth as Camera3d['depth'] } : {}),
       });
   return clampCamera(camera, limits);

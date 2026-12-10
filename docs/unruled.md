@@ -5524,3 +5524,16 @@ Calls the lanes made without a ruling:
   beyond it, in which one asset changed when saved but carries to no change now while another asset still changes,
   rather than keeping a step that would undo a layout alias without the dialog rename it followed
   (prefs.edit.assets D23).
+## Audit scour fixes 700 and 704 (2026-12-10): labkit undo, path-tools, open questions
+
+- 2026-12-10 (question, not fixed): a branching history keeps set-aside branches that neither `entries()` nor
+  `branches()` lists in full, and evictions (the history limit, the branch cap, a non-branching push dropping its redo
+  stack) never reach `observe`, so `stampEdits` cannot tell a kept branch's entry from an evicted one. Should
+  `@weasel-js/history`'s published `History` list every entry it holds, or report evictions through `observe`?
+  (labkit.undo D1)
+- 2026-12-10 (the fixer's call, minor changeset): `constraintConflictsOf` takes the extensions as an optional second
+  argument and reads `pathEditPathOf` (path-tools.constraintLinks D9, 7e114cfb92).
+- 2026-12-10 (the fixer's call, patch changeset): `GirthGrip` gains an optional `origins` (path-tools.girth D7,
+  db2df2196d).
+- 2026-12-10 (the fixer's call): `nearestStrokeEdge` measures the gap past an open end radially only for a round cap;
+  a butt cap, the default, or a square cap no longer gets the radial gap (path-tools.girth D17, 027523f4f5).

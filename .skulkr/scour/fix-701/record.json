@@ -1,0 +1,84 @@
+{
+ "run": 701,
+ "area": "labkit.state.snapshots",
+ "commit": "abad31c0f5a0014c6de34e24b3f5cedb908ebee3",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 2,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T18:06:43.979Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "abad31c0f5a0014c6de34e24b3f5cedb908ebee3",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/state/useOpenOnce.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/state/view.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "not fixed",
+     "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 9211132989 (guided)",
+     "sha": "9211132989"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour700-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 33,
+    "testFiles": {
+     "failed": 0,
+     "passed": 593,
+     "total": 593
+    },
+    "gui": true,
+    "tip": "85c19014a2de07afae15a609d70a5f4e794adb6b"
+   },
+   "repairs": 0,
+   "costUsd": 0.9663217066666667,
+   "minutes": 21.19155,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 700,
+   "area": "labkit.specimen"
+  },
+  {
+   "run": 701,
+   "area": "labkit.state.snapshots"
+  },
+  {
+   "run": 702,
+   "area": "labkit.surface"
+  },
+  {
+   "run": 703,
+   "area": "labkit.undo"
+  }
+ ]
+}

@@ -48,8 +48,6 @@ export function useOverlayPlacement(
       // own loop has no way to know that.
       return () => repaintFor(frame.visible);
     });
-    // The frame the tile's registration asked for may have run before this painter was there to hear it.
-    surface.invalidate(tileId);
     return () => {
       off();
       setPlacement(null);

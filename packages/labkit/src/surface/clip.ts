@@ -9,22 +9,48 @@ interface Edges {
 
 const clips = (overflow: string): boolean => overflow !== '' && overflow !== 'visible';
 
-/** Whether `style` turns on paint containment, which clips both axes to the padding box as `overflow: clip` does. */
+/** Whether `style` turns on paint containment, which clips both axes to the padding box as `overflow: clip` does.
+ *  Containment and the clip margin are read by name, which answers '' where a browser lacks the property. */
 function containsPaint(style: CSSStyleDeclaration): boolean {
-  const contain = style.contain.split(/\s+/);
+  const contain = style.getPropertyValue('contain').split(/\s+/);
   if (contain.some((v) => v === 'paint' || v === 'content' || v === 'strict')) return true;
   return style.contentVisibility === 'auto';
 }
 
-/** Whether an element displayed as `display` has a box its `overflow` applies to: `contents` has none, and a
- *  non-replaced inline one is never a scroll container. */
-const hasClipBox = (display: string): boolean => display !== 'contents' && display !== 'inline';
+/** Displays whose box neither `overflow` nor paint containment applies to: `contents` has none, a non-replaced
+ *  inline one is never a scroll container, and of a table's internal boxes only a cell is a block container. */
+const NO_CLIP_BOX = new Set([
+  'contents',
+  'inline',
+  'table-row',
+  'table-row-group',
+  'table-header-group',
+  'table-footer-group',
+  'table-column',
+  'table-column-group',
+]);
+
+/** Whether an element displayed as `display` has a box its `overflow` applies to. */
+const hasClipBox = (display: string): boolean => !NO_CLIP_BOX.has(display);
 
 const px = (v: string): number => Number.parseFloat(v) || 0;
 
+// A tile can sit in a same-origin iframe's document while this code runs in its parent's, whose `HTMLElement` and
+// `ShadowRoot` that document's nodes are no instances of: so the node's own realm is asked.
+
+/** Whether `el` is an HTML element, in its own document's realm. */
+function isHTMLElement(el: Element): el is HTMLElement {
+  return el instanceof (el.ownerDocument.defaultView?.HTMLElement ?? HTMLElement);
+}
+
+/** Whether `node` is a shadow root, from any realm. */
+export function isShadowRoot(node: Node): node is ShadowRoot {
+  return node.nodeType === Node.DOCUMENT_FRAGMENT_NODE && 'host' in node;
+}
+
 /** How many viewport px one of `el`'s layout px is on each axis: its rect has every ancestor's transform in it. */
 function scaleOf(el: Element, r: DOMRect): { sx: number; sy: number } | null {
-  if (!(el instanceof HTMLElement) || !(el.offsetWidth > 0 && el.offsetHeight > 0)) return null;
+  if (!isHTMLElement(el) || !(el.offsetWidth > 0 && el.offsetHeight > 0)) return null;
   return { sx: r.width / el.offsetWidth, sy: r.height / el.offsetHeight };
 }
 
@@ -33,7 +59,7 @@ function scaleOf(el: Element, r: DOMRect): { sx: number; sy: number } | null {
 function paddingEdges(el: Element): Edges {
   const r = el.getBoundingClientRect();
   const scale = scaleOf(el, r);
-  if (!scale || !(el instanceof HTMLElement)) {
+  if (!scale || !isHTMLElement(el)) {
     return { left: r.left, top: r.top, right: r.left + r.width, bottom: r.top + r.height };
   }
   const { sx, sy } = scale;
@@ -51,7 +77,7 @@ function paddingEdges(el: Element): Edges {
 /** The overflow clip edge `overflow: clip` and paint containment cut to: `overflow-clip-margin`'s box, padding by
  *  default, grown by its length. */
 function clipMarginEdges(el: Element, style: CSSStyleDeclaration): Edges {
-  const tokens = style.overflowClipMargin.split(/\s+/).filter(Boolean);
+  const tokens = style.getPropertyValue('overflow-clip-margin').split(/\s+/).filter(Boolean);
   const visualBox = tokens.find((t) => t.endsWith('-box')) ?? 'padding-box';
   const margin = px(tokens.find((t) => !t.endsWith('-box')) ?? '0');
   const r = el.getBoundingClientRect();
@@ -105,14 +131,18 @@ const cut = (out: Edges, edges: Edges, x: boolean, y: boolean): void => {
   }
 };
 
-/** Whether `el` is drawn in the top layer, where no ancestor's overflow reaches. */
+const TOP_LAYER = [':modal', ':fullscreen', ':popover-open'];
+
+/** Whether `el` is drawn in the top layer, where no ancestor's overflow reaches. Each pseudo-class is tried on its
+ *  own: a browser that cannot parse one throws for a whole list holding it, and one it lacks is never matched. */
 function inTopLayer(el: Element): boolean {
-  try {
-    return el.matches(':popover-open, :modal, :fullscreen');
-  } catch {
-    // jsdom knows none of the three.
-    return false;
-  }
+  return TOP_LAYER.some((selector) => {
+    try {
+      return el.matches(selector);
+    } catch {
+      return false;
+    }
+  });
 }
 
 /** The element `el`'s box is laid out inside: its slot when it is slotted, its shadow host when it heads a shadow
@@ -121,7 +151,7 @@ export function boxParent(el: Element): Element | null {
   if (el.assignedSlot) return el.assignedSlot;
   if (el.parentElement) return el.parentElement;
   const root = el.parentNode;
-  return root instanceof ShadowRoot ? root.host : null;
+  return root && isShadowRoot(root) ? root.host : null;
 }
 
 /**

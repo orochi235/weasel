@@ -25,6 +25,50 @@
    "minutes": 0.17921666666666666,
    "at": "2026-11-26T05:12:35.440Z",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.2146750000000002,
+   "minutes": 3.6579833333333336,
+   "at": "2026-11-29T05:45:20.798Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.9770722000000001,
+   "minutes": 3.1130833333333334,
+   "at": "2026-11-29T05:48:27.953Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.6095456,
+   "minutes": 1.99065,
+   "at": "2026-11-29T05:50:27.654Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.906005,
+   "minutes": 3.0646500000000003,
+   "at": "2026-11-29T05:53:31.868Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
   }
  ],
  "defects": [
@@ -62,11 +106,133 @@
    "confidence": "likely",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    3
    ],
    "sources": {
     "codex": [
      1
+    ],
+    "claude": [
+     3
+    ]
+   },
+   "size": "function"
+  },
+  {
+   "id": "D3",
+   "claim": "inTopLayer loses :modal and :fullscreen matching in any browser that lacks one of the three pseudo-classes",
+   "where": "packages/labkit/src/surface/clip.ts:107 (inTopLayer)",
+   "severity": "low",
+   "scenario": "The three pseudo-classes share one `matches` list. If a browser fails to parse any selector in the list, the whole call throws. Browsers without `:popover-open` include Safari before 17 and Firefox before 125, and both support `:modal`. In those browsers a tile inside a `showModal()` dialog, or inside a fullscreen element, is not seen as being in the top layer. `clipToAncestors` then keeps climbing past the dialog and cuts the tile by ancestors whose overflow cannot reach it, so its `visible` rect can come back shrunk or zero-sized and the tile is not drawn. Each pseudo-class should be tried in its own `try`, so that one the browser lacks reads as false on its own.",
+   "fix": [
+    "packages/labkit/src/surface/clip.ts"
+   ],
+   "size": "function",
+   "cause": "one selector list, all-or-nothing parse",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "clipMarginEdges throws where the browser has no overflow-clip-margin, so the surface stops painting",
+   "where": "packages/labkit/src/surface/clip.ts:54 (clipMarginEdges)",
+   "severity": "high",
+   "scenario": "Safari, which does not implement `overflow-clip-margin`, gives `style.overflowClipMargin === undefined`. Any tile with an ancestor that has `overflow: clip`, `contain: paint|content|strict` or `content-visibility: auto` reaches `clipMarginEdges`, and `undefined.split` throws a TypeError. The throw comes from `measureTiles` inside `TiledSurface.remeasure`, which has already set `stale = false`, so it escapes `step` in the rAF callback. Every later `invalidateRects` throws the same way, so the surface never delivers a frame and no tile paints. It should treat a missing property as `padding-box` with no margin (`style.overflowClipMargin ?? ''`).",
+   "fix": [
+    "packages/labkit/src/surface/clip.ts"
+   ],
+   "size": "line",
+   "cause": "unguarded read of a CSS property that not every browser has",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A painter registered after its tile's last frame is never called until something else dirties the tile",
+   "where": "packages/labkit/src/surface/tiledSurface.ts:202 (TiledSurface.holdPainter), packages/labkit/src/surface/useTiledSurface.ts:117 (registerPainter)",
+   "severity": "medium",
+   "scenario": "`registerTile` runs from a ref callback or effect and schedules a frame. `registerPainter` marks nothing dirty and asks for no frame. When the tile's frame runs before the painter's effect, or a painter mounts later for a tile that is already placed (for example an overlay pane toggled on), `paintTiles` skips the id because no painter exists yet, and `dirty` is cleared. The surface measures once more, finds nothing moved, and goes idle. `useOverlayPlacement` (annotations/overlayPlacement.ts:38) and `useLensTile` (loupe/lens/LensOverlay.tsx:193) both get their placement or size only from the painter, so they stay `null` until an unrelated resize or scroll happens. Holding a painter should dirty its id and schedule a frame.",
+   "fix": [
+    "packages/labkit/src/surface/tiledSurface.ts",
+    "packages/labkit/src/surface/useTiledSurface.ts"
+   ],
+   "size": "function",
+   "cause": "registering a painter does not invalidate its tile",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "placeTile(id, null) on an id nothing holds reports a change and emits a spurious scope change",
+   "where": "packages/labkit/src/surface/tiledSurface.ts:169 (TiledSurface.placeTile)",
+   "severity": "low",
+   "scenario": "When `known` is `undefined` and `el` is `null`, the check `known === el` is false, so the call goes ahead. It sets `stale` and emits `scopeChanged` when a scope is set, then returns true. Through `registerTile` it also schedules a frame. The doc says the method \"returns whether that changed anything\". A ref callback detaching after its id was already released wakes every `useTileInScope` subscriber and runs a frame for nothing. The guard should be `if (known === (el ?? undefined)) return false`.",
+   "size": "line",
+   "cause": "`undefined` vs `null` compared with `===`",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "hasClipBox counts overflow on table-internal boxes as clipping",
+   "where": "packages/labkit/src/surface/clip.ts:21 (hasClipBox)",
+   "severity": "low",
+   "scenario": "`overflow: hidden` on a `<tr>`, `<tbody>`/`<thead>` (display `table-row`, `table-row-group`, …) does not clip in browsers — overflow applies only to block containers, flex and grid containers. `hasClipBox` excludes only `contents` and `inline`, so a tile in a table cell under such a row gets its `visible` rect cut to the row's padding box, which can hide part of a tile that is actually showing.",
+   "size": "line",
+   "cause": "display allow-list too broad",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
     ]
    }
   }

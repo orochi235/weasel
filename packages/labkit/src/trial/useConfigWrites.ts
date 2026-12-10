@@ -83,7 +83,7 @@ function useOverWrite({
       const same = continuing(path);
       const key = keyFor(same);
       const run = (): void => {
-        recordWrite(path, draft, same, key, stateOp(structuredClone(was), read, put));
+        recordWrite(path, draft, same, key, stateOp(was, read, put));
         over.write(path, value);
         const record = stored();
         const handlers = changes();

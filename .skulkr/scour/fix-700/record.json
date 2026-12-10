@@ -1,0 +1,84 @@
+{
+ "run": 700,
+ "area": "labkit.specimen",
+ "commit": "abad31c0f5a0014c6de34e24b3f5cedb908ebee3",
+ "on": "main",
+ "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T18:06:43.969Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "abad31c0f5a0014c6de34e24b3f5cedb908ebee3",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/specimen/LabChrome.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 26ca2f9b46 (guided)",
+     "sha": "26ca2f9b46"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour700-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 33,
+    "testFiles": {
+     "failed": 0,
+     "passed": 593,
+     "total": 593
+    },
+    "gui": true,
+    "tip": "85c19014a2de07afae15a609d70a5f4e794adb6b"
+   },
+   "repairs": 0,
+   "costUsd": 0.48316085333333336,
+   "minutes": 21.190266666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 700,
+   "area": "labkit.specimen"
+  },
+  {
+   "run": 701,
+   "area": "labkit.state.snapshots"
+  },
+  {
+   "run": 702,
+   "area": "labkit.surface"
+  },
+  {
+   "run": 703,
+   "area": "labkit.undo"
+  }
+ ],
+ "groupFiles": [
+  "packages/labkit/src/specimen/LabChrome.tsx",
+  "packages/labkit/src/state/useOpenOnce.ts",
+  "packages/labkit/src/state/view.ts",
+  "packages/labkit/src/surface/clip.ts",
+  "packages/labkit/src/surface/tiledSurface.ts",
+  "packages/labkit/src/surface/useTiledSurface.ts",
+  "packages/labkit/src/surface/useElementWatch.ts",
+  "packages/labkit/src/undo/stateOp.ts",
+  "packages/labkit/src/rulers/useTrialRulers.ts",
+  "packages/labkit/src/undo/historyStamps.ts",
+  "packages/labkit/src/vite/labRoutes.ts"
+ ]
+}
