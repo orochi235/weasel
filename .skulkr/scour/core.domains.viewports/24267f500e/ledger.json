@@ -1,0 +1,87 @@
+{
+ "area": "core.domains.viewports",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/core/src/domains/pathEffects/hiddenSources.ts",
+  "packages/core/src/domains/pathEffects/index.ts",
+  "packages/core/src/domains/pathEffects/readSource.ts",
+  "packages/core/src/domains/pathEffects/useEffectSourcesLayer.ts",
+  "packages/core/src/domains/poseRun/index.ts",
+  "packages/core/src/domains/poseRun/usePoseRun.ts",
+  "packages/core/src/domains/presentation/index.ts",
+  "packages/core/src/domains/presentation/presentationContribution.ts",
+  "packages/core/src/domains/presentation/presentationStep.ts",
+  "packages/core/src/domains/selection/enteredGroupFrame.ts",
+  "packages/core/src/domains/selection/enteredGroupScope.ts",
+  "packages/core/src/domains/selection/enteredOperands.ts",
+  "packages/core/src/domains/viewports/aim.ts",
+  "packages/core/src/domains/viewports/index.ts",
+  "packages/core/src/domains/viewports/viewMarker.ts",
+  "packages/core/src/domains/viewports/viewMarkerDrag.ts",
+  "packages/core/src/domains/viewports/viewResolver.ts",
+  "packages/core/src/domains/viewports/viewportLayer.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.214694,
+   "minutes": 0.08741666666666667,
+   "at": "2026-12-04T13:58:11.492Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "stop after a scene switch commits the old scene's preview poses into the new scene, writing A's pose into B",
+   "where": "packages/core/src/domains/poseRun/usePoseRun.ts:118 (usePoseRun stop/commit)",
+   "severity": "medium",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "core.domains",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1,
+   "scenario": "Scene changes and host calls stop() before the next tick; a node with the same id in the new scene receives the old scene's pose as an undoable edit",
+   "cause": "preview map not cleared or rebased on scene change",
+   "size": "function",
+   "confidence": "likely"
+  }
+ ],
+ "target": 1600,
+ "parent": "core.domains",
+ "carried": {
+  "area": "core.domains",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1641084,
+    "minutes": 0.14848333333333333,
+    "at": "2026-11-25T21:14:42.798Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 1457,
+ "firstArea": "core.domains_2"
+}
