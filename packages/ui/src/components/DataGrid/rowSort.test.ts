@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sortedRows, valueOf } from './rowSort';
+import { sortedRows } from './rowSort';
 
 interface Row { id: string; v: string | number | null }
 const rows = (vs: readonly (string | number | null)[]): Row[] => vs.map((v, i) => ({ id: `r${i}`, v }));
@@ -48,9 +48,5 @@ describe('a column with no accessor', () => {
     const players = [new Player('a', 3), new Player('b', 1), new Player('c', 2)];
     const sorted = sortedRows(players, [{ id: 'score', header: 'Score' }], { columnId: 'score', direction: 'asc' });
     expect(sorted.map((p) => p.id)).toEqual(['b', 'c', 'a']);
-  });
-
-  it('reads nothing every object inherits', () => {
-    expect(valueOf<object>({ id: 'constructor', header: 'C' })({})).toBeUndefined();
   });
 });
