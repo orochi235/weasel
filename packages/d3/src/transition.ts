@@ -64,7 +64,8 @@ interface Seed<TPose> {
  * The first transition on a node after its join heads by default for the post-join pose: take
  * the node's prior pose, record the joined one, then write the prior pose before any tween
  * spawns, or non-delayed tweens flash one frame of the joined pose and delayed ones hold it for
- * the whole delay. Costs one extra setPose per node in the undo log.
+ * the whole delay. The writes are one batch, one undo entry: a scene subscriber hears them only
+ * once all have landed, so none can reach a node it replaced in between.
  */
 function seedFromPoses<TPose>(
   scene: Scene<unknown, string, TPose>,
@@ -73,15 +74,19 @@ function seedFromPoses<TPose>(
   present: (i: number) => boolean,
 ): Map<NodeId, Seed<TPose>> {
   const seeds = new Map<NodeId, Seed<TPose>>();
+  const taken: NodeId[] = [];
   ids.forEach((id, i) => {
     const from = priorPoses.get(id);
     if (from === undefined || !present(i)) return;
-    priorPoses.delete(id);
+    taken.push(id);
     // One already at its prior pose, as an exiting node is, has no move to make.
     const joined = scene.get(id)!.pose;
     if (from !== joined) seeds.set(id, { from, joined });
   });
-  for (const [id, { from }] of seeds) scene.setPose(id, from);
+  scene.batch('d3Bind.transition', () => {
+    for (const [id, { from }] of seeds) scene.setPose(id, from);
+    for (const id of taken) priorPoses.delete(id);
+  });
   return seeds;
 }
 
