@@ -1,0 +1,198 @@
+{
+ "run": 550,
+ "area": "ui.components.Prefs.leaves",
+ "commit": "e1cd61aa2960742f7a1ae621ab10e26895d602cb",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 10,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T03:05:37.008Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "e1cd61aa2960742f7a1ae621ab10e26895d602cb",
+   "defects": [
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/commitPolicy.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/PrefsForm.tsx"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/PrefsPane.tsx"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/PrefsRow.tsx"
+     ]
+    },
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/ObjectLeaf.tsx"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/Prefs/prefNumberScale.ts"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/schema.ts"
+     ]
+    },
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/RailLayout.tsx"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/scrollbar.ts"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/stuckHeading.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed 16aea97f7c (guided)",
+     "sha": "16aea97f7c"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 16aea97f7c (guided)",
+     "sha": "16aea97f7c"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed 16aea97f7c (guided)",
+     "sha": "16aea97f7c"
+    },
+    {
+     "id": "D21",
+     "verdict": "not fixed",
+     "line": "[D21] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D33",
+     "verdict": "not fixed",
+     "line": "[D33] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 16aea97f7c (guided)",
+     "sha": "16aea97f7c"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed 16aea97f7c (guided)",
+     "sha": "16aea97f7c"
+    },
+    {
+     "id": "D36",
+     "verdict": "fixed",
+     "line": "[D36] (scour): fixed 16aea97f7c (guided)",
+     "sha": "16aea97f7c"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 16aea97f7c (guided)",
+     "sha": "16aea97f7c"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed 16aea97f7c (guided)",
+     "sha": "16aea97f7c"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour550-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 20,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1067,
+     "total": 1067
+    },
+    "gui": true,
+    "tip": "16aea97f7c990185460749d56bb22a20fec0df9e"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 2.5191666666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 550,
+   "area": "ui.components.Prefs.leaves"
+  },
+  {
+   "run": 551,
+   "area": "ui.components.TokenPanel.scale"
+  }
+ ],
+ "groupFiles": [
+  "packages/ui/src/components/Prefs/commitPolicy.ts",
+  "packages/ui/src/components/Prefs/PrefsForm.tsx",
+  "packages/ui/src/components/Prefs/PrefsPane.tsx",
+  "packages/ui/src/components/Prefs/PrefsRow.tsx",
+  "packages/ui/src/components/Prefs/ObjectLeaf.tsx",
+  "packages/ui/src/components/Prefs/prefNumberScale.ts",
+  "packages/ui/src/components/Prefs/schema.ts",
+  "packages/ui/src/components/Prefs/RailLayout.tsx",
+  "packages/ui/src/components/Prefs/scrollbar.ts",
+  "packages/ui/src/components/Prefs/stuckHeading.ts",
+  "packages/ui/src/components/TokenPanel/TokenPanel.module.css",
+  "packages/ui/src/components/TokenPanel/TokenPanel.tsx",
+  "packages/forge/src/shell/cssVars/useVarsEdits.ts",
+  "packages/ui/src/components/Slider/SliderBody.tsx",
+  "packages/ui/src/components/Slider/thumbKeys.ts",
+  "packages/ui/src/components/TokenPanel/TokenControl.tsx"
+ ]
+}
