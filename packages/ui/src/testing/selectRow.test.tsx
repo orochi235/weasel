@@ -57,9 +57,9 @@ describe('pick', () => {
     ];
     render(
       <>
-        <ul role="listbox" aria-label="Layers">
-          <li role="option" aria-selected="false">B</li>
-        </ul>
+        <div role="listbox" aria-label="Layers">
+          <div role="option" aria-selected="false" tabIndex={-1}>B</div>
+        </div>
         <PropertyField kind="enum" control="select" label="Mode" value="a" options={options} onChange={onChange} />
       </>,
     );
