@@ -124,12 +124,16 @@ export function RotatedResizeMathDemo() {
     clearDrag();
   }, [clearDrag, scenes]);
 
+  /** The press being handled, applied only once the hook opens its session: a press it
+   *  refuses (a secondary button, a second finger) has no session to clear what it shows. */
+  const begin = useRef<(() => void) | null>(null);
   const handleDrag = useHandleDrag<HTMLDivElement>({
     // Coords are canvas-local; the wrapper also holds the caption and ghosts.
     getRect: (wrapper) => wrapper.querySelector('canvas') ?? wrapper,
     onMove: handleMove,
     onEnd: handleEnd,
     onCancel: clearDrag,
+    onStart: () => begin.current?.(),
   });
 
   const handlePointerDown = useCallback((panel: PanelId, e: React.PointerEvent<HTMLDivElement>) => {
@@ -170,17 +174,19 @@ export function RotatedResizeMathDemo() {
       if (!rotatedRectContainsPoint(refPose, pt.x, pt.y)) return;
     }
 
-    // Opened before the state below is written: a session still live from a
-    // release this page never saw is cancelled here, and its `onCancel` runs
-    // `clearDrag` — which would wipe the gesture we are starting.
+    // Written from the session's `onStart`, after it opens: a session still live
+    // from a release this page never saw is cancelled first, and its `onCancel`
+    // runs `clearDrag` — which would wipe the gesture we are starting.
+    begin.current = () => {
+      dragRef.current = { anchor: hitAnchor, startPt: pt, startPoses };
+      setActivePanel(panel);
+      if (hitAnchor) setActiveAnchor(hitAnchor);
+      if (hitAnchor) setLedgerAnchor(hitAnchor);
+      if (hitAnchor) setOriginFixed(fixedCornerWorld(refPose, hitAnchor));
+      updateLive(startPoses);
+    };
     handleDrag.onPointerDown(e);
-
-    dragRef.current = { anchor: hitAnchor, startPt: pt, startPoses };
-    setActivePanel(panel);
-    if (hitAnchor) setActiveAnchor(hitAnchor);
-    if (hitAnchor) setLedgerAnchor(hitAnchor);
-    if (hitAnchor) setOriginFixed(fixedCornerWorld(refPose, hitAnchor));
-    updateLive(startPoses);
+    begin.current = null;
   }, [greenScene, orangeScene, purpleScene, tealScene, handleDrag, updateLive]);
 
   const livePose = (panel: PanelId): Rect | null => live?.[panel] ?? null;

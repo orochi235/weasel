@@ -63,6 +63,18 @@ describe('RotatedResizeMathDemo', () => {
     expect(after.y).toBeCloseTo(bottomRight.y, 1);
   });
 
+  it('shows no drag preview for a secondary press on a handle', () => {
+    const { container } = render(<RotatedResizeMathDemo />);
+    const green = container.querySelector('.rrmd-panel')!;
+    green.querySelector('canvas')!.getBoundingClientRect = () => ({
+      left: 0, top: 0, x: 0, y: 0, width: 320, height: 240,
+      right: 320, bottom: 240, toJSON: () => ({}),
+    }) as DOMRect;
+    const topLeft = rotatePoint(80, 70, 160, 120, Math.PI / 6);
+    fireEvent.pointerDown(green, { clientX: topLeft.x, clientY: topLeft.y, pointerId: 1, button: 2, buttons: 2 });
+    expect(container.querySelector('.rrmd-ghost')).toBeNull();
+  });
+
   it('says what the median panel recovers', () => {
     const { container } = render(<RotatedResizeMathDemo />);
     expect(container.textContent).toContain('recovers size and rotation');
