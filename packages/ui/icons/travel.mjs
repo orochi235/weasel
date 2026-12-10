@@ -1,42 +1,48 @@
 import { n } from '../../icons/scripts/lib/base.mjs';
 
 // ── landing, takeoff ─────────────────────────────────────────────────────
-// Airport signage's arrivals and departures: a plane seen from above over the ground. The plane is solid, as on the
-// signs: its fuselage is under two stroke widths across, so an outline of it would fuse into one blob at chrome size.
+// Airport signage's arrivals and departures: a plane in profile over the ground. The body hides the far wing and most
+// of the near one, which shows as a swept sliver under it. Drawn as an outline in the set's stroke, not solid as on the
+// signs (Mike, 2026-12-10).
 
-// Half the plane, nose along +x, centered on the origin; the other half mirrors it across the x axis.
-const HALF = [
-  [5.6, -0.95], // the nose's shoulder, where its round begins
-  [1.6, -0.95], // the wing's leading root
-  [-1.4, -6.7], // the wing's leading tip
-  [-3.1, -6.7], // the wing's trailing tip
-  [-1.9, -0.95], // the wing's trailing root
-  [-5, -0.95], // the tailplane's leading root
-  [-6.6, -3.3], // the tailplane's leading tip
-  [-7.5, -3.3], // the tailplane's trailing tip
-  [-6.9, -0.95], // the tail's end
+// The profile as one outline, nose along +x and y down, centered on the origin: from the tail up the fin, along the
+// top edge to the nose, round it (two quadratic curves through `NOSE`), back along the belly and down round the near
+// wing's swept sliver, then up into the tail. The body hides the rest of that wing and all of the far one. The fin and
+// wing roots sit on the body's straight edges, so the outline is their union exactly.
+const TO_NOSE = [
+  [-7.4, -0.9], // the tail's top end
+  [-8.6, -3.5], // the fin's trailing tip, swept back as an airliner's is
+  [-7.4, -3.5], // the fin's leading tip
+  [-4.8, -0.97], // the fin's leading root, on the top edge
+  [5.2, -1.1], // the nose's upper shoulder
 ];
-const NOSE = 7.2;
+const NOSE = [[7.4, -1.1], [7.5, 0.05], [7.4, 1.2], [5.2, 1.2]];
+const FROM_NOSE = [
+  [1.4, 1.2], // the wing's leading root, on the belly
+  [-1.4, 3.7], // the wing's leading tip
+  [-3.6, 3.7], // the wing's trailing tip
+  [-2.6, 1.2], // the wing's trailing root
+  [-4.2, 1.2], // where the belly sweeps up toward the tail
+  [-7.6, -0.2], // the tail's lower end
+];
 
-/** The plane's closed outline turned `deg` (clockwise: positive puts the nose down) about the origin and moved to `at`:
- *  up the top edge from the tail, round the nose, back along the bottom edge. */
-function planeOutline(at, deg) {
+/** The plane's outline turned `deg` (clockwise: positive puts the nose down) about the origin and moved to `at`. */
+function profile(at, deg) {
   const t = (deg * Math.PI) / 180;
   const [c, s] = [Math.cos(t), Math.sin(t)];
   const p = ([x, y]) => `${n(at[0] + x * c - y * s)} ${n(at[1] + x * s + y * c)}`;
-  const top = [...HALF].reverse().map(p); // tail's end to the nose's shoulder
-  const bottom = HALF.map(([x, y]) => p([x, -y])); // the nose's shoulder to the tail's end
-  return `M${top.join('L')}Q${p([NOSE, -0.95])} ${p([NOSE, 0])}Q${p([NOSE, 0.95])} ${bottom.join('L')}Z`;
+  const [c1, tip, c2, shoulder] = NOSE.map(p);
+  return `M${TO_NOSE.map(p).join('L')}Q${c1} ${tip}Q${c2} ${shoulder}L${FROM_NOSE.map(p).join('L')}Z`;
 }
 
 const GROUND = 'M2.75 16.75H17.25';
 const glyph = (at, deg) => `
-    <path d="${planeOutline(at, deg)}" fill="currentColor" stroke="none"/>
+    <path d="${profile(at, deg)}"/>
     <path d="${GROUND}"/>`;
 
 export const TRAVEL = {
-  // Nose down toward the ground on the right: arrivals.
-  landing: glyph([9.4, 8.6], 35),
-  // Nose up away from the ground on the left: departures.
-  takeoff: glyph([10.6, 8.6], -35),
+  // Gliding in, nose down toward the ground: arrivals.
+  landing: glyph([10, 9.2], 15),
+  // Climbing away, nose up: departures.
+  takeoff: glyph([10, 9.6], -20),
 };
