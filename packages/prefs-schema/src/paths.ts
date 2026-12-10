@@ -73,9 +73,11 @@ type DottedHead<K> = K extends `${infer H}.${string}` ? H : never;
  *  `item` holds, a map a record of it, an object its fields (or a scalar its
  *  `fromScalar` takes), and a union one variant's fields
  *  under that variant's tag — where the schema keeps `tag` a literal
- *  (`tag: 'type' as const`); one widened to `string` is typed by its default. */
+ *  (`tag: 'type' as const`); one widened to `string` is typed by its default.
+ *  A boolean or an enum with an `encoding` holds what its `write` stores. */
 export type PrefValueOf<L> =
-  L extends { kind: 'number' } ? L extends { clearable: true } ? number | undefined : number
+  L extends { kind: 'boolean' | 'enum'; encoding: { write: (...args: never) => infer W } } ? W
+  : L extends { kind: 'number' } ? L extends { clearable: true } ? number | undefined : number
   : L extends { kind: 'boolean' } ? boolean
   : L extends { kind: 'string' | 'color' | 'field' } ? string
   : L extends { kind: 'paint' } ? unknown

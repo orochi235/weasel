@@ -218,6 +218,21 @@ describe('an object leaf', () => {
   });
 });
 
+describe('an encoded leaf', () => {
+  it('holds what its encoding writes, not the choice its control shows', () => {
+    type Italic = {
+      kind: 'boolean'; default: boolean;
+      encoding: { read: (stored: unknown) => boolean; write: (on: boolean) => 'italic' | 'normal' };
+    };
+    type Dash = {
+      kind: 'enum'; default: 'solid'; options: readonly [{ value: 'solid' }, { value: 'dashed' }];
+      encoding: { read: (stored: unknown) => 'solid' | 'dashed' | undefined; write: (option: 'solid' | 'dashed') => unknown };
+    };
+    expectTypeOf<PrefValueOf<Italic>>().toEqualTypeOf<'italic' | 'normal'>();
+    expectTypeOf<PrefValueOf<Dash>>().toEqualTypeOf<unknown>();
+  });
+});
+
 describe('PrefValuesOf', () => {
   it('types a built group as the object of its values, nested groups included', () => {
     const _view = pref.group('View', {
