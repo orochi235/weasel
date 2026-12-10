@@ -2,7 +2,7 @@
  * The fetching, parsing, rendering and writing behind `gen-brand-colors.mjs`,
  * kept apart from its run so it can be tested on fixed input.
  */
-import { renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
@@ -196,6 +196,7 @@ ${rows.map((r) => `  { name: ${JSON.stringify(r.name)}, code: ${JSON.stringify(r
  * Write each `[path, text]` beside its target first and move them all into
  * place only once every write has succeeded, so a failed write (a full disk, a
  * missing directory) leaves every target as it was rather than some new and some old.
+ * A move that fails puts back the targets already moved, from copies set aside.
  */
 export function writeTogether(files) {
   const staged = [];
@@ -209,5 +210,26 @@ export function writeTogether(files) {
     for (const [tmp] of staged) rmSync(tmp, { force: true });
     throw e;
   }
-  for (const [tmp, path] of staged) renameSync(tmp, path);
+  publish(staged);
+}
+
+/** Move each staged `[tmp, path]` into place, every target as it was if one move fails. */
+function publish(staged) {
+  const placed = [];
+  try {
+    for (const [tmp, path] of staged) {
+      const kept = existsSync(path) ? `${path}.${process.pid}.bak` : null;
+      if (kept) renameSync(path, kept);
+      placed.push([path, kept]);
+      renameSync(tmp, path);
+    }
+  } catch (e) {
+    for (const [path, kept] of placed.reverse()) {
+      if (kept) renameSync(kept, path);
+      else rmSync(path, { force: true });
+    }
+    for (const [tmp] of staged) rmSync(tmp, { force: true });
+    throw e;
+  }
+  for (const [, kept] of placed) if (kept) rmSync(kept, { force: true });
 }
