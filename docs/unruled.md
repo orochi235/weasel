@@ -5635,3 +5635,10 @@ Calls the lanes made without a ruling:
   `null` drawing every layer flat (minimap.view D8, 242d89da8f).
 - 2026-12-10 (the fixer's call): `<SceneViewCanvas>` gains optional `input` (D5, 25dedafdcb) and `camera` (D8) props,
   core `minor` changesets.
+
+## Audit scour fix 745 (2026-12-10): tiles
+
+- 2026-12-10 (the fixer's call): a box with a side of no length meets no tile, wherever it lies: the plane scheme's
+  `keysMeeting` and `shownCount` answer none for it, and `boxesMeet` answers false for it, or for a box whose max is
+  below its min. `planeFloor` already widened such a side for this reason. Counting the tile a line or point lies in,
+  and both tiles where it lies on their shared edge, was the alternative.

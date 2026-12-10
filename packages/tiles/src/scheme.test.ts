@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createPlaneScheme, planeFloor } from './scheme';
+import { boxesMeet, createPlaneScheme, planeFloor } from './scheme';
 
 describe('planeFloor', () => {
   const scheme = createPlaneScheme(256);
@@ -98,5 +98,18 @@ describe('plane scheme levels deep past exact tile indices', () => {
     const keys = planeFloor(scheme, 512, [1e18, 0, 1e18, 1]);
     expect(keys.length).toBeGreaterThan(0);
     expect(keys.length).toBeLessThanOrEqual(4);
+  });
+});
+
+describe('boxes with a side of no length', () => {
+  const scheme = createPlaneScheme(512);
+
+  it('meet no tile, inside a tile or on its edge', () => {
+    expect(scheme.keysMeeting([100, 0, 100, 200], 0)).toEqual([]);
+    expect(scheme.keysMeeting([512, 0, 512, 200], 0)).toEqual([]);
+    expect(scheme.shownCount!({ box: [100, 0, 100, 200], pxPerUnit: 1 }, 0)).toBe(0);
+    expect(boxesMeet([10, 10, 10, 20], [0, 0, 512, 512], 2)).toBe(false);
+    expect(boxesMeet([0, 0, 512, 512], [10, 10, 10, 20], 2)).toBe(false);
+    expect(boxesMeet([10, 10, 11, 20], [0, 0, 512, 512], 2)).toBe(true);
   });
 });

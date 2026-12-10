@@ -29,7 +29,7 @@ export interface TileScheme<K, V> {
   boundsOf(key: K): Float64Array;
   /** Texels per world unit at this tile's level, on each axis. */
   texelsPerUnit(key: K): number;
-  /** The tiles at `level` meeting `box`. */
+  /** The tiles at `level` meeting `box`: none for a box with a side of no length. */
   keysMeeting(box: TileBox, level: number): readonly K[];
   /** The level a view wants, given the level it showed last (or undefined). */
   levelFor(view: V, prev: number | undefined): number;
@@ -66,8 +66,10 @@ export const LEVEL_SLACK = 1 / 16;
 export function createPlaneScheme(tilePx = 512): TileScheme<PlaneTileKey, PlaneTileView> {
   const side = (z: number): number => tilePx / 2 ** z;
   const key = (z: number, x: number, y: number): PlaneTileKey => ({ z, x, y });
-  /** The first and last tile index on each axis meeting `box` at level `z`. */
+  /** The first and last tile index on each axis meeting `box` at level `z`, last before first where none does. */
   const span = (box: TileBox, z: number): [number, number, number, number] => {
+    // A side of no length meets no tile, wherever it lies.
+    if (!(box[2]! > box[0]!) || !(box[3]! > box[1]!)) return [0, 0, -1, -1];
     const s = side(z);
     const x0 = Math.floor(box[0]! / s), y0 = Math.floor(box[1]! / s);
     const x1 = Math.ceil(box[2]! / s) - 1, y1 = Math.ceil(box[3]! / s) - 1;
@@ -149,9 +151,13 @@ function mantissaBits(n: number): number {
   return Math.floor(Math.log2(m)) + 1;
 }
 
-/** Whether boxes `a` and `b` of `dim` dimensions overlap, an edge touching counted out. */
+/** Whether boxes `a` and `b` of `dim` dimensions overlap, an edge touching counted out: a box with a side of
+ *  no length meets nothing. */
 export function boxesMeet(a: TileBox, b: TileBox, dim: number): boolean {
-  for (let i = 0; i < dim; i++) if (a[i]! >= b[dim + i]! || b[i]! >= a[dim + i]!) return false;
+  for (let i = 0; i < dim; i++) {
+    const a0 = a[i]!, a1 = a[dim + i]!, b0 = b[i]!, b1 = b[dim + i]!;
+    if (a0 >= b1 || b0 >= a1 || a1 <= a0 || b1 <= b0) return false;
+  }
   return true;
 }
 
