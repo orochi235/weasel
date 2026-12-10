@@ -18,9 +18,11 @@ function carriedKeys(mine: Bag, from: Bag, to: Bag): string[] {
     // The reader reordered: their order stands, and what the source added goes after it.
     return [...keys.filter((k) => has(to, k) || kept(k)), ...Object.keys(to).filter((k) => !has(from, k) && !has(mine, k))];
   }
-  const order = Object.keys(to).filter((k) => has(mine, k) || !has(from, k));
+  // A key the reader added stands where they put it, though the source added one of that name elsewhere.
+  const placed = (k: string): boolean => !has(from, k) || kept(k);
+  const order = Object.keys(to).filter((k) => (has(mine, k) && has(from, k)) || (!has(from, k) && !has(mine, k)));
   keys.forEach((k, i) => {
-    if (!kept(k)) return;
+    if (!placed(k)) return;
     const before = keys.slice(0, i).reverse().find((p) => order.includes(p));
     order.splice(before === undefined ? 0 : order.indexOf(before) + 1, 0, k);
   });
