@@ -62,6 +62,8 @@ interface Layer {
   /** The largest size a run in a face with outlines is set at; `-Infinity` for none. */
   outlineSize: number;
   touched: number;
+  /** The `serial` of the last color frame that drew it; -1 for none. */
+  shown: number;
 }
 
 /** No outline tier: the layer draws from atlases, and stands aside where the tier would take a glyph. */
@@ -79,6 +81,8 @@ export class TextLayers {
   private corners: GpuBuffer | null = null;
   private indices: GpuBuffer | null = null;
   private serial = 0;
+  /** `serial` as the last `endFrame` found it, which marked what that color frame drew `shown` with it. */
+  private colorSerial = -1;
   /** The arrays a tile bake under way built layers for, freed as it ends; null outside a bake. */
   private bakeBuilt: Set<readonly TextDrawCommand[]> | null = null;
 
@@ -104,12 +108,23 @@ export class TextLayers {
   /** Free every layer no frame drew since the last call. */
   endFrame(): void {
     for (const [texts, layer] of this.layers) {
-      if (layer.touched !== this.serial) {
-        this.free(layer);
-        this.layers.delete(texts);
-      }
+      if (layer.touched !== this.serial) this.drop(texts, layer);
+      else layer.shown = this.serial;
+    }
+    this.colorSerial = this.serial++;
+  }
+
+  /** End an id frame: free every layer neither it nor the last color frame drew. */
+  endIdFrame(): void {
+    for (const [texts, layer] of this.layers) {
+      if (layer.touched !== this.serial && layer.shown !== this.colorSerial) this.drop(texts, layer);
     }
     this.serial++;
+  }
+
+  private drop(texts: readonly TextDrawCommand[], layer: Layer): void {
+    this.free(layer);
+    this.layers.delete(texts);
   }
 
   /** Open a tile bake: a bake draws between frames, and what it builds no frame's `endFrame` would see go unused. */
@@ -160,7 +175,7 @@ export class TextLayers {
     const first = texts[0];
     const layer: Layer = {
       generation, complete: true, fallback: false, origin: first ? [first.x, first.y] : [0, 0],
-      spans: [], probes: [], outlineSize: -Infinity, touched: this.serial,
+      spans: [], probes: [], outlineSize: -Infinity, touched: this.serial, shown: -1,
     };
     const out = new InstanceWriter();
     let atlases: AtlasUse[] = [];

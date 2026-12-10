@@ -85,3 +85,23 @@ describe('a text layer\'s atlases', () => {
     expect(layer.spans[0].atlases[0].group).toMatchObject({ family: 'a', source: 'atlas' });
   });
 });
+
+describe('text layers id frames build', () => {
+  it('are freed by the next id frame that does not draw them, while the last color frame\'s stay', () => {
+    const { gpu, live } = countingGpu();
+    const layers = new TextLayers(gpu);
+    const shownTexts = [text('shown')];
+    layers.layerFor({} as DrawContext, shownTexts);
+    layers.endFrame();
+    const shown = live.size;
+    // An id frame drawing the shown layer leaves it the canvas's.
+    layers.layerFor({} as DrawContext, shownTexts);
+    layers.endIdFrame();
+    for (let i = 0; i < 5; i++) {
+      layers.layerFor({} as DrawContext, [text(`picked${i}`)]);
+      layers.endIdFrame();
+    }
+    // The shown layer, and the last id frame's: a buffer and a geometry more.
+    expect(live.size).toBe(shown + 2);
+  });
+});
