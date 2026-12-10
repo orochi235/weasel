@@ -1,7 +1,9 @@
+import { createClock, createClockRegistry } from '@weasel-js/clock';
 import { createCamera } from '@weasel-js/kernel3d';
 import { type ComponentType, useState } from 'react';
 import { Orbit } from './canvas/Orbit';
 import { ClockFrames, TrialTransport } from './clock';
+import { ClockRegistryContext } from './clock/contexts';
 import { LabBoundary } from './lab/LabBoundary';
 
 // Components no story mounts outside forge: ClockFrames' story reads forge's playhead, and the rest are pieces a
@@ -18,6 +20,20 @@ function Camera() {
   );
 }
 
+/** A transport over a clock registered for its trial, so it renders its controls and their text. */
+function Transport() {
+  const [clocks] = useState(() => {
+    const registry = createClockRegistry();
+    registry.register('fixture', createClock({ duration: 1000, loop: true }));
+    return registry;
+  });
+  return (
+    <ClockRegistryContext.Provider value={clocks}>
+      <TrialTransport trialId="fixture" />
+    </ClockRegistryContext.Provider>
+  );
+}
+
 export const FIXTURES: [string, ComponentType][] = [
   [
     'fixture#ClockFrames',
@@ -28,7 +44,7 @@ export const FIXTURES: [string, ComponentType][] = [
     ),
   ],
   ['fixture#Orbit', Camera],
-  ['fixture#TrialTransport', () => <TrialTransport trialId="none" />],
+  ['fixture#TrialTransport', Transport],
   [
     'fixture#LabBoundary',
     () => (
