@@ -44,4 +44,20 @@ describe('sweepAcross', () => {
       ['pointerup', items[1]],
     ]);
   });
+
+  it('releases where the pointer last reached when a move finds nothing drawn', () => {
+    const items = [0, 1].map((i) => {
+      const el = document.body.appendChild(document.createElement('div'));
+      el.getBoundingClientRect = () => new DOMRect(i * 100, 0, 20, 20);
+      return el;
+    });
+    document.elementFromPoint = (x: number) => (x < 20 ? items[0]! : null);
+    const seen: [string, Element][] = [];
+    for (const type of ['pointerdown', 'pointerup']) document.body.addEventListener(type, (e) => seen.push([e.type, e.target as Element]));
+    expect(() => sweepAcross(items)).toThrow(/nothing is drawn/);
+    expect(seen).toEqual([
+      ['pointerdown', items[0]],
+      ['pointerup', items[0]],
+    ]);
+  });
 });
