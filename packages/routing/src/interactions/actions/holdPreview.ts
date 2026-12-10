@@ -66,8 +66,8 @@ function holding(action: Action): Pick<Action, 'label' | 'requires' | 'enabled' 
             hide();
             if (reason !== 'commit' || invoker?.timing !== 'immediate') return;
             // Asked again, at the params a thunk gives now: what the press previewed may have stopped applying while
-            // the key was held.
-            const now = resolveParams(opts?.params);
+            // the key was held. The press's view goes under them, as a direct shortcut's immediate run takes it.
+            const now = { ...(ctx.viewId !== undefined ? { viewId: ctx.viewId } : {}), ...resolveParams(opts?.params) };
             if (action.eligible && !eligibleNow(action, ctx.deps.ruleCtx)) return;
             if (checkEnabled(action, ctx.deps, at, now, ctx.viewId).enabled) invoker.run(ctx.deps, now);
           },

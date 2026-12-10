@@ -222,5 +222,6 @@ describe('a hold, on its own', () => {
     hold.invoker.start(ctx, {}).onEnd?.(ctx, 'commit');
     expect(seen).toEqual([{ at: undefined, viewId: 'detail' }, { at: undefined, viewId: 'detail' }]);
     expect(run).toHaveBeenCalledTimes(1);
+    expect(run).toHaveBeenCalledWith({}, expect.objectContaining({ viewId: 'detail' }));
   });
 });
