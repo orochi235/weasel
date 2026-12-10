@@ -1,0 +1,233 @@
+{
+ "area": "apps.site.shell",
+ "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+ "files": [
+  "apps/site/App.tsx",
+  "apps/site/CommandPalette/SitePalette.tsx",
+  "apps/site/DemoDevtools.module.css",
+  "apps/site/DemoDevtools.tsx",
+  "apps/site/DemoFrame.tsx",
+  "apps/site/DevtoolsSplit.browser.module.css",
+  "apps/site/DevtoolsSplit.tsx",
+  "apps/site/Features/Features.module.css",
+  "apps/site/Features/Features.tsx",
+  "apps/site/OlderReleases.tsx",
+  "apps/site/PageBoundary.tsx",
+  "apps/site/Prose.module.css",
+  "apps/site/Prose.tsx",
+  "apps/site/ReleaseChipIcon.tsx",
+  "apps/site/ReleaseEntry.tsx",
+  "apps/site/ReleaseFilter.tsx",
+  "apps/site/ReleaseHistory.tsx",
+  "apps/site/ReleaseSection.tsx",
+  "apps/site/Releases.css",
+  "apps/site/Releases.tsx",
+  "apps/site/Shell.tsx",
+  "apps/site/SiteNav.tsx",
+  "apps/site/SiteThemeProvider.tsx",
+  "apps/site/SourceView.tsx",
+  "apps/site/WeaselDemos.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.011055,
+   "minutes": 2.7479833333333334,
+   "at": "2026-11-30T05:22:01.931Z",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.8858088,
+   "minutes": 3.0440833333333335,
+   "at": "2026-11-30T05:25:04.787Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.6867986,
+   "minutes": 1.9578000000000002,
+   "at": "2026-11-30T05:27:02.472Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.8631272,
+   "minutes": 3.1699166666666665,
+   "at": "2026-11-30T05:30:12.960Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.49089720000000003,
+   "minutes": 2.414083333333333,
+   "at": "2026-11-30T05:32:38.025Z",
+   "findings": 0
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.21638380000000002,
+   "minutes": 0.17891666666666667,
+   "at": "2026-12-04T04:28:49.162Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.13521399999999997,
+   "minutes": 0.09191666666666666,
+   "at": "2026-12-05T00:14:45.597Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "024e8ad90a8ccacac043993f5f762b56c97d94fd",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A tag filter carried over from the other release page is applied with no chip to turn it off",
+   "where": "apps/site/ReleaseHistory.tsx:126 (useReleaseFilter)",
+   "severity": "medium",
+   "scenario": "On Releases, press a tag chip for a tag that no entry on the Older Releases page carries, then follow \"Releases before N.0\". `useReleaseFilter` scopes `filter.packages` to the packages this page lists (`known`), but passes `wanted.tags` through unscoped. `countsIn` only lists tags that appear on this page, so `ReleaseFilter` draws no chip for that tag. The page then shows \"No changes match that filter.\" and \"0 changes · tagged X\", and the only way out is \"All\", which also clears the reader's package choice. The same situation for a package is handled: the package stays in the URL and is left out of the applied filter. A tag should get the same treatment (scoped to the tags present on this page, kept whole in the URL), or the chip should still be drawn while it is pressed.",
+   "fix": [
+    "apps/site/ReleaseHistory.tsx"
+   ],
+   "size": "function",
+   "cause": "packages scoped to the page, tags not",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "claude": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The \"Packages\" nav link is not marked active on a package's own page, though \"Releases\" is marked active on its sub-page",
+   "where": "apps/site/SiteNav.tsx:67 (ownsPage)",
+   "severity": "low",
+   "scenario": "open `#pkg/geom` (or any `packageRoute(...)`). The top-level \"📦 Packages\" link (id `pkg`) gets no `active` class, because `ownsPage` only widens ownership for the two release pages (`isReleasesPage`). On `#__older_releases`, by contrast, the \"🏷️ Releases\" link stays active. So the sidebar answers \"which top link owns this page\" two ways: a page under Releases lights its parent link, and a page under Packages does not. It should light \"Packages\" for any id `parsePackageRoute` accepts, the same way it does for Releases.",
+   "fix": [
+    "apps/site/SiteNav.tsx"
+   ],
+   "size": "line",
+   "cause": "parent-page ownership special-cased for releases only",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The site hardcodes the `Unreleased` label instead of reading the changelogs plugin's constant",
+   "where": "apps/site/ReleaseSection.tsx:18 (UNRELEASED)",
+   "severity": "low",
+   "scenario": "`scripts/release/changelogs.ts:19` exports `UNRELEASED = 'Unreleased'`, and the site keeps its own copy of that string. If the plugin's label changes, the pending release stops getting `is-unreleased` styling and its \"merged, not yet published\" date line, and no type or test notices. The same question is answered in two places.",
+   "fix": [
+    "apps/site/ReleaseSection.tsx",
+    "apps/shared/releases.ts"
+   ],
+   "size": "line",
+   "cause": "duplicated constant",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The Features table leaves out the actions a preset's tools bind, though its own text says a canvas registers them",
+   "where": "apps/site/Features/Features.tsx:76 (Features)",
+   "severity": "low",
+   "scenario": "the page claims to show \"What each feature preset turns on\" and says a canvas registers \"the actions its tools bind\". The Actions column lists only `preset.actions`. A preset whose tools bind an action that is not in `preset.actions` (editing's `KIT_STANDARD_ACTIONS` gathers these separately as \"tool actions\") shows the tool, but never the action it registers or that action's shortcut.",
+   "fix": [
+    "apps/site/Features/Features.tsx"
+   ],
+   "size": "function",
+   "cause": "column reads preset.actions only",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Opening the other release index link in a new tab keeps the version query param, so the same index reopens instead of the linked one",
+   "where": "apps/site/ReleaseHistory.tsx:105",
+   "severity": "low",
+   "scenario": "On a version deep link, open the fragment-only link to the other release index in a new tab; the retained version param selects the original index",
+   "cause": "fragment-only href; query cleared only by click handler",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "apps/site/ReleaseHistory.tsx"
+   ],
+   "size": "line"
+  }
+ ],
+ "target": 2600,
+ "parent": "apps.site",
+ "lines": 1923,
+ "firstArea": "apps.site_1"
+}
