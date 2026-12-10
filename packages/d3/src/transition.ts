@@ -285,14 +285,20 @@ function makeStage<TData, TPose>(
         if (scheduled || progress.canceled) return;
       }
       scheduled = true;
+      // First, so a scene refusing the writes (a locked layer) leaves the transition unstarted
+      // and whole, to start again once the scene allows them; the batch reverts any it made.
+      if (!parent) {
+        try {
+          seeds = seedFromPoses(scene, ids, priorPoses, present);
+        } catch (err) {
+          scheduled = false;
+          throw err;
+        }
+      }
       if (settings.remove) armRemoval();
       ids.forEach((_, i) => runs.track(i));
-      if (parent) {
-        queueBehind(parent, stage, ids.length, runItem, deferReady);
-      } else {
-        seeds = seedFromPoses(scene, ids, priorPoses, present);
-        ids.forEach((_, i) => runItem(i));
-      }
+      if (parent) queueBehind(parent, stage, ids.length, runItem, deferReady);
+      else ids.forEach((_, i) => runItem(i));
       progress.settle();
       for (const child of children) child.schedule();
     },

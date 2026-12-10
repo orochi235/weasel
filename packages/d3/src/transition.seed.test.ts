@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { act } from '@testing-library/react';
 import { asNodeId } from '@weasel-js/core';
 import type { D3Selection } from './types';
-import { createTransitionRig, type Datum, type Pose } from './transitionRig.fixture';
+import { createTransitionRig, settled, type Datum, type Pose } from './transitionRig.fixture';
 
 const rect = (x: number): Pose => ({ x, y: 0, width: 10, height: 10 });
 
@@ -26,5 +26,29 @@ describe('d3Bind transition — seeding prior poses', () => {
     off();
     expect(replaced).toBe(true);
     expect(s.x('b')).toBe(7);
+  });
+});
+
+describe('d3Bind transition — started while its layer is locked', () => {
+  it('is refused having changed nothing, and runs whole once unlocked', async () => {
+    const s = createTransitionRig();
+    act(() => void s.bind([{ id: 'a', x: 0 }]));
+    let sel!: D3Selection<Datum, Pose>;
+    act(() => {
+      sel = s.bind([{ id: 'a', x: 100 }]);
+    });
+    const t = sel.transition().duration(100);
+    act(() => s.scene.current.setLayerLocked('graph', true));
+    expect(() => t.end()).toThrow(/locked/);
+    expect(s.x('a')).toBe(100);
+    act(() => s.scene.current.setLayerLocked('graph', false));
+    let end!: Promise<void>;
+    act(() => {
+      end = t.end();
+    });
+    expect(s.x('a')).toBe(0);
+    s.play(200);
+    expect(await settled(end)).toBe(true);
+    expect(s.x('a')).toBe(100);
   });
 });
