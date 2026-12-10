@@ -19,4 +19,24 @@ describe('cycle', () => {
     }
     expect(document.body.children.length).toBe(before);
   });
+
+  it('pokes a story root that is itself focusable once, leaving room for the controls inside it', async () => {
+    const pressed: string[] = [];
+    function Story() {
+      return (
+        <div tabIndex={0}>
+          {['a', 'b', 'c'].map((n) => (
+            <button key={n} type="button" onClick={() => pressed.push(n)}>{n}</button>
+          ))}
+        </div>
+      );
+    }
+    const probe = installLeakProbe();
+    try {
+      await cycle(probe, Story);
+    } finally {
+      probe.restore();
+    }
+    expect(pressed).toEqual(['a', 'b', 'c']);
+  });
 });

@@ -31,7 +31,7 @@ const INTERACTIVE = 'button, [role="button"], input, select, textarea, [tabindex
 
 /** Hover, focus, press and drag the first few things in `root` a person could reach. */
 function poke(root: HTMLElement): void {
-  const targets = [root.firstElementChild, ...root.querySelectorAll(INTERACTIVE)]
+  const targets = [...new Set([root.firstElementChild, ...root.querySelectorAll(INTERACTIVE)])]
     .filter((el): el is HTMLElement => el instanceof HTMLElement || el instanceof SVGElement)
     .slice(0, 4);
   for (const el of targets) {
