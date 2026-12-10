@@ -1,0 +1,110 @@
+{
+ "run": 641,
+ "area": "forge.frame.host",
+ "commit": "df79b28261df9a50e41d5a95a7808cdfd993a506",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 3,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T05:05:28.502Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "df79b28261df9a50e41d5a95a7808cdfd993a506",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/frame/capture/mountCapture.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/frame/cssVarsWatch.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/frame/cssVarUse.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed b95bc97711 (guided)",
+     "sha": "b95bc97711"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 48326baf56 (guided)",
+     "sha": "48326baf56"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 62ad264b79 (guided)",
+     "sha": "62ad264b79"
+    }
+   ],
+   "commits": 19,
+   "branch": "scour640-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 42,
+    "testFiles": {
+     "failed": 0,
+     "passed": 316,
+     "total": 316
+    },
+    "gui": true,
+    "tip": "2ef23cc05ec893795e20c1ecdbb280b8ee16d035"
+   },
+   "repairs": 0,
+   "costUsd": 0.1372647,
+   "minutes": 560.41135,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 640,
+   "area": "forge"
+  },
+  {
+   "run": 641,
+   "area": "forge.frame.host"
+  },
+  {
+   "run": 642,
+   "area": "forge.frame.indexPage"
+  },
+  {
+   "run": 643,
+   "area": "forge.shell.a11y"
+  },
+  {
+   "run": 644,
+   "area": "forge.shell.cssVars"
+  },
+  {
+   "run": 645,
+   "area": "forge.shell.frames"
+  },
+  {
+   "run": 646,
+   "area": "forge.shell.loupe.capture"
+  }
+ ],
+ "verifyRefused": "2026-12-10T05:26:42.876Z"
+}
