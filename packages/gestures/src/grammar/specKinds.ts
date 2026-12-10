@@ -1,5 +1,6 @@
 import type { GestureSpec } from '../ui/spec';
 import type { GestureName } from './gestures';
+import { getOwn } from '@weasel-js/registry';
 
 type SpecKind = GestureSpec['kind'];
 
@@ -33,7 +34,7 @@ const GESTURE_TO_SPEC_KIND = new Map<GestureName, SpecKind>(
 /** The route-grammar gesture a `GestureSpec.kind` routes as, or `undefined`
  *  for a kind the grammar has no name for. */
 export function routeGestureForSpecKind(kind: GestureSpec['kind']): GestureName | undefined {
-  return SPEC_KIND_TO_GESTURE[kind];
+  return getOwn(SPEC_KIND_TO_GESTURE, kind);
 }
 
 /** The `GestureSpec.kind` a route-grammar gesture is written as, or
