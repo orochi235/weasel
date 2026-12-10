@@ -4,7 +4,7 @@
  * depth the pose already has.
  */
 
-import { aabbOfPoints, add, dot, len, quatIdentity, scale as scaleBy, sub, type Vec3 } from '@weasel-js/geom/3d';
+import { aabbOfPoints, add, dot, len, quatIdentity, scale as scaleBy, sub, type Aabb, type Vec3 } from '@weasel-js/geom/3d';
 import { cameraBasis } from './camera';
 import type { Axis } from './ground';
 import type { Pose3 } from './pose3';
@@ -56,10 +56,11 @@ export function draggedOnLevel(
 }
 
 /**
- * `pose`, whose screen box is `box`, under the src→dst screen map, applied at the pose's own
- * depth: the node's screen anchor moves the way the rectangle does, and both ends of that
- * move are read back off the plane through its position, so the world delta is exact rather
- * than a scaled screen one.
+ * `pose`, whose world box is `world` and screen box is `box`, under the src→dst screen map,
+ * applied at the box's own depth: the box's screen anchor moves the way the rectangle does,
+ * and both ends of that move are read back off the plane through the box's center, so the
+ * world delta is exact rather than a scaled screen one. The scale is taken about that center,
+ * so a primitive whose box is off its origin lands where the rectangle does too.
  *
  * The scale is uniform. The rectangle names two extents and a pose has
  * three, so there is no reading in which a screen box resizes a solid
@@ -67,7 +68,9 @@ export function draggedOnLevel(
  * of the extents it does name, and a rectangle with no width or no height
  * names only the other.
  */
-export function remappedPose(vp: Viewport3d, box: ScreenRect, pose: Pose3, src: ScreenRect, dst: ScreenRect): Pose3 {
+export function remappedPose(
+  vp: Viewport3d, world: Aabb, box: ScreenRect, pose: Pose3, src: ScreenRect, dst: ScreenRect,
+): Pose3 {
   const kx = src.width === 0 ? 1 : dst.width / src.width;
   const ky = src.height === 0 ? 1 : dst.height / src.height;
   const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
@@ -76,15 +79,19 @@ export function remappedPose(vp: Viewport3d, box: ScreenRect, pose: Pose3, src: 
     y: from.y + (dst.y - src.y) + (from.y - src.y) * (ky - 1),
   };
 
-  const plane = viewPlaneAt(vp, pose.position);
+  const mid = scaleBy(add(world.min, world.max), 0.5);
+  const center = Number.isFinite(mid.x + mid.y + mid.z) ? mid : pose.position;
+  const plane = viewPlaneAt(vp, center);
   const before = onPlane(vp, plane, from);
   const after = onPlane(vp, plane, to);
   if (!before || !after) return pose;
 
   const k = uniformFactor(src, kx, ky);
+  // Scaling about the position carries the center's offset from it by k; take the excess back off.
+  const drift = scaleBy(sub(center, pose.position), k - 1);
   return {
     ...pose,
-    position: add(pose.position, sub(after, before)),
+    position: sub(add(pose.position, sub(after, before)), drift),
     scale: scaleBy(pose.scale, k),
   };
 }

@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { dot, normalize, type Vec3 } from '@weasel-js/geom/3d';
 import { createCamera } from './camera';
 import { groundAxes } from './ground';
-import { pose3 } from './pose3';
+import { aabbOfPose, pose3 } from './pose3';
+import { viewProjectionOf } from './project';
+import { projectAabbToScreen } from './screen';
 import { draggedOnLevel, remappedPose } from './screenPose';
 import type { Viewport3d } from './project';
 
@@ -32,7 +34,21 @@ describe('remappedPose', () => {
     const vp: Viewport3d = { camera: createCamera({ distance: 12, pitch: 0.5, yaw: 0.3 }), width: 800, height: 600 };
     const pose = pose3({ x: 0, y: 0, z: 0 }, { x: 1, y: 2, z: 3 });
     const box = { x: 400, y: 280, width: 0, height: 40 };
-    const out = remappedPose(vp, box, pose, box, { ...box, height: 80 });
+    const out = remappedPose(vp, aabbOfPose(pose), box, pose, box, { ...box, height: 80 });
     expect(out.scale).toEqual({ x: 2, y: 4, z: 6 });
+  });
+});
+
+describe('remappedPose about the box', () => {
+  it('lands a primitive whose box is off its origin on the rectangle it is resized to', () => {
+    const vp: Viewport3d = { camera: createCamera({ distance: 12, pitch: 0.5, yaw: 0.3 }), width: 800, height: 600 };
+    const base = { min: { x: -0.5, y: 0, z: -0.5 }, max: { x: 0.5, y: 2, z: 0.5 } };
+    const pose = pose3({ x: 0.5, y: 0, z: -0.5 });
+    const screenOf = (p: typeof pose) => projectAabbToScreen(aabbOfPose(p, base), viewProjectionOf(vp), { x: 0, y: 0, width: 800, height: 600 })!;
+    const src = screenOf(pose);
+    const dst = { x: src.x - src.width / 2, y: src.y - src.height / 2, width: src.width * 2, height: src.height * 2 };
+    const out = screenOf(remappedPose(vp, aabbOfPose(pose, base), src, pose, src, dst));
+    expect(Math.abs(out.x + out.width / 2 - (dst.x + dst.width / 2))).toBeLessThan(5);
+    expect(Math.abs(out.y + out.height / 2 - (dst.y + dst.height / 2))).toBeLessThan(5);
   });
 });

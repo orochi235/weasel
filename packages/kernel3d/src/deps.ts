@@ -245,8 +245,9 @@ export function createPoseDescriptor<TData, TLayer extends string>(
       remapBounds(pose, src, dst) {
         const vp = castableViewport();
         if (!vp) return pose;
-        const box = boundsIn(vp, pose);
-        return box ? remappedPose(vp, box, pose, src, dst) : pose;
+        const solid = worldBox(pose);
+        const box = projectAabbToScreen(solid, viewProjectionOf(vp), rectOf(vp));
+        return box ? remappedPose(vp, solid, box, pose, src, dst) : pose;
       },
 
       fromBounds(bounds, template) {
