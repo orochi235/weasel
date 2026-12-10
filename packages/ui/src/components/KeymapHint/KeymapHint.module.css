@@ -40,5 +40,5 @@
 }
 
 .label {
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
