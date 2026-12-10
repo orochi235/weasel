@@ -146,6 +146,14 @@ describe('readLottie', () => {
     expect(warned.join('\n')).not.toMatch(/vertex counts/);
   });
 
+  it('records no moving transform for a group that draws nothing', () => {
+    const turning = { a: 1, k: [{ t: 0, s: [0], o: { x: [0], y: [0] }, i: { x: [1], y: [1] } }, { t: 20, s: [90] }] };
+    const empty = { ty: 'gr', nm: 'empty', it: [{ ty: 'rc', hd: true, p: still([0, 0]), s: still([10, 10]), r: still(0) }, shapeLayer({}).shapes[1], { ty: 'tr', r: turning }] };
+    const read = readLottie(anim([shapeLayer({ shapes: [empty, ...shapeLayer({}).shapes] })]));
+    expect(leaves(read.nodes)).toHaveLength(1);
+    expect(read.animatedTransforms).toBeUndefined();
+  });
+
   it('moves the scene: a trim edge, a fill color and a rotation', () => {
     const played = playLottie(shapes);
     played.at(750);

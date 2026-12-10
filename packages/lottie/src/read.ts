@@ -59,7 +59,7 @@ function leafCount(nodes: readonly SvgNode[], warn: (m: string) => void): number
   return n;
 }
 
-/** `tracks` less those naming a node that draws nothing, which no binder could resolve. */
+/** `tracks` less those naming a node that draws nothing, which no binder could resolve; `drawnOnly` drops its records alike. */
 function pruned(tracks: readonly ClipTrack[], drawn: ReadonlySet<string>): ClipTrack[] {
   return tracks.flatMap((t): ClipTrack[] => {
     if (t.kind === 'sampled') return t.target === undefined || drawn.has(nodeOfTarget(t.target)) ? [t] : [];
@@ -70,6 +70,12 @@ function pruned(tracks: readonly ClipTrack[], drawn: ReadonlySet<string>): ClipT
     const { shown: _, window, ...rest } = t;
     return [{ ...rest, timeline: { ...t.timeline, tracks: inner }, ...(shown ? { shown, window } : {}) }];
   });
+}
+
+/** The records of `records` whose node draws something, or null where none does. */
+function drawnOnly<T>(records: Record<string, T>, drawn: ReadonlySet<string>): Record<string, T> | null {
+  const kept = Object.entries(records).filter(([id]) => drawn.has(id));
+  return kept.length ? Object.fromEntries(kept) : null;
 }
 
 /**
@@ -98,6 +104,8 @@ export function readLottie(json: unknown, opts: ReadLottieOptions = {}): LottieI
   leafCount(comp.nodes, warn);
   const drawn = new Set<string>();
   drawnIds(comp.nodes, drawn);
+  const shapes = drawnOnly(ctx.shapes, drawn);
+  const transforms = drawnOnly(ctx.transforms, drawn);
   const width = raw.w ?? 0;
   const height = raw.h ?? 0;
   return {
@@ -105,8 +113,8 @@ export function readLottie(json: unknown, opts: ReadLottieOptions = {}): LottieI
     warnings,
     clip: { version: 1, loop: true, duration: msOf(op - ip, fr), tracks: pruned(tracks, drawn) },
     fps: fr,
-    ...(Object.keys(ctx.shapes).length ? { animatedShapes: ctx.shapes } : {}),
-    ...(Object.keys(ctx.transforms).length ? { animatedTransforms: ctx.transforms } : {}),
+    ...(shapes ? { animatedShapes: shapes } : {}),
+    ...(transforms ? { animatedTransforms: transforms } : {}),
     viewBox: { x: 0, y: 0, width, height },
     width,
     height,
