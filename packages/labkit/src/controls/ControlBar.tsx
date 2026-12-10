@@ -122,7 +122,6 @@ export function ControlBar(props: ControlBarProps) {
       >
         {barNodeChildren(groupBarNodes(group, path, open, undefined, drawn), {
           cells: (leaves) => barCells(leaves, cell, own(leaves)),
-          disabledAt: (at) => !enabled(at),
         })}
         {reset}
       </Bar>

@@ -83,31 +83,4 @@ describe('<ControlPanel> a bar under the panel’s conditions', () => {
     };
     expect(rules(false)).toBe(rules(true) - 1);
   });
-
-  it('disables the button of a nested group whose enableIf fails', () => {
-    const schema = resolveConfigSchema(
-      f.schema({
-        text: f
-          .group({
-            bold: f.boolean(false).label('Bold'),
-            more: f
-              .group({ size: f.number(12).label('Size') })
-              .as('panel')
-              .label('More')
-              .enableIf(() => false),
-          })
-          .as('bar'),
-      }),
-      [],
-    );
-    render(
-      <ControlPanel
-        schema={schema}
-        config={{ text: { bold: false, more: { size: 12 } } }}
-        setConfig={vi.fn()}
-      />,
-    );
-    const more = within(screen.getByRole('toolbar')).getByRole('button', { name: /More/ });
-    expect(more).toBeDisabled();
-  });
 });

@@ -96,8 +96,8 @@ export interface BarNodeDraw {
   cells: (leaves: readonly BarLeafNode[]) => readonly BarCell[];
   /** Attributes for the element drawn for the leaf or group at `path`. */
   attrs?: (path: string, leaf: boolean) => Record<string, string | undefined>;
-  /** Whether a condition disables the group at `path` that opens from a button, a menu or a popover, by its own
-   *  `enableIf` or a group's above it: its button is drawn disabled and opens nothing. Default: none is. */
+  /** Whether a condition disables the menu group at `path`, by its own `enableIf` or a group's above it: its button
+   *  is drawn disabled and opens nothing. Default: none is. */
   disabledAt?: (path: string) => boolean;
 }
 
@@ -126,10 +126,7 @@ export function barNodeChildren(nodes: readonly BarNode[], draw: BarNodeDraw): R
       } else {
         flush();
         if (node.kind === 'cell') item(node.path, container, true, node.content);
-        else if (node.kind === 'opens') {
-          const off = draw.disabledAt?.(node.path) === true;
-          item(node.path, container, false, <Disabled when={off}><BarPopover label={node.name} icon={resolveIcon(node.icon)}>{node.body()}</BarPopover></Disabled>);
-        }
+        else if (node.kind === 'opens') item(node.path, container, false, <BarPopover label={node.name} icon={resolveIcon(node.icon)}>{node.body()}</BarPopover>);
         else if (node.kind === 'menu') {
           const { group, sources } = node;
           const menu = <BarMenu label={node.name} icon={resolveIcon(group.icon)} description={group.description} schema={barMenuRoot(group, node.path)} {...sources} />;
