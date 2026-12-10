@@ -5500,3 +5500,16 @@ Calls the lanes made without a ruling:
   its exports loads; failing the whole page on any one missing export was the alternative (forge.story D1, eb9084cb9a).
 - 2026-12-10 (the fixer's call): a hash change to the same story with no `t` moves a paused playhead to the span's
   start; opening the route with no `t` still leaves the clock where it stands (forge.timeline D7, 28c46892e9).
+
+## Audit scour fix 691 (2026-12-10): labkit, open questions
+
+- 2026-12-10 (the fixer's call): a bare `AUTO` written at a path whose held value is a record unpins nothing, read as a
+  group, so a leaf whose value is an object (a point `{ x, y }`) can no longer be made auto by a bare `AUTO`; passing
+  the resolved schema to `applyConfigWrite`, a published signature, was the alternative (labkit.config.auto D3,
+  050ec81cb4).
+- 2026-12-10 (question, not fixed): should routing's published `GestureDispatcherOptions` take the document
+  `keyboard: 'page'` listens on? The lab's dispatcher has no element, so it listens on the script's own window, and
+  giving it the lab root as its element would attach pointer listeners there too (labkit.lab.page D6).
+- 2026-12-10 (question, not fixed): should the menu's Zoom in and Zoom out read as disabled at the camera's limit, as
+  the header's do? They share `lab.zoom`'s `enabled` with Mod+= and Mod+-, so those keys would pass to the browser's
+  page zoom there, which Mod+0, the lab's actual-size reset, could not undo (labkit.lab.page D14).
