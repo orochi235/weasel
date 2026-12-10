@@ -38,6 +38,12 @@
   margin-inline-start: calc(-1 * (var(--tree-hung) + var(--wzl-space-2)));
 }
 
+/* Folded by leading glyphs, a leaf's hangs where a branch's fold glyph does, in the same box. */
+.tree[data-hang][data-fold='leading']:not([data-guides]) .item:not([data-branch]) > .row .leading {
+  inline-size: var(--tree-mark);
+  margin-inline: calc(-1 * var(--tree-gutter)) calc(var(--wzl-space-3) - var(--wzl-space-2));
+}
+
 /* One gutter, so a child's mark sits under its parent's label. */
 .group {
   padding-inline-start: var(--wzl-tree-indent, var(--tree-gutter));
