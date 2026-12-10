@@ -3,7 +3,7 @@ import {
   buttonParts, measureButton, type ButtonFace, type ButtonLayout, type ButtonPart, type ButtonSize,
   type HeadlessComponent,
 } from '@weasel-js/ui-logic';
-import { nodeText } from '../../nodeText';
+import { nodeText, reusableNode } from '../../nodeText';
 import type { DomTarget } from '../../createDomMeasureEnv';
 import s from './Button.module.css';
 import { Spinner } from '../Spinner';
@@ -102,7 +102,7 @@ export const Button = forwardRef(function Button(
     type = 'button',
     className,
     style,
-    children,
+    children: given,
     shortcut,
     tooltip,
     disabledReason,
@@ -127,7 +127,9 @@ export const Button = forwardRef(function Button(
     .filter(Boolean)
     .join(' ');
 
-  const face = buttonFaceOf({ ...props, size });
+  // Read once for the face and the tooltip and again to render, so a generator must not be spent by the first read.
+  const children = reusableNode(given);
+  const face = buttonFaceOf({ ...props, children, size });
   const appearance = useAppearance({ stance, grade, emphasis, tint });
 
   return (
@@ -205,7 +207,8 @@ export const domButton: HeadlessComponent<DomButtonState, ButtonLayout, DomTarge
     }
     // `.fullWidth` draws the button across all the width it is offered; an icon-only one stays square.
     const fills = state.fullWidth && !state.iconOnly && Number.isFinite(c.maxWidth);
-    return measureButton(buttonFaceOf(state, state.labelText), fills ? { ...c, minWidth: Math.max(c.minWidth, c.maxWidth) } : c, env);
+    const face = buttonFaceOf({ ...state, children: reusableNode(state.children) }, state.labelText);
+    return measureButton(face, fills ? { ...c, minWidth: Math.max(c.minWidth, c.maxWidth) } : c, env);
   },
   draw: ({ labelText: _, ...props }, target) => <Button {...props} ref={target.ref} size={props.size ?? 'md'} />,
 };

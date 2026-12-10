@@ -9,5 +9,12 @@ export function nodeText(node: ReactNode): string {
   return '';
 }
 
+/** `node` with any single-use iterable in it (a generator), at its top or in an array, read into an array, so it can
+ *  be read more than once: for its text, and again to render it. */
+export function reusableNode(node: ReactNode): ReactNode {
+  if (Array.isArray(node)) return node.some(isIterable) ? node.map(reusableNode) : node;
+  return isIterable(node) ? Array.from(node, reusableNode) : node;
+}
+
 const isIterable = (node: unknown): node is Iterable<ReactNode> =>
   typeof node === 'object' && node !== null && typeof (node as { [Symbol.iterator]?: unknown })[Symbol.iterator] === 'function';
