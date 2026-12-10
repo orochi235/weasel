@@ -16,10 +16,14 @@ import type { DrawScene, WeaselDrawData } from './drawDocument';
 import { effectNodeName } from './nodeKinds';
 import { usePref } from './prefs';
 
-/** Synthetic id for the fixed "Background" row in the Layers panel.
- *  Selecting this row surfaces the Document properties branch in the
- *  Properties panel; clicking any real node clears it. */
-export const BACKGROUND_ROW_ID = '__background__';
+/** The id of the fixed "Background" row in the Layers panel: `__background__`, or with a suffix where a node of
+ *  `scene` already holds that id, since a row id shares the scene's ids. Selecting this row surfaces the Document
+ *  properties branch in the Properties panel; clicking any real node clears it. */
+export function backgroundRowIdIn(scene: Pick<DrawScene, 'get'>): string {
+  let id = '__background__';
+  for (let k = 1; scene.get(id as never) !== undefined; k++) id = `__background__${k}`;
+  return id;
+}
 
 const AT = decimal({ places: 1, grouping: false });
 
@@ -88,14 +92,15 @@ export function LayersContent(props: LayersContentProps): ReactElement {
   // A pinned, fixed virtual "Background" row. Selecting it routes to the
   // Document properties branch instead of the kit `SelectionApi` (the
   // synthetic id is not a real NodeId and would corrupt scene queries).
+  const backgroundId = backgroundRowIdIn(scene);
   const backgroundRow: LayerListItem = {
-    id: BACKGROUND_ROW_ID,
+    id: backgroundId,
     label: 'Background',
     leading: <LayerSwatch color={props.backgroundColor} />,
     fixed: true,
   };
   const onSelect = (ids: string[]): void => {
-    if (ids.includes(BACKGROUND_ROW_ID)) {
+    if (ids.includes(backgroundId)) {
       setDocSelected(true);
       selection.set([]);
     } else {
@@ -103,7 +108,7 @@ export function LayersContent(props: LayersContentProps): ReactElement {
       base.onSelectionChange(ids);
     }
   };
-  const selectedIds = docSelected ? [BACKGROUND_ROW_ID] : base.selectedIds;
+  const selectedIds = docSelected ? [backgroundId] : base.selectedIds;
   const openRowMenu = useContextMenu('draw.layerRow');
   const items = [...base.items, backgroundRow];
   const onRowContextMenu = (id: string, e: MouseEvent): void => {
