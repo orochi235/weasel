@@ -27,7 +27,10 @@ export function createOverrides(): LayOverride {
   return (root, owner, override) => {
     let parts = laid.get(root);
     if (override) {
-      if (!parts) laid.set(root, (parts = new Map()));
+      if (!parts) {
+        parts = new Map();
+        laid.set(root, parts);
+      }
       parts.set(owner, override);
     } else {
       if (!parts?.delete(owner)) return;

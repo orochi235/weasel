@@ -18,8 +18,8 @@ export function stubWebGL(): () => void {
   const proto = HTMLCanvasElement.prototype as unknown as { getContext: (...args: unknown[]) => unknown };
   const spy = vi.spyOn(proto, 'getContext').mockImplementation(function (this: object, kind: unknown) {
     if (kind !== 'webgl2') return null;
-    let recorder = recorders.get(this);
-    if (!recorder) recorders.set(this, (recorder = createGLRecorder()));
+    const recorder = recorders.get(this) ?? createGLRecorder();
+    recorders.set(this, recorder);
     return recorder.gl;
   });
   return () => spy.mockRestore();
