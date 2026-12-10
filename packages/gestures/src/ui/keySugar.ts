@@ -81,7 +81,7 @@ export function keySpecRoute(spec: KeySpec | KeyHeldSpec): string | null {
   if (phases.length === 0) return null;
   const optional = MOD_ORDER.filter((m) => spec.mods?.[m] === 'optional');
   const required = MOD_ORDER.filter((m) => spec.mods?.[m] === true);
-  const arg = [keyRouteName(k), ...optional].join('?');
+  const arg = [keyRouteName(eventKeyName(k)), ...optional].join('?');
   const gesture = spec.kind === 'key' ? 'keyDown' : 'keyHeld';
   const route = [`[${phases.map(formatPhaseAtom).join(',')}] ${gesture}(${arg})`, ...required.map((m) => `+${m}`)].join(' ');
   return readsBack(route, k, phases) ? route : null;
@@ -93,7 +93,7 @@ const sameAtoms = (a: readonly PhaseAtom[], b: readonly PhaseAtom[]): boolean =>
 function readsBack(route: string, k: string, phases: readonly PhaseAtom[]): boolean {
   try {
     const back = bindingSpec(route);
-    return back !== null && (back.kind === 'key' || back.kind === 'keyHeld') && back.key === k
+    return back !== null && (back.kind === 'key' || back.kind === 'keyHeld') && back.key === eventKeyName(k)
       && sameAtoms(phaseAtoms(back.phase), phases);
   } catch {
     return false;

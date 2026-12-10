@@ -11,6 +11,7 @@ describe('keyLegendFromCode', () => {
     expect(keyLegendFromCode('MetaLeft', { platform: 'macos' })).toEqual({ label: '⌘', modifier: true });
     expect(keyLegendFromCode('MetaRight', { platform: 'windows' })).toEqual({ label: '⊞', modifier: true });
     expect(keyLegendFromCode('AltRight', { platform: 'linux', legend: 'text' })).toEqual({ label: 'Alt', modifier: true });
+    expect(keyLegendFromCode('ShiftLeft', { platform: 'macos', labels: { Shift: 'Umschalt' } })).toEqual({ label: 'Umschalt', modifier: true });
   });
 
   it('prints named keys as keyLegendFromKey does', () => {
@@ -25,9 +26,19 @@ describe('keyLegendFromCode', () => {
     expect(keyLegendFromCode('Backquote')).toEqual({ label: '`' });
   });
 
+  it('prints a numpad key as the key it sends', () => {
+    expect(['Numpad5', 'NumpadAdd', 'NumpadSubtract', 'NumpadDecimal'].map((c) => keyLegendFromCode(c).label))
+      .toEqual(['5', '+', '-', '.']);
+  });
+
+  it('prints the legacy OS key code as the Windows or Super key', () => {
+    expect(keyLegendFromCode('OSLeft', { platform: 'windows' })).toEqual({ label: '⊞', modifier: true });
+  });
+
   it('takes a punctuation key\'s label by the key it sends, as it does a letter\'s', () => {
     expect(keyLegendFromCode('BracketLeft', { labels: { '[': 'Ü' } })).toEqual({ label: 'Ü' });
     expect(keyLegendFromCode('Semicolon', { labels: { ';': 'Ö' } })).toEqual({ label: 'Ö' });
+    expect(keyLegendFromCode('KeyZ', { labels: { z: 'Я' } })).toEqual({ label: 'Я' });
   });
 
   it('takes a label by code before the tables', () => {

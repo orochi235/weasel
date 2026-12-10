@@ -109,6 +109,13 @@ describe('focusedControlOwnsKey', () => {
     expect(focusedControlOwnsKey(keyOn(el('<input type="checkbox">'), 'z', { metaKey: true }))).toBe(false);
   });
 
+  it('gives an ARIA slider, spin button, and radio the keys their native counterparts own', () => {
+    expect(focusedControlOwnsKey(keyOn(el('<div role="slider" tabindex="0"></div>'), 'ArrowLeft'))).toBe(true);
+    expect(focusedControlOwnsKey(keyOn(el('<div role="spinbutton" tabindex="0"></div>'), 'PageDown'))).toBe(true);
+    expect(focusedControlOwnsKey(keyOn(el('<div role="radio" tabindex="0"></div>'), 'ArrowRight'))).toBe(true);
+    expect(focusedControlOwnsKey(keyOn(el('<div role="slider" tabindex="0"></div>'), 'z', { ctrlKey: true }))).toBe(false);
+  });
+
   it('leaves a select no claim on Delete, Escape, or a modifier chord', () => {
     expect(focusedControlOwnsKey(keyOn(select(), 'Delete'))).toBe(false);
     expect(focusedControlOwnsKey(keyOn(select(), 'Backspace'))).toBe(false);

@@ -72,6 +72,11 @@ describe('keySpecRoute', () => {
     expect(keySpecRoute(held('Mod+Space'))).toBe('[*:*] keyHeld(Space) +mod');
   });
 
+  it('writes a spec naming a key Esc or space as the key it matches', () => {
+    expect(keySpecRoute({ kind: 'key', key: 'Esc' })).toBe('[*:*] keyDown(Escape)');
+    expect(keySpecRoute({ kind: 'keyHeld', key: 'space' })).toBe('[*:*] keyHeld(Space)');
+  });
+
   it('writes the phase a spec is live in', () => {
     expect(keySpecRoute({ kind: 'key', key: 'Delete', phase: 'engaged' })).toBe('[engaged] keyDown(Delete)');
     const spec: KeySpec = { kind: 'key', key: 'z', mods: { mod: true }, phase: [{ channel: 'rect', phase: 'engaged' }, { channel: '&', phase: 'initial' }] };

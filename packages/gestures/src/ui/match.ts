@@ -7,6 +7,8 @@ import { matchIngestTypes } from './ingestTypes';
 import { matchTarget } from './matchTarget';
 import { isApplePlatform } from './platform';
 import { chordKey, codeLetter } from './keyLetter';
+import { eventKeyName } from '../grammar/keyRouteGrammar';
+import { modifierOfKey } from '../grammar/modifierNames';
 
 export { matchTarget, parseTargetSpec } from './matchTarget';
 export type { TargetSpecForm } from './matchTarget';
@@ -74,13 +76,19 @@ function checkKey(req: KeyRequirement, held: boolean): boolean {
   return true;
 }
 
-/** Case-insensitive key match; supports string or string[] (any-of). */
+/** Case-insensitive key match; supports string or string[] (any-of). A spec key may use the names a route or a
+ *  shortcut gives a key (`Space`, `Esc`), as {@link eventKeyName} reads them. */
 export function matchKey(eventKey: string, specKey: string | readonly string[]): boolean {
   const lower = eventKey.toLowerCase();
-  if (typeof specKey !== 'string') {
-    return specKey.some((k) => k.toLowerCase() === lower);
-  }
-  return specKey.toLowerCase() === lower;
+  const same = (k: string): boolean => eventKeyName(k).toLowerCase() === lower;
+  return typeof specKey === 'string' ? same(specKey) : specKey.some(same);
+}
+
+/** `mods` for a keystroke of `key`. A modifier key's own keydown reports its own flag set, so that flag is not
+ *  counted against the spec unless the spec requires it: `held('Shift')` matches the Shift key. */
+function modsForKey(key: string, mods: ModSpec | undefined): ModSpec | undefined {
+  const own = modifierOfKey(key);
+  return own === undefined || mods?.[own] === true ? mods : { ...mods, [own]: 'optional' };
 }
 
 /** A key event against a key spec: by `code` first when the spec names one,
@@ -217,14 +225,14 @@ export function matchSpec(
     case 'key': {
       if (e.kind !== 'key') return false;
       if (!matchKeyOrCode(e, spec)) return false;
-      return matchModifiers(e, spec.mods, apple);
+      return matchModifiers(e, modsForKey(e.key, spec.mods), apple);
     }
 
     case 'keyHeld': {
       if (e.kind !== 'keyHeld') return false;
       if (e.phase !== 'down') return false; // only match the down phase
       if (!matchKeyOrCode(e, spec)) return false;
-      return matchModifiers(e, spec.mods, apple);
+      return matchModifiers(e, modsForKey(e.key, spec.mods), apple);
     }
 
     case 'wheel': {
