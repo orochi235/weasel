@@ -312,6 +312,11 @@ describe('the end of a connection', () => {
     t.deliver({ type: 'sup', protocol: DEVTOOLS_PROTOCOL, kitVersion: '1', roots: [] });
     expect(client.state()).toMatchObject({ status: 'error', error: /another devtools panel/ });
   });
+  it('reports a yo whose transport throws something other than an error', () => {
+    const client = createDevtoolsClient({ send: () => { throw 'unplugged'; }, onMessage: () => () => {} });
+    client.open();
+    expect(client.state()).toMatchObject({ status: 'error', error: 'unplugged' });
+  });
   it('takes an untagged sup as its own from a page that does not tag', () => {
     const t = manual();
     const client = connectDevtools(t.transport);

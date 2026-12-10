@@ -61,6 +61,8 @@ interface Pending {
   reject(err: Error): void;
 }
 
+const messageOf = (err: unknown): string => (err instanceof Error ? err.message : String(err));
+
 function rejectAll(pending: Map<number, Pending>, err: Error): void {
   for (const p of pending.values()) p.reject(err);
   pending.clear();
@@ -178,7 +180,7 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
         // Nothing is listening for this connection, so stop hearing the transport and leave a retry possible.
         off();
         off = null;
-        set({ status: 'error', error: (err as Error).message });
+        set({ status: 'error', error: messageOf(err) });
         return;
       }
       // Announced only once the yo is out, so a request made on hearing it follows the yo. A transport that
