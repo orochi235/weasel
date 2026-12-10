@@ -38,18 +38,18 @@ function sameKey(a: readonly unknown[] | null, b: readonly unknown[] | null): bo
 }
 
 /**
- * One run of the capability `cap()` reads: its items folded into state and its events into progress while `live()`
- * holds. A superseded run ends without touching either.
+ * One run of `cap`, the capability as the run started: its items folded into state and its events into progress
+ * while `live()` holds. A superseded run ends without touching either.
  */
 async function drive<TS, TC, TItem>(
-  cap: () => JobCapability<TS, TC, TItem>,
+  cap: JobCapability<TS, TC, TItem>,
   args: { config: TC; state: TS; signal: AbortSignal },
   live: () => boolean,
   setState: (fold: (prev: TS) => TS) => void,
   setProgress: Dispatch<SetStateAction<Progress>>,
 ): Promise<void> {
   try {
-    for await (const event of cap().run(args)) {
+    for await (const event of cap.run(args)) {
       if (!live()) return;
       if (event.kind === 'total') {
         setProgress((p) => ({ ...p, total: event.total }));
@@ -59,9 +59,8 @@ async function drive<TS, TC, TItem>(
           failures: [...p.failures, { index: event.index, error: event.error }],
         }));
       } else {
-        const fold = cap().onItem;
         const item = event.item;
-        setState((prev) => fold(item, prev));
+        setState((prev) => cap.onItem(item, prev));
         setProgress((p) => ({ ...p, done: p.done + 1 }));
       }
     }
@@ -151,11 +150,12 @@ export function useJob<TS, TC, TItem>({
     const controller = new AbortController();
     abort.current = controller;
     setProgress({ ...IDLE, status: 'running' });
-    const begin = capRef.current.begin;
+    const cap = capRef.current;
+    const begin = cap.begin;
     const startConfig = configRef.current;
     const launch = (startState: TS): void =>
       void drive(
-        () => capRef.current,
+        cap,
         { config: startConfig, state: startState, signal: controller.signal },
         () => token.current === mine,
         (fold) => setStateRef.current(fold),
