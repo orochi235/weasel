@@ -212,6 +212,15 @@ describe('themePrefsValues', () => {
     expect(scopes.get('surface.surface')).toEqual(store.scope('surface.surface'));
     expect(scopes.has('gray.gray-100')).toBe(false);
   });
+
+  it('reads a split leaf with no member at the selection from the pinned theme, as the preview draws it', () => {
+    const store = open(SCHEMA);
+    store.set('surface.surface', { $by: 'axis.mode', $in: { dark: '#101010' } });
+    store.set('axis.mode', 'light');
+    const { values, scopes } = themePrefsValues(store, weaselTheme);
+    expect((values.surface as Record<string, unknown>).surface).toBe(resolveTheme(weaselTheme, { mode: 'light' })['--wzl-surface']);
+    expect(scopes.get('surface.surface')).toEqual(store.scope('surface.surface'));
+  });
 });
 
 describe('themePrefsValues over a token leaf outside any group', () => {
