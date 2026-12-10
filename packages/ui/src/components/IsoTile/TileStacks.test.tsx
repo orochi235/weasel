@@ -91,7 +91,7 @@ describe('TileStacks', () => {
 
   it('outlines every tile carrying the traced key after every tile, so a stack above covers none of it', () => {
     const { container } = draw({ traced: 'a' });
-    const outlines = [...container.querySelectorAll('svg > polygon')];
+    const outlines = [...container.querySelectorAll('svg > polygon[class*="outline"]')];
     expect(outlines.map((p) => p.getAttribute('points'))).toEqual(
       [0, 76].map((x) => outlineOf({ x, y: 17, width: 28, height: 7, depth: 8 })),
     );
