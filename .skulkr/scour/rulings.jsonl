@@ -1672,3 +1672,4 @@
 {"area":"path-tools.girth","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D4","ruling":"fixed","why":"the leave binding takes ANY_MODS","in":"87b29dcc94","date":"2026-12-10T18:30:39.746Z"}
 {"area":"prefs.edit.conditions","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D23","ruling":"fixed","why":"the showIf recheck keeps the site's group, so both problems are reported","in":"66170a12d1","date":"2026-12-10T18:40:32.061Z"}
 {"area":"prefs.edit.conditions","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D29","ruling":"fixed","why":"a bigint in a packed draft is written as a marker JSON holds","in":"71aab26dc9","date":"2026-12-10T18:40:38.460Z"}
+{"area":"renderer.api","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D1","ruling":"fixed","why":"idFrame reclaims effect targets before drawing","in":"4af8a41dd7","date":"2026-12-10T19:53:59.222Z"}
