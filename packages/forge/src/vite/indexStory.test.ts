@@ -1,5 +1,8 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
 import { indexStory, indexStoryResolved } from './indexStory';
 import { createWrapperResolver } from './wrappers';
 
@@ -104,5 +107,37 @@ export const Apart = story({ isolate: 'imports a global stylesheet', render: () 
       { exportName: 'Solo', isolate: 'needs its own document', viewport: { width: 320, height: 200 }, tags: ['slow'] },
       { exportName: 'Apart', isolate: 'imports a global stylesheet', viewport: undefined, tags: undefined },
     ]);
+  });
+});
+
+describe('indexStoryResolved, with a helper holding its own forge', () => {
+  let root = '';
+  afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+  it("reads a meta and stories from a linked helper's own forge installation, as the runtime does", async () => {
+    root = realpathSync(mkdtempSync(join(tmpdir(), 'forge-nested-')));
+    const forge = "export const meta = (spec) => spec;\nexport const story = (spec) => spec;\n";
+    const tree: Record<string, string> = {
+      'forge/package.json': JSON.stringify({ name: '@weasel-js/forge' }),
+      'forge/index.ts': forge,
+      'helper/package.json': JSON.stringify({ name: 'helper' }),
+      'helper/index.ts': "export { meta, story } from '@weasel-js/forge';\nexport function rowsOf(n) { return Array.from({ length: n }); }\n",
+      'helper/node_modules/@weasel-js/forge/package.json': JSON.stringify({ name: '@weasel-js/forge' }),
+      'helper/node_modules/@weasel-js/forge/index.ts': forge,
+      'src/Thing.stories.tsx': "import { meta, story, rowsOf } from '../helper';\nexport default meta({ title: 'ui/Thing' });\nexport const Basic = story({ render: () => null });\nexport const rows = rowsOf(3);\n",
+    };
+    for (const [path, text] of Object.entries(tree)) {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), text);
+    }
+    const resolveNested = async (spec: string, importer: string) => {
+      if (spec === '@weasel-js/forge') {
+        return importer.startsWith(join(root, 'helper')) ? join(root, 'helper/node_modules/@weasel-js/forge/index.ts') : join(root, 'forge/index.ts');
+      }
+      return spec === '../helper' ? join(root, 'helper/index.ts') : null;
+    };
+    const file = join(root, 'src/Thing.stories.tsx');
+    const { entries } = await indexStoryResolved(tree['src/Thing.stories.tsx'] as string, file, { root, stories: ['src/**/*.stories.tsx'] }, resolveNested);
+    expect(entries.map((e) => e.id)).toEqual(['ui-thing--basic']);
   });
 });

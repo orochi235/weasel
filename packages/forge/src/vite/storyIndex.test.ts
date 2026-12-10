@@ -1,4 +1,4 @@
-import { mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Logger } from 'vite';
@@ -77,6 +77,21 @@ describe('createStoryIndex', () => {
     expect(index.files().get(broken)).toEqual([]);
   });
 
+  it('reports an added file whose only story id another file declares as a change of the importable files', async () => {
+    const { index } = indexIn({ 'a.stories.tsx': story('ui/A', 'First') });
+    expect(index.index().map((e) => e.id)).toEqual(['ui-a--first']);
+
+    const added = join(dir, 'b.stories.tsx');
+    writeFileSync(added, story('ui/A', 'First'));
+    const colliding = await index.update(added, 'add', resolveImport);
+    expect(colliding).toMatchObject({ indexChanged: false, importablesChanged: true });
+
+    writeFileSync(added, story('ui/A', 'Second'));
+    const unique = await index.update(added, 'change', resolveImport);
+    expect(unique?.index.map((e) => e.id)).toEqual(['ui-a--first', 'ui-a--second']);
+    expect(unique).toMatchObject({ indexChanged: true, importablesChanged: false });
+  });
+
   it('skips a dangling symlink the story globs match', () => {
     const { index } = indexIn({ 'a.stories.tsx': story('ui/A', 'First') });
     symlinkSync(join(dir, 'gone.tsx'), join(dir, 'dangling.stories.tsx'));
@@ -110,6 +125,28 @@ describe('createStoryIndex settle', () => {
     await settling;
     expect([...index.files().keys()]).toEqual([]);
     expect(errors).toEqual([]);
+  });
+
+  it('re-decides a story when an added file takes over an import that resolved to a directory index', async () => {
+    dir = realpathSync(mkdtempSync(join(tmpdir(), 'forge-story-index-')));
+    writeFileSync(join(dir, 'forge.ts'), 'export function meta(m) { return m; }\nexport function story(s) { return s; }\n');
+    mkdirSync(join(dir, 'helper'));
+    writeFileSync(join(dir, 'helper', 'index.ts'), 'export function meta(m) { return m; }\nexport function story(s) { return s; }\n');
+    writeFileSync(join(dir, 'a.stories.tsx'), "import { meta, story } from './helper';\nexport default meta({ title: 'ui/A' });\nexport const First = story({});\n");
+    const index = createStoryIndex({ stories: ['*.stories.tsx'], root: () => dir, logger: () => undefined, logError: () => {} });
+    const resolving = async (spec: string) => {
+      if (spec === '@weasel-js/forge') return join(dir, 'forge.ts');
+      if (spec !== './helper') return null;
+      return existsSync(join(dir, 'helper.ts')) ? join(dir, 'helper.ts') : join(dir, 'helper', 'index.ts');
+    };
+    await index.settleAll(resolving);
+    const before = index.index().map((e) => e.title);
+    expect(before).not.toEqual(['ui/A']);
+
+    const shadowing = join(dir, 'helper.ts');
+    writeFileSync(shadowing, "export { meta, story } from '@weasel-js/forge';\n");
+    await index.update(shadowing, 'add', resolving);
+    expect(index.index().map((e) => e.title)).toEqual(['ui/A']);
   });
 
   it('keeps the newer answer when an older re-decision of the same story finishes after it', async () => {

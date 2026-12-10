@@ -207,6 +207,7 @@ export function withTypedoc(
     return {
       ...row,
       ...(found.description ? { description: found.description } : {}),
+      ...(found.deprecated !== undefined ? { deprecated: found.deprecated } : {}),
       ...(found.inheritedFrom ? { inheritedFrom: found.inheritedFrom } : {}),
       ...(found.signatures.length > 1 ? { overloads: found.signatures.slice(1) } : {}),
     };

@@ -75,7 +75,7 @@ export interface TdReflection {
   name: string;
   variant?: string;
   kind: number;
-  flags?: { isOptional?: boolean; isReadonly?: boolean; isRest?: boolean };
+  flags?: { isOptional?: boolean; isReadonly?: boolean; isRest?: boolean; isAbstract?: boolean; isConst?: boolean };
   comment?: TdComment;
   sources?: { fileName: string }[];
   children?: TdReflection[];
@@ -89,6 +89,10 @@ export interface TdReflection {
   type?: TdType;
   /** A type parameter's default. */
   default?: TdType;
+  /** A type parameter's `in`, `out` or `in out`. */
+  varianceModifier?: 'in' | 'out' | 'in out';
+  /** A parameter's default, as source writes it. */
+  defaultValue?: string;
   inheritedFrom?: TdType;
   /** A project's package, when TypeDoc read one package. */
   packageName?: string;
@@ -96,6 +100,8 @@ export interface TdReflection {
   packageVersion?: string;
   /** A class's or interface's `extends`. */
   extendedTypes?: TdType[];
+  /** A re-export's (variant `reference`): the id of the reflection it names. */
+  target?: number;
 }
 
 /** Where an export is: the names of the modules it is in, outermost first, and its own name. */
@@ -117,21 +123,33 @@ export interface TdIndex {
   packageOf: Map<number, string>;
 }
 
+/** A scoped package's name, `@scope/name`, which TypeDoc names each package's module by when it reads several. */
+const SCOPED_PACKAGE = /^@[^/\s]+\/[^/\s]+$/;
+
 export function indexProject(project: TdReflection): TdIndex {
   const index: TdIndex = { byId: new Map(), exportOf: new Map(), exports: [], packageOf: new Map() };
+  const references: TdReflection[] = [];
   const walk = (container: TdReflection, modules: string[], prefix: string, pkg: string | undefined) => {
     for (const child of container.children ?? []) {
       if (child.kind === Kind.Module) {
-        const own = modules.length === 0 && child.packageVersion !== undefined ? child.name : pkg;
+        // A package's version is optional, but a module named for a file never takes a scoped package's form.
+        const named = child.packageVersion !== undefined || SCOPED_PACKAGE.test(child.name);
+        const own = modules.length === 0 && named ? child.name : pkg;
         walk(child, [...modules, child.name], '', own);
         continue;
       }
       const name = prefix + child.name;
       if (child.kind === Kind.Namespace) {
+        // A link may name the namespace itself, which has a page of its own.
+        index.byId.set(child.id, child);
+        index.exportOf.set(child.id, { modules, name });
         walk(child, modules, `${name}.`, pkg);
         continue;
       }
-      if (child.variant === 'reference') continue;
+      if (child.variant === 'reference') {
+        references.push(child);
+        continue;
+      }
       index.exports.push(child);
       if (pkg !== undefined) index.packageOf.set(child.id, pkg);
       const target = { modules, name };
@@ -142,6 +160,17 @@ export function indexProject(project: TdReflection): TdIndex {
     }
   };
   walk(project, [], '', project.packageName);
+  // A link to a re-export goes to the page of what it re-exports, which may itself be a re-export.
+  for (let linked = true; linked; ) {
+    linked = false;
+    for (const reference of references) {
+      const to = reference.target === undefined ? undefined : index.exportOf.get(reference.target);
+      if (to && !index.exportOf.has(reference.id)) {
+        index.exportOf.set(reference.id, to);
+        linked = true;
+      }
+    }
+  }
   return index;
 }
 
@@ -152,9 +181,11 @@ function reflectionsUnder(value: unknown, found: TdReflection[] = []): TdReflect
   } else if (value && typeof value === 'object') {
     const record = value as Record<string, unknown>;
     if (typeof record.id === 'number' && typeof record.variant === 'string') found.push(record as unknown as TdReflection);
+    // A reference's `target` names some other reflection, and only what is nested here belongs to this one; a type
+    // operator's `target` is its operand, nested here.
+    const named = record.type === 'reference' || record.variant === 'reference';
     for (const key of Object.keys(record)) {
-      // A type's `target` names some other reflection; only what is nested here belongs to this one.
-      if (key !== 'target') reflectionsUnder(record[key], found);
+      if (key !== 'target' || !named) reflectionsUnder(record[key], found);
     }
   }
   return found;

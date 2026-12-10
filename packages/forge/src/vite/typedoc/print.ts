@@ -97,7 +97,7 @@ const isSignature = (declaration: TdReflection | undefined): boolean =>
 function reflectionText(declaration: TdReflection | undefined): string {
   if (!declaration) return '{}';
   const [signature] = declaration.signatures ?? [];
-  if (signature && isSignature(declaration)) return signatureText(signature);
+  if (signature && isSignature(declaration)) return signatureParts(signature, ' => ', declaration.flags?.isAbstract);
   const members = [
     ...(declaration.signatures ?? []).map((s) => signatureParts(s, ': ')),
     ...(declaration.indexSignatures ?? []).map(indexSignatureText),
@@ -135,21 +135,28 @@ function indexSignatureText(signature: TdReflection): string {
   return `${readonly}[${key?.name ?? 'key'}: ${typeText(key?.type)}]: ${typeText(signature.type)}`;
 }
 
-/** A signature's `new`, type parameters and parameters, then `arrow` and its return type. */
-function signatureParts(signature: TdReflection, arrow: string): string {
-  const construct = signature.kind === Kind.ConstructorSignature ? 'new ' : '';
+/**
+ * A signature's `new`, type parameters and parameters, then `arrow` and its return type. A constructor type's
+ * `abstract` is on its signature, or on the type literal holding it.
+ */
+function signatureParts(signature: TdReflection, arrow: string, abstract = false): string {
+  const construct = signature.kind === Kind.ConstructorSignature ? `${abstract || signature.flags?.isAbstract ? 'abstract ' : ''}new ` : '';
   const generics = signature.typeParameters?.length ? `<${signature.typeParameters.map(typeParameterText).join(', ')}>` : '';
-  const params = (signature.parameters ?? []).map(
-    (p) => `${p.flags?.isRest ? '...' : ''}${p.name}${p.flags?.isOptional ? '?' : ''}: ${typeText(p.type)}`,
-  );
+  const parameters = signature.parameters ?? [];
+  // A parameter with a default may be left out, as TypeScript prints it, unless a required one follows it.
+  const required = parameters.reduce((last, p, i) => (!p.flags?.isOptional && !p.flags?.isRest && p.defaultValue === undefined ? i : last), -1);
+  const optional = (p: TdReflection, i: number) => p.flags?.isOptional || (p.defaultValue !== undefined && i > required);
+  const params = parameters.map((p, i) => `${p.flags?.isRest ? '...' : ''}${p.name}${optional(p, i) ? '?' : ''}: ${typeText(p.type)}`);
   return `${construct}${generics}(${params.join(', ')})${arrow}${typeText(signature.type)}`;
 }
 
 /** A call or construct signature, arrow style. */
 export const signatureText = (signature: TdReflection): string => signatureParts(signature, ' => ');
 
-const typeParameterText = (t: TdReflection): string =>
-  `${t.name}${t.type ? ` extends ${typeText(t.type)}` : ''}${t.default ? ` = ${typeText(t.default)}` : ''}`;
+const typeParameterText = (t: TdReflection): string => {
+  const modifiers = `${t.flags?.isConst ? 'const ' : ''}${t.varianceModifier ? `${t.varianceModifier} ` : ''}`;
+  return `${modifiers}${t.name}${t.type ? ` extends ${typeText(t.type)}` : ''}${t.default ? ` = ${typeText(t.default)}` : ''}`;
+};
 
 /** How a comment's `{@link}` targets become hrefs. */
 export interface Linker {

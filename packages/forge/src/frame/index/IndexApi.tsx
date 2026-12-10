@@ -47,6 +47,11 @@ function InheritedFrom({ from }: { from: string | undefined }) {
   );
 }
 
+/** A prop's or member's `@deprecated` line, its text where the tag has one. */
+function Deprecated({ text }: { text: string | undefined }) {
+  return text === undefined ? null : <p className="fg-index-api__deprecated">{text ? `Deprecated: ${text}` : 'Deprecated'}</p>;
+}
+
 function PropEntry({ prop, types }: { prop: ApiProp; types: Types }) {
   return (
     <Entry name={prop.name} badge={prop.required ? 'required' : undefined} loud={prop.required}>
@@ -58,9 +63,7 @@ function PropEntry({ prop, types }: { prop: ApiProp; types: Types }) {
           Default: <code>{prop.default}</code>
         </p>
       )}
-      {prop.deprecated === undefined ? null : (
-        <p className="fg-index-api__deprecated">{prop.deprecated ? `Deprecated: ${prop.deprecated}` : 'Deprecated'}</p>
-      )}
+      <Deprecated text={prop.deprecated} />
       {prop.description ? <Description text={prop.description} className="fg-index-api__description" /> : null}
       <InheritedFrom from={prop.inheritedFrom} />
     </Entry>
@@ -75,6 +78,7 @@ function MemberEntry({ member, types }: { member: ApiMember; types: Types }) {
           <TypeText text={signature} types={types} />
         </code>
       ))}
+      <Deprecated text={member.deprecated} />
       {member.description ? <Description text={member.description} className="fg-index-api__description" /> : null}
       <InheritedFrom from={member.inheritedFrom} />
     </Entry>

@@ -16,3 +16,9 @@ export const filesOf = (symbol: ts.Symbol): string[] =>
 
 export const docOf = ({ tsm, checker }: ApiReading, symbol: ts.Symbol): string =>
   tsm.displayPartsToString(symbol.getDocumentationComment(checker)).replace(/\s+/g, ' ').trim();
+
+/** The text of `symbol`'s first JSDoc tag among `names`, empty for a bare tag; undefined where it has none. */
+export function tagText({ tsm, checker }: ApiReading, symbol: ts.Symbol, names: readonly string[]): string | undefined {
+  const tag = symbol.getJsDocTags(checker).find((t) => names.includes(t.name));
+  return tag ? tsm.displayPartsToString(tag.text).trim() : undefined;
+}

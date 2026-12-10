@@ -2,6 +2,7 @@ import type { ResolveImport } from './componentGraph.ts';
 import { foreignStories } from './foreignStories.ts';
 import type { ForeignCallee } from './indexFile.ts';
 import type { ForeignStories } from './nativeExports.ts';
+import { packageRootOf } from './packageName.ts';
 import { createTracer } from './trace.ts';
 
 export interface WrapperResolution {
@@ -13,6 +14,8 @@ export interface WrapperResolution {
   reads: Set<string>;
   /** Whether an import on the way resolved to nothing, so a file added later could change the answer. */
   unresolved: boolean;
+  /** Each path an import on the way was resolved from, as `importBase` reads it, so a file added there can change the answer. */
+  bases: Set<string>;
 }
 
 export const NO_FOREIGN: ForeignStories = { values: {}, calls: {}, reexports: {}, specs: {} };
@@ -38,22 +41,33 @@ export function createWrapperResolver(read: (file: string) => string) {
     const readFile = code === undefined ? read : (path: string) => (path === file ? code : read(path));
     const wrappers = new Map<string, 'meta' | 'story'>();
     const direct = [...(trace.info(file)?.imports.values() ?? [])].some((imp) => imp.spec === '@weasel-js/forge');
-    if (callees.length === 0 && !direct) return { wrappers, foreign: NO_FOREIGN, reads: trace.reads, unresolved: false };
+    if (callees.length === 0 && !direct) return { wrappers, foreign: NO_FOREIGN, reads: trace.reads, unresolved: false, bases: trace.bases };
     const forge = await trace.target('@weasel-js/forge', file);
     const own = new Map<string, 'meta' | 'story'>();
-    if (forge) {
+    const installed = new Set<string>();
+    /** Adds the `meta` and `story` of the forge installation `entry` is, once per installation. */
+    const install = async (entry: string, dir: string) => {
+      if (installed.has(dir)) return;
+      installed.add(dir);
       for (const name of ['meta', 'story'] as const) {
-        const key = await trace.declaring(forge, name);
+        const key = await trace.declaring(entry, name);
         if (key) own.set(key, name);
       }
-      for (const callee of callees) {
-        const from = await trace.target(callee.spec, file);
-        const key = from ? await trace.declaring(from, callee.imported) : null;
-        const kind = key ? own.get(key) : undefined;
-        if (kind) wrappers.set(callee.local, kind);
-      }
+    };
+    if (forge) await install(forge, packageRootOf(forge)?.dir ?? forge);
+    for (const callee of callees) {
+      const from = await trace.target(callee.spec, file);
+      const key = from ? await trace.declaring(from, callee.imported) : null;
+      if (!key) continue;
+      // A linked helper may hold its own forge, whose `meta` and `story` the runtime accepts by their shared brand.
+      const declaring = key.slice(0, key.lastIndexOf('#'));
+      const pkg = own.has(key) ? null : packageRootOf(declaring);
+      const other = pkg?.name === '@weasel-js/forge' ? await trace.target('@weasel-js/forge', declaring) : null;
+      if (pkg && other) await install(other, pkg.dir);
+      const kind = own.get(key);
+      if (kind) wrappers.set(callee.local, kind);
     }
-    const foreign = forge ? await foreignStories(file, wrappers, own, trace, readFile) : NO_FOREIGN;
-    return { wrappers, foreign, reads: trace.reads, unresolved: trace.unresolved };
+    const foreign = own.size > 0 ? await foreignStories(file, wrappers, own, trace, readFile) : NO_FOREIGN;
+    return { wrappers, foreign, reads: trace.reads, unresolved: trace.unresolved, bases: trace.bases };
   };
 }

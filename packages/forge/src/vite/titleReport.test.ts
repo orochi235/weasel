@@ -15,7 +15,7 @@ const entry = (title: string, file: string, exportName = 'Default'): IndexEntry 
 describe('titleReport', () => {
   it('passes titles whose last segment is one word, spaces earlier in the title included', () => {
     const entries = [entry('ui/Bar', '/r/Bar.stories.tsx'), entry('ui/Bar', '/r/lab/BarArc.stories.tsx', 'OnAnArc'), entry('ui/Some group/Tabs', '/r/Tabs.stories.tsx')];
-    expect(titleReport(entries, '/r')).toEqual({ lines: ['2 titles, each ending in a component name, and no story id declared twice'], ok: true });
+    expect(titleReport(entries, '/r')).toEqual({ lines: ['2 titles, each ending in a component name, and no story id declared more than once'], ok: true });
   });
 
   it('fails a last segment holding whitespace, once per file, with the path under root', () => {
@@ -41,7 +41,14 @@ describe('titleReport', () => {
   it('fails two files under one title exporting the same name', () => {
     const { lines, ok } = titleReport([entry('ui/Bar', '/r/Bar.stories.tsx', 'Lab'), entry('ui/Bar', '/r/lab/BarArc.stories.tsx', 'Lab')], '/r');
     expect(ok).toBe(false);
-    expect(lines).toEqual(['ui-bar--lab  declared by Bar.stories.tsx, lab/BarArc.stories.tsx', '1 story id is declared twice. Rename one of each pair\'s exports.']);
+    expect(lines).toEqual(['ui-bar--lab  declared by Bar.stories.tsx, lab/BarArc.stories.tsx', '1 story id is declared more than once. Rename exports until each id is declared once.']);
+  });
+
+  it('asks for every declaration of an id but one renamed when three files share it', () => {
+    const entries = ['a', 'b', 'c'].map((name) => entry('ui/Bar', `/r/${name}.stories.tsx`, 'Lab'));
+    const warn = vi.fn();
+    warnShared(entries, '/r', { warn } as unknown as Logger);
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/a\.stories\.tsx, b\.stories\.tsx, c\.stories\.tsx; .*Rename all but one of the exports/));
   });
 });
 

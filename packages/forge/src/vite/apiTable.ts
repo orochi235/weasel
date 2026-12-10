@@ -1,7 +1,7 @@
 import { basename, relative, sep } from 'node:path';
 import type ts from 'typescript';
 import type { ApiInherited, ApiProp, ApiRef, ApiTable } from '../story/api.ts';
-import { type ApiReading, docOf, filesOf } from './apiReading.ts';
+import { type ApiReading, docOf, filesOf, tagText } from './apiReading.ts';
 import { refOf } from './apiRef.ts';
 import { propsOf } from './componentProps.ts';
 import { packageNameOf, packageRootOf } from './packageName.ts';
@@ -105,10 +105,6 @@ function componentOf(tsm: typeof ts, declaration: ts.Declaration | undefined): P
   return anonymous ? { component: { name: 'default', file } } : {};
 }
 
-function tagText({ tsm, checker }: ApiReading, symbol: ts.Symbol, names: readonly string[]): string | undefined {
-  const tag = symbol.getJsDocTags(checker).find((t) => names.includes(t.name));
-  return tag ? tsm.displayPartsToString(tag.text).trim() : undefined;
-}
 
 function propEntry(reading: ApiReading, prop: ts.Symbol, destructured: string | undefined): ApiProp {
   const entry: ApiProp = {

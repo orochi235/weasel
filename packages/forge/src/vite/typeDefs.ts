@@ -35,30 +35,109 @@ export const createTypeDefs = (): TypeDefs => ({ defs: new Map(), seen: new Map(
  */
 export function addTypeDefs(reading: TypeDefReading, from: ts.Node, text: string, into: TypeDefs): void {
   const { tsm, checker } = reading;
-  const names = [...referencedNames(tsm, text)].filter((name) => into.seen.get(name) !== null);
-  if (names.length === 0) return;
-  const scope = checker.getSymbolsInScope(from, tsm.SymbolFlags.Type | tsm.SymbolFlags.Alias);
-  for (const name of names) {
-    let symbol = scope.find((s) => s.getName() === name);
-    if (symbol && symbol.flags & tsm.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
+  const references = [...referencesIn(tsm, text)].filter(([name]) => into.seen.get(name) !== null);
+  if (references.length === 0) return;
+  const scope = checker.getSymbolsInScope(from, tsm.SymbolFlags.Type | tsm.SymbolFlags.Alias | tsm.SymbolFlags.Namespace);
+  for (const [name, spec] of references) {
+    const [head = '', ...rest] = name.split('.');
+    const symbol =
+      spec === undefined
+        ? memberNamed(reading, scope.find((s) => s.getName() === head), rest)
+        : memberNamed(reading, importedModule(reading, from, spec), [head, ...rest]);
     if (symbol) addTypeDef(reading, symbol, into, name);
   }
 }
 
-/** The names a type's text refers to as types: the head of each reference, never a property key or a string. */
-function referencedNames(tsm: typeof ts, text: string): Set<string> {
-  const file = tsm.createSourceFile('type.ts', `type T = ${text};`, tsm.ScriptTarget.Latest, false, tsm.ScriptKind.TS);
-  const names = new Set<string>();
-  const add = (name: ts.EntityName | ts.Expression) => {
-    while (tsm.isQualifiedName(name) || tsm.isPropertyAccessExpression(name)) name = tsm.isQualifiedName(name) ? name.left : name.expression;
-    if (tsm.isIdentifier(name)) names.add(name.text);
-  };
+/** What `segments` name in turn from `start`, each among the exports of the namespace or module before it, every
+ *  import alias followed: `Options` from the module `Models` names. */
+function memberNamed({ tsm, checker }: TypeDefReading, start: ts.Symbol | undefined, segments: readonly string[]): ts.Symbol | undefined {
+  const unaliased = (symbol: ts.Symbol | undefined) => (symbol && symbol.flags & tsm.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol);
+  let symbol = unaliased(start);
+  for (const segment of segments) {
+    if (!symbol) return undefined;
+    const exports = symbol.flags & tsm.SymbolFlags.Module ? checker.getExportsOfModule(symbol) : [...(symbol.exports?.values() ?? [])];
+    symbol = unaliased(exports.find((s) => s.getName() === segment));
+  }
+  return symbol;
+}
+
+/** The module an `import('spec')` type written in `from`'s declaration resolves to. */
+function importedModule({ tsm, checker }: TypeDefReading, from: ts.Node, spec: string): ts.Symbol | undefined {
+  if (tsm.isSourceFile(from)) return undefined;
+  let found: ts.Symbol | undefined;
   const visit = (node: ts.Node): void => {
-    if (tsm.isTypeReferenceNode(node)) add(node.typeName);
-    else if (tsm.isExpressionWithTypeArguments(node)) add(node.expression);
+    if (found) return;
+    if (tsm.isImportTypeNode(node) && tsm.isLiteralTypeNode(node.argument) && tsm.isStringLiteral(node.argument.literal) && node.argument.literal.text === spec) {
+      found = checker.getSymbolAtLocation(node.argument.literal);
+    }
     tsm.forEachChild(node, visit);
   };
-  visit(file);
+  visit(from);
+  return found;
+}
+
+/**
+ * The names a type's text refers to as types, a qualified one whole (`Models.Options`), each with the module an
+ * `import('…')` type names it from: never a property key, a string, or a type parameter the text itself binds
+ * (`<T>(value: T) => T`, `{ [K in Keys]: … }`, `infer U`).
+ */
+function referencesIn(tsm: typeof ts, text: string): Map<string, string | undefined> {
+  const file = tsm.createSourceFile('type.ts', `type T = ${text};`, tsm.ScriptTarget.Latest, false, tsm.ScriptKind.TS);
+  const names = new Map<string, string | undefined>();
+  const dotted = (name: ts.EntityName | ts.Expression): { head: ts.Node; text: string } => {
+    const segments: string[] = [];
+    while (tsm.isQualifiedName(name) || tsm.isPropertyAccessExpression(name)) {
+      segments.unshift(tsm.isQualifiedName(name) ? name.right.text : name.name.text);
+      name = tsm.isQualifiedName(name) ? name.left : name.expression;
+    }
+    return { head: name, text: tsm.isIdentifier(name) ? [name.text, ...segments].join('.') : '' };
+  };
+  const add = (name: ts.EntityName | ts.Expression, bound: ReadonlySet<string>) => {
+    const { head, text } = dotted(name);
+    if (tsm.isIdentifier(head) && !bound.has(head.text)) names.set(text, undefined);
+  };
+  const visit = (node: ts.Node, outer: ReadonlySet<string>): void => {
+    const binds = boundBy(tsm, node);
+    const bound = binds.length === 0 ? outer : new Set([...outer, ...binds]);
+    if (tsm.isTypeReferenceNode(node)) add(node.typeName, bound);
+    else if (tsm.isExpressionWithTypeArguments(node)) add(node.expression, bound);
+    else if (tsm.isImportTypeNode(node) && node.qualifier && tsm.isLiteralTypeNode(node.argument) && tsm.isStringLiteral(node.argument.literal)) {
+      names.set(dotted(node.qualifier).text, node.argument.literal.text);
+    }
+    if (tsm.isConditionalTypeNode(node)) {
+      const inferred = new Set([...bound, ...inferredBy(tsm, node.extendsType)]);
+      visit(node.checkType, bound);
+      visit(node.extendsType, bound);
+      visit(node.trueType, inferred);
+      visit(node.falseType, bound);
+      return;
+    }
+    tsm.forEachChild(node, (child) => visit(child, bound));
+  };
+  // The alias `T` wrapping the text binds nothing the text can see.
+  tsm.forEachChild(file, (statement) => {
+    if (tsm.isTypeAliasDeclaration(statement)) visit(statement.type, new Set());
+  });
+  return names;
+}
+
+/** The type parameters `node` declares for the types inside it: a signature's, or a mapped type's key. */
+function boundBy(tsm: typeof ts, node: ts.Node): string[] {
+  if (tsm.isMappedTypeNode(node)) return [node.typeParameter.name.text];
+  if (tsm.isFunctionTypeNode(node) || tsm.isConstructorTypeNode(node) || tsm.isMethodSignature(node) || tsm.isCallSignatureDeclaration(node) || tsm.isConstructSignatureDeclaration(node)) {
+    return (node.typeParameters ?? []).map((parameter) => parameter.name.text);
+  }
+  return [];
+}
+
+/** The names `infer` declares in a conditional type's `extends` clause, which its true branch sees. */
+function inferredBy(tsm: typeof ts, node: ts.Node): string[] {
+  const names: string[] = [];
+  const visit = (at: ts.Node): void => {
+    if (tsm.isInferTypeNode(at)) names.push(at.typeParameter.name.text);
+    tsm.forEachChild(at, visit);
+  };
+  visit(node);
   return names;
 }
 

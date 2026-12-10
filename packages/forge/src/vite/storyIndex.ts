@@ -8,6 +8,7 @@ import type { ResolveImport } from './componentGraph.ts';
 import { foreignCallees, type UnreadExport } from './indexFile.ts';
 import { indexStory } from './indexStory.ts';
 import { isStoryFile } from './storyGlob.ts';
+import { importBase } from './trace.ts';
 import { warnShared } from './titleReport.ts';
 import { createWrapperResolver, sameResolution, type WrapperResolution } from './wrappers.ts';
 
@@ -22,9 +23,14 @@ export interface StoryIndexOptions {
   onRead?(files: ReadonlySet<string>): void;
 }
 
-/** What an update did to the index: the new index, and whether the set of files with stories changed. */
+/**
+ * What an update did: the new index and whether it changed, and whether the set of files with stories changed. Either
+ * can change alone: a file whose only story id another file already declares adds an importable file to an unchanged
+ * index.
+ */
 export interface IndexUpdate {
   index: IndexEntry[];
+  indexChanged: boolean;
   importablesChanged: boolean;
 }
 
@@ -47,6 +53,29 @@ const unreadMessage = (what: UnreadExport, file: string): string =>
     ? `[forge] ${file}: its meta is re-exported, so its title, includeStories and excludeStories are not read; declare the meta in this file`
     : `[forge] ${file}: stories re-exported by export * are not listed; export them by name`;
 
+/** The files the story globs match under `root`, each once. */
+function storyFilesIn(root: string, stories: readonly string[]): string[] {
+  const files = stories.flatMap((pattern) =>
+    globSync(pattern, { cwd: root, exclude: (name) => basename(String(name)) === 'node_modules' })
+      .map((f) => posixResolve(root, f))
+      // A failed story run leaves `__screenshots__/<file>.stories.tsx/` directories that match the globs.
+      .filter((f) => statSync(f, { throwIfNoEntry: false })?.isFile() === true)
+      .sort(),
+  );
+  return [...new Set(files)];
+}
+
+/**
+ * The story files whose wrappers `event` on `file` can change: each that read it, and on an add, each with an import
+ * that resolved to nothing or that the added file can take over (`helper.ts` beside `helper/index.ts`).
+ */
+function storiesThrough(wrappersOf: ReadonlyMap<string, WrapperResolution>, file: string, event: 'add' | 'change' | 'unlink'): string[] {
+  const base = importBase(file);
+  return [...wrappersOf]
+    .filter(([story, { reads, unresolved, bases }]) => story !== file && (reads.has(file) || (event === 'add' && (unresolved || bases.has(base)))))
+    .map(([story]) => story);
+}
+
 /** Reads the story files `options.stories` matches into the index, on first use. */
 export function createStoryIndex(options: StoryIndexOptions): StoryIndex {
   const { stories, root, logger, logError, onRead } = options;
@@ -58,16 +87,6 @@ export function createStoryIndex(options: StoryIndexOptions): StoryIndex {
   let decided = 0;
   let settledAll: Promise<void> | null = null;
 
-  const glob = (): string[] => {
-    const files = stories.flatMap((pattern) =>
-      globSync(pattern, { cwd: root(), exclude: (name) => basename(String(name)) === 'node_modules' })
-        .map((f) => posixResolve(root(), f))
-        // A failed story run leaves `__screenshots__/<file>.stories.tsx/` directories that match the globs.
-        .filter((f) => statSync(f, { throwIfNoEntry: false })?.isFile() === true)
-        .sort(),
-    );
-    return [...new Set(files)];
-  };
   const matches = (file: string): boolean => isStoryFile(root(), file, stories);
   /** Per story file, the source its unread exports were last warned of, so a re-read of the same source is quiet. */
   const warnedAt = new Map<string, string>();
@@ -85,7 +104,7 @@ export function createStoryIndex(options: StoryIndexOptions): StoryIndex {
   /** A file that fails to parse stays in the map with no entries, so an edit that fixes it re-indexes it. */
   const files = (): Map<string, IndexEntry[]> => {
     byFile ??= new Map(
-      glob().map((file) => {
+      storyFilesIn(root(), stories).map((file) => {
         try {
           return [file, read(file)];
         } catch (err) {
@@ -138,9 +157,7 @@ export function createStoryIndex(options: StoryIndexOptions): StoryIndex {
   const update: StoryIndex['update'] = async (file, event, resolveImport) => {
     const current = files();
     const own = event === 'add' ? matches(file) : current.has(file);
-    const through = [...wrappersOf]
-      .filter(([story, { reads, unresolved }]) => story !== file && (reads.has(file) || (event === 'add' && unresolved)))
-      .map(([story]) => story);
+    const through = storiesThrough(wrappersOf, file, event);
     if (!own && through.length === 0) return null;
 
     const before = JSON.stringify(index());
@@ -156,8 +173,9 @@ export function createStoryIndex(options: StoryIndexOptions): StoryIndex {
     }
     await settle([...(own && event !== 'unlink' ? [file] : []), ...through], resolveImport);
     const next = index();
-    if (JSON.stringify(next) === before) return null;
-    return { index: next, importablesChanged: importable() !== importableBefore };
+    const indexChanged = JSON.stringify(next) !== before;
+    const importablesChanged = importable() !== importableBefore;
+    return indexChanged || importablesChanged ? { index: next, indexChanged, importablesChanged } : null;
   };
 
   return {

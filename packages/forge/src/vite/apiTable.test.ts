@@ -44,6 +44,7 @@ export interface ChartHandle {
   toModel(pt: Point): Point;
   readonly width: number;
   label: string;
+  /** @deprecated use clear */
   reset?(): void;
   note?: string;
 }
@@ -254,8 +255,9 @@ export const Input = (_props: InputProps) => null;
     expect(prop(api('field'), 'aria-label')?.default).toBe("'Field'");
   });
 
-  it('marks a deprecated prop', () => {
+  it('marks a deprecated prop and a deprecated ref member', () => {
     expect(prop(api('chart'), 'loud')?.deprecated).toBe('use tone');
+    expect(api('chart')?.ref?.members.find((m) => m.name === 'reset')?.deprecated).toBe('use clear');
   });
 
   it('collapses props declared in skipped files', () => {
@@ -271,7 +273,7 @@ export const Input = (_props: InputProps) => null;
       { name: 'toModel', kind: 'method', signature: '(pt: Point) => Point', readonly: false, description: 'Maps a plot point to the model.' },
       { name: 'width', kind: 'property', signature: 'number', readonly: true },
       { name: 'label', kind: 'property', signature: 'string', readonly: false },
-      { name: 'reset', kind: 'method', signature: '() => void', readonly: false },
+      { name: 'reset', kind: 'method', signature: '() => void', readonly: false, deprecated: 'use clear' },
       { name: 'note', kind: 'property', signature: 'string', readonly: false },
     ]);
     expect(prop(table, 'ref')).toBeUndefined();

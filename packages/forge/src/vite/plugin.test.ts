@@ -202,7 +202,8 @@ describe('forge vite plugin, served apart from the shared fixture', () => {
     root = undefined;
   });
 
-  const start = async (files: Record<string, string>, config: InlineConfig = {}) => {
+  /** `writes: false` for a test that writes nothing once the server is up, so it needs no file events to arrive. */
+  const start = async (files: Record<string, string>, config: InlineConfig = {}, { writes = true } = {}) => {
     const dir = realpathSync(mkdtempSync(join(tmpdir(), 'forge-plugin-')));
     root = dir;
     for (const [name, code] of Object.entries(files)) {
@@ -219,7 +220,7 @@ describe('forge vite plugin, served apart from the shared fixture', () => {
       logLevel: 'silent',
       ...config,
     });
-    await watching(server, dir);
+    if (writes) await watching(server, dir);
     return { dir, server };
   };
 
@@ -247,6 +248,7 @@ describe('forge vite plugin, served apart from the shared fixture', () => {
     await start(
       { 'a.stories.tsx': story('ui/A', 'First') },
       { plugins: [forge({ stories: ['*.stories.tsx'] }), watchProbe({ probe })], server: { middlewareMode: true, watch: {} } },
+      { writes: false },
     );
     await vi.waitFor(() => expect(probe).toHaveBeenCalledTimes(1));
   });

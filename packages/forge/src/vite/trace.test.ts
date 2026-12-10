@@ -68,6 +68,22 @@ describe('a name more than one export * answers for', () => {
   });
 });
 
+describe('a name ambiguous in a module an outer export * reaches', () => {
+  const files: Record<string, string> = {
+    '/outer.ts': "export * from './inner';\nexport * from './third';\n",
+    '/inner.ts': "export * from './a';\nexport * from './b';\n",
+    '/a.ts': 'export function meta() {}\n',
+    '/b.ts': 'export function meta() {}\n',
+    '/third.ts': "export { meta } from './forge';\n",
+    '/forge.ts': 'export function meta() {}\n',
+  };
+  const trace = () => createTracer((file) => files[file]!)(async (spec) => `/${spec.slice(2)}.ts`);
+
+  it('is ambiguous in the outer module too, not answered by its other export *', async () => {
+    expect(await trace().declaring('/outer.ts', 'meta')).toBeNull();
+  });
+});
+
 describe('local aliases', () => {
   const files: Record<string, string> = {
     '/helper.ts': [

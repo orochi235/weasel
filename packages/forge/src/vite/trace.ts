@@ -1,3 +1,4 @@
+import { posix } from 'node:path';
 import type { ResolveImport } from './componentGraph.ts';
 import { type ModuleInfo, moduleInfo } from './moduleInfo.ts';
 
@@ -5,12 +6,19 @@ import { type ModuleInfo, moduleInfo } from './moduleInfo.ts';
 export interface Trace {
   reads: Set<string>;
   unresolved: boolean;
+  /** Each path a resolved import of a project file named, as `importBase` reads it, which a file added there can shadow. */
+  bases: Set<string>;
   info(file: string): ModuleInfo | null;
   /** The file `spec` names from `importer`, or null for nothing, or for a virtual module. */
   target(spec: string, importer: string): Promise<string | null>;
   /** `file#local` for the binding `name` exported from `at` is declared as, through imports and re-exports. */
   declaring(at: string, name: string): Promise<string | null>;
 }
+
+/** A name more than one `export *` declares differently: unlike a missing one, it hides every other `export *`'s answer. */
+const AMBIGUOUS = Symbol('ambiguous');
+/** What a name is declared as: `file#local`, nothing, or ambiguous. */
+type Declared = string | null | typeof AMBIGUOUS;
 
 /**
  * Follows imports and re-exports to the binding a name was declared as. Each file is parsed once per tracer; `entry`,
@@ -47,15 +55,21 @@ export function createTracer(read: (file: string) => string): (resolve: ResolveI
     const trace: Trace = {
       reads: new Set(),
       unresolved: false,
+      bases: new Set(),
       info: infoFor,
       async target(spec, importer) {
         const id = (await resolve(spec, importer).catch(() => null))?.split('?')[0];
         if (!id) trace.unresolved = true;
+        if (/^\.\.?(\/|$)/.test(spec)) trace.bases.add(importBase(posix.join(posix.dirname(importer), spec)));
+        if (id && !id.startsWith('\0') && !id.split('/').includes('node_modules')) trace.bases.add(importBase(id));
         return id && !id.startsWith('\0') ? id : null;
       },
-      declaring: (at, name) => declaring(at, name, 0, new Set()),
+      declaring: async (at, name) => {
+        const found = await declaring(at, name, 0, new Set());
+        return found === AMBIGUOUS ? null : found;
+      },
     };
-    const declaring = async (at: string, name: string, depth: number, seen: Set<string>): Promise<string | null> => {
+    const declaring = async (at: string, name: string, depth: number, seen: Set<string>): Promise<Declared> => {
       trace.reads.add(at);
       const mod = infoFor(at);
       if (!mod || depth > 32 || seen.has(`${at}#${name}`)) return null;
@@ -75,13 +89,16 @@ export function createTracer(read: (file: string) => string): (resolve: ResolveI
         return next ? declaring(next, exp.imported, depth + 1, seen) : null;
       }
       if (name === 'default') return null;
-      // A name two `export *` modules declare differently is ambiguous, and the module exports neither.
+      // A name two `export *` modules declare differently is ambiguous, and the module exports neither; so is one an
+      // `export *` module is ambiguous in, which JavaScript reports as ambiguous rather than missing.
       const found = new Set<string>();
       for (const spec of mod.stars) {
         const next = await trace.target(spec, at);
         const binding = next ? await declaring(next, name, depth + 1, seen) : null;
+        if (binding === AMBIGUOUS) return AMBIGUOUS;
         if (binding) found.add(binding);
       }
+      if (found.size > 1) return AMBIGUOUS;
       return found.size === 1 ? [...found][0]! : null;
     };
     return trace;
@@ -96,4 +113,12 @@ function unaliased(mod: ModuleInfo, local: string): string {
     local = mod.aliases.get(local)!;
   }
   return local;
+}
+
+/**
+ * The path an import naming `path` is resolved from, with a script extension or a trailing `/index.<ext>` removed: an
+ * added file whose own base it is (`helper.ts` beside `helper/index.ts`) can take the import over.
+ */
+export function importBase(path: string): string {
+  return path.replace(/\/index\.[cm]?[jt]sx?$/, '').replace(/\.[cm]?[jt]sx?$/, '').replace(/\/$/, '');
 }

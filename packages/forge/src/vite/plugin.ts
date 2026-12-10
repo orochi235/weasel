@@ -15,7 +15,7 @@ import { serveIssues } from './issues/endpoint.ts';
 import { servePages } from './servePages.ts';
 import { readShellFields } from './shellTitle.ts';
 import { createStoryIndex } from './storyIndex.ts';
-import { globBase } from './storyGlob.ts';
+import { globBases } from './storyGlob.ts';
 import { storybookShims } from './storybookShims.ts';
 import { invalidateVirtual, MODULES, PREFIX, virtualModules } from './virtualModules.ts';
 import { titleStandIn } from './componentOf.ts';
@@ -76,7 +76,7 @@ const isOutside = (root: string, path: string): boolean => /^\.\.(\/|$)/.test(po
 function watchSources(server: ViteDevServer, { files, stories, componentGraph, reindex, redeps, logError }: SourceWatch): void {
   // vite watches only its root, and a story added under a glob's directory outside it must still be reported.
   const { root } = server.config;
-  const outside = stories.map((pattern) => resolve(root, globBase(pattern))).filter((dir) => isOutside(root, dir));
+  const outside = stories.flatMap((pattern) => globBases(pattern).map((dir) => resolve(root, dir))).filter((dir) => isOutside(root, dir));
   server.watcher.add([...files, ...outside]);
   if (!server.config.plugins.some((p) => p.name === WATCH_PROBE)) void warnWhenWatchIsSilent(server);
   for (const event of ['add', 'change', 'unlink'] as const) {
@@ -155,12 +155,12 @@ export function forge(options: ForgeOptions): Plugin[] {
   /** Each open server's watch on git's refs, which the component history reads, oldest first. */
   const refWatches: (() => void)[] = [];
 
-  /** Re-reads a story file after `event` and pushes the index when it changed; true when it did. */
+  /** Re-reads a story file after `event` and pushes the index or the importers when either changed; true when one did. */
   async function reindex(server: ViteDevServer, file: string, event: 'add' | 'change' | 'unlink'): Promise<boolean> {
     const update = await stories.update(file, event, clientResolver(server));
     if (!update) return false;
     invalidateVirtual(server, ['index.js', 'importers.js']);
-    server.ws.send({ type: 'custom', event: 'forge:index', data: update.index });
+    if (update.indexChanged) server.ws.send({ type: 'custom', event: 'forge:index', data: update.index });
     // Nothing imports a file that was just added, so vite has no update of its own to hand the open page the importer.
     const importers = server.environments.client.moduleGraph.getModuleById(`\0${PREFIX}importers.js`);
     // Logged here, so a failed reload still lets the caller push the deps the new index needs.
