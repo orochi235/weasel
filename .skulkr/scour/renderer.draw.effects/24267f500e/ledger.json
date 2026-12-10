@@ -71,6 +71,17 @@
    "at": "2026-12-05T15:02:08.045Z",
    "matcher": "claude-opus-5-5",
    "findings": 9
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5509072,
+   "minutes": 3.7444333333333333,
+   "at": "2026-12-05T20:58:30.728Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
   }
  ],
  "defects": [
@@ -206,14 +217,16 @@
     2,
     3,
     4,
-    5
+    5,
+    6
    ],
    "sources": {
     "codex": [
      2,
      3,
      4,
-     5
+     5,
+     6
     ]
    },
    "fix": [
@@ -263,14 +276,16 @@
     2,
     3,
     4,
-    5
+    5,
+    6
    ],
    "sources": {
     "codex": [
      2,
      3,
      4,
-     5
+     5,
+     6
     ]
    }
   },
@@ -309,11 +324,13 @@
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2
+    2,
+    6
    ],
    "sources": {
     "codex": [
-     2
+     2,
+     6
     ]
    }
   },
@@ -359,13 +376,15 @@
    "sightings": [
     3,
     4,
-    5
+    5,
+    6
    ],
    "sources": {
     "codex": [
      3,
      4,
-     5
+     5,
+     6
     ]
    }
   },
@@ -515,6 +534,107 @@
      5
     ]
    }
+  },
+  {
+   "id": "D18",
+   "claim": "Whole-array uniform writes can pass WebGL the wrong typed-array class.",
+   "where": "packages/renderer/src/draw/customShader.ts:128 (setUniformArray)",
+   "severity": "low",
+   "scenario": "Use a Uint32Array of two values for a custom uniform declared as float[2]. Both types are accepted by the command API and the shape check passes. The WebGL path passes the Uint32Array straight to uniform1fv, whose typed-array overload requires Float32Array. WebGPU writes the numbers into float slots. The renderer should either convert to the declared type or reject the mismatch consistently.",
+   "size": "function",
+   "cause": "component count is checked without normalizing the array to the declared scalar type",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "An isolated group's alpha bias can make its offscreen allocation padding visible.",
+   "where": "packages/renderer/src/draw/groupEffects.ts:48 (effectsWindow)",
+   "severity": "medium",
+   "scenario": "Isolate a small rectangle in the middle of a large canvas, with a color matrix adding 0.5 to alpha and a nonzero red bias. The composite shader maps cleared texels to visible red, but the rect supplied to it is the content bound rounded up to a 64-pixel step. This produces a red block whose hard edge depends on allocation padding. The visible result should be independent of allocation padding, with the composite's scope determined by the group and its clip.",
+   "fix": [
+    "packages/renderer/src/paintedBounds.ts"
+   ],
+   "size": "function",
+   "cause": "window bounds assume the composite maps transparent pixels to transparent",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The paint-to-device matrix uses the horizontal backing scale for the vertical axis.",
+   "where": "packages/renderer/src/draw/gradient.ts:193 (spaceToDevice)",
+   "severity": "low",
+   "scenario": "A registered paint binds in screen units on a drawing 100×21 CSS pixels with DPR 1.25. The device rect is 125×26, so screen y=21 maps to device y=26. The supplied matrix maps it to 26.25. Paints using this matrix to snap to device pixels or size a texture bake receive the wrong Y coordinate or density.",
+   "size": "line",
+   "cause": "both axes use deviceWidth divided by widthCss",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Folding group alpha into a solid can bypass the shader's paint-alpha clamp.",
+   "where": "packages/renderer/src/draw/foldColor.ts:55 (foldColorInto)",
+   "severity": "low",
+   "scenario": "Draw a solid with authored opacity 1.5, such as an animated opacity that overshot 1, inside a group at alpha 0.5 with the identity color matrix. The batched draw gets alpha 0.75, but the standalone shader clamps the paint alpha to 1 before applying group alpha and gets 0.5. The two draw paths should agree.",
+   "size": "function",
+   "cause": "identity fast paths multiply by group alpha before clamping paint alpha",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A missing effect changes how overlapping children fade under group opacity.",
+   "where": "packages/renderer/src/draw/groupEffects.ts:152 (drawGroupWithEffects)",
+   "severity": "low",
+   "scenario": "Give a group alpha 0.5, two overlapping opaque rectangles, and an effect program id that was never registered. The renderer skips the pass but composites the already isolated children at alpha 0.5, so the upper rectangle alone determines the overlap color. The documented straight-through fallback would fade each child independently, leaving the lower rectangle visible in the overlap and producing alpha 0.75 there.",
+   "fix": [
+    "packages/renderer/src/draw.ts"
+   ],
+   "size": "function",
+   "cause": "effect availability is checked after the group enters isolation",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -578,5 +698,17 @@
   ]
  },
  "lines": 1359,
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "ddbdb16ed5f56421806b1afa93ec6aa9d46846b8",
+   "changed": true
+  }
+ ],
+ "reviewAt": "ddbdb16ed5f56421806b1afa93ec6aa9d46846b8",
  "firstArea": "renderer.draw_2"
 }

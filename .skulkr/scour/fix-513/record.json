@@ -1,0 +1,190 @@
+{
+ "run": 513,
+ "area": "renderer.draw.effects",
+ "commit": "5e7d671368c8ed34c41c8a89316304f59fc5701e",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 10,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T00:35:51.825Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "5e7d671368c8ed34c41c8a89316304f59fc5701e",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": true,
+     "files": [
+      "packages/renderer/src/draw/groupEffects.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/draw/groupEffects.ts",
+      "packages/renderer/src/draw/effects.ts",
+      "packages/renderer/src/retain/contentBounds.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": true,
+     "files": [
+      "packages/renderer/src/draw/idComposite.ts",
+      "packages/renderer/src/gpu/webgpu/wgsl/idComposite.ts",
+      "packages/renderer/src/draw/groupEffects.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/draw/idComposite.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/draw/customShader.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/draw/customShader.ts",
+      "packages/renderer/src/gpu/webgpu/wgsl/customPrelude.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/draw/foldColor.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/draw/gradient.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/paintedBounds.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/draw.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed f771b3781b (guided)",
+     "sha": "f771b3781b"
+    },
+    {
+     "id": "D11",
+     "verdict": "not fixed",
+     "line": "[D11] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 6926c49d78 (guided)",
+     "sha": "6926c49d78"
+    },
+    {
+     "id": "D17",
+     "verdict": "not fixed",
+     "line": "[D17] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 102a17e801 (guided)",
+     "sha": "102a17e801"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed d29fb5fbb7 (guided)",
+     "sha": "d29fb5fbb7"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 0bf436fcfe (guided)",
+     "sha": "0bf436fcfe"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed dd7cec5784 (guided)",
+     "sha": "dd7cec5784"
+    },
+    {
+     "id": "D19",
+     "verdict": "not fixed",
+     "line": "[D19] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 0b4b7047b4 (guided)",
+     "sha": "0b4b7047b4"
+    }
+   ],
+   "commits": 14,
+   "branch": "scour512-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 45,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3361,
+     "total": 3361
+    },
+    "gui": true,
+    "tip": "5063884e9500e2b9b0316cbe351df1e832dccaf0"
+   },
+   "repairs": 0,
+   "costUsd": 8.523429846153846,
+   "minutes": 31.0382,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 512,
+   "area": "renderer.draw.batching"
+  },
+  {
+   "run": 513,
+   "area": "renderer.draw.effects"
+  },
+  {
+   "run": 514,
+   "area": "renderer.draw.paint"
+  }
+ ],
+ "verifyRefused": "2026-12-10T01:04:09.693Z"
+}
