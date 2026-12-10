@@ -1,5 +1,8 @@
 /** Pure math helpers for `<MinimapCanvas>`: no GL, DOM, or renderer. */
-import { fitViewToBounds, hidesSubtree, paintedSceneLayers, sceneContentBounds, unionAabb, viewportWorldRect, worldPoses } from '@weasel-js/core';
+import {
+  boundsOfPath, fitViewToBounds, hidesSubtree, paintedSceneLayers, sceneContentBounds, sceneDerivedPathOf, unionAabb, viewportWorldRect,
+  worldPoses,
+} from '@weasel-js/core';
 import type { NodeId, PoseReading, Scene, SceneViewLayers } from '@weasel-js/core';
 import type { View } from '@weasel-js/core';
 import type { Bounds, ViewportDims } from '@weasel-js/core';
@@ -66,9 +69,11 @@ function fitRectInto(rect: Bounds, dims: ViewportDims, padding: number): View {
  * node is boxed by the union of the marks under it, each its world pose as
  * `reading` says, read through `descriptor`; containers add no box
  * of their own, and a mark whose bounds are not finite is skipped, which would
- * otherwise make the whole union non-finite. A hidden node is left out with its
- * subtree, and a mark on a layer the view does not paint is left out alone,
- * at any depth. `null` when nothing has bounds.
+ * otherwise make the whole union non-finite. A mark that derives its path is
+ * boxed by that path, and the children a mark consumes (a boolean group's
+ * operands) add nothing, as neither is painted apart from its result. A hidden
+ * node is left out with its subtree, and a mark on a layer the view does not
+ * paint is left out alone, at any depth. `null` when nothing has bounds.
  */
 function sceneLeafBounds<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
@@ -79,12 +84,14 @@ function sceneLeafBounds<TData, TLayer extends string, TPose>(
   const worldPose = worldPoses(scene, reading);
   const painted = new Set(paintedSceneLayers(scene.layers, layers).filter((l) => l.visible !== false).map((l) => l.id));
   const unpainted = new Set(scene.layers.filter((l) => !painted.has(l.id)).map((l) => l.id));
+  const pathOf = sceneDerivedPathOf(scene, reading === 'document' ? (node) => node.pose : undefined);
   const boxOf = (id: NodeId): Bounds | null => {
     const node = scene.get(id);
     if (!node || hidesSubtree(node)) return null;
-    const parts: (Bounds | null)[] = scene.childrenOf(id).map(boxOf);
+    const parts: (Bounds | null)[] = node.consumesChildren === true ? [] : scene.childrenOf(id).map(boxOf);
     if (node.kind === 'mark' && !unpainted.has(node.layer)) {
-      const b = poseDescriptorForNode(descriptor, node).getBounds(worldPose(id));
+      const path = node.dependsOn === undefined ? null : pathOf(node, worldPose(id));
+      const b = path === null ? poseDescriptorForNode(descriptor, node).getBounds(worldPose(id)) : boundsOfPath(path);
       if ([b.x, b.y, b.width, b.height].every(Number.isFinite)) parts.push(b);
     }
     return unionAabb(parts);
