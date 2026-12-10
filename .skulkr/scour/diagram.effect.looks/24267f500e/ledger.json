@@ -1,0 +1,71 @@
+{
+ "area": "diagram.effect.looks",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/diagram/src/effect/lanesFixture.ts",
+  "packages/diagram/src/effect/lanesRoutes.ts",
+  "packages/diagram/src/effect/lookRoutes.ts",
+  "packages/diagram/src/effect/looks.ts",
+  "packages/diagram/src/effect/mainChain.ts",
+  "packages/diagram/src/effect/nodeGraph.ts",
+  "packages/diagram/src/effect/place.ts",
+  "packages/diagram/src/effect/rack.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.135944,
+   "minutes": 0.09075,
+   "at": "2026-12-05T02:52:27.108Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "8ae91537ceade8d22f17bf42201d4db12559feae",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Main chain follows type-incompatible (flagged) data wires, letting a broken connection set the rack's main line and chain reorder",
+   "where": "packages/diagram/src/effect/mainChain.ts:12",
+   "severity": "",
+   "scenario": "A visible wire joins ports with incompatible types; the chain skips only control wires, so the broken data wire steers the main chain shown by the rack and used for reorder",
+   "fix": [
+    "packages/diagram/src/effect/mainChain.ts"
+   ],
+   "size": "line",
+   "cause": "chain filters only control wires, not incompatible ones",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "diagram.effect.part2",
+ "carried": {
+  "area": "diagram.effect.part2",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1634584,
+    "minutes": 0.14826666666666666,
+    "at": "2026-11-25T21:16:13.711Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 870,
+ "firstArea": "diagram.effect.part2_1"
+}
