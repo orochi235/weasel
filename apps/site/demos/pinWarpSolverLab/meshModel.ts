@@ -16,7 +16,7 @@ export interface MeshModel {
   triangles: Uint32Array;
   /** Vertex positions at the step shown, in world space. */
   world: Float64Array;
-  /** Each triangle's signed area at the step shown over its area at rest; at or below 0 it has turned over. */
+  /** Each triangle's signed area at the step shown over its area at rest; see {@link turnedOver}. */
   ratio: Float64Array;
   /** Outline edges, as vertex pairs in the triangle's winding, with the triangle owning each. */
   outline: { a: number; b: number; tri: number }[];
@@ -26,6 +26,9 @@ export interface MeshModel {
   steps: readonly { stage: ArapStage; round: number }[];
   index: number;
 }
+
+/** Whether a triangle with area ratio `ratio` has turned over: at or below 0, or not a number, as a non-finite vertex gives. */
+export const turnedOver = (ratio: number): boolean => !(ratio > 0);
 
 const doubleArea = (P: ArrayLike<number>, a: number, b: number, c: number) =>
   (P[2 * b] - P[2 * a]) * (P[2 * c + 1] - P[2 * a + 1]) - (P[2 * b + 1] - P[2 * a + 1]) * (P[2 * c] - P[2 * a]);
@@ -73,9 +76,9 @@ export function meshModelOf(node: EditableShape | null | undefined, pick: StepPi
     const a = T[3 * t], b = T[3 * t + 1], c = T[3 * t + 2];
     const rest = doubleArea(V, a, b, c);
     ratio[t] = rest === 0 ? 1 : doubleArea(at, a, b, c) / rest;
-    if (ratio[t] <= 0) inverted++;
+    if (turnedOver(ratio[t])) inverted++;
   }
-  const flipped = new Set(outline.filter((e) => ratio[e.tri] <= 0).map((e) => e.tri));
+  const flipped = new Set(outline.filter((e) => turnedOver(ratio[e.tri])).map((e) => e.tri));
   const steps = trace.steps.map(({ stage, round }) => ({ stage, round }));
   return { triangles: T, world, ratio, outline, inverted, invertedOnOutline: flipped.size, steps, index };
 }
