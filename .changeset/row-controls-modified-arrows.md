@@ -2,6 +2,6 @@
 '@weasel-js/ui': patch
 ---
 
-An arrow key held with Alt, Ctrl, Meta, or Shift on a control in a `Tree` or `ItemList` row is left to the browser, so shortcuts such as Alt+Left work there again.
+Alt, Ctrl, Meta, or Shift with an arrow on a `Tree` or `ItemList` row's control is left to the browser, so Alt+Left works there.
 
 <!-- entry: fix -->

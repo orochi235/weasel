@@ -10,6 +10,6 @@
 '@weasel-js/ui': patch
 ---
 
-Importing a package's glyph table alone, such as `@weasel-js/ui/icons`, also makes its qualified icon names, such as `'ui:close'`, known to TypeScript.
+Importing a glyph table alone, such as `@weasel-js/ui/icons`, makes its qualified names, such as `'ui:close'`, known to TypeScript.
 
 <!-- entry: fix -->
