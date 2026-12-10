@@ -64,7 +64,7 @@ const PENTAGON = (() => {
 const exclusiveGateway = gateway('M0.37 0.37L0.63 0.63M0.63 0.37L0.37 0.63');
 const parallelGateway = gateway('M0.5 0.3V0.7M0.3 0.5H0.7');
 const inclusiveGateway = gateway(ring(0.2));
-const eventGateway = gateway(ring(0.22) + PENTAGON);
+const eventGateway = gateway(ring(0.22) + ring(0.18) + PENTAGON);
 
 /** The boxed plus: its side and the gap under it, in px, shrinking with a small box. */
 const MARKER = 14;
