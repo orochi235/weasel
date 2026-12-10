@@ -51,7 +51,9 @@
   min-height: var(--wzl-prop-row-h, var(--wzl-field-h, var(--wzl-control-h)));
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  /* Items share a baseline, which the dot sits out of, so the value's baseline is its text's; the lines center. */
+  align-items: baseline;
+  align-content: center;
   gap: var(--wzl-space-2);
   overflow-wrap: anywhere;
   color: var(--wzl-fg);
@@ -80,6 +82,7 @@
 
 .dot {
   flex: none;
+  align-self: center;
   width: 0.5em;
   height: 0.5em;
   border-radius: 50%;

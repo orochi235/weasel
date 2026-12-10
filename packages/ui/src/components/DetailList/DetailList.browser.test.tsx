@@ -219,3 +219,21 @@ test('columns="auto" keeps one pair a line until two pairs\' labels, figure floo
   const [a, b] = [...container.querySelectorAll('[data-v]')];
   expect(box(b!).top).toBeGreaterThan(box(a!).bottom - 0.5);
 });
+
+test('a grade dot leaves the label on its value text\'s baseline', () => {
+  const { container } = render(
+    <div style={{ width: 320 }}>
+      <DetailList>
+        <DetailRow label="Plain"><span data-v>locked</span></DetailRow>
+        <DetailRow label="Graded" grade="success"><span data-v>locked</span></DetailRow>
+      </DetailList>
+    </div>,
+  );
+  const offset = (row: Element) => {
+    const label = document.createRange();
+    label.selectNodeContents(must(row.querySelector('dt')));
+    return label.getBoundingClientRect().bottom - box(must(row.querySelector('[data-v]'))).bottom;
+  };
+  const [plain, graded] = [...must(container.querySelector('dl')).children];
+  expect(offset(graded!)).toBeCloseTo(offset(plain!), 0);
+});
