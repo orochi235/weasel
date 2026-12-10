@@ -1,0 +1,205 @@
+{
+ "run": 535,
+ "area": "ui.components.part2_2",
+ "commit": "4d453f9f6132df84086ccab4ae22090eb66d025f",
+ "on": "main",
+ "ledgerCommit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+ "size": 10,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T01:47:59.873Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "4d453f9f6132df84086ccab4ae22090eb66d025f",
+   "defects": [
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/DataGrid/rowSort.ts",
+      "packages/ui/src/components/DataGrid/DataGridHead.tsx"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/DataGrid/DataGridHead.tsx"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/actions/ActionsProvider.tsx"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ControlSize/ControlSize.stories.tsx"
+     ]
+    },
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ControlSize/ControlSize.tsx"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/CycleButton/CycleButton.stories.tsx"
+     ]
+    },
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/CycleButton/CycleButton.tsx"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Button/Button.tsx",
+      "packages/ui/src/components/Tooltip/buttonTooltip.tsx"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/useReorderDragList.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/DataGrid/DataGridGhost.tsx",
+      "packages/ui/src/components/DragGhost/DragGhost.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 80be838cbb (guided)",
+     "sha": "80be838cbb"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed d042576b9b (guided)",
+     "sha": "d042576b9b"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed bc35378894 (guided)",
+     "sha": "bc35378894"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed f74771369d (guided)",
+     "sha": "f74771369d"
+    },
+    {
+     "id": "D35",
+     "verdict": "fixed",
+     "line": "[D35] (scour): fixed a8888adae8 (guided)",
+     "sha": "a8888adae8"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed 113fed23eb (guided)",
+     "sha": "113fed23eb"
+    },
+    {
+     "id": "D36",
+     "verdict": "fixed",
+     "line": "[D36] (scour): fixed 090f288dc3 (guided)",
+     "sha": "090f288dc3"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 81318d07d4 (guided)",
+     "sha": "81318d07d4"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed c4841209a4 (guided)",
+     "sha": "c4841209a4"
+    },
+    {
+     "id": "D25",
+     "verdict": "not fixed",
+     "line": "[D25] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 14,
+   "branch": "scour535-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 34,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3289,
+     "total": 3289
+    },
+    "gui": true,
+    "tip": "e348ec879ac1473a719dff6844277fb12f17d549"
+   },
+   "repairs": 0,
+   "costUsd": 4.650726705882352,
+   "minutes": 14.8416,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 535,
+   "area": "ui.components.part2_2"
+  },
+  {
+   "run": 536,
+   "area": "ui.components.part3"
+  },
+  {
+   "run": 537,
+   "area": "ui.components.part7"
+  }
+ ],
+ "groupFiles": [
+  "packages/ui/src/components/DataGrid/rowSort.ts",
+  "packages/ui/src/components/DataGrid/DataGridHead.tsx",
+  "packages/routing/src/interactions/actions/ActionsProvider.tsx",
+  "packages/ui/src/components/ControlSize/ControlSize.stories.tsx",
+  "packages/ui/src/components/ControlSize/ControlSize.tsx",
+  "packages/ui/src/components/CycleButton/CycleButton.stories.tsx",
+  "packages/ui/src/components/CycleButton/CycleButton.tsx",
+  "packages/ui/src/components/Button/Button.tsx",
+  "packages/ui/src/components/Tooltip/buttonTooltip.tsx",
+  "packages/ui/src/useReorderDragList.ts",
+  "packages/ui/src/components/DataGrid/DataGridGhost.tsx",
+  "packages/ui/src/components/DragGhost/DragGhost.tsx",
+  "packages/ui/src/components/Dialog/Dialog.tsx",
+  "packages/ui/src/components/Disabled/Disabled.stories.tsx",
+  "packages/ui/src/components/QuantityText/QuantityText.tsx",
+  "packages/ui/src/components/ReorderHandle/ReorderHandle.tsx"
+ ]
+}
