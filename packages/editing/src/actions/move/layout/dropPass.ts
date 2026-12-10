@@ -94,10 +94,12 @@ function sourceReflow(
     for (const [cid, placed] of left) {
       const pose = view.toWorld(placed);
       const own = session.descriptorOf(cid);
-      const cur = own.getBounds(composeWorldPose(poseAdapter, cid, pc.compose));
+      const curPose = composeWorldPose(poseAdapter, cid, pc.compose);
+      const cur = own.getBounds(curPose);
       const next = own.getBounds(pose);
       const same = cur.x === next.x && cur.y === next.y
-        && cur.width === next.width && cur.height === next.height;
+        && cur.width === next.width && cur.height === next.height
+        && (own.getRotation?.(curPose) ?? 0) === (own.getRotation?.(pose) ?? 0);
       if (same) continue;
       sourceReflow.set(cid, pose); // WORLD — rebased at each consumption point
     }
