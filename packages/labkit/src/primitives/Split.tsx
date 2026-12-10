@@ -19,9 +19,9 @@ const STRATEGIES = { strip: stripStrategy as never };
 
 /** Props for `<Split>`. */
 export interface SplitProps {
-  /** The sidebar pane's contents, or `null` for none: the content then fills
-   *  the strip with no pane or seam beside it, and stays mounted when a sidebar
-   *  arrives or leaves. */
+  /** The sidebar pane's contents, or anything React renders as nothing (`null`,
+   *  `undefined`, `false`) for none: the content then fills the strip with no
+   *  pane or seam beside it, and stays mounted when a sidebar arrives or leaves. */
   sidebar: ReactNode | null;
   /** The edge the sidebar sits on. Read once, when the strip mounts. Default `'start'`. */
   side?: 'start' | 'end';
@@ -68,6 +68,10 @@ interface SplitInit {
   maxWidth: number;
   contentMinWidth: number;
 }
+
+/** Whether React draws anything for `node`: `null`, `undefined` and a boolean render nothing. */
+const rendersSomething = (node: ReactNode): boolean =>
+  node !== null && node !== undefined && typeof node !== 'boolean';
 
 /** A strip holding the sidebar and the content pane, sized as the first render asks. */
 function createSplitStore({
@@ -148,7 +152,7 @@ export function Split({
 }: SplitProps) {
   // The cross-axis half of every size hint below is inert: a horizontal strip
   // stretches its panes to the container's height and never reads `h`.
-  const hasSidebar = sidebar !== null;
+  const hasSidebar = rendersSomething(sidebar);
   const [zoneWidth, frameRef] = useZoneWidth(viewport?.w);
   const floors = splitFloors(zoneWidth, hasSidebar, minWidth, contentMinWidth);
   const storeRef = useRef<Store | null>(null);

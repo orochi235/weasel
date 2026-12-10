@@ -221,8 +221,12 @@ describe('Split', () => {
     expect(screen.getByRole('separator')).toHaveAccessibleName(/outline/i);
   });
 
-  it('renders the content alone, with no sidebar pane or seam, when the sidebar is null', async () => {
-    const { container } = renderBody({ sidebar: null, sidebarClassName: 'lk-x__side' });
+  it.each([
+    ['null', null],
+    ['undefined', undefined],
+    ['false, as `open && <Outline/>` gives when closed', false],
+  ])('renders the content alone, with no sidebar pane or seam, when the sidebar is %s', async (_, sidebar) => {
+    const { container } = renderBody({ sidebar, sidebarClassName: 'lk-x__side' });
     // After the strip's first layout pass, not before: a sidebar node that was never shown must take no room.
     await act(async () => {
       await new Promise((r) => setTimeout(r, 20));
