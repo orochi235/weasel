@@ -23,14 +23,16 @@ export interface D3BindOptions<TData, TPose> {
  * Builder produced by `d3Bind`. Configure with `.pose()` / `.payload()` / `.enterFrom()`,
  * then call `.join()` to emit the diff as one batched scene mutation and receive
  * a chainable `D3Selection`. `TPayload` is the scene's node data type, which
- * `d3Bind` infers from the scene it is given.
+ * `d3Bind` infers from the scene it is given; `TPayloadMapped` is whether `.payload()`
+ * has been called, which `.join()` requires unless an empty object is a `TPayload`.
  */
-export interface D3Binding<TData, TPose, TPayload = Record<string, unknown>> {
+export interface D3Binding<TData, TPose, TPayload = Record<string, unknown>, TPayloadMapped extends boolean = false> {
   /** Per-datum pose. Called for both enter (initial scene pose) and update (target). */
   pose(fn: (d: TData, i: number) => TPose): this;
 
-  /** Per-datum data payload. Replaces the leaf's existing data on update. */
-  payload(fn: (d: TData, i: number) => TPayload): this;
+  /** Per-datum data payload. Replaces the leaf's existing data on update. Without it,
+   *  an entering leaf's data is `{}`, so `.join()` requires it where `{}` is no `TPayload`. */
+  payload(fn: (d: TData, i: number) => TPayload): D3Binding<TData, TPose, TPayload, true>;
 
   /** Optional initial pose for ENTER nodes — `.transition()` will animate from this
    *  to the declared `.pose()`. Defaults to the same pose (entries snap in). */
@@ -47,8 +49,13 @@ export interface D3Binding<TData, TPose, TPayload = Record<string, unknown>> {
 
   /** Emit the diff against the scene as one batched op group. Returns the merged
    *  selection (enter + update). Order of the selection matches the order of the
-   *  bound `data` array. */
-  join(): D3Selection<TData, TPose>;
+   *  bound `data` array. A hole in a sparse array is no datum: it is skipped, and the
+   *  index every mapper and the selection see counts only the data present. */
+  join(
+    this: [TPayloadMapped] extends [true] ? unknown
+      : Record<never, never> extends TPayload ? unknown
+      : { readonly 'd3Bind: .join() needs .payload() to map the node data this scene requires': never },
+  ): D3Selection<TData, TPose>;
 }
 
 /**

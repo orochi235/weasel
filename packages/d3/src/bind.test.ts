@@ -16,6 +16,9 @@ interface Pose {
   height: number;
 }
 
+/** The node data type a binding maps payloads to. */
+type PayloadOf<B> = B extends D3Binding<infer _D, infer _P, infer P, infer _M> ? P : never;
+
 function setupScene() {
   const { result } = renderHook(() =>
     useScene<{ label: string }, 'graph', Pose>({
@@ -168,6 +171,7 @@ describe('d3Bind — diff and op emission', () => {
     act(() => {
       d3Bind(scene.current, [twice[0]], { key: (d) => d.id })
         .pose((d) => ({ x: d.x, y: 0, width: 10, height: 10 }))
+        .payload((d) => ({ label: d.label }))
         .join();
     });
     expect(() => act(() => void join())).toThrow(/key "a".*0 and 1/);
@@ -273,6 +277,7 @@ describe('d3Bind — the diff is scoped to the target layer', () => {
     act(() => {
       d3Bind(scene, [{ id: 'a', label: 'A', x: 0 }] as Datum[], { key: (d) => d.id, layer: 'graph' })
         .pose((d) => ({ x: d.x, y: 0, width: 10, height: 10 }))
+        .payload((d) => ({ label: d.label }))
         .join();
     });
 
@@ -287,7 +292,7 @@ describe('d3Bind — typed data payload', () => {
   it("types .payload()'s return as the scene's node data", () => {
     const scene = setupScene();
     const binding = d3Bind(scene.current, [] as Datum[], { key: (d) => d.id });
-    expectTypeOf(binding).toEqualTypeOf<D3Binding<Datum, Pose, { label: string }>>();
+    expectTypeOf<PayloadOf<typeof binding>>().toEqualTypeOf<{ label: string }>();
     expectTypeOf<Parameters<typeof binding.payload>[0]>().returns.toEqualTypeOf<{
       label: string;
     }>();
@@ -303,7 +308,20 @@ describe('d3Bind — typed data payload', () => {
       .pose((d) => ({ x: d.x, y: 0, width: 1, height: 1 }))
       .enterFrom(() => ({ x: 0, y: 0, width: 0, height: 0 }))
       .payload((d) => ({ label: d.label }));
-    expectTypeOf(chained).toEqualTypeOf<D3Binding<Datum, Pose, { label: string }>>();
+    expectTypeOf(chained).toEqualTypeOf<D3Binding<Datum, Pose, { label: string }, true>>();
+  });
+
+  it('refuses .join() without .payload() where the scene\'s node data has a required field', () => {
+    const scene = setupScene();
+    const binding = d3Bind(scene.current, [] as Datum[], { key: (d) => d.id })
+      .pose((d) => ({ x: d.x, y: 0, width: 1, height: 1 }));
+    // @ts-expect-error — an entering leaf's data would be `{}`, with no `label`.
+    act(() => void binding.join());
+    act(() => void binding.payload((d) => ({ label: d.label })).join());
+    const { result } = renderHook(() =>
+      useScene<{ label?: string }, 'graph', Pose>({ systemLayers: [{ id: 'graph' }], initial: [] }),
+    );
+    act(() => void d3Bind(result.current, [] as Datum[], { key: (d) => d.id }).join());
   });
 
   it('writes the typed payload to entering and updating leaves', () => {

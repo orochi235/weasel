@@ -64,7 +64,8 @@ interface Seed<TPose> {
  * The first transition on a node after its join heads by default for the post-join pose: take
  * the node's prior pose, record the joined one, then write the prior pose before any tween
  * spawns, or non-delayed tweens flash one frame of the joined pose and delayed ones hold it for
- * the whole delay. Costs one extra setPose per node in the undo log.
+ * the whole delay. The writes are one batch, one undo entry: a scene subscriber hears them only
+ * once all have landed, so none can reach a node it replaced in between.
  */
 function seedFromPoses<TPose>(
   scene: Scene<unknown, string, TPose>,
@@ -73,15 +74,19 @@ function seedFromPoses<TPose>(
   present: (i: number) => boolean,
 ): Map<NodeId, Seed<TPose>> {
   const seeds = new Map<NodeId, Seed<TPose>>();
+  const taken: NodeId[] = [];
   ids.forEach((id, i) => {
     const from = priorPoses.get(id);
     if (from === undefined || !present(i)) return;
-    priorPoses.delete(id);
+    taken.push(id);
     // One already at its prior pose, as an exiting node is, has no move to make.
     const joined = scene.get(id)!.pose;
     if (from !== joined) seeds.set(id, { from, joined });
   });
-  for (const [id, { from }] of seeds) scene.setPose(id, from);
+  scene.batch('d3Bind.transition', () => {
+    for (const [id, { from }] of seeds) scene.setPose(id, from);
+    for (const id of taken) priorPoses.delete(id);
+  });
   return seeds;
 }
 
@@ -152,8 +157,8 @@ function itemJobs<TData, TPose>(
       (value) => { if (!lost()) ct.apply(d, id, value); },
     ));
   }
-  // With nothing to tween, the item still lasts its duration, as a d3 transition does.
-  if (jobs.length === 0) jobs.push(holdJob(animator, settings, transitionCancelKey(scene, name, id)));
+  // With nothing to tween, the item still lasts its duration, as a d3 transition does, unless its node leaves.
+  if (jobs.length === 0) jobs.push(holdJob(animator, settings, transitionCancelKey(scene, name, id), () => void lost()));
   return jobs;
 }
 
@@ -280,14 +285,20 @@ function makeStage<TData, TPose>(
         if (scheduled || progress.canceled) return;
       }
       scheduled = true;
-      if (settings.remove) armRemoval();
-      ids.forEach((_, i) => runs.track(i));
-      if (parent) {
-        queueBehind(parent, stage, ids.length, runItem, deferReady);
-      } else {
-        seeds = seedFromPoses(scene, ids, priorPoses, present);
-        ids.forEach((_, i) => runItem(i));
+      // First, so a scene refusing the writes (a locked layer) leaves the transition unstarted
+      // and whole, to start again once the scene allows them; the batch reverts any it made.
+      if (!parent) {
+        try {
+          seeds = seedFromPoses(scene, ids, priorPoses, present);
+        } catch (err) {
+          scheduled = false;
+          throw err;
+        }
       }
+      if (settings.remove) armRemoval();
+      for (let i = 0; i < ids.length; i++) runs.track(i);
+      if (parent) queueBehind(parent, stage, ids.length, runItem, deferReady);
+      else for (let i = 0; i < ids.length; i++) runItem(i);
       progress.settle();
       for (const child of children) child.schedule();
     },
@@ -296,7 +307,7 @@ function makeStage<TData, TPose>(
     },
     interrupt() {
       progress.cancel(() => {
-        ids.forEach((_, i) => runs.stop(i));
+        for (let i = 0; i < ids.length; i++) runs.stop(i);
         removal.releaseAll();
       });
       for (const child of children) child.interrupt();

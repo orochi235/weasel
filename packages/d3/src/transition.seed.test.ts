@@ -1,0 +1,110 @@
+import { describe, expect, it, vi } from 'vitest';
+import { act } from '@testing-library/react';
+import { asNodeId } from '@weasel-js/core';
+import type { D3Selection } from './types';
+import { createTransitionRig, settled, type Datum, type Pose } from './transitionRig.fixture';
+
+const rect = (x: number): Pose => ({ x, y: 0, width: 10, height: 10 });
+
+describe('d3Bind transition — seeding prior poses', () => {
+  it('writes none to a node a scene subscriber replaced on hearing another', () => {
+    const s = createTransitionRig();
+    act(() => void s.bind([{ id: 'a', x: 0 }, { id: 'b', x: 0 }]));
+    let sel!: D3Selection<Datum, Pose>;
+    act(() => {
+      sel = s.bind([{ id: 'a', x: 100 }, { id: 'b', x: 100 }]);
+    });
+    const b = asNodeId('b');
+    let replaced = false;
+    const off = s.scene.current.subscribe(() => {
+      if (replaced || s.x('a') !== 0) return;
+      replaced = true;
+      s.scene.current.remove(b);
+      s.scene.current.add({ id: b, kind: 'mark', layer: 'graph', pose: rect(7), data: {} });
+    });
+    act(() => void sel.transition().duration(100).end());
+    off();
+    expect(replaced).toBe(true);
+    expect(s.x('b')).toBe(7);
+  });
+});
+
+describe('d3Bind transition — started while its layer is locked', () => {
+  it('is refused having changed nothing, and runs whole once unlocked', async () => {
+    const s = createTransitionRig();
+    act(() => void s.bind([{ id: 'a', x: 0 }]));
+    let sel!: D3Selection<Datum, Pose>;
+    act(() => {
+      sel = s.bind([{ id: 'a', x: 100 }]);
+    });
+    const t = sel.transition().duration(100);
+    act(() => s.scene.current.setLayerLocked('graph', true));
+    expect(() => t.end()).toThrow(/locked/);
+    expect(s.x('a')).toBe(100);
+    act(() => s.scene.current.setLayerLocked('graph', false));
+    let end!: Promise<void>;
+    act(() => {
+      end = t.end();
+    });
+    expect(s.x('a')).toBe(0);
+    s.play(200);
+    expect(await settled(end)).toBe(true);
+    expect(s.x('a')).toBe(100);
+  });
+});
+
+describe('d3Bind transition — a hold whose node leaves the scene', () => {
+  it('ends at the next frame rather than at its duration', async () => {
+    const s = createTransitionRig();
+    let end!: Promise<void>;
+    act(() => {
+      end = s.bind([{ id: 'a', x: 0 }]).transition().duration(100_000).end();
+    });
+    s.play(100);
+    act(() => s.scene.current.remove(asNodeId('a')));
+    s.play(100);
+    expect(await settled(end)).toBe(true);
+  });
+});
+
+describe('d3Bind transition — a removal its locked layer refuses', () => {
+  it('leaves the node, reports it, and still ends', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const s = createTransitionRig();
+    act(() => void s.bind([{ id: 'a', x: 0 }]));
+    let end!: Promise<void>;
+    act(() => {
+      s.binding([]).exit((exit) => {
+        end = exit.transition().duration(100).remove().end();
+      }).join();
+    });
+    s.play(50);
+    act(() => s.scene.current.setLayerLocked('graph', true));
+    s.play(100);
+    expect(await settled(end)).toBe(true);
+    expect(s.x('a')).toBe(0);
+    expect(error).toHaveBeenCalledTimes(1);
+    error.mockRestore();
+  });
+});
+
+describe('d3Bind transition — a delay callback interrupting its own transition', () => {
+  it('leaves no timer waiting out the delay', () => {
+    vi.useFakeTimers();
+    try {
+      const s = createTransitionRig();
+      act(() => void s.bind([{ id: 'a', x: 0 }]));
+      const before = vi.getTimerCount();
+      act(() => {
+        const t = s.bind([{ id: 'a', x: 50 }]).transition().delay(() => {
+          t.interrupt();
+          return 60_000;
+        });
+        void t.end();
+      });
+      expect(vi.getTimerCount()).toBe(before);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
