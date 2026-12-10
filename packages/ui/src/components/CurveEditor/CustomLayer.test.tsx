@@ -119,6 +119,28 @@ describe('the layer stack', () => {
     expect(onCommit).toHaveBeenLastCalledWith(0, 1);
   });
 
+  it('undoes a first edit back to an unset state', () => {
+    const setter: CurveLayer<number | undefined> = {
+      id: 'maybe',
+      render: () => null,
+      onEmptyPointerDown: (_state, _m, _e, _c, extra) => { extra.commit(1); },
+    };
+    function Maybe() {
+      const [n, setN] = useState<number | undefined>(undefined);
+      return (
+        <LayeredCurveEditor width={200} height={100}>
+          <CustomLayer layer={setter} state={n} onInput={setN} />
+          <text data-value="">{String(n)}</text>
+        </LayeredCurveEditor>
+      );
+    }
+    const { container } = render(<Maybe />);
+    press();
+    expect(container.querySelector('[data-value]')!.textContent).toBe('1');
+    fireEvent.keyDown(document.querySelector('svg')!, { key: 'z', ctrlKey: true });
+    expect(container.querySelector('[data-value]')!.textContent).toBe('undefined');
+  });
+
   it('records a key two layers commit as two steps, each undoing only its own layer', () => {
     const counter = (id: string): CurveLayer<number> => ({
       id,

@@ -47,7 +47,7 @@ export function useLayerHistory(layers: () => readonly LayerEntry[]) {
     for (const entry of layers()) {
       const prev = snap.get(entry);
       const current = entry.state;
-      if (prev !== undefined && !deepEqual(prev, current)) {
+      if (snap.has(entry) && !deepEqual(prev, current)) {
         restored.current = true;
         entry.onInput?.(prev);
         entry.onChange?.(prev, current);
