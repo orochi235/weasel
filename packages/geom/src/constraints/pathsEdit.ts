@@ -71,7 +71,10 @@ export interface ConstrainedPathsEdit {
    * One naming an anchor its path never had comes back unchanged and in `unsatisfied`.
    */
   items: { path: PolygonPath; constraints: PathConstraint[]; unsatisfied: number[] }[];
-  /** Each link renumbered over its paths' anchors after the edit; null when the edit removed an anchor it names. */
+  /**
+   * Each link renumbered over its paths' anchors after the edit; null when the edit removed an anchor it
+   * names, or when it names an anchor its paths never had or a path that is not one of the items.
+   */
   links: { constraint: PathConstraint | null; satisfied: boolean }[];
   /** Whether every constraint that held before the edit holds after it. */
   converged: boolean;
@@ -112,8 +115,12 @@ function handlesMoved(
 
 const starts = (counts: readonly number[]) => counts.reduce<number[]>((acc, n, i) => [...acc, acc[i] + n], [0]);
 
-/** Link anchor `a`, numbered over `paths` with `counts`, as a global index, given each item's `offsets`. */
+/**
+ * Link anchor `a`, numbered over `paths` with `counts`, as a global index, given each item's `offsets`;
+ * undefined for every anchor of a link naming a path that is not one of the items.
+ */
 function linkToGlobal(link: PathLink, counts: readonly number[], offsets: readonly number[]) {
+  if (!link.paths.every((p) => Number.isInteger(p) && p >= 0 && p < counts.length)) return () => undefined;
   const local = starts(link.paths.map((p) => counts[p]));
   return (a: number): number | undefined => {
     for (let k = 0; k < link.paths.length; k++) {

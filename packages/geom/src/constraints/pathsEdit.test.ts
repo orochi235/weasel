@@ -72,6 +72,18 @@ describe('constrainPathsEdit', () => {
     ], [link]);
     expect(r2.links[0].constraint).toBeNull();
   });
+
+  it('drops a link naming a path that is not one of the items', () => {
+    const tri = triangle();
+    const sq = square();
+    const r = constrainPathsEdit([
+      { before: tri, after: tri, constraints: [] },
+      { before: sq, after: sq, constraints: [] },
+    ], [{ constraint: { kind: 'horizontal', segment: [0, 1] }, paths: [0, 5] }]);
+    expect(r.links).toEqual([{ constraint: null, satisfied: false }]);
+    expect(r.converged).toBe(true);
+  });
+
   it('lets a path the edit left alone give way in full when it yields', () => {
     const sq = square();
     const moved = poly([10, 20], [110, 20], [110, 120], [10, 120]);
