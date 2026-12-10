@@ -31,13 +31,17 @@ function paintOrderOf(store: SelectionStore): (() => Iterable<NodeId>) | undefin
   return typeof renderOrder === 'function' ? () => renderOrder.call(store) : undefined;
 }
 
+const sameIds = (x: readonly NodeId[], y: readonly NodeId[]): boolean =>
+  x.length === y.length && x.every((id, i) => id === y[i]);
+
 /**
  * The kit's selection over `store`, with its click policy (single, or multi with an extend and a range key)
  * read from `options()` at each write: the {@link SelectionFactory} editing's presets hand a canvas. Not a
  * hook; the caller re-renders on the store's changes itself.
  */
 export const createSelection: SelectionFactory = (store, options) => {
-  let anchor: NodeId | null = null;
+  // The id the last click anchored on, and the selection that click left: a selection set since starts afresh.
+  let anchor: { id: NodeId; ids: readonly NodeId[] } | null = null;
   const policy = () => {
     const { mode = 'single', extend = modKey(), lock = false, order } = options();
     const range = options().range ?? (extend === 'shift' ? undefined : 'shift');
@@ -75,12 +79,12 @@ export const createSelection: SelectionFactory = (store, options) => {
       const { order: walk = paintOrderOf(store), lock } = policy();
       if (lock) return;
       const ids = get();
-      // A selection something else set — a marquee, an undo — ranges from its last id.
-      const from = anchor !== null && ids.includes(anchor) ? anchor : (ids.at(-1) ?? null);
+      // A selection something else set — a marquee, an undo, a replacement — ranges from its last id.
+      const from = anchor !== null && sameIds(anchor.ids, ids) ? anchor.id : (ids.at(-1) ?? null);
       const intent = intentOfMods(modifiers);
       const next = select({ ids, anchor: from }, id, intent, intent === 'range' ? rangeContext(between, walk) : {});
-      anchor = next.anchor;
       set([...next.ids]);
+      anchor = next.anchor === null ? null : { id: next.anchor, ids: get() };
     },
     intentOf: intentOfMods,
     adapterMethods: {

@@ -322,6 +322,14 @@ describe('useSelection range', () => {
     expect(result.current.current).toEqual([b, c]);
   });
 
+  it('anchors on the last id of a selection set over the one a click made', () => {
+    const { result } = renderHook(() => useSelection({ mode: 'multiple', extend: 'meta', range: 'shift', order }));
+    act(() => result.current.applyClick(a, NO_MODS));
+    act(() => result.current.set([a, b]));
+    act(() => result.current.applyClick(d, SHIFT));
+    expect(result.current.current).toEqual([b, c, d]);
+  });
+
   it('walks a scene in the order it paints when handed no order', () => {
     const scene = createScene<object, 'main'>({ systemLayers: [{ id: 'main' }] });
     const box = { x: 0, y: 0, width: 1, height: 1 };
