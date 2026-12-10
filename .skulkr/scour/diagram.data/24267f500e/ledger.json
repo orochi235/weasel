@@ -90,6 +90,30 @@
    "at": "2026-12-04T23:09:20.104Z",
    "matcher": "claude-opus-5-5",
    "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.141254,
+   "minutes": 0.11015,
+   "at": "2026-12-05T02:55:06.440Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "8ae91537ceade8d22f17bf42201d4db12559feae",
+   "findings": 1
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.136619,
+   "minutes": 0.06553333333333333,
+   "at": "2026-12-05T03:10:01.632Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
   }
  ],
  "defects": [
@@ -347,6 +371,88 @@
      7
     ]
    }
+  },
+  {
+   "id": "D12",
+   "claim": "Fit and view bounds ignore pose rotation, so a rotated body's corners are clipped after Fit",
+   "where": "packages/diagram/src/diagramFit.ts:34 (diagramBounds)",
+   "severity": "",
+   "scenario": "A wide body rotated by some angle sticks out past its axis-aligned unrotated rectangle; after Fit its corners are cut off",
+   "fix": [
+    "packages/diagram/src/diagramFit.ts"
+   ],
+   "size": "line",
+   "cause": "pose angle ignored when combining bounds",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Deleting a region omits diagram descendants nested behind a plain group, since the reporting path recurses only through region children, so nested shapes and their attached connectors go unreported",
+   "where": "packages/diagram/src/diagramEditing.ts:39",
+   "severity": "medium",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "DiagramViewApi.fit() and a settled layout fit against a 0 × 0 box while a filling view is still unmeasured",
+   "where": "packages/diagram/src/diagramFit.ts:150 (useDiagramFit now, settle, fitNow)",
+   "severity": "low",
+   "scenario": "A `DiagramView` with no `width`/`height` is 0 × 0 until `onResize` measures it. A host that calls `ref.current.fit()` in its mount effect, or a `layout()` that settles first, reaches `fitDiagram` with size 0 × 0. `fitViewToBounds` warns (\"viewport has zero or negative area\") and returns the identity view passed in, and `fitNow` sets that view on the canvas. The refit effect guards `unsized`; `settle` and `fitNow` do not. Both should no-op, or defer, until the box is measured.",
+   "fix": [
+    "packages/diagram/src/diagramFit.ts"
+   ],
+   "size": "line",
+   "cause": "missing unsized guard",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D9",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "useDiagramFit's defaultView memo omits fit.bounds from its deps, so the opening fit stays clamped to stale bounds",
+   "where": "packages/diagram/src/diagramFit.ts:127 (useDiagramFit, defaultView memo deps)",
+   "severity": "low",
+   "scenario": "`fitDiagram` clamps the fit to `fit.bounds` so that the view the canvas holds is the fit itself, and a later fit still sees the view as untouched. The memo's deps list `minScale`, `maxScale`, `anchor` and `padding` but not `bounds`. When `bounded` turns on after mount, or the bounded specs change and `viewBounds` changes, `defaultView` keeps its old clamp, or none. The canvas then clamps the view against the new `viewBounds` itself, `canvas.getView()` stops matching `fitted.current`, and the target effect's `sameView` check reads every later refit as a user pan and drops it.",
+   "size": "line",
+   "cause": "incomplete memo deps",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D10",
+    "sightings": [
+     5
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -467,5 +573,17 @@
   ]
  },
  "lines": 1353,
- "firstArea": "diagram.part1_4"
+ "firstArea": "diagram.part1_4",
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "ec2913969ed95865a15a411596f6dc9b6a70be9d",
+   "changed": true
+  }
+ ],
+ "reviewAt": "ec2913969ed95865a15a411596f6dc9b6a70be9d"
 }
