@@ -44,7 +44,7 @@ export const CURVE_PRESETS: readonly CurvePreset[] = [
   {
     id: 'closed-loop',
     label: 'Closed loop (heart-ish)',
-    description: 'Open-curve representations close via a straight return; the Spiro representation here is open-only.',
+    description: 'The last anchor stands on the first, so each representation runs back into its start along its own last segment, with a corner at the seam. Dragging the seam moves both.',
     anchors: [
       { x: 200, y: 80 },
       { x: 340, y: 160 },

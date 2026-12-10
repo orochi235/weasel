@@ -70,23 +70,27 @@ export function SkinDemo() {
   const skinned = useRig({ scene, skeleton: SKINNED, skins });
 
   useEffect(() => {
-    if (!playing) {
-      rigid.pose(bent(angle));
-      skinned.pose(bent(angle));
-      return;
-    }
-    const tracks = [rigid, skinned].map((rig): SampledTrack<SkeletonPose> => ({
+    if (playing) return;
+    rigid.pose(bent(angle));
+    skinned.pose(bent(angle));
+  }, [rigid, skinned, angle, playing]);
+
+  // On the rigs' targets, which a rebind for a new falloff keeps, so the loop runs on through one.
+  const rigidTarget = rigid.target, skinnedTarget = skinned.target;
+  useEffect(() => {
+    if (!playing) return;
+    const tracks = [rigidTarget, skinnedTarget].map((target): SampledTrack<SkeletonPose> => ({
       kind: 'sampled',
       keys: [
         { t: 0, value: bent(0) },
         { t: 1200, value: bent(2.1), easing: easeInOutSine },
         { t: 2400, value: bent(0), easing: easeInOutSine },
       ],
-      target: rig.target,
+      target,
     }));
     const tl = animator.timeline({ tracks, loop: true });
     return () => tl.cancel();
-  }, [animator, rigid, skinned, angle, playing]);
+  }, [animator, rigidTarget, skinnedTarget, playing]);
 
   return (
     <div className="ckd-demo">

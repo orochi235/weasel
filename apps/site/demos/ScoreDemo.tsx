@@ -53,6 +53,8 @@ export function ScoreDemo() {
   const [mood, setMood] = useState<ScoreMood>(SCORE_CUES[1].mood);
   /** The bar the score last booked, while it plays. */
   const [heard, setHeard] = useState<ScoreState | null>(null);
+  /** The browser refused to start audio on the last press. */
+  const [refused, setRefused] = useState(false);
   const kit = useRef<{ engine: AudioEngine; score: Score } | null>(null);
 
   useEffect(() => () => {
@@ -80,7 +82,11 @@ export function ScoreDemo() {
     }
     const built = kit.current;
     built.score.setMood(mood);
-    void built.engine.unlock().then(() => { if (kit.current === built) built.score.start(); });
+    setRefused(false);
+    void built.engine.unlock().then(
+      () => { if (kit.current === built) built.score.start(); },
+      () => { if (kit.current === built) setRefused(true); },
+    );
   };
 
   // While it plays, everything shown is the bar in force; a slider's move
@@ -101,7 +107,7 @@ export function ScoreDemo() {
           aria-label="Cue"
         />
         <span className={s.bar} data-testid="bar">
-          {heard ? `bar ${heard.bar + 1}, ${heard.cueBar + 1} into the cue` : 'stopped'}
+          {heard ? `bar ${heard.bar + 1}, ${heard.cueBar + 1} into the cue` : refused ? 'audio blocked by the browser' : 'stopped'}
         </span>
       </div>
       <div className="ckd-row">

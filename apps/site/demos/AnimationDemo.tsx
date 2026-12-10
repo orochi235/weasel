@@ -15,6 +15,7 @@ import { DemoStage } from './DemoStage';
 import { useSelection } from '@weasel-js/editing';
 import { move, pick } from '@weasel-js/editing/presets';
 import { maxOf } from '@weasel-js/geom';
+import { createEmitter } from '@weasel-js/registry';
 
 interface Card { id: string; x: number; y: number; width: number; height: number; color: string }
 interface Pose { x: number; y: number; width: number; height: number }
@@ -51,10 +52,15 @@ export function AnimationCards({ animator }: { animator: Animator }) {
   const [size, setSize] = useState<Dims>({ width: W, height: H });
 
   // Read by drawOne and written by the breathing loop and the stagger fade; the
-  // canvas repaints on the animator's own frames (`redrawOn`).
+  // canvas repaints on the animator's own frames and on `effectsSettled`, for a
+  // write made with no frame to follow it (`redrawOn`).
   const effects = useRef(new Map<string, CardEffect>());
   usePruneCardEffects(scene, effects);
-  const redrawOn = useMemo(() => [{ subscribe: (repaint: () => void) => animator.onTick(repaint) }], [animator]);
+  const [effectsSettled] = useState(() => createEmitter());
+  const redrawOn = useMemo(
+    () => [{ subscribe: (repaint: () => void) => animator.onTick(repaint) }, effectsSettled],
+    [animator, effectsSettled],
+  );
 
   const [timeScale, setTimeScaleState] = useState(1);
   const [paused, setPausedState] = useState(false);
@@ -134,8 +140,9 @@ export function AnimationCards({ animator }: { animator: Animator }) {
       handle.cancel();
       const e = effectsMap.get(id);
       if (e) { e.scale = 1; e.alpha = 1; }
+      effectsSettled.emit();
     };
-  }, [breathingFocus, animator]);
+  }, [breathingFocus, animator, effectsSettled]);
 
   const addBatch = () => {
     const newIds: string[] = [];

@@ -7,8 +7,8 @@ import type { NodeId } from '../../core/scene/types';
 import type { BindRigOptions, Rig, RigScene } from './bindRig';
 import type { Skin } from '@weasel-js/animator';
 import type { Skeleton } from '@weasel-js/animator';
-import { createRigSeat, resetSeat } from './rigSeat';
-import { useSeatedRig } from './useRig';
+import { resetSeat } from './rigSeat';
+import { useRigSeat, useSeatedRig } from './useRig';
 import { dataRestPath, type RestPath } from './skinBinding';
 
 /** What a rig reads from node data: a `skeleton` on the node that is the rig, and on the nodes
@@ -256,15 +256,7 @@ export function useRigNode<TPose>(options: UseRigNodeOptions<TPose>): Rig {
   const parts = next === null || sameRefs(held, next) ? held : next;
   if (parts !== held) setHeld(parts);
   useRigNodeWarnings(node, parts);
-  const joints = JSON.stringify(parts.skeleton.joints.map((joint) => joint.name));
-  // A pose target's axes are its joints' names in order, so the seat holds while those do,
-  // and the next one takes over from it.
-  const [seated, setSeated] = useState(() => ({ joints, seat: createRigSeat(parts.skeleton) }));
-  let { seat } = seated;
-  if (seated.joints !== joints) {
-    seat = createRigSeat(parts.skeleton, seated.seat);
-    setSeated({ joints, seat });
-  }
+  const seat = useRigSeat(parts.skeleton);
   const rig = useSeatedRig({
     scene, skeleton: parts.skeleton, bindings: parts.bindings, skins: parts.skins, apply, descriptor, restPath,
   }, seat);

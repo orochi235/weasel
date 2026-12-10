@@ -61,6 +61,24 @@ function zoomInto(pip: View, pipSize: { width: number; height: number }): View {
   };
 }
 
+/** A `size` box in a corner of `outer`, `margin` in from its edges, shrunk to
+ *  fit when `outer` is too small to hold it whole. */
+export function insetBox(
+  outer: { width: number; height: number },
+  size: { width: number; height: number },
+  margin: number,
+  corner: { right?: boolean; bottom?: boolean },
+): { x: number; y: number; width: number; height: number } {
+  const width = Math.max(0, Math.min(size.width, outer.width - 2 * margin));
+  const height = Math.max(0, Math.min(size.height, outer.height - 2 * margin));
+  return {
+    x: corner.right ? Math.max(margin, outer.width - width - margin) : margin,
+    y: corner.bottom ? Math.max(margin, outer.height - height - margin) : margin,
+    width,
+    height,
+  };
+}
+
 /** The overview inset's screen size, and a view fitting every node `makeRandomScene` can place. */
 export const OVERVIEW_SIZE = { width: 180, height: 120 };
 const overviewScale = Math.min(
@@ -108,7 +126,7 @@ export function CanvasViewDemo() {
                 a node in its world units, and the wheel pans it alone. */}
             <CanvasView
               id="pip"
-              bounds={(_outer, dims) => ({ x: PIP.margin, y: dims.height - PIP.height - PIP.margin, width: PIP.width, height: PIP.height })}
+              bounds={(_outer, dims) => insetBox(dims, PIP, PIP.margin, { bottom: true })}
               defaultView={pipView(initial)}
               background="rgba(0,0,0,0.4)"
             />
@@ -118,7 +136,7 @@ export function CanvasViewDemo() {
             <CanvasView
               id="pip-zoom"
               parent="pip"
-              bounds={(_pip, size) => ({ x: size.width - ZOOM.width - ZOOM.margin, y: ZOOM.margin, width: ZOOM.width, height: ZOOM.height })}
+              bounds={(_pip, size) => insetBox(size, ZOOM, ZOOM.margin, { right: true })}
               view={zoomInto}
               background="rgba(0,0,0,0.5)"
             />
@@ -126,7 +144,7 @@ export function CanvasViewDemo() {
             <CanvasView
               id="overview"
               interactive={false}
-              bounds={(_outer, dims) => ({ x: dims.width - OVERVIEW_SIZE.width - 8, y: 8, ...OVERVIEW_SIZE })}
+              bounds={(_outer, dims) => insetBox(dims, OVERVIEW_SIZE, 8, { right: true })}
               view={OVERVIEW}
               background="rgba(0,0,0,0.4)"
             />

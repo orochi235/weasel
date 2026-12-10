@@ -37,6 +37,21 @@ describe('SharedBrushSizeDemo', () => {
     expect(nodes().length).toBeGreaterThan(0);
   });
 
+  it('stamps and erases between samples a fast stroke leaves far apart', () => {
+    const { container } = render(<SharedBrushSizeDemo />);
+    const canvas = container.querySelector('canvas')!;
+    const fling = () => act(() => {
+      pointer(canvas, 'pointerdown', 40, 100);
+      pointer(canvas, 'pointermove', 200, 100);
+      pointer(canvas, 'pointerup', 200, 100);
+    });
+    fling();
+    expect(nodes().length).toBeGreaterThan(3);
+    fireEvent.click(screen.getByRole('button', { name: /erase/i }));
+    fling();
+    expect(nodes()).toHaveLength(0);
+  });
+
   it('stamps where crypto.randomUUID is missing, as on a page served over plain http to another machine', () => {
     const real = Object.getOwnPropertyDescriptor(crypto, 'randomUUID');
     Object.defineProperty(crypto, 'randomUUID', { value: undefined, configurable: true });

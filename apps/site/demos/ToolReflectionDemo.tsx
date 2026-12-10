@@ -5,7 +5,7 @@ import { SceneCanvas, WeaselProvider, useScene, type Fill } from '@weasel-js/cor
 import {
   buildRouteRegistry,
   canonicalModifiers,
-  findConflicts,
+  findScopedConflicts,
   type RegistryEntry,
   type Conflict,
 } from '@weasel-js/routing';
@@ -13,6 +13,7 @@ import styles from './ToolReflectionDemo.module.css';
 import { DemoStage } from './DemoStage';
 import { useSelection } from '@weasel-js/editing';
 import { move, pick } from '@weasel-js/editing/presets';
+import { useRegisteredActions } from '@weasel-js/ui/components/Prefs';
 
 interface Rect { id: string; x: number; y: number; width: number; height: number; fill: Fill }
 
@@ -28,9 +29,18 @@ function ToolReflectionDemoInner() {
   const selection = useSelection({ scene, mode: 'multiple' });
   const tools = useScopedTools();
 
-  const toolList = useMemo(() => (tools ? Object.values(tools.registry) : []), [tools]);
-  const registry: RegistryEntry[] = useMemo(() => buildRouteRegistry(toolList), [toolList]);
-  const conflicts: Conflict[] = useMemo(() => findConflicts(toolList), [toolList]);
+  const actions = useRegisteredActions();
+
+  // Registry tools take turns in the active slot; ambient ones and actions' bindings are live beside it.
+  const scopes = useMemo(
+    () => ({ registry: tools ? Object.values(tools.registry) : [], ambient: tools?.ambient ?? [], actions }),
+    [tools, actions],
+  );
+  const registry: RegistryEntry[] = useMemo(
+    () => buildRouteRegistry([...new Set([...scopes.registry, ...scopes.ambient])]),
+    [scopes],
+  );
+  const conflicts: Conflict[] = useMemo(() => findScopedConflicts(scopes), [scopes]);
 
   return (
     <div className={styles.demo}>

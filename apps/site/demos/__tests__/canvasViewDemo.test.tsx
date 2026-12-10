@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { act, cleanup, createEvent, fireEvent, render } from '@testing-library/react';
-import { CanvasViewDemo, makeRandomScene, OVERVIEW, OVERVIEW_SIZE, pipView, PIP } from '../CanvasViewDemo';
+import { CanvasViewDemo, insetBox, makeRandomScene, OVERVIEW, OVERVIEW_SIZE, pipView, PIP } from '../CanvasViewDemo';
 
 describe('CanvasViewDemo PiP', () => {
   it('lenses a slice of the world that holds scene content', () => {
@@ -29,6 +29,17 @@ describe('CanvasViewDemo PiP', () => {
     const { scale } = pipView(makeRandomScene());
     expect(PIP.width / scale.x).toBeCloseTo(150);
     expect(PIP.height / scale.y).toBeCloseTo(100);
+  });
+});
+
+describe('insetBox', () => {
+  it('keeps an inset and one nested in it on a stage smaller than the inset', () => {
+    const stage = { width: 120, height: 120 };
+    const pip = insetBox(stage, PIP, PIP.margin, { bottom: true });
+    expect(pip).toEqual({ x: 8, y: 8, width: 104, height: 104 });
+    const zoom = insetBox(pip, { width: 80, height: 60 }, 6, { right: true });
+    expect(zoom.x + zoom.width).toBeLessThanOrEqual(pip.width);
+    expect(zoom.x).toBeGreaterThanOrEqual(0);
   });
 });
 

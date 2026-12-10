@@ -254,7 +254,7 @@ export { isTool } from './tools/types';
 
 // ─── route grammar reflection ─────────────────────────────────────────────
 export * from './tools/routing';
-export { reportRouteConflicts, type ToolScopes } from './tools/routing/reflection/conflicts';
+export { findScopedConflicts, reportRouteConflicts, type ToolScopes } from './tools/routing/reflection/conflicts';
 
 // ─── input plumbing ───────────────────────────────────────────────────────
 export { activatesFocusedControl, focusedControlOwnsKey, historyKey, isEditableTarget, matchesKeyBinding, undoKeyStep } from './interactions/keyHelpers';

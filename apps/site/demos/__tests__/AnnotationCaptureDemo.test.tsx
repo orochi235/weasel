@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AnnotationCaptureDemo } from '../AnnotationCaptureDemo';
@@ -51,5 +51,22 @@ describe('AnnotationCaptureDemo', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Capture SVG' }));
     await waitFor(() => expect(console.error).toHaveBeenCalled());
     expect(screen.getByTestId('capture-result').getAttribute('src')).toBe(url);
+  });
+
+  it('keeps each mounted demo\'s pane and capture its own', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    error.mockClear();
+    const first = await renderSettled(<AnnotationCaptureDemo />, { wrapper: withIcons });
+    const second = await renderSettled(<AnnotationCaptureDemo />, { wrapper: withIcons });
+    const a = within(first.container);
+    fireEvent.click(a.getByRole('button', { name: 'Capture SVG' }));
+    await a.findByTestId('capture-result');
+    expect(within(second.container).queryByTestId('capture-result')).toBeNull();
+    // The first demo's pane survives the second one unmounting: a capture with no base markup would reject.
+    second.unmount();
+    const before = a.getByTestId('capture-result').getAttribute('src');
+    fireEvent.click(a.getByRole('button', { name: 'Capture SVG' }));
+    await waitFor(() => expect(a.getByTestId('capture-result').getAttribute('src')).not.toBe(before));
+    expect(error).not.toHaveBeenCalled();
   });
 });

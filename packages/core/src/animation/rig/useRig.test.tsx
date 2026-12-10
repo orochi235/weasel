@@ -53,4 +53,29 @@ describe('useRig', () => {
     step(25);
     expect(scene.overrides.has(id)).toBe(false);
   });
+
+  it('keeps its target and the animation running on it through a rebind', () => {
+    const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const id = scene.add({ kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 10, height: 10 }, data: {} });
+    let now = 0;
+    const host = createHostedAnimator({ now: () => now, requestFrame: () => {} });
+    const step = (ms: number) => { now += ms; host.tick(now); };
+    const rigs: Rig[] = [];
+    function Probe({ bindings }: { bindings: Record<string, typeof id> }) {
+      rigs.push(useRig({ scene, skeleton: SKELETON, bindings }));
+      return null;
+    }
+    const { rerender } = render(<Probe bindings={{ root: id }} />);
+    host.animator.tween({ target: rigs[0]!.target, to: { root: { x: 50 } }, ms: 100, easing: linear });
+    step(0);
+    step(50);
+    rerender(<Probe bindings={{ root: id }} />);
+    const rig = rigs[rigs.length - 1]!;
+    expect(rig).not.toBe(rigs[0]);
+    expect(rig.target).toBe(rigs[0]!.target);
+    expect(rig.target.active).toBe(true);
+    step(25);
+    expect(scene.overrides.has(id)).toBe(true);
+    expect(rig.target.read().root?.x).toBeCloseTo(37.5);
+  });
 });

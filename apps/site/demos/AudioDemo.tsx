@@ -168,8 +168,11 @@ export function AudioDemo() {
     sourceVoice.current?.setPosition({ x: cx, y: cy });
   }, [cx, cy]);
 
+  // A refused unlock leaves the context where it was, and the readout says so.
   const enable = (): void => {
-    void kit?.engine.unlock().then(() => setState(kit.engine.state()));
+    if (!kit) return;
+    const refresh = () => setState(kit.engine.state());
+    void kit.engine.unlock().then(refresh, refresh);
   };
 
   const toggleSource = (): void => {

@@ -7,28 +7,45 @@
  * it is the point of the demo: a lab driving `annotations.capture()` itself
  * and doing what it likes with the blob.
  */
-import { defineInstrument, f, Lab, useAnnotations } from '@weasel-js/labkit';
+import { type CaptureResult, defineInstrument, f, Lab, useAnnotations } from '@weasel-js/labkit';
 import '@weasel-js/labkit/styles.css';
 import { createEmitter } from '@weasel-js/registry';
-import { createRef, useCallback, useEffect, useSyncExternalStore } from 'react';
+import { createRef, useEffect, useState, useSyncExternalStore } from 'react';
 import 'windease/styles.css';
 import { Button } from '@weasel-js/ui/components/Button';
 
 const CONTENT = { width: 240, height: 160 };
-const paneRef = createRef<HTMLDivElement>();
 
-/** The last export, from labkit's toolbar Export or the buttons below: `onCapture`
- *  is how a host sees an export it did not start. Module scope because the
- *  capability is declared outside React. */
-let latest: { url: string; width: number; height: number } | null = null;
-/** Mounted demos; a capture resolving while this is 0 is dropped, not kept for the next mount. */
-let mounts = 0;
-const captured = createEmitter();
-function publish(next: typeof latest): void {
-  if (latest) URL.revokeObjectURL(latest.url);
-  latest = next;
-  captured.emit();
+type Shot = { url: string; width: number; height: number };
+
+/** One demo's last export, from labkit's toolbar Export or the buttons below: `onCapture`
+ *  is how a host sees an export it did not start. A capture resolving after its demo
+ *  unmounts is dropped. */
+function createShots() {
+  let latest: Shot | null = null;
+  let mounted = false;
+  const changed = createEmitter();
+  const publish = (next: Shot | null): void => {
+    if (latest) URL.revokeObjectURL(latest.url);
+    latest = next;
+    changed.emit();
+  };
+  return {
+    subscribe: changed.subscribe,
+    latest: () => latest,
+    take: (result: CaptureResult) => {
+      if (mounted) publish({ url: URL.createObjectURL(result.blob), width: result.width, height: result.height });
+    },
+    mount: () => {
+      mounted = true;
+      return () => {
+        mounted = false;
+        publish(null);
+      };
+    },
+  };
 }
+type Shots = ReturnType<typeof createShots>;
 
 /** Four flat quadrants and a black dot dead center, so a capture at the wrong
  *  scale or origin puts a mark over the wrong quadrant. The default hue keeps
@@ -54,13 +71,9 @@ function Target({ hue }: { hue: number }) {
 }
 
 /** A host calling `capture()` itself; labkit hands over a Blob and takes no view on where it goes. */
-function CapturePanel() {
+function CapturePanel({ shots }: { shots: Shots }) {
   const marks = useAnnotations();
-  const shot = useSyncExternalStore(
-    captured.subscribe,
-    useCallback(() => latest, []),
-    () => null,
-  );
+  const shot = useSyncExternalStore(shots.subscribe, shots.latest, () => null);
 
   // `onCapture` handles the result, as it does for the toolbar's export.
   const run = (format: 'png' | 'svg') => {
@@ -86,53 +99,52 @@ function CapturePanel() {
   );
 }
 
-const inspector = defineInstrument<Record<string, never>, { hue: number }>({
-  name: 'Quadrants',
-  config: f.schema({ hue: f.number(140).range(0, 300).step(10).slider() }),
-  initialState: () => ({}),
-  render: ({ config }) => (
-    <div className="ckd-capture-stage">
-      <div ref={paneRef} data-pane="pane">
-        <Target hue={config.hue} />
+/** Each demo builds its own instrument, so its pane and its last capture are its own. */
+function createCaptureDemo() {
+  const paneRef = createRef<HTMLDivElement>();
+  const shots = createShots();
+  const instrument = defineInstrument<Record<string, never>, { hue: number }>({
+    name: 'Quadrants',
+    config: f.schema({ hue: f.number(140).range(0, 300).step(10).slider() }),
+    initialState: () => ({}),
+    render: ({ config }) => (
+      <div className="ckd-capture-stage">
+        <div ref={paneRef} data-pane="pane">
+          <Target hue={config.hue} />
+        </div>
+        <CapturePanel shots={shots} />
       </div>
-      <CapturePanel />
-    </div>
-  ),
-  annotations: {
-    meaning: { statuses: [{ id: 'flagged', label: 'Flagged', color: '#ffffff' }] },
-    onCapture: (result) => {
-      if (mounts > 0) publish({ url: URL.createObjectURL(result.blob), width: result.width, height: result.height });
+    ),
+    annotations: {
+      meaning: { statuses: [{ id: 'flagged', label: 'Flagged', color: '#ffffff' }] },
+      onCapture: shots.take,
+      targets: () => [
+        {
+          id: 'pane',
+          ref: paneRef,
+          content: CONTENT,
+          positionDependsOn: ['hue'],
+          // The pane's own markup. A target declaring no base still exports its
+          // marks — on transparency, which fails visibly rather than blank.
+          base: () => ({
+            kind: 'svg',
+            markup: paneRef.current?.querySelector('svg')?.outerHTML ?? '',
+          }),
+        },
+      ],
     },
-    targets: () => [
-      {
-        id: 'pane',
-        ref: paneRef,
-        content: CONTENT,
-        positionDependsOn: ['hue'],
-        // The pane's own markup. A target declaring no base still exports its
-        // marks — on transparency, which fails visibly rather than blank.
-        base: () => ({
-          kind: 'svg',
-          markup: paneRef.current?.querySelector('svg')?.outerHTML ?? '',
-        }),
-      },
-    ],
-  },
-});
+  });
+  return { instrument, shots };
+}
 
 export function AnnotationCaptureDemo() {
-  useEffect(() => {
-    mounts++;
-    return () => {
-      mounts--;
-      if (mounts === 0) publish(null);
-    };
-  }, []);
+  const [{ instrument, shots }] = useState(createCaptureDemo);
+  useEffect(() => shots.mount(), [shots]);
   return (
     <div className="ckd-lab-frame">
       <Lab
         title="Annotation capture"
-        instruments={[inspector]}
+        instruments={[instrument]}
       />
     </div>
   );
