@@ -64,3 +64,18 @@ describe('a pending submenu open', () => {
     expect(c.stack()).toEqual([1, null]);
   });
 });
+
+describe('the diagonal allowance after the keyboard moves', () => {
+  it('follows the pointer onto a row once the keyboard has opened a submenu', () => {
+    const { c } = setup([item('a'), item('b'), item('c'), sub('d', [item('d1')])]);
+    c.hover(0, 0, { x: 50, y: 10 });
+    c.key('ArrowDown');
+    c.key('ArrowDown');
+    c.key('ArrowDown');
+    c.key('ArrowRight');
+    expect(c.stack()).toEqual([3, 0]);
+    c.setPanel(1, { x: 100, y: 0, width: 100, height: 60 });
+    c.hover(0, 1, { x: 60, y: 12 });
+    expect(c.stack()).toEqual([1]);
+  });
+});

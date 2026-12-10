@@ -185,7 +185,11 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
       // A key that moves nothing leaves a pending submenu open, and the pointer's diagonal, as they were.
       if (plan.stack !== stack || plan.effect.kind !== 'none') cancel();
       typed = plan.typed;
-      if (plan.stack !== stack) set(plan.stack);
+      if (plan.stack !== stack) {
+        // The pointer's last point says nothing about where it heads next once the keyboard has moved the menu.
+        lastPoint = null;
+        set(plan.stack);
+      }
       applyKeyEffect(plan.effect, opts, { choose, finish, entryAt, spin: numbers.spin });
       return true;
     },
