@@ -57,7 +57,7 @@
   border-inline-start-color: var(--wzl-danger);
 }
 
-.fg-a11y__nodes > li:hover {
+.fg-a11y__nodes > li:is(:hover, :focus-within) {
   color: var(--wzl-fg);
 }
 

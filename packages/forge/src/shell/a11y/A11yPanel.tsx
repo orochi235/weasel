@@ -39,7 +39,7 @@ function Finding({ finding, point }: { finding: A11yFinding; point: Point }) {
           const reason = plainReason(node.reason);
           return (
             <li key={compositeKey([finding.id, ...node.target])} {...pointAt(point, [node])}>
-              <code>{node.target.join(' ')}</code>
+              <code tabIndex={0}>{node.target.join(' ')}</code>
               {reason ? <p className="fg-a11y__reason">{reason}</p> : null}
             </li>
           );
