@@ -53,9 +53,12 @@ export const moveAction: Action = inPlane(defineAction({
       let engaged = false;
       // Where the last frame accepted put the pointer, and its move; null until one is accepted.
       let at: { x: number; y: number } | null = null;
+      // Where the last frame was tried, accepted or not: a release there runs no frame again.
+      let tried: { x: number; y: number } | null = null;
       let lastMove: InvocationCtx | null = null;
       const shown = createEmitter();
       const show = (moveCtx: InvocationCtx): void => {
+        tried = moveCtx.world;
         const next = finiteFrame(frame, moveCtx, () => nextFrame(session, readers, moveCtx), (f) => f.previews);
         if (next !== frame) {
           at = moveCtx.world;
@@ -89,7 +92,7 @@ export const moveAction: Action = inPlane(defineAction({
             // started, so they are canceled, not asked to commit.
             if (reason === 'commit' && engaged) {
               // A release past the last move gets a frame of its own, so every behavior judges the same point.
-              if (endCtx.drag && (endCtx.world.x !== at?.x || endCtx.world.y !== at?.y)) show(endCtx);
+              if (endCtx.drag && (endCtx.world.x !== tried?.x || endCtx.world.y !== tried?.y)) show(endCtx);
               // With no frame accepted the delta is zero, so the press is where the pointer stands.
               const commit = commitMove({ session, delta: frame.delta, at: at ?? ctx.world, told: () => { told = true; } });
               committed = commit.committed;
