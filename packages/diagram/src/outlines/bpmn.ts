@@ -66,18 +66,21 @@ const parallelGateway = gateway('M0.5 0.3V0.7M0.3 0.5H0.7');
 const inclusiveGateway = gateway(ring(0.2));
 const eventGateway = gateway(ring(0.22) + ring(0.18) + PENTAGON);
 
-/** The boxed plus: its side and the gap under it, in px, shrinking with a small box. */
+/** The boxed plus: its side and the gap under it, in px, shrinking together with a small box. */
 const MARKER = 14;
 const MARKER_GAP = 4;
-const markerOf = (w: number, h: number): number => Math.min(MARKER, w / 4, h / 3);
+const markerOf = (w: number, h: number): { side: number; gap: number } => {
+  const side = Math.min(MARKER, w / 4, h / 3);
+  return { side, gap: (side * MARKER_GAP) / MARKER };
+};
 
 const roundRect = FIGURE_OUTLINES.roundRect;
 const subprocess: OutlineDef = {
   path: roundRect.path,
   detail: ({ x, y, width: w, height: h }) => {
-    const m = markerOf(w, h);
+    const { side: m, gap } = markerOf(w, h);
     const left = x + (w - m) / 2;
-    const top = y + h - MARKER_GAP - m;
+    const top = y + h - gap - m;
     const arm = m * 0.25;
     return new PathBuilder().autoOrigin()
       .moveTo(left, top).lineTo(left + m, top).lineTo(left + m, top + m).lineTo(left, top + m).close()
@@ -87,7 +90,8 @@ const subprocess: OutlineDef = {
   },
   content: (b: Bounds) => {
     const c = roundRect.content!(b);
-    const foot = b.y + b.height - MARKER_GAP - markerOf(b.width, b.height);
+    const { side, gap } = markerOf(b.width, b.height);
+    const foot = b.y + b.height - gap - side;
     return { ...c, height: Math.max(Math.min(c.y + c.height, foot) - c.y, 0) };
   },
   boxForContent: (c) => roundRect.boxForContent!({ width: c.width, height: c.height + MARKER + MARKER_GAP }),
