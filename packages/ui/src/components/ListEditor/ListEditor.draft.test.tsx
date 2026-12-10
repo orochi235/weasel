@@ -162,6 +162,24 @@ describe('a ListEditor draft under a list its owner changes', () => {
   beforeEach(() => onChange.mockReset());
   const entry = (n: number) => screen.getByRole('textbox', { name: `Glob ${n}` });
 
+  it('follows its entry when the owner inserts one above it', () => {
+    const { rerender } = render(owned(['a', 'b']));
+    type(entry(2), 'bx');
+    rerender(owned(['z', 'a', 'b']));
+    expect(entry(3)).toHaveValue('bx');
+    fireEvent.blur(entry(3));
+    expect(onChange.mock.calls).toEqual([[['z', 'a', 'bx']]]);
+  });
+
+  it('is dropped when no one entry holds the text it began from', () => {
+    const { rerender } = render(owned(['a', 'b']));
+    type(entry(2), 'bx');
+    rerender(owned(['b', 'a', 'b']));
+    fireEvent.blur(entry(2));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(entry(2)).toHaveValue('a');
+  });
+
   it('commits nothing, at rest or on blur, once the list turns read-only', () => {
     const { rerender } = render(owned(['a']));
     type(entry(1), 'ab');
