@@ -99,6 +99,7 @@ function strokeOf(stroke: SvgStroke, ctm: Affine, label: string, warn: Warn): Lo
   }
   const color = colorOf(stroke.paint, stroke.opacity ?? 1, `${label} has a stroke`, warn);
   if (!color) return null;
+  if (typeof stroke.width !== 'number') warn(`${label}'s stroke keeps its width on screen, which a Lottie stroke cannot; it is written as a width that scales with the animation`);
   const width = typeof stroke.width === 'number' ? stroke.width * widthScaleOf(ctm, label, warn) : stroke.width.px;
   return {
     ty: 'st', ...color, w: held(width), lc: CAPS[stroke.cap ?? 'butt'], lj: JOINS[stroke.join ?? 'miter'], ml: stroke.miterLimit ?? 4,
