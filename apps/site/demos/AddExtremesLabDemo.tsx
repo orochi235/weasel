@@ -38,7 +38,7 @@ function AddExtremesTrial({ ctx }: { ctx: RenderContext<PathLabState, Config> })
         pathEdit={pathEdit}
       />
       {/* Anchors 0 and 2: the segment closing the blob is selected. */}
-      <OpeningSteps steps={[['selectEveryNthAnchor', { n: 2 }]]} />
+      <OpeningSteps scene={scene} steps={[['selectEveryNthAnchor', { n: 2 }]]} />
     </PathLabStage>
   );
 }

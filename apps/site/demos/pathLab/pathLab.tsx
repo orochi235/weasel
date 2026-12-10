@@ -3,22 +3,26 @@
  * opening steps run through the kit's own actions.
  */
 import { dynamicActionId, useActionsRegistry } from '@weasel-js/core';
-import { type ReactNode, useEffect } from 'react';
+import { useTrialSceneReset } from '@weasel-js/labkit';
+import { type ReactNode, useEffect, useState } from 'react';
 import s from './pathLab.module.css';
 
 /**
  * Run `steps` once the canvas has registered its actions — the kit's own
- * actions, triggered as a key press would. Mount it after the canvas, so the
- * canvas's effects have run.
+ * actions, triggered as a key press would — and again after each Reset loads
+ * into `scene`. Mount it after the canvas, so the canvas's effects have run.
  */
-export function OpeningSteps({ steps }: { steps: ReadonlyArray<readonly [string, Record<string, unknown>?]> }) {
+export function OpeningSteps({ scene, steps }: { scene: object; steps: ReadonlyArray<readonly [string, Record<string, unknown>?]> }) {
   const actions = useActionsRegistry();
+  // Counted rather than run in the handler, so the steps run after every other Reset handler has.
+  const [resets, setResets] = useState(0);
+  useTrialSceneReset(scene, () => setResets((n) => n + 1));
   useEffect(() => {
     if (!actions) return;
     for (const [id, params] of steps) actions.trigger(dynamicActionId(id), params);
-    // Once, on mount: the steps are the lab's opening state.
+    // On mount and after a Reset only: the steps are the lab's opening state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [actions]);
+  }, [actions, resets]);
   return null;
 }
 
