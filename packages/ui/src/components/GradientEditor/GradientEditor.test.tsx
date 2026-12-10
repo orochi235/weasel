@@ -256,13 +256,15 @@ describe('GradientEditor readOnly', () => {
 
 describe('GradientEditor held', () => {
   it.each([['disabled', { disabled: true }], ['read-only', { readOnly: true }]] as const)('commits no stop drag that ends after it turns %s', (_, held) => {
+    const onInput = vi.fn();
     const onChange = vi.fn();
-    const at = (props: object) => <GradientEditor value={LINEAR} onChange={onChange} {...props} />;
+    const at = (props: object) => <GradientEditor value={LINEAR} onInput={onInput} onChange={onChange} {...props} />;
     const { rerender } = renderWithIcons(at({}));
     const thumb = screen.getByRole('slider', { name: 'Gradient stop 1' });
     stubRect(thumb.parentElement!, { left: 0, width: 200 });
     fireEvent.pointerDown(thumb, { clientX: 0, clientY: 12, button: 0, pointerId: 1 });
     fireEvent.pointerMove(document, { clientX: 60, clientY: 12, pointerId: 1 });
+    expect(onInput).toHaveBeenCalled();
     rerender(at(held));
     fireEvent.pointerUp(document, { clientX: 60, clientY: 12, pointerId: 1 });
     expect(onChange).not.toHaveBeenCalled();
