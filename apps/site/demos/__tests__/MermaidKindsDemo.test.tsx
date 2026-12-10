@@ -2,11 +2,15 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MermaidKindsDemo } from '../MermaidKindsDemo';
 
-const read = vi.hoisted(() => ({ fail: null as 'throw' | 'reject' | null }));
+const read = vi.hoisted(() => ({ fail: null as 'throw' | 'reject' | 'convert' | 'pending' | null }));
 vi.mock('@weasel-js/diagram-formats', async (importOriginal) => {
   const real = await importOriginal<typeof import('@weasel-js/diagram-formats')>();
   return {
     ...real,
+    documentSpecs: (...args: Parameters<typeof real.documentSpecs>) => {
+      if (read.fail === 'convert') throw new Error('bad sample');
+      return real.documentSpecs(...args);
+    },
     DIAGRAM_MERMAID: {
       ...real.DIAGRAM_MERMAID,
       read: (text: string) => {
@@ -25,7 +29,7 @@ vi.mock('@weasel-js/diagram', async (importOriginal) => ({
 afterEach(() => { cleanup(); read.fail = null; });
 
 describe('MermaidKindsDemo', () => {
-  it.each(['throw', 'reject'] as const)('shows a sample that fails to read (%s) in place of the last diagram', async (how) => {
+  it.each(['throw', 'reject', 'convert'] as const)('shows a sample that fails to read (%s) in place of the last diagram', async (how) => {
     render(<MermaidKindsDemo />);
     await waitFor(() => expect(Number(screen.getByLabelText('diagram').textContent)).toBeGreaterThan(0));
     read.fail = how;

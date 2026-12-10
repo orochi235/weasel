@@ -26,10 +26,12 @@ export function MermaidKindsDemo() {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
-    void Promise.resolve().then(() => DIAGRAM_MERMAID.read!(SAMPLES[kind])).then(
-      ({ document }) => {
+    void Promise.resolve()
+      .then(() => DIAGRAM_MERMAID.read!(SAMPLES[kind]))
+      .then(({ document }) => documentSpecs(document).specs)
+      .then((next) => {
         if (!live) return;
-        setSpecs(documentSpecs(document).specs);
+        setSpecs(next);
         setError(null);
       },
       (err: unknown) => {
