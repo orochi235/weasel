@@ -1,0 +1,67 @@
+{
+ "run": 508,
+ "area": "labkit.trial.chrome",
+ "commit": "5e7d671368c8ed34c41c8a89316304f59fc5701e",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T00:26:55.508Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "5e7d671368c8ed34c41c8a89316304f59fc5701e",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/trial/TrialChrome.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 9b6edf60bd (guided)",
+     "sha": "9b6edf60bd"
+    }
+   ],
+   "commits": 16,
+   "branch": "scour507-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 40,
+    "testFiles": {
+     "failed": 0,
+     "passed": 529,
+     "total": 529
+    },
+    "gui": true,
+    "tip": "b114f59c229e943a597d1c53b54d4da537194a48"
+   },
+   "repairs": 0,
+   "costUsd": 0.7074430153846154,
+   "minutes": 18.44311666666667,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 507,
+   "area": "labkit.trial.body"
+  },
+  {
+   "run": 508,
+   "area": "labkit.trial.chrome"
+  },
+  {
+   "run": 509,
+   "area": "labkit.trial.hooks"
+  }
+ ]
+}
