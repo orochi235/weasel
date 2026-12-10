@@ -43,3 +43,14 @@ it.each([
     expect(document.activeElement).toBe(el);
   }
 });
+
+it.each([
+  ['a text field', () => screen.getByRole('textbox', { name: 'name' })],
+  ['a slider', () => screen.getByRole('slider', { name: 'level' })],
+  ['a select', () => screen.getByRole('combobox', { name: 'kind' })],
+])('takes focus out of %s back to the row on Escape', (_, control) => {
+  render(<Row />);
+  control().focus();
+  fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+  expect(document.activeElement).toBe(screen.getByText('row'));
+});
