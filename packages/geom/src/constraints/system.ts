@@ -1,0 +1,221 @@
+/**
+ * The damped Gauss-Newton iteration behind `solveConstraints`: the residual rows of the
+ * constraints solved, how freely each coordinate moves, and the steps that settle them.
+ */
+
+import type { ConstraintPoint } from './points';
+import {
+  frameAt, handleAt, nearestParam, residualRows, spaceSize, writeResiduals, type ResidualSpace,
+} from './residuals';
+import { residualSize } from './check';
+import { NormalSystem } from './sparse';
+import { constraintAnchors, type PathConstraint } from './types';
+import type { SolveConstraintsOptions } from './solve';
+
+/** How freely an `onPath` parameter moves, over the square of its segment's chord: freely enough that the anchor slides along before anything bends. */
+const PARAM_MOBILITY = 1e6;
+
+/** How freely held and still anchors move, in that order. */
+export type Tiers = readonly [held: number, still: number];
+
+interface Row {
+  c: PathConstraint;
+  /** Its index in the constraints solved. */
+  index: number;
+  /** First residual row. */
+  at: number;
+  /** Where an `onPath` constraint's parameter sits in the coordinates; -1 for any other. */
+  param: number;
+  space: ResidualSpace;
+}
+
+export interface System {
+  rows: Row[];
+  m: number;
+  normal: NormalSystem;
+  pinned: ReadonlySet<number>;
+  mobility: Float64Array;
+  /** Coordinates: the points', then a parameter per `onPath`. */
+  size: number;
+}
+
+function residualsOf(sys: System, x: Float64Array): Float64Array {
+  const r = new Float64Array(sys.m);
+  for (const row of sys.rows) writeResiduals(row.c, x, row.space, r, row.at, undefined, row.param);
+  return r;
+}
+
+/** Load the analytic Jacobian at `x` into the normal system. */
+function loadJacobian(sys: System, x: Float64Array): void {
+  const { normal } = sys;
+  normal.clear();
+  const scratch = new Float64Array(2);
+  for (const row of sys.rows) {
+    writeResiduals(row.c, x, row.space, scratch, 0, (k, v, d) => normal.add(row.at + k, v, d), row.param);
+  }
+}
+
+/**
+ * The damped minimum-norm step for residuals `r` at the loaded Jacobian, or
+ * null when it cannot be taken. A parameter at an end of its segment that the
+ * step would push past it is held there, and the step taken again without it.
+ */
+function stepOf(sys: System, x: Float64Array, r: Float64Array, lambda: number): Float64Array | null {
+  const y = sys.normal.solve(r, lambda);
+  const delta = y && sys.normal.step(y);
+  if (!delta) return null;
+  const stuck = sys.rows.filter(({ param: p }) =>
+    p >= 0 && sys.mobility[p] > 0 && ((x[p] <= 0 && delta[p] < 0) || (x[p] >= 1 && delta[p] > 0)));
+  if (stuck.length === 0) return delta;
+  const keep = stuck.map(({ param }) => sys.mobility[param]);
+  for (const { param } of stuck) sys.mobility[param] = 0;
+  const again = sys.normal.solve(r, lambda);
+  const out = again && sys.normal.step(again);
+  stuck.forEach(({ param }, k) => { sys.mobility[param] = keep[k]; });
+  return out;
+}
+
+const sumSq = (r: Float64Array) => r.reduce((s, v) => s + v * v, 0);
+/** The largest miss among `sys`'s constraints, each measured by {@link residualSize}. */
+const worstOf = (sys: System, r: Float64Array) =>
+  sys.rows.reduce((s, row) => Math.max(s, residualSize(r, row.at, residualRows(row.c))), 0);
+
+/** The coordinates `c` reads, its parameter at `param`. */
+export function coordinatesOf(c: PathConstraint, count: number, param: number): number[] {
+  if (c.kind === 'tangent') {
+    const h = handleAt(count, c.anchor);
+    return [h, h + 1, h + 2, h + 3];
+  }
+  const anchors = constraintAnchors(c).flatMap((i) => [2 * i, 2 * i + 1]);
+  if (c.kind !== 'onPath') return anchors;
+  const out = handleAt(count, c.segment[0]) + 2;
+  const inn = handleAt(count, c.segment[1]);
+  return [...anchors, out, out + 1, inn, inn + 1, param];
+}
+
+/**
+ * How freely each coordinate moves: anchors and the handles a tangent reads, the held ones at
+ * `heldMobility`, still ones at `stillMobility`, pinned ones not at all.
+ */
+function mobilityOf(
+  points: readonly ConstraintPoint[],
+  active: readonly PathConstraint[],
+  opts: SolveConstraintsOptions,
+  [heldMobility, stillMobility]: Tiers,
+  pinned: ReadonlySet<number>,
+): Float64Array {
+  const count = points.length;
+  const params = active.filter((c): c is PathConstraint & { kind: 'onPath' } => c.kind === 'onPath');
+  const mobility = new Float64Array(spaceSize(count) + params.length);
+  mobility.fill(1, 0, 2 * count);
+  const hold = (anchors: Iterable<number> | undefined, by: number) => {
+    for (const i of anchors ?? []) {
+      if (i >= 0 && i < count) mobility.fill(by, 2 * i, 2 * i + 2);
+    }
+  };
+  hold(opts.still, stillMobility);
+  hold(opts.held, heldMobility);
+  params.forEach((c, k) => {
+    const [a, b] = c.segment.map((i) => points[i]);
+    mobility[spaceSize(count) + k] = PARAM_MOBILITY / ((b.x - a.x) ** 2 + (b.y - a.y) ** 2 + 1e-6);
+  });
+  for (const i of pinned) mobility.fill(0, 2 * i, 2 * i + 2);
+  for (const c of active) {
+    if (c.kind === 'tangent') mobility.fill(1, handleAt(count, c.anchor), handleAt(count, c.anchor) + 4);
+  }
+  for (const { anchor, side } of opts.heldHandles ?? []) {
+    if (anchor < 0 || anchor >= count) continue;
+    const h = handleAt(count, anchor) + (side === 'out' ? 2 : 0);
+    if (mobility[h] > 0) mobility.fill(heldMobility, h, h + 2);
+  }
+  for (const i of opts.locked ?? []) {
+    mobility.fill(0, 2 * i, 2 * i + 2);
+    mobility.fill(0, handleAt(count, i), handleAt(count, i) + 4);
+  }
+  return mobility;
+}
+
+/** The system for the constraints at `activeIndices`, with the anchors `pinned` holds still. */
+export function buildSystem(  points: readonly ConstraintPoint[],
+  constraints: readonly PathConstraint[],
+  activeIndices: readonly number[],
+  pinned: ReadonlySet<number>,
+  opts: SolveConstraintsOptions,
+  tiers: Tiers,
+): System {
+  const count = points.length;
+  const active = activeIndices.map((i) => constraints[i]);
+  const mobility = mobilityOf(points, active, opts, tiers, pinned);
+  const rows: Row[] = [];
+  const rowCols: Int32Array[] = [];
+  let size = spaceSize(count);
+  const frames = new Map<number, ResidualSpace>();
+  const spaceAt = (angle: number) => {
+    let space = frames.get(angle);
+    if (!space) {
+      space = { frame: frameAt(angle), count };
+      frames.set(angle, space);
+    }
+    return space;
+  };
+  for (const i of activeIndices) {
+    const c = constraints[i];
+    const height = residualRows(c);
+    if (height === 0) continue;
+    const param = c.kind === 'onPath' ? size++ : -1;
+    const space = spaceAt(opts.axisAngles?.[i] ?? opts.axisAngle ?? 0);
+    const projection = opts.projections?.[i];
+    rows.push({ c, index: i, at: rowCols.length, param, space: projection ? { ...space, projection } : space });
+    const vars = Int32Array.from(coordinatesOf(c, count, param));
+    for (let k = 0; k < height; k++) rowCols.push(vars);
+  }
+  const normal = new NormalSystem(rowCols, mobility);
+  return { rows, m: rowCols.length, normal, pinned, mobility, size };
+}
+
+/** Run the damped solve for `sys` on its coordinates `y`, in place, answering the residuals it ends at. */
+export function settle(  sys: System,
+  y: Float64Array,
+  points: readonly ConstraintPoint[],
+  opts: SolveConstraintsOptions,
+): { iterations: number; residuals: Float64Array } {
+  const { maxIterations = 100, tolerance = 1e-7 } = opts;
+  // A held anchor an `onPath` binds slides: it starts from the point on its segment nearest where the edit put it.
+  const held = new Set(opts.held ?? []);
+  const r0 = new Float64Array(2);
+  for (const row of sys.rows) {
+    if (row.c.kind !== 'onPath') continue;
+    y[row.param] = nearestParam(row.c, y, points.length, row.space.projection);
+    const a = row.c.anchor;
+    if (!held.has(a) || sys.pinned.has(a) || opts.locked?.has(a)) continue;
+    writeResiduals(row.c, y, row.space, r0, 0, undefined, row.param);
+    const scale = row.space.projection?.get(a)?.scale;
+    y[2 * a] -= r0[0] / (scale?.x ?? 1);
+    y[2 * a + 1] -= r0[1] / (scale?.y ?? 1);
+  }
+
+  let r = residualsOf(sys, y);
+  let lambda = 1e-6;
+  let iterations = 0;
+  while (!(worstOf(sys, r) <= tolerance) && iterations < maxIterations && lambda < 1e12) {
+    iterations++;
+    loadJacobian(sys, y);
+    const before = sumSq(r);
+    for (; lambda < 1e12; lambda *= 10) {
+      const delta = stepOf(sys, y, r, lambda);
+      if (!delta) continue;
+      const next = y.map((v, i) => v + delta[i]);
+      for (const row of sys.rows) {
+        if (row.param >= 0) next[row.param] = Math.min(1, Math.max(0, next[row.param]));
+      }
+      const rn = residualsOf(sys, next);
+      if (sumSq(rn) < before) {
+        y.set(next);
+        r = rn;
+        lambda = Math.max(lambda / 3, 1e-12);
+        break;
+      }
+    }
+  }
+  return { iterations, residuals: r };
+}
