@@ -21,7 +21,7 @@ export const ICON_OUTLINES: Readonly<Record<string, Outline>> = {
 export const SERVICE_OUTLINE = 'roundRect';
 /** A side, as the compass port it names. */
 export const SIDE_PORTS: Readonly<Record<ArchSide, string>> = { L: 'w', R: 'e', T: 'n', B: 's' };
-/** A junction's box. */
+/** A junction's dot, across; its box is twice as tall, the `start` outline's label strip under the dot. */
 export const JUNCTION_SIZE = 12;
 
 class ArchReader {
@@ -71,7 +71,7 @@ class ArchReader {
         this.nodes.push({ id: s.id, lines: textLines(s.title ?? s.id), outline: this.outline(s.icon) });
         this.place(s.id, s.in);
       } else if (s.kind === 'junction') {
-        this.nodes.push({ id: s.id, lines: [], outline: 'start', width: JUNCTION_SIZE, height: JUNCTION_SIZE, padding: 0 });
+        this.nodes.push({ id: s.id, lines: [], outline: 'start', width: JUNCTION_SIZE, height: JUNCTION_SIZE * 2, padding: 0 });
         this.place(s.id, s.in);
       }
     }

@@ -14,7 +14,7 @@ export const ARCHITECTURE_STENCILS: readonly (DiagramStencil | ContainerStencil)
   { id: 'arch-disk', label: 'Disk', outline: 'disk', size: SERVICE, ...named('Disk'), icon: icon('database') },
   { id: 'arch-cloud', label: 'Cloud', outline: 'cloud', size: { width: 120, height: 80 }, ...named('Cloud'), icon: icon('cloud') },
   { id: 'arch-internet', label: 'Internet', outline: 'globe', size: SERVICE, ...named('Internet'), icon: icon('internet') },
-  { id: 'arch-junction', label: 'Junction', outline: 'start', size: { width: 12, height: 12 }, rows: [], padding: 0, icon: icon('stateStart') },
+  { id: 'arch-junction', label: 'Junction', outline: 'start', size: { width: 12, height: 24 }, rows: [], padding: 0, icon: icon('stateStart') },
   { id: 'arch-group', label: 'Group', role: 'container', size: { width: 300, height: 200 }, icon: icon('container') },
 ];
 

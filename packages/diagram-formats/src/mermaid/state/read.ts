@@ -131,7 +131,7 @@ class StateReader {
   node(id: string, d: StateDraft, direction: LayoutDirection | undefined): DataNode {
     const colors = this.styles.colorsOf(id);
     const own = colors !== undefined ? { colors } : {};
-    if (d.type === 'start' || d.type === 'end') return { id, outline: d.type, lines: [], width: 20, height: 20, ...own };
+    if (d.type === 'start' || d.type === 'end') return { id, outline: d.type, lines: [], width: 20, height: 40, ...own };
     if (d.type === 'fork' || d.type === 'join') return { id, outline: 'bar', lines: [], ...barSize(direction), ...own };
     if (d.type === 'choice') return { id, outline: 'diamond', lines: [], width: 28, height: 28, ...own };
     return { id, outline: 'roundRect', lines: d.lines, ...own };
