@@ -214,6 +214,13 @@ describe('writeLottie', () => {
     expect(warnings).toEqual(["a group's opacity is applied to each path in it, so where they overlap they show through each other"]);
   });
 
+  it("warns that a group's clip path is not written", () => {
+    const warnings: string[] = [];
+    const group = { kind: 'group', clip: { kind: 'rect', x: 0, y: 0, width: 10, height: 10 }, children: [path('a')] } as SvgNode;
+    expect(writeLottie([group], clipOf({}), { onWarn: (m) => warnings.push(m) }).layers).toHaveLength(1);
+    expect(warnings).toEqual(["a group's clip path has no Lottie form here; its content is written unclipped"]);
+  });
+
   it('warns for, and skips, trim tracks on a path with no stroke', () => {
     const warnings: string[] = [];
     const node = path('a', 'M0 0 L10 0 L10 10 Z', { stroke: undefined, fill: { kind: 'solid', color: '#000' } } as Partial<SvgNode>);
