@@ -7,13 +7,24 @@ export type PrefPath<G, Prefix extends string = ''> =
     ? string extends keyof C
       ? Prefix extends '' ? string : `${Prefix}.${string}`
       : {
-          [K in keyof C & string]: C[K] extends { kind: string }
-            ? C[K] extends { kind: 'action' | 'actions' | 'alias' | 'label' | 'separator' } ? never : Prefix extends '' ? K : `${Prefix}.${K}`
+          [K in keyof C & PathKey]: C[K] extends { kind: string }
+            ? C[K] extends { kind: 'action' | 'actions' | 'alias' | 'label' | 'separator' } ? never : Joined<Prefix, K>
             : C[K] extends { children: Record<string, unknown> }
-              ? PrefPath<C[K], Prefix extends '' ? K : `${Prefix}.${K}`>
+              ? PrefPath<C[K], Joined<Prefix, K>>
               : never;
-        }[keyof C & string]
+        }[keyof C & PathKey]
     : never;
+
+/** A key a path can name: a numeric one (`{ 1: … }`) is the string `'1'` at run time. */
+type PathKey = string | number;
+
+/** `K` as a segment after `Prefix`. */
+type Joined<Prefix extends string, K extends PathKey> = Prefix extends '' ? `${K}` : `${Prefix}.${K}`;
+
+/** The key of `C` the path segment `S` names: `S` itself, else the numeric key it spells. */
+type KeyNamed<C, S extends string> = S extends keyof C
+  ? S
+  : { [K in keyof C]-?: K extends number ? (`${K}` extends S ? K : never) : never }[keyof C];
 
 /** The leaf at `P`. `unknown` under a group whose keys are not literal, as a
  *  schema built at run time has them: nothing says which leaf is there, so
@@ -23,16 +34,16 @@ export type PrefAtPath<G, P extends string> =
     ? string extends keyof C
       ? unknown
     : P extends `${infer H}.${infer Rest}`
-      ? H extends keyof C
-        ? C[H] extends { kind: string }
+      ? [KeyNamed<C, H>] extends [never]
+        ? never
+        : C[KeyNamed<C, H>] extends { kind: string }
           ? never
-          : PrefAtPath<C[H], Rest>
-        : never
-      : P extends keyof C
-        ? C[P] extends { kind: string }
-          ? C[P]
+          : PrefAtPath<C[KeyNamed<C, H>], Rest>
+      : [KeyNamed<C, P>] extends [never]
+        ? never
+        : C[KeyNamed<C, P>] extends { kind: string }
+          ? C[KeyNamed<C, P>]
           : never
-        : never
     : never;
 
 /** The fields an `object` leaf's `children` describe, sections folded in. Each is optional: an object may omit any. */
@@ -60,7 +71,7 @@ export type PrefValueOf<L> =
   : L extends { kind: 'union'; tag: infer T extends string; variants: infer V; default: infer D }
     ? string extends keyof V | T
       ? D
-      : { [K in keyof V & string]: { [P in T]: K } & (V[K] extends { children: infer C } ? PrefFieldsOf<C> : unknown) }[keyof V & string]
+      : { [K in keyof V & PathKey]: { [P in T]: `${K}` } & (V[K] extends { children: infer C } ? PrefFieldsOf<C> : unknown) }[keyof V & PathKey]
   : L extends { default: infer D } ? D
   : unknown;
 
@@ -73,20 +84,20 @@ export type PrefGroupPath<G, Prefix extends string = ''> =
     ? string extends keyof C
       ? Prefix extends '' ? string : `${Prefix}.${string}`
       : {
-          [K in keyof C & string]: C[K] extends { kind: string }
+          [K in keyof C & PathKey]: C[K] extends { kind: string }
             ? never
             : C[K] extends { children: Record<string, unknown> }
-              ? (Prefix extends '' ? K : `${Prefix}.${K}`) | PrefGroupPath<C[K], Prefix extends '' ? K : `${Prefix}.${K}`>
+              ? Joined<Prefix, K> | PrefGroupPath<C[K], Joined<Prefix, K>>
               : never;
-        }[keyof C & string]
+        }[keyof C & PathKey]
     : never;
 
 /** The group at `P`. */
 export type PrefGroupAt<G, P extends string> =
   G extends { children: infer C }
     ? P extends `${infer H}.${infer Rest}`
-      ? H extends keyof C ? PrefGroupAt<C[H], Rest> : never
-      : P extends keyof C ? (C[P] extends { kind: string } ? never : C[P]) : never
+      ? [KeyNamed<C, H>] extends [never] ? never : PrefGroupAt<C[KeyNamed<C, H>], Rest>
+      : [KeyNamed<C, P>] extends [never] ? never : C[KeyNamed<C, P>] extends { kind: string } ? never : C[KeyNamed<C, P>]
     : never;
 
 /** What a group holds: an object keyed like its `children`, with each leaf's value

@@ -1,5 +1,5 @@
 import { describe, expectTypeOf, it } from 'vitest';
-import type { PrefAtPath, PrefPath, PrefValueAt, PrefValueOf, PrefValuesOf } from './paths';
+import type { PrefAtPath, PrefGroupAt, PrefGroupPath, PrefPath, PrefValueAt, PrefValueOf, PrefValuesOf } from './paths';
 import type { PrefUnion, PrefGroup } from './index';
 import { pref } from './build';
 
@@ -113,6 +113,33 @@ describe('PrefPath', () => {
 
   it('includes an object leaf but not its fields', () => {
     expectTypeOf<Extract<PrefPath<Schema>, 'box' | 'box.w'>>().toEqualTypeOf<'box'>();
+  });
+});
+
+describe('numeric keys', () => {
+  const _levels = pref.group('Levels', {
+    1: pref.number('Level 1', 5),
+    2: pref.group('Level 2', { 3: pref.boolean('Deep', true) }),
+  });
+  type Levels = typeof _levels;
+
+  it('names a numeric key by the string it is at run time', () => {
+    expectTypeOf<PrefPath<Levels>>().toEqualTypeOf<'1' | '2.3'>();
+    expectTypeOf<PrefGroupPath<Levels>>().toEqualTypeOf<'2'>();
+  });
+
+  it('finds the leaf and the group a numeric segment names', () => {
+    expectTypeOf<PrefValueAt<Levels, '1'>>().toEqualTypeOf<number>();
+    expectTypeOf<PrefValueAt<Levels, '2.3'>>().toEqualTypeOf<boolean>();
+    expectTypeOf<PrefGroupAt<Levels, '2'>['name']>().toEqualTypeOf<string>();
+  });
+
+  it('tags a union variant with a numeric key by its string', () => {
+    type Union = {
+      kind: 'union'; name: ''; description: ''; tag: 'v'; default: unknown;
+      variants: { 1: { kind: 'object'; name: ''; description: ''; default: unknown; children: {} } };
+    };
+    expectTypeOf<PrefValueOf<Union>['v']>().toEqualTypeOf<'1'>();
   });
 });
 
