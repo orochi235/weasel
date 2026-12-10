@@ -64,7 +64,7 @@ export function d3Bind<
     },
     payload(fn) {
       mappers.payload = fn;
-      return binding;
+      return binding as D3Binding<TData, TPose, TPayload, true>;
     },
     enterFrom(fn) {
       mappers.enterFrom = fn;
