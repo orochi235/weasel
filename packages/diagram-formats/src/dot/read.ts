@@ -251,6 +251,12 @@ const isInvisible = (attrs: Attrs) => stylesOf(str(attrs, 'style')).includes('in
 
 const hasPort = (ref: DotNodeRef) => ref.port !== undefined || ref.compass !== undefined;
 
+/** `attrs` with the ends they name swapped: `tailport` as `headport`, `arrowtail` as `arrowhead`, and so on. */
+const swappedEnds = (attrs: Attrs): Attrs => new Map([...attrs].map(([k, v]) => {
+  const m = /^(arrow|l)?(tail|head)(.*)$/.exec(k);
+  return [m === null ? k : `${m[1] ?? ''}${m[2] === 'tail' ? 'head' : 'tail'}${m[3]}`, v];
+}));
+
 /** A strict graph's edges: one per pair of ends, the first, with the attributes every later statement naming the
  *  pair sets. */
 function strictEdges(edges: readonly RawEdge[], directed: boolean): RawEdge[] {
@@ -259,10 +265,11 @@ function strictEdges(edges: readonly RawEdge[], directed: boolean): RawEdge[] {
     const key = compositeKey(directed ? [e.tail.id, e.head.id] : [e.tail.id, e.head.id].sort());
     const first = kept.get(key);
     if (first === undefined) { kept.set(key, e); continue; }
-    // An undirected statement may name the pair the other way round; its ports go with the ends they name.
-    const [tail, head] = first.tail.id === e.tail.id ? [e.tail, e.head] : [e.head, e.tail];
+    // An undirected statement may name the pair the other way round; its ports and end attributes go with the ends they name.
+    const reversed = first.tail.id !== e.tail.id;
+    const [tail, head] = reversed ? [e.head, e.tail] : [e.tail, e.head];
     kept.set(key, {
-      ...first, attrs: new Map([...first.attrs, ...e.own]),
+      ...first, attrs: new Map([...first.attrs, ...(reversed ? swappedEnds(e.own) : e.own)]),
       tail: hasPort(tail) ? tail : first.tail, head: hasPort(head) ? head : first.head,
     });
   }

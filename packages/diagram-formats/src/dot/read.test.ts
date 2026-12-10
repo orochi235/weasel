@@ -184,6 +184,12 @@ describe('reading DOT', () => {
     expect(e).not.toHaveProperty('fromPort');
   });
 
+  it('gives a strict graph\'s reversed statement\'s end attributes to the ends they name', () => {
+    const [e] = page('strict graph { a -- b; b -- a [tailport=n, taillabel=B] }').data.edges;
+    expect(e).toMatchObject({ from: 'a', to: 'b', toPort: 'n', endLabels: { to: 'B' } });
+    expect(e).not.toHaveProperty('fromPort');
+  });
+
   it('keeps one edge per pair of ends in a strict graph', () => {
     expect(page('strict graph { a -- b; b -- a; a -- b }').data.edges).toHaveLength(1);
     expect(page('strict digraph { "a\u0000b" -> c; a -> "b\u0000c" }').data.edges).toHaveLength(2);
