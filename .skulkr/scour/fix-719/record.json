@@ -1,0 +1,123 @@
+{
+ "run": 719,
+ "area": "routing.interactions.actions.bindings",
+ "commit": "dd3ccc1657d6b5b9eebc676b75bcb149c160a9cf",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 5,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T19:30:36.944Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "dd3ccc1657d6b5b9eebc676b75bcb149c160a9cf",
+   "defects": [
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/actions/actionIds.ts",
+      "packages/routing/src/interactions/actions/ActionsProvider.tsx",
+      "packages/routing/src/interactions/actions/registry.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/actions/ActionsProvider.tsx"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/actions/inputScope.tsx",
+      "packages/routing/src/interactions/actions/scopeNode.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/uiOngoing.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/gestureRun.ts",
+      "packages/routing/src/interactions/actions/invoker.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 8074684812 (guided)",
+     "sha": "8074684812"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 34d2ed3157 (guided)",
+     "sha": "34d2ed3157"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed d0600f9bc9 (guided)",
+     "sha": "d0600f9bc9"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 3ee26059b7 (guided)",
+     "sha": "3ee26059b7"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed fea6083448 (guided)",
+     "sha": "fea6083448"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour717-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 39,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3978,
+     "total": 3978
+    },
+    "gui": true,
+    "tip": "b2201d071f191b1fa3236bc50b7e56340a5df045"
+   },
+   "repairs": 0,
+   "costUsd": 2.8610392499999997,
+   "minutes": 16.771266666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 717,
+   "area": "routing"
+  },
+  {
+   "run": 718,
+   "area": "routing.interactions"
+  },
+  {
+   "run": 719,
+   "area": "routing.interactions.actions.bindings"
+  }
+ ]
+}
