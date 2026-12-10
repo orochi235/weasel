@@ -45,10 +45,10 @@ describe('outlineRings', () => {
   });
 
   it('puts a port on a piece of the shape, never on the step between two pieces', () => {
-    // The ray to the north-west corner leaves the body's top edge at (40, 40),
-    // and passes beside the head; the step from body to head would meet it at (26.7, 26.7).
+    // The ray to the painted box's north-west corner, (20, 0), leaves the body's top edge at (44, 40),
+    // and passes beside the head; the step from body to head would meet it at (30.9, 18.2).
     const [moved] = portsOnOutline([port(0, 0)], twoPiece, SQUARE);
-    expect(moved!.point.x).toBeCloseTo(40);
+    expect(moved!.point.x).toBeCloseTo(44);
     expect(moved!.point.y).toBeCloseTo(40);
   });
 });
