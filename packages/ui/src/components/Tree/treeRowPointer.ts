@@ -15,6 +15,8 @@ export interface TreeRowPointerHost {
   focused(id: string): void;
   activate(node: TreeNode, mods: EventModifiers): void;
   toggle(node: TreeNode): boolean;
+  /** Opens every branch if `node` is closed, else closes every one. */
+  foldAll(node: TreeNode): boolean;
   /** Starts a drag from a press on the row, when the tree drags its rows. */
   drag: ((id: string, e: PointerEvent<HTMLElement>) => void) | undefined;
   onRowContextMenu: ((id: string, e: MouseEvent<HTMLElement>) => void) | undefined;
@@ -40,7 +42,7 @@ export function bindRowPointer(
     // Only this row's own tip: another row's, opened by the pointer resting on it, stays open.
     onBlur: (e) => { if (e.target === e.currentTarget) rowTip.clear(node.id); },
     onPress: (e) => { if (!isInControlWithin(pressedElementOf(e.nativeEvent), e.currentTarget)) host.activate(node, modsOf(e)); },
-    onToggle: () => { host.toggle(node); },
+    onToggle: (all) => { if (all) host.foldAll(node); else host.toggle(node); },
     onPointerEnter: tipped ? (e) => rowTip.rest(node.id, e.currentTarget) : undefined,
     onPointerLeave: tipped ? () => rowTip.clear(node.id) : undefined,
     onPointerDown: (e) => {

@@ -33,8 +33,8 @@ export function useControlledSet(
   return [controlled ?? own, set];
 }
 
-/** Which branches are open, held unless `value` is, and the two ways a branch changes: folded either way, or opened.
- *  Neither changes a disabled node, nor anything in a held tree. */
+/** Which branches are open, held unless `value` is, and the ways a branch changes: folded either way, opened, or
+ *  folded with every other branch. None changes a disabled node, nor anything in a held tree. */
 export function useTreeFold(
   value: Iterable<string> | undefined,
   initial: Iterable<string> | undefined,
@@ -57,7 +57,20 @@ export function useTreeFold(
     if (!expanded.has(node.id)) setExpanded(new Set(expanded).add(node.id));
     return true;
   };
-  return { expanded, setExpanded, toggle, expand };
+  /** Open every branch in `nodes` if `node` is closed, else close every one, in one change; false where `node`
+   *  cannot be folded. A disabled branch keeps its state. */
+  const foldAll = (node: TreeNode, nodes: readonly TreeNode[]): boolean => {
+    if (!node.children || node.disabled || held) return false;
+    const opening = !expanded.has(node.id);
+    const next = new Set(expanded);
+    for (const id of idsWhere(nodes, (n) => !!n.children && !n.disabled)) {
+      if (opening) next.add(id);
+      else next.delete(id);
+    }
+    setExpanded(next);
+    return true;
+  };
+  return { expanded, setExpanded, toggle, expand, foldAll };
 }
 
 /** A row the tree shows: a node whose every ancestor is open. */

@@ -5673,3 +5673,8 @@ Calls the lanes made without a ruling:
 - 2026-12-10 (the fixer's call): the plane scheme's `childrenOf` throws a `RangeError` where a child's tile index, or
   the index of its far edge, is past `Number.MAX_SAFE_INTEGER`, as `keysMeeting` does for a box. Answering no children
   there was the alternative.
+
+## Audit scour fix 744 (2026-12-10): prefs-schema kinds
+
+- 2026-12-10 (the fixer's call): the `clearable` rule moves into `UnsetValueOf`, so one type says when any leaf can
+  read `undefined` (prefs-schema.kinds D12, 24c54513a9).

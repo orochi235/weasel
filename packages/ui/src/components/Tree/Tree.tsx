@@ -54,7 +54,8 @@ export type { TreeNode, TreeProps, TreeSelectionMode } from './treeTypes';
  *
  * **Activating** a row — click, Enter, Space — toggles it if it is a branch
  * (unless `pressFolds` is false), selects it under `selectionMode`, and calls `onAction`. Clicking the twisty
- * only toggles. A row with an `href` is a link as well: Cmd, Ctrl and Alt
+ * only toggles; with Cmd (Ctrl off Apple platforms) or Shift held, it opens every branch in the tree if its own was
+ * closed, else closes every one, in one `onExpandedChange`. A row with an `href` is a link as well: Cmd, Ctrl and Alt
  * clicks on it, and middle clicks, are the browser's, not activations.
  *
  * **Sizing.** `--wzl-tree-row-h` sets every row's height, `--wzl-control-h`
@@ -81,7 +82,7 @@ export const Tree = forwardRef(function Tree(
   ref: Ref<HTMLElement>,
 ) {
   const hold = useControlHold({ disabled: off, disabledReason, readOnly, readOnlyReason }, { readonlyRole: false });
-  const { expanded, toggle, expand } = useTreeFold(expandedIds, defaultExpandedIds, onExpandedChange, hold.disabled);
+  const { expanded, toggle, expand, foldAll } = useTreeFold(expandedIds, defaultExpandedIds, onExpandedChange, hold.disabled);
   const rowTip = useRowTip();
   const baseId = useId();
   const grid = useMemo(() => hasControls(nodes), [nodes]);
@@ -130,7 +131,7 @@ export const Tree = forwardRef(function Tree(
   const tipNode = rowTip.tip && !drag.state.dragging ? nodeAt(rowTip.tip.id) : undefined;
 
   const pointerHost: TreeRowPointerHost = {
-    rowTip, rowBox, focused: nav.onFocus, activate, toggle, onRowContextMenu,
+    rowTip, rowBox, focused: nav.onFocus, activate, toggle, foldAll: (node) => foldAll(node, nodes), onRowContextMenu,
     drag: onMove ? drag.onPointerDown : undefined,
   };
   const List = grid ? 'div' : 'ul';

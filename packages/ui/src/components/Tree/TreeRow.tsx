@@ -33,7 +33,8 @@ export interface TreeRowProps {
   onFocus(e: FocusEvent<HTMLElement>): void;
   onBlur(e: FocusEvent<HTMLElement>): void;
   onPress(e: MouseEvent<HTMLElement>): void;
-  onToggle(): void;
+  /** A click on the fold mark; `all` folds every branch with this one. */
+  onToggle(all: boolean): void;
   onPointerDown(e: PointerEvent<HTMLElement>): void;
   onPointerEnter?(e: PointerEvent<HTMLElement>): void;
   onPointerLeave?(): void;
