@@ -95,10 +95,11 @@ describe('headless page, context loss', () => {
     expect(root[PAGE_GLOBAL]!.usable()).toBe(false);
   });
 
-  it('stays usable when it never had a context to lose', async () => {
+  it('reports itself unusable when its first session gets no context', async () => {
     vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(null);
     serveHeadlessPage();
-    await expect(root[PAGE_GLOBAL]!.render(request())).rejects.toThrow(/unavailable/);
     expect(root[PAGE_GLOBAL]!.usable()).toBe(true);
+    await expect(root[PAGE_GLOBAL]!.render(request())).rejects.toThrow(/unavailable/);
+    expect(root[PAGE_GLOBAL]!.usable()).toBe(false);
   });
 });

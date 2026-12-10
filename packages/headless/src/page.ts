@@ -49,17 +49,16 @@ export function serveHeadlessPage(options: HeadlessPageOptions = {}): void {
   };
   const lost = (): boolean => (canvas?.getContext('webgl2') as WebGL2RenderingContext | null)?.isContextLost() === true;
   let session = openSession();
-  let replaced = false;
+  /** A probe found no context for the session opened in place of a lost one. */
   let refused = false;
   const replaceIfLost = (): void => {
     if (!lost()) return;
     session.dispose();
     session = openSession();
-    replaced = true;
     refused = !probeContext();
   };
-  // Chromium can refuse a page WebGL after its contexts are lost; only another page, or browser, renders again.
-  const usable = (): boolean => !(replaced && (refused || (canvas !== null && canvas.getContext('webgl2') === null)));
+  // Chromium can refuse a page WebGL, at first or after its contexts are lost; only another page, or browser, renders again.
+  const usable = (): boolean => !(refused || (canvas !== null && canvas.getContext('webgl2') === null));
 
   async function render(sent: PageRequest): Promise<PageResult> {
     const { args, format } = pageRenderArgs(sent, sceneOptions);
