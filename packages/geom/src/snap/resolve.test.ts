@@ -122,6 +122,13 @@ describe('resolveSnap', () => {
     expect(r.members).toEqual([seg]);
   });
 
+  it('measures nearness on screen when the view scales its axes apart', () => {
+    const line = cand({ at: [10, 0], dirs: [[-1, 1]] }, { reachPx: 12 });
+    const r = resolveSnap(problem({ candidates: [line], toScreen: (w) => [4 * w[0], w[1]] }));
+    expectVecClose(r.delta, [10 / 17, 160 / 17]);
+    expect(r.members).toEqual([line]);
+  });
+
   it('combines a segment whose own projection falls off its end', () => {
     const seg = cand(hline(5), { span: [[0, 10]] });
     const guide = cand(vline(10));
