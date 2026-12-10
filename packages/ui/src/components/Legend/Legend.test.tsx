@@ -57,7 +57,14 @@ describe('Legend', () => {
 describe('Legend dot swatch', () => {
   it('pads the dot to the swatch column on its inline sides, so it lines up in either direction', () => {
     const dot = css.split(".swatch[data-mark='dot'] {")[1]?.split('}')[0] ?? '';
-    expect(dot).toContain('margin-inline: 5px var(--wzl-space-2);');
+    expect(dot).toContain('margin-inline: 5px 4px;');
     expect(dot).not.toMatch(/margin(-left|-right)?:/);
+  });
+
+  it('takes the same 15px column as every other swatch', () => {
+    const dot = css.split(".swatch[data-mark='dot'] {")[1]?.split('}')[0] ?? '';
+    const px = (prop: string) => (dot.match(new RegExp(`\\b${prop}:([^;]*);`))?.[1].match(/\d+(?=px)/g) ?? ['NaN']).map(Number);
+    expect([...px('margin-inline'), ...px('width')].reduce((a, b) => a + b, 0)).toBe(15);
+    expect(css).toMatch(/\.swatch \{[^}]*width: 15px;/);
   });
 });

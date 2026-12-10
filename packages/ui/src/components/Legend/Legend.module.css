@@ -36,7 +36,8 @@
   width: 6px;
   height: 6px;
   margin-block: 0;
-  margin-inline: 5px var(--wzl-space-2);
+  /* 5 + 6 + 4: the 15px column every other swatch takes, in pixels as theirs are, whatever the spacing scale. */
+  margin-inline: 5px 4px;
   border-radius: 50%;
   background: var(--legend-ink);
 }
