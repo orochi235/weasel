@@ -92,6 +92,8 @@ export function useRowInput({ rows, mode, looks, moves, ranges, axis, onAction, 
   const onClick = (row: ItemListRow, i: number) => (e: MouseEvent<HTMLDivElement>) => {
     row.rowProps?.onClick?.(e);
     if (e.defaultPrevented || isInControlWithin(pressedElementOf(e.nativeEvent), e.currentTarget)) return;
+    // React bubbles a click from a portal its controls opened (a menu) through the row; it is not a press on it.
+    if (!e.currentTarget.contains(e.target as Node)) return;
     nav.anchor.current = row.id;
     if (looks) onAction?.(row.id, i, modsOf(e));
   };

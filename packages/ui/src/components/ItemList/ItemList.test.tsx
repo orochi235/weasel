@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import { act, render, screen, fireEvent, cleanup } from '@testing-library/react';
 import type { Ref } from 'react';
+import { createPortal } from 'react-dom';
 import { ItemList } from './ItemList';
 import { useReorderDragList } from '../../useReorderDragList';
 
@@ -320,6 +321,14 @@ describe('ItemList', () => {
       render(<ItemList selectionMode="single" onAction={onAction} rows={rows(onToggle)} />);
       fireEvent.click(btn('eye b'));
       expect(onToggle).toHaveBeenCalledWith('b-eye');
+      expect(onAction).not.toHaveBeenCalled();
+    });
+
+    it('leaves a click in a portal a control opened to the control', () => {
+      const onAction = vi.fn();
+      const menu = (id: string) => createPortal(<div role="menuitem">Rename {id}</div>, document.body);
+      render(<ItemList selectionMode="single" onAction={onAction} rows={[{ id: 'a', label: 'A', trailing: menu('a') }]} />);
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Rename a' }));
       expect(onAction).not.toHaveBeenCalled();
     });
 
