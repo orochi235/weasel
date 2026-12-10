@@ -24,11 +24,16 @@ export function actionLeafKey(key: string): string {
   return undigit(words.map((w, i) => (i === 0 ? w : w[0]!.toUpperCase() + w.slice(1))).join('')) || 'action';
 }
 
+/** The keys an action pref may fire and still reach a registered action: `keys`, and the bare id of each variant. */
+export function liveActionsFor(keys: Iterable<string>): Set<string> {
+  // A bare parametric id is drawn as its variants, so a variant key makes its id live too.
+  return new Set([...keys].flatMap((k) => (k.includes(':') ? [k, k.slice(0, k.indexOf(':'))] : [k])));
+}
+
 /** The tree paths of the action prefs in `root` that fire a key not among `keys`, nor the bare id of one. */
 export function deadActionPaths(root: SchemaRoot, keys: ReadonlySet<string>, join: (parent: string | null, key: string) => string): Set<string> {
   const out = new Set<string>();
-  // A bare parametric id is drawn as its variants, so a variant key makes its id live too.
-  const live = new Set([...keys].flatMap((k) => (k.includes(':') ? [k, k.slice(0, k.indexOf(':'))] : [k])));
+  const live = liveActionsFor(keys);
   const walk = (node: SchemaNode, path: string | null): void => {
     for (const [key, child] of Object.entries(childrenOf(node) ?? {})) {
       const at = join(path, key);
