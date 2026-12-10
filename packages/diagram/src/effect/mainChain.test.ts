@@ -35,6 +35,13 @@ describe('mainChain', () => {
     expect(mainChain({ stages, wires }).length).toBeGreaterThan(1);
   });
 
+  it('does not follow a wire joining ports of different types', () => {
+    const st = (id: string, type = 'image') => ({ id, title: id, inputs: [{ id: 'in', type }], outputs: [{ id: 'out', type }] });
+    const wire = (a: string, b: string) => ({ from: { stage: a, port: 'out' }, to: { stage: b, port: 'in' } });
+    const pipeline = { stages: [st('A'), st('B'), st('C', 'audio'), st('D', 'audio'), st('E', 'audio')], wires: [wire('A', 'B'), wire('B', 'C'), wire('C', 'D'), wire('D', 'E')] };
+    expect(mainChain(pipeline)).toEqual(['C', 'D', 'E']);
+  });
+
   it('is empty for an empty pipeline', () => {
     expect(mainChain({ stages: [], wires: [] })).toEqual([]);
   });
