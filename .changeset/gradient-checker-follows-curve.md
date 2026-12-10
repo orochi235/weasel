@@ -2,6 +2,6 @@
 '@weasel-js/ui': patch
 ---
 
-A `GradientEditor` laid along a curve draws the transparency checker under its stop track along the curve, rather than filling the box around it.
+A `GradientEditor` along a curve draws its stop track's transparency checker along the curve, not across its box.
 
 <!-- entry: fix visual -->

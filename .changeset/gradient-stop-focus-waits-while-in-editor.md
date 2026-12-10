@@ -2,6 +2,6 @@
 '@weasel-js/ui': patch
 ---
 
-A gradient stop added or removed by a caller that applies the change late, or declines it, no longer pulls focus back into the editor or reports a selection once focus has moved to another control.
+A gradient stop edit a caller applies late or declines no longer pulls focus back once the user has moved to another control.
 
 <!-- entry: fix -->

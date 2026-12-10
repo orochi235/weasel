@@ -2,6 +2,6 @@
 '@weasel-js/ui': patch
 ---
 
-A curve layer that leaves a `LayeredCurveEditor` mid-drag cancels its drag at once, restoring its preview and calling its `onCancel`, so the editor takes keys and presses again without waiting for the pointer to move.
+A layer that leaves a `LayeredCurveEditor` mid-drag cancels its drag at once, calling its `onCancel` and freeing the editor's keys.
 
 <!-- entry: fix -->

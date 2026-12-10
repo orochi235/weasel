@@ -2,6 +2,6 @@
 '@weasel-js/ui': patch
 ---
 
-Moving a `GradientEditor`'s selected stop while its opacity or color is mid-edit cancels that edit on the stop it began on, restoring it, rather than carrying the edit over to the newly selected stop.
+Moving a `GradientEditor`'s selected stop mid-edit cancels that edit on the stop it began on, rather than moving it to the new one.
 
 <!-- entry: fix -->
