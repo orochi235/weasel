@@ -71,9 +71,9 @@ export interface RenderContext<TS = unknown, TC = unknown> {
     visibleLayers: readonly string[];
     /**
      * Where the pointer is over this trial, in the instrument's world:
-     * `get()` answers `{ world, viewId }`, where `viewId` is
-     * `'stage'` over the trial's own camera and `'overview'` over its
-     * `<TrialOverview>`, or `null` when it is over neither. A key handler
+     * `get()` answers `{ world, viewId }`, where `viewId` starts with
+     * `STAGE_VIEW_ID` over the trial's own camera and `OVERVIEW_VIEW_ID` over
+     * a `<TrialOverview>`, or `null` when it is over neither. A key handler
      * reading it works over either view. An orbit has no world point under
      * the pointer, so over one this stays `null`.
      */

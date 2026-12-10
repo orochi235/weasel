@@ -15,7 +15,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { STAGE_VIEW_ID } from '../canvas/CameraInput';
 import { defineInstrument } from '../instrument/defineInstrument';
 import { Lab } from '../lab/Lab';
-import { TrialOverview } from './TrialOverview';
+import { OVERVIEW_VIEW_ID, TrialOverview } from './TrialOverview';
 
 beforeAll(() => {
   HTMLCanvasElement.prototype.getContext = vi.fn(
@@ -43,7 +43,7 @@ function pointer(el: Element, type: string, x: number, y: number, buttons = 1) {
 
 /** Content 400×300 in a 200×150 box, 6px in: scale 0.46, so box (100, 75)
  *  is content (200, 150). */
-async function mount() {
+async function mount(overviews = 1) {
   let store: PointerContextValue | null = null;
   const pictured = defineInstrument<Record<string, never>, Record<string, never>>({
     name: 'Pictured',
@@ -54,9 +54,15 @@ async function mount() {
     },
     stage: {
       size: { width: 400, height: 300 },
-      overlay: () => (
-        <TrialOverview width={200} height={150} render={() => <div data-testid="thumb" />} />
-      ),
+      overlay: () =>
+        Array.from({ length: overviews }, (_, i) => (
+          <TrialOverview
+            key={i}
+            width={200}
+            height={150}
+            render={() => <div data-testid="thumb" />}
+          />
+        )),
     },
   });
   const r = await renderSettled(<Lab instruments={[pictured]} />, {
@@ -129,10 +135,23 @@ describe('<TrialOverview>', () => {
     const h = await mount();
     await act(async () => pointer(h.box, 'pointermove', 100, 75, 0));
     const p = h.store()?.get();
-    expect(p?.viewId).toBe('overview');
+    expect(p?.viewId?.startsWith(OVERVIEW_VIEW_ID)).toBe(true);
     expect(p?.world.x).toBeCloseTo(200);
     expect(p?.world.y).toBeCloseTo(150);
     expect(h.container.querySelector('.lk-stage .lk-linked-cursor')).not.toBeNull();
+  });
+
+  it('publishes each overview’s pointer under a view id of its own', async () => {
+    const h = await mount(2);
+    const [first, second] = h.container.querySelectorAll('.lk-overview__box');
+    if (!first || !second) throw new Error('two overviews');
+    await act(async () => pointer(first, 'pointermove', 100, 75, 0));
+    const a = h.store()?.get()?.viewId;
+    await act(async () => pointer(second, 'pointermove', 100, 75, 0));
+    const b = h.store()?.get()?.viewId;
+    expect(a?.startsWith(OVERVIEW_VIEW_ID)).toBe(true);
+    expect(b?.startsWith(OVERVIEW_VIEW_ID)).toBe(true);
+    expect(a).not.toBe(b);
   });
 
   it("publishes the stage's pointer as the stage's, so the stage draws none", async () => {

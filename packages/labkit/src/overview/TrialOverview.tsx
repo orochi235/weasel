@@ -9,7 +9,7 @@
  */
 import type { View } from '@weasel-js/core';
 import type { Rect } from '@weasel-js/geom';
-import { type CSSProperties, type ReactNode, useContext, useMemo, useRef } from 'react';
+import { type CSSProperties, type ReactNode, useContext, useId, useMemo, useRef } from 'react';
 import { CameraContext, type CameraContextValue } from '../canvas/CameraInput';
 import type { ViewportSize, WorldFrame } from '../canvas/worldSpec';
 import {
@@ -20,7 +20,8 @@ import { OverviewInput } from './OverviewInput';
 import { OverviewMarks } from './OverviewMarks';
 import { ChromeCanvas, LayersCanvas } from './overviewCanvases';
 
-/** The view id the overview publishes its pointer under. */
+/** What the view id each overview publishes its pointer under starts with; each adds its own suffix, so two overviews
+ *  tell their pointers apart. */
 export const OVERVIEW_VIEW_ID = 'overview';
 
 /** A rect in the instrument's world. */
@@ -109,6 +110,7 @@ function Overview({
     [framed, x, y, w, h, size],
   );
   const boxRef = useRef<HTMLDivElement | null>(null);
+  const viewId = `${OVERVIEW_VIEW_ID}:${useId()}`;
 
   return (
     <PersistedFloatingPanel
@@ -125,8 +127,8 @@ function Overview({
         ) : null}
         {render ? null : <LayersCanvas fit={fit} size={size} frame={camera.frame} />}
         <OverviewMarks fit={fit} camera={camera} />
-        <ChromeCanvas fit={fit} size={size} camera={camera} viewId={OVERVIEW_VIEW_ID} />
-        <OverviewInput boxRef={boxRef} fit={fit} camera={camera} viewId={OVERVIEW_VIEW_ID} />
+        <ChromeCanvas fit={fit} size={size} camera={camera} viewId={viewId} />
+        <OverviewInput boxRef={boxRef} fit={fit} camera={camera} viewId={viewId} />
       </div>
     </PersistedFloatingPanel>
   );
