@@ -56,6 +56,15 @@ export function aabbOfPose(pose: Pose3, local: Aabb = UNIT_CUBE): Aabb {
 /** How near, relative to it, a box's extent counts as unchanged. */
 const SAME_EXTENT = 1e-12;
 
+/** Whether `box`'s extent along `axis` is `now`'s to within rounding: of the extent itself, and of the corners it
+ *  is the difference of, which a move far from the origin rounds by their magnitude rather than the extent's. */
+function sameExtent(now: Aabb, box: Aabb, axis: 'x' | 'y' | 'z'): boolean {
+  const was = now.max[axis] - now.min[axis];
+  const to = box.max[axis] - box.min[axis];
+  const corners = Math.abs(now.min[axis]) + Math.abs(now.max[axis]) + Math.abs(box.min[axis]) + Math.abs(box.max[axis]);
+  return Math.abs(to - was) <= SAME_EXTENT * Math.abs(was) + 4 * Number.EPSILON * corners;
+}
+
 /**
  * A pose like `pose` whose world box, of the primitive whose own box is
  * `local`, is `box`: moved and scaled to it, its rotation kept. Exact for an
@@ -69,7 +78,7 @@ export function withAabb(pose: Pose3, box: Aabb, local: Aabb = UNIT_CUBE): Pose3
     const was = now.max[axis] - now.min[axis];
     const to = box.max[axis] - box.min[axis];
     // A box moved by adding to both corners comes back a rounding off its old extent.
-    return was === 0 || Math.abs(to - was) <= SAME_EXTENT * Math.abs(was) ? 1 : to / was;
+    return was === 0 || sameExtent(now, box, axis) ? 1 : to / was;
   };
   const k = { x: ratio('x'), y: ratio('y'), z: ratio('z') };
   const mid = (b: Aabb, axis: 'x' | 'y' | 'z') => b.min[axis] + (b.max[axis] - b.min[axis]) / 2;

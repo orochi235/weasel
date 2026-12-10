@@ -104,4 +104,18 @@ describe('withAabb', () => {
     expect(to.scale).toBe(pose.scale);
     for (const axis of ['x', 'y', 'z'] as const) expect(to.position[axis]).toBeCloseTo(pose.position[axis] + d[axis], 9);
   });
+
+  it('keeps the scale exactly when a box far from the origin only moves', () => {
+    const pose = pose3({ x: 1048575.5, y: -1048575.5, z: 7e5 });
+    let moved = pose;
+    for (let i = 0; i < 20; i++) {
+      const now = aabbOfPose(moved);
+      const d = 0.1 + i * 0.37;
+      moved = withAabb(moved, {
+        min: { x: now.min.x + d, y: now.min.y - d, z: now.min.z + d },
+        max: { x: now.max.x + d, y: now.max.y - d, z: now.max.z + d },
+      });
+      expect(moved.scale).toBe(pose.scale);
+    }
+  });
 });
