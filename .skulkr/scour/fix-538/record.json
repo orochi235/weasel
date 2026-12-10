@@ -1,0 +1,223 @@
+{
+ "run": 538,
+ "area": "ui.components.part2_3",
+ "commit": "4d453f9f6132df84086ccab4ae22090eb66d025f",
+ "on": "main",
+ "ledgerCommit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+ "size": 12,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T01:49:35.949Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "4d453f9f6132df84086ccab4ae22090eb66d025f",
+   "defects": [
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Dialog/Dialog.module.css"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Dialog/Dialog.module.css"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Dialog/Dialog.module.css"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/DetailList/DetailList.module.css"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/DetailList/DetailList.module.css"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/DetailList/DetailList.stories.tsx"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/DetailList/DetailList.stories.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Dialog/ContainedModal.tsx"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Dialog/ContainedModal.tsx"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/DataGrid/DataGrid.tsx"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/DetailList/DetailList.tsx"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/hooks/panels.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed d2337f50fd (guided)",
+     "sha": "d2337f50fd"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed a93610126d (guided)",
+     "sha": "a93610126d"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 2dcb39e3c9 (guided)",
+     "sha": "2dcb39e3c9"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed bdf9459e58 (guided)",
+     "sha": "bdf9459e58"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 356dff6004 (guided)",
+     "sha": "356dff6004"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 194bb9dbb9 (guided)",
+     "sha": "194bb9dbb9"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 3021d8a876 (guided)",
+     "sha": "3021d8a876"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed e4eee4ef91 (guided)",
+     "sha": "e4eee4ef91"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 0ca0eb0300 (guided)",
+     "sha": "0ca0eb0300"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 930d893faa (guided)",
+     "sha": "930d893faa"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed b50543247a (guided)",
+     "sha": "b50543247a"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed fb28526490 (guided)",
+     "sha": "fb28526490"
+    }
+   ],
+   "commits": 23,
+   "branch": "scour538-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 42,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1915,
+     "total": 1915
+    },
+    "gui": true,
+    "tip": "987954447e5bf5ef6c0868bf3a795b4617a03a00",
+    "round": 2
+   },
+   "repairs": 0,
+   "costUsd": 4.787247284210527,
+   "minutes": 89.58761666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 538,
+   "area": "ui.components.part2_3"
+  },
+  {
+   "run": 539,
+   "area": "ui.components.part4_3"
+  }
+ ],
+ "groupFiles": [
+  "packages/ui/src/components/Dialog/Dialog.module.css",
+  "packages/ui/src/components/DetailList/DetailList.module.css",
+  "packages/ui/src/components/DetailList/DetailList.stories.tsx",
+  "packages/ui/src/components/Dialog/ContainedModal.tsx",
+  "packages/ui/src/components/DataGrid/DataGrid.tsx",
+  "packages/ui/src/components/DetailList/DetailList.tsx",
+  "packages/theme/src/hooks/panels.ts",
+  "packages/ui/src/components/Input/Input.tsx",
+  "packages/ui/src/components/Jog/JogAlong.tsx",
+  "packages/ui/src/components/Field/Field.module.css",
+  "packages/ui/src/components/Input/Input.module.css",
+  "packages/geom/src/track/slice.ts"
+ ],
+ "verifyRefused": "2026-12-10T03:16:17.976Z",
+ "relanded": "2026-12-10T03:19:11.890Z"
+}
