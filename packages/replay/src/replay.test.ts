@@ -302,6 +302,7 @@ describe('replayRecording when stopped', () => {
   });
 
   it('ends on abort while its baseline is still being prepared, dispatching nothing', async () => {
+    const canvas = document.body.appendChild(document.createElement('canvas'));
     const seen: string[] = [];
     canvas.addEventListener('pointerdown', () => seen.push('pointerdown'));
     const controller = new AbortController();
