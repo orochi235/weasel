@@ -103,6 +103,8 @@ export function usePlatformerAudio(animator: Animator, onBonk: () => void): Plat
         bed.start();
         a.bed = bed;
       }
+    }, () => {
+      if (audio.current?.engine === engine) setAudioState(contextState(engine));
     });
   };
 
