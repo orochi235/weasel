@@ -121,12 +121,17 @@ export interface TdIndex {
   packageOf: Map<number, string>;
 }
 
+/** A scoped package's name, `@scope/name`, which TypeDoc names each package's module by when it reads several. */
+const SCOPED_PACKAGE = /^@[^/\s]+\/[^/\s]+$/;
+
 export function indexProject(project: TdReflection): TdIndex {
   const index: TdIndex = { byId: new Map(), exportOf: new Map(), exports: [], packageOf: new Map() };
   const walk = (container: TdReflection, modules: string[], prefix: string, pkg: string | undefined) => {
     for (const child of container.children ?? []) {
       if (child.kind === Kind.Module) {
-        const own = modules.length === 0 && child.packageVersion !== undefined ? child.name : pkg;
+        // A package's version is optional, but a module named for a file never takes a scoped package's form.
+        const named = child.packageVersion !== undefined || SCOPED_PACKAGE.test(child.name);
+        const own = modules.length === 0 && named ? child.name : pkg;
         walk(child, [...modules, child.name], '', own);
         continue;
       }

@@ -129,6 +129,8 @@ describe('readTypedoc in a project whose paths are relative to each package', ()
     const one: TdReflection = { id: 0, name: 'docs', kind: 1, children: [{ id: 10, name: '@a/ui', kind: 2, packageVersion: '1.0.0', children: [button(11, 'The ui label.')] }] };
     expect(readTypedoc(one, 0).component('Button', join(root, 'kit', 'src', 'Button.tsx'))).toBeNull();
     expect(readTypedoc(one, 0).component('Button', join(root, 'ui', 'src', 'Button.tsx'))).not.toBeNull();
+    const unversioned: TdReflection = { ...one, children: [{ id: 10, name: '@a/ui', kind: 2, children: [button(11, 'The ui label.')] }] };
+    expect(readTypedoc(unversioned, 0).component('Button', join(root, 'kit', 'src', 'Button.tsx'))).toBeNull();
     const single: TdReflection = { id: 0, name: 'docs', kind: 1, packageName: '@a/ui', children: [button(11, 'The ui label.')] };
     expect(readTypedoc(single, 0).component('Button', join(root, 'kit', 'src', 'Button.tsx'))).toBeNull();
   });
