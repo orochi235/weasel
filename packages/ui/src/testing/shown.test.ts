@@ -40,4 +40,10 @@ describe('shown', () => {
     expect(shown(sized('<span id="text" style="visibility: hidden">12</span>', { text: [20, 14] }))).toBe(false);
     expect(shown(sized('<div id="wrap" style="display: none"><span id="text">12</span></div>', { wrap: [200, 20], text: [20, 14] }))).toBe(false);
   });
+
+  it('hides text at zero opacity or under a box at zero opacity', () => {
+    expect(shown(sized('<span id="text" style="opacity: 0">12</span>', { text: [20, 14] }))).toBe(false);
+    const el = sized('<div id="wrap" style="opacity: 0"><span id="text">12</span></div>', { wrap: [200, 20], text: [20, 14] });
+    expect(shown(el)).toBe(false);
+  });
 });
