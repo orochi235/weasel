@@ -5,7 +5,8 @@
 import type { Vec2 } from '@weasel-js/core/math';
 import { maxOf, minOf } from '@weasel-js/geom';
 import type { EdgeLabelRoom, Graph, GraphEdge, GraphNode } from '../graph';
-import { portSitesOf } from '../ports';
+import type { Bounds } from '../outline';
+import { portSitesOf, type Port } from '../ports';
 import { center, coordOf, extent, graphOrder, seededOrder, type LayoutAxes } from '../layout';
 import { PLACEHOLDER, type Hop, type Rows } from './types';
 import { compositeKey } from '@weasel-js/registry';
@@ -102,6 +103,12 @@ function labelRoom(room: EdgeLabelRoom, axes: LayoutAxes, back: boolean, nodeGap
 
 const MIDDLE: readonly number[] = [0.5];
 
+/** Every place graph node `node`'s port `port` may sit, with the node standing at `bounds`. */
+export function graphPortSites(node: GraphNode, bounds: Bounds, port: string): readonly Port[] {
+  const trait = { ...(node.ports !== undefined ? { ports: node.ports } : {}), ...(node.outline !== undefined ? { outline: node.outline } : {}) };
+  return portSitesOf({ id: node.id, kind: 'mark', data: null }, bounds, port, { read: () => trait });
+}
+
 /**
  * Every place a port may sit, as `Hop.fromAt` reads one: along its node's
  * extent across the rank, 0 to 1, where `portsOf` puts it, on the node's
@@ -110,8 +117,7 @@ const MIDDLE: readonly number[] = [0.5];
 export function portPlaces(node: GraphNode | undefined, port: string | undefined, axes: LayoutAxes): readonly number[] {
   if (node === undefined || port === undefined) return MIDDLE;
   const { bounds } = node;
-  const trait = { ...(node.ports !== undefined ? { ports: node.ports } : {}), ...(node.outline !== undefined ? { outline: node.outline } : {}) };
-  const sites = portSitesOf({ id: node.id, kind: 'mark', data: null }, bounds, port, { read: () => trait });
+  const sites = graphPortSites(node, bounds, port);
   const size = extent(bounds, axes.cross);
   if (sites.length === 0 || size <= 0) return MIDDLE;
   const low = coordOf(bounds, axes.cross);
