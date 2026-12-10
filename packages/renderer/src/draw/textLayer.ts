@@ -1,6 +1,6 @@
 import {
   cachedPaintRuns, glyphTurn, QUAD_STRIDE, SYNTHETIC_ITALIC_RADIANS, textEngineGeneration,
-  type LaidOutGroup, type PaintRunsOptions,
+  type LaidOutGroup, type LaidOutRuns, type PaintRunsOptions,
 } from '@weasel-js/text';
 import {
   dynamicPageTextureId, ensureFontTexture, glyphFieldScale, glyphGeneration, glyphNeedsArea, hasFontOutlines,
@@ -188,6 +188,7 @@ export class TextLayers {
     for (const text of texts) {
       if (text.runs.some((r) => r.stroke !== undefined)) return this.fallBack(layer);
       const { laid, dx, dy } = laidOutText(text);
+      layer.outlineSize = Math.max(layer.outlineSize, outlineSizeOf(laid, text.runs));
       const { groups, decorations } = cachedPaintRuns(laid, text.runs, NO_OUTLINES, 'read');
       if (decorations.length > 0) return this.fallBack(layer);
       for (const group of groups) {
@@ -195,9 +196,6 @@ export class TextLayers {
         const fill = group.fill?.paint;
         if (fill === undefined) continue;
         if (glyphPaintKindOf(fill) !== null) return this.fallBack(layer);
-        if (hasFontOutlines(group.family, group.weight, group.style)) {
-          for (const r of text.runs) layer.outlineSize = Math.max(layer.outlineSize, r.fontSize);
-        }
         if (!textureReady(ctx, group)) {
           layer.complete = false;
           continue;
@@ -250,6 +248,21 @@ export class TextLayers {
     });
     return { buffer, geometry, count: out.count, atlases };
   }
+}
+
+/** The largest size of a run with a glyph placed in a face with outlines, which `drawText` would promote at that size;
+ *  `-Infinity` for none. */
+function outlineSizeOf(laid: LaidOutRuns, runs: TextDrawCommand['runs']): number {
+  let size = -Infinity;
+  for (const line of laid.lines) {
+    for (const g of line.glyphs) {
+      const fontSize = runs[g.run]?.fontSize;
+      if (fontSize === undefined || fontSize <= size) continue;
+      const { family, weight, style } = g.resolved.resolved;
+      if (hasFontOutlines(family, weight, style)) size = fontSize;
+    }
+  }
+  return size;
 }
 
 function textureReady(ctx: DrawContext, group: AtlasUse['group']): boolean {

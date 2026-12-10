@@ -22,11 +22,11 @@ vi.mock('@weasel-js/font', async (real) => ({
   ...(await real<typeof import('@weasel-js/font')>()),
   ensureFontTexture: () => true,
   glyphFieldScale: () => [1, 1],
-  hasFontOutlines: () => false,
+  hasFontOutlines: (family: string) => family === 'outlined',
   textureCacheKey: (family: string) => `atlas:${family}`,
 }));
 vi.mock('../textLayout', () => ({
-  laidOutText: (text: TextDrawCommand) => ({ laid: text.runs[0], dx: 0, dy: 0 }),
+  laidOutText: (text: TextDrawCommand) => ({ laid: { lines: [], ...text.runs[0] }, dx: 0, dy: 0 }),
 }));
 
 const { TextLayers } = await import('./textLayer');
@@ -117,5 +117,18 @@ describe('a text layer\'s area probes', () => {
     expect(layer.probes).toHaveLength(2);
     expect(layer.probes[0].axes[0]).toBeCloseTo(360, 3);
     expect(layer.probes[1].axes[0]).toBeCloseTo(70, 3);
+  });
+});
+
+describe('a text layer\'s outline size', () => {
+  it('counts only runs with a glyph in a face with outlines', () => {
+    const { gpu } = countingGpu();
+    const layers = new TextLayers(gpu);
+    const placed = (run: number, family: string) => ({ run, resolved: { resolved: { family, weight: 400, style: 'normal' } } });
+    // A 64 px heading in an atlas-only face, and a 12 px caption in an outlined one, painted as one group.
+    const lines = [{ glyphs: [placed(0, 'atlas-only'), placed(1, 'outlined')] }];
+    const runs = [{ fontFamily: 'outlined', family: 'outlined', fontSize: 64, lines }, { fontSize: 12 }];
+    const layer = layers.layerFor({} as DrawContext, [{ kind: 'text', x: 0, y: 0, runs } as unknown as TextDrawCommand]);
+    expect(layer.outlineSize).toBe(12);
   });
 });
