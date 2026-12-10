@@ -11,6 +11,7 @@ describe('keyLegendFromCode', () => {
     expect(keyLegendFromCode('MetaLeft', { platform: 'macos' })).toEqual({ label: '⌘', modifier: true });
     expect(keyLegendFromCode('MetaRight', { platform: 'windows' })).toEqual({ label: '⊞', modifier: true });
     expect(keyLegendFromCode('AltRight', { platform: 'linux', legend: 'text' })).toEqual({ label: 'Alt', modifier: true });
+    expect(keyLegendFromCode('ShiftLeft', { platform: 'macos', labels: { Shift: 'Umschalt' } })).toEqual({ label: 'Umschalt', modifier: true });
   });
 
   it('prints named keys as keyLegendFromKey does', () => {
