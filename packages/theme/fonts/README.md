@@ -26,7 +26,7 @@ These commands need `fontTools` **with the Brotli extension** — without it,
 
 ```sh
 python3.13 -m venv /tmp/fontvenv   # pip hung installing these on Python 3.15 (2026-11-28)
-/tmp/fontvenv/bin/pip install fonttools brotli
+PIP_CONFIG_FILE=/dev/null /tmp/fontvenv/bin/pip install --index-url https://pypi.org/simple fonttools brotli   # past a private default index
 ```
 
 ## Provenance — Oswald
