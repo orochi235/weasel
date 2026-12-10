@@ -1675,3 +1675,4 @@
 {"area":"renderer.api","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D1","ruling":"fixed","why":"idFrame reclaims effect targets before drawing","in":"4af8a41dd7","date":"2026-12-10T19:53:59.222Z"}
 {"area":"renderer.shaders.glsl","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D3","ruling":"fixed","why":"GLSL and WGSL decide area coverage from the turned edges","in":"ab4415da5e","date":"2026-12-10T19:54:06.708Z"}
 {"area":"renderer.shaders.glsl","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D2","ruling":"dismiss","why":"DrawCommand.pickId documents 0 as claiming its pixels for nothing, hiding ids beneath","date":"2026-12-10T19:54:13.290Z"}
+{"area":"renderer.shaders.glsl","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D6","ruling":"dismiss","why":"batched pattern and image paths also apply opacity after the color matrix; patternBatch.browser.test.ts pins it","date":"2026-12-10T19:54:19.724Z"}
