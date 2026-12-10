@@ -135,6 +135,10 @@ describe('serialize', () => {
     Object.defineProperty(arr, 1, { get() { throw new Error('not ready'); }, enumerable: true });
     expect(serialize(arr)).toEqual([1, { $type: 'threw', value: 'Error: not ready' }]);
   });
+  it('caps what a getter threw at the string limit', () => {
+    const node = { get broken(): number { throw new Error('x'.repeat(50)); } };
+    expect(serialize(node, { chars: 10 })).toEqual({ broken: { $type: 'threw', value: `Error: xxx…` } });
+  });
 
   it('writes an object that only claims to be a date as an object', () => {
     const fake = { [Symbol.toStringTag]: 'Date', at: 1 };

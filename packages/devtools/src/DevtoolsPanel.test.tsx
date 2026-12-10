@@ -242,7 +242,7 @@ describe('DevtoolsPanel', () => {
     act(() => deliver({ type: 'error', protocol: 2, requestId: null, message: 'protocol mismatch: the page speaks 2, the panel 1' }));
     expect(screen.queryByText('Connecting…')).toBeNull();
     expect(screen.getByText('Not connected.')).toBeTruthy();
-    expect(screen.getByText(/protocol mismatch/)).toBeTruthy();
+    expect(screen.getByText(/protocol mismatch/).tagName).toBe('P');
   });
   it('refuses a tabs list that names no tab', () => {
     const t = recordingTransport();

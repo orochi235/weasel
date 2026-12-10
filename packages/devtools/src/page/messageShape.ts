@@ -2,7 +2,6 @@
  * Whether a value that crossed a `postMessage` or an extension port is a protocol message. Anything in the page,
  * or in another frame, can post one, so each side checks what it hears before reading a field.
  */
-import { DEBUG_FEATURES } from '@weasel-js/core';
 import { DEVTOOLS_PROTOCOL, type DevtoolsRootInfo, type PageMessage, type PanelMessage } from './protocol';
 
 type Fields = Record<string, unknown>;
@@ -14,8 +13,8 @@ const optional = (v: unknown, is: (v: unknown) => boolean): boolean => v === und
 const isNumber = (v: unknown): boolean => typeof v === 'number';
 const isCursor = (v: unknown): boolean => Number.isSafeInteger(v) && (v as number) >= 0;
 const isString = (v: unknown): boolean => typeof v === 'string';
-const isOverlays = (v: unknown): boolean => isFields(v)
-  && Object.entries(v).every(([k, on]) => (DEBUG_FEATURES as readonly string[]).includes(k) && typeof on === 'boolean');
+// The shape only: which features exist is the page session's to answer, since this module must not load core.
+const isOverlays = (v: unknown): boolean => isFields(v) && Object.values(v).every((on) => typeof on === 'boolean');
 
 function isRootInfo(v: unknown): v is DevtoolsRootInfo {
   return isFields(v) && typeof v.id === 'string' && typeof v.label === 'string' && (v.dimension === '2d' || v.dimension === '3d');

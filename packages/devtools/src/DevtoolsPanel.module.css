@@ -79,3 +79,10 @@
   padding: var(--wzl-space-6);
   color: var(--wzl-fg-muted);
 }
+
+/* Why the connection ended, wrapped to the panel's width however narrow. */
+.reason {
+  margin: 0;
+  padding: 0 var(--wzl-space-6) var(--wzl-space-6);
+  overflow-wrap: anywhere;
+}

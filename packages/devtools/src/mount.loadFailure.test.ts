@@ -1,4 +1,4 @@
-/** `lazyDevtools` on a canvas that has gone before its hook loads: a load that then fails is no one's error. */
+/** `lazyDevtools` whose hook fails to load: logged for a canvas still attached, and no one's error for one gone. */
 import { describe, expect, it, vi } from 'vitest';
 import { lazyDevtools } from './mount';
 
@@ -17,6 +17,21 @@ describe('lazyDevtools', () => {
       expect(onRejection).not.toHaveBeenCalled();
     } finally {
       process.off('unhandledRejection', onRejection);
+    }
+  });
+  it('logs a failed load for a canvas still attached, leaving no unhandled rejection', async () => {
+    const onRejection = vi.fn();
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    process.on('unhandledRejection', onRejection);
+    try {
+      const detach = lazyDevtools.attach!({} as never, {} as never);
+      await new Promise((r) => setTimeout(r, 20));
+      expect(onRejection).not.toHaveBeenCalled();
+      expect(logged).toHaveBeenCalledWith(expect.stringMatching(/failed to load/), expect.anything());
+      (detach as () => void)();
+    } finally {
+      process.off('unhandledRejection', onRejection);
+      logged.mockRestore();
     }
   });
 });

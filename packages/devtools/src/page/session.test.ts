@@ -178,6 +178,25 @@ describe('devtools session', () => {
     expect(t.setOverride).toHaveBeenLastCalledWith(null);
   });
 
+  it('merges the overrides two panels lay over one canvas, and one leaving takes only its own away', () => {
+    const t = setup();
+    t.panel.send({ type: 'yo', protocol: P });
+    const second = createInPageTransports();
+    const closeSecond = t.hook.connect(second.page);
+    second.panel.send({ type: 'yo', protocol: P });
+    let id = 100;
+    const ask = (body: Record<string, unknown>) =>
+      second.panel.send({ protocol: P, requestId: id++, rootId: t.root.id, ...body } as PanelMessage);
+    t.result({ type: 'set-overlays', overlays: { hitboxes: true, fps: true } });
+    ask({ type: 'highlight', ids: [t.leaf] });
+    ask({ type: 'set-overlays', overlays: { fps: false } });
+    expect(t.setOverride).toHaveBeenLastCalledWith({ overlays: { hitboxes: true, fps: false }, highlight: [t.leaf] });
+    t.close();
+    expect(t.setOverride).toHaveBeenLastCalledWith({ overlays: { fps: false }, highlight: [t.leaf] });
+    closeSecond();
+    expect(t.setOverride).toHaveBeenLastCalledWith(null);
+  });
+
   it('refuses a trace or history cursor that is not a whole number at least 0', () => {
     const t = setup();
     t.panel.send({ type: 'yo', protocol: P });
