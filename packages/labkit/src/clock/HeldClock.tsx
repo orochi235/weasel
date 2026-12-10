@@ -10,6 +10,7 @@ import {
 import { type ReactElement, type ReactNode, useContext, useEffect, useMemo, useState } from 'react';
 import { HeldClockContext, TrialClockContext } from './contexts';
 import { runs, runTo } from './runTo';
+import { resumeRateOf } from './transportHold';
 import {
   type ClockCapability,
   createTrialClock,
@@ -70,9 +71,10 @@ function place(spec: ClockCapability, handle: TrialClockHandle, at: number): voi
   else runTo(clock, at, handle.step);
 }
 
-/** Has a paused clock's next sync report a frame, which it reports only for a change, and placing it may make none. */
+/** Has a paused clock's next sync report a frame, which it reports only for a change, and placing it may make none.
+ *  The rate it writes for a moment is the one its transports resume at, so they keep it. */
 function markMoved(handle: TrialClockHandle): void {
-  handle.clock.rate = 1;
+  handle.clock.rate = resumeRateOf(handle.clock);
   handle.clock.rate = 0;
 }
 

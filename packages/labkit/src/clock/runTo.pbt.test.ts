@@ -46,11 +46,14 @@ describe('running a clock to a time', () => {
           let frames = 0;
           const sync = running.sync.bind(running);
           running.sync = (now: number) => {
-            expect(now - last).toBeLessThanOrEqual(dt + 1e-12 * Math.max(1, now));
             expect(now).toBeGreaterThanOrEqual(last);
             last = now;
             frames += 1;
+            const was = running.elapsed;
             sync(now);
+            expect(running.elapsed - was).toBeLessThanOrEqual(
+              dt + 1e-12 * Math.max(1, running.elapsed),
+            );
           };
           runTo(running, to, dt);
           expect(running.rate).toBe(0);
