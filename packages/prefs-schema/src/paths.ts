@@ -7,22 +7,22 @@ export type PrefPath<G, Prefix extends string = ''> =
     ? string extends keyof C
       ? Prefix extends '' ? string : `${Prefix}.${string}`
       : {
-          [K in keyof C & PathKey]: C[K] extends { kind: string }
-            ? C[K] extends { kind: 'action' | 'actions' | 'alias' | 'label' | 'separator' } ? never : Joined<Prefix, K>
+          [K in keyof C & PrefPathKey]: C[K] extends { kind: string }
+            ? C[K] extends { kind: 'action' | 'actions' | 'alias' | 'label' | 'separator' } ? never : PrefPathJoined<Prefix, K>
             : C[K] extends { children: Record<string, unknown> }
-              ? PrefPath<C[K], Joined<Prefix, K>>
+              ? PrefPath<C[K], PrefPathJoined<Prefix, K>>
               : never;
-        }[keyof C & PathKey]
+        }[keyof C & PrefPathKey]
     : never;
 
 /** A key a path can name: a numeric one (`{ 1: … }`) is the string `'1'` at run time. */
-type PathKey = string | number;
+export type PrefPathKey = string | number;
 
 /** `K` as a segment after `Prefix`. */
-type Joined<Prefix extends string, K extends PathKey> = Prefix extends '' ? `${K}` : `${Prefix}.${K}`;
+export type PrefPathJoined<Prefix extends string, K extends PrefPathKey> = Prefix extends '' ? `${K}` : `${Prefix}.${K}`;
 
 /** The key of `C` the path segment `S` names: `S` itself, else the numeric key it spells. */
-type KeyNamed<C, S extends string> = S extends keyof C
+export type PrefKeyNamed<C, S extends string> = S extends keyof C
   ? S
   : { [K in keyof C]-?: K extends number ? (`${K}` extends S ? K : never) : never }[keyof C];
 
@@ -34,39 +34,39 @@ export type PrefAtPath<G, P extends string> =
     ? string extends keyof C
       ? unknown
     : P extends `${infer H}.${infer Rest}`
-      ? [KeyNamed<C, H>] extends [never]
+      ? [PrefKeyNamed<C, H>] extends [never]
         ? never
-        : C[KeyNamed<C, H>] extends { kind: string }
+        : C[PrefKeyNamed<C, H>] extends { kind: string }
           ? never
-          : PrefAtPath<C[KeyNamed<C, H>], Rest>
-      : [KeyNamed<C, P>] extends [never]
+          : PrefAtPath<C[PrefKeyNamed<C, H>], Rest>
+      : [PrefKeyNamed<C, P>] extends [never]
         ? never
-        : C[KeyNamed<C, P>] extends { kind: string }
-          ? C[KeyNamed<C, P>]
+        : C[PrefKeyNamed<C, P>] extends { kind: string }
+          ? C[PrefKeyNamed<C, P>]
           : never
     : never;
 
 /** The fields an `object` leaf's `children` describe, sections folded in. Each is optional: an object may omit any.
  *  A dotted key names a field of a field, as object editing stores it: `'nib.angle'` is `{ nib?: { angle?: … } }`. */
-export type PrefFieldsOf<C> = NestedFields<FlatFieldsOf<C>>;
+export type PrefFieldsOf<C> = PrefNestedFields<PrefFlatFieldsOf<C>>;
 
 /** Each field's value under its own key, dotted keys left whole. */
-type FlatFieldsOf<C> = {
+export type PrefFlatFieldsOf<C> = {
   [K in keyof C as C[K] extends { kind: string } ? K : never]: PrefValueOf<C[K]>;
 } & (
-  ({ [K in keyof C]: C[K] extends { members: infer M } ? (x: FlatFieldsOf<M>) => void : never }[keyof C]) extends
+  ({ [K in keyof C]: C[K] extends { members: infer M } ? (x: PrefFlatFieldsOf<M>) => void : never }[keyof C]) extends
     (x: infer I) => void ? I : never
 );
 
 /** `F`'s undotted keys as optional fields, and each dotted key's head holding the fields under it. */
-type NestedFields<F> = {
+export type PrefNestedFields<F> = {
   [K in keyof F as K extends `${string}.${string}` ? never : K]?: F[K];
 } & {
-  [H in DottedHead<keyof F>]?: NestedFields<{ [K in keyof F as K extends `${H}.${infer R}` ? R : never]: F[K] }>;
+  [H in PrefDottedHead<keyof F>]?: PrefNestedFields<{ [K in keyof F as K extends `${H}.${infer R}` ? R : never]: F[K] }>;
 };
 
 /** The first segment of each dotted key among `K`. */
-type DottedHead<K> = K extends `${infer H}.${string}` ? H : never;
+export type PrefDottedHead<K> = K extends `${infer H}.${string}` ? H : never;
 
 /** What a leaf holds: its kind's value type for a built-in kind, the type of
  *  its `default` for an app-defined one. A list holds an array of what its
@@ -78,16 +78,16 @@ type DottedHead<K> = K extends `${infer H}.${string}` ? H : never;
  *  Any leaf may also hold `undefined` where it reads that unset: a `clearable`
  *  one, an enum defaulting to `undefined`, or one opting into `auto` with no
  *  `auto.value`, which reads `undefined` while auto. */
-export type PrefValueOf<L> = HeldValueOf<L> | UnsetValueOf<L>;
+export type PrefValueOf<L> = PrefHeldValueOf<L> | PrefUnsetValueOf<L>;
 
 /** `undefined` where the leaf `L` can read that with nothing set, beyond its kind's own value type. */
-type UnsetValueOf<L> =
+export type PrefUnsetValueOf<L> =
   | (L extends { clearable: true } ? undefined : never)
   | (L extends { auto: infer A extends object } ? (A extends { value: infer V } ? Extract<V, undefined> : undefined) : never)
   | (L extends { kind: 'enum'; default: undefined } ? undefined : never);
 
 /** What the leaf `L` holds when set: {@link PrefValueOf} without what it reads unset. */
-type HeldValueOf<L> =
+export type PrefHeldValueOf<L> =
   L extends { kind: 'boolean' | 'enum'; encoding: { write: (...args: never) => infer W } } ? W
   : L extends { kind: 'number' } ? number
   : L extends { kind: 'boolean' } ? boolean
@@ -99,7 +99,7 @@ type HeldValueOf<L> =
   : L extends { kind: 'union'; tag: infer T extends string; variants: infer V; default: infer D }
     ? string extends keyof V | T
       ? D
-      : { [K in keyof V & PathKey]: { [P in T]: `${K}` } & (V[K] extends { children: infer C } ? PrefFieldsOf<C> : unknown) }[keyof V & PathKey]
+      : { [K in keyof V & PrefPathKey]: { [P in T]: `${K}` } & (V[K] extends { children: infer C } ? PrefFieldsOf<C> : unknown) }[keyof V & PrefPathKey]
   : L extends { kind: 'object'; children: infer C }
     ? PrefFieldsOf<C> | (L extends { fromScalar: (value: infer S) => unknown } ? S : never)
   : L extends { default: infer D } ? D
@@ -114,20 +114,20 @@ export type PrefGroupPath<G, Prefix extends string = ''> =
     ? string extends keyof C
       ? Prefix extends '' ? string : `${Prefix}.${string}`
       : {
-          [K in keyof C & PathKey]: C[K] extends { kind: string }
+          [K in keyof C & PrefPathKey]: C[K] extends { kind: string }
             ? never
             : C[K] extends { children: Record<string, unknown> }
-              ? Joined<Prefix, K> | PrefGroupPath<C[K], Joined<Prefix, K>>
+              ? PrefPathJoined<Prefix, K> | PrefGroupPath<C[K], PrefPathJoined<Prefix, K>>
               : never;
-        }[keyof C & PathKey]
+        }[keyof C & PrefPathKey]
     : never;
 
 /** The group at `P`. */
 export type PrefGroupAt<G, P extends string> =
   G extends { children: infer C }
     ? P extends `${infer H}.${infer Rest}`
-      ? [KeyNamed<C, H>] extends [never] ? never : PrefGroupAt<C[KeyNamed<C, H>], Rest>
-      : [KeyNamed<C, P>] extends [never] ? never : C[KeyNamed<C, P>] extends { kind: string } ? never : C[KeyNamed<C, P>]
+      ? [PrefKeyNamed<C, H>] extends [never] ? never : PrefGroupAt<C[PrefKeyNamed<C, H>], Rest>
+      : [PrefKeyNamed<C, P>] extends [never] ? never : C[PrefKeyNamed<C, P>] extends { kind: string } ? never : C[PrefKeyNamed<C, P>]
     : never;
 
 /** What a group holds: an object keyed like its `children`, with each leaf's value
