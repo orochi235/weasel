@@ -1,11 +1,11 @@
-# theme.part1: saturation
+# theme.dtcg: saturation
 
-Repeated blind reviews of the area `theme.part1` (28 files, 6376 lines) at the frozen commit
+Repeated blind reviews of the area `theme.dtcg` (28 files, 6376 lines) at the frozen commit
 `568f19b0a5`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.17, or 40 occasions have run.
-Stopped: D7 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.71. `skulkr scour report theme.part1` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.12. `skulkr scour report theme.dtcg` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -33,9 +33,7 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         1 |        2 |          – |      – |        – |       – |
-| claude         | Chao2     |         9 |       28 |       43.0 |   15.0 |    15.0% |       – |
-| all sources    | Chao2     |        10 |       30 |       50.3 |   20.3 |    17.2% |       – |
+| all sources    | Chao2     |        10 |       30 |       10.0 |   56.0 |    65.1% |       – |
 | codex × claude | Chapman   |         – |       30 |       86.0 |   56.0 |        – |       0 |
 
 ## Defects
@@ -74,3 +72,10 @@ Each source's column counts the occasions that found the defect.
 | D28 | fromDtcg keeps the base theme's default mode even when the document declares no mode of that name                                                                                                       | packages/theme/src/fromDtcg.ts:113 (fromDtcg, defaultMode)                                      |     8 |     0 |      1 | medium   |
 | D29 | The manifest gives the prop-row-h hook's default as 20px, but at the default density it is 24px                                                                                                         | packages/theme/src/generated/manifest.ts:250 (--wzl-prop-row-h entry)                           |     9 |     0 |      1 | low      |
 | D30 | A tint list holding { ref: 'tint' } refers to itself, and tintSource and tintCss recurse without bound                                                                                                  | packages/theme/src/colorSource.ts:63 (tintSource), :94 (tintCss)                                |    10 |     0 |      1 | low      |
+| D31 | Button hook examples reference local CSS variables that are unavailable from a theme container.                                                                                                         | packages/theme/src/hooks/controls.ts:32 (CONTROL_HOOKS)                                         |     – |     0 |      0 | medium   |
+| D32 | Pinning the Tree leading-size default breaks hung glyph spacing.                                                                                                                                        | packages/theme/src/hooks/controls.ts:189 (CONTROL_HOOKS)                                        |     – |     0 |      0 | medium   |
+| D33 | The Select border hook documents the wrong default for a boxed trigger.                                                                                                                                 | packages/theme/src/hooks/controls.ts:126 (CONTROL_HOOKS)                                        |     – |     0 |      0 | low      |
+| D34 | `tree-indent` hook lists a fallback no Tree read carries, so the prefs schema and hook docs show the wrong default                                                                                      | packages/theme/src/hooks/controls.ts:160 (CONTROL_HOOKS, `tree-indent`)                         |     – |     0 |      0 | medium   |
+| D35 | `--wzl-button-gloss` is documented as the sheen's opacity but only scales the theme's `--wzl-gloss`, so setting it shows no sheen under the default theme                                               | packages/theme/src/hooks/controls.ts:74 (CONTROL_HOOKS, `button-gloss`)                         |     – |     0 |      0 | low      |
+| D36 | `cut-color` hook description says the cut line is muted during a drag, but it is drawn in the accent and the hook never reaches it                                                                      | packages/theme/src/hooks/controls.ts:198 (CONTROL_HOOKS, `cut-color`)                           |     – |     0 |      0 | low      |
+| D37 | `tree-indent` hook description names the wrong twisty                                                                                                                                                   | packages/theme/src/hooks/controls.ts:144 (CONTROL_HOOKS, `tree-indent`)                         |     – |     0 |      0 | low      |

@@ -878,6 +878,176 @@
      10
     ]
    }
+  },
+  {
+   "id": "D31",
+   "claim": "Button hook examples reference local CSS variables that are unavailable from a theme container.",
+   "where": "packages/theme/src/hooks/controls.ts:32 (CONTROL_HOOKS)",
+   "severity": "medium",
+   "scenario": "In theme prefs, edit the offered `button-radius` expression from `calc(var(--btn-height) * 0.1)` to `calc(var(--btn-height) * 0.2)`. The pin resolves on the theme container, above the Button that defines `--btn-height`. The custom property becomes invalid and the Button keeps its original one-tenth radius.",
+   "fix": [
+    "packages/theme/src/generated/manifest.ts",
+    "packages/theme/src/prefs/tokens.ts"
+   ],
+   "size": "design",
+   "cause": "component-local fallbacks exposed as inheritable pin values",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme.prefs",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D14",
+    "sightings": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Pinning the Tree leading-size default breaks hung glyph spacing.",
+   "where": "packages/theme/src/hooks/controls.ts:189 (CONTROL_HOOKS)",
+   "severity": "medium",
+   "scenario": "Pin the theme editor's displayed `auto` default for `tree-leading-size` and open a Tree with hung leading glyphs. Tree uses the hook as a length in its hung-gutter arithmetic and as the width of a fold glyph. The explicit `auto` invalidates the arithmetic and removes the fold width fallback, although an unset hook reserves 16px for the hung gutter and uses `tree-fold-size` for the fold glyph.",
+   "fix": [
+    "packages/ui/src/components/Tree/Tree.module.css"
+   ],
+   "size": "design",
+   "cause": "one explicit keyword is exposed for reads with incompatible fallbacks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme.prefs",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D21",
+    "sightings": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The Select border hook documents the wrong default for a boxed trigger.",
+   "where": "packages/theme/src/hooks/controls.ts:126 (CONTROL_HOOKS)",
+   "severity": "low",
+   "scenario": "Give a theme a zero-width `field-border` because its sunken bevel supplies the edge. An unset `select-border` on a boxed Select follows that zero-width field border through `--_frame-border`, although the hook reference and theme preferences report a 1px `--wzl-border` outline. Pinning the displayed default adds just such an outline.",
+   "fix": [
+    "packages/theme/src/generated/manifest.ts"
+   ],
+   "size": "line",
+   "cause": "hook metadata omits the boxed trigger's Field fallback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme.prefs",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D24",
+    "sightings": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "`tree-indent` hook lists a fallback no Tree read carries, so the prefs schema and hook docs show the wrong default",
+   "where": "packages/theme/src/hooks/controls.ts:160 (CONTROL_HOOKS, `tree-indent`)",
+   "severity": "medium",
+   "scenario": "Tree.module.css reads `var(--wzl-tree-indent, var(--tree-gutter))` (`.group`, gutter = `--tree-mark` 13px + `--wzl-space-2`, or 16px + `--wzl-space-3` with leading fold) and `var(--wzl-tree-indent, var(--tree-mark))` under `[data-guides]`. The hook's `value` is `calc(var(--wzl-control-h-xs) + var(--wzl-space-2))`, i.e. 22px + gap at the default density (18px + gap at compact). `TokenHook.value` is documented as \"the fallback every read of it carries … where `varies` is set, the commonest one\", and it is none of them. `tokenTable` (prefs/tokens.ts:95) takes a hook's `defaultValue` as its CSS, so `themePrefsSchema` gives the `tree.tree-indent` leaf that calc as its default/auto value. A user who takes the leaf off auto, or edits next to it, pins ~26px where the tree actually draws ~17px, and every tree in the app jumps. The description is also wrong for the guides case: \"one twisty and one gap\" applies only without guides; with guides the indent is one mark and no gap.",
+   "fix": [
+    "packages/theme/src/hooks/controls.ts",
+    "packages/theme/src/generated/manifest.ts"
+   ],
+   "size": "line",
+   "cause": "hook value drifted from the CSS fallback; `varies` exempts it from check-token-reads' drift check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme.prefs",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D1",
+    "sightings": [
+     1,
+     5,
+     7,
+     11,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "`--wzl-button-gloss` is documented as the sheen's opacity but only scales the theme's `--wzl-gloss`, so setting it shows no sheen under the default theme",
+   "where": "packages/theme/src/hooks/controls.ts:74 (CONTROL_HOOKS, `button-gloss`)",
+   "severity": "low",
+   "scenario": "a consumer reads \"Opacity of the specular sheen over a Button's upper half. 0 for a flat face.\" and sets `--wzl-button-gloss: 1` (or 0.6) on a container under the built-in theme. Button.module.css:94 computes `opacity: calc(var(--wzl-button-gloss, 1) * var(--wzl-gloss))`, and tokens.css declares `--wzl-gloss: 0`, so the sheen stays invisible whatever the hook holds. The description should say it is a multiplier on the theme's `--wzl-gloss` (the sheen shows only where the theme's gloss is above 0).",
+   "fix": [
+    "packages/theme/src/hooks/controls.ts"
+   ],
+   "size": "line",
+   "cause": "hook description omits the `--wzl-gloss` factor",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme.prefs",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D2",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "`cut-color` hook description says the cut line is muted during a drag, but it is drawn in the accent and the hook never reaches it",
+   "where": "packages/theme/src/hooks/controls.ts:198 (CONTROL_HOOKS, `cut-color`)",
+   "severity": "low",
+   "scenario": "a consumer reads the hook docs (theme editor, manifest) and sets `--wzl-cut-color: red`, then drags a movable cut. The description says the line and label are the cut color, and that unset, each is the muted one \"under the pointer or in a drag\". In fact `packages/ui/src/components/ItemList/CutBar.module.css:62` gives `.cut[data-dragging] .line { background: var(--wzl-accent) }`, so during a drag the line is the accent whether the hook is set or not. The description should say the line takes the accent in a drag, or the CSS should read the hook there.",
+   "fix": [
+    "packages/theme/src/hooks/controls.ts",
+    "packages/ui/src/components/ItemList/CutBar.module.css)",
+    "packages/theme/src/generated/manifest.ts"
+   ],
+   "size": "line",
+   "cause": "description out of step with the stylesheet",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme.prefs",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D7",
+    "sightings": [
+     6,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "`tree-indent` hook description names the wrong twisty",
+   "where": "packages/theme/src/hooks/controls.ts:144 (CONTROL_HOOKS, `tree-indent`)",
+   "severity": "low",
+   "scenario": "`TokenHook.value` is documented (`hooks.ts:24-25`) as the fallback a read carries, the commonest one where `varies` is set. Tree's reads are `var(--wzl-tree-indent, var(--tree-gutter))` (`packages/ui/src/components/Tree/Tree.module.css:43`, gutter = 13px DisclosureMark + `--wzl-space-2`, or `--wzl-tree-fold-size` + `--wzl-space-3` when folded by glyphs) and `var(--wzl-tree-indent, var(--tree-mark))` with guides (`:48`). The hook instead lists `calc(var(--wzl-control-h-xs) + var(--wzl-space-2))`, and `--wzl-control-h-xs` is 22px (18px compact), so it matches none of the reads. The prefs bridge (`prefs/tokens.ts` `tokenTable`) shows this listed value as the theme's unset value of `tree-indent`, so the theme prefs form reports an indent 9px wider than every Tree draws, and pinning the value it shows widens every Tree level by ~9px. The description (\"one twisty and one gap\") likewise names the twisty as the size it measures, where the CSS uses the 13px fold mark. This differs from the open `varies` ruling in `docs/unruled.md:1369` (which assumes the listed value is one of the reads): here it is none of them.",
+   "fix": [
+    "packages/theme/src/hooks/controls.ts"
+   ],
+   "size": "line",
+   "cause": "hook value/description out of step with Tree.module.css fallback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme.prefs",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D9",
+    "sightings": [
+     7
+    ]
+   }
   }
  ],
  "lines": 6376,
@@ -913,9 +1083,25 @@
    "after": 10,
    "from": "5d846272dacfef65af0395d141e46a32e872d76a",
    "to": "9c7a4a3a4e3d6bf0d89f6ac541ef220d759afc47"
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "9c7a4a3a4e3d6bf0d89f6ac541ef220d759afc47",
+   "to": "884994ed93b6599345a342c882095dec1ea60d70"
+  },
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "884994ed93b6599345a342c882095dec1ea60d70",
+   "to": "884994ed93b6599345a342c882095dec1ea60d70"
   }
  ],
- "reviewAt": "9c7a4a3a4e3d6bf0d89f6ac541ef220d759afc47",
+ "reviewAt": "884994ed93b6599345a342c882095dec1ea60d70",
  "spotTried": [
   "D7"
  ],
