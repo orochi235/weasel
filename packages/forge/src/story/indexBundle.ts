@@ -65,7 +65,8 @@ function apiOf(mod: Record<string, unknown> | undefined): ApiTable | null | unde
 
 /**
  * The index page `id` names, loaded from every file its component's stories live in. Its description and library are
- * its primary file's. Each file's stories load under that file's own title, as they do opened alone. Rejects when no story of `index` belongs to the component.
+ * its primary file's. Each file's stories load under that file's own title, as they do opened alone. Rejects when no story of `index` belongs to the component, or none of its
+ * stories' exports loads; an entry whose export is missing is left out of the page.
  */
 export async function loadIndexBundle(id: string, source: IndexBundleSource): Promise<IndexBundle> {
   const { importOf, load = loadStories, parameters, prepare, libraries = TITLE_LIBRARIES } = source;
@@ -77,18 +78,22 @@ export async function loadIndexBundle(id: string, source: IndexBundleSource): Pr
   const mods = await Promise.all(files.map(importOf));
   const entryOf = (file: string) => entries.find((e) => e.file === file);
   const byFile = new Map(files.map((file, i) => [file, load(mods[i] ?? {}, entryOf(file)?.title ?? title, parameters, entryOf(file)?.metaId)]));
-  const stories = entries.flatMap((e) => byFile.get(e.file)?.find((s) => s.exportName === e.exportName) ?? []);
+  const storyOf = (e: BundleEntry) => byFile.get(e.file)?.find((s) => s.exportName === e.exportName);
+  // An entry whose export did not load is left out of everything the page lists, not only its stories.
+  const shown = entries.filter((e) => storyOf(e) !== undefined);
+  if (shown.length === 0) throw new Error(`${primary.file} has no story export "${primary.exportName}"`);
+  const stories = shown.flatMap((e) => storyOf(e) ?? []);
   for (const story of stories) await prepare?.(story);
-  const tags = commonTags(entries);
+  const tags = commonTags(shown);
   const api = apiOf(mods[files.indexOf(primary.file)]);
   return {
     title,
     library: libraries.of(primary),
     ...(primary.componentDescription === undefined ? {} : { description: primary.componentDescription }),
     ...(tags === undefined ? {} : { tags }),
-    ...taggedIds(entries),
+    ...taggedIds(shown),
     stories,
-    descriptions: Object.fromEntries(entries.flatMap((e) => (e.description ? [[e.id, e.description]] : []))),
+    descriptions: Object.fromEntries(shown.flatMap((e) => (e.description ? [[e.id, e.description]] : []))),
     render: mods.map(indexRenderOf).find((render) => render !== null) ?? null,
     ...(api === undefined ? {} : { api }),
   };
