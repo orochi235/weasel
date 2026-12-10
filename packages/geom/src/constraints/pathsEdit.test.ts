@@ -72,6 +72,28 @@ describe('constrainPathsEdit', () => {
     ], [link]);
     expect(r2.links[0].constraint).toBeNull();
   });
+
+  it('keeps each anchor of a link at the place in its paths it named, where a path is listed twice', () => {
+    const a = poly([0, 0], [10, 0]);
+    const b = poly([0, 0], [5, 5]);
+    const r = constrainPathsEdit([
+      { before: a, after: a, constraints: [] },
+      { before: b, after: b, constraints: [] },
+    ], [{ constraint: { kind: 'coincident', anchors: [4, 2] }, paths: [0, 1, 0] }]);
+    expect(r.links[0].constraint).toEqual({ kind: 'coincident', anchors: [4, 2] });
+  });
+
+  it('drops a link naming a path that is not one of the items', () => {
+    const tri = triangle();
+    const sq = square();
+    const r = constrainPathsEdit([
+      { before: tri, after: tri, constraints: [] },
+      { before: sq, after: sq, constraints: [] },
+    ], [{ constraint: { kind: 'horizontal', segment: [0, 1] }, paths: [0, 5] }]);
+    expect(r.links).toEqual([{ constraint: null, satisfied: false }]);
+    expect(r.converged).toBe(true);
+  });
+
   it('lets a path the edit left alone give way in full when it yields', () => {
     const sq = square();
     const moved = poly([10, 20], [110, 20], [110, 120], [10, 120]);

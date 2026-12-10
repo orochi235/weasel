@@ -97,25 +97,49 @@ function onPathRows(
   param: number,
 ): void {
   const t = x[param];
-  const s = 1 - t;
   const read = (v: number) => projected(x, count, v, projection);
   const q = segmentCubic(read, count, c.segment);
-  const w = [s * s * s, 3 * s * s * t, 3 * s * t * t, t * t * t];
+  const w = bernstein(t);
   for (let k = 0; k < 2; k++) {
-    out[at + k] = read(2 * c.anchor + k) - (w[0] * q[k] + w[1] * q[2 + k] + w[2] * q[4 + k] + w[3] * q[6 + k]);
+    out[at + k] = read(2 * c.anchor + k) - cubicAt(q, w, k);
   }
   if (!grad) return;
   // Apply the chain rule back to each world coordinate. The curve parameter is frame-independent.
   const put = (k: number, v: number, d: number) => grad(k, v, d * coordinateScale(projection, count, v));
   const [a, b] = c.segment;
+  const speed = paramSpeed(q, t);
   for (let k = 0; k < 2; k++) {
     put(k, 2 * c.anchor + k, 1);
     put(k, 2 * a + k, -(w[0] + w[1]));
     put(k, 2 * b + k, -(w[2] + w[3]));
     put(k, handleAt(count, a) + 2 + k, -w[1]);
     put(k, handleAt(count, b) + k, -w[2]);
-    grad(k, param, -(3 * s * s * (q[2 + k] - q[k]) + 6 * s * t * (q[4 + k] - q[2 + k]) + 3 * t * t * (q[6 + k] - q[4 + k])));
+    grad(k, param, -speed[k]);
   }
+}
+
+const bernstein = (t: number) => {
+  const s = 1 - t;
+  return [s * s * s, 3 * s * s * t, 3 * s * t * t, t * t * t];
+};
+
+const cubicAt = (q: readonly number[], w: readonly number[], k: number) =>
+  w[0] * q[k] + w[1] * q[2 + k] + w[2] * q[4 + k] + w[3] * q[6 + k];
+
+/**
+ * How the point at `t` on cubic `q` moves with `t`. Where the curve stops — at an end whose handle
+ * has no length — the derivative is zero and a solve could never move `t` off it, so the secant
+ * toward the middle of the segment stands in for it.
+ */
+function paramSpeed(q: readonly number[], t: number): [number, number] {
+  const s = 1 - t;
+  const d = (k: number) => 3 * s * s * (q[2 + k] - q[k]) + 6 * s * t * (q[4 + k] - q[2 + k]) + 3 * t * t * (q[6 + k] - q[4 + k]);
+  const speed: [number, number] = [d(0), d(1)];
+  const extent = Math.hypot(q[6] - q[0], q[7] - q[1]) + Math.hypot(q[2] - q[0], q[3] - q[1]) + Math.hypot(q[6] - q[4], q[7] - q[5]);
+  if (Math.hypot(speed[0], speed[1]) > 1e-9 * extent) return speed;
+  const h = t < 0.5 ? 0.5 : -0.5;
+  const [w, wh] = [bernstein(t), bernstein(t + h)];
+  return [(cubicAt(q, wh, 0) - cubicAt(q, w, 0)) / h, (cubicAt(q, wh, 1) - cubicAt(q, w, 1)) / h];
 }
 
 /**
@@ -158,17 +182,19 @@ function segmentGrad(grad: Grad, row: number, [a, b]: AnchorPair, gx: number, gy
 
 /**
  * Segment `s`'s length, its derivative handed to `grad` times `sign`. A segment
- * with no length has no direction, so it takes the x axis's: any unit vector
- * is a gradient of the length there, and one that is not zero lets a solve
- * open the segment.
+ * with no length has no direction: any unit vector is a gradient of the length
+ * there, so it takes the one halfway between `frame`'s axes, which a
+ * `horizontal` or `vertical` on the segment can still turn as the solve opens it.
  */
-function lengthOf(x: ArrayLike<number>, s: AnchorPair, grad: Grad | undefined, row: number, sign: number): number {
+function lengthOf(
+  x: ArrayLike<number>, s: AnchorPair, frame: ConstraintFrame, grad: Grad | undefined, row: number, sign: number,
+): number {
   const ux = dx(x, s);
   const uy = dy(x, s);
   const len = Math.hypot(ux, uy);
   if (!grad) return len;
   if (len > 1e-12) segmentGrad(grad, row, s, (sign * ux) / len, (sign * uy) / len);
-  else segmentGrad(grad, row, s, sign, 0);
+  else segmentGrad(grad, row, s, (sign * (frame.cos - frame.sin)) / Math.SQRT2, (sign * (frame.sin + frame.cos)) / Math.SQRT2);
   return len;
 }
 
@@ -236,7 +262,7 @@ export function writeResiduals(
       if (grad) segmentGrad(grad, 0, c.segment, frame.cos, frame.sin);
       return;
     case 'length':
-      out[at] = lengthOf(x, c.segment, grad, 0, 1) - c.length;
+      out[at] = lengthOf(x, c.segment, frame, grad, 0, 1) - c.length;
       return;
     case 'coincident': {
       const { projection, count } = space;
@@ -252,7 +278,7 @@ export function writeResiduals(
       return;
     }
     case 'equalLength':
-      out[at] = lengthOf(x, c.segments[0], grad, 0, 1) - lengthOf(x, c.segments[1], grad, 0, -1);
+      out[at] = lengthOf(x, c.segments[0], frame, grad, 0, 1) - lengthOf(x, c.segments[1], frame, grad, 0, -1);
       return;
     case 'parallel':
       out[at] = angleRow(x, c.segments, true, grad, 0);

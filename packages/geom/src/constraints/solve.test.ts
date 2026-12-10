@@ -35,6 +35,15 @@ describe('solveConstraints', () => {
     expect(r.points[1].y).toBeCloseTo(0, 4);
   });
 
+  it('moves held anchors only in a group that cannot hold without them', () => {
+    const constraints: PathConstraint[] = [{ kind: 'horizontal', segment: [0, 1] }, { kind: 'horizontal', segment: [2, 3] }];
+    const r = solveConstraints([P(0, 0), P(10, 5), P(20, 0), P(30, 5)], constraints, { held: [0, 1, 2] });
+    expect(r.converged).toBe(true);
+    expect(r.points[0].y).toBeCloseTo(r.points[1].y, 6);
+    expect(r.points[2]).toEqual(P(20, 0));
+    expect(r.points[3].y).toBeCloseTo(0, 6);
+  });
+
   it('reads horizontal and vertical in the frame it is given', () => {
     const r = solveConstraints([P(0, 0), P(10, 100)], [{ kind: 'horizontal', segment: [0, 1] }], { axisAngle: Math.PI / 2 });
     expect(r.converged).toBe(true);
@@ -71,6 +80,13 @@ describe('solveConstraints', () => {
     );
     expect(equal.converged).toBe(true);
     expect(dist(equal.points[0], equal.points[1])).toBeCloseTo(30, 3);
+    const vertical = solveConstraints(
+      [P(0, 0), P(0, 0)],
+      [{ kind: 'fixed', anchor: 0 }, { kind: 'vertical', segment: [0, 1] }, { kind: 'length', segment: [0, 1], length: 10 }],
+    );
+    expect(vertical.converged).toBe(true);
+    expect(vertical.points[1].x).toBeCloseTo(0, 6);
+    expect(Math.abs(vertical.points[1].y)).toBeCloseTo(10, 5);
   });
 
   it('sets a length and joins coincident anchors', () => {
@@ -129,6 +145,19 @@ describe('solveConstraints', () => {
     expect(r.unsatisfied).toEqual([0, 1]);
   });
 
+  it('turns an edge rather than collapse it, keeping its length', () => {
+    const level = solveConstraints([P(0, 0), P(0, 10)], [{ kind: 'horizontal', segment: [0, 1] }]);
+    expect(level.converged).toBe(true);
+    expect(level.points[0].y).toBeCloseTo(level.points[1].y, 6);
+    expect(dist(level.points[0], level.points[1])).toBeCloseTo(10, 4);
+    const square = [P(0, 0), P(10, 0), P(0, 10), P(10, 10)];
+    const square90 = solveConstraints(square, [{ kind: 'perpendicular', segments: [[0, 1], [2, 3]] }]);
+    expect(square90.converged).toBe(true);
+    const [a, b, c, d] = square90.points;
+    expect(Math.abs(dot(a, b, c, d))).toBeLessThan(1e-2);
+    expect(dist(a, b)).toBeCloseTo(10, 3);
+  });
+
   it('lets a pair meant to meet meet', () => {
     const constraints: PathConstraint[] = [
       { kind: 'horizontal', segment: [0, 1] },
@@ -145,6 +174,24 @@ describe('solveConstraints', () => {
     const r = solveConstraints([P(0, 0), P(100, 10)], constraints, { skip: [1] });
     expect(r.converged).toBe(true);
     expect(r.unsatisfied).toEqual([1]);
+  });
+
+  it('reports a skipped fixed anchor the solve moved, with no reference given', () => {
+    const constraints: PathConstraint[] = [{ kind: 'fixed', anchor: 0 }, { kind: 'length', segment: [0, 1], length: 20 }];
+    const r = solveConstraints([P(0, 0), P(10, 0)], constraints, { skip: [0] });
+    expect(r.points[0].x).toBeCloseTo(-5, 4);
+    expect(r.unsatisfied).toEqual([0]);
+  });
+
+  it('keeps the joint answer for a group that a rerun on its own leaves further from holding', () => {
+    const constraints: PathConstraint[] = [
+      { kind: 'horizontal', segment: [3, 4] },
+      { kind: 'length', segment: [1, 2], length: 80 },
+      { kind: 'horizontal', segment: [1, 2] },
+    ];
+    const r = solveConstraints([P(60, 80), P(40, 30), P(20, 60), P(30, 90), P(20, 30)], constraints, { maxIterations: 2 });
+    expect(r.converged).toBe(true);
+    expect(r.unsatisfied).toEqual([]);
   });
 
   it('judges what holds at a looser tolerance the caller gives', () => {
@@ -256,6 +303,13 @@ describe('onPath constraints', () => {
     const r = solveConstraints([P(40, 30), P(0, 0), P(100, 0)], [ON, ...ENDS]);
     expect(r.points[0].x).toBeCloseTo(40, 4);
     expect(r.points[0].y).toBeCloseTo(0, 4);
+  });
+
+  it('slides an anchor off the end of a straight segment to meet another constraint', () => {
+    const pts = [P(20, 0), P(0, 0), P(10, 0), P(5, 0)];
+    const r = solveConstraints(pts, [ON, { kind: 'coincident', anchors: [0, 3] }, ...ENDS, { kind: 'fixed', anchor: 3 }], { held: [0] });
+    expect(r.converged).toBe(true);
+    expect(dist(r.points[0], P(5, 0))).toBeLessThan(1e-4);
   });
 
   it('is unsatisfied off its segment and satisfied on it', () => {
