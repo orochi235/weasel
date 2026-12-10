@@ -162,7 +162,7 @@ export class TiledSurface {
    *  element still in the document holds `id`. */
   placeTile(id: string, el: HTMLElement | null): boolean {
     const known = this.tiles.get(id);
-    if (known === el) return false;
+    if (known === (el ?? undefined)) return false;
     if (el && known?.isConnected) throw takenError('tile', id);
     if (el) {
       this.tiles.set(id, el);
