@@ -115,6 +115,16 @@ describe('readLottie', () => {
     expect(playLottie(stroked({ e: linear(0, 100), o: still(180) })).warnings.join('\n')).toMatch(/wraps past the end/);
   });
 
+  it('trims each shape on its own where a trim gives no mode, as lottie-web does, and warns that the import trims them as one', () => {
+    const rect = (x: number) => ({ ty: 'rc', p: still([x, 10]), s: still([20, 20]), r: still(0) });
+    const trimmed = (m?: number) => readLottie(anim([shapeLayer({
+      shapes: [rect(10), rect(50), { ty: 'tm', s: still(0), e: still(50), o: still(0), ...(m ? { m } : {}) }, { ty: 'st', c: still([1, 0, 0, 1]), o: still(100), w: still(2) }],
+    })])).warnings.join('\n');
+    expect(trimmed()).toMatch(/trims each of its shapes on its own/);
+    expect(trimmed(1)).toMatch(/trims each of its shapes on its own/);
+    expect(trimmed(2)).not.toMatch(/trims each of its shapes on its own/);
+  });
+
   it('moves the scene: a trim edge, a fill color and a rotation', () => {
     const played = playLottie(shapes);
     played.at(750);

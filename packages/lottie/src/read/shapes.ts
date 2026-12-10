@@ -17,7 +17,7 @@ import type { RawProp, RawShape, RawTransform } from './json';
 import { readStyle, type Style } from './styles';
 import { chainOf } from './transform';
 
-/** A trim item: its edges and offset, in percent and degrees, and how it cuts several shapes. */
+/** A trim item: its edges and offset, in percent and degrees, and whether it lays several shapes end to end (`m: 2`) or cuts each. */
 interface Trim { s: Prop<number>; e: Prop<number>; o: Prop<number>; together: boolean }
 
 /** A shape a paint reaches, and the trims cutting it, outermost first. */
@@ -44,7 +44,7 @@ function readTrim(item: RawShape, ctx: ReadCtx, what: string): Trim {
     s: readScalar(item.s as RawProp, 0, ctx, `${what}'s start`),
     e: readScalar(item.e as RawProp, 100, ctx, `${what}'s end`),
     o: readScalar(item.o as RawProp, 0, ctx, `${what}'s offset`),
-    together: item.m !== 1,
+    together: item.m === 2,
   };
 }
 
