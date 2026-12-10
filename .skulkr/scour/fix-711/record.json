@@ -1,0 +1,135 @@
+{
+ "run": 711,
+ "area": "renderer.batch",
+ "commit": "dd3ccc1657d6b5b9eebc676b75bcb149c160a9cf",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 5,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T19:30:26.670Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "dd3ccc1657d6b5b9eebc676b75bcb149c160a9cf",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/batchClip.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/draw/clip.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/batchHull.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/draw/flushBatch.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/contextLoss.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 00532a8e66 (guided)",
+     "sha": "00532a8e66"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 67059a79d1 (guided)",
+     "sha": "67059a79d1"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 59d2a1dbf3 (guided)",
+     "sha": "59d2a1dbf3"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 411d777025 (guided)",
+     "sha": "411d777025"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed cbef73d78e (guided)",
+     "sha": "cbef73d78e"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour710-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 40,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3376,
+     "total": 3376
+    },
+    "gui": true,
+    "tip": "403a4ed4474478283455db37f60db7bdc77a45c7"
+   },
+   "repairs": 0,
+   "costUsd": 3.103734117647061,
+   "minutes": 24.899733333333334,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 710,
+   "area": "renderer.api"
+  },
+  {
+   "run": 711,
+   "area": "renderer.batch"
+  },
+  {
+   "run": 712,
+   "area": "renderer.cache"
+  },
+  {
+   "run": 713,
+   "area": "renderer.gpu.webgpu.device"
+  },
+  {
+   "run": 714,
+   "area": "renderer.gpu.webgpu.wgsl"
+  },
+  {
+   "run": 715,
+   "area": "renderer.images"
+  },
+  {
+   "run": 716,
+   "area": "renderer.shaders.glsl"
+  }
+ ]
+}
