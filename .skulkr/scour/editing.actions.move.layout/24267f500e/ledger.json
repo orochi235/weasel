@@ -1,0 +1,320 @@
+{
+ "area": "editing.actions.move.layout",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/editing/src/actions/move/layout/dropPass.ts",
+  "packages/editing/src/actions/move/layout/exits.ts",
+  "packages/editing/src/actions/move/layout/glide.ts",
+  "packages/editing/src/actions/move/layout/types.ts",
+  "packages/editing/src/actions/move/layout/view.ts",
+  "packages/editing/src/actions/move/refusal.ts",
+  "packages/editing/src/actions/move/session.ts",
+  "packages/editing/src/actions/move/sessionOf.ts",
+  "packages/editing/src/actions/move/translate.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.14331900000000003,
+   "minutes": 0.159,
+   "at": "2026-12-05T03:00:51.242Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A behavior that throws during move start leaves earlier-started behaviors' timers or preview resources active, with no handle to end them",
+   "where": "packages/editing/src/actions/move/session.ts:166",
+   "severity": "medium",
+   "scenario": "One behavior starts a timer or acquires a preview resource, then a later behavior's start throws; the dispatcher logs the error but has no move handle to cancel, so the earlier state is never cleaned up",
+   "fix": [
+    "packages/editing/src/actions/move/session.ts"
+   ],
+   "size": "function",
+   "cause": "no cleanup of started behaviors on start exception",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Source reflow discards a sibling pose change when the descriptor bounds match, dropping rotation-only changes from preview and commit",
+   "where": "packages/editing/src/actions/move/layout/dropPass.ts:99",
+   "severity": "low",
+   "scenario": "The source layout strategy rotates a square sibling in place: same box fields, different rotation, so the source preview and commit leave the change out",
+   "fix": [
+    "packages/editing/src/actions/move/layout/dropPass.ts"
+   ],
+   "size": "line",
+   "cause": "change detection compares descriptor bounds, not the full pose",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Layout exit detection falls back to the pose's unrotated axis-aligned bounds for rotated containers without a contains callback, misclassifying releases inside/outside the drawn container",
+   "where": "packages/editing/src/actions/move/layout/exits.ts:32",
+   "severity": "medium",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "editing.actions.move",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Layout exits ignore a plain container's refusal, so the node lands elsewhere instead of the drop moving nothing",
+   "where": "packages/editing/src/actions/move/layout/exits.ts:47 (resolveLayoutExits / landingOn), :62 (onPage)",
+   "severity": "medium",
+   "scenario": "Child C sits in layout container L. Plain group G lies outside L, `canDropInto(G)` answers a `DropRefusal` with a reason, and `reparentOnDrop: 'into'` is set. While C is dragged out of L and held over G, `reparentOnDrop.onMove` draws G as refused with its reason, because no layout container claims the drop. On release, `layoutDrop.onEnd` runs first, finds `drop.refused` undefined and calls `layoutReleaseOps`. `landingOn` skips G because `session.admits(G)` is false and falls through to an outer admitting container, or to null (top level), so C is reparented there. `onPage` does the same for a page that refuses with a reason: it falls back to C's own page. `CanDropIntoDep` documents the opposite: where it answers a refusal, \"a release there moves nothing\". `resolveDrop` and `pickContainer` both honor that. The exits are the one path that treats a refusal like a silent `false`.",
+   "fix": [
+    "packages/editing/src/actions/move/layout/exits.ts",
+    "packages/editing/src/actions/move/commit/layoutRelease.ts"
+   ],
+   "size": "function",
+   "cause": "exits test `admits` (=== true) and never `refusalOf(verdict)`",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "editing.actions.move",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D8",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A layout exit over a page that refuses the drop lands the node on the pasteboard or its own page instead of following the page rule",
+   "where": "packages/editing/src/actions/move/layout/exits.ts:62 (resolveLayoutExits, onPage)",
+   "severity": "medium",
+   "scenario": "The scene is paged. A child of a layout container is dragged out of the container and released over page B, which `canDropInto` refuses.",
+   "fix": [
+    "packages/editing/src/actions/move/layout/exits.ts",
+    "packages/editing/src/actions/move/commit/layoutRelease.ts"
+   ],
+   "size": "function",
+   "cause": "exit landing re-implements the page rule without refusals or overlap",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "editing.actions.move",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D14",
+    "sightings": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "editing.actions.move",
+ "carried": {
+  "area": "editing.actions.move",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1644334,
+    "minutes": 0.1439,
+    "at": "2026-11-25T21:17:17.839Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.0658987999999998,
+    "minutes": 2.9520833333333334,
+    "at": "2026-11-26T16:19:50.731Z",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 3.9476151999999995,
+    "minutes": 9.705066666666667,
+    "at": "2026-11-26T16:33:59.611Z",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 3.0972736100000002,
+    "minutes": 7.9818,
+    "at": "2026-11-26T16:42:09.891Z",
+    "matcher": "claude-haiku-5-5",
+    "findings": 7
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 2.4652931299999996,
+    "minutes": 6.2825999999999995,
+    "at": "2026-11-26T16:49:34.196Z",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.5414340500000003,
+    "minutes": 3.408783333333333,
+    "at": "2026-11-26T16:52:58.930Z",
+    "findings": 3
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.68872135,
+    "minutes": 3.5610833333333334,
+    "at": "2026-11-26T16:56:32.777Z",
+    "findings": 3
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 0.74014515,
+    "minutes": 2.8569,
+    "at": "2026-11-26T16:59:24.356Z",
+    "findings": 2
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.9538733500000001,
+    "minutes": 3.6632333333333333,
+    "at": "2026-11-26T17:03:04.327Z",
+    "findings": 2
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 1.13405085,
+    "minutes": 5.033616666666666,
+    "at": "2026-11-26T17:08:06.628Z",
+    "findings": 4
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 0.61672885,
+    "minutes": 2.3387000000000002,
+    "at": "2026-11-26T17:10:27.228Z",
+    "findings": 1
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 0.8030745500000002,
+    "minutes": 3.1283833333333333,
+    "at": "2026-11-26T17:13:35.186Z",
+    "findings": 3
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 1.2908773500000004,
+    "minutes": 4.761666666666667,
+    "at": "2026-11-26T17:18:21.098Z",
+    "findings": 3
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 0.93035165,
+    "minutes": 3.969116666666667,
+    "at": "2026-11-26T17:22:19.487Z",
+    "findings": 3
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 0.8155624499999999,
+    "minutes": 3.8147,
+    "at": "2026-11-26T17:26:08.685Z",
+    "findings": 2
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 0.66870255,
+    "minutes": 2.90805,
+    "at": "2026-11-26T17:29:03.468Z",
+    "findings": 2
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 0.9435189500000001,
+    "minutes": 3.6915,
+    "at": "2026-11-26T17:32:45.207Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 825,
+ "firstArea": "editing.actions.move_4"
+}
