@@ -920,6 +920,32 @@
      16
     ]
    }
+  },
+  {
+   "id": "D29",
+   "claim": "Scale bar rule is wider than its calibrated length with default box sizing",
+   "where": "packages/ui/src/components/ScaleBar/ScaleBar.module.css:10 (.rule)",
+   "severity": "medium",
+   "scenario": "Use ScaleBar on a page with default content-box sizing. A length calculated as 100 screen pixels gets a 100px content box plus one pixel of border at each end, so the measured rule spans 102px and can likewise exceed maxPx. The visible rule should span the computed length.",
+   "fix": [
+    "packages/ui/src/components/ScaleBar/ScaleBar.module.css"
+   ],
+   "size": "line",
+   "cause": "end borders add to calibrated content width",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part7",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D19",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -934,7 +960,16 @@
    "from": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
    "to": "299aa3a3f0cde495f5500b63844bbfd6a247ab86",
    "changed": true
+  },
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "fixed",
+   "after": 16,
+   "from": "299aa3a3f0cde495f5500b63844bbfd6a247ab86",
+   "to": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "changed": true
   }
  ],
- "reviewAt": "299aa3a3f0cde495f5500b63844bbfd6a247ab86"
+ "reviewAt": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e"
 }
