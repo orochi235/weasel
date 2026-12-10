@@ -201,7 +201,7 @@ export function TrialChrome({
 
   const inRegion = (region: TrialRegion): TrialContribution[] =>
     shown.filter((c) => c.region === region);
-  const { slotted: sections, kept } = useSectionBodies(inRegion('sidebar'));
+  const { slotted: sections, kept } = useSectionBodies(inRegion('sidebar'), ctx.undockedPanels);
   const docked = <SidebarRegion key="docked" contributions={sections} ctx={ctx} />;
   const undocked = <Undocked key="undocked" sections={sections} ctx={ctx} />;
 

@@ -24,10 +24,14 @@ function BodySlot({ id, el, claim }: { id: string; el: HTMLElement; claim: Claim
 /**
  * Keeps each sidebar section's body mounted in one place whether the section is docked or torn out, so docking
  * moves only its DOM and the body keeps its own state. `slotted` are the sections to lay out, each body replaced
- * by a slot its element moves into; `kept` renders the bodies and goes anywhere in the trial's tree. A body is
- * mounted only while a slot holds it, so a folded section's, or a closed float panel's, unmounts as it always has.
+ * by a slot its element moves into; `kept` renders the bodies and goes anywhere in the trial's tree. A docked body
+ * is mounted only while a slot holds it, so a folded section's, or a closed float panel's, unmounts as it always
+ * has; a torn-out one stays mounted while the workspace makes its panel.
  */
-export function useSectionBodies(sections: readonly TrialContribution[]): {
+export function useSectionBodies(
+  sections: readonly TrialContribution[],
+  undocked: readonly string[],
+): {
   slotted: TrialContribution[];
   kept: ReactNode;
 } {
@@ -60,7 +64,7 @@ export function useSectionBodies(sections: readonly TrialContribution[]): {
         : c,
   );
   const kept = sections.flatMap((c) =>
-    c.region === 'sidebar' && c.item && (held.get(c.id) ?? 0) > 0
+    c.region === 'sidebar' && c.item && ((held.get(c.id) ?? 0) > 0 || undocked.includes(c.id))
       ? [createPortal(c.item.body, hostFor(c.id), c.id)]
       : [],
   );
