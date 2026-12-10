@@ -50,7 +50,10 @@ export function TrialTransport({
     // Played as the transport's Play would, without marking the clock as worked by hand.
     return after(replay, () => {
       const hold = transportHoldOf(clock);
-      transportControl(clock, hold.get(), hold.set, () => {}, handle?.reset).play();
+      const now = hold.get();
+      // Read again: a change since the effect ran may not have rendered yet.
+      if (now.touched || !playedOut(clock, now.backward)) return;
+      transportControl(clock, now, hold.set, () => {}, handle?.reset).play();
     });
   }, [replay, touched, out, clock, handle]);
 
