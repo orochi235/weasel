@@ -1,0 +1,107 @@
+{
+ "area": "editing.engine",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/editing/src/deps/presetDeps.tsx",
+  "packages/editing/src/deps/resizePolicy.ts",
+  "packages/editing/src/engine.ts",
+  "packages/editing/src/engineStandardActions.ts",
+  "packages/editing/src/groups.ts",
+  "packages/editing/src/icons.gen.ts",
+  "packages/editing/src/icons.table.ts",
+  "packages/editing/src/index.ts",
+  "packages/editing/src/ingest/ghost.ts",
+  "packages/editing/src/ingest/imageHandler.ts",
+  "packages/editing/src/ingest/kitHandlers.ts",
+  "packages/editing/src/ingest/svgHandler.ts",
+  "packages/editing/src/ingest/weaselJsonHandler.ts",
+  "packages/editing/src/integration/core/canvas/SceneCanvas/kitActionParams.allow.ts",
+  "packages/editing/src/integration/core/canvas/SceneCanvas/kitSweep.fixture.tsx",
+  "packages/editing/src/integration/interactions/actions/pbt.fixture.ts",
+  "packages/editing/src/namedPresets.ts",
+  "packages/editing/src/presets.ts",
+  "packages/editing/src/selection/useSelection.ts",
+  "packages/editing/src/test-seams.ts",
+  "packages/editing/src/useStandardActions.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.141714,
+   "minutes": 0.12703333333333333,
+   "at": "2026-12-05T03:03:34.599Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Replacing the selection externally keeps the old range anchor, so the next range click starts from it instead of the new selection's last ID",
+   "where": "packages/editing/src/selection/useSelection.ts:79",
+   "severity": "low",
+   "scenario": "Click A, set selection to [A, B], then range-click: the range starts at A instead of B",
+   "fix": [
+    "packages/editing/src/selection/useSelection.ts"
+   ],
+   "size": "line",
+   "cause": "anchor not reset on selection replacement",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Returning to a scene whose selection was cleared reapplies the hook's initial selection, undoing the user's clear",
+   "where": "packages/editing/src/selection/useSelection.ts:121",
+   "severity": "low",
+   "scenario": "Clear scene A, switch to scene B, return to A with the same hook mounted: the initial IDs are applied to A again",
+   "fix": [
+    "packages/editing/src/selection/useSelection.ts"
+   ],
+   "size": "line",
+   "cause": "only the last seeded scene is remembered",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "editing",
+ "carried": {
+  "area": "editing",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1603934,
+    "minutes": 0.13593333333333332,
+    "at": "2026-11-25T21:17:00.517Z",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 1520,
+ "firstArea": "editing_2"
+}
