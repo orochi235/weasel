@@ -53,6 +53,11 @@ describe('edgeLabelSpec', () => {
     expect(spec.pose).toEqual({ x: 0, y: 0, width: 42, height: 10 });
     expect(spec.data).toMatchObject({ diagram: { label: { at: 'end' } }, style, fill: { paint: { color: '#f00' } } });
   });
+  it('measures a style that names no size at the size it sets the height to', () => {
+    const measure = vi.fn((_text: string, style: { fontSize?: number }) => ({ width: style.fontSize ?? 16, height: 0 }));
+    const spec = edgeLabelSpec('e1', 'yes', { layer: 'main', style: { fontFamily: 'Inter' }, measure });
+    expect(spec.pose).toMatchObject({ width: 10, height: 10 });
+  });
 });
 
 describe('diagramScene labels', () => {

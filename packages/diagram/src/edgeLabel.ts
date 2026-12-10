@@ -27,8 +27,8 @@ const LABEL_FILL = '#dbe7f2';
 /** The box a label's text takes: measured width, and a height of the font size
  *  whatever the measure reports. */
 export function labelSize(text: string, style: RowTextStyle, measure?: MeasureRowText): { width: number; height: number } {
-  const size = style.fontSize ?? LABEL_STYLE.fontSize!;
-  return { width: measure !== undefined ? measure(text, style).width : estimatedWidth(text, { ...style, fontSize: size }), height: size };
+  const sized = { ...style, fontSize: style.fontSize ?? LABEL_STYLE.fontSize! };
+  return { width: measure !== undefined ? measure(text, sized).width : estimatedWidth(text, sized), height: sized.fontSize };
 }
 
 /** The id of edge `edgeId`'s label, the one along its route (`DataEdge.label`). */
