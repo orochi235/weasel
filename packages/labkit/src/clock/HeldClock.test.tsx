@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react';
-import { useState } from 'react';
+import { act, render, screen } from '@testing-library/react';
+import { Suspense, startTransition, use, useLayoutEffect, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { ClockFrames, HeldClock } from './HeldClock';
 import { useClockFrame, useTrialClock, useTrialClockHandle } from './hooks';
@@ -149,6 +149,89 @@ describe('HeldClock', () => {
     rerender(frames());
     expect(warn).toHaveBeenCalledTimes(1);
     warn.mockRestore();
+  });
+});
+
+describe('HeldClock moving a clock it keeps', () => {
+  it('runs a clock that is not seekable on once the new `at` commits, not while it renders', () => {
+    let phase = 'idle';
+    const heard: string[] = [];
+    function Mark() {
+      useLayoutEffect(() => {
+        phase = 'committed';
+      });
+      return null;
+    }
+    function Listen() {
+      useClockFrame(() => heard.push(phase));
+      return null;
+    }
+    const spec = { duration: 1000, seekable: false, step: 100 };
+    const held = (at: number) => (
+      <HeldClock spec={spec} at={at}>
+        <Mark />
+        <Listen />
+      </HeldClock>
+    );
+    const { rerender } = render(held(300));
+    heard.length = 0;
+    phase = 'rendering';
+    rerender(held(700));
+    expect(heard.length).toBeGreaterThan(0);
+    expect(heard).not.toContain('rendering');
+  });
+
+  it('leaves the clock the screen shows where it stands while a new `at` waits to commit', async () => {
+    const never = new Promise<never>(() => {});
+    function Suspends() {
+      use(never);
+      return null;
+    }
+    let shown: TrialClockHandle | null = null;
+    function Grab() {
+      const handle = useTrialClockHandle();
+      useLayoutEffect(() => {
+        shown = handle;
+      });
+      return null;
+    }
+    let go = (): void => {};
+    function Host() {
+      const [at, setAt] = useState(100);
+      const [wait, setWait] = useState(false);
+      go = () =>
+        startTransition(() => {
+          setAt(600);
+          setWait(true);
+        });
+      return (
+        <Suspense fallback={null}>
+          <HeldClock spec={{ duration: 1000 }} at={at}>
+            <Grab />
+            {wait ? <Suspends /> : null}
+          </HeldClock>
+        </Suspense>
+      );
+    }
+    render(<Host />);
+    await act(async () => go());
+    expect((shown as TrialClockHandle | null)?.clock.elapsed).toBe(100);
+  });
+
+  it('draws the end of the run for a frame listener mounted as the clock runs there', () => {
+    const spec = { duration: 1000, seekable: false, step: 100 };
+    const { rerender } = render(
+      <HeldClock spec={spec} at={500}>
+        <Readout />
+      </HeldClock>,
+    );
+    rerender(
+      <HeldClock spec={spec} at={1000}>
+        <Readout />
+        <Drawn />
+      </HeldClock>,
+    );
+    expect(screen.getByLabelText('drawn')).toHaveTextContent('1000');
   });
 });
 

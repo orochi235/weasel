@@ -7,7 +7,15 @@ import {
   Sequence,
   type SequenceProps,
 } from '@weasel-js/ui/components/Sequence';
-import { type ReactElement, type ReactNode, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  type ReactElement,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { HeldClockContext, TrialClockContext } from './contexts';
 import { runs, runTo } from './runTo';
 import { resumeRateOf } from './transportHold';
@@ -86,13 +94,19 @@ function markMoved(handle: TrialClockHandle): void {
 function createHeldKeeper() {
   let held: { spec: ClockCapability; handle: TrialClockHandle } | null = null;
   return {
-    hold(spec: ClockCapability, at: number): TrialClockHandle {
-      const reused = held && held.spec === spec && reaches(held.handle, at) ? held.handle : null;
-      const handle = reused ?? openHeld(spec);
+    /** The handle to hold `at` with, for a render: the kept one where it can reach `at`, left where it stands for
+     *  `keep` to move, else one opened and placed there, which nothing listens to yet. */
+    take(spec: ClockCapability, at: number): TrialClockHandle {
+      if (held && held.spec === spec && reaches(held.handle, at)) return held.handle;
+      const handle = openHeld(spec);
       place(spec, handle, at);
-      if (!reused) markMoved(handle);
-      held = { spec, handle };
       return handle;
+    },
+    /** Commits `handle` at `at`: moves it there if it is the one kept, and has its next sync report a frame. */
+    keep(spec: ClockCapability, handle: TrialClockHandle, at: number): void {
+      if (held?.handle === handle) place(spec, handle, at);
+      held = { spec, handle };
+      markMoved(handle);
     },
   };
 }
@@ -122,8 +136,10 @@ export function HeldClock({ spec, at, children }: HeldClockProps): ReactElement 
   const declared = useDeclared(spec);
   const [keeper] = useState(createHeldKeeper);
   // A new object for each `at`, though the handle is kept, so each held time syncs once.
-  const held = useMemo(() => ({ handle: keeper.hold(declared, at) }), [keeper, declared, at]);
+  const held = useMemo(() => ({ handle: keeper.take(declared, at), at }), [keeper, declared, at]);
   const { handle } = held;
+  // The committed tree listens to a kept clock and a render can be dropped, so it moves only once `at` commits.
+  useLayoutEffect(() => keeper.keep(declared, held.handle, held.at), [keeper, declared, held]);
   // Children's effects run first, so their frame listeners hear this one sync.
   useEffect(() => held.handle.clock.sync(performance.now()), [held]);
   return (
