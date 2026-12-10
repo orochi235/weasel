@@ -23,7 +23,7 @@ export interface TileStacksProps {
   trailingWidth?: number;
   /** The key traced, when the caller holds it (to share one trace across charts). Not given, the chart keeps its own. */
   traced?: string | null;
-  /** Hears a hover start (the tile's key) or end (`null`). */
+  /** Hears the traced key change: a tile's key as it is hovered or focused, `null` once neither. */
   onTrace?: (key: string | null) => void;
   /** Given, tiles show a pointer cursor, a click passes the tile's key, and each tile is a button named by its
    *  `title` (its key without one) that takes focus (tracing its key) and answers Enter and Space. The chart is then
@@ -50,7 +50,7 @@ export function TileStacks({
   columns, span: spanGiven, ticks, showEmpty = true, emptyTitle, trailing, trailingWidth = 120, traced: tracedGiven, onTrace, onPick,
   'aria-label': label, className, pitch = 38, tileWidth = 28, tileHeight = 7, depth = 8,
 }: TileStacksProps): ReactElement {
-  const [traced, setTraced] = useTrace(tracedGiven, onTrace);
+  const { traced, hover, focus } = useTrace(tracedGiven, onTrace);
   const span = Math.max(columns.length, spanGiven ?? 0);
   const layout = stacksLayoutFor(columns, span, { pitch, tileWidth, tileHeight, depth, trailingWidth: trailing ? trailingWidth : 0 });
   const tracing = traced !== null && layout.tiles.some((t) => t.item.key === traced);
@@ -67,8 +67,8 @@ export function TileStacks({
       {layout.tiles.map(({ item, column, x, y }) => (
         <IsoTile key={`${column}-${item.key}`} x={x} y={y} width={tileWidth} height={tileHeight} depth={depth}
           tone={item.tone} title={item.title} name={item.title ?? item.key} traced={item.key === traced}
-          onPointerEnter={() => setTraced(item.key)} onPointerLeave={() => setTraced(null)}
-              onFocus={() => setTraced(item.key)} onBlur={() => setTraced(null)}
+          onPointerEnter={() => hover(item.key)} onPointerLeave={() => hover(null)}
+          onFocus={() => focus(item.key)} onBlur={() => focus(null)}
           onClick={onPick ? () => onPick(item.key) : undefined} />
       ))}
       {trailing && <text className={s.trailing} x={layout.trailingX} y={layout.base - 2}>{trailing}</text>}

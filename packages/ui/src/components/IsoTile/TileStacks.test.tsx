@@ -82,6 +82,17 @@ describe('TileStacks', () => {
     expect(onTrace.mock.calls).toEqual([['a'], [null]]);
   });
 
+  it('falls back to the focused tile\'s key when a hover ends', () => {
+    const onTrace = vi.fn();
+    const { container } = draw({ onPick: vi.fn(), onTrace });
+    fireEvent.focus(tiles(container)[0]!);
+    fireEvent.pointerEnter(tiles(container)[1]!);
+    fireEvent.pointerLeave(tiles(container)[1]!);
+    expect(traced(container)).toEqual([true, false, true]);
+    fireEvent.blur(tiles(container)[0]!);
+    expect(onTrace.mock.calls).toEqual([['a'], ['b'], ['a'], [null]]);
+  });
+
   it('shows the trace it is given, and fades nothing for a key it does not hold', () => {
     const { container, rerender } = draw({ traced: 'b' });
     expect(traced(container)).toEqual([false, true, false]);

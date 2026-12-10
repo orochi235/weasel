@@ -15,7 +15,7 @@ export interface TileShelfProps {
   groups: readonly TileShelfGroup[];
   /** The key traced, when the caller holds it (to share one trace across charts). Not given, the shelf keeps its own. */
   traced?: string | null;
-  /** Hears a hover start (the tile's key) or end (`null`). */
+  /** Hears the traced key change: a tile's key as it is hovered or focused, `null` once neither. */
   onTrace?: (key: string | null) => void;
   /** Given, tiles show a pointer cursor, a click passes the tile's key, and each tile is a button named by its
    *  `title` (its key without one) that takes focus (tracing its key) and answers Enter and Space. The chart is then
@@ -44,7 +44,7 @@ export function TileShelf({
   groups, traced: tracedGiven, onTrace, onPick, 'aria-label': label, className,
   tileWidth = 7, tileHeight = 26, gap = 2, groupGap = 14, depth = 6,
 }: TileShelfProps): ReactElement {
-  const [traced, setTraced] = useTrace(tracedGiven, onTrace);
+  const { traced, hover, focus } = useTrace(tracedGiven, onTrace);
   const layout = shelfLayoutFor(groups, { tileWidth, gap, groupGap, depth });
   const base = DOT + depth + tileHeight;
   const top = base - tileHeight;
@@ -58,8 +58,8 @@ export function TileShelf({
           {tiles.map(({ item, x }) => (
             <IsoTile key={item.key} x={x} y={top} width={tileWidth} height={tileHeight} depth={depth}
               tone={item.tone} title={item.title} name={item.title ?? item.key} traced={item.key === traced}
-              onPointerEnter={() => setTraced(item.key)} onPointerLeave={() => setTraced(null)}
-              onFocus={() => setTraced(item.key)} onBlur={() => setTraced(null)}
+              onPointerEnter={() => hover(item.key)} onPointerLeave={() => hover(null)}
+              onFocus={() => focus(item.key)} onBlur={() => focus(null)}
               onClick={onPick ? () => onPick(item.key) : undefined}>
               {item.marked && <circle className={s.dot} cx={x + depth + tileWidth / 2} cy={top - depth - 3.5} r={1.8} />}
             </IsoTile>
