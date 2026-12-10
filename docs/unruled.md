@@ -5623,3 +5623,10 @@ Calls the lanes made without a ruling:
 - 2026-12-10 (the fixer's call): `RecordedEvent` gains `isPrimary?: boolean`, recorded `false` only on a press,
   release, or cancel of a non-primary pointer; a press without it falls back to inference by pointer type, and
   `deserializeRecording` refuses a non-boolean `isPrimary` or `repeat` (replay D10, dcbfe5870b).
+
+## Audit scour fix 743 (2026-12-10): headless
+
+- 2026-12-10 (the fixer's call): headless's host gives up a render its page has not finished in 120 seconds,
+  closing the page so the next render opens another, as one waiting on a load that never ends would otherwise
+  hold every later render. The wait is fixed; whether `NodeRasterHostOptions` should take it is unsettled
+  (headless D11).

@@ -38,8 +38,9 @@ export interface NodeRenderArgs extends SerializableRenderArgs {
 
 /** A Chromium page holding one raster session, kept across renders. */
 export interface NodeRasterHost {
-  /** Render to straight RGBA, top-down, as `renderSceneToPixels` returns it. Rejects once disposed, and
-   *  for a render or PNG of more than `MAX_RESULT_BYTES`: render a larger one in tiles. */
+  /** Render to straight RGBA, top-down, as `renderSceneToPixels` returns it. Rejects once disposed, for a
+   *  render or PNG of more than `MAX_RESULT_BYTES` (render a larger one in tiles), and for one the page has not
+   *  finished in two minutes, whose page it closes. */
   render(args: NodeRenderArgs): Promise<RasterImage>;
   /** Render and encode as PNG. The page encodes through a 2D canvas, which stores premultiplied
    *  color, so a translucent pixel's color can move by a step; `render` returns the exact bytes. */
@@ -69,6 +70,21 @@ function defaultPageScript(): string {
 
 /** How long a page script may take to call `serveHeadlessPage`, as one that waits for its fonts to load. */
 const READY_MS = 30_000;
+
+/** How long one render may take in the page before the host gives the page up, as one stuck on a load that never ends. */
+const RENDER_MS = 120_000;
+
+/** `work`, or a rejection once it has run {@link RENDER_MS}, which calls `onLate` first. */
+function beforeDeadline<T>(work: Promise<T>, onLate: () => void): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      onLate();
+      reject(new Error(`node raster host: the page did not finish the render within ${RENDER_MS} ms, so the host closed it`));
+    }, RENDER_MS);
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
 
 async function open(options: NodeRasterHostOptions): Promise<Open> {
   const script = options.pageScript ?? defaultPageScript();
@@ -137,14 +153,15 @@ export function createNodeRasterHost(options: NodeRasterHostOptions = {}): NodeR
       drop(pending, opened);
       ({ pending, opened } = await live());
     }
+    let late = false;
     try {
-      return await opened.page.evaluate(
+      return await beforeDeadline(opened.page.evaluate(
         ([key, r]) => ((globalThis as unknown as Record<string, PageApi>)[key]!).render(r),
         [PAGE_GLOBAL, req] as const,
-      );
+      ), () => { late = true; });
     } catch (err) {
-      // Gone during the render, or left unable to render: the next render opens another rather than failing on it too.
-      if (gone(opened) || !await usable(opened)) drop(pending, opened);
+      // Stuck, gone during the render, or left unable to render: the next render opens another rather than failing on it too.
+      if (late || gone(opened) || !await usable(opened)) drop(pending, opened);
       throw err;
     }
   }
