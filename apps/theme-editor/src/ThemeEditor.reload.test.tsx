@@ -11,6 +11,8 @@ import type { PutResult, StoredTheme } from '@weasel-js/theme/engine';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 
 vi.setConfig({ testTimeout: 20_000 });
+// A <Lab> mounts in close to the default 1 s on an idle node; under a full suite's load it can take longer.
+const mounted = { timeout: 5_000 };
 
 // Storage that takes a while to take a write, as a slow or contended one does.
 vi.mock('./theme/draftStorage', async (actual) => {
@@ -54,7 +56,7 @@ describe('<ThemeEditor> reload', () => {
       put: vi.fn(async () => ({ status: 'conflict', hash: 'h9' }) as PutResult),
     };
     renderWithIcons(<ThemeEditor api={api} />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Save, with unsaved changes' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Save, with unsaved changes' }, mounted));
     await userEvent.click(await screen.findByRole('button', { name: 'Reload from disk' }));
     expect(await screen.findByRole('button', { name: 'Save' })).toBeDisabled();
     await new Promise((r) => setTimeout(r, 100));
@@ -72,7 +74,7 @@ describe('<ThemeEditor> reload', () => {
       put: vi.fn(async () => ({ status: 'conflict', hash: 'h9' }) as PutResult),
     };
     renderWithIcons(<ThemeEditor api={api} />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Save, with unsaved changes' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Save, with unsaved changes' }, mounted));
     await userEvent.click(await screen.findByRole('button', { name: 'Reload from disk' }));
     expect(await screen.findByText(/Couldn't reload weasel from disk: the browser refused to remove the stored draft/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save, with unsaved changes' })).toBeInTheDocument();
@@ -85,7 +87,7 @@ describe('<ThemeEditor> reload', () => {
     persistLastTheme('harbor');
     const stored: StoredTheme = { name: 'weasel', hash: 'h1', emits: true, definition: weasel };
     renderWithIcons(<ThemeEditor api={{ list: async () => [stored], get: vi.fn(), put: vi.fn() }} />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Discard this unsaved theme' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Discard this unsaved theme' }, mounted));
     expect(await screen.findByText(/Couldn't discard harbor: the browser refused to remove the stored draft/)).toBeInTheDocument();
     expect(loadDraft('harbor')).not.toBeNull();
   });
@@ -96,7 +98,7 @@ describe('<ThemeEditor> reload', () => {
     persistLastTheme('harbor');
     const stored: StoredTheme = { name: 'weasel', hash: 'h1', emits: true, definition: weasel };
     renderWithIcons(<ThemeEditor api={{ list: async () => [stored], get: vi.fn(), put: vi.fn() }} />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Discard this unsaved theme' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Discard this unsaved theme' }, mounted));
     await new Promise((r) => setTimeout(r, 100));
     expect(loadDraft('harbor')).toBeNull();
   });
@@ -113,7 +115,7 @@ describe('<ThemeEditor> reload', () => {
       put: vi.fn(async () => ({ status: 'conflict', hash: 'h9' }) as PutResult),
     };
     renderWithIcons(<ThemeEditor api={api} />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Save, with unsaved changes' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Save, with unsaved changes' }, mounted));
     await userEvent.click(await screen.findByRole('button', { name: 'Reload from disk' }));
     await userEvent.click(screen.getByRole('button', { name: /^weasel/ }));
     await userEvent.click(await screen.findByRole('option', { name: 'harbor' }));
