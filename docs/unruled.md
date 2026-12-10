@@ -5598,3 +5598,11 @@ Calls the lanes made without a ruling:
   a tall bar has no strip (diagram.outlines D11, 5f5972961f).
 - 2026-12-10 (the fixer's call): a near-square stadium's content keeps widening as its box widens, a 100×100 one
   offering a row about 35 px wide across its middle (diagram.outlines D8, 530129134e).
+
+## Audit scour fix 733 (2026-12-10): geom snap
+
+- 2026-12-10 (the fixer's call): where a view scales its axes differently, the resolver's base move under a
+  constrained `H` (Shift) is the nearest point on screen, through the unexported `snap/screenMetric.ts`; equal-scale and
+  3D views keep world units (geom.snap D28, 946756f4a5).
+- 2026-12-10 (the fixer's call): a rect with zero width or height under a rounding-level turn becomes a polygon rather
+  than staying a rect (geom.snap D16, 8daff61cf0).
