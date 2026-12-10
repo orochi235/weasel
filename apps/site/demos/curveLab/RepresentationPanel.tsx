@@ -13,7 +13,7 @@ import type {
   OngoingHandle,
 } from '@weasel-js/core';
 import type { CurveRepresentation, SharedAnchor } from '@weasel-js/geom/curves';
-import { anchorsOf, renderLayerOf, REPS, setAnchors, type CurveScene } from './curveScene';
+import { anchorsOf, closesOnSeam, renderLayerOf, REPS, setAnchors, withAnchorAt, type CurveScene } from './curveScene';
 import {
   createAnchorsLayer,
   createCurvatureCombLayer,
@@ -74,15 +74,19 @@ export function RepresentationPanel({
 
   const anchorHandles = useMemo<Affordance>(() => ({
     id: layerId,
-    regions: (): AffordanceRegion[] => anchorsOf(scene).map((a, i) => ({
-      id: `anchor-${i}`,
-      targetId: null,
-      shape: { kind: 'point', x: a.x, y: a.y, hitRadiusPx: ANCHOR_HIT_BASE_PX },
-      cursor: 'grab',
-      strength: 'exclusive',
-      claimedKinds: ['pointer'],
-      bind: () => ({ initialScratch: { anchorIndex: i } satisfies AnchorScratch }),
-    })),
+    regions: (): AffordanceRegion[] => {
+      const all = anchorsOf(scene);
+      // A seam's last anchor stands on its first, so the first's one handle moves both.
+      return (closesOnSeam(all) ? all.slice(0, -1) : all).map((a, i) => ({
+        id: `anchor-${i}`,
+        targetId: null,
+        shape: { kind: 'point', x: a.x, y: a.y, hitRadiusPx: ANCHOR_HIT_BASE_PX },
+        cursor: 'grab',
+        strength: 'exclusive',
+        claimedKinds: ['pointer'],
+        bind: () => ({ initialScratch: { anchorIndex: i } satisfies AnchorScratch }),
+      }));
+    },
   }), [scene, layerId]);
 
   const handlesLayer = useMemo(
@@ -105,11 +109,10 @@ export function RepresentationPanel({
         // Every move goes to the journal, and its commit leaves one entry: the drag is one undo step.
         const journal = scene.history.beginJournal({ label: 'Move anchor' });
         const to = (at: InvocationCtx) => {
-          setAnchors(scene, anchorsOf(scene).map((a, i) => (
-            i === index
-              ? { ...a, x: origin.x + (at.world.x - from.x), y: origin.y + (at.world.y - from.y) }
-              : a
-          )));
+          setAnchors(scene, withAnchorAt(anchorsOf(scene), index, {
+            x: origin.x + (at.world.x - from.x),
+            y: origin.y + (at.world.y - from.y),
+          }));
         };
         return {
           kind: 'move-curve-anchor',

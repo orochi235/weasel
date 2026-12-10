@@ -51,6 +51,18 @@ export function curveSceneOptions(): UseSceneOptions<CurveData, CurveKind, Curve
   };
 }
 
+/** Whether `anchors` close on a seam: a last anchor standing on the first, which moves with it. */
+export const closesOnSeam = (anchors: readonly SharedAnchor[]): boolean => {
+  const first = anchors[0], last = anchors[anchors.length - 1];
+  return anchors.length > 2 && first!.x === last!.x && first!.y === last!.y;
+};
+
+/** `anchors` with anchor `index` moved to `at`; on a seam, the first and last move together. */
+export function withAnchorAt(anchors: readonly SharedAnchor[], index: number, at: { x: number; y: number }): SharedAnchor[] {
+  const seam = closesOnSeam(anchors) && (index === 0 || index === anchors.length - 1);
+  return anchors.map((a, i) => (i === index || (seam && (i === 0 || i === anchors.length - 1)) ? { ...a, ...at } : a));
+}
+
 /** Write `anchors` and every curve drawn from them, as one edit. */
 export function setAnchors(scene: CurveScene, anchors: SharedAnchor[], label = 'Move anchor'): void {
   scene.batch(label, () => {
