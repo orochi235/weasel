@@ -81,7 +81,8 @@ function focusMoves(
 }
 
 /** Focus dropped to the page by the element holding it in the bar or a menu going away, closed or hidden by no
- *  `close` (a title or its menu turning disabled or hidden), is handed back as leaving the bar does. */
+ *  `close` (a title or its menu turning disabled or hidden), is handed back as leaving the bar does. Not while the
+ *  bar switches menus: the new menu's panel draws, and takes focus, in a render after the old one's goes. */
 function useFocusBackOnLoss(bar: Holder, panels: Holder, leave: (from: HTMLElement | null) => void): void {
   const held = useRef<Element | null>(null);
   useEffect(() => {
@@ -97,6 +98,8 @@ function useFocusBackOnLoss(bar: Holder, panels: Holder, leave: (from: HTMLEleme
     const was = held.current;
     if (!was || was.isConnected) return;
     held.current = null;
+    const wrapper = panels.current;
+    if (wrapper?.isConnected && wrapper.childElementCount === 0) return;
     const at = was.ownerDocument.activeElement;
     if (at === null || at === was.ownerDocument.body) leave(null);
   });

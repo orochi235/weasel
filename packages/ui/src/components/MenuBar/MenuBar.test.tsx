@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { ActionsProvider } from '@weasel-js/routing/react';
 import type { Action } from '@weasel-js/routing';
@@ -272,6 +272,21 @@ describe('MenuBar', () => {
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
     expect(document.activeElement).toBe(file);
     fireEvent.keyDown(file, { key: 'Escape' });
+    expect(document.activeElement).toBe(before);
+  });
+
+  it('keeps focus in the menus as the pointer switches them, giving it back to what had it when the last one closes', () => {
+    const { file, edit } = setup();
+    const before = screen.getByRole('button', { name: 'Before' });
+    act(() => before.focus());
+    fireEvent.pointerDown(file);
+    const refocused = vi.fn();
+    before.addEventListener('focus', refocused);
+    fireEvent.pointerEnter(edit);
+    expect(refocused).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(screen.getByRole('menu'));
+    fireEvent.pointerDown(edit);
+    expect(screen.queryByRole('menu')).toBeNull();
     expect(document.activeElement).toBe(before);
   });
 
