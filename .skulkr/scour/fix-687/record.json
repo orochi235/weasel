@@ -1,0 +1,118 @@
+{
+ "run": 687,
+ "area": "labkit.annotations.part1",
+ "commit": "e7930601156a065fdce3002d07ccb2ca7fbf24cf",
+ "on": "main",
+ "ledgerCommit": "389968c2f3a3d9435888bb3df0d325605e42a1a9",
+ "size": 3,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T15:43:34.699Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "e7930601156a065fdce3002d07ccb2ca7fbf24cf",
+   "defects": [
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/calibration/calibrationInstrument.tsx"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/calibration/calibrationInstrument.tsx"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/markReads.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D32",
+     "verdict": "not fixed",
+     "line": "[D32] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D27",
+     "verdict": "not fixed",
+     "line": "[D27] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D25",
+     "verdict": "not fixed",
+     "line": "[D25] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 13,
+   "branch": "scour687-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 18,
+    "testFiles": {
+     "failed": 0,
+     "passed": 667,
+     "total": 667
+    },
+    "gui": true,
+    "tip": "980c25170a7a0d104359fd3551ad69e09ae00d40",
+    "round": 2
+   },
+   "repairs": 0,
+   "costUsd": 1.200715010526316,
+   "minutes": 32.829316666666664,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 687,
+   "area": "labkit.annotations.part1"
+  },
+  {
+   "run": 688,
+   "area": "labkit.annotations.part2"
+  },
+  {
+   "run": 689,
+   "area": "labkit.config.auto"
+  },
+  {
+   "run": 690,
+   "area": "labkit.instrument"
+  }
+ ],
+ "groupFiles": [
+  "packages/labkit/src/annotations/calibration/calibrationInstrument.tsx",
+  "packages/labkit/src/annotations/markReads.ts",
+  "packages/labkit/src/annotations/paint.ts",
+  "packages/labkit/src/annotations/capture.ts",
+  "packages/labkit/src/annotations/markTools.ts",
+  "packages/labkit/src/annotations/store.ts",
+  "packages/labkit/src/annotations/markScenes.ts",
+  "packages/labkit/src/annotations/AnnotationOverlay.tsx",
+  "packages/labkit/src/annotations/markShape.ts",
+  "packages/labkit/src/annotations/AnnotationTargets.tsx",
+  "packages/labkit/src/annotations/types.ts",
+  "packages/labkit/src/config/autoConfig.ts",
+  "packages/labkit/src/config/autoReports.ts",
+  "packages/labkit/src/config/builder.ts",
+  "packages/labkit/src/job/useJob.ts",
+  "packages/labkit/src/job/types.ts"
+ ],
+ "verifyRefused": "2026-12-10T16:14:01.627Z",
+ "relanded": "2026-12-10T16:16:25.299Z"
+}
