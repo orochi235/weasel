@@ -1,0 +1,361 @@
+{
+ "area": "diagram.body",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/diagram/src/DiagramView.tsx",
+  "packages/diagram/src/StencilGhost.tsx",
+  "packages/diagram/src/actionParamSchema.ts",
+  "packages/diagram/src/applyEdit.ts",
+  "packages/diagram/src/batchedEdits.ts",
+  "packages/diagram/src/body.ts",
+  "packages/diagram/src/bodyFollower.ts",
+  "packages/diagram/src/bodyNode.ts",
+  "packages/diagram/src/bodyRelayout.ts",
+  "packages/diagram/src/bodyRules.ts",
+  "packages/diagram/src/buildBody.ts",
+  "packages/diagram/src/chain.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.135984,
+   "minutes": 0.09393333333333333,
+   "at": "2026-12-05T02:54:23.251Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "8ae91537ceade8d22f17bf42201d4db12559feae",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Resizing a diagram body leaves port labels at their old local offsets while port anchors follow the new geometry",
+   "where": "packages/diagram/src/bodyFollower.ts:35",
+   "severity": "",
+   "scenario": "Resize a diagram body that has port labels (created by buildBody.ts:105 or the perimeter-label path); labels remain at original coordinates, detached from their ports",
+   "fix": [
+    "packages/diagram/src/bodyFollower.ts",
+    "packages/diagram/src/buildBody.ts"
+   ],
+   "cause": "port labels carry no bodyRow index so the follower skips them",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A queued batched edit is delivered to the latest onEdit callback rather than the one current when the edit was reported, misapplying it to a replaced document or dropping it",
+   "where": "packages/diagram/src/batchedEdits.ts:35",
+   "severity": "low",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "relayoutBodies re-measures a row with no row node using the default style, so editing any other row changes that row's height",
+   "where": "packages/diagram/src/bodyRelayout.ts:117 (relayoutBodies)",
+   "severity": "low",
+   "scenario": "a body built with `buildBody` whose `row` callback returns `null` for one styled label row (say `style: { fontSize: 20 }`, recorded height 24) carries a `body` record. Editing another row's text calls `relayoutBodies`; the declined row has no child in `rowNodes`, so it is rebuilt as `{ kind: 'label', text: '', style: rowStyle(undefined) }` and measured at the fallback line height. `heights` differs from `layout.heights`, the trait is rewritten, and every row below shifts up although nothing about that row changed. It should keep the recorded height for a row it cannot read back (as `recordedRows` does with a slot).",
+   "size": "function",
+   "cause": "missing row node read as empty default-styled text",
+   "confidence": "likely",
+   "fix": [
+    "packages/diagram/src/bodyRelayout.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D4",
+    "sightings": [
+     2,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A bounded view's limits come from the specs' poses rather than where a live layout moved the nodes",
+   "where": "packages/diagram/src/DiagramView.tsx:118 (Inner, viewBounds)",
+   "severity": "medium",
+   "scenario": "`bounded` together with `ref.layout('force')`. The live layout moves nodes in the scene, but `diagramViewBounds(specs, ...)` reads only the given specs, and it recomputes only when they change. A node the run moves outside the specs' union can't be panned to. After the run settles, `fitting.settle()` fits `current()`, but `fitDiagram` clamps that fit to the same stale `bounds`, so the settle fit can't frame the moved nodes either.",
+   "size": "function",
+   "cause": "bounds derived from specs, not the scene",
+   "confidence": "likely",
+   "fix": [
+    "packages/diagram/src/DiagramView.tsx",
+    "packages/diagram/src/diagramFit.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D7",
+    "sightings": [
+     3,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "buildBody gives leaves world poses but also sets parent, so spreading them into a rigid scene offsets every row twice",
+   "where": "packages/diagram/src/buildBody.ts:78 (buildBody, leaf)",
+   "severity": "low",
+   "scenario": "`buildBody` is public (index.ts:30, layout.entry.ts:37), and its doc says a consumer \"can still spread one\". With `id` set, each leaf gets `parent: opts.id` and a pose laid out at the body's world `x, y` (`layoutBody(spec, pose)`). Under the scene's default `RIGID_POSE_COMPOSITION`, a child pose is stored in its parent's frame, so a body at (200, 100) draws its rows at about (400, 200). Both internal callers know to run `localizeWorldPoses` first (fromData.ts:147, stencil.ts:120), but nothing in `buildBody`'s docs says the poses are world. Its sibling `relayoutBodies` expects rows in the body's frame.",
+   "fix": [
+    "packages/diagram/src/buildBody.ts",
+    "packages/diagram/src/fromData.ts",
+    "packages/diagram/src/stencil.ts"
+   ],
+   "size": "function",
+   "cause": "undocumented frame contract on public output",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D13",
+    "sightings": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "relayoutBodies measures a field row differently from the build, dropping its room",
+   "where": "packages/diagram/src/bodyRelayout.ts:119 (relayoutBodies)",
+   "severity": "low",
+   "scenario": "a body built with `{ kind: 'field', label: 'Name', value: 'x', room: 'XXXXXXXXXXXX' }`: `measureRow` floors its width at label + 2·gap + max(value, room). After any text edit `relayoutBodies` rebuilds every non-header row as `{ kind: 'label', text: 'Name: x' }`, measuring the concatenated string instead — no `room`, \": \" in place of the 8-unit gap. The floor a field puts under the body is thus answered two ways (build vs. relayout); a value typed in past the old box grows the body by the label-row width, not the field width the build used, and `room`'s promise (\"a value written in later fits the box it already has\") is not what relayout checks against.",
+   "fix": [
+    "packages/diagram/src/bodyRelayout.ts",
+    "packages/diagram/src/body.ts"
+   ],
+   "size": "function",
+   "cause": "field rows not recorded as fields in `BodyLayout`",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D15",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "DiagramViewApi.worldAt returns client coordinates as world coordinates when the canvas is not mounted",
+   "where": "packages/diagram/src/DiagramView.tsx:256 (useDiagramApi, worldAt)",
+   "severity": "low",
+   "scenario": "a host calls `ref.current.worldAt(e.clientX, e.clientY)` for a drop while the canvas ref is still null (before mount, or after it unmounts). It gets `{ x: clientX, y: clientY }` back as a world point and inserts the item at a meaningless spot. Its siblings `visible` and `rectOf` return `null` in the same state, so the caller has no way to tell this answer is wrong.",
+   "fix": [
+    "packages/diagram/src/diagramViewProps.ts"
+   ],
+   "size": "line",
+   "cause": "silent fallback instead of null",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D16",
+    "sightings": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A container stencil's ghost is drawn dashed, but the container it inserts is never dashed",
+   "where": "packages/diagram/src/StencilGhost.tsx:28 (StencilGhost)",
+   "severity": "low",
+   "scenario": "drag a container or pool stencil from a palette with `style` carrying `dash: [4, 4]` → the ghost is stroked with `strokeDasharray=\"4 4\"`, but a placed region is outlined through `outlineOf(style, 'region')` (dataTypes.ts), which drops `dash` for a region, so the ghost shows an outline the drop will not produce. The ghost should read the dash the same way (`outlineOf(own, 'region')` for a `ContainerStencil`, `'body'` for a shape).",
+   "size": "line",
+   "cause": "ghost reads dash directly instead of through outlineOf",
+   "confidence": "sure",
+   "fix": [
+    "packages/diagram/src/StencilGhost.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D17",
+    "sightings": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A queued batched edit still calls onEdit after the view has unmounted, because the pending batch is not canceled on unmount",
+   "where": "packages/diagram/src/batchedEdits.ts:36 (useBatchedEdits → gather)",
+   "severity": "low",
+   "scenario": "a gesture or layout run reports `onMove` and then the view unmounts in the same task. For example, the host swaps the diagram out in response to the same `onMove`. The queued microtask still calls `latest.current.onEdit` with that batch, after teardown, so the host can write an edit into data for a view that no longer exists. Nothing cancels the pending batch on unmount or when `batching` turns off.",
+   "fix": [
+    "packages/diagram/src/batchedEdits.ts"
+   ],
+   "size": "function",
+   "cause": "microtask not canceled on teardown",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D18",
+    "sightings": [
+     10
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "diagram.part1",
+ "carried": {
+  "area": "diagram.part1",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1643684,
+    "minutes": 0.12931666666666666,
+    "at": "2026-11-25T21:16:30.642Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 2.1595044000000003,
+    "minutes": 3.5313666666666665,
+    "at": "2026-11-27T03:23:43.112Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.8112436000000001,
+    "minutes": 2.6504833333333333,
+    "at": "2026-11-27T03:26:22.437Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.2202688000000002,
+    "minutes": 3.414833333333333,
+    "at": "2026-11-27T03:29:47.666Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.9180723999999999,
+    "minutes": 3.56645,
+    "at": "2026-11-27T03:33:22.315Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.3882542,
+    "minutes": 4.454083333333333,
+    "at": "2026-11-27T03:37:50.360Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.3263753999999999,
+    "minutes": 3.9779166666666663,
+    "at": "2026-11-27T03:41:49.255Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 0.860669,
+    "minutes": 2.93475,
+    "at": "2026-11-27T03:44:45.927Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 1.2388824,
+    "minutes": 3.64035,
+    "at": "2026-11-27T03:48:24.644Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 1.9804629999999994,
+    "minutes": 3.0992333333333333,
+    "at": "2026-11-27T03:51:30.845Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   }
+  ]
+ },
+ "lines": 1464,
+ "firstArea": "diagram.part1_1"
+}
