@@ -60,7 +60,9 @@ export function reloadOnStaleChunks(): void {
   const armed = window as Window & { [ARMED]?: true };
   if (armed[ARMED]) return;
   armed[ARMED] = true;
+  // Vite reports any rejected lazy import here, a module that loaded and threw included; only a missing chunk reloads.
   window.addEventListener('vite:preloadError', (event) => {
+    if (!isChunkLoadError(event.payload)) return;
     if (!reloadOnce(sessionStore(), Date.now())) return;
     event.preventDefault();
     window.location.reload();

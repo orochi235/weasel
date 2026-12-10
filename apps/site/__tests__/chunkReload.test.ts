@@ -69,4 +69,11 @@ describe('reloadOnStaleChunks', () => {
       add.mockRestore();
     }
   });
+
+  it('leaves a lazy module that loaded and threw to its error, without reloading', () => {
+    reloadOnStaleChunks();
+    const event = Object.assign(new Event('vite:preloadError', { cancelable: true }), { payload: new Error('boom') });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+  });
 });
