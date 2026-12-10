@@ -122,6 +122,16 @@ describe('resolveSnap', () => {
     expect(r.members).toEqual([seg]);
   });
 
+  it('combines a target with a fallback whichever comes first', () => {
+    const target = cand(vline(2));
+    const fallback = cand(point(2, 1), { tier: 'fallback' });
+    for (const candidates of [[fallback, target], [target, fallback]]) {
+      const r = resolveSnap(problem({ candidates }));
+      expectVecClose(r.delta, [2, 1]);
+      expect(new Set(r.members)).toEqual(new Set([target, fallback]));
+    }
+  });
+
   it('meets a span its repeated directions cover only together', () => {
     const seg = cand({ at: [-1.5, 0], dirs: [[1, 0], [1, 0]] }, { span: [[0, 1], [0, 1]] });
     const r = resolveSnap(problem({ candidates: [seg] }));

@@ -301,7 +301,10 @@ export function resolveSnap<M>(problem: SnapProblem<M>): SnapResolution<M> {
   };
   const at = placed(problem, m.eps);
   const live = pool(liveCandidates(problem, at, m), problem.poolSize ?? DEFAULT_POOL);
-  const win = search(live, root, delta0, m);
+  // Search reaches a combination only along a path whose dimension drops each step, so a fallback
+  // tried first could pin every axis before a target is tried.
+  const ordered = [...live.filter((l) => l.c.tier === 'target'), ...live.filter((l) => l.c.tier !== 'target')];
+  const win = search(ordered, root, delta0, m);
   return {
     delta: win.delta,
     members: win.members.map((l) => l.c),
