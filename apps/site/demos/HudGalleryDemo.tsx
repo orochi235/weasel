@@ -77,6 +77,12 @@ function Demo() {
       const flip = hud.button({ id: 'flip', x: COL[2] + 10, y: ROW[1] + 16, width: 120, height: 34, label: 'Flip the F' });
       flip.subscribe('press', () => linear.setFlip({ x: (flipX = !flipX) }));
       widgets.push(nearest, linear, top, flip);
+    }, (err: unknown) => {
+      if (canceled) return;
+      const why = err instanceof Error ? err.message : String(err);
+      for (const col of [0, 1, 2]) {
+        widgets.push(hud.label({ id: `sprite-failed-${col}`, x: COL[col] + 10, y: ROW[1] + 16, text: `No sprite: ${why}` }));
+      }
     });
 
     return () => {
