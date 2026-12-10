@@ -193,12 +193,13 @@ describe('a presented lab’s messages', () => {
     expect(states()).toHaveLength(before + 1);
   });
 
-  it('reports a function clock that resolves to a spec once it registers, and plays it', async ({
+  it('reports a function clock that resolves to a spec only once it registers, and plays it', async ({
     host,
   }) => {
     const resolves: Instrument = { ...timed(undefined), clock: () => ({ duration: SPAN }) };
     await host.mount(undefined, { instruments: [resolves] });
-    expect(states().map((s) => s.clock)).toEqual([false, true]);
+    // Not first `clock: false` from before the clock is in, as for a declared spec.
+    expect(states().map((s) => s.clock)).toEqual([true]);
     expect(lastState()).toMatchObject({ clock: true, playing: false, duration: SPAN });
     await host.send({ type: 'labkit:play' });
     expect(c().rate).toBe(1);

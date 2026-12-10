@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { useStore } from 'zustand/react';
 import { TrialRootContext } from '../clock/contexts';
+import { declaredClock } from '../clock/trialClock';
 import type { LabStore } from '../state/store';
 import { useSurfaceOptional } from '../surface/useSurfaceTile';
 import { bareOf } from './bare';
@@ -129,9 +130,10 @@ export function useLabPresentation(
   const framed = useFramed(labBody);
   const clocked = useStore(store, (s) => {
     const record = s.trials.find((t) => t.id === focusedTrialId);
-    const declared = record && s.instruments?.find((i) => i.name === record.instrumentName)?.clock;
-    // A function may resolve to no clock, which never registers one to wait for.
-    return Boolean(declared) && typeof declared !== 'function';
+    const instrument = record && s.instruments?.find((i) => i.name === record.instrumentName);
+    if (!record || !instrument) return false;
+    // A function is asked under the trial's config: one resolving to no clock never registers one to wait for.
+    return instrument.clock === 'lab' || declaredClock(instrument, record.config) !== null;
   });
   usePresentationMessages(
     presenting && !start.still && options.messages !== false,
