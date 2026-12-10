@@ -1,0 +1,214 @@
+{
+ "run": 729,
+ "area": "diagram.outlines",
+ "commit": "331ad3268de851627ceefb25cf94e953f0c39bcd",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 13,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T21:48:11.248Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "331ad3268de851627ceefb25cf94e953f0c39bcd",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/outlines/bpmn.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/outlines/bpmn.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/body.ts",
+      "packages/diagram/src/outlines/types.ts",
+      "packages/diagram/src/outlines/storage.ts",
+      "packages/diagram/src/outlines/bpmn.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/body.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/outlines/states.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/outlines/states.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/outlines/states.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/diagram/src/outlines/fromD.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/outlines/fromD.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/ports.ts",
+      "packages/diagram/src/onOutline.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/pathData.ts",
+      "packages/geom/src/paths/pathFromD.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/outlines/modeling.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/outlines/table.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed eb166aa945 (guided)",
+     "sha": "eb166aa945"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 212b7454a5 (guided)",
+     "sha": "212b7454a5"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 530129134e (guided)",
+     "sha": "530129134e"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 89f825160a (guided)",
+     "sha": "89f825160a"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 5f5972961f (guided)",
+     "sha": "5f5972961f"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 5f5972961f (guided)",
+     "sha": "5f5972961f"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 5f5972961f (guided)",
+     "sha": "5f5972961f"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 0f70bd2a84 (guided)",
+     "sha": "0f70bd2a84"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 97dcaa9f68 (guided)",
+     "sha": "97dcaa9f68"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 9d3fdb7672 (guided)",
+     "sha": "9d3fdb7672"
+    },
+    {
+     "id": "D6",
+     "verdict": "not fixed",
+     "line": "[D6] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 9642118dad (guided)",
+     "sha": "9642118dad"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 4648fc3c97 (guided)",
+     "sha": "4648fc3c97"
+    }
+   ],
+   "commits": 12,
+   "branch": "scour729-diagram.outlines-b1",
+   "verify": {
+    "ok": true,
+    "files": 36,
+    "testFiles": {
+     "failed": 0,
+     "passed": 431,
+     "total": 431
+    },
+    "gui": true,
+    "tip": "24ba8c61a522507bd089da618b64ed748ab84dd2"
+   },
+   "repairs": 0,
+   "costUsd": 5.391052400000001,
+   "minutes": 15.164433333333333,
+   "guided": true
+  }
+ ]
+}

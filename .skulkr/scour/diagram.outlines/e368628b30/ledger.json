@@ -24,6 +24,84 @@
    "minutes": 0.12875,
    "at": "2026-11-25T21:16:19.903Z",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.050629,
+   "minutes": 2.29415,
+   "at": "2026-11-29T05:55:59.737Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.973356,
+   "minutes": 2.9247,
+   "at": "2026-11-29T05:58:55.438Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.739329,
+   "minutes": 2.3894166666666665,
+   "at": "2026-11-29T06:01:19.069Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.7768384,
+   "minutes": 2.5361,
+   "at": "2026-11-29T06:03:51.496Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.134899,
+   "minutes": 0.08753333333333334,
+   "at": "2026-12-05T02:54:09.337Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "8ae91537ceade8d22f17bf42201d4db12559feae",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.223284,
+   "minutes": 1.3896000000000002,
+   "at": "2026-12-05T19:23:15.468Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.428274,
+   "minutes": 2.9583166666666667,
+   "at": "2026-12-05T19:26:13.262Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
   }
  ],
  "defects": [
@@ -34,28 +112,335 @@
    "severity": "low",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    2,
+    6,
+    7,
+    8
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     6,
+     7,
+     8
+    ],
+    "claude": [
+     2
     ]
-   }
+   },
+   "scenario": "`outlineFromD('M0 0Z')` or `'M0.5 0.5ZM0.2 0.2Z'`. `pathFromD` emits M and Z (close) commands. The check `commands.every((c) => c === PATH_M)` fails because of the Z, so the input counts as drawing something and `outlineFromD` returns an outline with an empty silhouette. Nothing can pick that node and nothing gets painted. The function's own contract says it throws on path data that draws nothing. The check should look for a drawing command (line or curve), not for \"only M\".",
+   "cause": "\"draws nothing\" test only excludes all-moveto data",
+   "fix": [
+    "packages/diagram/src/outlines/fromD.ts"
+   ],
+   "size": "line",
+   "confidence": "sure"
   },
   {
    "id": "D2",
    "claim": "The component outline's content box reserves only width/4 on the right, so content can overlap the full-size UML icon in narrow components",
    "where": "packages/diagram/src/outlines/modeling.ts:33 (component outline)",
-   "severity": "low",
+   "severity": "medium",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    2,
+    3,
+    4,
+    5,
+    8
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     8
+    ],
+    "claude": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "scenario": "a component 80px wide and 40px tall. `detail` scales the glyph by `min(1, w/ICON_SIDE, h/ICON_TALL)` = 1, so the glyph and its left tabs reach from `x + w - 23` (margin 6, body 14, half a tab 3) to the right edge, over rows y+6…y+18. `content` clears only `min(ICON_SIDE, w/4)` = 20px on each side, so the content box's right edge sits at `x + w - 20`. A label laid out across the content box's width runs 3px under the glyph's tabs. The doc comment on `ICON_SIDE` promises the opposite. The two functions make the same call (how much room the glyph needs) with different shrink rules: the glyph only shrinks once w < 29, while the clearance starts shrinking once w < 116. The content clearance should follow the glyph's own scale, e.g. `ICON_SIDE * s` with the same `s`.",
+   "cause": "glyph scale and content clearance shrink by different rules",
+   "fix": [
+    "packages/diagram/src/outlines/modeling.ts",
+    "packages/diagram/src/body.ts"
+   ],
+   "size": "design",
+   "confidence": "sure"
+  },
+  {
+   "id": "D3",
+   "claim": "The event-based gateway draws a single ring around its pentagon, which is BPMN's instantiating variant rather than the standard event-based gateway",
+   "where": "packages/diagram/src/outlines/bpmn.ts:66 (eventGateway)",
+   "severity": "low",
+   "scenario": "placing `eventGateway` draws a diamond with a single circle and a pentagon. BPMN 2.0 draws the plain event-based gateway with two concentric circles around the pentagon; a single circle marks the exclusive event-based gateway that *instantiates* a process. A diagram reader sees the wrong gateway type. Should be `ring(0.22) + ring(0.18) + PENTAGON` (or similar), matching `intermediateEvent`'s double ring.",
+   "size": "line",
+   "cause": "marker missing inner ring",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "claude": [
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/outlines/bpmn.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "Narrow UML components leave no usable width for their labels.",
+   "where": "packages/diagram/src/outlines/modeling.ts:34 (component.content)",
+   "severity": "medium",
+   "scenario": "Resize a component to 55×70. The glyph ends up in the upper-right, but reserving 27.5 px on each side leaves zero width for every row. Even a centered 8 px label fits beside the glyph, whose left edge is at x + 32.",
+   "size": "function",
+   "cause": "symmetric padding includes the glyph's outer margin on both sides and can consume the entire box",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The subprocess marker extends outside the node when the node is resized to a short height.",
+   "where": "packages/diagram/src/outlines/bpmn.ts:80 (subprocess.detail)",
+   "severity": "low",
+   "scenario": "Resize a subprocess to 60×5. The marker side becomes 5/3 px, but the bottom gap stays 4 px, placing the marker's top roughly 0.67 px above the node instead of keeping the boxed plus inside it.",
+   "size": "function",
+   "cause": "marker size shrinks but its bottom gap stays fixed",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Invalid punctuation in SVG path commands is silently skipped.",
+   "where": "packages/diagram/src/outlines/fromD.ts:9 (parseUnitD)",
+   "severity": "medium",
+   "scenario": "An authored outline or mark contains 'M0 0L1:0L1 1Z'. The numeric scanner extracts 1 and 0 around the colon and emits no warning, so outlineFromD accepts and draws it despite the documented rejection of malformed path data.",
+   "fix": [
+    "packages/geom/src/paths/pathData.ts",
+    "packages/geom/src/paths/pathFromD.ts"
+   ],
+   "size": "function",
+   "cause": "strict validation relies on diagnostics from a scanner that skips invalid separators",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Mutating the input content bounds changes an already-created outline.",
+   "where": "packages/diagram/src/outlines/fromD.ts:39 (outlineFromD)",
+   "severity": "medium",
+   "scenario": "Create an outline using a mutable content rect, then reuse it to configure another outline by setting its width to zero. The first outline's boxForContent now divides by zero and returns Infinity, despite its content having passed validation at construction.",
+   "size": "line",
+   "cause": "callbacks close over the caller's mutable validated object",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A square stadium leaves no usable width for its label.",
+   "where": "packages/diagram/src/outlines/flowchart.ts:99 (stadium.content)",
+   "severity": "medium",
+   "scenario": "Give a terminator 100×100 bounds. Its painted outline is a circle, but its content width is zero, so even a short row cannot use the ample space in the middle. The same problem occurs when a measured 100×40 terminator grows to 100×100 to match neighboring nodes.",
+   "size": "function",
+   "cause": "content uses only the straight span between the end caps, even when that span vanishes",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/body.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "The start state allocates row space outside its painted silhouette.",
+   "where": "packages/diagram/src/outlines/states.ts:31 (start)",
+   "severity": "low",
+   "scenario": "A labeled end state in a 100×40 box draws a centered 40 px circle but gives rows all 100 px of width. An 80 px row extends beyond the circle despite passing body sizing. A horizontal 80×20 fork similarly gives rows 20 px of height even though the painted bar is only 6 px thick.",
+   "size": "design",
+   "cause": "figures shrink within their bounds but inherit full-bounds content layout",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The end state allocates row space outside its painted silhouette.",
+   "where": "packages/diagram/src/outlines/states.ts:36 (end)",
+   "severity": "low",
+   "scenario": "A labeled end state in a 100×40 box draws a centered 40 px circle but gives rows all 100 px of width. An 80 px row extends beyond the circle despite passing body sizing. A horizontal 80×20 fork similarly gives rows 20 px of height even though the painted bar is only 6 px thick.",
+   "size": "design",
+   "cause": "figures shrink within their bounds but inherit full-bounds content layout",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The state bar allocates row space outside its painted silhouette.",
+   "where": "packages/diagram/src/outlines/states.ts:51 (bar)",
+   "severity": "low",
+   "scenario": "A labeled end state in a 100×40 box draws a centered 40 px circle but gives rows all 100 px of width. An 80 px row extends beyond the circle despite passing body sizing. A horizontal 80×20 fork similarly gives rows 20 px of height even though the painted bar is only 6 px thick.",
+   "size": "design",
+   "cause": "figures shrink within their bounds but inherit full-bounds content layout",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Growing a round rectangle, octagon, or cube can reduce the space available for its rows.",
+   "where": "packages/diagram/src/outlines/figures.ts:44 (roundRectOutline.boxForContent)",
+   "severity": "medium",
+   "scenario": "For a padded 60 × 20 row requirement, the round rectangle returns a width of about 62.16. Give the node that width and an authored height of 80. `growToBody` in body.ts keeps both dimensions, but the larger height increases the radius to 10, leaving only about 56.31 px of content width. The same cross-axis shrink occurs with the octagon and cube's shorter-side inset and with the subprocess's rounded content. The measured floor should still fit the rows when the authored height is larger.",
+   "fix": [
+    "packages/diagram/src/body.ts",
+    "packages/diagram/src/outlines/types.ts",
+    "packages/diagram/src/outlines/storage.ts",
+    "packages/diagram/src/outlines/bpmn.ts"
+   ],
+   "size": "design",
+   "cause": "caller treats an aspect-dependent inverse as independent lower bounds",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A labeled figure can place its side ports outside its painted silhouette.",
+   "where": "packages/diagram/src/outlines/figures.ts:148 (figureOver)",
+   "severity": "medium",
+   "scenario": "A 40 × 160 network switch draws its device in the 40 px square ending at y ≈ 101.82. Its path starts at y ≈ 84.22, but the side ports are projected horizontally at the full box's midpoint y = 80. The rays miss and the ports stay on the empty bounds edge, so a link attached there stops short of the painted switch. The projection needs to account for where the device is actually drawn.",
+   "fix": [
+    "packages/diagram/src/ports.ts",
+    "packages/diagram/src/onOutline.ts"
+   ],
+   "size": "design",
+   "cause": "outline placement and port projection use different centers",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Disposing one painter can stop outline updates for other painters.",
+   "where": "packages/diagram/src/outlines/table.ts:36 (onOutlinesChange)",
+   "severity": "medium",
+   "scenario": "Call `registerDiagramShape()` twice, as two mounted diagrams do. Both pass the same `refreshNodeShapes` function to `onOutlinesChange`, and the underlying emitter holds that callback only once. Disposing the first call removes the shared listener even though the second painter is still registered. Registering or removing an outline afterward fails to invalidate cached shapes in the remaining diagram.",
+   "size": "line",
+   "cause": "a callback-keyed subscription is treated as independently disposable",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
     ]
    }
   }
- ]
+ ],
+ "lines": 1074,
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "e368628b3040756c18b348d5f430643e730b71cb",
+   "to": "1d827a72fad005c1e3e1924afedd19fb10791db1"
+  }
+ ],
+ "reviewAt": "1d827a72fad005c1e3e1924afedd19fb10791db1"
 }
