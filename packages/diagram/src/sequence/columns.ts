@@ -49,6 +49,29 @@ function needsOf(data: SequenceData, m: SeqMeasure, index: ReadonlyMap<string, n
   return out;
 }
 
+/**
+ * The room each box's label needs, `label.width + boxPad` either side: a box over several lifelines spreads them,
+ * and one over a single lifeline, which the layout widens around its label, pushes its neighbors clear.
+ */
+function boxLabelNeeds(
+  data: SequenceData, m: SeqMeasure, index: ReadonlyMap<string, number>, half: (i: number) => number, pad: (i: number) => number,
+): Need[] {
+  const out: Need[] = [];
+  for (const box of data.boxes ?? []) {
+    const at = box.members.map((id) => index.get(id)).filter((i): i is number => i !== undefined);
+    if ((box.label ?? '') === '' || at.length === 0) continue;
+    const [a, b] = [minOf(at), maxOf(at)];
+    const width = m.text(box.label!).width + SEQ.boxPad * 2;
+    if (a < b) {
+      out.push({ a, b, room: width - half(a) - half(b) - SEQ.boxPad * 2 });
+      continue;
+    }
+    const beside = (i: number) => (i < 0 || i >= data.participants.length ? 0 : half(i) + pad(i) + SEQ.columnGap);
+    out.push({ a: a - 1, b: a, room: width / 2 + beside(a - 1) }, { a, b: a + 1, room: width / 2 + beside(a + 1) });
+  }
+  return out;
+}
+
 /** What {@link columnsOf} places. */
 export interface Columns {
   /** Lifeline x by participant index. */
@@ -78,7 +101,7 @@ export function columnsOf(data: SequenceData, m: SeqMeasure, left: number): Colu
     const split = boxOf.get(ps[i - 1]!.id) !== boxOf.get(ps[i]!.id);
     return half(i - 1) + half(i) + SEQ.columnGap + (split ? boxPad(i - 1) + boxPad(i) : 0);
   });
-  const needs = needsOf(data, m, index, half).sort((p, q) => (p.b - p.a) - (q.b - q.a));
+  const needs = [...needsOf(data, m, index, half), ...boxLabelNeeds(data, m, index, half, boxPad)].sort((p, q) => (p.b - p.a) - (q.b - q.a));
   for (const { a, b, room } of needs) {
     const lo = Math.max(a, -1) + 1;
     const hi = Math.min(b, ps.length) + 1;
