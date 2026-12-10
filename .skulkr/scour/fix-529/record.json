@@ -1,0 +1,100 @@
+{
+ "run": 529,
+ "area": "ui.components.Keycaps.legends",
+ "commit": "eb5e3bb8b3dc9b87e1c7eb46607babb2609334ea",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 3,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T01:34:30.743Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "eb5e3bb8b3dc9b87e1c7eb46607babb2609334ea",
+   "defects": [
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Keycaps/keyLegendsFromChord.ts",
+      "packages/gestures/src/ui/keyLegendsFromMods.ts",
+      "packages/ui/src/components/Keycaps/Keycap.tsx"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/ui/formatShortcut.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Keycaps/KeyBank.tsx",
+      "packages/ui/src/components/Keycaps/keyBankContext.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed f7accd29db (guided)",
+     "sha": "f7accd29db"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed f0f9a0966b (guided)",
+     "sha": "f0f9a0966b"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed a472f32409 (guided)",
+     "sha": "a472f32409"
+    }
+   ],
+   "commits": 19,
+   "branch": "scour526-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 50,
+    "testFiles": {
+     "failed": 0,
+     "passed": 4099,
+     "total": 4099
+    },
+    "gui": true,
+    "tip": "4203cf4f302270e6053a013815ecc5c4c0365032"
+   },
+   "repairs": 0,
+   "costUsd": 0.9876850941176472,
+   "minutes": 14.881566666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 526,
+   "area": "ui.components.Badge.geometry"
+  },
+  {
+   "run": 527,
+   "area": "ui.components.IsoTile"
+  },
+  {
+   "run": 528,
+   "area": "ui.components.Keycaps.diagram"
+  },
+  {
+   "run": 529,
+   "area": "ui.components.Keycaps.legends"
+  }
+ ]
+}

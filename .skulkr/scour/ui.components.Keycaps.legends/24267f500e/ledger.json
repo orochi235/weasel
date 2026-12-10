@@ -692,5 +692,26 @@
   ]
  },
  "firstArea": "ui.components.Keycaps_2",
- "lines": 1005
+ "lines": 1005,
+ "reviewAt": "17f776e4e7697af42d2eb0b6162696e2445367d4",
+ "fixMoves": [
+  {
+   "run": 366,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "fad0f4f5a7a06fc8138ae038cea74963e7052d78",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "fad0f4f5a7a06fc8138ae038cea74963e7052d78",
+   "to": "17f776e4e7697af42d2eb0b6162696e2445367d4",
+   "changed": false
+  }
+ ]
 }
