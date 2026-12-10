@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { PATH_M, PATH_Z } from '@weasel-js/geom';
 import type { CurveRepresentation, SharedAnchor } from '@weasel-js/geom/curves';
 import num from '@weasel-js/theme/numeric.module.css';
 
@@ -38,15 +37,10 @@ function computeStats(rep: CurveRepresentation, anchors: SharedAnchor[]): CurveS
     sumSq += k * k;
   }
   const rms = Math.sqrt(sumSq / (SAMPLES + 1));
-  const path = rep.toPath(anchors);
-  let segs = 0;
-  for (let i = 0; i < path.commands.length; i++) {
-    const c = path.commands[i];
-    if (c !== PATH_M && c !== PATH_Z) segs++;
-  }
   return {
     anchorCount: anchors.length,
-    segmentCount: segs,
+    // From the anchors, not the drawn path, which NURBS flattens to many lines.
+    segmentCount: anchors.length - 1,
     maxAbsCurvature: maxAbs,
     rmsCurvature: rms,
     arcLength: arc,
