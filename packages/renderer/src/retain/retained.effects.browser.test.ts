@@ -135,4 +135,20 @@ describe('a retained group that owns a surface, in a real context', () => {
     const kept = frame(r, [...BELOW, { kind: 'group', retain: 'outer', children: nested }]);
     expect(maxDiff(direct, kept)).toBeLessThanOrEqual(8);
   });
+
+  it('draws a retained group inside an effects buffer inside another retained group straight through', () => {
+    const r = open();
+    const make = (outer?: string, inner?: string): DrawCommand => ({
+      kind: 'group', effects: vignette({ amount: 0 }), children: [{
+        kind: 'group', retain: outer, children: [
+          CHILDREN[0],
+          { kind: 'group', effects: blur({ radius: 1 }), children: [{ kind: 'group', retain: inner, children: [CHILDREN[1]] }] },
+        ],
+      }],
+    });
+    const direct = frame(r, [...BELOW, make()]);
+    const drawn = frame(r, [...BELOW, make('outer', 'inner')]);
+    expect(r.lastFrameStats().retained).toMatchObject({ declined: 1 });
+    expect(maxDiff(direct, drawn)).toBeLessThanOrEqual(8);
+  });
 });
