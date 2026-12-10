@@ -1,5 +1,5 @@
 import {
-  useCallback, useEffect, useMemo, useRef,
+  useCallback, useEffect, useLayoutEffect, useMemo, useRef,
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
@@ -20,7 +20,7 @@ import { dlog } from '../../dlog';
 import { fromKeyboard } from '../Menu/useContextMenu';
 import s from './CurveEditor.module.css';
 import { dispatchContextMenu, dispatchKey, dispatchPress, type LayerEdit, type LayerPoint } from './layerDispatch';
-import { LayerHostContext, settleLayer, useLayerRegistry, type LayerEntry, type LayerHost } from './layerHost';
+import { LayerHostContext, settleLayer, useLayerRegistry, type LayerHost } from './layerHost';
 import { readModifiers, usePlotLayerCtx } from './layerCtx';
 import type { HoldProps } from '../Disabled';
 import { useControlHold } from '../Disabled/controlHold';
@@ -102,8 +102,7 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
   const presses = props.readOnlyPresses && !hold.disabled;
 
   const { ctxFor: makeCtx, base: renderCtxBase } = usePlotLayerCtx(xRange, yRange, width, height);
-  const leaving = useRef<(entry: LayerEntry) => void>(() => {});
-  const { register, layers } = useLayerRegistry((entry) => leaving.current(entry));
+  const { register, layers, onLeaveRef } = useLayerRegistry();
   const plotRef = useRef<Plot2DHandle | null>(null);
 
   const { snapshot, record, undo, redo } = useLayerHistory(layers);
@@ -124,7 +123,7 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
     ctxFor: makeCtx,
     onEdit: (before) => { if (records) record(before); },
   });
-  leaving.current = cancelIf;
+  useLayoutEffect(() => { onLeaveRef.current = cancelIf; }, [onLeaveRef, cancelIf]);
 
   // A hold that starts mid-drag ends the drag, as it would refuse the press that began it.
   useEffect(() => { if (hold.refuses) cancel(); }, [hold.refuses, cancel]);

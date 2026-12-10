@@ -1,5 +1,4 @@
 import { createContext, useCallback, useRef } from 'react';
-import { useLatest } from '@weasel-js/react';
 import type { CurveLayer, LayerCtx } from './layerTypes';
 
 /** One layer a child of the editor registered: the layer, the state its consumer holds, and where to report changes. */
@@ -53,18 +52,19 @@ function stackOrder(a: LayerEntry, b: LayerEntry): number {
 
 /**
  * The editor's side of layer registration. `layers()` lists what is registered bottom to top, the order the layers
- * draw in, which is the order their groups sit in the plot. `onLeave` hears each layer as it unregisters.
+ * draw in, which is the order their groups sit in the plot. Whatever the editor puts in `onLeaveRef` hears each layer as it
+ * unregisters.
  */
-export function useLayerRegistry(onLeave?: (entry: LayerEntry) => void) {
+export function useLayerRegistry() {
   const entries = useRef(new Set<LayerEntry>());
-  const onLeaveRef = useLatest(onLeave);
+  const onLeaveRef = useRef<((entry: LayerEntry) => void) | null>(null);
   const register = useCallback((entry: LayerEntry) => {
     entries.current.add(entry);
     return () => {
       entries.current.delete(entry);
       onLeaveRef.current?.(entry);
     };
-  }, [onLeaveRef]);
+  }, []);
   const layers = useCallback((): LayerEntry[] => [...entries.current].sort(stackOrder), []);
-  return { register, layers };
+  return { register, layers, onLeaveRef };
 }
