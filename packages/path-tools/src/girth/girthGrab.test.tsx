@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { PathBuilder } from '@weasel-js/geom';
 import { setup } from './girthTool.fixture';
 
+const RED_TO_BLUE = [1, 0, 0, 1, 0, 0, 1, 1];
+
 describe('the width point a Girth press takes', () => {
   it('takes an anchor only on the subpath whose edge it grabs', () => {
     // The second subpath's end sits within reach of the first's lower edge.
@@ -22,5 +24,17 @@ describe('a Girth drag', () => {
     t.drag([[50, 2], [50, 12]]);
     // Drawn 12 from the path at the nib's 0.04, the stored width is 600.
     expect(t.widths()![1]).toBeCloseTo(600);
+  });
+
+  it('keeps each anchor\'s colors when it adds a width point, blending them at the new one', () => {
+    const t = setup(undefined, { paint: { color: '#000' }, width: 4, vertexColors: RED_TO_BLUE }, undefined, {}, { vertexColors: RED_TO_BLUE });
+    t.drag([[50, 2], [50, 10]]);
+    const data = t.data() as { vertexColors?: number[]; stroke?: { vertexColors?: number[] } };
+    for (const colors of [data.vertexColors, data.stroke?.vertexColors]) {
+      expect(colors).toHaveLength(12);
+      expect(colors!.slice(0, 4)).toEqual([1, 0, 0, 1]);
+      expect(colors!.slice(8)).toEqual([0, 0, 1, 1]);
+      [0.5, 0, 0.5, 1].forEach((v, k) => expect(colors![4 + k]).toBeCloseTo(v));
+    }
   });
 });

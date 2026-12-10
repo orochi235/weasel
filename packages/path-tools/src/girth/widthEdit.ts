@@ -4,14 +4,15 @@
  * between two — and the per-vertex widths a drag leaves behind.
  */
 import {
-  editAnchorSetTracked, insertAnchorOnSegment, nearestSegmentT, pathToAnchors, scaleDelta, type PolygonPath, type Point,
+  editAnchorSetTracked, insertAnchorOnSegment, nearestSegmentT, pathToAnchors, scaleDelta, type PointOrigin, type PolygonPath,
+  type Point,
 } from '@weasel-js/geom';
 import {
   type HalfWidths, type Stroke, type VertexWidth, vertexHalfWidths, vertexWidthFromSides,
   resolveScreenLength,
 } from '@weasel-js/paint';
 import { nearestStrokeEdge, type StrokeEdgeHit, type StrokeSide } from '@weasel-js/stroke';
-import { pathNodesOf, withPath, type NodeId, type PathNode, type SceneNode, type AnyScene } from '@weasel-js/core';
+import { anchorDataPatch, pathNodesOf, withPath, type NodeId, type PathNode, type SceneNode, type AnyScene } from '@weasel-js/core';
 
 
 /** A stroked path node and its centerline in world space. */
@@ -43,6 +44,9 @@ export interface GirthGrip {
   index: number;
   at: Point;
   inserted: boolean;
+  /** Where each point of `path` came from on the target's path, when an anchor was inserted: what the node's other
+   *  per-anchor data, its vertex colors, is carried through. */
+  origins?: readonly (PointOrigin | null)[];
   /** The edge taken hold of, and the unit normal it moves along. */
   side: StrokeSide;
   normal: Point;
@@ -240,7 +244,10 @@ export function gripAt(hit: GirthEdgeHit): GirthGrip | null {
   const start = { left: edge.left / factor, right: edge.right / factor };
   widths.splice(inserted, 0, widths.some(isWidthSet) ? vertexWidthFromSides(start.left, start.right) : NaN);
   const normal = sideNormal(anchorNormals(next.path)[inserted], edge);
-  return { ...base, normal, path: next.path, widths, index: inserted, at: anchorPoints(next.path)[inserted], inserted: true, start };
+  return {
+    ...base, normal, path: next.path, widths, index: inserted, at: anchorPoints(next.path)[inserted], inserted: true, start,
+    origins: next.origins,
+  };
 }
 
 /** The path's own normal at a width point, turned toward the grabbed edge. The
@@ -273,8 +280,12 @@ export function storedWith(grip: GirthGrip, widths: readonly VertexWidth[]): { p
   const { node, stroke } = grip.target;
   const shaped = grip.inserted ? withPath(grip.target, grip.path) : { pose: node.pose, data: node.data };
   if (!shaped) return null;
-  const { vertexWidths: _old, ...rest } = stroke;
+  const { skin: _skinIsGeometryBound, ...carried } = grip.inserted && grip.origins
+    ? anchorDataPatch(node.data, grip.target.path, grip.path, grip.origins)
+    : ({} as Record<string, unknown>);
+  void _skinIsGeometryBound;
+  const { vertexWidths: _old, ...rest } = (carried.stroke as Stroke | undefined) ?? stroke;
   void _old;
   const next: Stroke = widths.some(isWidthSet) ? { ...rest, vertexWidths: [...widths] } : rest;
-  return { pose: shaped.pose, data: { ...(shaped.data as object), stroke: next } };
+  return { pose: shaped.pose, data: { ...(shaped.data as object), ...carried, stroke: next } };
 }
