@@ -85,3 +85,19 @@ describe('GradientHandles radius keys', () => {
     expect(onChange.mock.calls[0][0].radius).toBe(0.5);
   });
 });
+
+function drag(label: string, to: { x: number; y: number }): void {
+  const handle = press(label, 1);
+  fireEvent.pointerMove(handle, { clientX: to.x, clientY: to.y, pointerId: 1 });
+  fireEvent.pointerUp(handle, { clientX: to.x, clientY: to.y, pointerId: 1 });
+}
+
+describe('GradientHandles conic arm', () => {
+  it('keeps the angle when the arm is dropped on the center', () => {
+    const onChange = vi.fn();
+    const conic: GradientPaint = { kind: 'conic-gradient', center: { x: 50, y: 50 }, angle: Math.PI / 2, stops: STOPS };
+    render(<GradientHandles value={conic} toScreen={toScreen} toLocal={toLocal} onChange={onChange} width={400} height={300} />);
+    drag('Gradient angle', toScreen(conic.center));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});

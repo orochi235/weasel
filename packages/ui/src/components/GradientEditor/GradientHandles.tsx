@@ -147,7 +147,8 @@ function renderForKind(
         axis={unit(center, turn)}
         onDrag={(p, phase) => {
           const local = toLocal(p);
-          const angle = Math.atan2(local.y - value.center.y, local.x - value.center.x);
+          // On the center the arm points nowhere, so the angle stays as it was.
+          const angle = distance(local, value.center) > 0 ? Math.atan2(local.y - value.center.y, local.x - value.center.x) : value.angle;
           emit({ ...value, angle }, phase);
         }}
       />
