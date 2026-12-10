@@ -23,7 +23,7 @@ const API: ApiTable = {
   ref: {
     type: 'ChartHandle',
     members: [
-      { name: 'width', kind: 'property', signature: 'number', readonly: true },
+      { name: 'width', kind: 'property', signature: 'number', readonly: true, deprecated: 'use size' },
       { name: 'toModel', kind: 'method', signature: '(pt: Point) => Point', readonly: false, description: 'Maps a point.' },
     ],
   },
@@ -56,11 +56,12 @@ describe('IndexApi', () => {
     expect(entry('size')).toHaveTextContent("Default: 'md'");
   });
 
-  it('marks a required prop and a deprecated one', () => {
+  it('marks a required prop, and a deprecated prop and ref member', () => {
     render(<IndexPage env={envOf()} render={null} />);
     const label = within(panel()).getByText('label', { selector: 'code' }).closest('dt') as HTMLElement;
     expect(within(label).getByText('required')).toBeTruthy();
     expect(within(entry('loud')).getByText('Deprecated: use tone')).toBeTruthy();
+    expect(within(entry('width')).getByText('Deprecated: use size')).toBeTruthy();
   });
 
   it('lists required props first, each group by name, and tints the required badge with the secondary accent', () => {

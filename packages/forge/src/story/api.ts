@@ -22,6 +22,8 @@ export interface ApiMember {
   signature: string;
   readonly: boolean;
   description?: string;
+  /** The `@deprecated` tag's text; empty for a bare tag. */
+  deprecated?: string;
   /** A method's further overloads, arrow style. */
   overloads?: string[];
   /** The type it is inherited from, where TypeDoc's output says. */

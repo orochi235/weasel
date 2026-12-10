@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ReadApi } from '../apiTable';
-import { readTypedoc, type TypedocHref, typedocSource, withTypedoc } from './index';
+import { readTypedoc, type TypedocDocs, type TypedocHref, typedocSource, withTypedoc } from './index';
 import type { TdReflection, TdType } from './json';
 import { markdownOf, signatureText, typeText } from './print';
 
@@ -503,6 +503,14 @@ describe('withTypedoc', () => {
     });
     expect(merged.inherited).toEqual([{ from: 'DomProps', count: 2 }]);
     expect(merged.types).toEqual(live().types);
+  });
+
+  it("takes a ref member's deprecation from TypeDoc, as a prop's", () => {
+    const deprecating: TypedocDocs = {
+      mtime: 1000,
+      component: () => ({ props: new Map(), members: new Map([['width', { deprecated: 'use `size`', signatures: [] }]]) }),
+    };
+    expect(withTypedoc(live(), deprecating, older).ref?.members[1]?.deprecated).toBe('use `size`');
   });
 
   it('reads the live API alone when a file it was read from changed after the JSON was written', () => {

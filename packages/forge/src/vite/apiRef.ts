@@ -1,6 +1,6 @@
 import type ts from 'typescript';
 import type { ApiMember, ApiRef } from '../story/api.ts';
-import { type ApiReading, docOf, filesOf } from './apiReading.ts';
+import { type ApiReading, docOf, filesOf, tagText } from './apiReading.ts';
 
 /** What `ref` holds: the type of `current` on each ref object it accepts, and their members but the platform's own. */
 export function refOf(
@@ -68,6 +68,8 @@ function memberEntry(reading: ApiReading, member: ts.Symbol): ApiMember {
   if (overloads.length > 0) entry.overloads = overloads.map(written);
   const description = docOf(reading, member);
   if (description) entry.description = description;
+  const deprecated = tagText(reading, member, ['deprecated']);
+  if (deprecated !== undefined) entry.deprecated = deprecated;
   return entry;
 }
 
