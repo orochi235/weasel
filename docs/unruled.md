@@ -5475,3 +5475,13 @@ Calls the lanes made without a ruling:
   pointer, where it was asked once per target, container, and index (diagram.labels D1, 5792f38e34).
 - 2026-12-09 (the fixer's call): an edge's end handles route with the options its own `edgeDerivePath` was made
   with, `EdgeEndOptions` laid over them where both set one (diagram.edges D2, 0fffbbecdb).
+
+## Audit scour fix 679 (2026-12-10): geom's hit tests, warp, and booleans
+
+- 2026-12-10 (the fixer's call): every path hit test counts boundaries in, a polygon path's outline as a rect path's
+  edges already were: `pathContainsPoint` answers true on the outline, a box flush with a shape's edge is contained,
+  and a region touching a shape meets it. Making the rect path half-open instead was the alternative (geom_3 D7,
+  f6650f6bd0).
+- 2026-12-10 (the fixer's call): `meshGridFrom`, and so `meshGridOver`, `clothOver`, and `resizeCloth`, throw a
+  `RangeError` for a `rows` or `cols` that is not finite, rather than building a grid of no points or looping without
+  end (geom.warp D2).
