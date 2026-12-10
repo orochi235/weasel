@@ -31,7 +31,8 @@ export interface EffectPass {
   step(): Promise<string | undefined>;
   /** The run so far: a new object after each step. */
   readonly run: EffectRun;
-  /** Disposes every value the pass made. Its previews are the caller's. */
+  /** Disposes every value the pass made. Its previews are the caller's. A disposer that throws is
+   *  reported as an uncaught error, and the rest still run. */
   dispose(): void;
 }
 
@@ -141,7 +142,12 @@ export function createPass(pipeline: EffectPipeline, opts: RunPipelineOptions): 
           const value = getOwn(outputs, port.id);
           if (value === undefined || given.has(value) || done.has(value)) continue;
           done.add(value);
-          kindOf(port.type)?.dispose?.(value);
+          try {
+            kindOf(port.type)?.dispose?.(value);
+          } catch (err) {
+            // Reported as an uncaught error would be, so one bad disposer neither strands the rest nor the run.
+            queueMicrotask(() => { throw err; });
+          }
         }
       }
       made.clear();
