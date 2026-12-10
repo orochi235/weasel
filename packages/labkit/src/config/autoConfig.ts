@@ -84,7 +84,7 @@ export function resolveAutoConfig<TC>(
     try {
       // Read `out` only after the resolver has run: it forces its own
       // dependencies, and each of those replaced `out`.
-      const computed = resolve?.(demand(() => out, { resolvers, need, resolving: inFlight }));
+      const computed = resolve?.(demand(() => out, { resolvers, need, resolving: inFlight, self: path }));
       const value = prefAutoValue(leaf, computed);
       if (value !== undefined) out = withConfigValueAt(out, path, value);
     } finally {
@@ -101,13 +101,16 @@ interface Demand {
   resolvers: ReadonlyMap<string, Resolver | undefined>;
   need: (path: string) => void;
   resolving: ReadonlySet<string>;
+  /** The path whose resolver reads this config: its own key reads as absent, as `in` says, never as a cycle. */
+  self: string;
 }
 
 /**
  * The config a resolver reads. A key that is itself unpinned is forced before it is handed back, at any depth: a
  * group holding unpinned leaves comes back as a view of its own that forces them the same way. That is what makes
  * declaration order irrelevant and turns a genuine loop into a named error. Enumerating the config or testing a key
- * with `in` forces every such key first, except one already being resolved, which reads as absent.
+ * with `in` forces every such key first, except one already being resolved, which reads as absent. The resolver's
+ * own key always reads as absent, so it can fall back on something else.
  */
 function demand(read: () => Record<string, unknown>, d: Demand, at = ''): Record<string, unknown> {
   const pathOf = (key: string): string => (at === '' ? key : `${at}.${key}`);
@@ -133,7 +136,9 @@ function demand(read: () => Record<string, unknown>, d: Demand, at = ''): Record
   // make reporting a key a resolver has since written break the proxy's invariants.
   return new Proxy({} as Record<string, unknown>, {
     get(_target, key) {
-      if (typeof key === 'string' && d.resolvers.has(pathOf(key))) d.need(pathOf(key));
+      if (typeof key === 'string' && pathOf(key) !== d.self && d.resolvers.has(pathOf(key))) {
+        d.need(pathOf(key));
+      }
       return view(key, Reflect.get(read(), key));
     },
     has(_target, key) {
