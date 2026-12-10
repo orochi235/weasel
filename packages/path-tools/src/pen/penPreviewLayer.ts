@@ -14,7 +14,7 @@ import type { DrawCommand } from '@weasel-js/renderer';
 import type { RenderLayer } from '@weasel-js/core';
 import type { KitSettingsStore } from '@weasel-js/react';
 import type { PenScratch, PenDraftAnchor, PenSubpath } from './usePenTool';
-import { PATH_C, PATH_L, PATH_M, type PolygonPath, anchorsToPath, circlePath, viewWorldToScreen } from '@weasel-js/geom';
+import { PATH_C, PATH_L, PATH_M, type PolygonPath, anchorsToPath, circlePath, transformPath, viewWorldToScreen } from '@weasel-js/geom';
 
 /** Appearance of the pen tool's in-progress path. */
 export interface PenPreviewStyle {
@@ -68,20 +68,12 @@ type Point = { x: number; y: number };
 type Style = Required<PenPreviewStyle>;
 type Radii = ReturnType<typeof radiiOf>;
 
-/** A pen subpath as a screen-space `PolygonPath`, segmented by the same rule
- *  the pen commits with. */
+/** A pen subpath as a screen-space `PolygonPath`: the path the pen commits,
+ *  corners included, mapped through `view`. */
 function subpathToPath(sp: PenSubpath, view: View): PolygonPath | null {
   if (sp.anchors.length === 0) return null;
-  const pt = (p: Point) => {
-    const { x: x, y: y } = viewWorldToScreen(view, p);
-    return { x, y };
-  };
-  const anchors = sp.anchors.map((a: PenDraftAnchor) => ({
-    ...pt(a),
-    ...(a.inHandle ? { inHandle: pt(a.inHandle) } : {}),
-    ...(a.outHandle ? { outHandle: pt(a.outHandle) } : {}),
-  }));
-  return anchorsToPath([anchors], [sp.closed]);
+  const { x: sx, y: sy } = view.scale;
+  return transformPath(anchorsToPath([sp.anchors], [sp.closed]), [sx, 0, 0, sy, -view.x * sx, -view.y * sy]) as PolygonPath;
 }
 
 function segmentPath(ax: number, ay: number, bx: number, by: number): PolygonPath {

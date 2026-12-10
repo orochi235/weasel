@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { ANCHOR_RADIUS_PX, createPenPreviewLayer } from './penPreviewLayer';
 import { createKitSettingsStore } from '@weasel-js/react';
 import { boundsOfPath } from '@weasel-js/geom';
-import type { PenScratch } from './usePenTool';
+import type { PenDraftAnchor, PenScratch } from './usePenTool';
 import { type PolygonPath, anchorsToPath } from '@weasel-js/geom';
 
 const DIMS = { width: 400, height: 400, dpr: 1 };
@@ -128,6 +128,14 @@ describe('createPenPreviewLayer', () => {
       .map((p) => Array.from(p.coords));
     expect(lines).toContainEqual([50, 50, 50, 20]);
     expect(lines).not.toContainEqual([50, 50, 20, 50]);
+  });
+
+  it('keeps a picked-up anchor\'s corner, its radius scaled to the screen', () => {
+    const { scratch, layer } = setup();
+    const corner = { shape: 'round' as const, radius: 10 };
+    scratch.current = { anchors: [{ x: 0, y: 0 }, { x: 100, y: 0, corner } as PenDraftAnchor, { x: 100, y: 100 }], closed: false };
+    const tree = layer.draw(undefined, { x: 0, y: 0, scale: { x: 2, y: 2 } }, DIMS);
+    expect((tree[0] as { path: PolygonPath }).path.corners).toEqual([null, { shape: 'round', radius: 20 }]);
   });
 
   it('emits one path for each finished subpath', () => {
