@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { ActionDisabledReason } from '@weasel-js/routing';
 import type { AnyScene } from '@weasel-js/core';
 import { MEASURE_ACTION_IDS } from './actionIds';
+import { measurementOf } from './measurement';
 import { gridSource, sessionDep } from './testing/snapDep';
 import { onHit, setup } from './testing/rig';
 
@@ -44,6 +45,20 @@ describe('editing a measurement', () => {
     rig.deps['snap'] = sessionDep(rig.scene as unknown as AnyScene, [gridSource(10)]);
     rig.drag(MEASURE_ACTION_IDS.drag, { x: 0, y: 0 }, { x: 52, y: 1 }, { affordance: onHit({ id: id!, part: 'start' }) });
     expect(rig.ends(id!)).toEqual({ start: { x: 0, y: 0 }, end: { x: 50, y: 0 } });
+  });
+
+  it("holds a dragged end's angle about the other end with Shift, as drawing does", () => {
+    const rig = setup();
+    rig.measure({ x: 0, y: 0 }, { x: 50, y: 0 });
+    const [id] = rig.ids();
+    const angle = () => measurementOf(rig.scene.get(id as never))!.angle;
+    rig.drag(MEASURE_ACTION_IDS.drag, { x: 50, y: 0 }, { x: 50, y: 20 }, { shift: true, affordance: onHit({ id: id!, part: 'end' }) });
+    expect(angle()).toBeCloseTo(-Math.PI / 12, 12);
+    expect(rig.ends(id!)!.start).toEqual({ x: 0, y: 0 });
+    rig.drag(MEASURE_ACTION_IDS.drag, { x: 0, y: 0 }, { x: 10, y: 40 }, {
+      shift: true, params: () => ({ angleStep: Math.PI / 4 }), affordance: onHit({ id: id!, part: 'start' }),
+    });
+    expect(angle()).toBeCloseTo(Math.PI / 4, 12);
   });
 
   it('carries the whole measurement when the drag starts on its line', () => {

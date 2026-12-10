@@ -28,6 +28,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-07 (my call, scour fix 350): the dispatcher asks every action's `enabled` gate for a double-click at its
   press point, where the recognizer classified its target, rather than at its release; a click's gate still gets the
   release. Its run's `world` stays the release, with the press in `press`.
+- 2026-12-10 (my call, scour fix 749): Shift on a measurement end drag holds the end to 15° steps about the other end,
+  as drawing one does. Its step is the drag binding's own `angleStep` param, not `useMeasureTool`'s `angleStep`, which
+  `createMeasurementsContribution` cannot see: a tool given another step draws at that step and edits at 15°.
 - 2026-12-07 (my call, scour fix 346): a pointer pinned to a view that unmounts mid-gesture is routed to the root for
   the rest of that gesture (`createViewResolver`'s `at`), as the dispatcher's `views` option says, rather than hit-tested
   afresh, which sent its release to whatever view lay under it.
