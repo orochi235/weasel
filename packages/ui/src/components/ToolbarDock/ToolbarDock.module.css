@@ -79,6 +79,7 @@
 }
 
 .floating[data-dock-dragging] {
+  z-index: 1;
   box-shadow: 0 4px 16px var(--wzl-shadow);
 }
 

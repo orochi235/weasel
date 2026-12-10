@@ -1,12 +1,28 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, test } from 'vitest';
+import { commands, page } from 'vitest/browser';
 import { useDockHandle } from '@weasel-js/ui/components/ToolbarDock';
 import { ToolbarDock } from './ToolbarDock';
-import type { DockBar, DockSpec } from './layout';
+import type { DockBar, DockSpec, ToolbarLayout } from './layout';
 import s from './ToolbarDock.browser.test.module.css';
 
-afterEach(cleanup);
+beforeEach(async () => {
+  await page.viewport(800, 600);
+});
+afterEach(async () => {
+  await commands.pointer([{ up: true }, { to: [790, 590] }]);
+  cleanup();
+});
+
+type Pt = { x: number; y: number };
+const mid = (el: Element): Pt => {
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+};
+const to = (p: Pt) => ({ to: [p.x, p.y] as [number, number] });
+const line = (a: Pt, b: Pt, n = 12): Pt[] => Array.from({ length: n + 1 }, (_, i) => ({ x: a.x + ((b.x - a.x) * i) / n, y: a.y + ((b.y - a.y) * i) / n }));
+const handle = (label: string) => screen.getByRole('button', { name: `Move ${label} toolbar` });
 
 const top: DockSpec[] = [{ id: 'top', edge: 'top' }];
 
@@ -23,4 +39,18 @@ test('a custom handle spreading useDockHandle’s props takes no touch scroll', 
     </div>,
   );
   expect(getComputedStyle(screen.getByRole('button', { name: 'Move Custom toolbar' })).touchAction).toBe('none');
+});
+
+test('a floating bar being dragged paints over the floating bars that stay put', async () => {
+  const bars: DockBar[] = ['one', 'two'].map((id) => ({ id, label: id, docks: ['top'], float: true, render: () => <Grip label={id} /> }));
+  const layout: ToolbarLayout = { docks: { top: [] }, floating: { one: { x: 40, y: 40, anchor: null, orientation: 'horizontal' }, two: { x: 300, y: 200, anchor: null, orientation: 'horizontal' } } };
+  render(
+    <div className={s.frame}>
+      <ToolbarDock docks={top} bars={bars} layout={layout} onLayoutChange={() => {}} movable />
+    </div>,
+  );
+  const grab = mid(handle('one'));
+  const over = mid(handle('two'));
+  await commands.pointer([to(grab), { down: true }, ...line(grab, over).slice(1).map(to)]);
+  expect(document.elementFromPoint(over.x, over.y)).toBe(handle('one'));
 });
