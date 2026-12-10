@@ -31,7 +31,7 @@ export function shelfLayoutFor(groups: readonly TileShelfGroup[], { tileWidth, g
       x += tileWidth + gap;
       return tile;
     });
-    const end = x - gap + depth;
+    const end = tiles.length ? x - gap + depth : start;
     x = end + groupGap;
     return { group, tiles, labelX: (start + end) / 2 };
   });

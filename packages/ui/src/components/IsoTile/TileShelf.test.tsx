@@ -22,6 +22,13 @@ describe('shelfLayoutFor', () => {
     expect(layout.width).toBe(49);
   });
 
+  it('gives an empty group no tile room', () => {
+    const layout = shelfLayoutFor([{ key: 'e', label: '', items: [] }, ...GROUPS], SIZES);
+    expect(layout.groups.map((g) => g.labelX)[0]).toBe(0);
+    expect(layout.groups[1]!.tiles[0]!.x).toBe(14);
+    expect(shelfLayoutFor([{ key: 'e', label: '', items: [] }], SIZES).width).toBe(0);
+  });
+
   it('is empty with no groups', () => {
     expect(shelfLayoutFor([], SIZES).width).toBe(0);
   });
