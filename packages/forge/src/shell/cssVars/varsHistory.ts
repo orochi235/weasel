@@ -66,11 +66,9 @@ export function useVarsHistory(state: VarsState, apply: (from: VarsState, to: Va
     ahead.current = to;
     latestApply.current(from, to);
   };
+  const previews = usePreviews(current, emit);
   const swap = (before: VarsState, after: VarsState, coalesceKey?: string) =>
     ops.swap({ name: SWAP, label: 'edit vars', before, after, emit, ...(coalesceKey !== undefined ? { coalesceKey } : {}) });
-
-  // The state before the previews since the last commit, which that commit's step goes back to.
-  const unpreviewed = useRef<VarsState | null>(null);
 
   // Set while a commit after the tick's first applies, which merges into it whatever the window is.
   const sameTick = useRef(false);
@@ -113,8 +111,7 @@ export function useVarsHistory(state: VarsState, apply: (from: VarsState, to: Va
           tick.current = null;
         });
       }
-      const from = unpreviewed.current ?? current();
-      unpreviewed.current = null;
+      const from = previews.take() ?? current();
       try {
         history.applyOps([swap(from, next, tick.current)], 'edit vars');
       } finally {
@@ -122,24 +119,17 @@ export function useVarsHistory(state: VarsState, apply: (from: VarsState, to: Va
       }
       keep();
     },
-    preview(next) {
-      unpreviewed.current ??= current();
-      emit(next);
-    },
-    cancel() {
-      const from = unpreviewed.current;
-      unpreviewed.current = null;
-      if (from) emit(from);
-    },
+    preview: previews.preview,
+    cancel: previews.cancel,
     step(to) {
-      unpreviewed.current = null;
+      previews.take();
       history[to]();
       keep();
     },
     canUndo: history.canUndo(),
     canRedo: history.canRedo(),
     reset(next) {
-      unpreviewed.current = null;
+      previews.take();
       emit(next);
       history.clear();
       store(null);
@@ -170,5 +160,27 @@ export function useVarsHistory(state: VarsState, apply: (from: VarsState, to: Va
     canUndo: own.canUndo,
     canRedo: own.canRedo,
     reset: (next) => acting().reset(next),
+  };
+}
+
+/** Previews put in force by `emit`, and the state from before them, which the next commit's step goes back to. */
+function usePreviews(current: () => VarsState, emit: (to: VarsState) => void) {
+  const before = useRef<VarsState | null>(null);
+  const take = (): VarsState | null => {
+    const was = before.current;
+    before.current = null;
+    return was;
+  };
+  return {
+    /** The state from before the previews, letting go of it; null where none was previewed. */
+    take,
+    preview(next: VarsState) {
+      before.current ??= current();
+      emit(next);
+    },
+    cancel() {
+      const was = take();
+      if (was) emit(was);
+    },
   };
 }

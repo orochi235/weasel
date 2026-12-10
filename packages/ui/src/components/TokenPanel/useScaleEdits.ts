@@ -63,7 +63,7 @@ export interface ScaleEditArgs extends ScaleDragCallbacks {
  * it writes is a preview, and its end commits what the previews left, once; without it, each write is a commit.
  */
 export function useScaleEdits(a: ScaleEditArgs) {
-  const { group, tokens, amounts, thumbs, unit, round, finest, generator, onChange, onScaleChange, onInput, onScaleInput, onCancel } = a;
+  const { tokens, amounts, thumbs, unit, round, finest, generator, onScaleChange, onCancel } = a;
   const factors = generator?.rule.kind === 'factors' && onScaleChange ? generator.rule.factors : null;
   // What the gesture began from, so Escape can put back each step it wrote and the rule it refit.
   const pressed = useRef<Gesture | null>(null);
@@ -82,15 +82,7 @@ export function useScaleEdits(a: ScaleEditArgs) {
     refit: false,
     sent: new Map(),
   });
-  // Where a gesture's writes go: a preview where the host takes one, else a commit.
-  const put = (was: Gesture, name: string, value: string | null) => {
-    was.sent.set(name, value);
-    (onInput ?? onChange)(name, value);
-  };
-  const putRule = (was: Gesture, scale: TokenScale) => {
-    was.rule = scale;
-    (onInput ? onScaleInput : onScaleChange)?.(group, scale);
-  };
+  const { put, putRule } = sender(a);
   // Each named step as the gesture found it: its override dropped, or its own put back.
   const restore = (was: Gesture, names: Iterable<string>) => {
     for (const name of names) {
@@ -165,17 +157,10 @@ export function useScaleEdits(a: ScaleEditArgs) {
     if (was.refit) restoreRule(was);
     onCancel?.();
   };
-  // The previews a gesture left, committed once: its rule first, since a host regenerates the steps from it, then each
-  // step it left other than as it found it.
   const end = () => {
     const was = pressed.current;
     pressed.current = null;
-    if (!was || !onInput) return;
-    if (was.rule && was.generator && !deepEqual(was.rule, was.generator)) onScaleChange?.(group, was.rule);
-    for (const [name, value] of was.sent) {
-      const entry = was.steps.get(name)?.entry;
-      if (!entry || value !== (entry.overridden ? entry.value : null)) onChange(name, value);
-    }
+    if (was && onInput) settle(a, was);
   };
   return {
     /** Start a gesture from the steps as they stand. */
@@ -190,3 +175,26 @@ export function useScaleEdits(a: ScaleEditArgs) {
   };
 }
 
+/** Where a gesture's writes go: a preview where the host takes one, else a commit; each noted on the gesture. */
+function sender({ group, onChange, onScaleChange, onInput, onScaleInput }: ScaleEditArgs) {
+  return {
+    put: (was: Gesture, name: string, value: string | null) => {
+      was.sent.set(name, value);
+      (onInput ?? onChange)(name, value);
+    },
+    putRule: (was: Gesture, scale: TokenScale) => {
+      was.rule = scale;
+      (onInput ? onScaleInput : onScaleChange)?.(group, scale);
+    },
+  };
+}
+
+/** The previews gesture `was` left, committed once: its rule first, since a host regenerates the steps from it, then
+ *  each step it left other than as it found it. */
+function settle({ group, onChange, onScaleChange }: ScaleEditArgs, was: Gesture): void {
+  if (was.rule && was.generator && !deepEqual(was.rule, was.generator)) onScaleChange?.(group, was.rule);
+  for (const [name, value] of was.sent) {
+    const entry = was.steps.get(name)?.entry;
+    if (!entry || value !== (entry.overridden ? entry.value : null)) onChange(name, value);
+  }
+}
