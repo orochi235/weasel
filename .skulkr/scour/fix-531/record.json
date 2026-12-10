@@ -1,0 +1,75 @@
+{
+ "run": 531,
+ "area": "ui.components.LayerList",
+ "commit": "eb5e3bb8b3dc9b87e1c7eb46607babb2609334ea",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T01:34:43.266Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "eb5e3bb8b3dc9b87e1c7eb46607babb2609334ea",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/LayerList/layerTree.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 7095aa3d8f (guided)",
+     "sha": "7095aa3d8f"
+    }
+   ],
+   "commits": 16,
+   "branch": "scour530-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 36,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3224,
+     "total": 3224
+    },
+    "gui": true,
+    "tip": "23e62637d5fa613e667d38e6715855acc23e603e"
+   },
+   "repairs": 0,
+   "costUsd": 0.323376925,
+   "minutes": 12.844633333333332,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 530,
+   "area": "ui.components.ItemList"
+  },
+  {
+   "run": 531,
+   "area": "ui.components.LayerList"
+  },
+  {
+   "run": 532,
+   "area": "ui.components.Menu"
+  },
+  {
+   "run": 533,
+   "area": "ui.components.MenuBar"
+  },
+  {
+   "run": 534,
+   "area": "ui.components.MotifFrame_1"
+  }
+ ]
+}
