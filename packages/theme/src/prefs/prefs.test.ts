@@ -222,6 +222,11 @@ describe('themePrefsReferences', () => {
     expect(refer(' var( --wzl-gray-50 ) ')).toEqual({ property: '--wzl-gray-50', path: 'gray.gray-50' });
   });
 
+  it('reads var() in any case, and comments where CSS takes whitespace', () => {
+    expect(refer('VAR(--wzl-gray-50)')).toEqual({ property: '--wzl-gray-50', path: 'gray.gray-50' });
+    expect(refer('var(/* frame */ --wzl-border /* keep in sync */)')).toEqual({ property: '--wzl-border', path: 'border.border' });
+  });
+
   it('reads a property that is no token of the theme as a reference with no leaf', () => {
     expect(refer(LEAVES.get('button.button-surface')!.default)).toEqual({ property: '--btn-glass' });
   });
