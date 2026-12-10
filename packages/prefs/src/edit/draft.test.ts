@@ -94,6 +94,15 @@ describe('a schema draft', () => {
     expect(nodeAt(opened!.schema, 'view/snap')).toMatchObject({ name: 'Stick', encoding: enc });
   });
 
+  it('reopens against a source whose metadata holds a bigint, the bigint kept', () => {
+    const held = new Map<string, string>();
+    const storage = { getItem: (k: string) => held.get(k) ?? null, setItem: (k: string, v: string) => void held.set(k, v), removeItem: (k: string) => void held.delete(k) };
+    const source = setAttribute(SOURCE, 'view/cut', 'meta', { externalId: 123n });
+    writeLocal('k', { savedAt: 5, schema: packDraft(setAttribute(source, 'view/cut', 'name', 'Trim'), source), source: packDraft(source, source) }, storage);
+    const opened = openDraft('k', source, storage);
+    expect(nodeAt(opened!.schema, 'view/cut')).toMatchObject({ name: 'Trim', meta: { externalId: 123n } });
+  });
+
   describe('with its steps', () => {
     const a = setAttribute(SOURCE, 'view/snap', 'name', 'One');
     const b = setAttribute(a, 'view/snap', 'name', 'Two');

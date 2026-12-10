@@ -1,7 +1,7 @@
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { isPrefLeaf, type PrefAction, type PrefGroup } from '../index';
 import { minOf } from '@weasel-js/geom';
-import { actionLeaf, actionLeafKey, type SchemaAction } from './actionLeaves';
+import { actionLeaf, actionLeafKey, liveActionsFor, type SchemaAction } from './actionLeaves';
 import { childrenOf, joinPath, keyOf, nodeAt, outermost, parentPath, removeNode, uniqueKey, type ChildMap, type SchemaNode } from './schemaEdit';
 import { editChildren, insertAt } from './schemaTree';
 
@@ -96,10 +96,11 @@ export function keyTails(catalog: PrefGroup): Map<string, string> {
 
 /**
  * `catalog` with the nodes at `paths` taken out of it, as far as each can be: a group gives what it holds to the
- * group above it, where it sat, and a pref goes only if it fires none of `live`, since every registered action
- * stays listed. `catalog` itself where nothing goes.
+ * group above it, where it sat, and a pref goes only if it fires none of the registered `keys`, nor the bare id of
+ * one, since every registered action stays listed. `catalog` itself where nothing goes.
  */
-export function dissolve(catalog: PrefGroup, paths: readonly string[], live: ReadonlySet<string>): PrefGroup {
+export function dissolve(catalog: PrefGroup, paths: readonly string[], keys: ReadonlySet<string>): PrefGroup {
+  const live = liveActionsFor(keys);
   return outermost(paths).reduce((root, path) => {
     const node = nodeAt(root, path);
     if (!node) return root;

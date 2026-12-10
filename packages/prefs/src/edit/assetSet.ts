@@ -95,11 +95,13 @@ export interface AssetSet {
 const NO_DIALOG: SchemaRoot = { name: '', children: {} };
 
 /**
- * The root a layout's pointers name settings in, which holds none where the asset set has no such dialog.
- * `undefined` for a dialog, whose aliases are of its own settings.
+ * The root a layout's pointers name settings in, which holds none where the asset set has no such dialog, an asset of
+ * another kind under that id included. `undefined` for a dialog, whose aliases are of its own settings.
  */
 export function overOf(assetSet: AssetSet, asset: Asset): SchemaRoot | undefined {
-  return asset.kind === 'layout' ? assetOf(assetSet, asset.over)?.root ?? NO_DIALOG : undefined;
+  if (asset.kind !== 'layout') return undefined;
+  const over = assetOf(assetSet, asset.over);
+  return over?.kind === 'schema' ? over.root : NO_DIALOG;
 }
 
 /** The asset `id` names, or `undefined`. */

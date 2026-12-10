@@ -16,5 +16,8 @@ export function pathsIn(assetId: string, scoped: readonly string[]): string[] {
   });
 }
 
-/** `key` for the asset `assetId`: what the editor stores of one asset's view beside the draft. */
-export const scopedKey = (key: string, assetId: string): string => (named(assetId) ? `${key}:${assetId}` : key);
+/**
+ * `key` for the asset `assetId`: what the editor stores of one asset's view beside the draft. The id is escaped after
+ * an `@`, so no asset's key is another's, nor a lone schema's under a longer `key`.
+ */
+export const scopedKey = (key: string, assetId: string): string => (named(assetId) ? `${key}@${encodeURIComponent(assetId)}` : key);

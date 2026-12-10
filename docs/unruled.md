@@ -5517,3 +5517,10 @@ Calls the lanes made without a ruling:
 - 2026-12-10 (question, not fixed): should the menu's Zoom in and Zoom out read as disabled at the camera's limit, as
   the header's do? They share `lab.zoom`'s `enabled` with Mod+= and Mod+-, so those keys would pass to the browser's
   page zoom there, which Mod+0, the lab's actual-size reset, could not undo (labkit.lab.page D14).
+
+## Audit scour fix 707 (2026-12-10): prefs defaults, asset drafts, and conditions
+
+- 2026-12-10 (the fixer's call): an asset-set draft reopened on a moved source drops each undo or redo step, and every step
+  beyond it, in which one asset changed when saved but carries to no change now while another asset still changes,
+  rather than keeping a step that would undo a layout alias without the dialog rename it followed
+  (prefs.edit.assets D23).

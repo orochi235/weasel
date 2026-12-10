@@ -107,6 +107,11 @@ describe('dissolve', () => {
     expect(dissolve(catalog, ['edit/editUndo', 'viewSnap'], live)).toBe(catalog);
   });
 
+  it('leaves a pref firing a bare id whose variants are registered, as deadActionPaths keeps it live', () => {
+    const align = group('Actions', { align: actionLeaf({ key: 'align', label: 'Align' }) });
+    expect(dissolve(align, ['align'], new Set(['align:left', 'align:right']))).toBe(align);
+  });
+
   it('keeps a lifted pref’s key off the ones already there', () => {
     const clash = group('Actions', { editUndo: actionLeaf(SNAP), edit: group('Edit', { editUndo: actionLeaf(UNDO) }) });
     expect(Object.keys(dissolve(clash, ['edit'], live).children)).toEqual(['editUndo', 'editUndo2']);

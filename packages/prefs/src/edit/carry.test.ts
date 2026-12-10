@@ -42,6 +42,15 @@ describe('carrying edits onto a changed source', () => {
     expect(out.children.a.min).toBe(0.2);
   });
 
+  it('keeps a row the reader inserted where they put it when the source added one of that key elsewhere', () => {
+    const from = { general: { name: 'General' }, advanced: { name: 'Advanced' } };
+    const mine = { general: { name: 'General' }, shortcuts: { name: 'Mine' }, advanced: { name: 'Advanced' } };
+    const to = { general: { name: 'General' }, advanced: { name: 'Advanced' }, shortcuts: { name: 'Theirs' } };
+    const out = carry(mine, from, to) as typeof mine;
+    expect(Object.keys(out)).toEqual(['general', 'shortcuts', 'advanced']);
+    expect(out.shortcuts.name).toBe('Mine');
+  });
+
   it('takes a list whole from whichever side changed it', () => {
     expect(carry({ o: [1, 2] }, { o: [1, 2] }, { o: [1, 2, 3] })).toEqual({ o: [1, 2, 3] });
     expect(carry({ o: [2, 1] }, { o: [1, 2] }, { o: [1, 2, 3] })).toEqual({ o: [2, 1] });

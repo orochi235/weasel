@@ -70,6 +70,13 @@ describe('a condition as a flow', () => {
     expect(paths({ not: { all: [] } })).toEqual(['start>never:0']);
   });
 
+  it('draws a route through a not that meets no test as a box of the not, which then leads nowhere', () => {
+    const flow = flowOf({ not: { any: [{ all: [] }, grid] } });
+    expect(flow.clusters).toEqual([{ id: 'not:0', members: ['test:0.not.1', 'always:0'], label: 'not' }]);
+    expect(lines({ not: { any: [{ all: [] }, grid] } }, 'always:0')).toEqual(['always']);
+    expect(flow.edges.map((e) => `${e.from}>${e.to}`)).toEqual(['start>not:0']);
+  });
+
   it('says what the condition decides in its last box', () => {
     expect(prefConditionFlow(grid, SCHEMA, { holds: 'shown' }).nodes.at(-1)).toEqual({ id: 'end', lines: ['shown'], outline: 'stadium' });
   });

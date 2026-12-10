@@ -19,6 +19,13 @@ describe('assetScope', () => {
     expect(pathsIn(LONE_SCHEMA_ID, ['view/grid'])).toEqual(['view/grid']);
     expect(pathsIn('code', ['view/grid'])).toEqual([]);
     expect(scopedKey('draft:folds', LONE_SCHEMA_ID)).toBe('draft:folds');
-    expect(scopedKey('draft:folds', 'code')).toBe('draft:folds:code');
+    expect(scopedKey('draft:folds', 'code')).toBe('draft:folds@code');
+  });
+
+  it('keeps one editor’s asset keys apart from another’s whose draft key runs on into an asset id', () => {
+    const lone = scopedKey('workspace:folds:dialog:folds', LONE_SCHEMA_ID);
+    expect(scopedKey('workspace:folds', 'dialog:folds')).not.toBe(lone);
+    expect(scopedKey('w:folds', 'folds')).not.toBe(scopedKey('w:folds:folds', LONE_SCHEMA_ID));
+    expect(scopedKey('a:folds', 'b@c')).not.toBe(scopedKey('a:folds@b', 'c'));
   });
 });

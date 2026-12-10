@@ -1,7 +1,7 @@
 import type { PrefGroup } from '@weasel-js/prefs';
 import { describe, expect, it } from 'vitest';
 import { pointer } from '../testing/editAssetSet';
-import { headingOf, withRoots, type LayoutAsset, type SchemaAsset } from './assetSet';
+import { bundlesAsset, headingOf, overOf, withRoots, type LayoutAsset, type SchemaAsset } from './assetSet';
 
 const layout = (root: PrefGroup): LayoutAsset => ({ id: 'l', label: 'L', kind: 'layout', over: 's', root });
 const menu = (children: PrefGroup['children'] = {}): PrefGroup => ({ name: 'Edit', as: 'menu', children });
@@ -35,5 +35,14 @@ describe('withRoots', () => {
   it('hands back the step itself where the host has said nothing since', () => {
     const stepped = { assets: [layout(menu())] };
     expect(withRoots({ assets: [layout(menu({ copy: pointer('copy') }))] }, stepped)).toBe(stepped);
+  });
+});
+
+describe('overOf', () => {
+  it('gives a layout no settings to point at where the asset of the id it names is bundles, not a dialog', () => {
+    const bundles = bundlesAsset('s', 'S', []);
+    const over = overOf({ assets: [bundles, layout(menu())] }, layout(menu()));
+    expect(over).not.toBe(bundles.root);
+    expect(over).toEqual({ name: '', children: {} });
   });
 });
