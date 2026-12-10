@@ -2,6 +2,9 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { Input } from './Input';
+import { Field } from '../Field/Field';
+import { Select } from '../Select/Select';
+import { renderWithIcons } from '../../testing/withIcons';
 
 describe('Input', () => {
   it('renders label associated with the input', () => {
@@ -73,6 +76,15 @@ describe('Input', () => {
     );
     expect(screen.getByTestId('lead').textContent).toBe('$');
     expect(screen.getByTestId('trail').textContent).toBe('px');
+  });
+
+  it('keeps its field label on its text box when an adornment holds a labeled control', () => {
+    renderWithIcons(
+      <Field label="Width">
+        <Input trailingAdornment={<Select label="Unit" options={[{ value: 'px', label: 'px' }]} />} />
+      </Field>,
+    );
+    expect(screen.getByText('Width')).toHaveAttribute('for', screen.getByRole('textbox').id);
   });
 
   it('draws no adornment slot for an adornment that renders nothing', () => {
