@@ -172,6 +172,28 @@ describe('startFrame', () => {
     expect(of('answers').at(-1)?.answers.hidden).toEqual(['label']);
   });
 
+  it('answers again under the same config after a show-if predicate threw once', async () => {
+    let throws = true;
+    const flaky: LoadedStory = {
+      ...counter,
+      config: f.schema({
+        label: f.string('clicks').showIf(() => {
+          if (!throws) return true;
+          throws = false;
+          throw new Error('not ready');
+        }),
+      }),
+    };
+    const { shell, of } = start(flaky);
+    shell.send(init);
+    await flush();
+    expect(of('fault')).toEqual([expect.objectContaining({ message: 'not ready' })]);
+    expect(of('answers')).toEqual([]);
+    shell.send({ type: 'state', state: { n: 1 } });
+    await flush();
+    expect(of('answers').at(-1)?.answers.configKey).toBe(stableStringify(init.config));
+  });
+
   it('answers hidden paths from the story schema', async () => {
     const { shell, of } = start(counter);
     shell.send(init);

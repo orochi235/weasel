@@ -85,11 +85,15 @@ export function createStorySession({
         onError={(error) => send(fault('render', error, at))}
       />,
     );
+    if (configKey(config) !== answeredKey) answer();
+  };
+
+  // The key is marked answered only once the answers exist: a predicate that throws leaves the next input to ask again.
+  const answer = () => {
     const key = configKey(config);
-    if (key !== answeredKey) {
-      answeredKey = key;
-      send({ type: 'answers', answers: { configKey: key, ...answerSchema(story.config, config) } });
-    }
+    const answers = answerSchema(story.config, config);
+    answeredKey = key;
+    send({ type: 'answers', answers: { configKey: key, ...answers } });
   };
 
   // Input from the trial commits synchronously, so `rendered` and the vars report describe the story it produced. A
@@ -113,9 +117,7 @@ export function createStorySession({
   };
 
   const offStale = story.onAnswersStale?.(() => {
-    if (!initialized) return;
-    answeredKey = configKey(config);
-    send({ type: 'answers', answers: { configKey: answeredKey, ...answerSchema(story.config, config) } });
+    if (initialized) answer();
   });
 
   return {
