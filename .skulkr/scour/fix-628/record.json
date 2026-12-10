@@ -1,0 +1,118 @@
+{
+ "run": 628,
+ "area": "diagram-formats.mermaid.charts",
+ "commit": "963d0442798d211e89f5e246e4bafd5d7c02ef74",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 4,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T04:50:50.478Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "963d0442798d211e89f5e246e4bafd5d7c02ef74",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/kanban/read.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/mindmap/write.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/radar/parse.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/sankey/read.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed b434633bad (guided)",
+     "sha": "b434633bad"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 1868115329 (guided)",
+     "sha": "1868115329"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 144a5924dc (guided)",
+     "sha": "144a5924dc"
+    },
+    {
+     "id": "D1",
+     "verdict": "not fixed",
+     "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 18,
+   "branch": "scour624-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 40,
+    "testFiles": {
+     "failed": 0,
+     "passed": 103,
+     "total": 103
+    },
+    "gui": true,
+    "tip": "23ebce3073e1bddcd2cb496d98e687bd182395ee"
+   },
+   "repairs": 0,
+   "costUsd": 1.89357605,
+   "minutes": 14.40835,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 624,
+   "area": "diagram-formats.dot"
+  },
+  {
+   "run": 625,
+   "area": "diagram-formats.drawXml"
+  },
+  {
+   "run": 626,
+   "area": "diagram-formats.mermaid.architecture"
+  },
+  {
+   "run": 627,
+   "area": "diagram-formats.mermaid.c4Class"
+  },
+  {
+   "run": 628,
+   "area": "diagram-formats.mermaid.charts"
+  },
+  {
+   "run": 629,
+   "area": "diagram-formats.mermaid.common"
+  }
+ ]
+}
