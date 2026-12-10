@@ -292,6 +292,13 @@ describe('onPath constraints', () => {
     expect(r.points[0].y).toBeCloseTo(0, 4);
   });
 
+  it('slides an anchor off the end of a straight segment to meet another constraint', () => {
+    const pts = [P(20, 0), P(0, 0), P(10, 0), P(5, 0)];
+    const r = solveConstraints(pts, [ON, { kind: 'coincident', anchors: [0, 3] }, ...ENDS, { kind: 'fixed', anchor: 3 }], { held: [0] });
+    expect(r.converged).toBe(true);
+    expect(dist(r.points[0], P(5, 0))).toBeLessThan(1e-4);
+  });
+
   it('is unsatisfied off its segment and satisfied on it', () => {
     expect(unsatisfiedConstraints(curve(), [ON])).toEqual([0]);
     const on = curve();
