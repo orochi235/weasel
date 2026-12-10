@@ -87,6 +87,13 @@ describe('Input', () => {
     expect(screen.getByText('Width')).toHaveAttribute('for', screen.getByRole('textbox').id);
   });
 
+  it('focuses its text box on a press in the frame around it', () => {
+    render(<Input label="Name" trailingAdornment={<span>px</span>} />);
+    const input = screen.getByLabelText('Name');
+    fireEvent.pointerDown(input.parentElement!);
+    expect(input).toHaveFocus();
+  });
+
   it('draws no adornment slot for an adornment that renders nothing', () => {
     const show = false;
     const { container } = render(

@@ -1,4 +1,5 @@
-import { forwardRef, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
+import { forwardRef, type InputHTMLAttributes, type PointerEvent, type ReactNode, type Ref } from 'react';
+import { useObjectRef } from 'react-aria';
 import {
   TextField,
   Label,
@@ -72,6 +73,13 @@ export const Input = forwardRef(function Input(
     ...textFieldProps
   } = hold.rest;
   const sized = useFieldSizeClass(size, className);
+  const input = useObjectRef(ref);
+  // The frame's padding and the space around the text box are the field too: a press there edits the text.
+  const pressFrame = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.target !== e.currentTarget || !input.current) return;
+    e.preventDefault();
+    input.current.focus();
+  };
   const field = useRacField({ id: textFieldProps.id, 'aria-label': textFieldProps['aria-label'], 'aria-labelledby': textFieldProps['aria-labelledby'], 'aria-describedby': hold.rac['aria-describedby'], invalid, required, labeled: shows(label) });
 
   return hold.wrap(
@@ -83,9 +91,9 @@ export const Input = forwardRef(function Input(
       className={fieldRootClass({ orientation, className: sized })}
     >
       {shows(label) && <Label className={f.label}>{label}</Label>}
-      <div className={`${f.frame} ${s.frame}`}>
+      <div className={`${f.frame} ${s.frame}`} onPointerDown={pressFrame}>
         {shows(leadingAdornment) && <Adornment>{leadingAdornment}</Adornment>}
-        <RACInput ref={ref} enterKeyHint={enterKeyHint} autoCapitalize={autoCapitalize} placeholder={mixed ? MIXED_HINT : placeholder} />
+        <RACInput ref={input} enterKeyHint={enterKeyHint} autoCapitalize={autoCapitalize} placeholder={mixed ? MIXED_HINT : placeholder} />
         {shows(trailingAdornment) && <Adornment>{trailingAdornment}</Adornment>}
       </div>
       <FieldFoot description={description} errorMessage={errorMessage} />
