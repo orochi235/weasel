@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { LabShell } from './LabShell';
 import { currentPage, extensionlessHref, LabSwitcher } from './LabSwitcher';
@@ -124,6 +124,24 @@ describe('currentPage', () => {
       render(<LabSwitcher title="Registry" pages={ROUTES} />);
       open2('Registry');
       expect(screen.getByRole('menuitem', { name: 'Registry' })).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
+  });
+
+  it('follows the hash when it changes under a switcher already open', () => {
+    window.history.replaceState(null, '', '/app/#/dev/registry');
+    try {
+      render(<LabSwitcher title="Registry" pages={ROUTES} />);
+      act(() => {
+        window.history.replaceState(null, '', '/app/#/dev/tools');
+        window.dispatchEvent(new HashChangeEvent('hashchange'));
+      });
+      open2('Registry');
+      expect(screen.getByRole('menuitem', { name: 'Tools' })).toHaveAttribute(
         'aria-current',
         'page',
       );

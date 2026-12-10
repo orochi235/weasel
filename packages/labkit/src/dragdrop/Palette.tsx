@@ -20,7 +20,10 @@ export function Palette({ items, onDragStart, onPlace, className }: PaletteProps
           key={item.id}
           className="lk-palette__item"
           onPointerDown={(e) => {
+            // Canceling the press keeps the browser's own drag and text selection out, and its focus too, so focus
+            // is moved here by hand: Enter then places the item clicked, not the control focused before.
             e.preventDefault();
+            e.currentTarget.focus({ preventScroll: true });
             onDragStart(item, e);
           }}
           // A click with no pointer behind it (`detail` 0) is the keyboard's.

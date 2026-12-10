@@ -7,10 +7,10 @@ import type { SurfaceHandle } from '../surface/useTiledSurface';
 import { useLightboxLayers } from './LightboxLayers';
 import { inertOutside, liftStack } from './modal';
 
-/** The open lightboxes, oldest first. Escape closes only the last: with one
+/** The lightboxes open in each document, oldest first. Escape closes only the last: with one
  *  open inside another, every one hears the key on the document, and the outer
- *  one, listening longest, would hear it first. */
-const openOrder: object[] = [];
+ *  one, listening longest, would hear it first. A lightbox in a frame is its own document's. */
+const openOrderOf = createPart((_doc: Document): object[] => []);
 
 /** The scopes open lightboxes set on each surface, oldest first. A surface has one scope slot, so closing a
  *  lightbox hands it to the newest one still open rather than clearing it. */
@@ -52,13 +52,13 @@ export function useLightboxModal(
     const stack = [...layers.below, el, ...layers.above].filter(
       (layer): layer is HTMLElement => layer !== null,
     );
-    const focused = document.activeElement;
+    const focused = el.ownerDocument.activeElement;
     const unlift = liftStack(stack, el);
     const release = inertOutside(stack);
     // A shared buffer lifted with this one must stop painting every other tile
     // over it. A tile inside a lifted layer came along too, so it stays.
     const unscope = surface ? pushScope(surface, stack) : undefined;
-    if (focused instanceof HTMLElement && focused !== document.activeElement && focused.isConnected)
+    if (focusable(focused) && focused !== el.ownerDocument.activeElement && focused.isConnected)
       focused.focus({ preventScroll: true });
     return () => {
       unscope?.();
@@ -85,8 +85,9 @@ export function useLightboxModal(
       if (target?.isConnected) target.focus({ preventScroll: true });
     };
     if (!expanded) return back();
-    if (!rootRef.current) return;
-    returnTo.current = document.activeElement as HTMLElement | null;
+    const el = rootRef.current;
+    if (!el) return;
+    returnTo.current = el.ownerDocument.activeElement as HTMLElement | null;
     focusOnOpen.current?.focus({ preventScroll: true });
     // Unmounting while open: nothing renders closed after this.
     return () => {
@@ -96,6 +97,8 @@ export function useLightboxModal(
 
   useEffect(() => {
     if (!expanded) return;
+    const doc = rootRef.current?.ownerDocument ?? document;
+    const openOrder = openOrderOf(doc);
     const me = {};
     openOrder.push(me);
     const onKey = (e: KeyboardEvent): void => {
@@ -103,10 +106,15 @@ export function useLightboxModal(
       e.preventDefault();
       setRef.current(false);
     };
-    document.addEventListener('keydown', onKey);
+    doc.addEventListener('keydown', onKey);
     return () => {
-      document.removeEventListener('keydown', onKey);
+      doc.removeEventListener('keydown', onKey);
       openOrder.splice(openOrder.indexOf(me), 1);
     };
-  }, [expanded, setRef]);
+  }, [expanded, setRef, rootRef]);
+}
+
+/** Whether `node` takes focus, from any document: `instanceof HTMLElement` answers false for one in a frame. */
+function focusable(node: Element | null): node is HTMLElement | SVGElement {
+  return node !== null && typeof (node as Partial<HTMLElement>).focus === 'function';
 }

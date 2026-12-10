@@ -16,7 +16,7 @@ export function withDragFeedback(
   return [
     ...layers,
     {
-      id: '__lk_drag_feedback',
+      id: feedbackIdFor(layers),
       visible: true,
       render: (ctx) => {
         const el = host.current;
@@ -34,4 +34,11 @@ export function withDragFeedback(
       },
     },
   ];
+}
+
+/** A layer id none of `layers` holds, so the ring never shares a canvas with an instrument's own layer. */
+function feedbackIdFor(layers: readonly CanvasLayerDescriptor[]): string {
+  let id = '__lk_drag_feedback';
+  while (layers.some((l) => l.id === id)) id = `_${id}`;
+  return id;
 }

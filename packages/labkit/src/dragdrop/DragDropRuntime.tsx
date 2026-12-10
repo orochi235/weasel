@@ -22,7 +22,7 @@ import {
 } from 'react';
 import { CameraContext } from '../canvas/CameraInput';
 import { frameLocalToWorld } from '../canvas/cameraView';
-import { hostBox } from '../canvas/hostBox';
+import { layoutSize } from '../canvas/hostBox';
 import type { WorldFrame } from '../canvas/worldSpec';
 import type { DragDropCapability, DragFeedback, PaletteItem, Point } from '../instrument/types';
 import { DragGhost } from './DragGhost';
@@ -67,8 +67,9 @@ export interface UseDragDropResult {
 
 /** What the drop action calls back into the hook with, in the instrument's world. */
 interface DropSink {
-  /** Whether `item` is the one this hook's own palette is carrying: a canvas takes only its own palette's drags. */
-  carries(item: unknown): item is PaletteItem;
+  /** The item a carry's `value` stands for when it is this hook's own live drag, else `null`: a canvas takes only its
+   *  own palette's drags. */
+  carried(value: unknown): PaletteItem | null;
   over(world: Point | null): void;
   drop(world: Point, item: PaletteItem): void;
 }
@@ -96,9 +97,16 @@ export function useDragDrop<TS, TC>({
   /** Where the carry is over the canvas, for the next frame's probe. */
   const pendingWorld = useRef<Point | null>(null);
   const carryRef = useRef<Carry | null>(null);
+  /** What the live carry holds as its value: a copy of the item, so two drags of one item are never taken for each
+   *  other. */
+  const carriedRef = useRef<PaletteItem | null>(null);
   const liveRef = useLatest({ capability, state, config, setState, emit });
   /** The world point at the center of the view, set by the mounted `target`. */
   const centerRef = useRef<(() => Point | null) | null>(null);
+
+  /** The state this hook's last drop produced, and the state it was made from: what a drop made since the last render
+   *  checks against, since `state` has not caught up with it yet. */
+  const droppedRef = useRef<{ from: TS; to: TS } | null>(null);
 
   const update = useCallback((next: DragState | null) => {
     dragRef.current = next;
@@ -117,7 +125,8 @@ export function useDragDrop<TS, TC>({
 
   const sink = useMemo<DropSink>(
     () => ({
-      carries: (item): item is PaletteItem => item != null && dragRef.current?.item === item,
+      carried: (value) =>
+        value != null && value === carriedRef.current ? (dragRef.current?.item ?? null) : null,
       over: (world) => {
         pendingWorld.current = world;
         if (world) {
@@ -130,11 +139,19 @@ export function useDragDrop<TS, TC>({
       },
       drop: (world, item) => {
         const live = liveRef.current;
+        const { capability, config } = live;
+        const refuses = (state: TS) =>
+          capability.onDragOver?.(world, item, state, config)?.ok === false;
+        const dropped = droppedRef.current;
         // Asked again where it lands: the last frame's answer may be for another spot.
-        if (live.capability.onDragOver?.(world, item, live.state, live.config)?.ok === false)
-          return;
+        if (refuses(dropped?.from === live.state ? dropped.to : live.state)) return;
         live.emit('canvas.itemAdded');
-        live.setState((prev) => live.capability.onDrop(world, item, prev, live.config));
+        live.setState((prev) => {
+          if (refuses(prev)) return prev;
+          const to = capability.onDrop(world, item, prev, config);
+          droppedRef.current = { from: live.state, to };
+          return to;
+        });
       },
     }),
     [frameLoop, liveRef, update],
@@ -144,6 +161,7 @@ export function useDragDrop<TS, TC>({
     pendingWorld.current = null;
     frameLoop.cancel();
     carryRef.current = null;
+    carriedRef.current = null;
     update(null);
   }, [frameLoop, update]);
 
@@ -157,10 +175,12 @@ export function useDragDrop<TS, TC>({
         screenPos: { x: e.clientX, y: e.clientY },
         feedback: null,
       });
+      const value = { ...item };
+      carriedRef.current = value;
       carryRef.current = startCarry(
         e.currentTarget,
         e,
-        { type: PALETTE_CARRY_TYPE, value: item },
+        { type: PALETTE_CARRY_TYPE, value },
         {
           onMove: (ev) => {
             const current = dragRef.current;
@@ -183,6 +203,12 @@ export function useDragDrop<TS, TC>({
     },
     [sink],
   );
+
+  // Feedback answers for the state and config it was asked under: a change to either asks again where the carry is.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a probe reads them through liveRef; they are its triggers.
+  useEffect(() => {
+    if (dragRef.current && pendingWorld.current) frameLoop.request();
+  }, [capability, state, config, frameLoop]);
 
   useEffect(() => () => carryRef.current?.cancel(), []);
 
@@ -208,8 +234,8 @@ function paletteDropAction(sink: DropSink, frame: () => WorldFrame | undefined):
     invoker: {
       timing: 'ongoing',
       start: (ctx) => {
-        const item = ctx.carry?.value;
-        if (!sink.carries(item)) return {};
+        const item = sink.carried(ctx.carry?.value);
+        if (!item) return {};
         sink.over(world(ctx));
         return {
           onMove: (c) => sink.over(world(c)),
@@ -240,9 +266,14 @@ function PaletteDropTarget({
   useEffect(() => {
     const at = (): Point | null => {
       const cam = cameraRef.current;
-      const box = cam && hostBox(cam.element());
-      if (!cam || !box) return null;
-      const [x, y] = screenToWorld(box.width / 2, box.height / 2, viewToTransform(cam.view.get()));
+      // A collapsed canvas (`display: none`) has no view to find the center of.
+      const size = cam && layoutSize(cam.element());
+      if (!cam || !size) return null;
+      const [x, y] = screenToWorld(
+        size.width / 2,
+        size.height / 2,
+        viewToTransform(cam.view.get()),
+      );
       return frameLocalToWorld({ x, y }, cam.frame);
     };
     centerRef.current = at;
