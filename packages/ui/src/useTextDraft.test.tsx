@@ -59,30 +59,4 @@ describe('useTextDraft', () => {
     expect(result.current.shown).toBe('a');
     expect(onChange).not.toHaveBeenCalled();
   });
-
-  it('commits a draft still open when the field unmounts, once, and nothing after Escape', () => {
-    const onChange = vi.fn();
-    const open = renderHook(() => useTextDraft({ value: 'a', onChange }));
-    act(() => open.result.current.type('ab'));
-    open.unmount();
-    expect(onChange).toHaveBeenCalledExactlyOnceWith('ab');
-
-    onChange.mockClear();
-    const settled = renderHook(() => useTextDraft({ value: 'a', onChange }));
-    act(() => {
-      settled.result.current.type('ab');
-    });
-    act(() => {
-      settled.result.current.settle();
-      settled.unmount();
-    });
-    expect(onChange).toHaveBeenCalledExactlyOnceWith('ab');
-
-    onChange.mockClear();
-    const canceled = renderHook(() => useTextDraft({ value: 'a', onChange }));
-    act(() => canceled.result.current.type('ab'));
-    act(() => canceled.result.current.keyDown({ key: 'Escape', target: blurTarget }));
-    canceled.unmount();
-    expect(onChange).not.toHaveBeenCalled();
-  });
 });

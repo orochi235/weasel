@@ -20,8 +20,8 @@ export interface TextDraftTarget {
 /**
  * The text a field shows and how an edit to it lands: the draft shows while it
  * differs from `value`, `onInput` gets each keystroke, and the draft settles
- * through `onChange` on blur or Enter, once typing rests where it settles when
- * idle, and when the field unmounts. Escape cancels it: `onInput` gets back the value it last committed, then `onCancel` runs.
+ * through `onChange` on blur or Enter, and once typing rests where it settles when
+ * idle. Escape cancels it: `onInput` gets back the value it last committed, then `onCancel` runs.
  * `drop` discards the draft for a caller that has written it some other way.
  */
 export function useTextDraft(p: TextDraftTarget) {
@@ -49,12 +49,6 @@ export function useTextDraft(p: TextDraftTarget) {
   useEffect(() => {
     if (held) release.current();
   }, [held, release]);
-  // A field that unmounts mid-edit (a closing popover, a tab switch) commits its draft, as a blur would. `from` is
-  // cleared at once by a settle or an Escape, where the draft waits for a render.
-  const unmounted = useLatest(() => {
-    if (draft !== null && from.current !== null && draft !== from.current && !canceled.current) p.onChange(draft);
-  });
-  useEffect(() => () => unmounted.current(), [unmounted]);
   return {
     draft,
     shown: draft ?? value,
