@@ -23,6 +23,18 @@
    "minutes": 0.11678333333333334,
    "at": "2026-11-25T21:16:51.832Z",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.137834,
+   "minutes": 0.126,
+   "at": "2026-12-05T02:58:14.698Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 2
   }
  ],
  "defects": [
@@ -33,13 +45,43 @@
    "severity": "medium",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    2
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     2
+    ]
+   },
+   "scenario": "Switching to a wider font family at the same size leaves rendered text in the old row geometry and it overflows",
+   "cause": "relayout scheduled only on font size change",
+   "fix": [
+    "packages/diagram/src/theme/applyTheme.ts"
+   ],
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "Applying a theme to an existing scene carries only stroke color, width and dash into connectors, so existing connectors keep old markers/trim while new ones use the theme's",
+   "where": "packages/diagram/src/theme/themeWrites.ts:175",
+   "severity": "low",
+   "scenario": "Switching to a theme that disables arrows leaves existing connectors with arrows while newly built connectors follow the new setting",
+   "fix": [
+    "packages/diagram/src/theme/themeWrites.ts"
+   ],
+   "cause": "theme rewrite omits marker and trim fields used by edgeStrokeOf",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
     ]
    }
   }
- ]
+ ],
+ "lines": 1097
 }

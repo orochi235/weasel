@@ -1,0 +1,96 @@
+{
+ "run": 622,
+ "area": "diagram.theme",
+ "commit": "0c85b066ed1a492797ac1a4b939960a594bcf097",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 2,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T04:45:30.435Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "0c85b066ed1a492797ac1a4b939960a594bcf097",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/theme/applyTheme.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/theme/themeWrites.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 099fcda188 (guided)",
+     "sha": "099fcda188"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 89ab38e5a8 (guided)",
+     "sha": "89ab38e5a8"
+    }
+   ],
+   "commits": 13,
+   "branch": "scour617-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 32,
+    "testFiles": {
+     "failed": 0,
+     "passed": 370,
+     "total": 370
+    },
+    "gui": true,
+    "tip": "fb52c208ec14c94710f1aaaf6edee391e21ce585"
+   },
+   "repairs": 0,
+   "costUsd": 0.8549855384615387,
+   "minutes": 10.8425,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 617,
+   "area": "diagram.offPage"
+  },
+  {
+   "run": 618,
+   "area": "diagram.routing"
+  },
+  {
+   "run": 619,
+   "area": "diagram.sequence.authoring"
+  },
+  {
+   "run": 620,
+   "area": "diagram.sequence.layout"
+  },
+  {
+   "run": 621,
+   "area": "diagram.sequence.tools"
+  },
+  {
+   "run": 622,
+   "area": "diagram.theme"
+  },
+  {
+   "run": 623,
+   "area": "diagram.waypoints"
+  }
+ ]
+}
