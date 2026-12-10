@@ -160,7 +160,7 @@ export function useScaleEdits(a: ScaleEditArgs) {
   const end = () => {
     const was = pressed.current;
     pressed.current = null;
-    if (was && onInput) settle(a, was);
+    if (was && a.onInput) settle(a, was);
   };
   return {
     /** Start a gesture from the steps as they stand. */
