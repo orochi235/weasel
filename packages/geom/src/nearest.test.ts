@@ -171,6 +171,13 @@ describe('nearestOnPath', () => {
     expect(nearestOnPath(new Uint8Array(0), new Float64Array(0), 0, 0)).toBeNull();
     expect(nearestOnPath(Uint8Array.of(PATH_M), Float64Array.of(1, 1), 0, 0)).toBeNull();
   });
+
+  it('skips the close of a subpath that drew no segment', () => {
+    // M0 0 Z M100 100 L110 100: the first subpath is a lone point.
+    const hit = nearestOnPath(Uint8Array.of(PATH_M, PATH_Z, PATH_M, PATH_L), Float64Array.of(0, 0, 100, 100, 110, 100), 0, 0)!;
+    expect(hit.commandIndex).toBe(3);
+    expect([hit.x, hit.y]).toEqual([100, 100]);
+  });
 });
 
 describe('nearestOnSegment at either end of the double range', () => {
