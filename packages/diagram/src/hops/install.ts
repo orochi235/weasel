@@ -140,7 +140,8 @@ export function installHops<TPose>(scene: Scene<unknown, string, TPose>, opts: H
       h.polylines.delete(id);
     }
     h.order = order;
-    const freed = unlocked().filter((id) => h.polylines.has(id));
+    // One whose route went while it was locked is in `order` with no polyline, so it is written empty.
+    const freed = unlocked();
     if (boxes.length === 0 && freed.length === 0) return null;
     const affected = new Set([...dirty, ...freed]);
     for (const [id, points] of h.polylines) {
