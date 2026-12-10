@@ -96,6 +96,7 @@ export function KeyDiagram({
       ...(tint && { '--tint': tint }),
     } as CSSProperties;
     const under = underOf(mark);
+    const printed = keyLegendFromCode(key.code, legendOpts);
     return (
       <span
         key={id}
@@ -108,7 +109,7 @@ export function KeyDiagram({
         data-tinted={tint ? true : undefined}
         data-dimmed={mark?.dimmed || undefined}
       >
-        <KeyCap className={s.cap} label={key.label ?? keyLegendFromCode(key.code, legendOpts).label} font={font} fixed={width !== undefined} />
+        <KeyCap className={s.cap} label={key.label ?? printed.label} modifier={printed.modifier} font={font} fixed={width !== undefined} />
         {under === undefined ? null : <span className={s.caption}>{under}</span>}
       </span>
     );

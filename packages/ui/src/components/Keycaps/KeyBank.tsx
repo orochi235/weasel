@@ -37,7 +37,8 @@ export interface KeyBankProps {
 export function KeyBank({ children, wrap = false, spellings = KEY_SPELLINGS, minScale = KEY_MIN_SCALE, className }: KeyBankProps) {
   const ref = useRef<HTMLDivElement>(null);
   const fit = useFitScope(ref, { scale: { min: minScale, property: '--key-legend-scale' } });
-  const value = useMemo<KeyBankContextValue>(() => ({ wrap, spellings }), [wrap, spellings]);
+  const scale = fit.scale ?? null;
+  const value = useMemo<KeyBankContextValue>(() => ({ wrap, spellings, scale }), [wrap, spellings, scale]);
   return (
     <FitScope value={fit}>
       <KeyBankContext.Provider value={value}>

@@ -16,14 +16,17 @@ const AXIS = 13;
 export const defaultTicksFor = (span: number): number[] =>
   [1, ...Array.from({ length: Math.floor(span / 5) }, (_, i) => (i + 1) * 5)].filter((t) => t <= span);
 
-/** Where every tile, empty patch and label of a stack chart goes, and the chart's size. Columns are numbered from 1. */
+/** Where every tile, empty patch and label of a stack chart goes, and the chart's size. Columns are numbered from 1,
+ *  and a tile's `level` counts up its stack from 0. */
 export function stacksLayoutFor(columns: readonly (readonly TileItem[])[], span: number, sz: TileStacksSizes) {
   const { pitch, tileWidth, tileHeight, depth } = sz;
   const tallest = Math.max(1, ...columns.map((c) => c.length));
   const base = depth + tallest * tileHeight + 2;
   const colX = (column: number) => (column - 1) * pitch;
-  const trailingX = columns.length * pitch + 6;
-  const tiles = columns.flatMap((col, i) => col.map((item, k) => ({ item, column: i + 1, x: colX(i + 1), y: base - (k + 1) * tileHeight })));
+  // A column's room: the pitch, or the tile and its receding side where they reach past it.
+  const rightOf = (column: number) => (column === 0 ? 0 : colX(column) + Math.max(pitch, tileWidth + depth));
+  const trailingX = rightOf(columns.length) + 6;
+  const tiles = columns.flatMap((col, i) => col.map((item, k) => ({ item, column: i + 1, level: k, x: colX(i + 1), y: base - (k + 1) * tileHeight })));
   const empties = columns.flatMap((col, i) => (col.length ? [] : [{ column: i + 1, x: colX(i + 1) }]));
   return {
     tiles,
@@ -32,7 +35,7 @@ export function stacksLayoutFor(columns: readonly (readonly TileItem[])[], span:
     axisEnd: span * pitch,
     trailingX,
     tickX: (column: number) => colX(column) + tileWidth / 2,
-    width: Math.max(span * pitch, sz.trailingWidth ? trailingX + sz.trailingWidth : 0),
+    width: Math.max(rightOf(span), sz.trailingWidth ? trailingX + sz.trailingWidth : 0),
     height: base + AXIS,
   };
 }

@@ -60,7 +60,8 @@ const CAMERA: Readonly<Record<string, KeyMark>> = {
 
 /** A camera's keys, marked by what they do and colored by the movement they
  *  share, drawn where they sit and no more of the keyboard than they need.
- *  Set `linger` to hide it until a key is held. */
+ *  With `linger` set, as here, it hides until a key is held; set it to 0 to
+ *  keep it showing. */
 export const Marked: Story = {
   args: { linger: 2 },
   render: function Marked({ platform = 'macos', legend, linger }) {

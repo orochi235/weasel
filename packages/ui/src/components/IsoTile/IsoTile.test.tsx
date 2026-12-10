@@ -76,6 +76,15 @@ describe('IsoTile', () => {
     expect(plain.hasAttribute('tabindex')).toBe(false);
   });
 
+  it('picks once for a held key, not on its auto-repeat', () => {
+    const click = vi.fn();
+    const g = draw({ title: 'd1', onClick: click });
+    fireEvent.keyDown(g, { key: ' ' });
+    fireEvent.keyDown(g, { key: ' ', repeat: true });
+    fireEvent.keyDown(g, { key: 'Enter', repeat: true });
+    expect(click).toHaveBeenCalledTimes(1);
+  });
+
   it('draws its children after the faces', () => {
     const g = render(<svg><IsoTile {...BOX}><circle data-testid="dot" r={1} /></IsoTile></svg>).container.querySelector('g')!;
     expect(g.lastElementChild?.tagName).toBe('circle');

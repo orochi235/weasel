@@ -8,7 +8,7 @@ const GROUPS: TileShelfGroup[] = [
   { key: 'b1', label: 'b1', items: [{ key: 'd1', tone: 'fixed', title: 'd1 fixed' }, { key: 'd2', marked: true }] },
   { key: 'done', label: 'done', items: [{ key: 'd3' }] },
 ];
-const SIZES = { tileWidth: 7, gap: 2, groupGap: 14, depth: 6 };
+const SIZES = { tileWidth: 7, gap: 2, groupGap: 14, depth: 6, charWidth: 6 };
 
 const draw = (props: Partial<TileShelfProps> = {}) => render(<TileShelf aria-label="Fixes" groups={GROUPS} {...props} />);
 const groups = (root: HTMLElement) => [...root.querySelectorAll<SVGGElement>('svg > g')];
@@ -17,9 +17,26 @@ const tiles = (root: HTMLElement) => [...root.querySelectorAll<SVGGElement>('svg
 describe('shelfLayoutFor', () => {
   it('lays tiles a gap apart, groups a group gap apart, each label centered under its group', () => {
     const layout = shelfLayoutFor(GROUPS, SIZES);
-    expect(layout.groups.map((g) => g.tiles.map((t) => t.x))).toEqual([[0, 9], [36]]);
-    expect(layout.groups.map((g) => g.labelX)).toEqual([(0 + 22) / 2, (36 + 49) / 2]);
-    expect(layout.width).toBe(49);
+    expect(layout.groups.map((g) => g.tiles.map((t) => t.x))).toEqual([[0, 9], [36 + (24 - 13) / 2]]);
+    expect(layout.groups.map((g) => g.labelX)).toEqual([(0 + 22) / 2, 36 + 24 / 2]);
+    expect(layout.width).toBe(36 + 24);
+  });
+
+  it('makes a group as wide as its label where the label is wider than its tiles, so labels neither overlap nor overflow', () => {
+    const layout = shelfLayoutFor([
+      { key: 'p', label: 'pending', items: [{ key: 'a' }] },
+      { key: 'b', label: 'blocked', items: [{ key: 'b' }] },
+    ], SIZES);
+    expect(layout.groups.map((g) => g.labelX)).toEqual([21, 42 + 14 + 21]);
+    expect(layout.groups[0]!.tiles[0]!.x).toBe((42 - 13) / 2);
+    expect(layout.width).toBe(42 + 14 + 42);
+  });
+
+  it('gives an empty group no tile room', () => {
+    const layout = shelfLayoutFor([{ key: 'e', label: '', items: [] }, ...GROUPS], SIZES);
+    expect(layout.groups.map((g) => g.labelX)[0]).toBe(0);
+    expect(layout.groups[1]!.tiles[0]!.x).toBe(14);
+    expect(shelfLayoutFor([{ key: 'e', label: '', items: [] }], SIZES).width).toBe(0);
   });
 
   it('is empty with no groups', () => {
@@ -55,10 +72,30 @@ describe('TileShelf', () => {
     expect(container.querySelector('svg')!.lastElementChild!.tagName).toBe('g');
   });
 
+  it('outlines every tile carrying the traced key, across groups and within one', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { container } = render(<TileShelf aria-label="Fixes" traced="k" groups={[
+      { key: 'a', label: 'a', items: [{ key: 'k' }, { key: 'k' }] },
+      { key: 'b', label: 'b', items: [{ key: 'k' }] },
+    ]} />);
+    expect(tiles(container)).toHaveLength(3);
+    expect([...container.querySelectorAll('svg > polygon')].map((p) => p.getAttribute('points'))).toEqual(
+      [0, 9, 36].map((x) => outlineOf({ x, y: 12, width: 7, height: 26, depth: 6 })),
+    );
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
+  });
+
   it('fades and outlines nothing for a traced key it does not hold', () => {
     const { container } = draw({ traced: 'elsewhere' });
     expect(container.querySelector('svg')!.getAttribute('class')).not.toMatch(/tracing/);
     expect(container.querySelector('svg > polygon')).toBeNull();
+  });
+
+  it('names a pickable tile with no title by its key', () => {
+    draw({ onPick: vi.fn() });
+    expect(screen.getByRole('button', { name: 'd1 fixed' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'd3' })).toBeInTheDocument();
   });
 
   it('passes a clicked tile\'s key to onPick', () => {

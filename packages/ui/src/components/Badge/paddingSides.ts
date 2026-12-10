@@ -55,14 +55,22 @@ const loneVar = (parts: string[]) => parts.length === 1 && /^var\(/i.test(parts[
 
 const SIDES = { paddingTop: 'top', paddingRight: 'right', paddingBottom: 'bottom', paddingLeft: 'left' } as const;
 
+/** The physical sides the block axis starts and ends on, and the inline axis's two sides, in `writingMode`. */
+function axesIn(writingMode: string): { block: [string, string]; inline: [string, string] } {
+  if (writingMode.endsWith('-rl')) return { block: ['right', 'left'], inline: ['top', 'bottom'] };
+  if (writingMode.endsWith('-lr')) return { block: ['left', 'right'], inline: ['top', 'bottom'] };
+  return { block: ['top', 'bottom'], inline: ['left', 'right'] };
+}
+
 /**
  * `style` with its padding, and the badge's `padding` prop under it, moved onto the properties
  * {@link paddingStyle} sets, so padding reaches the label of a removable badge by whichever of the two
  * it was given. A two-part `paddingInline` stays as it is: which side each part pads is the text
  * direction's to say. A side that a shorthand left as plain padding covers is set as plain padding
- * too, since that shorthand outranks the stylesheet's.
+ * too, since that shorthand outranks the stylesheet's. `writingMode` is the badge's computed one, which
+ * decides the physical sides `paddingBlock` and `paddingInline` pad.
  */
-export function liftPadding(style: CSSProperties | undefined, padding?: Length): CSSProperties {
+export function liftPadding(style: CSSProperties | undefined, padding?: Length, writingMode = 'horizontal-tb'): CSSProperties {
   const { padding: own, paddingBlock, paddingInline, paddingTop, paddingRight, paddingBottom, paddingLeft, ...rest } = style ?? {};
   const out: Record<string, Length> = { ...(rest as Record<string, Length>), ...(paddingStyle((own ?? padding) as Length | undefined) as Record<string, Length>) };
   const plain = new Set<string>(out.padding !== undefined ? ['top', 'right', 'bottom', 'left'] : []);
@@ -70,20 +78,21 @@ export function liftPadding(style: CSSProperties | undefined, padding?: Length):
     if (plain.has(side)) out[`padding${side[0].toUpperCase()}${side.slice(1)}`] = value;
     else out[`--badge-pad-${side}`] = value;
   };
+  const { block, inline } = axesIn(writingMode);
   if (paddingBlock !== undefined) {
     const parts = parse(paddingBlock as Length);
-    const [top, bottom = top] = parts;
-    if (top === undefined || loneVar(parts)) {
+    const [start, end = start] = parts;
+    if (start === undefined || loneVar(parts)) {
       out.paddingBlock = paddingBlock as Length;
-      plain.add('top').add('bottom');
-    } else { set('top', top); set('bottom', bottom); }
+      plain.add(block[0]).add(block[1]);
+    } else { set(block[0], start); set(block[1], end); }
   }
   if (paddingInline !== undefined) {
     const parts = parse(paddingInline as Length);
     if (parts.length !== 1 || loneVar(parts)) {
       out.paddingInline = paddingInline as Length;
-      plain.add('left').add('right');
-    } else { set('left', parts[0]); set('right', parts[0]); }
+      plain.add(inline[0]).add(inline[1]);
+    } else { set(inline[0], parts[0]); set(inline[1], parts[0]); }
   }
   const sides = { paddingTop, paddingRight, paddingBottom, paddingLeft };
   for (const [prop, side] of Object.entries(SIDES) as [keyof typeof SIDES, string][]) {

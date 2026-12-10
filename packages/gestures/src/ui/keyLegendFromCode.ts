@@ -22,9 +22,9 @@ const PRINTED: Readonly<Record<string, string>> = { CapsLock: 'Caps', Fn: 'fn' }
  */
 export function keyLegendFromCode(code: string, opts: KeyLegendOptions = {}): KeyLegend {
   const own = getOwn(opts.labels, code);
-  if (own !== undefined) return { label: own };
   const mod = getOwn(MOD_CODES, code);
-  if (mod) return keyLegendsFromMods([{ name: mod }], opts)[0]!;
+  if (mod) return keyLegendsFromMods([{ name: mod }], own === undefined ? opts : { ...opts, labels: { [mod]: own } })[0]!;
+  if (own !== undefined) return { label: own };
   const char = /^Key([A-Z])$/.exec(code) ?? /^Digit(\d)$/.exec(code);
   if (char) return keyLegendFromKey(char[1]!, opts);
   if (code === 'NumpadEnter') return keyLegendFromKey('Enter', opts);

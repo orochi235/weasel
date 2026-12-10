@@ -21,9 +21,11 @@ export type KeycapKind = 'modifier' | 'wide' | 'square';
 /**
  * Picks the chip width for a legend — modifier glyphs and anything longer
  * than one character, counted as the reader sees them, get the wider forms.
+ * `modifier`, a `KeyLegend`'s, says whether it is a modifier's; left out, the
+ * label decides, which knows only the built-in modifier legends.
  */
-export function inferKeycapKind(label: string): KeycapKind {
-  if (label === '⇪' || MODIFIER_LABELS.has(label)) return 'modifier';
+export function inferKeycapKind(label: string, modifier?: boolean): KeycapKind {
+  if (modifier ?? (label === '⇪' || MODIFIER_LABELS.has(label))) return 'modifier';
   if (WIDE_GLYPHS.has(label)) return 'wide';
   if (graphemeEnds(label).length > 1) return 'wide';
   return 'square';
@@ -36,6 +38,9 @@ export type KeyCapVariant = 'default' | 'inverse';
 export interface KeyCapProps {
   /** Glyph rendered in the chip (modifier or key). */
   label: string;
+  /** Whether the chip is a modifier's, as a `KeyLegend` says. Default: read
+   *  from `label`. */
+  modifier?: boolean;
   /** Marks the chip as not required to trigger the action: its border
    *  goes dotted, to read as "may be held, but isn't required." In the
    *  `'inverse'` variant the face flips dark and the legend dims too. */
@@ -71,9 +76,9 @@ export interface KeyCapProps {
 
 /** Single bordered keycap chip for one glyph (modifier or key). Use
  *  `KeySequence` to render a full shortcut. */
-export function KeyCap({ label, inverted = false, variant = 'default', className, style, font, wrap, fixed }: KeyCapProps) {
+export function KeyCap({ label, modifier, inverted = false, variant = 'default', className, style, font, wrap, fixed }: KeyCapProps) {
   const ref = useRef<HTMLElement>(null);
-  const kind = inferKeycapKind(label);
+  const kind = inferKeycapKind(label, modifier);
   const sized = style?.width !== undefined;
   const look = [font, className, style?.fontFamily, style?.fontSize, style?.fontWeight, style?.fontStyle, style?.letterSpacing].join('|');
   const fit = useLegendFit(ref, label, { wrap, look, fixed: fixed ?? (sized || kind === 'square') });

@@ -8,9 +8,9 @@ describe('keyLegendFromCode', () => {
   });
 
   it('prints either side of a modifier as that modifier, per platform', () => {
-    expect(keyLegendFromCode('MetaLeft', { platform: 'macos' })).toEqual({ label: '⌘' });
-    expect(keyLegendFromCode('MetaRight', { platform: 'windows' })).toEqual({ label: '⊞' });
-    expect(keyLegendFromCode('AltRight', { platform: 'linux', legend: 'text' })).toEqual({ label: 'Alt' });
+    expect(keyLegendFromCode('MetaLeft', { platform: 'macos' })).toEqual({ label: '⌘', modifier: true });
+    expect(keyLegendFromCode('MetaRight', { platform: 'windows' })).toEqual({ label: '⊞', modifier: true });
+    expect(keyLegendFromCode('AltRight', { platform: 'linux', legend: 'text' })).toEqual({ label: 'Alt', modifier: true });
   });
 
   it('prints named keys as keyLegendFromKey does', () => {
@@ -32,7 +32,7 @@ describe('keyLegendFromCode', () => {
 
   it('takes a label by code before the tables', () => {
     expect(keyLegendFromCode('KeyZ', { labels: { KeyZ: 'Y' } })).toEqual({ label: 'Y' });
-    expect(keyLegendFromCode('ShiftLeft', { platform: 'macos', labels: { shift: 'Umschalt' } })).toEqual({ label: 'Umschalt' });
+    expect(keyLegendFromCode('ShiftLeft', { platform: 'macos', labels: { shift: 'Umschalt' } })).toEqual({ label: 'Umschalt', modifier: true });
     expect(keyLegendFromCode('constructor', { platform: 'macos', labels: {} })).toEqual({ label: 'constructor' });
   });
 });

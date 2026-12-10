@@ -37,3 +37,15 @@ describe('a badge padded by one var()', () => {
     expect(parseFloat(side('plain')[1])).toBeGreaterThan(12);
   });
 });
+
+describe('a badge padded by a logical axis', () => {
+  test('in vertical-rl, its block padding lands on its right and left', async () => {
+    const { getByTestId } = render(
+      <p style={{ writingMode: 'vertical-rl' }}>
+        <Badge data-testid="badge" style={{ paddingBlock: '3px 17px' }}>label</Badge>
+      </p>,
+    );
+    await waitFor(() => expect(getByTestId('badge').style.getPropertyValue('--badge-pad-right')).toBe('3px'));
+    expect(getByTestId('badge').style.getPropertyValue('--badge-pad-left')).toBe('17px');
+  });
+});

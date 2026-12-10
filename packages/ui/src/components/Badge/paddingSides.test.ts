@@ -61,6 +61,18 @@ describe('liftPadding', () => {
     expect(liftPadding({ paddingInline: '1px 2px' })).toEqual({ paddingInline: '1px 2px' });
   });
 
+  it('pads the sides each logical axis runs along in a vertical writing mode', () => {
+    expect(liftPadding({ paddingBlock: '1px 2px', paddingInline: 3 }, undefined, 'vertical-rl')).toEqual({
+      '--badge-pad-right': '1px', '--badge-pad-left': '2px', '--badge-pad-top': '3px', '--badge-pad-bottom': '3px',
+    });
+    expect(liftPadding({ paddingBlock: '1px 2px' }, undefined, 'vertical-lr')).toEqual({
+      '--badge-pad-left': '1px', '--badge-pad-right': '2px',
+    });
+    expect(liftPadding({ paddingInline: '1px 2px', paddingTop: 4, paddingLeft: 5 }, undefined, 'vertical-rl')).toEqual({
+      paddingInline: '1px 2px', paddingTop: '4px', '--badge-pad-left': '5px',
+    });
+  });
+
   it('passes on a padding that is not a shorthand of one to four parts', () => {
     expect(liftPadding({ padding: '' })).toEqual({ padding: '' });
   });

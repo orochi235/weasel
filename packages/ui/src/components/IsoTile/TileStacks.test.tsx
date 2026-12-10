@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { TileItem } from './IsoTile';
 import { TileStacks, type TileStacksProps } from './TileStacks';
+import { outlineOf } from './isoGeometry';
 import { defaultTicksFor, stacksLayoutFor } from './tileStacksLayout';
 
 const COLUMNS: TileItem[][] = [
@@ -20,8 +21,8 @@ describe('stacksLayoutFor', () => {
   it('stacks each column bottom to top from the baseline, one pitch apart', () => {
     const layout = stacksLayoutFor(COLUMNS, 3, SIZES);
     expect(layout.base).toBe(8 + 2 * 7 + 2);
-    expect(layout.tiles.map((t) => [t.item.key, t.column, t.x, t.y])).toEqual([
-      ['a', 1, 0, 17], ['b', 1, 0, 10], ['a', 3, 76, 17],
+    expect(layout.tiles.map((t) => [t.item.key, t.column, t.level, t.x, t.y])).toEqual([
+      ['a', 1, 0, 0, 17], ['b', 1, 1, 0, 10], ['a', 3, 0, 76, 17],
     ]);
     expect(layout.empties).toEqual([{ column: 2, x: 38 }]);
   });
@@ -29,6 +30,12 @@ describe('stacksLayoutFor', () => {
   it('spans the axis past the last column, and widens for a trailing label', () => {
     expect(stacksLayoutFor(COLUMNS, 10, SIZES).width).toBe(380);
     expect(stacksLayoutFor(COLUMNS, 3, { ...SIZES, trailingWidth: 120 }).width).toBe(3 * 38 + 6 + 120);
+  });
+
+  it('makes room for tiles wider than the pitch, past the last column and before the trailing label', () => {
+    const wide = { ...SIZES, tileWidth: 40 };
+    expect(stacksLayoutFor(COLUMNS, 3, wide).width).toBe(2 * 38 + 48);
+    expect(stacksLayoutFor(COLUMNS, 3, { ...wide, trailingWidth: 120 }).trailingX).toBe(2 * 38 + 48 + 6);
   });
 
   it('labels the first column and every fifth', () => {
@@ -82,6 +89,43 @@ describe('TileStacks', () => {
     expect(onTrace.mock.calls).toEqual([['a'], [null]]);
   });
 
+  it('outlines every tile carrying the traced key after every tile, so a stack above covers none of it', () => {
+    const { container } = draw({ traced: 'a' });
+    const outlines = [...container.querySelectorAll('svg > polygon[class*="outline"]')];
+    expect(outlines.map((p) => p.getAttribute('points'))).toEqual(
+      [0, 76].map((x) => outlineOf({ x, y: 17, width: 28, height: 7, depth: 8 })),
+    );
+    expect(outlines[0]!.compareDocumentPosition(tiles(container).at(-1)!) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+  });
+
+  it('falls back to the focused tile\'s key when a hover ends', () => {
+    const onTrace = vi.fn();
+    const { container } = draw({ onPick: vi.fn(), onTrace });
+    fireEvent.focus(tiles(container)[0]!);
+    fireEvent.pointerEnter(tiles(container)[1]!);
+    fireEvent.pointerLeave(tiles(container)[1]!);
+    expect(traced(container)).toEqual([true, false, true]);
+    fireEvent.blur(tiles(container)[0]!);
+    expect(onTrace.mock.calls).toEqual([['a'], ['b'], ['a'], [null]]);
+  });
+
+  it('clears the trace when the hovered tile goes away', () => {
+    const onTrace = vi.fn();
+    const { container, rerender } = draw({ onTrace });
+    fireEvent.pointerEnter(tiles(container)[1]!);
+    rerender(<TileStacks aria-label="Passes" columns={[[COLUMNS[0]![0]!]]} onTrace={onTrace} />);
+    expect(onTrace.mock.calls).toEqual([['b'], [null]]);
+    expect(container.querySelector('svg')!.getAttribute('class')).not.toMatch(/tracing/);
+  });
+
+  it('draws a key twice in one column as two tiles', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { container } = draw({ columns: [[{ key: 'a' }, { key: 'a' }]] });
+    expect(tiles(container)).toHaveLength(2);
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
+  });
+
   it('shows the trace it is given, and fades nothing for a key it does not hold', () => {
     const { container, rerender } = draw({ traced: 'b' });
     expect(traced(container)).toEqual([false, true, false]);
@@ -98,6 +142,11 @@ describe('TileStacks', () => {
     const [one, two] = [...container.querySelectorAll('svg')];
     fireEvent.pointerEnter(one!.querySelector('g')!);
     expect([...two!.querySelectorAll(':scope > g')].map((g) => g.hasAttribute('data-traced'))).toEqual([true, false, true]);
+  });
+
+  it('names a pickable tile with no title by its key', () => {
+    draw({ onPick: vi.fn() });
+    expect(screen.getByRole('button', { name: 'b' })).toBeInTheDocument();
   });
 
   it('passes a clicked tile\'s key to onPick', () => {

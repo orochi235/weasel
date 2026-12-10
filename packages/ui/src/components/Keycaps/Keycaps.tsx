@@ -45,17 +45,14 @@ export function KeySequence({ keys, separator = '+', joins = 'key', variant = 'd
   if (empty && !leader?.length) {
     return <span className={[s.keysEmpty, className].filter(Boolean).join(' ')}>—</span>;
   }
+  const isModifier = (k: KeyLegend) => inferKeycapKind(k.label, k.modifier) === 'modifier';
   const ordered = (keys ?? [])
     .map((k, i) => ({ k, i }))
-    .sort((a, b) => {
-      const am = inferKeycapKind(a.k.label) === 'modifier' ? 0 : 1;
-      const bm = inferKeycapKind(b.k.label) === 'modifier' ? 0 : 1;
-      return am - bm || a.i - b.i;
-    })
+    .sort((a, b) => Number(!isModifier(a.k)) - Number(!isModifier(b.k)) || a.i - b.i)
     .map(({ k }) => k);
   const sepBefore = (i: number): boolean =>
     i > 0 &&
-    (joins === 'all' || (joins === 'key' && inferKeycapKind(ordered[i]!.label) !== 'modifier'));
+    (joins === 'all' || (joins === 'key' && !isModifier(ordered[i]!)));
   return (
     <span className={[s.keys, className].filter(Boolean).join(' ')} data-inline={inline || undefined}>
       {leader?.map((step, i) => (
@@ -68,7 +65,7 @@ export function KeySequence({ keys, separator = '+', joins = 'key', variant = 'd
       {ordered.map((k, i) => (
         <Fragment key={i}>
           {sepBefore(i) ? <span className={s.sep}>{separator}</span> : null}
-          <KeyCap label={k.label} inverted={k.optional ?? false} variant={variant} font={font} />
+          <KeyCap label={k.label} modifier={k.modifier} inverted={k.optional ?? false} variant={variant} font={font} />
         </Fragment>
       ))}
     </span>

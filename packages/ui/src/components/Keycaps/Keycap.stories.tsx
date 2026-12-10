@@ -94,8 +94,8 @@ export const Inverse: Story = {
   args: { label: 'K', variant: 'inverse' },
 };
 
-/** Optional under `inverse` — the face flips, the border becomes dotted in
- *  the legend color, and the legend drops to 60% opacity. */
+/** Optional under `inverse` — the face flips, the legend drops to 60%
+ *  opacity, and the border becomes dotted and fainter still, at 40%. */
 export const InverseOptional: Story = {
   args: { label: '⌘', variant: 'inverse', inverted: true },
 };

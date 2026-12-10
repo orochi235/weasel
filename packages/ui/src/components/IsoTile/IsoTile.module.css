@@ -15,3 +15,11 @@
 .pickable:focus { outline: none; }
 
 .pickable:focus-visible .face { stroke: var(--wzl-focus-ring); stroke-width: 1.5; }
+
+.outline {
+  fill: none;
+  stroke: var(--wzl-fg);
+  stroke-width: 1;
+  stroke-linejoin: round;
+  pointer-events: none;
+}

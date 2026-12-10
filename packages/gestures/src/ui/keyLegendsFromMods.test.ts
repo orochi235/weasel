@@ -5,46 +5,46 @@ import type { ModifierKey } from '../grammar/routeGrammar';
 describe('keyLegendsFromMods — platform mapping', () => {
   it('maps `mod` to ⌘ on macOS (symbol legend default)', () => {
     expect(keyLegendsFromMods([{ name: 'mod' }], { platform: 'macos' }))
-      .toEqual([{ label: '⌘' }]);
+      .toEqual([{ label: '⌘', modifier: true }]);
   });
 
   it('maps `mod` to Ctrl on Windows (text legend default)', () => {
     expect(keyLegendsFromMods([{ name: 'mod' }], { platform: 'windows' }))
-      .toEqual([{ label: 'Ctrl' }]);
+      .toEqual([{ label: 'Ctrl', modifier: true }]);
   });
 
   it('maps `mod` to Ctrl on Linux', () => {
     expect(keyLegendsFromMods([{ name: 'mod' }], { platform: 'linux' }))
-      .toEqual([{ label: 'Ctrl' }]);
+      .toEqual([{ label: 'Ctrl', modifier: true }]);
   });
 
   it('maps `meta` to the platform default in auto: ⌘ / ⊞ / ⊞', () => {
-    expect(keyLegendsFromMods([{ name: 'meta' }], { platform: 'macos' }))   .toEqual([{ label: '⌘' }]);
-    expect(keyLegendsFromMods([{ name: 'meta' }], { platform: 'windows' })) .toEqual([{ label: '⊞' }]);
-    expect(keyLegendsFromMods([{ name: 'meta' }], { platform: 'linux' }))   .toEqual([{ label: '⊞' }]);
+    expect(keyLegendsFromMods([{ name: 'meta' }], { platform: 'macos' }))   .toEqual([{ label: '⌘', modifier: true }]);
+    expect(keyLegendsFromMods([{ name: 'meta' }], { platform: 'windows' })) .toEqual([{ label: '⊞', modifier: true }]);
+    expect(keyLegendsFromMods([{ name: 'meta' }], { platform: 'linux' }))   .toEqual([{ label: '⊞', modifier: true }]);
   });
 
   it('maps `meta` to text spellings only when legend: "text" is forced', () => {
-    expect(keyLegendsFromMods([{ name: 'meta' }], { platform: 'macos',   legend: 'text' })).toEqual([{ label: 'Cmd' }]);
-    expect(keyLegendsFromMods([{ name: 'meta' }], { platform: 'windows', legend: 'text' })).toEqual([{ label: 'Win' }]);
-    expect(keyLegendsFromMods([{ name: 'meta' }], { platform: 'linux',   legend: 'text' })).toEqual([{ label: 'Super' }]);
+    expect(keyLegendsFromMods([{ name: 'meta' }], { platform: 'macos',   legend: 'text' })).toEqual([{ label: 'Cmd', modifier: true }]);
+    expect(keyLegendsFromMods([{ name: 'meta' }], { platform: 'windows', legend: 'text' })).toEqual([{ label: 'Win', modifier: true }]);
+    expect(keyLegendsFromMods([{ name: 'meta' }], { platform: 'linux',   legend: 'text' })).toEqual([{ label: 'Super', modifier: true }]);
   });
 
   it('maps `alt` to ⌥ on Mac, Alt elsewhere', () => {
-    expect(keyLegendsFromMods([{ name: 'alt' }], { platform: 'macos' }))   .toEqual([{ label: '⌥' }]);
-    expect(keyLegendsFromMods([{ name: 'alt' }], { platform: 'windows' })) .toEqual([{ label: 'Alt' }]);
-    expect(keyLegendsFromMods([{ name: 'alt' }], { platform: 'linux' }))   .toEqual([{ label: 'Alt' }]);
+    expect(keyLegendsFromMods([{ name: 'alt' }], { platform: 'macos' }))   .toEqual([{ label: '⌥', modifier: true }]);
+    expect(keyLegendsFromMods([{ name: 'alt' }], { platform: 'windows' })) .toEqual([{ label: 'Alt', modifier: true }]);
+    expect(keyLegendsFromMods([{ name: 'alt' }], { platform: 'linux' }))   .toEqual([{ label: 'Alt', modifier: true }]);
   });
 
   it('maps `ctrl` to ⌃ on Mac, Ctrl elsewhere', () => {
-    expect(keyLegendsFromMods([{ name: 'ctrl' }], { platform: 'macos' })).toEqual([{ label: '⌃' }]);
-    expect(keyLegendsFromMods([{ name: 'ctrl' }], { platform: 'windows' })).toEqual([{ label: 'Ctrl' }]);
+    expect(keyLegendsFromMods([{ name: 'ctrl' }], { platform: 'macos' })).toEqual([{ label: '⌃', modifier: true }]);
+    expect(keyLegendsFromMods([{ name: 'ctrl' }], { platform: 'windows' })).toEqual([{ label: 'Ctrl', modifier: true }]);
   });
 
   it('maps `shift` to ⇧ on every platform (symbol mode is universal)', () => {
     for (const p of ['macos', 'windows', 'linux'] as const) {
       expect(keyLegendsFromMods([{ name: 'shift' }], { platform: p, legend: 'symbol' }))
-        .toEqual([{ label: '⇧' }]);
+        .toEqual([{ label: '⇧', modifier: true }]);
     }
   });
 });
@@ -52,13 +52,13 @@ describe('keyLegendsFromMods — platform mapping', () => {
 describe('keyLegendsFromMods — legend override', () => {
   it('honors legend: "text" on macOS (Cmd / Option / Control / Shift)', () => {
     expect(keyLegendsFromMods([{ name: 'mod' }, { name: 'alt' }, { name: 'ctrl' }, { name: 'shift' }], { platform: 'macos', legend: 'text' }))
-      .toEqual([{ label: 'Cmd' }, { label: 'Option' }, { label: 'Control' }, { label: 'Shift' }]);
+      .toEqual([{ label: 'Cmd', modifier: true }, { label: 'Option', modifier: true }, { label: 'Control', modifier: true }, { label: 'Shift', modifier: true }]);
   });
 
   it('honors legend: "symbol" off macOS with the ISO/IEC 9995-7 symbols', () => {
     for (const platform of ['windows', 'linux'] as const) {
       expect(keyLegendsFromMods(['mod', 'ctrl', 'alt', 'shift', 'meta'].map((name) => ({ name: name as ModifierKey })), { platform, legend: 'symbol' }))
-        .toEqual(['⎈', '⎈', '⎇', '⇧', '⊞'].map((label) => ({ label })));
+        .toEqual(['⎈', '⎈', '⎇', '⇧', '⊞'].map((label) => ({ label, modifier: true })));
       expect(['Escape', 'Enter', 'Tab', 'Space', 'Backspace', 'Delete', 'ContextMenu'].map((k) => keyLegendFromKey(k, { platform, legend: 'symbol' }).label))
         .toEqual(['⎋', '↵', '⇥', '␣', '⟵', '⌦', '▤']);
     }
@@ -76,7 +76,7 @@ describe('keyLegendsFromMods — legend override', () => {
 describe('keyLegendsFromMods — optional flag', () => {
   it('forwards the `optional` flag onto the KeySpec', () => {
     const out = keyLegendsFromMods([{ name: 'mod' }, { name: 'shift', optional: true }], { platform: 'macos' });
-    expect(out).toEqual([{ label: '⌘' }, { label: '⇧', optional: true }]);
+    expect(out).toEqual([{ label: '⌘', modifier: true }, { label: '⇧', optional: true, modifier: true }]);
   });
 
   it('omits the `optional` field on required modifiers (clean KeySpec shape)', () => {
@@ -209,7 +209,7 @@ describe('labels', () => {
   it('replaces a modifier\'s label by its logical name, and a key\'s by its KeyboardEvent.key', () => {
     const labels = { mod: 'Strg', Escape: 'Esc!', Home: 'Pos1' };
     expect(keyLegendsFromMods([{ name: 'mod' }, { name: 'shift' }], { platform: 'windows', labels }))
-      .toEqual([{ label: 'Strg' }, { label: '⇧' }]);
+      .toEqual([{ label: 'Strg', modifier: true }, { label: '⇧', modifier: true }]);
     expect(keyLegendFromKey('Escape', { platform: 'macos', labels }).label).toBe('Esc!');
     expect(keyLegendFromKey('Home', { platform: 'linux', legend: 'symbol', labels }).label).toBe('Pos1');
   });
@@ -219,9 +219,13 @@ describe('labels', () => {
     expect(keyLegendFromKey('z', { labels: { z: 'y' } }).label).toBe('y');
   });
 
+  it('marks a relabeled modifier as a modifier, whatever its label', () => {
+    expect(keyLegendFromKey('Shift', { platform: 'windows', labels: { Shift: 'Maj' } })).toEqual({ label: 'Maj', modifier: true });
+  });
+
   it('keeps an optional key optional', () => {
     expect(keyLegendsFromMods([{ name: 'shift', optional: true }], { labels: { shift: 'Umschalt' } }))
-      .toEqual([{ label: 'Umschalt', optional: true }]);
+      .toEqual([{ label: 'Umschalt', optional: true, modifier: true }]);
   });
 });
 
@@ -229,8 +233,8 @@ describe('keyLegendFromKey — modifier keys and aliases', () => {
   it('prints a modifier key as keyLegendsFromMods prints its modifier', () => {
     expect(['Meta', 'Alt', 'Control', 'Shift'].map((k) => keyLegendFromKey(k, { platform: 'macos' }).label))
       .toEqual(['⌘', '⌥', '⌃', '⇧']);
-    expect(keyLegendFromKey('Meta', { platform: 'windows' })).toEqual({ label: '⊞' });
-    expect(keyLegendFromKey('Alt', { platform: 'macos', optional: true })).toEqual({ label: '⌥', optional: true });
+    expect(keyLegendFromKey('Meta', { platform: 'windows' })).toEqual({ label: '⊞', modifier: true });
+    expect(keyLegendFromKey('Alt', { platform: 'macos', optional: true })).toEqual({ label: '⌥', optional: true, modifier: true });
   });
 
   it('reads Esc and Space in any case, as the matcher does', () => {

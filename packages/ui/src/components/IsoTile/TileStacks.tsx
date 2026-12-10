@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { IsoTile, type TileItem } from './IsoTile';
 import { topFaceOf } from './isoGeometry';
+import { TileOutlines } from './TileOutlines';
 import { defaultTicksFor, stacksLayoutFor } from './tileStacksLayout';
 import { useTrace } from './useTrace';
 import s from './TileStacks.module.css';
@@ -23,10 +24,11 @@ export interface TileStacksProps {
   trailingWidth?: number;
   /** The key traced, when the caller holds it (to share one trace across charts). Not given, the chart keeps its own. */
   traced?: string | null;
-  /** Hears a hover start (the tile's key) or end (`null`). */
+  /** Hears the traced key change: a tile's key as it is hovered or focused, `null` once neither. */
   onTrace?: (key: string | null) => void;
   /** Given, tiles show a pointer cursor, a click passes the tile's key, and each tile is a button named by its
-   *  `title` that takes focus (tracing its key) and answers Enter and Space. The chart is then a group, not an image. */
+   *  `title` (its key without one) that takes focus (tracing its key) and answers Enter and Space. The chart is then
+   *  a group, not an image. */
   onPick?: (key: string) => void;
   'aria-label': string;
   className?: string;
@@ -43,16 +45,17 @@ export interface TileStacksProps {
 /**
  * Columns of isometric tiles stacked along an axis, with column numbers under it: a count per column where every unit
  * is an item that can be hovered, traced across charts, and picked. While a key is traced, every tile carrying it
- * keeps its color and the rest fade to `--tile-faded`.
+ * keeps its color, outlined above its neighbors, and the rest fade to `--tile-faded`.
  */
 export function TileStacks({
   columns, span: spanGiven, ticks, showEmpty = true, emptyTitle, trailing, trailingWidth = 120, traced: tracedGiven, onTrace, onPick,
   'aria-label': label, className, pitch = 38, tileWidth = 28, tileHeight = 7, depth = 8,
 }: TileStacksProps): ReactElement {
-  const [traced, setTraced] = useTrace(tracedGiven, onTrace);
+  const { traced, hover, focus } = useTrace(tracedGiven, onTrace);
   const span = Math.max(columns.length, spanGiven ?? 0);
   const layout = stacksLayoutFor(columns, span, { pitch, tileWidth, tileHeight, depth, trailingWidth: trailing ? trailingWidth : 0 });
-  const tracing = traced !== null && layout.tiles.some((t) => t.item.key === traced);
+  const tracedTiles = traced === null ? [] : layout.tiles.filter((t) => t.item.key === traced);
+  const tracing = tracedTiles.length > 0;
   const classes = [s.chart, tracing ? s.tracing : '', className].filter(Boolean).join(' ');
   return (
     <svg className={classes} viewBox={`0 0 ${layout.width} ${layout.height}`} width={layout.width} role={onPick ? 'group' : 'img'} aria-label={label}>
@@ -63,13 +66,14 @@ export function TileStacks({
           {emptyTitle && <title>{emptyTitle(column)}</title>}
         </polygon>
       ))}
-      {layout.tiles.map(({ item, column, x, y }) => (
-        <IsoTile key={`${column}-${item.key}`} x={x} y={y} width={tileWidth} height={tileHeight} depth={depth}
-          tone={item.tone} title={item.title} traced={item.key === traced}
-          onPointerEnter={() => setTraced(item.key)} onPointerLeave={() => setTraced(null)}
-              onFocus={() => setTraced(item.key)} onBlur={() => setTraced(null)}
+      {layout.tiles.map(({ item, column, level, x, y }) => (
+        <IsoTile key={`${column}-${level}-${item.key}`} x={x} y={y} width={tileWidth} height={tileHeight} depth={depth}
+          tone={item.tone} title={item.title} name={item.title ?? item.key} traced={item.key === traced}
+          onPointerEnter={() => hover(item.key)} onPointerLeave={() => hover(null)}
+          onFocus={() => focus(item.key)} onBlur={() => focus(null)}
           onClick={onPick ? () => onPick(item.key) : undefined} />
       ))}
+      <TileOutlines at={tracedTiles} width={tileWidth} height={tileHeight} depth={depth} />
       {trailing && <text className={s.trailing} x={layout.trailingX} y={layout.base - 2}>{trailing}</text>}
     </svg>
   );
