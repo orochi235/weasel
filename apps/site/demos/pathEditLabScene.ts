@@ -51,7 +51,7 @@ export function usePathEditTrial<TC>(ctx: RenderContext<PathLabState, TC>, d: st
   const [pathEdit] = useState(() => createPathEditHost({ id: LAB_PATH_ID }));
   useTrialSceneReset(scene, () => {
     pathEdit.setEditingId(LAB_PATH_ID);
-    pathEdit.setSelectedAnchors([]);
+    pathEdit.setSelectedAnchors(new Set());
   });
   return { scene, selection, pathEdit };
 }
