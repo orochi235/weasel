@@ -105,6 +105,13 @@ describe('laneStackLayout', () => {
     expect(shrunk.poses.get('b')).toEqual({ x: 30, y: 0, width: 300, height: 120 });
   });
 
+  it('keeps a pool with no lanes its size when a lane arrives, the lane filling its body', () => {
+    const C = { id: 'c', pose: { x: 30, y: 40, width: 300, height: 120 } };
+    const filled = rows.arrive!(POOL, [C], new Set(['c']))!;
+    expect(filled.bounds ?? POOL.bounds).toEqual(POOL.bounds);
+    expect(filled.poses.get('c')).toEqual({ x: 30, y: 0, width: 300, height: 200 });
+  });
+
   it('keeps a pool its size when its last lane leaves', () => {
     const left = rows.depart!(POOL, [], new Set(['a']));
     expect(left.bounds ?? POOL.bounds).toEqual(POOL.bounds);

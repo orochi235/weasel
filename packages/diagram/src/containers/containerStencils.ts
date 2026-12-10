@@ -139,7 +139,7 @@ export function addLaneLocked(scene: AnyScene, poolId: string, index?: number): 
 /**
  * Add a lane to `poolId` before the lane at `index`, or at the end of the
  * stack when `index` is absent or past the last lane, as one history entry.
- * The pool grows to hold it. Returns the new lane's id, or null, changing
+ * The pool grows to hold it; one with no lanes keeps its size, the lane filling it. Returns the new lane's id, or null, changing
  * nothing, when `poolId` is not a pool or the add would move or restyle a
  * locked node. Throws a `RangeError` for a negative or fractional `index`.
  */
