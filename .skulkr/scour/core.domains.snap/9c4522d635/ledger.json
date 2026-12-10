@@ -37,6 +37,18 @@
    "minutes": 0.12321666666666667,
    "at": "2026-11-25T21:14:52.034Z",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.21020380000000002,
+   "minutes": 0.15071666666666667,
+   "at": "2026-12-04T04:57:56.676Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "findings": 1
   }
  ],
  "defects": [
@@ -62,13 +74,23 @@
    "severity": "medium",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    2
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     2
     ]
-   }
+   },
+   "scenario": "another node's displayed rotation changes mid-gesture through a live pose override; version and reader stay the same, so the cached angle from before the change is still used",
+   "cause": "cache key omits override generation",
+   "fix": [
+    "packages/core/src/domains/snap/rotationSource.ts"
+   ],
+   "size": "line",
+   "confidence": "likely"
   }
- ]
+ ],
+ "lines": 1689
 }
