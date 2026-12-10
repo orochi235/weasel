@@ -1,0 +1,382 @@
+{
+ "area": "diagram-formats.mermaid.architecture",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/diagram-formats/src/mermaid/architecture/parse.ts",
+  "packages/diagram-formats/src/mermaid/architecture/read.ts",
+  "packages/diagram-formats/src/mermaid/architecture/write.ts",
+  "packages/diagram-formats/src/mermaid/block/parse.ts",
+  "packages/diagram-formats/src/mermaid/block/read.ts",
+  "packages/diagram-formats/src/mermaid/block/write.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.134634,
+   "minutes": 0.1548,
+   "at": "2026-12-05T00:29:16.908Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Architecture writer trims each label line, silently dropping internal indentation of multiline service labels without a loss warning",
+   "where": "packages/diagram-formats/src/mermaid/architecture/write.ts:65",
+   "severity": "",
+   "scenario": "A service label with indented lines (nested entries) is exported; the line breaks survive but the leading spacing is removed and no warning is reported",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/architecture/write.ts"
+   ],
+   "size": "line",
+   "cause": "per-line trim before escaping",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Block parser accepts a dangling trailing link operator (`A B -->`) and creates an A → B edge instead of a syntax error",
+   "where": "packages/diagram-formats/src/mermaid/block/parse.ts:126",
+   "severity": "low",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats.mermaid.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Block writer moves a group holding no blocks to the end of its row, shifting the grid on round-trip",
+   "where": "packages/diagram-formats/src/mermaid/block/write.ts:58 (BlockWriter.first / level)",
+   "severity": "low",
+   "scenario": "`block-beta\\n columns 3\\n a\\n block:g\\n end\\n b` reads into nodes a, b and an empty container g. On write, `first({cluster: g})` is `Infinity` (no nodes), so `level` sorts g after b and emits `a`, `b`, `block:g end`. g moves from grid cell 2 to cell 3, and b from 3 to 2. The reader kept g's position in its parent's `members` order, which the writer ignores. Top level has no members list at all, so the order is guessed from node order.",
+   "size": "function",
+   "cause": "item order derived from first node index; empty clusters have none",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats.mermaid.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D7",
+    "sightings": [
+     2,
+     8,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Architecture writer silently falls back to R/L for non-compass routedPorts",
+   "where": "packages/diagram-formats/src/mermaid/architecture/write.ts:84 (ArchWriter.edge)",
+   "severity": "low",
+   "scenario": "an edge with no `fromPort`/`toPort` but `routedPorts: { from: 'ne', to: 'sw' }`: the warning check only looks at `e.fromPort`/`e.toPort`, but `end()` is passed `e.routedPorts?.from`. `PORT_SIDES.get('ne')` misses, so the edge is written `:R`/`L:` with no warning that the routed sides were changed.",
+   "size": "line",
+   "cause": "warning checks a different port source than the write",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats.mermaid.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D8",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Block reader accepts `columns 0` and `block:id:0` without a warning, and the writer then drops them",
+   "where": "packages/diagram-formats/src/mermaid/block/read.ts:121 (BlockReader.walk, columns branch)",
+   "severity": "low",
+   "scenario": "`block-beta\\n columns 0\\n a b`. The parser reads n=0 and `walk` sets `top = 0`, which the grid layout then clamps to 1 with no warning. Writing that page back, `gridCount` drops the 0 and warns \"whole numbers from 1\". So the reader and writer disagree about whether 0 is a valid count, and the read gives no warning for a value the page does not honor.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/block/read.ts"
+   ],
+   "size": "line",
+   "cause": "no validation of counts on read",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats.mermaid.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D16",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Architecture and C4 writers drop the page direction without a warning",
+   "where": "packages/diagram-formats/src/mermaid/architecture/write.ts:100 (writeArchitecture); packages/diagram-formats/src/mermaid/c4/write.ts:107 (writeC4)",
+   "severity": "low",
+   "scenario": "a graph page with `direction: 'down'` (or `'up'`/`'left'`) and notation `architecture` is written. Mermaid architecture has no direction statement, and `readArchitecture` always reads `direction: 'right'`, so the round trip turns the page sideways and `warnings` says nothing about it. `writeC4` likewise never reads `page.direction`. Every other dropped property in these writers (positions, styles, labels, ports) gets a warning.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/architecture/write.ts",
+    "packages/diagram-formats/src/mermaid/c4/write.ts"
+   ],
+   "size": "line",
+   "cause": "missing drop warning",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats.mermaid.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D18",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Block parser reads a line with two link operators in a row followed by two blocks as a chain instead of rejecting it",
+   "where": "packages/diagram-formats/src/mermaid/block/parse.ts:113 (LineReader.read)",
+   "severity": "low",
+   "scenario": "`a --> --> b c` (or `a b --> --> c`) collects items `[a, b, c]` and two links. The check only compares counts (`ends.length === links.length + 1` and `ends.length === items.length`), not that blocks and links alternate, so it passes and reads as `a → b → c` instead of throwing \"cannot read … as blocks joined by links\". The order in which items and links appeared is never recorded.",
+   "size": "function",
+   "cause": "count check instead of alternation check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats.mermaid.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D19",
+    "sightings": [
+     6,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Block writer turns any dash pattern into Mermaid's dotted link without a warning",
+   "where": "packages/diagram-formats/src/mermaid/block/write.ts:110 (BlockWriter.link)",
+   "severity": "low",
+   "scenario": "an edge with `colors.dash: [10, 2]` is written as `-.-`, which reads back as `[4, 4]`. The function warns about stroke, label and width but never about dash, whereas the flowchart writer keeps a non-dotted dash through `linkStyle` and other kinds call `dropEdgeColors`. The pattern changes silently.",
+   "size": "function",
+   "cause": "dash missing from dropped-style warnings",
+   "confidence": "sure",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/class/write.ts",
+    "packages/diagram-formats/src/mermaid/er/write.ts",
+    "packages/diagram-formats/src/mermaid/block/write.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats.mermaid.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D25",
+    "sightings": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Block writer wrongly warns that a grid skip of 0 was dropped",
+   "where": "packages/diagram-formats/src/mermaid/block/write.ts:69 (BlockWriter.level → gridCount)",
+   "severity": "low",
+   "scenario": "a grid layout whose `skips` gives an item `0` (no gap). `gridCount` rounds it to 0, finds `whole < 1`, and warns \"Mermaid block spaces are whole numbers from 1; others were dropped.\" The output is right (no `space` line), but the warning reports a loss that did not happen. A skip of 0 should be read as no skip, with no warning.",
+   "size": "line",
+   "cause": "gridCount's lower bound of 1 is applied to skips, where 0 is valid",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats.mermaid.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D31",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Block writer omits the id of a container whose id looks like an auto-generated `block-N`, so it reads back under a different id",
+   "where": "packages/diagram-formats/src/mermaid/block/write.ts:105 (BlockWriter.group)",
+   "severity": "low",
+   "scenario": "the writer leaves the id off any container matching `/^block-\\d+$/` that has no span, edge or style. The reader then gives each unnamed `block … end` the next free `block-N`, counting in the order the groups appear in the file (`IdMint.next('block')`). That is not always the original id:",
+   "size": "function",
+   "cause": "assumes every `block-N` id would be minted again as itself",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats.mermaid.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D32",
+    "sightings": [
+     12
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "diagram-formats.mermaid.part1",
+ "carried": {
+  "area": "diagram-formats.mermaid.part1",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.16908840000000003,
+    "minutes": 0.1596,
+    "at": "2026-11-25T21:15:49.257Z",
+    "findings": 3
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.9688028,
+    "minutes": 6.443816666666667,
+    "at": "2026-11-26T09:32:27.174Z",
+    "findings": 6
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.6226386,
+    "minutes": 8.431016666666666,
+    "at": "2026-11-26T09:40:53.191Z",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.1906621999999998,
+    "minutes": 6.544366666666666,
+    "at": "2026-11-26T09:47:26.007Z",
+    "findings": 4
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.6012056,
+    "minutes": 8.053083333333333,
+    "at": "2026-11-26T09:55:29.328Z",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.4729999999999999,
+    "minutes": 7.851450000000001,
+    "at": "2026-11-26T10:03:20.567Z",
+    "findings": 3
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.3956224,
+    "minutes": 7.4997,
+    "at": "2026-11-26T10:10:50.738Z",
+    "findings": 4
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.8536758,
+    "minutes": 9.7609,
+    "at": "2026-11-26T10:20:36.676Z",
+    "findings": 8
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 1.705604,
+    "minutes": 8.908866666666666,
+    "at": "2026-11-26T10:29:31.366Z",
+    "findings": 3
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 2.5139386000000004,
+    "minutes": 11.9169,
+    "at": "2026-11-26T10:41:26.616Z",
+    "findings": 5
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 1.4897386000000001,
+    "minutes": 4.3616,
+    "at": "2026-11-26T10:45:48.560Z",
+    "findings": 3
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 1.9410506000000003,
+    "minutes": 9.826133333333335,
+    "at": "2026-11-26T10:55:38.323Z",
+    "findings": 4
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 1.5262807999999999,
+    "minutes": 7.58725,
+    "at": "2026-11-26T11:03:13.692Z",
+    "findings": 4
+   }
+  ]
+ },
+ "lines": 835,
+ "firstArea": "diagram-formats.mermaid.part1_1"
+}

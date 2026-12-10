@@ -1,0 +1,79 @@
+{
+ "run": 626,
+ "area": "diagram-formats.mermaid.architecture",
+ "commit": "963d0442798d211e89f5e246e4bafd5d7c02ef74",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T04:50:50.454Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "963d0442798d211e89f5e246e4bafd5d7c02ef74",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/architecture/write.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 393d3adf07 (guided)",
+     "sha": "393d3adf07"
+    }
+   ],
+   "commits": 18,
+   "branch": "scour624-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 40,
+    "testFiles": {
+     "failed": 0,
+     "passed": 103,
+     "total": 103
+    },
+    "gui": true,
+    "tip": "23ebce3073e1bddcd2cb496d98e687bd182395ee"
+   },
+   "repairs": 0,
+   "costUsd": 0.4733940125,
+   "minutes": 14.406516666666667,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 624,
+   "area": "diagram-formats.dot"
+  },
+  {
+   "run": 625,
+   "area": "diagram-formats.drawXml"
+  },
+  {
+   "run": 626,
+   "area": "diagram-formats.mermaid.architecture"
+  },
+  {
+   "run": 627,
+   "area": "diagram-formats.mermaid.c4Class"
+  },
+  {
+   "run": 628,
+   "area": "diagram-formats.mermaid.charts"
+  },
+  {
+   "run": 629,
+   "area": "diagram-formats.mermaid.common"
+  }
+ ]
+}
