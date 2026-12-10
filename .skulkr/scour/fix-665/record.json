@@ -1,0 +1,91 @@
+{
+ "run": 665,
+ "area": "apps.site.demos.text",
+ "commit": "3c66ee9041718103bd019e2ac187e140e0a49860",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 2,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T14:40:14.929Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "3c66ee9041718103bd019e2ac187e140e0a49860",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/SvgDemo.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/SymmetryLabDemo.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 080ffbbb4f (guided)",
+     "sha": "080ffbbb4f"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 1a66a3d978 (guided)",
+     "sha": "1a66a3d978"
+    }
+   ],
+   "commits": 18,
+   "branch": "scour661-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 19,
+    "testFiles": {
+     "failed": 1,
+     "passed": 23,
+     "total": 24
+    },
+    "gui": true,
+    "baseline": [
+     "scripts/ci-checks.gate.ts"
+    ],
+    "tip": "5a3fa4c1d19a0822421d77ef4c069ec4fb557a05"
+   },
+   "repairs": 0,
+   "costUsd": 0.7723768941176475,
+   "minutes": 17.004666666666665,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 661,
+   "area": "apps.site.demos.diagram"
+  },
+  {
+   "run": 662,
+   "area": "apps.site.demos.prefs"
+  },
+  {
+   "run": 663,
+   "area": "apps.site.demos.scene"
+  },
+  {
+   "run": 664,
+   "area": "apps.site.demos.stroke"
+  },
+  {
+   "run": 665,
+   "area": "apps.site.demos.text"
+  }
+ ]
+}

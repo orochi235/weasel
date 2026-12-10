@@ -1,0 +1,120 @@
+{
+ "area": "apps.site.demos.text",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "apps/site/demos/SvgDemo.module.css",
+  "apps/site/demos/SvgDemo.tsx",
+  "apps/site/demos/SwapDemo.tsx",
+  "apps/site/demos/SymmetryLabDemo.tsx",
+  "apps/site/demos/TextDemo.tsx",
+  "apps/site/demos/TextDomDemo.module.css",
+  "apps/site/demos/TextDomDemo.tsx",
+  "apps/site/demos/TextOutlinesDemo.module.css",
+  "apps/site/demos/TextOutlinesDemo.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.136334,
+   "minutes": 0.1045,
+   "at": "2026-12-05T00:11:05.457Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "024e8ad90a8ccacac043993f5f762b56c97d94fd",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.135864,
+   "minutes": 0.11078333333333333,
+   "at": "2026-12-05T00:11:22.104Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "effc2d7db0de8bd74b3e54c13aa3274d998afb6f",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.134814,
+   "minutes": 0.1375,
+   "at": "2026-12-05T00:34:32.524Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Editing an unrelated symmetry setting writes the panel's rounded center and angle back, moving or rotating the pattern",
+   "where": "apps/site/demos/SymmetryLabDemo.tsx:153",
+   "severity": "low",
+   "scenario": "User drags the group's center or angle on the canvas to a fractional value, then changes Count in the panel; the group moves or rotates to the rounded values",
+   "fix": [
+    "apps/site/demos/SymmetryLabDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "display-rounded values written back as state",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "An invalid SVG edit clears the last valid preview and edited scene because the parser's error result is accepted as loaded",
+   "where": "apps/site/demos/SvgDemo.tsx:80, :115",
+   "severity": "low",
+   "scenario": "A transient syntax error while typing in the SVG editor makes the parser return an error with an empty node list; the demo lowers it unchecked, treats it as loaded and clears the last valid preview and its edited scene",
+   "fix": [
+    "apps/site/demos/SvgDemo.tsx"
+   ],
+   "cause": "parse error result not checked before reset",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "apps.site.demos.part5",
+ "carried": {
+  "area": "apps.site.demos.part5",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.15865839999999998,
+    "minutes": 0.08163333333333334,
+    "at": "2026-11-25T21:12:58.974Z",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 910,
+ "firstArea": "apps.site.demos.part5_4"
+}
