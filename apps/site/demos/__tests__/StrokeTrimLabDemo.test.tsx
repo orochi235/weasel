@@ -64,6 +64,17 @@ describe('StrokeTrimLabDemo', () => {
     expect((await findByRole('alert')).textContent).toContain('pdf refused');
   });
 
+  it('takes down the last PDF\'s link when a later write fails', async () => {
+    vi.stubGlobal('URL', Object.assign(class extends URL {}, { createObjectURL: () => 'blob:pdf', revokeObjectURL: () => {} }));
+    const { findByRole, queryByRole } = renderWithIcons(<StrokeTrimLabDemo />);
+    fireEvent.click(await findByRole('button', { name: 'Write PDF' }));
+    await act(async () => { finish(); });
+    expect(queryByRole('link', { name: 'Open the PDF' })).not.toBeNull();
+    fireEvent.click(await findByRole('button', { name: 'Write PDF' }));
+    await act(async () => { fail(new Error('pdf refused')); });
+    expect(queryByRole('link', { name: 'Open the PDF' })).toBeNull();
+  });
+
   it('says so when the SVG export fails', async () => {
     svgFails = true;
     const { findByRole } = renderWithIcons(<StrokeTrimLabDemo />);
