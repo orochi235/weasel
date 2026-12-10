@@ -93,6 +93,23 @@ export const Edge = story({ isolate: 'asserts placement against the window edge'
     expect(code).not.toContain('__forge_run("Edge")');
   });
 
+  it('skips a story whose own or meta tags drop `test`, as Storybook does', async () => {
+    const file = `${ROOT}/apps/x/Tags.stories.tsx`;
+    const tagged = `export default { title: 'forge/Tags', tags: ['!test'] };
+export const Off = {};
+export const Back = { tags: ['test'] };
+`;
+    const code = await transformer({ stories: ['apps/**/*.stories.tsx'] })(tagged, file);
+    expect(code).toContain('__forge_test.skip("Off (tagged !test)", () => {});');
+    expect(code).toContain('__forge_test("Back", () => __forge_run("Back"), __forge_timeout);');
+    const own = await transformer({ stories: ['apps/**/*.stories.tsx'] })(
+      `export default { title: 'forge/Own', tags: ['gallery'] };\nexport const A = {};\nexport const B = { tags: ['!test'] };\n`,
+      `${ROOT}/apps/x/Own.stories.tsx`,
+    );
+    expect(own).toContain('__forge_test("A", () => __forge_run("A"), __forge_timeout);');
+    expect(own).not.toContain('__forge_run("B")');
+  });
+
   it('keeps every test line short, whatever the file path', async () => {
     const file = `${ROOT}/${'deeply/'.repeat(20)}Counter.stories.tsx`;
     const code = (await transformer({ stories: ['**/*.stories.tsx'] })(source, file)) ?? '';

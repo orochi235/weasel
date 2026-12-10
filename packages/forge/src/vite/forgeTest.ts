@@ -17,6 +17,8 @@ export interface ForgeTestOptions {
 }
 
 const TIMEOUT_MS = 15_000;
+/** The tag a story runs as a test under, which every story starts with and a `!test` tag removes, as in Storybook. */
+const TEST_TAG = 'test';
 
 /**
  * A vite plugin for vitest browser mode: every story in a matching file runs as one test, rendered and played
@@ -49,7 +51,7 @@ export function forgeTest(options: ForgeTestOptions): Plugin[] {
         const { entries } = await indexStoryResolved(
           code,
           id,
-          { root, stories: options.stories },
+          { root, stories: options.stories, tags: [TEST_TAG] },
           async (spec, importer) => (await this.resolve(spec, importer))?.id ?? null,
         );
         const title = entries[0]?.title;
@@ -84,11 +86,12 @@ export function forgeTest(options: ForgeTestOptions): Plugin[] {
           // A story file another one imports runs its stories under its own test file only.
           'if (__forge_runner.getCurrentSuite().file?.filepath === __forge_file) {',
           // An isolated story asks for a document of its own, which the test page is not; its reason goes in the name.
-          ...entries.map((entry) =>
-            entry.isolate === undefined
+          ...entries.map((entry) => {
+            if (!entry.tags?.includes(TEST_TAG)) return `__forge_test.skip(${q(`${entry.name} (tagged !test)`)}, () => {});`;
+            return entry.isolate === undefined
               ? `__forge_test(${q(entry.name)}, () => __forge_run(${q(entry.exportName)}), __forge_timeout);`
-              : `__forge_test.skip(${q(`${entry.name} (isolated: ${entry.isolate})`)}, () => {});`,
-          ),
+              : `__forge_test.skip(${q(`${entry.name} (isolated: ${entry.isolate})`)}, () => {});`;
+          }),
           '}',
         ];
         return { code: `${code}\n${lines.join('\n')}\n`, map: null };
