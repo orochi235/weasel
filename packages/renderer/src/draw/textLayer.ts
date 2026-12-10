@@ -21,6 +21,7 @@ import { drawTriangles } from './drawTriangles';
 import { modelScale } from './modelScale';
 import { clipTest } from './stencil';
 import { setColorUniform, setProjAndModel } from './uniforms';
+import { sameUvAxes, sameUvMapping } from './glyphArea';
 import { uploadBatchMatrices } from './batchMatrices';
 
 /** Slots a draw can give atlases: slot 0 is the white texel and the last the ramp atlas. */
@@ -215,7 +216,7 @@ export class TextLayers {
           slot = atlases.length - 1;
         }
         const tanItalic = group.synthetic.italic ? Math.tan(SYNTHETIC_ITALIC_RADIANS) : 0;
-        addProbe(layer.probes, fieldScale, glyphUvAxes(group.quadData, 0, tanItalic));
+        addProbes(layer.probes, fieldScale, group.quadData, tanItalic);
         const color = parseColor(isSolidPaint(fill) ? fill.color : '#000');
         const opacity = isSolidPaint(fill) ? fill.opacity ?? 1 : 1;
         out.group(
@@ -257,12 +258,15 @@ function textureReady(ctx: DrawContext, group: AtlasUse['group']): boolean {
     : ensureFontTexture(group.family, group.weight, group.style, ctx.textureCache);
 }
 
-/** Record how a group's glyphs map texture to layer, from its first quad as `areaGrowth` reads it, once a mapping. */
-function addProbe(probes: AreaProbe[], fieldScale: readonly [number, number], axes: GlyphPxPerUv): void {
-  for (const p of probes) {
-    if (p.axes.every((a, i) => a === axes[i]) && p.fieldScale[0] === fieldScale[0] && p.fieldScale[1] === fieldScale[1]) return;
+/** Record how a group's glyphs map texture to layer, once a mapping: a group merges runs of one paint whatever their
+ *  sizes, so each quad mapped otherwise than the one before it is asked. */
+function addProbes(probes: AreaProbe[], fieldScale: readonly [number, number], quads: ArrayLike<number>, tanItalic: number): void {
+  for (let at = 0; at < quads.length; at += QUAD_STRIDE) {
+    if (at > 0 && sameUvMapping(quads, at, at - QUAD_STRIDE)) continue;
+    const axes = glyphUvAxes(quads, at, tanItalic);
+    const known = probes.some((p) => p.fieldScale[0] === fieldScale[0] && p.fieldScale[1] === fieldScale[1] && sameUvAxes(p.axes, axes));
+    if (!known) probes.push({ fieldScale, axes });
   }
-  probes.push({ fieldScale, axes });
 }
 
 /** A growing buffer of glyph instances (`shaders/glyphLayer.ts`). */

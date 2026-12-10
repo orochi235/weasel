@@ -8,11 +8,11 @@ const handed = vi.hoisted(() => ({ group: null as null | Record<string, unknown>
 
 vi.mock('@weasel-js/text', async (real) => ({
   ...(await real<typeof import('@weasel-js/text')>()),
-  cachedPaintRuns: (laid: { family: string; decorate: boolean }) => {
+  cachedPaintRuns: (laid: { family: string; decorate: boolean; quads?: Float32Array }) => {
     handed.group = {
       source: 'atlas', family: laid.family, weight: 400, style: 'normal', page: 0,
       fill: { paint: { kind: 'solid', color: '#000' } },
-      quadData: new Float32Array([0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0]),
+      quadData: laid.quads ?? new Float32Array([0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0]),
       synthetic: { bold: false, italic: false },
     };
     return { decorations: laid.decorate ? [{}] : [], groups: [handed.group] };
@@ -103,5 +103,19 @@ describe('text layers id frames build', () => {
     }
     // The shown layer, and the last id frame's: a buffer and a geometry more.
     expect(live.size).toBe(shown + 2);
+  });
+});
+
+describe('a text layer\'s area probes', () => {
+  it('ask every size one group merges, not only its first glyph\'s', () => {
+    const { gpu } = countingGpu();
+    const layers = new TextLayers(gpu);
+    // One paint's 36 px glyph, then its 7 px one: same face, page and paint, so one group.
+    const quads = new Float32Array([0, 0, 36, 36, 0, 0, 0.1, 0.1, 30, 0, 0, 40, 0, 47, 7, 0, 0, 0.1, 0.1, 6, 40, 0]);
+    const mixed = { kind: 'text', x: 0, y: 0, runs: [{ fontFamily: 'a', family: 'a', decorate: false, quads }] };
+    const layer = layers.layerFor({} as DrawContext, [mixed as unknown as TextDrawCommand]);
+    expect(layer.probes).toHaveLength(2);
+    expect(layer.probes[0].axes[0]).toBeCloseTo(360, 3);
+    expect(layer.probes[1].axes[0]).toBeCloseTo(70, 3);
   });
 });
