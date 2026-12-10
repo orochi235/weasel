@@ -413,6 +413,18 @@ describe('setInstruments', () => {
     expect(store.getState().instruments).toEqual([grown, other]);
   });
 
+  it('drops a trial tool the replaced instrument no longer declares', () => {
+    const tool = (id: string) => ({ id, label: id, icon: id });
+    const tooled = { ...small, tools: { tools: [tool('pen'), tool('box')] } } as Instrument;
+    const store = createLabStore({ instruments: [tooled] });
+    store.getState().addTrial(trial('a', 'Grid', { size: 4 }));
+    store.getState().setTrialTool('a', 'box');
+    store
+      .getState()
+      .setInstruments([{ ...tooled, tools: { tools: [tool('pen')], initial: 'pen' } }]);
+    expect(store.getState().trials[0]?.activeToolId).toBeUndefined();
+  });
+
   it('serializes an instrument added after the store was built', () => {
     const store = createLabStore({ instruments: [small] });
     const mapped: Instrument = {
