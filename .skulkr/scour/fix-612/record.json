@@ -1,0 +1,96 @@
+{
+ "run": 612,
+ "area": "diagram.hops",
+ "commit": "fdc2dd33aaec6968ad3b63a92292db8eee2da644",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 2,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T04:33:05.204Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "fdc2dd33aaec6968ad3b63a92292db8eee2da644",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/hops/install.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/hops/install.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed b3655c6105 (guided)",
+     "sha": "b3655c6105"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 8dce383436 (guided)",
+     "sha": "8dce383436"
+    }
+   ],
+   "commits": 18,
+   "branch": "scour610-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 42,
+    "testFiles": {
+     "failed": 0,
+     "passed": 403,
+     "total": 403
+    },
+    "gui": true,
+    "tip": "4b939d498da71ac3812f3ad47ffc20c9718a2bc9"
+   },
+   "repairs": 0,
+   "costUsd": 0.911121111111111,
+   "minutes": 17.474866666666667,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 610,
+   "area": "diagram.edges"
+  },
+  {
+   "run": 611,
+   "area": "diagram.effect.runner"
+  },
+  {
+   "run": 612,
+   "area": "diagram.hops"
+  },
+  {
+   "run": 613,
+   "area": "diagram.labels"
+  },
+  {
+   "run": 614,
+   "area": "diagram.layered.ordering"
+  },
+  {
+   "run": 615,
+   "area": "diagram.layered.placement"
+  },
+  {
+   "run": 616,
+   "area": "diagram.layout"
+  }
+ ]
+}
