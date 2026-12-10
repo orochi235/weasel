@@ -8,7 +8,7 @@ import { type CssOverrides, isUnset } from './overrides';
 import { applyScaleEdits, type ScaleEdit } from './saveScales';
 import { applyTokenEdits, canSave } from './saveTokens';
 import { useTrialSelection } from './useTrialSelection';
-import type { VarsHistory } from './varsHistory';
+import type { VarsHistory, VarsState } from './varsHistory';
 
 export const THEME_NAME = 'weasel';
 export const TOKEN_PREFIX = '--wzl-';
@@ -102,6 +102,7 @@ export function useThemeSave({ globals, themeApi, scales, overrides, history }: 
     setSaving(true);
     setNotice(null);
     let stage: Stage = 'read';
+    const before = history.current();
     try {
       const api = themeApi ?? httpThemeApi();
       const stored = await api.get(THEME_NAME);
@@ -135,19 +136,22 @@ export function useThemeSave({ globals, themeApi, scales, overrides, history }: 
       }
       stage = 'clear';
       // What was saved is the theme's own now, so nothing from before the save has a value to go back to. An edit
-      // made while the save was out wrote no part of it, and stays.
+      // made while the save was out wrote no part of it: it stays, as one step back to the saved state.
       const saved = new Map(
         [...scales.flatMap((scale) => scale.tokens), ...Object.keys(tokens).map((token) => `${TOKEN_PREFIX}${token}`)].map(
           (name) => [name, getOwn(overrides, name)],
         ),
       );
-      const now = history.current();
       const unsaved = (group: string, scale: TokenScale) =>
         !scales.some((s) => s.group === group && deepEqual({ base: scale.base, rule: scale.rule }, s.edit));
-      history.reset({
-        overrides: Object.fromEntries(Object.entries(now.overrides).filter(([name, value]) => saved.get(name) !== value)),
-        scales: Object.fromEntries(Object.entries(now.scales).filter(([group, scale]) => unsaved(group, scale))),
+      const unsavedOf = (state: VarsState): VarsState => ({
+        overrides: Object.fromEntries(Object.entries(state.overrides).filter(([name, value]) => saved.get(name) !== value)),
+        scales: Object.fromEntries(Object.entries(state.scales).filter(([group, scale]) => unsaved(group, scale))),
       });
+      const base = unsavedOf(before);
+      const now = unsavedOf(history.current());
+      history.reset(base);
+      if (!deepEqual(base, now)) history.commit(now, 'save');
       setNotice({ outcome: 'saved', text: `Saved to ${FILE}.` });
     } catch (e) {
       setNotice({ outcome: 'error', text: failure(stage, e) });
