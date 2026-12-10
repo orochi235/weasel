@@ -4,8 +4,8 @@ Repeated blind reviews of the area `ui.components.part5_1` (25 files, 1110 lines
 `ed4dd0ac16`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.91, or 40 occasions have run.
-Stopped: D1 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.14. `skulkr scour report ui.components.part5_1` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Stopped: D1 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.13. `skulkr scour report ui.components.part5_1` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -63,3 +63,7 @@ Each source's column counts the occasions that found the defect.
 | D24 | A delayed reading can move the displayed count backward despite the hold window.            | packages/ui/src/components/LiveQuantity/LiveQuantity.tsx:54 (LiveQuantity)                         |     4 |     1 | medium   |
 | D25 | Pressing Alt+Down in a nested list reorders both lists.                                     | packages/ui/src/components/ListEditor/listEntries.ts:57 (useEntryMoves)                            |     4 |     2 | medium   |
 | D26 | Long action names can make the keymap hint overflow a narrow canvas.                        | packages/ui/src/components/KeymapHint/KeymapHint.module.css:40 (.label)                            |     5 |     1 | low      |
+| D27 | Jog stories switch to Pause without advancing.                                              | packages/ui/src/components/Jog/Jog.stories.tsx:15 (useLive)                                        |     – |     0 | medium   |
+| D28 | Live Jog stories ignore updates to the index and playing args.                              | packages/ui/src/components/Jog/Jog.stories.tsx:17 (useLive)                                        |     – |     0 | low      |
+| D29 | An empty caption takes up space that the Jog scrubber could use.                            | packages/ui/src/components/Jog/Jog.tsx:152 (jogParts)                                              |     – |     0 | low      |
+| D30 | A long Jog caption shrinks the scrubber and shifts the readout.                             | packages/ui/src/components/Jog/Jog.module.css:24 (.caption)                                        |     – |     0 | medium   |
