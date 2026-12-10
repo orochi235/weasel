@@ -5569,3 +5569,11 @@ Calls the lanes made without a ruling:
   b3d4d85958).
 - 2026-12-10 (the fixer's call): ui's `DialogRow` puts its body in a `Disabled` scope that follows the row's own
   `disabled`, for every dialog row (labkit.controls.controlBar D12, 9a1c6e99be).
+
+## Audit scour fix 725 (2026-12-10): ui testing
+
+- 2026-12-10 (question, open): the teardown check flushes a leaked timeout before it looks (ui.testing D29). A strict
+  check (16a884775f, reverted in 6f90009834) failed 17 teardown stories, every one deferred work meant to outlive the
+  unmount: the prefs write queue's 300 ms `after`, storage `remote.settled`'s 30 s wait, `swallowNextClick`'s 500 ms,
+  `hoverCursor`'s `refreshSoon`, ActionLeaf's simulated 1500 ms action (and 32 more from React Aria's tooltip and
+  announcer timers). Fixing it needs a ruling on how a timer declares it may outlive its owner.
