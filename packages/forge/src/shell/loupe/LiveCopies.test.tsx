@@ -278,7 +278,7 @@ describe('LiveCopies', () => {
     Object.defineProperties(fresh, { scrollTop: { value: 40 }, scrollLeft: { value: 7 } });
     mainHost().prepend(fresh);
     const copied: number[] = [];
-    const copyScroller = slot.querySelector<HTMLElement>(':scope > .fg-lens-copy > [data-fg-copy] > .fg-story__scroll')!;
+    const copyScroller = slot.querySelector<HTMLElement>('[data-fg-copy] > .fg-story__scroll')!;
     Object.defineProperties(copyScroller, {
       scrollTop: { set: (value: number) => copied.push(value), get: () => 0 },
       scrollLeft: { set: () => {}, get: () => 0 },
