@@ -42,6 +42,16 @@ export function linesFor(shape: TileShape<unknown>, n: number): number {
   return Math.max(shape.minLines, Math.ceil(n / shape.perLine));
 }
 
+/** The gap between `n` cells across `length`: `gap`, or less where those gaps alone would overrun `length`, so a cell never goes below zero size. */
+function gapWithin(gap: number, length: number, n: number): number {
+  return n > 1 ? Math.min(gap, Math.max(0, length) / (n - 1)) : gap;
+}
+
+/** Whether `offset` into a cell `size` wide lies in it; a cell squeezed to zero size holds the point it sits on. */
+function inCell(offset: number, size: number): boolean {
+  return size > 0 ? offset < size : offset <= 0;
+}
+
 /** The grid over `bounds` while it holds `n` children: its cell pitch, and
  *  how many cells it offers before running past the container. A growing
  *  grid spreads its lines over the container, which it keeps sized to fit
@@ -54,8 +64,10 @@ export function tileGridOf<TPose>(
   const lines = overflow === 'grow' ? linesFor(shape, sized) : minLines;
   const c = byColumn ? lines : cols;
   const r = byColumn ? rows : lines;
-  const cw = (bounds.width - gap * (c - 1)) / c;
-  const ch = (bounds.height - gap * (r - 1)) / r;
+  const gx = gapWithin(gap, bounds.width, c);
+  const gy = gapWithin(gap, bounds.height, r);
+  const cw = (bounds.width - gx * (c - 1)) / c;
+  const ch = (bounds.height - gy * (r - 1)) / r;
 
   return {
     rectAt(index) {
@@ -63,23 +75,23 @@ export function tileGridOf<TPose>(
       const line = Math.floor(index / perLine);
       const col = byColumn ? line : along;
       const row = byColumn ? along : line;
-      return { x: bounds.x + col * (cw + gap), y: bounds.y + row * (ch + gap), width: cw, height: ch };
+      return { x: bounds.x + col * (cw + gx), y: bounds.y + row * (ch + gy), width: cw, height: ch };
     },
     indexOf(pose) {
       const p = shape.centerOf(pose);
-      const col = Math.floor((p.x - bounds.x) / (cw + gap));
-      const row = Math.floor((p.y - bounds.y) / (ch + gap));
+      const col = Math.floor((p.x - bounds.x) / (cw + gx));
+      const row = Math.floor((p.y - bounds.y) / (ch + gy));
       if (col < 0 || row < 0) return null;
-      if (p.x - bounds.x - col * (cw + gap) >= cw) return null;
-      if (p.y - bounds.y - row * (ch + gap) >= ch) return null;
+      if (!inCell(p.x - bounds.x - col * (cw + gx), cw)) return null;
+      if (!inCell(p.y - bounds.y - row * (ch + gy), ch)) return null;
       if (byColumn ? row >= rows : col >= cols) return null;
       return byColumn ? col * rows + row : row * cols + col;
     },
     cells: overflow === 'reject' ? cols * rows : linesFor(shape, n) * perLine,
     boundsFor(lineCount) {
       return byColumn
-        ? { ...bounds, width: lineCount * cw + gap * (lineCount - 1) }
-        : { ...bounds, height: lineCount * ch + gap * (lineCount - 1) };
+        ? { ...bounds, width: lineCount * cw + gx * (lineCount - 1) }
+        : { ...bounds, height: lineCount * ch + gy * (lineCount - 1) };
     },
   };
 }
