@@ -37,14 +37,20 @@
   inset-inline-start: var(--wzl-dialog-left, auto);
 }
 
+/* Registered so a placement hook set to `auto` reads as 16px here: in the caps' `calc()` it would void them. */
+@property --_dialog-top-gap { syntax: '<length-percentage>'; inherits: false; initial-value: 16px; }
+@property --_dialog-left-gap { syntax: '<length-percentage>'; inherits: false; initial-value: 16px; }
+
 .modal {
+  --_dialog-top-gap: var(--wzl-dialog-top, 16px);
+  --_dialog-left-gap: var(--wzl-dialog-left, 16px);
   background: var(--_s-fill);
   border: var(--_s-border-width) var(--_s-border-style) var(--_s-border-color);
   border-radius: var(--_s-radius);
   box-shadow: var(--wzl-bevel-raised, 0 24px 64px var(--wzl-shadow));
   color: var(--wzl-fg);
-  max-width: min(var(--wzl-dialog-max-width, 900px), calc(100% - var(--wzl-dialog-left, 16px) - 16px));
-  max-height: calc(100% - var(--wzl-dialog-top, 16px) - 16px);
+  max-width: min(var(--wzl-dialog-max-width, 900px), calc(100% - var(--_dialog-left-gap) - 16px));
+  max-height: calc(100% - var(--_dialog-top-gap) - 16px);
   display: flex;
   flex-direction: column;
   outline: none;
