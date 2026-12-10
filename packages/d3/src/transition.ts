@@ -296,9 +296,9 @@ function makeStage<TData, TPose>(
         }
       }
       if (settings.remove) armRemoval();
-      ids.forEach((_, i) => runs.track(i));
+      for (let i = 0; i < ids.length; i++) runs.track(i);
       if (parent) queueBehind(parent, stage, ids.length, runItem, deferReady);
-      else ids.forEach((_, i) => runItem(i));
+      else for (let i = 0; i < ids.length; i++) runItem(i);
       progress.settle();
       for (const child of children) child.schedule();
     },
@@ -307,7 +307,7 @@ function makeStage<TData, TPose>(
     },
     interrupt() {
       progress.cancel(() => {
-        ids.forEach((_, i) => runs.stop(i));
+        for (let i = 0; i < ids.length; i++) runs.stop(i);
         removal.releaseAll();
       });
       for (const child of children) child.interrupt();

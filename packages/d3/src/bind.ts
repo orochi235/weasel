@@ -64,7 +64,7 @@ export function d3Bind<
     },
     payload(fn) {
       mappers.payload = fn;
-      return binding as D3Binding<TData, TPose, TPayload, true>;
+      return binding as unknown as D3Binding<TData, TPose, TPayload, true>;
     },
     enterFrom(fn) {
       mappers.enterFrom = fn;
@@ -180,7 +180,9 @@ function priorPosesOf<TPose, TPayload>(
     const node = scene.get(id);
     if (node) priorPoses.set(id, node.pose);
   }
-  diff.enter.forEach((i, k) => priorPoses.set(diff.keys[i], values.enter[k].from));
+  diff.enter.forEach((i, k) => {
+    priorPoses.set(diff.keys[i], values.enter[k].from);
+  });
   return priorPoses;
 }
 
