@@ -68,7 +68,8 @@ export function FontFallbackDemo() {
   // Both the policy and canvas enrollment are process-wide: every other demo
   // resolves through them too, so put them back on the way out.
   useEffect(() => {
-    const held = (policyHeld ??= { before: getFontFallbackPolicy(), count: 0 });
+    policyHeld ??= { before: getFontFallbackPolicy(), count: 0 };
+    const held = policyHeld;
     held.count += 1;
     const release = registerCanvasFont(CANVAS_FAMILY);
     return () => {
