@@ -1,0 +1,42 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createMenuController, type Scheduler } from './controller';
+import type { MenuEntry } from './entries';
+
+const item = (key: string): MenuEntry => ({ kind: 'item', key, label: key, run: () => {} });
+const sub = (key: string, entries: MenuEntry[]): MenuEntry => ({ kind: 'submenu', key, label: key, entries });
+
+function setup(entries: MenuEntry[]) {
+  let now = 0;
+  let timers: { at: number; fn: () => void }[] = [];
+  const scheduler: Scheduler = {
+    now: () => now,
+    set(fn, ms) {
+      const t = { at: now + ms, fn };
+      timers.push(t);
+      return () => { timers = timers.filter((x) => x !== t); };
+    },
+  };
+  const advance = (ms: number) => {
+    now += ms;
+    const due = timers.filter((t) => t.at <= now);
+    timers = timers.filter((t) => t.at > now);
+    for (const t of due) t.fn();
+  };
+  const c = createMenuController({ entries, onClose: vi.fn(), scheduler });
+  c.setPanel(0, { x: 0, y: 0, width: 100, height: 100 });
+  return { c, advance };
+}
+
+describe('the diagonal allowance', () => {
+  it('forgets a submenu panel once a press opens another row\'s submenu at its level', () => {
+    const { c } = setup([sub('a', [item('a1')]), sub('b', [item('b1')]), item('c')]);
+    c.press(0, 0);
+    c.setPanel(1, { x: 100, y: 0, width: 100, height: 40 });
+    c.hover(0, 0, { x: 50, y: 10 });
+    c.press(0, 1);
+    expect(c.stack()).toEqual([1, null]);
+    // Heading toward where a's panel was, before the renderer has placed b's.
+    c.hover(0, 2, { x: 60, y: 12 });
+    expect(c.stack()).toEqual([2]);
+  });
+});

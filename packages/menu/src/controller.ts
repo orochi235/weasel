@@ -81,6 +81,13 @@ function headingIntoChild(
   return inTriangle(p, from, { x: edge, y: child.y }, { x: edge, y: child.y + child.height });
 }
 
+/** The first level where `a` and `b` stand on different rows, or the shorter one's length. */
+function firstChange(a: MenuStack, b: MenuStack): number {
+  const n = Math.min(a.length, b.length);
+  for (let i = 0; i < n; i++) if (a[i] !== b[i]) return i;
+  return n;
+}
+
 /** At most one pending timer, tagged with its kind: setting one cancels the last, and none fires once `closed`. */
 function createPending(sched: Scheduler, closed: () => boolean) {
   let stop: (() => void) | null = null;
@@ -123,9 +130,10 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
   let closed = false;
   const notify = () => listeners.emit();
   const numbers = createNumberValues(notify, () => closed);
-  const set = (next: MenuStack) => {
+  /** `changed` is the first level whose row changed: every panel past it hangs from a row it no longer shows. */
+  const set = (next: MenuStack, changed = firstChange(stack, next)) => {
     stack = next;
-    for (const level of [...panels.keys()]) if (level >= next.length) panels.delete(level);
+    for (const level of [...panels.keys()]) if (level >= next.length || level > changed) panels.delete(level);
     notify();
   };
   const { cancel, later, kind: pendingKind } = createPending(sched, () => closed);
@@ -215,7 +223,8 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
       deferred = null;
       const next = carryStack(root, entries, stack);
       root = entries;
-      set(next);
+      // Carried rows are the rows they were, so their panels stand until the renderer places them again.
+      set(next, next.length);
     },
     ...numbers,
     ...createHeldValues(notify, () => closed),
