@@ -45,20 +45,56 @@ export function addTypeDefs(reading: TypeDefReading, from: ts.Node, text: string
   }
 }
 
-/** The names a type's text refers to as types: the head of each reference, never a property key or a string. */
+/**
+ * The names a type's text refers to as types: the head of each reference, never a property key, a string, or a type
+ * parameter the text itself binds (`<T>(value: T) => T`, `{ [K in Keys]: … }`, `infer U`).
+ */
 function referencedNames(tsm: typeof ts, text: string): Set<string> {
   const file = tsm.createSourceFile('type.ts', `type T = ${text};`, tsm.ScriptTarget.Latest, false, tsm.ScriptKind.TS);
   const names = new Set<string>();
-  const add = (name: ts.EntityName | ts.Expression) => {
+  const add = (name: ts.EntityName | ts.Expression, bound: ReadonlySet<string>) => {
     while (tsm.isQualifiedName(name) || tsm.isPropertyAccessExpression(name)) name = tsm.isQualifiedName(name) ? name.left : name.expression;
-    if (tsm.isIdentifier(name)) names.add(name.text);
+    if (tsm.isIdentifier(name) && !bound.has(name.text)) names.add(name.text);
   };
-  const visit = (node: ts.Node): void => {
-    if (tsm.isTypeReferenceNode(node)) add(node.typeName);
-    else if (tsm.isExpressionWithTypeArguments(node)) add(node.expression);
-    tsm.forEachChild(node, visit);
+  const visit = (node: ts.Node, outer: ReadonlySet<string>): void => {
+    const binds = boundBy(tsm, node);
+    const bound = binds.length === 0 ? outer : new Set([...outer, ...binds]);
+    if (tsm.isTypeReferenceNode(node)) add(node.typeName, bound);
+    else if (tsm.isExpressionWithTypeArguments(node)) add(node.expression, bound);
+    if (tsm.isConditionalTypeNode(node)) {
+      const inferred = new Set([...bound, ...inferredBy(tsm, node.extendsType)]);
+      visit(node.checkType, bound);
+      visit(node.extendsType, bound);
+      visit(node.trueType, inferred);
+      visit(node.falseType, bound);
+      return;
+    }
+    tsm.forEachChild(node, (child) => visit(child, bound));
   };
-  visit(file);
+  // The alias `T` wrapping the text binds nothing the text can see.
+  tsm.forEachChild(file, (statement) => {
+    if (tsm.isTypeAliasDeclaration(statement)) visit(statement.type, new Set());
+  });
+  return names;
+}
+
+/** The type parameters `node` declares for the types inside it: a signature's, or a mapped type's key. */
+function boundBy(tsm: typeof ts, node: ts.Node): string[] {
+  if (tsm.isMappedTypeNode(node)) return [node.typeParameter.name.text];
+  if (tsm.isFunctionTypeNode(node) || tsm.isConstructorTypeNode(node) || tsm.isMethodSignature(node) || tsm.isCallSignatureDeclaration(node) || tsm.isConstructSignatureDeclaration(node)) {
+    return (node.typeParameters ?? []).map((parameter) => parameter.name.text);
+  }
+  return [];
+}
+
+/** The names `infer` declares in a conditional type's `extends` clause, which its true branch sees. */
+function inferredBy(tsm: typeof ts, node: ts.Node): string[] {
+  const names: string[] = [];
+  const visit = (at: ts.Node): void => {
+    if (tsm.isInferTypeNode(at)) names.push(at.typeParameter.name.text);
+    tsm.forEachChild(at, visit);
+  };
+  visit(node);
   return names;
 }
 
