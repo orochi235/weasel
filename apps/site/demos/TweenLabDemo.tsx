@@ -57,8 +57,13 @@ function createLabScene(cfg: Config) {
     fill: { paint: solid('#2e86ab') },
     stroke: solidStroke('#123f52', 6),
   }, { rotation: Math.PI / 4 });
+  // An `'auto'` direction is the effect's own default: no `reverse`, so `autoAlign` decides.
+  const { reverse, ...settings } = settingsOf(cfg);
   const tween = {
-    ...pathEffectNode({ kind: 'tween', ...settingsOf(cfg) }, [from.id, to.id], 'default', PATH_EFFECT_DERIVATIONS),
+    ...pathEffectNode(
+      { kind: 'tween', ...settings, ...(reverse === 'auto' ? {} : { reverse }) },
+      [from.id, to.id], 'default', PATH_EFFECT_DERIVATIONS,
+    ),
     id: BLEND,
   };
   return createScene<unknown, 'default', RectPose>({
