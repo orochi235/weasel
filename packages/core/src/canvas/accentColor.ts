@@ -54,7 +54,7 @@ function themeScopeOf(el: Element): Element[] {
   const out: Element[] = [];
   for (let node: Element | null = el; node; ) {
     out.push(node);
-    const up: Node | null = node.parentNode;
+    const up: Node | null = (node as HTMLElement | SVGElement).assignedSlot ?? node.parentNode;
     node = up instanceof Element ? up : up instanceof ShadowRoot ? up.host : null;
   }
   return out;

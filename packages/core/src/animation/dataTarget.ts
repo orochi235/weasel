@@ -90,11 +90,11 @@ export function sceneDataTarget<TData, T>(
   const nid = id as NodeId;
   const name = `${id}\u0000${lens.key}`;
   const held = table.targets.get(name) as Target<T> | undefined;
-  if (held?.active || (held && scene.get(nid))) return held;
   if (!scene.get(nid)) {
-    table.targets.delete(name);
+    if (!held?.active) table.targets.delete(name);
     return undefined;
   }
+  if (held) return held;
   let last = lens.get(scene.get(nid)!.data);
   const rest = (): void => {
     if (restDataField(scene, id, lens.key) && !scene.get(nid)) table.targets.delete(name);

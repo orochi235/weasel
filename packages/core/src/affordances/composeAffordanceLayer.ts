@@ -195,19 +195,21 @@ function paintRegion(
     const f = pointRegionFrame(region.shape, xf, view);
     const [sx, sy] = worldToScreen(f.x, f.y, viewT);
     const half = paint.sizePx / 2;
+    const [left, right] = [f.u[0] < 0 ? -half : 0, f.u[1] > 0 ? half : 0];
+    const [top, bottom] = [f.v[0] < 0 ? -half : 0, f.v[1] > 0 ? half : 0];
     const fill = paint.fill ? { fill: paint.fill } : {};
     const stroke = paint.stroke ? { stroke: paint.stroke } : {};
     if (f.angle === 0) {
       out.push({
         kind: 'path',
-        path: { kind: 'rect', x: sx - half, y: sy - half, width: paint.sizePx, height: paint.sizePx },
+        path: { kind: 'rect', x: sx + left, y: sy + top, width: right - left, height: bottom - top },
         ...fill, ...stroke,
       });
       return;
     }
-    const c = Math.cos(f.angle) * half, sn = Math.sin(f.angle) * half;
+    const c = Math.cos(f.angle), sn = Math.sin(f.angle);
     const coords = new Float32Array(8);
-    [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([u, v], i) => {
+    [[left, top], [right, top], [right, bottom], [left, bottom]].forEach(([u, v], i) => {
       coords[i * 2] = sx + c * u - sn * v;
       coords[i * 2 + 1] = sy + sn * u + c * v;
     });

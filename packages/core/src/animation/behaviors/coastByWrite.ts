@@ -26,9 +26,6 @@ export function coastByWrite<TPose>(a: CoastArgs<TPose>): void {
   // A dragged node with no release pose was never moved, so it neither rides nor holds up a 'stop'.
   const riding = new Set(ctx.draggedIds.filter((id) => startPoses.has(id)));
   const lastSeen = new Map<string, TPose>();
-  for (const id of riding) {
-    if (adapter.getNode(id)) lastSeen.set(id, snapshotPose(adapter.getPose(id)));
-  }
   const stillOurs = (id: string): boolean => {
     return lastSeen.has(id) && adapter.getNode(id) !== undefined
       && samePoseValue(lastSeen.get(id), adapter.getPose(id));
@@ -52,6 +49,9 @@ export function coastByWrite<TPose>(a: CoastArgs<TPose>): void {
     const start = startPoses.get(id);
     return start === undefined ? [] : [[id, start] as const];
   })));
+  for (const id of riding) {
+    if (adapter.getNode(id)) lastSeen.set(id, snapshotPose(adapter.getPose(id)));
+  }
   const decayHandle = animator.decay<Delta>({
     from: { x: 0, y: 0 },
     velocity: { x: a.vx, y: a.vy },

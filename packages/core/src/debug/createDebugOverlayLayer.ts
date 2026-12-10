@@ -331,9 +331,12 @@ function emitViewport(
     }
     out.push({ kind: 'path', path: approxCircleScreen(ax1, ay1, 6), stroke: strokeOf({ width: strokes.viewport.width }, theme.viewport) });
   }
+  const zoom = (a: number, b: number) => `×${(b / a).toFixed(3)}  ${a.toFixed(3)} → ${b.toFixed(3)}`;
   const text = rec.kind === 'pan'
     ? `pan   Δ ${signed((from.x - to.x) * to.scale.x)} ${signed((from.y - to.y) * to.scale.y)} px`
-    : `zoom  ×${(to.scale.x / from.scale.x).toFixed(3)}  ${from.scale.x.toFixed(3)} → ${to.scale.x.toFixed(3)}`;
+    : from.scale.x === from.scale.y && to.scale.x === to.scale.y
+      ? `zoom  ${zoom(from.scale.x, to.scale.x)}`
+      : `zoom  x ${zoom(from.scale.x, to.scale.x)}   y ${zoom(from.scale.y, to.scale.y)}`;
   emitTextPanel(out, [text], 8, dims.height - LINE_H - 16, theme.viewport, theme.layerTextBg);
 }
 
