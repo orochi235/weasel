@@ -77,7 +77,10 @@ export function commitJoin(
       set.anchors.splice(hit.sub, 1);
       set.closed.splice(hit.sub, 1);
     })!;
-    ops.push(...edit.editOps!(cont.id, next.path, label, next.origins));
+    const edited = edit.editOps!(cont.id, next.path, label, next.origins);
+    // No ops: the edit could not be finished, so the other path must stay too.
+    if (edited.length === 0) return false;
+    ops.push(...edited);
     keptId = cont.id;
   } else {
     const closed = [...addedClosed, ...rest.closed];

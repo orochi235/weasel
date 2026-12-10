@@ -189,6 +189,17 @@ describe('usePenTool', () => {
       expect(p.scratch.current!.anchors).toHaveLength(3);
     });
 
+    it('a continued path whose edit cannot be finished joins nothing and deletes nothing', () => {
+      const p = setup({ paths: { a: poly('M 0 0 L 100 0'), b: poly('M 300 0 L 400 0') } });
+      p.editOps.mockReturnValue([]);
+      p.click(100, 0);
+      p.click(200, 50);
+      p.click(300, 1);
+      expect(p.applyOps).not.toHaveBeenCalled();
+      expect(p.scene.b).toBeDefined();
+      expect(p.scratch.current!.anchors.map((a) => [a.x, a.y])).toEqual([[0, 0], [100, 0], [200, 50], [300, 0]]);
+    });
+
     it('a join the scene refuses keeps the draft and reports no insertion', () => {
       const b = poly('M 0 0 L 100 0 L 100 100');
       const inserted = vi.fn();
