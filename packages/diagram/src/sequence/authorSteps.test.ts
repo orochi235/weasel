@@ -32,6 +32,16 @@ describe('insertMessage', () => {
   });
 });
 
+describe('insertStep', () => {
+  it('refuses a fragment holding a step whose id is taken, or two steps sharing one', () => {
+    const msg = (id: string): SeqStep => ({ kind: 'message', id, from: 'a', to: 'b', line: 'solid', head: 'arrow' });
+    const frag = (...steps: SeqStep[]): SeqStep => ({ kind: 'fragment', id: 'fx', type: 'loop', sections: [{ steps }] });
+    expect(insertStep(data, frag(msg('m1')), top(0))).toBe(data);
+    expect(insertStep(data, frag(msg('mx'), msg('mx')), top(0))).toBe(data);
+    expect(insertStep(data, frag(msg('mx')), top(0)).steps[0]).toEqual(frag(msg('mx')));
+  });
+});
+
 describe('insertNote and insertMark', () => {
   it('inserts a note over a span, or beside one participant', () => {
     expect(insertNote(data, { over: ['a', 'c'], at: top(0) }).steps[0]).toEqual({ kind: 'note', id: 'n2', over: ['a', 'c'], text: 'Note' });

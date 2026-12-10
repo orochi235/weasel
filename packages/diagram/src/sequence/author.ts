@@ -10,7 +10,7 @@ import { hasId, pruneSteps, settleBoxMembership } from './edit';
 import type { SeqBox, SeqParticipant, SequenceData } from './types';
 
 /** Every id `data` uses: its participants', its steps', its boxes'. */
-function idsOf(data: SequenceData): Set<string> {
+export function seqIdsOf(data: SequenceData): Set<string> {
   const ids = new Set(data.participants.map((p) => p.id));
   for (const s of flatSteps(data.steps)) if (hasId(s)) ids.add(s.id);
   for (const b of data.boxes ?? []) ids.add(b.id);
@@ -18,11 +18,11 @@ function idsOf(data: SequenceData): Set<string> {
 }
 
 /** Whether a participant, step, or box in `data` already has `id`. */
-export const seqIdTaken = (data: SequenceData, id: string): boolean => idsOf(data).has(id);
+export const seqIdTaken = (data: SequenceData, id: string): boolean => seqIdsOf(data).has(id);
 
 /** An id nothing in `data` uses yet: `prefix` and the lowest free number from 1. */
 export function freshSeqId(data: SequenceData, prefix: string): string {
-  return freshId(prefix, idsOf(data), { sep: '' });
+  return freshId(prefix, seqIdsOf(data), { sep: '' });
 }
 
 /** What a new participant is drawn as: a plain box, or the UML stick figure. */
