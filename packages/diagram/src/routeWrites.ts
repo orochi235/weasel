@@ -56,10 +56,8 @@ export function routeWrites(scene: RoutedScene, routes: LayoutRoutes): Map<strin
   for (const id of routes.edges) {
     const node = scene.get(id as never);
     const edge = node === undefined ? null : diagramEdgeOf(node);
-    if (node === undefined || edge === null || scene.isLocked(id as never)) {
-      if (edge !== null && layoutWritesRoute(edge)) owned.add(id);
-      continue;
-    }
+    // A locked edge keeps its route, so its label keeps the place it has on that route.
+    if (node === undefined || edge === null || scene.isLocked(id as never)) continue;
     let next = edge;
     if (layoutWritesRoute(edge)) {
       owned.add(id);
