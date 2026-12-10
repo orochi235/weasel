@@ -1,0 +1,318 @@
+{
+ "area": "forge.timeline",
+ "commit": "c06d1893cb74ebf02786bb0bb58d4425d1b41691",
+ "files": [
+  "packages/forge/src/timeline/Playhead.stories.tsx",
+  "packages/forge/src/timeline/RoutePlayhead.tsx",
+  "packages/forge/src/timeline/StoryClock.tsx",
+  "packages/forge/src/timeline/clockSpec.ts",
+  "packages/forge/src/timeline/context.ts",
+  "packages/forge/src/timeline/declare.ts",
+  "packages/forge/src/timeline/moves.ts",
+  "packages/forge/src/timeline/playheadUrl.ts",
+  "packages/forge/src/timeline/shown.ts",
+  "packages/forge/src/timeline/transport.css",
+  "packages/forge/src/timeline/types.ts",
+  "packages/forge/src/timeline/workshopHarness.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 0.7154396000000001,
+   "minutes": 2.3809666666666667,
+   "at": "2026-11-30T04:15:15.853Z",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.5988374000000001,
+   "minutes": 1.8076833333333333,
+   "at": "2026-11-30T04:17:05.064Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.6937234,
+   "minutes": 1.8283999999999998,
+   "at": "2026-11-30T04:18:55.105Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.8190738,
+   "minutes": 2.0375666666666667,
+   "at": "2026-11-30T04:20:57.602Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.7269854,
+   "minutes": 2.10485,
+   "at": "2026-11-30T04:23:04.150Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.6060528,
+   "minutes": 1.7506833333333334,
+   "at": "2026-11-30T04:24:49.633Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.6750428,
+   "minutes": 1.872,
+   "at": "2026-11-30T04:26:42.206Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "`useTimeline().setLoop` skips the loop normalization the declared timeline gets: NaN throws, 0 or negative means one pass instead of endless",
+   "where": "packages/forge/src/timeline/context.ts:119 (useTimeline, `setLoop` action); packages/forge/src/timeline/moves.ts:46 (ownMoves.setLoop)",
+   "severity": "medium",
+   "scenario": "a story calls `setLoop(NaN)`, for example a loop count parsed from an empty input. `ownMoves.setLoop` assigns `clock.loop = NaN`, and the clock's setter calls `checkLoop`, which throws `RangeError(\"a clock's loop is a count of passes, not NaN\")` (packages/clock/src/clock.ts:164, validate.ts:38) inside an event handler. `setLoop(0)` or `setLoop(-2)` passes `checkLoop`, and `passesOf` clamps it to 1, so the clock plays one pass. The same values declared through `timeline: { loop: 0 }` go through `loopOf` (clockSpec.ts:11), which turns anything other than a boolean or a positive count into `true`, endless. So one input gets two answers depending on the path, and one path throws. The setter beside it, `setRate`, drops invalid values with `validRate`, so `setLoop` should normalize or drop the same way.",
+   "fix": [
+    "packages/forge/src/timeline/context.ts",
+    "packages/forge/src/timeline/clockSpec.ts"
+   ],
+   "size": "line",
+   "cause": "unvalidated setter input; loop rule defined only in clockSpec",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "`setSpan` without `start` resets the origin to 0 instead of keeping the declared start",
+   "where": "packages/forge/src/timeline/clockSpec.ts:27 (spanOverrideOf)",
+   "severity": "low",
+   "scenario": "the `LeadInOnce` story declares `{ start: -1000, duration: 3000 }`, then calls `setSpan({ duration: 5000 })` once it learns its real length. `SpanOverride.start` is optional, but `spanOverrideOf` always sends `origin: startOf(undefined)`, which is 0. `handle.override` replaces only the fields it is given (\"where it gives them\", clock types.ts:134), so passing an explicit 0 drops the lead-in. Leaving `start` out should keep the declared start, which is what the clock's override contract offers.",
+   "fix": [
+    "packages/forge/src/timeline/clockSpec.ts"
+   ],
+   "size": "line",
+   "cause": "default applied where omission should pass through",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A hashchange seeks a trial paused at a fractional time to the URL's rounded ms",
+   "where": "packages/forge/src/timeline/RoutePlayhead.tsx:31 (PlayheadSync fromUrl)",
+   "severity": "low",
+   "scenario": "The user plays, then pauses at shown time 1234.567. `toUrl` writes `t=1.235` (`formatSeconds` rounds to ms). A later hashchange on the same route (back/forward, or an edit to another param in the address bar) runs `fromUrl`. `t` is 1235, and `t === shownTime(clock)` compares it with the unrounded 1234.567, so the check fails. A new hold then seeks the playhead 0.433 ms and re-pauses it, even though nothing about `t` changed. It should treat a `t` equal to the formatted shown time as met.",
+   "fix": [
+    "packages/forge/src/timeline/RoutePlayhead.tsx",
+    "packages/forge/src/timeline/playheadUrl.ts"
+   ],
+   "size": "line",
+   "cause": "comparison against unrounded time while URL holds rounded ms",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A timeline function returning no spec throws in a lab but silently declares no clock in a frame or index",
+   "where": "packages/forge/src/timeline/declare.ts:13 (timelineOf), packages/forge/src/timeline/clockSpec.ts:17 (clockSpecOf)",
+   "severity": "low",
+   "scenario": "A story writes `timeline: (config) => config.animated ? { duration: 2000 } : undefined`. `timelineOf` passes the function's result through unchecked. In a lab, `documentInstrument`'s `clockSpecOf(timeline(...))` reads `undefined.duration` and throws. In `WithStoryClock`, `useOwnClock(undefined)` makes no clock and the story renders without one. That contradicts `lengthOf`'s doc (\"a timeline can never throw\") and `timelineOf`'s own rule that anything not a spec declares none. The function variant should run its result through `isSpec` and return null otherwise, and callers should handle null.",
+   "fix": [
+    "packages/forge/src/timeline/declare.ts",
+    "packages/forge/src/shell/documentInstrument.tsx",
+    "packages/forge/src/timeline/StoryClock.tsx"
+   ],
+   "size": "function",
+   "cause": "function result not validated",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    7
+   ],
+   "sources": {
+    "claude": [
+     3,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A speed set via setRate outside a transport outlives a redeclared rate",
+   "where": "packages/forge/src/timeline/moves.ts:29 (ownMoves speed)",
+   "severity": "low",
+   "scenario": "The story has its own clock (index page or frame). It calls `setRate(2)`, so `speeds` stores 2 for that clock. Later the timeline's `rate` changes with config (say to 3), and `useOwnClock` calls `declare`, which sets `clock.speed` to 3. But `speed()` reads `speeds.get(clock)` first, so `useTimeline().rate` keeps reporting 2 and `play()` plays at 2. The declared speed is never seen again while that clock lives.",
+   "fix": [
+    "packages/forge/src/timeline/moves.ts",
+    "packages/forge/src/timeline/StoryClock.tsx"
+   ],
+   "size": "function",
+   "cause": "side-table speed never cleared on declare",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A story's seek or setLoop marks the trial's clock as hand-worked even when it changes nothing, canceling the transport's auto-replay",
+   "where": "packages/forge/src/timeline/context.ts:83 (usePlayMoves, `touching`)",
+   "severity": "medium",
+   "scenario": "a story inside a lab trial whose transport has `replay` set keeps a knob in sync from an effect, e.g. `useEffect(() => timeline.setLoop(config.loop), [config.loop])`, or calls `seek(time)` with the time it already stands at. forge's `touching` calls `control.touch()` unconditionally, before the move, so `hold.touched` turns true even though rate, elapsed and pass are unchanged. `TrialTransport`'s replay effect (packages/labkit/src/clock/TrialTransport.tsx:49) bails on `touched`, so the trial never replays again. labkit's own `touching` (packages/labkit/src/clock/useTransportControl.ts:26-33) touches only when rate, elapsed, pass or the hold actually changed, so one question (\"did this move work the clock?\") gets two answers. The fix is to compare before and after as labkit does (and include `clock.loop` for setLoop).",
+   "fix": [
+    "packages/forge/src/timeline/context.ts"
+   ],
+   "size": "function",
+   "cause": "unconditional touch, not change-gated",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A hash change to the same route with no `t` leaves the playhead where it was and writes the old `t` back to the URL",
+   "where": "packages/forge/src/timeline/RoutePlayhead.tsx:31 (PlayheadSync fromUrl / onHashChange)",
+   "severity": "low",
+   "scenario": "paused at 2 s with `t=2` in the URL, the user goes Back to an entry of the same story with no `t`. `fromUrl` reads null, releases the hold and returns without moving the clock; `onHashChange` then calls `toUrl` with `held` reset, which writes `t=2` back into the entry. The URL that named the span's start is rewritten to the old time instead of the clock going to the start (`holdAt(handle, null)` exists for exactly this).",
+   "size": "line",
+   "cause": "absent `t` treated as \"no request\" rather than \"start\"",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A URL `t` still waiting for its span is dropped when the trial's clock handle is replaced",
+   "where": "packages/forge/src/timeline/RoutePlayhead.tsx:51 (PlayheadSync effect)",
+   "severity": "low",
+   "scenario": "the URL names `t=8` and the span is still shorter, so the hold is pending and `toUrl` leaves the URL alone. If `useTrialClockHandle(trialId)` then resolves to a new handle for the same trial and route (a re-registration), the effect reruns. `appliedRef.current === route`, so `fromUrl` is skipped and the new clock never gets the hold. The rerun's `toUrl()` then overwrites the URL with the new clock's time, or clears `t`, and the requested time is lost. The release in the effect cleanup should reset `appliedRef` while the hold is still pending.",
+   "size": "function",
+   "cause": "applied flag set per route, not per pending request",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "claude": [
+     7
+    ]
+   }
+  }
+ ],
+ "target": null,
+ "lines": 574,
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "c06d1893cb74ebf02786bb0bb58d4425d1b41691",
+   "to": "fd1f083c9106b11515c0a9278b2b49f8d59247eb"
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "fd1f083c9106b11515c0a9278b2b49f8d59247eb",
+   "to": "fd1f083c9106b11515c0a9278b2b49f8d59247eb"
+  }
+ ],
+ "reviewAt": "fd1f083c9106b11515c0a9278b2b49f8d59247eb"
+}
