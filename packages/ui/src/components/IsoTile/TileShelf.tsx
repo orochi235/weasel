@@ -57,8 +57,8 @@ export function TileShelf({
       <line className={s.board} x1={0} x2={layout.width} y1={base} y2={base} />
       {layout.groups.map(({ group, tiles, labelX }) => (
         <g key={group.key} className={s.group} data-traced={tiles.some((t) => t.item.key === traced) ? '' : undefined}>
-          {tiles.map(({ item, x }, i) => (
-            <IsoTile key={`${i}-${item.key}`} x={x} y={top} width={tileWidth} height={tileHeight} depth={depth}
+          {tiles.map(({ item, x }) => (
+            <IsoTile key={`${item.key}@${x}`} x={x} y={top} width={tileWidth} height={tileHeight} depth={depth}
               tone={item.tone} title={item.title} name={item.title ?? item.key} traced={item.key === traced}
               onPointerEnter={() => hover(item.key)} onPointerLeave={() => hover(null)}
               onFocus={() => focus(item.key)} onBlur={() => focus(null)}
