@@ -23,8 +23,13 @@ const isVertexWidth = (v: unknown): v is VertexWidth => {
 };
 
 /** `v` when it is per-anchor widths a stroke can take, or `null`, which takes them off. */
-const vertexWidthsOf = (v: unknown): readonly VertexWidth[] | null | undefined =>
-  v === null ? null : Array.isArray(v) && v.every(isVertexWidth) ? v : undefined;
+const vertexWidthsOf = (v: unknown): readonly VertexWidth[] | null | undefined => {
+  if (v === null) return null;
+  if (!Array.isArray(v)) return undefined;
+  // A hole reads as `undefined`, which `every` would skip.
+  const widths: unknown[] = Array.from(v);
+  return widths.every(isVertexWidth) ? widths : undefined;
+};
 
 /**
  * Static descriptor for the `setStrokeWidth` Action.

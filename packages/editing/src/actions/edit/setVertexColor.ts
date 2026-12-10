@@ -11,11 +11,14 @@ interface SetVertexColorState {
 type Rgba = readonly [number, number, number, number];
 
 /** `v`'s four channels clamped to 0..1 when it is four finite numbers, else `undefined`: a shorter or
- *  longer `rgba` would shift every later anchor's color. */
-const rgbaOf = (v: unknown): Rgba | undefined =>
-  Array.isArray(v) && v.length === 4 && v.every(isFiniteNumber)
-    ? (v.map((c: number) => Math.min(1, Math.max(0, c))) as unknown as Rgba)
+ *  longer `rgba` would shift every later anchor's color. A hole reads as `undefined`, which `every` would skip. */
+const rgbaOf = (v: unknown): Rgba | undefined => {
+  if (!Array.isArray(v) || v.length !== 4) return undefined;
+  const channels: unknown[] = Array.from(v);
+  return channels.every(isFiniteNumber)
+    ? (channels.map((c) => Math.min(1, Math.max(0, c))) as unknown as Rgba)
     : undefined;
+};
 
 /**
  * Static descriptor for the `setVertexColor` Action.
