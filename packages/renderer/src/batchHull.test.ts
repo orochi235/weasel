@@ -37,6 +37,13 @@ describe('hullOf', () => {
     expect(inside(hull.set, 70, 569)).toBe(false);
   });
 
+  it('keeps a clip edge through the last column of a canvas as wide as a texture goes', () => {
+    const wide = windowMap(mat3.toUniform(mat3.screenToClip(16384, 64)), [0, 0], 16384, 64);
+    const hull = hullOf(pathFromD('M 16000.5 0 L 16383.5 0 L 16383.5 64 L 16000.5 64 Z'), ID, wide)!;
+    expect(inside(hull.set, 16382, 30)).toBe(true);
+    expect(inside(hull.set, 16383, 30)).toBe(false);
+  });
+
   it('refuses a polygon that is not convex, and one with too many edges', () => {
     expect(hullOf(pathFromD('M 10 10 L 90 10 L 90 90 L 50 40 L 10 90 Z'), ID, MAP)).toBeNull();
     const star = pathFromD('M 50 0 L 61 35 L 98 35 L 68 57 L 79 91 L 50 70 L 21 91 L 32 57 L 2 35 L 39 35 Z');

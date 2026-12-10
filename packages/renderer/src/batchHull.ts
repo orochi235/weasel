@@ -295,6 +295,14 @@ function packOrigin(ox: number, oy: number): number {
   return (ox + ORIGIN_BIAS) + (oy + ORIGIN_BIAS) * ORIGIN_SPAN;
 }
 
+/** The packable origin pixel nearest `v` units, or NaN where every packable one is over a pixel away. A line the
+ *  last pixel center of a full-size canvas lies on rounds to one past the range. */
+function originPixel(v: number): number {
+  const o = Math.round(v / UNITS);
+  if (Math.abs(o) < ORIGIN_BIAS) return o;
+  return Math.abs(o) === ORIGIN_BIAS ? Math.sign(o) * (ORIGIN_BIAS - 1) : Number.NaN;
+}
+
 /** One half-plane per edge of the counterclockwise polygon `p`, in units. */
 function planesOf(p: number[], map: WindowMap): HullSet {
   const count = p.length / 2;
@@ -311,10 +319,10 @@ function planesOf(p: number[], map: WindowMap): HullSet {
     const b = dx;
     const tie = a > 0 || (a === 0 && b > 0) ? 0 : 1;
     const t = ((centerX - vx) * dx + (centerY - vy) * dy) / (dx * dx + dy * dy);
-    const ox = Math.round((vx + t * dx) / UNITS);
-    const oy = Math.round((vy + t * dy) / UNITS);
+    const ox = originPixel(vx + t * dx);
+    const oy = originPixel(vy + t * dy);
     let plane: [number, number, number, number];
-    if (Math.abs(ox) < ORIGIN_BIAS && Math.abs(oy) < ORIGIN_BIAS) {
+    if (!Number.isNaN(ox) && !Number.isNaN(oy)) {
       plane = [a, b, a * (UNITS * ox - vx) + b * (UNITS * oy - vy) - tie, packOrigin(ox, oy)];
     } else {
       // The line passes far outside anything drawn, so one side of it holds
