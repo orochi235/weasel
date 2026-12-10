@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { PropertyField } from '../components/Properties';
-import { describe, expect, it } from 'vitest';
-import { trigger } from './selectRow';
+import { describe, expect, it, vi } from 'vitest';
+import { pick, trigger } from './selectRow';
 
 describe('trigger', () => {
   it('matches a label holding regex syntax as written', () => {
@@ -45,5 +45,25 @@ describe('trigger', () => {
     const options = [{ value: 'b', label: 'Normal' }];
     render(<PropertyField kind="enum" control="select" label="Blend Mode" value="b" options={options} onChange={() => {}} />);
     expect(() => trigger('Mode')).toThrow(/Mode/);
+  });
+});
+
+describe('pick', () => {
+  it('chooses from the listbox its row opened when another listbox is on the page', () => {
+    const onChange = vi.fn();
+    const options = [
+      { value: 'a', label: 'A' },
+      { value: 'b', label: 'B' },
+    ];
+    render(
+      <>
+        <ul role="listbox" aria-label="Layers">
+          <li role="option" aria-selected="false">B</li>
+        </ul>
+        <PropertyField kind="enum" control="select" label="Mode" value="a" options={options} onChange={onChange} />
+      </>,
+    );
+    pick('Mode', 'B');
+    expect(onChange).toHaveBeenCalledWith('b');
   });
 });

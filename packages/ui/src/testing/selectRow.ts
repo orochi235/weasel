@@ -19,10 +19,14 @@ export function trigger(label: string): HTMLElement {
   return found[0]!;
 }
 
-/** Opens a select row and chooses an option, the way a person does. */
+/** Opens a select row and chooses an option from the listbox it opened, the way a person does. */
 export function pick(label: string, option: string) {
+  const button = trigger(label);
   act(() => {
-    fireEvent.click(trigger(label));
+    fireEvent.click(button);
   });
-  fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: option }));
+  const id = button.getAttribute('aria-controls');
+  const listbox = id ? document.getElementById(id) : null;
+  if (listbox?.getAttribute('role') !== 'listbox') throw new Error(`pick: the "${label}" row opened no listbox`);
+  fireEvent.click(within(listbox).getByRole('option', { name: option }));
 }
