@@ -122,6 +122,13 @@ describe('resolveSnap', () => {
     expect(r.members).toEqual([seg]);
   });
 
+  it('meets a span its repeated directions cover only together', () => {
+    const seg = cand({ at: [-1.5, 0], dirs: [[1, 0], [1, 0]] }, { span: [[0, 1], [0, 1]] });
+    const r = resolveSnap(problem({ candidates: [seg] }));
+    expectVecClose(r.delta, [0, 0]);
+    expect(r.members).toEqual([seg]);
+  });
+
   it('required forces a member', () => {
     const line1: Flat = { at: [0], dirs: [[1]] };
     const radius = 100;

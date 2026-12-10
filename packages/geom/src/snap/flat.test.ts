@@ -135,6 +135,17 @@ describe('nearestInSpan', () => {
     expectVecClose(nearestInSpan({ at: [0, 0, 0], dirs: [[1, 0, 0], [0, 2, 0]] }, [-3, 9, 5], [[0, 4], [0, 1]]), [0, 2, 0]);
   });
 
+  it('finds the nearest bounded point on an oblique basis, not the clamped coordinates', () => {
+    const f = { at: [0, 0], dirs: [[1, 0], [1, 1]] };
+    expectVecClose(nearestInSpan(f, [0, 1], [[0, 1], [0, 1]]), [0.5, 0.5]);
+  });
+
+  it('reaches every point its repeated directions cover together', () => {
+    const f = { at: [0, 0], dirs: [[1, 0], [1, 0]] };
+    expectVecClose(nearestInSpan(f, [1.5, 0], [[0, 1], [0, 1]]), [1.5, 0]);
+    expectVecClose(nearestInSpan(f, [2.5, 0], [[0, 1], [0, 1]]), [2, 0]);
+  });
+
   it('is the nearest point of the flat with no span', () => {
     expectVecClose(nearestInSpan({ at: [0, 0], dirs: [[2, 2]] }, [3, 1]), [2, 2]);
   });
