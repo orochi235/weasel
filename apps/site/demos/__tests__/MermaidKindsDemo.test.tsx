@@ -16,6 +16,7 @@ vi.mock('@weasel-js/diagram-formats', async (importOriginal) => {
       read: (text: string) => {
         if (read.fail === 'throw') throw new Error('bad sample');
         if (read.fail === 'reject') return Promise.reject(new Error('bad sample'));
+        if (read.fail === 'pending') return new Promise(() => {});
         return real.DIAGRAM_MERMAID.read!(text);
       },
     },
@@ -36,5 +37,18 @@ describe('MermaidKindsDemo', () => {
     await act(async () => { fireEvent.click(screen.getByRole('radio', { name: 'state' })); });
     expect((await screen.findByRole('alert')).textContent).toContain('bad sample');
     expect(screen.getByLabelText('diagram').textContent).toBe('0');
+  });
+
+  it('clears the last diagram and error while the next kind is still being read', async () => {
+    read.fail = 'reject';
+    render(<MermaidKindsDemo />);
+    await screen.findByRole('alert');
+    read.fail = null;
+    await act(async () => { fireEvent.click(screen.getByRole('radio', { name: 'state' })); });
+    await waitFor(() => expect(Number(screen.getByLabelText('diagram').textContent)).toBeGreaterThan(0));
+    read.fail = 'pending';
+    await act(async () => { fireEvent.click(screen.getByRole('radio', { name: 'er' })); });
+    expect(screen.getByLabelText('diagram').textContent).toBe('0');
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

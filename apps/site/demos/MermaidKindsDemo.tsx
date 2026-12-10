@@ -42,10 +42,17 @@ export function MermaidKindsDemo() {
     );
     return () => { live = false; };
   }, [kind]);
+  // The last kind's diagram or error is cleared at once, not left under the new selection until its read settles.
+  const pick = (next: Kind | null) => {
+    if (!next) return;
+    setKind(next);
+    setSpecs([]);
+    setError(null);
+  };
   return (
     <div className="ckd-demo">
       <div className="ckd-row">
-        <SegmentedBar items={KINDS} value={kind} onChange={(k) => k && setKind(k)} aria-label="Diagram kind" size="sm" />
+        <SegmentedBar items={KINDS} value={kind} onChange={pick} aria-label="Diagram kind" size="sm" />
         {error && <span role="alert">{error}</span>}
       </div>
       <DemoStage width={640} height={380}>
