@@ -36,12 +36,13 @@ const NO_SIZE: ViewportSize = { width: 0, height: 0 };
 export function guideLine(g: Guide, rulers: RulersModel, size: ViewportSize) {
   const view = rulers.get().view;
   if (!view) return null;
-  const lo = viewWorldToScreen(view, { x: g.span?.min ?? g.offset, y: g.span?.min ?? g.offset });
-  const hi = viewWorldToScreen(view, { x: g.span?.max ?? g.offset, y: g.span?.max ?? g.offset });
+  const at = viewWorldToScreen(view, { x: g.offset, y: g.offset });
+  const lo = g.span && viewWorldToScreen(view, { x: g.span.min, y: g.span.min });
+  const hi = g.span && viewWorldToScreen(view, { x: g.span.max, y: g.span.max });
   if (g.axis === 'x') {
-    return { x1: lo.x, x2: lo.x, ...(g.span ? { y1: lo.y, y2: hi.y } : { y1: 0, y2: size.height }) };
+    return { x1: at.x, x2: at.x, y1: lo?.y ?? 0, y2: hi?.y ?? size.height };
   }
-  return { y1: lo.y, y2: lo.y, ...(g.span ? { x1: lo.x, x2: hi.x } : { x1: 0, x2: size.width }) };
+  return { x1: lo?.x ?? 0, x2: hi?.x ?? size.width, y1: at.y, y2: at.y };
 }
 
 /**
