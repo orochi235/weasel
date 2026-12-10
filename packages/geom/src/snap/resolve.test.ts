@@ -122,6 +122,14 @@ describe('resolveSnap', () => {
     expect(r.members).toEqual([seg]);
   });
 
+  it('combines a segment whose own projection falls off its end', () => {
+    const seg = cand(hline(5), { span: [[0, 10]] });
+    const guide = cand(vline(10));
+    const r = resolveSnap(problem({ delta0: [11, 4], candidates: [seg, guide] }));
+    expectVecClose(r.delta, [10, 5]);
+    expect(new Set(r.members)).toEqual(new Set([seg, guide]));
+  });
+
   it('combines a target with a fallback whichever comes first', () => {
     const target = cand(vline(2));
     const fallback = cand(point(2, 1), { tier: 'fallback' });

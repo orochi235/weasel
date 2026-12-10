@@ -148,13 +148,20 @@ function placed<M>(problem: SnapProblem<M>, eps: number): Placed[] {
   });
 }
 
+/** The candidates that can be met on their own. A spanned one is measured where its bounded part is nearest,
+ *  not where its unbounded locus is, so one whose span ends short of that still combines with others. */
 function liveCandidates<M>(problem: SnapProblem<M>, at: readonly Placed[], m: Measure): Live<M>[] {
   const live: Live<M>[] = [];
   for (const [i, c] of problem.candidates.entries()) {
     const p = at[i];
     if (!p) continue;
     const { probe, within } = p;
-    const px = meets(m, c, probe, nearestOnFlat(within, problem.delta0));
+    let delta = nearestOnFlat(within, problem.delta0);
+    if (c.span) {
+      delta = minus(nearestInSpan(c.locus, plus(probe, delta), c.span), probe);
+      if (!(distance(nearestOnFlat(within, delta), delta) <= m.eps)) continue;
+    }
+    const px = meets(m, c, probe, delta);
     if (px !== null) live.push({ c, probe, within, px });
   }
   return live;
