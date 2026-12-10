@@ -63,7 +63,8 @@
 }
 
 .grid {
+  /* The translucent columns go on top: the first layer paints over the rest, and the opaque rows would hide them. */
   background:
-    repeating-linear-gradient(0deg, var(--wzl-surface-raised) 0 12px, var(--wzl-surface) 12px 24px),
-    repeating-linear-gradient(90deg, transparent 0 12px, rgb(255 255 255 / 0.04) 12px 24px);
+    repeating-linear-gradient(90deg, transparent 0 12px, color-mix(in oklab, var(--wzl-fg) 6%, transparent) 12px 24px),
+    repeating-linear-gradient(0deg, var(--wzl-surface-raised) 0 12px, var(--wzl-surface) 12px 24px);
 }
