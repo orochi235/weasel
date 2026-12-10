@@ -40,8 +40,14 @@ export interface ControlSizeProps {
   size?: ControlSize;
 }
 
-/** `children` under a {@link ControlSizeScope} of `size`, or as they are when `size` is unset: how a container's
- *  `size` reaches the controls it holds. */
+/** `children` under a {@link ControlSizeScope} of `size`, or of the scope around them when `size` is unset: how a
+ *  container's `size` reaches the controls it holds. Set or unset, the tree is the same, so a size coming or going
+ *  keeps what the controls inside hold. */
 export function withControlSize(size: ControlSize | undefined, children: ReactNode): ReactNode {
-  return size === undefined ? children : <ControlSizeScope size={size}>{children}</ControlSizeScope>;
+  return <ContainerSize size={size}>{children}</ContainerSize>;
+}
+
+function ContainerSize({ size, children }: { size: ControlSize | undefined; children: ReactNode }) {
+  const outer = useContext(ControlSizeContext);
+  return <ControlSizeContext.Provider value={size ?? outer}>{children}</ControlSizeContext.Provider>;
 }

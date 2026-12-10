@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ReactElement } from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { Button } from '../Button';
 import { Bar } from '../Bar';
 import { SegmentedBar } from '../Segmented';
@@ -99,6 +99,18 @@ describe("a container's size", () => {
     );
     expect(screen.getByRole('toolbar', { name: 'T' }).className).toMatch(/sm/);
     expect(screen.getByRole('button', { name: 'Undo' }).className).toMatch(/size_sm/);
+  });
+
+  it("keeps what a Bar's controls hold when its size is set or unset", () => {
+    const bar = (size?: ControlSize) => <Bar label="T" size={size}><Input aria-label="Name" defaultValue="" /></Bar>;
+    const { rerender } = render(bar());
+    const input = screen.getByRole('textbox', { name: 'Name' });
+    fireEvent.change(input, { target: { value: 'Layer 2' } });
+    rerender(bar('sm'));
+    expect(screen.getByRole('textbox', { name: 'Name' })).toBe(input);
+    rerender(bar());
+    expect(screen.getByRole('textbox', { name: 'Name' })).toBe(input);
+    expect(input).toHaveValue('Layer 2');
   });
 
   it('reaches the children of a ToolOptionsBar', () => {
