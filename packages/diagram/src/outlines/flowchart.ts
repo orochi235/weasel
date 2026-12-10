@@ -90,13 +90,14 @@ const ellipse: OutlineDef = {
   boxForContent: (c) => ({ width: c.width * Math.SQRT2, height: c.height * Math.SQRT2 }),
 };
 
-/** A stadium's content along its long axis: the flat span between its rounded ends, full across, until that span
- *  is shorter than the side of the square inscribed in an end's circle; from there it reaches into the ends, giving
- *  up height, so a square stadium (a circle) offers that inscribed square. Its inverse assumes the wide orientation. */
+/** A stadium's content along its long axis: the flat span between its rounded ends, full across, once that span is
+ *  at least the side of the square inscribed in an end's circle. Shorter, it reaches into the ends, giving up height,
+ *  by half the span's shortfall, so a square stadium (a circle) still offers half that square's side and the content
+ *  widens with every widening of the box. Its inverse assumes the wide orientation. */
 const stadiumSpan = (long: number, across: number): { inset: number; along: number; across: number } => {
   const r = across / 2;
   const flat = Math.max(long - across, 0);
-  const reach = Math.max(0, r / Math.SQRT2 - flat / 2);
+  const reach = Math.max(0, (r * Math.SQRT2 - flat) / 4);
   return { inset: r - reach, along: flat + reach * 2, across: 2 * Math.sqrt(Math.max(r * r - reach * reach, 0)) };
 };
 
