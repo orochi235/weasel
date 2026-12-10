@@ -64,6 +64,20 @@ describe('array uniforms', () => {
     expect(Array.from(calls[0].args[1] as Float32Array)).toEqual(Array.from(data));
   });
 
+  it('uploads an integer typed array to a float array as float32, and a float one to an int array as int32', () => {
+    const h = registerProgram('arr-cross', { glsl: { frag: frag('uniform float u_f[2];\nuniform int u_i[2];') } });
+    r.registerProgram(h);
+    mark();
+    r.render([shader(h, { u_f: new Uint32Array([1, 2]), u_i: new Float32Array([3, 4]) })]);
+
+    const [f] = uploads(rec, 'uniform1fv');
+    expect(f.args[1]).toBeInstanceOf(Float32Array);
+    expect(Array.from(f.args[1] as Float32Array)).toEqual([1, 2]);
+    const [i] = uploads(rec, 'uniform1iv');
+    expect(i.args[1]).toBeInstanceOf(Int32Array);
+    expect(Array.from(i.args[1] as Int32Array)).toEqual([3, 4]);
+  });
+
   it('uploads a Float64Array to an array as float32, a kit matrix array included', () => {
     const h = registerProgram('arr-f64', { glsl: { frag: frag('uniform vec2 u_pts[4];\nuniform mat3 u_ms[2];') } });
     r.registerProgram(h);
