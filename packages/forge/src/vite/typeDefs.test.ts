@@ -10,10 +10,15 @@ const FILES: Record<string, string> = {
   'Generic.ts': `interface T { enabled: boolean }
 export const Generic = (_props: { onValue?: <T>(value: T) => T; keyed?: { [T in 'a' | 'b']: T } }) => null;
 `,
+  'models.ts': '/** How a chart is drawn. */\nexport interface Options { dense: boolean }\n',
+  'Qualified.ts': `import type * as Models from './models';
+export const Qualified = (_props: { options?: Models.Options }) => null;
+`,
 };
 
 const STORIES: Record<string, string> = {
   generic: `import { Generic } from './Generic';\nexport default { component: Generic };\n`,
+  qualified: `import { Qualified } from './Qualified';\nexport default { component: Qualified };\n`,
 };
 
 describe('the type definitions an API carries', () => {
@@ -37,6 +42,12 @@ describe('the type definitions an API carries', () => {
 
   it('defines no project type for a name the prop type binds as its own type parameter', () => {
     expect(api('generic')?.types?.T).toBeUndefined();
+  });
+
+  it('defines a project type named through a namespace import under its dotted name', () => {
+    const table = api('qualified');
+    expect(table?.types?.['Models.Options']).toEqual({ text: 'interface Options {\n    dense: boolean;\n}', description: 'How a chart is drawn.' });
+    expect(table?.sources).toContain(at('models.ts'));
   });
 
   afterAll(() => rmSync(root, { recursive: true, force: true }));

@@ -2,13 +2,15 @@
 import { Focusable, Tooltip, TooltipTrigger } from '@weasel-js/ui/components/Tooltip';
 import { CodeText } from '@weasel-js/ui/components/CodeBlock';
 import { getOwn } from '@weasel-js/registry';
+import { Fragment } from 'react';
 import type { ApiTypeDef } from '../../story/api';
 import { Description } from './Description';
 
 /** Lines of a definition a tooltip shows before it says how many more there are: a tooltip cannot scroll. */
 export const DEF_LINES = 20;
 
-const PARTS = /([A-Za-z_$][\w$]*)/;
+/** A name, or a dotted chain of them (`Models.Options`), which a qualified type's definition is keyed by. */
+const PARTS = /([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)/;
 
 /** `text`, the lines past {@link DEF_LINES} replaced by a count of them. */
 export function clipped(text: string): string {
@@ -40,7 +42,18 @@ function Defined({ name, def }: { name: string; def: ApiTypeDef }) {
 export function TypeText({ text, types }: { text: string; types: Readonly<Record<string, ApiTypeDef>> | undefined }) {
   if (!types) return text;
   return text.split(PARTS).map((part, i) => {
-    const def = i % 2 === 1 ? getOwn(types, part) : undefined;
-    return def ? <Defined key={i} name={part} def={def} /> : part;
+    if (i % 2 === 0) return part;
+    const def = getOwn(types, part);
+    if (def) return <Defined key={i} name={part} def={def} />;
+    // A chain with no definition of its own shows its head's, as `Models.Options` would `Models`.
+    const dot = part.indexOf('.');
+    const head = dot === -1 ? undefined : getOwn(types, part.slice(0, dot));
+    if (!head) return part;
+    return (
+      <Fragment key={i}>
+        <Defined name={part.slice(0, dot)} def={head} />
+        {part.slice(dot)}
+      </Fragment>
+    );
   });
 }

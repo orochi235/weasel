@@ -37,24 +37,41 @@ export function addTypeDefs(reading: TypeDefReading, from: ts.Node, text: string
   const { tsm, checker } = reading;
   const names = [...referencedNames(tsm, text)].filter((name) => into.seen.get(name) !== null);
   if (names.length === 0) return;
-  const scope = checker.getSymbolsInScope(from, tsm.SymbolFlags.Type | tsm.SymbolFlags.Alias);
+  const scope = checker.getSymbolsInScope(from, tsm.SymbolFlags.Type | tsm.SymbolFlags.Alias | tsm.SymbolFlags.Namespace);
   for (const name of names) {
-    let symbol = scope.find((s) => s.getName() === name);
-    if (symbol && symbol.flags & tsm.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
+    const symbol = symbolNamed(reading, scope, name);
     if (symbol) addTypeDef(reading, symbol, into, name);
   }
 }
 
+/** The symbol a written type name means in `scope`: its head found there, then each further segment of a dotted name
+ *  (`Models.Options`) among the exports of the namespace or module before it, every import alias followed. */
+function symbolNamed({ tsm, checker }: TypeDefReading, scope: readonly ts.Symbol[], name: string): ts.Symbol | undefined {
+  const unaliased = (symbol: ts.Symbol | undefined) => (symbol && symbol.flags & tsm.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol);
+  const [head = '', ...rest] = name.split('.');
+  let symbol = unaliased(scope.find((s) => s.getName() === head));
+  for (const segment of rest) {
+    if (!symbol) return undefined;
+    const exports = symbol.flags & tsm.SymbolFlags.Module ? checker.getExportsOfModule(symbol) : [...(symbol.exports?.values() ?? [])];
+    symbol = unaliased(exports.find((s) => s.getName() === segment));
+  }
+  return symbol;
+}
+
 /**
- * The names a type's text refers to as types: the head of each reference, never a property key, a string, or a type
+ * The names a type's text refers to as types, a qualified one whole (`Models.Options`): never a property key, a string, or a type
  * parameter the text itself binds (`<T>(value: T) => T`, `{ [K in Keys]: … }`, `infer U`).
  */
 function referencedNames(tsm: typeof ts, text: string): Set<string> {
   const file = tsm.createSourceFile('type.ts', `type T = ${text};`, tsm.ScriptTarget.Latest, false, tsm.ScriptKind.TS);
   const names = new Set<string>();
   const add = (name: ts.EntityName | ts.Expression, bound: ReadonlySet<string>) => {
-    while (tsm.isQualifiedName(name) || tsm.isPropertyAccessExpression(name)) name = tsm.isQualifiedName(name) ? name.left : name.expression;
-    if (tsm.isIdentifier(name) && !bound.has(name.text)) names.add(name.text);
+    const segments: string[] = [];
+    while (tsm.isQualifiedName(name) || tsm.isPropertyAccessExpression(name)) {
+      segments.unshift(tsm.isQualifiedName(name) ? name.right.text : name.name.text);
+      name = tsm.isQualifiedName(name) ? name.left : name.expression;
+    }
+    if (tsm.isIdentifier(name) && !bound.has(name.text)) names.add([name.text, ...segments].join('.'));
   };
   const visit = (node: ts.Node, outer: ReadonlySet<string>): void => {
     const binds = boundBy(tsm, node);

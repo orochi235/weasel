@@ -84,6 +84,17 @@ describe('IndexApi', () => {
     expect(within(entry('label')).queryByRole('img')).toBeNull();
   });
 
+  it('shows a qualified type name’s definition on its whole dotted name', () => {
+    const api: ApiTable = {
+      props: [{ name: 'options', type: 'Models.Options', required: false }],
+      inherited: [],
+      ref: null,
+      types: { 'Models.Options': { text: 'interface Options {\n    dense: boolean;\n}' } },
+    };
+    render(<IndexPage env={envOf({ api })} render={null} />);
+    expect(within(entry('options')).getByRole('img', { name: 'Models.Options' })).toBeTruthy();
+  });
+
   it('cuts a long definition short and counts what it left out', () => {
     const text = Array.from({ length: DEF_LINES + 3 }, (_, i) => `line ${i}`).join('\n');
     expect(clipped(text).split('\n')).toHaveLength(DEF_LINES + 1);
