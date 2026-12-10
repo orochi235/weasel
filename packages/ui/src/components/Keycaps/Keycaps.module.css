@@ -64,6 +64,8 @@
   color: var(--wzl-fg-muted);
   font-size: var(--wzl-font-size-sm);
   line-height: 1;
+  /* A flex item drops its text's leading and trailing spaces otherwise, so a ` then ` separator would touch its keys. */
+  white-space: pre;
 }
 
 /* A keymap's label before its keys, `Loupe ▸ 2`: plain text, centered on the keys like `.sep`. */
