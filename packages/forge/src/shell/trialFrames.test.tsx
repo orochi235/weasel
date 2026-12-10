@@ -153,6 +153,41 @@ describe('FrameView audits its frame', () => {
     expect(frames.get(trialId).a11y).toEqual({ ok: true, report });
 
   });
+
+  it('settles an audit held for a render as failed when the frame faults on import, and every audit after', async () => {
+    const frames = createTrialFrames();
+    let lab: LabContextValue | null = null;
+    const instrument = storyInstrument({ entry, ready, answers: createAnswerBook(), frameUrl: '/frame.html', onReady: () => {} });
+    const view = renderWithIcons(
+      <TrialFramesContext.Provider value={frames}>
+        <Lab instruments={[instrument]}>
+          <LabContext.Consumer>
+            {(value) => {
+              lab = value;
+              return null;
+            }}
+          </LabContext.Consumer>
+        </Lab>
+      </TrialFramesContext.Provider>,
+    );
+    cleanups.push(() => view.unmount());
+    const iframe = view.container.querySelector('iframe.fg-frame-view') as HTMLIFrameElement;
+    const post = vi.spyOn(iframe.contentWindow as Window, 'postMessage').mockImplementation(() => {});
+    sayHello(iframe);
+    const port = ((post.mock.calls.at(-1) as unknown[])[2] as MessagePort[])[0] as MessagePort;
+    const frame: Channel<ToFrame, FromFrame> = openChannel(port);
+    cleanups.push(() => frame.close());
+    const trialId = (lab as LabContextValue | null)?.trials[0]?.id as string;
+    await flush();
+
+    const audit = frames.get(trialId).audit!;
+    const held = audit();
+    frame.send({ type: 'fault', phase: 'import', message: 'module not found' });
+    await flush();
+    await expect(held).resolves.toEqual({ ok: false, message: 'module not found' });
+    await expect(audit()).resolves.toEqual({ ok: false, message: 'module not found' });
+    expect(frames.get(trialId).a11y).toEqual({ ok: false, message: 'module not found' });
+  });
 });
 
 describe('A11yPanel', () => {
@@ -265,6 +300,23 @@ describe('A11yPanel', () => {
     expect(highlights().at(-1)).toEqual({ type: 'a11y.highlight', targets: [['#b']] });
     fireEvent.mouseLeave(screen.getByText('#b').closest('.fg-a11y__finding')!);
     expect(highlights().at(-1)).toEqual({ type: 'a11y.highlight', targets: [] });
+  });
+
+  it('highlights only the one node while the keyboard focuses its target', async () => {
+    const frames = createTrialFrames();
+    const send = vi.fn();
+    const twoNodes: A11yReport = {
+      ...report,
+      violations: [{ ...report.violations[0]!, nodes: [...report.violations[0]!.nodes, { target: ['#b'], html: '<img>' }] }],
+    };
+    frames.connect('t1', { send, audit: vi.fn(async () => ({ ok: true as const, report: twoNodes })) });
+    frames.reportA11y('t1', { ok: true, report: twoNodes });
+    panel(frames);
+    await flush();
+    const highlights = () => send.mock.calls.map(([msg]) => msg).filter((msg) => msg.type === 'a11y.highlight');
+
+    act(() => screen.getByRole('button', { name: 'Highlight #b' }).focus());
+    expect(highlights().at(-1)).toEqual({ type: 'a11y.highlight', targets: [['#b']] });
   });
 
   it('shows the message when axe could not run', async () => {

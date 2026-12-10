@@ -36,3 +36,28 @@ it('rejects a capture refused as busy and still reports itself available', async
   await expect(client.take(payload('s'))).rejects.toThrow('capture queue is full');
   expect(client.status()).not.toBe('capture queue is full');
 });
+
+it('keeps a capture that succeeded over the answer to a poll asked before it', async () => {
+  vi.stubGlobal('createImageBitmap', async () => ({}) as ImageBitmap);
+  let polls = 0;
+  let answerPoll: (res: Response) => void = () => {};
+  const send = ((_url: string, init?: RequestInit) => {
+    if (init?.method === 'POST') return Promise.resolve(new Response(new Blob(['png'])));
+    polls += 1;
+    return new Promise<Response>((resolve) => {
+      answerPoll = resolve;
+    });
+  }) as typeof fetch;
+  const client = createCaptureClient('/', send);
+  client.poll();
+  await expect(client.take(payload('s'))).resolves.not.toBeNull();
+  expect(client.status()).toBe(true);
+  answerPoll(new Response(JSON.stringify({ available: false, reason: 'still starting' })));
+  // A second poll goes out only once the first has answered.
+  await vi.waitFor(() => {
+    client.poll();
+    expect(polls).toBe(2);
+  });
+  expect(client.status()).toBe(true);
+  vi.unstubAllGlobals();
+});

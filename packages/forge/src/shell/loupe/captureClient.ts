@@ -32,20 +32,27 @@ export function createCaptureClient(base: string, send: typeof fetch): CaptureCl
   const listeners = createEmitter();
   let status: LensSourceStatus = CHECKING;
   let polling: Promise<void> | null = null;
-  const setStatus = (next: LensSourceStatus) => {
+  // Requests are numbered as they go out: an answer to one older than the last answered says nothing new.
+  let asked = 0;
+  let answered = 0;
+  /** Sets the status from the answer to request `at`, unless a later request has answered already. */
+  const answer = (at: number, next: LensSourceStatus) => {
+    if (at < answered) return;
+    answered = at;
     if (next === status) return;
     status = next;
     listeners.emit();
   };
   const poll = () => {
     polling ??= (async () => {
+      const at = ++asked;
       try {
         const res = await send(url);
-        if (!res.ok) return setStatus(NO_ENDPOINT);
+        if (!res.ok) return answer(at, NO_ENDPOINT);
         const body = (await res.json()) as { available?: boolean; reason?: string };
-        setStatus(body.available === true ? true : (body.reason ?? UNAVAILABLE));
+        answer(at, body.available === true ? true : (body.reason ?? UNAVAILABLE));
       } catch (err) {
-        setStatus(`${NO_ENDPOINT}: ${messageOf(err)}`);
+        answer(at, `${NO_ENDPOINT}: ${messageOf(err)}`);
       } finally {
         polling = null;
       }
@@ -60,16 +67,17 @@ export function createCaptureClient(base: string, send: typeof fetch): CaptureCl
     },
     poll,
     async take(payload) {
+      const at = ++asked;
       const res = await send(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
       if (res.status === 503) {
-        setStatus((await errorBody(res)).reason ?? UNAVAILABLE);
+        answer(at, (await errorBody(res)).reason ?? UNAVAILABLE);
         return null;
       }
       if (!res.ok) {
         throw new Error((await errorBody(res)).error ?? `capture failed: ${res.status}`);
       }
       const bitmap = await createImageBitmap(await res.blob());
-      setStatus(true);
+      answer(at, true);
       return bitmap;
     },
   };

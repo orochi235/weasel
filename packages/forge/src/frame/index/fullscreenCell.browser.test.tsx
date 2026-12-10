@@ -1,8 +1,8 @@
 import '@weasel-js/theme/tokens.css';
 import './index.css';
 import '../../shell/shell.css';
-import { cleanup, render } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { act, cleanup, render } from '@testing-library/react';
+import { type ReactNode, useState } from 'react';
 import { afterEach, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { meta, story } from '@weasel-js/forge';
@@ -61,6 +61,23 @@ test('a fullscreen story whose box asks for more than the trial gets exactly tha
   await new Promise((done) => setTimeout(done, 200));
   expect(Math.abs(stage.getBoundingClientRect().height - 800)).toBeLessThanOrEqual(1);
   expect(scrolls(stage)).toBe(false);
+});
+
+let empty: () => void = () => {};
+
+/** Tall until `empty` is called, then renders nothing. */
+function Emptying() {
+  const [shown, setShown] = useState(true);
+  empty = () => setShown(false);
+  return shown ? <div data-body="" style={{ height: 1500 }} /> : null;
+}
+
+test('a fullscreen story that stops rendering anything goes back to the trial’s height', async () => {
+  const { stage } = await indexOf('fullscreen', () => <Emptying />);
+  expect(stage.getBoundingClientRect().height).toBeGreaterThanOrEqual(1500);
+  act(() => empty());
+  await new Promise((done) => setTimeout(done, 100));
+  expect(Math.abs(stage.getBoundingClientRect().height - TRIAL_HEIGHT)).toBeLessThanOrEqual(1);
 });
 
 test('a centered story stays compact beside its text', async () => {

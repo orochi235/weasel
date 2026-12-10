@@ -14,8 +14,8 @@ export interface CssVarsWatch {
 const VARS_SETTLE_MS = 100;
 
 /**
- * Reports what `scanCssVars` finds whenever it changes: on `scan`, and once mutations under `under` settle, except the
- * overrides' own. Values resolve on `root`, as `scanCssVars` resolves them. Every attribute is watched, not just style
+ * Reports what `scanCssVars` finds whenever it changes: on `scan`, and once mutations under `under` or resizes of the
+ * viewport settle, except the overrides' own mutations. Values resolve on `root`, as `scanCssVars` resolves them. Every attribute is watched, not just style
  * and class: a stylesheet can select on any of them, `[data-wzl-mode]` included.
  */
 export function watchCssVars(
@@ -40,15 +40,20 @@ export function watchCssVars(
     return record.type === 'childList' && nodes.length > 0 && nodes.every(overrides.owns);
   };
   let settle: ReturnType<typeof setTimeout> | undefined;
+  const rescanSoon = () => {
+    clearTimeout(settle);
+    settle = setTimeout(scan, VARS_SETTLE_MS);
+  };
   const mutations =
     typeof MutationObserver === 'undefined'
       ? null
       : new MutationObserver((records) => {
-          if (records.every(ownMutation)) return;
-          clearTimeout(settle);
-          settle = setTimeout(scan, VARS_SETTLE_MS);
+          if (!records.every(ownMutation)) rescanSoon();
         });
   mutations?.observe(under, { subtree: true, childList: true, characterData: true, attributes: true });
+  // A media query can change a custom property's value with no mutation at all.
+  const view = doc.defaultView;
+  view?.addEventListener('resize', rescanSoon);
   return {
     scan,
     revise(name) {
@@ -62,6 +67,7 @@ export function watchCssVars(
     },
     dispose() {
       mutations?.disconnect();
+      view?.removeEventListener('resize', rescanSoon);
       clearTimeout(settle);
     },
   };
