@@ -9,9 +9,10 @@ interface Edges {
 
 const clips = (overflow: string): boolean => overflow !== '' && overflow !== 'visible';
 
-/** Whether `style` turns on paint containment, which clips both axes to the padding box as `overflow: clip` does. */
+/** Whether `style` turns on paint containment, which clips both axes to the padding box as `overflow: clip` does.
+ *  Containment and the clip margin are read by name, which answers '' where a browser lacks the property. */
 function containsPaint(style: CSSStyleDeclaration): boolean {
-  const contain = style.contain.split(/\s+/);
+  const contain = style.getPropertyValue('contain').split(/\s+/);
   if (contain.some((v) => v === 'paint' || v === 'content' || v === 'strict')) return true;
   return style.contentVisibility === 'auto';
 }
@@ -63,7 +64,7 @@ function paddingEdges(el: Element): Edges {
 /** The overflow clip edge `overflow: clip` and paint containment cut to: `overflow-clip-margin`'s box, padding by
  *  default, grown by its length. */
 function clipMarginEdges(el: Element, style: CSSStyleDeclaration): Edges {
-  const tokens = style.overflowClipMargin.split(/\s+/).filter(Boolean);
+  const tokens = style.getPropertyValue('overflow-clip-margin').split(/\s+/).filter(Boolean);
   const visualBox = tokens.find((t) => t.endsWith('-box')) ?? 'padding-box';
   const margin = px(tokens.find((t) => !t.endsWith('-box')) ?? '0');
   const r = el.getBoundingClientRect();

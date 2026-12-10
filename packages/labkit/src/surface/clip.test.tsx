@@ -121,6 +121,34 @@ describe('clipToAncestors', () => {
     expect(clipToAncestors(tile, box)).toEqual({ left: 155, top: 100, width: 90, height: 100 });
   });
 
+  it('cuts to the padding box where the browser has no `overflow-clip-margin`', () => {
+    const real = globalThis.getComputedStyle.bind(globalThis);
+    // As Safari answers: the property is missing from the declaration, not empty.
+    const spy = vi.spyOn(globalThis, 'getComputedStyle').mockImplementation((el) => {
+      const style = real(el);
+      return new Proxy(style, {
+        get: (target, key) => {
+          if (key === 'overflowClipMargin' || key === 'contain') return undefined;
+          if (key === 'getPropertyValue') {
+            return (name: string) =>
+              name === 'overflow-clip-margin' || name === 'contain'
+                ? ''
+                : target.getPropertyValue(name);
+          }
+          const value = Reflect.get(target, key, target) as unknown;
+          return typeof value === 'function' ? value.bind(target) : value;
+        },
+      });
+    });
+    const { outer, tile } = nest('overflow-x: clip; overflow-y: clip', '');
+    stubBox(outer, 150, 120, 100, 40);
+    try {
+      expect(clipToAncestors(tile, box)).toEqual({ left: 150, top: 120, width: 100, height: 40 });
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('cuts a scroll container to its padding box, whatever its `overflow-clip-margin`', () => {
     const { outer, tile } = nest(`${BOTH}; overflow-clip-margin: 20px`, '');
     stubBox(outer, 150, 120, 100, 40);
