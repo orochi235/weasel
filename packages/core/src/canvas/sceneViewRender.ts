@@ -225,7 +225,7 @@ export function buildSceneViewCommands<TData, TLayer extends string, TPose>(
  */
 export function sceneViewFrame<TData, TLayer extends string, TPose>(
   args: Omit<RenderSceneToCanvasArgs<TData, TLayer, TPose>, 'canvas' | keyof PaintOverrides>
-    & { overrides?: PaintOverrides },
+    & { overrides?: PaintOverrides; camera?: View | null },
 ): DrawCommand[] {
   const {
     scene, view, width, height, drawOne, extraCommands, alphaFor, layerVisibility, layerOrder,
@@ -236,6 +236,7 @@ export function sceneViewFrame<TData, TLayer extends string, TPose>(
     scene, view, drawOne, extraCommands, alphaFor, { layerVisibility, layerOrder }, overrides,
     cull ? { width, height, dpr: density, paintBounds: args.paintBounds ?? paintBoundsFor(drawOne) } : undefined,
     density,
+    args.camera === undefined ? view : args.camera,
   );
 }
 

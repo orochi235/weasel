@@ -90,6 +90,9 @@ export interface PagePaintedView<TData, TLayer extends string, TPose> {
    *  its first renderer is built. Default the nearest `CanvasBackendProvider`'s,
    *  else `'webgl2'`. */
   backend?: CanvasBackend;
+  /** The camera a parallax layer is placed from. Default `view`, as on screen; `null` draws every layer, a
+   *  parallax plane included, at its world pose, as an overview of the whole scene does. */
+  camera?: View | null;
   worker?: undefined;
   workerRef?: undefined;
   workerTimeout?: undefined;
@@ -121,6 +124,8 @@ export interface WorkerPaintedView {
   animator?: undefined;
   /** A worker's canvas paints with WebGL 2. */
   backend?: undefined;
+  /** A worker places parallax layers from `view`. */
+  camera?: undefined;
 }
 
 /** Props for `<SceneViewCanvas>`. */
@@ -165,6 +170,7 @@ function PageSceneView<TData, TLayer extends string, TPose>(
       cull,
       paintBounds,
       dpr,
+      camera: props.camera,
     });
     return lease.paint(canvas, commands, view, { width, height, dpr });
   };
