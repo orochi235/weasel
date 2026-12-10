@@ -192,16 +192,16 @@ describe('seam drag', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('stops at the neighbouring seam instead of crossing it', () => {
+  it('stops a key step short of the neighbouring seam instead of crossing it', () => {
     const { seams, onChange } = setup();
     drag(seams()[0], 80, [390]);
-    expect(froms(onChange.mock.calls[0][0])).toEqual([0, 60, 60]);
+    expect(froms(onChange.mock.calls[0][0])).toEqual([0, 59, 60]);
   });
 
-  it('stops at min rather than running off the left end', () => {
+  it('stops a key step short of min rather than running off the left end', () => {
     const { seams, onChange } = setup();
     drag(seams()[0], 80, [-500]);
-    expect(froms(onChange.mock.calls[0][0])).toEqual([0, 0, 60]);
+    expect(froms(onChange.mock.calls[0][0])).toEqual([0, 1, 60]);
   });
 
   it('keeps the band count through a drag that would have crossed', () => {
@@ -209,7 +209,7 @@ describe('seam drag', () => {
     drag(seams()[1], 240, [10]);
     const next = onChange.mock.calls[0][0];
     expect(next).toHaveLength(3);
-    expect(froms(next)).toEqual([0, 20, 20]);
+    expect(froms(next)).toEqual([0, 20, 21]);
   });
 
   it('snaps a seam to a nearby tick, and alt defeats it', () => {
@@ -277,7 +277,7 @@ describe('band body drag', () => {
   it('lets a neighbour absorb the move but never disappear entirely', () => {
     const { bodies, onChange } = setup();
     drag(bodies()[1], 100, [-800]);
-    expect(froms(onChange.mock.calls[0][0])).toEqual([0, 0, 40]);
+    expect(froms(onChange.mock.calls[0][0])).toEqual([0, 1, 41]);
   });
 
   it('treats a press that barely moves as a click, leaving the band where it is', () => {
@@ -382,12 +382,12 @@ describe('keyboard', () => {
     expect(froms(onChange.mock.calls[2][0])).toEqual([0, 10, 60]);
   });
 
-  it('clamps a stepped seam at its neighbour', () => {
+  it('clamps a stepped seam a key step short of the range end', () => {
     const { seams, onChange } = setup({
       value: [{ from: 0, data: 'a' }, { from: 20, data: 'b' }, { from: 95, data: 'c' }],
     });
     fireEvent.keyDown(seams()[1], { key: 'ArrowRight', shiftKey: true });
-    expect(froms(onChange.mock.calls[0][0])).toEqual([0, 20, 100]);
+    expect(froms(onChange.mock.calls[0][0])).toEqual([0, 20, 99]);
   });
 
   it('emits nothing for a seam already against its bound', () => {
