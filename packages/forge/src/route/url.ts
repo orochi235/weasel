@@ -115,7 +115,8 @@ export function encodeKnob(value: unknown): string | undefined {
     case 'boolean':
       return String(value);
     case 'object':
-      if (value === null || (!Array.isArray(value) && !isPlainObject(value))) return undefined;
+      if (value === null) return 'null';
+      if (!Array.isArray(value) && !isPlainObject(value)) return undefined;
       try {
         return JSON.stringify(value);
       } catch {

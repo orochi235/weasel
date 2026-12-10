@@ -185,6 +185,13 @@ describe('knobsToParams', () => {
     expect(knobsToParams(schema, {})).toEqual({});
   });
 
+  it('writes a JSON knob set to null, which reads back null rather than the default', () => {
+    const json = f.schema({ flag: f.custom('json', true as unknown) });
+    const params = knobsToParams(json, { flag: null });
+    expect(params).toEqual({ flag: 'null' });
+    expect(paramsToKnobs(json, params)).toEqual({ flag: null });
+  });
+
   it('leaves out a structured knob JSON cannot write, rather than throwing', () => {
     const json = f.schema({ tree: f.custom('json', {} as unknown), size: f.number(1) });
     const tree: Record<string, unknown> = {};
