@@ -40,15 +40,20 @@ export function heldActionId(a: Action): string | undefined {
   return (a as Hold)[HOLDS];
 }
 
-/** @internal `hold` holding `action`, the live descriptor for its id, in place of the one it was made from. */
-export function holdingLive(hold: Action, action: Action): Action {
+/** @internal `hold` holding `action`, the live descriptor for its id, in place of the one it was made from.
+ *  `resolve` answers that descriptor as it stands later, so the release gates and runs what is live then, and
+ *  nothing once it is muted or gone. */
+export function holdingLive(hold: Action, action: Action, resolve?: () => Action | undefined): Action {
   const { label: _l, requires: _r, enabled: _e, eligible: _g, invoker: _i, ...rest } = hold;
-  return { ...rest, ...holding(action) };
+  return { ...rest, ...holding(action, resolve) };
 }
 
-/** What a hold of `action` takes from it: its label, its gates, and an invoker running it. */
-function holding(action: Action): Pick<Action, 'label' | 'requires' | 'enabled' | 'eligible' | 'invoker'> {
-  const { invoker } = action;
+/** What a hold of `action` takes from it: its label, its gates, and an invoker running it, or running what
+ *  `resolve` answers at the release. */
+function holding(
+  action: Action,
+  resolve: () => Action | undefined = () => action,
+): Pick<Action, 'label' | 'requires' | 'enabled' | 'eligible' | 'invoker'> {
   return {
     label: action.label,
     ...(action.eligible ? { requires: [...(action.requires ?? []), 'ruleCtx'] } : action.requires ? { requires: action.requires } : {}),
@@ -64,12 +69,15 @@ function holding(action: Action): Pick<Action, 'label' | 'requires' | 'enabled' 
           // An end's ctx carries no deps, so the run takes the press's.
           onEnd: (_end, reason) => {
             hide();
-            if (reason !== 'commit' || invoker?.timing !== 'immediate') return;
+            if (reason !== 'commit') return;
+            const live = resolve();
+            const invoker = live?.invoker;
+            if (!live || invoker?.timing !== 'immediate') return;
             // Asked again, at the params a thunk gives now: what the press previewed may have stopped applying while
             // the key was held. The press's view goes under them, as a direct shortcut's immediate run takes it.
             const now = { ...(ctx.viewId !== undefined ? { viewId: ctx.viewId } : {}), ...resolveParams(opts?.params) };
-            if (action.eligible && !eligibleNow(action, ctx.deps.ruleCtx)) return;
-            if (checkEnabled(action, ctx.deps, at, now, ctx.viewId).enabled) invoker.run(ctx.deps, now);
+            if (live.eligible && !eligibleNow(live, ctx.deps.ruleCtx)) return;
+            if (checkEnabled(live, ctx.deps, at, now, ctx.viewId).enabled) invoker.run(ctx.deps, now);
           },
         };
       },

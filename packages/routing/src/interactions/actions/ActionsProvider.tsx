@@ -91,7 +91,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     this.holding.add(a.id);
     try {
       const held = this.resolve(target);
-      return held ? this.tuned(holdingLive(a, held)) : undefined;
+      return held ? this.tuned(holdingLive(a, held, () => this.resolve(target))) : undefined;
     } finally {
       this.holding.delete(a.id);
     }

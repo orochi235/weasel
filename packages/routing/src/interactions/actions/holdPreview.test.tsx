@@ -173,6 +173,29 @@ describe('holdPreview', () => {
     expect(r.run).not.toHaveBeenCalled();
   });
 
+  it('runs nothing when the action it holds is muted while the key is down', () => {
+    const r = rig();
+    r.tap('p');
+    r.send('keydown', 'u');
+    expect(r.shown).toHaveBeenCalledTimes(1);
+    act(() => { r.registry.mute('unite'); });
+    r.send('keyup', 'u');
+    expect(r.run).not.toHaveBeenCalled();
+  });
+
+  it('runs the action registered over the held one while the key is down', () => {
+    const r = rig();
+    const replaced = vi.fn();
+    r.tap('p');
+    r.send('keydown', 'u');
+    act(() => {
+      r.registry.register({ id: 'unite', label: 'Unite', requires: ['keymaps'], invoker: { timing: 'immediate', run: replaced } });
+    });
+    r.send('keyup', 'u');
+    expect(r.run).not.toHaveBeenCalled();
+    expect(replaced).toHaveBeenCalledTimes(1);
+  });
+
   it("previews and runs with the action's tunings, under the binding's params", () => {
     const r = rig();
     act(() => { r.registry.tune('unite', { params: { op: 'tuned', keep: true } }); });
