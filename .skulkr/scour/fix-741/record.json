@@ -1,0 +1,80 @@
+{
+ "run": 741,
+ "area": "ui.testing",
+ "commit": "1e4753141e6d1dba7604923d28a312a7b83ba153",
+ "on": "main",
+ "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T22:41:14.771Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "1e4753141e6d1dba7604923d28a312a7b83ba153",
+   "defects": [
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/testing/teardown.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed 89db93f42a (guided)",
+     "sha": "89db93f42a"
+    }
+   ],
+   "commits": 19,
+   "branch": "scour736-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 36,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1708,
+     "total": 1708
+    },
+    "gui": true,
+    "tip": "a70b118029c7905beb5668579caa321d556ff5ed"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 31.162016666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 736,
+   "area": "ui.components.part7"
+  },
+  {
+   "run": 737,
+   "area": "ui.components.Tree"
+  },
+  {
+   "run": 738,
+   "area": "ui.icons"
+  },
+  {
+   "run": 739,
+   "area": "ui.part2_1"
+  },
+  {
+   "run": 740,
+   "area": "ui.part2_2"
+  },
+  {
+   "run": 741,
+   "area": "ui.testing"
+  }
+ ],
+ "verifyRefused": "2026-12-10T23:03:34.768Z"
+}

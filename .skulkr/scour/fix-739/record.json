@@ -1,0 +1,133 @@
+{
+ "run": 739,
+ "area": "ui.part2_1",
+ "commit": "1e4753141e6d1dba7604923d28a312a7b83ba153",
+ "on": "main",
+ "ledgerCommit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+ "size": 5,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T22:41:14.737Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "1e4753141e6d1dba7604923d28a312a7b83ba153",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/rowControls.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/rowControls.ts",
+      "packages/ui/src/components/Tree/treeGridKeys.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/overlays/rectAnchor.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/useAsyncOptions.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/useDebouncedText.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 6c1c13789e (guided)",
+     "sha": "6c1c13789e"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed fa51dc57fe (guided)",
+     "sha": "fa51dc57fe"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed a97ec55ee0 (guided)",
+     "sha": "a97ec55ee0"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed cb4917f557 (guided)",
+     "sha": "cb4917f557"
+    },
+    {
+     "id": "D1",
+     "verdict": "not fixed",
+     "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 19,
+   "branch": "scour736-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 36,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1708,
+     "total": 1708
+    },
+    "gui": true,
+    "tip": "a70b118029c7905beb5668579caa321d556ff5ed"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 31.159883333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 736,
+   "area": "ui.components.part7"
+  },
+  {
+   "run": 737,
+   "area": "ui.components.Tree"
+  },
+  {
+   "run": 738,
+   "area": "ui.icons"
+  },
+  {
+   "run": 739,
+   "area": "ui.part2_1"
+  },
+  {
+   "run": 740,
+   "area": "ui.part2_2"
+  },
+  {
+   "run": 741,
+   "area": "ui.testing"
+  }
+ ],
+ "verifyRefused": "2026-12-10T23:03:34.768Z"
+}

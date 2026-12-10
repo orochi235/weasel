@@ -5,7 +5,7 @@ Repeated blind reviews of the area `ui.testing` (16 files, 842 lines) at the fro
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Stopped: D17 has been found 7 times, so it goes to a spot fix first. The next defect should cost about $0.14. `skulkr scour report ui.testing` rewrites this file from the ledger.
+Not stopped yet. The next defect should cost about $0.14. `skulkr scour report ui.testing` rewrites this file from the ledger.
 
 ## Yield by occasion
 

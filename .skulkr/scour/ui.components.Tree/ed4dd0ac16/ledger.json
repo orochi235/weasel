@@ -396,5 +396,26 @@
   }
  ],
  "target": 2600,
- "lines": 2103
+ "lines": 2103,
+ "reviewAt": "407e2dede68ff356756718afdd4a78f819a012eb",
+ "fixMoves": [
+  {
+   "run": 597,
+   "after": 7,
+   "from": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "to": "a38f8454c43cae2b3d25e4681a2eff613d01c5d7",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "a38f8454c43cae2b3d25e4681a2eff613d01c5d7",
+   "to": "407e2dede68ff356756718afdd4a78f819a012eb",
+   "changed": false
+  }
+ ]
 }

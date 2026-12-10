@@ -1,0 +1,89 @@
+{
+ "area": "ui.icons",
+ "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "files": [
+  "packages/ui/src/icons.gen.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.006732800000000001,
+   "minutes": 0.08088333333333333,
+   "at": "2026-12-06T04:06:10.570Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.10498520000000001,
+   "minutes": 0.62815,
+   "at": "2026-12-06T04:06:49.667Z",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.1058052,
+   "minutes": 0.5794166666666667,
+   "at": "2026-12-06T04:07:24.804Z",
+   "findings": 0
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.08970360000000001,
+   "minutes": 0.5797833333333333,
+   "at": "2026-12-06T04:08:00.090Z",
+   "findings": 0
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.1075136,
+   "minutes": 0.5255,
+   "at": "2026-12-06T04:08:32.068Z",
+   "findings": 0
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Importing the UI glyph table alone leaves its qualified names unavailable",
+   "where": "packages/ui/src/icons.gen.ts:723 (IconName augmentation)",
+   "severity": "medium",
+   "scenario": "A TypeScript app imports `icons` from `@weasel-js/ui/icons` to register the UI glyph table, then calls `scopedIcon<never>('my-app')('ui:close')`. With no import that reaches the UI root declarations, TypeScript rejects `ui:close` even though the imported table contains it. Loading the glyph table should also make its qualified names available to the typed icon helper.",
+   "fix": [
+    "packages/icons/scripts/lib/modules.mjs",
+    "packages/ui/src/icons.table.ts"
+   ],
+   "size": "line",
+   "cause": "table entry point does not load the name augmentation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "ui.part1",
+ "lines": 1021,
+ "firstArea": "ui.part1_2"
+}
