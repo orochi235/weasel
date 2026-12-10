@@ -1,0 +1,718 @@
+{
+ "area": "apps.site.demos_19",
+ "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "files": [
+  "apps/site/demos/forceGraph/graph.ts",
+  "apps/site/demos/forceGraph/overrides.ts",
+  "apps/site/demos/pathEditLabScene.ts",
+  "apps/site/demos/pathEffectLab.module.css",
+  "apps/site/demos/pathEffectLab.tsx",
+  "apps/site/demos/pathLab/pathLab.module.css",
+  "apps/site/demos/pathLab/pathLab.tsx",
+  "apps/site/demos/pinWarpSolverLab/PinWarpSolverLab.module.css",
+  "apps/site/demos/pinWarpSolverLab/SolverPanel.tsx",
+  "apps/site/demos/pinWarpSolverLab/meshLayer.ts",
+  "apps/site/demos/pinWarpSolverLab/meshModel.ts",
+  "apps/site/demos/pinWarpSolverLab/presets.ts",
+  "apps/site/demos/pinWarpSolverLab/solverTrace.ts",
+  "apps/site/demos/rotatedResize/math.ts",
+  "apps/site/demos/rotatedResize/panels.tsx",
+  "apps/site/demos/score/scoreRoll.ts",
+  "apps/site/demos/shapedVisualOrder.ts",
+  "apps/site/demos/warpLab.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.0015923999999998,
+   "minutes": 1.3395166666666667,
+   "at": "2026-11-29T15:13:53.293Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.8155529999999999,
+   "minutes": 1.9177833333333332,
+   "at": "2026-11-29T15:15:48.631Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.66216,
+   "minutes": 1.7329333333333334,
+   "at": "2026-11-29T15:17:32.815Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.8433072,
+   "minutes": 1.72425,
+   "at": "2026-11-29T15:19:16.588Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.6396014,
+   "minutes": 1.5092333333333334,
+   "at": "2026-11-29T15:20:47.350Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.8971361999999998,
+   "minutes": 2.2633833333333335,
+   "at": "2026-11-29T15:23:03.406Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.6224122,
+   "minutes": 1.4707999999999999,
+   "at": "2026-11-29T15:24:31.916Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 0.73424,
+   "minutes": 1.8584666666666667,
+   "at": "2026-11-29T15:26:23.625Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 0.9383528000000001,
+   "minutes": 2.25725,
+   "at": "2026-11-29T15:28:39.320Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 10,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/10-claude.md",
+   "costUsd": 0.316606,
+   "minutes": 1.17105,
+   "at": "2026-11-29T15:29:49.795Z",
+   "findings": 0
+  },
+  {
+   "n": 11,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/11-claude.md",
+   "costUsd": 1.0102118,
+   "minutes": 2.47615,
+   "at": "2026-11-29T15:32:18.587Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 12,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/12-claude.md",
+   "costUsd": 1.086909,
+   "minutes": 1.5193166666666666,
+   "at": "2026-12-03T02:43:24.521Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 13,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/13-claude.md",
+   "costUsd": 0.6631612,
+   "minutes": 1.27465,
+   "at": "2026-12-03T02:44:41.306Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 14,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/14-claude.md",
+   "costUsd": 0.39322720000000005,
+   "minutes": 1.1845833333333333,
+   "at": "2026-12-03T02:45:52.761Z",
+   "findings": 0
+  },
+  {
+   "n": 15,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/15-claude.md",
+   "costUsd": 0.6449506,
+   "minutes": 1.3479333333333334,
+   "at": "2026-12-03T02:47:13.981Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 16,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/16-claude.md",
+   "costUsd": 0.6110506,
+   "minutes": 1.4615166666666668,
+   "at": "2026-12-03T02:48:50.887Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 17,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/17-claude.md",
+   "costUsd": 0.6583798000000001,
+   "minutes": 1.2248999999999999,
+   "at": "2026-12-03T02:50:05.727Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 18,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/18-claude.md",
+   "costUsd": 0.5868896,
+   "minutes": 1.59985,
+   "at": "2026-12-03T02:51:42.391Z",
+   "findings": 0
+  },
+  {
+   "n": 19,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/19-claude.md",
+   "costUsd": 0.6048540000000001,
+   "minutes": 1.2614,
+   "at": "2026-12-03T02:53:00.203Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 20,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/20-claude.md",
+   "costUsd": 0.5826131999999999,
+   "minutes": 1.6293166666666667,
+   "at": "2026-12-03T02:54:41.329Z",
+   "findings": 0
+  },
+  {
+   "n": 21,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/21-claude.md",
+   "costUsd": 0.7937014,
+   "minutes": 1.9597833333333332,
+   "at": "2026-12-03T02:56:39.412Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.145874,
+   "minutes": 0.13815,
+   "at": "2026-12-05T00:13:31.840Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "024e8ad90a8ccacac043993f5f762b56c97d94fd",
+   "findings": 1
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.141234,
+   "minutes": 0.10635,
+   "at": "2026-12-05T00:13:47.249Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "7a506a38d803c1f841e27c8fd0d0091303d27246",
+   "findings": 1
+  },
+  {
+   "n": 24,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/24-codex.md",
+   "costUsd": 0,
+   "minutes": 0,
+   "at": "2026-12-05T00:35:37.291Z",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 0
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "makeGraph never returns once distinct node pairs are exhausted (edges > capacity or a degenerate injected random), since it has no capacity check or attempt limit",
+   "where": "apps/site/demos/forceGraph/graph.ts:49 (makeGraph)",
+   "severity": "low",
+   "sightings": [
+    2,
+    3,
+    5,
+    8,
+    9
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     5,
+     8,
+     9
+    ]
+   },
+   "carried": {
+    "area": "apps.site.demos.part6",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 2,
+   "scenario": "`while (links.length < size.links)` only accepts distinct, non-self pairs, so a `GraphSize` with `links > count*(count-1)/2`, or `count < 2` with `links > 0`, never terminates and hangs the tab. None of the shipped `GRAPH_SIZES` hit this (24/30, 400/500 and 2000/2500 are all far below the pair count), but the function and its `GraphSize` type are exported with no bound on either.",
+   "cause": "unbounded rejection loop",
+   "fix": [
+    "apps/site/demos/forceGraph/graph.ts"
+   ],
+   "size": "line",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "rotatedResize demo re-implements core's edge-moving resize math instead of calling the kit's implementation",
+   "where": "apps/site/demos/rotatedResize/math.ts:66 (computeProposedBounds)",
+   "severity": "low",
+   "scenario": "the anchor-relative edge moves after the R(-θ) projection copy core's `movedEdges` (packages/core/src/interactions/gestures/resizeHandles.ts:185) line for line. That puts one decision in two places. If core changes how a resize moves edges (clamping, flipping past zero width), the demo's \"correct\" green panel keeps the old math and stops matching the kit it claims to mirror, and nothing catches it.",
+   "fix": [
+    "apps/site/demos/rotatedResize/math.ts"
+   ],
+   "size": "function",
+   "cause": "duplicated resize math",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    6,
+    8,
+    11
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4,
+     6,
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "math.ts comment cites a kit source file (src/interactions/actions/defaults/resize.ts) that no longer exists as the resize math it mirrors",
+   "where": "apps/site/demos/rotatedResize/math.ts:59 (section comment)",
+   "severity": "low",
+   "scenario": "a reader following the pointer to check that the demo still matches the kit finds no such file (no `resize.ts` under packages/core/src). There is no reference left to check the demo against.",
+   "fix": [
+    "apps/site/demos/rotatedResize/math.ts",
+    "apps/site/demos/rotatedResize/panels.tsx"
+   ],
+   "size": "function",
+   "cause": "stale path in doc comment",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    6,
+    8,
+    11
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4,
+     6,
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The pin-warp mesh layer and the model disagree on whether a NaN area ratio counts as turned over, so the drawn color can contradict the model's verdict",
+   "where": "apps/site/demos/pinWarpSolverLab/meshLayer.ts:35 (areaColor)",
+   "severity": "low",
+   "scenario": "`areaColor` treats any ratio that is not `> 0`, NaN included, as INVERTED, so `meshCommands` leaves that triangle out of every area bin. But the turned-over fill (`ratio[t] <= 0`, meshLayer.ts:89), the ring and heavy outline (`ratio[t] > 0` continue and `<= 0` filter, meshLayer.ts:101 and :107), and the `inverted` count (meshModel.ts:75) all use `<= 0`, which is false for NaN. A solver step that produces a non-finite vertex (a degenerate pin set, or a pin dragged onto another pin's vertex) therefore leaves that triangle with no fill at all, and it is not counted or ringed either. It should be one rule: either inverted everywhere or nowhere.",
+   "fix": [
+    "apps/site/demos/pinWarpSolverLab/meshLayer.ts",
+    "apps/site/demos/pinWarpSolverLab/meshModel.ts"
+   ],
+   "size": "line",
+   "cause": "two predicates for \"turned over\"",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    13,
+    17
+   ],
+   "sources": {
+    "claude": [
+     2,
+     13,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "panels.tsx drawRect comment cites a source path that no longer exists",
+   "where": "apps/site/demos/rotatedResize/panels.tsx:9 (drawRect comment)",
+   "severity": "low",
+   "scenario": "math.ts says the math \"mirrors `src/interactions/actions/defaults/resize.ts`\", and panels.tsx cites `wrapWithPoseRotation` in `src/canvas/poseRotation.ts`. The resize action now lives in `packages/editing/src/actions/resize/frame.ts`. A reader following either pointer finds nothing.",
+   "fix": [
+    "apps/site/demos/rotatedResize/math.ts",
+    "apps/site/demos/rotatedResize/panels.tsx"
+   ],
+   "size": "line",
+   "cause": "stale doc pointers",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A scrubber-picked solver step is kept as a raw index, so after a later pin drag the panel shows an arbitrary step instead of the result",
+   "where": "apps/site/demos/pinWarpSolverLab/meshModel.ts:59 (meshModelOf), apps/site/demos/pinWarpSolverLab/SolverPanel.tsx:84 (onChange)",
+   "severity": "low",
+   "scenario": "scrub to step 5 of a 10-step solve, then drag a pin so the solve has 3 steps (no untangling pass). `meshModelOf` clamps to index 2, so the panel shows 3/3, which looks like the result. Then drag back to a pose with a 10-step solve: the pick is still 5, so the canvas shows a mid-solve step at 6/10 and not the result, though the user never picked it. The pick also changes meaning when the step list changes: index 5 is a different stage and round in a different trace.",
+   "fix": [
+    "apps/site/demos/pinWarpSolverLab/meshModel.ts",
+    "apps/site/demos/pinWarpSolverLab/SolverPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "pick stored as index across traces",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    22
+   ],
+   "sources": {
+    "claude": [
+     3
+    ],
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "visualOrder reverses European digits inside a right-to-left piece",
+   "where": "apps/site/demos/shapedVisualOrder.ts:15 (reverseClusters), :44 (visualOrder)",
+   "severity": "low",
+   "scenario": "`scriptPieces` puts leading digits into the RTL piece (`packages/text-shaping/src/scripts.test.ts:43`: `'12 بَ'` → one `rtl` piece), and the shaper returns clusters in logical order with `rtl: true` for each of them. `visualOrder` then reverses every cluster of that run, so `12` is drawn as `21`. Per UBA rule W/L, European numbers inside RTL text keep left-to-right order.",
+   "fix": [
+    "apps/site/demos/shapedVisualOrder.ts"
+   ],
+   "size": "function",
+   "cause": "direction taken per piece, not per bidi level; digits never get an LTR sub-run",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7,
+    9
+   ],
+   "sources": {
+    "claude": [
+     4,
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Score roll draws the lowest and highest pitches half off the canvas",
+   "where": "apps/site/demos/score/scoreRoll.ts:44 (scoreRoll)",
+   "severity": "low",
+   "scenario": "a note at `ROLL_PITCHES.high` (112) gets `y = -ROW/2` and one at `ROLL_PITCHES.low` (20) gets `y = height - ROW/2`. Half of each bar is clipped, even though the doc says the roll's height spans every note `scoreBar` can write.",
+   "fix": [
+    "ROW/2"
+   ],
+   "size": "line",
+   "cause": "center-mapped rows with no inset",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "SVG ghost and overlay rects disappear when a resize drags past the fixed corner, since the bounds go negative and are not normalized",
+   "where": "apps/site/demos/rotatedResize/panels.tsx:58 (GhostRect), :174 (StackedOverlayPanel), :212 (MedianPanel)",
+   "severity": "medium",
+   "scenario": "Drag a corner handle across the opposite corner. `computeProposedBounds` (math.ts:76-80) does not clamp, and `ROTATED_POSE_DESCRIPTOR.remapBounds` scales by `dst.width / src.width`, so the proposed pose gets a negative `width`/`height`. The ghost, overlay and median panels draw it as an SVG `<rect width={negative}>`. That is an SVG error, so the browser draws nothing and logs one. The overlay and median comparisons go blank for the rest of the drag, while the canvas panels still show the shape.",
+   "fix": [
+    "apps/site/demos/rotatedResize/panels.tsx",
+    "x/width",
+    "y/height",
+    "apps/site/demos/rotatedResize/math.ts"
+   ],
+   "size": "function",
+   "cause": "unnormalized negative extent in SVG",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    11,
+    19,
+    21,
+    23
+   ],
+   "sources": {
+    "claude": [
+     6,
+     11,
+     19,
+     21
+    ],
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A short note's bar in scoreRoll gets a negative width at narrow canvas sizes",
+   "where": "apps/site/demos/score/scoreRoll.ts:46 (scoreRoll)",
+   "severity": "low",
+   "scenario": "`width: (note.length ?? 1) * stepWidth - GAP` goes below zero once `stepWidth < 2`, which happens when the roll is narrower than `2 * SCORE_BAR_STEPS` px, or for a fractional `length` under `GAP / stepWidth`. The rect then has a negative width and draws to the left of its step, over the previous note, instead of drawing as a sliver or not at all. It should clamp to `Math.max(0, …)`.",
+   "size": "line",
+   "cause": "unclamped width",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    12
+   ],
+   "sources": {
+    "claude": [
+     8,
+     12
+    ]
+   },
+   "fix": [
+    "apps/site/demos/score/scoreRoll.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "bakeGraphPoses clears every pose override on the scene, not only the ones the simulation set",
+   "where": "apps/site/demos/forceGraph/overrides.ts:44 (bakeGraphPoses)",
+   "severity": "low",
+   "scenario": "`syncGraphPoses` tracks the simulation's own override entries in `entriesOf`. The bake then calls `scene.overrides.clearAll()`, which also drops overrides that any other writer has on the scene (a drag preview or an animator running at the same moment). The bake should clear only the simulation's entries, through the same per-entry identity that `scene.overrides.has(id, entry)` already checks, and drop them from `entriesOf`.",
+   "size": "function",
+   "cause": "clearAll instead of clearing own entries",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "claude": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "visualOrder re-implements the shaper's right-to-left cluster reversal instead of sharing the shaper's implementation",
+   "where": "apps/site/demos/shapedVisualOrder.ts:15 (reverseClusters)",
+   "severity": "low",
+   "scenario": "`packages/text-shaping/src/shaper.ts:188-195` reverses an RTL run's clusters (visual → logical) with the same loop; the demo keeps its own copy for logical → visual. The same decision — what a cluster is and how its glyphs stay ordered — is answered in two places, so a change to cluster grouping in the shaper (e.g. marks merged into their base's cluster) leaves the demo reordering differently from the shaper.",
+   "fix": [
+    "packages/text-shaping/src/shaper.ts",
+    "apps/site/demos/shapedVisualOrder.ts"
+   ],
+   "size": "function",
+   "cause": "duplicated helper",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "claude": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Path-edit lab Reset neither reopens the path nor clears its anchor selection, though the doc promises it does",
+   "where": "apps/site/demos/pathEditLabScene.ts:50 (usePathEditTrial)",
+   "severity": "medium",
+   "scenario": "In any path-edit lab (HandleLockLab, FairingLab, …) the user leaves path edit (Escape / click away, which calls `pathEdit.setEditingId(null)`), or selects some anchors, then presses Reset. `useTrialScene` reloads into the same `Scene` without remounting (labkit `useTrialScene.ts:19-23`), so the `useState`-held host keeps `id === null` and its old anchor set. The lab comes back with the path not in edit and, for anchors, indices from the pre-Reset path that may not exist on the reset path. The docstring says \"the host is the trial's for its life, so a Reset reopens the same path\"; it should reopen `LAB_PATH_ID` with no anchors. labkit ships `useTrialSceneReset(scene, onReset)` for exactly this state-beside-the-scene case and it is not used.",
+   "fix": [
+    "apps/site/demos/pathEditLabScene.ts"
+   ],
+   "size": "function",
+   "cause": "host state outside the trial's reset path",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16
+   ],
+   "sources": {
+    "claude": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "OpeningSteps does not rerun on Reset, so the anchor labs lose their opening selection after a Reset",
+   "where": "apps/site/demos/pathLab/pathLab.tsx:16 (OpeningSteps)",
+   "severity": "low",
+   "scenario": "AddExtremesLab and AnchorSelectLab open with `selectEveryNthAnchor` run once on mount. Reset reloads the same scene without remounting the trial, `actions` is unchanged, so the effect does not run again; the trial resets to a state that is not the one it opened on (no anchors selected, or stale ones per the finding above). The doc calls the steps \"the lab's opening state\". Should rerun on `useTrialSceneReset`.",
+   "fix": [
+    "apps/site/demos/pathLab/pathLab.tsx",
+    "apps/site/demos/AddExtremesLabDemo.tsx",
+    "apps/site/demos/AnchorSelectLabDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "mount-only effect for reset-able state",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "claude": [
+     15
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "apps.site.demos.part6",
+ "carried": {
+  "area": "apps.site.demos.part6",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1595684,
+    "minutes": 0.09828333333333333,
+    "at": "2026-11-25T21:13:04.149Z",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 1386,
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "to": "e3d5c2fd4412991f526be5b48540da70eab596a1"
+  },
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "e3d5c2fd4412991f526be5b48540da70eab596a1",
+   "to": "e3d5c2fd4412991f526be5b48540da70eab596a1"
+  },
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "e3d5c2fd4412991f526be5b48540da70eab596a1",
+   "to": "e72b4c5110fbffedfeaa6a9b11b6916b90ecfc56"
+  }
+ ],
+ "reviewAt": "e72b4c5110fbffedfeaa6a9b11b6916b90ecfc56",
+ "firstArea": "apps.site.demos.part6_3"
+}
