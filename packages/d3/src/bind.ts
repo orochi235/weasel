@@ -82,14 +82,17 @@ export function d3Bind<
       const present = data.filter(() => true);
       const diff = diffJoin(scene, present, options.key, layer);
       const values = joinValues(present, diff, mappers);
-      // A node already on its way out stops that exit here: re-entering keys
-      // rebind as UPDATE, and still-absent ones exit afresh.
-      for (const id of [...diff.keys, ...diff.exit]) cancelPendingRemoval(scene, id);
 
       // Captured BEFORE the batch mutates them so `.transition()` can
       // interpolate from prior → new.
       const priorPoses = priorPosesOf(scene, diff, values);
       applyJoin(scene, diff, layer, values, exitFn === null);
+      // Only once the join has applied, since a refused one reverts: a node already on its way
+      // out stops that exit here, re-entering keys rebinding as UPDATE and still-absent ones
+      // exiting afresh.
+      for (const id of [...diff.keys, ...diff.exit]) cancelPendingRemoval(scene, id);
+      // Before the exit callback, which may replace a bound node under its id.
+      const incarnations = new Map(diff.keys.map((id) => [id, scene.incarnation(id)]));
       if (exitFn) exitFn(exitSelection(scene, diff.exit, options));
 
       return createSelection<TData, TPose>(
@@ -99,6 +102,7 @@ export function d3Bind<
         priorPoses,
         options.animator,
         options.poseDescriptor,
+        incarnations,
       );
     },
   };
