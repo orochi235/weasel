@@ -57,9 +57,28 @@ test('a dialog whose header and footer outgrow its overlay scrolls to its footer
 test('a long unbroken title wraps and leaves the close button inside the dialog', () => {
   const root = box(320, 300);
   try {
-    const modal = open(root, <Dialog open onOpenChange={() => {}} title={'export-'.repeat(30)}>Body</Dialog>);
+    const modal = open(root, <Dialog open onOpenChange={() => {}} title={'export'.repeat(40)}>Body</Dialog>);
     const close = screen.getByRole('button', { name: 'Close dialog' }).getBoundingClientRect();
     expect(close.right).toBeLessThanOrEqual(modal.getBoundingClientRect().right);
+  } finally {
+    cleanup();
+    root.remove();
+  }
+});
+
+test('footer actions too wide for one line wrap inside the dialog', () => {
+  const root = box(320, 400);
+  try {
+    const actions = ['Discard all changes', 'Keep editing for now', 'Save and close'];
+    const modal = open(root, (
+      <Dialog open title="Unsaved" footer={actions.map((a) => <button key={a} type="button">{a}</button>)}>Body</Dialog>
+    ));
+    const edge = modal.getBoundingClientRect();
+    for (const name of actions) {
+      const rect = screen.getByRole('button', { name }).getBoundingClientRect();
+      expect(rect.left).toBeGreaterThanOrEqual(edge.left);
+      expect(rect.right).toBeLessThanOrEqual(edge.right);
+    }
   } finally {
     cleanup();
     root.remove();
