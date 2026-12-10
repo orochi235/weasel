@@ -103,6 +103,12 @@ describe('ItemList cuts', () => {
     expect(document.activeElement).toBe(screen.getByRole('option', { name: 'C' }));
   });
 
+  it('focuses the row below a cut Delete removes in a list of plain rows too', () => {
+    render(<Cut selectionMode={undefined} onAction={undefined} />);
+    fireEvent.keyDown(screen.getAllByRole('separator')[0]!, { key: 'Delete' });
+    expect(document.activeElement).toBe(screen.getByRole('gridcell', { name: 'C' }));
+  });
+
   it('adds a cut above a row with Mod+Enter, and does not activate it', () => {
     const onChange = vi.fn();
     const onAction = vi.fn();
