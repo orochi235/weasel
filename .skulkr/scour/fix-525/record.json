@@ -1,0 +1,215 @@
+{
+ "run": 525,
+ "area": "ui.components.GradientEditor",
+ "commit": "9f381576f42929abe9b67a3c96bfe34d5ca883f8",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 12,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T00:49:01.392Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "9f381576f42929abe9b67a3c96bfe34d5ca883f8",
+   "defects": [
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/GradientEditor/GradientStops.tsx",
+      "packages/ui/src/components/GradientEditor/GradientStops.module.css"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/GradientEditor/GradientStops.tsx"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/GradientEditor/GradientStops.tsx",
+      "packages/ui/src/components/Slider/useThumbDrags.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/GradientEditor/GradientStops.tsx",
+      "packages/ui/src/components/GradientEditor/StopEditor.tsx"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/GradientEditor/GradientStops.tsx",
+      "packages/ui/src/components/GradientEditor/StopEditor.tsx"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/GradientEditor/GradientHandles.tsx",
+      "packages/ui/src/components/GradientEditor/handleOverlay.tsx"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/GradientEditor/GradientHandles.tsx"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/GradientEditor/GradientHandles.tsx"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/GradientEditor/GradientEditor.tsx"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/GradientEditor/handleOverlay.module.css"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed 843e916151 (guided)",
+     "sha": "843e916151"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed 2c489d5409 (guided)",
+     "sha": "2c489d5409"
+    },
+    {
+     "id": "D24",
+     "verdict": "not fixed",
+     "line": "[D24] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 7cee7ea70a (guided)",
+     "sha": "7cee7ea70a"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed dee9538f6f (guided)",
+     "sha": "dee9538f6f"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 5f9c787441 (guided)",
+     "sha": "5f9c787441"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 4ff865c9ef (guided)",
+     "sha": "4ff865c9ef"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed 1f1597d894 (guided)",
+     "sha": "1f1597d894"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 707b6afedb (guided)",
+     "sha": "707b6afedb"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 707b6afedb (guided)",
+     "sha": "707b6afedb"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed 8a72b19761 (guided)",
+     "sha": "8a72b19761"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed c868fb20d5 (guided)",
+     "sha": "c868fb20d5"
+    }
+   ],
+   "commits": 18,
+   "branch": "scour523-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 36,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1213,
+     "total": 1213
+    },
+    "gui": true,
+    "tip": "9556099b01f5fbbb83e446693cc23831432076ac"
+   },
+   "repairs": 0,
+   "costUsd": 6.585488047058826,
+   "minutes": 17.399083333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 523,
+   "area": "ui.components.CurveEditor.keyframes"
+  },
+  {
+   "run": 524,
+   "area": "ui.components.CurveEditor.views"
+  },
+  {
+   "run": 525,
+   "area": "ui.components.GradientEditor"
+  }
+ ]
+}

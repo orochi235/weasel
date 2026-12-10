@@ -193,6 +193,40 @@
    "at": "2026-12-02T23:41:18.120Z",
    "matcher": "claude-opus-5-5",
    "findings": 2
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.0109508,
+   "minutes": 0.13816666666666666,
+   "at": "2026-12-05T18:41:25.358Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 1
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.4368892,
+   "minutes": 3.1666666666666665,
+   "at": "2026-12-05T18:44:37.093Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.3246992,
+   "minutes": 2.4830833333333335,
+   "at": "2026-12-05T18:47:06.398Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
   }
  ],
  "defects": [
@@ -309,7 +343,7 @@
    "scenario": "`committing()` forces one render and the effect settles the request on it, dropping it unless `stops.length` already equals the expected count. A caller whose store applies the commit asynchronously (a microtask, a worker, a debounced scene write) renders the old length first → request dropped. Removing the selected stop then leaves the selection on its old index, which now names a different stop (or falls back to the first), and `onSelectionChange` is never told; a stop added by a track click never gets selected or focused.",
    "size": "function",
    "cause": "settles on the first render after commit rather than on the first render with the expected length",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
     2,
@@ -318,7 +352,9 @@
     12,
     13,
     15,
-    16
+    16,
+    18,
+    19
    ],
    "sources": {
     "claude": [
@@ -329,6 +365,10 @@
      13,
      15,
      16
+    ],
+    "codex": [
+     18,
+     19
     ]
    },
    "fix": [
@@ -364,22 +404,28 @@
    "id": "D7",
    "claim": "Pressing Delete on a handle during a drag removes the stop, and releasing the drag then restores it",
    "where": "packages/ui/src/components/GradientEditor/GradientStops.tsx:126 (track onKeyDown)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "press a stop handle (it takes focus), keep dragging, and press Delete. `remove` commits the shorter list immediately, but the Slider's drag buffer still holds every thumb; on release it calls `onChange` with that buffer, restoring the deleted stop (and a pending focus request is matched against the wrong length). The overlay's `DragPoint` refuses keys mid-drag for this reason; the stop track does not.",
    "size": "function",
    "cause": "no mid-drag guard on the Delete path",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
     2,
     4,
-    8
+    8,
+    18,
+    19
    ],
    "sources": {
     "claude": [
      2,
      4,
      8
+    ],
+    "codex": [
+     18,
+     19
     ]
    },
    "fix": [
@@ -505,18 +551,23 @@
    "scenario": "a gradient with a hard edge, i.e. two stops at one offset (`{0.5, red}, {0.5, blue}`), a common stripe pattern. The track is painted from 32 evenly spaced samples (64 off sRGB) that CSS lerps between, so the jump from red to blue is drawn as a ~3% wide ramp, and a stop that is not on a sample grid point (e.g. 0.3) loses its corner. The ramp under the handles does not show the gradient being edited. Should: sample at the stop offsets as well (both sides of a coincident pair), or in sRGB hand the stops to CSS directly.",
    "fix": [
     "packages/ui/src/components/GradientEditor/GradientStops.tsx",
-    "packages/ui/src/components/Slider/paintGradientTrack.tsx"
+    "packages/ui/src/components/Slider/paintGradientTrack.tsx",
+    "packages/paint/src/paintPreview.ts"
    ],
    "size": "function",
    "cause": "even sampling ignores stop offsets",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 6,
    "sightings": [
-    6
+    6,
+    18
    ],
    "sources": {
     "claude": [
      6
+    ],
+    "codex": [
+     18
     ]
    }
   },
@@ -568,18 +619,21 @@
    "severity": "medium",
    "scenario": "on a touch screen, one finger drags a linear gradient's start handle (`begin` records `{from: v0}`, moves send `onInput(a1)`, and an `onInput` consumer now has `value = a1`). A second finger then drags the end handle. `useHandleDrag` lets a second handle start its own drag, so `begin` overwrites `edit.current` with `{from: valueRef.current}`, which is `a1`. Then both drags cancel (Escape cancels every live session, or the browser sends pointercancel to both when it takes over the gesture). The first cancel runs `cancel(close())` against the overwritten record and sends `onInput(a1)`. The second finds `edit.current === null` and sends only `onCancel`, with no restore. The consumer is left showing `a1`, the first handle's moved position, where it should be back at `v0`. A commit by either finger also closes the other finger's record: the second drag's later Escape then restores nothing, and its later commit is compared against `props.value` rather than its own start.",
    "fix": [
-    "packages/ui/src/components/GradientEditor/handleOverlay.tsx"
+    "packages/ui/src/components/GradientEditor/handleOverlay.tsx",
+    "packages/ui/src/components/GradientEditor/GradientHandles.tsx"
    ],
-   "size": "function",
+   "size": "design",
    "cause": "one edit slot shared by every point's drag",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 9,
    "sightings": [
     9,
     10,
     12,
     15,
-    16
+    16,
+    18,
+    19
    ],
    "sources": {
     "claude": [
@@ -588,6 +642,10 @@
      12,
      15,
      16
+    ],
+    "codex": [
+     18,
+     19
     ]
    }
   },
@@ -658,6 +716,290 @@
      14
     ]
    }
+  },
+  {
+   "id": "D20",
+   "claim": "A delayed stop commit can steal keyboard focus back from another control.",
+   "where": "packages/ui/src/components/GradientEditor/GradientStops.tsx:96 and packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts:41",
+   "severity": "low",
+   "scenario": "The caller applies a structural stop edit asynchronously after the user tabs to another control. When the matching stop list arrives, the editor focuses a stop and redirects subsequent keyboard input.",
+   "cause": "The pending focus request checks for the matching stop list but ignores whether focus has since left the editor.",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts"
+   ],
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D21",
+   "claim": "A declined stop edit leaves a pending selection change that can apply during a later unrelated edit.",
+   "where": "packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts:41 (useFocusAfterCommit)",
+   "severity": "low",
+   "scenario": "Reject a request to delete the final stop from a three-stop ramp and retain the original array. The handoff stays armed indefinitely. Later apply the same two surviving stops through an external preset or document edit while the user is focused elsewhere. The old request moves focus back into the editor and reports a selection change even though the original deletion was declined.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts"
+   ],
+   "size": "design",
+   "cause": "a pending focus handoff has no way to distinguish rejection from delay",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Canceling an opacity drag can permanently change the stop color.",
+   "where": "packages/ui/src/components/GradientEditor/GradientStops.tsx:178 (GradientStops)",
+   "severity": "medium",
+   "scenario": "Echo onInput into value and scrub opacity on a stop with color #ff00007f. The opacity range starts at 50% after rounding the original alpha of 127/255. Escape sends 50% through the color field and GradientStops forwards #ff000080 before calling onCancel. The controlled gradient should get the original #ff00007f back, including its exact alpha. CSS color spellings can also be replaced by hex on this path.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/GradientStops.tsx",
+    "packages/ui/src/components/GradientEditor/StopEditor.tsx"
+   ],
+   "size": "function",
+   "cause": "cancellation reconstructs the paint from a rounded field value",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Changing selection mid-drag can redirect an opacity edit to another stop.",
+   "where": "packages/ui/src/components/GradientEditor/GradientStops.tsx:176 (GradientStops)",
+   "severity": "medium",
+   "scenario": "Start scrubbing the opacity of stop A, then change controlled selectedStop to B while the pointer is down. The same StopEditor and opacity input remain mounted, so the next move or release applies the ongoing edit to B. Escape can also write A's starting alpha onto B while leaving A previewed. The edit should stay on A or be canceled when the editor changes stops.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/GradientStops.tsx",
+    "packages/ui/src/components/GradientEditor/StopEditor.tsx"
+   ],
+   "size": "design",
+   "cause": "a reused field resolves its edit target from the current selection",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A stop drag can commit after the editor becomes read-only.",
+   "where": "packages/ui/src/components/GradientEditor/GradientStops.tsx:157 (GradientStops)",
+   "severity": "medium",
+   "scenario": "Move a stop with the pointer down, mark the editor readOnly, then release. The slider's hold gates new presses and key events, but the document pointer session is still live and the gradient callbacks still forward its preview and commit. A hold arriving mid-edit should keep the stop from committing.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/GradientStops.tsx",
+    "packages/ui/src/components/Slider/useThumbDrags.ts"
+   ],
+   "size": "function",
+   "cause": "drag completion bypasses the current hold",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Changing gradient kind while a handle's pointer is down can repurpose the active handle.",
+   "where": "packages/ui/src/components/GradientEditor/GradientHandles.tsx:64 (GradientHandles)",
+   "severity": "medium",
+   "scenario": "Drag the end handle of a linear gradient, then let the caller switch the value to conic before pointerup. Both kinds render Guide followed by two unkeyed DragPoints. The second point keeps its linear drag session and grab offset but its latest callback now edits the conic angle. A release can commit a conic edit from the linear handle, and Escape can restore the old linear paint.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/GradientHandles.tsx",
+    "packages/ui/src/components/GradientEditor/handleOverlay.tsx"
+   ],
+   "size": "function",
+   "cause": "the drag session survives a semantic change of handle",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The radial handle uses the wrong screen direction when enforcing its minimum radius.",
+   "where": "packages/ui/src/components/GradientEditor/GradientHandles.tsx:103 (renderForKind)",
+   "severity": "low",
+   "scenario": "Use toScreen(x, y) = (-y, x / 2) and its inverse. The radius arm lies vertically and requires two local units to cover one screen pixel. Drag the radius to its center. The floor measures one horizontal screen pixel, yielding one local unit and an arm only half a pixel long. The minimum should be measured along the radius arm.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/GradientHandles.tsx"
+   ],
+   "size": "function",
+   "cause": "the radius floor uses the horizontal screen axis",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Touch scrolling can cancel a geometry handle drag.",
+   "where": "packages/ui/src/components/GradientEditor/handleOverlay.module.css:21 (.handle)",
+   "severity": "medium",
+   "scenario": "Put the overlay in a vertically scrollable page with default touch-action, as in a standalone preview. Drag a handle vertically with a finger. The browser can claim the gesture for page scrolling and send pointercancel despite pointer capture and preventDefault on pointerdown. Direct manipulation should continue on the handle once the finger starts there.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/handleOverlay.module.css"
+   ],
+   "size": "line",
+   "cause": "handle hit targets leave native touch panning enabled",
+   "confidence": "likely",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The gradient checker fills the entire curved slider box.",
+   "where": "packages/ui/src/components/GradientEditor/GradientStops.tsx:55 (stopTrack)",
+   "severity": "low",
+   "scenario": "Render the editor inside an Along scope that makes its slider an arc. paintGradientTrack strokes the gradient along the arc, but the separate inset-zero checker fills the entire rectangular paint layer, including the hole in the arc. The transparency pattern should follow the track.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/GradientStops.tsx",
+    "packages/ui/src/components/GradientEditor/GradientStops.module.css"
+   ],
+   "size": "function",
+   "cause": "straight-track checker formatting is also used for curved tracks",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Removing a stop in a shadow tree can leave focus on the wrong stop.",
+   "where": "packages/ui/src/components/GradientEditor/GradientStops.tsx:118 (GradientStops)",
+   "severity": "low",
+   "scenario": "Render four stops inside a shadow root, focus the third handle, and context-menu-remove the second. Inside the document, activeElement is the shadow host. The editor concludes the track has no focus and skips the focus handoff. The selected stop moves from index 2 to index 1, while the existing focused index-2 element now represents the old fourth stop.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/GradientStops.tsx"
+   ],
+   "size": "line",
+   "cause": "the focus check uses the global document instead of the track's root",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "An open portal for a registered editor can continue editing a disabled gradient.",
+   "where": "packages/ui/src/components/GradientEditor/GradientEditor.tsx:142 (renderBody)",
+   "severity": "medium",
+   "scenario": "A registered gradient editor opens a popover in a portal and uses a kit control there to emit changes. Set disabled on GradientEditor while the popover is open. The inert wrapper only covers DOM descendants, and the explicit disabled prop is never shared through a Disabled scope or checked by the forwarded callbacks. The portal remains actionable and can commit a gradient edit.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/GradientEditor.tsx"
+   ],
+   "size": "function",
+   "cause": "disabled state is implemented only through DOM containment",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Dropping a conic gradient handle on its center resets the angle to zero.",
+   "where": "packages/ui/src/components/GradientEditor/GradientHandles.tsx:150 (renderForKind)",
+   "severity": "low",
+   "scenario": "For a conic gradient at 90 degrees, drag the angle handle straight along its arm to the center and release. The direction stays at 90 degrees until the last point, where atan2(0, 0) yields zero and the arm jumps sideways. The coincident point has no angle to apply.",
+   "size": "line",
+   "cause": "undefined direction treated as a real zero angle",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
   }
  ],
  "lines": 1198,
@@ -677,7 +1019,24 @@
    "after": 13,
    "from": "ff3cb7481f1e4cedef671808532e7f07acb48e6e",
    "to": "24267f500e7d76012c05a69c968d752b85e7d809"
+  },
+  {
+   "id": "D16",
+   "run": null,
+   "verdict": "fixed",
+   "after": 16,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "9ae7f9f01895a17f71fb2ca4940efba0393ca592"
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 19,
+   "from": "9ae7f9f01895a17f71fb2ca4940efba0393ca592",
+   "to": "b15c8c723d802acdd1ed15fe755fe1d17f2499b7",
+   "changed": true
   }
  ],
- "reviewAt": "24267f500e7d76012c05a69c968d752b85e7d809"
+ "reviewAt": "b15c8c723d802acdd1ed15fe755fe1d17f2499b7"
 }
