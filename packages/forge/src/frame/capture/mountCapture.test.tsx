@@ -88,6 +88,14 @@ describe('mountCapture', () => {
     expect(page.querySelector('[aria-label="History"]')?.textContent).toContain('1.0.0');
   });
 
+  it('rejects a render a later one replaced before it painted, and resolves the later one', async () => {
+    const capture = mount();
+    const first = capture.render(payload);
+    const second = capture.render({ ...payload, globals: { mode: 'light' } });
+    await expect(first).rejects.toThrow('A later capture replaced the render of "ui-a--only" before it painted');
+    await expect(second).resolves.toBeUndefined();
+  });
+
   it('rejects an index id no story of the index belongs to', async () => {
     const capture = mount();
     await expect(capture.render({ ...payload, story: indexId('ui/B') })).rejects.toThrow('No component with index');

@@ -64,6 +64,8 @@ export function mountCapture(options: MountCaptureOptions): void {
   const prepared = new Map<string, Promise<Loaded>>();
   let graph: Promise<ComponentGraph | null> | null = null;
   let renders = 0;
+  /** Rejects the render still waiting to paint, which the next render's view replaces before it can. */
+  let supersede: (() => void) | null = null;
 
   const importOf = (file: string): Promise<Record<string, unknown>> => {
     const importer = getOwn(importers, file);
@@ -103,10 +105,19 @@ export function mountCapture(options: MountCaptureOptions): void {
       const subject = await subjectOf(payload.story);
       const deps = subject.kind === 'index' ? await graphOf() : null;
       renders += 1;
+      supersede?.();
       await new Promise<void>((resolve, reject) => {
+        const own = () => reject(new Error(`A later capture replaced the render of "${payload.story}" before it painted`));
+        supersede = own;
+        const done = () => {
+          if (supersede === own) supersede = null;
+        };
         // Keyed per render, so a payload never inherits the last one's clock or state.
         root.render(
-          <CaptureBoundary key={renders} onError={reject}>
+          <CaptureBoundary key={renders} onError={(error) => {
+            done();
+            reject(error);
+          }}>
             <LibrariesContext.Provider value={libraries}>
               <CaptureView
                 subject={subject}
@@ -114,7 +125,10 @@ export function mountCapture(options: MountCaptureOptions): void {
                 payload={payload}
                 setup={setup}
                 labTheme={labTheme}
-                onRendered={resolve}
+                onRendered={() => {
+                  done();
+                  resolve();
+                }}
               />
             </LibrariesContext.Provider>
           </CaptureBoundary>,
