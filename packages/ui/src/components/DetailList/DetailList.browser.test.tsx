@@ -194,7 +194,7 @@ test('a figures row in a text list keeps its floor and gives the label track the
   const { container } = render(
     <div style={{ width: 160 }}>
       <DetailList>
-        <DetailRow label="Pneumonoultramicroscopic"><span data-t>text</span></DetailRow>
+        <DetailRow label="Largest error seen across the last run"><span data-t>text</span></DetailRow>
         <DetailRow label="Error" values="figures"><span data-v>12.345</span></DetailRow>
       </DetailList>
     </div>,
