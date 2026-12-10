@@ -2,6 +2,7 @@ import { act, render, renderHook } from '@testing-library/react';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
 import { StrictMode, useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { requireValue } from '../testing/require';
 import type { SurfaceFrame, SurfaceHandle } from './useTiledSurface';
 import { useTiledSurface } from './useTiledSurface';
 
@@ -519,13 +520,14 @@ describe('useTiledSurface', () => {
     );
     const other = document.createElement('div');
     getByTestId('stage').append(other);
-    expect(() => handle!.registerTile('a', other)).toThrow(
+    const surface = requireValue<SurfaceHandle>(handle);
+    expect(() => surface.registerTile('a', other)).toThrow(
       /surface tile "a" is already registered/,
     );
-    handle!.registerPainter('p', vi.fn());
-    expect(() => handle!.registerPainter('p', vi.fn())).toThrow(/surface painter "p"/);
-    handle!.registerClear('c', vi.fn());
-    expect(() => handle!.registerClear('c', vi.fn())).toThrow(/surface clear "c"/);
+    surface.registerPainter('p', vi.fn());
+    expect(() => surface.registerPainter('p', vi.fn())).toThrow(/surface painter "p"/);
+    surface.registerClear('c', vi.fn());
+    expect(() => surface.registerClear('c', vi.fn())).toThrow(/surface clear "c"/);
     flushFrames();
   });
 
@@ -541,12 +543,13 @@ describe('useTiledSurface', () => {
     );
     const first = document.createElement('div');
     getByTestId('stage').append(first);
-    act(() => handle!.registerTile('t', first));
+    const surface = requireValue<SurfaceHandle>(handle);
+    act(() => surface.registerTile('t', first));
     first.remove();
-    expect(() => act(() => handle!.registerTile('t', document.createElement('div')))).not.toThrow();
-    const off = handle!.registerPainter('p', vi.fn());
+    expect(() => act(() => surface.registerTile('t', document.createElement('div')))).not.toThrow();
+    const off = surface.registerPainter('p', vi.fn());
     off();
-    expect(() => handle!.registerPainter('p', vi.fn())).not.toThrow();
+    expect(() => surface.registerPainter('p', vi.fn())).not.toThrow();
     flushFrames();
   });
 

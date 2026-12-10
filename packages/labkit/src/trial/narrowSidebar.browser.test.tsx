@@ -5,6 +5,7 @@ import { TrialBody } from '@weasel-js/labkit';
 import { f, resolveConfigSchema } from '@weasel-js/labkit/config';
 import { ControlPanel } from '@weasel-js/labkit/controls';
 import { afterEach, expect, test } from 'vitest';
+import { requireValue } from '../testing/require';
 
 // Whether a label and its value share a cell without overlapping is a layout question, so only a real
 // browser can answer it.
@@ -53,12 +54,12 @@ async function mount(width: number) {
   );
   await frames();
   return [...document.querySelectorAll('[data-property-row]')].map((row) => {
-    const label = row.querySelector(':scope > [class*="rowLabel"]')!;
+    const label = requireValue(row.querySelector(':scope > [class*="rowLabel"]'));
     return {
       name: label.textContent,
       row: row.getBoundingClientRect(),
       label: label.getBoundingClientRect(),
-      value: row.lastElementChild!.getBoundingClientRect(),
+      value: requireValue(row.lastElementChild).getBoundingClientRect(),
     };
   });
 }

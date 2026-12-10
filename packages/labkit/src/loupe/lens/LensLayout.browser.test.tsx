@@ -11,6 +11,7 @@ import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
+import { requireAt, requireValue } from '../../testing/require';
 import type { LensSource, LensSources } from '../sources/lensSource';
 import type { LensScene } from './lensTypes';
 
@@ -103,14 +104,18 @@ async function decodePng(base64: string): Promise<ImageData> {
   const c = document.createElement('canvas');
   c.width = img.naturalWidth;
   c.height = img.naturalHeight;
-  const ctx = c.getContext('2d')!;
+  const ctx = requireValue(c.getContext('2d'));
   ctx.drawImage(img, 0, 0);
   return ctx.getImageData(0, 0, c.width, c.height);
 }
 
 const isRed = (img: ImageData, x: number, y: number) => {
   const i = (Math.round(y) * img.width + Math.round(x)) * 4;
-  return img.data[i]! > 200 && img.data[i + 1]! < 60 && img.data[i + 2]! < 60;
+  return (
+    requireAt(img.data, i) > 200 &&
+    requireAt(img.data, i + 1) < 60 &&
+    requireAt(img.data, i + 2) < 60
+  );
 };
 
 test('clips a round lens’s interior to its circle', async () => {
@@ -126,7 +131,7 @@ test('keeps the chrome within the body’s width, below the reach of its handles
   // A comparison, a host that draws readouts and a Pixels source show every toggle the chrome has.
   sceneToAdapter(scene).applyOps(setLensOps(scene, 'a', { compare: 'b', view: 'split' }), 'split');
   const interior = await mount(() => null, { live: red, pixels });
-  const chrome = interior.querySelector<HTMLElement>('.lk-lens-chrome')!;
+  const chrome = requireValue(interior.querySelector<HTMLElement>('.lk-lens-chrome'));
   await waitFor(() => expect(chrome.querySelectorAll('button')).toHaveLength(8));
   const body = interior.getBoundingClientRect();
   const strip = chrome.getBoundingClientRect();

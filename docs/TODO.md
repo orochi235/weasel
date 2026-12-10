@@ -1336,12 +1336,6 @@ these entries are what is left of them.
 
 ## Release-gate & build hygiene
 
-- **(P2) [agent] labkit: clear `npm run lint -w @weasel-js/labkit`, red on `main`** (2026-12-10).
-  `biome check .` in `packages/labkit` reports 187 errors (biome 2.6.8), 181 of them `noNonNullAssertion`, mostly in
-  tests (`src/clock/TrialTransport.test.tsx`, `src/config/over.test.tsx`, `src/controls/DraftDialogRow.test.tsx`, …)
-  and a few in source (`src/config/fromPrefs.ts:99`). The gate's `scripts/ci-checks.gate.ts` runs it, so every landing
-  sets it aside as a failure `main` already has. 28fb174999 cleared `src/clock/snapshotClock.test.tsx` with a throwing
-  helper. Closes when that lint exits 0.
 - **(P3) [agent] svg, paint: take only a whole positive `WEASEL_PBT_RUNS` in their property tests** (2026-12-08).
   An overflowed count such as `1e309` reads as Infinity, making the run count and its timeout infinite. Guided fix 416
   fixed it in quantity (b7680f8eac, `packages/quantity/src/pbt.fixture.ts`); the same read is in

@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { requireValue } from '../../testing/require';
 import { createLensApi, type LensApiRefs } from './lensApi';
 import { createLensScene, lensesOf, setAimOps } from './lensScene';
 import { useLensApi } from './useLensApi';
@@ -35,7 +36,7 @@ describe('a disposed lens api', () => {
     const { scene, open } = countedScene();
     const api = createLensApi(scene, refs());
     api.latchGlass(true);
-    const lensId = api.add()!;
+    const lensId = requireValue(api.add());
     act(() => api.apply(setAimOps(scene, lensId, 'follow')));
     act(() => api.follow({ x: 40, y: 40 }));
     expect(scene.overrides.has(`${lensId}:reticle` as never)).toBe(true);
@@ -49,7 +50,7 @@ describe('a disposed lens api', () => {
   it('writes and holds nothing after', () => {
     const scene = createLensScene<null>();
     const api = createLensApi(scene, refs());
-    const lensId = api.add()!;
+    const lensId = requireValue(api.add());
     act(() => api.apply(setAimOps(scene, lensId, 'follow')));
     api.dispose();
     expect(api.add()).toBeNull();
@@ -69,7 +70,7 @@ describe('useLensApi', () => {
     });
     const lensId = result.current.add();
     expect(lensId).not.toBeNull();
-    act(() => result.current.apply(setAimOps(scene, lensId!, 'follow')));
+    act(() => result.current.apply(setAimOps(scene, requireValue(lensId), 'follow')));
     act(() => result.current.follow({ x: 40, y: 40 }));
     expect(open()).toBeGreaterThan(0);
     unmount();

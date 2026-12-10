@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Instrument } from '../instrument/types';
 import { Lab } from '../lab/Lab';
 import { type LabContextValue, useLabContext } from '../lab/LabContext';
+import { requireAt, requireValue } from '../testing/require';
 import { useTrialClock } from './hooks';
 
 const released = vi.hoisted(() => ({ count: 0 }));
@@ -34,14 +35,7 @@ function Probe() {
 }
 
 function requireLab(): LabContextValue {
-  if (!lab) throw new Error('the lab has not rendered');
-  return lab;
-}
-
-function firstOf<T>(items: readonly T[]): T {
-  const first = items[0];
-  if (first === undefined) throw new Error('the list is empty');
-  return first;
+  return requireValue(lab, 'the lab');
 }
 
 function Readout() {
@@ -94,11 +88,11 @@ describe('a trial clock in a snapshot', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'seek' }));
     expect(shown()).toBe('1200');
-    const trialId = firstOf(requireLab().trials).id;
+    const trialId = requireAt(requireLab().trials, 0).id;
     act(() => requireLab().saveSnapshot(trialId, 'held'));
     fireEvent.click(screen.getByRole('button', { name: 'home' }));
     expect(shown()).toBe('0');
-    const saved = firstOf(requireLab().savedSnapshots);
+    const saved = requireAt(requireLab().savedSnapshots, 0);
     act(() => requireLab().loadSnapshot(trialId, saved.id));
     expect(shown()).toBe('1200');
   });
@@ -107,11 +101,11 @@ describe('a trial clock in a snapshot', () => {
       wrapper: withIcons,
     });
     expect(shown()).toBe('700');
-    const trialId = firstOf(requireLab().trials).id;
+    const trialId = requireAt(requireLab().trials, 0).id;
     act(() => requireLab().saveSnapshot(trialId, 'rest'));
     fireEvent.click(screen.getByRole('button', { name: 'seek' }));
     expect(shown()).toBe('1200');
-    act(() => requireLab().loadSnapshot(trialId, firstOf(requireLab().savedSnapshots).id));
+    act(() => requireLab().loadSnapshot(trialId, requireAt(requireLab().savedSnapshots, 0).id));
     expect(shown()).toBe('700');
   });
   it('comes back in the pass it stood in, for a clock of several passes', async () => {
@@ -119,20 +113,20 @@ describe('a trial clock in a snapshot', () => {
       wrapper: withIcons,
     });
     fireEvent.click(screen.getByRole('button', { name: 'seek' }));
-    const trialId = firstOf(requireLab().trials).id;
+    const trialId = requireAt(requireLab().trials, 0).id;
     act(() => requireLab().saveSnapshot(trialId, 'third pass'));
     fireEvent.click(screen.getByRole('button', { name: 'home' }));
     expect(shown()).toBe('0');
-    act(() => requireLab().loadSnapshot(trialId, firstOf(requireLab().savedSnapshots).id));
+    act(() => requireLab().loadSnapshot(trialId, requireAt(requireLab().savedSnapshots, 0).id));
     expect(shown()).toBe('2500');
   });
   it("lets go of a trial's load hold when the trial closes", async () => {
     await renderSettled(<Lab instruments={[timed]} />, {
       wrapper: withIcons,
     });
-    const trialId = firstOf(requireLab().trials).id;
+    const trialId = requireAt(requireLab().trials, 0).id;
     act(() => requireLab().saveSnapshot(trialId, 'held'));
-    act(() => requireLab().loadSnapshot(trialId, firstOf(requireLab().savedSnapshots).id));
+    act(() => requireLab().loadSnapshot(trialId, requireAt(requireLab().savedSnapshots, 0).id));
     act(() => requireLab().addTrial('Timed'));
     const before = released.count;
     act(() => requireLab().closeTrial(trialId));

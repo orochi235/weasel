@@ -1,6 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { describe, expect, it, vi } from 'vitest';
+import { requireAt } from '../testing/require';
 import { DraftDialogRow } from './DraftDialogRow';
 
 /** A row whose body hands out its setter, as one that writes after an async step would keep it. */
@@ -35,7 +36,7 @@ describe('<DraftDialogRow>', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     renderWithIcons(row({ setValue, kept }));
     fireEvent.click(screen.getByRole('button', { name: 'Edit Name' }));
-    const stale = kept.at(-1)!;
+    const stale = requireAt(kept, -1);
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     fireEvent.click(screen.getByRole('button', { name: 'Edit Name' }));
     act(() => stale('from the first opening'));
@@ -50,9 +51,9 @@ describe('<DraftDialogRow>', () => {
     const setValue = vi.fn();
     const view = renderWithIcons(row({ setValue, kept }));
     fireEvent.click(screen.getByRole('button', { name: 'Edit Name' }));
-    act(() => kept.at(-1)!('new'));
+    act(() => requireAt(kept, -1)('new'));
     view.rerender(row({ setValue, kept, disabled: true }));
-    act(() => kept.at(-1)!('newer'));
+    act(() => requireAt(kept, -1)('newer'));
     expect(screen.getByText('draft: new')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(setValue).not.toHaveBeenCalled();
@@ -63,7 +64,7 @@ describe('<DraftDialogRow>', () => {
     const setValue = vi.fn();
     const view = renderWithIcons(row({ setValue, kept }));
     fireEvent.click(screen.getByRole('button', { name: 'Edit Name' }));
-    const early = kept.at(-1)!;
+    const early = requireAt(kept, -1);
     view.rerender(row({ setValue, kept, disabled: true }));
     act(() => early('imported'));
     view.rerender(row({ setValue, kept }));
@@ -79,7 +80,7 @@ describe('<DraftDialogRow>', () => {
     const at = (value: unknown) => row({ setValue, kept, updates, value });
     const view = renderWithIcons(at({ a: 1, b: 1 }));
     fireEvent.click(screen.getByRole('button', { name: 'Edit Name' }));
-    const pending = updates.at(-1)!;
+    const pending = requireAt(updates, -1);
     view.rerender(at({ a: 1, b: 2 }));
     act(() => pending((v) => ({ ...(v as object), a: 5 })));
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));

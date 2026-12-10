@@ -57,8 +57,14 @@ describe('<ControlPanel> changed', () => {
   it('tells a custom renderer its row is changed, and marks a .dialog row', () => {
     const seen: (boolean | undefined)[] = [];
     const schema = f.schema({
-      own: f.number(1).render((ctx) => (seen.push(ctx.changed), (<span>own</span>))),
-      plain: f.number(1).render((ctx) => (seen.push(ctx.changed), (<span>plain</span>))),
+      own: f.number(1).render((ctx) => {
+        seen.push(ctx.changed);
+        return <span>own</span>;
+      }),
+      plain: f.number(1).render((ctx) => {
+        seen.push(ctx.changed);
+        return <span>plain</span>;
+      }),
       notes: f
         .list<string>([], f.string(''))
         .label('Notes')

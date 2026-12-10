@@ -1,13 +1,14 @@
 import { effectivePose, type Op, sceneToAdapter } from '@weasel-js/core';
 import * as coreOps from '@weasel-js/core/ops';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { requireValue } from '../../testing/require';
 import { addLensOps, createLensScene, setAimOps } from './lensScene';
 import type { LensScene } from './lensTypes';
 import { reticleFollower } from './reticleFollower';
 
 let scene: LensScene<string>;
 const apply = (ops: Op[]) => sceneToAdapter(scene).applyOps(ops, 'test');
-const poseOf = (id: string) => effectivePose(scene, scene.get(id as never)!);
+const poseOf = (id: string) => effectivePose(scene, requireValue(scene.get(id as never)));
 // The body is 160 px about (300, 200) and the factor 4, so the reticle is 40 px about (100, 100).
 const wider = { x: 220, y: 120, width: 240, height: 160 };
 
@@ -35,7 +36,7 @@ describe('reticleFollower', () => {
       to: wider,
       label: 'Resize',
     });
-    apply(reticleFollower(scene).finish([resize], 'Resize')!);
+    apply(requireValue(reticleFollower(scene).finish([resize], 'Resize')));
     expect(poseOf('a:reticle')).toEqual({ x: 70, y: 80, width: 60, height: 40 });
     scene.history.undo();
     expect(poseOf('a:reticle')).toEqual({ x: 80, y: 80, width: 40, height: 40 });

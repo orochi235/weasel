@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { requireValue } from '../../testing/require';
 import { alignedPixels, diffPixels } from './difference';
 
 /** A `w`×`h` image of one opaque color. */
@@ -57,13 +58,15 @@ describe('alignedPixels', () => {
     const a = strip(4);
     // The same scene, captured one pixel further left: its reticle sits one pixel further right.
     const b = new ImageData(new Uint8ClampedArray([...strip(5).data.slice(0, 4), ...a.data]), 5, 1);
-    const got = alignedPixels(a, { x: 2, y: 0 }, b, { x: 3, y: 0 }, 1)!;
+    const got = requireValue(alignedPixels(a, { x: 2, y: 0 }, b, { x: 3, y: 0 }, 1));
     expect(got).toMatchObject({ left: -2, top: 0 });
     expect(diffPixels(got.a, got.b).changed).toBe(0);
   });
 
   it('compares the part two differently sized captures share rather than throwing', () => {
-    const got = alignedPixels(strip(40), { x: 20, y: 0 }, strip(41), { x: 20, y: 0 }, 1)!;
+    const got = requireValue(
+      alignedPixels(strip(40), { x: 20, y: 0 }, strip(41), { x: 20, y: 0 }, 1),
+    );
     expect([got.a.width, got.b.width]).toEqual([40, 40]);
     expect(diffPixels(got.a, got.b).changed).toBe(0);
   });

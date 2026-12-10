@@ -11,7 +11,7 @@ export function snapshotOf(
   saved: readonly SavedSnapshot[],
 ): SavedSnapshot {
   const reg = ownAt(hooks.serializers, trial.instrumentName);
-  const lastAt = saved.reduce((m, sn) => (sn.savedAt > m ? sn.savedAt : m), 0);
+  const lastAt = saved.reduce((m, sn) => Math.max(m, sn.savedAt), 0);
   return {
     id: newId(),
     name,

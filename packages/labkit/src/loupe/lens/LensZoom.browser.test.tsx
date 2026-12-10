@@ -17,6 +17,7 @@ import {
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
+import { requireAt, requireValue } from '../../testing/require';
 import type { LensSource } from '../sources/lensSource';
 import type { LensScene } from './lensTypes';
 
@@ -89,7 +90,7 @@ async function mount(): Promise<HTMLElement> {
 const ticks = (zoom: HTMLElement) => [...zoom.querySelectorAll<HTMLElement>('[data-slider-tick]')];
 /** The interior's box in client px. */
 const body = () =>
-  document.querySelector<HTMLElement>('.lk-lens-interior')!.getBoundingClientRect();
+  requireValue(document.querySelector<HTMLElement>('.lk-lens-interior')).getBoundingClientRect();
 
 /** A drag with the browser's own pointer from `from` to `to`, in steps. */
 async function drag(from: { x: number; y: number }, to: { x: number; y: number }) {
@@ -118,7 +119,7 @@ test('dragging the thumb sets the factor and resizes the reticle with it, as one
   const zoom = await mount();
   const thumb = screen.getByRole('slider', { name: 'Zoom' });
   // Stops 1, 2, 4, 8, 16, …: the fifth is 16×.
-  await drag(mid(thumb), mid(ticks(zoom)[4]!));
+  await drag(mid(thumb), mid(requireAt(ticks(zoom), 4)));
   await waitFor(() => expect(settingsOf(scene, 'a')?.factor).toBe(16));
   const lens = pose('a:body');
   expect(pose('a:reticle')).toMatchObject({ width: lens.width / 16, height: lens.height / 16 });
@@ -130,7 +131,7 @@ test('dragging the thumb sets the factor and resizes the reticle with it, as one
 test('a drag on the zoom hands focus back to the lenses, so the undo key answers at once', async () => {
   const zoom = await mount();
   const thumb = screen.getByRole('slider', { name: 'Zoom' });
-  await drag(mid(thumb), mid(ticks(zoom)[4]!));
+  await drag(mid(thumb), mid(requireAt(ticks(zoom), 4)));
   await waitFor(() => expect(settingsOf(scene, 'a')?.factor).toBe(16));
   expect(document.activeElement).toBe(document.querySelector('.lk-lens-input'));
   await userEvent.keyboard('{ControlOrMeta>}z{/ControlOrMeta}');
@@ -148,7 +149,7 @@ test('a release on the zoom hands focus back only after every listener of that r
   const arm = () => document.addEventListener('pointerup', onUp, { capture: true, once: true });
   document.addEventListener('pointerdown', arm, { once: true });
   try {
-    await drag(mid(thumb), mid(ticks(zoom)[4]!));
+    await drag(mid(thumb), mid(requireAt(ticks(zoom), 4)));
     await waitFor(() => expect(settingsOf(scene, 'a')?.factor).toBe(16));
     expect(focusedAtRelease).not.toBe(document.querySelector('.lk-lens-input'));
     await waitFor(() =>
@@ -181,7 +182,10 @@ test('a press on the zoom moves and selects nothing, and a press beside it still
   expect(scene.getSelection()).toEqual([]);
   // The band between two ticks takes its press too.
   const [t0, t1] = ticks(zoom);
-  const between = { x: (mid(t0!).x + mid(t1!).x) / 2, y: (mid(t0!).y + mid(t1!).y) / 2 };
+  const between = {
+    x: (mid(requireValue(t0)).x + mid(requireValue(t1)).x) / 2,
+    y: (mid(requireValue(t0)).y + mid(requireValue(t1)).y) / 2,
+  };
   await commands.pointer([{ to: [between.x, between.y] }, { down: true }, { up: true }]);
   expect(pose('a:body')).toEqual(before);
   expect(scene.getSelection()).toEqual([]);
@@ -209,13 +213,13 @@ function offEllipse(zoom: HTMLElement, rx: number, ry: number): number {
 
 test('a round body’s zoom lies on an arc inside its rim', async () => {
   const zoom = await mount();
-  const root = zoom.querySelector<HTMLElement>('[data-shape]')!;
+  const root = requireValue(zoom.querySelector<HTMLElement>('[data-shape]'));
   expect(root.dataset.shape).toBe('arc');
   const b = body();
   const ys = ticks(zoom).map((t) => mid(t).y);
   // An arc: the middle stop sits lowest, the ends highest.
   expect(Math.max(...ys)).toBe(ys[3]);
-  const r = Math.hypot(mid(ticks(zoom)[3]!).y - (b.top + b.height / 2), 0);
+  const r = Math.hypot(mid(requireAt(ticks(zoom), 3)).y - (b.top + b.height / 2), 0);
   expect(r).toBeLessThan(b.width / 2);
   expect(offEllipse(zoom, r, r)).toBeLessThan(1);
 });
@@ -228,10 +232,10 @@ test('a body stretched into an ellipse gets an elliptical track', async () => {
     'stretch',
   );
   const zoom = await mount();
-  const root = zoom.querySelector<HTMLElement>('[data-shape]')!;
+  const root = requireValue(zoom.querySelector<HTMLElement>('[data-shape]'));
   expect(root.dataset.shape).toBe('ellipse');
   const b = body();
-  const inset = b.height / 2 - (mid(ticks(zoom)[3]!).y - (b.top + b.height / 2));
+  const inset = b.height / 2 - (mid(requireAt(ticks(zoom), 3)).y - (b.top + b.height / 2));
   expect(offEllipse(zoom, b.width / 2 - inset, b.height / 2 - inset)).toBeLessThan(1);
 });
 
@@ -241,12 +245,12 @@ test('a square body’s zoom runs straight along its bottom edge', async () => {
   expect(zoom.querySelector<HTMLElement>('[data-shape]')?.dataset.shape).toBe('line');
   const b = body();
   const ys = ticks(zoom).map((t) => mid(t).y);
-  for (const y of ys) expect(y).toBeCloseTo(ys[0]!, 0);
-  expect(ys[0]!).toBeGreaterThan(b.top + b.height * 0.75);
-  expect(ys[0]!).toBeLessThan(b.bottom);
+  for (const y of ys) expect(y).toBeCloseTo(requireAt(ys, 0), 0);
+  expect(requireAt(ys, 0)).toBeGreaterThan(b.top + b.height * 0.75);
+  expect(requireAt(ys, 0)).toBeLessThan(b.bottom);
   const xs = ticks(zoom).map((t) => mid(t).x);
-  expect(xs[0]!).toBeGreaterThan(b.left);
-  expect(xs.at(-1)!).toBeLessThan(b.right);
+  expect(requireAt(xs, 0)).toBeGreaterThan(b.left);
+  expect(requireAt(xs, -1)).toBeLessThan(b.right);
 });
 
 test.each(['round', 'square'] as const)(
@@ -258,7 +262,7 @@ test.each(['round', 'square'] as const)(
       e.getBoundingClientRect(),
     );
     const gaps = rects.slice(1).map((r, i) => {
-      const p = rects[i]!;
+      const p = requireAt(rects, i);
       return Math.max(r.left - p.right, p.left - r.right, r.top - p.bottom, p.top - r.bottom);
     });
     for (const gap of gaps) expect(gap).toBeGreaterThanOrEqual(4);

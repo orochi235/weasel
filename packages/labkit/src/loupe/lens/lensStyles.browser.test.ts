@@ -2,6 +2,7 @@ import '@weasel-js/theme/tokens.css';
 import '../../styles.less';
 import './LensOverlay.browser.test.less';
 import { afterEach, expect, test } from 'vitest';
+import { requireValue } from '../../testing/require';
 import { probeUnderLens } from '../regions/probeUnderLens';
 
 afterEach(() => {
@@ -79,7 +80,7 @@ test("an interior probe at a Split lens's center lands on what the lens shows, n
   slot.dataset.view = 'split';
   slot.style.setProperty('--lk-lens-seam', '80px');
   const shown = el('div', 'lk-lens-test-shown', el('div', 'lk-lens-side', slot));
-  shown.parentElement!.dataset.side = 'compared';
+  requireValue(shown.parentElement).dataset.side = 'compared';
   el('canvas', 'lk-lens-grid', slot);
   el('div', 'lk-lens-seam', slot);
   const box = interior.getBoundingClientRect();
