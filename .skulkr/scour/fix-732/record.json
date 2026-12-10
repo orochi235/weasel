@@ -1,0 +1,160 @@
+{
+ "run": 732,
+ "area": "lottie",
+ "commit": "756e17e87116aeafaa6ae239b51f233b714bed08",
+ "on": "main",
+ "ledgerCommit": "13cb442d84c9b579ea85b6b484db15bafba25a42",
+ "size": 9,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T22:04:48.180Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "756e17e87116aeafaa6ae239b51f233b714bed08",
+   "defects": [
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/lottie/src/read/geometry.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/lottie/src/read/shapes.ts",
+      "packages/lottie/src/read/geometry.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/lottie/src/read/shapes.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/lottie/src/read/shapes.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/lottie/src/read/shapes.ts",
+      "packages/lottie/src/read.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/lottie/src/write.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/lottie/src/write.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/lottie/src/read/layers.ts",
+      "packages/lottie/src/read/json.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/lottie/src/read/transform.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed aecb38c5ce (guided)",
+     "sha": "aecb38c5ce"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 00f875c0bf (guided)",
+     "sha": "00f875c0bf"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed c33b8cff8e (guided)",
+     "sha": "c33b8cff8e"
+    },
+    {
+     "id": "D11",
+     "verdict": "not fixed",
+     "line": "[D11] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 52ddedd4a0 (guided)",
+     "sha": "52ddedd4a0"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed c26c4d6353 (guided)",
+     "sha": "c26c4d6353"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 254e25062d (guided)",
+     "sha": "254e25062d"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 19f6dda1ac (guided)",
+     "sha": "19f6dda1ac"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed f7b765308a (guided)",
+     "sha": "f7b765308a"
+    }
+   ],
+   "commits": 8,
+   "branch": "scour732-lottie-b1",
+   "verify": {
+    "ok": true,
+    "files": 18,
+    "testFiles": {
+     "failed": 0,
+     "passed": 4,
+     "total": 4
+    },
+    "gui": true,
+    "tip": "254e25062d94f10b7f2eeecaaaac7d321d889fb2"
+   },
+   "repairs": 0,
+   "costUsd": 3.4009046000000005,
+   "minutes": 8.37175,
+   "guided": true
+  }
+ ]
+}
