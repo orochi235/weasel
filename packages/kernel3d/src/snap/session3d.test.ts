@@ -8,6 +8,7 @@ import { createInsert3dDep, type Footprint } from '../insert';
 import { aabbOfPose, pose3, type Pose3 } from '../pose3';
 import { projectPoint, rayAt, type Viewport3d } from '../project';
 import type { Scene3d, World3d } from '../world';
+import { landing3dOf } from './landing';
 import { alignPlaneSource, boxSnapSource, groundGridSource } from './sources';
 import { insertAction, placeAction } from '@weasel-js/editing';
 
@@ -238,6 +239,44 @@ describe('createSnap3dDep: a 3D move', () => {
     expect(box.max.x).toBeCloseTo(2.5, 6);
     expect(box.max.z).toBeCloseTo(0.5, 6);
     expect(box.min.y).toBeCloseTo(0, 12);
+  });
+});
+
+describe('createSnap3dDep: a move along a line its camera looks down', () => {
+  // The default camera looks down -z at the origin, so a z axis through the origin runs along its line of sight.
+  const headOn = createCamera({});
+  const oblique = createCamera({ distance: 12, pitch: 0.4, yaw: 0.3 });
+  const along = [0, 0, 1];
+  const onAxis: SnapSource<Vec3> = {
+    id: 'probe', roles: ['geometry'], reachPx: Infinity,
+    *collect(q) {
+      for (const p of q.probes) if (p.id === 'center') yield { probe: p.id, locus: { at: { x: 0, y: 0, z: 0.3 }, dirs: [] } };
+    },
+  };
+  const setUp = () => {
+    let camera = oblique;
+    const { world: base, ids } = worldOf([pose3({ x: 0, y: 0, z: 0 })]);
+    const world: W = { ...base, viewport: () => ({ camera, width: 800, height: 600 }) };
+    const press = projectPoint({ x: 0, y: 0, z: 0 }, world.viewport())!;
+    const session = createSnap3dDep(world, { sources: [onAxis] }).begin({ gesture: 'move', ids: [ids[0]!], press, along });
+    return { press, session, look: (next: typeof camera) => { camera = next; } };
+  };
+
+  it('stays where it began, as a 3D landing, before any cast meets a plane', () => {
+    const { press, session, look } = setUp();
+    look(headOn);
+    const out = session.at({ x: press.x + 40, y: press.y }, FREE);
+    expect(out.point).toEqual(press);
+    expect(landing3dOf(out.landing)).toEqual({ from: { x: 0, y: 0, z: 0 }, to: { x: 0, y: 0, z: 0 } });
+  });
+
+  it('keeps its last landing, but not its snap, once a cast meets no plane', () => {
+    const { press, session, look } = setUp();
+    const snapped = session.at(press, FREE);
+    expect(snapped.held).toBe(true);
+    look(headOn);
+    const out = session.at({ x: press.x + 40, y: press.y }, FREE);
+    expect(out).toMatchObject({ point: snapped.point, landing: snapped.landing, held: false, marks: [] });
   });
 });
 

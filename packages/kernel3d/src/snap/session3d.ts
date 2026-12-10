@@ -8,7 +8,7 @@ import { castOntoPlane, projectPoint, rectOf, viewProjectionOf, type Viewport3d 
 import { projectAabbToScreen } from '../screen';
 import { DEFAULT_UP, viewportOf, type World3d } from '../world';
 import { inputFlat3d, planeBasis, tuple, vec3Of } from './plane';
-import { landingOf } from './landing';
+import { landingOf, type Landing3d } from './landing';
 import { boxProbes, subjectOf } from './probes3d';
 import type { Point } from '@weasel-js/geom';
 
@@ -42,6 +42,8 @@ interface Frame {
   /** The point the landing is measured from, given where the press cast. */
   from(anchorWorld: Vec3): Vec3;
   along?: Vec3;
+  /** Where a move along a line lands before any cast has: where it began. */
+  rest?: Landing3d;
 }
 
 /**
@@ -58,12 +60,13 @@ export function createSession3d<TData, TLayer extends string>(inputs: Session3dI
   const basis = planeBasis(up);
   const frame = frameOf(req, world, up);
   const sources = snapSourcesFor(inputs.sources, req.gesture);
-  // A line move keeps its last landing through a frame that casts nothing, rather than falling back to a level one.
-  let last: SnapOutcome | null = null;
+  // A line move keeps its last landing, unheld, through a frame that casts nothing, rather than falling back to a
+  // level one; before its first cast, it stays where it began.
+  let last: { point: Point; landing: Landing3d } | null = null;
   const unsnapped = (p: Point): SnapOutcome => {
     store.set([]);
-    if (frame?.along && last) return last;
-    return { point: p, held: false, marks: [] };
+    const kept = frame?.rest && (last ?? { point: req.press, landing: frame.rest });
+    return kept ? { ...kept, held: false, marks: [] } : { point: p, held: false, marks: [] };
   };
   return {
     at(p, mods) {
@@ -108,11 +111,9 @@ export function createSession3d<TData, TLayer extends string>(inputs: Session3dI
       if (!landed) return unsnapped(p);
       last = {
         point: { x: req.press.x + landed.x - screen.x, y: req.press.y + landed.y - screen.y },
-        held,
-        marks: store.get(),
         landing: landingOf(frame.from(anchor), delta, input.dirs, probes, met),
       };
-      return last;
+      return { ...last, held, marks: store.get() };
     },
     angle: (theta) => ({ theta, marks: [] }),
     end() {
@@ -139,8 +140,10 @@ function frameOf<TData, TLayer extends string>(req: SnapBegin, world: World3d<TD
   if (along) {
     // Where `axisHandles` draws the handle, so the drag is measured at its depth.
     const center = scale(add(subject.box.min, subject.box.max), 0.5);
+    const at = subject.anchor.position;
     return {
       along,
+      rest: { from: at, to: at },
       plane(vp) {
         const normal = facingAlong(normalize(sub(center, cameraBasis(vp.camera, vp.up).eye)), along);
         return normal && { normal, offset: dot(normal, center) };
