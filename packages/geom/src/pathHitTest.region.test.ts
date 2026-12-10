@@ -82,3 +82,24 @@ describe('a lasso hugging an open "C"', () => {
     expect(polygonContainsPath(lasso, c)).toBe(false);
   });
 });
+
+describe('contours that bound no edge of the fill', () => {
+  it('a same-direction square nested under nonzero leaves the region around it contained', () => {
+    const nested = pathFromD('M0 0 L10 0 L10 10 L0 10 Z M4 4 L6 4 L6 6 L4 6 Z');
+    const around = { x: 2, y: 2, width: 6, height: 6 };
+    expect(pathContainsRect(nested, around)).toBe(true);
+    expect(pathContainsPolygon(nested, corners(around))).toBe(true);
+    // Under evenodd the same square is a hole.
+    expect(pathContainsRect({ ...nested, fillRule: 'evenodd' }, around)).toBe(false);
+  });
+
+  it('two coincident squares under evenodd fill nothing for a region to meet', () => {
+    const twin = { ...pathFromD('M0 0 L10 0 L10 10 L0 10 Z M0 0 L10 0 L10 10 L0 10 Z'), fillRule: 'evenodd' as const };
+    const around = { x: -5, y: -5, width: 20, height: 20 };
+    expect(pathIntersectsRect(twin, around)).toBe(false);
+    expect(pathIntersectsPolygon(twin, corners(around))).toBe(false);
+    expect(polygonIntersectsPath(corners(around), twin)).toBe(false);
+    // Their outline is still drawn.
+    expect(polygonIntersectsPath(corners(around), twin, { filled: false })).toBe(true);
+  });
+});

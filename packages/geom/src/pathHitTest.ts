@@ -24,6 +24,7 @@ import type { Point } from './paths/cubicMath';
 import { capsuleWithinPx, isSimilarity, stretchOf, type Linear2 } from './screenBand';
 import { lerp } from './scalar';
 import { type HitRegion, polygonRegion, rectRegion, segmentEnters, segmentLeaves, segmentMeets } from './hitRegion';
+import { fillRings, fillRingsContain } from './resolvedFill';
 
 
 /** Options for the path hit-tests. */
@@ -159,12 +160,15 @@ function fillContains(path: PolygonPath, q: HitRegion, opts: PathHitTestOptions)
   for (let i = 0; i < ring.length; i += 2) {
     if (!pathContainsPoint(path, ring[i], ring[i + 1], opts)) return false;
   }
-  // Every corner is filled, but any contour reaching in (the boundary of a
-  // hole, or a concave notch) leaves part of it unfilled.
-  if (anyEdge(closed, true, (ax, ay, bx, by) => segmentEnters(q, ax, ay, bx, by))) return false;
-  // With no contour inside, the region's interior is all filled or all not.
+  const enters: SegmentVisit = (ax, ay, bx, by) => segmentEnters(q, ax, ay, bx, by);
   const inner = q.interiorPoint();
-  return inner === null || pathContainsPoint(path, inner.x, inner.y, opts);
+  // With no contour inside, the region's interior is all filled or all not.
+  if (!anyEdge(closed, true, enters)) return inner === null || pathContainsPoint(path, inner.x, inner.y, opts);
+  // A contour reaching in leaves part unfilled only where it bounds the fill,
+  // which a same-direction contour nested under nonzero does not.
+  const rings = fillRings(path, opts);
+  if (anyEdge(rings, true, enters)) return false;
+  return inner === null || fillRingsContain(rings, inner.x, inner.y);
 }
 
 /** Whether the region `q` shares any point with `path`'s fill or with an open subpath's line, which encloses nothing. */
@@ -177,7 +181,10 @@ function fillMeets(path: PolygonPath, q: HitRegion, opts: PathHitTestOptions): b
   for (let i = 0; i < ring.length; i += 2) {
     if (pathContainsPoint(path, ring[i], ring[i + 1], opts)) return true;
   }
-  return anyEdge(closed, true, meets);
+  if (!anyEdge(closed, true, meets)) return false;
+  // No corner is filled, so the hit rests on a contour, which bounds no fill
+  // where it cancels (two coincident squares under evenodd).
+  return anyEdge(fillRings(path, opts), true, meets);
 }
 
 /** Whether the region `q` shares any point with the rect, edges included. */
