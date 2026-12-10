@@ -9,6 +9,7 @@ import {
   themePrefsSelection,
   themePrefsValues,
 } from '@weasel-js/theme/prefs';
+import { getOwn } from '@weasel-js/registry';
 import { weaselTheme, type Theme } from '@weasel-js/theme';
 import { PrefsForm } from '@weasel-js/ui/components/Prefs';
 import { useMemo, useState } from 'react';
@@ -28,6 +29,14 @@ export interface ThemePrefsProps {
 
 const PREFIX = 'theme-prefs.';
 
+/** The value at a leaf's `path` in a values tree shaped as `store.values()`. */
+function valueAt(values: Record<string, unknown>, path: string): unknown {
+  const dot = path.indexOf('.');
+  if (dot < 0) return getOwn(values, path);
+  const group = getOwn(values, path.slice(0, dot)) as Record<string, unknown> | undefined;
+  return group && getOwn(group, path.slice(dot + 1));
+}
+
 /**
  * A theme as a preferences form: a page in the rail for each token group, a row per token, and a color that
  * differs by mode split into one member per mode. What is set is pinned over the theme, and the preview draws the
@@ -37,8 +46,14 @@ export function ThemePrefs({ theme = weaselTheme, storage = localStorageAdapter 
   const schema = useMemo(() => themePrefsSchema(theme), [theme]);
   const store = usePrefsStore(schema, { storage, prefix: PREFIX }) as PrefsStore<PrefGroup>;
   const { auto } = usePrefsState(store);
-  const { history, set, setAuto, reset, setAt } = usePrefsHistory(store);
+  const { history, set, setAuto, pin, reset, setAt } = usePrefsHistory(store);
   const { values, scopes } = themePrefsValues(store, theme);
+  // Pinned at what the row shows, which for an alias of a pinned token is the pinned theme's value, not the store's.
+  const onAutoChange = (path: string, next: boolean): void => {
+    const shown = next ? undefined : (scopes.get(path) ?? valueAt(values, path));
+    if (shown === undefined) setAuto(path, next);
+    else pin(path, shown);
+  };
   const { mode: _mode, ...selection } = themePrefsSelection(store);
   // A reference followed to its token selects that token's row, which opens its page and brings it into view.
   const [opened, setOpened] = useState<readonly string[]>([]);
@@ -60,7 +75,7 @@ export function ThemePrefs({ theme = weaselTheme, storage = localStorageAdapter 
             onChange={set}
             onChangeAt={setAt}
             auto={auto}
-            onAutoChange={setAuto}
+            onAutoChange={onAutoChange}
             onReset={reset}
             inheritHint={() => 'from theme'}
             renderers={renderers}
