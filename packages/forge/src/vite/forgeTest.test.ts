@@ -110,6 +110,13 @@ export const Back = { tags: ['test'] };
     expect(own).not.toContain('__forge_run("B")');
   });
 
+  it("names its bindings apart from the story module's own", async () => {
+    const own = `const __forge_options = { slow: true };\n${source}`;
+    const code = (await transformer({ stories: ['*.stories.tsx'] })(own, `${ROOT}/a.stories.tsx`)) ?? '';
+    expect(code.match(/const __forge_options\b/g)).toHaveLength(1);
+    expect(code).toContain('__forge1_test("Counter", () => __forge1_run("Counter"), __forge1_timeout);');
+  });
+
   it('keeps every test line short, whatever the file path', async () => {
     const file = `${ROOT}/${'deeply/'.repeat(20)}Counter.stories.tsx`;
     const code = (await transformer({ stories: ['**/*.stories.tsx'] })(source, file)) ?? '';
