@@ -27,8 +27,9 @@ export const MAX_PICK_ID = 0xffffff;
 export const ID_UNIFORM = 'u_weaselId';
 
 const MAIN = /\bvoid\s+main\s*\(\s*(?:void\s*)?\)/g;
-/** Where a global declaration can start: not inside a parameter list, which is the only other place `out` goes. */
-const DECLARATION = String.raw`(?<![(,]\s*)(?<![\w.])`;
+/** Where a global declaration can start: not inside a parameter list, which is the only other place `out` goes, and
+ *  not after a layout qualifier, which starts the declaration itself. */
+const DECLARATION = String.raw`(?<![(,]\s*)(?<!\blayout\s*\([^)]*\)\s*)(?<![\w.])`;
 /** A color output at global scope: `out vec4 name;`, with or without
  *  `layout(location = 0)` and a precision. */
 const COLOR_OUT = new RegExp(
