@@ -1,7 +1,7 @@
 import type { Op } from '@weasel-js/core';
 
 /**
- * An undo entry over one value: it holds the value as it stood `before`, and
+ * An undo entry over one value: it holds a copy of the value as it stood `before`, and
  * catches the value to redo to each time it is undone, since a snapshot is
  * taken when an undoable event fires, before the change it announces has
  * necessarily landed. One `T` across all three is what keeps the snapshot and
@@ -10,6 +10,7 @@ import type { Op } from '@weasel-js/core';
  * record, which a reload would not bring back beside the history.
  */
 export function stateOp<T>(before: T, read: () => T | undefined, write: (value: T) => void): Op {
+  const was = structuredClone(before);
   let after: T | undefined;
   const forward: Op = {
     label: 'state',
@@ -18,7 +19,7 @@ export function stateOp<T>(before: T, read: () => T | undefined, write: (value: 
     },
     invert: () => {
       after = structuredClone(read());
-      return { label: 'state', apply: () => write(structuredClone(before)), invert: () => forward };
+      return { label: 'state', apply: () => write(structuredClone(was)), invert: () => forward };
     },
   };
   return forward;
