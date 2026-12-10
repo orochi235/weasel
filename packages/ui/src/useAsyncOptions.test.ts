@@ -139,6 +139,27 @@ describe('useAsyncOptions', () => {
     expect(signals[1].aborted).toBe(false);
   });
 
+  it('aborts a request at the keystroke that supersedes it, not when the next one is sent', async () => {
+    const first = deferred<typeof RED[]>();
+    let signal: AbortSignal | undefined;
+    const load = vi.fn((_q: string, s: AbortSignal) => {
+      signal = s;
+      return first.promise;
+    });
+    const { result } = renderHook(() => useAsyncOptions({ load, debounceMs: 150 }));
+
+    act(() => result.current.onInputChange('ab'));
+    await act(async () => void vi.advanceTimersByTime(150));
+    act(() => result.current.onInputChange('abc'));
+    expect(signal?.aborted).toBe(true);
+    await act(async () => {
+      first.resolve([RED]);
+      await first.promise;
+    });
+    expect(result.current.options).toEqual([]);
+    expect(result.current.loading).toBe(true);
+  });
+
   it('reports a rejected load and keeps the options already on screen', async () => {
     const first = deferred<typeof RED[]>();
     const second = deferred<never>();

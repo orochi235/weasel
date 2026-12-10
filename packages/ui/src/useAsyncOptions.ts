@@ -59,10 +59,11 @@ export function useAsyncOptions<T extends OptionKey = string>({
   const inFlight = useRef<AbortController | null>(null);
 
   useEffect(() => {
+    // A keystroke supersedes the request in flight at once, whether or not it sends one of its own.
+    inFlight.current?.abort();
+    inFlight.current = null;
+    requests.drop();
     if (inputValue.length < minLength) {
-      inFlight.current?.abort();
-      inFlight.current = null;
-      requests.drop();
       // eslint-disable-next-line react-hooks/set-state-in-effect -- cancels the in-flight request and resets its results
       setOptions([]);
       setLoading(false);
@@ -73,7 +74,6 @@ export function useAsyncOptions<T extends OptionKey = string>({
     return after(debounceMs, () => {
       const mine = requests.take();
       const controller = new AbortController();
-      inFlight.current?.abort();
       inFlight.current = controller;
       setLoading(true);
 

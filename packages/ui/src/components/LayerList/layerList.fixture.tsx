@@ -30,6 +30,10 @@ export function stampRows() {
   const realCapture = HTMLElement.prototype.setPointerCapture;
   beforeAll(() => {
     Element.prototype.getBoundingClientRect = function (this: Element) {
+      // The list fills a panel taller than its rows; a drag let go off that box lands nowhere.
+      if (this.matches('[role="tree"], [role="treegrid"], [role="grid"]')) {
+        return { x: 0, y: 0, top: 0, left: 0, right: 200, bottom: 400, width: 200, height: 400 } as DOMRect;
+      }
       if (!isRowBox(this)) return realRect.call(this);
       const all = Array.from(document.querySelectorAll('[role="row"], [role="treeitem"] > :first-child'));
       const i = all.indexOf(this);

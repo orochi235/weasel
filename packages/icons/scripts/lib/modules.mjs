@@ -7,9 +7,12 @@ const SELF = '@weasel-js/icons';
 const isSelf = (table) => table.owner === SELF;
 
 export function emitTableModule(table) {
+  // A table imported alone still brings its qualified names into IconName (a type-only import leaves the .d.ts, a bare
+  // one stays). The icons package declares its names rather than augmenting them.
+  const names = isSelf(table) ? '' : "import './icons.gen';\n";
   return `${HEADER}
 import type { IconTable } from '${isSelf(table) ? './table' : SELF}';
-import data from './icons.table.json';
+${names}import data from './icons.table.json';
 
 /** Every glyph this package ships, under the \`${table.namespace}\` namespace. */
 export const icons: IconTable = data;

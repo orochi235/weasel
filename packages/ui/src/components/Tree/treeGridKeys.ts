@@ -30,7 +30,7 @@ export function controlCellKey(e: KeyboardEvent<HTMLElement>, go: (delta: -1 | 1
 /** Right on a leaf or an open branch steps into the row's controls, as a treegrid steps into a row's cells. A closed
  *  branch opens first; a row with no controls is left to the tree's keys. */
 export function enterControls(e: KeyboardEvent<HTMLElement>, closedBranch: boolean): boolean {
-  if (closedBranch || e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return false;
+  if (closedBranch) return false;
   const cell = e.currentTarget.querySelector<HTMLElement>(`[${CONTROLS_ATTR}]`);
   return !!cell && walkControls(e, cell, e.currentTarget, true);
 }

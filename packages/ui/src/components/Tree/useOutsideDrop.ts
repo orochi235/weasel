@@ -16,23 +16,16 @@ export interface TreeDropHandle {
 export interface UseOutsideDropOptions {
   /** The client point of a drag begun outside the tree, while there is one. */
   at: { x: number; y: number } | null | undefined;
-  /** The tree's latest callbacks, read when asked and never captured. */
-  latest: { readonly current: { container(): HTMLElement | null } };
   /** The tree is disabled or read-only, and takes nothing. */
   held: boolean;
-  /** Where a drop of nothing the tree holds would land at a client point its rows cover. */
+  /** Where a drop of nothing the tree holds would land at a client point, or `null` off the tree's box. */
   resolve(ids: readonly string[], x: number, y: number): ResolvedDrop | null;
   handle?: Ref<TreeDropHandle>;
 }
 
 /** A drag begun outside a `Tree`: the mark for where it would land, and the answer to where a drop does. */
-export function useOutsideDrop({ at, latest: latestRef, resolve, handle, held }: UseOutsideDropOptions): ResolvedDrop | null {
-  const hitAt = useCallback((x: number, y: number): ResolvedDrop | null => {
-    if (held) return null;
-    const box = latestRef.current.container()?.getBoundingClientRect();
-    if (!box || x < box.left || x > box.right || y < box.top || y > box.bottom) return null;
-    return resolve([], x, y);
-  }, [latestRef, resolve, held]);
+export function useOutsideDrop({ at, resolve, handle, held }: UseOutsideDropOptions): ResolvedDrop | null {
+  const hitAt = useCallback((x: number, y: number): ResolvedDrop | null => (held ? null : resolve([], x, y)), [resolve, held]);
 
   const [marked, setMarked] = useState<ResolvedDrop | null>(null);
   const x = at?.x;

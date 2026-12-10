@@ -5645,3 +5645,21 @@ Calls the lanes made without a ruling:
   context, its first one included, so the host opens another page for the next render rather than failing every
   render on the same one. On a machine with no WebGL2 at all, each render now opens a page, and in a browser the
   host launched, a browser, before failing (headless D7).
+## Audit scour fix 736 (2026-12-10): ui's quantities, tree drags, row controls, and text fields
+
+- 2026-12-10 (the fixer's call): a drag begun in a `Tree` and let go off the tree's box lands nowhere, unless
+  `onDragOutside` takes it, as a drop from outside already did; it used to snap to the nearest row and call `onMove`.
+  A release just past the last row of a tree whose box ends there drops nothing too (ui.components.Tree D4).
+- 2026-12-10 (question, not fixed): should `useDebouncedText` wait for an owner that applies a write on a later tick,
+  or keep reading a `value` unchanged after a write as a refusal (0dbdd8d6aa, pinned by "falls back to the value when
+  the owner refuses the write")? The hook cannot tell the two apart without `write` saying whether it took the text,
+  a change to its contract. Its one caller, `StringControl`, never shows `local`, so what is lost is `onInput` previews
+  typed in that window. ui.part2_1 D1 stays open.
+- 2026-12-10 (question, not fixed): should the ui teardown audit count a timeout a story leaves pending past its
+  unmount, which its flush now runs and so forgets? Counting every one (89db93f42a, reverted in c413f22a13) failed 31
+  stories on bounded one-shot timers, among them `swallowNextClick`'s 500 ms guard, a 1500 ms one in the ActionLeaf
+  story, and 7000 ms ones. A rule by delay, or an allowlist of owners, is the call. ui.testing D29 stays open.
+- 2026-12-10 (question, not fixed): should a text field that unmounts mid-edit commit its draft or drop it? Committing
+  it in `useTextDraft` (b32043ca20, reverted) broke `SelectionPanel`'s cancel of edits in flight on unmount
+  (3d54da6ccc), while `useDebouncedText` still sends its last keystrokes through `onInput` there, a preview no
+  `onChange` or `onCancel` follows. ui.part2_2 D2 stays open.
