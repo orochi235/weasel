@@ -3,6 +3,11 @@ import { normalizeView, type PoseDescriptor, type Scene, type View } from '@weas
 import { computeFitView, type ComputeFitViewOptions, type MinimapFit } from './minimapMath';
 
 const NEVER = (): (() => void) => () => {};
+
+/** Every own key of the visibility map with its value, as the renderer reads it (`getOwn`): a key JSON would skip,
+ *  such as a nonenumerable one, still hides its layer. */
+const visibilityKey = (v: Readonly<Record<string, boolean>> | undefined): [string, unknown][] | null =>
+  v === undefined ? null : Object.getOwnPropertyNames(v).sort().map((k) => [k, Reflect.get(v, k)]);
 const ZERO = (): number => 0;
 
 /**
@@ -18,7 +23,7 @@ export function useFitView<TData, TLayer extends string, TPose>(
   descriptor: PoseDescriptor<TPose>,
   layers: ComputeFitViewOptions['layers'] = {},
 ): View {
-  const layersKey = JSON.stringify([layers.layerVisibility ?? null, layers.layerOrder ?? null]);
+  const layersKey = JSON.stringify([visibilityKey(layers.layerVisibility), layers.layerOrder ?? null]);
   const sceneVersion = useSyncExternalStore(scene.subscribe, scene.getVersion, scene.getVersion);
   const live = fit === 'live';
   const overrideGeneration = useSyncExternalStore(
