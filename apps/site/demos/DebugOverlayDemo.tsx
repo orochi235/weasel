@@ -42,6 +42,9 @@ const NONE: Record<DebugFeature, boolean> = {
   snap: false, layers: false, ids: false, fps: false, viewport: false,
 };
 
+/** The canvas's CSS background, which the GL canvas composites over. */
+const backgroundOf = (el: HTMLElement | null) => (el ? getComputedStyle(el).backgroundColor : '') || undefined;
+
 export function DebugOverlayDemo() {
   const scene = useScene<Box>({ items: INITIAL });
 
@@ -75,7 +78,7 @@ export function DebugOverlayDemo() {
     view: api.getView(),
     size: sizeRef.current,
     pixelRatio: window.devicePixelRatio || 1,
-    background: '#6a6a6a', // .ckd-canvas's CSS background, which the GL canvas composites over
+    background: backgroundOf(api.element),
     debug: sink.snapshot(),
     config,
   });

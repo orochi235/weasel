@@ -4,12 +4,15 @@ import { act, fireEvent, render } from '@testing-library/react';
 let finish!: () => void;
 let fail!: (err: Error) => void;
 let warm: () => Promise<void> = async () => {};
-const rendered = vi.hoisted(() => [] as { view: unknown; config?: unknown }[]);
+const rendered = vi.hoisted(() => [] as { view: unknown; config?: unknown; background?: unknown }[]);
 const warmed = vi.hoisted(() => [] as { camera: unknown }[]);
 vi.mock('@weasel-js/core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@weasel-js/core')>()),
   warmRender: (opts: { render: { camera: unknown } }) => { warmed.push({ camera: structuredClone(opts.render.camera) }); return warm(); },
-  renderDebugSnapshot: (args: { view: unknown; config: unknown }) => { rendered.push(structuredClone({ view: args.view, config: args.config })); return {}; },
+  renderDebugSnapshot: (args: { view: unknown; config: unknown; background?: unknown }) => {
+    rendered.push(structuredClone({ view: args.view, config: args.config, background: args.background }));
+    return {};
+  },
   rasterToPng: () => new Promise((resolve, reject) => { finish = () => resolve(new Blob(['png'])); fail = reject; }),
 }));
 
@@ -38,6 +41,14 @@ describe('DebugOverlayDemo', () => {
     await act(async () => { fireEvent.click(getByRole('button', { name: 'snapshot' })); });
     await act(async () => { fail(new Error('context lost')); });
     expect(getByRole('alert').textContent).toContain('context lost');
+  });
+
+  it('composites the snapshot over the background the canvas shows', async () => {
+    rendered.length = 0;
+    const { container, getByRole } = render(<DebugOverlayDemo />);
+    container.querySelector('canvas')!.style.backgroundColor = 'rgb(1, 2, 3)';
+    await act(async () => { fireEvent.click(getByRole('button', { name: 'snapshot' })); });
+    expect(rendered.at(-1)!.background).toBe('rgb(1, 2, 3)');
   });
 
   it('shows one overlay alone on Alt-click, and every overlay on a second', () => {
