@@ -295,7 +295,7 @@ describe('ItemList', () => {
   });
 
   describe('row controls', () => {
-    const rows = (onToggle: (id: string) => void) => ['a', 'b'].map((id) => ({
+    const rows = (onToggle: (id: string) => void, ids = ['a', 'b']) => ids.map((id) => ({
       id,
       label: id.toUpperCase(),
       trailing: (
@@ -376,7 +376,7 @@ describe('ItemList', () => {
     });
 
     it('moves between rows from a control the way a right-to-left horizontal list runs', () => {
-      const { container } = render(<ItemList axis="x" selectionMode="single" rows={rows(() => {})} />);
+      const { container } = render(<ItemList axis="x" selectionMode="single" rows={rows(() => {}, ['a', 'b', 'c'])} />);
       container.setAttribute('dir', 'rtl');
       act(() => { btn('eye b').focus(); });
       fireEvent.keyDown(btn('eye b'), { key: 'ArrowLeft' });
