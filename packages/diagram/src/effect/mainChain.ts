@@ -1,19 +1,16 @@
 /** Which stages a pipeline's main signal runs through, and which decisions on
  *  that run only choose between going on and skipping ahead. */
-import { checkPipeline } from './check';
 import { drawableWires, isControl, kindOf, uniqueStages, type DrawableWire } from './draw';
 import type { EffectPipeline, EffectStage } from './types';
 
 /** How many stages `mainChain` walks before it stops looking past a loop. */
 const WALK_BUDGET = 20_000;
 
-/** Stage ids of the longest path over data wires, sources first. A wire joining ports of different types carries no
- *  signal, so it is no part of the path. */
+/** Stage ids of the longest path over data wires, sources first. */
 export function mainChain(pipeline: EffectPipeline): string[] {
-  const mismatched = new Set(checkPipeline(pipeline).flatMap((p) => (p.kind === 'type-mismatch' && p.wire !== undefined ? [p.wire] : [])));
   const next = new Map<string, string[]>();
   for (const d of drawableWires(pipeline)) {
-    if (isControl(pipeline, d.type) || mismatched.has(d.index)) continue;
+    if (isControl(pipeline, d.type)) continue;
     next.set(d.wire.from.stage, [...(next.get(d.wire.from.stage) ?? []), d.wire.to.stage]);
   }
   // A path from a stage that met no stage on the walk holds for any walk, so
