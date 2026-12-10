@@ -365,6 +365,14 @@ describe('ItemList', () => {
       fireEvent.keyDown(btn('eye a'), { key: 'ArrowDown' });
       expect(cell('B')).toHaveFocus();
     });
+
+    it('moves between rows from a control the way a right-to-left horizontal list runs', () => {
+      const { container } = render(<ItemList axis="x" selectionMode="single" rows={rows(() => {})} />);
+      container.setAttribute('dir', 'rtl');
+      act(() => { btn('eye b').focus(); });
+      fireEvent.keyDown(btn('eye b'), { key: 'ArrowLeft' });
+      expect(cell('C')).toHaveFocus();
+    });
   });
 });
 
