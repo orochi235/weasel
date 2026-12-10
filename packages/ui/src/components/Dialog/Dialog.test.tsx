@@ -29,6 +29,19 @@ describe('Dialog', () => {
     expect(modal.style.getPropertyValue('--wzl-tint')).toBe('var(--wzl-swatch-fuchsia)');
   });
 
+  it('puts its description on the element with the dialog role, inline or not', () => {
+    for (const inline of [false, true]) {
+      const { unmount } = renderWithIcons(
+        <Dialog open inline={inline} role="alertdialog" title="Delete this layer?" aria-describedby="warn">
+          <p id="warn">It cannot be undone.</p>
+        </Dialog>,
+      );
+      const dialog = screen.getByRole('alertdialog', { name: 'Delete this layer?' });
+      expect(dialog.getAttribute('aria-describedby')).toBe('warn');
+      unmount();
+    }
+  });
+
   it('draws inline where it is rendered, whatever open says, with its close reporting through onOpenChange', () => {
     const onOpenChange = vi.fn();
     const { container } = renderWithIcons(
