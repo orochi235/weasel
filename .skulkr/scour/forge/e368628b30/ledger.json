@@ -43,6 +43,18 @@
    "minutes": 0.13226666666666667,
    "at": "2026-11-25T21:17:53.043Z",
    "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.13296899999999998,
+   "minutes": 0.1849,
+   "at": "2026-12-05T03:07:05.880Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 1
   }
  ],
  "defects": [
@@ -90,6 +102,27 @@
      1
     ]
    }
+  },
+  {
+   "id": "D4",
+   "claim": "encodeKnob skips null for generic JSON knobs, so a shared explicit null reverts to the default when the link opens",
+   "where": "packages/forge/src/route/url.ts:117 (encodeKnob)",
+   "severity": "low",
+   "scenario": "JSON knob with scalar default true set explicitly to null produces no query parameter; opening the link restores true",
+   "fix": [
+    "packages/forge/src/route/url.ts"
+   ],
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
   }
- ]
+ ],
+ "lines": 2478
 }

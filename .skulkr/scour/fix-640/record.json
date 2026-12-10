@@ -1,0 +1,140 @@
+{
+ "run": 640,
+ "area": "forge",
+ "commit": "df79b28261df9a50e41d5a95a7808cdfd993a506",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 4,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T05:05:28.487Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "df79b28261df9a50e41d5a95a7808cdfd993a506",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/route/url.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/route/url.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/test/runStory.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/test/runStory.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed e2af289ce1 (guided)",
+     "sha": "e2af289ce1"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 10c62045b4 (guided)",
+     "sha": "10c62045b4"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed c7ef400c4e (guided)",
+     "sha": "c7ef400c4e"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed dc928992cc (guided)",
+     "sha": "dc928992cc"
+    }
+   ],
+   "commits": 19,
+   "branch": "scour640-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 42,
+    "testFiles": {
+     "failed": 0,
+     "passed": 316,
+     "total": 316
+    },
+    "gui": true,
+    "tip": "2ef23cc05ec893795e20c1ecdbb280b8ee16d035"
+   },
+   "repairs": 0,
+   "costUsd": 0.18301959999999998,
+   "minutes": 560.4107333333334,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 640,
+   "area": "forge"
+  },
+  {
+   "run": 641,
+   "area": "forge.frame.host"
+  },
+  {
+   "run": 642,
+   "area": "forge.frame.indexPage"
+  },
+  {
+   "run": 643,
+   "area": "forge.shell.a11y"
+  },
+  {
+   "run": 644,
+   "area": "forge.shell.cssVars"
+  },
+  {
+   "run": 645,
+   "area": "forge.shell.frames"
+  },
+  {
+   "run": 646,
+   "area": "forge.shell.loupe.capture"
+  }
+ ],
+ "groupFiles": [
+  "packages/forge/src/route/url.ts",
+  "packages/forge/src/test/runStory.tsx",
+  "packages/forge/src/frame/capture/mountCapture.tsx",
+  "packages/forge/src/frame/cssVarsWatch.ts",
+  "packages/forge/src/frame/cssVarUse.ts",
+  "packages/forge/src/frame/storySession.tsx",
+  "packages/forge/src/frame/index/useFullscreenFit.ts",
+  "packages/forge/src/frame/mountFrame.tsx",
+  "packages/forge/src/shell/a11y/A11yPanel.tsx",
+  "packages/forge/src/shell/cssVars/useThemeSave.ts",
+  "packages/forge/src/shell/cssVars/varsHistory.ts",
+  "packages/forge/src/shell/frameLink.ts",
+  "packages/forge/src/shell/loupe/captureClient.ts",
+  "packages/forge/src/shell/loupe/LiveCopies.tsx"
+ ],
+ "verifyRefused": "2026-12-10T05:26:42.876Z",
+ "relanded": "2026-12-10T14:25:53.853Z"
+}
