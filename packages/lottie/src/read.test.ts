@@ -96,6 +96,12 @@ describe('readLottie', () => {
     expect(late).toMatchObject({ at: (20 / 30) * 1000 });
   });
 
+  it('clips a precomposition to its layer\'s size, as lottie-web does', () => {
+    const clips = (nodes: readonly SvgNode[]): unknown[] =>
+      nodes.flatMap((n) => (n.kind === 'group' ? [...(n.clip ? [n.clip] : []), ...clips(n.children)] : []));
+    expect(clips(readLottie(precomp).nodes)).toContainEqual({ kind: 'rect', x: 0, y: 0, width: 80, height: 80 });
+  });
+
   it('trims from the lesser edge to the greater at every frame, as lottie-web does, where the edges are keyed', () => {
     const linear = (from: number, to: number) => ({ a: 1, k: [{ t: 0, s: [from], o: { x: [0], y: [0] }, i: { x: [1], y: [1] } }, { t: 30, s: [to] }] });
     const stroked = (trim: Record<string, unknown>) => anim([shapeLayer({
