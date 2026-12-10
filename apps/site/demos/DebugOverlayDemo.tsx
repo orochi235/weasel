@@ -51,6 +51,7 @@ export function DebugOverlayDemo() {
   const canvasRef = useRef<SceneCanvasApi | null>(null);
   const [size, setSize] = useState<Dims>({ width: W, height: H });
   const [shot, setShot] = useState<{ url: string; size: Dims } | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
   // One object URL at a time: revoke the last when a new one replaces it or the demo unmounts.
   useEffect(() => () => { if (shot) URL.revokeObjectURL(shot.url); }, [shot]);
   const live = useRef(false);
@@ -85,8 +86,13 @@ export function DebugOverlayDemo() {
     await warmRender({ render: debugSnapshotArgs(snapshotArgs(api, sink, debug)) }).catch(() => {});
     // Read again after the wait, so the camera, the scene and the overlay all come from the same moment.
     const args = snapshotArgs(api, sink, debug);
-    const png = await rasterToPng(renderDebugSnapshot(args));
-    if (live.current) setShot({ url: URL.createObjectURL(png), size: args.size });
+    setFailure(null);
+    try {
+      const png = await rasterToPng(renderDebugSnapshot(args));
+      if (live.current) setShot({ url: URL.createObjectURL(png), size: args.size });
+    } catch (err) {
+      if (live.current) setFailure(`Snapshot failed: ${String(err)}`);
+    }
   };
 
   return (
@@ -104,6 +110,7 @@ export function DebugOverlayDemo() {
         <Button onClick={allOn}>all on</Button>
         <Button onClick={allOff}>all off</Button>
         <Button onClick={snapshot} disabled={!debug}>snapshot</Button>
+        {failure && <span role="alert">{failure}</span>}
       </div>
       <DemoStage width={W} height={H}>
         <SceneCanvas features={[presets.view, presets.pick, presets.move, presets.transform]}

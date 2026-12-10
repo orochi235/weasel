@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render } from '@testing-library/react';
 
 let finish!: () => void;
+let fail!: (err: Error) => void;
 let warm: () => Promise<void> = async () => {};
 const rendered = vi.hoisted(() => [] as { view: unknown }[]);
 const warmed = vi.hoisted(() => [] as { camera: unknown }[]);
@@ -9,7 +10,7 @@ vi.mock('@weasel-js/core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@weasel-js/core')>()),
   warmRender: (opts: { render: { camera: unknown } }) => { warmed.push({ camera: structuredClone(opts.render.camera) }); return warm(); },
   renderDebugSnapshot: (args: { view: unknown }) => { rendered.push(structuredClone({ view: args.view })); return {}; },
-  rasterToPng: () => new Promise((resolve) => { finish = () => resolve(new Blob(['png'])); }),
+  rasterToPng: () => new Promise((resolve, reject) => { finish = () => resolve(new Blob(['png'])); fail = reject; }),
 }));
 
 const { DebugOverlayDemo } = await import('../DebugOverlayDemo');
@@ -30,6 +31,13 @@ describe('DebugOverlayDemo', () => {
     unmount();
     await act(async () => { finish(); });
     expect(made.filter((u) => !revoked.includes(u))).toEqual([]);
+  });
+
+  it('says the snapshot failed when the raster fails, rather than leaving the rejection unhandled', async () => {
+    const { getByRole } = render(<DebugOverlayDemo />);
+    await act(async () => { fireEvent.click(getByRole('button', { name: 'snapshot' })); });
+    await act(async () => { fail(new Error('context lost')); });
+    expect(getByRole('alert').textContent).toContain('context lost');
   });
 
   it('shows one overlay alone on Alt-click, and every overlay on a second', () => {
