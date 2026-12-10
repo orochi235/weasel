@@ -22,9 +22,11 @@ export function useContextMenu(
 
 let watching = false;
 let menuKeyDown = false;
+let fromMenuKey = false;
 
 /** Start noting whether the last press was Shift+F10 or the ContextMenu key, for {@link fromKeyboard} in a browser
- *  whose `contextmenu` says nothing of its source. Idempotent; a component reading `fromKeyboard` calls it on mount. */
+ *  whose `contextmenu` says nothing of its source. Each `contextmenu` takes the note, so a later one raised some other
+ *  way reads as the pointer's. Idempotent; a component reading `fromKeyboard` calls it on mount. */
 export function watchMenuKeys(): void {
   if (watching || typeof window === 'undefined') return;
   watching = true;
@@ -32,6 +34,10 @@ export function watchMenuKeys(): void {
     menuKeyDown = e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey);
   }, true);
   window.addEventListener('pointerdown', () => { menuKeyDown = false; }, true);
+  window.addEventListener('contextmenu', () => {
+    fromMenuKey = menuKeyDown;
+    menuKeyDown = false;
+  }, true);
 }
 
 /** Whether a `contextmenu` came from Shift+F10 or the ContextMenu key: Chromium fires it as a pointer event of no
@@ -40,5 +46,5 @@ export function watchMenuKeys(): void {
 export function fromKeyboard(e: Event): boolean {
   const n = e as Event & { pointerType?: string; mozInputSource?: number };
   if ('pointerType' in n || 'mozInputSource' in n) return n.pointerType === '' || n.mozInputSource === 6;
-  return menuKeyDown;
+  return fromMenuKey;
 }

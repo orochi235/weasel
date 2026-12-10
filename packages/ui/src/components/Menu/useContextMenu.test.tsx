@@ -62,6 +62,9 @@ it('reads a plain mouse event, as WebKit fires, as from the keyboard when the Co
   };
   fireEvent.keyDown(row, { key: 'ContextMenu' });
   expect(fire()).toBe(screen.getByRole('menuitem', { name: 'Delete' }).id);
+  // The key raised one menu only.
+  expect(fire()).toBeNull();
+  fireEvent.keyDown(row, { key: 'ContextMenu' });
   fireEvent.pointerDown(row);
   expect(fire()).toBeNull();
   fireEvent.keyDown(row, { key: 'F10', shiftKey: true });
