@@ -45,8 +45,18 @@ export function measureIds(scene: Pick<Scene<unknown, string, unknown>, 'nodesOn
   return scene.nodesOnLayer(ms.layer).filter((n) => measurementOf(n) !== null).map((n) => n.id);
 }
 
-/** The measurement commands act on: the picked one while it is still in the
- *  scene, else the newest. A hidden one (`nodeGates`), which nothing draws, is
+/** Whether `id` is one of `ms`'s measurements: a measurement node on its layer. */
+export function isMeasureOf(
+  scene: Pick<Scene<unknown, string, unknown>, 'get'>,
+  ms: Pick<Measurements, 'layer'>,
+  id: NodeId,
+): boolean {
+  const node = scene.get(id);
+  return node !== undefined && node.layer === ms.layer && measurementOf(node) !== null;
+}
+
+/** The measurement commands act on: the picked one while it is still one of
+ *  `ms`'s, else the newest. A hidden one (`nodeGates`), which nothing draws, is
  *  passed over as the hit test passes over it. */
 export function currentMeasureId(
   scene: Pick<Scene<unknown, string, unknown>, 'nodesOnLayer' | 'get'> & Partial<Pick<Scene<unknown, string, unknown>, 'layers'>>,
@@ -54,6 +64,6 @@ export function currentMeasureId(
 ): NodeId | null {
   const hidden = nodeGates(scene).hidden;
   const picked = ms.picked.get();
-  if (picked !== null && measurementOf(scene.get(picked)) !== null && !hidden(picked)) return picked;
+  if (picked !== null && isMeasureOf(scene, ms, picked) && !hidden(picked)) return picked;
   return measureIds(scene, ms).reverse().find((id) => !hidden(id)) ?? null;
 }

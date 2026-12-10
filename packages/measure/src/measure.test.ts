@@ -164,6 +164,19 @@ describe('picking and the current measurement', () => {
     expect(rig.ids()).toHaveLength(2);
   });
 
+  it('passes over a picked node moved off the measurements layer, for the current one', () => {
+    const rig = setup();
+    rig.measure({ x: 0, y: 0 }, { x: 10, y: 0 });
+    rig.measure({ x: 0, y: 0 }, { x: 0, y: 20 });
+    const [a, b] = rig.ids();
+    rig.ms.picked.set(a!);
+    rig.scene.setLayer(a!, 'main');
+    expect(currentMeasureId(rig.scene as unknown as AnyScene, rig.ms)).toBe(b);
+    rig.run(MEASURE_ACTION_IDS.delete);
+    expect(rig.scene.get(a!)).toBeDefined();
+    expect(rig.scene.get(b!)).toBeUndefined();
+  });
+
   it('leaves the content selection alone when a measurement is picked', () => {
     const rig = setup();
     rig.measure({ x: 0, y: 0 }, { x: 100, y: 0 });
