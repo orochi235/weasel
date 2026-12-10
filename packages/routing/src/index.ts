@@ -118,8 +118,8 @@ export type ActionTunings =
  * `defineTool` defaults its overlay type to it, so a
  * tool it builds fits the kernel's `tools` without naming the parameter.
  */
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
-export interface OverlaySchema {}
+// biome-ignore lint/suspicious/noEmptyInterface: a consumer's declaration merging fills it
+export interface OverlaySchema {} // eslint-disable-line @typescript-eslint/no-empty-object-type
 
 /** The overlay type merged into {@link OverlaySchema}; `unknown` when none is. */
 export type KernelOverlay = OverlaySchema extends { overlay: infer O } ? O : unknown;
@@ -257,7 +257,7 @@ export * from './tools/routing';
 export { findScopedConflicts, reportRouteConflicts, type ToolScopes } from './tools/routing/reflection/conflicts';
 
 // ─── input plumbing ───────────────────────────────────────────────────────
-export { activatesFocusedControl, focusedControlOwnsKey, historyKey, isEditableTarget, matchesKeyBinding, undoKeyStep } from './interactions/keyHelpers';
+export { activatesFocusedControl, fieldChord, focusedControlOwnsKey, historyKey, isEditableTarget, matchesKeyBinding, undoKeyStep } from './interactions/keyHelpers';
 export type { KeyBindingEvent } from './interactions/keyHelpers';
 export type { CaptureThresholds } from './keymaps/capturePointer';
 export type { KeyBinding } from './interactions/keyHelpers';

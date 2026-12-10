@@ -57,6 +57,12 @@ describe('recordingIO', () => {
     await expect(read({ ...sample, scene: { ...kept.scene, tool: 3 } })).rejects.toThrow('not a input recording');
   });
 
+  it('deserializeRecording reads a baseline whose scene and view are not objects, which the host owns', async () => {
+    const read = (rec: unknown) => deserializeRecording(new Blob([JSON.stringify(rec)], { type: 'application/json' }));
+    const zoomOnly = { ...sample, scene: { version: 2, scene: 'rect(0,0,10,10)', view: 2 } };
+    expect(await read(zoomOnly)).toEqual(zoomOnly);
+  });
+
   it('deserializeRecording refuses an event whose fields replay would misread, saying which', async () => {
     const read = (event: unknown) =>
       deserializeRecording(new Blob([JSON.stringify({ ...sample, events: [sample.events[0], event] })], { type: 'application/json' }));

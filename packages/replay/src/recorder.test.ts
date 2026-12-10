@@ -295,15 +295,17 @@ describe('createInputRecorder', () => {
   });
 
   it('decodeModifiers reads bitmask or legacy boolean fields', async () => {
-    const { decodeModifiers, MOD_ALT, MOD_SHIFT } = await import('./recorder');
+    const { decodeModifiers, MOD_ALT, MOD_ALTGRAPH, MOD_SHIFT } = await import('./recorder');
     expect(decodeModifiers({ m: MOD_ALT | MOD_SHIFT }))
-      .toEqual({ altKey: true, ctrlKey: false, metaKey: false, shiftKey: true });
+      .toEqual({ altKey: true, ctrlKey: false, metaKey: false, shiftKey: true, modifierAltGraph: false });
+    expect(decodeModifiers({ m: MOD_ALTGRAPH }))
+      .toEqual({ altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, modifierAltGraph: true });
     // Legacy recording with boolean fields only — backward compat.
     expect(decodeModifiers({ ctrlKey: true, shiftKey: true }))
-      .toEqual({ altKey: false, ctrlKey: true, metaKey: false, shiftKey: true });
+      .toEqual({ altKey: false, ctrlKey: true, metaKey: false, shiftKey: true, modifierAltGraph: false });
     // Neither — all false.
     expect(decodeModifiers({}))
-      .toEqual({ altKey: false, ctrlKey: false, metaKey: false, shiftKey: false });
+      .toEqual({ altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, modifierAltGraph: false });
   });
 
   it('attaches no listeners outside of start()/stop()', () => {

@@ -27,15 +27,17 @@ await replayRecording(recording, { canvas, mode: 'flush' });
 ```
 
 Pointer and wheel input is heard on `surface` (or the canvas's document), keys on that document's
-window, all in the capture phase. A key typed into an editable field is left out, though the release of
-a key whose press was recorded is kept. A held press ends at its release wherever it lands, or cancels
-when the window loses focus. The profile says which pointer moves are kept:
+window, all in the capture phase. A key typed into an editable field is left out, unless it is a chord a
+binding may take there (Ctrl or Cmd with a key, or a function key) and a binding took it, preventing its
+default; the release of a key whose press was recorded is kept. A held press ends at its release wherever it lands, or cancels
+when the window loses focus. The profile says which pointer moves are kept, beyond the ones that press or
+release a second button mid-drag, which the browser reports as moves and every profile keeps:
 
 | Profile | Pointer moves kept |
 |---|---|
 | `gesture-only` | a pointer's own, between its press and its release (the default) |
 | `full` | every one, hover included |
-| `events-only` | none |
+| `events-only` | no others |
 
 `replayRecording` runs at recorded pace (`realtime`) or one event a frame (`flush`), and stops when
 its `signal` aborts. `deserializeRecording` reads a gzipped or plain JSON file and rejects one that is

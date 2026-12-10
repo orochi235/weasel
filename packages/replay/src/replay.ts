@@ -4,13 +4,14 @@
  *  KeyboardEvent objects and dispatching them at the right target.
  *
  *  Modes:
- *   - `realtime` paces events using their recorded `t` (setTimeout deltas).
+ *   - `realtime` dispatches each event at its recorded `t` after the start.
  *   - `flush` fires as fast as the event loop allows, with a single rAF
  *     yield between events so React effects and the canvas's rAF-scheduled
  *     paints get a chance to run before the next input lands.
  */
 
 import { after } from '@weasel-js/registry';
+import { physicalKeyOf } from './eventRecords';
 import { decodeModifiers, type Recording, type RecordedEvent } from './recorder';
 
 /** Options for {@link replayRecording}: where events land, how they are paced, and how to stop. */
@@ -20,7 +21,7 @@ export interface ReplayOptions {
   canvas: Element;
   /** Pacing. Defaults to `'realtime'`. */
   mode?: 'realtime' | 'flush';
-  /** Runs once before the first event fires. Awaited if it returns a Promise.
+  /** Runs once before the first event fires. Awaited if it returns a Promise, until `signal` aborts.
    *  Typical use: restore the recording's bundled scene snapshot. */
   beforeFirstEvent?: () => Promise<void> | void;
   /** Per-event progress callback — fired just before dispatch. */
@@ -55,6 +56,16 @@ function sleep(ms: number, signal: AbortSignal | undefined): Promise<void> {
   });
 }
 
+/** Wait for `work`, or until `signal` aborts: the host's preparation is a wait like any other. */
+function untilAborted(work: Promise<void> | void, signal: AbortSignal | undefined): Promise<void> {
+  if (!signal || work === undefined) return Promise.resolve(work);
+  return new Promise((resolve, reject) => {
+    const done = () => { signal.removeEventListener('abort', done); resolve(); };
+    signal.addEventListener('abort', done);
+    work.then(done, (err: unknown) => { signal.removeEventListener('abort', done); reject(err); });
+  });
+}
+
 /** How far the canvas has moved in its window since the recording was made. */
 interface Shift { dx: number; dy: number }
 
@@ -83,7 +94,7 @@ function pickTarget(rec: RecordedEvent, canvas: Element): EventTarget {
 
 /**
  * A recorded move leaves out the fields its press already carries; `press` supplies them.
- * `primary` is whether the event's pointer is the first of those held.
+ * `primary` is whether the event's pointer is its type's primary one.
  */
 function buildPointerEvent(rec: RecordedEvent, press: RecordedEvent | undefined, primary: boolean, shift: Shift): PointerEvent {
   const from = rec.type === 'pointermove' && press ? press : rec;
@@ -106,34 +117,43 @@ function buildPointerEvent(rec: RecordedEvent, press: RecordedEvent | undefined,
   });
 }
 
-/** The presses held at each point of a replay, by pointer, in the order they went down. */
+/** The presses held at each point of a replay, by pointer, in the order they went down, each with whether its pointer
+ *  was primary. */
 class HeldPresses {
-  private readonly byId = new Map<number, RecordedEvent>();
+  private readonly byId = new Map<number, { press: RecordedEvent; primary: boolean }>();
 
   /** The press a pointer event belongs to: its own pointer's, or for a move that names
    *  none, the latest held. */
   of(rec: RecordedEvent): RecordedEvent | undefined {
-    if (rec.pointerId !== undefined) return this.byId.get(rec.pointerId);
-    return rec.type === 'pointermove' ? [...this.byId.values()].at(-1) : undefined;
+    if (rec.pointerId !== undefined) return this.byId.get(rec.pointerId)?.press;
+    return rec.type === 'pointermove' ? [...this.byId.values()].at(-1)?.press : undefined;
   }
 
-  /** Whether `rec`'s pointer is the first held, or would be on pressing. */
-  isPrimary(rec: RecordedEvent, pointerId: number | undefined): boolean {
-    const first = this.byId.keys().next();
-    if (first.done) return true;
-    return rec.type !== 'pointerdown' && first.value === pointerId;
+  /** Whether `rec`'s pointer is primary: as its press recorded it, through its release. A press that does not say
+   *  (a recording made before presses kept it) is primary when no other pointer of its type is held. */
+  isPrimary(rec: RecordedEvent, press: RecordedEvent | undefined): boolean {
+    const id = rec.pointerId ?? press?.pointerId ?? 1;
+    const held = rec.type === 'pointerdown' ? undefined : this.byId.get(id);
+    if (held) return held.primary;
+    if (rec.isPrimary !== undefined) return rec.isPrimary;
+    const type = rec.pointerType ?? 'mouse';
+    for (const [other, { press: down }] of this.byId) if (other !== id && (down.pointerType ?? 'mouse') === type) return false;
+    return true;
   }
 
   /** Track `rec`, once its event has been built. */
   track(rec: RecordedEvent): void {
     const id = rec.pointerId ?? 1;
-    if (rec.type === 'pointerdown') this.byId.set(id, rec);
-    else if (rec.type === 'pointerup' || rec.type === 'pointercancel') this.byId.delete(id);
+    if (rec.type === 'pointerdown') {
+      const primary = this.isPrimary(rec, undefined);
+      this.byId.delete(id);
+      this.byId.set(id, { press: rec, primary });
+    } else if (rec.type === 'pointerup' || rec.type === 'pointercancel') this.byId.delete(id);
   }
 
   /** A `pointercancel` for each press still held, in the order they went down. */
   cancels(): RecordedEvent[] {
-    return [...this.byId.values()].map((press) => ({ ...press, type: 'pointercancel' as const, buttons: 0 }));
+    return [...this.byId.values()].map(({ press }) => ({ ...press, type: 'pointercancel' as const, buttons: 0 }));
   }
 }
 
@@ -142,7 +162,7 @@ class HeldKeys {
   private readonly byKey = new Map<string, RecordedEvent>();
 
   track(rec: RecordedEvent): void {
-    const physical = rec.code || rec.key || '';
+    const physical = physicalKeyOf(rec);
     if (rec.type === 'keydown') this.byKey.set(physical, rec);
     else if (rec.type === 'keyup') this.byKey.delete(physical);
   }
@@ -185,8 +205,7 @@ function buildEvent(rec: RecordedEvent, held: HeldPresses, shift: Shift): Event 
     case 'pointerup':
     case 'pointercancel': {
       const press = held.of(rec);
-      const pointerId = rec.pointerId ?? press?.pointerId;
-      return buildPointerEvent(rec, press, held.isPrimary(rec, pointerId), shift);
+      return buildPointerEvent(rec, press, held.isPrimary(rec, press), shift);
     }
     case 'wheel':
       return buildWheelEvent(rec, shift);
@@ -203,9 +222,9 @@ export async function replayRecording(rec: Recording, opts: ReplayOptions): Prom
   const { signal } = opts;
   if (signal?.aborted) return;
   if (opts.beforeFirstEvent) {
-    await opts.beforeFirstEvent();
+    await untilAborted(opts.beforeFirstEvent(), signal);
+    if (signal?.aborted) return;
   }
-  let prevT = 0;
   const shift = shiftOf(rec, opts.canvas);
   /** The presses of the gestures in flight, so their moves replay held rather than as hovers. */
   const held = new HeldPresses();
@@ -216,21 +235,17 @@ export async function replayRecording(rec: Recording, opts: ReplayOptions): Prom
     keys.track(ev);
     pickTarget(ev, opts.canvas).dispatchEvent(native);
   };
+  // Each wait runs to its event's recorded time from the start, so time spent in handlers does not pile up.
+  const start = performance.now();
   try {
     for (let i = 0; i < rec.events.length; i++) {
       const ev = rec.events[i];
-      if (i > 0) {
-        if (mode === 'realtime') {
-          await sleep(ev.t - prevT, signal);
-        } else {
-          await rafTick(signal);
-        }
-      }
+      if (mode === 'realtime') await sleep(ev.t - (performance.now() - start), signal);
+      else if (i > 0) await rafTick(signal);
       if (signal?.aborted) return;
       opts.onEvent?.(ev, i);
       if (signal?.aborted) return;
       fire(ev);
-      prevT = ev.t;
     }
   } finally {
     // A replay stopped, or a recording ended, mid-gesture: let go of what it holds, or the next real press lands in it.

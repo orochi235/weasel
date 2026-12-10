@@ -85,7 +85,7 @@ describe('replayRecording', () => {
       for (const type of ['pointerdown', 'pointermove', 'pointerup']) {
         canvas.addEventListener(type, () => seen.push(type));
       }
-      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
       vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
         queueMicrotask(() => cb(0));
         return 0;
@@ -106,6 +106,28 @@ describe('replayRecording', () => {
       await vi.advanceTimersByTimeAsync(80);
       await done;
       expect(seen).toEqual(['pointerdown', 'pointermove', 'pointermove', 'pointerup']);
+    });
+
+    it('realtime mode waits out the recorded gap before the first event too', async () => {
+      const late = events.map((e) => ({ ...e, t: e.t + 30 }));
+      const done = replayRecording(baseRecording(late), { canvas, mode: 'realtime' });
+      await vi.advanceTimersByTimeAsync(29);
+      expect(seen).toEqual([]);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(seen).toEqual(['pointerdown']);
+      await vi.advanceTimersByTimeAsync(120);
+      await done;
+      expect(seen).toHaveLength(4);
+    });
+
+    it('realtime mode keeps to the recorded times however long each event takes to handle', async () => {
+      const at: number[] = [];
+      const begun = performance.now();
+      canvas.addEventListener('pointermove', () => { at.push(performance.now() - begun); vi.advanceTimersByTime(30); });
+      const done = replayRecording(baseRecording(events), { canvas, mode: 'realtime' });
+      await vi.advanceTimersByTimeAsync(200);
+      await done;
+      expect(at).toEqual([40, 80]);
     });
 
     it('flush mode replays every event without waiting on the clock', async () => {
@@ -277,6 +299,19 @@ describe('replayRecording when stopped', () => {
     await Promise.resolve();
     controller.abort();
     await expect(Promise.race([done.then(() => 'ended'), new Promise((r) => setTimeout(() => r('pending'), 50))])).resolves.toBe('ended');
+  });
+
+  it('ends on abort while its baseline is still being prepared, dispatching nothing', async () => {
+    const canvas = document.body.appendChild(document.createElement('canvas'));
+    const seen: string[] = [];
+    canvas.addEventListener('pointerdown', () => seen.push('pointerdown'));
+    const controller = new AbortController();
+    const done = replayRecording(baseRecording([{ type: 'pointerdown', t: 0, clientX: 0, clientY: 0, target: 'canvas' }]), {
+      canvas, mode: 'flush', signal: controller.signal, beforeFirstEvent: () => new Promise<void>(() => {}),
+    });
+    controller.abort();
+    await done;
+    expect(seen).toEqual([]);
   });
 
   it('dispatches no event once its progress callback aborts the replay', async () => {
