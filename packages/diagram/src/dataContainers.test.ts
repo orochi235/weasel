@@ -64,7 +64,8 @@ describe('diagramScene with containers', () => {
 
   it('keeps a boxed container its size, and seeds members with no `at` inside its body in rows', () => {
     const data: DiagramData = {
-      nodes: [node('a'), node('b'), node('c'), node('d', { x: 230, y: 160 })],
+      // `d` sits below the first row, so the members seeded around it still share one.
+      nodes: [node('a'), node('b'), node('c'), node('d', { x: 210, y: 250 })],
       edges: [],
       containers: [{ id: 'k', role: 'container', members: ['a', 'b', 'c', 'd'], box: { x: 100, y: 100, width: 180, height: 200 }, pinned: true }],
     };
@@ -76,7 +77,10 @@ describe('diagramScene with containers', () => {
     expect(a!.y).toBe(b!.y);
     expect(c!.y).toBeGreaterThan(a!.y);
     expect(a!.y).toBeGreaterThanOrEqual(box.y + 28);
-    expect(boxOf(specs, 'd')).toMatchObject({ x: 230, y: 160 });
+    const d = boxOf(specs, 'd');
+    expect(d).toMatchObject({ x: 210, y: 250 });
+    const apart = (m: typeof d) => m.x + m.width <= d.x || m.x >= d.x + d.width || m.y + m.height <= d.y || m.y >= d.y + d.height;
+    for (const m of [a!, b!, c!]) expect(apart(m)).toBe(true);
   });
 
   it('fits a container with no box around its members, its header above them', () => {
