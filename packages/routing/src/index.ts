@@ -118,8 +118,8 @@ export type ActionTunings =
  * `defineTool` defaults its overlay type to it, so a
  * tool it builds fits the kernel's `tools` without naming the parameter.
  */
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
-export interface OverlaySchema {}
+// biome-ignore lint/suspicious/noEmptyInterface: a consumer's declaration merging fills it
+export interface OverlaySchema {} // eslint-disable-line @typescript-eslint/no-empty-object-type
 
 /** The overlay type merged into {@link OverlaySchema}; `unknown` when none is. */
 export type KernelOverlay = OverlaySchema extends { overlay: infer O } ? O : unknown;
