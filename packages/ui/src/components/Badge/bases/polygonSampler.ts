@@ -27,8 +27,9 @@ export function polygonSampler(verts: [number, number][], boxW: number, boxH: nu
     for (let i = 0; i < cssLens.length; i++) {
       const segStart = cumulative[i];
       const segEnd = cumulative[i + 1];
-      if (sm <= segEnd + 1e-9) {
-        const t = cssLens[i] > 0 ? (sm - segStart) / cssLens[i] : 0;
+      // A zero-length edge (two coincident vertices) has no direction to give a normal.
+      if (cssLens[i] > 0 && sm <= segEnd + 1e-9) {
+        const t = (sm - segStart) / cssLens[i];
         const a = verts[i];
         const b = verts[(i + 1) % verts.length];
         const x = lerp(a[0], b[0], t);

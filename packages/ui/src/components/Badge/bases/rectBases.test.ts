@@ -70,6 +70,14 @@ describe('the chamfered-rect base', () => {
       expect(p.nx * (p.x - 50) * boxW + p.ny * (p.y - 50) * boxH).toBeGreaterThan(0);
     }
   });
+
+  it('gives every point a unit normal on a square chamfered to a diamond, where its straight edges collapse to points', () => {
+    const sampler = ChamferedRect.build({ chamfer: 20 }, 40, 40);
+    for (let i = 0; i < 8; i++) {
+      const p = sampler.perimeterAt((i / 8) * sampler.totalCss);
+      expect(Math.hypot(p.nx, p.ny)).toBeCloseTo(1, 6);
+    }
+  });
 });
 
 describe('a pinched rounded-rect base', () => {
