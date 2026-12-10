@@ -5623,3 +5623,15 @@ Calls the lanes made without a ruling:
 - 2026-12-10 (the fixer's call): `RecordedEvent` gains `isPrimary?: boolean`, recorded `false` only on a press,
   release, or cancel of a non-primary pointer; a press without it falls back to inference by pointer type, and
   `deserializeRecording` refuses a non-boolean `isPrimary` or `repeat` (replay D10, dcbfe5870b).
+
+## Audit scour fix 742 (2026-12-10): minimap view
+
+- 2026-12-10 (question, open): a single stroked `PathDrawCommand` cannot keep its width and dash in screen pixels on
+  both axes under a non-uniform fit scale; the fix returns a group or per-edge commands from `computeIndicatorCommand`,
+  changing its published return type (minimap.view D4, and D1, its duplicate).
+- 2026-12-10 (question, open): `createMinimapContribution` still draws layers with their camera; the fix wants a
+  per-view "draw flat" option on core's `<CanvasView>`, which the scene layer, pickers, and chrome inside a
+  `<SceneCanvas>` would all have to honor. `<MinimapCanvas>` is fixed through `<SceneViewCanvas>`'s new `camera` prop,
+  `null` drawing every layer flat (minimap.view D8, 242d89da8f).
+- 2026-12-10 (the fixer's call): `<SceneViewCanvas>` gains optional `input` (D5, 25dedafdcb) and `camera` (D8) props,
+  core `minor` changesets.
