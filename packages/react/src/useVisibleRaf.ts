@@ -20,7 +20,8 @@ export type VisibleRafTarget = RefObject<Element | null> | (() => Element | null
 /** Options for {@link useVisibleRaf}. */
 export interface VisibleRafOptions {
   /** Also gate on this element's intersection with the viewport. Omit it and
-   *  the loop is gated on document visibility alone. */
+   *  the loop is gated on document visibility alone. A suspended loop notices it
+   *  naming another element at the next DOM change, `request()`, or render. */
   target?: VisibleRafTarget;
   /**
    * Run frames regardless of visibility. The escape hatch for a loop that is
