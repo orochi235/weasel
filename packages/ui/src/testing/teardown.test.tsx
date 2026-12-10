@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { installLeakProbe } from '@weasel-js/react/testing/leakProbe';
 import { cycle } from './teardown';
@@ -38,5 +39,24 @@ describe('cycle', () => {
       probe.restore();
     }
     expect(pressed).toEqual(['a', 'b', 'c']);
+  });
+
+  it('pokes the controls a story portals to the body', async () => {
+    const pressed: string[] = [];
+    function Story() {
+      return createPortal(
+        <div role="dialog" aria-label="Open">
+          <button type="button" onClick={() => pressed.push('close')}>Close</button>
+        </div>,
+        document.body,
+      );
+    }
+    const probe = installLeakProbe();
+    try {
+      await cycle(probe, Story);
+    } finally {
+      probe.restore();
+    }
+    expect(pressed).toEqual(['close']);
   });
 });
