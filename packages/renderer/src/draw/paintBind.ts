@@ -15,6 +15,8 @@ import { noteTileDrawnAt, tileExtent } from './patternBatch';
 import { uploadTexture } from './uploadTexture';
 import { createPart, isDev } from '@weasel-js/registry';
 import { warnOnce } from '../warnOnce';
+import { setKitColor } from '../shaders/kitColor';
+import { IDENTITY_COLOR_MATRIX } from '../state/GroupState';
 
 /** The texture half of a {@link PaintBindContext}: RGBA8 textures on `gpu`, bilinear and clamped. */
 export function paintTextures(gpu: GpuDevice): Pick<PaintBindContext, 'createTexture' | 'deleteTexture'> {
@@ -63,6 +65,8 @@ export function bindPaintKind(
   const prog = ctx.ensureProgram?.(binding.program) ?? ctx.programRegistry.get(binding.program) ?? null;
   if (!prog) return null;
   setProjAndModel(ctx, prog, model, proj);
+  // The kind maps its own colors: the wrap its program has as a shader command stays at identity.
+  setKitColor(prog, 1, IDENTITY_COLOR_MATRIX);
   bindKindColorMatrix(ctx, prog, binding.program);
   if (binding.uniforms) setUniforms(ctx, prog, binding.program, binding.uniforms, false);
   return prog;

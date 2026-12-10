@@ -305,6 +305,9 @@ export interface SpritesDrawCommand {
  * `program` is the handle the module-level `registerProgram()` returned. Each
  * renderer compiles it the first time it draws one, so a layer emits this
  * command with nothing set up on the canvas or the renderer beforehand.
+ *
+ * What the shader paints takes the enclosing groups' `alpha` and `colorMatrix`
+ * as any other paint does: the kit maps the color the shader's `main` writes.
  */
 export interface ShaderDrawCommand {
   kind: 'shader';

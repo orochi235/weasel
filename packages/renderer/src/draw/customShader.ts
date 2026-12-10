@@ -13,6 +13,7 @@ import { clipTest } from './stencil';
 import { projFor } from './uniforms';
 import { isDev } from '@weasel-js/registry';
 import { warnMissingProgram, warnOnce } from '../warnOnce';
+import { setKitColor } from '../shaders/kitColor';
 
 export function warnOnceUniform(programId: string, name: string): void {
   warnOnce(
@@ -181,6 +182,7 @@ export function drawShader(ctx: DrawContext, cmd: ShaderDrawCommand): void {
   program.set2f('u_fragOriginTop', ox, bufferHeight - oy - (ctx.deviceHeight ?? 0));
   if (program.has('u_view')) program.set('u_view', 'mat3', mat3.toUniform(ctx.state.transform));
   setWorldFrame(program, ctx.state.transform, cmd.bounds);
+  setKitColor(program, ctx.state.alpha, ctx.state.colorMatrix);
 
   setUniforms(ctx, program, cmd.program.id, cmd.uniforms);
 

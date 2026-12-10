@@ -8,6 +8,8 @@ import { quadGeometry } from './quad';
 import { setColorMatrixUniforms } from './uniforms';
 import { setUniforms } from './customShader';
 import { scaleXOf, scaleYOf, type DeviceScale } from '../deviceScale';
+import { setKitColor } from '../shaders/kitColor';
+import { IDENTITY_COLOR_MATRIX } from '../state/GroupState';
 
 /** End an offscreen pass and resume the one `ctx.renderTarget` names, or
  *  the canvas's. */
@@ -39,6 +41,8 @@ export function drawFullscreenQuad(
   program.set2f('u_resolution', width, height);
   program.set2f('u_texel', 1 / width, 1 / height);
   program.set2f('u_windowOrigin', pass.windowOrigin?.[0] ?? 0, pass.windowOrigin?.[1] ?? 0);
+  // A pass maps its own colors: the wrap a custom program drawn as a shader command was given stays at identity.
+  setKitColor(program, 1, IDENTITY_COLOR_MATRIX);
 
   const { composite } = pass;
   if (composite) {

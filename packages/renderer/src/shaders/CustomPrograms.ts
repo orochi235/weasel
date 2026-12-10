@@ -5,6 +5,7 @@ import { extractUniformArrays, extractUniformNames } from './extractUniformNames
 import { getProgramSource, sameProgramSource, type ProgramSource } from './registerProgram';
 import { wgslModuleOf } from '../gpu/webgpu/wgsl/customPrelude';
 import { warnMissingProgram } from '../warnOnce';
+import { withKitColor } from './kitColor';
 
 /** Every uniform a custom program may be written through. Both stages, not
  *  just the fragment one: a name never looked up is written through `null`,
@@ -21,7 +22,7 @@ function compileCustomProgram(gpu: GpuDevice, id: string, src: ProgramSource): S
     return gpu.createProgram({ wgsl: wgslModuleOf(src.wgsl) });
   }
   if (!src.glsl) throw new MissingSourceError(id, 'glsl');
-  const { frag } = src.glsl;
+  const frag = withKitColor(src.glsl.frag);
   const vertSrc = src.glsl.vert ?? CUSTOM_VERT_SRC;
   const program = gpu.createProgram({ glsl: { vert: vertSrc, frag } });
   program.lookupUniforms(customUniformNames(vertSrc, frag));
