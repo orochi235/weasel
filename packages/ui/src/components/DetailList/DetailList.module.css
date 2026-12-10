@@ -15,7 +15,8 @@
   grid-template-columns: repeat(2, var(--wzl-params-label-width, auto) minmax(0, 1fr));
 }
 
-.list[data-columns='auto'][data-two-up]:not([data-layout='block'])[data-values='figures'] {
+/* A text list with one figures row gives it the figures floor too, so the label track yields first. */
+.list[data-columns='auto'][data-two-up]:not([data-layout='block']):is([data-values='figures'], :where(:has(> .row > .figures))) {
   grid-template-columns: repeat(2, var(--wzl-params-label-width, auto) minmax(min-content, 1fr));
 }
 
@@ -60,7 +61,8 @@
   color: var(--wzl-fg-muted);
 }
 
-.list[data-values='figures']:not([data-layout='block']) {
+.list[data-values='figures']:not([data-layout='block']),
+.list:not([data-layout='block']):where(:has(> .row > .figures)) {
   grid-template-columns: var(--wzl-params-label-width, auto) minmax(min-content, 1fr);
 }
 

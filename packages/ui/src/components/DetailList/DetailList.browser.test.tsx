@@ -189,3 +189,18 @@ test('a block figures list sets each label above its value', () => {
   const value = must(container.querySelector('[data-v]'));
   expect(box(value).top).toBeGreaterThanOrEqual(box(label).bottom - 0.5);
 });
+
+test('a figures row in a text list keeps its floor and gives the label track the squeeze', () => {
+  const { container } = render(
+    <div style={{ width: 160 }}>
+      <DetailList>
+        <DetailRow label="Pneumonoultramicroscopic"><span data-t>text</span></DetailRow>
+        <DetailRow label="Error" values="figures"><span data-v>12.345</span></DetailRow>
+      </DetailList>
+    </div>,
+  );
+  const dl = must(container.querySelector('dl'));
+  const figure = must(container.querySelector('[data-v]')).closest('dd')!;
+  expect(box(figure).right).toBeLessThanOrEqual(box(dl).right + 0.5);
+  expect(box(figure).width).toBeGreaterThanOrEqual(parseFloat(getComputedStyle(figure).minWidth) - 0.5);
+});
