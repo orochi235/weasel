@@ -54,3 +54,19 @@ test('a floating bar being dragged paints over the floating bars that stay put',
   await commands.pointer([to(grab), { down: true }, ...line(grab, over).slice(1).map(to)]);
   expect(document.elementFromPoint(over.x, over.y)).toBe(handle('one'));
 });
+
+test('a dock nested in a side dock’s bar keeps its top row horizontal', () => {
+  const inner: DockBar[] = [{ id: 'a', label: 'A', docks: ['top'], render: () => <Grip label="A" /> }];
+  const outer: DockBar[] = [
+    { id: 'nest', label: 'Nest', docks: ['left'], vertical: true, render: () => <ToolbarDock docks={top} bars={inner} /> },
+  ];
+  render(
+    <div className={s.frame}>
+      <ToolbarDock docks={[{ id: 'left', edge: 'left' }]} bars={outer} />
+    </div>,
+  );
+  const rows = document.querySelectorAll<HTMLElement>('[data-dock-row]');
+  expect(rows).toHaveLength(2);
+  expect(getComputedStyle(rows[0]!).flexDirection).toBe('column');
+  expect(getComputedStyle(rows[1]!).flexDirection).toBe('row');
+});
