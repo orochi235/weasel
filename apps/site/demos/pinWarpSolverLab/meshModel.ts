@@ -9,8 +9,11 @@ import type { ArapStage } from '@weasel-js/geom/warp';
 import { resolvePathWarp } from '@weasel-js/path-tools';
 import { solverTrace } from './solverTrace';
 
-/** A step of the solve, by its index in the trace; `null` is the last, the result. */
-export type StepPick = number | null;
+/**
+ * A step of the solve, by its stage and round, so it names the same step in the solve a later pin drag makes;
+ * `null`, or a step that solve does not take, is the last, the result.
+ */
+export type StepPick = { stage: ArapStage; round: number } | null;
 
 export interface MeshModel {
   triangles: Uint32Array;
@@ -59,7 +62,8 @@ export function meshModelOf(node: EditableShape | null | undefined, pick: StepPi
   if (!resolved || resolved.held.warp.kind !== 'pin') return null;
   const trace = solverTrace(resolved.held.source, resolved.held.warp.pins);
   if (!trace) return null;
-  const index = pick === null ? trace.steps.length - 1 : Math.max(0, Math.min(trace.steps.length - 1, pick));
+  const picked = pick ? trace.steps.findIndex((s) => s.stage === pick.stage && s.round === pick.round) : -1;
+  const index = picked < 0 ? trace.steps.length - 1 : picked;
   const at = trace.steps[index].vertices;
   const { vertices: V, triangles: T } = trace.mesh;
   const n = V.length >> 1;

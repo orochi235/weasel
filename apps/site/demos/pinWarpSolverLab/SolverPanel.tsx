@@ -86,7 +86,7 @@ export function SolverPanel({ readout, caption, onPick }: { readout: Readout; ca
         <InlineRange
           min={0} max={last} step={1} value={shown?.index ?? 0} disabled={!shown}
           aria-label="Step of the solve"
-          onChange={(e) => { const i = Number(e.currentTarget.value); onPick(i >= last ? null : i); }}
+          onChange={(e) => { const i = Number(e.currentTarget.value); onPick(!shown || i >= last ? null : shown.steps[i]); }}
         />
       </label>
       {step && <p className={s.caption}>{STAGES[step.stage].says}</p>}
