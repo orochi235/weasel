@@ -166,6 +166,7 @@ describe('Badge removable', () => {
     const { unmount } = render(<Badge onClick={() => calls.push('act')} onRemove={() => {}} labelProps={labelProps}>x</Badge>);
     const label = screen.getByRole('button', { name: 'x' });
     fireEvent.click(label);
+    fireEvent.keyDown(label, { key: ' ' });
     fireEvent.keyUp(label, { key: ' ' });
     expect(calls).toEqual(['own click', 'act', 'own up', 'own click', 'act']);
     unmount();
@@ -181,8 +182,20 @@ describe('Badge removable', () => {
     const label = screen.getByRole('button', { name: 'x' });
     fireEvent.click(label);
     fireEvent.keyDown(label, { key: 'Enter' });
+    fireEvent.keyDown(label, { key: ' ' });
     fireEvent.keyUp(label, { key: ' ' });
     expect(act).not.toHaveBeenCalled();
+  });
+
+  it("runs a removable label's action on a Space release only when the label saw the press", () => {
+    const act = vi.fn();
+    render(<Badge onClick={act} onRemove={() => {}}>x</Badge>);
+    const label = screen.getByRole('button', { name: 'x' });
+    fireEvent.keyUp(label, { key: ' ' });
+    expect(act).not.toHaveBeenCalled();
+    fireEvent.keyDown(label, { key: ' ' });
+    fireEvent.keyUp(label, { key: ' ' });
+    expect(act).toHaveBeenCalledTimes(1);
   });
 
   it('fires onRemove without firing wrapper onClick', () => {
