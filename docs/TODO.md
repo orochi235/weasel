@@ -1103,6 +1103,11 @@ only story runner in the repo.
 
 ## Demos & visual regression
 
+- **(P2) [agent] ui: `Properties/rowHelp.browser.test.tsx` flakes on a tooltip left open** (2026-12-09). "Tab
+  crosses a described row in one stop…" failed guided fix 538's verify (commit 987954447e, which touched only
+  `Dialog.module.css`): after Escape on the Title row, the Author row's tooltip ("Who made it.") was still in the
+  document where the test expects none. The same commit passed it three times running on the fleet. The tooltip for
+  a row Tab has left sometimes outlives the move, under load.
 - **(P2) [agent] labkit: `LabLightbox.browser.test.tsx`'s expanded-marks test flakes on an accent pixel** (2026-12-08).
   On teitou, "an expanded trial keeps its marks over it and takes new ones" read `67,56,202` (the kit accent) 2px
   inside the expanded pane's edge where it expects the pane's flat blue, failing guided fix 406's verify, which
