@@ -512,6 +512,12 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
+- **(P2) [maintainer] Design the UI and schema for a job queue** (2026-12-10). Long-running work (exports,
+  renders, imports, batch ops) has no shared way to queue, report progress, cancel or retry. The logic
+  presumably becomes a new package with no React in it (job record, states, progress, cancel, persistence
+  through `storage`), so a player can run jobs without the panel; the queue panel lives apart in ui. Closes
+  when a spec under `docs/superpowers/specs/` settles the schema and the panel's design.
+
 - **(P3) [agent] labkit: more `useSyncExternalStore` calls with no server snapshot** (2026-12-09). Guided fix 500
   gave `labkit/chrome`'s theirs; still without one: `lab/LabZoom.tsx` (three calls), `lab/presentationMessages.ts`,
   `surface/useSurfaceTile.ts`.
