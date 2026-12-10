@@ -23,6 +23,50 @@
    "minutes": 0.12901666666666667,
    "at": "2026-11-26T05:11:34.185Z",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.0936572000000002,
+   "minutes": 2.5265166666666667,
+   "at": "2026-12-01T18:23:09.788Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.6104454,
+   "minutes": 1.4730833333333333,
+   "at": "2026-12-01T18:24:38.707Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.7955340000000002,
+   "minutes": 1.9265833333333335,
+   "at": "2026-12-01T18:26:34.850Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.6938954,
+   "minutes": 1.7566000000000002,
+   "at": "2026-12-01T18:28:20.793Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
   }
  ],
  "defects": [
@@ -40,11 +84,136 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    5
    ],
    "sources": {
     "codex": [
      1
+    ],
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Split's floors are measured from the parent's whole content box rather than the zone's, so a Split beside a sibling or with its own padding overflows instead of giving way",
+   "where": "packages/labkit/src/primitives/splitFloors.ts:47 (useZoneWidth / frameRef)",
+   "severity": "medium",
+   "scenario": "`<div class=\"row\" style=\"display:flex; width:500px\"><nav style=\"width:200px\"/><Split …/></div>` (the frame is `display: contents`, so the zone is a flex item beside the nav). `useZoneWidth` reports 500, the zone actually gets 300. `splitFloors(500, true, 140, 160)` keeps the sidebar floor at 140 and the content floor at 160, which together exceed 300, so the strip overflows its box rather than shrinking the sidebar's floor first as `minWidth`'s docs promise (\"A strip too narrow for this and `contentMinWidth` lays the sidebar out below it\"). The same thing happens with no sibling when the caller's `className` puts padding or a border on the zone (`lk-split windease-zone <className>` is that element): the parent's content box is wider than what the strip can lay panes out in, by that padding. What should happen: floors computed from the width the zone itself is given.",
+   "fix": [
+    "packages/labkit/src/primitives/splitFloors.ts",
+    "packages/labkit/src/primitives/Split.tsx"
+   ],
+   "size": "function",
+   "cause": "measures parent as a stand-in for the zone's allotted width",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "PersistedFloatingPanel ignores a change to `anchor` until something is dragged, unlike FloatingPanel which follows it",
+   "where": "packages/labkit/src/primitives/PersistedFloatingPanel.tsx:24 (PersistedFloatingPanel)",
+   "severity": "low",
+   "scenario": "Render `<PersistedFloatingPanel anchor=\"top-right\">` and later re-render it with `anchor=\"bottom-left\"` before anyone has dragged it. `usePersistedState`'s initializer captured `{x:0, y:0, anchor:'top-right'}` at mount (both its `useState` fallback and its provider path, which reads `local` until a record is written), and `value` is always passed, so FloatingPanel's own `anchor` prop is ignored (`value ?? own ?? resting`). The panel stays top-right. A plain `<FloatingPanel anchor>` documents and does the opposite: \"Corner it rests in before it has ever been dragged\" and its `resting` is memoized on `anchor`. The two paths answer the same question two ways. What should happen: until a placement has been set by a drag, the resting corner follows the current `anchor`, for example by passing `value` only once a placement exists, or by keeping the unset state as `null`.",
+   "fix": [
+    "packages/labkit/src/primitives/PersistedFloatingPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "anchor captured in lazy initial state",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "JobProgress's count has no width sizer while indeterminate, so the failures, error and Cancel button shift as the count gains a digit",
+   "where": "packages/labkit/src/primitives/JobProgress.tsx:56 (JobProgress)",
+   "severity": "medium",
+   "scenario": "a running job that never reports a total (the `Indeterminate` story) counts 9 → 10 → 100. The sizer span is rendered only when `determinate`, so `.lk-job__count` grows a digit wide at each step and every sibling after it — the \"N failed\" span, the error and the Cancel button — moves right under the pointer. Should hold its width as the determinate path does, or the count should sit last / in a fixed-width cell (repo rule on constantly-updating variable-length text).",
+   "fix": [
+    "packages/labkit/src/primitives/JobProgress.tsx",
+    "packages/labkit/src/primitives/JobProgress.less"
+   ],
+   "size": "line",
+   "cause": "sizer only for determinate jobs",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "claude": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "When the job passes a total that was revised down, the count still shows `/ total`, which disagrees with the bar and the aria range",
+   "where": "packages/labkit/src/primitives/JobProgress.tsx:52 (JobProgress)",
+   "severity": "low",
+   "scenario": "a job sends `total: 120`, gets through 130 items (or re-sends a lower `total` after more items are handled). `range` widens to 130, so the fill is full and `aria-valuemax` is 130. The visible count still renders `130 / 120`, and the sizer renders `130 / 120` too. The comment at line 23 says the range is widened \"so the fill, the progressbar's value and the count's sizer agree\", but the count itself shows a numerator past its denominator. It should show `/ ${range}` (in both the count and the sizer) so all four agree.",
+   "fix": [
+    "packages/labkit/src/primitives/JobProgress.tsx"
+   ],
+   "size": "line",
+   "cause": "count text uses `total` where `range` is the widened denominator",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Split treats a false/undefined sidebar as present, rendering an empty pane and seam",
+   "where": "packages/labkit/src/primitives/Split.tsx:145 (Split, hasSidebar = sidebar !== null)",
+   "severity": "medium",
+   "scenario": "`sidebar` is typed `ReactNode | null`, which admits `undefined` and `false`. The everyday JSX pattern `<Split sidebar={open && <Outline/>}>` passes `false` when closed (and an optional prop forwarded as `sidebar={props.side}` passes `undefined`). `false !== null`, so `hasSidebar` is true: the store shows the sidebar node, an empty pane of `defaultWidth` px plus a draggable seam takes space from the content, and the floors are computed as if a sidebar were there. Should be treated as \"no sidebar\", as `null` is.",
+   "size": "line",
+   "cause": "presence tested by `!== null` instead of `!= null && !== false` (or narrowing the prop type)",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
     ]
    }
   }

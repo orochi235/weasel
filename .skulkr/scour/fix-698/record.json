@@ -1,0 +1,134 @@
+{
+ "run": 698,
+ "area": "labkit.primitives",
+ "commit": "abad31c0f5a0014c6de34e24b3f5cedb908ebee3",
+ "on": "main",
+ "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+ "size": 6,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T17:54:12.655Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "abad31c0f5a0014c6de34e24b3f5cedb908ebee3",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/primitives/JobProgress.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/primitives/JobProgress.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/primitives/JobProgress.tsx",
+      "packages/labkit/src/primitives/JobProgress.less"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/primitives/Split.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/primitives/splitFloors.ts",
+      "packages/labkit/src/primitives/Split.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/primitives/PersistedFloatingPanel.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed f8c28d7950 (guided)",
+     "sha": "f8c28d7950"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 510b2efaf9 (guided)",
+     "sha": "510b2efaf9"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed c1531b7433 (guided)",
+     "sha": "c1531b7433"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 69fba5ccad (guided)",
+     "sha": "69fba5ccad"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 0ae21be309 (guided)",
+     "sha": "0ae21be309"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 460028f752 (guided)",
+     "sha": "460028f752"
+    }
+   ],
+   "commits": 17,
+   "branch": "scour697-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 47,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2555,
+     "total": 2555
+    },
+    "gui": true,
+    "tip": "a111c1bdabc7ab2b75fb2a92c615c5032703dd0d"
+   },
+   "repairs": 0,
+   "costUsd": 3.32150892631579,
+   "minutes": 19.920716666666667,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 697,
+   "area": "labkit.loupe.regions"
+  },
+  {
+   "run": 698,
+   "area": "labkit.primitives"
+  },
+  {
+   "run": 699,
+   "area": "labkit.rulers"
+  }
+ ]
+}
