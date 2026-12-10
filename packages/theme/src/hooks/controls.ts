@@ -33,6 +33,7 @@ export const CONTROL_HOOKS: readonly TokenHook[] = [
     type: 'dimension',
     value: 'calc(var(--btn-height) * 0.1)',
     description: 'Corner radius of a Button. Unset, a tenth of its height.',
+    noPinDefault: true,
   },
   {
     name: 'button-surface',
@@ -193,6 +194,7 @@ export const CONTROL_HOOKS: readonly TokenHook[] = [
     value: 'auto',
     description: 'Side of the square every leading glyph of a Tree sits centered in, and the gutter a hung glyph takes. Unset, each glyph keeps its own size.',
     varies: true,
+    noPinDefault: true,
   },
   {
     name: 'button-pad-x',

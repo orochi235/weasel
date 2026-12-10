@@ -121,6 +121,17 @@ describe('a store over a theme, back as a theme', () => {
   });
 });
 
+describe('a hook whose fallback is no value to pin', () => {
+  it('shows unset with no default, pins nothing from an empty field, and pins what is typed', () => {
+    expect(LEAVES.get('dialog.dialog-top')).toMatchObject({ kind: 'string', default: '', auto: { on: true, value: '' } });
+    const store = open(SCHEMA);
+    store.setAuto('dialog.dialog-top', false);
+    expect(themePrefsPins(store)).toEqual({});
+    store.set('dialog.dialog-top', '10%');
+    expect(themePrefsPins(store)).toEqual({ 'dialog-top': '10%' });
+  });
+});
+
 describe('values a store kept when every token was split by every axis', () => {
   const kept = (records: Record<string, unknown>) =>
     openPrefsSync(SCHEMA, { storage: createMemoryAdapter(new Map(Object.entries(records).map(([path, value]) => [`t.${path}`, { $at: 0, value }]))), prefix: 't.' });
