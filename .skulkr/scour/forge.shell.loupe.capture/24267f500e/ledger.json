@@ -1,0 +1,92 @@
+{
+ "area": "forge.shell.loupe.capture",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/forge/src/shell/loupe/CaptureInputs.tsx",
+  "packages/forge/src/shell/loupe/CompareMenu.tsx",
+  "packages/forge/src/shell/loupe/ForgeLoupe.tsx",
+  "packages/forge/src/shell/loupe/LiveCopies.tsx",
+  "packages/forge/src/shell/loupe/captureClient.ts",
+  "packages/forge/src/shell/loupe/captureContext.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.142474,
+   "minutes": 0.13531666666666667,
+   "at": "2026-12-05T03:08:48.055Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A stale availability poll response can overwrite a newer successful capture's status, marking Pixels unavailable",
+   "where": "packages/forge/src/shell/loupe/captureClient.ts:46",
+   "severity": "low",
+   "scenario": "A poll is still pending when a later capture succeeds; the stale unavailable poll response lands afterward and marks Pixels unavailable",
+   "fix": [
+    "packages/forge/src/shell/loupe/captureClient.ts"
+   ],
+   "size": "function",
+   "cause": "out-of-order async responses share one status",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Live copies stop following scroll when a story replaces its scroll element, since the listener stays on the old child",
+   "where": "packages/forge/src/shell/loupe/LiveCopies.tsx:149",
+   "severity": "low",
+   "scenario": "A story swaps its scroll element while the host stays the same; the effect does not rerun and scrolls in the new element never reach the loupe",
+   "fix": [
+    "packages/forge/src/shell/loupe/LiveCopies.tsx"
+   ],
+   "size": "function",
+   "cause": "effect deps track host, not the current scroller",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "forge.shell.loupe",
+ "carried": {
+  "area": "forge.shell.loupe",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1660634,
+    "minutes": 0.1338,
+    "at": "2026-11-25T21:18:07.263Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 739,
+ "firstArea": "forge.shell.loupe_1"
+}
