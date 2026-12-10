@@ -1,0 +1,144 @@
+{
+ "run": 544,
+ "area": "ui.components.Properties.rows",
+ "commit": "6354872aeed5f366dbac971f9614496bdf2ea3a2",
+ "on": "main",
+ "ledgerCommit": "f529fd7e62f01e1e581beefb6b2b69e561a9da9e",
+ "size": 6,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T02:03:23.288Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "6354872aeed5f366dbac971f9614496bdf2ea3a2",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/fieldControls.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/collapse.ts",
+      "packages/ui/src/components/Properties/PropertyPanel.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyReadout.module.css",
+      "packages/ui/src/components/Properties/unitAttach.css"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyReadout.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyRow.css"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/rowHelp.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "not fixed",
+     "line": "[D5] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D3",
+     "verdict": "not fixed",
+     "line": "[D3] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 0af900bf0f (guided)",
+     "sha": "0af900bf0f"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 05dd06e58d (guided)",
+     "sha": "05dd06e58d"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 006c5b25eb (guided)",
+     "sha": "006c5b25eb"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed f46f273394 (guided)",
+     "sha": "f46f273394"
+    }
+   ],
+   "commits": 21,
+   "branch": "scour540-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 49,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1237,
+     "total": 1237
+    },
+    "gui": true,
+    "tip": "9e7911a2a8791f83e08741edd056d5a4341b831e"
+   },
+   "repairs": 0,
+   "costUsd": 2.3452977600000002,
+   "minutes": 108.61955,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 540,
+   "area": "ui.components.part5_1"
+  },
+  {
+   "run": 541,
+   "area": "ui.components.part9_1"
+  },
+  {
+   "run": 542,
+   "area": "ui.components.Properties.controls"
+  },
+  {
+   "run": 543,
+   "area": "ui.components.Properties.fields"
+  },
+  {
+   "run": 544,
+   "area": "ui.components.Properties.rows"
+  }
+ ],
+ "verifyRefused": "2026-12-10T03:10:11.634Z",
+ "relanded": "2026-12-10T03:01:38.393Z"
+}

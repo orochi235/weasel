@@ -1,0 +1,244 @@
+{
+ "area": "ui.components.Properties.rows",
+ "commit": "f529fd7e62f01e1e581beefb6b2b69e561a9da9e",
+ "files": [
+  "packages/ui/src/components/Properties/PropertyPanel.tsx",
+  "packages/ui/src/components/Properties/PropertyReadout.module.css",
+  "packages/ui/src/components/Properties/PropertyReadout.stories.tsx",
+  "packages/ui/src/components/Properties/PropertyReadout.tsx",
+  "packages/ui/src/components/Properties/PropertyRow.auto.css",
+  "packages/ui/src/components/Properties/PropertyRow.css",
+  "packages/ui/src/components/Properties/PropertyRow.fit.css",
+  "packages/ui/src/components/Properties/PropertyRow.inline.css",
+  "packages/ui/src/components/Properties/PropertyRow.message.css",
+  "packages/ui/src/components/Properties/PropertyRow.stories.module.css",
+  "packages/ui/src/components/Properties/PropertyRow.stories.tsx",
+  "packages/ui/src/components/Properties/PropertyRow.tsx",
+  "packages/ui/src/components/Properties/PropertyRow.variants.css",
+  "packages/ui/src/components/Properties/ResetControl.css",
+  "packages/ui/src/components/Properties/ResetControl.tsx",
+  "packages/ui/src/components/Properties/RowScope.stories.tsx",
+  "packages/ui/src/components/Properties/Subpanel.css",
+  "packages/ui/src/components/Properties/Subpanel.stance.css",
+  "packages/ui/src/components/Properties/Subpanel.stories.module.css",
+  "packages/ui/src/components/Properties/Subpanel.stories.tsx",
+  "packages/ui/src/components/Properties/Subpanel.tsx",
+  "packages/ui/src/components/Properties/collapse.ts",
+  "packages/ui/src/components/Properties/family.css",
+  "packages/ui/src/components/Properties/fieldControls.tsx",
+  "packages/ui/src/components/Properties/fieldTypes.ts",
+  "packages/ui/src/components/Properties/index.ts",
+  "packages/ui/src/components/Properties/layouts.story.module.css",
+  "packages/ui/src/components/Properties/layouts.story.tsx",
+  "packages/ui/src/components/Properties/metrics.ts",
+  "packages/ui/src/components/Properties/nameOf.ts",
+  "packages/ui/src/components/Properties/rowHelp.ts",
+  "packages/ui/src/components/Properties/rowScope.tsx",
+  "packages/ui/src/components/Properties/sliderScale.ts",
+  "packages/ui/src/components/Properties/sliderStops.ts",
+  "packages/ui/src/components/Properties/unitAttach.css",
+  "packages/ui/src/components/Properties/unitSuffix.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.2988122000000002,
+   "minutes": 2.5765333333333333,
+   "at": "2026-12-02T20:37:17.559Z",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.8320286,
+   "minutes": 2.38365,
+   "at": "2026-12-02T20:39:41.133Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 1.1150084000000002,
+   "minutes": 3.6603666666666665,
+   "at": "2026-12-02T20:43:21.344Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 1.2476694,
+   "minutes": 4.673133333333333,
+   "at": "2026-12-02T20:48:02.438Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.8474050000000002,
+   "minutes": 2.5495666666666668,
+   "at": "2026-12-02T20:50:36.232Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A read-only number with an attaching unit (`°`, `%`) draws the glyph outside the readout's box, with no room reserved",
+   "where": "packages/ui/src/components/Properties/PropertyReadout.tsx:76 (NumberText)",
+   "severity": "medium",
+   "scenario": "`<PropertyField kind=\"number\" readOnly unit=\"deg\" value={90} layout=\"inline\" />` → the readout wraps `90` in `.unitHost` and renders `.unitAttached`, which is `position: absolute; inset-inline-start: 100%` (unitAttach.css). It sits out of flow past the `<output>`'s end edge. An inline row pushes its control to the trailing edge (`justify-content: space-between`), so the `°` hangs past the row's end into the panel padding, or gets clipped. The boxed field reserves `1ch` of end padding for the glyph (`.fieldUnitGroup.unitHost input`); the readout reserves nothing.",
+   "fix": [
+    "packages/ui/src/components/Properties/PropertyReadout.module.css",
+    "packages/ui/src/components/Properties/unitAttach.css"
+   ],
+   "size": "line",
+   "cause": "out-of-flow glyph with no reserved end space in the readout",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A nested row's focus opens the outer row's help as well",
+   "where": "packages/ui/src/components/Properties/rowHelp.ts:73 (useRowHelp, onFocus)",
+   "severity": "low",
+   "scenario": "a row whose control holds rows of its own (an object leaf; RowScope's docs say \"a row nested in its control starts with none\"), where both rows have a `description`. Keyboard focus lands on the inner row's control. `focusin` bubbles to the outer row's listener, and `own()` is false for it, so the outer help's timer fires too. Two tooltips open at once, and the outer one describes a control the user is not on. The outer row should ignore focus that lands inside a nested `[data-property-row]` (e.g. `target.closest(within) !== row`).",
+   "size": "line",
+   "cause": "focusin listener not limited to the row's own subtree",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "An untitled collapsible panel with `twisty=\"folded\"` cannot be folded with the pointer",
+   "where": "packages/ui/src/components/Properties/PropertyPanel.tsx:66 (PropertyPanel)",
+   "severity": "low",
+   "scenario": "`<PropertyPanel collapsible twisty=\"folded\">` with no `title`. While the panel is open, `fold.quiet` hides the twisty, and the title click target `foldTitle` would supply is skipped because `title == null`. Nothing visible folds the panel; only a keyboard user tabbing onto the hidden twisty can. When there is no title to stand in for it, the twisty should stay shown, i.e. `quiet` should require a title.",
+   "fix": [
+    "packages/ui/src/components/Properties/collapse.ts",
+    "packages/ui/src/components/Properties/PropertyPanel.tsx"
+   ],
+   "size": "line",
+   "cause": "quiet mode assumes a title exists to take the click",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A disabled inline row leaves a plain-text trailing readout undimmed, though the same row stacked dims it",
+   "where": "packages/ui/src/components/Properties/PropertyRow.tsx:170 (PropertyRow, tail)",
+   "severity": "low",
+   "scenario": "`<Disabled><PropertyRow label=\"Tempo\" layout=\"inline\" readout=\"120 bpm\">…</PropertyRow></Disabled>` → the label dims (`.row[data-disabled] > .rowLabel`, opacity 0.5 + disabled filter) and the control dims itself, but the readout drawn after the control (`<em class=\"readout readoutAfter\">`) sits outside `.rowLabel`, so no rule reaches it and \"120 bpm\" stays at full accent color. Stacked, the same readout sits inside `.rowLabel` and dims with it. Only a readout that is itself a disabled `.readoutInput` dims inline. Should dim in both layouts.",
+   "fix": [
+    "packages/ui/src/components/Properties/PropertyRow.css"
+   ],
+   "size": "line",
+   "cause": "disabled dimming scoped to the label, readout moved out of it for inline rows",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "claude": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A `toggle` boolean that is `unset` but holds a fallback value draws as pressed, with no unset cue",
+   "where": "packages/ui/src/components/Properties/fieldControls.tsx:73 (BooleanControl)",
+   "severity": "low",
+   "scenario": "Prefs/PanelCells give an absent pref its default as `value` with `unset: true` (`prefValueOrDefault(..., { unset: ... })` in PanelCells/model.ts:292). For a boolean leaf whose default is `true`, drawn with `control: 'toggle'`, `on` is `!mixed && value === true`, so the segment draws pressed, and the toggle path skips `Dimmed`. It reads exactly like a value pinned on. The checkbox and switch paths show the same value dimmed, and `PropertyReadout` shows `—` for the same props. The comment there (\"Unselected already is how a toggle button says not set\") only holds when `value` is `undefined`. The result is three different answers to one state.",
+   "fix": [
+    "packages/ui/src/components/Properties/fieldControls.tsx"
+   ],
+   "size": "line",
+   "cause": "`on` ignores `unset`; toggle path has no unset form",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A read-only number field draws a word unit differently from how the editable field draws it",
+   "where": "packages/ui/src/components/Properties/PropertyReadout.tsx:79 (NumberText)",
+   "severity": "low",
+   "scenario": "a non-attaching string unit is drawn as `unitSymbol(p.unit).text` in a plain span, while the editable field and slider readout draw the same unit through `UnitSuffix` → `<QuantityText unit=…>` (unitSuffix.tsx), whose doc says it is \"a field's or a readout's unit\". Two pathways answer how a unit is drawn; a unit whose catalog form `QuantityText` renders with markup (an exponent such as `m2`, `px/s2`) reads differently once the field is switched to `readOnly`, contrary to the component's promise that \"the words are the ones the control would show\".",
+   "fix": [
+    "packages/ui/src/components/Properties/PropertyReadout.tsx"
+   ],
+   "size": "line",
+   "cause": "unit rendering duplicated instead of reusing UnitSuffix",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": null,
+ "lines": 3148,
+ "firstArea": "ui.components.Properties.part2"
+}
