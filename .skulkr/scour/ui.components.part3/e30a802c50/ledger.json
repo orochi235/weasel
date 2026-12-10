@@ -839,6 +839,106 @@
      8
     ]
    }
+  },
+  {
+   "id": "D33",
+   "claim": "Pressing the read-only story's action button has no observable effect.",
+   "where": "packages/ui/src/components/Disabled/Disabled.stories.tsx:25 (Controls)",
+   "severity": "low",
+   "scenario": "Open the read-only story and activate Export to verify its claim that action buttons still work. The button has neither a handler nor a default form action, so activation has no effect in any of the three story variants.",
+   "size": "function",
+   "cause": "example action is unwired",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part2_3",
+    "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "id": "D22",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "An inline Dialog can render a close button that does nothing.",
+   "where": "packages/ui/src/components/Dialog/Dialog.tsx:117 (Dialog)",
+   "severity": "low",
+   "scenario": "Render `<Dialog inline title=\"Preview\" showCloseButton />`. The enabled, focusable close control calls a missing callback and leaves the preview unchanged. An inline preview with no available close action should omit the control or present it as disabled.",
+   "size": "line",
+   "cause": "the close button override applies even when inline mode has no close action",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part2_3",
+    "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "id": "D15",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "The dialog's documented custom header scrolls away with the body.",
+   "where": "packages/ui/src/components/Dialog/Dialog.tsx:99 (Dialog)",
+   "severity": "low",
+   "scenario": "Follow the title prop documentation by omitting title and passing a custom header as a child. All children go inside the scrolling body, so the header scrolls away with long content, while wiring onOpenChange can still create a separate default header with the close button.",
+   "size": "function",
+   "cause": "documented header slot has no render path",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part2_3",
+    "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "id": "D21",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Mounting an inline dialog preview can steal keyboard focus.",
+   "where": "packages/ui/src/components/Dialog/Dialog.tsx:116 (Dialog)",
+   "severity": "medium",
+   "scenario": "Editing a form reveals a newly mounted inline dialog preview alongside the focused input. The React Aria dialog primitive moves focus into its dialog element on mount when focus is outside it. The preview should leave focus in the form so the user can continue typing.",
+   "size": "function",
+   "cause": "the inline preview uses the modal dialog's focus-managing primitive",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part2_3",
+    "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "id": "D25",
+    "sightings": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A dialog's accessible description never reaches the dialog element.",
+   "where": "packages/ui/src/components/Dialog/Dialog.tsx:162 (Dialog)",
+   "severity": "medium",
+   "scenario": "Open an alertdialog with title=\"Delete this layer?\" and aria-describedby pointing to a paragraph explaining the irreversible action. The component passes the description prop toward the overlay, while each branch gives the element with the dialog role only aria-label. Assistive technology querying the alertdialog has no explicit association with the warning.",
+   "size": "function",
+   "cause": "accessible naming props are split between the overlay and the dialog role",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part2_3",
+    "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "id": "D27",
+    "sightings": [
+     11
+    ]
+   }
   }
  ],
  "target": null,
@@ -852,7 +952,16 @@
    "from": "e30a802c50384569827af522dc0e74a87a50acd9",
    "to": "facaf2f8f3bdde39457431aaec0a61768af45da7",
    "changed": true
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "facaf2f8f3bdde39457431aaec0a61768af45da7",
+   "to": "ddbdb16ed5f56421806b1afa93ec6aa9d46846b8",
+   "changed": true
   }
  ],
- "reviewAt": "facaf2f8f3bdde39457431aaec0a61768af45da7"
+ "reviewAt": "ddbdb16ed5f56421806b1afa93ec6aa9d46846b8"
 }

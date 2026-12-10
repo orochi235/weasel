@@ -4,8 +4,8 @@ Repeated blind reviews of the area `ui.components.part3` (46 files, 2902 lines) 
 `e30a802c50`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.09, or 40 occasions have run.
-Stopped: D4 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.26. `skulkr scour report ui.components.part3` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.33. `skulkr scour report ui.components.part3` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -31,7 +31,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         3 |       29 |       38.8 |    9.8 |    27.9% |       – |
 | all sources    | Chao2     |         8 |       32 |        8.0 |   14.0 |    25.9% |       – |
 | claude × codex | Chapman   |         – |       32 |       44.0 |   12.0 |        – |       5 |
 
@@ -73,3 +72,8 @@ Each source's column counts the occasions that found the defect.
 | D30 | An effect card that has been removed can still trigger a reorder callback                                                                          | packages/ui/src/components/EffectList/EffectList.tsx:89 (EffectList)                                                       |     8 |      0 |     1 | low      |
 | D31 | After a keyboard reorder, a later unrelated render can take focus                                                                                  | packages/ui/src/components/EffectList/EffectList.tsx:105 (EffectList)                                                      |     8 |      0 |     1 | medium   |
 | D32 | The DragGhost story's chip starts a drag on a right-button press                                                                                   | packages/ui/src/components/DragGhost/DragGhost.stories.tsx:25 (Chip)                                                       |     8 |      0 |     1 | low      |
+| D33 | Pressing the read-only story's action button has no observable effect.                                                                             | packages/ui/src/components/Disabled/Disabled.stories.tsx:25 (Controls)                                                     |     – |      0 |     0 | low      |
+| D34 | An inline Dialog can render a close button that does nothing.                                                                                      | packages/ui/src/components/Dialog/Dialog.tsx:117 (Dialog)                                                                  |     – |      0 |     0 | low      |
+| D35 | The dialog's documented custom header scrolls away with the body.                                                                                  | packages/ui/src/components/Dialog/Dialog.tsx:99 (Dialog)                                                                   |     – |      0 |     0 | low      |
+| D36 | Mounting an inline dialog preview can steal keyboard focus.                                                                                        | packages/ui/src/components/Dialog/Dialog.tsx:116 (Dialog)                                                                  |     – |      0 |     0 | medium   |
+| D37 | A dialog's accessible description never reaches the dialog element.                                                                                | packages/ui/src/components/Dialog/Dialog.tsx:162 (Dialog)                                                                  |     – |      0 |     0 | medium   |

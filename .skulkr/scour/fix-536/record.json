@@ -1,0 +1,119 @@
+{
+ "run": 536,
+ "area": "ui.components.part3",
+ "commit": "4d453f9f6132df84086ccab4ae22090eb66d025f",
+ "on": "main",
+ "ledgerCommit": "e30a802c50384569827af522dc0e74a87a50acd9",
+ "size": 5,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T01:47:59.885Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "4d453f9f6132df84086ccab4ae22090eb66d025f",
+   "defects": [
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Dialog/Dialog.tsx"
+     ]
+    },
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Dialog/Dialog.tsx"
+     ]
+    },
+    {
+     "id": "D34",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Dialog/Dialog.tsx"
+     ]
+    },
+    {
+     "id": "D37",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Dialog/Dialog.tsx"
+     ]
+    },
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Disabled/Disabled.stories.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D35",
+     "verdict": "fixed",
+     "line": "[D35] (scour): fixed ce669a8793 (guided)",
+     "sha": "ce669a8793"
+    },
+    {
+     "id": "D36",
+     "verdict": "fixed",
+     "line": "[D36] (scour): fixed c58ef175d9 (guided)",
+     "sha": "c58ef175d9"
+    },
+    {
+     "id": "D34",
+     "verdict": "fixed",
+     "line": "[D34] (scour): fixed f938536100 (guided)",
+     "sha": "f938536100"
+    },
+    {
+     "id": "D37",
+     "verdict": "not fixed",
+     "line": "[D37] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D33",
+     "verdict": "fixed",
+     "line": "[D33] (scour): fixed 4687aed427 (guided)",
+     "sha": "4687aed427"
+    }
+   ],
+   "commits": 14,
+   "branch": "scour535-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 34,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3289,
+     "total": 3289
+    },
+    "gui": true,
+    "tip": "e348ec879ac1473a719dff6844277fb12f17d549"
+   },
+   "repairs": 0,
+   "costUsd": 2.325363352941176,
+   "minutes": 14.842616666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 535,
+   "area": "ui.components.part2_2"
+  },
+  {
+   "run": 536,
+   "area": "ui.components.part3"
+  },
+  {
+   "run": 537,
+   "area": "ui.components.part7"
+  }
+ ]
+}
