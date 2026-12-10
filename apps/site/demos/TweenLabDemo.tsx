@@ -57,9 +57,8 @@ function createLabScene(cfg: Config) {
     fill: { paint: solid('#2e86ab') },
     stroke: solidStroke('#123f52', 6),
   }, { rotation: Math.PI / 4 });
-  const { spaceBy, steps, distance, autoAlign, startOffset, rotate, orient } = cfg;
   const tween = {
-    ...pathEffectNode({ kind: 'tween', spaceBy, steps, distance, autoAlign, startOffset, rotate, orient }, [from.id, to.id], 'default', PATH_EFFECT_DERIVATIONS),
+    ...pathEffectNode({ kind: 'tween', ...settingsOf(cfg) }, [from.id, to.id], 'default', PATH_EFFECT_DERIVATIONS),
     id: BLEND,
   };
   return createScene<unknown, 'default', RectPose>({
