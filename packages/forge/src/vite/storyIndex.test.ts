@@ -131,8 +131,8 @@ describe('createStoryIndex settle', () => {
     dir = realpathSync(mkdtempSync(join(tmpdir(), 'forge-story-index-')));
     writeFileSync(join(dir, 'forge.ts'), 'export function meta(m) { return m; }\nexport function story(s) { return s; }\n');
     mkdirSync(join(dir, 'helper'));
-    writeFileSync(join(dir, 'helper', 'index.ts'), 'export function meta(m) { return m; }\n');
-    writeFileSync(join(dir, 'a.stories.tsx'), "import { meta } from './helper';\nexport default meta({ title: 'ui/A' });\nexport const First = {};\n");
+    writeFileSync(join(dir, 'helper', 'index.ts'), 'export function meta(m) { return m; }\nexport function story(s) { return s; }\n');
+    writeFileSync(join(dir, 'a.stories.tsx'), "import { meta, story } from './helper';\nexport default meta({ title: 'ui/A' });\nexport const First = story({});\n");
     const index = createStoryIndex({ stories: ['*.stories.tsx'], root: () => dir, logger: () => undefined, logError: () => {} });
     const resolving = async (spec: string) => {
       if (spec === '@weasel-js/forge') return join(dir, 'forge.ts');
@@ -144,7 +144,7 @@ describe('createStoryIndex settle', () => {
     expect(before).not.toEqual(['ui/A']);
 
     const shadowing = join(dir, 'helper.ts');
-    writeFileSync(shadowing, "export { meta } from '@weasel-js/forge';\n");
+    writeFileSync(shadowing, "export { meta, story } from '@weasel-js/forge';\n");
     await index.update(shadowing, 'add', resolving);
     expect(index.index().map((e) => e.title)).toEqual(['ui/A']);
   });
