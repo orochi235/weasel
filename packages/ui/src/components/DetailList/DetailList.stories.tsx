@@ -23,9 +23,9 @@ const rows = (
     <DetailRow label="kind"><Badge emphasis="high" size="xs">action</Badge></DetailRow>
     <DetailRow label="shortcut"><KeySequence keys={[{ label: '⌘' }, { label: '⇧' }, { label: 'G' }]} variant="inverse" /></DetailRow>
     <DetailRow label="requires">
-      {['selection', 'scene', 'poseDescriptor'].map((d) => <Code key={d}>{d}</Code>)}
+      {['selection'].map((d) => <Code key={d}>{d}</Code>)}
     </DetailRow>
-    <DetailRow label="source"><Button variant="link">packages/core/src/actions/builtin/select/collapseDeferred.ts</Button></DetailRow>
+    <DetailRow label="source"><Button variant="link">packages/editing/src/tools/select/collapseDeferred.ts</Button></DetailRow>
     <DetailRow label="description">
       Collapses a pending multi-selection to the node under the pointer once the drag threshold is not crossed.
     </DetailRow>
