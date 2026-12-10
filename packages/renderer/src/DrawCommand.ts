@@ -143,8 +143,8 @@ export interface GroupDrawCommand {
   retain?: string;
   /**
    * The id this group's pixels carry into an id frame
-   * (`WeaselRenderer.renderIds`): an integer from 1 to `MAX_PICK_ID`, or 0 for
-   * pixels that claim nothing. Absent inherits the enclosing group's; paint
+   * (`WeaselRenderer.renderIds`): an integer from 1 to `MAX_PICK_ID`, or 0 to
+   * claim its pixels for nothing, hiding the ids beneath. Absent inherits the enclosing group's; paint
    * with none above it carries none, and leaves the ids beneath it as they
    * were, so chrome drawn over a node does not hide it. A pixel holds the id
    * of the last thing carrying one to paint it with at least the frame's
