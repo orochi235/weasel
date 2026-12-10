@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { ANCHOR_RADIUS_PX, createPenPreviewLayer } from './penPreviewLayer';
 import { createKitSettingsStore } from '@weasel-js/react';
 import { boundsOfPath } from '@weasel-js/geom';
-import type { PenScratch } from './usePenTool';
+import type { PenDraftAnchor, PenScratch } from './usePenTool';
 import { type PolygonPath, anchorsToPath } from '@weasel-js/geom';
 
 const DIMS = { width: 400, height: 400, dpr: 1 };
@@ -128,6 +128,54 @@ describe('createPenPreviewLayer', () => {
       .map((p) => Array.from(p.coords));
     expect(lines).toContainEqual([50, 50, 50, 20]);
     expect(lines).not.toContainEqual([50, 50, 20, 50]);
+  });
+
+  it('keeps a picked-up anchor\'s corner, its radius scaled to the screen', () => {
+    const { scratch, layer } = setup();
+    const corner = { shape: 'round' as const, radius: 10 };
+    scratch.current = { anchors: [{ x: 0, y: 0 }, { x: 100, y: 0, corner } as PenDraftAnchor, { x: 100, y: 100 }], closed: false };
+    const tree = layer.draw(undefined, { x: 0, y: 0, scale: { x: 2, y: 2 } }, DIMS);
+    expect((tree[0] as { path: PolygonPath }).path.corners).toEqual([null, { shape: 'round', radius: 20 }]);
+  });
+
+  it('draws the latest anchor\'s in-handle when it has no out-handle', () => {
+    const { scratch, layer } = setup();
+    // A picked-up cubic end: the curve into it shapes its in-handle, and nothing leaves it yet.
+    scratch.current = { anchors: [{ x: 0, y: 0, outHandle: { x: 20, y: 40 } }, { x: 100, y: 0, inHandle: { x: 80, y: 40 } }], closed: false };
+    const tree = layer.draw(undefined, { x: 0, y: 0, scale: { x: 1, y: 1 } }, DIMS);
+    const lines = tree
+      .map((c) => (c as { path: PolygonPath }).path)
+      .filter((p) => p.commands.length === 2)
+      .map((p) => Array.from(p.coords));
+    expect(lines).toContainEqual([100, 0, 80, 40]);
+  });
+
+  it('draws the handles of the anchor being dragged, the first one on a closing drag', () => {
+    const { scratch, layer } = setup();
+    scratch.current = {
+      anchors: [{ x: 0, y: 0, outHandle: { x: 30, y: 0 }, inHandle: { x: -30, y: 0 } }, { x: 100, y: 0 }, { x: 50, y: 80 }],
+      closed: false,
+    };
+    scratch.draggingHandleAt = 0;
+    const tree = layer.draw(undefined, { x: 0, y: 0, scale: { x: 1, y: 1 } }, DIMS);
+    const lines = tree
+      .map((c) => (c as { path: PolygonPath }).path)
+      .filter((p) => p.commands.length === 2)
+      .map((p) => Array.from(p.coords));
+    expect(lines).toContainEqual([0, 0, 30, 0]);
+    expect(lines).toContainEqual([0, 0, -30, 0]);
+  });
+
+  it('outlines a closing drag\'s subpath closed, through the first anchor\'s in-handle', () => {
+    const { scratch, layer } = setup();
+    const anchors = [{ x: 0, y: 0, inHandle: { x: -30, y: 40 }, outHandle: { x: 30, y: -40 } }, { x: 100, y: 0 }, { x: 50, y: 80 }];
+    scratch.current = { anchors, closed: false };
+    scratch.draggingHandleAt = 0;
+    scratch.closingDrag = true;
+    const tree = layer.draw(undefined, { x: 0, y: 0, scale: { x: 1, y: 1 } }, DIMS);
+    const drawn = (tree[0] as { path: PolygonPath }).path;
+    expect(Array.from(drawn.coords)).toEqual(Array.from(anchorsToPath([anchors], [true]).coords));
+    expect(Array.from(drawn.coords).slice(-6)).toEqual([50, 80, -30, 40, 0, 0]);
   });
 
   it('emits one path for each finished subpath', () => {

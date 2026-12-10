@@ -188,6 +188,44 @@ describe('usePenTool', () => {
       expect(p.scene.b).toBeDefined();
       expect(p.scratch.current!.anchors).toHaveLength(3);
     });
+
+    it('a drag-join whose target is deleted before the release keeps the draft instead', () => {
+      const p = setup({ paths: { b: poly('M 0 0 L 100 0') } });
+      p.click(-100, 0);
+      p.drag({ x: 1, y: 0 }, { x: 30, y: 30 }, {}, [], () => { delete p.scene.b; });
+      expect(p.applyOps).not.toHaveBeenCalled();
+      expect(p.scratch.current!.anchors.map((a) => [a.x, a.y])).toEqual([[-100, 0], [0, 0]]);
+      expect(p.scratch.current!.anchors[1].outHandle).toEqual({ x: 30, y: 30 });
+    });
+
+    it('a continued path whose edit cannot be finished joins nothing and deletes nothing', () => {
+      const p = setup({ paths: { a: poly('M 0 0 L 100 0'), b: poly('M 300 0 L 400 0') } });
+      p.editOps.mockReturnValue([]);
+      p.click(100, 0);
+      p.click(200, 50);
+      p.click(300, 1);
+      expect(p.applyOps).not.toHaveBeenCalled();
+      expect(p.scene.b).toBeDefined();
+      expect(p.scratch.current!.anchors.map((a) => [a.x, a.y])).toEqual([[0, 0], [100, 0], [200, 50], [300, 0]]);
+    });
+
+    it('a join the scene refuses keeps the draft and reports no insertion', () => {
+      const b = poly('M 0 0 L 100 0 L 100 100');
+      const inserted = vi.fn();
+      const build = vi.fn(() => ({ id: 'n1', ops: [{ apply: () => {}, invert: () => {} }], batch: {}, inserted }));
+      const scene = {
+        get: (id: string) => (id === 'b' ? { id, kind: 'mark', parent: null, data: { path: b } } : undefined),
+        batch: (_label: string, fn: () => unknown) => fn(),
+        applyBatch: vi.fn(() => false),
+      };
+      const p = setup({ paths: { b }, deps: { scene, applyOps: undefined, insert: { commit: vi.fn(), build } } });
+      p.click(0, 200);
+      p.click(0, 100);
+      p.click(1, 1);
+      expect(scene.applyBatch).toHaveBeenCalledOnce();
+      expect(inserted).not.toHaveBeenCalled();
+      expect(p.scratch.current!.anchors.map((a) => [a.x, a.y])).toEqual([[0, 200], [0, 100], [0, 0]]);
+    });
   });
 
   describe('joining against a real scene', () => {

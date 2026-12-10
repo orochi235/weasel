@@ -14,7 +14,7 @@ import type { DrawCommand } from '@weasel-js/renderer';
 import type { RenderLayer } from '@weasel-js/core';
 import type { KitSettingsStore } from '@weasel-js/react';
 import type { PenScratch, PenDraftAnchor, PenSubpath } from './usePenTool';
-import { PATH_C, PATH_L, PATH_M, type PolygonPath, anchorsToPath, circlePath, viewWorldToScreen } from '@weasel-js/geom';
+import { PATH_C, PATH_L, PATH_M, type PolygonPath, anchorsToPath, circlePath, transformPath, viewWorldToScreen } from '@weasel-js/geom';
 
 /** Appearance of the pen tool's in-progress path. */
 export interface PenPreviewStyle {
@@ -68,20 +68,12 @@ type Point = { x: number; y: number };
 type Style = Required<PenPreviewStyle>;
 type Radii = ReturnType<typeof radiiOf>;
 
-/** A pen subpath as a screen-space `PolygonPath`, segmented by the same rule
- *  the pen commits with. */
+/** A pen subpath as a screen-space `PolygonPath`: the path the pen commits,
+ *  corners included, mapped through `view`. */
 function subpathToPath(sp: PenSubpath, view: View): PolygonPath | null {
   if (sp.anchors.length === 0) return null;
-  const pt = (p: Point) => {
-    const { x: x, y: y } = viewWorldToScreen(view, p);
-    return { x, y };
-  };
-  const anchors = sp.anchors.map((a: PenDraftAnchor) => ({
-    ...pt(a),
-    ...(a.inHandle ? { inHandle: pt(a.inHandle) } : {}),
-    ...(a.outHandle ? { outHandle: pt(a.outHandle) } : {}),
-  }));
-  return anchorsToPath([anchors], [sp.closed]);
+  const { x: sx, y: sy } = view.scale;
+  return transformPath(anchorsToPath([sp.anchors], [sp.closed]), [sx, 0, 0, sy, -view.x * sx, -view.y * sy]) as PolygonPath;
 }
 
 function segmentPath(ax: number, ay: number, bx: number, by: number): PolygonPath {
@@ -126,8 +118,9 @@ function handleMarks(ax: number, ay: number, handle: Point, view: View, r: numbe
   ];
 }
 
-/** A dot on every anchor of the current subpath, and the latest anchor's handles. */
-function anchorMarks(anchors: PenDraftAnchor[], view: View, r: Radii, style: Style): DrawCommand[] {
+/** A dot on every anchor of the current subpath, and the handles of the
+ *  anchor at `active`: the one whose handle is being dragged, else the latest. */
+function anchorMarks(anchors: PenDraftAnchor[], active: number, view: View, r: Radii, style: Style): DrawCommand[] {
   const out: DrawCommand[] = [];
   for (let i = 0; i < anchors.length; i++) {
     const a = anchors[i];
@@ -138,8 +131,8 @@ function anchorMarks(anchors: PenDraftAnchor[], view: View, r: Radii, style: Sty
       fill: { paint: { kind: 'solid', color: style.anchorFill } },
       stroke: { paint: { kind: 'solid', color: style.anchorStroke }, width: 1 },
     });
-    if (i === anchors.length - 1 && a.outHandle) {
-      out.push(...handleMarks(ax, ay, a.outHandle, view, r.handleDot, style.handleStroke));
+    if (i === active) {
+      if (a.outHandle) out.push(...handleMarks(ax, ay, a.outHandle, view, r.handleDot, style.handleStroke));
       if (a.inHandle) out.push(...handleMarks(ax, ay, a.inHandle, view, r.handleDot, style.handleStroke));
     }
   }
@@ -164,12 +157,12 @@ function penPreviewCommands(s: PenScratch, view: View, r: Radii, style: Style): 
   }
   const cur = s.current;
   if (!cur) return out;
-  const outline = subpathOutline(cur, view, style.rubberBandStroke);
+  const outline = subpathOutline(s.closingDrag ? { ...cur, closed: true } : cur, view, style.rubberBandStroke);
   if (outline) out.push(outline);
   if (cur.anchors.length > 0 && s.cursor && s.draggingHandleAt === null) {
     out.push(rubberBand(cur.anchors[cur.anchors.length - 1], s.cursor, view, style.rubberBandStroke));
   }
-  out.push(...anchorMarks(cur.anchors, view, r, style));
+  out.push(...anchorMarks(cur.anchors, s.draggingHandleAt ?? cur.anchors.length - 1, view, r, style));
   if (s.closeHintActive && cur.anchors.length >= 3) {
     out.push(closeHint(cur.anchors[0], view, r.closeHint, style.closeHintFill));
   }

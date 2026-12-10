@@ -28,32 +28,37 @@ export function joinable(s: PenScratch, deps: ActionDeps, hit: PathAnchorHit | n
  *  on: the other subpath's anchors follow on from it, turned around when
  *  `hit` is its last anchor, and its node is deleted. The path being drawn
  *  keeps its identity — a continued node keeps its id and style, and a new
- *  path is minted the way any pen path is. One op batch, so one undo. */
+ *  path is minted the way any pen path is. One op batch, so one undo.
+ *  Returns whether the join committed; one refused leaves the draft as it was. */
 export function commitJoin(
   s: PenScratch,
   deps: ActionDeps,
   hit: PathAnchorHit,
   settings: PenCommitSettings,
-): void {
+): boolean {
   refreshContinuation(s, deps);
   // The node it continued changed past rebuilding on, and nothing can mint the joined path.
-  if (!s.continuing && !deps.insert?.build) { commitPen(s, deps, settings); return; }
+  if (!s.continuing && !deps.insert?.build) { commitPen(s, deps, settings); return true; }
   const edit = deps.editAnchors!;
   const scene = deps.scene;
   const current = s.current!;
   const { anchors: added, closed: addedClosed } = pathToAnchors(buildPath([...s.finishedSubpaths, current], null));
 
   const cont = s.continuing;
+  const sameNode = cont?.id === hit.id;
+  const otherPath = edit.getEditablePath(hit.id) as PolygonPath | null;
   const otherPlane = cont?.id === hit.id ? cont.plane : penPathPlane(deps, hit.id);
-  const otherSet = pathToAnchors(mapPenPath(edit.getEditablePath(hit.id) as PolygonPath, otherPlane, null));
-  const tail = hit.end === 'last' ? reverseAnchors(otherSet.anchors[hit.sub]) : otherSet.anchors[hit.sub];
+  const otherSet = otherPath && pathToAnchors(mapPenPath(otherPath, otherPlane, null));
+  const target = otherSet?.anchors[hit.sub];
+  // `hit` was found at the press: by the release its node may be gone, or its subpath gone or closed.
+  if (!otherSet || !target || otherSet.closed[hit.sub] || (!sameNode && !scene?.get(hit.id as never))) return false;
+  const tail = hit.end === 'last' ? reverseAnchors(target) : target;
   const joined = added[added.length - 1];
   const joint = joined[joined.length - 1];
   const out = current.anchors[current.anchors.length - 1].outHandle ?? tail[0].outHandle;
   if (out) joint.outHandle = { ...out };
   joined.push(...tail.slice(1));
 
-  const sameNode = cont?.id === hit.id;
   const rest = sameNode ? { anchors: [], closed: [] } : {
     anchors: otherSet.anchors.filter((_, i) => i !== hit.sub),
     closed: otherSet.closed.filter((_, i) => i !== hit.sub),
@@ -76,13 +81,16 @@ export function commitJoin(
       set.anchors.splice(hit.sub, 1);
       set.closed.splice(hit.sub, 1);
     })!;
-    ops.push(...edit.editOps!(cont.id, next.path, label, next.origins));
+    const edited = edit.editOps!(cont.id, next.path, label, next.origins);
+    // No ops: the edit could not be finished, so the other path must stay too.
+    if (edited.length === 0) return false;
+    ops.push(...edited);
     keptId = cont.id;
   } else {
     const closed = [...addedClosed, ...rest.closed];
     const { path, closed: anyClosed } = insertedPathFor(anchorsToPath([...added, ...rest.anchors], closed), closed);
     const built = deps.insert!.build!(boundsOfPath(path), { kind: 'path', path, closed: anyClosed, style: penOptionValues(settings.toolOptions, deps).style });
-    if (built === null) return;
+    if (built === null) return false;
     ops.push(...built.ops);
     keptId = built.id;
     made = built;
@@ -90,8 +98,8 @@ export function commitJoin(
   if (!sameNode) ops.push(coreOps.delete({ node: scene!.get(hit.id as never) as { id: string } }));
 
   const commit = () => commitOps(deps, ops, label, settings.autoSelect ? { select: [keptId] } : {});
-  if (made?.batch && scene) scene.batch(label, commit, made.batch);
-  else commit();
+  if (!(made?.batch && scene ? scene.batch(label, commit, made.batch) : commit())) return false;
   made?.inserted?.();
   resetScratch(s);
+  return true;
 }
