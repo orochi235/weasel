@@ -4,17 +4,28 @@ import type { Affine } from '@weasel-js/geom';
 import * as coreOps from '@weasel-js/core/ops';
 import type { MoveSession } from '../session';
 
-/** The plane map taking a node stored at `from` to stored at `to`: about the box center, turned by the change in
- *  rotation and moved by the change in center. */
+/** The plane map taking a node stored at `from` to stored at `to`: about the box center, scaled along the box's own
+ *  axes by the change in size, turned by the change in rotation, and moved by the change in center. */
 export function landingAffine(d: PoseDescriptor<unknown>, from: unknown, to: unknown): Affine {
   const a = d.getBounds(from);
   const b = d.getBounds(to);
-  const turn = (d.getRotation?.(to) ?? 0) - (d.getRotation?.(from) ?? 0);
-  const cos = Math.cos(turn);
-  const sin = Math.sin(turn);
+  const r0 = d.getRotation?.(from) ?? 0;
+  const r1 = d.getRotation?.(to) ?? 0;
+  // A box with no extent on an axis has nothing there to scale.
+  const sx = a.width === 0 ? 1 : b.width / a.width;
+  const sy = a.height === 0 ? 1 : b.height / a.height;
+  const c0 = Math.cos(r0);
+  const s0 = Math.sin(r0);
+  const c1 = Math.cos(r1);
+  const s1 = Math.sin(r1);
+  // R(r1) · S · R(-r0)
+  const m11 = c1 * sx * c0 + s1 * sy * s0;
+  const m12 = c1 * sx * s0 - s1 * sy * c0;
+  const m21 = s1 * sx * c0 - c1 * sy * s0;
+  const m22 = s1 * sx * s0 + c1 * sy * c0;
   const ax = a.x + a.width / 2;
   const ay = a.y + a.height / 2;
-  return [cos, sin, 0 - sin, cos, b.x + b.width / 2 - (cos * ax - sin * ay), b.y + b.height / 2 - (sin * ax + cos * ay)];
+  return [m11, m21, m12, m22, b.x + b.width / 2 - (m11 * ax + m12 * ay), b.y + b.height / 2 - (m21 * ax + m22 * ay)];
 }
 
 /** The data-held geometry ops for each node `ops` moves and writes no data for: its geometry taken from its
@@ -35,7 +46,7 @@ export function landingDataOps(session: Pick<MoveSession, 'scene' | 'descriptorO
     const node = session.scene.get(id as NodeId);
     if (!node || written.has(id)) continue;
     const m = landingAffine(session.descriptorOf(id as NodeId), node.pose, to);
-    if (m[0] === 1 && m[1] === 0 && m[4] === 0 && m[5] === 0) continue;
+    if (m[0] === 1 && m[1] === 0 && m[2] === 0 && m[3] === 1 && m[4] === 0 && m[5] === 0) continue;
     const op = coreOps.geometryData(projection, { id, data: node.data, pose: node.pose }, m, to, label);
     if (op) out.push(op);
   }
