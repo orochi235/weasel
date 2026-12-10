@@ -3,7 +3,7 @@
  *  the world's `bounds`: `NodeBounds` is a function of the node alone, and a
  *  move's overrides leave the version alone, so one index serves every frame
  *  of a drag. The first query at a new key scans and records it; the second
- *  builds. A node that occupies nothing is no target. */
+ *  builds; both give the same answer. A node that occupies nothing is no target. */
 
 import type { NodeId } from '@weasel-js/routing';
 import type { Aabb } from '@weasel-js/geom/3d';
@@ -60,12 +60,21 @@ export function padQuery(box: number[]): number[] {
   return [box[0]! - e, box[1]! - e, box[2]! - e, box[3]! + e, box[4]! + e, box[5]! + e];
 }
 
+/** Whether `box` meets the query box `q` (`[minX, minY, minZ, maxX, maxY, maxZ]`), touching included, as the
+ *  index's own box query reads it. */
+function meets({ min, max }: Aabb, q: BoxN): boolean {
+  return (
+    min.x <= q[3] && max.x >= q[0] && min.y <= q[4] && max.y >= q[1] && min.z <= q[5] && max.z >= q[2]
+  );
+}
+
 /**
  * Each node's world box, in render order, leaving out `exclude` and
- * everything under it, which a move of `exclude` carries along. With
- * `near`, the index may drop any box that meets none of those boxes
- * (`[minX, minY, minZ, maxX, maxY, maxZ]`, already padded); a box that
- * meets one is always kept. Without an index, every box is returned.
+ * everything under it, which a move of `exclude` carries along, and every
+ * box that meets none of the boxes in `near`
+ * (`[minX, minY, minZ, maxX, maxY, maxZ]`, already padded). A box the index
+ * cannot hold (not finite, or inverted) is always kept, and with a NaN in
+ * `near`, which no box can be tested against, every box is.
  */
 export function snapBoxes<TData, TLayer extends string>(
   world: World3d<TData, TLayer>,
@@ -73,13 +82,14 @@ export function snapBoxes<TData, TLayer extends string>(
   near: readonly BoxN[],
 ): Aabb[] {
   const excluded = withDescendants(world.scene, exclude);
-  const index = near.every((b) => Array.prototype.every.call(b, (v: number) => !Number.isNaN(v))) ? current(world) : null;
+  const testable = near.every((b) => Array.prototype.every.call(b, (v: number) => !Number.isNaN(v)));
+  const index = testable ? current(world) : null;
   if (index === null) {
     const boxOf = worldBoxes(world, 'document');
     const out: Aabb[] = [];
     for (const node of nodesOf(world)) {
       const box = excluded.has(node.id) ? null : boxOf(node);
-      if (box) out.push(box);
+      if (box && (!testable || !boxIndexable(box) || near.some((q) => meets(box, q)))) out.push(box);
     }
     return out;
   }

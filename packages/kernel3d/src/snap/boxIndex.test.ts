@@ -8,8 +8,8 @@ import { IDENTITY_POSE_COMPOSITION, createScene, type NodeId, type SnapCollect, 
 import type { Aabb, Vec3 } from '@weasel-js/geom/3d';
 import { createCamera } from '../camera';
 import { aabbOfPose, pose3, type Pose3 } from '../pose3';
-import type { Node3d, World3d } from '../world';
-import { snapBoxIndexBuildCount } from './boxIndex';
+import { boxIndexable, type Node3d, type World3d } from '../world';
+import { padQuery, snapBoxIndexBuildCount, snapBoxes } from './boxIndex';
 import { alignPlaneSource, boxSnapSource } from './sources';
 
 type Data = { odd?: 'nan' | 'inverted' | 'flat' };
@@ -98,6 +98,17 @@ describe('snap sources through the box index', () => {
       expect(total).toBeGreaterThan(200);
     });
   }
+
+  it('answers a query the same before its key is indexed as after', () => {
+    for (const near of [[], [padQuery([0, 0, 0, 1, 1, 1])]]) {
+      const w = world(11);
+      const first = snapBoxes(w, [], near);
+      expect(snapBoxes(w, [], near)).toEqual(first);
+      expect(snapBoxes(w, [], near)).toEqual(first);
+    }
+    // With no query box, only the boxes the index cannot hold, which every query reads.
+    expect(snapBoxes(world(11), [], []).every((b) => !boxIndexable(b))).toBe(true);
+  });
 
   it('rebuilds after a scene change, and reads the change', () => {
     const w = world(9);

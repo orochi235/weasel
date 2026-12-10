@@ -1,6 +1,6 @@
 import type { SnapMark } from '@weasel-js/core/engine';
 import type { Vec3 } from '@weasel-js/geom/3d';
-import { projectPoint, type Viewport3d } from '../project';
+import { projectDrawn, projectSegment, type Viewport3d } from '../project';
 import type { Point } from '@weasel-js/geom';
 
 /** A snap mark's segment on screen: a line, a gap, or a distance. */
@@ -22,8 +22,9 @@ export interface ScreenPoint {
 
 /**
  * The marks a 3D snap session draws, in the viewport's screen space, for a
- * host to draw through its own renderer. A mark with any point that does not
- * project — behind the camera — is dropped whole.
+ * host to draw through its own renderer. A line is clipped to the part of it
+ * between the near and far planes, as a box's edges are; a point mark, or a
+ * line, with nothing there is dropped.
  */
 export function projectSnapMarks(
   marks: readonly SnapMark<Vec3>[], viewport: Viewport3d,
@@ -32,7 +33,7 @@ export function projectSnapMarks(
   const points: ScreenPoint[] = [];
   for (const m of marks) {
     if (m.kind === 'point') {
-      const at = projectPoint(m.at, viewport);
+      const at = projectDrawn(m.at, viewport);
       if (at) {
         points.push({
           at, glyph: m.glyph,
@@ -42,11 +43,10 @@ export function projectSnapMarks(
       }
       continue;
     }
-    const from = projectPoint(m.from, viewport);
-    const to = projectPoint(m.to, viewport);
-    if (!from || !to) continue;
+    const seg = projectSegment(m.from, m.to, viewport);
+    if (!seg) continue;
     lines.push({
-      from, to,
+      ...seg,
       ...('value' in m ? { value: m.value } : {}),
       ...(m.color ? { color: m.color } : {}),
     });

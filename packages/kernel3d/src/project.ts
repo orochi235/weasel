@@ -6,7 +6,7 @@
 
 import { intersectRayPlane, pointOnRay, transformPoint4, type Ray, type Vec3 } from '@weasel-js/geom/3d';
 import { cameraViewProjection, type Camera3d } from './camera';
-import { ndcToScreen, rayThroughScreenPoint, type ScreenRect } from './screen';
+import { clipAt, depthSpan, inDepth, ndcToScreen, rayThroughScreenPoint, type Clip, type ScreenRect } from './screen';
 import type { Point } from '@weasel-js/geom';
 
 /** The camera and the pane it draws into; `width`/`height` are the pane's
@@ -65,12 +65,42 @@ export function castOntoPlane(viewport: Viewport3d, point: Point, normal: Vec3, 
 }
 
 /** Where `p` draws in the viewport, or null when it is behind the near plane,
- *  the pane has no area, or it projects to nothing finite. */
+ *  the pane has no area, or it projects to nothing finite. A point past the far
+ *  plane still projects; `projectDrawn` leaves it out. */
 export function projectPoint(p: Vec3, viewport: Viewport3d): Point | null {
   if (!(viewport.width > 0 && viewport.height > 0)) return null;
-  const [x, y, z, w] = transformPoint4(viewProjectionOf(viewport), p);
+  const clip = transformPoint4(viewProjectionOf(viewport), p);
   // GL's near plane is z = -w. A NaN depth, as planes with no depth between them give, draws nowhere.
-  if (!(w > 0) || !(z >= -w)) return null;
-  const screen = ndcToScreen({ x: x / w, y: y / w }, rectOf(viewport));
+  return clip[2] >= -clip[3] ? clipToScreen(clip, rectOf(viewport)) : null;
+}
+
+/** Where `p` draws in the viewport when the camera draws it at all: as `projectPoint`, and null past the far plane
+ *  too, as `projectAabbToScreen` and `projectSegment` clip. */
+export function projectDrawn(p: Vec3, viewport: Viewport3d): Point | null {
+  if (!(viewport.width > 0 && viewport.height > 0)) return null;
+  const clip = transformPoint4(viewProjectionOf(viewport), p);
+  return inDepth(clip) ? clipToScreen(clip, rectOf(viewport)) : null;
+}
+
+/** The part of the segment `a`→`b` the camera draws, on screen: clipped at the
+ *  near and far planes, as `projectAabbToScreen` clips a box's edges. `null`
+ *  when none of it lies between them or the pane has no area. */
+export function projectSegment(a: Vec3, b: Vec3, viewport: Viewport3d): { from: Point; to: Point } | null {
+  if (!(viewport.width > 0 && viewport.height > 0)) return null;
+  const vp = viewProjectionOf(viewport);
+  const ca = transformPoint4(vp, a);
+  const cb = transformPoint4(vp, b);
+  const span = depthSpan(ca, cb);
+  if (!span) return null;
+  const rect = rectOf(viewport);
+  const from = clipToScreen(clipAt(ca, cb, span[0]), rect);
+  const to = clipToScreen(clipAt(ca, cb, span[1]), rect);
+  return from && to ? { from, to } : null;
+}
+
+/** Where a clip-space point already between the planes draws in `rect`, or null when that is not finite. */
+function clipToScreen([x, y, , w]: Clip, rect: ScreenRect): Point | null {
+  if (!(w > 0)) return null;
+  const screen = ndcToScreen({ x: x / w, y: y / w }, rect);
   return Number.isFinite(screen.x) && Number.isFinite(screen.y) ? screen : null;
 }
