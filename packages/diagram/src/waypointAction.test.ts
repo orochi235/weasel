@@ -279,6 +279,15 @@ describe('createRemoveWaypointAction', () => {
     expect(enabledAt('ab', 230, 100, [{ x: 200, y: 100 }])).not.toBe(true);
   });
 
+  it('hits a waypoint within its handle on screen along each axis, under non-uniform zoom', () => {
+    const view = { get: () => ({ x: 0, y: 0, scale: { x: 4, y: 1 } }) };
+    const enabledAt = (x: number, y: number) =>
+      createRemoveWaypointAction<Rect>({ participants: participants([{ x: 200, y: 100 }]), selected: () => ['ab'] })
+        .enabled!({ view } as never, { x, y });
+    expect(enabledAt(200, 103)).toBe(true);
+    expect(enabledAt(203, 100)).not.toBe(true);
+  });
+
   it('leaves a locked or hidden edge\'s waypoints alone, as its layer draws no handles there', () => {
     const at = { x: 200, y: 100 };
     const gated = (gate: { locked?: boolean; hidden?: boolean }) => () =>
