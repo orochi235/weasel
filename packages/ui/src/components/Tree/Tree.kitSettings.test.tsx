@@ -84,6 +84,7 @@ describe('Tree kit settings', () => {
       const tree = screen.getByRole('tree');
       tree.setPointerCapture = vi.fn();
       tree.releasePointerCapture = vi.fn();
+      tree.getBoundingClientRect = () => ({ top: 0, height: 4 * ROW, left: 0, width: 200, bottom: 4 * ROW, right: 200, x: 0, y: 0 }) as DOMRect;
       tree.querySelectorAll<HTMLElement>('[role="treeitem"]').forEach((li, i) => {
         Object.defineProperty(li.firstElementChild, 'getBoundingClientRect', {
           configurable: true,
