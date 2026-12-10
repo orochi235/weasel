@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Instrument } from '../instrument/types';
 import { createLabStore } from '../state/store';
 import { TRIAL_EDIT_OP, type TrialEditArgs, trialEditOf, trialEditOp } from './trialEditOp';
@@ -12,8 +12,8 @@ const counter: Instrument = {
 };
 
 /** A store whose trial `t` was read with one saved undo step. */
-function storeReadWithHistory() {
-  const store = createLabStore({ instruments: [counter] });
+function storeReadWithHistory(instrument: Instrument = counter) {
+  const store = createLabStore({ instruments: [instrument] });
   store
     .getState()
     .addTrial({ id: 't', instrumentName: 'Counter', config: {}, state: { n: 0 }, view: null });
@@ -38,5 +38,23 @@ describe('useRestoredHistory', () => {
     expect(store.getState().trials[0]?.history).toBeUndefined();
     rerender({ enabled: true });
     expect(store.getState().trials[0]?.history?.canUndo()).toBe(true);
+  });
+
+  it('leaves the trial running with no history where a saved step cannot be decoded', () => {
+    const store = storeReadWithHistory({
+      ...counter,
+      deserialize: () => {
+        throw new Error('an older state');
+      },
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const rebuild = (name: string, args: unknown) =>
+      name === TRIAL_EDIT_OP ? trialEditOp(args as TrialEditArgs, store, 't') : null;
+    renderHook(() =>
+      useRestoredHistory({ store, trialId: 't', enabled: true, maxDepth: 50, rebuild }),
+    );
+    expect(store.getState().trials[0]?.history).toBeUndefined();
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
   });
 });

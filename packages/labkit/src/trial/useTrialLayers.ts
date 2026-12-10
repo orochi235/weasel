@@ -69,21 +69,23 @@ export function useTrialLayers({
     }));
   }, [instrument.canvas, state, config, over, shown, layerOrder, clock]);
 
-  // In the order the canvas draws them, with the always-on layers pinned
-  // below the rest, where a drag cannot reach past them.
+  // In the order the canvas draws them, an always-on layer in its own place: the list marks it fixed, a wall no
+  // drag crosses, so a reorder never moves it in the canvas.
   const layerItems: LayerListItem[] = useMemo(() => {
-    const ordered = layerOrder ? inListedOrder(layerDescriptors, layerOrder) : layerDescriptors;
-    const pinnedLast = [
-      ...ordered.filter((l) => !l.alwaysOn),
-      ...ordered.filter((l) => l.alwaysOn),
-    ];
-    return pinnedLast.map((l) => ({
+    const drawn = instrument.canvas
+      ? inListedOrder(
+          layerDescriptors,
+          instrument.canvas.layers.map((l) => l.id),
+        )
+      : layerDescriptors;
+    const ordered = layerOrder ? inListedOrder(drawn, layerOrder) : drawn;
+    return ordered.map((l) => ({
       id: l.id,
       label: l.label,
       fixed: l.alwaysOn === true,
       visible: shown(l.id),
     }));
-  }, [layerDescriptors, layerOrder, shown]);
+  }, [instrument.canvas, layerDescriptors, layerOrder, shown]);
 
   return { visibleLayers, canvasLayers, layerDescriptors, layerItems };
 }

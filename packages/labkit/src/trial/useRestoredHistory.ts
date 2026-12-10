@@ -23,6 +23,20 @@ export function trialUndoHistory(maxDepth: number, rebuildOp?: RebuildTrialOp): 
 /** Saved histories already restored, or set aside for a live one: each is restored once. */
 const restored = new WeakSet<object>();
 
+/** What `restore` answers, or undefined with a warning where the saved history cannot be rebuilt, which leaves the
+ *  trial running with none rather than taking it down. */
+function restoreOrWarn<T>(trialId: string, restore: () => T): T | undefined {
+  try {
+    return restore();
+  } catch (error) {
+    console.warn(
+      `[labkit] trial "${trialId}": its saved undo could not be restored; leaving it out`,
+      error,
+    );
+    return undefined;
+  }
+}
+
 /**
  * Restores the undo history trial `trialId`'s record was read with, once per
  * read: when the lab loads, and when another tab writes the trial. Its entries
@@ -44,9 +58,13 @@ export function useRestoredHistory(args: {
     const record = store.getState().trials.find((t) => t.id === trialId);
     if (!record || record.history) return;
     const serializer = ownAt(store.getState().instrumentHooks().serializers, record.instrumentName);
-    const data = restorableTrialHistory(saved, serializer);
     const history = trialUndoHistory(maxDepth, rebuild);
-    history.restore(data);
+    const data = restoreOrWarn(trialId, () => {
+      const decoded = restorableTrialHistory(saved, serializer);
+      history.restore(decoded);
+      return decoded;
+    });
+    if (!data) return;
     seedEditStamp(latestStamp(data));
     store.getState().setTrialHistory(trialId, history);
   }, [saved, store, trialId, enabled, maxDepth, rebuild]);
@@ -69,7 +87,8 @@ export function useHeldOwnHistory(args: {
     () =>
       source
         ? holdOwnUndo(store, trialId, source, (data) => {
-            if (typeof data === 'object' && data !== null) source.restore?.(data, rebuild);
+            if (typeof data === 'object' && data !== null)
+              restoreOwn(trialId, source, data, rebuild);
           })
         : undefined,
     [store, trialId, source, rebuild],
@@ -78,6 +97,20 @@ export function useHeldOwnHistory(args: {
     if (!source?.restore || typeof saved !== 'object' || saved === null) return;
     if (restored.has(saved)) return;
     restored.add(saved);
-    restoringOwnUndo(() => source.restore?.(saved, rebuild));
-  }, [source, saved, rebuild]);
+    restoringOwnUndo(() => restoreOwn(trialId, source, saved, rebuild));
+  }, [source, saved, rebuild, trialId]);
+}
+
+/** Restores `data` into `source`, leaving it empty where that fails part way. */
+function restoreOwn(
+  trialId: string,
+  source: TrialHistorySource,
+  data: object,
+  rebuild: RebuildTrialOp,
+): void {
+  const done = restoreOrWarn(trialId, () => {
+    source.restore?.(data, rebuild);
+    return true;
+  });
+  if (!done) source.clear?.();
 }

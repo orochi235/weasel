@@ -42,8 +42,8 @@ function Portalled({
   );
 }
 
-/** Renders a torn-out section's body into the workspace panel holding it. The
- *  body stays mounted in the trial's React tree — only its DOM moves — so it
+/** Renders a torn-out section into the workspace panel holding it. Its body
+ *  stays mounted where `useSectionBodies` keeps it — only its DOM moves — so it
  *  keeps the trial's context and its own state across an undock. */
 export function UndockedSections({ trialId, sections, onDock }: UndockedSectionsProps) {
   if (sections.length === 0) return null;

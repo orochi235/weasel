@@ -4,9 +4,9 @@ import type { UndoBindings } from './TrialChrome';
 import type { TrialHistorySource } from './trialHistory';
 
 interface MarkHistory {
-  /** Whether the marks have a step to take each way. */
+  /** Whether the marks had a step to take each way when the trial last rendered. */
   moves: { undo: boolean; redo: boolean };
-  store: Pick<AnnotationsApi, 'undo' | 'redo' | 'undoStamp' | 'redoStamp'>;
+  store: Pick<AnnotationsApi, 'canUndo' | 'canRedo' | 'undo' | 'redo' | 'undoStamp' | 'redoStamp'>;
 }
 
 /** What steps a trial's state and settings, and when its next step each way was recorded. */
@@ -74,7 +74,7 @@ export function trialUndoBindings(args: {
   const steps = trialSteps(declaresUndo, own, snapshots);
   /** Whether the marks take the next step `dir`, rather than `steps`. */
   const marksFirst = (dir: 'undo' | 'redo'): boolean => {
-    if (!marks?.moves[dir]) return false;
+    if (!marks || !(dir === 'undo' ? marks.store.canUndo() : marks.store.canRedo())) return false;
     if (!(dir === 'undo' ? steps?.canUndo() : steps?.canRedo())) return true;
     const mark = dir === 'undo' ? marks.store.undoStamp() : marks.store.redoStamp();
     const step = dir === 'undo' ? steps?.undoStamp() : steps?.redoStamp();

@@ -10,7 +10,8 @@ const NO_JOB: JobCapability = { run: async function* () {}, onItem: (_i, st) => 
  * Trial `trialId`'s job, or undefined where its instrument declares none. A
  * Reset or a snapshot loaded over the trial drops the run in flight at once,
  * before it folds another item into the state that replaced its own, and an
- * `auto` job runs again on the new state.
+ * `auto` job runs again on the new state. A change of capability does the
+ * same: the run in flight belongs to the producer it replaces.
  */
 export function useTrialJob(args: {
   store: LabStore;
@@ -21,6 +22,11 @@ export function useTrialJob(args: {
 }): JobHandle | undefined {
   const { store, trialId, capability, config, state } = args;
   const [epoch, setEpoch] = useState(0);
+  const [ran, setRan] = useState(capability);
+  if (ran !== capability) {
+    setRan(capability);
+    setEpoch((n) => n + 1);
+  }
   // Hooks cannot be conditional, so a trial without the capability still calls
   // this — with a runner that yields nothing and is never started.
   const job = useJob({

@@ -178,6 +178,8 @@ describe('trialUndoBindings', () => {
     const marks = {
       moves: { undo: true, redo: false },
       store: {
+        canUndo: () => true,
+        canRedo: () => false,
         undo: vi.fn(() => true),
         redo: vi.fn(),
         undoStamp: () => 1,
@@ -201,6 +203,8 @@ describe('trialUndoBindings', () => {
     const marks = {
       moves: { undo: true, redo: false },
       store: {
+        canUndo: () => true,
+        canRedo: () => false,
         undo: vi.fn(() => true),
         redo: vi.fn(),
         undoStamp: () => 1,
@@ -220,5 +224,43 @@ describe('trialUndoBindings', () => {
     trialUndoBindings({ declaresUndo: true, marks, own, snapshots: undefined })?.undo();
     expect(own.undo).toHaveBeenCalledOnce();
     expect(marks.store.undo).not.toHaveBeenCalled();
+  });
+
+  it('steps a mark made or undone since the bindings were built', () => {
+    let markUndo = false;
+    let markRedo = false;
+    const marks = {
+      moves: { undo: false, redo: false },
+      store: {
+        canUndo: () => markUndo,
+        canRedo: () => markRedo,
+        undo: vi.fn(() => {
+          markUndo = false;
+          markRedo = true;
+          return true;
+        }),
+        redo: vi.fn(() => true),
+        undoStamp: () => (markUndo ? 3 : undefined),
+        redoStamp: () => (markRedo ? 3 : undefined),
+      },
+    };
+    const own = {
+      canUndo: () => true,
+      canRedo: () => true,
+      undo: vi.fn(),
+      redo: vi.fn(),
+      undoStamp: () => 2,
+      redoStamp: () => 4,
+      subscribe: () => () => {},
+      record: vi.fn(),
+    };
+    const bindings = trialUndoBindings({ declaresUndo: true, marks, own, snapshots: undefined });
+    markUndo = true;
+    bindings?.undo();
+    bindings?.redo();
+    expect(marks.store.undo).toHaveBeenCalledOnce();
+    expect(marks.store.redo).toHaveBeenCalledOnce();
+    expect(own.undo).not.toHaveBeenCalled();
+    expect(own.redo).not.toHaveBeenCalled();
   });
 });

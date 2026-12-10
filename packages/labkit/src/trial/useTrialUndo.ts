@@ -34,31 +34,53 @@ export function useTrialUndo(args: {
   );
 }
 
-type Marks = Pick<AnnotationsApi, 'subscribe' | 'undoStamp' | 'dropRedo'>;
+type Marks = Pick<AnnotationsApi, 'subscribe' | 'undoStamp' | 'redoStamp' | 'dropRedo'>;
+
+/** The stamps a history last showed on top of its undo and its redo stacks. */
+interface Tops {
+  undo: number | undefined;
+  redo: number | undefined;
+}
+
+const NO_TOPS: Tops = { undo: undefined, redo: undefined };
+
+/** Whether a history moving from `was` to `now` made a new change, rather than an undo, a redo, or a restore of
+ *  steps no later than `restored`. */
+function isNewChange(was: Tops, now: Tops, restored: number): boolean {
+  if (now.undo === undefined || now.undo === was.undo || now.undo <= restored) return false;
+  // A redo brings the step it showed on its redo stack back on top.
+  if (now.undo === was.redo) return false;
+  // An undo moves its old top onto redo, leaving an older step on top.
+  return !(was.undo !== undefined && now.redo === was.undo && now.undo < was.undo);
+}
 
 /**
  * Keeps a trial's two undo histories one order: a new change on the marks
  * drops what `steps` could redo, and one on `steps` drops what the marks
- * could. A change is new when the step it leaves on top is stamped later than
- * any either side has shown, and later than any a restored history held; an
- * undo or a redo only brings back older stamps, and a reload only restores them.
- * A history that cannot stamp its steps is never seen changing, and one that
- * cannot drop its redo keeps it. `steps` should keep its identity across
- * renders; a new one is checked as it arrives, since the trial's snapshots
- * only exist once its first change has made them.
+ * could. A change is told from an undo or a redo by what each side's stacks
+ * showed before it, never by its stamp against the other side's, since an
+ * instrument history stamps whole milliseconds; a step no later than a restored
+ * history held is a reload, not a change. A history that cannot stamp its
+ * steps is never seen changing, and one that cannot drop its redo keeps it.
+ * `steps` should keep its identity across renders; a new one is checked as it
+ * arrives, since the trial's snapshots only exist once its first change has
+ * made them.
  */
 function useCrossRedo(marks: Marks | null, steps: Steps | undefined): void {
-  const high = useRef(Number.NEGATIVE_INFINITY);
+  const seen = useRef(new WeakMap<object, Tops>());
   useEffect(() => {
     if (!marks || !steps) return;
     const check = (): void => {
-      const mark = marks.undoStamp();
-      const step = steps.undoStamp();
-      const before = high.current;
-      high.current = Math.max(before, mark ?? before, step ?? before);
-      const floor = Math.max(before, restoredEditStamp());
-      if (mark !== undefined && mark > floor) steps.dropRedo();
-      if (step !== undefined && step > floor) marks.dropRedo();
+      const restored = restoredEditStamp();
+      const tops = (h: Marks | Steps): Tops => ({ undo: h.undoStamp(), redo: h.redoStamp() });
+      const mark = tops(marks);
+      const step = tops(steps);
+      const newMark = isNewChange(seen.current.get(marks) ?? NO_TOPS, mark, restored);
+      const newStep = isNewChange(seen.current.get(steps) ?? NO_TOPS, step, restored);
+      seen.current.set(marks, mark);
+      seen.current.set(steps, step);
+      if (newMark) steps.dropRedo();
+      if (newStep) marks.dropRedo();
     };
     const offMarks = marks.subscribe(check);
     const offSteps = steps.subscribe(check);

@@ -246,6 +246,40 @@ describe('a config written as auto', () => {
     expect(screen.getByText('18')).toBeInTheDocument();
   });
 
+  it('pins the auto values under a group written with the values it stores', async () => {
+    const instrument = defineInstrument({
+      name: 'Grouped',
+      config: f.schema({
+        layout: f.group({
+          width: f.number(432),
+          gap: f
+            .number(12)
+            .initial(AUTO)
+            .auto((c) => ((c.layout as { width: number }).width as number) / 24),
+        }),
+      }),
+      initialState: () => ({}),
+      chrome: [
+        {
+          id: 'pin-layout',
+          region: 'toolbar' as const,
+          render: (ctx) => (
+            <button type="button" onClick={() => ctx.setConfig('layout', { width: 432, gap: 12 })}>
+              pin layout
+            </button>
+          ),
+        },
+      ],
+      render: (ctx) => (
+        <output>{`gap ${(ctx.config as { layout: { gap: number } }).layout.gap}`}</output>
+      ),
+    });
+    await renderSettled(<Lab instruments={[instrument]} />, { wrapper: withIcons });
+    expect(screen.getByText('gap 18')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('pin layout'));
+    expect(screen.getByText('gap 12')).toBeInTheDocument();
+  });
+
   it("shows the trial's unpinned path in the settings panel", async () => {
     const instrument = defineInstrument({
       name: 'Ghosted',

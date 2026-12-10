@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AUTO } from '../config/auto';
 import type { Instrument } from '../instrument/types';
+import type { TrialTool } from '../tools/types';
 import { emptyDocument } from './document';
 import { createLabStore } from './store';
 import type { CreateLabStoreOptions, LabDocument } from './types';
@@ -411,6 +412,18 @@ describe('setInstruments', () => {
     expect(store.getState().trials[0]?.config).toEqual({ size: 4, color: 'red' });
     expect(store.getState().trials[1]).toBe(untouched);
     expect(store.getState().instruments).toEqual([grown, other]);
+  });
+
+  it('drops a trial tool the replaced instrument no longer declares', () => {
+    const tool = (id: string): TrialTool => ({ id, label: id, icon: id as TrialTool['icon'] });
+    const tooled = { ...small, tools: { tools: [tool('pen'), tool('box')] } } as Instrument;
+    const store = createLabStore({ instruments: [tooled] });
+    store.getState().addTrial(trial('a', 'Grid', { size: 4 }));
+    store.getState().setTrialTool('a', 'box');
+    store
+      .getState()
+      .setInstruments([{ ...tooled, tools: { tools: [tool('pen')], initial: 'pen' } }]);
+    expect(store.getState().trials[0]?.activeToolId).toBeUndefined();
   });
 
   it('serializes an instrument added after the store was built', () => {

@@ -52,7 +52,7 @@ export function useTrialContributions({
   sidebar,
 }: TrialContributionSources): { offered: TrialContribution[]; shown: TrialContribution[] } {
   const floating = sidebar === 'float';
-  const offered = useMemo(() => {
+  return useMemo(() => {
     refuseTransientIds([
       instrument.tools?.tools ?? [],
       instrument.chrome ?? [],
@@ -70,14 +70,15 @@ export function useTrialContributions({
       suppress ?? [],
       TRANSIENT_BUILTINS,
     );
-    // Nothing to float, nothing to open.
-    return kept.some((c) => c.region === 'sidebar')
-      ? kept
-      : kept.filter((c) => c.id !== FLOAT_TOGGLE_ID);
-  }, [floating, instrument, ctx, trialChrome, chrome, suppress, renderers, marks]);
-  const shown = useMemo(
-    () => suppressContributions(offered, hide ?? [], TRANSIENT_BUILTINS, 'hide'),
-    [offered, hide],
-  );
-  return { offered, shown };
+    const drawn = suppressContributions(kept, hide ?? [], TRANSIENT_BUILTINS, 'hide');
+    // Nothing the float panel would hold, nothing to open: every section hidden or torn out.
+    if (drawn.some((c) => isFloated(c, ctx))) return { offered: kept, shown: drawn };
+    const toggleless = (list: TrialContribution[]) => list.filter((c) => c.id !== FLOAT_TOGGLE_ID);
+    return { offered: toggleless(kept), shown: toggleless(drawn) };
+  }, [floating, instrument, ctx, trialChrome, chrome, suppress, hide, renderers, marks]);
+}
+
+/** Whether the float panel holds `c`: a sidebar contribution not torn out into the workspace. */
+function isFloated(c: TrialContribution, ctx: TrialChromeContext): boolean {
+  return c.region === 'sidebar' && (c.render !== undefined || !ctx.undockedPanels.includes(c.id));
 }

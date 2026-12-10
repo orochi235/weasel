@@ -86,6 +86,13 @@ describe('a floating trial sidebar', () => {
     expect(screen.queryByRole('button', { name: 'Trial settings' })).toBeNull();
   });
 
+  it('offers no toggle once every section is hidden', async () => {
+    await renderSettled(<Lab instruments={[Gridded]} sidebar="float" hide={['settings']} />, {
+      wrapper: withIcons,
+    });
+    expect(screen.queryByRole('button', { name: 'Trial settings' })).toBeNull();
+  });
+
   it('docks the sidebar by default, with no toggle, and suppressing the toggle there is no error', async () => {
     await renderSettled(<Lab instruments={[Gridded]} suppress={['panel']} />, {
       wrapper: withIcons,

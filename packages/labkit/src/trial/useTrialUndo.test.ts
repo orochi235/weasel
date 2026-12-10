@@ -55,4 +55,60 @@ describe('useTrialUndo', () => {
     expect(marks.dropRedo).toHaveBeenCalledTimes(1);
     expect(steps.dropRedo).not.toHaveBeenCalled();
   });
+
+  it("drops an undone mark's redo for an instrument edit stamped in the same millisecond", () => {
+    const listeners = new Set<() => void>();
+    const tops = { mark: undefined as number | undefined, redo: undefined as number | undefined };
+    const step = { undo: undefined as number | undefined };
+    const emit = () => {
+      for (const l of listeners) l();
+    };
+    const subscribe = (l: () => void) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    };
+    const store = {
+      undoStamp: () => tops.mark,
+      redoStamp: () => tops.redo,
+      dropRedo: vi.fn(),
+      subscribe,
+      undo: () => true,
+      redo: () => true,
+    };
+    const own = {
+      canUndo: () => step.undo !== undefined,
+      canRedo: () => false,
+      undo: () => undefined,
+      redo: () => undefined,
+      undoStamp: () => step.undo,
+      redoStamp: () => undefined,
+      dropRedo: vi.fn(),
+      subscribe,
+      record: () => undefined,
+    } as TrialHistorySource;
+    renderHook(() =>
+      useTrialUndo({
+        declaresUndo: true,
+        marks: { moves: { undo: false, redo: false }, store: store as unknown as AnnotationsApi },
+        own,
+        snapshots: undefined,
+      }),
+    );
+    const ms = Math.floor(editStamp()) + 5;
+    act(() => {
+      tops.mark = ms + 0.001;
+      emit();
+    });
+    act(() => {
+      tops.redo = tops.mark;
+      tops.mark = undefined;
+      emit();
+    });
+    expect(store.dropRedo).not.toHaveBeenCalled();
+    act(() => {
+      step.undo = ms;
+      emit();
+    });
+    expect(store.dropRedo).toHaveBeenCalledTimes(1);
+  });
 });
