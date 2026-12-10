@@ -189,6 +189,15 @@ describe('usePenTool', () => {
       expect(p.scratch.current!.anchors).toHaveLength(3);
     });
 
+    it('a drag-join whose target is deleted before the release keeps the draft instead', () => {
+      const p = setup({ paths: { b: poly('M 0 0 L 100 0') } });
+      p.click(-100, 0);
+      p.drag({ x: 1, y: 0 }, { x: 30, y: 30 }, {}, [], () => { delete p.scene.b; });
+      expect(p.applyOps).not.toHaveBeenCalled();
+      expect(p.scratch.current!.anchors.map((a) => [a.x, a.y])).toEqual([[-100, 0], [0, 0]]);
+      expect(p.scratch.current!.anchors[1].outHandle).toEqual({ x: 30, y: 30 });
+    });
+
     it('a continued path whose edit cannot be finished joins nothing and deletes nothing', () => {
       const p = setup({ paths: { a: poly('M 0 0 L 100 0'), b: poly('M 300 0 L 400 0') } });
       p.editOps.mockReturnValue([]);

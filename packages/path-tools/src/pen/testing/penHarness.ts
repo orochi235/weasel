@@ -210,14 +210,18 @@ export function setup(over: {
       fire('pen.finishOpen', { press: { x, y }, viaDoubleClick: true });
     },
 
-    /** A drag from `from` to `to`, with optional intermediate moves. */
-    drag(from: { x: number; y: number }, to: { x: number; y: number }, mods: Partial<ModifierState> = {}, vias: Array<{ x: number; y: number }> = []) {
+    /** A drag from `from` to `to`, with optional intermediate moves, and `beforeEnd` run just before the release. */
+    drag(
+      from: { x: number; y: number }, to: { x: number; y: number }, mods: Partial<ModifierState> = {},
+      vias: Array<{ x: number; y: number }> = [], beforeEnd?: () => void,
+    ) {
       const action = actionOf('pen.dragHandle');
       const invoker = action.invoker;
       if (invoker?.timing !== 'ongoing') throw new Error('pen.dragHandle is not ongoing');
       let handle!: OngoingHandle;
       act(() => { handle = invoker.start(ctx(from, mods, from))!; });
       for (const via of vias) act(() => { handle.onMove?.({ ...ctx(via, mods, from), deps: {} as ActionDeps }); });
+      beforeEnd?.();
       // The dispatcher ends a gesture with no deps (`gestureRun.ts`'s `endGesture`).
       act(() => { handle.onEnd?.({ ...ctx(to, mods, from), deps: {} as ActionDeps }, 'commit'); });
     },

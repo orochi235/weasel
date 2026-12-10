@@ -45,16 +45,20 @@ export function commitJoin(
   const { anchors: added, closed: addedClosed } = pathToAnchors(buildPath([...s.finishedSubpaths, current], null));
 
   const cont = s.continuing;
+  const sameNode = cont?.id === hit.id;
+  const otherPath = edit.getEditablePath(hit.id) as PolygonPath | null;
   const otherPlane = cont?.id === hit.id ? cont.plane : penPathPlane(deps, hit.id);
-  const otherSet = pathToAnchors(mapPenPath(edit.getEditablePath(hit.id) as PolygonPath, otherPlane, null));
-  const tail = hit.end === 'last' ? reverseAnchors(otherSet.anchors[hit.sub]) : otherSet.anchors[hit.sub];
+  const otherSet = otherPath && pathToAnchors(mapPenPath(otherPath, otherPlane, null));
+  const target = otherSet?.anchors[hit.sub];
+  // `hit` was found at the press: by the release its node may be gone, or its subpath gone or closed.
+  if (!otherSet || !target || otherSet.closed[hit.sub] || (!sameNode && !scene?.get(hit.id as never))) return false;
+  const tail = hit.end === 'last' ? reverseAnchors(target) : target;
   const joined = added[added.length - 1];
   const joint = joined[joined.length - 1];
   const out = current.anchors[current.anchors.length - 1].outHandle ?? tail[0].outHandle;
   if (out) joint.outHandle = { ...out };
   joined.push(...tail.slice(1));
 
-  const sameNode = cont?.id === hit.id;
   const rest = sameNode ? { anchors: [], closed: [] } : {
     anchors: otherSet.anchors.filter((_, i) => i !== hit.sub),
     closed: otherSet.closed.filter((_, i) => i !== hit.sub),
