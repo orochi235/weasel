@@ -28,16 +28,17 @@ export function joinable(s: PenScratch, deps: ActionDeps, hit: PathAnchorHit | n
  *  on: the other subpath's anchors follow on from it, turned around when
  *  `hit` is its last anchor, and its node is deleted. The path being drawn
  *  keeps its identity — a continued node keeps its id and style, and a new
- *  path is minted the way any pen path is. One op batch, so one undo. */
+ *  path is minted the way any pen path is. One op batch, so one undo.
+ *  Returns whether the join committed; one refused leaves the draft as it was. */
 export function commitJoin(
   s: PenScratch,
   deps: ActionDeps,
   hit: PathAnchorHit,
   settings: PenCommitSettings,
-): void {
+): boolean {
   refreshContinuation(s, deps);
   // The node it continued changed past rebuilding on, and nothing can mint the joined path.
-  if (!s.continuing && !deps.insert?.build) { commitPen(s, deps, settings); return; }
+  if (!s.continuing && !deps.insert?.build) { commitPen(s, deps, settings); return true; }
   const edit = deps.editAnchors!;
   const scene = deps.scene;
   const current = s.current!;
@@ -82,7 +83,7 @@ export function commitJoin(
     const closed = [...addedClosed, ...rest.closed];
     const { path, closed: anyClosed } = insertedPathFor(anchorsToPath([...added, ...rest.anchors], closed), closed);
     const built = deps.insert!.build!(boundsOfPath(path), { kind: 'path', path, closed: anyClosed, style: penOptionValues(settings.toolOptions, deps).style });
-    if (built === null) return;
+    if (built === null) return false;
     ops.push(...built.ops);
     keptId = built.id;
     made = built;
@@ -90,8 +91,8 @@ export function commitJoin(
   if (!sameNode) ops.push(coreOps.delete({ node: scene!.get(hit.id as never) as { id: string } }));
 
   const commit = () => commitOps(deps, ops, label, settings.autoSelect ? { select: [keptId] } : {});
-  if (made?.batch && scene) scene.batch(label, commit, made.batch);
-  else commit();
+  if (!(made?.batch && scene ? scene.batch(label, commit, made.batch) : commit())) return false;
   made?.inserted?.();
   resetScratch(s);
+  return true;
 }

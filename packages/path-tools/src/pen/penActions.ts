@@ -95,8 +95,9 @@ function createPlaceAnchorAction(env: PenActionEnv): Action {
         const join = joinable(scratch, deps, hit);
         scratch.current ??= startSubpath(scratch);
         scratch.current.anchors.push({ x: wx, y: wy });
-        if (join) { commitJoin(scratch, deps, hit, env.settings()); scratch.justClosed = true; }
-        recordPress(scratch, join ? 'joined' : 'appended');
+        const joined = join && commitJoin(scratch, deps, hit, env.settings());
+        if (joined) scratch.justClosed = true;
+        recordPress(scratch, joined ? 'joined' : 'appended');
         trail.update(deps);
       },
     },

@@ -188,6 +188,24 @@ describe('usePenTool', () => {
       expect(p.scene.b).toBeDefined();
       expect(p.scratch.current!.anchors).toHaveLength(3);
     });
+
+    it('a join the scene refuses keeps the draft and reports no insertion', () => {
+      const b = poly('M 0 0 L 100 0 L 100 100');
+      const inserted = vi.fn();
+      const build = vi.fn(() => ({ id: 'n1', ops: [{ apply: () => {}, invert: () => {} }], batch: {}, inserted }));
+      const scene = {
+        get: (id: string) => (id === 'b' ? { id, kind: 'mark', parent: null, data: { path: b } } : undefined),
+        batch: (_label: string, fn: () => unknown) => fn(),
+        applyBatch: vi.fn(() => false),
+      };
+      const p = setup({ paths: { b }, deps: { scene, applyOps: undefined, insert: { commit: vi.fn(), build } } });
+      p.click(0, 200);
+      p.click(0, 100);
+      p.click(1, 1);
+      expect(scene.applyBatch).toHaveBeenCalledOnce();
+      expect(inserted).not.toHaveBeenCalled();
+      expect(p.scratch.current!.anchors.map((a) => [a.x, a.y])).toEqual([[0, 200], [0, 100], [0, 0]]);
+    });
   });
 
   describe('joining against a real scene', () => {
