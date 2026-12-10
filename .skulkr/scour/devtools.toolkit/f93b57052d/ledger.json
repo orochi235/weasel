@@ -1,0 +1,63 @@
+{
+ "area": "devtools.toolkit",
+ "commit": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
+ "files": [
+  "packages/devtools/src/toolkit/ActionTable.module.css",
+  "packages/devtools/src/toolkit/ActionTable.stories.tsx",
+  "packages/devtools/src/toolkit/ActionTable.tsx",
+  "packages/devtools/src/toolkit/ConflictTable.stories.tsx",
+  "packages/devtools/src/toolkit/ConflictTable.tsx",
+  "packages/devtools/src/toolkit/ResolutionControls.tsx",
+  "packages/devtools/src/toolkit/ResolutionView.module.css",
+  "packages/devtools/src/toolkit/ResolutionView.stories.tsx",
+  "packages/devtools/src/toolkit/ResolutionView.tsx",
+  "packages/devtools/src/toolkit/RouteTable.stories.tsx",
+  "packages/devtools/src/toolkit/RouteTable.tsx",
+  "packages/devtools/src/toolkit/ToolTable.stories.tsx",
+  "packages/devtools/src/toolkit/ToolTable.tsx",
+  "packages/devtools/src/toolkit/gridCells.tsx",
+  "packages/devtools/src/toolkit/resolutionInput.ts",
+  "packages/devtools/src/toolkit/tables.module.css",
+  "packages/devtools/src/toolkit/toolkit.fixtures.ts",
+  "packages/devtools/src/toolkit/useToolReflection.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.136249,
+   "minutes": 0.14316666666666666,
+   "at": "2026-12-05T00:27:31.541Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Repeated-key numeric suffix can collide with a literal key, giving two distinct rows the same row ID",
+   "where": "packages/devtools/src/toolkit/gridCells.tsx:20",
+   "severity": "low",
+   "scenario": "Input keys include a repeated key and a literal key equal to that key plus the generated suffix; both rows get the same row ID in the grid",
+   "fix": [
+    "packages/devtools/src/toolkit/gridCells.tsx"
+   ],
+   "size": "function",
+   "cause": "generated suffix not checked against original keys",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "lines": 1154
+}

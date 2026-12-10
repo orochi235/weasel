@@ -46,6 +46,18 @@ describe('the spline curve editor', () => {
     expect(settled.r).toBeGreaterThan(30);
   });
 
+  it('settles the anchor where the pointer is released, past its last move', () => {
+    const { host, onAnchorDraft, onAnchorChange } = mount();
+    const at = polarPoint('octant', 0.5, 30);
+    act(() => {
+      fire(host, 'pointerdown', { clientX: at.x, clientY: at.y });
+      fire(host, 'pointermove', { clientX: at.x + 10, clientY: at.y });
+      fire(host, 'pointerup', { clientX: at.x + 20, clientY: at.y, buttons: 0 });
+    });
+    const [, settled] = onAnchorChange.mock.calls[0]!;
+    expect(settled.r).toBeGreaterThan(onAnchorDraft.mock.calls.at(-1)![1].r);
+  });
+
   it("takes a press anywhere on a heavy dot's drawn ring", () => {
     const { host, onAnchorChange } = mount([ANCHORS[0]!, { s: 0.5, r: 30, w: 3 }, ANCHORS[2]!]);
     const at = polarPoint('octant', 0.5, 30);

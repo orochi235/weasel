@@ -1,0 +1,95 @@
+{
+ "run": 590,
+ "area": "apps.forge",
+ "commit": "e453bdb14cd984fecb7eb14a7f0e6fa9aede6e31",
+ "on": "main",
+ "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T03:56:36.516Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "e453bdb14cd984fecb7eb14a7f0e6fa9aede6e31",
+   "defects": [
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "apps/forge/a11y.ring.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed bcc390c01c (guided)",
+     "sha": "bcc390c01c"
+    }
+   ],
+   "commits": 11,
+   "branch": "scour584-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 29,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3796,
+     "total": 3796
+    },
+    "gui": true,
+    "tip": "847f64c0dacc9c4b18fda3c0217d47ea99ad797b"
+   },
+   "repairs": 0,
+   "costUsd": 0.6579143571428574,
+   "minutes": 23.450316666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 584,
+   "area": "apps.chart.src.theming"
+  },
+  {
+   "run": 585,
+   "area": "apps.chart.src.workspace"
+  },
+  {
+   "run": 586,
+   "area": "apps.draw.src.dev.toolkit"
+  },
+  {
+   "run": 587,
+   "area": "apps.draw.src.document"
+  },
+  {
+   "run": 588,
+   "area": "apps.draw.src.shell"
+  },
+  {
+   "run": 589,
+   "area": "apps.draw.src.surfaces"
+  },
+  {
+   "run": 590,
+   "area": "apps.forge"
+  },
+  {
+   "run": 591,
+   "area": "apps.shared"
+  },
+  {
+   "run": 592,
+   "area": "apps.theme-editor"
+  },
+  {
+   "run": 593,
+   "area": "apps.ui-lab.badge"
+  }
+ ]
+}

@@ -5,7 +5,7 @@ import { asNodeId, createScene, rectPath } from '@weasel-js/core';
 import { createMeasurements, measureNode } from '@weasel-js/measure';
 import { ANNOTATION_LAYER, DRAW_LAYERS, type WeaselDrawData, type WeaselDrawLayer, type WeaselDrawPose } from './drawDocument';
 import { useState } from 'react';
-import { LayersContent, layerSwatch } from './LayersPanel';
+import { backgroundRowIdIn, LayersContent, layerSwatch } from './LayersPanel';
 import { drawPrefs } from './prefs';
 import { renderWithIcons } from './testIcons';
 import { useSelection } from '@weasel-js/editing';
@@ -178,5 +178,17 @@ describe('layerSwatch', () => {
     expect(layerSwatch({ text: 'hi' } as WeaselDrawData)).toBeUndefined();
     expect(layerSwatch({ path: rectPath(0, 0, 1, 1), fill: {} } as WeaselDrawData)).toBeUndefined();
     expect(layerSwatch({ text: 'hi', fill: { paint: solid('#123456') } } as WeaselDrawData)).toBe('#123456');
+  });
+});
+
+describe('backgroundRowIdIn', () => {
+  it('names the Background row apart from a node holding its usual id', () => {
+    const scene = makeScene();
+    expect(backgroundRowIdIn(scene)).toBe('__background__');
+    scene.add({
+      id: asNodeId('__background__'), kind: 'mark', layer: 'default', pose: { x: 0, y: 0, width: 10, height: 10 },
+      data: { path: rectPath(0, 0, 10, 10) },
+    });
+    expect(backgroundRowIdIn(scene)).toBe('__background__1');
   });
 });

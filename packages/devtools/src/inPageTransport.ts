@@ -1,4 +1,4 @@
-import { createInPageTransports, type PanelTransport } from './protocol';
+import { DEVTOOLS_PROTOCOL, createInPageTransports, type PanelTransport } from './protocol';
 import { installDevtoolsHook, type WeaselDevtoolsHook } from './hook';
 
 /**
@@ -6,7 +6,8 @@ import { installDevtoolsHook, type WeaselDevtoolsHook } from './hook';
  * fresh session and each `bye` ends it, the way a `yo` posted to the window
  * does, so a panel that unmounts and mounts again reconnects. Two clients
  * sharing one transport get one session between them, the later `yo`'s: the
- * earlier client hears the later one's `sup` and reports itself replaced.
+ * earlier client hears the later one's `sup` and reports itself replaced. A `yo` in another protocol is refused
+ * and replaces nothing, as on the window.
  * Installs the hook when the page has none; with no hook (no `window`), a `yo` throws.
  */
 export function createInPagePanelTransport(hook: WeaselDevtoolsHook | null = installDevtoolsHook()): PanelTransport {
@@ -17,6 +18,10 @@ export function createInPagePanelTransport(hook: WeaselDevtoolsHook | null = ins
     send(message) {
       if (message.type === 'yo') {
         if (!hook) throw new Error('no devtools hook on this page');
+        if (message.protocol !== DEVTOOLS_PROTOCOL) {
+          hook.connect(page, message)();
+          return;
+        }
         close?.();
         close = hook.connect(page);
         session = message.session;

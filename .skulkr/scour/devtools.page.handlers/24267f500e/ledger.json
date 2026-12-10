@@ -1,0 +1,401 @@
+{
+ "area": "devtools.page.handlers",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/devtools/src/page/attach.ts",
+  "packages/devtools/src/page/canvasSubscribe.ts",
+  "packages/devtools/src/page/followRing.ts",
+  "packages/devtools/src/page/handlers.ts",
+  "packages/devtools/src/page/history.ts",
+  "packages/devtools/src/page/hook.ts",
+  "packages/devtools/src/page/messageShape.ts",
+  "packages/devtools/src/page/notices.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.136374,
+   "minutes": 0.19796666666666668,
+   "at": "2026-12-05T00:26:46.420Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Reparenting a registered canvas under a differently labeled ancestor leaves its Devtools label stale because the observer only watches attribute changes",
+   "where": "packages/devtools/src/page/canvasSubscribe.ts:83",
+   "severity": "low",
+   "scenario": "A registered canvas is moved in the DOM under an ancestor with a different label; no attributes change, so no label notice fires and the picker shows the stale name until another update refreshes it",
+   "fix": [
+    "packages/devtools/src/page/canvasSubscribe.ts"
+   ],
+   "cause": "label observer watches attribute changes only, not reparenting",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Re-registering a root under an existing ID leaves notice subscriptions on the old root, so the new root emits no change notices",
+   "where": "packages/devtools/src/page/notices.ts:52 (notices.follow)",
+   "severity": "medium",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "devtools.page",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A window `yo` from a second panel or another protocol silently ends the panel being served",
+   "where": "packages/devtools/src/page/hook.ts:79 (serveWindow)",
+   "severity": "medium",
+   "scenario": "panel A is connected over the window transport. Another panel posts `{type:'yo'}`. It may be a second extension, or a stale extension build whose `protocol` differs. `isPanelMessage` passes any `type` for a foreign protocol, so that `yo` passes too. `serveWindow` calls `close()` on A's session, which drops A's overrides, and opens a new session. A gets no `bye` or error. A's later requests are answered by the new session, tagged with the new session id (or, for a mismatched protocol, refused). A filters those replies out as not its own, so every request A sends hangs. With a foreign-protocol `yo`, no panel is served at all. Expected: a `yo` that cannot open a session (protocol mismatch) leaves the live one alone, and a replaced session tells its panel it was dropped.",
+   "fix": [
+    "packages/devtools/src/page/hook.ts",
+    "packages/devtools/src/page/session.ts"
+   ],
+   "size": "function",
+   "cause": "replacement before validating the opener; no notice to the replaced panel",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "devtools.page",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D4",
+    "sightings": [
+     2,
+     3,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A probe that throws a non-Error is reported as `[threw: undefined]`",
+   "where": "packages/devtools/src/page/handlers.ts:68 (rootState)",
+   "severity": "low",
+   "scenario": "a test-hook probe does `throw 'not ready'` (or throws an object without `message`). `get-state` reports `\"[threw: undefined]\"`. serialize's own getter path reports the same throw as `String(error)` (`describeThrown`), so one thrown value is shown two ways. Expected: `[threw: not ready]`.",
+   "fix": [
+    "packages/devtools/src/page/handlers.ts",
+    "packages/devtools/src/page/serialize.ts"
+   ],
+   "size": "line",
+   "cause": "`(err as Error).message` cast instead of the serializer's describer",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "devtools.page",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D5",
+    "sightings": [
+     2,
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "History records give entry ids as numbers while the same slice's stack listing gives them as strings",
+   "where": "packages/devtools/src/page/history.ts:24 (recordOf) vs :52 (historySlice)",
+   "severity": "low",
+   "scenario": "a `get-history` slice with `historyEntries: true` returns `entries[i].entries[j].id === 3` (number, from `HistoryStep`) beside `historyEntries[k].id === '3'` (string, `scene.historyEntries()` stringifies it). A panel matching a recorded step to its row on the stack with `===` never matches. The protocol (protocol.ts:186 vs :207) types the same id two ways.",
+   "fix": [
+    "packages/devtools/src/page/protocol.ts",
+    "packages/devtools/src/page/history.ts"
+   ],
+   "size": "line",
+   "cause": "one id answered in two representations",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "devtools.page",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D7",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "get-trace and get-history accept NaN, Infinity and fractional cursors",
+   "where": "packages/devtools/src/page/messageShape.ts:38 (isPanelMessage)",
+   "severity": "low",
+   "scenario": "a panel's cursor turns into NaN (for example arithmetic on a missing field). `isNumber` passes it. `followRing.since` computes `Math.max(0, NaN - base)`, which is NaN, hands it to the ring, and returns `base + slice.cursor`, which may also be NaN. The panel's cursor then stays NaN and it never gets a coherent slice. `requestId` is held to `Number.isSafeInteger`, but cursors get no such check. They should get it too, and be non-negative.",
+   "fix": [
+    "packages/devtools/src/page/messageShape.ts",
+    "packages/devtools/src/page/followRing.ts"
+   ],
+   "size": "line",
+   "cause": "cursor shape check too loose",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "devtools.page",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D11",
+    "sightings": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "While a journal is open, get-history reports position from the engine but canUndo/canRedo from the journal",
+   "where": "packages/devtools/src/page/history.ts:48 (historySlice)",
+   "severity": "low",
+   "scenario": "during an ongoing edit that opens a journal, `scene.canUndo()` / `canRedo()` read the journal's stack (`stack()` in `core/scene/historyFacade.ts:122`). `index` and `total` read `scene.history.undoDepth()` / `redoDepth()`, which is the engine. The panel can show, for example, `index 3 of 3` with `canUndo: false`, or the reverse. All four should come from the same source.",
+   "size": "line",
+   "cause": "two sources for one position",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "devtools.page",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D13",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "canvasRoot reads the inspection dep once at attach, so a canvas whose inspection publishes later never follows a scene swap or republished trace",
+   "where": "packages/devtools/src/page/attach.ts:131 (canvasRoot)",
+   "severity": "medium",
+   "scenario": "`offScene = inspection()?.subscribe(...)` and `offDeps = inspection()?.deps().subscribe?.(...)` run once, when the contribution attaches. The file's own `NO_TRACE`/`NO_COORDS` fallbacks (\"what a canvas reads before its dispatcher, or its inspection, has published its own\") say inspection can be absent then. If it is, both stay undefined for the canvas's life: a later `scene` prop change never calls `followHistory`, so history keeps recording the old scene (or never starts recording when the scene arrived after attach), and `trace.sync()` never runs on a dispatcher republish, so the root stays subscribed to `NO_TRACE` and the panel never hears `trace` notices until something else reads the trace. Expected: subscribe lazily, or resubscribe when `inspection` appears in the dep registry.",
+   "fix": [
+    "packages/devtools/src/page/attach.ts"
+   ],
+   "size": "function",
+   "cause": "dep read once at construction",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "devtools.page",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D15",
+    "sightings": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A root subscribed while the canvas has no inspection hears no view changes, though view needs no inspection",
+   "where": "packages/devtools/src/page/attach.ts:105 (canvasRoot, source.subscribe)",
+   "severity": "low",
+   "scenario": "`subscribe` returns `() => {}` when `inspection()` is undefined. That also skips `api.subscribeView`, which needs only `api`. The root keeps that no-op subscription until every listener leaves, so a panel that connected before inspection was published never gets `view`, `selection`, `tool` or `registry` notices for that canvas, even after inspection appears. Expected: subscribe to the view unconditionally, and pick up the inspection's changes once it is published.",
+   "fix": [
+    "packages/devtools/src/page/attach.ts"
+   ],
+   "size": "function",
+   "cause": "early return covers an unrelated subscription",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "devtools.page",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D16",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A dep registry that cannot list itself makes every selection change emit a spurious `registry` notice",
+   "where": "packages/devtools/src/page/attach.ts:105 (source.subscribe → onDeps)",
+   "severity": "low",
+   "scenario": "`depListingKey` returns null when `registry.list` is absent. `onDeps` returns early only when `next !== null && next === listed`, so with no `list`, every notification from the dep registry, including every selection value change (which the comment says the registry reports), fires `listener('registry')`. The panel then refetches and reserializes the whole registry on each click. When both keys are null, the listing cannot be compared, and that case should not count as a change.",
+   "size": "line",
+   "cause": "null key treated as always changed",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "devtools.page",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D17",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A root's label change emits no notice by itself; it is announced only when another area of the same root also changes",
+   "where": "packages/devtools/src/page/notices.ts:40 (flush)",
+   "severity": "low",
+   "scenario": "the canvas's `<DevtoolsLabel>` value or its `aria-label` changes, and nothing else changes. The inspection emits nothing for a label change, so the root's subscriber never fires and nothing gets queued. `flush` is the only place that compares `infoKey` against `announced`, so the panel keeps listing the old name until an unrelated scene, view or trace change happens on that root. The comment on `announced` gives label changes as its reason for existing.",
+   "fix": [
+    "packages/devtools/src/page/notices.ts",
+    "packages/core/src/canvas/deps/inspection.ts",
+    "packages/devtools/src/page/attach.ts"
+   ],
+   "size": "function",
+   "cause": "info re-check rides on unrelated change notices",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "devtools.page",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D20",
+    "sightings": [
+     8,
+     10
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "devtools.page",
+ "carried": {
+  "area": "devtools.page",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1668184,
+    "minutes": 0.14153333333333334,
+    "at": "2026-11-25T21:15:25.959Z",
+    "findings": 3
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.494169,
+    "minutes": 3.0151,
+    "at": "2026-11-29T05:15:07.896Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.7589438000000001,
+    "minutes": 2.2746,
+    "at": "2026-11-29T05:17:24.624Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 7
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.2101138,
+    "minutes": 2.4089666666666667,
+    "at": "2026-11-29T05:19:49.400Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.1762557999999999,
+    "minutes": 3.179033333333333,
+    "at": "2026-11-29T05:23:02.138Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.713095,
+    "minutes": 2.2255499999999997,
+    "at": "2026-11-29T05:25:15.960Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.7886432,
+    "minutes": 2.204616666666667,
+    "at": "2026-11-29T05:27:28.485Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 0.8660445999999999,
+    "minutes": 2.6108166666666666,
+    "at": "2026-11-29T05:30:06.724Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.7608712000000001,
+    "minutes": 2.2005,
+    "at": "2026-11-29T05:32:18.934Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 0.9343976,
+    "minutes": 2.5713,
+    "at": "2026-11-29T05:34:53.431Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 7
+   }
+  ]
+ },
+ "lines": 759,
+ "firstArea": "devtools.page_1"
+}

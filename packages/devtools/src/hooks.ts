@@ -77,12 +77,13 @@ export function useRootQuery<T>(
 export function usePoll(tick: () => void, ms: number, enabled: boolean): void {
   const tickRef = useLatest(tick);
   const last = useRef(-Infinity);
+  // The next frame is asked for first, so a tick that throws does not end the poll.
   const loop = useVisibleRaf((time, l) => {
+    l.request();
     if (time - last.current >= ms) {
       last.current = time;
       tickRef.current();
     }
-    l.request();
   });
   useEffect(() => {
     if (!enabled) return;

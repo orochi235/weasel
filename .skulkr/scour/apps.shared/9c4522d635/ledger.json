@@ -25,6 +25,30 @@
    "minutes": 0.09581666666666666,
    "at": "2026-11-25T21:12:39.643Z",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2102038,
+   "minutes": 0.17846666666666666,
+   "at": "2026-12-04T04:28:20.687Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.211534,
+   "minutes": 0.15641666666666668,
+   "at": "2026-12-04T13:57:32.716Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+   "findings": 1
   }
  ],
  "defects": [
@@ -42,6 +66,46 @@
      1
     ]
    }
+  },
+  {
+   "id": "D2",
+   "claim": "Lab switcher hard-codes localhost for dev destinations, so links from a remote LAN dev session point at the browser's own machine",
+   "where": "apps/shared/labs.ts:7",
+   "severity": "low",
+   "scenario": "Browsing a dev server from another machine over the LAN and opening another lab from the switcher targets localhost on the browsing computer, which fails to load or opens a different copy",
+   "size": "line",
+   "cause": "hard-coded localhost dev host",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Chunk recovery reload guard is keyed per origin and tab, not per app, so a reload in one same-origin app suppresses recovery in another for 30 seconds",
+   "where": "apps/shared/chunkReload.ts:19, :29",
+   "severity": "",
+   "scenario": "After a recovery reload on one app route, the user moves to another same-origin app route in the same tab; a stale chunk there within 30 seconds surfaces as a load error even though that route never retried",
+   "fix": [
+    "apps/shared/chunkReload.ts"
+   ],
+   "cause": "single per-origin/tab reload timestamp key",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
   }
- ]
+ ],
+ "lines": 648
 }

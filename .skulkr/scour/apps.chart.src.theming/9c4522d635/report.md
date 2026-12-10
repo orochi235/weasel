@@ -5,7 +5,7 @@ Repeated blind reviews of the area `apps.chart.src.theming` (27 files, 1225 line
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Stopped: fewer than 1 defect per thousand lines estimated unseen (0.00). No new defect is expected. `skulkr scour report apps.chart.src.theming` rewrites this file from the ledger.
+Not stopped yet. No new defect is expected. `skulkr scour report apps.chart.src.theming` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -27,7 +27,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         4 |        1 |        1.0 |    0.0 |     0.0% |       – |
 | all sources | Chao2     |         4 |        1 |        4.0 |    0.0 |     0.0% |       – |
 
 ## Defects

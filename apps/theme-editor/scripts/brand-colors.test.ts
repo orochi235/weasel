@@ -5,6 +5,19 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { COPIC_COLORS } from '../src/palette/copicColors';
 import { PALETTE_FILES, copicCodeOrder, decodeEntities, get, parseCopic, parseLego, renderCopic, renderLego, writeTogether } from './brand-colors.mjs';
 
+/** A target whose move into place the next `writeTogether` is refused, as a full disk or a lock would. */
+const refused = vi.hoisted(() => ({ path: null as string | null }));
+vi.mock('node:fs', async (importOriginal) => {
+  const fs = await importOriginal<typeof import('node:fs')>();
+  return {
+    ...fs,
+    renameSync: (from: string, to: string) => {
+      if (to === refused.path && from.endsWith('.tmp')) throw new Error(`rename to ${to} refused`);
+      fs.renameSync(from, to);
+    },
+  };
+});
+
 const legoBlock = (name: string, rgb: string, type = 'Solid') =>
   `<article class='set'><a title="${name}"></a><div style="background-color:rgb(${rgb})"></div><a href='/colours/type-${type}'></a></article>`;
 
@@ -142,6 +155,23 @@ describe('writeTogether', () => {
       expect(readFileSync(lego, 'utf8')).toBe('old');
       expect(readdirSync(dir).sort()).toEqual(['lego.ts']);
     } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+
+  it('puts back the targets already moved when a later move fails', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'brand-colors-'));
+    const lego = join(dir, 'lego.ts');
+    const copic = join(dir, 'copic.ts');
+    try {
+      writeFileSync(lego, 'old');
+      writeFileSync(copic, 'old');
+      refused.path = copic;
+      expect(() => writeTogether([[lego, 'new'], [copic, 'new']])).toThrow(/refused/);
+      expect([readFileSync(lego, 'utf8'), readFileSync(copic, 'utf8')]).toEqual(['old', 'old']);
+      expect(readdirSync(dir).sort()).toEqual(['copic.ts', 'lego.ts']);
+    } finally {
+      refused.path = null;
       rmSync(dir, { recursive: true });
     }
   });

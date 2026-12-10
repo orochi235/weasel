@@ -240,6 +240,20 @@ describe('loupe model: resampling', () => {
     createLoupeModel({ surface }).resample();
     expect(sample).not.toHaveBeenCalled();
   });
+
+  it('forgets the color while hidden, and reports it again once shown', () => {
+    let hidden = false;
+    const onColorChange = vi.fn();
+    const { surface } = stubSurface({ sample: () => '#ffffff', hidden: () => hidden });
+    const loupe = createLoupeModel({ surface, onColorChange });
+    loupe.aimAt({ x: 5, y: 5 });
+    hidden = true;
+    loupe.resample();
+    expect(loupe.color).toBe(null);
+    hidden = false;
+    loupe.resample();
+    expect(onColorChange.mock.calls).toEqual([['#ffffff'], [null], ['#ffffff']]);
+  });
 });
 
 describe('loupe model: picking', () => {

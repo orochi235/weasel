@@ -312,6 +312,46 @@ describe('the end of a connection', () => {
     t.deliver({ type: 'sup', protocol: DEVTOOLS_PROTOCOL, kitVersion: '1', roots: [] });
     expect(client.state()).toMatchObject({ status: 'error', error: /another devtools panel/ });
   });
+  it('ends a connection no page answers, rejecting what waits on it, and can be opened again', async () => {
+    vi.useFakeTimers();
+    try {
+      const t = manual();
+      const client = connectDevtools(t.transport);
+      const waiting = client.request('a', { type: 'get-state' });
+      vi.advanceTimersByTime(5000);
+      expect(client.state()).toMatchObject({ status: 'error', error: /no devtools hook/ });
+      await expect(waiting).rejects.toThrow(/no devtools hook/);
+      client.close();
+      client.open();
+      t.deliver({ type: 'sup', protocol: DEVTOOLS_PROTOCOL, kitVersion: '1', roots: [], session: (t.sent.at(-1) as { session?: string }).session });
+      vi.advanceTimersByTime(5000);
+      expect(client.state().status).toBe('connected');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it('leaves the requests of a connection a subscriber reopens on hearing the close', async () => {
+    const t = manual();
+    const client = connectDevtools(t.transport);
+    let reopened: Promise<unknown> | null = null;
+    client.subscribe(() => {
+      if (client.state().status !== 'closed' || reopened) return;
+      client.open();
+      reopened = client.request('a', { type: 'get-state' });
+    });
+    client.close();
+    const settled = vi.fn();
+    void reopened!.then(settled, settled);
+    await Promise.resolve();
+    expect(settled).not.toHaveBeenCalled();
+    expect(client.state().status).toBe('connecting');
+    client.close();
+  });
+  it('reports a yo whose transport throws something other than an error', () => {
+    const client = createDevtoolsClient({ send: () => { throw 'unplugged'; }, onMessage: () => () => {} });
+    client.open();
+    expect(client.state()).toMatchObject({ status: 'error', error: 'unplugged' });
+  });
   it('takes an untagged sup as its own from a page that does not tag', () => {
     const t = manual();
     const client = connectDevtools(t.transport);
@@ -324,6 +364,17 @@ describe('createInPagePanelTransport', () => {
   it('fails a yo when there is no hook to connect to', () => {
     const client = connectDevtools(createInPagePanelTransport(null));
     expect(client.state()).toMatchObject({ status: 'error', error: /no devtools hook/ });
+  });
+  it('refuses a yo in another protocol, leaving the panel it serves connected', async () => {
+    const t = setup();
+    const shared = createInPagePanelTransport(t.hook);
+    const working = connectDevtools(shared);
+    const heard: PageMessage[] = [];
+    shared.onMessage((m) => heard.push(m));
+    shared.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL - 1, session: 'old' } as PanelMessage);
+    expect(heard).toEqual([expect.objectContaining({ type: 'error', session: 'old', message: expect.stringMatching(/protocol mismatch/) })]);
+    expect(working.state().status).toBe('connected');
+    await expect(working.request(t.root.id, { type: 'get-state' })).resolves.toMatchObject({ activeTool: 'select' });
   });
 });
 

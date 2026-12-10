@@ -49,4 +49,21 @@ describe('useThemeEdit', () => {
     scene.undo();
     expect(chartThemeOf(scene).roles.default!.fill).toBe('#220000');
   });
+
+  it('cancels only the gesture, keeping an edit committed during it', () => {
+    const { scene, depth, hook } = setup();
+    act(() => {
+      hook.result.current.input(DEFAULT_FILL, '#ff0000');
+      hook.result.current.input(ACCENT_FILL, '#00ff00');
+    });
+    const layer = scene.get('a' as never)!.layer;
+    const added = scene.add({ kind: 'group', layer, pose: { x: 0, y: 0, width: 10, height: 10 }, data: null } as never);
+    act(() => { hook.result.current.cancel(); });
+    expect(chartThemeOf(scene).roles.default!.fill).toBe(paper.roles.default!.fill);
+    expect(scene.get(added)).toBeDefined();
+    expect(scene.historyIndex()).toBe(depth + 1);
+    expect(scene.canRedo()).toBe(false);
+    scene.undo();
+    expect(scene.get(added)).toBeUndefined();
+  });
 });

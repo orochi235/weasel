@@ -11,13 +11,19 @@ export const SPECIFICITY_HEADER = (
 );
 
 /** Gives each row an `id` from its `key`, numbering repeats so two identical
- *  bindings still get distinct, order-independent ids. */
+ *  bindings still get distinct ids, skipping any number another row's key already spells. */
 export function withUniqueIds<T extends { key: string }>(rows: readonly T[]): (T & { id: string })[] {
+  const taken = new Set(rows.map((r) => r.key));
   const seen = new Map<string, number>();
   return rows.map((r) => {
-    const n = seen.get(r.key) ?? 0;
-    seen.set(r.key, n + 1);
-    return { ...r, id: n === 0 ? r.key : `${r.key}#${n}` };
+    let n = seen.get(r.key) ?? 0;
+    let id = r.key;
+    if (n > 0) {
+      do id = `${r.key}#${n++}`; while (taken.has(id));
+      taken.add(id);
+    } else n = 1;
+    seen.set(r.key, n);
+    return { ...r, id };
   });
 }
 

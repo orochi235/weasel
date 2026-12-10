@@ -110,6 +110,8 @@ export type UiIconName =
   | 'droplet'
   | 'icicles'
   | 'melt'
+  | 'landing'
+  | 'takeoff'
   | 'gradeSuccess'
   | 'emphasisHigh'
   | 'emphasisLow'
@@ -477,6 +479,13 @@ export const ICON_GROUPS: readonly { label: string; names: readonly UiIconName[]
     ]
   },
   {
+    "label": "Travel",
+    "names": [
+      "landing",
+      "takeoff"
+    ]
+  },
+  {
     "label": "Appearance",
     "names": [
       "gradeSuccess",
@@ -828,6 +837,8 @@ declare module '@weasel-js/icons' {
     'ui:droplet': true;
     'ui:icicles': true;
     'ui:melt': true;
+    'ui:landing': true;
+    'ui:takeoff': true;
     'ui:gradeSuccess': true;
     'ui:emphasisHigh': true;
     'ui:emphasisLow': true;

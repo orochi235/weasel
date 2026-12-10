@@ -73,6 +73,30 @@
    "at": "2026-11-28T00:22:32.905Z",
    "matcher": "claude-opus-5-5",
    "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2172518,
+   "minutes": 0.11646666666666666,
+   "at": "2026-12-04T04:37:21.173Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.145724,
+   "minutes": 0.16953333333333334,
+   "at": "2026-12-05T00:15:36.457Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "024e8ad90a8ccacac043993f5f762b56c97d94fd",
+   "findings": 1
   }
  ],
  "defects": [
@@ -110,11 +134,13 @@
     3,
     4,
     5,
-    6
+    6,
+    7
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     7
     ],
     "claude": [
      3,
@@ -236,7 +262,39 @@
      5
     ]
    }
+  },
+  {
+   "id": "D8",
+   "claim": "A failed second rename of the staged outputs leaves one table updated, the other old, and a staged file behind, because the rename loop sits outside the error cleanup",
+   "where": "apps/theme-editor/scripts/brand-colors.mjs:212 (output replacement loop)",
+   "severity": "low",
+   "scenario": "first rename succeeds and the second fails, so the command exits with mismatched tables and a leftover staged file",
+   "fix": [
+    "apps/theme-editor/scripts/brand-colors.mjs"
+   ],
+   "cause": "publish step not covered by rollback",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
- "lines": 266
+ "lines": 266,
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "to": "a254a566143356220823a18baeb4fe84125e793b"
+  }
+ ],
+ "reviewAt": "a254a566143356220823a18baeb4fe84125e793b"
 }
