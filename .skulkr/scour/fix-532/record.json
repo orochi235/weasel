@@ -1,0 +1,75 @@
+{
+ "run": 532,
+ "area": "ui.components.Menu",
+ "commit": "eb5e3bb8b3dc9b87e1c7eb46607babb2609334ea",
+ "on": "main",
+ "ledgerCommit": "cd10d283d884d05e19c1feb55ddb848c42749ffa",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T01:34:43.277Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "eb5e3bb8b3dc9b87e1c7eb46607babb2609334ea",
+   "defects": [
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/useContextMenu.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D11",
+     "verdict": "not fixed",
+     "line": "[D11] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 16,
+   "branch": "scour530-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 36,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3224,
+     "total": 3224
+    },
+    "gui": true,
+    "tip": "23e62637d5fa613e667d38e6715855acc23e603e"
+   },
+   "repairs": 0,
+   "costUsd": 0.323376925,
+   "minutes": 12.84615,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 530,
+   "area": "ui.components.ItemList"
+  },
+  {
+   "run": 531,
+   "area": "ui.components.LayerList"
+  },
+  {
+   "run": 532,
+   "area": "ui.components.Menu"
+  },
+  {
+   "run": 533,
+   "area": "ui.components.MenuBar"
+  },
+  {
+   "run": 534,
+   "area": "ui.components.MotifFrame_1"
+  }
+ ]
+}
