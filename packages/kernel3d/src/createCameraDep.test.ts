@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { ActionDeps, InvocationCtx, OngoingInvoker } from '@weasel-js/core';
+import type { ActionDeps, ImmediateInvoker, InvocationCtx, OngoingInvoker } from '@weasel-js/core';
 import { cameraBasis, createCamera, type Camera3d } from './camera';
 import { createCameraDep } from './createCameraDep';
-import { cameraPanAction } from './tools';
+import { DOLLY_RATE, cameraDollyAction, cameraPanAction } from './tools';
 import type { Viewport3d } from './project';
 
 const Z_UP = { x: 0, y: 0, z: 1 };
@@ -36,6 +36,26 @@ describe('createCameraDep', () => {
     const right = createCamera({ yaw: -1 });
     const world = { viewport: (id?: string | null): Viewport3d => ({ camera: id === 'r' ? right : left, width: 10, height: 10 }) };
     expect(createCameraDep(world, { set: () => {}, viewId: 'r' }).get()).toBe(right);
+  });
+
+  it('answers its own write until the world shows another camera, so wheel samples before a render all count', () => {
+    let shown: Camera3d = createCamera({ distance: 10 });
+    let landing: Camera3d | null = null;
+    const dep = createCameraDep(
+      { viewport: (): Viewport3d => ({ camera: shown, width: 800, height: 600 }) },
+      // As a React host's state, which the world shows on its next render.
+      { set: (c) => { landing = c; } },
+    );
+    const deps = { camera3d: dep } as unknown as ActionDeps;
+    const wheel = () => (cameraDollyAction.invoker as ImmediateInvoker).run(deps, { deltaY: 100 });
+    wheel();
+    wheel();
+    expect(landing!.distance).toBeCloseTo(10 * Math.exp(2 * 100 * DOLLY_RATE), 9);
+    shown = landing!;
+    expect(dep.get()).toBe(shown);
+    const other = createCamera({ yaw: 1 });
+    shown = other;
+    expect(dep.get()).toBe(other);
   });
 
   it('calls its options as methods of the options object, so they keep their receiver', () => {

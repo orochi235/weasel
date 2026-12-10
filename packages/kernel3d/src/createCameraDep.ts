@@ -24,21 +24,33 @@ export interface CameraDepOptions {
 /**
  * The `camera3d` dep over `world`: the camera, the pane's size, and the up a pan and a dolly slide against are
  * read from `world`, so the camera actions turn the camera every other dep casts through.
+ *
+ * After a `set`, it answers with the camera set until the world's viewport shows a camera other than the one it showed
+ * then, so samples a host lands on its next render (a wheel dolly's, a drag's) each build on the one before.
  */
 export function createCameraDep<TData, TLayer extends string>(
   world: Pick<World3d<TData, TLayer>, 'viewport' | 'up'>,
   opts: CameraDepOptions,
 ): Camera3dDep {
   const vp = () => viewportOf(world, opts.viewId);
+  let wrote: { camera: Camera3d; over: Camera3d } | null = null;
   return {
-    get: () => vp().camera,
-    // Each option is called as a method of `opts`, so one that reads `this` keeps it.
-    set: opts.set.bind(opts),
+    get() {
+      const shown = vp().camera;
+      if (wrote && shown === wrote.over) return wrote.camera;
+      wrote = null;
+      return shown;
+    },
+    set(camera) {
+      wrote = { camera, over: vp().camera };
+      opts.set(camera);
+    },
     size: () => {
       const { width, height } = vp();
       return { width, height };
     },
     up: () => vp().up,
+    // Each option is called as a method of `opts`, so one that reads `this` keeps it.
     ...(opts.origin && { origin: opts.origin.bind(opts) }),
     ...(opts.limits && { limits: opts.limits.bind(opts) }),
     ...(opts.home && { home: opts.home.bind(opts) }),
