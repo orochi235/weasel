@@ -18,8 +18,9 @@ export type JobStatus = 'idle' | 'running' | 'done' | 'error';
 export interface JobCapability<TS = unknown, TC = unknown, TItem = unknown> {
   /** Re-run whenever this value changes, compared element-wise: an `auto` job
    *  always, any other once something has called `start()` and nothing has
-   *  canceled it since. A job with no `key` runs only when something calls
-   *  `start()`. */
+   *  canceled it since. A job with no `key` and no `auto` runs only when
+   *  something calls `start()`; an `auto` one starts on mount and again on
+   *  every trial reset or loaded snapshot. */
   key?: (config: TC, state: TS) => readonly unknown[];
   /** Start on mount and on every `key` change. Default false. */
   auto?: boolean;
