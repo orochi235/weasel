@@ -13,6 +13,7 @@ import {
 import { type CameraContextValue, pointerElsewhere } from '../canvas/CameraInput';
 import { CanvasStackContext } from '../canvas/CanvasStackContext';
 import { fromCameraView } from '../canvas/cameraView';
+import type { CanvasLayerDescriptor } from '../canvas/useLayerScheduler';
 import { type ThemeColorSpec, useThemeColors } from '../canvas/useThemeColors';
 import type { ViewportSize, WorldFrame } from '../canvas/worldSpec';
 
@@ -33,8 +34,13 @@ function prepare(
   return ctx;
 }
 
-/** A canvas instrument's layers, redrawn through the fit camera, and again on each of the stack's ticks while
- *  one of them is `timed`. */
+/** The layers an overview redraws: the visible ones, less labkit's own. */
+const shownLayers = (layers: readonly CanvasLayerDescriptor[] | undefined) =>
+  layers?.filter((l) => l.visible && !l.id.startsWith('__lk_')) ?? [];
+
+/** A canvas instrument's layers, each on a canvas of its own as the stack draws them, so one clearing its own
+ *  paint leaves those under it; redrawn through the fit camera, and a `timed` one again on each of the stack's
+ *  ticks. */
 export function LayersCanvas({
   fit,
   size,
@@ -45,26 +51,42 @@ export function LayersCanvas({
   frame: WorldFrame;
 }) {
   const stack = useContext(CanvasStackContext);
-  const ref = useRef<HTMLCanvasElement | null>(null);
+  const canvases = useRef(new Map<string, HTMLCanvasElement>());
   const layers = stack?.surface?.layers;
   const ticks = stack?.surface?.ticks;
   const { dpr } = useDeviceProfile();
-  const draw = useCallback(() => {
-    const ctx = prepare(ref.current, size, dpr);
-    if (!ctx || !layers) return;
-    const local: WorldFrame = { originPx: { x: 0, y: 0 }, yDir: frame.yDir };
-    const view = fromCameraView(fit, local);
-    for (const layer of layers) {
-      if (!layer.visible || layer.id.startsWith('__lk_')) continue;
-      ctx.save();
-      layer.render(ctx, view, local);
-      ctx.restore();
-    }
-  }, [layers, fit, size, frame.yDir, dpr]);
-  useLayoutEffect(draw, [draw]);
+  const draw = useCallback(
+    (timedOnly: boolean) => {
+      const local: WorldFrame = { originPx: { x: 0, y: 0 }, yDir: frame.yDir };
+      const view = fromCameraView(fit, local);
+      for (const layer of shownLayers(layers)) {
+        if (timedOnly && !layer.timed) continue;
+        const ctx = prepare(canvases.current.get(layer.id) ?? null, size, dpr);
+        if (!ctx) continue;
+        ctx.save();
+        layer.render(ctx, view, local);
+        ctx.restore();
+      }
+    },
+    [layers, fit, size, frame.yDir, dpr],
+  );
+  useLayoutEffect(() => draw(false), [draw]);
   const timed = layers?.some((l) => l.visible && l.timed) ?? false;
-  useEffect(() => (ticks && timed ? ticks(draw) : undefined), [ticks, timed, draw]);
-  return <canvas ref={ref} className="lk-overview__canvas" />;
+  useEffect(() => (ticks && timed ? ticks(() => draw(true)) : undefined), [ticks, timed, draw]);
+  return (
+    <>
+      {shownLayers(layers).map((layer) => (
+        <canvas
+          key={layer.id}
+          ref={(el) => {
+            if (el) canvases.current.set(layer.id, el);
+            else canvases.current.delete(layer.id);
+          }}
+          className="lk-overview__canvas"
+        />
+      ))}
+    </>
+  );
 }
 
 const CHROME_COLORS: ThemeColorSpec<'frame' | 'crosshair'> = {

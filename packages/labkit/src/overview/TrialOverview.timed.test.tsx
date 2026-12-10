@@ -47,4 +47,37 @@ describe('<TrialOverview> over a canvas stack', () => {
     for (const fn of [...listeners]) fn();
     expect(moving.render).toHaveBeenCalled();
   });
+
+  it('draws each layer on a canvas of its own, so one clearing its own paint leaves the one below', () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
+      this: HTMLCanvasElement,
+    ) {
+      return new Proxy({}, { get: (_t, key) => (key === 'canvas' ? this : () => {}) }) as never;
+    });
+    const drawnOn = new Map<string, Set<HTMLCanvasElement>>();
+    const layer = (id: string): CanvasLayerDescriptor => ({
+      id,
+      visible: true,
+      render: (ctx) => {
+        const { canvas } = ctx;
+        if (!canvas.closest('.lk-overview')) return;
+        drawnOn.set(id, (drawnOn.get(id) ?? new Set()).add(canvas));
+      },
+    });
+    render(
+      <CanvasStack
+        layers={[layer('background'), layer('foreground')]}
+        view={{ zoom: 1, pan: { x: 0, y: 0 } }}
+        onViewChange={vi.fn()}
+      >
+        <TrialOverview width={200} height={150} />
+      </CanvasStack>,
+      { wrapper: withIcons },
+    );
+    const [background] = drawnOn.get('background') ?? [];
+    const [foreground] = drawnOn.get('foreground') ?? [];
+    expect(background).toBeDefined();
+    expect(foreground).toBeDefined();
+    expect(background).not.toBe(foreground);
+  });
 });
