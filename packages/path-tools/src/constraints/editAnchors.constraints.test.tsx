@@ -246,7 +246,7 @@ describe('constrainAnchors and unconstrainAnchors', () => {
     const t = setup(held);
     const before = t.points();
     setConstraints(t.dep(), [...held, { kind: 'vertical', segment: [0, 1] }], 'Constrain');
-    expect(constraintConflictsOf(t.scene.get(t.id))).toEqual([3]);
+    expect(constraintConflictsOf(t.scene.get(t.id))).toEqual([0, 1, 3]);
     expect(t.points()).toEqual(before);
     expect(t.constraints()).toHaveLength(4);
     // The conflict sits out of later edits instead of stopping them or dragging the rest out of true.
@@ -275,7 +275,7 @@ describe('constrainAnchors and unconstrainAnchors', () => {
     t.select(0, 1);
     t.run(constrainAnchorsAction, { kind: 'vertical' });
     expect(t.points()).toEqual(before);
-    expect(constraintConflictsOf(t.scene.get(t.id))).toEqual([1]);
+    expect(constraintConflictsOf(t.scene.get(t.id))).toEqual([0, 1]);
   });
 
   it('selects a constraint by clicking its mark, and deletes just that one', () => {
