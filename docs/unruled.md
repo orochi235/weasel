@@ -5558,3 +5558,14 @@ Calls the lanes made without a ruling:
 - 2026-12-10 (the fixer's call): the WebGL/WebGPU parity case "text filled with a gradient, a pattern and a translucent
   solid" allows a difference of 3 rather than 2, since the premultiplied gradient ramp moves one anti-aliased
   gradient-text edge pixel by a unit (renderer.cache D15).
+
+## Audit scour fix 723 (2026-12-10): labkit control bar
+
+- 2026-12-10 (the fixer's call): a number cell cut off ends in an ellipsis, where it used to clip with none by an
+  earlier deliberate choice, and every number cell's tooltip leads with its full reading (labkit.controls.controlBar
+  D7, 86ca66ac79).
+- 2026-12-10 (the fixer's call): an auto-capable leaf in a bar is drawn as its row, keeping its auto readout and pin
+  toggle but losing the compact bar look and fusing with neighboring flags (labkit.controls.controlBar D10,
+  b3d4d85958).
+- 2026-12-10 (the fixer's call): ui's `DialogRow` puts its body in a `Disabled` scope that follows the row's own
+  `disabled`, for every dialog row (labkit.controls.controlBar D12, 9a1c6e99be).
