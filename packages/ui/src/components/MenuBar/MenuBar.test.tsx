@@ -511,6 +511,24 @@ describe('MenuBar conditions', () => {
     expect(rowNames()).toEqual(['Undo']);
   });
 
+  it.each([
+    ['a press elsewhere', () => { fireEvent.pointerDown(document.body); }],
+    ['focus leaving the bar', () => { act(() => { screen.getByRole('button', { name: 'Before' }).focus(); }); }],
+  ])('stops tracking the pointer past a title with no rows on %s, so a later hover opens nothing', (_, away) => {
+    render(
+      <ActionsProvider>
+        <RegisterActions actions={ACTIONS} />
+        <button type="button">Before</button>
+        <MenuBar schema={pref.group('', { ...MIXED.children, edit: SCHEMA.children.edit! })} values={{ on: false }} />
+      </ActionsProvider>,
+    );
+    fireEvent.pointerDown(screen.getByRole('menuitem', { name: 'File' }));
+    fireEvent.pointerEnter(screen.getByRole('menuitem', { name: 'View' }));
+    away();
+    fireEvent.pointerEnter(screen.getByRole('menuitem', { name: 'Edit' }));
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
   it('closes an open menu whose title becomes disabled', () => {
     openThenFlip('Edit');
     expect(screen.queryByRole('menu')).toBeNull();
