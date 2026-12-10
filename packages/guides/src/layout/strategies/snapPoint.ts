@@ -20,15 +20,15 @@ export interface SnapPointOptions<TPose> {
   pattern: SnapPattern;
   /** Spacing for the 'grid' pattern, in world units. Default 50; one that is
    *  not a positive finite number offers no points. A grid of more than 129 × 129 points
-   *  offers only the 129 × 129 around the dragged child's pose, none past
-   *  its far edges. */
+   *  offers only the 129 × 129 around the dragged child's probe (the point
+   *  the snap measures from), none past its far edges. */
   gridSpacing?: number;
   /** Tolerance for the default snap policy (nearestWithin). Default Infinity. */
   tolerance?: number;
   snap?: LayoutSnap<TPose>;
 }
 
-/** Grid points either side of the dragged pose, on each axis, that a grid too dense to list whole offers. */
+/** Grid points either side of the dragged child's probe, on each axis, that a grid too dense to list whole offers. */
 const GRID_REACH = 64;
 
 /** The grid lines `[lo, hi]` of `count + 1` (0 to `count`) that one axis offers, around `at` when there are too many. */
@@ -94,7 +94,7 @@ export function snapPoint<TPose extends Vec2>(
 
   /** The points offered to `member`, its top-left anchored on each. */
   const offersFor = (container: LayoutContainer, member: LayoutDropMember<TPose>): Offer<TPose, TPose>[] =>
-    buildPoints(container.bounds, opts.pattern, gridSpacing, member.pose).map((p) => {
+    buildPoints(container.bounds, opts.pattern, gridSpacing, member.probe).map((p) => {
       const pose = { ...member.pose, x: p.x, y: p.y } as TPose;
       return { at: pose, target: { pose, origin: p } };
     });

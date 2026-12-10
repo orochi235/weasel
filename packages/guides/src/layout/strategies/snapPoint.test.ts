@@ -90,6 +90,15 @@ describe('snapPoint', () => {
     expect(layout.getDropTargets(unplaced, [], dragged({ x: 0, y: 0 }))).toEqual([]);
   });
 
+  it('grid pattern too dense to list centers its points on the probe, not the pose', () => {
+    const layout = snapPoint<P>({ pattern: 'grid', gridSpacing: 1 });
+    const wide = { ...container, bounds: { x: 0, y: 0, width: 1000, height: 100 } };
+    const drop = { members: [{ ...member('d', { x: 150, y: 0 }), probe: { x: 300, y: 50 } }] };
+    const targets = layout.getDropTargets(wide, [], drop);
+    expect(targets.map((t) => t.origin)).toContainEqual({ x: 300, y: 50 });
+    expect(layout.snap.pickTarget(targets, drop.members[0].probe)?.origin).toEqual({ x: 300, y: 50 });
+  });
+
   it('grid pattern offers points around a dragged pose too far out for grid indices to count', () => {
     const layout = snapPoint<P>({ pattern: 'grid', gridSpacing: 1e-6 });
     const endless = { ...container, bounds: { x: 0, y: 0, width: Infinity, height: Infinity } };
