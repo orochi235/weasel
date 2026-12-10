@@ -50,6 +50,13 @@ describe('moving between the two release pages', () => {
     expect(new URLSearchParams(window.location.search).get('pkg')).toBe('newpkg,core');
   });
 
+  it('applies no tag it does not list, so it shows no filter without a chip to clear it, and keeps that tag in the URL', async () => {
+    window.history.replaceState(null, '', '/?tag=perf#__older_releases');
+    render(<OlderReleases />);
+    expect(await screen.findByText('an old change')).toBeTruthy();
+    expect(new URLSearchParams(window.location.search).get('tag')).toBe('perf');
+  });
+
   it('leaves the arriving entry of the other page alone on Back', () => {
     window.history.replaceState(null, '', '/?pkg=core#__older_releases');
     render(<OlderReleases />);
