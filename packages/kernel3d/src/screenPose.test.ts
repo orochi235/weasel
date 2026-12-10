@@ -3,7 +3,7 @@ import { dot, normalize, type Vec3 } from '@weasel-js/geom/3d';
 import { createCamera } from './camera';
 import { groundAxes } from './ground';
 import { pose3 } from './pose3';
-import { draggedOnLevel } from './screenPose';
+import { draggedOnLevel, remappedPose } from './screenPose';
 import type { Viewport3d } from './project';
 
 describe('draggedOnLevel', () => {
@@ -24,5 +24,15 @@ describe('draggedOnLevel', () => {
     const box = { x: 380, y: 280, width: 40, height: 40 };
     const moved = draggedOnLevel(vp, box, pose, { x: 60, y: -45 }, up, 'y');
     expect(moved.position.y).toBe(0.3);
+  });
+});
+
+describe('remappedPose', () => {
+  it('scales by the one extent a rectangle with no width names', () => {
+    const vp: Viewport3d = { camera: createCamera({ distance: 12, pitch: 0.5, yaw: 0.3 }), width: 800, height: 600 };
+    const pose = pose3({ x: 0, y: 0, z: 0 }, { x: 1, y: 2, z: 3 });
+    const box = { x: 400, y: 280, width: 0, height: 40 };
+    const out = remappedPose(vp, box, pose, box, { ...box, height: 80 });
+    expect(out.scale).toEqual({ x: 2, y: 4, z: 6 });
   });
 });

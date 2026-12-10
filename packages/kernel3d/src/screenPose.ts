@@ -64,7 +64,8 @@ export function draggedOnLevel(
  * The scale is uniform. The rectangle names two extents and a pose has
  * three, so there is no reading in which a screen box resizes a solid
  * per-axis; the geometric mean is the one factor that agrees with both
- * of the extents it does name.
+ * of the extents it does name, and a rectangle with no width or no height
+ * names only the other.
  */
 export function remappedPose(vp: Viewport3d, box: ScreenRect, pose: Pose3, src: ScreenRect, dst: ScreenRect): Pose3 {
   const kx = src.width === 0 ? 1 : dst.width / src.width;
@@ -80,12 +81,19 @@ export function remappedPose(vp: Viewport3d, box: ScreenRect, pose: Pose3, src: 
   const after = onPlane(vp, plane, to);
   if (!before || !after) return pose;
 
-  const k = Math.sqrt(Math.abs(kx * ky));
+  const k = uniformFactor(src, kx, ky);
   return {
     ...pose,
     position: add(pose.position, sub(after, before)),
     scale: scaleBy(pose.scale, k),
   };
+}
+
+/** The one factor a uniform resize takes from the per-axis ones: their geometric mean, or the one `src` has an
+ *  extent to give, or 1 when it has neither. */
+function uniformFactor(src: ScreenRect, kx: number, ky: number): number {
+  if (src.width === 0) return src.height === 0 ? 1 : Math.abs(ky);
+  return src.height === 0 ? Math.abs(kx) : Math.sqrt(Math.abs(kx * ky));
 }
 
 /**
