@@ -142,13 +142,23 @@ function solveWith(
   const failing = new Set(unsatisfied);
   const fails = (group: readonly number[]) => group.some((i) => failing.has(i) || !((worst.get(i) ?? 0) <= tolerance));
   const groups = fails(activeIndices) ? constraintGroups(constraints, activeIndices) : [];
+  // How far a group is from holding: how many of its constraints miss by more than `judgedAt`, then its worst miss.
+  const missOf = (group: readonly number[]) => {
+    const misses = group.map((i) => worst.get(i) ?? 0);
+    return [misses.filter((v) => !(v <= judgedAt)).length, Math.max(...misses)] as const;
+  };
   for (const group of groups.length > 1 ? groups.filter(fails) : []) {
     const own = [...new Set(group.flatMap((i) => coordinatesOf(constraints[i], points.length, -1)))].filter((v) => v >= 0);
     const from = x.slice();
     for (const v of own) from[v] = start[v];
+    const joint = new Map(group.map((i) => [i, worst.get(i) ?? 0]));
+    const was = missOf(group);
     const again = run(group, from);
-    for (const v of own) x[v] = again.y[v];
     iterations += again.iterations;
+    // A rerun that ends no closer than the joint solve did keeps the joint answer.
+    const now = missOf(group);
+    if (now[0] < was[0] || (now[0] === was[0] && now[1] < was[1])) for (const v of own) x[v] = again.y[v];
+    else for (const [i, v] of joint) worst.set(i, v);
   }
   if (groups.length > 1) {
     out = unpack(x, points);

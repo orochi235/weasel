@@ -154,6 +154,17 @@ describe('solveConstraints', () => {
     expect(r.unsatisfied).toEqual([0]);
   });
 
+  it('keeps the joint answer for a group that a rerun on its own leaves further from holding', () => {
+    const constraints: PathConstraint[] = [
+      { kind: 'horizontal', segment: [3, 4] },
+      { kind: 'length', segment: [1, 2], length: 80 },
+      { kind: 'horizontal', segment: [1, 2] },
+    ];
+    const r = solveConstraints([P(60, 80), P(40, 30), P(20, 60), P(30, 90), P(20, 30)], constraints, { maxIterations: 2 });
+    expect(r.converged).toBe(true);
+    expect(r.unsatisfied).toEqual([]);
+  });
+
   it('judges what holds at a looser tolerance the caller gives', () => {
     const r = solveConstraints([P(0, 0), P(100, 0.5)], [{ kind: 'horizontal', segment: [0, 1] }], { tolerance: 1 });
     expect(r.iterations).toBe(0);
