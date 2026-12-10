@@ -1,0 +1,94 @@
+{
+ "area": "diagram.sequence.layout",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/diagram/src/sequence/columns.ts",
+  "packages/diagram/src/sequence/commit.ts",
+  "packages/diagram/src/sequence/edit.ts",
+  "packages/diagram/src/sequence/fixture.ts",
+  "packages/diagram/src/sequence/index.ts",
+  "packages/diagram/src/sequence/layer.ts",
+  "packages/diagram/src/sequence/layout.ts",
+  "packages/diagram/src/sequence/metrics.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.141934,
+   "minutes": 0.13978333333333334,
+   "at": "2026-12-05T02:57:22.973Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Participant-box label wider than its box overflows the box and the reported sequence bounds",
+   "where": "packages/diagram/src/sequence/layout.ts:78",
+   "severity": "low",
+   "scenario": "A one-participant box whose label is much wider than its head draws the label past the box edges and beyond the reported sequence width",
+   "fix": [
+    "packages/diagram/src/sequence/layout.ts"
+   ],
+   "size": "line",
+   "cause": "box width and bounds ignore the measured label width",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Sequence bounds omit autonumber badge rectangles, so a wide badge on the rightmost sender overflows the reported width",
+   "where": "packages/diagram/src/sequence/layout.ts:85",
+   "severity": "low",
+   "scenario": "A rightmost sender with a wide autonumber badge draws past the reported sequence width, which breaks fitting and export",
+   "fix": [
+    "packages/diagram/src/sequence/layout.ts"
+   ],
+   "size": "line",
+   "cause": "bounds union leaves out badge geometry",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "diagram.sequence",
+ "carried": {
+  "area": "diagram.sequence",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1629684,
+    "minutes": 0.15948333333333334,
+    "at": "2026-11-25T21:16:48.591Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 833,
+ "firstArea": "diagram.sequence_2"
+}
