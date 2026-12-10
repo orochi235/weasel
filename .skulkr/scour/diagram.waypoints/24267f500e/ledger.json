@@ -1,0 +1,112 @@
+{
+ "area": "diagram.waypoints",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/diagram/src/rowStyle.ts",
+  "packages/diagram/src/sceneSync.ts",
+  "packages/diagram/src/selfLoop.ts",
+  "packages/diagram/src/shape.ts",
+  "packages/diagram/src/specWorld.ts",
+  "packages/diagram/src/stencil.ts",
+  "packages/diagram/src/stencilTool.ts",
+  "packages/diagram/src/subpaths.ts",
+  "packages/diagram/src/testing/dataClusters.ts",
+  "packages/diagram/src/trait.ts",
+  "packages/diagram/src/tree.ts",
+  "packages/diagram/src/types.ts",
+  "packages/diagram/src/unknownRefs.ts",
+  "packages/diagram/src/useFaceRemeasure.ts",
+  "packages/diagram/src/usePagesView.ts",
+  "packages/diagram/src/waypointAction.ts",
+  "packages/diagram/src/waypointFollower.ts",
+  "packages/diagram/src/waypointLayer.ts",
+  "packages/diagram/src/waypoints.ts",
+  "packages/diagram/src/worldWith.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.136324,
+   "minutes": 0.11146666666666667,
+   "at": "2026-12-05T02:56:47.990Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "8ae91537ceade8d22f17bf42201d4db12559feae",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.009374400000000001,
+   "minutes": 0.10275,
+   "at": "2026-12-05T03:11:11.400Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.009374400000000001,
+   "minutes": 0.09203333333333333,
+   "at": "2026-12-05T03:11:17.611Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Automatic self-loop port choice depends on port declaration order when facing normals tie, contradicting its documented order independence",
+   "where": "packages/diagram/src/selfLoop.ts:34",
+   "severity": "low",
+   "scenario": "A node has two east-facing ports at different heights and one north-facing port, with an unnamed self-loop; swapping the two east ports' declaration order moves the attachment and changes the path",
+   "fix": [
+    "packages/diagram/src/selfLoop.ts"
+   ],
+   "size": "line",
+   "cause": "no stable tie-breaker for equal normals",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "diagram.part4",
+ "carried": {
+  "area": "diagram.part4",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1589784,
+    "minutes": 0.11503333333333333,
+    "at": "2026-11-25T21:16:35.457Z",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 1882,
+ "firstArea": "diagram.part4_2"
+}
