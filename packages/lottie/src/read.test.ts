@@ -96,6 +96,12 @@ describe('readLottie', () => {
     expect(late).toMatchObject({ at: (20 / 30) * 1000 });
   });
 
+  it('clips a precomposition to its layer\'s size, as lottie-web does', () => {
+    const clips = (nodes: readonly SvgNode[]): unknown[] =>
+      nodes.flatMap((n) => (n.kind === 'group' ? [...(n.clip ? [n.clip] : []), ...clips(n.children)] : []));
+    expect(clips(readLottie(precomp).nodes)).toContainEqual({ kind: 'rect', x: 0, y: 0, width: 80, height: 80 });
+  });
+
   it('trims from the lesser edge to the greater at every frame, as lottie-web does, where the edges are keyed', () => {
     const linear = (from: number, to: number) => ({ a: 1, k: [{ t: 0, s: [from], o: { x: [0], y: [0] }, i: { x: [1], y: [1] } }, { t: 30, s: [to] }] });
     const stroked = (trim: Record<string, unknown>) => anim([shapeLayer({
@@ -113,6 +119,54 @@ describe('readLottie', () => {
     expect(trimAt(stroked({ s: linear(0, 100), e: linear(100, 0) }), 250)).toMatchObject({ start: expect.closeTo(0.25, 3), end: expect.closeTo(0.75, 3) });
     // A moving edge the offset pushes past the end wraps, which is warned of as a still one is.
     expect(playLottie(stroked({ e: linear(0, 100), o: still(180) })).warnings.join('\n')).toMatch(/wraps past the end/);
+  });
+
+  it('trims each shape on its own where a trim gives no mode, as lottie-web does, and warns that the import trims them as one', () => {
+    const rect = (x: number) => ({ ty: 'rc', p: still([x, 10]), s: still([20, 20]), r: still(0) });
+    const trimmed = (m?: number) => readLottie(anim([shapeLayer({
+      shapes: [rect(10), rect(50), { ty: 'tm', s: still(0), e: still(50), o: still(0), ...(m ? { m } : {}) }, { ty: 'st', c: still([1, 0, 0, 1]), o: still(100), w: still(2) }],
+    })])).warnings.join('\n');
+    expect(trimmed()).toMatch(/trims each of its shapes on its own/);
+    expect(trimmed(1)).toMatch(/trims each of its shapes on its own/);
+    expect(trimmed(2)).not.toMatch(/trims each of its shapes on its own/);
+  });
+
+  it('keeps a jump in a built shape\'s keys, each key eased by the key before it', () => {
+    const ease = (x1: number, x2: number) => ({ o: { x: [x1], y: [0] }, i: { x: [x2], y: [1] } });
+    const size = { a: 1, k: [
+      { t: 0, s: [10, 10], ...ease(0.5, 0.5) }, { t: 10, s: [20, 20], h: 1 }, { t: 10, s: [40, 40], ...ease(0.25, 0.75) }, { t: 20, s: [60, 60] },
+    ] };
+    const read = readLottie(anim([shapeLayer({ shapes: [{ ty: 'rc', p: still([50, 50]), s: size, r: still(0) }, shapeLayer({}).shapes[1]] })]));
+    const keys = trackFor(read.clip, 'l/fl1.d')!.keys;
+    expect(keys.map((k) => k.t)).toEqual([0, (10 / 30) * 1000, (10 / 30) * 1000, (20 / 30) * 1000]);
+    expect(keys[1].value).not.toEqual(keys[2].value);
+    expect(keys.map((k) => k.easing)).toEqual([undefined, { bezier: [0.5, 0, 0.5, 1] }, { steps: 1 }, { bezier: [0.25, 0, 0.75, 1] }]);
+  });
+
+  it('grows a rounded rectangle in from no size as a morph, keying every outline with its corners\' eight vertices', () => {
+    const warned: string[] = [];
+    const size = { a: 1, k: [{ t: 0, s: [0, 0], o: { x: [0], y: [0] }, i: { x: [1], y: [1] } }, { t: 20, s: [100, 100] }] };
+    const read = readLottie(anim([shapeLayer({ shapes: [{ ty: 'rc', p: still([50, 50]), s: size, r: still(10) }, shapeLayer({}).shapes[1]] })]), { onWarn: (m) => warned.push(m) });
+    const counts = trackFor(read.clip, 'l/fl1.d')!.keys.map((k) => (String(k.value).match(/C/g) ?? []).length);
+    expect(counts).toEqual([8, 8]);
+    expect(warned.join('\n')).not.toMatch(/vertex counts/);
+  });
+
+  it('records no moving transform for a group that draws nothing', () => {
+    const turning = { a: 1, k: [{ t: 0, s: [0], o: { x: [0], y: [0] }, i: { x: [1], y: [1] } }, { t: 20, s: [90] }] };
+    const empty = { ty: 'gr', nm: 'empty', it: [{ ty: 'rc', hd: true, p: still([0, 0]), s: still([10, 10]), r: still(0) }, shapeLayer({}).shapes[1], { ty: 'tr', r: turning }] };
+    const read = readLottie(anim([shapeLayer({ shapes: [empty, ...shapeLayer({}).shapes] })]));
+    expect(leaves(read.nodes)).toHaveLength(1);
+    expect(read.animatedTransforms).toBeUndefined();
+  });
+
+  it('leaves out what a still scale of 0 hides, recording no transform its moving parts would lower against', () => {
+    const turning = { a: 1, k: [{ t: 0, s: [0], o: { x: [0], y: [0] }, i: { x: [1], y: [1] } }, { t: 20, s: [90] }] };
+    const group = { ty: 'gr', nm: 'turns', it: [...shapeLayer({}).shapes, { ty: 'tr', r: turning }] };
+    const flat = { a: still([0, 0]), p: still([0, 0]), s: still([0, 0]), r: still(0), o: still(100) };
+    const read = readLottie(anim([shapeLayer({ ks: flat, shapes: [group] })]));
+    expect(leaves(read.nodes)).toEqual([]);
+    expect(read.animatedTransforms).toBeUndefined();
   });
 
   it('moves the scene: a trim edge, a fill color and a rotation', () => {

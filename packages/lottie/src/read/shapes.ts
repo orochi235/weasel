@@ -12,12 +12,12 @@ import { lerpPathData, shapePath } from '@weasel-js/svg/internal';
 import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
 import { mintId, type ReadCtx } from './context';
 import { outlineOf, type Outline } from './geometry';
-import { mapProp, readScalar, trackOf, valueAt, type Prop } from './keys';
+import { keyRowsOf, mapProp, readScalar, trackOf, valueAt, type Prop } from './keys';
 import type { RawProp, RawShape, RawTransform } from './json';
 import { readStyle, type Style } from './styles';
 import { chainOf } from './transform';
 
-/** A trim item: its edges and offset, in percent and degrees, and how it cuts several shapes. */
+/** A trim item: its edges and offset, in percent and degrees, and whether it lays several shapes end to end (`m: 2`) or cuts each. */
 interface Trim { s: Prop<number>; e: Prop<number>; o: Prop<number>; together: boolean }
 
 /** A shape a paint reaches, and the trims cutting it, outermost first. */
@@ -44,7 +44,7 @@ function readTrim(item: RawShape, ctx: ReadCtx, what: string): Trim {
     s: readScalar(item.s as RawProp, 0, ctx, `${what}'s start`),
     e: readScalar(item.e as RawProp, 100, ctx, `${what}'s end`),
     o: readScalar(item.o as RawProp, 0, ctx, `${what}'s offset`),
-    together: item.m !== 1,
+    together: item.m === 2,
   };
 }
 
@@ -56,7 +56,6 @@ function joined(reached: readonly Reached[], ctx: ReadCtx, what: string): Outlin
   const timing = (o: Outline) => o.keys!.map((k) => [k.t, k.ease]);
   const together = moving.every((r) => deepEqual(timing(r.outline), timing(moving[0].outline)));
   if (!together) ctx.warn(`${what} joins shapes that move on keys of their own; its outline is keyed wherever any of them is, straight between`);
-  const times = [...new Set(moving.flatMap((r) => r.outline.keys!.map((k) => k.t)))].sort((a, b) => a - b);
   const at = (o: Outline, t: number): string => {
     if (!o.keys) return o.rest;
     const track: SampledTrack<string> = { kind: 'sampled', keys: o.keys.map((k) => ({ t: k.t, value: k.value, ...(k.ease !== undefined ? { easing: k.ease } : {}) })), interpolate: lerpPathData };
@@ -64,7 +63,9 @@ function joined(reached: readonly Reached[], ctx: ReadCtx, what: string): Outlin
   };
   return {
     rest,
-    keys: times.map((t, n) => ({ t, value: reached.map((r) => at(r.outline, t)).join(' '), ease: together ? moving[0].outline.keys![n].ease : undefined })),
+    keys: keyRowsOf(reached.map((r) => r.outline.keys ?? [])).map(({ t, at: here }) => ({
+      t, value: reached.map((r, k) => here[k]?.value ?? at(r.outline, t)).join(' '), ease: together ? here.find((k) => k !== null)!.ease : undefined,
+    })),
   };
 }
 
@@ -156,6 +157,7 @@ function groupOf(item: RawShape, gid: string, ctm: Affine, styles: readonly Styl
   const tr = (item.it ?? []).find((i) => i.ty === 'tr');
   const what = `group "${item.nm ?? gid}"`;
   const chain = chainOf(tr as RawTransform | undefined, gid, ctm, ctx, tracks, what);
+  if (chain.collapsed) return null;
   const children = itemsOf(item.it ?? [], gid, chain.inner, styles, trims, walk);
   if (children.length === 0) return null;
   const o = mapProp(readScalar(tr?.o as RawProp, 100, ctx, `${what}'s opacity`), (v) => v / 100);

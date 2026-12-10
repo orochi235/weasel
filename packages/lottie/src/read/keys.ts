@@ -129,6 +129,25 @@ export function trackOf<T extends ClipValue>(target: string, prop: Prop<T>, ctx:
   return { kind: 'sampled', target, keys, ...(interpolate ? { interpolate } : {}) };
 }
 
+/** One time on `keyRowsOf`'s timeline, with each list's key there, null for a list with none. */
+export interface KeyRow<K> {
+  t: number;
+  at: (K | null)[];
+}
+
+/**
+ * The keys of `lists` on one timeline, in order: each time as often as the list with most keys there
+ * holds it, so a jump (two keys at one time) stays two rows, each with the key of every list in its place.
+ */
+export function keyRowsOf<K extends { t: number }>(lists: readonly (readonly K[])[]): KeyRow<K>[] {
+  const times = [...new Set(lists.flatMap((l) => l.map((k) => k.t)))].sort((a, b) => a - b);
+  return times.flatMap((t) => {
+    const here = lists.map((l) => l.filter((k) => k.t === t));
+    const depth = Math.max(...here.map((h) => h.length));
+    return Array.from({ length: depth }, (_, j) => ({ t, at: here.map((h) => (h.length ? h[Math.min(j, h.length - 1)] : null)) }));
+  });
+}
+
 /** `prop`'s value at `t` ms, eased as its keys say. */
 export function valueAt(prop: Prop<number[]>, t: number): number[] {
   if (!prop.keys) return prop.rest;

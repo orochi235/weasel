@@ -198,13 +198,13 @@ describe('writeLottie', () => {
     expect(warnings).toEqual(['#a is scaled unevenly, which a Lottie stroke width cannot follow; its stroke takes the mean scale']);
   });
 
-  it('keeps a non-scaling stroke\'s width under a transform, scaled evenly or not, with no warning', () => {
+  it('keeps a non-scaling stroke\'s width under a transform, scaled evenly or not, warning only that it will scale', () => {
     const warnings: string[] = [];
     const node = path('a', 'M0 0 L50 0', { stroke: { paint: { kind: 'solid', color: '#ff0000' }, width: { px: 3 } } } as Partial<SvgNode>);
     const group = { kind: 'group', transform: [2, 0, 0, 8, 0, 0], children: [node] } as SvgNode;
     const [layer] = writeLottie([group], clipOf({}), { onWarn: (m) => warnings.push(m) }).layers;
     expect(itemsOf(layer.shapes[0], 'st')[0]).toMatchObject({ w: { a: 0, k: 3 } });
-    expect(warnings).toEqual([]);
+    expect(warnings).toEqual(["#a's stroke keeps its width on screen, which a Lottie stroke cannot; it is written as a width that scales with the animation"]);
   });
 
   it("warns that a group's opacity reaches each of its paths alone", () => {
@@ -212,6 +212,13 @@ describe('writeLottie', () => {
     const group = { kind: 'group', opacity: 0.5, children: [path('a'), path('b')] } as SvgNode;
     writeLottie([group], clipOf({}), { onWarn: (m) => warnings.push(m) });
     expect(warnings).toEqual(["a group's opacity is applied to each path in it, so where they overlap they show through each other"]);
+  });
+
+  it("warns that a group's clip path is not written", () => {
+    const warnings: string[] = [];
+    const group = { kind: 'group', clip: { kind: 'rect', x: 0, y: 0, width: 10, height: 10 }, children: [path('a')] } as SvgNode;
+    expect(writeLottie([group], clipOf({}), { onWarn: (m) => warnings.push(m) }).layers).toHaveLength(1);
+    expect(warnings).toEqual(["a group's clip path has no Lottie form here; its content is written unclipped"]);
   });
 
   it('warns for, and skips, trim tracks on a path with no stroke', () => {

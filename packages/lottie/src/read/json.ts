@@ -72,6 +72,9 @@ export interface RawLayer {
   ef?: unknown[];
   shapes?: RawShape[];
   refId?: string;
+  /** A precomposition layer's size, which its content is clipped to. */
+  w?: number;
+  h?: number;
   tm?: RawProp;
   sc?: string;
   sw?: number;

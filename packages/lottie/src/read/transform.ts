@@ -92,26 +92,32 @@ export interface Chain {
   wrap(children: SvgNode[]): SvgNode[];
   /** Every transform above the content, its own parts included, at rest. */
   readonly inner: Affine;
+  /** Set where a part that never moves cannot be inverted (a still scale of 0), so the content never shows. */
+  readonly collapsed: boolean;
 }
 
 /**
  * `t` as nested groups under `above`, the matrix of everything outside them. Each moving part is a
  * group with an id from `owner`, recorded in `ctx.transforms`, with its track pushed to `tracks`.
  * A moving part is laid down at its first value, or where that cannot be inverted (a scale from 0),
- * at the type's neutral value, which the track moves away from on its first frame.
+ * at the type's neutral value, which the track moves away from on its first frame. A still part that
+ * cannot be inverted collapses the chain, whose content the caller leaves out.
  */
 export function chainOf(t: RawTransform | undefined, owner: string, above: Affine, ctx: ReadCtx, tracks: ClipTrack[], what: string): Chain {
   const groups: { id?: string; transform: Affine }[] = [];
   let ctm = above;
   let still: Affine | null = null;
+  let collapsed = false;
   const flush = () => {
     if (still && still.some((v, k) => v !== IDENTITY[k])) {
+      if (!invertible(still)) collapsed = true;
       groups.push({ transform: still });
       ctm = multiply(ctm, still);
     }
     still = null;
   };
   for (const part of t ? partsOf(t, ctx, what) : []) {
+    if (collapsed) break;
     if ('still' in part) {
       still = still ? multiply(still, part.still) : part.still;
       continue;
@@ -129,6 +135,7 @@ export function chainOf(t: RawTransform | undefined, owner: string, above: Affin
   flush();
   return {
     inner: ctm,
+    collapsed,
     wrap: (children) => groups.reduceRight<SvgNode[]>((inside, g) => [{ kind: 'group', ...g, children: inside }], children),
   };
 }

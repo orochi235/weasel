@@ -116,7 +116,13 @@ function contentOf(layer: Placed, comp: Comp, ctm: Affine, ctx: ReadCtx, tracks:
   const inner = compOf({ layers: asset.layers, assets: comp.assets, prefix: `${id}/`, bounds: null, depth: comp.depth + 1 }, ctm, ctx);
   if (raw.tm) tracks.push(remapped(raw, inner.tracks, ctx));
   else tracks.push(...started(raw, inner.tracks, ctx));
-  return inner.nodes;
+  return boxed(raw, inner.nodes);
+}
+
+/** A precomposition's `nodes` clipped to its layer's `w` × `h`, as lottie-web clips one with no masks. */
+function boxed(raw: RawLayer, nodes: SvgNode[]): SvgNode[] {
+  if (raw.hasMask || typeof raw.w !== 'number' || typeof raw.h !== 'number') return nodes;
+  return [{ kind: 'group', clip: { kind: 'rect', x: 0, y: 0, width: raw.w, height: raw.h }, children: nodes }];
 }
 
 /** The layers `raw` is parented to, outermost first. */
@@ -152,14 +158,19 @@ export function compOf(comp: Comp, ctm: Affine, ctx: ReadCtx): CompRead {
     }
     warnLayer(raw, ctx);
     let at = ctm;
+    let collapsed = false;
     const wraps: ((n: SvgNode[]) => SvgNode[])[] = [];
     for (const up of ancestorsOf(raw, byInd)) {
       const chain = chainOf(up.raw.ks, `${id}^${up.id}`, at, ctx, tracks, `layer "${up.raw.nm}"`);
+      collapsed = chain.collapsed;
+      if (collapsed) break;
       at = chain.inner;
       wraps.push(chain.wrap);
     }
+    if (collapsed) continue;
     const own: ClipTrack[] = [];
     const chain = chainOf(raw.ks, id, at, ctx, own, `layer "${raw.nm}"`);
+    if (chain.collapsed) continue;
     const content = contentOf(layer, comp, chain.inner, ctx, own);
     const o = mapProp(readScalar(raw.ks?.o, 100, ctx, `layer "${raw.nm}"'s opacity`), (v) => v / 100);
     const fade = trackOf(`${id}.opacity`, o, ctx, `layer "${raw.nm}"'s opacity`);
