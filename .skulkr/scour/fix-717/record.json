@@ -1,0 +1,158 @@
+{
+ "run": 717,
+ "area": "routing",
+ "commit": "dd3ccc1657d6b5b9eebc676b75bcb149c160a9cf",
+ "on": "main",
+ "ledgerCommit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+ "size": 6,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T19:30:36.924Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "dd3ccc1657d6b5b9eebc676b75bcb149c160a9cf",
+   "defects": [
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/menus/pickMenu.ts",
+      "packages/routing/src/menus/resolveMenu.ts"
+     ]
+    },
+    {
+     "id": "D37",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/menus/resolveMenu.ts",
+      "packages/routing/src/menus/compoundRows.ts"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/menus/compoundRows.ts"
+     ]
+    },
+    {
+     "id": "D47",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/menus/compoundRows.ts"
+     ]
+    },
+    {
+     "id": "D39",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/ambient/SelectionContext.tsx"
+     ]
+    },
+    {
+     "id": "D41",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/contributions/assemble.ts",
+      "packages/routing/src/interactions/actions/toolOffhand.ts",
+      "packages/routing/src/interactions/actions/activeToolContext.tsx",
+      "packages/routing/src/interactions/dispatcher/walk.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed 762e90fccc (guided)",
+     "sha": "762e90fccc"
+    },
+    {
+     "id": "D37",
+     "verdict": "fixed",
+     "line": "[D37] (scour): fixed 8466b4ad7a (guided)",
+     "sha": "8466b4ad7a"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed 8466b4ad7a (guided)",
+     "sha": "8466b4ad7a"
+    },
+    {
+     "id": "D47",
+     "verdict": "fixed",
+     "line": "[D47] (scour): fixed 8466b4ad7a (guided)",
+     "sha": "8466b4ad7a"
+    },
+    {
+     "id": "D39",
+     "verdict": "fixed",
+     "line": "[D39] (scour): fixed 635fab5664 (guided)",
+     "sha": "635fab5664"
+    },
+    {
+     "id": "D41",
+     "verdict": "fixed",
+     "line": "[D41] (scour): fixed ca583f3270 (guided)",
+     "sha": "ca583f3270"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour717-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 39,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3978,
+     "total": 3978
+    },
+    "gui": true,
+    "tip": "b2201d071f191b1fa3236bc50b7e56340a5df045"
+   },
+   "repairs": 0,
+   "costUsd": 3.4332470999999996,
+   "minutes": 16.769633333333335,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 717,
+   "area": "routing"
+  },
+  {
+   "run": 718,
+   "area": "routing.interactions"
+  },
+  {
+   "run": 719,
+   "area": "routing.interactions.actions.bindings"
+  }
+ ],
+ "groupFiles": [
+  "packages/routing/src/menus/pickMenu.ts",
+  "packages/routing/src/menus/resolveMenu.ts",
+  "packages/routing/src/menus/compoundRows.ts",
+  "packages/routing/src/ambient/SelectionContext.tsx",
+  "packages/routing/src/contributions/assemble.ts",
+  "packages/routing/src/interactions/actions/toolOffhand.ts",
+  "packages/routing/src/interactions/actions/activeToolContext.tsx",
+  "packages/routing/src/interactions/dispatcher/walk.ts",
+  "packages/routing/src/interactions/sweep/sweep.ts",
+  "packages/routing/src/interactions/carry/carry.ts",
+  "packages/routing/src/interactions/pointerSession/pointerSession.ts",
+  "packages/routing/src/interactions/actions/actionIds.ts",
+  "packages/routing/src/interactions/actions/ActionsProvider.tsx",
+  "packages/routing/src/interactions/actions/registry.ts",
+  "packages/routing/src/interactions/actions/inputScope.tsx",
+  "packages/routing/src/interactions/actions/scopeNode.ts",
+  "packages/routing/src/interactions/dispatcher/uiOngoing.ts",
+  "packages/routing/src/interactions/dispatcher/gestureRun.ts",
+  "packages/routing/src/interactions/actions/invoker.ts"
+ ]
+}

@@ -1532,10 +1532,55 @@
    "after": 15,
    "from": "884994ed93b6599345a342c882095dec1ea60d70",
    "to": "884994ed93b6599345a342c882095dec1ea60d70"
+  },
+  {
+   "id": "D20",
+   "run": null,
+   "verdict": "fixed",
+   "after": 21,
+   "from": "29ac521d42749992e814e4aa3b3b9d6d1dc3174e",
+   "to": "91b3b7503ed220d1cc35c47927c2d2a60761caa5",
+   "changed": false
+  },
+  {
+   "id": "D21",
+   "run": null,
+   "verdict": "fixed",
+   "after": 21,
+   "from": "91b3b7503ed220d1cc35c47927c2d2a60761caa5",
+   "to": "91b3b7503ed220d1cc35c47927c2d2a60761caa5",
+   "changed": false
+  },
+  {
+   "id": "D26",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 21,
+   "from": "91b3b7503ed220d1cc35c47927c2d2a60761caa5",
+   "to": "91b3b7503ed220d1cc35c47927c2d2a60761caa5",
+   "changed": false
+  },
+  {
+   "id": "D27",
+   "run": null,
+   "verdict": "fixed",
+   "after": 21,
+   "from": "91b3b7503ed220d1cc35c47927c2d2a60761caa5",
+   "to": "91b3b7503ed220d1cc35c47927c2d2a60761caa5",
+   "changed": false
   }
  ],
- "reviewAt": "884994ed93b6599345a342c882095dec1ea60d70",
+ "reviewAt": "91b3b7503ed220d1cc35c47927c2d2a60761caa5",
  "spotTried": [
   "D5"
+ ],
+ "fixMoves": [
+  {
+   "run": 345,
+   "after": 21,
+   "from": "884994ed93b6599345a342c882095dec1ea60d70",
+   "to": "29ac521d42749992e814e4aa3b3b9d6d1dc3174e",
+   "changed": true
+  }
  ]
 }
