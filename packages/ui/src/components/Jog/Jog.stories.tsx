@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
-import { useState } from 'react';
+import { useArgs } from '@weasel-js/forge/preview-api';
+import { useVisibleRaf } from '@weasel-js/react';
+import { useEffect, useRef } from 'react';
 import { Jog, type JogProps } from '@weasel-js/ui/components/Jog';
 import { Along, type AlongArc } from '@weasel-js/ui/components/Along';
 import s from './Jog.stories.module.css';
@@ -12,18 +14,45 @@ export default meta;
 
 type Story = StoryObj<typeof Jog>;
 
+/** Steps a playing story advances a second. */
+const STEPS_PER_SECOND = 4;
+
+/** A Jog wired to the story's own `index` and `playing` args, so the controls and the transport move the same two
+ *  values. Playing advances a step at a time and stops on the last. */
 function useLive(args: JogProps, scrub?: boolean): JogProps {
-  const { count } = args;
-  const [index, setIndex] = useState(args.index);
-  const [playing, setPlaying] = useState(args.playing);
+  const [, updateArgs] = useArgs();
+  const { count, index, playing } = args;
+  const last = Math.max(0, count - 1);
+  const seek = (next: number) => updateArgs({ index: Math.min(last, Math.max(0, next)) });
+  useEvery(playing, 1000 / STEPS_PER_SECOND, () => (index >= last ? updateArgs({ playing: false }) : seek(index + 1)));
   return {
     ...args,
-    index,
-    playing,
-    onPlayingChange: setPlaying,
-    onStep: (by) => setIndex((i) => Math.min(count - 1, Math.max(0, i + by))),
-    ...(scrub ? { onSeek: setIndex } : {}),
+    onPlayingChange: (next) => updateArgs({ playing: next }),
+    onStep: (by) => seek(index + by),
+    ...(scrub ? { onSeek: seek } : {}),
   };
+}
+
+/** Calls `tick` every `ms` while `on`, on frames only someone can see. */
+function useEvery(on: boolean, ms: number, tick: () => void): void {
+  const since = useRef<number | null>(null);
+  const loop = useVisibleRaf(
+    (now, self) => {
+      if (since.current === null) since.current = now;
+      else if (now - since.current >= ms) {
+        since.current = now;
+        tick();
+      }
+      self.request();
+    },
+    { onResume: () => { since.current = null; } },
+  );
+  useEffect(() => {
+    if (!on) return;
+    since.current = null;
+    loop.request();
+    return () => loop.cancel();
+  }, [on, loop]);
 }
 
 function Live({ args, scrub }: { args: JogProps; scrub?: boolean }) {
