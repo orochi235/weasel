@@ -5485,3 +5485,10 @@ Calls the lanes made without a ruling:
 - 2026-12-10 (the fixer's call): `meshGridFrom`, and so `meshGridOver`, `clothOver`, and `resizeCloth`, throw a
   `RangeError` for a `rows` or `cols` that is not finite, rather than building a grid of no points or looping without
   end (geom.warp D2).
+## Audit scour fix 673 (2026-12-10): forge
+
+- 2026-12-10 (the fixer's call): a component page leaves out a story whose export its module lacks, from its tags,
+  gallery and lab ids, and descriptions as well as its stories, and rejects like the story opened alone when none of
+  its exports loads; failing the whole page on any one missing export was the alternative (forge.story D1, eb9084cb9a).
+- 2026-12-10 (the fixer's call): a hash change to the same story with no `t` moves a paused playhead to the span's
+  start; opening the route with no `t` still leaves the clock where it stands (forge.timeline D7, 28c46892e9).

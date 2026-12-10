@@ -1,8 +1,8 @@
 /** Where the issues endpoint answers, under the dev server's base. */
 export const ISSUES_PATH = '__forge/issues';
 
-/** The label a component's issues carry. */
-export const issueLabel = (component: string): string => `forge:${component}`;
+/** The label a component's issues carry, filed and looked up alike: the name without surrounding whitespace. */
+export const issueLabel = (component: string): string => `forge:${component.trim()}`;
 
 /** The most issues an answer lists; past it, the answer links to the rest. */
 export const ISSUE_LIMIT = 100;
