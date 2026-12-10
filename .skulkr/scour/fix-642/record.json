@@ -1,0 +1,123 @@
+{
+ "run": 642,
+ "area": "forge.frame.indexPage",
+ "commit": "df79b28261df9a50e41d5a95a7808cdfd993a506",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 4,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T05:05:28.512Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "df79b28261df9a50e41d5a95a7808cdfd993a506",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/frame/storySession.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/frame/storySession.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/frame/index/useFullscreenFit.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/frame/mountFrame.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed ae4e9108c7 (guided)",
+     "sha": "ae4e9108c7"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 4cf1021a82 (guided)",
+     "sha": "4cf1021a82"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 87978e8fc8 (guided)",
+     "sha": "87978e8fc8"
+    },
+    {
+     "id": "D1",
+     "verdict": "not fixed",
+     "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 19,
+   "branch": "scour640-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 42,
+    "testFiles": {
+     "failed": 0,
+     "passed": 316,
+     "total": 316
+    },
+    "gui": true,
+    "tip": "2ef23cc05ec893795e20c1ecdbb280b8ee16d035"
+   },
+   "repairs": 0,
+   "costUsd": 0.18301959999999998,
+   "minutes": 560.4120166666667,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 640,
+   "area": "forge"
+  },
+  {
+   "run": 641,
+   "area": "forge.frame.host"
+  },
+  {
+   "run": 642,
+   "area": "forge.frame.indexPage"
+  },
+  {
+   "run": 643,
+   "area": "forge.shell.a11y"
+  },
+  {
+   "run": 644,
+   "area": "forge.shell.cssVars"
+  },
+  {
+   "run": 645,
+   "area": "forge.shell.frames"
+  },
+  {
+   "run": 646,
+   "area": "forge.shell.loupe.capture"
+  }
+ ],
+ "verifyRefused": "2026-12-10T05:26:42.876Z"
+}
