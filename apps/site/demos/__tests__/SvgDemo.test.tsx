@@ -62,10 +62,11 @@ describe('SvgDemo', () => {
     fireEvent.change(source, {
       target: { value: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600"><rect width="10" height="10"/></svg>' },
     });
-    await waitFor(() => expect(document.querySelector('pre')?.textContent).toContain('<rect'), { timeout: 10_000 });
+    await waitFor(() => expect(document.querySelector('pre')?.textContent).toContain('viewBox="0 0 800 600"'), { timeout: 10_000 });
+    const good = document.querySelector('pre')?.textContent;
     fireEvent.change(source, { target: { value: '<svg xmlns="http://www.w3.org/2000/svg"><rect' } });
     expect(await screen.findByLabelText('parseSvg warnings')).toBeTruthy();
     await new Promise((r) => setTimeout(r, 50));
-    expect(document.querySelector('pre')?.textContent).toContain('<rect');
+    expect(document.querySelector('pre')?.textContent).toBe(good);
   });
 });
