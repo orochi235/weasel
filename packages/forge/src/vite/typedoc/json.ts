@@ -137,6 +137,9 @@ export function indexProject(project: TdReflection): TdIndex {
       }
       const name = prefix + child.name;
       if (child.kind === Kind.Namespace) {
+        // A link may name the namespace itself, which has a page of its own.
+        index.byId.set(child.id, child);
+        index.exportOf.set(child.id, { modules, name });
         walk(child, modules, `${name}.`, pkg);
         continue;
       }
