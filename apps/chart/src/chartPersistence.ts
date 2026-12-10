@@ -87,8 +87,16 @@ export async function loadLatestChart<T, R>(
   return apply(loaded);
 }
 
+/** The undo labels of the commands that replace the whole chart. */
+export type ChartReplaceLabel = 'New chart' | 'Open chart' | 'Import';
+
+const REPLACE_LABELS: ReadonlySet<string> = new Set<ChartReplaceLabel>(['New chart', 'Open chart', 'Import']);
+
+/** Whether a history entry labeled `label` replaced the whole chart, so undoing or redoing it replaces it again. */
+export const isChartReplacement = (label: string): boolean => REPLACE_LABELS.has(label);
+
 /** Replaces everything in the chart, nodes, pages and document values, with `file`, as one undo entry. */
-export function replaceChart(scene: ChartScene, file: ChartFile, label: string): void {
+export function replaceChart(scene: ChartScene, file: ChartFile, label: ChartReplaceLabel): void {
   scene.batch(label, () => {
     scene.unlocked(() => {
       scene.removeMany([...scene.roots]);
@@ -101,7 +109,7 @@ export function replaceChart(scene: ChartScene, file: ChartFile, label: string):
 
 /** Replaces everything in the chart, nodes, pages and document values, with the diagram document `drawn`, placed on
  *  its pages, or on one page of the chart page size where it has none. One undo entry. */
-export function replaceChartWithDocument(scene: ChartScene, drawn: DocumentScene<ChartLayer>, label: string): void {
+export function replaceChartWithDocument(scene: ChartScene, drawn: DocumentScene<ChartLayer>, label: ChartReplaceLabel): void {
   latestChartLoad.delete(scene);
   addDocumentScene(scene, drawn.pages.length > 0 ? drawn : { ...drawn, pages: [...CHART_PAGES.pages] }, label);
 }

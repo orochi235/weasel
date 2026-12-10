@@ -16,6 +16,7 @@ import {
   CHART_LAYERS, CHART_PAGE, CHART_REGISTRY, type ChartData, type ChartLayer, type ChartPose, type ChartScene,
 } from './chartDocument';
 import { CHART_SESSION, loadChartSession } from './chartPersistence';
+import { useReplacedCount } from './useReplacedCount';
 import { reportChartSave } from './reportFailure';
 import { NewChart } from './NewChartDialog';
 import { PlotDataSection } from './PlotDataSection';
@@ -99,9 +100,8 @@ export function ChartWorkspace({ chart }: { chart: ChartDoc }): ReactElement {
   const dims = useCanvasSize(hostRef);
   const { view, setView, fitTo } = useFittedView(scene, dims);
   const pages = useChartPages(scene, view, dims, setView);
-  // Bumped when New, Open or Import replaces the chart, so the panels that open for what a chart holds read it afresh.
-  const [replaced, setReplaced] = useState(0);
-  const showFirstPage = useCallback(() => { setReplaced((n) => n + 1); fitTo(null); }, [fitTo]);
+  const replaced = useReplacedCount(scene);
+  const showFirstPage = useCallback(() => fitTo(null), [fitTo]);
   useChartCommands(scene, showFirstPage);
   useExportCommands(scene, pages);
   const shownRef = useLatest(pages.shown);

@@ -197,7 +197,7 @@ describe('chart persistence', () => {
     const file = chartFromJson(chartToJson(scene));
     expect(DIAGRAM_TYPE_DOC_KEY in file.doc).toBe(false);
     const loaded = newScene();
-    replaceChart(loaded, file, 'Open');
+    replaceChart(loaded, file, 'Open chart');
     expect(diagramTypeDocOf(loaded)).toEqual({ type: 'flowchart', groups: ['flowchart', 'containers'] });
   });
 
