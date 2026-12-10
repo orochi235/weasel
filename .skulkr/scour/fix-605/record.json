@@ -1,0 +1,88 @@
+{
+ "run": 605,
+ "area": "diagram.clusters",
+ "commit": "70078668afe7ca5ba6f34637dc2945fa23d03476",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T04:31:13.327Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "70078668afe7ca5ba6f34637dc2945fa23d03476",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/clusterUpgrade.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed e8f2d66d6f (guided)",
+     "sha": "e8f2d66d6f"
+    }
+   ],
+   "commits": 16,
+   "branch": "scour602-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 43,
+    "testFiles": {
+     "failed": 0,
+     "passed": 389,
+     "total": 389
+    },
+    "gui": true,
+    "tip": "0461eb0917362c51ba20c080f134bc6fdfc60022"
+   },
+   "repairs": 0,
+   "costUsd": 0.6477621625000001,
+   "minutes": 33.5534,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 602,
+   "area": "diagram.avoid.obstacles"
+  },
+  {
+   "run": 603,
+   "area": "diagram.avoid.search"
+  },
+  {
+   "run": 604,
+   "area": "diagram.body"
+  },
+  {
+   "run": 605,
+   "area": "diagram.clusters"
+  },
+  {
+   "run": 606,
+   "area": "diagram.connectors"
+  },
+  {
+   "run": 607,
+   "area": "diagram.containers"
+  },
+  {
+   "run": 608,
+   "area": "diagram.data"
+  },
+  {
+   "run": 609,
+   "area": "diagram.effect.looks"
+  }
+ ],
+ "verifyRefused": "2026-12-10T04:52:00.145Z"
+}
