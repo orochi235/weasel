@@ -68,6 +68,28 @@ describe('cutToTriangles', () => {
     expect(cutToTriangles(doubled(d), tessellate(pathFromD(d)), true, 10)).toBeNull();
   });
 
+  /** `count` thin triangles meeting at the far corner of a square `side` wide, each boxed by nearly all of it. */
+  const slivers = (count: number, side: number): Mesh => {
+    const v: number[] = [];
+    for (let i = 0; i < count; i++) v.push(i * 0.01, 0, i * 0.01 + 0.005, 0, side, side);
+    return { vertices: new Float32Array(v), indices: Uint32Array.from({ length: count * 3 }, (_, i) => i) };
+  };
+  const cover = (side: number): Mesh => ({
+    vertices: new Float32Array([-10, -10, 3 * side, -10, -10, 3 * side]), indices: new Uint32Array([0, 1, 2]),
+  });
+
+  it('gives up on a fill whose triangles would fill too many grid cells', () => {
+    // 400 slivers each in every one of a 20-by-20 grid's cells: 160,000 entries.
+    expect(cutToTriangles(cover(1000), slivers(400, 1000), true)).toBeNull();
+  });
+
+  it('counts the grid entries it visits against its budget', () => {
+    // 16 slivers each in all 16 cells: 256 entries visited, for 16 triangles cut.
+    const fill = slivers(16, 100);
+    expect(cutToTriangles(cover(100), fill, true, 200)).toBeNull();
+    expect(cutToTriangles(cover(100), fill, true, 1000)).not.toBeNull();
+  });
+
   it('measures the fill from its own origin', () => {
     const d = 'M 1000 1000 L 1100 1000 L 1100 1100 L 1050 1050 L 1000 1100 Z';
     const at = { x: 1000, y: 1000 };
