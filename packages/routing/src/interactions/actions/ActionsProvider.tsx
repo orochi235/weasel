@@ -311,7 +311,9 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
       const given = params as Record<string, unknown> | undefined;
       const deps = leaf.depsOf(a);
       if (!enabledFor(a, deps, given)) return null;
-      return disp.beginUiOngoing(id, deps, given, a) as UiOngoingControl<InvokeParams<Id>> | null;
+      // Asked again once the action's prior handle has committed, against what that commit left.
+      const admit = (): boolean => leaf.eligibleNow(a) && enabledFor(a, leaf.depsOf(a), given);
+      return disp.beginUiOngoing(id, deps, given, a, admit) as UiOngoingControl<InvokeParams<Id>> | null;
     },
     activate: (opts?: { keys?: boolean }) => this.activate(opts),
     isActive: () => this.isActive(),

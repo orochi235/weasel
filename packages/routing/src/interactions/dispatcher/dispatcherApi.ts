@@ -311,11 +311,14 @@ export interface Dispatcher {
    *
    * `action` is the descriptor to start, when the caller has already
    * resolved and admitted one; otherwise `getAction` looks `actionId` up.
+   * `admit`, when given, is asked after that commit and before `start`, so a
+   * gate reads what the prior handle's commit left; `false` returns `null`.
    */
   beginUiOngoing(
     actionId: string,
     deps: ActionDeps,
     params?: Record<string, unknown>,
     action?: Action,
+    admit?: () => boolean,
   ): UiOngoingControl | null;
 }
