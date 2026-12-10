@@ -48,6 +48,9 @@ export function PTouchLabelDemo() {
   const [status, setStatus] = useState('');
   // Apart from `status`, so the next good render clears a failed one without wiping a download's or a print's report.
   const [previewError, setPreviewError] = useState<string | null>(null);
+  // The preview's image and the scene version it shows. Print sends it as is: the device picker needs the click's
+  // user activation, which a fresh render can outlast.
+  const rendered = useRef<{ version: number; image: Awaited<ReturnType<typeof renderLabel>> } | null>(null);
   const [canPrint] = useState(() => typeof navigator !== 'undefined' && ('usb' in navigator || 'serial' in navigator));
   const [printer, setPrinter] = useState<BrotherPrinter | null>(null);
   // Made in the effect that disposes it: StrictMode's remount disposes the first printer and keeps a memoized one.
@@ -65,6 +68,7 @@ export function PTouchLabelDemo() {
     void renderLabel({ scene, length: LENGTH, tape: TAPE, media: MEDIA }).then((img) => {
       const out = preview.current;
       if (!live) return;
+      rendered.current = { version, image: img };
       setPreviewError(null);
       if (!out) return;
       out.width = img.width;
@@ -87,7 +91,9 @@ export function PTouchLabelDemo() {
 
   const print = async () => {
     if (!printer) return undefined;
-    const image = await renderLabel({ scene, length: LENGTH, tape: TAPE, media: MEDIA });
+    const image = rendered.current?.version === version
+      ? rendered.current.image
+      : await renderLabel({ scene, length: LENGTH, tape: TAPE, media: MEDIA });
     const reply = await printLabel({ printer, image, media: MEDIA, requestDevice: true });
     return reply.hasError ? 'the printer reported an error' : 'sent';
   };

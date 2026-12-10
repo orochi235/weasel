@@ -11,7 +11,7 @@ vi.hoisted(() => { Object.defineProperty(navigator, 'usb', { value: {}, configur
 const printers: { disposed: boolean }[] = [];
 const printed: { disposed: boolean }[] = [];
 const lbx = vi.hoisted(() => ({ fail: null as Error | null }));
-const label = vi.hoisted(() => ({ fail: null as Error | null }));
+const label = vi.hoisted(() => ({ fail: null as Error | null, renders: 0 }));
 const held = vi.hoisted(() => ({ scene: null as import('@weasel-js/core').Scene<unknown, string, unknown> | null }));
 
 vi.mock('@weasel-js/core', async (importOriginal) => {
@@ -34,6 +34,7 @@ vi.mock('@weasel-js/p-touch', async (importOriginal) => ({
     return printer;
   },
   renderLabel: async () => {
+    label.renders++;
     if (label.fail) throw label.fail;
     return { width: 1, height: 1, data: new Uint8ClampedArray(4) };
   },
@@ -49,13 +50,23 @@ vi.mock('@weasel-js/p-touch', async (importOriginal) => ({
 }));
 
 describe('PTouchLabelDemo', () => {
-  afterEach(() => { printers.length = 0; printed.length = 0; lbx.fail = null; label.fail = null; });
+  afterEach(() => { printers.length = 0; printed.length = 0; lbx.fail = null; label.fail = null; label.renders = 0; });
   afterAll(() => { Reflect.deleteProperty(navigator, 'usb'); });
 
   it('prints with a live printer under StrictMode, whose remount disposes the first one', async () => {
     const { getByRole } = render(<StrictMode><PTouchLabelDemo /></StrictMode>);
     await act(async () => { fireEvent.click(getByRole('button', { name: 'Print' })); });
     expect(printed).toEqual([{ disposed: false }]);
+  });
+
+  it('prints the preview\'s image without rendering it again, so the device request stays inside the click', async () => {
+    const { getByRole } = render(<PTouchLabelDemo />);
+    await act(async () => {});
+    const before = label.renders;
+    expect(before).toBeGreaterThan(0);
+    await act(async () => { fireEvent.click(getByRole('button', { name: 'Print' })); });
+    expect(printed).toHaveLength(1);
+    expect(label.renders).toBe(before);
   });
 
   it('shows a failed download on the status line, as it does a failed print', async () => {
