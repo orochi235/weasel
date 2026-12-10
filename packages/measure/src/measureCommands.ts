@@ -2,7 +2,7 @@ import type { Action, ActionDeps } from '@weasel-js/routing';
 import { ActionDisabledReason } from '@weasel-js/routing';
 import { type AnyScene, commitOps, type NodeId, reachesLocked, requiresOperands } from '@weasel-js/core';
 import { measurementOf, type Measurement } from './measurement';
-import { currentMeasureId, measureIds, type Measurements } from './measurements';
+import { currentMeasureId, shownMeasureIds, type Measurements } from './measurements';
 import { deleteMeasureOps, MEASURE_LABELS } from './measureEdits';
 import { MEASURE_ACTION_IDS } from './actionIds';
 import { selectionTransformAnswer, type SelectionTransform, transformSelection } from '@weasel-js/editing';
@@ -105,7 +105,7 @@ function remove(ms: Measurements): Action {
 function clearAll(ms: Measurements): Action {
   const all = (deps: ActionDeps | undefined) => {
     const scene = deps?.scene as AnyScene | undefined;
-    return scene ? measureIds(scene, ms) : [];
+    return scene ? shownMeasureIds(scene, ms) : [];
   };
   return {
     id: MEASURE_ACTION_IDS.clear,

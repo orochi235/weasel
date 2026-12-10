@@ -1,7 +1,7 @@
 import { pointSegmentDistance } from '@weasel-js/geom';
 import { nodeGates, type NodeId, nodesAsShown, type Scene, shownLookup, type SnapSource } from '@weasel-js/core';
 import { measureEndsOf, type MeasureEnd, type MeasurePoint } from './measurement';
-import { measureIds, type Measurements } from './measurements';
+import { shownMeasureIds, type Measurements } from './measurements';
 
 /** Which part of which measurement lies under a point. */
 export interface MeasureHit {
@@ -27,7 +27,7 @@ export function measureHitAt(
   const gates = nodeGates(scene);
   // Hit where the ends are shown: a gesture moving one publishes it as a data override.
   const shown = shownLookup(scene);
-  const ids = measureIds(scene, ms).reverse().filter((id) => !gates.hidden(id) && !gates.locked(id));
+  const ids = shownMeasureIds(scene, ms, gates).reverse().filter((id) => !gates.locked(id));
   const endOrder = prefer !== null && ids.includes(prefer) ? [prefer, ...ids.filter((id) => id !== prefer)] : ids;
   for (const id of endOrder) {
     const ends = measureEndsOf(shown.get(id));

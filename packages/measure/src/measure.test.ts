@@ -245,6 +245,20 @@ describe('transform by the measurement', () => {
     expect(rig.ids()).toHaveLength(1);
   });
 
+  it('leaves a hidden measurement out of Clear all, and out of whether it is enabled', () => {
+    const rig = setup();
+    rig.measure({ x: 0, y: 0 }, { x: 5, y: 0 });
+    rig.measure({ x: 0, y: 0 }, { x: 0, y: 5 });
+    const [, b] = rig.ids();
+    rig.scene.setHidden(b!, true);
+    rig.scene.setLocked(b!, true);
+    expect(rig.enabled(MEASURE_ACTION_IDS.clear).enabled).toBe(true);
+    rig.run(MEASURE_ACTION_IDS.clear);
+    expect(rig.ids()).toEqual([b]);
+    rig.scene.setLocked(b!, false);
+    expect(rig.enabled(MEASURE_ACTION_IDS.clear)).toMatchObject({ enabled: false, reason: ActionDisabledReason.NotApplicable });
+  });
+
   it('declines to move or turn a selection the batch would leave as it is, locked or gone', () => {
     const rig = setup();
     rig.measure({ x: 0, y: 0 }, { x: 5, y: -5 });

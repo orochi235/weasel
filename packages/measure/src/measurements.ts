@@ -1,5 +1,5 @@
 import { createValueStore, type ValueStore } from '@weasel-js/registry';
-import { nodeGates, type NodeId, type Scene } from '@weasel-js/core';
+import { nodeGates, type NodeGates, type NodeId, type Scene } from '@weasel-js/core';
 import { measurementOf, type Measurement } from './measurement';
 
 /** One value, readable and watchable — what a readout re-renders from. */
@@ -45,6 +45,15 @@ export function measureIds(scene: Pick<Scene<unknown, string, unknown>, 'nodesOn
   return scene.nodesOnLayer(ms.layer).filter((n) => measurementOf(n) !== null).map((n) => n.id);
 }
 
+/** The measurements on `ms.layer` that are drawn, oldest first: a hidden one (`nodeGates`) is left out. */
+export function shownMeasureIds(
+  scene: Pick<Scene<unknown, string, unknown>, 'nodesOnLayer' | 'get'> & Partial<Pick<Scene<unknown, string, unknown>, 'layers'>>,
+  ms: Pick<Measurements, 'layer'>,
+  gates: NodeGates = nodeGates(scene),
+): NodeId[] {
+  return measureIds(scene, ms).filter((id) => !gates.hidden(id));
+}
+
 /** Whether `id` is one of `ms`'s measurements: a measurement node on its layer. */
 export function isMeasureOf(
   scene: Pick<Scene<unknown, string, unknown>, 'get'>,
@@ -62,8 +71,8 @@ export function currentMeasureId(
   scene: Pick<Scene<unknown, string, unknown>, 'nodesOnLayer' | 'get'> & Partial<Pick<Scene<unknown, string, unknown>, 'layers'>>,
   ms: Pick<Measurements, 'layer' | 'picked'>,
 ): NodeId | null {
-  const hidden = nodeGates(scene).hidden;
+  const gates = nodeGates(scene);
   const picked = ms.picked.get();
-  if (picked !== null && isMeasureOf(scene, ms, picked) && !hidden(picked)) return picked;
-  return measureIds(scene, ms).reverse().find((id) => !hidden(id)) ?? null;
+  if (picked !== null && isMeasureOf(scene, ms, picked) && !gates.hidden(picked)) return picked;
+  return shownMeasureIds(scene, ms, gates).at(-1) ?? null;
 }
