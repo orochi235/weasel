@@ -220,6 +220,35 @@ describe('the devtools contribution on a SceneCanvas', () => {
     unregister();
   });
 
+  it('announces a root again when its canvas moves under a differently labeled ancestor', async () => {
+    function Unlabeled() {
+      const s = useScene<D, L, P>({ systemLayers: [{ id: 'main' }], initial: [] });
+      return <section aria-label="First"><SceneCanvas scene={s} width={50} height={50} /></section>;
+    }
+    const { container } = render(<WithDevtools><Unlabeled /></WithDevtools>);
+    const hook = window.__weaselDevtools__!;
+    const flushes: Array<() => void> = [];
+    const { page, panel } = createInPageTransports();
+    const connected = createDevtoolsHook({ schedule: (f) => flushes.push(f) });
+    const unregister = connected.register(hook.roots().map((r) => hook.root(r.id)!).find((r) => r.info().label === 'First')!);
+    const close = connected.connect(page);
+    const heard: PageMessage[] = [];
+    panel.onMessage((m) => heard.push(m));
+    panel.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL });
+    const other = document.createElement('section');
+    other.setAttribute('aria-label', 'Second');
+    document.body.append(other);
+    const section = container.querySelector('section')!;
+    other.append(...section.childNodes);
+    await waitFor(() => expect(flushes.length).toBeGreaterThan(0));
+    for (const f of flushes.splice(0)) f();
+    expect(heard.filter((m) => m.type === 'root-added').map((m) => m.type === 'root-added' && m.root.label)).toEqual(['Second']);
+    section.append(...other.childNodes);
+    other.remove();
+    close();
+    unregister();
+  });
+
   it('leaves the root out when the canvas unmounts', () => {
     const before = window.__weaselDevtools__?.roots().length ?? 0;
     const { close } = mount();
