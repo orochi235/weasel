@@ -28,6 +28,7 @@ export interface HoverTracking {
 export function useHoverTracking(args: UseHoverTrackingArgs): HoverTracking {
   const { nodeAtClientPoint, enabled = true } = args;
   const hoverRef = useRef<NodeId | null>(null);
+  const position = useRef<{ x: number; y: number } | null>(null);
   const nodeAtRef = useLatest(nodeAtClientPoint);
   const onChangeRef = useLatest(args.onChange);
   const elementRef = useRef<HTMLElement | null>(null);
@@ -43,11 +44,18 @@ export function useHoverTracking(args: UseHoverTrackingArgs): HoverTracking {
   const sync = useCallback(() => {
     detachRef.current?.();
     detachRef.current = null;
+    position.current = null;
     hover(null);
     const el = elementRef.current;
     if (!el || !enabledRef.current) return;
-    const onMove = (e: PointerEvent) => hover(nodeAtRef.current(e.clientX, e.clientY)?.id ?? null);
-    const onLeave = () => hover(null);
+    const onMove = (e: PointerEvent) => {
+      position.current = { x: e.clientX, y: e.clientY };
+      hover(nodeAtRef.current(e.clientX, e.clientY)?.id ?? null);
+    };
+    const onLeave = () => {
+      position.current = null;
+      hover(null);
+    };
     el.addEventListener('pointermove', onMove);
     el.addEventListener('pointerleave', onLeave);
     detachRef.current = () => {
@@ -62,6 +70,7 @@ export function useHoverTracking(args: UseHoverTrackingArgs): HoverTracking {
     return () => {
       detachRef.current?.();
       detachRef.current = null;
+      position.current = null;
       hover(null);
     };
   }, [enabled, sync, hover]);
@@ -71,7 +80,10 @@ export function useHoverTracking(args: UseHoverTrackingArgs): HoverTracking {
     elementRef.current = element;
     sync();
   }, [sync]);
-  const getHover = useCallback(() => hoverRef.current, []);
+  const getHover = useCallback(() => {
+    const at = position.current;
+    return at ? nodeAtRef.current(at.x, at.y)?.id ?? null : null;
+  }, [nodeAtRef]);
 
   return useMemo(() => ({ getHover, canvasRef }), [getHover, canvasRef]);
 }
