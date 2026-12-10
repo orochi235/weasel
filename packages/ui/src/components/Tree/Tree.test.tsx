@@ -148,6 +148,18 @@ describe('Tree — expansion', () => {
     expect(onAction).not.toHaveBeenCalled();
   });
 
+  it('folds a branch with no leading of its own by a drawn mark under foldBy="leading"', () => {
+    const onAction = vi.fn();
+    render(<Tree aria-label="Food" foldBy="leading" pressFolds={false} onAction={onAction} nodes={[
+      { id: 'fruit', label: 'Fruit', children: [{ id: 'apple', label: 'Apple' }] },
+    ]} />);
+    const fold = item('Fruit').querySelector('[data-tree-twisty]')!;
+    expect(fold.querySelector('svg')).not.toBeNull();
+    fireEvent.click(fold);
+    expect(item('Fruit')).toHaveAttribute('aria-expanded', 'true');
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
   it('toggles a branch from its twisty without activating the row', () => {
     const onAction = vi.fn();
     render(<Tree aria-label="Food" nodes={NODES} onAction={onAction} selectionMode="single" />);
