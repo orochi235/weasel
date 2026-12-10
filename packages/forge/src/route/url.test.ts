@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { argsToSchema } from '../csf/argsToSchema';
 import {
   decodeKnob,
+  encodeKnob,
   formatRoute,
   knobParams,
   knobPaths,
@@ -182,6 +183,14 @@ describe('knobsToParams', () => {
   it('writes nothing for a config at its defaults, or one missing keys', () => {
     expect(knobsToParams(schema, schema.defaults())).toEqual({});
     expect(knobsToParams(schema, {})).toEqual({});
+  });
+
+  it('leaves out a structured knob JSON cannot write, rather than throwing', () => {
+    const json = f.schema({ tree: f.custom('json', {} as unknown), size: f.number(1) });
+    const tree: Record<string, unknown> = {};
+    tree.self = tree;
+    expect(knobsToParams(json, { tree, size: 2 })).toEqual({ size: '2' });
+    expect(encodeKnob({ n: 1n })).toBeUndefined();
   });
 
   it('leaves out forge’s own $globals pins', () => {

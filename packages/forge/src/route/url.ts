@@ -105,7 +105,8 @@ function codecOf(leaf: KnobLeaf): Codec | null {
   return Array.isArray(d) || isPlainObject(d) ? 'json' : null;
 }
 
-/** A value as one param. Undefined for a value no param can carry, such as a function. */
+/** A value as one param. Undefined for a value no param can carry, such as a function, or a list or object that JSON
+ *  cannot write, such as one holding itself or a BigInt. */
 export function encodeKnob(value: unknown): string | undefined {
   switch (typeof value) {
     case 'string':
@@ -114,7 +115,12 @@ export function encodeKnob(value: unknown): string | undefined {
     case 'boolean':
       return String(value);
     case 'object':
-      return value !== null && (Array.isArray(value) || isPlainObject(value)) ? JSON.stringify(value) : undefined;
+      if (value === null || (!Array.isArray(value) && !isPlainObject(value))) return undefined;
+      try {
+        return JSON.stringify(value);
+      } catch {
+        return undefined;
+      }
     default:
       return undefined;
   }
