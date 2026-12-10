@@ -48,6 +48,19 @@ export interface Link {
   hasRendered: boolean;
   /** Audits held until it has. */
   queued: (() => void)[];
+  /** Why the frame will never render a story to audit, once a fault other than a render's says so. */
+  broken: string | null;
+}
+
+/** Settles every audit waiting on `current`, and each one after, as unable to run for `message`, and says so for the
+ *  trial. */
+function failAudits({ trialId, frames, copy }: Pick<LinkDeps, 'trialId' | 'frames' | 'copy'>, current: Link, message: string): void {
+  const outcome: A11yOutcome = { ok: false, message };
+  current.broken = message;
+  current.queued.length = 0;
+  if (trialId && !copy) frames?.reportA11y(trialId, outcome);
+  for (const settle of current.pending.values()) settle(outcome);
+  current.pending.clear();
 }
 
 export function closeLink(link: RefObject<Link | null>): void {
@@ -191,6 +204,8 @@ function receive(deps: LinkDeps, current: Link, msg: FromFrame): void {
       if (msg.phase === 'render' && msg.seq !== undefined && msg.seq < current.inputs) break;
       clearTimeout(current.timer);
       setFault({ phase: msg.phase, message: msg.message });
+      // A frame retries a render on new input; after any other fault there is no story coming to audit.
+      if (msg.phase !== 'render' && !current.hasRendered) failAudits(deps, current, msg.message);
       break;
   }
 }
@@ -203,17 +218,27 @@ function openLink(deps: LinkDeps, link: RefObject<Link | null>, frame: HTMLIFram
   const target = frame.contentWindow;
   if (!target) return;
   const { port1, port2 } = new MessageChannel();
-  const timer = setTimeout(() => setFault({ phase: null, message: `Frame did not start: ${src}` }), START_TIMEOUT_MS);
+  const timer = setTimeout(() => {
+    const message = `Frame did not start: ${src}`;
+    setFault({ phase: null, message });
+    failAudits(deps, current, message);
+  }, START_TIMEOUT_MS);
   const channel = openChannel<FromFrame, ToFrame>(port1, {
     onMismatch: (mismatch) => {
       clearTimeout(timer);
-      setFault({ phase: 'protocol', message: mismatchMessage(mismatch) });
+      const message = mismatchMessage(mismatch);
+      setFault({ phase: 'protocol', message });
+      failAudits(deps, current, message);
     },
   });
   const waiting = new Map<string, (outcome: A11yOutcome) => void>();
   // Held until the frame says it rendered: before that there is no story to judge.
   const audit = (): Promise<A11yOutcome> =>
     new Promise((resolve) => {
+      if (current.broken !== null) {
+        resolve({ ok: false, message: current.broken });
+        return;
+      }
       const id = `a11y-${(requests += 1)}`;
       waiting.set(id, resolve);
       const ask = () => channel.send({ type: 'a11y.run', id });
@@ -236,6 +261,7 @@ function openLink(deps: LinkDeps, link: RefObject<Link | null>, frame: HTMLIFram
     pending: waiting,
     hasRendered: false,
     queued: [],
+    broken: null,
   };
   link.current = current;
   channel.on((msg) => current.deliver(msg));
