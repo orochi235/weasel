@@ -4,8 +4,8 @@ Repeated blind reviews of the area `tiles` (5 files, 778 lines) at the frozen co
 `568f19b0a5`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Stopped: D16 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.20. `skulkr scour report tiles` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Stopped: D19 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.20. `skulkr scour report tiles` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -49,7 +49,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         6 |       31 |       54.4 |   23.4 |    18.3% |       – |
 | all sources    | Chao2     |        26 |       42 |       26.0 |   42.0 |    50.0% |       – |
 | codex × claude | Chapman   |         – |       42 |       84.0 |   42.0 |        – |       5 |
 

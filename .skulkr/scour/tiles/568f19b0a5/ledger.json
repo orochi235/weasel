@@ -1362,7 +1362,25 @@
    "after": 20,
    "from": "f1a6ac289234d22e4913db3e2c689ae10f576584",
    "to": "f1a6ac289234d22e4913db3e2c689ae10f576584"
+  },
+  {
+   "id": "D16",
+   "run": null,
+   "verdict": "fixed",
+   "after": 26,
+   "from": "f1a6ac289234d22e4913db3e2c689ae10f576584",
+   "to": "4021aee876423183dbfef9bb027a012f76024c1e",
+   "changed": true
+  },
+  {
+   "id": "D18",
+   "run": null,
+   "verdict": "fixed",
+   "after": 26,
+   "from": "4021aee876423183dbfef9bb027a012f76024c1e",
+   "to": "4021aee876423183dbfef9bb027a012f76024c1e",
+   "changed": false
   }
  ],
- "reviewAt": "f1a6ac289234d22e4913db3e2c689ae10f576584"
+ "reviewAt": "4021aee876423183dbfef9bb027a012f76024c1e"
 }
