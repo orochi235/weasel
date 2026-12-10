@@ -13,6 +13,11 @@ const resolveTarget = (target: VisibleRafTarget | undefined): Element | null => 
   return el?.isConnected ? el : null;
 };
 
+/** The document a loop's visibility and default clock come from: its target's, which may be a popout's, else this
+ *  window's. */
+export const documentFor = (opts: VisibleRafOptions): Document | null =>
+  resolveTarget(opts.target)?.ownerDocument ?? (typeof document === 'undefined' ? null : document);
+
 /** Whether `el` lies wholly outside its window's viewport: the answer its first intersection report will give,
  *  short of an ancestor's clipping, which only that report can tell. */
 const outsideViewport = (el: Element): boolean => {
