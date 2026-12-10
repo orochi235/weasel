@@ -1,0 +1,96 @@
+{
+ "area": "core.domains.paths.snap",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/core/src/domains/paths/pathEditingOverlayLayer.ts",
+  "packages/core/src/domains/paths/pathLayer.ts",
+  "packages/core/src/domains/paths/pathNode.ts",
+  "packages/core/src/domains/paths/pathRepresentation.ts",
+  "packages/core/src/domains/paths/pathSnap/glyphs.ts",
+  "packages/core/src/domains/paths/pathSnap/pathSnapSource.ts",
+  "packages/core/src/domains/paths/pathSnap/sceneIndex.ts",
+  "packages/core/src/domains/paths/pathSnap/snapGeometry.ts",
+  "packages/core/src/domains/paths/shapeGenerator.ts",
+  "packages/core/src/domains/paths/strokeOutline.ts",
+  "packages/core/src/domains/paths/strokeRegion.ts",
+  "packages/core/src/domains/paths/useAnchorFields.ts",
+  "packages/core/src/domains/paths/usePathEdit.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2153678,
+   "minutes": 0.13146666666666668,
+   "at": "2026-12-04T04:57:26.232Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Path snap index cache key omits scroll generation, so after scrolling a container the index returns snap targets at the old positions",
+   "where": "packages/core/src/domains/paths/pathSnap/sceneIndex.ts:45",
+   "severity": "medium",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "core.domains.paths",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1,
+   "scenario": "Scroll a container without changing scene version, pose overrides, painter geometry, layers or auxiliary geometry; the next snap query reuses targets at pre-scroll positions, so a drag snaps away from the visible path or misses the visible target",
+   "cause": "cache key omits scroll generation"
+  },
+  {
+   "id": "D2",
+   "claim": "Path snap index passes the committed node with only the shown pose to nodeSnapGeometry, so a shown data override's displayed path is ignored and snaps follow the committed outline",
+   "where": "packages/core/src/domains/paths/pathSnap/sceneIndex.ts:58",
+   "severity": "low",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.domains.paths",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "core.domains.paths",
+ "carried": {
+  "area": "core.domains.paths",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.16393339999999998,
+    "minutes": 0.14125,
+    "at": "2026-11-25T21:14:50.895Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 1096,
+ "firstArea": "core.domains.paths_2"
+}
