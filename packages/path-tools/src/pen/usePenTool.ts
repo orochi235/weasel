@@ -54,6 +54,9 @@ export interface PenScratch {
   current: PenSubpath | null;
   cursor: { x: number; y: number } | null;
   draggingHandleAt: number | null;
+  /** Set while a handle drag from the first anchor is closing the current
+   *  subpath, so the preview draws it closed before the release. */
+  closingDrag?: boolean;
   closeHintActive: boolean;
   /** Set while the pen is extending an existing node's open subpath rather
    *  than drawing a new node. `current` then starts as that subpath (turned

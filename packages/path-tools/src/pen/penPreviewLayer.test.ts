@@ -166,6 +166,18 @@ describe('createPenPreviewLayer', () => {
     expect(lines).toContainEqual([0, 0, -30, 0]);
   });
 
+  it('outlines a closing drag\'s subpath closed, through the first anchor\'s in-handle', () => {
+    const { scratch, layer } = setup();
+    const anchors = [{ x: 0, y: 0, inHandle: { x: -30, y: 40 }, outHandle: { x: 30, y: -40 } }, { x: 100, y: 0 }, { x: 50, y: 80 }];
+    scratch.current = { anchors, closed: false };
+    scratch.draggingHandleAt = 0;
+    scratch.closingDrag = true;
+    const tree = layer.draw(undefined, { x: 0, y: 0, scale: { x: 1, y: 1 } }, DIMS);
+    const drawn = (tree[0] as { path: PolygonPath }).path;
+    expect(Array.from(drawn.coords)).toEqual(Array.from(anchorsToPath([anchors], [true]).coords));
+    expect(Array.from(drawn.coords).slice(-6)).toEqual([50, 80, -30, 40, 0, 0]);
+  });
+
   it('emits one path for each finished subpath', () => {
     const { scratch, layer } = setup();
     scratch.finishedSubpaths = [

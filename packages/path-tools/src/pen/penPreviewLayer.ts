@@ -157,7 +157,7 @@ function penPreviewCommands(s: PenScratch, view: View, r: Radii, style: Style): 
   }
   const cur = s.current;
   if (!cur) return out;
-  const outline = subpathOutline(cur, view, style.rubberBandStroke);
+  const outline = subpathOutline(s.closingDrag ? { ...cur, closed: true } : cur, view, style.rubberBandStroke);
   if (outline) out.push(outline);
   if (cur.anchors.length > 0 && s.cursor && s.draggingHandleAt === null) {
     out.push(rubberBand(cur.anchors[cur.anchors.length - 1], s.cursor, view, style.rubberBandStroke));

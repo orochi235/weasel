@@ -18,6 +18,7 @@ export function resetScratch(s: PenScratch): void {
   s.current = null;
   s.cursor = null;
   s.draggingHandleAt = null;
+  s.closingDrag = false;
   s.closeHintActive = false;
   s.continuing = null;
   s.justClosed = false;

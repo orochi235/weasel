@@ -191,6 +191,7 @@ function createDragHandleAction(env: PenActionEnv): Action {
           }
         }
         scratch.draggingHandleAt = closing ? 0 : scratch.current!.anchors.length - 1;
+        scratch.closingDrag = closing !== null;
         // Before the handle snaps: this ends the rubber band's snap session, which clears the shared marks.
         trail.update(ctx.deps);
         // A picked-up endpoint's in-handle belongs to the existing
@@ -204,6 +205,7 @@ function createDragHandleAction(env: PenActionEnv): Action {
             repaint();
           },
           onEnd: (endCtx: InvocationCtx, reason: 'commit' | 'cancel') => {
+            scratch.closingDrag = false;
             try {
               if (reason === 'cancel') {
                 // `start` appended the anchor (or picked a path up); a
