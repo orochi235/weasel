@@ -10,17 +10,26 @@ import { resolveCorners } from './paths/corners';
 import { originOf, worldCoords } from './paths/pathOrigin';
 import { createPart } from '@weasel-js/registry';
 
+/** How many tolerances' flattenings one path keeps. */
+const TOLERANCES_KEPT = 4;
+
 /**
  * `path` flattened to interleaved `[x, y, …]` runs, sorted by whether each
  * subpath encloses area. A `Z` closing fewer than three points yields an open
  * run, as does any subpath a `Z` never ends; a lone point draws nothing and is
  * left out. The closing edge of a closed run back to its first vertex is
- * implicit. Corner shapes are walked expanded.
+ * implicit. Corner shapes are walked expanded. A path keeps the flattenings
+ * of its last few tolerances.
  */
 export function flatSubpaths(path: PolygonPath, tolerance: number): FlatSubpaths {
   const byTolerance = flattened(path);
   let flat = byTolerance.get(tolerance);
-  if (!flat) byTolerance.set(tolerance, (flat = flatten(path, tolerance)));
+  if (!flat) {
+    // A tolerance can follow the zoom, so a long-lived path keeps only its latest few.
+    const oldest = byTolerance.keys().next();
+    if (byTolerance.size >= TOLERANCES_KEPT && !oldest.done) byTolerance.delete(oldest.value);
+    byTolerance.set(tolerance, (flat = flatten(path, tolerance)));
+  }
   return flat;
 }
 
