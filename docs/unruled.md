@@ -5399,3 +5399,13 @@ Calls the lanes made without a ruling:
 - 2026-12-09 (the fixer's call): devtools' client gives up a handshake after a fixed 5 seconds with no `sup`, kept
   private rather than an option on a published type, and a late `sup` still moves the client to `connected`
   (devtools D23, 7febcde7ad).
+
+## Audit scour fix 610 (2026-12-09): diagram edges and layout, open questions
+
+- 2026-12-09 (question, not fixed): `diagram.effect.runner` D3: `runPipeline`'s documentation says a throwing `show` or
+  `preview` sets its stage's error and withholds its outputs from the stages after it, so a run's results depend on
+  whether `previews` is on. Should valid outputs flow downstream even when their preview fails, reversing that
+  documented contract?
+- 2026-12-09 (question, not fixed): `diagram.layered.placement` D1: chains can cross an unheld pin's real box. Should
+  unheld pins become obstacles during ordering and placement, or should other chains be rerouted around a pin's box
+  afterward? Dropping the waypoints of chains that cross a pin would not guarantee clearance.
