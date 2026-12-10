@@ -104,7 +104,8 @@ export function withDescendants<TData, TLayer extends string>(
     const id = queue.pop()!;
     if (out.has(id)) continue;
     out.add(id);
-    queue.push(...scene.childrenOf(id as NodeId));
+    // One at a time: a spread of a wide group's children passes the engine's argument limit.
+    for (const child of scene.childrenOf(id as NodeId)) queue.push(child);
   }
   return out;
 }
