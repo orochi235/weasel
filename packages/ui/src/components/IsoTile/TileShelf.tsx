@@ -6,6 +6,8 @@ import { useTrace } from './useTrace';
 import s from './TileShelf.module.css';
 
 const LABEL = 13;
+/** An average glyph of the label's 10px font, so a group makes room for a label wider than its tiles. */
+const LABEL_CHAR = 6;
 /** Room above the tiles for a marked tile's dot. */
 const DOT = 6;
 
@@ -45,7 +47,7 @@ export function TileShelf({
   tileWidth = 7, tileHeight = 26, gap = 2, groupGap = 14, depth = 6,
 }: TileShelfProps): ReactElement {
   const { traced, hover, focus } = useTrace(tracedGiven, onTrace);
-  const layout = shelfLayoutFor(groups, { tileWidth, gap, groupGap, depth });
+  const layout = shelfLayoutFor(groups, { tileWidth, gap, groupGap, depth, charWidth: LABEL_CHAR });
   const base = DOT + depth + tileHeight;
   const top = base - tileHeight;
   const tracedTiles = traced === null ? [] : layout.groups.flatMap((g) => g.tiles).filter((t) => t.item.key === traced);
