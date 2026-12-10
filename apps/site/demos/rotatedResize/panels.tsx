@@ -8,7 +8,7 @@ import { RAD_TO_DEG } from '@weasel-js/geom';
 
 // drawOne returns unrotated geometry; SceneCanvas wraps the output in a
 // rotation transform when `pose.rotation` is set (see
-// `wrapWithPoseRotation` in `src/canvas/poseRotation.ts`).
+// `wrapWithPoseRotation` in `packages/core/src/canvas/poseRotation.ts`).
 function drawRect(_node: unknown, p: Rect): DrawCommand[] {
   return [{
     kind: 'path',
