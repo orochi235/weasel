@@ -5537,3 +5537,15 @@ Calls the lanes made without a ruling:
   db2df2196d).
 - 2026-12-10 (the fixer's call): `nearestStrokeEdge` measures the gap past an open end radially only for a round cap;
   a butt cap, the default, or a square cap no longer gets the radial gap (path-tools.girth D17, 027523f4f5).
+
+## Audit scour fix 717 (2026-12-10): routing, new public API
+
+- 2026-12-10 (the fixer's call, minor changeset): `@weasel-js/prefs-schema` exports `prefSwitchOf`, so an object leaf
+  gets its own owner (routing D31, D37, D47; 8466b4ad7a).
+- 2026-12-10 (the fixer's call, minor changeset): routing and core export the type `EveryActionParams`, naming the
+  intersection of every action's params, since an inlined one stopped checking union ids and a private alias failed
+  `check:unnameable` (routing.interactions.actions.bindings D10, 8074684812).
+- 2026-12-10 (the fixer's call, minor changeset): `Dispatcher.beginUiOngoing` takes an optional `admit` callback
+  (routing.interactions.actions.bindings D21, 3ee26059b7).
+- 2026-12-10 (the fixer's call): a held shortcut's run params, and a direct shortcut's through `immediateRunParams`,
+  carry `viewId: null` when no view is routed (routing.interactions.actions.bindings D9, fea6083448).
