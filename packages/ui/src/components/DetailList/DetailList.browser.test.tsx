@@ -204,3 +204,18 @@ test('a figures row in a text list keeps its floor and gives the label track the
   expect(box(figure).right).toBeLessThanOrEqual(box(dl).right + 0.5);
   expect(box(figure).width).toBeGreaterThanOrEqual(parseFloat(getComputedStyle(figure).minWidth) - 0.5);
 });
+
+test('columns="auto" keeps one pair a line until two pairs\' labels, figure floors, and gaps fit', () => {
+  const { container } = render(
+    <div style={{ width: 340, ['--wzl-params-label-width' as string]: '10em' }}>
+      <DetailList columns="auto" values="figures">
+        <DetailRow label="one"><span data-v>1.000</span></DetailRow>
+        <DetailRow label="two"><span data-v>2.000</span></DetailRow>
+      </DetailList>
+    </div>,
+  );
+  const dl = must(container.querySelector('dl'));
+  expect(dl.scrollWidth).toBeLessThanOrEqual(dl.clientWidth);
+  const [a, b] = [...container.querySelectorAll('[data-v]')];
+  expect(box(b!).top).toBeGreaterThan(box(a!).bottom - 0.5);
+});
