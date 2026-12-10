@@ -49,6 +49,8 @@ export interface WorkerSceneViewProps<TData, TLayer extends string, TPose> exten
   cull?: boolean;
   className?: string;
   canvasRef?: Ref<HTMLCanvasElement>;
+  /** See `<SceneViewCanvas input>`. */
+  input?: boolean;
   workerRef?: Ref<WorkerCanvasHandle>;
   workerTimeout?: RenderWorkerOptions['timeout'];
   dpr?: number;
@@ -130,6 +132,7 @@ function WorkerSceneSurface(props: WorkerSceneViewProps<unknown, string, unknown
       width={props.width}
       height={props.height}
       className={className}
+      input={props.input}
       buffer="worker"
     />
   );

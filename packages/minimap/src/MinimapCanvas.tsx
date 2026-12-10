@@ -174,6 +174,7 @@ function MinimapCanvasInner<TData, TLayer extends string, TPose>(
       animator={animator}
       className={className}
       canvasRef={setCanvasRef}
+      input
     />
   );
 }

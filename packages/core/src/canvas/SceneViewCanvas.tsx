@@ -68,6 +68,9 @@ export interface SceneViewCanvasCommon<TData, TLayer extends string, TPose> exte
   /** Forwarded ref to the underlying `<canvas>`. Consumers attach their own
    *  pointer listeners or call `toBlob` for snapshots through this. */
   canvasRef?: Ref<HTMLCanvasElement>;
+  /** Whether the consumer takes pointer input on the canvas, which keeps touch from the page's own panning and
+   *  zoom, as on a kit canvas. Default `false`. */
+  input?: boolean;
 }
 
 /** The page paints the view: `drawOne` and the props beside it are functions it calls. */
@@ -182,6 +185,7 @@ function PageSceneView<TData, TLayer extends string, TPose>(
       width={props.width}
       height={props.height}
       className={className}
+      input={props.input}
     />
   );
 }
