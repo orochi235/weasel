@@ -12,6 +12,7 @@ import { LABEL_DERIVE_POSE } from './label';
 import { labelScratchOf, labelUnder } from './labelDragLayer';
 import { LABEL_PLACEMENT, type DiagramLabel } from './labelTrait';
 import { estimatedWidth } from './rowMeasure';
+import { diagramThemeOf, roleEdgeStyle, themeLabelStyle } from './theme/resolve';
 import type {} from './actionParamSchema';
 
 /** The face an edge label is set in: the diagram's, two sizes down. */
@@ -89,7 +90,7 @@ export interface EditEdgeLabelOptions {
   commit?: (edgeId: string, ctx: InvocationCtx, labelId?: string) => void;
   /** The face a new label is set in. Default the diagram's, two sizes down. Ignored when `commit` is given. */
   style?: RowTextStyle;
-  /** A new label's text color. Ignored when `commit` is given. */
+  /** A new label's text color. Default the diagram theme's connector label color. Ignored when `commit` is given. */
   fill?: string;
 }
 
@@ -118,10 +119,11 @@ function beginEditing(
   if (scene.get(labelId as never) === undefined) {
     const edge = scene.get(edgeId as never);
     if (edge === undefined) return;
+    const theme = diagramThemeOf(scene);
     const spec = edgeLabelSpec(edgeId, '', {
       layer: edge.layer,
-      ...(look.style ? { style: look.style } : {}),
-      ...(look.fill !== undefined ? { fill: look.fill } : {}),
+      style: look.style ?? themeLabelStyle(theme),
+      fill: look.fill ?? roleEdgeStyle(theme).label ?? theme.label.fill,
     });
     // In a paged scene, on its edge's page, else in the page run, as a connect places the edge.
     scene.batch('Add label', () => scene.add({ ...spec, parent: followerHome(scene, spec) } as never), textEditJoin(labelId));

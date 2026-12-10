@@ -8,6 +8,9 @@ import { seqMeasure } from './sequence/metrics';
 import { LABEL_DERIVE_POSE } from './label';
 import { diagramScene } from './fromData';
 import { pagedScene } from './offPage/pagedFixture';
+import { roleEdgeStyle, themeLabelStyle } from './theme/resolve';
+import { DIAGRAM_THEMES } from './theme/themes';
+import { DIAGRAM_THEME_KEY } from './theme/types';
 
 interface Rect { x: number; y: number; width: number; height: number }
 type Sc = Scene<unknown, 'main', Rect>;
@@ -111,6 +114,16 @@ describe('createEditEdgeLabelAction', () => {
     const data = scene.get('e1/label' as never)!.data as { style: unknown; fill: { paint: { color: string } } };
     expect(data.style).toEqual(style);
     expect(data.fill.paint.color).toBe('#222');
+  });
+
+  it("sets a new label in the diagram theme's label face and color when given none", () => {
+    const scene = sceneWithEdge();
+    scene.doc.set(DIAGRAM_THEME_KEY, 'blueprint');
+    runOn(createEditEdgeLabelAction(), depsOf(scene, { textEdit: { startEdit: vi.fn() } }));
+    const data = scene.get('e1/label' as never)!.data as { style: unknown; fill: { paint: { color: string } } };
+    const blueprint = DIAGRAM_THEMES.blueprint!;
+    expect(data.style).toEqual(themeLabelStyle(blueprint));
+    expect(data.fill.paint.color).toBe(roleEdgeStyle(blueprint).label);
   });
 
   it('adds nothing to a labeled edge and begins on the existing label', () => {
