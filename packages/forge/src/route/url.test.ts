@@ -304,7 +304,7 @@ describe('sameKnob', () => {
     expect(sameKnob([1, undefined], [1])).toBe(false);
     expect(sameKnob([undefined], [])).toBe(false);
     expect(sameKnob([1, undefined], [1, undefined])).toBe(true);
-    expect(sameKnob([, 1], [5, 1])).toBe(false);
+    expect(sameKnob(Object.assign(new Array<number>(2), { 1: 1 }), [5, 1])).toBe(false);
     expect(sameKnob({ a: 1, b: undefined }, { a: 1 })).toBe(true);
   });
 

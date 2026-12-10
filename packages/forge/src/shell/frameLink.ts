@@ -239,7 +239,8 @@ function openLink(deps: LinkDeps, link: RefObject<Link | null>, frame: HTMLIFram
         resolve({ ok: false, message: current.broken });
         return;
       }
-      const id = `a11y-${(requests += 1)}`;
+      requests += 1;
+      const id = `a11y-${requests}`;
       waiting.set(id, resolve);
       const ask = () => channel.send({ type: 'a11y.run', id });
       if (current.hasRendered) ask();
