@@ -40,6 +40,7 @@ export abstract class BatchStage {
   private readonly polyOut = new Float32Array(POLY_CORNERS * F);
   private readonly polyTmp = new Float32Array(POLY_CORNERS * F);
   private triangles = new Uint32Array(0);
+  private renumber = new Int32Array(0);
 
   protected writeVertex(
     i: number,
@@ -137,7 +138,9 @@ export abstract class BatchStage {
     const tri = this.triangles;
     tri.set(this.idx.subarray(i0, end));
     this.nIdx = i0;
+    const meshEnd = this.nVerts;
     for (let t = 0; t < end - i0; t += 3) this.fitTriangle(cut, tri[t], tri[t + 1], tri[t + 2]);
+    this.dropUnnamed(v0, meshEnd, i0);
     return true;
   }
 
@@ -155,6 +158,25 @@ export abstract class BatchStage {
     poly.set(v.subarray(c * F, c * F + F), 2 * F);
     if (cutMisses(cut, poly, 0, 3, F)) return;
     this.appendFan(cutConvexPolygon(poly, 3, F, cut, this.polyOut, this.polyTmp));
+  }
+
+  /** Unstage each vertex from `from` to `to` that no index from `i0` on names, moving the rest down, so a mesh the
+   *  cut left little of does not hold the run's vertex cap with what it dropped. */
+  private dropUnnamed(from: number, to: number, i0: number): void {
+    if (this.renumber.length < to - from) this.renumber = new Int32Array(doubledTo(64, to - from));
+    const renumber = this.renumber.fill(-1, 0, to - from);
+    for (let i = i0; i < this.nIdx; i++) if (this.idx[i] < to) renumber[this.idx[i] - from] = 0;
+    let next = from;
+    for (let k = from; k < to; k++) {
+      if (renumber[k - from] < 0) continue;
+      if (next !== k) this.verts.copyWithin(next * F, k * F, k * F + F);
+      renumber[k - from] = next++;
+    }
+    if (next === to) return;
+    const gone = to - next;
+    this.verts.copyWithin(next * F, to * F, this.nVerts * F);
+    for (let i = i0; i < this.nIdx; i++) this.idx[i] = this.idx[i] < to ? renumber[this.idx[i] - from] : this.idx[i] - gone;
+    this.nVerts -= gone;
   }
 
   /** Append the `n`-corner convex polygon in `polyOut` as a triangle fan. */
