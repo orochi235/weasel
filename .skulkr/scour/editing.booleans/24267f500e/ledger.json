@@ -1,0 +1,111 @@
+{
+ "area": "editing.booleans",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/editing/src/actionGroups.ts",
+  "packages/editing/src/actionParamSchema.ts",
+  "packages/editing/src/booleans/booleans.ts",
+  "packages/editing/src/booleans/commit.ts",
+  "packages/editing/src/booleans/custom.ts",
+  "packages/editing/src/booleans/index.ts",
+  "packages/editing/src/booleans/operands.ts",
+  "packages/editing/src/booleans/pieces.ts",
+  "packages/editing/src/booleans/placement.ts",
+  "packages/editing/src/booleans/useBooleans.ts",
+  "packages/editing/src/booleans/useBooleansAdapter.ts",
+  "packages/editing/src/clipboard/clipboardOps.ts",
+  "packages/editing/src/clipboard/index.ts",
+  "packages/editing/src/clipboard/materializePaste.ts",
+  "packages/editing/src/clipboard/osClipboard.ts",
+  "packages/editing/src/clipboard/useClipboard.ts",
+  "packages/editing/src/clipboard/wireFormat.ts",
+  "packages/editing/src/deps/areaSelect.ts",
+  "packages/editing/src/deps/booleans.ts",
+  "packages/editing/src/deps/insert.ts",
+  "packages/editing/src/deps/lassoSelect.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.141614,
+   "minutes": 0.16113333333333332,
+   "at": "2026-12-05T03:03:17.878Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Deferred-insert clipboard fallback stores parent-relative created nodes in place of world-space snapshot records, so the next paste places items relative to the wrong origin",
+   "where": "packages/editing/src/clipboard/clipboardOps.ts:77",
+   "severity": "medium",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "editing",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1,
+   "scenario": "State-backed adapter has not applied the paste update yet; created nodes under a page or transformed container are stored, and the next paste jumps or lands offset",
+   "fix": [
+    "packages/editing/src/clipboard/clipboardOps.ts"
+   ],
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "Custom initial fill/stroke only reaches the active-paints reader, so shape tools use their own defaults and the first shape disagrees with the shown swatch",
+   "where": "packages/editing/src/activePaints/activePaints.ts:99",
+   "severity": "low",
+   "scenario": "Host sets a custom initial paint; swatch shows it but the first drawn shape uses the tool's default paint",
+   "fix": [
+    "packages/editing/src/activePaints/activePaints.ts"
+   ],
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "editing",
+ "carried": {
+  "area": "editing",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1603934,
+    "minutes": 0.13593333333333332,
+    "at": "2026-11-25T21:17:00.517Z",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 1541,
+ "firstArea": "editing_1"
+}
