@@ -170,4 +170,18 @@ describe('usePlatformerAudio', () => {
     });
     expect(api().audioState).toBe('suspended');
   });
+
+  it('follows the context after an unlock the flag impact left with no music', async () => {
+    const { api } = mount();
+    api().hooks.current.flagImpact();
+    act(() => api().enableAudio());
+    engines[0].resolveUnlock();
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    expect(bedStarts).toBe(0);
+    act(() => {
+      engines[0].suspended = true;
+      engines[0].context.dispatchEvent(new Event('statechange'));
+    });
+    expect(api().audioState).toBe('suspended');
+  });
 });
