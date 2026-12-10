@@ -1,5 +1,5 @@
 import { describe, expectTypeOf, it } from 'vitest';
-import type { PrefAtPath, PrefGroupAt, PrefGroupPath, PrefPath, PrefValueAt, PrefValueOf, PrefValuesOf } from './paths';
+import type { PrefAtPath, PrefFieldsOf, PrefGroupAt, PrefGroupPath, PrefPath, PrefValueAt, PrefValueOf, PrefValuesOf } from './paths';
 import type { PrefUnion, PrefGroup } from './index';
 import { pref } from './build';
 
@@ -182,6 +182,22 @@ describe('PrefValueAt', () => {
     expectTypeOf<PrefValueOf<{ kind: 'number'; clearable: true; default: undefined }>>().toEqualTypeOf<number | undefined>();
     expectTypeOf<PrefValueOf<ReturnType<typeof pref.number>>>().toEqualTypeOf<number>();
     expectTypeOf<PrefValueAt<Schema, 'paint'>>().toEqualTypeOf<unknown>();
+  });
+});
+
+describe('PrefFieldsOf', () => {
+  it('nests a dotted field key as object editing stores it, merging keys that share a head', () => {
+    const _fields = {
+      'nib.angle': pref.number('Angle', 45),
+      'nib.round': pref.boolean('Round', false),
+      width: pref.number('Width', 1),
+    };
+    type Fields = PrefFieldsOf<typeof _fields>;
+    expectTypeOf<NonNullable<Fields['nib']>['angle']>().toEqualTypeOf<number | undefined>();
+    expectTypeOf<NonNullable<Fields['nib']>['round']>().toEqualTypeOf<boolean | undefined>();
+    expectTypeOf<Fields['width']>().toEqualTypeOf<number | undefined>();
+    expectTypeOf<{ nib: { angle: 30 } }>().toMatchTypeOf<Fields>();
+    expectTypeOf<Fields>().not.toHaveProperty('nib.angle');
   });
 });
 

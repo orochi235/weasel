@@ -46,13 +46,27 @@ export type PrefAtPath<G, P extends string> =
           : never
     : never;
 
-/** The fields an `object` leaf's `children` describe, sections folded in. Each is optional: an object may omit any. */
-export type PrefFieldsOf<C> = {
-  [K in keyof C as C[K] extends { kind: string } ? K : never]?: PrefValueOf<C[K]>;
+/** The fields an `object` leaf's `children` describe, sections folded in. Each is optional: an object may omit any.
+ *  A dotted key names a field of a field, as object editing stores it: `'nib.angle'` is `{ nib?: { angle?: … } }`. */
+export type PrefFieldsOf<C> = NestedFields<FlatFieldsOf<C>>;
+
+/** Each field's value under its own key, dotted keys left whole. */
+type FlatFieldsOf<C> = {
+  [K in keyof C as C[K] extends { kind: string } ? K : never]: PrefValueOf<C[K]>;
 } & (
-  ({ [K in keyof C]: C[K] extends { members: infer M } ? (x: PrefFieldsOf<M>) => void : never }[keyof C]) extends
+  ({ [K in keyof C]: C[K] extends { members: infer M } ? (x: FlatFieldsOf<M>) => void : never }[keyof C]) extends
     (x: infer I) => void ? I : never
 );
+
+/** `F`'s undotted keys as optional fields, and each dotted key's head holding the fields under it. */
+type NestedFields<F> = {
+  [K in keyof F as K extends `${string}.${string}` ? never : K]?: F[K];
+} & {
+  [H in DottedHead<keyof F>]?: NestedFields<{ [K in keyof F as K extends `${H}.${infer R}` ? R : never]: F[K] }>;
+};
+
+/** The first segment of each dotted key among `K`. */
+type DottedHead<K> = K extends `${infer H}.${string}` ? H : never;
 
 /** What a leaf holds: its kind's value type for a built-in kind, the type of
  *  its `default` for an app-defined one. A list holds an array of what its
