@@ -3,6 +3,7 @@ import { type RefObject, useEffect, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import type { FrameSetup } from '../frame/FrameController';
 import type { StoryGlobals } from '../protocol/messages';
+import { storyConfig } from '../shell/globals';
 import { StoryGlobalsContext } from '../shell/StoryGlobalsContext';
 import { StoryTrial } from '../shell/StoryTrial';
 import { loadStories } from '../story/load';
@@ -34,7 +35,8 @@ interface TestTrialProps {
 /** The trial a story test runs in: its config and state, held the way a lab trial holds them. */
 function TestTrial({ story, setup, hostRef, onConfig, onRendered, onError }: TestTrialProps) {
   const [config, setConfigState] = useState<unknown>(() => story.config.defaults());
-  const [state, setState] = useState<unknown>(null);
+  // Seeded before the first render, as the workshop's trial is, so the story never renders with `null` state.
+  const [state, setState] = useState<unknown>(() => story.initialState?.(storyConfig(config)) ?? null);
   useEffect(() => onConfig(config), [config, onConfig]);
   const ctx = {
     config,
