@@ -4,7 +4,7 @@ import type { ControlForm } from '../ActionButton/controlForm';
 import { MotifFrame } from '../MotifFrame';
 import { PropertyRow } from '../Properties/PropertyRow';
 import { rowWidthOf, type RowWidth } from './compound';
-import { FORM_FRAMES } from './frames';
+import { FORM_FRAMES, headingInline } from './frames';
 import { HiddenBadge, hiddenAttrs } from './hidden';
 import { objectFieldContext } from './objectFieldContext';
 import { objectRows, type ObjectLeafParts } from './objectRows';
@@ -21,6 +21,7 @@ export function ObjectLeaf({
   renderField,
   isGroup,
   rowWidth = (leaf) => rowWidthOf(leaf),
+  ownRenderer = () => false,
 }: {
   ctx: LeafContext;
   /** Draws one field, for a row or for a bar. `siblings` is the object it is a field of. */
@@ -29,6 +30,8 @@ export function ObjectLeaf({
   isGroup: (ctx: LeafContext, siblings: Record<string, unknown> | undefined) => boolean;
   /** The room a field's control needs; `path` is the field's. Default: by its kind alone. */
   rowWidth?: (leaf: PrefLeaf, path: string) => RowWidth;
+  /** Whether the form has its own renderer for the field at `path`, which keeps a field marked `heading` a row. */
+  ownRenderer?: (leaf: PrefLeaf, path: string) => boolean;
 }) {
   const pref = ctx.pref as PrefObject;
   const held = prefObjectOf(pref, ctx.value);
@@ -65,8 +68,13 @@ export function ObjectLeaf({
       const content = renderField(field, held, 'bar');
       return content == null ? [] : [{ kind: 'cell' as const, path: `${ctx.path}.${key}`, content }];
     }),
+    // Named for its section, as a group's heading control is named for the group.
+    heading: (key, leaf, section) => {
+      const field = objectFieldContext(ctx, key, { ...leaf, name: section.name }, prefValueOrDefault);
+      return ownRenderer(leaf, field.path) ? undefined : <span key={`heading:${key}`} className={s.headingControl}>{renderField(field, held)}</span>;
+    },
     lead: (key, section) => (section.description ? [<p key={`desc:${key}`} className={s.paneDesc}>{section.description}</p>] : []),
-    frame: (key, section, inner, { labeled, path }) => {
+    frame: (key, section, inner, { labeled, path, control }) => {
       if (section.as === 'fragment') return inner;
       if (prefDrawsAsBox(section.as)) {
         return [
@@ -76,6 +84,7 @@ export function ObjectLeaf({
             fallback={FORM_FRAMES.labeled}
             // The title dims and the frame keeps `data-disabled`, but no `disabled`: its scope would disable a switch row in the body. Each row disables itself.
             title={labeled ? offTitle(section.name, off(path)) : undefined}
+            inline={labeled ? headingInline(false, control) : undefined}
             note={section.description || undefined}
             level={4}
             className={`${s.panePanel} ${s.objectPanel}`}
@@ -85,7 +94,9 @@ export function ObjectLeaf({
           </MotifFrame>,
         ];
       }
-      const heading = labeled ? [<h4 key={`group:${key}`} className={s.objectGroup}>{offTitle(section.name, off(path))}</h4>] : [];
+      const title = labeled ? <h4 key={`group:${key}`} className={s.objectGroup}>{offTitle(section.name, off(path))}</h4> : null;
+      // The title dims itself, so the control sits beside it and not in it, where it would dim too.
+      const heading = title && control != null ? [<div key={`head:${key}`} className={s.headed}>{title}{control}</div>] : title ? [title] : [];
       return [...heading, ...parts.lead!(key, section), ...inner];
     },
   };

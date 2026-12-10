@@ -30,3 +30,27 @@ it('names a run in a bar section by its section path, so two sections sharing a 
   const containers = nodes.filter((n) => n.type === BarItem).map((n) => n.props.in);
   expect(containers).toEqual(['text.#strip.#a.#x', 'text.#strip.#b.#x']);
 });
+
+it('draws the field a section marks heading in its frame’s heading, not its rows, where the surface offers it', () => {
+  const children: PrefObject['children'] = {
+    look: { name: 'Look', members: { on: { ...flag('On'), heading: true }, bold: flag('Bold') } },
+  };
+  const framed: Array<{ inner: ReactNode[]; control?: ReactNode }> = [];
+  const parts = (heading?: ObjectLeafParts<string>['heading']): ObjectLeafParts<string> => ({
+    path: 'text',
+    cell: (key) => key,
+    rows: (cells) => [...cells],
+    barCells: () => [],
+    ...(heading ? { heading } : {}),
+    frame: (_key, _section, inner, at) => {
+      framed.push({ inner, control: at.control });
+      return inner;
+    },
+  });
+  objectRows(children, parts((key, leaf, section) => `${key}:${leaf.name}:${section.name}`));
+  objectRows(children, parts());
+  expect(framed).toEqual([
+    { inner: ['bold'], control: 'on:On:Look' },
+    { inner: ['on', 'bold'], control: undefined },
+  ]);
+});

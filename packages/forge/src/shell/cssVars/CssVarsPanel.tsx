@@ -71,7 +71,7 @@ function TrialVarsPanel({ globals = NO_GLOBALS, themeApi, view }: CssVarsPanelPr
   const { tab, setTab, filter, setFilter } = view;
   const trialId = useTrialId();
   const frame = useTrialFrame(trialId);
-  const { overrides, edited, history, write, editScale } = useVarsEdits(frame.send);
+  const { overrides, edited, history, write, editScale, previewWrite, previewScale, cancelPreview } = useVarsEdits(frame.send);
   const [folds, setFolds] = usePersistedState<Partial<Record<TokenCategory, boolean>>>(
     'fg-css-vars-folds',
     {},
@@ -157,8 +157,11 @@ function TrialVarsPanel({ globals = NO_GLOBALS, themeApi, view }: CssVarsPanelPr
             tokens={shown}
             namePrefix={TOKEN_PREFIX}
             onChange={write}
+            onInput={previewWrite}
             scales={scales}
             onScaleChange={editScale}
+            onScaleInput={previewScale}
+            onCancel={cancelPreview}
             collapsed={folds}
             onCollapsedChange={onCollapsedChange}
           />

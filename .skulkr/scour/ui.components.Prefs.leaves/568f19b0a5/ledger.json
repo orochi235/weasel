@@ -1282,8 +1282,35 @@
    "from": "d289674cd169248ce3cc45db766ca68d64157a1b",
    "to": "d289674cd169248ce3cc45db766ca68d64157a1b",
    "changed": false
+  },
+  {
+   "id": "D16",
+   "run": null,
+   "verdict": "fixed",
+   "after": 13,
+   "from": "988bba1b143414008d5c9b8b7a7a9ffc2549a4e6",
+   "to": "51bf3574cc7bb0304d5fd99b6a62860c48cecd83",
+   "changed": false
+  },
+  {
+   "id": "D18",
+   "run": null,
+   "verdict": "fixed",
+   "after": 13,
+   "from": "51bf3574cc7bb0304d5fd99b6a62860c48cecd83",
+   "to": "51bf3574cc7bb0304d5fd99b6a62860c48cecd83",
+   "changed": false
   }
  ],
- "reviewAt": "d289674cd169248ce3cc45db766ca68d64157a1b",
- "firstArea": "ui.components.Prefs.part2"
+ "reviewAt": "51bf3574cc7bb0304d5fd99b6a62860c48cecd83",
+ "firstArea": "ui.components.Prefs.part2",
+ "fixMoves": [
+  {
+   "run": 550,
+   "after": 13,
+   "from": "d289674cd169248ce3cc45db766ca68d64157a1b",
+   "to": "988bba1b143414008d5c9b8b7a7a9ffc2549a4e6",
+   "changed": true
+  }
+ ]
 }

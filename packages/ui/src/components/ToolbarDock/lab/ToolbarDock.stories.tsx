@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactElement } from 'react';
+import { isApplePlatform } from '@weasel-js/gestures';
 import type { Action } from '@weasel-js/routing';
 import { f, meta, story } from '@weasel-js/forge';
 import { pref, type PrefGroup, type PrefOrder } from '@weasel-js/prefs';
@@ -65,7 +66,7 @@ function DockLab({ config }: { config: DockLabConfig }): ReactElement {
           </div>
           <p className={lab.note}>
             Text may not run vertical, so the left and right docks refuse it. View may float: drag it off its dock, or
-            Alt+Enter on its handle. Cmd-drag a button in Arrange to reorder its run.
+            Alt+Enter on its handle. {isApplePlatform() ? 'Cmd' : 'Ctrl'}-drag a button in Arrange to reorder its run.
           </p>
         </div>
         <section className={`${lab.section} ${lab.side}`} aria-label="Layout">

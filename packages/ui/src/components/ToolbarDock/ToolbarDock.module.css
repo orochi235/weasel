@@ -41,6 +41,11 @@
   min-height: 0;
 }
 
+/* A handle's drag is the dock's, so a touch on one never scrolls the page: the Bar's lead or any custom one. */
+.root [data-dock-handle] {
+  touch-action: none;
+}
+
 /* Isolated, so nothing in the workspace stacks above the floating layer. */
 .main {
   grid-area: main;
@@ -74,6 +79,7 @@
 }
 
 .floating[data-dock-dragging] {
+  z-index: 1;
   box-shadow: 0 4px 16px var(--wzl-shadow);
 }
 
@@ -83,33 +89,36 @@
   block-size: var(--dock-hold-h);
 }
 
-/* An empty dock a dragged bar may enter: a strip along its edge to drop on. */
+/* An empty dock a dragged bar may enter: a strip along its edge to drop on, past the docks drawn on that edge
+   (`--dock-empty-from`) and the strips before it there (`--dock-empty-k`), so none covers another or a drawn row. */
 .empty {
+  --dock-empty-at: calc(var(--dock-empty-from, 0px) + var(--dock-empty-k, 0) * var(--wzl-space-6));
   position: absolute;
+  box-sizing: border-box;
   border: 1px dashed var(--wzl-accent);
   border-radius: var(--wzl-radius-sm);
 }
 
 .empty[data-dock-edge='top'] {
-  inset: 0 0 auto;
+  inset: var(--dock-empty-at) 0 auto;
   block-size: var(--wzl-space-6);
 }
 
 .empty[data-dock-edge='bottom'] {
-  inset: auto 0 0;
+  inset: auto 0 var(--dock-empty-at);
   block-size: var(--wzl-space-6);
 }
 
 /* Logical, as the grid's 'left' and 'right' areas are: right to left, a left dock is drawn on the right. */
 .empty[data-dock-edge='left'] {
   inset-block: 0;
-  inset-inline-start: 0;
+  inset-inline-start: var(--dock-empty-at);
   inline-size: var(--wzl-space-6);
 }
 
 .empty[data-dock-edge='right'] {
   inset-block: 0;
-  inset-inline-end: 0;
+  inset-inline-end: var(--dock-empty-at);
   inline-size: var(--wzl-space-6);
 }
 
@@ -130,6 +139,8 @@
   min-height: 0;
 }
 
+/* A side dock's rules reach only its own rows, by child combinators, so a dock nested in one of its bars keeps its own
+   orientation. */
 .row {
   display: flex;
   align-items: center;
@@ -138,8 +149,8 @@
   min-width: 0;
 }
 
-.left .row,
-.right .row {
+.left > .dock > .row,
+.right > .dock > .row {
   flex-direction: column;
   align-items: stretch;
   min-height: 0;
@@ -153,8 +164,8 @@
   min-inline-size: var(--dock-least, 0);
 }
 
-.left .slot,
-.right .slot {
+.left > .dock > .row > .slot,
+.right > .dock > .row > .slot {
   flex-direction: column;
   min-inline-size: 0;
   min-block-size: var(--dock-least, 0);
@@ -186,29 +197,37 @@
   box-shadow: 2px 0 0 var(--wzl-accent);
 }
 
-.slot:dir(rtl)[data-dock-drop='before'] {
+.slot[data-dock-rtl][data-dock-drop='before'] {
   box-shadow: 2px 0 0 var(--wzl-accent);
 }
 
-.slot:dir(rtl)[data-dock-drop='after'] {
+.slot[data-dock-rtl][data-dock-drop='after'] {
   box-shadow: -2px 0 0 var(--wzl-accent);
 }
 
-.left .slot[data-dock-drop='before'],
-.right .slot[data-dock-drop='before'] {
+.left > .dock > .row > .slot[data-dock-drop='before'],
+.right > .dock > .row > .slot[data-dock-drop='before'] {
   box-shadow: 0 -2px 0 var(--wzl-accent);
 }
 
-.left .slot[data-dock-drop='after'],
-.right .slot[data-dock-drop='after'] {
+.left > .dock > .row > .slot[data-dock-drop='after'],
+.right > .dock > .row > .slot[data-dock-drop='after'] {
   box-shadow: 0 2px 0 var(--wzl-accent);
 }
 
-/* The open length between a row's start bars and its end bars, which pushes the end bars to its far end. */
+/* The open length between a row's start bars and its end bars, which pushes the end bars to its far end. Its margin
+   takes back the row gap it adds, so it costs no room where every end bar is hidden. */
 .spring {
   flex: 1 1 0;
   min-inline-size: 0;
   min-block-size: 0;
+  margin-inline-end: calc(-1 * var(--wzl-dock-gap, var(--wzl-space-2)));
+}
+
+.left > .dock > .row > .spring,
+.right > .dock > .row > .spring {
+  margin-inline-end: 0;
+  margin-block-end: calc(-1 * var(--wzl-dock-gap, var(--wzl-space-2)));
 }
 
 /* A row end the lifted bar would land against, where that end has no bars to mark beside. */
@@ -220,21 +239,21 @@
   box-shadow: inset -2px 0 0 var(--wzl-accent);
 }
 
-.row:dir(rtl)[data-dock-drop='start'] {
+.row[data-dock-rtl][data-dock-drop='start'] {
   box-shadow: inset -2px 0 0 var(--wzl-accent);
 }
 
-.row:dir(rtl)[data-dock-drop='end'] {
+.row[data-dock-rtl][data-dock-drop='end'] {
   box-shadow: inset 2px 0 0 var(--wzl-accent);
 }
 
-.left .row[data-dock-drop='start'],
-.right .row[data-dock-drop='start'] {
+.left > .dock > .row[data-dock-drop='start'],
+.right > .dock > .row[data-dock-drop='start'] {
   box-shadow: inset 0 2px 0 var(--wzl-accent);
 }
 
-.left .row[data-dock-drop='end'],
-.right .row[data-dock-drop='end'] {
+.left > .dock > .row[data-dock-drop='end'],
+.right > .dock > .row[data-dock-drop='end'] {
   box-shadow: inset 0 -2px 0 var(--wzl-accent);
 }
 
@@ -245,8 +264,8 @@
   box-shadow: 0 0 0 1px var(--wzl-accent);
 }
 
-.left .newRow,
-.right .newRow {
+.left > .dock > .newRow,
+.right > .dock > .newRow {
   block-size: auto;
   inline-size: 0;
 }
