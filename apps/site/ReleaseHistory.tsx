@@ -22,6 +22,11 @@ function packagesIn(releases: readonly ReleaseIndexEntry[]): string[] {
   return [...new Set(releases.flatMap((r) => r.shape.flatMap((e) => e.packages)))].sort((a, b) => a.localeCompare(b));
 }
 
+/** Every tag that appears anywhere in `releases`. */
+function tagsIn(releases: readonly ReleaseIndexEntry[]): ReadonlySet<Tag> {
+  return new Set(releases.flatMap((r) => r.shape.flatMap((e) => e.tags)));
+}
+
 /** Every package and tag that appears anywhere in `releases`, with how many entries filtering to it
  *  would leave: a package counts its entries that pass the tag filter, a tag those that pass the
  *  package filter. Tags keep their `TAGS` order. */
@@ -49,7 +54,7 @@ function readList(params: URLSearchParams, name: string): string[] {
   return raw ? raw.split(',').filter(Boolean) : [];
 }
 
-/** The filter the URL names. A package this page does not list is kept, since the other page may. */
+/** The filter the URL names. A package or tag this page does not list is kept, since the other page may. */
 function readFilter(): Filter {
   const params = new URLSearchParams(window.location.search);
   return {
@@ -89,21 +94,29 @@ function toggled<T extends string>(list: readonly T[], item: T): T[] {
   return list.includes(item) ? list.filter((x) => x !== item) : [...list, item].sort();
 }
 
-/** Open the other release history page, keeping the filter but not the version. */
-function openReleasesPage(id: string): void {
+/** The address of release history page `id`, keeping the filter but not the version. */
+function releasesPageUrl(id: string): URL {
   const url = new URL(window.location.href);
   url.searchParams.delete(VERSION_PARAM);
   url.hash = id;
-  window.history.pushState(null, '', url);
+  return url;
+}
+
+function openReleasesPage(id: string): void {
+  window.history.pushState(null, '', releasesPageUrl(id));
   window.dispatchEvent(new HashChangeEvent('hashchange'));
 }
 
-/** A link to the other release history page. */
+/** A link to the other release history page. Its address is the current one's, read again as a pointer or
+ *  focus reaches it, so a link opened in a new tab carries the filter as it is then and no version. */
 export function ReleasesPageLink({ id, children }: { id: string; children: ReactNode }) {
+  const refresh = (e: { currentTarget: HTMLAnchorElement }) => { e.currentTarget.href = releasesPageUrl(id).href; };
   return (
     <p className="ckd-releases-other">
       <a
         href={`#${id}`}
+        onPointerDown={refresh}
+        onFocus={refresh}
         onClick={(e) => {
           if (!isPlainClick(e)) return;
           e.preventDefault();
@@ -118,13 +131,18 @@ export function ReleasesPageLink({ id, children }: { id: string; children: React
 
 /**
  * The filter the URL names, kept whole in the URL, and `filter`, the part of it this page can apply:
- * the packages it lists. Leaving for the other release page keeps a package only that one lists.
+ * the packages and tags it lists, each of which has a chip to turn it off. Leaving for the other
+ * release page keeps a package or tag only that one lists.
  */
-function useReleaseFilter(id: string, known: ReadonlySet<string>) {
+function useReleaseFilter(id: string, packages: ReadonlySet<string>, tags: ReadonlySet<Tag>) {
   const [wanted, setWanted] = useState<Filter>(readFilter);
   const filter = useMemo(
-    () => ({ ...wanted, packages: wanted.packages.filter((p) => known.has(p)) }),
-    [wanted, known],
+    () => ({
+      ...wanted,
+      packages: wanted.packages.filter((p) => packages.has(p)),
+      tags: wanted.tags.filter((t) => tags.has(t)),
+    }),
+    [wanted, packages, tags],
   );
 
   // Back or Forward to the other release page fires popstate here before that page mounts.
@@ -164,7 +182,8 @@ export function ReleaseHistory({
 }) {
   const listed = useMemo(() => packagesIn(releases), [releases]);
   const known = useMemo(() => new Set(listed), [listed]);
-  const { wanted, filter, togglePackage, toggleTag, setVerbose, clear } = useReleaseFilter(id, known);
+  const knownTags = useMemo(() => tagsIn(releases), [releases]);
+  const { wanted, filter, togglePackage, toggleTag, setVerbose, clear } = useReleaseFilter(id, known, knownTags);
   const [packageCounts, tagCounts] = useMemo(() => countsIn(releases, listed, filter), [releases, listed, filter]);
   // A release holding only fixes keeps its place in the list, with nothing under it.
   const shown = useMemo(() => {

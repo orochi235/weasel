@@ -81,6 +81,9 @@ function OutputSwatchRow({ indices, params }: { indices: number[]; params: RampP
   );
 }
 
+/** The lightness the chroma peak sits at, while the L range holds it. */
+const PEAK_L = 0.65;
+
 const DIAGRAM_W = 512;
 const DIAGRAM_H = 352;
 const DIAGRAM_PAD = { l: 28, r: 12, t: 24, b: 28 };
@@ -192,10 +195,11 @@ function ChromaCurveDiagram({ params, bounds }: { params: RampParams; bounds: Ch
 
 export function PerceptualColorSlidersDemo() {
   const [hue, setHue] = useState(200);
-  const midL = 0.65;
   const peakC = 0.16;
 
   const [lRange, setLRange] = useState<[number, number]>([0.16, 0.97]);
+  // The peak stays inside the range, so the curve plotted is the one the swatches are colored by.
+  const midL = Math.min(Math.max(PEAK_L, lRange[0]), lRange[1]);
 
   const [chroma, setChroma] = useState({ cTop: 0.04, cPeak: 0.16, cBot: 0.08 });
 

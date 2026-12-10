@@ -24,6 +24,11 @@ describe('a demo date', () => {
     expect(ageOf('2026-11-16T09:00:00Z', now)).toBe('3d ago');
     expect(ageOf('2026-11-01T09:00:00Z', now)).toBe('2w ago');
   });
+
+  it('reads as its month, not "today", when it falls on a later day than the reader\'s', () => {
+    const now = Date.parse('2026-11-19T12:00:00Z');
+    expect(ageOf('2026-11-22T09:00:00Z', now)).toMatch(/Nov.*2026/);
+  });
 });
 
 describe('a date that does not parse', () => {

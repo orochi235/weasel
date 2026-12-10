@@ -3,7 +3,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseChangesetFile } from '@changesets/parse';
 import { marked } from 'marked';
-import { type ChangelogEntry, compareEntries, type Release, type Tag } from '../../apps/shared/releases.ts';
+import { type ChangelogEntry, compareEntries, type Release, type Tag, UNRELEASED } from '../../apps/shared/releases.ts';
 import { readMarker } from './entry-marker.ts';
 import { isChangesetFile } from './bumps.mjs';
 import { splitSummary } from './summary.ts';
@@ -14,9 +14,6 @@ export interface ChangelogSource {
   pkg: string;
   text: string;
 }
-
-/** The version label given to pending, unpublished changesets. */
-export const UNRELEASED = 'Unreleased';
 
 /** Tags and rank for entries published before markers existed, keyed by changeset hash. */
 export type HistoryMeta = Record<string, { tags: Tag[]; rank: number }>;

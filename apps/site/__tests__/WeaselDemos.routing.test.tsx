@@ -141,6 +141,13 @@ describe('the hash router', () => {
     expect(window.location.hash).toBe('#__releases');
   });
 
+  it('keeps the older releases open for a link whose version is not one', async () => {
+    go('?v=v1.9.4#__older_releases');
+    renderWithIcons(<WeaselDemos />);
+    await heading('Releases before 2.0');
+    expect(window.location.hash).toBe('#__older_releases');
+  });
+
   it('opens the older releases from the link under the releases, keeping the filter', async () => {
     go('?pkg=core#__releases');
     renderWithIcons(<WeaselDemos />);
