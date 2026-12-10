@@ -134,9 +134,9 @@ function StringControl(p: PropertyStringFieldProps) {
   // Text still waiting goes out before what ends the edit, as the edit protocol orders them.
   const flushed = <A extends unknown[]>(then: ((...args: A) => void) | undefined) =>
     waits && then ? (...args: A) => { input.flush(); then(...args); } : then;
-  const typed = useTextDraft({ ...p, value, onInput: waits ? input.type : p.onInput, onCancel: flushed(p.onCancel), onChange: flushed(p.onChange)! });
   const named = useFieldControl({ id: p.id, 'aria-label': p.name });
   const hold = useNativeHold({ ...p, 'aria-describedby': named['aria-describedby'] });
+  const typed = useTextDraft({ ...p, value, held: hold.refuses, onInput: waits ? input.type : p.onInput, onCancel: flushed(p.onCancel), onChange: flushed(p.onChange)! });
   const edit = waits
     ? {
         ...typed,

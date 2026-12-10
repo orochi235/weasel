@@ -151,3 +151,24 @@ describe('ListEditor text entries hold a draft', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 });
+
+describe('a ListEditor draft under a list its owner changes', () => {
+  const owned = (value: string[], readOnly = false) => (
+    <KitSettingsProvider value={{ typing: { settleWhenIdle: true } }}>
+      <ListEditor aria-label="Glob" value={value} readOnly={readOnly} onChange={onChange} />
+    </KitSettingsProvider>
+  );
+  const onChange = vi.fn();
+  beforeEach(() => onChange.mockReset());
+  const entry = (n: number) => screen.getByRole('textbox', { name: `Glob ${n}` });
+
+  it('commits nothing, at rest or on blur, once the list turns read-only', () => {
+    const { rerender } = render(owned(['a']));
+    type(entry(1), 'ab');
+    rerender(owned(['a'], true));
+    wait(IDLE_SETTLE_MS * 2);
+    fireEvent.blur(entry(1));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(entry(1)).toHaveValue('a');
+  });
+});
