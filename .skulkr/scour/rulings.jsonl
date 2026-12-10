@@ -1653,3 +1653,4 @@
 {"area":"labkit.annotations.part2","commit":"389968c2f3a3d9435888bb3df0d325605e42a1a9","id":"D19","ruling":"fixed","why":"the paste reviver keeps only nodes with a mark kind","in":"b5ef6a1f00","date":"2026-12-10T16:08:57.563Z"}
 {"area":"labkit.annotations.part2","commit":"389968c2f3a3d9435888bb3df0d325605e42a1a9","id":"D4","ruling":"fixed","why":"ToolBridge is two-way","in":"4af9568201","date":"2026-12-10T16:09:04.936Z"}
 {"area":"labkit.annotations.part2","commit":"389968c2f3a3d9435888bb3df0d325605e42a1a9","id":"D13","ruling":"fixed","why":"AnnotationTarget.ref is documented","in":"f58534413c","date":"2026-12-10T16:09:11.737Z"}
+{"area":"labkit.config.auto","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D6","ruling":"fixed","why":"resolveAutoConfig checks prefCanAuto","in":"0879e02f7c","date":"2026-12-10T16:09:18.295Z"}
