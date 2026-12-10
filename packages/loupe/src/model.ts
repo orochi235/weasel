@@ -117,8 +117,9 @@ export interface LoupeModel {
    *  eyedropper over the same surface samples this rather than `p`. */
   sourceAt(p: LoupePoint): LoupePoint | null;
   /** Sample the aim again, now: the pixels under it changed without it moving.
-   *  Reports through `onColorChange` like an aim does. Ignored while hidden or
-   *  while the lens covers the aim. */
+   *  Reports through `onColorChange` like an aim does. Ignored while the lens
+   *  covers the aim. While the lens is hidden it reads nothing, so it forgets
+   *  the color, reporting `null`, and the next one shown is reported afresh. */
   resample(): void;
   dispose(): void;
 }
@@ -285,6 +286,10 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
 
     resample() {
       if (ended()) return;
+      if (surface.hidden()) {
+        if (color !== null) { color = null; opts.onColorChange?.(null); }
+        return;
+      }
       if (sampleColor()) aimUnsampled = false;
     },
 
