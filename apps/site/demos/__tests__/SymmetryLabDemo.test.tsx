@@ -142,6 +142,17 @@ describe('SymmetryLabDemo', () => {
     expect([centerX(), centerY()]).toEqual([360, 270]);
   });
 
+  it("keeps a dragged group's fractional center when another field changes in the panel", async () => {
+    const canvas = await mount();
+    drag(canvas, [320, 240], [360.4, 270.4]);
+    const dragged = { ...node(GROUP_ID).pose };
+    const count = screen.getByRole('spinbutton', { name: /Count/ });
+    fireEvent.change(count, { target: { value: String(Number((count as HTMLInputElement).value) + 1) } });
+    fireEvent.blur(count);
+    expect(node(GROUP_ID).pose.x).toBeCloseTo(dragged.x, 3);
+    expect(node(GROUP_ID).pose.y).toBeCloseTo(dragged.y, 3);
+  });
+
   it('picks a wallpaper group, its preset fields with it, in one Undo', async () => {
     await mount();
     act(() => { fireEvent.click(screen.getByRole('button', { name: /Kind$/ })); });

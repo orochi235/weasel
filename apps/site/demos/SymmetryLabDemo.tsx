@@ -150,7 +150,10 @@ function SymmetryTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
     const have = fieldsOf(g.spec, g.center);
     const same = (Object.keys(have) as (keyof Fields)[]).every((k) => near(c[k], have[k]));
     if (same && !picked) return;
-    sym.update(group, { spec: { ...specOf(c), ...preset }, center: { x: c.centerX, y: c.centerY } });
+    // The panel shows the center and angle rounded: write them only when edited there, or the group snaps to them.
+    const angle = c.angle === prev.angle ? { angle: g.spec.angle } : {};
+    const center = { x: c.centerX === prev.centerX ? g.center.x : c.centerX, y: c.centerY === prev.centerY ? g.center.y : c.centerY };
+    sym.update(group, { spec: { ...specOf(c), ...angle, ...preset }, center });
   });
 
   // A canvas edit, and its undo, reach the panel through `showConfig`, which records nothing: the scene's entry
