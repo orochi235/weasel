@@ -55,12 +55,12 @@ export function JobProgress({ job, className }: JobProgressProps) {
       <span className="lk-job__count">
         <span>
           {handled}
-          {determinate ? ` / ${total}` : ''}
+          {determinate ? ` / ${range}` : ''}
         </span>
         {/* The widest count this job reaches, unseen, holds the cell's width as the count climbs. */}
         {determinate ? (
           <span className="lk-job__count-sizer" aria-hidden="true">
-            {`${range} / ${total}`}
+            {`${range} / ${range}`}
           </span>
         ) : null}
       </span>

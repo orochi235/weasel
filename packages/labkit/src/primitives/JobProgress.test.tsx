@@ -74,6 +74,7 @@ describe('JobProgress', () => {
     expect(fill.style.transform).toBe('scaleX(1)');
     expect(track).toHaveAttribute('aria-valuenow', '130');
     expect(track).toHaveAttribute('aria-valuemax', '130');
-    expect(container.querySelector('.lk-job__count-sizer')).toHaveTextContent('130 / 120');
+    expect(container.querySelector('.lk-job__count-sizer')).toHaveTextContent('130 / 130');
+    expect(container.querySelector('.lk-job__count > span')).toHaveTextContent('130 / 130');
   });
 });
