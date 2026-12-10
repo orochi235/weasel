@@ -26,16 +26,28 @@ describe('useNotified', () => {
     expect(screen.getByText('2')).toBeTruthy();
   });
 
-  it('lets go of its own listener on unmount', () => {
+  it('holds one subscription on the source however many readers mount and unmount', () => {
     const s = source();
     function Reader() {
-      useNotified(s);
-      return null;
+      return <span>{useNotified(s)}</span>;
     }
-    const view = render(<Reader />);
-    const held = s.size();
+    const view = render(<><Reader /><Reader /></>);
+    expect(s.size()).toBe(1);
     view.unmount();
-    expect(s.size()).toBe(held - 1);
+    expect(s.size()).toBe(1);
+    expect(() => s.emit()).not.toThrow();
+  });
+
+  it('renders each change from a source that calls its newest listener first', () => {
+    const fns: (() => void)[] = [];
+    const s: Notifier = { subscribe: (fn) => { fns.unshift(fn); return () => { fns.splice(fns.indexOf(fn), 1); }; } };
+    const emit = () => { for (const fn of [...fns]) fn(); };
+    function Reader() {
+      return <span>{useNotified(s)}</span>;
+    }
+    render(<Reader />);
+    act(() => emit());
+    expect(screen.getByText('1')).toBeTruthy();
   });
 
   it('renders on the server', () => {
