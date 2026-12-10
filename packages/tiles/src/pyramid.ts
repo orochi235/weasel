@@ -298,8 +298,8 @@ export class TilePyramid<K, V, P> {
     }
   }
 
-  /** The held tiles within `levels` below `key`, or past them the floor tiles under it, descending only along
-   *  `paths`. `visit` answers a tile's alpha. */
+  /** The held tiles within `levels` below `key`, or past them the floor tiles under it, and below any of them still
+   *  fading in what it leaves showing through; descending only along `paths`. `visit` answers a tile's alpha. */
   private finerHeld(
     key: K, levels: number, depth: number, paths: ReadonlySet<string>,
     visit: (t: HeldTile<K, P>, depth: number) => number,
@@ -309,10 +309,7 @@ export class TilePyramid<K, V, P> {
     const past = levels <= 0;
     for (const c of scheme.childrenOf(key)) {
       const t = this.cache.get(scheme.idOf(c));
-      if (t !== undefined && (!past || this.cache.isFloor(t.id))) {
-        visit(t, depth);
-        continue;
-      }
+      if (t !== undefined && (!past || this.cache.isFloor(t.id)) && visit(t, depth) >= 1) continue;
       this.finerHeld(c, levels - 1, depth + 1, paths, visit);
     }
   }
