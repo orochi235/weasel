@@ -222,7 +222,7 @@ export const ItemList = forwardRef(function ItemList(
               input.rowRef(row.id)(el);
               if (mode === 'listbox') input.targetRef(row.id)(el);
             }}
-            tabIndex={mode === 'listbox' ? tabIndex : row.rowProps?.tabIndex}
+            tabIndex={mode === 'listbox' ? tabIndex : ownTabIndex(row, hold)}
             onKeyDown={interactive ? input.onKeyDown(row, i) : row.rowProps?.onKeyDown}
             onClick={interactive ? input.onClick(row, i) : row.rowProps?.onClick}
             onFocus={interactive ? input.onFocus(row) : row.rowProps?.onFocus}
@@ -280,6 +280,12 @@ function heldRowProps(row: ItemListRow, hold: ControlHold): ItemListRow['rowProp
   if (!hold.refuses || !row.rowProps?.onPointerDown) return row.rowProps;
   const { onPointerDown: _, ...rest } = row.rowProps;
   return rest;
+}
+
+/** The tab index a row's own props give it, out of the tab order while the list is held with no reason. */
+function ownTabIndex(row: ItemListRow, hold: ControlHold): number | undefined {
+  const own = row.rowProps?.tabIndex;
+  return own !== undefined && hold.unreachable ? -1 : own;
 }
 
 /** What each row carries of the list's hold: `aria-disabled` and the reason, which a row takes and an option too, the

@@ -71,6 +71,17 @@ describe('ItemList held', () => {
     expect(option('Alpha')).toHaveAccessibleDescription('Shared');
   });
 
+  it('disabled with no reason takes a grid row\'s own tab stop out of the tab order too', () => {
+    render(
+      <ItemList
+        disabled
+        rows={[{ id: 'a', label: 'Alpha', trailing: <button type="button">Hide</button>, rowProps: { tabIndex: 0 } }]}
+        containerProps={{ 'aria-label': 'Items' }}
+      />,
+    );
+    expect(screen.getByRole('row').getAttribute('tabindex')).toBe('-1');
+  });
+
   it('read-only, a grid is aria-readonly and holds its rows\' controls', () => {
     const onChange = vi.fn();
     render(
