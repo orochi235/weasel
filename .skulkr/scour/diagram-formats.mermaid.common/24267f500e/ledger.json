@@ -1,0 +1,240 @@
+{
+ "area": "diagram-formats.mermaid.common",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/diagram-formats/src/mermaid/common/header.ts",
+  "packages/diagram-formats/src/mermaid/common/lines.ts",
+  "packages/diagram-formats/src/mermaid/common/meta.ts",
+  "packages/diagram-formats/src/mermaid/common/number.ts",
+  "packages/diagram-formats/src/mermaid/common/styles.ts",
+  "packages/diagram-formats/src/mermaid/common/text.ts",
+  "packages/diagram-formats/src/mermaid/er/parse.ts",
+  "packages/diagram-formats/src/mermaid/er/read.ts",
+  "packages/diagram-formats/src/mermaid/er/write.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.13724899999999998,
+   "minutes": 0.11591666666666667,
+   "at": "2026-12-05T00:29:59.951Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "An explicitly blank ER entity name turns into the entity ID on round trip because the parser drops the quoted empty alias",
+   "where": "packages/diagram-formats/src/mermaid/er/parse.ts:61",
+   "severity": "",
+   "scenario": "An entity with an explicitly blank name is written with a quoted empty alias (write.ts:58). The parser discards that alias (parse.ts:61), so the reader uses the entity ID as the name (read.ts:55).",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/er/parse.ts",
+    "packages/diagram-formats/src/mermaid/er/read.ts",
+    "packages/diagram-formats/src/mermaid/er/write.ts"
+   ],
+   "cause": "parser does not tell an explicitly blank alias from an omitted one",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Gantt writer leaves ';' unescaped in names, titles and sections, and '#'/';' raw in task ids, so Mermaid's gantt lexer cuts the token short",
+   "where": "packages/diagram-formats/src/mermaid/common/text.ts:47 (spelledLine); packages/diagram-formats/src/mermaid/gantt/write.ts:56 (taskIds)",
+   "severity": "low",
+   "scenario": "a gantt task named `Build; test`, or a section or title holding `;`, is written as-is (spelledLine spells only `#` and `:`). A task id `a#1` or `a;b` passes `plain` (it checks only whitespace, commas and tag words) and is written raw after the colon. Mermaid's gantt grammar reads task data as `\":\"[^#\\n;]+` and titles and sections up to `#`/`;`, so real Mermaid truncates or rejects these lines. The package's own reader doesn't treat `;` as syntax, so a round-trip test passes while the file breaks in Mermaid. The journey writer handles the same characters (it strips `#` and `;`), so the two kinds disagree.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/common/text.ts",
+    "packages/diagram-formats/src/mermaid/gantt/write.ts"
+   ],
+   "size": "function",
+   "cause": "spelled set missing `;`; id check missing `#` and `;`",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats.mermaid.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D10",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "mermaidIds treats flowchart keywords case-insensitively, so End, Graph and Style nodes are needlessly renamed",
+   "where": "packages/diagram-formats/src/mermaid/common/text.ts:76 (mermaidIds)",
+   "severity": "low",
+   "scenario": "`words` lowercases every keyword, and `valid` tests `words.has(id.toLowerCase())`. A node whose id is `End` or `END` (Mermaid's own documented fix for the `end` trap) or `Style` is judged reserved and written as `End_`. The flowchart reader's keyword checks are case-sensitive (`word(t, 'end')` in parse.ts, and `REST_KEYWORDS.has(word[0])` in lex.ts), so `End` would read back unchanged. Result: a flowchart with `Start --> End` comes back as `Start --> End_`, with the node's id changed.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/common/text.ts"
+   ],
+   "size": "line",
+   "cause": "case-folded keyword set vs case-sensitive reader",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats.mermaid.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D21",
+    "sightings": [
+     7
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "diagram-formats.mermaid.part1",
+ "carried": {
+  "area": "diagram-formats.mermaid.part1",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.16908840000000003,
+    "minutes": 0.1596,
+    "at": "2026-11-25T21:15:49.257Z",
+    "findings": 3
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.9688028,
+    "minutes": 6.443816666666667,
+    "at": "2026-11-26T09:32:27.174Z",
+    "findings": 6
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.6226386,
+    "minutes": 8.431016666666666,
+    "at": "2026-11-26T09:40:53.191Z",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.1906621999999998,
+    "minutes": 6.544366666666666,
+    "at": "2026-11-26T09:47:26.007Z",
+    "findings": 4
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.6012056,
+    "minutes": 8.053083333333333,
+    "at": "2026-11-26T09:55:29.328Z",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.4729999999999999,
+    "minutes": 7.851450000000001,
+    "at": "2026-11-26T10:03:20.567Z",
+    "findings": 3
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.3956224,
+    "minutes": 7.4997,
+    "at": "2026-11-26T10:10:50.738Z",
+    "findings": 4
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.8536758,
+    "minutes": 9.7609,
+    "at": "2026-11-26T10:20:36.676Z",
+    "findings": 8
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 1.705604,
+    "minutes": 8.908866666666666,
+    "at": "2026-11-26T10:29:31.366Z",
+    "findings": 3
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 2.5139386000000004,
+    "minutes": 11.9169,
+    "at": "2026-11-26T10:41:26.616Z",
+    "findings": 5
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 1.4897386000000001,
+    "minutes": 4.3616,
+    "at": "2026-11-26T10:45:48.560Z",
+    "findings": 3
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 1.9410506000000003,
+    "minutes": 9.826133333333335,
+    "at": "2026-11-26T10:55:38.323Z",
+    "findings": 4
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 1.5262807999999999,
+    "minutes": 7.58725,
+    "at": "2026-11-26T11:03:13.692Z",
+    "findings": 4
+   }
+  ]
+ },
+ "lines": 784,
+ "firstArea": "diagram-formats.mermaid.part1_3"
+}
