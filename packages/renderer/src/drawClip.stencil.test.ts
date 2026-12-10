@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { PATH_M as M, PATH_L as L, PATH_Z as Z } from '@weasel-js/geom';
+import { PATH_M as M, PATH_L as L, PATH_C as C, PATH_Z as Z, mat3 } from '@weasel-js/geom';
 import type { PolygonPath } from '@weasel-js/geom';
 import { createGLRecorder } from './testing/glRecorder';
 import { WeaselRenderer } from './WeaselRenderer';
@@ -60,6 +60,22 @@ describe('pushClip / popClip', () => {
     // stencilOp ZERO for the write
     const so = calls.find((c) => c.name === 'stencilOp');
     expect(so!.args).toEqual([gl.KEEP, gl.KEEP, gl.ZERO]);
+  });
+
+  it('pops a curved clip with the mesh it pushed, whatever transform is live at the pop', () => {
+    const { ctx, calls } = createRecorderCtx();
+    const curved: PolygonPath = {
+      kind: 'polygon', commands: new Uint8Array([M, C, L, Z]),
+      coords: new Float32Array([0, 0, 30, 100, 70, 100, 100, 0, 50, 40]), fillRule: 'nonzero',
+    };
+    const model = mat3.scaled(mat3.identity(), 4, 4);
+    ctx.state.push({ transform: model });
+    pushClip(ctx, curved, 1, model);
+    ctx.state.pop();
+    const pushed = calls.filter((c) => c.name === 'drawElements').map((c) => c.args[1]);
+    popClip(ctx, curved, 0, model);
+    const popped = calls.filter((c) => c.name === 'drawElements').map((c) => c.args[1]).slice(pushed.length);
+    expect(popped).toEqual([pushed.at(-1)]);
   });
 
   /**

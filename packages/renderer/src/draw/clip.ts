@@ -228,7 +228,9 @@ export function flushForOwnDraw(ctx: DrawContext): void {
 
 /** Rasterize a path into the stencil buffer under `stencil`, writing no color. */
 function rasterizePathToStencil(ctx: DrawContext, path: Path, model: GlMat3, stencil: GpuStencilState): void {
-  const mesh = fillMesh(ctx, path);
+  // Flattened for `model`, not the live transform: a pop runs under other state than its push, and must clear
+  // exactly the pixels the push set.
+  const mesh = fillMesh(ctx, path, model);
   const handle = meshHandle(ctx, mesh);
   const o = mesh.origin;
   setProjAndModel(ctx, ctx.pathFill, o ? mat3.translated(model, o.x, o.y) : model);
@@ -245,7 +247,7 @@ export function pushClip(
   // First, not last: a run staged outside the clip would otherwise draw under
   // a mask it never had.
   flushBatch(ctx);
-  if (fillMeshHandle(ctx, path).requiresStencil) {
+  if (fillMeshHandle(ctx, path, model).requiresStencil) {
     // Fans, one per contour: their union is not the path. Parity goes on
     // bit 0, the clip bit is written where parity is odd, and drawing the
     // fans a third time returns bit 0 to zero.
