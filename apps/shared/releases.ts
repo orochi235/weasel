@@ -8,6 +8,9 @@
  * a type imported from the plugin resolves to `any`.
  */
 
+/** The version label given to pending, unpublished changesets. */
+export const UNRELEASED = 'Unreleased';
+
 /** Each tag answers one yes-or-no question about a change; an entry carries every one that holds. */
 export const TAGS = {
   breaking: 'consumer code or saved data has to change',
