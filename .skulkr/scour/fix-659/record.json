@@ -1,0 +1,83 @@
+{
+ "run": 659,
+ "area": "apps.site.demos.platformer.physics",
+ "commit": "3c66ee9041718103bd019e2ac187e140e0a49860",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T14:38:58.662Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "3c66ee9041718103bd019e2ac187e140e0a49860",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/platformer/physics.ts",
+      "apps/site/demos/platformer/world.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 838d5fb21b (guided)",
+     "sha": "838d5fb21b"
+    }
+   ],
+   "commits": 17,
+   "branch": "scour655-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 25,
+    "testFiles": {
+     "failed": 1,
+     "passed": 35,
+     "total": 36
+    },
+    "gui": true,
+    "baseline": [
+     "scripts/ci-checks.gate.ts"
+    ],
+    "tip": "e04707ea4dcc455c6962a9586cc7d2a76878739d"
+   },
+   "repairs": 0,
+   "costUsd": 0.28337365555555555,
+   "minutes": 9.88155,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 655,
+   "area": "apps.site.demos_4"
+  },
+  {
+   "run": 656,
+   "area": "apps.site.demos_5"
+  },
+  {
+   "run": 657,
+   "area": "apps.site.demos_6"
+  },
+  {
+   "run": 658,
+   "area": "apps.site.demos_9"
+  },
+  {
+   "run": 659,
+   "area": "apps.site.demos.platformer.physics"
+  },
+  {
+   "run": 660,
+   "area": "apps.site.demos.platformer.world"
+  }
+ ]
+}
