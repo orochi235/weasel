@@ -62,11 +62,10 @@ export const EFFECTS: Record<BadgeEffect, EffectModule<any>> = registryTable({
   metal: Metal,
 });
 
-/** One entry in a badge's `effects`: the effect, and its parameters. */
-export interface BadgeEffectSpec<E extends BadgeEffect = BadgeEffect> {
-  type: E;
-  params?: BadgeEffectParams[E];
-}
+/** One entry in a badge's `effects`: the effect, and its parameters, the params always of the effect named by `type`. */
+export type BadgeEffectSpec<E extends BadgeEffect = BadgeEffect> = {
+  [K in E]: { type: K; params?: BadgeEffectParams[K] };
+}[E];
 
 /** The params an effect runs with: its defaults under `eff.params`, where a key set to `undefined` keeps its default. */
 export function effectParams(eff: BadgeEffectSpec): Record<string, unknown> {

@@ -2,6 +2,7 @@ import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { polygonSampler } from '../bases/polygonSampler';
 import type { EffectModule } from '../bases/types';
+import type { BadgeEffectSpec } from './index';
 import Bevel2 from './Bevel2';
 import Shadow from './Shadow';
 import Sunbeams from './Sunbeams';
@@ -44,4 +45,13 @@ describe('an effect drawn on a badge with no fill', () => {
       expect(container.querySelector('svg')!.children).toHaveLength(0);
     });
   }
+});
+
+describe('an effect spec', () => {
+  it("takes only the params of the effect its type names", () => {
+    const sheen: BadgeEffectSpec = { type: 'sheen', params: { lightFrom: 'tl' } };
+    // @ts-expect-error a number is bevel2's lightFrom, not sheen's
+    const crossed: BadgeEffectSpec = { type: 'sheen', params: { lightFrom: 90 } };
+    expect([sheen, crossed]).toHaveLength(2);
+  });
 });
