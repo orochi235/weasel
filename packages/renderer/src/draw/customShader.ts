@@ -10,7 +10,7 @@ import { mat3, type GlMat3 } from '@weasel-js/geom';
 import type { DrawContext } from './drawContext';
 import { drawTriangles } from './drawTriangles';
 import { clipTest } from './stencil';
-import { projFor } from './uniforms';
+import { forgetUniform, projFor } from './uniforms';
 import { isDev } from '@weasel-js/registry';
 import { warnMissingProgram, warnOnce } from '../warnOnce';
 import { setKitColor } from '../shaders/kitColor';
@@ -132,7 +132,8 @@ function setUniformArray(program: ShaderProgram, name: string, arr: UniformArray
 /** Write every entry of a command's `uniforms` map. A key naming an array
  *  uniform with an array value fills the array; anything else goes to the
  *  uniform of that exact name. A name the program lacks is reported once
- *  when `warn` is set. */
+ *  when `warn` is set. Each name written is one the frame's uniform cache
+ *  no longer vouches for. */
 export function setUniforms(
   ctx: DrawContext,
   program: ShaderProgram,
@@ -144,13 +145,13 @@ export function setUniforms(
     const arr = program.array(name);
     if (arr && isArrayValue(value)) {
       setUniformArray(program, name, arr, value);
-      continue;
-    }
-    if (!program.has(name)) {
+    } else if (program.has(name)) {
+      setUniform(ctx, program, name, value);
+    } else {
       if (warn) warnOnceUniform(programId, name);
       continue;
     }
-    setUniform(ctx, program, name, value);
+    forgetUniform(ctx, program, name);
   }
 }
 
@@ -173,7 +174,10 @@ export function drawShader(ctx: DrawContext, cmd: ShaderDrawCommand): void {
     return;
   }
 
-  if (program.has('u_proj')) program.set('u_proj', 'mat3', mat3.toUniform(projFor(ctx)));
+  if (program.has('u_proj')) {
+    program.set('u_proj', 'mat3', mat3.toUniform(projFor(ctx)));
+    forgetUniform(ctx, program, 'u_proj');
+  }
   program.set4f('u_bounds', cmd.bounds.x, cmd.bounds.y, cmd.bounds.width, cmd.bounds.height);
   const [ox, oy] = (ctx.renderTarget ? ctx.renderTarget.fragOrigin : ctx.fragOrigin) ?? [0, 0];
   program.set2f('u_fragOrigin', ox, oy);

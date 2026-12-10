@@ -293,6 +293,7 @@ export class WeaselRenderer {
     } finally {
       // A throw must not leave a shared context bound to a target back in the pool.
       res.meshCache.freeTransient();
+      res.textLayers.endIdFrame();
       gpu.beginFrame();
       gpu.beginPass(this.canvasPass());
       gpu.endPass();

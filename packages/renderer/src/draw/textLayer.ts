@@ -1,6 +1,6 @@
 import {
   cachedPaintRuns, glyphTurn, QUAD_STRIDE, SYNTHETIC_ITALIC_RADIANS, textEngineGeneration,
-  type LaidOutGroup, type PaintRunsOptions,
+  type LaidOutGroup, type LaidOutRuns, type PaintRunsOptions,
 } from '@weasel-js/text';
 import {
   dynamicPageTextureId, ensureFontTexture, glyphFieldScale, glyphGeneration, glyphNeedsArea, hasFontOutlines,
@@ -21,6 +21,7 @@ import { drawTriangles } from './drawTriangles';
 import { modelScale } from './modelScale';
 import { clipTest } from './stencil';
 import { setColorUniform, setProjAndModel } from './uniforms';
+import { sameUvAxes, sameUvMapping } from './glyphArea';
 import { uploadBatchMatrices } from './batchMatrices';
 
 /** Slots a draw can give atlases: slot 0 is the white texel and the last the ramp atlas. */
@@ -33,8 +34,10 @@ interface AtlasUse {
   readonly group: Pick<LaidOutGroup, 'source' | 'page' | 'family' | 'weight' | 'style'>;
 }
 
-/** One instanced draw: the glyphs between two changes of atlas set. */
+/** One instanced draw: the glyphs between two changes of atlas set or of origin. */
 interface Span {
+  /** Where its instances are measured from: the first text it holds. */
+  readonly origin: readonly [number, number];
   readonly buffer: GpuBuffer;
   readonly geometry: GpuGeometry;
   readonly count: number;
@@ -56,16 +59,21 @@ interface Layer {
   complete: boolean;
   /** Something in it the instances cannot carry: every frame draws it text by text. */
   fallback: boolean;
-  origin: readonly [number, number];
   spans: Span[];
   probes: AreaProbe[];
   /** The largest size a run in a face with outlines is set at; `-Infinity` for none. */
   outlineSize: number;
   touched: number;
+  /** The `serial` of the last color frame that drew it; -1 for none. */
+  shown: number;
 }
 
 /** No outline tier: the layer draws from atlases, and stands aside where the tier would take a glyph. */
 const NO_OUTLINES: PaintRunsOptions = { outlineMinSize: undefined };
+
+/** How far a text may sit from its span's origin, in layer units: a float32 offset here still holds a glyph's corners
+ *  to 1/128 of a unit, where one past 1e9 is 64 units out. */
+const SPAN_REACH = 65536;
 
 const generationNow = (): string => `${glyphGeneration()}:${textEngineGeneration()}`;
 
@@ -79,6 +87,8 @@ export class TextLayers {
   private corners: GpuBuffer | null = null;
   private indices: GpuBuffer | null = null;
   private serial = 0;
+  /** `serial` as the last `endFrame` found it, which marked what that color frame drew `shown` with it. */
+  private colorSerial = -1;
   /** The arrays a tile bake under way built layers for, freed as it ends; null outside a bake. */
   private bakeBuilt: Set<readonly TextDrawCommand[]> | null = null;
 
@@ -104,12 +114,23 @@ export class TextLayers {
   /** Free every layer no frame drew since the last call. */
   endFrame(): void {
     for (const [texts, layer] of this.layers) {
-      if (layer.touched !== this.serial) {
-        this.free(layer);
-        this.layers.delete(texts);
-      }
+      if (layer.touched !== this.serial) this.drop(texts, layer);
+      else layer.shown = this.serial;
+    }
+    this.colorSerial = this.serial++;
+  }
+
+  /** End an id frame: free every layer neither it nor the last color frame drew. */
+  endIdFrame(): void {
+    for (const [texts, layer] of this.layers) {
+      if (layer.touched !== this.serial && layer.shown !== this.colorSerial) this.drop(texts, layer);
     }
     this.serial++;
+  }
+
+  private drop(texts: readonly TextDrawCommand[], layer: Layer): void {
+    this.free(layer);
+    this.layers.delete(texts);
   }
 
   /** Open a tile bake: a bake draws between frames, and what it builds no frame's `endFrame` would see go unused. */
@@ -157,21 +178,26 @@ export class TextLayers {
   }
 
   private build(ctx: DrawContext, texts: readonly TextDrawCommand[], generation: string): Layer {
-    const first = texts[0];
     const layer: Layer = {
-      generation, complete: true, fallback: false, origin: first ? [first.x, first.y] : [0, 0],
-      spans: [], probes: [], outlineSize: -Infinity, touched: this.serial,
+      generation, complete: true, fallback: false,
+      spans: [], probes: [], outlineSize: -Infinity, touched: this.serial, shown: -1,
     };
     const out = new InstanceWriter();
     let atlases: AtlasUse[] = [];
+    let origin: readonly [number, number] | null = null;
     const close = () => {
-      if (out.count > 0) layer.spans.push(this.upload(out, atlases));
+      if (out.count > 0) layer.spans.push(this.upload(out, atlases, origin!));
       out.count = 0;
       atlases = [];
     };
     for (const text of texts) {
       if (text.runs.some((r) => r.stroke !== undefined)) return this.fallBack(layer);
+      if (origin === null || Math.abs(text.x - origin[0]) > SPAN_REACH || Math.abs(text.y - origin[1]) > SPAN_REACH) {
+        close();
+        origin = [text.x, text.y];
+      }
       const { laid, dx, dy } = laidOutText(text);
+      layer.outlineSize = Math.max(layer.outlineSize, outlineSizeOf(laid, text.runs));
       const { groups, decorations } = cachedPaintRuns(laid, text.runs, NO_OUTLINES, 'read');
       if (decorations.length > 0) return this.fallBack(layer);
       for (const group of groups) {
@@ -179,9 +205,6 @@ export class TextLayers {
         const fill = group.fill?.paint;
         if (fill === undefined) continue;
         if (glyphPaintKindOf(fill) !== null) return this.fallBack(layer);
-        if (hasFontOutlines(group.family, group.weight, group.style)) {
-          for (const r of text.runs) layer.outlineSize = Math.max(layer.outlineSize, r.fontSize);
-        }
         if (!textureReady(ctx, group)) {
           layer.complete = false;
           continue;
@@ -194,15 +217,17 @@ export class TextLayers {
         let slot = atlases.findIndex((a) => a.id === id);
         if (slot < 0) {
           if (atlases.length === ATLAS_SLOTS) close();
-          atlases.push({ id, fieldScale, group });
+          // A copy: the paint cache pools its groups and may hand this one to another painting.
+          const { source, page, family, weight, style } = group;
+          atlases.push({ id, fieldScale, group: { source, page, family, weight, style } });
           slot = atlases.length - 1;
         }
         const tanItalic = group.synthetic.italic ? Math.tan(SYNTHETIC_ITALIC_RADIANS) : 0;
-        addProbe(layer.probes, fieldScale, glyphUvAxes(group.quadData, 0, tanItalic));
+        addProbes(layer.probes, fieldScale, group.quadData, tanItalic);
         const color = parseColor(isSolidPaint(fill) ? fill.color : '#000');
         const opacity = isSolidPaint(fill) ? fill.opacity ?? 1 : 1;
         out.group(
-          group.quadData, dx - layer.origin[0], dy - layer.origin[1],
+          group.quadData, dx - origin[0], dy - origin[1],
           color[0], color[1], color[2], color[3] * opacity,
           packSlot(slot + 1, canvas ? GLYPH_MODE_R8 : GLYPH_MODE_MSDF),
           group.synthetic.bold ? SYNTH_BOLD_AMOUNT : 0,
@@ -214,7 +239,7 @@ export class TextLayers {
     return layer;
   }
 
-  private upload(out: InstanceWriter, atlases: AtlasUse[]): Span {
+  private upload(out: InstanceWriter, atlases: AtlasUse[], origin: readonly [number, number]): Span {
     const gpu = this.gpu;
     this.corners ??= gpu.createBuffer('vertex', new Float32Array([0, 1, 2, 3]), 'static');
     this.indices ??= gpu.createBuffer('index', new Uint16Array([0, 1, 2, 0, 2, 3]), 'static');
@@ -230,8 +255,23 @@ export class TextLayers {
       ],
       indexBuffer: this.indices, indexFormat: 'uint16',
     });
-    return { buffer, geometry, count: out.count, atlases };
+    return { origin, buffer, geometry, count: out.count, atlases };
   }
+}
+
+/** The largest size of a run with a glyph placed in a face with outlines, which `drawText` would promote at that size;
+ *  `-Infinity` for none. */
+function outlineSizeOf(laid: LaidOutRuns, runs: TextDrawCommand['runs']): number {
+  let size = -Infinity;
+  for (const line of laid.lines) {
+    for (const g of line.glyphs) {
+      const fontSize = runs[g.run]?.fontSize;
+      if (fontSize === undefined || fontSize <= size) continue;
+      const { family, weight, style } = g.resolved.resolved;
+      if (hasFontOutlines(family, weight, style)) size = fontSize;
+    }
+  }
+  return size;
 }
 
 function textureReady(ctx: DrawContext, group: AtlasUse['group']): boolean {
@@ -240,12 +280,15 @@ function textureReady(ctx: DrawContext, group: AtlasUse['group']): boolean {
     : ensureFontTexture(group.family, group.weight, group.style, ctx.textureCache);
 }
 
-/** Record how a group's glyphs map texture to layer, from its first quad as `areaGrowth` reads it, once a mapping. */
-function addProbe(probes: AreaProbe[], fieldScale: readonly [number, number], axes: GlyphPxPerUv): void {
-  for (const p of probes) {
-    if (p.axes.every((a, i) => a === axes[i]) && p.fieldScale[0] === fieldScale[0] && p.fieldScale[1] === fieldScale[1]) return;
+/** Record how a group's glyphs map texture to layer, once a mapping: a group merges runs of one paint whatever their
+ *  sizes, so each quad mapped otherwise than the one before it is asked. */
+function addProbes(probes: AreaProbe[], fieldScale: readonly [number, number], quads: ArrayLike<number>, tanItalic: number): void {
+  for (let at = 0; at < quads.length; at += QUAD_STRIDE) {
+    if (at > 0 && sameUvMapping(quads, at, at - QUAD_STRIDE)) continue;
+    const axes = glyphUvAxes(quads, at, tanItalic);
+    const known = probes.some((p) => p.fieldScale[0] === fieldScale[0] && p.fieldScale[1] === fieldScale[1] && sameUvAxes(p.axes, axes));
+    if (!known) probes.push({ fieldScale, axes });
   }
-  probes.push({ fieldScale, axes });
 }
 
 /** A growing buffer of glyph instances (`shaders/glyphLayer.ts`). */
@@ -309,16 +352,16 @@ function drawLayer(ctx: DrawContext, layer: Layer): boolean {
   const area = layer.probes.some((p) => glyphNeedsArea(p.fieldScale, screenUvAxes(m, dpr, p.axes)));
   flushForOwnDraw(ctx);
   const prog = ctx.glyphLayerProgram!(area);
-  const [ox, oy] = layer.origin;
   MODEL.set(m);
-  MODEL[6] = m[0] * ox + m[3] * oy + m[6];
-  MODEL[7] = m[1] * ox + m[4] * oy + m[7];
-  setProjAndModel(ctx, prog, MODEL);
   setColorUniform(ctx, prog, 1, 1, 1, 1);
   uploadBatchMatrices(ctx, prog, [{ colorMatrix: ctx.state.colorMatrix, alpha: ctx.state.alpha }]);
   prog.set1f('u_devicePx', dpr);
   const stencil = clipTest(ctx.clipDepth);
   for (const span of layer.spans) {
+    const [ox, oy] = span.origin;
+    MODEL[6] = m[0] * ox + m[3] * oy + m[6];
+    MODEL[7] = m[1] * ox + m[4] * oy + m[7];
+    setProjAndModel(ctx, prog, MODEL);
     prog.setTexture('u_samplers', ctx.whiteTexture, 0);
     for (let s = 1; s < BATCH_TEXTURE_SLOTS; s++) {
       const a = span.atlases[s - 1];

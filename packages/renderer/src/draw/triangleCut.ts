@@ -13,7 +13,8 @@ import type { Mesh } from '@weasel-js/geom/tessellate';
 import { clipPlane } from '../batchClip';
 
 /** Steps one cut may take, each a polygon tested against a triangle or cut
- *  by a plane, before the stroke is left to the stencil. */
+ *  by a plane, or a grid entry filed or visited, before the stroke is left to
+ *  the stencil. */
 export const MAX_TRIANGLE_CUT_WORK = 1 << 16;
 
 /** `fill`'s triangles in a ribbon's frame: three half-planes each, keeping
@@ -33,11 +34,13 @@ interface Grid {
 
 /**
  * `ribbon` cut to the inside of `fill`'s triangles (`inner`) or their
- * outside, or `null` when the cut would take more than `budget` steps.
+ * outside, or `null` when the cut would take more than `budget` steps, or
+ * filing `fill`'s triangles in their grid more than `MAX_TRIANGLE_CUT_WORK`.
  * `fill` must not need the stencil.
  */
 export function cutToTriangles(ribbon: Mesh, fill: Mesh, inner: boolean, budget = MAX_TRIANGLE_CUT_WORK): Mesh | null {
   const tris = fillTriangles(fill, ribbon.origin);
+  if (tris === null) return null;
   const out = { verts: [] as number[], idx: [] as number[] };
   const work = { left: budget };
   const stamps = new Int32Array(tris.count);
@@ -49,7 +52,7 @@ export function cutToTriangles(ribbon: Mesh, fill: Mesh, inner: boolean, budget 
       tri[k * 2] = v[idx[t + k] * 2];
       tri[k * 2 + 1] = v[idx[t + k] * 2 + 1];
     }
-    candidates(tris, tri, t / 3 + 1, stamps, near);
+    if (!candidates(tris, tri, t / 3 + 1, stamps, near, work)) return null;
     const ok = inner ? keepInside(tri, tris, near, out, work) : keepOutside(tri, tris, near, out, work);
     if (!ok) return null;
   }
@@ -148,8 +151,11 @@ function emit(src: Float32Array, n: number, out: Out): void {
 }
 
 /** The triangles of `fill` whose boxes meet `tri`'s, into `near`; `stamp`
- *  marks each in `stamps` so a triangle in several cells is listed once. */
-function candidates(tris: FillTriangles, tri: Float32Array, stamp: number, stamps: Int32Array, near: number[]): void {
+ *  marks each in `stamps` so a triangle in several cells is listed once.
+ *  `false` once the entries it visits spend `work`. */
+function candidates(
+  tris: FillTriangles, tri: Float32Array, stamp: number, stamps: Int32Array, near: number[], work: Work,
+): boolean {
   near.length = 0;
   const x0 = Math.min(tri[0], tri[2], tri[4]), x1 = Math.max(tri[0], tri[2], tri[4]);
   const y0 = Math.min(tri[1], tri[3], tri[5]), y1 = Math.max(tri[1], tri[3], tri[5]);
@@ -159,7 +165,10 @@ function candidates(tris: FillTriangles, tri: Float32Array, stamp: number, stamp
   const b = tris.boxes;
   for (let r = r0; r <= r1; r++) {
     for (let c = c0; c <= c1; c++) {
-      for (const t of g.cells[r * g.cols + c]) {
+      const cell = g.cells[r * g.cols + c];
+      work.left -= cell.length;
+      if (work.left < 0) return false;
+      for (const t of cell) {
         if (stamps[t] === stamp) continue;
         stamps[t] = stamp;
         if (b[t * 4] > x1 || b[t * 4 + 2] < x0 || b[t * 4 + 1] > y1 || b[t * 4 + 3] < y0) continue;
@@ -167,11 +176,13 @@ function candidates(tris: FillTriangles, tri: Float32Array, stamp: number, stamp
       }
     }
   }
+  return true;
 }
 
-const built = new WeakMap<Mesh, { origin: Mesh['origin']; tris: FillTriangles }>();
+/** Each fill's triangles as last built, `null` where their grid cost too much to file. */
+const built = new WeakMap<Mesh, { origin: Mesh['origin']; tris: FillTriangles | null }>();
 
-function fillTriangles(fill: Mesh, origin: Mesh['origin']): FillTriangles {
+function fillTriangles(fill: Mesh, origin: Mesh['origin']): FillTriangles | null {
   const last = built.get(fill);
   if (last !== undefined && last.origin === origin) return last.tris;
   const tris = buildTriangles(fill, origin);
@@ -179,7 +190,7 @@ function fillTriangles(fill: Mesh, origin: Mesh['origin']): FillTriangles {
   return tris;
 }
 
-function buildTriangles(fill: Mesh, origin: Mesh['origin']): FillTriangles {
+function buildTriangles(fill: Mesh, origin: Mesh['origin']): FillTriangles | null {
   const dx = (fill.origin?.x ?? 0) - (origin?.x ?? 0);
   const dy = (fill.origin?.y ?? 0) - (origin?.y ?? 0);
   const v = fill.vertices, idx = fill.indices;
@@ -201,7 +212,8 @@ function buildTriangles(fill: Mesh, origin: Mesh['origin']): FillTriangles {
     );
   }
   const count = boxes.length / 4;
-  return { planes: new Float64Array(planes), boxes: new Float64Array(boxes), count, grid: gridOver(boxes, count) };
+  const grid = gridOver(boxes, count);
+  return grid && { planes: new Float64Array(planes), boxes: new Float64Array(boxes), count, grid };
 }
 
 /**
@@ -219,8 +231,9 @@ function edgePlane(pt: Float64Array, i: number, j: number, out: number[]): void 
   out.push(s * a, s * b, s * c);
 }
 
-/** About one triangle a cell, and at most 64 cells a side. */
-function gridOver(boxes: number[], count: number): Grid {
+/** About one triangle a cell, and at most 64 cells a side; `null` where
+ *  filing the triangles would take more than `MAX_TRIANGLE_CUT_WORK` entries. */
+function gridOver(boxes: number[], count: number): Grid | null {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (let t = 0; t < count; t++) {
     x0 = Math.min(x0, boxes[t * 4]); y0 = Math.min(y0, boxes[t * 4 + 1]);
@@ -230,13 +243,22 @@ function gridOver(boxes: number[], count: number): Grid {
   const side = Math.min(64, Math.max(1, Math.ceil(Math.sqrt(count))));
   const cell = Math.max(x1 - x0, y1 - y0, 1e-6) / side;
   const cols = Math.max(1, Math.ceil((x1 - x0) / cell)), rows = Math.max(1, Math.ceil((y1 - y0) / cell));
-  const cells: number[][] = Array.from({ length: cols * rows }, () => []);
+  const span = new Int32Array(count * 4);
+  let entries = 0;
   for (let t = 0; t < count; t++) {
     const c0 = Math.min(cols - 1, Math.floor((boxes[t * 4] - x0) / cell));
     const c1 = Math.min(cols - 1, Math.floor((boxes[t * 4 + 2] - x0) / cell));
     const r0 = Math.min(rows - 1, Math.floor((boxes[t * 4 + 1] - y0) / cell));
     const r1 = Math.min(rows - 1, Math.floor((boxes[t * 4 + 3] - y0) / cell));
-    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) cells[r * cols + c].push(t);
+    span.set([c0, c1, r0, r1], t * 4);
+    entries += (c1 - c0 + 1) * (r1 - r0 + 1);
+    if (entries > MAX_TRIANGLE_CUT_WORK) return null;
+  }
+  const cells: number[][] = Array.from({ length: cols * rows }, () => []);
+  for (let t = 0; t < count; t++) {
+    for (let r = span[t * 4 + 2]; r <= span[t * 4 + 3]; r++) {
+      for (let c = span[t * 4]; c <= span[t * 4 + 1]; c++) cells[r * cols + c].push(t);
+    }
   }
   return { x0, y0, cell, cols, rows, cells };
 }

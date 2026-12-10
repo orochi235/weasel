@@ -12,7 +12,8 @@ import { createPart } from '@weasel-js/registry';
  * **Only for uniforms this module is the sole writer of.** A
  * `set4f('u_color', …)` added anywhere else leaves the cache believing
  * a value the program no longer has, and the wrong color is drawn until
- * something else moves it.
+ * something else moves it. A writer that cannot go through here, such as a
+ * shader command's own uniforms, calls `forgetUniform` after it writes.
  */
 interface UploadedUniforms {
   proj?: Float32Array;
@@ -33,6 +34,25 @@ const uploadsOf = createPart<DrawContext, WeakMap<ShaderProgram, UploadedUniform
 const frameProjOf = createPart(
   (ctx: DrawContext): GlMat3 => mat3.toUniform(mat3.screenToClip(ctx.widthCss, ctx.heightCss)),
 );
+
+/** How `forgetUniform` drops each cached uniform's value. */
+const FORGET = new Map<string, (u: UploadedUniforms) => void>([
+  ['u_proj', (u) => { delete u.proj; }],
+  ['u_model', (u) => { delete u.model; }],
+  ['u_origin', (u) => { delete u.originX; delete u.originY; }],
+  ['u_colorMatrix', (u) => { delete u.colorMatrix; }],
+  ['u_colorBias', (u) => { delete u.colorBias; }],
+  ['u_color', (u) => { delete u.color; }],
+  ['u_alpha', (u) => { delete u.alpha; }],
+]);
+
+/** Say `name` was written to `prog` outside this module, so the next setter here uploads it whatever it held. */
+export function forgetUniform(ctx: DrawContext, prog: ShaderProgram, name: string): void {
+  const forget = FORGET.get(name);
+  if (forget === undefined) return;
+  const uploaded = uploadsOf(ctx).get(prog);
+  if (uploaded !== undefined) forget(uploaded);
+}
 
 function uploadedFor(ctx: DrawContext, prog: ShaderProgram): UploadedUniforms {
   const byProgram = uploadsOf(ctx);
