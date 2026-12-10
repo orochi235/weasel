@@ -155,6 +155,16 @@ describe('Jog along a curve', () => {
     expect(next.x).toBeLessThan(want.x);
   });
 
+  it('lays the parts past a curve too short for them straight along its ends, none on another', () => {
+    // An arc 20 long: radius 10 swept 360 / π degrees.
+    const short = arcShape({ center: { x: 100, y: 100 }, radius: 10, start: 0, end: 360 / Math.PI });
+    renderWithIcons(<Along shape={short}><Jog {...props} onSeek={() => {}} /></Along>);
+    const spots = ['Previous step', 'Play', 'Next step'].map((name) => placed(partOf(screen.getByRole('button', { name }))));
+    for (let i = 1; i < spots.length; i++) {
+      expect(Math.hypot(spots[i]!.x - spots[i - 1]!.x, spots[i]!.y - spots[i - 1]!.y)).toBeGreaterThan(39);
+    }
+  });
+
   it('stays a straight row on a line', () => {
     renderWithIcons(<Along shape={lineShape({ x: 0, y: 0 }, { x: 200, y: 0 })}><Jog {...props} onSeek={() => {}} /></Along>);
     expect(screen.getByRole('slider').closest('[data-shape]')).toBeNull();
