@@ -271,4 +271,16 @@ describe('line jumps in a scene', () => {
     scene.setLocked('cd' as never, false);
     expect(hopsOf(scene, 'cd')).toBeUndefined();
   });
+
+  it('clears, once unlocked, a connector locked when jumps went off under an earlier install', () => {
+    const { scene, hops } = load(false);
+    scene.doc.set(HOPS_DOC_KEY, { size: 5 });
+    scene.setLocked('cd' as never, true);
+    scene.doc.set(HOPS_DOC_KEY, undefined);
+    expect(hopsOf(scene, 'cd')).toHaveLength(1);
+    hops.dispose();
+    installHops(scene);
+    scene.setLocked('cd' as never, false);
+    expect(hopsOf(scene, 'cd')).toBeUndefined();
+  });
 });

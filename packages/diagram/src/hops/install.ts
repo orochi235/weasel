@@ -154,6 +154,11 @@ export function installHops<TPose>(scene: Scene<unknown, string, TPose>, opts: H
   };
 
   const on = sc.doc.get<HopsDocValue>(HOPS_DOC_KEY);
+  // What an earlier install may have left due: with jumps on, a locked connector's hops; with them off, any
+  // stored hops. Each is recomputed or cleared once unlocked, as if this install had deferred it.
+  for (const e of sceneEdges(sc)) {
+    if (on === undefined ? (e.trait.hops?.length ?? 0) > 0 : sc.isLocked(e.node.id as never)) stale.add(e.node.id);
+  }
   if (on !== undefined) {
     const edges = drawn();
     held = { polylines: allPolylines(edges, polylineOf), order: edges.map((e) => e.node.id), r: on.size };
