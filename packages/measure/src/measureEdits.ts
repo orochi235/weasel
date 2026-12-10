@@ -2,7 +2,7 @@ import {
   type AnyNode, type AnyScene, type NodeId, type Op,
 } from '@weasel-js/core';
 import {
-  measureEndsOf, measureNode, measurePose, withMeasureEnd,
+  measureEndsOf, measureNode, measurePose, sameMeasure, withMeasureEnd,
   type MeasureData, type MeasureEnd, type MeasureFrameAt, type MeasureFrames, type MeasurePoint,
 } from './measurement';
 import * as coreOps from '@weasel-js/core/ops';
@@ -29,8 +29,11 @@ export function addMeasureOp(
   return { id, op: coreOps.insertNode(measureNode(id, layer, start, end, frames), -1, MEASURE_LABELS.add) };
 }
 
-/** `node` as it reads after `next`: what an edit writes and its preview shows. */
+/** `node` as it reads after `next`: what an edit writes and its preview shows. None when `next` leaves its ends
+ *  where they are. */
 function changeOps(node: AnyNode, next: { data: MeasureData; pose: unknown }, label: string): Op[] {
+  const was = measureEndsOf(node);
+  if (was && sameMeasure(was, next.data.measure)) return [];
   return [
     coreOps.setPose({ id: node.id, from: node.pose, to: next.pose, label }),
     coreOps.setData({ id: node.id, from: node.data, to: next.data, label }),

@@ -27,6 +27,16 @@ describe('editing a measurement', () => {
     expect(rig.ends(id!)).toEqual({ start: { x: 0, y: 0 }, end: { x: 60, y: 7 } });
   });
 
+  it('records no undo step for an end or a whole drag that ends where it started', () => {
+    const rig = setup();
+    rig.measure({ x: 0, y: 0 }, { x: 50, y: 0 });
+    const [id] = rig.ids();
+    rig.drag(MEASURE_ACTION_IDS.drag, { x: 50, y: 0 }, { x: 50, y: 0 }, { affordance: onHit({ id: id!, part: 'end' }) });
+    rig.drag(MEASURE_ACTION_IDS.drag, { x: 25, y: 0 }, { x: 25, y: 0 }, { affordance: onHit({ id: id!, part: 'line' }) });
+    rig.scene.undo();
+    expect(rig.ids()).toEqual([]);
+  });
+
   it('carries the whole measurement when the drag starts on its line', () => {
     const rig = setup();
     rig.measure({ x: 0, y: 0 }, { x: 50, y: 0 });
