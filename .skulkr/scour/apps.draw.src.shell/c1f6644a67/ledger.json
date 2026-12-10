@@ -1,0 +1,161 @@
+{
+ "area": "apps.draw.src.shell",
+ "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "files": [
+  "apps/draw/src/ActiveSwatches.tsx",
+  "apps/draw/src/App.tsx",
+  "apps/draw/src/CommandBar.stories.tsx",
+  "apps/draw/src/CommandBar.tsx",
+  "apps/draw/src/Editor.tsx",
+  "apps/draw/src/EditorStatusBar.tsx",
+  "apps/draw/src/LayersPanel.tsx",
+  "apps/draw/src/LoupeProvider.tsx",
+  "apps/draw/src/RightSidebar.tsx",
+  "apps/draw/src/Toolbar.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.2217835999999997,
+   "minutes": 2.305283333333333,
+   "at": "2026-11-29T14:47:13.807Z",
+   "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.4379468,
+   "minutes": 1.18455,
+   "at": "2026-11-29T14:48:25.055Z",
+   "findings": 0
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.23240360000000004,
+   "minutes": 0.91045,
+   "at": "2026-11-29T14:49:19.822Z",
+   "findings": 0
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.5164042,
+   "minutes": 1.3878,
+   "at": "2026-11-29T14:50:43.237Z",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.45529159999999996,
+   "minutes": 1.42135,
+   "at": "2026-11-29T14:52:08.679Z",
+   "findings": 0
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2098158,
+   "minutes": 0.1154,
+   "at": "2026-12-04T04:25:11.529Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 0
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.21511,
+   "minutes": 0.12738333333333332,
+   "at": "2026-12-04T13:56:40.307Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Re-showing the loupe leaves its color readout empty and Copy disabled while the lens reads a color",
+   "where": "apps/draw/src/LoupeProvider.tsx:96 (LoupeProvider, setVisible)",
+   "severity": "medium",
+   "scenario": "Show the loupe over the white page (color `#ffffff` reported), hide it (F2 or its close button), then show it again over the same page, or with its aim pinned. `setVisible(false)` cleared the provider's `color` to null, but the loupe model (`packages/loupe/src/model.ts:172`) only reports when `hex !== color`, and its own `color` is still `#ffffff`. Showing the window resamples nothing either, since the frame subscriber in `createLoupe` resamples only when the content version or view changes. So the panel's Color readout stays blank and `draw.loupe.copy` stays disabled (`hasColor` false) until the pointer reaches a different color. It should show the color the lens is over as soon as the lens is visible again.",
+   "fix": [
+    "apps/draw/src/LoupeProvider.tsx",
+    "packages/hud/src/react/useLoupe.ts",
+    "/",
+    "packages/hud/src/loupe/createLoupe.ts"
+   ],
+   "size": "function",
+   "cause": "provider clears its copy of the color, but the deduping model keeps its own",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Layers panel's synthetic `__background__` row id can collide with a real scene node id, so selecting that node shows document properties and clears the selection",
+   "where": "apps/draw/src/LayersPanel.tsx:19, :91 (LayersPanel)",
+   "severity": "",
+   "scenario": "scene contains a node whose id is `__background__`; selecting its Layers row shows document properties and clears the scene selection",
+   "fix": [
+    "apps/draw/src/LayersPanel.tsx"
+   ],
+   "size": "line",
+   "cause": "synthetic row id shares the scene id namespace",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "apps.draw.src.part1",
+ "carried": {
+  "area": "apps.draw.src.part1",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1594334,
+    "minutes": 0.09495,
+    "at": "2026-11-25T21:12:22.906Z",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 993,
+ "firstArea": "apps.draw.src.part1_1"
+}
