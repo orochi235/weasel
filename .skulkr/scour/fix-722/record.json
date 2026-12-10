@@ -1,0 +1,67 @@
+{
+ "run": 722,
+ "area": "theme.themes",
+ "commit": "dd3ccc1657d6b5b9eebc676b75bcb149c160a9cf",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T19:47:36.932Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "dd3ccc1657d6b5b9eebc676b75bcb149c160a9cf",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/useColorMode.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed d5dedd5d9a (guided)",
+     "sha": "d5dedd5d9a"
+    }
+   ],
+   "commits": 13,
+   "branch": "scour720-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 33,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1949,
+     "total": 1949
+    },
+    "gui": true,
+    "tip": "042b8733fac8101c0c5796f54542f31feee4a55c"
+   },
+   "repairs": 0,
+   "costUsd": 0.3999391733333334,
+   "minutes": 17.89155,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 720,
+   "area": "theme.dtcg"
+  },
+  {
+   "run": 721,
+   "area": "theme.prefs"
+  },
+  {
+   "run": 722,
+   "area": "theme.themes"
+  }
+ ]
+}
