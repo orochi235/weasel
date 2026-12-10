@@ -60,6 +60,30 @@ describe('a body committed while its face is pending', () => {
   });
 });
 
+describe('a body locked while its face loads', () => {
+  it('is sized for the face once it is unlocked', async () => {
+    const { land } = heldFace();
+    const font = { fontFamily: 'LazyRemeasureLocked', fontSize: 32 };
+    const landed = registerFont('LazyRemeasureLocked', {}, '/lazy.json', '/lazy.png', { lazy: true });
+    const scene = createScene<unknown, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }], registry: withDiagramRegistry(), initial: diagramScene(DATA, { ...OPTS, font }) as never,
+    });
+    const off = installFaceRemeasure(scene, { measure: rendererMeasure });
+    const pending = widthOf(scene.get('n' as never)!.pose);
+    scene.setLocked('n' as never, true);
+
+    land();
+    await landed;
+    await Promise.resolve();
+    expect(widthOf(scene.get('n' as never)!.pose)).toBe(pending);
+
+    scene.setLocked('n' as never, false);
+    await Promise.resolve();
+    expect(widthOf(scene.get('n' as never)!.pose)).toBeGreaterThan(pending);
+    off();
+  });
+});
+
 describe('remeasuring a scene with a locked node', () => {
   it('lays out the rest and leaves the locked body as it stands', () => {
     const two: DiagramData = { nodes: [{ id: 'a', at: { x: 0, y: 0 }, lines: ['aaaa'] }, { id: 'b', at: { x: 0, y: 100 }, lines: ['bbbb'] }], edges: [] };
