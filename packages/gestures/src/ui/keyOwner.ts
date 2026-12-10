@@ -58,12 +58,17 @@ export function activatesFocusedControl(e: KeyboardEvent): boolean {
 const SELECT_NAVIGATION = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown']);
 const ARROWS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
-/** A range input's unmodified navigation keys, and a radio's arrows, which move to the next in its group. */
+const SPIN_NAVIGATION = new Set(['ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown']);
+
+/** A range input's or ARIA slider's unmodified navigation keys, an ARIA spin button's, and a radio's arrows, which
+ *  move to the next in its group. An ARIA widget owns the keys its native counterpart does. */
 function stepperOwnsKey(e: KeyboardEvent): boolean {
   const t = focusedElementOf(e.target);
-  if (!isInputElement(t) || e.metaKey || e.ctrlKey || e.altKey) return false;
-  if (t.type === 'range') return SELECT_NAVIGATION.has(e.key);
-  return t.type === 'radio' && ARROWS.has(e.key);
+  if (!t || e.metaKey || e.ctrlKey || e.altKey) return false;
+  const native = isInputElement(t) ? t.type : null;
+  if (native === 'range' || t.matches('[role="slider"]')) return SELECT_NAVIGATION.has(e.key);
+  if (t.matches('[role="spinbutton"]')) return SPIN_NAVIGATION.has(e.key);
+  return (native === 'radio' || t.matches('[role="radio"]')) && ARROWS.has(e.key);
 }
 
 function selectOwnsKey(e: KeyboardEvent): boolean {
@@ -77,10 +82,10 @@ function selectOwnsKey(e: KeyboardEvent): boolean {
 /**
  * True when the key `e` reports belongs to the control it was typed on: Space
  * or Enter on anything those activate, a `<select>`'s type-ahead
- * characters and navigation keys, a range input's navigation keys, and a
- * radio's arrows. A select claims nothing else, so Delete,
- * Escape, and every modifier chord typed on one are still a page-level
- * listener's to take. A text field is {@link isEditableTarget}'s question,
+ * characters and navigation keys, a range input's or slider's navigation
+ * keys, a spin button's, and a radio's arrows. A select claims nothing else,
+ * so Delete, Escape, and every modifier chord typed on one are still a
+ * page-level listener's to take. A text field is {@link isEditableTarget}'s question,
  * since it owns every key.
  */
 export function focusedControlOwnsKey(e: KeyboardEvent): boolean {
