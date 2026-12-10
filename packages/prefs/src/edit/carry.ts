@@ -10,9 +10,11 @@ function carriedKeys(mine: Bag, from: Bag, to: Bag): string[] {
   /** Not in the new source, and the reader's own: added, or changed before the source dropped it. Key order counts:
    *  a reader who only reordered keys has made an edit to carry. */
   const kept = (k: string): boolean => !has(to, k) && (!has(from, k) || !sameStored(getOwn(mine, k), getOwn(from, k)));
-  const shared = (bag: Bag): string => Object.keys(bag).filter((k) => has(mine, k) && has(from, k)).join('\0');
+  const shared = (bag: Bag): string[] => Object.keys(bag).filter((k) => has(mine, k) && has(from, k));
   const keys = Object.keys(mine);
-  if (shared(mine) !== shared(from)) {
+  const ours = shared(mine);
+  const theirs = shared(from);
+  if (ours.length !== theirs.length || ours.some((k, i) => k !== theirs[i])) {
     // The reader reordered: their order stands, and what the source added goes after it.
     return [...keys.filter((k) => has(to, k) || kept(k)), ...Object.keys(to).filter((k) => !has(from, k) && !has(mine, k))];
   }
