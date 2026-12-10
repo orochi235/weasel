@@ -10,7 +10,7 @@
  */
 import { rotatePoint, type Vec2 } from '@weasel-js/core/math';
 import { frameFor, type FrameOptions } from './layoutFrame';
-import { outlineRings, rayHit } from './onOutline';
+import { outlineRings, paintedBoundsOf, rayHit } from './onOutline';
 import { diagramNodeOf, type DiagramNodeLike, type DiagramNodeReader } from './trait';
 import type { Port, PortAnchor, PortSpec } from './types';
 
@@ -122,13 +122,16 @@ function placerOf<TPose>(
   const poly = trait.outline === undefined || bounds.width <= 0 || bounds.height <= 0
     ? null
     : outlineRings(trait.outline, bounds);
+  // A figure over a label strip is painted in part of the bounds: its ports go on what is painted.
+  const painted = poly === null ? bounds : paintedBoundsOf(poly, bounds);
+  const from = { x: painted.x + painted.width / 2, y: painted.y + painted.height / 2 };
 
   const place = (spec: PortSpec, at: PortAnchor, given: Vec2 | null | undefined): Port => {
     const anchored: Vec2 = {
-      x: bounds.x + at.u * bounds.width,
-      y: bounds.y + at.v * bounds.height,
+      x: painted.x + at.u * painted.width,
+      y: painted.y + at.v * painted.height,
     };
-    const flat = (poly === null ? null : rayHit(poly, { x: cx, y: cy }, anchored)) ?? anchored;
+    const flat = (poly === null ? null : rayHit(poly, from, anchored)) ?? anchored;
     const normal = given === undefined ? normalOf(at) : given;
     if (rotation === 0) {
       return { id: spec.id, nodeId: node.id, point: flat, normal, ...extrasOf(spec) };

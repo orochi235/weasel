@@ -6,7 +6,7 @@
  * else it can be well outside the ink — a parallelogram's west port floats in
  * the gap beside its leaning edge, and an edge that ends there ends in empty
  * space. So the point is cast back onto the outline along the ray from the
- * node's center, which is the direction an edge leaves anyway.
+ * center of where the outline is painted, which is the direction an edge leaves anyway.
  */
 import { PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z, flattenCubic, type Path } from '@weasel-js/core/math';
 import { outlinePath, type Bounds, type Outline } from './outline';
@@ -121,9 +121,23 @@ export function rayHit(
   return bestT === -Infinity ? null : { x: center.x + dx * bestT, y: center.y + dy * bestT };
 }
 
+/** The box `rings` span: where an outline is painted, which a figure over a label strip draws in part of its node's
+ *  bounds. `fallback` when they span no area. */
+export function paintedBoundsOf(rings: readonly (readonly number[])[], fallback: Bounds): Bounds {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const ring of rings) {
+    for (let i = 0; i + 1 < ring.length; i += 2) {
+      x0 = Math.min(x0, ring[i]!); x1 = Math.max(x1, ring[i]!);
+      y0 = Math.min(y0, ring[i + 1]!); y1 = Math.max(y1, ring[i + 1]!);
+    }
+  }
+  return x1 > x0 && y1 > y0 ? { x: x0, y: y0, width: x1 - x0, height: y1 - y0 } : fallback;
+}
+
 /**
- * Every port moved onto `outline`. A port the ray misses — one at the node's
- * dead center, with no direction to cast along — is left where it was.
+ * Every port moved onto `outline`: its place in `bounds` taken to the same place in the box the outline is
+ * painted in, then cast from that box's center. A port the ray misses — one at that center, with no direction to
+ * cast along — is left where it was.
  */
 export function portsOnOutline(
   ports: readonly Port[],
@@ -132,9 +146,14 @@ export function portsOnOutline(
 ): Port[] {
   if (bounds.width <= 0 || bounds.height <= 0) return [...ports];
   const poly = outlineRings(outline, bounds);
-  const center = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+  const painted = paintedBoundsOf(poly, bounds);
+  const center = { x: painted.x + painted.width / 2, y: painted.y + painted.height / 2 };
   return ports.map((port) => {
-    const hit = rayHit(poly, center, port.point);
+    const at = {
+      x: painted.x + ((port.point.x - bounds.x) / bounds.width) * painted.width,
+      y: painted.y + ((port.point.y - bounds.y) / bounds.height) * painted.height,
+    };
+    const hit = rayHit(poly, center, at);
     return hit === null ? port : { ...port, point: hit };
   });
 }
