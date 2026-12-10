@@ -233,6 +233,12 @@ export interface GpuLimits {
   readonly samples: number | undefined;
   /** Whether the canvas target has a stencil buffer; `undefined` unknown. */
   readonly stencil: boolean | undefined;
+  /**
+   * Whether a pixel center lying on a horizontal edge is drawn by the shape above that edge, in the bottom-left
+   * space rects here are in. WebGL's rasterizers give it to that side, as unset means; WebGPU's top-left rule gives it
+   * to the shape below.
+   */
+  readonly horizontalTieUp?: boolean;
 }
 
 /** How often a buffer's contents are rewritten: once, or often (GL's `STATIC_DRAW` and

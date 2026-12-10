@@ -45,7 +45,9 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
     format: GPUTextureFormat,
     antialias: boolean,
   ) {
-    this.limits = { maxTextureSize: device.limits.maxTextureDimension2D, samples: antialias ? 4 : 0, stencil: true };
+    this.limits = {
+      maxTextureSize: device.limits.maxTextureDimension2D, samples: antialias ? 4 : 0, stencil: true, horizontalTieUp: false,
+    };
     this.ring = new UniformRing(device, RING_BYTES);
     this.ringBuffer = this.ring.buffer;
     this.utility = new UtilityDraws(device);

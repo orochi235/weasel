@@ -44,6 +44,16 @@ describe('hullOf', () => {
     expect(inside(hull.set, 16383, 30)).toBe(false);
   });
 
+  it('sends a tie on a horizontal edge the way the device\'s rasterizer does', () => {
+    // Top at screen y 10.5 and bottom at 40.5: window rows 589 and 559 have their centers on them.
+    const trapezoid = pathFromD('M 12.5 10.5 L 50.5 10.5 L 58.5 40.5 L 4.5 40.5 Z');
+    const gl = hullOf(trapezoid, ID, MAP)!;
+    expect([inside(gl.set, 30, 589), inside(gl.set, 30, 559)]).toEqual([false, true]);
+    const topLeft = windowMap(mat3.toUniform(mat3.screenToClip(800, 600)), [0, 0], 800, 600, false);
+    const gpu = hullOf(trapezoid, ID, topLeft)!;
+    expect([inside(gpu.set, 30, 589), inside(gpu.set, 30, 559)]).toEqual([true, false]);
+  });
+
   it('refuses a polygon that is not convex, and one with too many edges', () => {
     expect(hullOf(pathFromD('M 10 10 L 90 10 L 90 90 L 50 40 L 10 90 Z'), ID, MAP)).toBeNull();
     const star = pathFromD('M 50 0 L 61 35 L 98 35 L 68 57 L 79 91 L 50 70 L 21 91 L 32 57 L 2 35 L 39 35 Z');

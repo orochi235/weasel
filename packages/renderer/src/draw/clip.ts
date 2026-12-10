@@ -96,7 +96,7 @@ function joinHulls(below: HullSet | null | false, set: HullSet): HullSet | false
 function hullMap(ctx: DrawContext): WindowMap | null {
   if (!ctx.batchVariants?.hulls || ctx.renderTarget || ctx.projection) return null;
   if (ctx.deviceWidth === undefined || ctx.deviceHeight === undefined) return null;
-  return windowMap(projFor(ctx), ctx.fragOrigin ?? [0, 0], ctx.deviceWidth, ctx.deviceHeight);
+  return windowMap(projFor(ctx), ctx.fragOrigin ?? [0, 0], ctx.deviceWidth, ctx.deviceHeight, ctx.gpu.limits.horizontalTieUp !== false);
 }
 
 /** Whether a slanted edge is cut on the CPU: where the shader decides no hulls. */
