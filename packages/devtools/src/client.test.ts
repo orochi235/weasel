@@ -312,10 +312,23 @@ describe('the end of a connection', () => {
     t.deliver({ type: 'sup', protocol: DEVTOOLS_PROTOCOL, kitVersion: '1', roots: [] });
     expect(client.state()).toMatchObject({ status: 'error', error: /another devtools panel/ });
   });
-  it('reports a yo whose transport throws something other than an error', () => {
-    const client = createDevtoolsClient({ send: () => { throw 'unplugged'; }, onMessage: () => () => {} });
-    client.open();
-    expect(client.state()).toMatchObject({ status: 'error', error: 'unplugged' });
+  it('ends a connection no page answers, rejecting what waits on it, and can be opened again', async () => {
+    vi.useFakeTimers();
+    try {
+      const t = manual();
+      const client = connectDevtools(t.transport);
+      const waiting = client.request('a', { type: 'get-state' });
+      vi.advanceTimersByTime(5000);
+      expect(client.state()).toMatchObject({ status: 'error', error: /no devtools hook/ });
+      await expect(waiting).rejects.toThrow(/no devtools hook/);
+      client.close();
+      client.open();
+      t.deliver({ type: 'sup', protocol: DEVTOOLS_PROTOCOL, kitVersion: '1', roots: [], session: (t.sent.at(-1) as { session?: string }).session });
+      vi.advanceTimersByTime(5000);
+      expect(client.state().status).toBe('connected');
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it('leaves the requests of a connection a subscriber reopens on hearing the close', async () => {
     const t = manual();
@@ -333,6 +346,11 @@ describe('the end of a connection', () => {
     expect(settled).not.toHaveBeenCalled();
     expect(client.state().status).toBe('connecting');
     client.close();
+  });
+  it('reports a yo whose transport throws something other than an error', () => {
+    const client = createDevtoolsClient({ send: () => { throw 'unplugged'; }, onMessage: () => () => {} });
+    client.open();
+    expect(client.state()).toMatchObject({ status: 'error', error: 'unplugged' });
   });
   it('takes an untagged sup as its own from a page that does not tag', () => {
     const t = manual();
