@@ -1,4 +1,4 @@
-import { isInControlWithin, pressedElementOf } from '@weasel-js/gestures';
+import { isInControlWithin, modHeld, pressedElementOf } from '@weasel-js/gestures';
 import { forwardRef, type HTMLAttributes, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { DisclosureMark } from '../Disclosure';
 import s from './Tree.module.css';
@@ -8,15 +8,17 @@ interface Props {
   branch: boolean;
   open: boolean;
   leading: ReactNode;
-  onToggle(): void;
+  /** `all`: the click held Cmd (Ctrl off Apple platforms) or Shift, which folds every branch with this one. */
+  onToggle(all: boolean): void;
 }
 
-/** A fold mark's click folds and does nothing else: it activates no row, and follows no link the row is. */
-function fold(onToggle: () => void) {
+/** A fold mark's click folds and does nothing else: it activates no row, selects none, and follows no link the row
+ *  is. */
+function fold(onToggle: (all: boolean) => void) {
   return (e: MouseEvent) => {
     e.stopPropagation();
     e.preventDefault();
-    onToggle();
+    onToggle(modHeld(e) || e.shiftKey);
   };
 }
 
