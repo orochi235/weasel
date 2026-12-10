@@ -7,7 +7,7 @@
  * No Canvas/SceneCanvas integration. Consumers compose the hook with core's
  * `gateLayer` (or their own gate) to hide affordances when blurred.
  */
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 /** Options for `useCanvasFocus`. */
 export interface UseCanvasFocusOptions {
@@ -49,25 +49,31 @@ export function useCanvasFocus(options: UseCanvasFocusOptions = {}): UseCanvasFo
   // Every state change goes through a handler below that writes this first.
   const focusedRef = useRef<boolean>(initial);
 
-  const onFocus = useCallback((event?: FocusTargets) => {
-    if (event && !isOwn(event)) return;
-    if (!focusedRef.current) {
-      focusedRef.current = true;
-      setFocusedState(true);
-    }
-  }, []);
-  const onBlur = useCallback((event?: FocusTargets) => {
-    if (event && !isOwn(event)) return;
-    if (focusedRef.current) {
-      focusedRef.current = false;
-      setFocusedState(false);
-    }
-  }, []);
-  const getFocused = useCallback(() => focusedRef.current, []);
-  const setFocused = useCallback((next: boolean) => {
+  const unwatch = useRef<(() => void) | null>(null);
+
+  const change = useCallback((next: boolean) => {
+    unwatch.current?.();
+    unwatch.current = null;
     if (focusedRef.current === next) return;
     focusedRef.current = next;
     setFocusedState(next);
+  }, []);
+  const onFocus = useCallback((event?: FocusTargets) => {
+    if (event && !isOwn(event)) return;
+    change(true);
+    const element = event ? elementOf(event.currentTarget) : null;
+    // Removing the focused element fires no blur, so watch for it leaving.
+    if (element) unwatch.current = watchFocusLoss(element, () => change(false));
+  }, [change]);
+  const onBlur = useCallback((event?: FocusTargets) => {
+    if (event && !isOwn(event)) return;
+    change(false);
+  }, [change]);
+  const getFocused = useCallback(() => focusedRef.current, []);
+  const setFocused = useCallback((next: boolean) => change(next), [change]);
+  useEffect(() => () => {
+    unwatch.current?.();
+    unwatch.current = null;
   }, []);
 
   // Stable until tabIndex changes, so it can be spread onto memoized elements
@@ -85,3 +91,19 @@ export function useCanvasFocus(options: UseCanvasFocusOptions = {}): UseCanvasFo
 type FocusTargets = { target: EventTarget | null; currentTarget: EventTarget | null };
 
 const isOwn = (event: FocusTargets): boolean => event.target === event.currentTarget;
+
+const elementOf = (target: EventTarget | null): Element | null =>
+  target !== null && typeof (target as Node).getRootNode === 'function' ? (target as Element) : null;
+
+/** Calls `onLost` once a DOM change leaves `element` disconnected or no longer focused. */
+function watchFocusLoss(element: Element, onLost: () => void): () => void {
+  const doc = element.ownerDocument;
+  const Observer = doc.defaultView?.MutationObserver;
+  if (!Observer) return () => {};
+  const observer = new Observer(() => {
+    const root = element.getRootNode() as Document | ShadowRoot;
+    if (!element.isConnected || root.activeElement !== element) onLost();
+  });
+  observer.observe(doc, { childList: true, subtree: true });
+  return () => observer.disconnect();
+}
