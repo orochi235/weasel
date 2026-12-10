@@ -1,0 +1,87 @@
+{
+ "run": 712,
+ "area": "renderer.cache",
+ "commit": "dd3ccc1657d6b5b9eebc676b75bcb149c160a9cf",
+ "on": "main",
+ "ledgerCommit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T19:30:26.682Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "dd3ccc1657d6b5b9eebc676b75bcb149c160a9cf",
+   "defects": [
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/shaders/batchFill.ts",
+      "packages/renderer/src/shaders/gradFill.ts",
+      "packages/renderer/src/gpu/webgpu/wgsl/batchFill.ts",
+      "packages/renderer/src/gpu/webgpu/wgsl/gradFill.ts",
+      "packages/renderer/src/draw/paintBind.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 63d92a9ecb (guided)",
+     "sha": "63d92a9ecb"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour710-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 40,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3376,
+     "total": 3376
+    },
+    "gui": true,
+    "tip": "403a4ed4474478283455db37f60db7bdc77a45c7"
+   },
+   "repairs": 0,
+   "costUsd": 0.6207468235294122,
+   "minutes": 24.900533333333332,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 710,
+   "area": "renderer.api"
+  },
+  {
+   "run": 711,
+   "area": "renderer.batch"
+  },
+  {
+   "run": 712,
+   "area": "renderer.cache"
+  },
+  {
+   "run": 713,
+   "area": "renderer.gpu.webgpu.device"
+  },
+  {
+   "run": 714,
+   "area": "renderer.gpu.webgpu.wgsl"
+  },
+  {
+   "run": 715,
+   "area": "renderer.images"
+  },
+  {
+   "run": 716,
+   "area": "renderer.shaders.glsl"
+  }
+ ]
+}
