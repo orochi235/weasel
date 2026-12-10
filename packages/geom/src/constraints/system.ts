@@ -103,7 +103,7 @@ export function coordinatesOf(c: PathConstraint, count: number, param: number): 
  * How freely each coordinate moves: anchors and the handles a tangent reads, the held ones at
  * `tiers.held`, still ones at `tiers.still`, pinned ones not at all.
  */
-function mobilityOf(
+export function mobilityOf(
   points: readonly ConstraintPoint[],
   active: readonly PathConstraint[],
   opts: SolveConstraintsOptions,

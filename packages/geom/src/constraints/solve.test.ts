@@ -145,6 +145,19 @@ describe('solveConstraints', () => {
     expect(r.unsatisfied).toEqual([0, 1]);
   });
 
+  it('turns an edge rather than collapse it, keeping its length', () => {
+    const level = solveConstraints([P(0, 0), P(0, 10)], [{ kind: 'horizontal', segment: [0, 1] }]);
+    expect(level.converged).toBe(true);
+    expect(level.points[0].y).toBeCloseTo(level.points[1].y, 6);
+    expect(dist(level.points[0], level.points[1])).toBeCloseTo(10, 4);
+    const square = [P(0, 0), P(10, 0), P(0, 10), P(10, 10)];
+    const square90 = solveConstraints(square, [{ kind: 'perpendicular', segments: [[0, 1], [2, 3]] }]);
+    expect(square90.converged).toBe(true);
+    const [a, b, c, d] = square90.points;
+    expect(Math.abs(dot(a, b, c, d))).toBeLessThan(1e-2);
+    expect(dist(a, b)).toBeCloseTo(10, 3);
+  });
+
   it('lets a pair meant to meet meet', () => {
     const constraints: PathConstraint[] = [
       { kind: 'horizontal', segment: [0, 1] },

@@ -17,6 +17,12 @@ describe('conflictingConstraints', () => {
     expect(conflictingConstraints(QUAD, constraints)).toEqual([]);
   });
 
+  it('finds no conflict in a lone constraint that holds once an axis-aligned or parallel edge turns', () => {
+    expect(conflictingConstraints([P(0, 0), P(0, 10)], [{ kind: 'horizontal', segment: [0, 1] }])).toEqual([]);
+    const square = [P(0, 0), P(10, 0), P(0, 10), P(10, 10)];
+    expect(conflictingConstraints(square, [{ kind: 'perpendicular', segments: [[0, 1], [2, 3]] }])).toEqual([]);
+  });
+
   it('names every member of the conflict, not only the one left failing', () => {
     const constraints: PathConstraint[] = [
       { kind: 'fixed', anchor: 0 },

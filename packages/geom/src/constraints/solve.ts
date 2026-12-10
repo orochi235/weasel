@@ -18,6 +18,7 @@ import { constraintApplies, pack, unpack, type ConstraintPoint, type HandleRef }
 import { residualRows } from './residuals';
 import { constraintGroups } from './groups';
 import { buildSystem, coordinatesOf, settle, type Tiers } from './system';
+import { turnedCollapsed } from './unfold';
 import { constraintAnchors, type PathConstraint } from './types';
 
 /** How freely a held anchor moves, against 1 for any other: it gives way only when nothing else can. */
@@ -115,12 +116,44 @@ export function solveConstraints(
   return solveWith(points, constraints, withHeld, relaxed).result;
 }
 
+interface Solved {
+  result: SolveConstraintsResult;
+  settled: boolean;
+}
+
+/**
+ * Solve, and where that holds a constraint only by collapsing a segment, solve once more from a start
+ * with each such segment turned a little and its length held: a first-order step at an exactly
+ * parallel or axis-aligned edge can only shrink it, though turning it would satisfy the constraint.
+ */
 function solveWith(
   points: readonly ConstraintPoint[],
   constraints: readonly PathConstraint[],
   opts: SolveConstraintsOptions,
   tiers: Tiers,
-): { result: SolveConstraintsResult; settled: boolean } {
+): Solved {
+  const first = solveFrom(points, constraints, opts, tiers);
+  const skip = new Set(opts.skip ?? []);
+  const collapsed = collapsedBy(points, first.result.points, constraints, skip, opts.projections);
+  const turn = collapsed.length > 0 && turnedCollapsed(points, constraints, collapsed, first.result.points, opts, tiers);
+  if (!turn) return first;
+  const again = solveFrom(points, [...constraints, ...turn.lengths], opts, tiers, turn.moved);
+  const unsatisfied = again.result.unsatisfied.filter((i) => i < constraints.length);
+  if (!again.settled || unsatisfied.length < again.result.unsatisfied.length || !unsatisfied.every((i) => skip.has(i))) return first;
+  return {
+    result: { ...again.result, converged: true, iterations: first.result.iterations + again.result.iterations, unsatisfied },
+    settled: true,
+  };
+}
+
+/** Solve from `points`, or from `moved`'s positions for the anchors it names. */
+function solveFrom(
+  points: readonly ConstraintPoint[],
+  constraints: readonly PathConstraint[],
+  opts: SolveConstraintsOptions,
+  tiers: Tiers,
+  moved?: ReadonlyMap<number, { x: number; y: number }>,
+): Solved {
   const { tolerance = 1e-7 } = opts;
   const judgedAt = Math.max(tolerance, CONSTRAINT_TOLERANCE);
   const skip = new Set(opts.skip ?? []);
@@ -129,7 +162,7 @@ function solveWith(
     const c = constraints[i];
     return c.kind === 'fixed' ? [c.anchor] : [];
   }));
-  const start = pack(points, (i) => (pinned.has(i) && !opts.locked?.has(i) ? opts.reference?.[i] ?? points[i] : points[i]));
+  const start = pack(points, (i) => (pinned.has(i) && !opts.locked?.has(i) ? opts.reference?.[i] ?? points[i] : moved?.get(i) ?? points[i]));
   const worst = new Map<number, number>();
   const run = (indices: readonly number[], x: Float64Array) => {
     const sys = buildSystem(points, constraints, indices, pinned, opts, tiers);
