@@ -133,7 +133,8 @@ export function useTrialCamera({
     if (placed != null) setView(placed);
   };
 
-  const view2d = as2DView(view);
+  // Read only under a 2D camera: a trial with none holds a 2D-shaped default view it never draws through.
+  const view2d = camera && camera.kind !== 'orbit' ? as2DView(view) : null;
   const orbitCap = camera?.kind === 'orbit' ? camera.capability : null;
   // A trial whose view is not yet placed shows a stand-in until it is measured.
   const view3d = orbitCap ? as3DView(view, orbitCap.limits) : null;

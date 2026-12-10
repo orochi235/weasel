@@ -37,4 +37,24 @@ describe('RenderContext.trial.setZoom', () => {
     });
     expect(screen.getByTestId('zoom')).toHaveTextContent('1.5');
   });
+
+  it('writes nothing and reads 1 for an instrument with no camera', async () => {
+    const plain = defineInstrument<Record<string, never>, Record<string, never>>({
+      name: 'Plain',
+      initialState: () => ({}),
+      render: ({ trial }) => (
+        <>
+          <output data-testid="zoom">{trial.zoom}</output>
+          <button type="button" onClick={() => trial.setZoom(2)}>
+            far
+          </button>
+        </>
+      ),
+    });
+    await renderSettled(<Lab instruments={[plain]} />, { wrapper: withIcons });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'far' }));
+    });
+    expect(screen.getByTestId('zoom')).toHaveTextContent('1');
+  });
 });

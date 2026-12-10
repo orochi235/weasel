@@ -61,12 +61,13 @@ const undoChrome = (b: UndoBindings | undefined) =>
     redo: b?.redo ?? NO_OP,
   }) satisfies Partial<TrialChromeContext>;
 
-/** The trial view is opaque to labkit, so the zoom chrome asks for the 2D shape and goes inert
- *  when the trial holds something else — an orbit, say. An unplaced view on a 2D camera reads as
- *  the default its canvas paints, so the status strip is in before the first fit. */
+/** The trial view is opaque to labkit, so the zoom chrome reads a 2D view only where the instrument declares a 2D
+ *  camera, and goes inert otherwise: an orbit, or no camera at all. An unplaced view on a 2D camera reads as the
+ *  default its canvas paints, so the status strip is in before the first fit. */
 const chromeView = (view: unknown, cameraKind: CameraKind) =>
-  as2DView(view) ??
-  (view === null && (cameraKind === 'canvas' || cameraKind === 'stage') ? DEFAULT_VIEW : null);
+  cameraKind === 'canvas' || cameraKind === 'stage'
+    ? (as2DView(view) ?? (view === null ? DEFAULT_VIEW : null))
+    : null;
 
 /** The lab's commands on one trial: its snapshots and the title bar's actions. */
 const labOpsOn = (lab: LabCommands, trialId: string) =>
