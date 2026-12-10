@@ -6,7 +6,7 @@
  */
 import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { clipToAncestors } from './clip';
+import { boxParent, clipToAncestors } from './clip';
 import type { SurfaceFrame, SurfaceHandle } from './useTiledSurface';
 import { useTiledSurface } from './useTiledSurface';
 
@@ -77,6 +77,19 @@ describe('clipToAncestors', () => {
     root.append(tile);
     stubBox(outer, 150, 0, 1000, 1000);
     expect(clipToAncestors(tile, box)).toEqual({ left: 150, top: 100, width: 150, height: 100 });
+  });
+
+  it("climbs out of a shadow root made in another realm's document, as a same-origin iframe's", () => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const doc = frame.contentDocument as Document;
+    const host = doc.createElement('div');
+    doc.body.append(host);
+    const root = host.attachShadow({ mode: 'open' });
+    const tile = doc.createElement('div');
+    root.append(tile);
+    expect(root instanceof ShadowRoot).toBe(false);
+    expect(boxParent(tile)).toBe(host);
   });
 
   it('follows a slotted element through its slot', () => {

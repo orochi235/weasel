@@ -35,9 +35,22 @@ const hasClipBox = (display: string): boolean => !NO_CLIP_BOX.has(display);
 
 const px = (v: string): number => Number.parseFloat(v) || 0;
 
+// A tile can sit in a same-origin iframe's document while this code runs in its parent's, whose `HTMLElement` and
+// `ShadowRoot` that document's nodes are no instances of: so the node's own realm is asked.
+
+/** Whether `el` is an HTML element, in its own document's realm. */
+function isHTMLElement(el: Element): el is HTMLElement {
+  return el instanceof (el.ownerDocument.defaultView?.HTMLElement ?? HTMLElement);
+}
+
+/** Whether `node` is a shadow root, from any realm. */
+export function isShadowRoot(node: Node): node is ShadowRoot {
+  return node.nodeType === Node.DOCUMENT_FRAGMENT_NODE && 'host' in node;
+}
+
 /** How many viewport px one of `el`'s layout px is on each axis: its rect has every ancestor's transform in it. */
 function scaleOf(el: Element, r: DOMRect): { sx: number; sy: number } | null {
-  if (!(el instanceof HTMLElement) || !(el.offsetWidth > 0 && el.offsetHeight > 0)) return null;
+  if (!isHTMLElement(el) || !(el.offsetWidth > 0 && el.offsetHeight > 0)) return null;
   return { sx: r.width / el.offsetWidth, sy: r.height / el.offsetHeight };
 }
 
@@ -46,7 +59,7 @@ function scaleOf(el: Element, r: DOMRect): { sx: number; sy: number } | null {
 function paddingEdges(el: Element): Edges {
   const r = el.getBoundingClientRect();
   const scale = scaleOf(el, r);
-  if (!scale || !(el instanceof HTMLElement)) {
+  if (!scale || !isHTMLElement(el)) {
     return { left: r.left, top: r.top, right: r.left + r.width, bottom: r.top + r.height };
   }
   const { sx, sy } = scale;
@@ -138,7 +151,7 @@ export function boxParent(el: Element): Element | null {
   if (el.assignedSlot) return el.assignedSlot;
   if (el.parentElement) return el.parentElement;
   const root = el.parentNode;
-  return root instanceof ShadowRoot ? root.host : null;
+  return root && isShadowRoot(root) ? root.host : null;
 }
 
 /**
