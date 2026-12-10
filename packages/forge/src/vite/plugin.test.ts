@@ -135,6 +135,8 @@ describe('forge vite plugin', () => {
     const code = await entry('shell-entry.js');
     expect(code).toContain('frameUrl: "/frame.html"');
     expect(code).toContain('stories: ["*.stories.tsx"]');
+    expect(code).toContain('captureBase: "/"');
+    expect(code).toContain('issuesBase: "/"');
     expect(code).toContain(`import '@weasel-js/labkit/styles.css';`);
     expect(code).toContain(`import '@weasel-js/forge/shell.css';`);
   });
@@ -572,6 +574,9 @@ describe('forge vite plugin, built', () => {
     expect(index).not.toContain('virtual:forge');
     const shell = readFileSync(join(out, index.match(/src="\/x\/([^"]+)"/)![1]!), 'utf8');
     expect(shell).toContain('/x/frame.html');
+    // Only the dev server serves captures and issues.
+    expect(shell).not.toContain('captureBase');
+    expect(shell).not.toContain('issuesBase');
   });
 
   it('keeps a relative base relative to the documents at the output root', async () => {

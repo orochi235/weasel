@@ -35,6 +35,8 @@ export interface VirtualModuleState {
   files(): Map<string, IndexEntry[]>;
   root(): string;
   base(): string;
+  /** Whether a dev server serves the modules, rather than a build writing them. */
+  serving(): boolean;
 }
 
 /** The source of every virtual module but `deps.js`, by name. */
@@ -52,7 +54,7 @@ export function virtualModules(options: VirtualModuleOptions, src: VirtualModule
     },
     'frame-config.js': () => configModule(options.frameConfig),
     'shell-config.js': () => configModule(options.shellConfig),
-    'shell-entry.js': () => shellEntry(src.base(), options.stories),
+    'shell-entry.js': () => shellEntry(src.base(), options.stories, src.serving()),
     'frame-entry.js': () => frameEntry(frameStyles()),
     'capture-entry.js': () => captureEntry(),
     'capture-frame-entry.js': () => captureFrameEntry(frameStyles()),

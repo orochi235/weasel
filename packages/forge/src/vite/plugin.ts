@@ -133,6 +133,7 @@ function storiesReaching(changed: readonly EnvironmentModuleNode[], current: Rea
 export function forge(options: ForgeOptions): Plugin[] {
   let root = process.cwd();
   let base = '/';
+  let serving = false;
   let logger: Logger | undefined;
   const logError = (err: unknown) => logger?.error(`[forge] ${messageOf(err)}`);
   /** The open server's watcher, which a file the index reads outside the root is added to. */
@@ -148,7 +149,7 @@ export function forge(options: ForgeOptions): Plugin[] {
   /** What the shell config's source names under `at`: its title, undefined and so the default when unread. */
   const shellUnder = (at: string) => readShellFields(options.shellConfig ? resolve(at, options.shellConfig) : undefined, logger);
 
-  const modules = virtualModules(options, { index, files, root: () => root, base: () => base });
+  const modules = virtualModules(options, { index, files, root: () => root, base: () => base, serving: () => serving });
   /** Each open server's capture endpoint, oldest first: a restart opens the new server's before closing the old. */
   const captures: CaptureEndpoint[] = [];
   /** Each open server's watch on git's refs, which the component history reads, oldest first. */
@@ -192,6 +193,7 @@ export function forge(options: ForgeOptions): Plugin[] {
       configResolved(config) {
         root = config.root;
         base = config.base;
+        serving = config.command === 'serve';
         logger = config.logger;
         stories.reset();
         deps.reset();
