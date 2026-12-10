@@ -1,0 +1,104 @@
+{
+ "run": 710,
+ "area": "renderer.api",
+ "commit": "dd3ccc1657d6b5b9eebc676b75bcb149c160a9cf",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T19:30:26.658Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "dd3ccc1657d6b5b9eebc676b75bcb149c160a9cf",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/WeaselRenderer.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "not fixed",
+     "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 15,
+   "branch": "scour710-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 40,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3376,
+     "total": 3376
+    },
+    "gui": true,
+    "tip": "403a4ed4474478283455db37f60db7bdc77a45c7"
+   },
+   "repairs": 0,
+   "costUsd": 0.6207468235294122,
+   "minutes": 24.8989,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 710,
+   "area": "renderer.api"
+  },
+  {
+   "run": 711,
+   "area": "renderer.batch"
+  },
+  {
+   "run": 712,
+   "area": "renderer.cache"
+  },
+  {
+   "run": 713,
+   "area": "renderer.gpu.webgpu.device"
+  },
+  {
+   "run": 714,
+   "area": "renderer.gpu.webgpu.wgsl"
+  },
+  {
+   "run": 715,
+   "area": "renderer.images"
+  },
+  {
+   "run": 716,
+   "area": "renderer.shaders.glsl"
+  }
+ ],
+ "groupFiles": [
+  "packages/renderer/src/WeaselRenderer.ts",
+  "packages/renderer/src/batchClip.ts",
+  "packages/renderer/src/draw/clip.ts",
+  "packages/renderer/src/batchHull.ts",
+  "packages/renderer/src/draw/flushBatch.ts",
+  "packages/renderer/src/contextLoss.ts",
+  "packages/renderer/src/shaders/batchFill.ts",
+  "packages/renderer/src/shaders/gradFill.ts",
+  "packages/renderer/src/gpu/webgpu/wgsl/batchFill.ts",
+  "packages/renderer/src/gpu/webgpu/wgsl/gradFill.ts",
+  "packages/renderer/src/draw/paintBind.ts",
+  "packages/renderer/src/gpu/webgpu/wgpuFrame.ts",
+  "packages/renderer/src/gpu/webgpu/wgslEntries.ts",
+  "packages/renderer/src/images/imageCache.ts",
+  "packages/renderer/src/shaders/idOutput.ts",
+  "packages/renderer/src/shaders/glyphLayer.ts",
+  "packages/renderer/src/gpu/webgpu/wgsl/glyphLayer.ts",
+  "packages/renderer/src/shaders/patternFill.ts",
+  "packages/renderer/src/gpu/webgpu/wgsl/patternFill.ts"
+ ]
+}
