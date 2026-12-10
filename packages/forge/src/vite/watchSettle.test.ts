@@ -16,6 +16,12 @@ describe('settledWatch', () => {
     expect(settledWatch(undefined, 'darwin')).toBeUndefined();
   });
 
+  it('waits for a write to settle on macOS where the server polls or turns fsevents off', () => {
+    expect(settledWatch({ usePolling: true, interval: 10 }, 'darwin')).toEqual({ awaitWriteFinish: WRITE_SETTLE });
+    expect(settledWatch({ useFsEvents: false }, 'darwin')).toEqual({ awaitWriteFinish: WRITE_SETTLE });
+    expect(settledWatch({ usePolling: true, useFsEvents: true }, 'darwin')).toBeUndefined();
+  });
+
   it('leaves a config that says how to wait, or that watches nothing, as it is', () => {
     expect(settledWatch({ awaitWriteFinish: false }, 'linux')).toBeUndefined();
     expect(settledWatch(null, 'linux')).toBeUndefined();
