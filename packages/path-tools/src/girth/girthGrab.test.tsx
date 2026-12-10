@@ -15,6 +15,20 @@ describe('the width point a Girth press takes', () => {
     expect(widths[1]).toBe(10);
     expect([widths[0], widths[2], widths[3], widths[4]].every(Number.isNaN)).toBe(true);
   });
+
+  it('passes over a press beside the stretch a trim leaves undrawn', () => {
+    const t = setup(undefined, { paint: { color: '#000' }, width: 4, trim: { start: 0.5 } });
+    t.drag([[25, 2], [25, 10]]);
+    expect(t.widths()).toBeUndefined();
+    t.drag([[75, 2], [75, 10]]);
+    expect(t.widths()![1]).toBe(20);
+  });
+
+  it('takes a press over a dash\'s gap', () => {
+    const t = setup(undefined, { paint: { color: '#000' }, width: 4, dash: [10, 30] });
+    t.drag([[25, 2], [25, 10]]);
+    expect(t.widths()![1]).toBe(20);
+  });
 });
 
 describe('a Girth drag', () => {

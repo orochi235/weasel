@@ -4,14 +4,14 @@
  * between two — and the per-vertex widths a drag leaves behind.
  */
 import {
-  editAnchorSetTracked, insertAnchorOnSegment, nearestSegmentT, pathToAnchors, scaleDelta, type PointOrigin, type PolygonPath,
-  type Point,
+  editAnchorSetTracked, insertAnchorOnSegment, nearestSegmentT, pathToAnchors, scaleDelta, strokeHitTest, type PointOrigin,
+  type PolygonPath, type Point,
 } from '@weasel-js/geom';
 import {
   type HalfWidths, type Stroke, type VertexWidth, vertexHalfWidths, vertexWidthFromSides,
   resolveScreenLength,
 } from '@weasel-js/paint';
-import { nearestStrokeEdge, type StrokeEdgeHit, type StrokeSide } from '@weasel-js/stroke';
+import { nearestStrokeEdge, trimSpan, type StrokeEdgeHit, type StrokeSide } from '@weasel-js/stroke';
 import { anchorDataPatch, pathNodesOf, withPath, type NodeId, type PathNode, type SceneNode, type AnyScene } from '@weasel-js/core';
 
 
@@ -113,9 +113,20 @@ function edgeAt(
 ): { target: GirthTarget; edge: StrokeEdgeHit } | null {
   for (const target of targetsTopDown(scene, scale)) {
     const edge = nearestStrokeEdge(target.path, target.stroke, x, y, { scale });
-    if (edge && accept(edge)) return { target, edge };
+    if (edge && accept(edge) && drawnAt(target, edge, scale)) return { target, edge };
   }
   return null;
+}
+
+/** Screen px a hit's point on the flattening may sit from the trimmed outline and still count as on it. */
+const ON_SPAN_PX = 1;
+
+/** Whether the stretch of path under `edge` is one `target`'s trim leaves drawn. A dash's gaps count as drawn, as
+ *  picking counts them. */
+function drawnAt(target: GirthTarget, edge: StrokeEdgeHit, scale: number): boolean {
+  if (!target.stroke.trim) return true;
+  const span = trimSpan(target.path, target.stroke.trim);
+  return span !== null && strokeHitTest(target.path, edge.x, edge.y, ON_SPAN_PX / (scale > 0 ? scale : 1), { span });
 }
 
 /** The topmost stroke with a set width point whose line across it passes within `reach` of `(x, y)` on
