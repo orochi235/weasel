@@ -75,7 +75,7 @@ function NumberText(p: PropertyNumberFieldProps): ReactNode {
   if (typeof p.value !== 'number' || Number.isNaN(p.value)) return none();
   const text = p.format ? p.format(p.value) : qty(p.value, p.display ?? defaultDisplay(p), { locale }).text;
   if (p.unit == null || !Number.isFinite(p.value)) return text;
-  if (attachesUnit(p.unit)) return <span className={family.unitHost}>{text}<UnitSuffix unit={p.unit} /></span>;
+  if (attachesUnit(p.unit)) return <span className={`${family.unitHost} ${s.unitRoom}`}>{text}<UnitSuffix unit={p.unit} /></span>;
   return <>{text}<UnitSuffix unit={p.unit} className={s.unit} /></>;
 }
 
