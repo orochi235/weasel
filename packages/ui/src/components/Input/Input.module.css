@@ -3,14 +3,16 @@
   align-items: center;
   gap: var(--wzl-space-3);
   padding: 0 var(--wzl-field-pad-x);
+  cursor: text;
 }
 
-.frame input {
+.frame > input {
   padding: 0;
 }
 
 .adornment {
   display: inline-flex;
+  cursor: default;
   align-items: center;
   color: var(--wzl-fg-subtle);
   font-size: var(--wzl-font-size-sm);

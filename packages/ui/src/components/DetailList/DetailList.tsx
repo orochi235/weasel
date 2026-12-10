@@ -34,8 +34,9 @@ export interface DetailListProps {
   layout?: DetailListLayout;
   /** `text` by default. See {@link DetailListValues}. */
   values?: DetailListValues;
-  /** `1` by default. `auto` sets the rows two to a line, across then down, where the list is at least 20rem wide,
-   *  as a property panel pairs its rows. Inline layout only. */
+  /** `1` by default. `auto` sets the rows two to a line, across then down, where the list is at least 20rem wide
+   *  and wide enough for two labels, two values' minimum widths, and the gaps between them, as a property panel
+   *  pairs its rows. Inline layout only. */
   columns?: DetailListColumns;
   /** Class on the outermost element: the `<dl>`, or the `<section>` holding the heading and the list when there
    *  is a `title`. */

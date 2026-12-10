@@ -32,3 +32,21 @@ describe('sortedRows', () => {
     expect(order(['1,200', '950'])).toEqual(['950', '1,200']);
   });
 });
+
+describe('a column with no accessor', () => {
+  class Player {
+    readonly id: string;
+    readonly #points: number;
+    constructor(id: string, points: number) {
+      this.id = id;
+      this.#points = points;
+    }
+    get score() { return this.#points * 10; }
+  }
+
+  it('reads a getter the row inherits from its class', () => {
+    const players = [new Player('a', 3), new Player('b', 1), new Player('c', 2)];
+    const sorted = sortedRows(players, [{ id: 'score', header: 'Score' }], { columnId: 'score', direction: 'asc' });
+    expect(sorted.map((p) => p.id)).toEqual(['b', 'c', 'a']);
+  });
+});

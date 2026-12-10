@@ -189,3 +189,51 @@ test('a block figures list sets each label above its value', () => {
   const value = must(container.querySelector('[data-v]'));
   expect(box(value).top).toBeGreaterThanOrEqual(box(label).bottom - 0.5);
 });
+
+test('a figures row in a text list keeps its floor and gives the label track the squeeze', () => {
+  const { container } = render(
+    <div style={{ width: 160 }}>
+      <DetailList>
+        <DetailRow label="Largest error seen across the last run"><span data-t>text</span></DetailRow>
+        <DetailRow label="Error" values="figures"><span data-v>12.345</span></DetailRow>
+      </DetailList>
+    </div>,
+  );
+  const dl = must(container.querySelector('dl'));
+  const figure = must(container.querySelector('[data-v]')).closest('dd')!;
+  expect(box(figure).right).toBeLessThanOrEqual(box(dl).right + 0.5);
+  expect(box(figure).width).toBeGreaterThanOrEqual(parseFloat(getComputedStyle(figure).minWidth) - 0.5);
+});
+
+test('columns="auto" keeps one pair a line until two pairs\' labels, figure floors, and gaps fit', () => {
+  const { container } = render(
+    <div style={{ width: 340, ['--wzl-params-label-width' as string]: '10em' }}>
+      <DetailList columns="auto" values="figures">
+        <DetailRow label="one"><span data-v>1.000</span></DetailRow>
+        <DetailRow label="two"><span data-v>2.000</span></DetailRow>
+      </DetailList>
+    </div>,
+  );
+  const dl = must(container.querySelector('dl'));
+  expect(dl.scrollWidth).toBeLessThanOrEqual(dl.clientWidth);
+  const [a, b] = [...container.querySelectorAll('[data-v]')];
+  expect(box(b!).top).toBeGreaterThan(box(a!).bottom - 0.5);
+});
+
+test('a grade dot leaves the label on its value text\'s baseline', () => {
+  const { container } = render(
+    <div style={{ width: 320 }}>
+      <DetailList>
+        <DetailRow label="Plain"><span data-v>locked</span></DetailRow>
+        <DetailRow label="Graded" grade="success"><span data-v>locked</span></DetailRow>
+      </DetailList>
+    </div>,
+  );
+  const offset = (row: Element) => {
+    const label = document.createRange();
+    label.selectNodeContents(must(row.querySelector('dt')));
+    return label.getBoundingClientRect().bottom - box(must(row.querySelector('[data-v]'))).bottom;
+  };
+  const [plain, graded] = [...must(container.querySelector('dl')).children];
+  expect(offset(graded!)).toBeCloseTo(offset(plain!), 0);
+});

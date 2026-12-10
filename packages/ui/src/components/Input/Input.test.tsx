@@ -2,6 +2,9 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { Input } from './Input';
+import { Field } from '../Field/Field';
+import { Select } from '../Select/Select';
+import { renderWithIcons } from '../../testing/withIcons';
 
 describe('Input', () => {
   it('renders label associated with the input', () => {
@@ -73,6 +76,30 @@ describe('Input', () => {
     );
     expect(screen.getByTestId('lead').textContent).toBe('$');
     expect(screen.getByTestId('trail').textContent).toBe('px');
+  });
+
+  it('keeps its field label on its text box when an adornment holds a labeled control', () => {
+    renderWithIcons(
+      <Field label="Width">
+        <Input trailingAdornment={<Select label="Unit" options={[{ value: 'px', label: 'px' }]} />} />
+      </Field>,
+    );
+    expect(screen.getByText('Width')).toHaveAttribute('for', screen.getByRole('textbox').id);
+  });
+
+  it('focuses its text box on a press in the frame around it', () => {
+    render(<Input label="Name" trailingAdornment={<span>px</span>} />);
+    const input = screen.getByLabelText('Name');
+    fireEvent.pointerDown(input.parentElement!);
+    expect(input).toHaveFocus();
+  });
+
+  it('draws no adornment slot for an adornment that renders nothing', () => {
+    const show = false;
+    const { container } = render(
+      <Input label="Size" leadingAdornment={show ? <span>$</span> : null} trailingAdornment={show && <span>px</span>} />,
+    );
+    expect(container.querySelectorAll('[data-wzl-subordinate]')).toHaveLength(0);
   });
 });
 

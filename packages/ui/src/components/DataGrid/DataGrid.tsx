@@ -22,7 +22,7 @@ import s from './DataGrid.module.css';
 export interface DataGridColumn<Row> {
   id: string;
   header: ReactNode;
-  /** Pull a sortable value from the row. Defaults to `(row as any)[column.id]`. */
+  /** Pull a sortable value from the row. Defaults to the row's property named `id`, its own or one its class defines. */
   accessor?: (row: Row) => string | number | null | undefined;
   /** Render the cell. Defaults to `String(accessor(row) ?? '')`. */
   render?: (row: Row) => ReactNode;

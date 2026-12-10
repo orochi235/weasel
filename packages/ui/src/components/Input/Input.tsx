@@ -1,4 +1,5 @@
-import { forwardRef, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
+import { forwardRef, type InputHTMLAttributes, type PointerEvent, type ReactNode, type Ref } from 'react';
+import { useObjectRef } from 'react-aria';
 import {
   TextField,
   Label,
@@ -12,9 +13,14 @@ import { useRacHold } from '../Disabled/racHold';
 import type { ControlSizeProps } from '../ControlSize';
 import { useFieldSizeClass } from '../Field/fieldSize';
 import { useRacField } from '../Field/racField';
-import { shows } from '../Field/fieldSemantics';
+import { FieldScope, shows } from '../Field/fieldSemantics';
 import f from '../Field/Field.module.css';
 import s from './Input.module.css';
+
+/** An adornment's slot. A control in it stands outside the field around the input, so it takes none of its name. */
+function Adornment({ children }: { children: ReactNode }) {
+  return <span className={s.adornment} data-wzl-subordinate=""><FieldScope value={null}>{children}</FieldScope></span>;
+}
 
 /** Props for {@link Input}, on top of React Aria's `TextField` props. */
 export type InputProps = Omit<RACTextFieldProps, 'children' | 'className' | 'spellCheck' | 'isDisabled' | 'isReadOnly' | 'isInvalid' | 'isRequired'> & FieldSlotProps & FieldStateProps & HoldProps & ControlSizeProps & {
@@ -67,6 +73,13 @@ export const Input = forwardRef(function Input(
     ...textFieldProps
   } = hold.rest;
   const sized = useFieldSizeClass(size, className);
+  const input = useObjectRef(ref);
+  // The frame's padding and the space around the text box are the field too: a press there edits the text.
+  const pressFrame = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.target !== e.currentTarget || !input.current) return;
+    e.preventDefault();
+    input.current.focus();
+  };
   const field = useRacField({ id: textFieldProps.id, 'aria-label': textFieldProps['aria-label'], 'aria-labelledby': textFieldProps['aria-labelledby'], 'aria-describedby': hold.rac['aria-describedby'], invalid, required, labeled: shows(label) });
 
   return hold.wrap(
@@ -78,10 +91,10 @@ export const Input = forwardRef(function Input(
       className={fieldRootClass({ orientation, className: sized })}
     >
       {shows(label) && <Label className={f.label}>{label}</Label>}
-      <div className={`${f.frame} ${s.frame}`}>
-        {leadingAdornment !== undefined && <span className={s.adornment} data-wzl-subordinate="">{leadingAdornment}</span>}
-        <RACInput ref={ref} enterKeyHint={enterKeyHint} autoCapitalize={autoCapitalize} placeholder={mixed ? MIXED_HINT : placeholder} />
-        {trailingAdornment !== undefined && <span className={s.adornment} data-wzl-subordinate="">{trailingAdornment}</span>}
+      <div className={`${f.frame} ${s.frame}`} onPointerDown={pressFrame}>
+        {shows(leadingAdornment) && <Adornment>{leadingAdornment}</Adornment>}
+        <RACInput ref={input} enterKeyHint={enterKeyHint} autoCapitalize={autoCapitalize} placeholder={mixed ? MIXED_HINT : placeholder} />
+        {shows(trailingAdornment) && <Adornment>{trailingAdornment}</Adornment>}
       </div>
       <FieldFoot description={description} errorMessage={errorMessage} />
     </TextField>,

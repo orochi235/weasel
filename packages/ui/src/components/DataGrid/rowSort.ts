@@ -1,13 +1,23 @@
-import { getOwn } from '@weasel-js/registry';
 import type { DataGridColumn } from './DataGrid';
 
 export type SortState = { columnId: string; direction: 'asc' | 'desc' } | null;
 
 type CellValue = string | number | null | undefined;
 
+/** `row`'s property `key`, its own or a getter or field its class gives it, but none every object inherits from a
+ *  root prototype (`constructor`, `toString`). */
+function propertyOf(row: unknown, key: string): CellValue {
+  if (row === null || typeof row !== 'object') return undefined;
+  for (let o: object | null = row; o !== null; o = Object.getPrototypeOf(o) as object | null) {
+    if (o !== row && Object.getPrototypeOf(o) === null) break;
+    if (Object.hasOwn(o, key)) return Reflect.get(row, key) as CellValue;
+  }
+  return undefined;
+}
+
 /** How `col` reads a row's value: its `accessor`, else the row's property named by its id. */
 export const valueOf = <Row,>(col: DataGridColumn<Row>): ((row: Row) => CellValue) =>
-  col.accessor ?? ((row: Row) => getOwn(row as unknown as Record<string, unknown>, col.id) as CellValue);
+  col.accessor ?? ((row: Row) => propertyOf(row, col.id));
 
 /** Nullish, NaN or an empty string: a missing value, which sorting cannot place and puts last either way. */
 const unplaced = (v: CellValue): v is null | undefined | '' => v == null || v === '' || Number.isNaN(v);

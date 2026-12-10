@@ -8,7 +8,8 @@ import { SCROLLS, useRunScroll } from './useRunScroll';
 import { useRunText } from './runText';
 import s from './runRow.module.css';
 
-/** What a run too long for its track does: `'scroll'` along itself, or `'center'` on the track and stay put. */
+/** What a run too long for its track does: `'scroll'` along itself, or `'center'` on the track and stay put, what lies
+ *  past an end carried on straight along it. */
 export type RunOverflow = 'scroll' | 'center';
 
 /** How far, in px, a row may run past its track and still be drawn whole, centered on it, rather than scroll. */
@@ -61,7 +62,7 @@ export interface RunRow {
 /**
  * Items laid along `run`, each centered on its spot and tipped to it, `gap` apart. A row too long for its run scrolls
  * along it, its items fading as they slide off either end and kept focusable past it, or with `overflow: 'center'`
- * sits centered on it. Every item is a child of `root` that `keyOf` reads a key off, drawn in run order.
+ * sits centered on it, overflowing it straight along its end tangents as a straight row overflows its box. Every item is a child of `root` that `keyOf` reads a key off, drawn in run order.
  */
 export function useRunRow({ root, keyOf, itemsOf, run, lengths, gap, align, overflow = 'scroll', modReorders, ownsPress }: RunRowArgs): RunRow {
   const band = useRef<SVGSVGElement>(null);
@@ -73,7 +74,8 @@ export function useRunRow({ root, keyOf, itemsOf, run, lengths, gap, align, over
   let spots: RunPlace[] = [];
   const scroll = useRunScroll({ root, keyOf, itemsOf, frame: band, run, total, spots: () => spots, lengths, modReorders, ownsPress });
   useRunText(root, run, band);
-  spots = placeAlongRun(run, lengths, { gap, align, offset: scrolling ? scroll.offset : Math.max(0, (full - run.length) / 2), past: 'hold' });
+  const past = overflow === 'center' ? 'extend' : 'hold';
+  spots = placeAlongRun(run, lengths, { gap, align, offset: scrolling ? scroll.offset : Math.max(0, (full - run.length) / 2), past });
   const place = (i: number): RunItemPlace => {
     const spot = spots[i]!;
     const style: CSSProperties = placeStyle(flat ? run.at(0.5) : spot);
