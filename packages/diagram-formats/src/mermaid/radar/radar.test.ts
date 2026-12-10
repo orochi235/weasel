@@ -73,6 +73,7 @@ describe('reading a Mermaid radar', () => {
     expect(() => readMermaidRadar('radar-beta\n  axis a, b\n  curve c{1, 2, 3}')).toThrow('Mermaid, line 3: curve "c" has 3 value(s) for 2 axes');
     expect(() => readMermaidRadar('radar-beta\n  axis a, b\n\n  curve c{a: 1}')).toThrow('Mermaid, line 4: curve "c" has no value for axis "b"');
     expect(() => readMermaidRadar('radar-beta\n  axis a\n  curve c{z: 1}')).toThrow('Mermaid, line 3: curve "c" names no axis "z"');
+    expect(() => readMermaidRadar('radar-beta\n  axis a, b\n  curve c{a: 1, a: 2, b: 3}')).toThrow('Mermaid, line 3: curve "c" has two values for axis "a"');
     expect(() => readMermaidRadar('radar-beta\n  axis a\n  curve c{x}')).toThrow('Mermaid, line 3: "x" is not a number');
     expect(() => readMermaidRadar('radar-beta\n  axis a, 9')).toThrow('Mermaid, line 2: "9" is not an axis');
     expect(() => readMermaidRadar('radar-beta\n  graticule square')).toThrow(/line 2: "square" is not a graticule/);
