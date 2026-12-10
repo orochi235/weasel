@@ -137,7 +137,7 @@ describe('numeric keys', () => {
   it('tags a union variant with a numeric key by its string', () => {
     type Union = {
       kind: 'union'; name: ''; description: ''; tag: 'v'; default: unknown;
-      variants: { 1: { kind: 'object'; name: ''; description: ''; default: unknown; children: {} } };
+      variants: { 1: { kind: 'object'; name: ''; description: ''; default: unknown; children: Record<never, never> } };
     };
     expectTypeOf<PrefValueOf<Union>['v']>().toEqualTypeOf<'1'>();
   });
@@ -209,11 +209,11 @@ describe('an object leaf', () => {
     } as const;
     expectTypeOf<PrefValueOf<typeof _stroke>>().toEqualTypeOf<PrefFieldsOf<typeof _stroke.children>>();
     expectTypeOf<{ width: 2 }>().toMatchTypeOf<PrefValueOf<typeof _stroke>>();
-    expectTypeOf<{}>().toMatchTypeOf<PrefValueOf<typeof _stroke>>();
+    expectTypeOf<Record<never, never>>().toMatchTypeOf<PrefValueOf<typeof _stroke>>();
   });
 
   it('holds the scalar its fromScalar takes', () => {
-    type Lifted = { kind: 'object'; children: {}; fromScalar: (value: string) => Record<string, unknown> };
+    type Lifted = { kind: 'object'; children: Record<never, never>; fromScalar: (value: string) => Record<string, unknown> };
     expectTypeOf<string>().toMatchTypeOf<PrefValueOf<Lifted>>();
   });
 });
