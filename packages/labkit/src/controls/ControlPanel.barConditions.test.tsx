@@ -55,4 +55,32 @@ describe('<ControlPanel> a bar under the panel’s conditions', () => {
     );
     expect(within(screen.getByRole('toolbar')).queryByRole('button', { name: /More/ })).toBeNull();
   });
+
+  it('draws no separator whose showIf fails', () => {
+    const rules = (shown: boolean) => {
+      const schema = resolveConfigSchema(
+        f.schema({
+          text: f
+            .group({
+              bold: f.boolean(false).label('Bold'),
+              rule: f.separator().showIf(() => shown),
+              size: f.number(12).label('Size'),
+            })
+            .as('bar'),
+        }),
+        [],
+      );
+      const { unmount } = render(
+        <ControlPanel
+          schema={schema}
+          config={{ text: { bold: false, size: 12 } }}
+          setConfig={vi.fn()}
+        />,
+      );
+      const count = screen.getByRole('toolbar').querySelectorAll('[role="separator"]').length;
+      unmount();
+      return count;
+    };
+    expect(rules(false)).toBe(rules(true) - 1);
+  });
 });

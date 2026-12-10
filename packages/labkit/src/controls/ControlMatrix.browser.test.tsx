@@ -4,6 +4,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { f, resolveConfigSchema } from '@weasel-js/labkit/config';
 import { ControlMatrix, type ControlMatrixColumn } from '@weasel-js/labkit/controls';
 import { baselineOf } from '@weasel-js/react/testing/baselineOf';
+import { DefaultMotif, divider } from '@weasel-js/ui/components/MotifFrame';
 import { afterEach, expect, test } from 'vitest';
 import { commands } from 'vitest/browser';
 
@@ -54,6 +55,65 @@ test('and so do headers that are buttons, beside a twisty', () => {
   for (const head of heads) {
     expect(Math.abs(baselineOf(head) - baselineOf(title))).toBeLessThan(0.5);
   }
+});
+
+test('the column headers line up over their columns under a divider panel motif', () => {
+  render(
+    <div className="lk-root">
+      <DefaultMotif panel={divider()}>
+        <ControlMatrix
+          title="Looks"
+          schema={schema}
+          columns={columns}
+          rows={[{ key: 'background' }, { key: 'glow' }]}
+          config={config.defaults() as Record<string, unknown>}
+          auto={new Set()}
+          setConfig={() => {}}
+        />
+      </DefaultMotif>
+    </div>,
+  );
+  const heads = [...document.querySelectorAll('.lk-control-matrix__heads > *')];
+  const cells = [...(document.querySelector('tbody tr') as Element).querySelectorAll('td')];
+  expect(heads).toHaveLength(cells.length);
+  const center = (el: Element) => {
+    const r = el.getBoundingClientRect();
+    return r.left + r.width / 2;
+  };
+  heads.forEach((head, i) => {
+    expect(Math.abs(center(head) - center(cells[i] as Element))).toBeLessThan(3);
+  });
+});
+
+test('a switch turned on moves its thumb to the inline end, right to left too', () => {
+  const looks = {
+    defaults: { background: false, glow: 0.25 },
+    window: { background: true, glow: 0.25 },
+  };
+  render(
+    <div className="lk-root" dir="rtl">
+      <ControlMatrix
+        schema={schema}
+        columns={columns}
+        rows={[{ key: 'background' }]}
+        config={{ looks }}
+        auto={new Set()}
+        setConfig={() => {}}
+      />
+    </div>,
+  );
+  const [off, on] = [...document.querySelectorAll('.lk-control-matrix__switch')].map((sw) => {
+    const track = (
+      sw.querySelector('.lk-control-matrix__track') as Element
+    ).getBoundingClientRect();
+    const thumb = (
+      sw.querySelector('.lk-control-matrix__thumb') as Element
+    ).getBoundingClientRect();
+    return thumb.left + thumb.width / 2 - (track.left + track.width / 2);
+  });
+  // Off sits at the inline start, the right; on at the inline end, the left.
+  expect(off).toBeGreaterThan(0);
+  expect(on).toBeLessThan(0);
 });
 
 test('under forced colors a switch draws its thumb apart from its track', async () => {

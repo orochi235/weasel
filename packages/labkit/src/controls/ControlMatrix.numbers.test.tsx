@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { compact } from '@weasel-js/quantity';
 import { describe, expect, it } from 'vitest';
 import { f } from '../config/builder';
@@ -46,5 +47,23 @@ describe('<ControlMatrix> number cells', () => {
     );
     expect(screen.getByLabelText('A Gap', { exact: false })).toHaveTextContent('12px');
     expect(screen.getByLabelText('A Turn', { exact: false })).toHaveTextContent('180°');
+  });
+
+  it('read a number whole in its tooltip, however narrow its column', async () => {
+    render(
+      <ControlMatrix
+        schema={schema}
+        columns={columns}
+        rows={[{ key: 'gap' }]}
+        config={{ a: { gap: 12345.67 } }}
+        auto={new Set()}
+        setConfig={() => {}}
+      />,
+    );
+    const cell = screen.getByLabelText('A Gap', { exact: false });
+    await userEvent.tab();
+    expect(cell).toHaveFocus();
+    expect(cell.textContent).toMatch(/^12,?345\.67/);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(cell.textContent ?? '');
   });
 });

@@ -131,6 +131,7 @@ export function MatrixCell({
 
   // The shape `Focusable` asks of the element it makes a tooltip trigger.
   let control: ReactElement<DOMAttributes<HTMLElement>, string>;
+  let reading: ReactNode;
   if (inline && field?.kind === 'boolean') {
     const on = field.value === true;
     control = switchCell({
@@ -156,6 +157,7 @@ export function MatrixCell({
       onOpen,
     });
   } else {
+    reading = summary ? summary(shown) : summaryOf(field, leaf, shown);
     const valueClass =
       field?.kind === 'number' ? 'lk-control-matrix__value is-number' : 'lk-control-matrix__value';
     control = (
@@ -170,13 +172,23 @@ export function MatrixCell({
           if (!unpinned(e) && !held) onOpen(e.currentTarget);
         }}
       >
-        <span id={valueId}>{summary ? summary(shown) : summaryOf(field, leaf, shown)}</span>
+        <span id={valueId}>{reading}</span>
       </button>
     );
   }
 
-  const tip = access.reason ?? hint;
-  if (!tip) return control;
+  // A narrow column can cut a number short, so its tooltip reads it whole.
+  const whole = field?.kind === 'number' ? reading : undefined;
+  const note = access.reason ?? hint;
+  const tip =
+    whole !== undefined && note ? (
+      <>
+        {whole} · {note}
+      </>
+    ) : (
+      (whole ?? note)
+    );
+  if (tip === undefined || tip === '') return control;
   return (
     <TooltipTrigger>
       <Focusable>{control}</Focusable>

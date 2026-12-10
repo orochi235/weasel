@@ -27,11 +27,20 @@
   min-width: 0;
 }
 
-.leading,
-.actions {
+.leading {
   flex: none;
   display: inline-flex;
   align-items: center;
+  gap: var(--wzl-space-2);
+}
+
+/* The basis and alignment hooks the sheet's actions read, so content lining up with the body does here too. */
+.actions {
+  flex: 0 0 var(--wzl-prop-panel-actions-basis, auto);
+  min-width: 0;
+  display: inline-flex;
+  align-self: var(--wzl-prop-panel-actions-align, center);
+  align-items: var(--wzl-prop-panel-actions-align, center);
   gap: var(--wzl-space-2);
 }
 
