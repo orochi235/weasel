@@ -1,0 +1,163 @@
+{
+ "run": 704,
+ "area": "path-tools.constraintLinks",
+ "commit": "8a5688401b70432f238128f6bee784aeedfb0af2",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 7,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T18:14:25.031Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "8a5688401b70432f238128f6bee784aeedfb0af2",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/constraints/constraintLinks.ts",
+      "packages/core/src/canvas/deps/editAnchors.ts",
+      "packages/path-tools/src/constraints/pathConstraints.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/deps/editAnchors.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/constraints/pathConstraints.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/constraints/linkAnchor.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/constraints/constraintsExtension.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/drape.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pathEdit/anchorEditing.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "not fixed",
+     "line": "[D4] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D17",
+     "verdict": "not fixed",
+     "line": "[D17] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D20",
+     "verdict": "not fixed",
+     "line": "[D20] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D12",
+     "verdict": "not fixed",
+     "line": "[D12] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 7e114cfb92 (guided)",
+     "sha": "7e114cfb92"
+    },
+    {
+     "id": "D21",
+     "verdict": "not fixed",
+     "line": "[D21] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D11",
+     "verdict": "not fixed",
+     "line": "[D11] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 9,
+   "branch": "scour704-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 18,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3356,
+     "total": 3356
+    },
+    "gui": true,
+    "tip": "cf682e44804e77dddb2895d4d43961595069b139"
+   },
+   "repairs": 0,
+   "costUsd": 3.324319517647059,
+   "minutes": 16.3862,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 704,
+   "area": "path-tools.constraintLinks"
+  },
+  {
+   "run": 705,
+   "area": "path-tools.fillet"
+  },
+  {
+   "run": 706,
+   "area": "path-tools.girth"
+  }
+ ],
+ "groupFiles": [
+  "packages/path-tools/src/constraints/constraintLinks.ts",
+  "packages/core/src/canvas/deps/editAnchors.ts",
+  "packages/path-tools/src/constraints/pathConstraints.ts",
+  "packages/path-tools/src/constraints/linkAnchor.ts",
+  "packages/path-tools/src/constraints/constraintsExtension.ts",
+  "packages/geom/src/paths/drape.ts",
+  "packages/path-tools/src/pathEdit/anchorEditing.ts",
+  "packages/path-tools/src/fillet/cornerRadii.ts",
+  "packages/geom/src/paths/corners.ts",
+  "packages/stroke/src/strokeEdge.ts",
+  "packages/path-tools/src/girth/widthEdit.ts",
+  "packages/path-tools/src/girth/girthOverlay.ts",
+  "packages/path-tools/src/girth/girthActions.ts",
+  "packages/path-tools/src/girth/useGirthTool.ts"
+ ]
+}
