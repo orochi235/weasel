@@ -23,6 +23,18 @@
    "minutes": 0.12086666666666666,
    "at": "2026-11-25T21:17:23.983Z",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.139439,
+   "minutes": 0.22171666666666667,
+   "at": "2026-12-05T03:01:37.797Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 2
   }
  ],
  "defects": [
@@ -33,13 +45,45 @@
    "severity": "low",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    2
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     2
+    ]
+   },
+   "scenario": "Path identity stays stable and a node's own cap changes without changing the reported reach; cached outline keeps the old cap",
+   "cause": "cache key misses stroke geometry inputs",
+   "fix": [
+    "packages/editing/src/chrome/shapeOutline.ts"
+   ],
+   "size": "line",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "Unfilled foreground shape occludes a selected outline through its empty interior because the mask fills the closed silhouette",
+   "where": "packages/editing/src/chrome/outlineMask.ts:60",
+   "severity": "medium",
+   "scenario": "A foreground rectangle with a stroke and no fill masks a selected outline wholly inside it, though the stroke never crosses that outline",
+   "fix": [
+    "packages/editing/src/chrome/outlineMask.ts",
+    "packages/editing/src/chrome/shapeOutline.ts"
+   ],
+   "cause": "mask uses filled silhouette instead of painted stroke region",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
     ]
    }
   }
- ]
+ ],
+ "lines": 1341
 }
