@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { IsoTile, type TileItem } from './IsoTile';
 import { topFaceOf } from './isoGeometry';
+import { TileOutlines } from './TileOutlines';
 import { defaultTicksFor, stacksLayoutFor } from './tileStacksLayout';
 import { useTrace } from './useTrace';
 import s from './TileStacks.module.css';
@@ -44,7 +45,7 @@ export interface TileStacksProps {
 /**
  * Columns of isometric tiles stacked along an axis, with column numbers under it: a count per column where every unit
  * is an item that can be hovered, traced across charts, and picked. While a key is traced, every tile carrying it
- * keeps its color and the rest fade to `--tile-faded`.
+ * keeps its color, outlined above its neighbors, and the rest fade to `--tile-faded`.
  */
 export function TileStacks({
   columns, span: spanGiven, ticks, showEmpty = true, emptyTitle, trailing, trailingWidth = 120, traced: tracedGiven, onTrace, onPick,
@@ -53,7 +54,8 @@ export function TileStacks({
   const { traced, hover, focus } = useTrace(tracedGiven, onTrace);
   const span = Math.max(columns.length, spanGiven ?? 0);
   const layout = stacksLayoutFor(columns, span, { pitch, tileWidth, tileHeight, depth, trailingWidth: trailing ? trailingWidth : 0 });
-  const tracing = traced !== null && layout.tiles.some((t) => t.item.key === traced);
+  const tracedTiles = traced === null ? [] : layout.tiles.filter((t) => t.item.key === traced);
+  const tracing = tracedTiles.length > 0;
   const classes = [s.chart, tracing ? s.tracing : '', className].filter(Boolean).join(' ');
   return (
     <svg className={classes} viewBox={`0 0 ${layout.width} ${layout.height}`} width={layout.width} role={onPick ? 'group' : 'img'} aria-label={label}>
@@ -71,6 +73,7 @@ export function TileStacks({
           onFocus={() => focus(item.key)} onBlur={() => focus(null)}
           onClick={onPick ? () => onPick(item.key) : undefined} />
       ))}
+      <TileOutlines at={tracedTiles} width={tileWidth} height={tileHeight} depth={depth} />
       {trailing && <text className={s.trailing} x={layout.trailingX} y={layout.base - 2}>{trailing}</text>}
     </svg>
   );

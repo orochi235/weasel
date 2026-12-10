@@ -23,11 +23,3 @@
 .tracing > .group:not([data-traced]) { --tile-shown: var(--tile-faded); }
 
 .tracing > .group:not([data-traced]) .dot { fill: color-mix(in srgb, var(--wzl-fg) 25%, var(--wzl-surface)); }
-
-.outline {
-  fill: none;
-  stroke: var(--wzl-fg);
-  stroke-width: 1;
-  stroke-linejoin: round;
-  pointer-events: none;
-}

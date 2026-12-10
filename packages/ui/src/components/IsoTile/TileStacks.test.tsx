@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { TileItem } from './IsoTile';
 import { TileStacks, type TileStacksProps } from './TileStacks';
+import { outlineOf } from './isoGeometry';
 import { defaultTicksFor, stacksLayoutFor } from './tileStacksLayout';
 
 const COLUMNS: TileItem[][] = [
@@ -80,6 +81,15 @@ describe('TileStacks', () => {
     fireEvent.pointerLeave(tiles(container)[2]!);
     expect(traced(container)).toEqual([false, false, false]);
     expect(onTrace.mock.calls).toEqual([['a'], [null]]);
+  });
+
+  it('outlines every tile carrying the traced key after every tile, so a stack above covers none of it', () => {
+    const { container } = draw({ traced: 'a' });
+    const outlines = [...container.querySelectorAll('svg > polygon')];
+    expect(outlines.map((p) => p.getAttribute('points'))).toEqual(
+      [0, 76].map((x) => outlineOf({ x, y: 17, width: 28, height: 7, depth: 8 })),
+    );
+    expect(outlines[0]!.compareDocumentPosition(tiles(container).at(-1)!) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
   });
 
   it('falls back to the focused tile\'s key when a hover ends', () => {

@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { IsoTile } from './IsoTile';
-import { outlineOf } from './isoGeometry';
+import { TileOutlines } from './TileOutlines';
 import { shelfLayoutFor, type TileShelfGroup } from './tileShelfLayout';
 import { useTrace } from './useTrace';
 import s from './TileShelf.module.css';
@@ -67,10 +67,7 @@ export function TileShelf({
           <text className={s.label} x={labelX} y={base + LABEL - 2}>{group.label}</text>
         </g>
       ))}
-      {/* Drawn after every tile, so no neighbor's faces cover an edge of one. */}
-      {tracedTiles.map(({ x }) => (
-        <polygon key={x} className={s.outline} points={outlineOf({ x, y: top, width: tileWidth, height: tileHeight, depth })} />
-      ))}
+      <TileOutlines at={tracedTiles.map(({ x }) => ({ x, y: top }))} width={tileWidth} height={tileHeight} depth={depth} />
     </svg>
   );
 }
