@@ -3,6 +3,7 @@ import type { ViteDevServer } from 'vite';
 import type { ComponentGraph, IndexEntry } from '../story/types.ts';
 import { clientResolver, createComponentGraph, type ComponentGraphBuilder, type ResolveImport } from './componentGraph.ts';
 import { createHistoryReader, type HistoryReader } from './history.ts';
+import { jsonModule } from './jsonModule.ts';
 import { getOwn } from './ownKeys.ts';
 import { invalidateVirtual } from './virtualModules.ts';
 
@@ -103,7 +104,7 @@ export function createDepsFeed({ root, index, logError }: DepsFeedOptions): Deps
             depsSent = JSON.stringify(graph);
             sentBuild = build;
           }
-          return `export default ${depsSent};\n`;
+          return jsonModule(depsSent);
         }
       } finally {
         serving--;

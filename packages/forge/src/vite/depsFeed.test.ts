@@ -147,4 +147,14 @@ describe('createDepsFeed', () => {
     await settle();
     expect(send).not.toHaveBeenCalled();
   });
+
+  it('serves a component titled `__proto__` as an entry of the graph', async () => {
+    const feed = createDepsFeed({ root: () => '/repo', index: () => [], logError: (err) => { throw err; } });
+    const served = feed.module(async () => null);
+    builds.shift()!(JSON.parse('{"__proto__": {"source": "proto.tsx"}}') as ComponentGraph);
+    const source = (await served).replace(/^export default /, 'return ');
+    const value = new Function(source)() as Record<string, unknown>;
+    expect(Object.hasOwn(value, '__proto__')).toBe(true);
+    expect(Object.getPrototypeOf(value)).toBe(Object.prototype);
+  });
 });

@@ -2,6 +2,7 @@ import type { ViteDevServer } from 'vite';
 import type { IndexEntry } from '../story/types.ts';
 import { captureEntry, captureFrameEntry } from './capture/entries.ts';
 import { frameEntry, shellEntry } from './entries.ts';
+import { jsonModule } from './jsonModule.ts';
 import { posixResolve } from './posixPath.ts';
 
 export const PREFIX = 'virtual:forge/';
@@ -42,7 +43,7 @@ export function virtualModules(options: VirtualModuleOptions, src: VirtualModule
     path ? `export { default } from ${JSON.stringify(posixResolve(src.root(), path))};\n` : 'export default {};\n';
   const frameStyles = () => (options.frameStyles ?? []).map((path) => posixResolve(src.root(), path));
   return {
-    'index.js': () => `export default ${JSON.stringify(src.index())};\n`,
+    'index.js': () => jsonModule(JSON.stringify(src.index())),
     'importers.js': () => {
       const lines = [...src.files()]
         .filter(([, entries]) => entries.length > 0)
