@@ -146,6 +146,9 @@ export function useTreeDrag(opts: UseTreeDragOptions) {
     setState(IDLE);
   }, [leaveOutside, hover]);
 
+  // A hold that starts mid-drag ends the drag, as it would refuse the press that began it: nothing lands, by any effect.
+  useEffect(() => { if (opts.held && drag.current?.isDragging()) drag.current.cancel(); }, [opts.held]);
+
   const external = useOutsideDrop({ at: opts.externalDrag, latest: o, resolve, handle: opts.dropRef, held: opts.held });
 
   const onPointerDown = useCallback((id: string, e: ReactPointerEvent<HTMLElement>) => {
@@ -185,6 +188,7 @@ export function useTreeDrag(opts: UseTreeDragOptions) {
     drag.current = startThresholdDrag(e, {
       origin: box, threshold: o.current.dragPx,
       onStart: (ev) => {
+        if (o.current.held) { drag.current?.cancel(); return; }
         ids = draggedIdsFor(o.current.nodes, o.current.selected, id);
         update(ev);
         // The event carries the modifiers as they stand once this key has changed.
