@@ -4,7 +4,7 @@ import { Dialog } from '../Dialog';
 import { type PropertyRowLayout, PropertyRow } from './PropertyRow';
 import { type PropertyMetricProps } from './metrics';
 import s from './Properties.module.css';
-import { useDisabled, type DisableableProps } from '../Disabled';
+import { Disabled, useDisabled, type DisableableProps } from '../Disabled';
 
 /** Props for `<DialogRow>`. Its auto, changed, reset, and error state come from the `<RowScope>` around it. */
 export interface DialogRowProps extends PropertyMetricProps, DisableableProps {
@@ -131,7 +131,10 @@ export function DialogRow({
           )
         }
       >
-        {typeof children === 'function' ? <DialogBody render={children} close={close} /> : children}
+        {/* A row disabled while its dialog is open takes no more edits there. */}
+        <Disabled when={own === true} reason={disabledReason}>
+          {typeof children === 'function' ? <DialogBody render={children} close={close} /> : children}
+        </Disabled>
       </Dialog>
     </PropertyRow>
   );

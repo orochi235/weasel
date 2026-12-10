@@ -1,6 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
+import { Button } from '../Button';
 import { DialogRow } from './DialogRow';
 import { renderWithIcons } from '../../testing/withIcons';
 
@@ -60,5 +61,22 @@ describe('DialogRow', () => {
     expect(screen.queryByRole('button', { name: 'Done' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'apply' }));
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('disables the controls in an open dialog once its row is disabled', () => {
+    const body = () => <Button>apply</Button>;
+    const { rerender } = renderWithIcons(
+      <DialogRow label="Globs" summary="a">
+        {body}
+      </DialogRow>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Globs' }));
+    expect(screen.getByRole('button', { name: 'apply' })).not.toBeDisabled();
+    rerender(
+      <DialogRow label="Globs" summary="a" disabled>
+        {body}
+      </DialogRow>,
+    );
+    expect(screen.getByRole('button', { name: 'apply' })).toBeDisabled();
   });
 });
