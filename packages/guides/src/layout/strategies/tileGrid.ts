@@ -196,7 +196,12 @@ export function tileGrid<TPose>(
 
     contentExtent(container, children) {
       const grid = gridOf(container.bounds, children.length);
-      const lines = Math.ceil(children.length / shape.perLine);
+      // As many lines as the children fill, or reach where they already sit past those.
+      let lines = Math.ceil(children.length / shape.perLine);
+      for (const c of children) {
+        const idx = grid.indexOf(c.pose);
+        if (idx !== null) lines = Math.max(lines, Math.floor(idx / shape.perLine) + 1);
+      }
       if (lines <= shape.minLines) return container.bounds;
       const reach = grid.boundsFor(lines);
       return overflow === 'grow'

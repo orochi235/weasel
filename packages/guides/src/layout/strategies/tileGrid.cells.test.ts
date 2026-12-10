@@ -67,4 +67,10 @@ describe('tileGrid cells', () => {
     const inserted = { id: 'd', pose: { x: 60, y: 10, width: 20, height: 20, rotation: 0 } };
     expect(layout.arrive!(box, [inserted], new Set(['d']))!.poses.get('d')).toEqual({ x: 50, y: 0, width: 50, height: 50, rotation: 90 });
   });
+
+  it('reports a scrolling extent that reaches a child already sitting past the rows its count fills', () => {
+    const layout = tileGrid<P>({ cols: 2, rows: 2, overflow: 'scroll' });
+    const box = { id: 'C', bounds: { x: 0, y: 0, width: 100, height: 100 } };
+    expect(layout.contentExtent!(box, [at('a', 0, 150, 50, 50)])).toEqual({ x: 0, y: 0, width: 100, height: 200 });
+  });
 });
