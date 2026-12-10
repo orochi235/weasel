@@ -14,8 +14,15 @@ const ARCH_ID = /^[\p{L}\p{N}_][\p{L}\p{N}_-]*$/u;
 
 const PORT_SIDES = new Map(Object.entries(SIDE_PORTS).map(([side, port]) => [port, side as ArchSide]));
 
+/** `line` less the spaces at its ends, which the reader trims; `warn` hears when that drops any. */
+function trimmed(line: string, warn: (m: string) => void): string {
+  const out = line.trim();
+  if (out !== line) warn('Mermaid architecture titles hold no spaces at the ends of a line; they were dropped.');
+  return out;
+}
+
 /** A title's text as Mermaid's brackets hold it: one line. */
-const oneTitle = (text: string, warn: (m: string) => void): string => oneLine(text, 'architecture', warn).trim();
+const oneTitle = (text: string, warn: (m: string) => void): string => trimmed(oneLine(text, 'architecture', warn), warn);
 
 /** A title as Mermaid's brackets hold it: escaped, its closing brackets spelled as entities, its lines joined by `<br>`. */
 const title = (lines: readonly string[]): string => mermaidEscaped(lines, { also: /\]/g });
@@ -62,7 +69,7 @@ class ArchWriter {
     if (icon === undefined && n.outline !== undefined && n.outline !== 'roundRect') {
       this.out.warnings.add('Mermaid architecture services wear only its built-in icons; other outlines were dropped.');
     }
-    const lines = text.map((t) => t.trim());
+    const lines = text.map((t) => trimmed(t, (m) => this.out.warnings.add(m)));
     const named = lines.length === 1 && lines[0] === this.id(n.id) ? '' : `[${title(lines)}]`;
     this.lines.push(`  service ${this.id(n.id)}${icon !== undefined ? `(${icon})` : ''}${named}${this.in(n.id)}`);
   }
