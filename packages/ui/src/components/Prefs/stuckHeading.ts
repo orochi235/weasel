@@ -13,7 +13,7 @@ export function trackStuckHeading(heading: HTMLElement): (() => void) | undefine
   const stop = watchResize(heading, ([entry]) => {
     const height = entry?.borderBoxSize?.[0]?.blockSize ?? heading.offsetHeight;
     section.style.setProperty(HEIGHT, `${height}px`);
-  });
+  }, { box: 'border-box' });
   return () => {
     stop();
     section.style.removeProperty(HEIGHT);

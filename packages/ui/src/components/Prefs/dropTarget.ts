@@ -217,6 +217,7 @@ function hit(frame: Frame, form: Element, clientX: number, clientY: number): Pre
     if (p && inside(box.rect, p.x, p.y)) found = i;
   });
   if (found < 0) found = nearest((b) => b.kind === 'rail', RAIL_SNAP);
+  if (found < 0) found = nearest((b) => b.kind === 'row' && b.owner === -1, ROW_SNAP);
   if (found < 0) return null;
   let box = frame.boxes[found]!;
   if (box.kind === 'group') {

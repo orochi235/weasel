@@ -15,5 +15,9 @@ export function markScrollbar(el: HTMLElement): (() => void) | undefined {
   };
   read();
   // A classic scrollbar arriving narrows the content box, which is what this observes.
-  return watchResize(el, read);
+  const stop = watchResize(el, read);
+  return () => {
+    stop();
+    el.removeAttribute('data-scrollbar');
+  };
 }

@@ -18,6 +18,10 @@ function guardedLog(label: string): ContinuousScaleFactory {
     }
     return linearScale(opts);
   };
+  if (logs.size >= 128) {
+    const oldest = logs.keys().next().value;
+    if (oldest !== undefined) logs.delete(oldest);
+  }
   logs.set(label, log);
   return log;
 }
