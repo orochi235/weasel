@@ -5364,3 +5364,8 @@ Calls the lanes made without a ruling:
 - 2026-12-09 (the fixer's call): a leaf lifted into a heading by `.heading()` shows its `changed` mark as an accent
   dot before its control and its error as an alert beside it. Keeping such a leaf a row while it has an error was
   the alternative.
+## Audit scour fix 535 (2026-12-09): DataGrid, CycleButton, ControlSize, and Dialog
+
+- 2026-12-09 (the fixer's call): a `DataGrid` sorts only by a sortable column, so a `defaultSort` naming a
+  `sortable: false` column sorts nothing and its header shows no arrow or `aria-sort`. Honoring such a `defaultSort` as
+  a fixed order the user cannot clear was the alternative.

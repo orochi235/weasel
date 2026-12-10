@@ -92,9 +92,18 @@ describe('DataGrid sorting', () => {
     expect(screen.getByRole('columnheader')).not.toHaveAttribute('aria-sort');
   });
 
-  it('gives a non-sortable column that the grid is sorted by its aria-sort', () => {
-    render(<DataGrid<Row> rows={ROWS} columns={[{ id: 'count', header: 'Count', sortable: false }]} defaultSort={{ columnId: 'count', direction: 'desc' }} />);
-    expect(screen.getByRole('columnheader')).toHaveAttribute('aria-sort', 'descending');
+  it('sorts by no column that does not sort, whether defaultSort names it or it stops sorting once sorted', () => {
+    const names = () => screen.getAllByRole('row').slice(1).map((tr) => tr.firstElementChild!.textContent);
+    const unsortable = [{ id: 'name', header: 'Name', sortable: false }];
+    const { rerender } = render(<DataGrid<Row> rows={ROWS} columns={unsortable} defaultSort={{ columnId: 'name', direction: 'desc' }} />);
+    expect(names()).toEqual(['Alpha', 'Beta', 'Gamma']);
+    expect(screen.getByRole('columnheader')).not.toHaveAttribute('aria-sort');
+
+    rerender(<DataGrid<Row> rows={ROWS} columns={[{ id: 'name', header: 'Name' }]} defaultSort={{ columnId: 'name', direction: 'desc' }} />);
+    expect(names()).toEqual(['Gamma', 'Beta', 'Alpha']);
+    rerender(<DataGrid<Row> rows={ROWS} columns={unsortable} defaultSort={{ columnId: 'name', direction: 'desc' }} />);
+    expect(names()).toEqual(['Alpha', 'Beta', 'Gamma']);
+    expect(screen.getByRole('columnheader')).toHaveTextContent(/^Name$/);
   });
 });
 

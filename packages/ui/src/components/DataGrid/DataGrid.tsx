@@ -9,7 +9,7 @@ import { useReorderDragList } from '../../useReorderDragList';
 import type { HoldProps } from '../Disabled';
 import { useControlHold } from '../Disabled/controlHold';
 import { idTokenFor } from '../../idTokenFor';
-import { nextSort, sortedRows, type SortState } from './rowSort';
+import { nextSort, sortedRows, sortIn, type SortState } from './rowSort';
 import { DataGridHead } from './DataGridHead';
 import { DataGridGhost } from './DataGridGhost';
 import { DataGridRow } from './DataGridRow';
@@ -26,7 +26,8 @@ export interface DataGridColumn<Row> {
   accessor?: (row: Row) => string | number | null | undefined;
   /** Render the cell. Defaults to `String(accessor(row) ?? '')`. */
   render?: (row: Row) => ReactNode;
-  /** Default true. Set false to suppress the sort affordance on this column. */
+  /** Default true. Set false to suppress the sort affordance on this column; a sort on it, `defaultSort`'s or the
+   *  user's, then sorts nothing. */
   sortable?: boolean;
   /** Optional CSS class on every <td> in this column. */
   className?: string;
@@ -97,7 +98,8 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
   const hold = useControlHold(props, { readonlyRole: false });
   const onRowClick = hold.disabled ? undefined : props.onRowClick;
   const activates = !!props.onRowClick;
-  const [sort, setSort] = useState<SortState>(defaultSort ?? null);
+  const [sortState, setSort] = useState<SortState>(defaultSort ?? null);
+  const sort = sortIn(sortState, columns);
   const [expanded, toggleExpanded] = useExpanded(expandedIds, defaultExpandedIds, onExpandedChange, rows);
   const detailIdBase = useId();
   const [body, setBody] = useState<HTMLTableSectionElement | null>(null);
@@ -106,7 +108,7 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
 
   const cycleSort = (columnId: string) => {
     if (hold.disabled) return;
-    setSort((cur) => nextSort(cur, columnId));
+    setSort(nextSort(sort, columnId));
   };
 
   // `label` is unused: the hook only reads id and locked.
