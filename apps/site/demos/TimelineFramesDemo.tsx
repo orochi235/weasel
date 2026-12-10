@@ -63,6 +63,7 @@ export function TimelineFramesDemo() {
     const ac = new AbortController();
     abort.current = ac;
     setSaving(true);
+    let sent = 0;
     try {
       const frames = renderTimelineFrames({
         timeline, fps: FPS, includeEnd: true, signal: ac.signal,
@@ -75,8 +76,10 @@ export function TimelineFramesDemo() {
         // Cancel can land during either wait; the generator only sees it at its next pull.
         ac.signal.throwIfAborted();
         downloadBlob(png, `frame-${String(frame.index).padStart(3, '0')}.png`);
+        sent += 1;
       }
-      setStatus('saved');
+      // A page cannot tell whether the browser kept a download: it may block or ask about each one.
+      setStatus(`handed ${String(sent)} frame${sent === 1 ? '' : 's'} to the browser to download`);
     } catch (e) {
       setStatus(ac.signal.aborted ? 'canceled' : String(e));
     } finally {
