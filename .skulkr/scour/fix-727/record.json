@@ -1,0 +1,185 @@
+{
+ "run": 727,
+ "area": "geom.constraints",
+ "commit": "24068809aae452274645fc057afc3ee10b0392ae",
+ "on": "main",
+ "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+ "size": 11,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T21:31:17.081Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "24068809aae452274645fc057afc3ee10b0392ae",
+   "defects": [
+    {
+     "id": "D38",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/constraints/pathsEdit.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/constraints/pathsEdit.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/constraints/solve.ts",
+      "packages/geom/src/constraints/residuals.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/constraints/solve.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/constraints/solve.ts"
+     ]
+    },
+    {
+     "id": "D39",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/constraints/solve.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/constraints/solve.ts"
+     ]
+    },
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/constraints/solve.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/constraints/solve.ts",
+      "packages/geom/src/constraints/pathsEdit.ts"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/constraints/solve.ts"
+     ]
+    },
+    {
+     "id": "D40",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/constraints/solve.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D38",
+     "verdict": "fixed",
+     "line": "[D38] (scour): fixed 925e9ec99f (guided)",
+     "sha": "925e9ec99f"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 4103d3b58a (guided)",
+     "sha": "4103d3b58a"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed 2ef66a2440 (guided)",
+     "sha": "2ef66a2440"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed 6332b2724b (guided)",
+     "sha": "6332b2724b"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 76b3a72e69 (guided)",
+     "sha": "76b3a72e69"
+    },
+    {
+     "id": "D39",
+     "verdict": "fixed",
+     "line": "[D39] (scour): fixed 94f83ea86b (guided)",
+     "sha": "94f83ea86b"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed c7d012fcdb (guided)",
+     "sha": "c7d012fcdb"
+    },
+    {
+     "id": "D36",
+     "verdict": "fixed",
+     "line": "[D36] (scour): fixed 104c24c28c (guided)",
+     "sha": "104c24c28c"
+    },
+    {
+     "id": "D19",
+     "verdict": "not fixed",
+     "line": "[D19] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed 76b3a72e69 (guided)",
+     "sha": "76b3a72e69"
+    },
+    {
+     "id": "D40",
+     "verdict": "fixed",
+     "line": "[D40] (scour): fixed 4db8edd30b (guided)",
+     "sha": "4db8edd30b"
+    }
+   ],
+   "commits": 12,
+   "branch": "scour727-geom.constraints-b1",
+   "verify": {
+    "ok": true,
+    "files": 18,
+    "testFiles": {
+     "failed": 0,
+     "passed": 5186,
+     "total": 5186
+    },
+    "gui": true,
+    "tip": "32208ba2d987b6d399e36d6ac9921a83be6eb976"
+   },
+   "repairs": 0,
+   "costUsd": 6.115762200000001,
+   "minutes": 16.819266666666667,
+   "guided": true
+  }
+ ]
+}

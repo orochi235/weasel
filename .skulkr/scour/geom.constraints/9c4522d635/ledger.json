@@ -1286,7 +1286,25 @@
    "after": 15,
    "from": "09dca178e2e1c0f9577363370d58bc8ba261e93c",
    "to": "14063d5dd22c1f108bf44569435a4cff8d234f89"
+  },
+  {
+   "id": "D24",
+   "run": null,
+   "verdict": "fixed",
+   "after": 21,
+   "from": "14063d5dd22c1f108bf44569435a4cff8d234f89",
+   "to": "8f6aa8a188bb14ace510f1539c0831c279a1d15b",
+   "changed": true
+  },
+  {
+   "id": "D25",
+   "run": null,
+   "verdict": "filed",
+   "after": 21,
+   "from": "8f6aa8a188bb14ace510f1539c0831c279a1d15b",
+   "to": "8f6aa8a188bb14ace510f1539c0831c279a1d15b",
+   "changed": false
   }
  ],
- "reviewAt": "14063d5dd22c1f108bf44569435a4cff8d234f89"
+ "reviewAt": "8f6aa8a188bb14ace510f1539c0831c279a1d15b"
 }

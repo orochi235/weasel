@@ -4,8 +4,8 @@ Repeated blind reviews of the area `geom.constraints` (10 files, 1448 lines) at 
 `9c4522d635`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Stopped: D24 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.29. `skulkr scour report geom.constraints` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Stopped: D28 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.28. `skulkr scour report geom.constraints` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -44,7 +44,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         6 |       22 |       27.1 |    5.1 |     9.2% |       – |
 | all sources    | Chao2     |        21 |       41 |       21.0 |   67.2 |    62.1% |       – |
 | codex × claude | Chapman   |         – |       41 |      108.2 |   67.2 |        – |       4 |
 
