@@ -264,6 +264,7 @@ function formParts(renderers: Record<string, LeafRenderer> | undefined): LeafPar
         renderField={(field, held, on) => renderPrefControl(field, renderers, held, on)}
         isGroup={(field, held) => rowIsGroup(field, renderers, held)}
         rowWidth={(leaf, path) => rowWidthOf(leaf, renderers, path)}
+        ownRenderer={(leaf, path) => rendererOf(renderers, path, leaf.kind) !== undefined}
       />
     ),
     control: (field, _ctx, name) =>
