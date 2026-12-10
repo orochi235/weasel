@@ -1,0 +1,78 @@
+import { describe, it, expect } from 'vitest';
+import { ActionDisabledReason } from '@weasel-js/routing';
+import type { AnyScene } from '@weasel-js/core';
+import { MEASURE_ACTION_IDS } from './actionIds';
+import { gridSource, sessionDep } from './testing/snapDep';
+import { onHit, setup } from './testing/rig';
+
+describe('editing a measurement', () => {
+  it("moves the picked measurement's end, snapped, as one undo step", () => {
+    const rig = setup();
+    rig.measure({ x: 0, y: 0 }, { x: 50, y: 0 });
+    const [id] = rig.ids();
+    rig.deps['snap'] = sessionDep(rig.scene as unknown as AnyScene, [gridSource(10)]);
+    rig.drag(MEASURE_ACTION_IDS.drag, { x: 50, y: 0 }, { x: 61, y: 19 }, { affordance: onHit({ id: id!, part: 'end' }) });
+    expect(rig.ends(id!)).toEqual({ start: { x: 0, y: 0 }, end: { x: 60, y: 20 } });
+    expect(rig.pose(id!)).toEqual({ x: 0, y: 0, width: 60, height: 20 });
+    rig.scene.undo();
+    expect(rig.ends(id!)).toEqual({ start: { x: 0, y: 0 }, end: { x: 50, y: 0 } });
+  });
+
+  it('keeps the offset from a press beside the end rather than jumping the end to the pointer', () => {
+    const rig = setup();
+    rig.measure({ x: 0, y: 0 }, { x: 50, y: 0 });
+    const [id] = rig.ids();
+    rig.deps['snap'] = sessionDep(rig.scene as unknown as AnyScene, []);
+    rig.drag(MEASURE_ACTION_IDS.drag, { x: 53, y: 2 }, { x: 63, y: 9 }, { affordance: onHit({ id: id!, part: 'end' }) });
+    expect(rig.ends(id!)).toEqual({ start: { x: 0, y: 0 }, end: { x: 60, y: 7 } });
+  });
+
+  it('carries the whole measurement when the drag starts on its line', () => {
+    const rig = setup();
+    rig.measure({ x: 0, y: 0 }, { x: 50, y: 0 });
+    const [id] = rig.ids();
+    rig.drag(MEASURE_ACTION_IDS.drag, { x: 25, y: 0 }, { x: 35, y: 5 }, { affordance: onHit({ id: id!, part: 'line' }) });
+    expect(rig.ends(id!)).toEqual({ start: { x: 10, y: 5 }, end: { x: 60, y: 5 } });
+  });
+
+  it('carries an unpicked measurement rather than stretching it', () => {
+    const rig = setup();
+    rig.measure({ x: 0, y: 0 }, { x: 50, y: 0 });
+    const [id] = rig.ids();
+    rig.ms.picked.set(null);
+    rig.drag(MEASURE_ACTION_IDS.drag, { x: 50, y: 0 }, { x: 60, y: 0 }, { affordance: onHit({ id: id!, part: 'end' }) });
+    expect(rig.ends(id!)).toEqual({ start: { x: 10, y: 0 }, end: { x: 60, y: 0 } });
+    expect(rig.ms.picked.get()).toBe(id);
+  });
+
+  it('deletes the current measurement and clears them all, each undoable', () => {
+    const rig = setup();
+    rig.measure({ x: 0, y: 0 }, { x: 10, y: 0 });
+    rig.measure({ x: 0, y: 0 }, { x: 20, y: 0 });
+    rig.run(MEASURE_ACTION_IDS.delete);
+    expect(rig.ids()).toHaveLength(1);
+    rig.scene.undo();
+    expect(rig.ids()).toHaveLength(2);
+    rig.run(MEASURE_ACTION_IDS.clear);
+    expect(rig.ids()).toEqual([]);
+    rig.scene.undo();
+    expect(rig.ids()).toHaveLength(2);
+  });
+
+  it('declines to unpick a pick the scene no longer holds, so Escape reaches the ambient escape', () => {
+    const rig = setup();
+    rig.measure({ x: 0, y: 0 }, { x: 10, y: 0 });
+    expect(rig.enabled(MEASURE_ACTION_IDS.unpick).enabled).toBe(true);
+    rig.scene.undo();
+    expect(rig.ms.picked.get()).not.toBeNull();
+    expect(rig.enabled(MEASURE_ACTION_IDS.unpick)).toMatchObject({ enabled: false, reason: ActionDisabledReason.NotApplicable });
+  });
+
+  it('drops the pick on unpick, and declines with nothing picked', () => {
+    const rig = setup();
+    expect(rig.enabled(MEASURE_ACTION_IDS.unpick).enabled).toBe(false);
+    rig.measure({ x: 0, y: 0 }, { x: 10, y: 0 });
+    rig.run(MEASURE_ACTION_IDS.unpick);
+    expect(rig.ms.picked.get()).toBeNull();
+  });
+});

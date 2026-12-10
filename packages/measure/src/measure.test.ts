@@ -1,19 +1,16 @@
 import { describe, it, expect } from 'vitest';
-import type { Action, ImmediateInvoker, InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
-import { ActionDisabledReason, checkEnabled } from '@weasel-js/routing';
+import type { ImmediateInvoker } from '@weasel-js/routing';
+import { ActionDisabledReason, createActionDeps } from '@weasel-js/routing';
 import {
-  type AnyScene, createScene, inkBoxes, isAnnotationLayer, isAnnotationNode, lastTransform, type NodeId,
-  type RectPose, loadScene, type SelectionApi, type SnapCollect,
+  type AnyScene, inkBoxes, isAnnotationLayer, isAnnotationNode, lastTransform, type NodeId, loadScene, type SnapCollect,
 } from '@weasel-js/core';
 import { MEASURE_ACTION_IDS } from './actionIds';
-import { measureBetween, measurementOf, measureEndsOf } from './measurement';
-import { createMeasurements, currentMeasureId, measureIds } from './measurements';
+import { measureBetween, measurementOf } from './measurement';
+import { currentMeasureId, measureIds } from './measurements';
 import { measureCommands } from './measureCommands';
-import { measureCreateAction, measureDragAction, measurePickAtAction } from './measureActions';
-import { measureEndSource, type MeasureHit } from './measureHit';
-import { MEASURE_AFFORDANCE_KIND } from './measureLayer';
+import { measureEndSource } from './measureHit';
 import { gridSource, sessionDep } from './testing/snapDep';
-import { createActionDeps } from '@weasel-js/routing';
+import { setup } from './testing/rig';
 import type { DepRegistry } from '@weasel-js/routing/react';
 
 type Pt = { x: number; y: number };
@@ -27,65 +24,6 @@ function endsNear(scene: AnyScene, at: Pt, reach: number, reachPx?: number): Pt[
   };
   return [...source.collect(q)].map((c) => c.locus.at);
 }
-
-function setup() {
-  const scene = createScene<object, 'main' | 'notes', RectPose>({
-    systemLayers: [{ id: 'main' }, { id: 'notes', annotation: true }],
-  });
-  const box = scene.add({ kind: 'mark', layer: 'main', data: {}, pose: { x: 0, y: 0, width: 20, height: 10, rotation: 0 } }) as string;
-  let current: string[] = [box];
-  const selection = {
-    get: () => current,
-    set: (next: string[]) => { current = [...next]; },
-  } as unknown as SelectionApi;
-  const ms = createMeasurements({ layer: 'notes' });
-  const actions: Action[] = [
-    ...measureCommands(ms), measureCreateAction(ms), measurePickAtAction(ms), measureDragAction(ms),
-  ];
-  const action = (id: string): Action => actions.find((a) => a.id === id)!;
-  const deps: Record<string, unknown> = { scene: scene as unknown as AnyScene, operands: selection };
-  const pose = (id: string) => scene.get(id as never)!.pose as RectPose;
-
-  const ctx = (world: Pt, from: Pt, extra: Partial<InvocationCtx> = {}): InvocationCtx => ({
-    world,
-    screen: world,
-    modifiers: { alt: false, ctrl: false, meta: false, shift: false },
-    deps: deps as never,
-    drag: { start: from, current: world, delta: { x: world.x - from.x, y: world.y - from.y } },
-    ...extra,
-  });
-  /** Drag an ongoing action the way the dispatcher does: deps on `start` only. */
-  const drag = (
-    id: string, from: Pt, to: Pt,
-    opts: { shift?: boolean; release?: 'commit' | 'cancel'; params?: () => Record<string, unknown>; affordance?: unknown } = {},
-  ) => {
-    const startCtx = ctx(from, from);
-    if (opts.affordance) startCtx.drag = { ...startCtx.drag!, affordance: opts.affordance } as never;
-    const handle = (action(id).invoker as OngoingInvoker)
-      .start(startCtx, opts.params ? { params: opts.params } : undefined);
-    const moved = {
-      ...ctx(to, from),
-      modifiers: { alt: false, ctrl: false, meta: false, shift: opts.shift ?? false },
-      deps: {} as never,
-    };
-    handle.onMove?.(moved);
-    handle.onEnd?.(moved, opts.release ?? 'commit');
-    return handle;
-  };
-  const measure = (from: Pt, to: Pt, opts: Parameters<typeof drag>[3] = {}) => drag(MEASURE_ACTION_IDS.measure, from, to, opts);
-  const enabled = (id: string) => checkEnabled(action(id), deps as never);
-  const run = (id: string, params?: Record<string, unknown>) =>
-    (action(id).invoker as ImmediateInvoker).run(deps as never, params);
-  const ids = () => measureIds(scene as unknown as AnyScene, ms);
-  /** Where `id`'s ends are; `measureFrames.test.ts` reads the frames they landed in. */
-  const ends = (id: NodeId) => {
-    const e = measureEndsOf(scene.get(id as never));
-    return e && { start: e.start, end: e.end };
-  };
-  return { scene, box, selection, ms, deps, pose, measure, drag, enabled, run, ids, ends };
-}
-
-const onHit = (hit: MeasureHit) => ({ kind: MEASURE_AFFORDANCE_KIND, payload: hit });
 
 describe('measureBetween', () => {
   it('reads the offset, its length, and its angle', () => {
@@ -319,78 +257,6 @@ describe('transform by the measurement', () => {
     expect(rig.enabled(MEASURE_ACTION_IDS.rotateBy)).toMatchObject({ enabled: false, reason: ActionDisabledReason.NotApplicable });
     rig.measure({ x: 0, y: 0 }, { x: 5, y: -5 });
     expect(rig.enabled(MEASURE_ACTION_IDS.rotateBy).enabled).toBe(true);
-  });
-});
-
-describe('editing a measurement', () => {
-  it("moves the picked measurement's end, snapped, as one undo step", () => {
-    const rig = setup();
-    rig.measure({ x: 0, y: 0 }, { x: 50, y: 0 });
-    const [id] = rig.ids();
-    rig.deps['snap'] = sessionDep(rig.scene as unknown as AnyScene, [gridSource(10)]);
-    rig.drag(MEASURE_ACTION_IDS.drag, { x: 50, y: 0 }, { x: 61, y: 19 }, { affordance: onHit({ id: id!, part: 'end' }) });
-    expect(rig.ends(id!)).toEqual({ start: { x: 0, y: 0 }, end: { x: 60, y: 20 } });
-    expect(rig.pose(id!)).toEqual({ x: 0, y: 0, width: 60, height: 20 });
-    rig.scene.undo();
-    expect(rig.ends(id!)).toEqual({ start: { x: 0, y: 0 }, end: { x: 50, y: 0 } });
-  });
-
-  it('keeps the offset from a press beside the end rather than jumping the end to the pointer', () => {
-    const rig = setup();
-    rig.measure({ x: 0, y: 0 }, { x: 50, y: 0 });
-    const [id] = rig.ids();
-    rig.deps['snap'] = sessionDep(rig.scene as unknown as AnyScene, []);
-    rig.drag(MEASURE_ACTION_IDS.drag, { x: 53, y: 2 }, { x: 63, y: 9 }, { affordance: onHit({ id: id!, part: 'end' }) });
-    expect(rig.ends(id!)).toEqual({ start: { x: 0, y: 0 }, end: { x: 60, y: 7 } });
-  });
-
-  it('carries the whole measurement when the drag starts on its line', () => {
-    const rig = setup();
-    rig.measure({ x: 0, y: 0 }, { x: 50, y: 0 });
-    const [id] = rig.ids();
-    rig.drag(MEASURE_ACTION_IDS.drag, { x: 25, y: 0 }, { x: 35, y: 5 }, { affordance: onHit({ id: id!, part: 'line' }) });
-    expect(rig.ends(id!)).toEqual({ start: { x: 10, y: 5 }, end: { x: 60, y: 5 } });
-  });
-
-  it('carries an unpicked measurement rather than stretching it', () => {
-    const rig = setup();
-    rig.measure({ x: 0, y: 0 }, { x: 50, y: 0 });
-    const [id] = rig.ids();
-    rig.ms.picked.set(null);
-    rig.drag(MEASURE_ACTION_IDS.drag, { x: 50, y: 0 }, { x: 60, y: 0 }, { affordance: onHit({ id: id!, part: 'end' }) });
-    expect(rig.ends(id!)).toEqual({ start: { x: 10, y: 0 }, end: { x: 60, y: 0 } });
-    expect(rig.ms.picked.get()).toBe(id);
-  });
-
-  it('deletes the current measurement and clears them all, each undoable', () => {
-    const rig = setup();
-    rig.measure({ x: 0, y: 0 }, { x: 10, y: 0 });
-    rig.measure({ x: 0, y: 0 }, { x: 20, y: 0 });
-    rig.run(MEASURE_ACTION_IDS.delete);
-    expect(rig.ids()).toHaveLength(1);
-    rig.scene.undo();
-    expect(rig.ids()).toHaveLength(2);
-    rig.run(MEASURE_ACTION_IDS.clear);
-    expect(rig.ids()).toEqual([]);
-    rig.scene.undo();
-    expect(rig.ids()).toHaveLength(2);
-  });
-
-  it('declines to unpick a pick the scene no longer holds, so Escape reaches the ambient escape', () => {
-    const rig = setup();
-    rig.measure({ x: 0, y: 0 }, { x: 10, y: 0 });
-    expect(rig.enabled(MEASURE_ACTION_IDS.unpick).enabled).toBe(true);
-    rig.scene.undo();
-    expect(rig.ms.picked.get()).not.toBeNull();
-    expect(rig.enabled(MEASURE_ACTION_IDS.unpick)).toMatchObject({ enabled: false, reason: ActionDisabledReason.NotApplicable });
-  });
-
-  it('drops the pick on unpick, and declines with nothing picked', () => {
-    const rig = setup();
-    expect(rig.enabled(MEASURE_ACTION_IDS.unpick).enabled).toBe(false);
-    rig.measure({ x: 0, y: 0 }, { x: 10, y: 0 });
-    rig.run(MEASURE_ACTION_IDS.unpick);
-    expect(rig.ms.picked.get()).toBeNull();
   });
 });
 
