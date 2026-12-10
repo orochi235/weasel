@@ -29,6 +29,11 @@ describe('resolveStanceSlots', () => {
     expect(got['title-color']).toBe('#666666');
   });
 
+  it('substitutes a slot’s references to other tokens, as the cascade would', () => {
+    const tokens = { '--wzl-stance-aside-border-color': 'var(--wzl-border-strong)', '--wzl-border-strong': '#6f737b' };
+    expect(resolveStanceSlots(tokens, base, { stance: 'aside' })['border-color']).toBe('#6f737b');
+  });
+
   it('gives a stance with no tint of its own the surface, not the base tint', () => {
     const got = resolveStanceSlots({}, { ...base, tint: '#abcdef' }, { stance: 'debug' });
     expect(got.tint).toBe('#111111');
