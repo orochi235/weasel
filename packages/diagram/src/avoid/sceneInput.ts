@@ -1,8 +1,8 @@
 /**
  * A diagram scene as the avoid router reads it: every participant, container,
  * pool, cluster box, and header as an obstacle, and every `avoid` connector not
- * split across pages, with the ports each end may use and its labels. A split
- * connector's labels, on its stubs, are obstacles of their own.
+ * split across pages, with the ports each end may use and its labels. Any other
+ * connector's labels, a split one's on its stubs, are obstacles of their own.
  */
 import {
   documentPose,
@@ -78,12 +78,13 @@ export function avoidSceneInput<TPose>(
   const edgeNodes: SceneNode[] = [];
   const labels = new Map<string, AvoidLabel[]>();
   const labelNodes = new Map<string, SceneNode[]>();
-  const split: string[] = [];
+  /** Connectors the router does not route, split or on another router: their labels stand where they are. */
+  const unrouted: string[] = [];
   for (const node of sc.renderOrderNodes()) {
     const edge = diagramEdgeOf(node);
     if (edge !== null) {
       if (edge.router === key && edge.offPage === undefined) edgeNodes.push(node);
-      else if (edge.router === key) split.push(node.id);
+      else unrouted.push(node.id);
       continue;
     }
     const label = diagramLabelOf(node);
@@ -109,7 +110,7 @@ export function avoidSceneInput<TPose>(
       : { id: node.id, kind: 'shape', box });
   }
 
-  for (const id of split) {
+  for (const id of unrouted) {
     for (const node of labelNodes.get(id) ?? []) obstacles.push({ id: node.id, kind: 'label', edge: id, box: poseDescriptor.getBounds(pose(node)) });
   }
 
