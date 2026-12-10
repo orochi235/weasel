@@ -1,4 +1,4 @@
-import { editingAnchors, never, useLatest, type SceneCanvasApi } from '@weasel-js/core';
+import { editingAnchors, never, type SceneCanvasApi } from '@weasel-js/core';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import { createCurvatureCombPreset } from '@weasel-js/path-tools';
 import {
@@ -33,12 +33,15 @@ function CombTrial({ ctx }: { ctx: RenderContext<PathLabState, Config> }) {
 
   const chromeVisibility = useMemo(() => ({ 'path-edit.comb': comb ? editingAnchors : never }), [comb]);
   // The preset reads its options every frame, so a slider repaints the comb rather than rebuilding the features.
-  const options = useLatest({ scale, samplesPerSegment: teeth });
+  const options = useRef({ scale, samplesPerSegment: teeth });
   const features = useMemo(() => [
     pick, move, pathTools.paths, createCurvatureCombPreset(() => options.current),
-  ] as const, [options]);
+  ] as const, []);
   const canvasRef = useRef<SceneCanvasApi>(null);
-  useEffect(() => canvasRef.current?.requestRedraw(), [scale, teeth]);
+  useEffect(() => {
+    options.current = { scale, samplesPerSegment: teeth };
+    canvasRef.current?.requestRedraw();
+  }, [scale, teeth]);
 
   return (
     <TrialSceneCanvas
