@@ -151,8 +151,9 @@ function makeGlides<TPose>(
 
   // False for a glide canceled through the animator: it stopped short of its
   // slot and nothing is carrying it there.
-  const onCourse = (id: string, g: Glide<TPose>): boolean =>
-    (g.target ? g.target.active : animator.isActive(keyFor(id))) || samePoseDeep(g.entry.pose, g.slot);
+  const onCourse = (g: Glide<TPose>): boolean =>
+    samePoseDeep(g.entry.pose, g.slot) ||
+    (g.target ? g.target.active : g.handle !== null && animator.live().some(({ id }) => id === g.handle?.id));
 
   const stop = (id: string): void => {
     const g = glides.get(id);
@@ -196,7 +197,7 @@ function makeGlides<TPose>(
       if (!node) return;
       const from = opts?.from;
       const g = glides.get(id);
-      if (g && from === undefined && !g.settling && samePoseDeep(g.slot, pose) && onCourse(id, g)) return;
+      if (g && from === undefined && !g.settling && samePoseDeep(g.slot, pose) && onCourse(g)) return;
       run(id, claim(id, node, g, from), pose, false);
     },
     settle(id, opts) {
@@ -207,7 +208,7 @@ function makeGlides<TPose>(
       if (!node) { stop(id); return; }
       const home = documentPose(scene, node);
       if (g && from === undefined) {
-        if (g.settling && samePoseDeep(g.slot, home) && onCourse(id, g)) return;
+        if (g.settling && samePoseDeep(g.slot, home) && onCourse(g)) return;
         run(id, g, home, true);
         return;
       }

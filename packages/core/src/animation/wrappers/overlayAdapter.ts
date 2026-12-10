@@ -27,5 +27,10 @@ export function overlayAdapter<A extends object>(adapter: A, overrides: object):
   for (const key of Reflect.ownKeys(overrides)) {
     Object.defineProperty(out, key, { ...Reflect.getOwnPropertyDescriptor(overrides, key), enumerable: true });
   }
-  return out;
+  return new Proxy(out, {
+    get: (target, key, receiver) => Reflect.has(target, key) ? Reflect.get(target, key, receiver) : read(key),
+    has: (target, key) => Reflect.has(target, key) || Reflect.has(adapter, key),
+    set: (target, key, value, receiver) => Reflect.has(target, key)
+      ? Reflect.set(target, key, value, receiver) : Reflect.set(adapter, key, value),
+  });
 }
