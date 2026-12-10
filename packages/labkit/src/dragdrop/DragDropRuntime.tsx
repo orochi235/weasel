@@ -140,7 +140,8 @@ export function useDragDrop<TS, TC>({
       drop: (world, item) => {
         const live = liveRef.current;
         const { capability, config } = live;
-        const refuses = (state: TS) => capability.onDragOver?.(world, item, state, config)?.ok === false;
+        const refuses = (state: TS) =>
+          capability.onDragOver?.(world, item, state, config)?.ok === false;
         const dropped = droppedRef.current;
         // Asked again where it lands: the last frame's answer may be for another spot.
         if (refuses(dropped?.from === live.state ? dropped.to : live.state)) return;
@@ -268,7 +269,11 @@ function PaletteDropTarget({
       // A collapsed canvas (`display: none`) has no view to find the center of.
       const size = cam && layoutSize(cam.element());
       if (!cam || !size) return null;
-      const [x, y] = screenToWorld(size.width / 2, size.height / 2, viewToTransform(cam.view.get()));
+      const [x, y] = screenToWorld(
+        size.width / 2,
+        size.height / 2,
+        viewToTransform(cam.view.get()),
+      );
       return frameLocalToWorld({ x, y }, cam.frame);
     };
     centerRef.current = at;

@@ -21,7 +21,9 @@ const ITEM: PaletteItem = { id: 'a', label: 'A' };
 /** A camera over `el`, at zoom 1 with no pan. */
 function cameraOver(el: HTMLElement): CameraContextValue {
   return {
-    view: { get: () => ({ zoom: 1, pan: { x: 0, y: 0 } }) } as unknown as CameraContextValue['view'],
+    view: {
+      get: () => ({ zoom: 1, pan: { x: 0, y: 0 } }),
+    } as unknown as CameraContextValue['view'],
     frame: undefined as unknown as CameraContextValue['frame'],
     element: () => el,
   };
@@ -35,7 +37,13 @@ function placing(el: HTMLElement) {
   };
   const hook: { current: UseDragDropResult | null } = { current: null };
   function Host() {
-    const dragDrop = useDragDrop({ capability, state: [] as Cells, config: {}, setState, emit: () => {} });
+    const dragDrop = useDragDrop({
+      capability,
+      state: [] as Cells,
+      config: {},
+      setState,
+      emit: () => {},
+    });
     hook.current = dragDrop;
     return dragDrop.target;
   }

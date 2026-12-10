@@ -198,7 +198,8 @@ export function applyConfigWrite<TC>(
   const under = (p: string): boolean => p === path || p.startsWith(`${path}.`);
   // A bare `AUTO` pins nothing. Over a group it unpins nothing either: with no schema here, which leaves under it
   // may be auto is unknown.
-  const group = isAuto(value) && (isRecord(held) || autoPaths.some((p) => p.startsWith(`${path}.`)));
+  const group =
+    isAuto(value) && (isRecord(held) || autoPaths.some((p) => p.startsWith(`${path}.`)));
   const next = group ? autoPaths : [...autoPaths.filter((p) => !under(p)), ...unpin];
   const same = next.length === autoPaths.length && next.every((p) => autoPaths.includes(p));
   return {
