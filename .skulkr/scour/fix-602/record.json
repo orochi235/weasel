@@ -1,0 +1,124 @@
+{
+ "run": 602,
+ "area": "diagram.avoid.obstacles",
+ "commit": "70078668afe7ca5ba6f34637dc2945fa23d03476",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 2,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T04:31:13.293Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "70078668afe7ca5ba6f34637dc2945fa23d03476",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/avoid/dirty.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/avoid/install.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 5770f9ef1d (guided)",
+     "sha": "5770f9ef1d"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 49997293ff (guided)",
+     "sha": "49997293ff"
+    }
+   ],
+   "commits": 16,
+   "branch": "scour602-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 43,
+    "testFiles": {
+     "failed": 0,
+     "passed": 389,
+     "total": 389
+    },
+    "gui": true,
+    "tip": "0461eb0917362c51ba20c080f134bc6fdfc60022"
+   },
+   "repairs": 0,
+   "costUsd": 1.2955243250000001,
+   "minutes": 33.5504,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 602,
+   "area": "diagram.avoid.obstacles"
+  },
+  {
+   "run": 603,
+   "area": "diagram.avoid.search"
+  },
+  {
+   "run": 604,
+   "area": "diagram.body"
+  },
+  {
+   "run": 605,
+   "area": "diagram.clusters"
+  },
+  {
+   "run": 606,
+   "area": "diagram.connectors"
+  },
+  {
+   "run": 607,
+   "area": "diagram.containers"
+  },
+  {
+   "run": 608,
+   "area": "diagram.data"
+  },
+  {
+   "run": 609,
+   "area": "diagram.effect.looks"
+  }
+ ],
+ "groupFiles": [
+  "packages/diagram/src/avoid/dirty.ts",
+  "packages/diagram/src/avoid/install.ts",
+  "packages/diagram/src/avoid/router.ts",
+  "packages/diagram/src/avoid/sceneInput.ts",
+  "packages/diagram/src/avoid/specRoutes.ts",
+  "packages/diagram/src/bodyFollower.ts",
+  "packages/diagram/src/buildBody.ts",
+  "packages/diagram/src/clusterUpgrade.ts",
+  "packages/diagram/src/dataContainerPlace.ts",
+  "packages/diagram/src/containers/canDropInto.ts",
+  "packages/diagram/src/containers/containerTitle.ts",
+  "packages/diagram/src/containers/containerStencils.ts",
+  "packages/diagram/src/containers/laneBoundaryLayer.ts",
+  "packages/diagram/src/containers/laneStack.ts",
+  "packages/diagram/src/diagramFit.ts",
+  "packages/diagram/src/diagramTypes/catalog.ts",
+  "packages/diagram/src/diagramTypes/doc.ts",
+  "packages/diagram-formats/src/fromScene.ts",
+  "packages/diagram-formats/src/toScene.ts",
+  "packages/diagram/src/effect/mainChain.ts"
+ ],
+ "verifyRefused": "2026-12-10T04:52:00.145Z",
+ "relanded": "2026-12-10T05:04:47.644Z"
+}

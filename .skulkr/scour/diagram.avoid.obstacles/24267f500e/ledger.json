@@ -1,0 +1,93 @@
+{
+ "area": "diagram.avoid.obstacles",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/diagram/src/avoid/avoid.bench.ts",
+  "packages/diagram/src/avoid/avoidFixture.ts",
+  "packages/diagram/src/avoid/dirty.ts",
+  "packages/diagram/src/avoid/dragIndex.ts",
+  "packages/diagram/src/avoid/edgeRoute.ts",
+  "packages/diagram/src/avoid/grid.ts",
+  "packages/diagram/src/avoid/hash.ts",
+  "packages/diagram/src/avoid/heap.ts",
+  "packages/diagram/src/avoid/holds.ts",
+  "packages/diagram/src/avoid/index.ts",
+  "packages/diagram/src/avoid/install.ts",
+  "packages/diagram/src/avoid/labels.ts",
+  "packages/diagram/src/avoid/nudge.ts",
+  "packages/diagram/src/avoid/obstacles.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.14588459999999998,
+   "minutes": 0.1495,
+   "at": "2026-12-04T23:54:28.443Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Resize with fixed top-left corner leaves preview route stale because still() compares only x and y, ignoring bounds size and port movement",
+   "where": "packages/diagram/src/avoid/install.ts:96 (still)",
+   "severity": "medium",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.avoid",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Failed connector stays on fallback routing after removing an obstacle that blocked its avoiding route, since obstacle edits re-select it only on endpoint change or route intersection",
+   "where": "packages/diagram/src/avoid/dirty.ts:108",
+   "severity": "",
+   "scenario": "A connector fails to route and falls back; an obstacle that blocked alternative paths away from the fallback line is removed; the connector is not re-selected and stays on its fallback though a valid route now exists",
+   "fix": [
+    "packages/diagram/src/avoid/dirty.ts"
+   ],
+   "cause": "failed routes not invalidated by obstacle edits in their search region",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "diagram.avoid",
+ "carried": {
+  "area": "diagram.avoid",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1625334,
+    "minutes": 0.10685,
+    "at": "2026-11-25T21:15:57.823Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 1327,
+ "firstArea": "diagram.avoid_1"
+}
