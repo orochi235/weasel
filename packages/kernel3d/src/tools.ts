@@ -40,8 +40,9 @@ function screenDelta(move: InvocationCtx): { x: number; y: number } | undefined 
  * dolly during an orbit, a home), the gesture rebases onto that camera from
  * the input it had reached, rather than undoing the write on its next move.
  * A dep still answering with the camera from before this gesture's last write,
- * as a host whose state lands on its next render does, was not replaced; one
- * that showed that write at once was, whatever camera it answers with.
+ * as a host whose state lands on its next render does, or with a camera this
+ * gesture wrote that it has not shown yet, was not replaced; one that showed
+ * the latest write at once was, whatever other camera it answers with.
  */
 function cameraStepper<P>(
   dep: Camera3dDep | undefined,
@@ -52,7 +53,8 @@ function cameraStepper<P>(
   let origin = dep?.get();
   let from = zero;
   let reached = zero;
-  let written = origin;
+  // This gesture's writes from the last one the dep showed on, oldest first: a host landing them late shows them in turn.
+  let written: Camera3d[] = [];
   let prior = origin;
   // A host that answered with this gesture's write at once has nothing still to land, so anything else it answers
   // with is another writer's, even the camera it answered with before.
@@ -60,15 +62,20 @@ function cameraStepper<P>(
   return (at) => {
     if (!dep || !origin) return;
     const now = dep.get();
-    if (now !== written && (caughtUp || now !== prior)) {
+    const shown = written.indexOf(now);
+    if (shown >= 0) {
+      written = written.slice(shown);
+    } else if (caughtUp || now !== prior) {
       origin = now;
       from = reached;
+      written = [];
     }
     prior = now;
-    written = step(origin, relative(at, from), dep);
+    const next = step(origin, relative(at, from), dep);
     reached = at;
-    dep.set(written);
-    caughtUp = dep.get() === written;
+    written.push(next);
+    dep.set(next);
+    caughtUp = dep.get() === next;
   };
 }
 
@@ -82,11 +89,19 @@ function dragCamera(
 ) {
   if (!ctx.deps.camera3d) return {};
   const apply = cameraStepper(ctx.deps.camera3d, { x: 0, y: 0 }, (a, b) => ({ x: a.x - b.x, y: a.y - b.y }), step);
+  let last: { x: number; y: number } | undefined;
   return {
     kind,
     onMove(move: InvocationCtx) {
       const delta = screenDelta(move);
-      if (delta) apply(delta);
+      if (!delta) return;
+      last = delta;
+      apply(delta);
+    },
+    // A release can carry movement no move event delivered.
+    onEnd(end: InvocationCtx, reason: 'commit' | 'cancel') {
+      const delta = screenDelta(end);
+      if (reason === 'commit' && delta && !(last && delta.x === last.x && delta.y === last.y)) apply(delta);
     },
   };
 }

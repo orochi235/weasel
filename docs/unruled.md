@@ -244,8 +244,8 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-11-11 (my call, kernel3d second property pass): a camera drag reads a host that answered with its own
   write at once as caught up, so any other camera the dep answers with at the next move is another writer's and
   the drag rebases onto it, even one it saw before (a `home` returning one camera object, pressed mid-drag). A host
-  that lands its writes on its next render is still read by what it answers: a camera it showed at the previous move
-  is taken for its lag.
+  that lands its writes on its next render is still read by what it answers: a camera it showed at the previous move,
+  or one the drag wrote that it has not shown yet, is taken for its lag.
 - Open (kernel3d second property pass, 2026-11-11): such a lagging host cannot be told apart from another writer
   setting that same camera object again; the drag then moves on from where it was and undoes the write.
 - 2026-11-11 (my call, kernel3d second property pass): `orbitBy`, `dollyBy`, `panBy`, and `dollyToward` return the

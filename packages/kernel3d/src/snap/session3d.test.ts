@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { IDENTITY_POSE_COMPOSITION, createScene, type ImmediateInvoker, type InvocationCtx, type NodeId, type OngoingInvoker, type SnapSource } from '@weasel-js/core';
-import { add, intersectRayPlane, pointOnRay, type Vec3 } from '@weasel-js/geom/3d';
+import { add, distance, intersectRayPlane, pointOnRay, type Vec3 } from '@weasel-js/geom/3d';
 import { createKitSettingsStore } from '@weasel-js/react';
 import { MAX_PITCH, createCamera } from '../camera';
 import { createPoseDescriptor, createSnap3dDep, screenBoxOf } from '../deps';
@@ -8,6 +8,7 @@ import { createInsert3dDep, type Footprint } from '../insert';
 import { aabbOfPose, pose3, type Pose3 } from '../pose3';
 import { projectPoint, rayAt, type Viewport3d } from '../project';
 import type { Scene3d, World3d } from '../world';
+import { landing3dOf } from './landing';
 import { alignPlaneSource, boxSnapSource, groundGridSource } from './sources';
 import { insertAction, placeAction } from '@weasel-js/editing';
 
@@ -154,6 +155,16 @@ describe('createSnap3dDep: a 3D move', () => {
     expect(held({ kitSettings: wide, reachPx: 8 })).toBe(false);
   });
 
+  it('snaps in a world whose up has no direction, which the camera takes as +y', () => {
+    const { world: base, ids } = worldOf([pose3({ x: 0, y: 0.5, z: 0 })]);
+    const world: W = { ...base, up: { x: 0, y: 0, z: 0 } };
+    const move = moveOf(world, ids[0]!);
+    const out = createSnap3dDep(world, { sources: [centerTo({ x: 0.6, y: 0.5, z: 0 }, 'probe', Infinity)] })
+      .begin({ gesture: 'move', ids: [ids[0]!], press: move.press }).at(move.press, FREE);
+    expect(out.held).toBe(true);
+    expect(move.landed(out.point).position.x).toBeCloseTo(0.6, 6);
+  });
+
   it('omit drops a listed source for that gesture only', () => {
     const { world, ids } = worldOf([pose3({ x: 0, y: 0.5, z: 0 })]);
     const snap = createSnap3dDep(world, { sources: [centerTo({ x: 0.6, y: 0.5, z: 0 }, 'probe', Infinity)] });
@@ -211,6 +222,28 @@ describe('createSnap3dDep: a 3D move', () => {
     expect(move.landed(out.point).position.x).toBeCloseTo(2.02, 6);
   });
 
+  it('looks for targets around where a Shift move is held to, not the raw pointer', () => {
+    const { world, ids } = worldOf([pose3({ x: 0, y: 0.5, z: 0 })]);
+    const target: Vec3 = { x: 1.25, y: 0.5, z: 0 };
+    // Offers its target only within reach of the probe, as boxSnapSource does.
+    const within: SnapSource<Vec3> = {
+      id: 'within', roles: ['geometry'],
+      *collect(q) {
+        for (const p of q.probes) {
+          if (p.id === 'center' && distance(p.at, target) <= q.reachWorld(q.reachPx)) {
+            yield { probe: p.id, locus: { at: target, dirs: [] } };
+          }
+        }
+      },
+    };
+    const move = moveOf(world, ids[0]!);
+    const out = createSnap3dDep(world, { sources: [within] })
+      .begin({ gesture: 'move', ids: [ids[0]!], press: move.press, constrain: 'axis' })
+      .at(move.pointerFor({ x: 1.2, y: 0, z: 0.3 }), { suspend: false, constrain: true });
+    expect(out.held).toBe(true);
+    expect(move.landed(out.point).position.x).toBeCloseTo(1.25, 6);
+  });
+
   it('draws no marks for planes level with the move, which height alone meets', () => {
     const { world, ids } = worldOf([pose3({ x: 0, y: 0.5, z: 0 }), pose3({ x: 0.04, y: 0.5, z: -5 })]);
     const snap = createSnap3dDep(world, { sources: [alignPlaneSource(world)] });
@@ -241,13 +274,51 @@ describe('createSnap3dDep: a 3D move', () => {
   });
 });
 
+describe('createSnap3dDep: a move along a line its camera looks down', () => {
+  // The default camera looks down -z at the origin, so a z axis through the origin runs along its line of sight.
+  const headOn = createCamera({});
+  const oblique = createCamera({ distance: 12, pitch: 0.4, yaw: 0.3 });
+  const along = [0, 0, 1];
+  const onAxis: SnapSource<Vec3> = {
+    id: 'probe', roles: ['geometry'], reachPx: Infinity,
+    *collect(q) {
+      for (const p of q.probes) if (p.id === 'center') yield { probe: p.id, locus: { at: { x: 0, y: 0, z: 0.3 }, dirs: [] } };
+    },
+  };
+  const setUp = () => {
+    let camera = oblique;
+    const { world: base, ids } = worldOf([pose3({ x: 0, y: 0, z: 0 })]);
+    const world: W = { ...base, viewport: () => ({ camera, width: 800, height: 600 }) };
+    const press = projectPoint({ x: 0, y: 0, z: 0 }, world.viewport())!;
+    const session = createSnap3dDep(world, { sources: [onAxis] }).begin({ gesture: 'move', ids: [ids[0]!], press, along });
+    return { press, session, look: (next: typeof camera) => { camera = next; } };
+  };
+
+  it('stays where it began, as a 3D landing, before any cast meets a plane', () => {
+    const { press, session, look } = setUp();
+    look(headOn);
+    const out = session.at({ x: press.x + 40, y: press.y }, FREE);
+    expect(out.point).toEqual(press);
+    expect(landing3dOf(out.landing)).toEqual({ from: { x: 0, y: 0, z: 0 }, to: { x: 0, y: 0, z: 0 } });
+  });
+
+  it('keeps its last landing, but not its snap, once a cast meets no plane', () => {
+    const { press, session, look } = setUp();
+    const snapped = session.at(press, FREE);
+    expect(snapped.held).toBe(true);
+    look(headOn);
+    const out = session.at({ x: press.x + 40, y: press.y }, FREE);
+    expect(out).toMatchObject({ point: snapped.point, landing: snapped.landing, held: false, marks: [] });
+  });
+});
+
 describe('createSnap3dDep: a 3D insert', () => {
   it('mints a footprint whose corners are the ground grid points the drag snapped to', () => {
     const { world } = worldOf([]);
     const vp = world.viewport();
     let minted: Footprint | null = null;
     const deps = {
-      insert: createInsert3dDep({ world, mint: (f) => ((minted = f), 'n' as NodeId) }),
+      insert: createInsert3dDep({ world, mint: (f) => { minted = f; return 'n' as NodeId; } }),
       snap: createSnap3dDep(world, { sources: [groundGridSource({ world, step: 1 })] }),
     };
     const ctx = (p: Vec3): InvocationCtx => {
@@ -271,7 +342,7 @@ describe('createSnap3dDep: a 3D insert', () => {
     const vp = world.viewport();
     let minted: Footprint | null = null;
     const deps = {
-      insert: createInsert3dDep({ world, mint: (f) => ((minted = f), 'n' as NodeId) }),
+      insert: createInsert3dDep({ world, mint: (f) => { minted = f; return 'n' as NodeId; } }),
       snap: createSnap3dDep(world),
     };
     const ctx = (p: Vec3): InvocationCtx => {
@@ -294,7 +365,7 @@ describe('createSnap3dDep: a 3D insert', () => {
     const vp = world.viewport();
     let minted: Footprint | null = null;
     const deps = {
-      insert: createInsert3dDep({ world, mint: (f) => ((minted = f), 'n' as NodeId) }),
+      insert: createInsert3dDep({ world, mint: (f) => { minted = f; return 'n' as NodeId; } }),
       snap: createSnap3dDep(world, { sources: [groundGridSource({ world, step: 1 })] }),
     };
     const click = projectPoint({ x: 1.3, y: 0, z: -0.8 }, vp)!;
@@ -320,7 +391,7 @@ describe('createSnap3dDep: a 3D insert', () => {
   it('tells its sources the container an insert lands in', () => {
     const { world } = worldOf([]);
     const told: Array<string | undefined> = [];
-    const spy: SnapSource<Vec3> = { id: 'spy', roles: ['pointer'], *collect(q) { told.push(q.parent); } };
+    const spy: SnapSource<Vec3> = { id: 'spy', roles: ['pointer'], collect(q) { told.push(q.parent); return []; } };
     const snap = createSnap3dDep(world, { sources: [spy] });
     const press = projectPoint({ x: 0, y: 0, z: 0 }, world.viewport())!;
     snap.begin({ gesture: 'point', press, parent: 'g' }).at(press, FREE);

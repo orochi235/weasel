@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { toolGaps, type ActionDeps, type ImmediateInvoker, type InvocationCtx, type OngoingInvoker } from '@weasel-js/core';
 import { createCamera, type Camera3d } from './camera';
 import type { Camera3dDep } from './cameraDep';
-import { cameraDollyAction, cameraHomeAction, cameraOrbitAction, cameraPanAction, cameraPinchDollyAction, useOrbitTool } from './tools';
+import { ORBIT_RATE, cameraDollyAction, cameraHomeAction, cameraOrbitAction, cameraPanAction, cameraPinchDollyAction, useOrbitTool } from './tools';
 import { KERNEL3D_TOOLS, useKernel3dTools } from './toolSets';
 
 describe('useOrbitTool', () => {
@@ -112,6 +112,19 @@ describe('camera.pan', () => {
   });
 });
 
+describe('camera.orbit', () => {
+  it('turns to where the pointer was released, when no move delivered it', () => {
+    const { deps, camera } = depsFor({ distance: 10 });
+    const handle = (cameraOrbitAction.invoker as OngoingInvoker).start(ctxOf(deps), undefined);
+    const drag = (dx: number) => ctxOf(deps, {
+      drag: { start: { x: 0, y: 0 }, current: { x: dx, y: 0 }, delta: { x: dx, y: 0 }, screenDelta: { x: dx, y: 0 } },
+    } as Partial<InvocationCtx>);
+    handle.onMove?.(drag(20));
+    handle.onEnd?.(drag(35), 'commit');
+    expect(camera().yaw).toBeCloseTo(-35 * ORBIT_RATE);
+  });
+});
+
 describe('a camera drag the camera changes under', () => {
   const dragTo = (deps: ActionDeps, dx: number) => ctxOf(deps, {
     drag: { start: { x: 0, y: 0 }, current: { x: dx, y: 0 }, delta: { x: dx, y: 0 }, screenDelta: { x: dx, y: 0 } },
@@ -183,6 +196,28 @@ describe('a camera drag the camera changes under', () => {
     held = pending!;
     handle.onMove?.(dragTo(deps, 30));
     expect(pending!.yaw).toBeCloseTo(3 * once.yaw);
+  });
+});
+
+describe('a camera drag on a host that lands its writes late', () => {
+  it('reads a host showing a write of its own from before its last as unchanged', () => {
+    let held = createCamera({ distance: 10 });
+    const sets: Camera3d[] = [];
+    const camera3d: Camera3dDep = {
+      get: () => held,
+      set: (c) => { sets.push(c); },
+      size: () => ({ width: 800, height: 600 }),
+    };
+    const deps = { camera3d } as unknown as ActionDeps;
+    const dragTo = (dx: number) => ctxOf(deps, {
+      drag: { start: { x: 0, y: 0 }, current: { x: dx, y: 0 }, delta: { x: dx, y: 0 }, screenDelta: { x: dx, y: 0 } },
+    } as Partial<InvocationCtx>);
+    const handle = (cameraOrbitAction.invoker as OngoingInvoker).start(ctxOf(deps), undefined);
+    handle.onMove?.(dragTo(10));
+    handle.onMove?.(dragTo(20));
+    held = sets[0]!;
+    handle.onMove?.(dragTo(30));
+    expect(sets.at(-1)!.yaw).toBeCloseTo(3 * sets[0]!.yaw);
   });
 });
 

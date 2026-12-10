@@ -66,11 +66,16 @@ export function createCamera(init: Partial<Camera3d>): Camera3d {
  *  for +y itself, so a +y-up camera's arithmetic runs on its own numbers rather than through a multiply by 1 and 0. */
 type OrbitFrame = { x: Vec3; y: Vec3; z: Vec3 } | null;
 
+/** The world's up as every 3D reader takes it: `up` at unit length, or +y for none, or for one with no direction or
+ *  none finite. */
+export function unitUpFor(up: Vec3 | undefined): Vec3 {
+  const u = up ? normalize(up) : Y_UP;
+  return u.x === 0 && u.y === 0 && u.z === 0 ? Y_UP : u;
+}
+
 function orbitFrame(up: Vec3 | undefined): OrbitFrame {
-  if (!up) return null;
-  const u = normalize(up);
-  // An `up` with no direction, or none finite, is no `up`: +y.
-  if (!Number.isFinite(u.x + u.y + u.z) || (u.x === 0 && u.z === 0 && !(u.y < 0))) return null;
+  const u = unitUpFor(up);
+  if (u.x === 0 && u.z === 0 && u.y > 0) return null;
   const c = u.y;
   const side2 = u.x * u.x + u.z * u.z;
   // Straight down has no shortest turn; take the half turn about x.

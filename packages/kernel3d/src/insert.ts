@@ -4,10 +4,11 @@ import type { InsertDep, InsertEnds, InsertExtras, CommitSelection } from '@weas
 import { createCommitSelectionOps, defaultCommitAdapter } from '@weasel-js/core/engine';
 import type { NodeId } from '@weasel-js/routing';
 import { scale as scaleBy, sub, type Vec3 } from '@weasel-js/geom/3d';
+import { unitUpFor } from './camera';
 import { fromAimPoint, groundAxes, groundHit, toAimPoint } from './ground';
 import type { Pose3 } from './pose3';
 import { landing3dOf } from './snap/landing';
-import { DEFAULT_UP, type Scene3d, type World3d } from './world';
+import type { Scene3d, World3d } from './world';
 import type { Rect } from '@weasel-js/geom';
 import * as coreOps from '@weasel-js/core/ops';
 
@@ -156,7 +157,7 @@ export function createInsert3dDep<TData = unknown, TLayer extends string = strin
     bounds: Rect, ends: InsertEnds | undefined,
   ): Footprint | null => {
     // Read per call, as the camera reads it: a host may turn the world's up between gestures.
-    const up = opts.world.up ?? DEFAULT_UP;
+    const up = unitUpFor(opts.world.up);
     const axes = groundAxes(up);
     const vp = opts.world.viewport(opts.viewId);
     const { points: hits, center: given } = footprintPoints(bounds, ends, (p) => groundHit(vp, p, up));

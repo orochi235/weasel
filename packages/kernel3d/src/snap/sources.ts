@@ -3,8 +3,9 @@
  *  the ground. */
 
 import type { SnapCollect, SnapMark, SnapSource, SourceCandidate } from '@weasel-js/core/engine';
-import { add, distance, dot, len, normalize, scale, sub, type Aabb, type Vec3 } from '@weasel-js/geom/3d';
-import { DEFAULT_UP, type World3d } from '../world';
+import { add, distance, dot, len, scale, sub, type Aabb, type Vec3 } from '@weasel-js/geom/3d';
+import { unitUpFor } from '../camera';
+import type { World3d } from '../world';
 import { padQuery, snapBoxes } from './boxIndex';
 import { planeBasis } from './plane';
 import { boxCorner } from './probes3d';
@@ -147,7 +148,10 @@ function planesOf(boxes: readonly Aabb[]): Map<Axis, Map<number, Vec3[]>> {
         if (!Number.isFinite(value)) continue;
         const on = { ...center, [axis]: value };
         let ends = planes.get(value);
-        if (!ends) planes.set(value, (ends = []));
+        if (!ends) {
+          ends = [];
+          planes.set(value, ends);
+        }
         if (Number.isFinite(on.x) && Number.isFinite(on.y) && Number.isFinite(on.z)) ends.push(on);
       }
     }
@@ -176,8 +180,9 @@ export function groundGridSource(opts: GroundGridSourceOptions): SnapSource<Vec3
     // Past a safe index, lines a step apart are one number or none finite, so the grid offers none there,
     // as guides' grid lists none.
     if (!Number.isSafeInteger(k)) return [];
+    // Each line is its own index times the pitch, so one line has one coordinate from either side.
     const near = k * opts.step;
-    return [near, near + (c >= near ? opts.step : -opts.step)];
+    return [near, (c >= near ? k + 1 : k - 1) * opts.step];
   };
   return {
     id: 'ground-grid',
@@ -187,7 +192,7 @@ export function groundGridSource(opts: GroundGridSourceOptions): SnapSource<Vec3
     *collect(q) {
       if (!(opts.step > 0 && opts.step < Infinity)) return;
       // Read per query, as the camera reads it: a host may turn the world's up between gestures.
-      const up = normalize(opts.world.up ?? DEFAULT_UP);
+      const up = unitUpFor(opts.world.up);
       const [u, v] = planeBasis(up);
       for (const p of q.probes) {
         if (Math.abs(dot(p.at, up)) > 1e-6 * Math.max(1, len(p.at))) continue;
