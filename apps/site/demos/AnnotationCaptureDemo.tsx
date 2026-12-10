@@ -139,7 +139,7 @@ function createCaptureDemo() {
 
 export function AnnotationCaptureDemo() {
   const [{ instrument, shots }] = useState(createCaptureDemo);
-  useEffect(shots.mount, [shots]);
+  useEffect(() => shots.mount(), [shots]);
   return (
     <div className="ckd-lab-frame">
       <Lab

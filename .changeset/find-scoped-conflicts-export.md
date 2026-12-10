@@ -2,6 +2,6 @@
 '@weasel-js/routing': minor
 ---
 
-`findScopedConflicts(scopes)` is exported from `@weasel-js/routing`: the conflicts a canvas's registry tools, ambient entries, and actions can really meet, without the warnings `reportRouteConflicts` prints.
+`findScopedConflicts(scopes)` is exported: the route conflicts a canvas's tool scopes can meet, without `reportRouteConflicts`'s warnings.
 
 <!-- entry: api -->

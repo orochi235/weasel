@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { solid } from '@weasel-js/paint';
 import { type Action, commitOps, createToolOptionValues, defineAction, defineTool, ellipsePath, type InvocationCtx, type RectPose, resolveParams, SceneCanvas, shareToolOptions, type Tool, type ToolOptionsSpec, type ToolOptionShare, useScene, WeaselProvider } from '@weasel-js/core';
-import { pointSegmentDistance, pxReach } from '@weasel-js/geom';
+import { lerp, pointSegmentDistance, pxReach } from '@weasel-js/geom';
 import { pref, PX_UNIT } from '@weasel-js/prefs';
 import { brushRing } from '@weasel-js/cursor';
 import { shareBrushSize } from '@weasel-js/brush';
@@ -62,7 +62,7 @@ function stepsAlong(trail: readonly Point[], step: number): Point[] {
     const len = Math.hypot(b.x - a.x, b.y - a.y);
     for (; next <= walked + len; next += step) {
       const t = (next - walked) / len;
-      out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+      out.push({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) });
     }
     walked += len;
   }

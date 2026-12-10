@@ -44,7 +44,7 @@ const marksArgs = (scene: DitherScene, grid: OutputGrid): RenderArgs => ({ ...pa
 /** {@link marksMask} from the scene as it stands, with nothing awaited: warm `marksArgs` first. */
 function readMarksMask(scene: DitherScene, grid: OutputGrid): { mask: Uint8Array; width: number; height: number } {
   const session = createRasterSession();
-  let ids;
+  let ids: ReturnType<typeof session.renderIds>;
   try {
     ids = session.renderIds(marksArgs(scene, grid));
   } finally {
