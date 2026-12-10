@@ -1,0 +1,106 @@
+{
+ "area": "apps.site.demos_12",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "apps/site/demos/SceneScrollerDemo.tsx",
+  "apps/site/demos/ScopedGridDemo.tsx",
+  "apps/site/demos/ScoreDemo.module.css",
+  "apps/site/demos/ScoreDemo.tsx",
+  "apps/site/demos/ScrollingGridDemo.tsx",
+  "apps/site/demos/SegmentTypeLabDemo.tsx",
+  "apps/site/demos/SelectDemo.module.css",
+  "apps/site/demos/SelectDemo.tsx",
+  "apps/site/demos/SelectionPanelDemo.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1428846,
+   "minutes": 0.12235,
+   "at": "2026-12-05T00:09:21.336Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "024e8ad90a8ccacac043993f5f762b56c97d94fd",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.133634,
+   "minutes": 0.09273333333333333,
+   "at": "2026-12-05T00:09:40.732Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "effc2d7db0de8bd74b3e54c13aa3274d998afb6f",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0,
+   "minutes": 0,
+   "at": "2026-12-05T00:33:39.681Z",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 0
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Play ignores a rejected audio unlock: the demo stays labeled stopped, shows no error, and leaves an unhandled rejection",
+   "where": "apps/site/demos/ScoreDemo.tsx:83",
+   "severity": "low",
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "carried": {
+    "area": "apps.site.demos.part5",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1,
+   "scenario": "Audio context resume rejects while the engine stays live; Play does nothing visible and leaves an unhandled rejection",
+   "cause": "missing catch on unlock promise",
+   "fix": [
+    "apps/site/demos/ScoreDemo.tsx"
+   ],
+   "size": "line",
+   "confidence": "sure"
+  }
+ ],
+ "target": 1000,
+ "parent": "apps.site.demos.part5",
+ "carried": {
+  "area": "apps.site.demos.part5",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.15865839999999998,
+    "minutes": 0.08163333333333334,
+    "at": "2026-11-25T21:12:58.974Z",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 926,
+ "firstArea": "apps.site.demos.part5_1"
+}
