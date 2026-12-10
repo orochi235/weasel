@@ -24,7 +24,10 @@
 }
 
 .row {
-  display: contents;
+  /* A subgrid, not `display: contents`, which takes the item out of Safari's accessibility tree. */
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
 }
 
 .keys,
