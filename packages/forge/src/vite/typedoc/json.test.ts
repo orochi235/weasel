@@ -20,4 +20,19 @@ describe('a link by reflection id', () => {
     expect(linkTo(project, 1)).toBe('[`it`](ref:Widgets)');
     expect(linkTo(project, 2)).toBe('[`it`](ref:Widgets.Dial)');
   });
+
+  it('reaches what a re-export names, through a chain of them', () => {
+    const project: TdReflection = {
+      id: 0,
+      name: 'docs',
+      kind: 1,
+      children: [
+        { id: 10, name: 'index', variant: 'declaration', kind: Kind.Module, children: [{ id: 11, name: 'Dial', variant: 'declaration', kind: Kind.Function }] },
+        { id: 20, name: 'extra', variant: 'declaration', kind: Kind.Module, children: [{ id: 21, name: 'Knob', variant: 'reference', kind: 4194304, target: 31 }] },
+        { id: 30, name: 'more', variant: 'declaration', kind: Kind.Module, children: [{ id: 31, name: 'Dial', variant: 'reference', kind: 4194304, target: 11 }] },
+      ],
+    };
+    expect(linkTo(project, 31)).toBe('[`it`](ref:index/Dial)');
+    expect(linkTo(project, 21)).toBe('[`it`](ref:index/Dial)');
+  });
 });

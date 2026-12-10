@@ -100,6 +100,8 @@ export interface TdReflection {
   packageVersion?: string;
   /** A class's or interface's `extends`. */
   extendedTypes?: TdType[];
+  /** A re-export's (variant `reference`): the id of the reflection it names. */
+  target?: number;
 }
 
 /** Where an export is: the names of the modules it is in, outermost first, and its own name. */
@@ -126,6 +128,7 @@ const SCOPED_PACKAGE = /^@[^/\s]+\/[^/\s]+$/;
 
 export function indexProject(project: TdReflection): TdIndex {
   const index: TdIndex = { byId: new Map(), exportOf: new Map(), exports: [], packageOf: new Map() };
+  const references: TdReflection[] = [];
   const walk = (container: TdReflection, modules: string[], prefix: string, pkg: string | undefined) => {
     for (const child of container.children ?? []) {
       if (child.kind === Kind.Module) {
@@ -143,7 +146,10 @@ export function indexProject(project: TdReflection): TdIndex {
         walk(child, modules, `${name}.`, pkg);
         continue;
       }
-      if (child.variant === 'reference') continue;
+      if (child.variant === 'reference') {
+        references.push(child);
+        continue;
+      }
       index.exports.push(child);
       if (pkg !== undefined) index.packageOf.set(child.id, pkg);
       const target = { modules, name };
@@ -154,6 +160,17 @@ export function indexProject(project: TdReflection): TdIndex {
     }
   };
   walk(project, [], '', project.packageName);
+  // A link to a re-export goes to the page of what it re-exports, which may itself be a re-export.
+  for (let linked = true; linked; ) {
+    linked = false;
+    for (const reference of references) {
+      const to = reference.target === undefined ? undefined : index.exportOf.get(reference.target);
+      if (to && !index.exportOf.has(reference.id)) {
+        index.exportOf.set(reference.id, to);
+        linked = true;
+      }
+    }
+  }
   return index;
 }
 
