@@ -1666,3 +1666,4 @@
 {"area":"path-tools.constraintLinks","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D20","ruling":"fixed","why":"the commands solve the path-edit path and store a spiro's points through the dep","in":"9a89822c96","date":"2026-12-10T18:29:57.167Z"}
 {"area":"path-tools.constraintLinks","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D12","ruling":"fixed","why":"fixed by a commit naming it","in":"290a71a91c","date":"2026-12-10T18:30:04.438Z"}
 {"area":"path-tools.constraintLinks","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D21","ruling":"fixed","why":"every reach edge breaks the band","in":"90ae00bc7e","date":"2026-12-10T18:30:10.916Z"}
+{"area":"path-tools.constraintLinks","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D11","ruling":"fixed","why":"anchorEditWouldChange runs finishPathEditFrame, so a refused split disables the action","in":"1e5537200c","date":"2026-12-10T18:30:18.013Z"}
