@@ -77,15 +77,17 @@ const PRESETS: { name: string; svg: string }[] = [
 
 const PRESET_ITEMS = PRESETS.map((p) => ({ value: p.name, label: p.name }));
 
-/** Parse a source string and lower it to the node specs a scene adds, parent before child. */
+/** Parse a source string and lower it to the node specs a scene adds, parent before child; or the parser's
+ *  error, for a source it could not read. */
 function sceneFromSvg(source: string) {
   const parsed = parseSvg(source);
+  if (parsed.error !== undefined) return { error: parsed.error };
   let seq = 0;
   const drafts = svgNodesToKitDrafts(parsed, () => `svg-${seq++}`);
   return { parsed, specs: svgDraftSpecs(drafts, { layer: 'default' as LayerId, composition: RIGID_POSE_COMPOSITION }) };
 }
 
-type Imported = ReturnType<typeof sceneFromSvg>;
+type Imported = Extract<ReturnType<typeof sceneFromSvg>, { specs: unknown }>;
 
 /**
  * SVG in, scene nodes, SVG out.

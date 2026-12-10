@@ -55,4 +55,17 @@ describe('SvgDemo', () => {
     await new Promise((r) => setTimeout(r, 50));
     expect(document.querySelector('pre')?.textContent).toContain('viewBox="0 0 800 600"');
   });
+
+  it('keeps the last source that parsed while the editor holds one with a syntax error', async () => {
+    render(<SvgDemo />);
+    const source = screen.getByLabelText('SVG source');
+    fireEvent.change(source, {
+      target: { value: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600"><rect width="10" height="10"/></svg>' },
+    });
+    await waitFor(() => expect(document.querySelector('pre')?.textContent).toContain('<rect'), { timeout: 10_000 });
+    fireEvent.change(source, { target: { value: '<svg xmlns="http://www.w3.org/2000/svg"><rect' } });
+    expect(await screen.findByLabelText('parseSvg warnings')).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(document.querySelector('pre')?.textContent).toContain('<rect');
+  });
 });
