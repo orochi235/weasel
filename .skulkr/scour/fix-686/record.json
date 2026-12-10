@@ -1,0 +1,83 @@
+{
+ "run": 686,
+ "area": "gestures.recognizer",
+ "commit": "e7930601156a065fdce3002d07ccb2ca7fbf24cf",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 2,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T15:32:02.433Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "e7930601156a065fdce3002d07ccb2ca7fbf24cf",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/grammar/specKinds.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/recognizer/pointerRecognizer.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed d6602740ab (guided)",
+     "sha": "d6602740ab"
+    },
+    {
+     "id": "D1",
+     "verdict": "not fixed",
+     "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 11,
+   "branch": "scour684-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 23,
+    "testFiles": {
+     "failed": 1,
+     "passed": 4123,
+     "total": 4124
+    },
+    "gui": true,
+    "baseline": [
+     "scripts/ci-checks.gate.ts"
+    ],
+    "tip": "974a7966226832a0a0367994f088b4e271774081"
+   },
+   "repairs": 0,
+   "costUsd": 0.7695539076923078,
+   "minutes": 25.676416666666668,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 684,
+   "area": "gestures.keys"
+  },
+  {
+   "run": 685,
+   "area": "gestures.matching"
+  },
+  {
+   "run": 686,
+   "area": "gestures.recognizer"
+  }
+ ]
+}
