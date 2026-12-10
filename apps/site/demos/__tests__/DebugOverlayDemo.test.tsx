@@ -4,12 +4,12 @@ import { act, fireEvent, render } from '@testing-library/react';
 let finish!: () => void;
 let fail!: (err: Error) => void;
 let warm: () => Promise<void> = async () => {};
-const rendered = vi.hoisted(() => [] as { view: unknown }[]);
+const rendered = vi.hoisted(() => [] as { view: unknown; config?: unknown }[]);
 const warmed = vi.hoisted(() => [] as { camera: unknown }[]);
 vi.mock('@weasel-js/core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@weasel-js/core')>()),
   warmRender: (opts: { render: { camera: unknown } }) => { warmed.push({ camera: structuredClone(opts.render.camera) }); return warm(); },
-  renderDebugSnapshot: (args: { view: unknown }) => { rendered.push(structuredClone({ view: args.view })); return {}; },
+  renderDebugSnapshot: (args: { view: unknown; config: unknown }) => { rendered.push(structuredClone({ view: args.view, config: args.config })); return {}; },
   rasterToPng: () => new Promise((resolve, reject) => { finish = () => resolve(new Blob(['png'])); fail = reject; }),
 }));
 
@@ -63,5 +63,18 @@ describe('DebugOverlayDemo', () => {
     warm = async () => {};
     expect(rendered).toHaveLength(1);
     expect(rendered[0]!.view).not.toEqual(warmed[0]!.camera);
+  });
+
+  it('draws the overlays switched on while it waited, with the frame it reads then', async () => {
+    let loaded!: () => void;
+    warm = () => new Promise((resolve) => { loaded = resolve; });
+    rendered.length = 0;
+    const { getByRole } = render(<DebugOverlayDemo />);
+    await act(async () => { fireEvent.click(getByRole('button', { name: 'snapshot' })); });
+    act(() => { fireEvent.click(getByRole('button', { name: 'all on' })); });
+    await act(async () => { loaded(); });
+    warm = async () => {};
+    expect(rendered).toHaveLength(1);
+    expect(Object.values(rendered[0]!.config as Record<string, boolean>).every(Boolean)).toBe(true);
   });
 });

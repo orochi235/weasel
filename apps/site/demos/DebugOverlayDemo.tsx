@@ -67,6 +67,7 @@ export function DebugOverlayDemo() {
   const debug: DebugFlags | false = Object.values(enabled).some(Boolean) ? enabled : false;
 
   const sizeRef = useLatest(size);
+  const debugRef = useLatest(debug);
   /** What the canvas shows now: its view, its size, and the debug records of its last frame, which the sink
    *  keeps live. */
   const snapshotArgs = (api: SceneCanvasApi, sink: NonNullable<ReturnType<SceneCanvasApi['getDebug']>>, config: DebugFlags) => ({
@@ -85,7 +86,9 @@ export function DebugOverlayDemo() {
     if (!api || !sink || !debug) return;
     await warmRender({ render: debugSnapshotArgs(snapshotArgs(api, sink, debug)) }).catch(() => {});
     // Read again after the wait, so the camera, the scene and the overlay all come from the same moment.
-    const args = snapshotArgs(api, sink, debug);
+    const config = debugRef.current;
+    if (!config) return;
+    const args = snapshotArgs(api, sink, config);
     setFailure(null);
     try {
       const png = await rasterToPng(renderDebugSnapshot(args));
