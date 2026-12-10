@@ -1,0 +1,85 @@
+{
+ "run": 523,
+ "area": "ui.components.CurveEditor.keyframes",
+ "commit": "9f381576f42929abe9b67a3c96bfe34d5ca883f8",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T00:49:01.357Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "9f381576f42929abe9b67a3c96bfe34d5ca883f8",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/CurveEditor/useLayerHistory.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed bbd7c40217 (guided)",
+     "sha": "bbd7c40217"
+    }
+   ],
+   "commits": 18,
+   "branch": "scour523-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 36,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1213,
+     "total": 1213
+    },
+    "gui": true,
+    "tip": "9556099b01f5fbbb83e446693cc23831432076ac"
+   },
+   "repairs": 0,
+   "costUsd": 0.5487906705882355,
+   "minutes": 17.397616666666668,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 523,
+   "area": "ui.components.CurveEditor.keyframes"
+  },
+  {
+   "run": 524,
+   "area": "ui.components.CurveEditor.views"
+  },
+  {
+   "run": 525,
+   "area": "ui.components.GradientEditor"
+  }
+ ],
+ "groupFiles": [
+  "packages/ui/src/components/CurveEditor/useLayerHistory.ts",
+  "packages/ui/src/components/CurveEditor/CurveEditor.pointPlotter.stories.tsx",
+  "packages/ui/src/components/CurveEditor/CurveEditor.stories.tsx",
+  "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx",
+  "packages/ui/src/components/CurveEditor/layerHost.ts",
+  "packages/ui/src/components/CurveEditor/useLayerGesture.ts",
+  "packages/ui/src/components/CurveEditor/LayeredCurveEditor.stories.tsx",
+  "packages/ui/src/components/GradientEditor/GradientStops.tsx",
+  "packages/ui/src/components/GradientEditor/GradientStops.module.css",
+  "packages/ui/src/components/Slider/useThumbDrags.ts",
+  "packages/ui/src/components/GradientEditor/StopEditor.tsx",
+  "packages/ui/src/components/GradientEditor/GradientHandles.tsx",
+  "packages/ui/src/components/GradientEditor/handleOverlay.tsx",
+  "packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts",
+  "packages/ui/src/components/GradientEditor/GradientEditor.tsx",
+  "packages/ui/src/components/GradientEditor/handleOverlay.module.css"
+ ]
+}
