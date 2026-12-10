@@ -186,6 +186,13 @@ describe('drawText — outline tier', () => {
       expect(stroked.calls.filter((c) => c.name === 'drawElements')).toHaveLength(1);
     });
 
+    it('keeps the stroke when the renderer turns the size-based tier off', () => {
+      const { ctx, calls } = createRecorderCtx();
+      ctx.textOutlineMinScreenSize = Infinity;
+      dispatch(ctx, textCmd('A', { stroke: STROKE, fontSize: 12 }));
+      expect(indicesColored(ctx, calls, RED).length).toBeGreaterThan(0);
+    });
+
     it('paints the stroke over the fill', () => {
       const { ctx, calls } = createRecorderCtx();
       dispatch(ctx, textCmd('A', { stroke: STROKE }));

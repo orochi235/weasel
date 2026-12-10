@@ -141,7 +141,8 @@ export interface WeaselRendererOptions {
    *  tessellated font outlines instead of a distance field — see
    *  `OUTLINE_MIN_SCREEN_PX`. Only faces registered with
    *  `registerFontOutlines` are affected; everything else keeps its SDF tier
-   *  whatever this says. Pass `Infinity` to disable the tier outright, or 0
+   *  whatever this says. Pass `Infinity` to promote no text by size (a
+   *  stroked run still draws from outlines, since no other tier strokes), or 0
    *  to use outlines wherever they exist (what the headless path does, since
    *  print has no reason to sample a field it could evaluate exactly). */
   textOutlineMinScreenSize?: number;
