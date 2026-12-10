@@ -27,11 +27,16 @@ export const MAX_PICK_ID = 0xffffff;
 export const ID_UNIFORM = 'u_weaselId';
 
 const MAIN = /\bvoid\s+main\s*\(\s*(?:void\s*)?\)/g;
+/** Where a global declaration can start: not inside a parameter list, which is the only other place `out` goes. */
+const DECLARATION = String.raw`(?<![(,]\s*)(?<![\w.])`;
 /** A color output at global scope: `out vec4 name;`, with or without
  *  `layout(location = 0)` and a precision. */
-const COLOR_OUT = /^([ \t]*)(layout\s*\(\s*location\s*=\s*0\s*\)\s*)?out\s+((?:lowp|mediump|highp)\s+)?vec4\s+([A-Za-z_]\w*)\s*;/gm;
+const COLOR_OUT = new RegExp(
+  String.raw`${DECLARATION}(layout\s*\(\s*location\s*=\s*0\s*\)\s*)?out\s+((?:lowp|mediump|highp)\s+)?vec4\s+([A-Za-z_]\w*)\s*;`,
+  'g',
+);
 /** Any output at global scope, the color one included. */
-const ANY_OUT = /^[ \t]*(?:layout\s*\([^)]*\)\s*)?(?:flat\s+|smooth\s+)?out\s+/gm;
+const ANY_OUT = new RegExp(String.raw`${DECLARATION}(?:layout\s*\([^)]*\)\s*)?(?:flat\s+|smooth\s+)?out\s+`, 'g');
 
 function count(re: RegExp, src: string): number {
   return src.match(re)?.length ?? 0;
@@ -47,9 +52,9 @@ export function wrappableFrag(source: string): { frag: string; color: string } |
   if (count(MAIN, frag) !== 1) return null;
   if (count(COLOR_OUT, frag) !== 1 || count(ANY_OUT, frag) !== 1) return null;
   let color = '';
-  const placed = frag.replace(COLOR_OUT, (_m, indent: string, _layout, precision: string | undefined, name: string) => {
+  const placed = frag.replace(COLOR_OUT, (_m, _layout, precision: string | undefined, name: string) => {
     color = name;
-    return `${indent}layout(location = 0) out ${precision ?? ''}vec4 ${name};`;
+    return `layout(location = 0) out ${precision ?? ''}vec4 ${name};`;
   });
   return { frag: placed, color };
 }

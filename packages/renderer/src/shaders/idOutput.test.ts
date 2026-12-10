@@ -48,6 +48,22 @@ out vec4 oldColor; */
         .replace('void main()', 'void weasel_main()')));
   });
 
+  it('finds the color output on a line it shares with another statement', () => {
+    const compact = FRAG.replace('precision highp float;\nout vec4 fragColor;', 'precision highp float; out vec4 fragColor;');
+    const out = withIdOutput(CUSTOM_VERT_SRC, compact)!;
+    expect(out).not.toBeNull();
+    expect(out.frag).toContain('precision highp float; layout(location = 0) out vec4 fragColor;');
+  });
+
+  it('reads past a helper\'s out parameter written on a line of its own', () => {
+    const helper = FRAG.replace('void main() {', `void shade(
+  in float t,
+  out vec4 c
+) { c = vec4(t); }
+void main() {`);
+    expect(withIdOutput(CUSTOM_VERT_SRC, helper)).not.toBeNull();
+  });
+
   it('leaves a shader alone that declares outputs of its own beyond one color', () => {
     const two = FRAG.replace('out vec4 fragColor;', 'layout(location = 0) out vec4 a;\nlayout(location = 1) out vec4 b;');
     expect(withIdOutput(CUSTOM_VERT_SRC, two)).toBeNull();
