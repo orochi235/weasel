@@ -1,0 +1,163 @@
+{
+ "run": 624,
+ "area": "diagram-formats.dot",
+ "commit": "963d0442798d211e89f5e246e4bafd5d7c02ef74",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 6,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T04:50:50.432Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "963d0442798d211e89f5e246e4bafd5d7c02ef74",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/dot/positions.ts",
+      "packages/diagram-formats/src/dot/read.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/dot/read.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/dot/read.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/dot/write.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/dot/write.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/dot/values.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "not fixed",
+     "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 9561466642 (guided)",
+     "sha": "9561466642"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 68edd34505 (guided)",
+     "sha": "68edd34505"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed ad23e795d2 (guided)",
+     "sha": "ad23e795d2"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed b8c2adef04 (guided)",
+     "sha": "b8c2adef04"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 532c5b8770 (guided)",
+     "sha": "532c5b8770"
+    }
+   ],
+   "commits": 18,
+   "branch": "scour624-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 40,
+    "testFiles": {
+     "failed": 0,
+     "passed": 103,
+     "total": 103
+    },
+    "gui": true,
+    "tip": "23ebce3073e1bddcd2cb496d98e687bd182395ee"
+   },
+   "repairs": 0,
+   "costUsd": 2.840364075,
+   "minutes": 14.4042,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 624,
+   "area": "diagram-formats.dot"
+  },
+  {
+   "run": 625,
+   "area": "diagram-formats.drawXml"
+  },
+  {
+   "run": 626,
+   "area": "diagram-formats.mermaid.architecture"
+  },
+  {
+   "run": 627,
+   "area": "diagram-formats.mermaid.c4Class"
+  },
+  {
+   "run": 628,
+   "area": "diagram-formats.mermaid.charts"
+  },
+  {
+   "run": 629,
+   "area": "diagram-formats.mermaid.common"
+  }
+ ],
+ "groupFiles": [
+  "packages/diagram-formats/src/dot/positions.ts",
+  "packages/diagram-formats/src/dot/read.ts",
+  "packages/diagram-formats/src/dot/write.ts",
+  "packages/diagram-formats/src/dot/values.ts",
+  "packages/diagram-formats/src/drawXml/cells.ts",
+  "packages/diagram-formats/src/drawXml/pageCells.ts",
+  "packages/diagram-formats/src/drawXml/writeEdge.ts",
+  "packages/diagram-formats/src/mermaid/architecture/write.ts",
+  "packages/diagram-formats/src/mermaid/class/write.ts",
+  "packages/diagram-formats/src/mermaid/kanban/read.ts",
+  "packages/diagram-formats/src/mermaid/mindmap/write.ts",
+  "packages/diagram-formats/src/mermaid/radar/parse.ts",
+  "packages/diagram-formats/src/mermaid/sankey/read.ts",
+  "packages/diagram-formats/src/mermaid/er/parse.ts",
+  "packages/diagram-formats/src/mermaid/er/read.ts",
+  "packages/diagram-formats/src/mermaid/er/write.ts"
+ ]
+}
