@@ -46,9 +46,8 @@ export function moveSources(scene: AnyScene, ids: readonly string[]): string[] {
   const out = new Set<string>();
   const walked = new Set<string>();
   const visit = (id: string, reached: boolean): void => {
-    if (walked.has(id)) return;
+    if (walked.has(id) || (reached && derivesPathOnly(scene, id))) return;
     walked.add(id);
-    if (reached && derivesPathOnly(scene, id)) return;
     const node = scene.get(asNodeId(id));
     const deps = node?.derivePose !== undefined && Array.isArray(node.dependsOn) ? node.dependsOn : [];
     if (deps.length === 0) out.add(id);
@@ -70,9 +69,8 @@ export function shapeSources(scene: AnyScene, ids: readonly string[]): string[] 
   const out = new Set<string>();
   const walked = new Set<string>();
   const visit = (id: string, reached: boolean): void => {
-    if (walked.has(id)) return;
+    if (walked.has(id) || (reached && derivesPathOnly(scene, id))) return;
     walked.add(id);
-    if (reached && derivesPathOnly(scene, id)) return;
     const node = scene.get(asNodeId(id));
     const deps = node?.derivePose === undefined
       ? []

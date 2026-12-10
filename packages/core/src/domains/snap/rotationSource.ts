@@ -13,7 +13,7 @@ export function rotationSnapSource(): SnapSource {
   const nodeAngles = (q: AngleCollect): readonly number[] => {
     const { scene, rotationOf } = q;
     if (!scene || !rotationOf) return [];
-    const key = [scene, scene.getVersion(), rotationOf, q.exclude];
+    const key = [scene, scene.getVersion(), scene.overrides?.getGeneration(), rotationOf, q.exclude];
     if (cached && key.every((k, i) => k === cached!.key[i])) return cached.angles;
     const exclude = new Set(q.exclude);
     const angles: number[] = [];
