@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createMenuController } from './controller';
-import type { MenuEntry } from './entries';
+import type { MenuEntry, MenuNumberEntry, MenuTextEntry } from './entries';
 
 const item = (key: string, run = () => {}): MenuEntry => ({ kind: 'item', key, label: key, run });
 const sub = (key: string, entries: MenuEntry[]): MenuEntry => ({ kind: 'submenu', key, label: key, entries });
@@ -73,5 +73,33 @@ describe('setEntries', () => {
     c.key('Escape');
     c.setEntries([item('z')]);
     expect(c.entriesAt(0).map((e) => e.key)).toEqual(['a', 'b']);
+  });
+
+  it('keeps the values set while the menu is open on their rows', () => {
+    const set = vi.fn();
+    const zoom = (): MenuNumberEntry => ({ kind: 'number', key: 'zoom', label: 'Zoom', value: 8, set });
+    const name = (): MenuTextEntry => ({ kind: 'text', key: 'name', label: 'Name', value: 'a', set: () => {} });
+    const opened = name();
+    const { c } = setup([zoom(), sub('more', [opened])]);
+    c.key('ArrowDown');
+    c.key('+');
+    c.key('+');
+    c.setText(opened, 'b');
+    const redrawn = [zoom(), name()] as const;
+    c.setEntries([redrawn[0], sub('more', [redrawn[1]])]);
+    expect(c.numberValue(redrawn[0])).toBe(10);
+    expect(c.textValue(redrawn[1])).toBe('b');
+    c.key('+');
+    expect(set).toHaveBeenLastCalledWith(11);
+  });
+
+  it('takes a redrawn row\'s own value over a held one when it differs from what the row opened with', () => {
+    const zoom = (value: number): MenuNumberEntry => ({ kind: 'number', key: 'zoom', label: 'Zoom', value, set: () => {} });
+    const opened = zoom(8);
+    const { c } = setup([opened]);
+    c.setNumber(opened, 10);
+    const redrawn = zoom(12);
+    c.setEntries([redrawn]);
+    expect(c.numberValue(redrawn)).toBe(12);
   });
 });

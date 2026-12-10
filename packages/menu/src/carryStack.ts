@@ -22,3 +22,19 @@ export function carryStack(before: readonly MenuEntry[], after: readonly MenuEnt
   }
   return next;
 }
+
+/** Each row of `before` paired with the row of `after` it is redrawn as: the first of the same key and kind at its
+ *  level, as {@link carryStack} matches them, inside a submenu that is itself carried. A row that is gone is left out. */
+export function carriedRows(
+  before: readonly MenuEntry[], after: readonly MenuEntry[], into = new Map<MenuEntry, MenuEntry>(),
+): Map<MenuEntry, MenuEntry> {
+  const byKey = new Map<string, MenuEntry>();
+  for (const e of after) if (isRow(e) && !byKey.has(e.key)) byKey.set(e.key, e);
+  for (const was of before) {
+    const now = isRow(was) ? byKey.get(was.key) : undefined;
+    if (!now || now.kind !== was.kind) continue;
+    into.set(was, now);
+    if (was.kind === 'submenu' && now.kind === 'submenu') carriedRows(was.entries, now.entries, into);
+  }
+  return into;
+}

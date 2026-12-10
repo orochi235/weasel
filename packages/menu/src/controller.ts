@@ -5,7 +5,7 @@ import { entriesAt, isRow, type MenuColorEntry, type MenuEntry, type MenuNumberE
 import { firstRow, type KeyEffect, type MenuStack } from './keys';
 import { EMPTY_TYPEAHEAD, timerScheduler, type Scheduler, type TypeaheadBuffer } from '@weasel-js/ui-input';
 import { planKey } from './keyPlan';
-import { carryStack } from './carryStack';
+import { carriedRows, carryStack } from './carryStack';
 import type { MenuDirection, Point, MenuRect } from './placement';
 import { createHover, createPending } from './hover';
 
@@ -62,7 +62,9 @@ export interface MenuController {
   /** Write a color row that has a `set`. The menu stays open; subscribers hear it. */
   setColor(e: MenuColorEntry, value: string): void;
   /** Redraw the open menu with new entries. The highlight and open submenus stay on their rows, matched by `key`;
-   *  where a row is gone, the level above keeps its row and anything under it closes. Subscribers hear it. */
+   *  where a row is gone, the level above keeps its row and anything under it closes. A value row keeps what was set
+   *  while the menu is open, unless the redrawn row brings a value other than the one it opened with. Subscribers
+   *  hear it. */
   setEntries(entries: readonly MenuEntry[]): void;
   subscribe(fn: () => void): () => void;
   dispose(): void;
@@ -101,7 +103,8 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
   let typed: TypeaheadBuffer = EMPTY_TYPEAHEAD;
   let closed = false;
   const notify = () => listeners.emit();
-  const numbers = createNumberValues(notify, () => closed);
+  const { carry: carryNumbers, ...numbers } = createNumberValues(notify, () => closed);
+  const { carry: carryHeld, ...held } = createHeldValues(notify, () => closed);
   /** `changed` is the first level whose row changed: every panel past it hangs from a row it no longer shows, and a
    *  search typed into the old top level is not one in the new. */
   const set = (next: MenuStack, changed = firstChange(stack, next)) => {
@@ -177,13 +180,16 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
     setEntries(entries) {
       if (closed) return;
       pointer.carry(root, entries);
+      const moved = carriedRows(root, entries);
+      carryNumbers(moved);
+      carryHeld(moved);
       const next = carryStack(root, entries, stack);
       root = entries;
       // Carried rows are the rows they were, so their panels stand until the renderer places them again.
       set(next, next.length);
     },
     ...numbers,
-    ...createHeldValues(notify, () => closed),
+    ...held,
     subscribe: (fn) => listeners.subscribe(fn),
     dispose() {
       closed = true;

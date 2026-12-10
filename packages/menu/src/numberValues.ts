@@ -24,8 +24,10 @@ export function menuNumberCanStep(e: MenuNumberEntry, value: number | undefined,
 
 /** Number rows that remember what was set while the menu is open; `changed` hears each write, and nothing is
  *  written once `closed` says so. */
-export function createNumberValues(changed: () => void, closed: () => boolean): MenuNumberValues {
-  const { valueOf: numberValue, write } = createHeld<MenuNumberEntry, number>(changed, closed);
+export function createNumberValues(
+  changed: () => void, closed: () => boolean,
+): MenuNumberValues & { carry(moved: ReadonlyMap<object, object>): void } {
+  const { heldValue: numberValue, write, carry } = createHeld<MenuNumberEntry, number>(changed, closed);
   const writeNumber = (e: MenuNumberEntry, value: number): boolean => {
     const next = clampToBounds(value, bounds(e));
     return !Number.isNaN(next) && write(e, next);
@@ -34,5 +36,5 @@ export function createNumberValues(changed: () => void, closed: () => boolean): 
     const next = spinKey(key, stepFrom(e, numberValue(e)), bounds(e));
     return next !== null && writeNumber(e, next);
   };
-  return { numberValue, setNumber: (e, value) => { writeNumber(e, value); }, spin };
+  return { numberValue, setNumber: (e, value) => { writeNumber(e, value); }, spin, carry };
 }
