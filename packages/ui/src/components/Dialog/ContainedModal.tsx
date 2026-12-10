@@ -60,8 +60,9 @@ const holds = new WeakMap<Element, number>();
 /**
  * Makes inert every element under `root` that does not hold `keep`, including one that joins later, until the
  * returned undo. Elements that were inert by some other hand are left as they were, and so are overlays
- * (`data-weasel-overlay`) that join later, which sit above the modal: a popover it opens, or a modal stacked on
- * it. An overlay already open sits beneath the modal and goes inert with the rest.
+ * (`data-weasel-overlay`) that follow `keep`'s branch, which sit above the modal: a popover it opens, or a modal
+ * stacked on it, opened later or in the same render. An overlay before it sits beneath the modal and goes inert with
+ * the rest.
  */
 export function inertOutside(root: Element, keep: Element): () => void {
   const made: Element[] = [];
@@ -72,19 +73,22 @@ export function inertOutside(root: Element, keep: Element): () => void {
     if (n === undefined) el.setAttribute('inert', '');
     made.push(el);
   };
+  const isOverlay = (el: Element) => el.hasAttribute('data-weasel-overlay');
   const parents: Element[] = [];
   for (let node: Element | null = keep; node && node !== root; node = node.parentElement) {
     const parent: Element | null = node.parentElement;
     if (!parent) break;
     parents.push(parent);
+    let above = false;
     for (const sibling of Array.from<Element>(parent.children)) {
-      if (sibling !== node) hold(sibling);
+      if (sibling === node) above = true;
+      else if (!(above && isOverlay(sibling))) hold(sibling);
     }
   }
   const observer = new MutationObserver((records) => {
     for (const r of records) {
       for (const added of Array.from(r.addedNodes)) {
-        if (added instanceof Element && !added.contains(keep) && !added.hasAttribute('data-weasel-overlay')) hold(added);
+        if (added instanceof Element && !added.contains(keep) && !isOverlay(added)) hold(added);
       }
     }
   });

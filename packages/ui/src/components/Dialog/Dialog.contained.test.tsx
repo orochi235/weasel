@@ -211,6 +211,22 @@ describe('inertOutside', () => {
     root.remove();
   });
 
+  it('leaves live an overlay already after the kept one, as one opened in the same render', () => {
+    const root = document.createElement('div');
+    const [lower, upper] = [0, 1].map(() => {
+      const el = document.createElement('div');
+      el.setAttribute('data-weasel-overlay', '');
+      return el;
+    });
+    root.append(lower, upper);
+    const releaseLower = inertOutside(root, lower);
+    const releaseUpper = inertOutside(root, upper);
+    expect(upper.hasAttribute('inert')).toBe(false);
+    expect(lower.hasAttribute('inert')).toBe(true);
+    releaseUpper();
+    releaseLower();
+  });
+
   it('leaves alone what was inert before it', () => {
     const root = document.createElement('div');
     const keep = document.createElement('div');
