@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { IDENTITY_POSE_COMPOSITION, createScene, type ImmediateInvoker, type InvocationCtx, type NodeId, type OngoingInvoker, type SnapSource } from '@weasel-js/core';
-import { add, intersectRayPlane, pointOnRay, type Vec3 } from '@weasel-js/geom/3d';
+import { add, distance, intersectRayPlane, pointOnRay, type Vec3 } from '@weasel-js/geom/3d';
 import { createKitSettingsStore } from '@weasel-js/react';
 import { MAX_PITCH, createCamera } from '../camera';
 import { createPoseDescriptor, createSnap3dDep, screenBoxOf } from '../deps';
@@ -210,6 +210,28 @@ describe('createSnap3dDep: a 3D move', () => {
     expect(out.held).toBe(false);
     expect(out.marks).toEqual([]);
     expect(move.landed(out.point).position.x).toBeCloseTo(2.02, 6);
+  });
+
+  it('looks for targets around where a Shift move is held to, not the raw pointer', () => {
+    const { world, ids } = worldOf([pose3({ x: 0, y: 0.5, z: 0 })]);
+    const target: Vec3 = { x: 1.25, y: 0.5, z: 0 };
+    // Offers its target only within reach of the probe, as boxSnapSource does.
+    const within: SnapSource<Vec3> = {
+      id: 'within', roles: ['geometry'],
+      *collect(q) {
+        for (const p of q.probes) {
+          if (p.id === 'center' && distance(p.at, target) <= q.reachWorld(q.reachPx)) {
+            yield { probe: p.id, locus: { at: target, dirs: [] } };
+          }
+        }
+      },
+    };
+    const move = moveOf(world, ids[0]!);
+    const out = createSnap3dDep(world, { sources: [within] })
+      .begin({ gesture: 'move', ids: [ids[0]!], press: move.press, constrain: 'axis' })
+      .at(move.pointerFor({ x: 1.2, y: 0, z: 0.3 }), { suspend: false, constrain: true });
+    expect(out.held).toBe(true);
+    expect(move.landed(out.point).position.x).toBeCloseTo(1.25, 6);
   });
 
   it('draws no marks for planes level with the move, which height alone meets', () => {

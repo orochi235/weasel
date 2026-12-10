@@ -184,10 +184,12 @@ function candidatesOf<TData, TLayer extends string>(
   delta0: Vec3, vp: Viewport3d, origin: Vec3 | null, input: Flat,
 ): GatheredCandidate<Vec3>[] {
   const { req } = inputs;
-  const shifted = probes.map((q) => ({ ...q, at: add(q.at, delta0) }));
+  // Gathered around where the input holds the move, as the resolver measures reach from there.
+  const held = vec3Of(nearestOnFlat(input, tuple(delta0)));
+  const shifted = probes.map((q) => ({ ...q, at: add(q.at, held) }));
   const perPx = worldPerPx(vp, shifted);
   const found = gatherSnapCandidates(sources, shifted, (_source, offered, reachPx) => ({
-    gesture: req.gesture, probes: offered, delta0, exclude: req.exclude ?? req.ids ?? [],
+    gesture: req.gesture, probes: offered, delta0: held, exclude: req.exclude ?? req.ids ?? [],
     ...(req.ids ? { ids: req.ids } : {}),
     ...(req.parent !== undefined ? { parent: req.parent } : {}),
     ...(origin ? { origin } : {}),
