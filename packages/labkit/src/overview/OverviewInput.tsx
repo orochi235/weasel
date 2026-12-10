@@ -110,6 +110,10 @@ function OverviewDispatch({ boxRef, fit, camera, viewId }: OverviewInputProps) {
       'wheel',
       'dblclick',
       'contextmenu',
+      // Safari's trackpad pinch, which the stage's dispatcher reads as a zoom.
+      'gesturestart',
+      'gesturechange',
+      'gestureend',
     ];
     for (const k of kinds) el.addEventListener(k, stop);
     return () => {

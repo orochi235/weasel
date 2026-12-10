@@ -114,6 +114,17 @@ describe('<TrialOverview>', () => {
     expect(px(h.content, '--lk-stage-x')).toBeCloseTo(-250);
   });
 
+  it("keeps Safari's trackpad pinch over it from reaching the stage", async () => {
+    const h = await mount();
+    const host = h.container.querySelector('.lk-stage') as HTMLElement;
+    const heard = vi.fn();
+    for (const kind of ['gesturestart', 'gesturechange', 'gestureend']) {
+      host.addEventListener(kind, heard);
+      h.box.dispatchEvent(new Event(kind, { bubbles: true, cancelable: true }));
+    }
+    expect(heard).not.toHaveBeenCalled();
+  });
+
   it("publishes the pointer over it as the overview's, and the stage draws it", async () => {
     const h = await mount();
     await act(async () => pointer(h.box, 'pointermove', 100, 75, 0));
