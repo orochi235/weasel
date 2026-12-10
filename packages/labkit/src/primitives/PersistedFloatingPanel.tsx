@@ -23,7 +23,5 @@ export function PersistedFloatingPanel({
 }: PersistedFloatingPanelProps) {
   // Null until the first drag, so the panel rests in the current `anchor` until then, as FloatingPanel does.
   const [place, setPlace] = usePersistedState<FloatingPlacement | null>(persist, null);
-  return (
-    <FloatingPanel {...rest} anchor={anchor} value={place ?? undefined} onChange={setPlace} />
-  );
+  return <FloatingPanel {...rest} anchor={anchor} value={place ?? undefined} onChange={setPlace} />;
 }

@@ -22,7 +22,11 @@ export function viewForKey(
   if (!host) return null;
   const w = host.width / view.scale.x;
   const h = host.height / view.scale.y;
-  const by = (dx: number, dy: number): View => ({ ...view, x: view.x + dx * w, y: view.y + dy * h });
+  const by = (dx: number, dy: number): View => ({
+    ...view,
+    x: view.x + dx * w,
+    y: view.y + dy * h,
+  });
   switch (key) {
     case 'ArrowLeft':
       return by(-ARROW_STEP, 0);

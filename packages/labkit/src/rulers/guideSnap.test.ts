@@ -33,7 +33,8 @@ describe('createPointSnapDep', () => {
       id: 'corner',
       roles: ['pointer'],
       *collect(q) {
-        for (const p of q.probes) yield { probe: p.id, locus: { at: { x: 200, y: 200 }, dirs: [] } };
+        for (const p of q.probes)
+          yield { probe: p.id, locus: { at: { x: 200, y: 200 }, dirs: [] } };
       },
     };
     const added = dep().begin({
@@ -46,7 +47,10 @@ describe('createPointSnapDep', () => {
 
   it('holds an axis-constrained point to its axis, snapping or suspended', () => {
     const session = dep().begin({ gesture: 'point', press: { x: 0, y: 0 }, constrain: 'axis' });
-    expect(session.at({ x: 20, y: 3 }, { suspend: true, constrain: true }).point).toEqual({ x: 20, y: 0 });
+    expect(session.at({ x: 20, y: 3 }, { suspend: true, constrain: true }).point).toEqual({
+      x: 20,
+      y: 0,
+    });
     // The horizontal guide at y 10 is within reach of (20, 3), but off the axis the point is held to.
     expect(session.at({ x: 20, y: 3 }, { suspend: false, constrain: true }).point.y).toBe(0);
   });

@@ -225,20 +225,23 @@ describe('Split', () => {
     ['null', null],
     ['undefined', undefined],
     ['false, as `open && <Outline/>` gives when closed', false],
-  ])('renders the content alone, with no sidebar pane or seam, when the sidebar is %s', async (_, sidebar) => {
-    const { container } = renderBody({ sidebar, sidebarClassName: 'lk-x__side' });
-    // After the strip's first layout pass, not before: a sidebar node that was never shown must take no room.
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 20));
-    });
-    expect(screen.getByText('instrument output')).toBeInTheDocument();
-    expect(container.querySelector('.lk-x__side')).toBeNull();
-    expect(screen.queryByRole('separator')).toBeNull();
-    expect(container.querySelector('.windease-affordance-hit')).toBeNull();
-    const pane = container.querySelector('[data-node="lk-split-content"]') as HTMLElement;
-    expect(pane.style.left).toBe('0px');
-    expect(pane.style.width).toBe(`${VIEWPORT.w}px`);
-  });
+  ])(
+    'renders the content alone, with no sidebar pane or seam, when the sidebar is %s',
+    async (_, sidebar) => {
+      const { container } = renderBody({ sidebar, sidebarClassName: 'lk-x__side' });
+      // After the strip's first layout pass, not before: a sidebar node that was never shown must take no room.
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 20));
+      });
+      expect(screen.getByText('instrument output')).toBeInTheDocument();
+      expect(container.querySelector('.lk-x__side')).toBeNull();
+      expect(screen.queryByRole('separator')).toBeNull();
+      expect(container.querySelector('.windease-affordance-hit')).toBeNull();
+      const pane = container.querySelector('[data-node="lk-split-content"]') as HTMLElement;
+      expect(pane.style.left).toBe('0px');
+      expect(pane.style.width).toBe(`${VIEWPORT.w}px`);
+    },
+  );
 
   it('keeps the content mounted when a sidebar arrives and when it leaves', async () => {
     const mounts = vi.fn();

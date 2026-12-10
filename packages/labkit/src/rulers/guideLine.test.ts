@@ -2,7 +2,9 @@ import type { Rulers } from '@weasel-js/guides';
 import { describe, expect, it } from 'vitest';
 import { guideLine } from './CameraRulers';
 
-const rulers = { get: () => ({ view: { x: 0, y: 0, scale: { x: 1, y: 1 } } }) } as unknown as Rulers;
+const rulers = {
+  get: () => ({ view: { x: 0, y: 0, scale: { x: 1, y: 1 } } }),
+} as unknown as Rulers;
 const size = { width: 400, height: 300 };
 
 describe('guideLine', () => {

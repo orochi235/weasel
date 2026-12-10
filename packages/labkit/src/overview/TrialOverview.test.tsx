@@ -55,14 +55,16 @@ async function mount(overviews = 1) {
     stage: {
       size: { width: 400, height: 300 },
       overlay: () =>
-        ['first', 'second'].slice(0, overviews).map((key) => (
-          <TrialOverview
-            key={key}
-            width={200}
-            height={150}
-            render={() => <div data-testid="thumb" />}
-          />
-        )),
+        ['first', 'second']
+          .slice(0, overviews)
+          .map((key) => (
+            <TrialOverview
+              key={key}
+              width={200}
+              height={150}
+              render={() => <div data-testid="thumb" />}
+            />
+          )),
     },
   });
   const r = await renderSettled(<Lab instruments={[pictured]} />, {

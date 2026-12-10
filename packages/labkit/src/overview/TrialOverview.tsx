@@ -169,4 +169,3 @@ function contentVars(fit: View, content: OverviewBounds): CSSProperties {
     ['--lk-overview-ch' as string]: `${content.height}px`,
   } as CSSProperties;
 }
-
