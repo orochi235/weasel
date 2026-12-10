@@ -167,6 +167,28 @@
    "at": "2026-12-01T19:04:57.378Z",
    "matcher": "claude-opus-5-5",
    "findings": 2
+  },
+  {
+   "n": 15,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/15-claude.md",
+   "costUsd": 0.975596,
+   "minutes": 2.0111,
+   "at": "2026-12-02T21:05:17.895Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 16,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/16-claude.md",
+   "costUsd": 0.6619186,
+   "minutes": 1.8826333333333334,
+   "at": "2026-12-02T21:07:11.276Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
   }
  ],
  "defects": [
@@ -613,7 +635,65 @@
      13
     ]
    }
+  },
+  {
+   "id": "D20",
+   "claim": "Switching from one open menu to another while focus is inside the first menu sends focus back to the element focused before the bar and drops the remembered return target",
+   "where": "packages/ui/src/components/MenuBar/useMenuBarFocus.ts:97 (useFocusBackOnLoss); packages/ui/src/components/MenuBar/MenuBar.tsx:86 (show)",
+   "severity": "medium",
+   "scenario": "Focus is in a text field or canvas; the user clicks File (focus.opening() remembers the field, the menu takes focus), then hovers Edit, or presses Right at a row's edge (`onEdge` → `show(to, 'keyboard')`). `show` sets a new `opened` with a fresh `seq`, so the old `<OpenPanels key={seq}>` unmounts in the same commit the new one mounts. The new OpenPanels builds its controller in a layout effect and `setController`s, so its panel (and the row that takes focus) only renders in a follow-up synchronous render. MenuBar's dependency-free layout effect runs in the first commit: `held` is the removed row, `activeElement` is `body`, so it calls `leave(null)`, which focuses the remembered field and clears `returnTo`. The field gets a spurious focus/blur pair (a text field's focus handlers, scroll-into-view), then the new menu takes focus back. When that menu then closes any way but Escape (a row picked, the title pressed again), `closed` → `leave` finds `returnTo` null and blurs, so focus drops to `body` instead of returning to the field. Should: keep focus within the bar's menus across a switch and keep `returnTo` for the final close.",
+   "fix": [
+    "packages/ui/src/components/MenuBar/useMenuBarFocus.ts",
+    "packages/ui/src/components/MenuBar/MenuBar.tsx"
+   ],
+   "size": "function",
+   "cause": "focus-loss check fires in the commit between old panels unmounting and new panels rendering",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16
+   ],
+   "sources": {
+    "claude": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "When the bar is tracking the pointer and comes to rest on a title with no menu, it is never dismissed, so later hovers open menus without a press",
+   "where": "packages/ui/src/components/MenuBar/MenuBar.tsx:78 (show)",
+   "severity": "medium",
+   "scenario": "Press File (menu opens), slide the pointer onto a title whose group resolves to no rows. `show` sets `opened = { key, menu: null }`, so `OpenPanels` unmounts, and it is the only thing that dismisses (its `Panels` owns `useDismiss`). Now click anywhere else on the page, or tab away: nothing clears `opened`. Minutes later the pointer crosses any title, `onEnter` sees `opened && opened.key !== t.key`, and that title's menu opens on a bare hover with no press. It should behave as a closed bar: outside press, blur or focus leaving should clear the tracking state, as they close a drawn menu.",
+   "fix": [
+    "packages/ui/src/components/MenuBar/MenuBar.tsx"
+   ],
+   "size": "function",
+   "cause": "tracking state has no dismiss listener",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "claude": [
+     16
+    ]
+   }
   }
  ],
- "lines": 625
+ "lines": 625,
+ "spotFixes": [
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 14,
+   "from": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "to": "326529eb3b62547284b898607c36c68228fa45bf"
+  }
+ ],
+ "reviewAt": "326529eb3b62547284b898607c36c68228fa45bf"
 }

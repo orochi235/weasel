@@ -4,8 +4,8 @@ Repeated blind reviews of the area `ui.components.MenuBar` (10 files, 625 lines)
 `568f19b0a5`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.18, or 40 occasions have run.
-Stopped: D4 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.99. `skulkr scour report ui.components.MenuBar` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.46. `skulkr scour report ui.components.MenuBar` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -29,6 +29,8 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  12 | claude |        1 |   0 |       17 |  11 |   3 |       35.5 |   18.5 |    37.4% | $0.51 |    $0.51 |     1.5 |
 |  13 | claude |        4 |   2 |       19 |  11 |   5 |       30.2 |   11.2 |    32.0% | $0.72 |    $0.50 |     2.2 |
 |  14 | claude |        2 |   0 |       19 |  11 |   4 |       33.0 |   14.0 |    30.6% | $0.90 |    $0.54 |     2.5 |
+|  15 | claude |        1 |   1 |       20 |  12 |   4 |       36.8 |   16.8 |    32.7% | $0.98 |    $0.56 |     2.0 |
+|  16 | claude |        2 |   1 |       21 |  12 |   5 |       34.5 |   13.5 |    30.7% | $0.66 |    $0.57 |     1.9 |
 
 ## Estimates
 
@@ -37,10 +39,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         1 |        1 |          – |      – |        – |       – |
-| claude         | Chao2     |        13 |       18 |       29.5 |   11.5 |    28.4% |       – |
-| all sources    | Chao2     |        14 |       19 |       33.0 |   14.0 |    30.6% |       – |
-| codex × claude | Chapman   |         – |       19 |       37.0 |   18.0 |        – |       0 |
+| claude         | Chao2     |         2 |        2 |        2.0 |    0.0 |    11.1% |       – |
+| all sources    | Chao2     |        16 |       21 |       16.0 |   20.0 |    48.8% |       – |
+| codex × claude | Chapman   |         – |       21 |       41.0 |   20.0 |        – |       0 |
 
 ## Defects
 
@@ -67,3 +68,5 @@ Each source's column counts the occasions that found the defect.
 | D17 | A non-menu run remounts whenever its first leaf is hidden or shown, or a menu between two runs is hidden                                                                                        | packages/ui/src/components/MenuBar/menuBarTitles.ts:33 (menuBarTitles); packages/ui/src/components/MenuBar/MenuBar.tsx:146                                          |    11 |     0 |      1 | low      |
 | D18 | A title regaining focus with no relatedTarget (e.g. window refocus) forgets where focus came from, losing the focus-return target                                                               | packages/ui/src/components/MenuBar/useMenuBarFocus.ts:57 (focusMoves.onFocus)                                                                                       |    13 |     0 |      1 | medium   |
 | D19 | Any [role="menu"] anywhere on the page counts as inside the bar when deciding whether to remember focus                                                                                         | packages/ui/src/components/MenuBar/useMenuBarFocus.ts:43 (focusMoves.outside)                                                                                       |    13 |     0 |      1 | low      |
+| D20 | Switching from one open menu to another while focus is inside the first menu sends focus back to the element focused before the bar and drops the remembered return target                      | packages/ui/src/components/MenuBar/useMenuBarFocus.ts:97 (useFocusBackOnLoss); packages/ui/src/components/MenuBar/MenuBar.tsx:86 (show)                             |    15 |     0 |      2 | medium   |
+| D21 | When the bar is tracking the pointer and comes to rest on a title with no menu, it is never dismissed, so later hovers open menus without a press                                               | packages/ui/src/components/MenuBar/MenuBar.tsx:78 (show)                                                                                                            |    16 |     0 |      1 | medium   |
