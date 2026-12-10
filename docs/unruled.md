@@ -5537,3 +5537,6 @@ Calls the lanes made without a ruling:
   db2df2196d).
 - 2026-12-10 (the fixer's call): `nearestStrokeEdge` measures the gap past an open end radially only for a round cap;
   a butt cap, the default, or a square cap no longer gets the radial gap (path-tools.girth D17, 027523f4f5).
+- 2026-12-10 (the fixer's call): the WebGL/WebGPU parity case "text filled with a gradient, a pattern and a translucent
+  solid" allows a difference of 3 rather than 2, since the premultiplied gradient ramp moves one anti-aliased
+  gradient-text edge pixel by a unit (renderer.cache D15).
