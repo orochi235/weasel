@@ -6,7 +6,7 @@ third-party host at runtime.
 | file | token | role |
 |---|---|---|
 | `oswald-latin-variable.woff2` | `--wzl-font-ui`, `--wzl-font-display` | condensed UI/display face, variable `wght 200–700` |
-| `oswald-tabular-digits.woff2` | `--wzl-font-numeric` | Oswald's digits 0–9, plus (U+002B), minus (U+2212) and dollar sign (U+0024), each centered in the widest digit's advance at every weight, a figure space (U+2007) that wide, and Oswald's comma and period, drawn closer after a narrow digit, as family `Oswald Tabular` |
+| `oswald-tabular-digits.woff2` | `--wzl-font-numeric` | Oswald's digits 0–9, plus (U+002B) and minus (U+2212), both an en dash long, and dollar sign (U+0024), each centered in the widest digit's advance at every weight, a figure space (U+2007) that wide, and Oswald's comma and period, drawn closer after a narrow digit, as family `Oswald Tabular` |
 | `inter-latin.woff2` | `--wzl-font-body` | body/prose face, weight 400 |
 
 Loading them is opt-in: `import '@weasel-js/theme/fonts.css'`, or
@@ -60,9 +60,11 @@ Built from `oswald-latin-variable.woff2` by `scripts/oswald-tabular.py` (same
 venv): subset to U+0030–0039, U+002B, U+2212, U+0024, U+002C and U+002E with no layout features, then
 every digit and sign gets the widest digit's advance at the default weight and
 at each `wght` master, its outline shifted by half the difference so it stays
-centered, and `HVAR` is rebuilt from the patched `gvar`. The minus is rebuilt
-from the plus's crossbar first: Oswald draws it shorter than that arm, which a
-column of signed figures would show. The dollar sign gets two half bars over
+centered, and `HVAR` is rebuilt from the patched `gvar`. The plus is redrawn first
+(`scripts/oswald_plus.py`) as a square cross with both arms as long as Oswald's en dash and as thick as its own
+crossbar, at every weight: Oswald's plus is narrower than its dash and reads small in a `+n` readout. The minus is
+then rebuilt from that crossbar, since Oswald draws it shorter still and a column of signed figures would show two
+bar lengths. The dollar sign gets two half bars over
 Oswald's S (`scripts/oswald_dollar.py`): twice as wide as Oswald's stubs, up to weight 400 they meet as one stroke through
 the S, where Oswald draws only a thin stub above and below; between 400 and 500 each draws back into its stub and widens
 to the S's stroke, since a heavier S's counters are too small to take a bar. U+2212 rather than the hyphen, so a hyphen

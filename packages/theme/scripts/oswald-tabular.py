@@ -1,5 +1,5 @@
-"""Build Oswald Tabular: Oswald's ten digits, its plus and minus signs and its
-dollar sign, each centered in one shared advance at every weight, its comma and
+"""Build Oswald Tabular: Oswald's ten digits, its plus and minus signs (both
+redrawn an en dash long, oswald_plus.py) and its dollar sign, each centered in one shared advance at every weight, its comma and
 period tucked in after a narrow digit (oswald_punct.py), plus a figure space that wide,
 renamed so it can sit in front of Oswald in a font stack.
 
@@ -15,6 +15,7 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib.hvar import add_HVAR
 
 from oswald_dollar import dollar_heavy, dollar_through
+from oswald_plus import plus_from_dash
 from oswald_punct import PUNCT, tuck_marks
 
 FONTS = Path(__file__).resolve().parent.parent / "fonts"
@@ -50,9 +51,9 @@ def infer_deltas(font: TTFont, names: list[str]) -> None:
 
 
 def minus_from_plus(font: TTFont) -> None:
-    """Rebuild the minus as the plus's crossbar. Oswald draws its minus shorter than
-    the plus's arm (299 units to 365 at the default weight), so a column of signed
-    figures would show two bar lengths. The arm's four corners carry their own
+    """Rebuild the minus as the plus's crossbar, which `plus_from_dash` has made an
+    en dash long. Oswald draws its minus shorter (299 units to 479 at the default
+    weight), so a column of signed figures would show two bar lengths. The arm's four corners carry their own
     deltas, so the bar matches the plus at every weight."""
     cmap = font.getBestCmap()
     plus, minus = cmap[ord("+")], cmap[0x2212]
@@ -165,6 +166,7 @@ def main() -> None:
     subset_digits(font)
     cmap = font.getBestCmap()
     infer_deltas(font, [cmap[ord(c)] for c in DIGITS + SIGNS + CURRENCY])
+    plus_from_dash(font, TTFont(SOURCE))
     minus_from_plus(font)
     dollar_through(font)
     tabulate(font)
