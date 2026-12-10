@@ -40,3 +40,16 @@ describe('the diagonal allowance', () => {
     expect(c.stack()).toEqual([2]);
   });
 });
+
+describe('typeahead', () => {
+  it('starts a new search in a submenu the pointer opened', () => {
+    const { c, advance } = setup([item('open'), sub('share', [item('hide'), item('shout')])]);
+    c.key('s');
+    expect(c.stack()).toEqual([1]);
+    c.hover(0, 1);
+    advance(200);
+    expect(c.stack()).toEqual([1, null]);
+    c.key('h');
+    expect(c.stack()).toEqual([1, 0]);
+  });
+});

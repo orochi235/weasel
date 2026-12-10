@@ -130,8 +130,10 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
   let closed = false;
   const notify = () => listeners.emit();
   const numbers = createNumberValues(notify, () => closed);
-  /** `changed` is the first level whose row changed: every panel past it hangs from a row it no longer shows. */
+  /** `changed` is the first level whose row changed: every panel past it hangs from a row it no longer shows, and a
+   *  search typed into the old top level is not one in the new. */
   const set = (next: MenuStack, changed = firstChange(stack, next)) => {
+    if (next.length !== stack.length || changed < next.length - 1) typed = EMPTY_TYPEAHEAD;
     stack = next;
     for (const level of [...panels.keys()]) if (level >= next.length || level > changed) panels.delete(level);
     notify();
