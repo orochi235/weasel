@@ -116,6 +116,14 @@ describe('withAabb', () => {
     }
   });
 
+  it('resizes an axis whose scale is zero to the extent asked', () => {
+    const pose = pose3({ x: 1, y: 2, z: 3 }, { x: 2, y: 0, z: 4 });
+    const box = { min: { x: 0, y: 1, z: 1 }, max: { x: 2, y: 4, z: 5 } };
+    const to = withAabb(pose, box, { min: { x: -0.5, y: 0, z: -0.5 }, max: { x: 0.5, y: 2, z: 0.5 } });
+    expect(to.scale).toEqual({ x: 2, y: 1.5, z: 4 });
+    expect(aabbOfPose(to, { min: { x: -0.5, y: 0, z: -0.5 }, max: { x: 0.5, y: 2, z: 0.5 } })).toEqual(box);
+  });
+
   it('keeps the scale exactly when a box far from the origin only moves', () => {
     const pose = pose3({ x: 1048575.5, y: -1048575.5, z: 7e5 });
     let moved = pose;

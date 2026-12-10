@@ -70,19 +70,25 @@ const UNIT_AXES: Record<'x' | 'y' | 'z', Vec3> = {
   x: { x: 1, y: 0, z: 0 }, y: { x: 0, y: 1, z: 0 }, z: { x: 0, y: 0, z: 1 },
 };
 
+type PerAxis = Record<'x' | 'y' | 'z', number>;
+
 /** `pose`'s scale with each world axis's ratio in `k` carried to its local axes, each local axis taking the ratios
- *  of the world axes it lies along, weighted by how much of it lies along each. */
-function scaledAlong(pose: Pose3, k: Record<'x' | 'y' | 'z', number>): Vec3 {
+ *  of the world axes it lies along, weighted by how much of it lies along each. A local axis scaled to nothing has
+ *  no ratio to take: it takes the extent `grow` asks of those world axes, over its extent in `local`. */
+function scaledAlong(pose: Pose3, k: PerAxis, grow: PerAxis, local: Aabb): Vec3 {
   const out = { ...pose.scale };
   for (const i of AXES) {
     const dir = quatRotate(pose.rotation, UNIT_AXES[i]);
     let weight = 0;
-    let sum = 0;
+    let ratio = 0;
+    let extent = 0;
     for (const a of AXES) {
       weight += dir[a] * dir[a];
-      sum += dir[a] * dir[a] * k[a];
+      ratio += dir[a] * dir[a] * k[a];
+      extent += dir[a] * dir[a] * grow[a];
     }
-    out[i] = pose.scale[i] * (weight > 0 ? sum / weight : k[i]);
+    if (pose.scale[i] !== 0) out[i] = pose.scale[i] * (weight > 0 ? ratio / weight : k[i]);
+    else if (weight > 0 && extent > 0 && local.max[i] > local.min[i]) out[i] = extent / weight / (local.max[i] - local.min[i]);
   }
   return out;
 }
@@ -92,8 +98,9 @@ function scaledAlong(pose: Pose3, k: Record<'x' | 'y' | 'z', number>): Vec3 {
  * `local`, is `box`: moved and scaled to it, its rotation kept. Exact for an
  * unrotated pose and one turned by right angles; under any other rotation each
  * local axis takes the change of the world axes it lies along, in proportion,
- * which a rotated box only approximates. A box that only moves, its extents the
- * same to within rounding, keeps the scale exactly.
+ * which a rotated box only approximates. An axis scaled to zero is scaled to
+ * the extent asked of the world axes it lies along. A box that only moves, its
+ * extents the same to within rounding, keeps the scale exactly.
  */
 export function withAabb(pose: Pose3, box: Aabb, local: Aabb = UNIT_CUBE): Pose3 {
   const now = aabbOfPose(pose, local);
@@ -103,9 +110,13 @@ export function withAabb(pose: Pose3, box: Aabb, local: Aabb = UNIT_CUBE): Pose3
     // A box moved by adding to both corners comes back a rounding off its old extent.
     return was === 0 || sameExtent(now, box, axis) ? 1 : to / was;
   };
+  // An axis the box had no extent along has no ratio; what is asked of it is grown from nothing.
+  const grown = (axis: 'x' | 'y' | 'z'): number =>
+    now.max[axis] === now.min[axis] && !sameExtent(now, box, axis) ? box.max[axis] - box.min[axis] : 0;
   const k = { x: ratio('x'), y: ratio('y'), z: ratio('z') };
+  const grow = { x: grown('x'), y: grown('y'), z: grown('z') };
   const mid = (b: Aabb, axis: 'x' | 'y' | 'z') => b.min[axis] + (b.max[axis] - b.min[axis]) / 2;
-  if (k.x === 1 && k.y === 1 && k.z === 1) {
+  if (k.x === 1 && k.y === 1 && k.z === 1 && grow.x === 0 && grow.y === 0 && grow.z === 0) {
     return {
       ...pose,
       position: {
@@ -115,7 +126,7 @@ export function withAabb(pose: Pose3, box: Aabb, local: Aabb = UNIT_CUBE): Pose3
       },
     };
   }
-  const scale = scaledAlong(pose, k);
+  const scale = scaledAlong(pose, k, grow, local);
   // Where the local box's center lands, relative to the position, once scaled and rotated.
   const c = quatRotate(pose.rotation, {
     x: mid(local, 'x') * scale.x, y: mid(local, 'y') * scale.y, z: mid(local, 'z') * scale.z,
