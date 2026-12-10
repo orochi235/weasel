@@ -12,11 +12,11 @@ scene-graph engine for React. See the
 
 ```sh
 npm install @weasel-js/headless
-npx playwright install chromium
+npx playwright-core install chromium
 ```
 
-The second line downloads the Chromium the host launches. `playwright-core` comes with this
-package; the browser does not.
+The second line downloads the Chromium the host launches, the revision its own `playwright-core`
+expects. `playwright-core` comes with this package; the browser does not.
 
 ## Usage
 
