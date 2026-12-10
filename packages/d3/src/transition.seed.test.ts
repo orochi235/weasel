@@ -52,3 +52,17 @@ describe('d3Bind transition — started while its layer is locked', () => {
     expect(s.x('a')).toBe(100);
   });
 });
+
+describe('d3Bind transition — a hold whose node leaves the scene', () => {
+  it('ends at the next frame rather than at its duration', async () => {
+    const s = createTransitionRig();
+    let end!: Promise<void>;
+    act(() => {
+      end = s.bind([{ id: 'a', x: 0 }]).transition().duration(100_000).end();
+    });
+    s.play(100);
+    act(() => s.scene.current.remove(asNodeId('a')));
+    s.play(100);
+    expect(await settled(end)).toBe(true);
+  });
+});

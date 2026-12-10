@@ -157,8 +157,8 @@ function itemJobs<TData, TPose>(
       (value) => { if (!lost()) ct.apply(d, id, value); },
     ));
   }
-  // With nothing to tween, the item still lasts its duration, as a d3 transition does.
-  if (jobs.length === 0) jobs.push(holdJob(animator, settings, transitionCancelKey(scene, name, id)));
+  // With nothing to tween, the item still lasts its duration, as a d3 transition does, unless its node leaves.
+  if (jobs.length === 0) jobs.push(holdJob(animator, settings, transitionCancelKey(scene, name, id), () => void lost()));
   return jobs;
 }
 
