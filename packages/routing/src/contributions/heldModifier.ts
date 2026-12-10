@@ -1,8 +1,9 @@
 import type { GestureSpec, ModSpec } from '@weasel-js/gestures';
 import { createPart, getOwn } from '@weasel-js/registry';
 import type { GestureBinding } from '../interactions/actions/binding';
+import type { ResolvedBindingOverrides } from '../interactions/actions/bindingOverrides';
 import type { HotkeyTrigger } from './types';
-import { offhandKeyFor } from '../interactions/actions/toolOffhand';
+import { offhandKeyFor, TOOL_OFFHAND_ID } from '../interactions/actions/toolOffhand';
 
 type Modifier = 'alt' | 'ctrl' | 'meta' | 'shift';
 
@@ -11,6 +12,24 @@ const MODIFIER_OF: Readonly<Record<string, Modifier>> = { Alt: 'alt', Control: '
 /** The modifier an offhand `trigger` holds down, or `null` for any other key. */
 export function heldModifierOf(trigger: HotkeyTrigger | undefined): Modifier | null {
   return trigger === undefined ? null : getOwn(MODIFIER_OF, offhandKeyFor(trigger)) ?? null;
+}
+
+/**
+ * The modifier entry `entryId`'s offhand hold keeps down under `overrides`: an override of its
+ * `tool.offhand.<entryId>` binding names the key actually held, so it decides — a single modifier key, or none
+ * when unbound or bound to anything else. With no override, the authored `trigger` decides.
+ */
+export function heldModifierFor(
+  entryId: string,
+  trigger: HotkeyTrigger | undefined,
+  overrides: ResolvedBindingOverrides,
+): Modifier | null {
+  const id = `${TOOL_OFFHAND_ID}.${entryId}`;
+  if (!overrides.has(id)) return heldModifierOf(trigger);
+  const spec = overrides.get(id);
+  if (!spec || !('key' in spec)) return null;
+  const keys = [spec.key].flat();
+  return keys.length === 1 ? heldModifierOf(keys[0]) : null;
 }
 
 const loosened = createPart((_binding: GestureBinding): Partial<Record<Modifier, GestureBinding>> => ({}));
