@@ -44,6 +44,9 @@ export function VertexColorAnimationDemo() {
   const [cycling, setCycling] = useState(true);
   const [oklch, setOklch] = useState(false);
 
+  // Every helper below blends its colors in this space.
+  const interpolation = oklch ? 'oklch' : 'rgb';
+
   useEffect(() => {
     if (!cycling) return;
     const cycle = cycleVertexColors(animator, {
@@ -51,10 +54,10 @@ export function VertexColorAnimationDemo() {
       channel: 'stroke',
       msPerCycle: 4000,
       direction: -1,
-      interpolation: oklch ? 'oklch' : 'rgb',
+      interpolation,
     });
     return () => cycle.cancel();
-  }, [animator, cycling, oklch]);
+  }, [animator, cycling, interpolation]);
 
   // Where each wave's last tween or stagger was headed. Runs on one node add, each starting
   // from the last one's end, so a click mid-run turns back from the colors on screen.
@@ -76,13 +79,13 @@ export function VertexColorAnimationDemo() {
 
   const tween = () => {
     const { from, to, commit } = nextColors('tween', RED);
-    tweenVertexColors(animator, { id: 'tween', channel: 'stroke', from, to, ms: 800, onDone: commit });
+    tweenVertexColors(animator, { id: 'tween', channel: 'stroke', from, to, ms: 800, interpolation, onDone: commit });
   };
 
   const stagger = () => {
     const { from, to, commit } = nextColors('stagger', WHITE);
     staggerVertexColors(animator, {
-      id: 'stagger', channel: 'stroke', from, to, anchorMs: 400, perAnchorDelay: 120, onDone: commit,
+      id: 'stagger', channel: 'stroke', from, to, anchorMs: 400, perAnchorDelay: 120, interpolation, onDone: commit,
     });
   };
 
