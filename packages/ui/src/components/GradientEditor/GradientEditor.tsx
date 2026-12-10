@@ -6,7 +6,7 @@ import { paintKindEditor } from '../PaintInput/paintKindEditor';
 import { SegmentedBar, type SegmentedBarItem } from '../Segmented';
 import { GradientStops } from './GradientStops';
 import s from './GradientEditor.module.css';
-import { ReadOnly, useDisabled, useReadOnly, type HoldProps } from '../Disabled';
+import { holdScope, useDisabled, useReadOnly, type HoldProps } from '../Disabled';
 import { useHoldReason } from '../Disabled/HoldReason';
 
 const SPACES: readonly SegmentedBarItem<ColorSpace>[] = [
@@ -110,7 +110,8 @@ export function GradientEditor(props: GradientEditorProps): ReactElement {
       data-disabled={disabled ? '' : undefined}
     >
       <div className={s.body} ref={inertWhen(disabled)}>
-        <ReadOnly when={props.readOnly === true} reason={props.readOnlyReason}>
+        {/* The scopes as well as inert: a registered editor's portal sits outside the inert body. */}
+        {holdScope(props, <>
           {kindSwitch && (
             <SegmentedBar<PaintKind>
               items={kinds}
@@ -122,7 +123,7 @@ export function GradientEditor(props: GradientEditorProps): ReactElement {
           )}
 
           {renderBody()}
-        </ReadOnly>
+        </>)}
       </div>
     </div>,
   );
