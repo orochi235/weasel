@@ -8,8 +8,8 @@
  * the same unit, so a run does not break per gradient. The atlas is
  * GL-context-bound; discard and recreate on context loss.
  *
- * Texels are stored as straight RGBA. The fragment shader applies
- * premultiplication before writing outColor.
+ * Texels are stored premultiplied, so linear filtering between two of them
+ * blends as the stops do; a shader reads a sample's color through `straightRgb`.
  */
 
 import type { ColorSpace, GradStop } from '@weasel-js/paint';
@@ -45,7 +45,7 @@ const INITIAL_ROWS = 16;
  */
 export const RAMP_ATLAS_MAX_ROWS = 1024;
 
-/** Bake gradient stops into a 256-entry RGBA lookup strip, which the shader
+/** Bake gradient stops into a 256-entry premultiplied RGBA lookup strip, which the shader
  *  samples instead of evaluating stops per fragment. `space` is the gradient's
  *  `interpolate` — the ramp is where a non-sRGB blend is paid for, once. */
 export function buildGradientRamp(stops: GradStop[], space: ColorSpace = 'rgb'): Uint8ClampedArray {
@@ -55,9 +55,9 @@ export function buildGradientRamp(stops: GradStop[], space: ColorSpace = 'rgb'):
   const resolved = resolveGradientStops(stops);
   for (let i = 0; i < RAMP_WIDTH; i++) {
     const [r, g, b, a] = sampleResolvedStops(resolved, i / (RAMP_WIDTH - 1), space);
-    data[i * 4]     = r * 255;
-    data[i * 4 + 1] = g * 255;
-    data[i * 4 + 2] = b * 255;
+    data[i * 4]     = r * a * 255;
+    data[i * 4 + 1] = g * a * 255;
+    data[i * 4 + 2] = b * a * 255;
     data[i * 4 + 3] = a * 255;
   }
 
