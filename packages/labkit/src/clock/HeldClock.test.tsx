@@ -167,6 +167,22 @@ describe('HeldClock at a pass boundary', () => {
     );
     expect(seen).toEqual({ pass: 0, phase: 1 });
   });
+
+  it('finds the line where the pass length is not a whole number of ms', () => {
+    let seen: { pass: number; phase: number } | null = null;
+    function Phase() {
+      const clock = useTrialClock();
+      seen = clock ? { pass: clock.pass, phase: clock.phase } : null;
+      return null;
+    }
+    const duration = 1000 / 60;
+    render(
+      <HeldClock spec={{ duration, loop: true }} at={3 * duration}>
+        <Phase />
+      </HeldClock>,
+    );
+    expect(seen).toEqual({ pass: 2, phase: 1 });
+  });
 });
 
 describe('ClockFrames', () => {

@@ -48,9 +48,13 @@ const openHeld = (spec: ClockCapability): TrialClockHandle =>
 const reaches = (handle: TrialClockHandle, at: number): boolean =>
   !runs(handle) || at >= handle.clock.elapsed;
 
-/** Whether `at` falls on the end of a pass: held there, a looping clock shows that pass's end, not the next's start. */
-const endsPass = (duration: number, at: number): boolean =>
-  at > 0 && Number.isFinite(duration) && duration > 0 && at % duration === 0;
+/** Whether `at` falls on the end of a pass: held there, a looping clock shows that pass's end, not the next's start.
+ *  Settled against the product, as the clock places a pass: `%` can leave a remainder on the line. */
+function endsPass(duration: number, at: number): boolean {
+  if (!(at > 0) || !Number.isFinite(duration) || !(duration > 0)) return false;
+  const pass = Math.floor(at / duration);
+  return pass * duration === at || (pass + 1) * duration === at;
+}
 
 /** Moves `handle`'s paused clock to `at`, as far as it can go. */
 function place(spec: ClockCapability, handle: TrialClockHandle, at: number): void {
