@@ -37,7 +37,13 @@ export function someSegment(
     const tail = r === span.to.run ? place(span.to) : null;
     const from = head?.length ?? 0;
     const to = tail?.length ?? Infinity;
-    if (!(from < to)) continue;
+    if (!(from < to)) {
+      // Both ends can project onto one point of a coarse flattening while the curve's own ends still differ.
+      if (head && tail && before(span.from, span.to) && visit(head.x + o.x, head.y + o.y, tail.x + o.x, tail.y + o.y)) {
+        return true;
+      }
+      continue;
+    }
     const p = pl.points;
     const n = p.length / 2;
     const end = pl.closed && n >= 2 ? n : n - 1;
@@ -57,6 +63,10 @@ export function someSegment(
   }
   return false;
 }
+
+/** Whether `a` comes before `b` within one run. */
+const before = (a: CurvePosition, b: CurvePosition): boolean =>
+  a.segment < b.segment || (a.segment === b.segment && a.t < b.t);
 
 /** {@link someSegment} untrimmed, over the cached flattening, which skips the anchor bookkeeping a span needs. */
 function someFlatEdge(path: PolygonPath, tolerance: number | undefined, visit: SegmentVisit): boolean {
