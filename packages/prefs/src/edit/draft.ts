@@ -262,13 +262,39 @@ export function unpackSteps<R extends SchemaRoot>(stored: StoredSteps, source: R
   }
 }
 
-/** {@link unpackSteps} over the steps saved beside a draft, each schema carried by `onto` first. */
-function openSteps<R extends SchemaRoot>(stored: StoredSteps, onto: (packed: unknown) => unknown, source: R, types: PrefTypes) {
+/**
+ * `stored` with its schemas carried by `onto`, and every step naming the first of those that carried to the same
+ * schema, so steps that carrying made alike share one again.
+ */
+function carrySteps(stored: StoredSteps, onto: (packed: unknown) => unknown): StoredSteps {
+  const schemas = stored.schemas.map((packed) => (packed === null ? null : onto(packed)));
+  const first = schemas.map((s) => schemas.findIndex((t) => t === s || (t !== null && s !== null && sameStored(t, s))));
+  const at = (i: unknown): unknown => (Number.isInteger(i) ? first[i as number] ?? i : i);
+  const ops = (list: readonly SerializedOp[]): SerializedOp[] => list.map((op) => {
+    const { before, after } = op.args as { before: unknown; after: unknown };
+    return { ...op, args: { before: at(before), after: at(after) } };
+  });
+  const entry = (e: SerializedHistoryEntry): SerializedHistoryEntry => ({ ...e, forwardOps: ops(e.forwardOps), baseOps: ops(e.baseOps) });
+  const { stacks } = stored;
+  return { schemas, current: at(stored.current) as number, stacks: { ...stacks, undoStack: stacks.undoStack.map(entry), redoStack: stacks.redoStack.map(entry) } };
+}
+
+/** {@link unpackSteps} over the steps saved beside a draft, carried by `onto` first when the source `moved`. */
+function openSteps<R extends SchemaRoot>(stored: StoredSteps, onto: (packed: unknown) => unknown, moved: boolean, source: R, types: PrefTypes) {
   try {
-    return unpackSteps({ ...stored, schemas: stored.schemas.map((packed) => (packed === null ? null : onto(packed))) }, source, types);
+    return unpackSteps(moved ? carrySteps(stored, onto) : stored, source, types);
   } catch {
     return null;
   }
+}
+
+/** Whether every step of `stacks` leaves `source` as it found it. */
+function standsStill(stacks: SerializedHistory, source: SchemaRoot): boolean {
+  const still = (e: SerializedHistoryEntry) => e.forwardOps.every((op) => {
+    const { before, after } = op.args as SwapArgs;
+    return before === source && after === source;
+  });
+  return stacks.undoStack.every(still) && stacks.redoStack.every(still);
 }
 
 /** `unit`, a leaf's, naming its decimal places `places` where one saved before 2026-11-17 named them `precision`. */
@@ -326,24 +352,28 @@ function readDraft(key: string, storage?: DraftStorage): StoredDraft | null {
 
 /**
  * The draft saved under `key`, as an edit of `source`: one saved against a different source is carried onto this
- * one, so only what the reader changed still differs from it. `null` when there is no draft, storage cannot be
- * read, or carrying it leaves nothing the source does not already say; that last one is removed.
+ * one, so only what the reader changed still differs from it, and a schema it carries to the source is the source
+ * itself. `null` when there is no draft, storage cannot be read, or carrying it leaves nothing the source does not
+ * already say, in the schema and in every step; that last one is removed.
  */
 export function openDraft<R extends SchemaRoot>(key: string, source: R, storage?: DraftStorage, types: PrefTypes = NO_TYPES): OpenedDraft<R> | null {
   const draft = readDraft(key, storage);
   if (!draft) return null;
   const now = JSON.parse(JSON.stringify(packDraft(source, source, types))) as unknown;
   const moved = draft.source !== undefined && !sameStored(draft.source, now);
-  const onto = (packed: unknown): unknown => (moved ? carry(packed, draft.source, now) : packed);
-  const schema = onto(draft.schema);
-  if (moved && sameStored(schema, now)) {
+  const onto = (packed: unknown): unknown => {
+    const carried = carry(packed, draft.source, now);
+    return sameStored(carried, now) ? null : carried;
+  };
+  const schema = moved ? onto(draft.schema) : draft.schema;
+  const steps = draft.steps && openSteps(draft.steps, onto, moved, source, types);
+  if (moved && schema === null && (!steps || standsStill(steps.stacks, source))) {
     dropDraft(key, storage);
     return null;
   }
-  const steps = draft.steps && openSteps(draft.steps, onto, source, types);
   return {
     savedAt: draft.savedAt,
-    schema: steps ? steps.current : unpackDraft(schema, source, types),
+    schema: steps ? steps.current : schema === null ? source : unpackDraft(schema, source, types),
     stacks: steps ? steps.stacks : null,
     met: moved ? 'carried' : draft.source === undefined ? 'unknown' : 'same',
   };
