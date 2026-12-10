@@ -20,7 +20,7 @@
  * the `@weasel-js/geom/booleans` subpath so the core stays `deps: {}`.
  */
 import { clipper } from './clipper';
-import { pathToMultiPolygon, multiPolygonToPath, type MultiPolygon } from './adapter';
+import { pathToMultiPolygonAbout, multiPolygonToPath, multiPolygonToPathAbout, type About, type MultiPolygon } from './adapter';
 import { curveBoolean, writeLoops } from './curveBoolean';
 import { curveFaces, requireTolerance, type FaceNeighbor } from './curveFaces';
 import { curveMerge, curveTrim, strictKey, type CurvePiece } from './curvePieces';
@@ -29,18 +29,22 @@ import { keepCorners } from '../paths/cornerRestore';
 import { DEFAULT_FLATTEN_TOLERANCE } from '../flatten';
 import { extentOf, parseContours } from './contours';
 
-/** `mp` as a path, with the corners of `sources` it still draws whole kept as corners. */
-function toPath(mp: MultiPolygon, sources: readonly Path[]): PolygonPath {
-  return keepCorners(sources, multiPolygonToPath(mp));
+/** `mp`, measured from `about`, as a path, with the corners of `sources` it still draws whole kept as corners. */
+function toPath(mp: MultiPolygon, sources: readonly Path[], about: About): PolygonPath {
+  return keepCorners(sources, multiPolygonToPathAbout(mp, about));
 }
 
 type Clip = (head: MultiPolygon, ...rest: MultiPolygon[]) => MultiPolygon;
 
-/** `paths` flattened for the clipper, all at one tolerance: a ten-thousandth of their extent, and at most the default. */
-function flattened(paths: readonly Path[]): MultiPolygon[] {
+/**
+ * `paths` flattened for the clipper, all at one tolerance: a ten-thousandth of their extent, and at most the
+ * default. They are measured from the first one's origin, since added to it a small shape far from 0 rounds away.
+ */
+function flattened(paths: readonly Path[]): { mps: MultiPolygon[]; about: About } {
   const extent = extentOf(paths.flatMap((p) => parseContours(p)));
   const flattenTolerance = Math.min(DEFAULT_FLATTEN_TOLERANCE, extent * 1e-4) || DEFAULT_FLATTEN_TOLERANCE;
-  return paths.map((p) => pathToMultiPolygon(p, { flattenTolerance }));
+  const about = paths.find((p): p is PolygonPath => p.kind === 'polygon' && p.origin !== undefined)?.origin;
+  return { mps: paths.map((p) => pathToMultiPolygonAbout(p, about, { flattenTolerance })), about };
 }
 
 /** `keep` over `paths` with curves kept, or `clip` on their flattening where that declines. */
@@ -48,8 +52,8 @@ function boolean(paths: Path[], keep: (inside: boolean[]) => boolean, clip: Clip
   if (paths.length === 0) return multiPolygonToPath([]);
   const curved = curveBoolean(paths, keep);
   if (curved) return keepCorners(paths, curved);
-  const [head, ...rest] = flattened(paths);
-  return toPath(clip(head, ...rest), paths);
+  const { mps: [head, ...rest], about } = flattened(paths);
+  return toPath(clip(head, ...rest), paths, about);
 }
 
 const any = (inside: boolean[]): boolean => inside.includes(true);
@@ -189,14 +193,14 @@ export function pathFacePieces(...paths: Path[]): BooleanPiece[] {
 export function pathTrim(...paths: Path[]): BooleanPiece[] {
   const curved = curveTrim(paths);
   if (curved) return cornered(curved, paths);
-  const mps = flattened(paths);
+  const { mps, about } = flattened(paths);
   const out: BooleanPiece[] = [];
   // Front to back, so the cover over each input is built once.
   let cover: (typeof mps)[number] | null = null;
   for (let i = mps.length - 1; i >= 0; i--) {
     // The topmost input goes through the clipper too, which drops rings that enclose nothing.
     const shown = cover ? clipper.difference(mps[i], cover) : clipper.union(mps[i]);
-    if (shown.length > 0) out.unshift({ path: toPath(shown, paths), sources: [i] });
+    if (shown.length > 0) out.unshift({ path: toPath(shown, paths, about), sources: [i] });
     cover = cover ? clipper.union(cover, mps[i]) : mps[i];
   }
   return out;

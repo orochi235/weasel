@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { pathUnion } from './index';
+import { pathIntersect, pathUnion } from './index';
 import { PATH_M, PATH_L, PATH_C, PATH_Z } from '../commands';
 import type { RectPath, PolygonPath } from '../path';
 import { pathContainsPoint } from '../pathHitTest';
@@ -316,5 +316,21 @@ describe('booleans the clipper answers, on small curved inputs', () => {
     expect(Math.abs(pathSignedArea(u))).toBeCloseTo(Math.PI + 1, 2);
     const [shown] = pathTrim(circle(0, 0, 1), many());
     expect(Math.abs(pathSignedArea(shown.path))).toBeCloseTo(Math.PI, 2);
+  });
+});
+
+describe('a boolean of small shapes far from 0', () => {
+  it('keeps their detail, measured from their origin', () => {
+    const O = { x: 1e12, y: 1e12 };
+    const square = (at: number, size: number): PolygonPath => ({
+      kind: 'polygon',
+      fillRule: 'nonzero',
+      origin: O,
+      commands: new Uint8Array([PATH_M, PATH_L, PATH_L, PATH_L, PATH_Z]),
+      coords: new Float32Array([at, at, at + size, at, at + size, at + size, at, at + size]),
+    });
+    const both = pathIntersect(square(0, 0.01), square(0.005, 0.01));
+    expect(both.origin).toEqual(O);
+    for (const v of both.coords) expect([0.005, 0.01].some((w) => Math.abs(v - w) < 1e-8)).toBe(true);
   });
 });

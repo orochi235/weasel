@@ -19,7 +19,7 @@ import { DEFAULT_FLATTEN_TOLERANCE, flattenCubic } from '../flatten';
 import { fillsOpenSubpaths } from '../openFill';
 import type { Path, PolygonPath } from '../path';
 import { resolveCorners } from '../paths/corners';
-import { polygonPathFrom, worldCoords } from '../paths/pathOrigin';
+import { originOf, polygonPathFrom, worldCoords } from '../paths/pathOrigin';
 import { ringSignedArea } from '../polyline';
 import { resolveRingFill } from './ringFill';
 
@@ -43,9 +43,22 @@ export function pathToMultiPolygon(
   given: Path,
   opts: PathToMultiPolygonOptions = {},
 ): MultiPolygon {
+  return pathToMultiPolygonAbout(given, undefined, opts);
+}
+
+/** A point the clipper's coordinates are measured from, so geometry far from 0 keeps its detail there. */
+export type About = { readonly x: number; readonly y: number } | undefined;
+
+/** {@link pathToMultiPolygon} with every coordinate measured from `about`. */
+export function pathToMultiPolygonAbout(
+  given: Path,
+  about: About,
+  opts: PathToMultiPolygonOptions = {},
+): MultiPolygon {
   const path = resolveCorners(given);
   if (path.kind === 'rect') {
-    const { x, y, width, height } = path;
+    const x = path.x - (about?.x ?? 0), y = path.y - (about?.y ?? 0);
+    const { width, height } = path;
     const ring: Ring = [
       [x, y],
       [x + width, y],
@@ -64,7 +77,7 @@ export function pathToMultiPolygon(
   let startX = 0, startY = 0;
   let ci = 0;
   const { commands } = path;
-  const coords = worldCoords(path);
+  const coords = coordsAbout(path, about);
 
   const fillsOpen = fillsOpenSubpaths(path);
   const finalizeCurrent = (closed = fillsOpen) => {
@@ -136,6 +149,19 @@ export function pathToMultiPolygon(
   if (rings.length === 0) return [];
   const resolved = resolveRingFill(rings, path.fillRule);
   return resolved ? groupRings(resolved, 'nonzero') : groupRings(rings, path.fillRule);
+}
+
+/** `path`'s coords measured from `about`: its origin's offset from `about` added to each, in doubles. */
+function coordsAbout(path: PolygonPath, about: About): ArrayLike<number> {
+  if (!about) return worldCoords(path);
+  const o = originOf(path);
+  const dx = o.x - about.x, dy = o.y - about.y;
+  const out = Float64Array.from(path.coords);
+  for (let i = 0; i + 1 < out.length; i += 2) {
+    out[i] += dx;
+    out[i + 1] += dy;
+  }
+  return out;
 }
 
 const ringArea = (ring: Ring): number => ringSignedArea(ring.flat(), 0, ring.length - 1);
@@ -244,6 +270,11 @@ function groupRings(rings: readonly Ring[], fillRule: 'nonzero' | 'evenodd'): Mu
 
 /** Convert a `MultiPolygon` to a polygon path with `fillRule: 'nonzero'`. */
 export function multiPolygonToPath(mp: MultiPolygon): PolygonPath {
+  return multiPolygonToPathAbout(mp, undefined);
+}
+
+/** {@link multiPolygonToPath} for a `mp` measured from `about`: the path's origin is moved there. */
+export function multiPolygonToPathAbout(mp: MultiPolygon, about: About): PolygonPath {
   // First pass: count total commands and coord floats.
   let nCmds = 0;
   let nCoords = 0;
@@ -275,5 +306,8 @@ export function multiPolygonToPath(mp: MultiPolygon): PolygonPath {
       commands[ci++] = PATH_Z;
     }
   }
-  return polygonPathFrom(commands, world, 'nonzero');
+  const path = polygonPathFrom(commands, world, 'nonzero');
+  if (!about || nCoords === 0) return path;
+  const o = originOf(path);
+  return { ...path, origin: { x: about.x + o.x, y: about.y + o.y } };
 }
