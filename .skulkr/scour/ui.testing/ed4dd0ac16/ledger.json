@@ -1491,5 +1491,43 @@
  ],
  "target": 1600,
  "lines": 842,
- "reviewAt": "d793f27767eb6fb752981d7e9ee5ca022faa80e5"
+ "reviewAt": "756c92ea24ad491e671b00acb85faf677b7dd555",
+ "fixMoves": [
+  {
+   "run": 326,
+   "after": 9,
+   "from": "d793f27767eb6fb752981d7e9ee5ca022faa80e5",
+   "to": "255c52aa3481b5020763f0257864e942801c2b77",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D9",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "255c52aa3481b5020763f0257864e942801c2b77",
+   "to": "756c92ea24ad491e671b00acb85faf677b7dd555",
+   "changed": false
+  },
+  {
+   "id": "D10",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "756c92ea24ad491e671b00acb85faf677b7dd555",
+   "to": "756c92ea24ad491e671b00acb85faf677b7dd555",
+   "changed": false
+  },
+  {
+   "id": "D16",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "756c92ea24ad491e671b00acb85faf677b7dd555",
+   "to": "756c92ea24ad491e671b00acb85faf677b7dd555",
+   "changed": false
+  }
+ ]
 }
