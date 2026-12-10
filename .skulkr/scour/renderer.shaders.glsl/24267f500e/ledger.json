@@ -1,0 +1,249 @@
+{
+ "area": "renderer.shaders.glsl",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/renderer/src/shaders/glslSource.ts",
+  "packages/renderer/src/shaders/glyphCell.ts",
+  "packages/renderer/src/shaders/glyphLayer.ts",
+  "packages/renderer/src/shaders/glyphPaint.ts",
+  "packages/renderer/src/shaders/gradFill.ts",
+  "packages/renderer/src/shaders/hullCoverage.ts",
+  "packages/renderer/src/shaders/idOutput.ts",
+  "packages/renderer/src/shaders/pathFill.ts",
+  "packages/renderer/src/shaders/patternFill.ts",
+  "packages/renderer/src/shaders/registerProgram.ts",
+  "packages/renderer/src/shaders/straightRgb.ts",
+  "packages/renderer/src/shaders/trimmedRibbon.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.1289790000000002,
+   "minutes": 2.568966666666667,
+   "at": "2026-12-03T05:15:25.668Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.7393488,
+   "minutes": 2.2207333333333334,
+   "at": "2026-12-03T05:17:39.759Z",
+   "findings": 0
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.7424054,
+   "minutes": 1.8567500000000001,
+   "at": "2026-12-03T05:19:31.570Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.9373038,
+   "minutes": 2.4131833333333335,
+   "at": "2026-12-03T05:21:56.727Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 1.3612271999999996,
+   "minutes": 3.425866666666667,
+   "at": "2026-12-03T05:25:22.594Z",
+   "findings": 0
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.812678,
+   "minutes": 1.9277333333333333,
+   "at": "2026-12-03T05:27:18.672Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.770776,
+   "minutes": 2.2321500000000003,
+   "at": "2026-12-03T05:29:35.587Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "ID injection's collision check omits weasel_main, so a shader already defining that helper gets a duplicate definition and fails to compile",
+   "where": "packages/renderer/src/shaders/idOutput.ts:58",
+   "severity": "medium",
+   "scenario": "a valid GLSL fragment defining a no-argument weasel_main helper fails to compile after injection, even in a color-only frame",
+   "size": "line",
+   "cause": "collision check omits weasel_main",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.shaders",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "pickId 0 passes validation and is written with opaque alpha, overwriting an earlier positive ID with the no-claim value",
+   "where": "packages/renderer/src/shaders/idOutput.ts:74",
+   "severity": "medium",
+   "scenario": "a later group with pickId 0 replaces an earlier positive ID with zero",
+   "cause": "zero sentinel accepted as a valid pick ID",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.shaders",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Text layer decides area coverage from the model's x/y columns, ignoring the glyph's own turn and oblique",
+   "where": "packages/renderer/src/shaders/glyphLayer.ts:84 (glyphLayerVertSrc, area branch)",
+   "severity": "low",
+   "scenario": "a text layer under a non-uniform `u_model` scale (e.g. sx = 4, sy = 1) holding a glyph turned 90° (text on a vertical path, `a_pen.zw` = (0, 1)). The glyph's u axis lies along screen y, so its real pixels per u come from sy, but `pxPerU` uses `length(u_model[0].xy)` (sx) and `pxPerV` uses sy. The per-axis estimate is swapped, so the `NEEDS_AREA` test can skip growth for a glyph small enough to need area coverage, or grow one that doesn't. The growth just below already uses the turned linear part `lr`; the decision should read the same edges (`length(top) / abs(uvSize.x)`, `length(side) / abs(uvSize.y)`, times `u_devicePx`).",
+   "size": "function",
+   "cause": "threshold uses unturned model columns",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    7
+   ],
+   "sources": {
+    "claude": [
+     1,
+     3,
+     7
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/shaders/glyphLayer.ts",
+    "packages/renderer/src/gpu/webgpu/wgsl/glyphLayer.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "Id output rewrite silently does nothing when the color output declaration does not start its own line",
+   "where": "packages/renderer/src/shaders/idOutput.ts:31 (COLOR_OUT / ANY_OUT, withIdOutput)",
+   "severity": "low",
+   "scenario": "a custom fragment shader written compactly, e.g. `precision highp float; out vec4 o;` on one line, or `uniform float t; out vec4 o;`. `COLOR_OUT` and `ANY_OUT` are anchored at `^[ \\t]*` under `m`, so neither matches. `count(COLOR_OUT) !== 1` returns `null`, and the program draws with no ids. Picking misses that shape in an id frame with no warning. The shader is valid GLSL, and the doc on `withIdOutput` describes the shape it accepts as \"one vec4 output\", not one on its own line. Anchoring on a statement boundary (`(^|;)\\s*`) would fix it.",
+   "size": "line",
+   "cause": "line-start anchor on a statement-level pattern",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "ANY_OUT matches a function's `out` parameter written on its own line, so withIdOutput counts a second output and skips the rewrite, leaving the shader writing no ids",
+   "where": "packages/renderer/src/shaders/idOutput.ts:31 (ANY_OUT, used by withIdOutput at :46)",
+   "severity": "medium",
+   "scenario": "a custom fragment shader registered with `registerProgram` that has a helper with its parameter list wrapped one parameter per line, e.g.",
+   "fix": [
+    "packages/renderer/src/shaders/idOutput.ts"
+   ],
+   "size": "line",
+   "cause": "output regex matches function parameters",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "claude": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Pattern fill applies u_opacity after the color matrix, while gradient and batch fills apply it before, so pattern opacity comes out inconsistent with the other fills",
+   "where": "packages/renderer/src/shaders/patternFill.ts:46 (PATTERN_PAINT_GLSL shadePaint)",
+   "severity": "low",
+   "scenario": "a `texture` (pattern) fill with `opacity: 0.5`, drawn under a color matrix whose alpha row has a bias or mixes in rgb (for example a filter adding `+0.5` to alpha). The pattern program computes `alpha = clamp(M·(rgb, a) + b).a * opacity`, which is `(a + 0.5) * 0.5`. `gradFill.ts:65` folds opacity into alpha *before* the matrix (`rampColor.a * u_opacity`), and its comment says this is required to agree with the batch program, where an image's opacity rides `v_vertexColor` into `src` before `u_colorMatrix` (`batchFill.ts:311-312`). Under that order the result would be `clamp(a * 0.5 + 0.5)`. So a faded pattern under such a filter gets a different alpha from a faded gradient or a batched image under the same filter, and also from a pattern drawn through the batch path (`draw/patternBatch.ts`, which takes `under.alpha`/tint through the batch's pre-matrix order). The glyph pattern program (`GLYPH_PATTERN_FRAG_SRC`) inherits the same order. The WGSL twin (`gpu/webgpu/wgsl/patternFill.ts:12`) matches the GLSL, so both backends share the inconsistency.",
+   "fix": [
+    "packages/renderer/src/shaders/patternFill.ts",
+    "packages/renderer/src/gpu/webgpu/wgsl/patternFill.ts"
+   ],
+   "size": "line",
+   "cause": "opacity order chosen two ways (pre-matrix in gradient and batch, post-matrix in pattern)",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "renderer.shaders",
+ "carried": {
+  "area": "renderer.shaders",
+  "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.17628339999999998,
+    "minutes": 0.18458333333333332,
+    "at": "2026-11-26T05:22:42.807Z",
+    "findings": 3
+   }
+  ]
+ },
+ "lines": 914,
+ "firstArea": "renderer.shaders_2"
+}
