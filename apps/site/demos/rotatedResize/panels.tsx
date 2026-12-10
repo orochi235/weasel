@@ -5,6 +5,7 @@ import { createGridLayer } from '@weasel-js/guides';
 import num from '@weasel-js/theme/numeric.module.css';
 import { fixedCornerWorld, H, HANDLE, INITIAL_GREEN, medianPose, type Rect, W } from './math';
 import { RAD_TO_DEG } from '@weasel-js/geom';
+import type { SVGProps } from 'react';
 
 // drawOne returns unrotated geometry; SceneCanvas wraps the output in a
 // rotation transform when `pose.rotation` is set (see
@@ -50,24 +51,30 @@ function OverlayLabel({ title, subtitle }: { title: string; subtitle?: string })
   );
 }
 
-function GhostRect({ pose, color }: { pose: Rect; color: string }) {
+/**
+ * `pose` as an SVG rect turned about its center. A drag past the fixed corner gives a negative extent, which SVG
+ * refuses to draw, so the rect spans it the other way, over the same ground.
+ */
+function PoseRect({ pose, ...paint }: { pose: Rect } & Omit<SVGProps<SVGRectElement>, 'x' | 'y' | 'width' | 'height' | 'transform'>) {
   const cx = pose.x + pose.width / 2;
   const cy = pose.y + pose.height / 2;
-  const deg = pose.rotation * RAD_TO_DEG;
+  const width = Math.abs(pose.width), height = Math.abs(pose.height);
+  return (
+    <rect
+      {...paint}
+      x={cx - width / 2}
+      y={cy - height / 2}
+      width={width}
+      height={height}
+      transform={`rotate(${pose.rotation * RAD_TO_DEG} ${cx} ${cy})`}
+    />
+  );
+}
+
+function GhostRect({ pose, color }: { pose: Rect; color: string }) {
   return (
     <svg width={W} height={H} className="rrmd-ghost">
-      <rect
-        x={pose.x}
-        y={pose.y}
-        width={pose.width}
-        height={pose.height}
-        fill={color}
-        fillOpacity={0.18}
-        stroke={color}
-        strokeWidth={1.5}
-        strokeDasharray="4 3"
-        transform={`rotate(${deg} ${cx} ${cy})`}
-      />
+      <PoseRect pose={pose} fill={color} fillOpacity={0.18} stroke={color} strokeWidth={1.5} strokeDasharray="4 3" />
     </svg>
   );
 }
@@ -179,23 +186,16 @@ export function StackedOverlayPanel({
       <svg width={W} height={H} className="ckd-canvas rrmd-overlay-svg">
         {order.map((k) => {
           const p = poses[k];
-          const cx = p.x + p.width / 2;
-          const cy = p.y + p.height / 2;
-          const deg = p.rotation * RAD_TO_DEG;
           const isGreen = k === 'green';
           return (
-            <rect
+            <PoseRect
               key={k}
-              x={p.x}
-              y={p.y}
-              width={p.width}
-              height={p.height}
+              pose={p}
               fill={p.color}
               fillOpacity={0.5}
               stroke={isGreen ? 'white' : 'none'}
               strokeWidth={isGreen ? 1.5 : 0}
               strokeDasharray={isGreen ? '4 3' : undefined}
-              transform={`rotate(${deg} ${cx} ${cy})`}
             />
           );
         })}
@@ -211,25 +211,11 @@ export function MedianPanel({
   orange: Rect; purple: Rect; teal: Rect;
 }) {
   const m = medianPose(orange, purple, teal);
-  const cx = m.x + m.width / 2;
-  const cy = m.y + m.height / 2;
-  const deg = m.rotation * RAD_TO_DEG;
   const greenColor = INITIAL_GREEN.color;
   return (
     <div className="rrmd-panel">
       <svg width={W} height={H} className="ckd-canvas rrmd-overlay-svg">
-        <rect
-          x={m.x}
-          y={m.y}
-          width={m.width}
-          height={m.height}
-          fill={greenColor}
-          fillOpacity={0.5}
-          stroke="white"
-          strokeWidth={1.5}
-          strokeDasharray="4 3"
-          transform={`rotate(${deg} ${cx} ${cy})`}
-        />
+        <PoseRect pose={m} fill={greenColor} fillOpacity={0.5} stroke="white" strokeWidth={1.5} strokeDasharray="4 3" />
       </svg>
       <OverlayLabel title="Median(orange, purple, teal)" subtitle="recovers size and rotation, not position" />
     </div>
