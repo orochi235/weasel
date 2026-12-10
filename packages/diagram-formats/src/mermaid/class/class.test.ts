@@ -157,6 +157,12 @@ describe('writing a Mermaid class diagram', () => {
     expect(page(text).data.nodes[0]!.rows).toContainEqual({ kind: 'label', text: 'my class' });
   });
 
+  it('writes a note joined to a class by a connector from the class as that class\'s note', () => {
+    const data = { nodes: [{ id: 'A' }, { id: 'n', outline: 'note' as const, lines: ['hi'] }], edges: [{ from: 'A', to: 'n' }] };
+    const text = writeClassDiagram({ pages: [{ kind: 'graph', id: 'p', width: 100, height: 100, data }] }).text;
+    expect(text).toContain('  note for A "hi"');
+  });
+
   it('writes a note whose text is in its rows', () => {
     const text = writeClassDiagram({ pages: [{ kind: 'graph', id: 'p', width: 100, height: 100, data: { nodes: [{ id: 'n', outline: 'note', rows: [{ kind: 'label', text: 'remember' }] }], edges: [] } }] }).text;
     expect(text).toContain('  note "remember"');

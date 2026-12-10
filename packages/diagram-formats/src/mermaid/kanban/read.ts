@@ -51,18 +51,22 @@ export function readKanban(text: string): ImportResult {
   };
   const mint = new IdMint(columns.flatMap((c) => [c.id, ...c.cards.map((card) => card.id)]).filter((id) => id !== undefined));
   const nodes: DataNode[] = [];
+  let tallest = 0;
   const lanes = columns.map((c, i) => {
     const lane = claim(c.id ?? mint.next(COLUMN, i + 1), c.line);
+    let height = 0;
     const members = c.cards.map((card) => {
       const id = claim(card.id ?? mint.next(CARD), card.line);
-      nodes.push({ id, rows: cardRows(decodeEntities(card.text, true), card.meta), width: CARD_WIDTH });
+      const rows = cardRows(decodeEntities(card.text, true), card.meta);
+      nodes.push({ id, rows, width: CARD_WIDTH });
+      height += rows.length * ROW + 16 + GAP;
       return id;
     });
+    tallest = Math.max(tallest, height);
     if (c.meta.length > 0) warnings.add('Mermaid kanban column metadata was dropped.');
     return { id: lane, label: decodeEntities(c.text, true), size: COLUMN_WIDTH, ...(members.length > 0 ? { members } : {}) };
   });
   const board = freshId(BOARD_ID, ids, { from: 2, bare: true });
-  const tallest = columns.reduce((most, c) => Math.max(most, c.cards.reduce((h, card) => h + (wrapped(card.text, CARD_WRAP).length + card.meta.length) * ROW + 16 + GAP, 0)), 0);
   const name = readPageName(source, warnings);
   const pool: DataContainer = {
     id: board, role: 'pool', axis: 'x', lanes, ...(name !== undefined ? { label: name } : {}),

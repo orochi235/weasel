@@ -142,6 +142,11 @@ describe('writing a Mermaid architecture diagram', () => {
     expect(page(text).data.nodes[0]!.lines).toEqual(['web', 'tier']);
     expect(warnings).toEqual([]);
   });
+
+  it('warns that the spaces indenting a service\'s line were dropped', () => {
+    const { warnings } = writeArchitecture({ pages: [{ kind: 'graph', id: 'p', width: 100, height: 100, data: { nodes: [{ id: 'a', lines: ['web', '  tier'] }], edges: [] } }] });
+    expect(warnings).toContain('Mermaid architecture titles hold no spaces at the ends of a line; they were dropped.');
+  });
 });
 
 /** `text` read, with node `from` renamed `to` in its nodes and edges. */

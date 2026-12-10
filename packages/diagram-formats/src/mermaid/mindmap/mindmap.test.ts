@@ -77,25 +77,31 @@ describe('writing a Mermaid mind map', () => {
     data: { nodes: ids.map((id) => ({ id, lines: [id.toUpperCase()] })), edges: edges.map(([from, to]) => ({ from, to })) },
   }] });
   const LOOP = 'Mermaid mind maps hold a tree; connectors that would join a shape to a second parent, or close a loop, were dropped.';
+  const IDS = 'Mermaid mind map nodes with no shape hold no id; their ids were dropped.';
+
+  it('warns that a plain node\'s own id was dropped, and not of one the reader would give it again', () => {
+    expect(writeMindmap(graph(['n1', 'n2'], [['n1', 'n2']])).warnings).toEqual([]);
+    expect(writeMindmap(graph(['n1', 'kept'], [['n1', 'kept']])).warnings).toEqual([IDS]);
+  });
 
   it('roots the tree at a shape whose only parent is itself, and warns of the self-loop', () => {
     const out = writeMindmap(graph(['b', 'a'], [['a', 'a'], ['a', 'b']]));
     expect(out.text).toBe('mindmap\n  A\n    B\n');
-    expect(out.warnings).toEqual([LOOP]);
+    expect(out.warnings).toEqual([LOOP, IDS]);
   });
 
   it('roots a page whose connectors make a loop at its first shape, and warns of the connector closing it', () => {
     const out = writeMindmap(graph(['a', 'b', 'c'], [['a', 'b'], ['b', 'c'], ['c', 'a']]));
     expect(out.text).toBe('mindmap\n  A\n    B\n      C\n');
-    expect(out.warnings).toEqual([LOOP]);
+    expect(out.warnings).toEqual([LOOP, IDS]);
     expect(writeMindmap(graph(['a'], [['a', 'a']])).text).toBe('mindmap\n  A\n');
   });
 
   it('warns of a connector joining a shape to a second parent', () => {
     const out = writeMindmap(graph(['a', 'b', 'c', 'd'], [['a', 'b'], ['a', 'c'], ['b', 'd'], ['c', 'd']]));
     expect(out.text).toBe('mindmap\n  A\n    B\n      D\n    C\n');
-    expect(out.warnings).toEqual([LOOP]);
-    expect(writeMindmap(graph(['a', 'b'], [['a', 'b']])).warnings).toEqual([]);
+    expect(out.warnings).toEqual([LOOP, IDS]);
+    expect(writeMindmap(graph(['a', 'b'], [['a', 'b']])).warnings).toEqual([IDS]);
   });
 });
 

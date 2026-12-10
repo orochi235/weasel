@@ -76,8 +76,11 @@ function resolve(p: PendingCurve, axes: readonly RadarAxis[]): RadarCurve {
     if (entries.length !== axes.length) throw lineError(FORMAT, line, `curve "${curve.id}" has ${entries.length} value(s) for ${axes.length} axes`);
     return { ...curve, values: entries.map((e) => e.value) };
   }
+  const named = new Set<string | undefined>();
   for (const e of entries) {
     if (!axes.some((a) => a.id === e.axis)) throw lineError(FORMAT, line, `curve "${curve.id}" names no axis "${e.axis}"`);
+    if (named.has(e.axis)) throw lineError(FORMAT, line, `curve "${curve.id}" has two values for axis "${e.axis}"`);
+    named.add(e.axis);
   }
   const values = axes.map((a) => {
     const e = entries.find((x) => x.axis === a.id);

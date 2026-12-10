@@ -57,15 +57,19 @@ export function labelLines(label: DotValue, self: string | undefined, graph: str
 /** A record label's fields, in order: split at each `|`, `{` and `}`, its `<port>` tags dropped, and each field trimmed,
  *  its escapes left for {@link labelLines} to read. An empty field is left out. */
 export function recordFields(text: string): string[] {
-  const fields = [''];
+  // Each field with where its last escape ends, so trimming keeps an escaped space.
+  const fields = [{ text: '', escaped: 0 }];
   for (let i = 0; i < text.length; i++) {
     const c = text[i]!;
-    if (c === '\\' && i < text.length - 1) fields[fields.length - 1] += c + text[++i]!;
-    else if (c === '|' || c === '{' || c === '}') fields.push('');
+    const field = fields[fields.length - 1]!;
+    if (c === '\\' && i < text.length - 1) {
+      field.text += c + text[++i]!;
+      field.escaped = field.text.length;
+    } else if (c === '|' || c === '{' || c === '}') fields.push({ text: '', escaped: 0 });
     else if (c === '<') while (i < text.length - 1 && text[i] !== '>') i += text[i] === '\\' ? 2 : 1;
-    else fields[fields.length - 1] += c;
+    else field.text += c;
   }
-  return fields.map((f) => f.trim()).filter((f) => f !== '');
+  return fields.map((f) => (f.text.slice(0, f.escaped) + f.text.slice(f.escaped).trimEnd()).trimStart()).filter((f) => f !== '');
 }
 
 /** `text` as a quoted DOT string: backslashes and quotes escaped, an `&` that would start an entity as `&amp;`, line

@@ -5434,3 +5434,23 @@ Calls the lanes made without a ruling:
 - 2026-12-09 (the fixer's call): applying a theme moves a connector's end markers and trim to the new theme's only
   where they still match the theme it was in, so ends a diagram type or an author set stay; no `ownLine`-style
   field records them (diagram.theme D2).
+## Audit scour fix 624 (2026-12-09): DOT, draw-style XML, and Mermaid formats
+
+- 2026-12-09 (the fixer's call): DOT export writes a page's name as the root `label`, which Graphviz draws as a title,
+  as well as the graph id, so a graph named only by its id gains a drawn title on export. A name across lines stays
+  the id alone, with a warning (diagram-formats.dot D6, b8c2adef04).
+- 2026-12-09 (the fixer's call): draw-style XML cells sharing an id read as separate cells, the later ones renamed
+  `<id>-<n>`, and a parent, source, or target naming the shared id resolves to the last such cell before the referrer,
+  else the first, as mxGraph's decoder resolves it (diagram-formats.drawXml D1, 443ea14a00).
+- 2026-12-09 (the fixer's call): Mermaid architecture export warns when it trims spaces off a title line, rather than
+  keeping them as no-break spaces, which would read back as different characters (diagram-formats.mermaid.architecture
+  D1, 393d3adf07).
+- 2026-12-09 (the fixer's call): Mermaid mind map export warns when it drops a plain node's id the reader would not
+  give again, rather than writing the node in square brackets to keep it, so a page from another kind warns on export
+  (diagram-formats.mermaid.charts D3, 1868115329).
+- 2026-12-09 (the fixer's call): a Mermaid radar curve naming one axis twice throws, naming the line
+  (diagram-formats.mermaid.charts D2, 144a5924dc).
+- 2026-12-09 (question, not fixed): `diagram-formats.dot` D1: a neato node with `pos` and no `width` is placed from a
+  top-left worked out from the default 54×36 size, and the diagram grows the box from that corner to fit its label, so
+  the node sits right of and below its `pos`. Centering it needs either the drawn size at import (a measure in
+  `readDot`, which takes none) or a center anchor on `DataNode`, a published type. Which should it be?

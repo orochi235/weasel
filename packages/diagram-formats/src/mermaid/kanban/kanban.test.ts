@@ -29,6 +29,11 @@ describe('reading a Mermaid kanban board', () => {
     expect(pool.box).toMatchObject({ x: 40, y: 40, width: 660 });
   });
 
+  it('sizes the board by a card\'s text as it reads, not as it is escaped', () => {
+    const height = (text: string) => page(`kanban\n  todo\n    a[${text}]`).data.containers![0]!.box!.height;
+    expect(height('#35;#35;#35;#35;#35;#35;#35;#35;#35;#35;')).toBe(height('##########'));
+  });
+
   it('reads a card\'s text wrapped into rows, and its metadata as field rows', () => {
     expect(card('card-1').rows).toEqual([{ kind: 'label', text: 'Write the release notes' }]);
     expect(card('render').rows).toEqual([

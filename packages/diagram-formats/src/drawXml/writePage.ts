@@ -102,7 +102,11 @@ export function writePage(page: GraphPage, index: number, theme: DiagramTheme, w
   const ids = new Set(items.map((v) => v.id));
   const parent = parentsOf(data, ids, warn);
   const children = new Map<string | undefined, Vertex[]>();
-  for (const v of items) children.set(parent.get(v.id), [...(children.get(parent.get(v.id)) ?? []), v]);
+  for (const v of items) {
+    const list = children.get(parent.get(v.id));
+    if (list === undefined) children.set(parent.get(v.id), [v]);
+    else list.push(v);
+  }
 
   const nodes = new Map(data.nodes.map((n) => [n.id, n]));
   const boxes = new Map<string, Rect>();

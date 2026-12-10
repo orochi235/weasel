@@ -53,3 +53,14 @@ describe('writing regions', () => {
     expect(regions.get('p')!.colors!.fill).toBe('#aaeeff');
   });
 });
+
+describe('writing connector labels', () => {
+  it('places a label by its share of the connector between its ports, as a draw app draws the connector', async () => {
+    const data: DiagramData = {
+      nodes: [{ id: 'a', lines: ['A'], at: { x: 0, y: 0 }, width: 100, height: 40 }, { id: 'b', lines: ['B'], at: { x: 300, y: 0 }, width: 100, height: 40 }],
+      edges: [{ id: 'e', from: 'a', to: 'b', fromPort: 'e', toPort: 'w', label: 'x', labelPlacement: { at: { near: { x: 150, y: 20 } } } }],
+    };
+    const geometry = cellsOf(written(data).text).get('e')!.getElementsByTagName('mxGeometry')[0]!;
+    expect(Number(geometry.getAttribute('x'))).toBeCloseTo(-0.5);
+  });
+});

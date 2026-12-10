@@ -107,6 +107,14 @@ describe('reading cells with no id', () => {
     expect(data.containers!.map((c) => [c.id, c.members])).toEqual([['cell-3', ['in']]]);
     expect(byText.get('anon')!.id).not.toBe('cell-3');
   });
+
+  it('keeps each of two cells sharing an id at its own place, a connector after both ending on the later', async () => {
+    const { data } = await page(`${box('a', 0, 0).replace('value="a"', 'value="first"')}${box('a', 200, 100)}${box('b', 400, 0)}${edge('e', '')}`);
+    const byText = new Map(data.nodes.map((n) => [n.lines![0], n]));
+    expect(byText.get('first')!.at).toEqual({ x: 0, y: 0 });
+    expect(byText.get('a')!.at).toEqual({ x: 200, y: 100 });
+    expect(data.edges[0]).toMatchObject({ from: byText.get('a')!.id, to: 'b' });
+  });
 });
 
 describe('reading pools', () => {

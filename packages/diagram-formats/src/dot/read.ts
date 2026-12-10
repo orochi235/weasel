@@ -107,7 +107,10 @@ function readNode(r: DotReader, id: string, attrs: Attrs): DataNode {
   if (named !== undefined && !known) r.warnings.list('DOT outlines a diagram does not have were read from the shape', named);
   const rings = numberAttr(r, attrs, 'peripheries');
   let outline: Outline | null = known ? named : outlineOf(shape, styles, rings);
-  if ((rings ?? ringsOf(shape)) !== (outline === 'doubleEllipse' ? 2 : 1)) r.warnings.list('DOT attributes a diagram does not hold were dropped', 'peripheries');
+  // Graphviz draws no outline at all for zero rings.
+  const ringCount = rings ?? ringsOf(shape);
+  const ringless = ringCount <= 0;
+  if (!ringless && ringCount !== (outline === 'doubleEllipse' ? 2 : 1)) r.warnings.list('DOT attributes a diagram does not hold were dropped', 'peripheries');
   const bare = BARE_SHAPES.has(shape.toLowerCase());
   if (outline === null) {
     if (!bare) r.warnings.list('DOT shapes read as rectangles', shape);
@@ -116,7 +119,7 @@ function readNode(r: DotReader, id: string, attrs: Attrs): DataNode {
   const point = shape.toLowerCase() === 'point';
   const drawn = nodeColors(r, attrs, point ? [...styles, 'filled'] : styles, point ? 'black' : 'lightgrey');
   // Graphviz draws a bare shape's text alone, filled only when its style says so.
-  const colors = bare && !known ? { fill: 'transparent', ...drawn, stroke: 'transparent' } : drawn;
+  const colors = bare && !known ? { fill: 'transparent', ...drawn, stroke: 'transparent' } : ringless ? { ...drawn, stroke: 'transparent' } : drawn;
   // Graphviz holds a node's size to at least 0.01in.
   let width = atLeast(numberAttr(r, attrs, 'width'), 0.01);
   let height = atLeast(numberAttr(r, attrs, 'height'), 0.01);
@@ -248,6 +251,12 @@ const isInvisible = (attrs: Attrs) => stylesOf(str(attrs, 'style')).includes('in
 
 const hasPort = (ref: DotNodeRef) => ref.port !== undefined || ref.compass !== undefined;
 
+/** `attrs` with the ends they name swapped: `tailport` as `headport`, `arrowtail` as `arrowhead`, and so on. */
+const swappedEnds = (attrs: Attrs): Attrs => new Map([...attrs].map(([k, v]) => {
+  const m = /^(arrow|l)?(tail|head)(.*)$/.exec(k);
+  return [m === null ? k : `${m[1] ?? ''}${m[2] === 'tail' ? 'head' : 'tail'}${m[3]}`, v];
+}));
+
 /** A strict graph's edges: one per pair of ends, the first, with the attributes every later statement naming the
  *  pair sets. */
 function strictEdges(edges: readonly RawEdge[], directed: boolean): RawEdge[] {
@@ -256,10 +265,11 @@ function strictEdges(edges: readonly RawEdge[], directed: boolean): RawEdge[] {
     const key = compositeKey(directed ? [e.tail.id, e.head.id] : [e.tail.id, e.head.id].sort());
     const first = kept.get(key);
     if (first === undefined) { kept.set(key, e); continue; }
-    // An undirected statement may name the pair the other way round; its ports go with the ends they name.
-    const [tail, head] = first.tail.id === e.tail.id ? [e.tail, e.head] : [e.head, e.tail];
+    // An undirected statement may name the pair the other way round; its ports and end attributes go with the ends they name.
+    const reversed = first.tail.id !== e.tail.id;
+    const [tail, head] = reversed ? [e.head, e.tail] : [e.tail, e.head];
     kept.set(key, {
-      ...first, attrs: new Map([...first.attrs, ...e.own]),
+      ...first, attrs: new Map([...first.attrs, ...(reversed ? swappedEnds(e.own) : e.own)]),
       tail: hasPort(tail) ? tail : first.tail, head: hasPort(head) ? head : first.head,
     });
   }

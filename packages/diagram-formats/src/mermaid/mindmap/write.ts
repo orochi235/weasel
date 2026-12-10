@@ -50,6 +50,7 @@ export function writeMindmap(doc: DiagramDocument, opts?: WriteOptions): ExportR
     if (node.outline !== undefined && brackets === undefined) warnings.add('Mermaid mind maps have five shapes; others were written plain.');
     const own = /^[\w-]+$/.test(node.id) && !ACC_WORDS.includes(node.id) ? node.id : ids.get(node.id)!;
     const id = own === generated[k] ? '' : own;
+    if (brackets === undefined && id !== '') warnings.add('Mermaid mind map nodes with no shape hold no id; their ids were dropped.');
     const plain = readsAsStatement(text) && !text.startsWith(':::') ? text : `"${text}"`;
     lines.push(`${'  '.repeat(depth + 1)}${brackets === undefined ? plain : `${id}${brackets[0]}${text}${brackets[1]}`}`);
   });

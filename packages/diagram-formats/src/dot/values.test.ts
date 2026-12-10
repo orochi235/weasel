@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hexColor } from '../graphWrite';
-import { dotColor, labelLines, quoteLabel } from './values';
+import { dotColor, labelLines, quoteLabel, recordFields } from './values';
 
 describe('DOT values', () => {
   it('writes CSS colors DOT cannot read as hex', () => {
@@ -72,5 +72,10 @@ describe('DOT values', () => {
 
   it('breaks a plain label\'s line at a raw line break, as at \\n', () => {
     expect(labelLines({ value: 'first\nsecond\r\nthird\n' }, undefined, '')).toEqual(['first', 'second', 'third']);
+  });
+
+  it('keeps an escaped space at the end of a record field, trimming only raw spaces', () => {
+    expect(recordFields('a\\  | b |\\ c ')).toEqual(['a\\ ', 'b', '\\ c']);
+    expect(labelLines({ value: recordFields('a\\ |b')[0]! }, undefined, '')).toEqual(['a ']);
   });
 });
