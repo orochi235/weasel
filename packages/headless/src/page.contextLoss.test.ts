@@ -62,13 +62,13 @@ describe('headless page, context loss', () => {
     expect(sessions[1]!.renders).toBe(1);
   });
 
-  it('fails the render its context is lost during, and opens a new session for the next', async () => {
+  it('draws a render its context is lost during again, on a new session', async () => {
     serveHeadlessPage();
     await root[PAGE_GLOBAL]!.render(request());
     sessions[0]!.loseNext = true;
-    await expect(root[PAGE_GLOBAL]!.render(request())).rejects.toThrow(/context is lost/);
-    expect(sessions).toHaveLength(2);
     await expect(root[PAGE_GLOBAL]!.render(request())).resolves.toMatchObject({ width: 1, height: 1 });
+    expect(sessions).toHaveLength(2);
+    expect(sessions[0]!.disposed).toBe(true);
     expect(sessions[1]!.renders).toBe(1);
   });
 
@@ -95,10 +95,23 @@ describe('headless page, context loss', () => {
     expect(root[PAGE_GLOBAL]!.usable()).toBe(false);
   });
 
-  it('stays usable when it never had a context to lose', async () => {
+  it('reports itself usable again once the session a refused probe opened draws', async () => {
+    serveHeadlessPage();
+    await root[PAGE_GLOBAL]!.render(request());
+    sessions[0]!.lost = true;
+    vi.mocked(HTMLCanvasElement.prototype.getContext)
+      .mockImplementationOnce(() => ({ isContextLost: () => true }) as never)
+      .mockImplementationOnce(() => null);
+    await expect(root[PAGE_GLOBAL]!.render(request())).resolves.toMatchObject({ width: 1, height: 1 });
+    expect(sessions).toHaveLength(2);
+    expect(root[PAGE_GLOBAL]!.usable()).toBe(true);
+  });
+
+  it('reports itself unusable when its first session gets no context', async () => {
     vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(null);
     serveHeadlessPage();
-    await expect(root[PAGE_GLOBAL]!.render(request())).rejects.toThrow(/unavailable/);
     expect(root[PAGE_GLOBAL]!.usable()).toBe(true);
+    await expect(root[PAGE_GLOBAL]!.render(request())).rejects.toThrow(/unavailable/);
+    expect(root[PAGE_GLOBAL]!.usable()).toBe(false);
   });
 });

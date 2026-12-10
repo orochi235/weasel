@@ -5635,3 +5635,13 @@ Calls the lanes made without a ruling:
   `null` drawing every layer flat (minimap.view D8, 242d89da8f).
 - 2026-12-10 (the fixer's call): `<SceneViewCanvas>` gains optional `input` (D5, 25dedafdcb) and `camera` (D8) props,
   core `minor` changesets.
+## Audit scour fix 743 (2026-12-10): headless
+
+- 2026-12-10 (the fixer's call): headless's host gives up a render its page has not finished in 120 seconds,
+  closing the page so the next render opens another, as one waiting on a load that never ends would otherwise
+  hold every later render. The wait is fixed; whether `NodeRasterHostOptions` should take it is unsettled
+  (headless D11).
+- 2026-12-10 (the fixer's call): headless's page reports itself unusable whenever its session gets no WebGL2
+  context, its first one included, so the host opens another page for the next render rather than failing every
+  render on the same one. On a machine with no WebGL2 at all, each render now opens a page, and in a browser the
+  host launched, a browser, before failing (headless D7).

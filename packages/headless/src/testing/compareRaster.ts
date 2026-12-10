@@ -15,9 +15,10 @@ export function difference(
   a: { width: number; height: number; data: ArrayLike<number> },
   b: RasterImage,
 ): { pixels: number; maxStep: number } {
-  if (a.width !== b.width || a.height !== b.height || a.data.length !== b.data.length) {
+  const bytes = a.width * a.height * 4;
+  if (a.width !== b.width || a.height !== b.height || a.data.length !== bytes || b.data.length !== bytes) {
     throw new Error(
-      `difference: a ${a.width} × ${a.height} raster of ${a.data.length} bytes against a ${b.width} × ${b.height} one of ${b.data.length}`,
+      `difference: a ${a.width} × ${a.height} raster of ${a.data.length} bytes against a ${b.width} × ${b.height} one of ${b.data.length}, where ${a.width} × ${a.height} holds ${bytes}`,
     );
   }
   let pixels = 0;

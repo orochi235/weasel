@@ -49,29 +49,41 @@ export function serveHeadlessPage(options: HeadlessPageOptions = {}): void {
   };
   const lost = (): boolean => (canvas?.getContext('webgl2') as WebGL2RenderingContext | null)?.isContextLost() === true;
   let session = openSession();
-  let replaced = false;
+  /** A probe found no context for the session opened in place of a lost one. */
   let refused = false;
-  const replaceIfLost = (): void => {
-    if (!lost()) return;
+  /** Replace the session if its context is lost, saying whether it was. */
+  const replaceIfLost = (): boolean => {
+    if (!lost()) return false;
     session.dispose();
     session = openSession();
-    replaced = true;
     refused = !probeContext();
+    return true;
   };
-  // Chromium can refuse a page WebGL after its contexts are lost; only another page, or browser, renders again.
-  const usable = (): boolean => !(replaced && (refused || (canvas !== null && canvas.getContext('webgl2') === null)));
+  // Chromium can refuse a page WebGL, at first or after its contexts are lost; only another page, or browser, renders again.
+  const usable = (): boolean => !(refused || (canvas !== null && canvas.getContext('webgl2') === null));
+
+  /** Draw on the session, and once more on the one opened in its place when its context is lost during the draw. */
+  function draw(args: ReturnType<typeof pageRenderArgs>['args']): RasterImage {
+    try {
+      return session.render(args);
+    } catch (err) {
+      if (!replaceIfLost() || !usable()) throw err;
+    }
+    try {
+      return session.render(args);
+    } catch (err) {
+      replaceIfLost();
+      throw err;
+    }
+  }
 
   async function render(sent: PageRequest): Promise<PageResult> {
     const { args, format } = pageRenderArgs(sent, sceneOptions);
     await warmRender({ render: args });
     replaceIfLost();
-    let image: RasterImage;
-    try {
-      image = session.render(args);
-    } catch (err) {
-      replaceIfLost();
-      throw err;
-    }
+    const image = draw(args);
+    // The session drew, so it has a context, whatever a probe found when it opened.
+    refused = false;
     if (format === 'png') {
       const blob = await rasterToPng(image);
       return { width: image.width, height: image.height, base64: toBase64(new Uint8Array(await blob.arrayBuffer()), `a ${image.width} × ${image.height} PNG`) };

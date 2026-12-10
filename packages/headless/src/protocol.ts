@@ -45,7 +45,7 @@ export interface PageResult {
 
 export interface PageApi {
   render(req: PageRequest): Promise<PageResult>;
-  /** Whether the page can still render: `false` once a session opened for a lost context got no context. */
+  /** Whether the page can still render: `false` once its session gets no WebGL2 context. */
   usable(): boolean;
 }
 

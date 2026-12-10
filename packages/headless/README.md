@@ -12,11 +12,11 @@ scene-graph engine for React. See the
 
 ```sh
 npm install @weasel-js/headless
-npx playwright install chromium
+npx playwright-core install chromium
 ```
 
-The second line downloads the Chromium the host launches. `playwright-core` comes with this
-package; the browser does not.
+The second line downloads the Chromium the host launches, the revision its own `playwright-core`
+expects. `playwright-core` comes with this package; the browser does not.
 
 ## Usage
 
@@ -52,9 +52,12 @@ launched yourself; the host then closes only its own page.
 
 The scene and the arguments go as JSON. What `renderSceneToPixels` takes as code stays
 behind: `drawOne`, `resolveImage`, `alphaFor`, `colorOverrides` and `trimOverrides`. Nodes draw through the
-painters registered in the page, which by default are core's built-ins. A path's typed arrays
-are tagged on the way over (`tagTypedArrays` from `@weasel-js/geom`), so a snapshot saved that way
-passes as it is.
+painters registered in the page, which by default are core's built-ins. The scene crosses in
+core's snapshot codec (`encodeSnapshot` from `@weasel-js/core/json`). A live scene, and a
+`toJSON()` snapshot holding a typed array, are encoded as they are. Any other snapshot is read as
+already encoded, as a saved file holds it, so plain numbers under a `coords` or `commands` key
+arrive as a path's typed arrays. Pass the live scene, or `encodeSnapshot` the snapshot yourself,
+when its data holds plain numbers under those keys.
 
 The default page registers no fonts, so text draws nothing, and it reads each scene back with
 no scene options: only the kit's own node functions, under the rigid composition. Whatever else a
