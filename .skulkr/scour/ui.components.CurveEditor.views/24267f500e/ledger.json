@@ -534,5 +534,17 @@
   ]
  },
  "lines": 1167,
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "3fadef08e53e3e76a0da713630f5dd0a203f3cf7",
+   "changed": true
+  }
+ ],
+ "reviewAt": "3fadef08e53e3e76a0da713630f5dd0a203f3cf7",
  "firstArea": "ui.components.CurveEditor_1"
 }
