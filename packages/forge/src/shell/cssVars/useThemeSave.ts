@@ -150,8 +150,9 @@ export function useThemeSave({ globals, themeApi, scales, overrides, history }: 
       });
       const base = unsavedOf(before);
       const now = unsavedOf(history.current());
-      history.reset(base);
-      if (!deepEqual(base, now)) history.commit(now, 'save');
+      // Straight to `now`: going by `base` would clear an in-flight edit from the frame, then put it back.
+      if (deepEqual(base, now)) history.reset(now);
+      else history.reset(now, base);
       setNotice({ outcome: 'saved', text: `Saved to ${FILE}.` });
     } catch (e) {
       setNotice({ outcome: 'error', text: failure(stage, e) });

@@ -41,8 +41,11 @@ export interface VarsHistory {
   step(to: 'undo' | 'redo'): void;
   canUndo: boolean;
   canRedo: boolean;
-  /** Put `next` in force and forget every step: nothing before it can be gone back to. */
-  reset(next: VarsState): void;
+  /**
+   * Put `next` in force and forget every step: nothing before it can be gone back to, but `back`, kept as the one step
+   * back from `next` without ever being put in force.
+   */
+  reset(next: VarsState, back?: VarsState): void;
 }
 
 /**
@@ -128,11 +131,16 @@ export function useVarsHistory(state: VarsState, apply: (from: VarsState, to: Va
     },
     canUndo: history.canUndo(),
     canRedo: history.canRedo(),
-    reset(next) {
+    reset(next, back) {
       previews.take();
-      emit(next);
       history.clear();
-      store(null);
+      if (back === undefined) {
+        emit(next);
+        store(null);
+        return;
+      }
+      history.applyOps([swap(back, next)], 'edit vars');
+      keep();
     },
   };
   const latestOwn = useLatest(own);
@@ -159,7 +167,7 @@ export function useVarsHistory(state: VarsState, apply: (from: VarsState, to: Va
     step: (to) => acting().step(to),
     canUndo: own.canUndo,
     canRedo: own.canRedo,
-    reset: (next) => acting().reset(next),
+    reset: (next, back) => acting().reset(next, back),
   };
 }
 

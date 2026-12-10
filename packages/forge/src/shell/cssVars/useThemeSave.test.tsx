@@ -126,9 +126,6 @@ describe('useThemeSave', () => {
       reset: vi.fn((next: VarsState) => {
         now = next;
       }),
-      commit: vi.fn((next: VarsState) => {
-        now = next;
-      }),
     };
     const { api } = store(() => {
       now = { overrides: { ...now.overrides, '--wzl-gray-100': '#abcdef' }, scales: {} };
@@ -136,8 +133,10 @@ describe('useThemeSave', () => {
     });
     const { save } = mount(api, { '--wzl-gray-50': '#123456' }, history);
     await save();
-    expect(history.reset).toHaveBeenCalledWith({ overrides: {}, scales: {} });
-    expect(history.commit).toHaveBeenCalledWith({ overrides: { '--wzl-gray-100': '#abcdef' }, scales: {} }, 'save');
+    expect(history.reset).toHaveBeenCalledWith(
+      { overrides: { '--wzl-gray-100': '#abcdef' }, scales: {} },
+      { overrides: {}, scales: {} },
+    );
     expect(now).toEqual({ overrides: { '--wzl-gray-100': '#abcdef' }, scales: {} });
   });
 });
