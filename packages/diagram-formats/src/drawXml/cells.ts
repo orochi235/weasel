@@ -90,7 +90,10 @@ function referrer(found: readonly [Element, Element][], ids: readonly string[]):
   const holders = new Map<string, number[]>();
   found.forEach(([outer, cell], i) => {
     const own = idAttr(outer, cell);
-    if (own !== null) holders.set(own, [...(holders.get(own) ?? []), i]);
+    if (own === null) return;
+    const list = holders.get(own);
+    if (list === undefined) holders.set(own, [i]);
+    else list.push(i);
   });
   return (ref, at) => {
     const list = ref === null ? undefined : holders.get(ref);

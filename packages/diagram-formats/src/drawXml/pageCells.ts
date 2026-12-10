@@ -85,7 +85,9 @@ export function pageCells(model: Element): PageCells {
   const children = new Map<string, RawCell[]>();
   for (const cell of cells) {
     if (!cell.vertex || cell.parent === null) continue;
-    children.set(cell.parent, [...(children.get(cell.parent) ?? []), cell]);
+    const list = children.get(cell.parent);
+    if (list === undefined) children.set(cell.parent, [cell]);
+    else list.push(cell);
   }
   const childrenOf = (id: string): readonly RawCell[] => children.get(id) ?? [];
   const kinds = new Map<RawCell, CellKind>();
