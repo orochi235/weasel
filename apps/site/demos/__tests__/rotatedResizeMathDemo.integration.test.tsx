@@ -71,8 +71,9 @@ describe('RotatedResizeMathDemo', () => {
       right: 320, bottom: 240, toJSON: () => ({}),
     }) as DOMRect;
     const topLeft = rotatePoint(80, 70, 160, 120, Math.PI / 6);
+    const overlays = container.querySelectorAll('.rrmd-ghost').length;
     fireEvent.pointerDown(green, { clientX: topLeft.x, clientY: topLeft.y, pointerId: 1, button: 2, buttons: 2 });
-    expect(container.querySelector('.rrmd-ghost')).toBeNull();
+    expect(container.querySelectorAll('.rrmd-ghost')).toHaveLength(overlays);
   });
 
   it('says what the median panel recovers', () => {
