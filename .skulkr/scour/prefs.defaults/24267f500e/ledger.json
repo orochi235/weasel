@@ -74,6 +74,28 @@
    "at": "2026-12-03T05:12:23.186Z",
    "matcher": "claude-opus-5-5",
    "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 1.2727336,
+   "minutes": 2.3760833333333333,
+   "at": "2026-12-03T21:22:41.566Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 1.3230094000000001,
+   "minutes": 4.318016666666667,
+   "at": "2026-12-03T21:27:01.268Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
   }
  ],
  "defects": [
@@ -83,11 +105,19 @@
    "where": "packages/prefs/src/migrate.ts:111",
    "severity": "medium",
    "scenario": "Target version 1; old key stamped 0 and its replacement key stamped 1; a migration renames old to replacement; the stale old value replaces the current one",
-   "size": "line",
+   "size": "function",
    "cause": "final write skips current-record check",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "claude": [
+     6,
+     7
+    ]
+   },
    "carried": {
     "area": "prefs",
     "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
@@ -95,7 +125,8 @@
     "sightings": [
      1
     ]
-   }
+   },
+   "firstOccasion": 6
   },
   {
    "id": "D2",
@@ -133,12 +164,14 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    5
+    5,
+    6
    ],
    "sources": {
     "claude": [
      1,
-     5
+     5,
+     6
     ]
    }
   },
@@ -305,11 +338,13 @@
    "confidence": "likely",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    7
    ],
    "sources": {
     "claude": [
-     5
+     5,
+     7
     ]
    }
   },
@@ -329,6 +364,47 @@
    "sources": {
     "claude": [
      5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "blendPref blends members with no weight at equal weight, where its doc says such a set reads the default",
+   "where": "packages/prefs/src/blend.ts:62 (blendPref)",
+   "severity": "low",
+   "scenario": "`blendPref(numberLeaf{default: 5}, [{value: 1, weight: 0}, {value: 3, weight: 0}])`: the doc says \"the leaf's default where none weighs anything\" (5). `foldWeights` turns every weight into 1 and the result is 2. A one-member list with weight 0 returns that member's value, not the default either. The only case that returns the default is an empty list. The doc and `foldWeights`' own comment (\"all at equal weight\") say opposite things.",
+   "fix": [
+    "packages/prefs/src/blend.ts"
+   ],
+   "size": "line",
+   "cause": "doc out of step with foldWeights",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Releasing a bridge's attributes removes a host attribute that existed before any bridge claimed it",
+   "where": "packages/prefs/src/hostAttributes.ts:12 (show), :35 (releaseAttributes)",
+   "severity": "low",
+   "scenario": "a page stamps `<html data-wzl-kit-mode=\"dark\">` at build time (`createDefaultsSource` + `prefsCssAttributes`, the build-time use `defaultsSource.ts` names). `<KitSettingsFromPrefs css>` mounts, claims the name, and on unmount (or `css` flipped to false) `show` calls `host.removeAttribute`, so the prebuilt `:where(:root[data-wzl-kit-mode='dark'])` block stops matching. A name present before the first claim should be restored to its original value when the last owner lets go, not deleted.",
+   "size": "function",
+   "cause": "no record of the pre-claim attribute value",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "claude": [
+     7
     ]
    }
   }
@@ -352,5 +428,16 @@
   ]
  },
  "lines": 1552,
+ "spotFixes": [
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "a48d13a9e4df73f0123f7bd930c16d56cbe9f6b3"
+  }
+ ],
+ "reviewAt": "a48d13a9e4df73f0123f7bd930c16d56cbe9f6b3",
  "firstArea": "prefs_1"
 }
