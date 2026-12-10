@@ -75,7 +75,7 @@ export interface TdReflection {
   name: string;
   variant?: string;
   kind: number;
-  flags?: { isOptional?: boolean; isReadonly?: boolean; isRest?: boolean; isAbstract?: boolean };
+  flags?: { isOptional?: boolean; isReadonly?: boolean; isRest?: boolean; isAbstract?: boolean; isConst?: boolean };
   comment?: TdComment;
   sources?: { fileName: string }[];
   children?: TdReflection[];
@@ -89,6 +89,8 @@ export interface TdReflection {
   type?: TdType;
   /** A type parameter's default. */
   default?: TdType;
+  /** A type parameter's `in`, `out` or `in out`. */
+  varianceModifier?: 'in' | 'out' | 'in out';
   /** A parameter's default, as source writes it. */
   defaultValue?: string;
   inheritedFrom?: TdType;

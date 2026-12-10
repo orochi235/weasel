@@ -153,8 +153,10 @@ function signatureParts(signature: TdReflection, arrow: string, abstract = false
 /** A call or construct signature, arrow style. */
 export const signatureText = (signature: TdReflection): string => signatureParts(signature, ' => ');
 
-const typeParameterText = (t: TdReflection): string =>
-  `${t.name}${t.type ? ` extends ${typeText(t.type)}` : ''}${t.default ? ` = ${typeText(t.default)}` : ''}`;
+const typeParameterText = (t: TdReflection): string => {
+  const modifiers = `${t.flags?.isConst ? 'const ' : ''}${t.varianceModifier ? `${t.varianceModifier} ` : ''}`;
+  return `${modifiers}${t.name}${t.type ? ` extends ${typeText(t.type)}` : ''}${t.default ? ` = ${typeText(t.default)}` : ''}`;
+};
 
 /** How a comment's `{@link}` targets become hrefs. */
 export interface Linker {

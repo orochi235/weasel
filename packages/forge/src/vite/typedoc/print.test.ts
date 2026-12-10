@@ -29,6 +29,13 @@ describe('a signature', () => {
   const signature = (...parameters: TdReflection[]): string =>
     signatureText({ id: 1, name: 'reset', kind: 4096, parameters, type: { type: 'intrinsic', name: 'void' } });
 
+  it("keeps a type parameter's const and variance", () => {
+    const of = (more: Partial<TdReflection>) =>
+      signatureText({ id: 1, name: 'set', kind: 4096, typeParameters: [{ id: 2, name: 'T', kind: Kind.TypeParameter, ...more }], type: { type: 'intrinsic', name: 'void' } });
+    expect(of({ flags: { isConst: true }, type: { type: 'intrinsic', name: 'string' } })).toBe('<const T extends string>() => void');
+    expect(of({ varianceModifier: 'in out' })).toBe('<in out T>() => void');
+  });
+
   it('marks a parameter with a default optional, unless a required one follows it', () => {
     expect(signature(parameter('mode', { defaultValue: "'soft'" }))).toBe('(mode?: string) => void');
     expect(signature(parameter('mode', { defaultValue: "'soft'" }), parameter('id'))).toBe('(mode: string, id: string) => void');
