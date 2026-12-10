@@ -142,19 +142,21 @@ function makeActions(get: () => Board, set: (b: Board) => void): Action[] {
           const selected = b.selected.includes(hit.id) ? b.selected : [hit.id];
           const origins = new Map(b.boxes.filter((box) => selected.includes(box.id)).map((box) => [box.id, box]));
           set({ ...b, selected });
+          const moveBy = (d: { x: number; y: number }) => {
+            const cur = get();
+            set({
+              ...cur,
+              boxes: cur.boxes.map((box) => {
+                const o = origins.get(box.id);
+                return o ? { ...box, x: o.x + d.x, y: o.y + d.y } : box;
+              }),
+            });
+          };
+          // The release lands where the pointer let go, which can differ from the last move sample.
           return {
             kind: 'move',
-            onMove: (c) => {
-              const d = c.drag?.delta ?? { x: 0, y: 0 };
-              const cur = get();
-              set({
-                ...cur,
-                boxes: cur.boxes.map((box) => {
-                  const o = origins.get(box.id);
-                  return o ? { ...box, x: o.x + d.x, y: o.y + d.y } : box;
-                }),
-              });
-            },
+            onMove: (c) => moveBy(c.drag?.delta ?? { x: 0, y: 0 }),
+            onEnd: (c, reason) => moveBy(reason === 'cancel' ? { x: 0, y: 0 } : c.drag?.delta ?? { x: 0, y: 0 }),
           };
         },
       },
@@ -178,10 +180,11 @@ function makeActions(get: () => Board, set: (b: Board) => void): Action[] {
               const cur = c.drag?.current ?? c.world;
               set({ ...get(), marquee: { x0: x, y0: y, x1: cur.x, y1: cur.y } });
             },
-            onEnd: (_c, reason) => {
+            onEnd: (c, reason) => {
               const b = get();
-              if (!b.marquee || reason === 'cancel') return set({ ...b, marquee: null });
-              const r = normalize(b.marquee);
+              if (reason === 'cancel') return set({ ...b, marquee: null });
+              const end = c.drag?.current ?? c.world;
+              const r = normalize({ x0: x, y0: y, x1: end.x, y1: end.y });
               const hits = b.boxes
                 .filter((box) => box.x < r.x1 && box.x + SIZE > r.x0 && box.y < r.y1 && box.y + SIZE > r.y0)
                 .map((box) => box.id);
@@ -200,12 +203,13 @@ function makeActions(get: () => Board, set: (b: Board) => void): Action[] {
         timing: 'ongoing',
         start: () => {
           const from = get().pan;
+          const panBy = (d: { x: number; y: number } | undefined) => {
+            if (d) set({ ...get(), pan: { x: from.x + d.x, y: from.y + d.y } });
+          };
           return {
             kind: 'pan',
-            onMove: (c) => {
-              const d = c.drag?.screenDelta;
-              if (d) set({ ...get(), pan: { x: from.x + d.x, y: from.y + d.y } });
-            },
+            onMove: (c) => panBy(c.drag?.screenDelta),
+            onEnd: (c, reason) => panBy(reason === 'cancel' ? { x: 0, y: 0 } : c.drag?.screenDelta),
           };
         },
       },
