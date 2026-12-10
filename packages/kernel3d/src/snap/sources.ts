@@ -176,8 +176,9 @@ export function groundGridSource(opts: GroundGridSourceOptions): SnapSource<Vec3
     // Past a safe index, lines a step apart are one number or none finite, so the grid offers none there,
     // as guides' grid lists none.
     if (!Number.isSafeInteger(k)) return [];
+    // Each line is its own index times the pitch, so one line has one coordinate from either side.
     const near = k * opts.step;
-    return [near, near + (c >= near ? opts.step : -opts.step)];
+    return [near, (c >= near ? k + 1 : k - 1) * opts.step];
   };
   return {
     id: 'ground-grid',

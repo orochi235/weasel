@@ -81,6 +81,13 @@ describe('groundGridSource', () => {
     expect([...groundGridSource({ step: 1, world: { ...GROUND, up: { x: 0, y: 0, z: 1 } } }).collect(zUp)]).toHaveLength(4);
   });
 
+  it('gives a grid line the same coordinate whichever side a probe approaches it from', () => {
+    const xsAt = (x: number): number[] => [...groundGridSource({ world: GROUND, step: 0.1 }).collect({
+      ...q, probes: [{ ...probe, at: { x, y: 0, z: 0 } }],
+    })].map((c) => c.locus.at.x);
+    expect(xsAt(0.26)).toContain(xsAt(0.21)[0]);
+  });
+
   it('offers nothing for a step that is zero, negative or not finite', () => {
     for (const step of [0, -1, NaN, Infinity]) {
       expect([...groundGridSource({ world: GROUND, step }).collect(q)]).toEqual([]);
