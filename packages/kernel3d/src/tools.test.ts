@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { toolGaps, type ActionDeps, type ImmediateInvoker, type InvocationCtx, type OngoingInvoker } from '@weasel-js/core';
 import { createCamera, type Camera3d } from './camera';
 import type { Camera3dDep } from './cameraDep';
-import { cameraDollyAction, cameraHomeAction, cameraOrbitAction, cameraPanAction, cameraPinchDollyAction, useOrbitTool } from './tools';
+import { ORBIT_RATE, cameraDollyAction, cameraHomeAction, cameraOrbitAction, cameraPanAction, cameraPinchDollyAction, useOrbitTool } from './tools';
 import { KERNEL3D_TOOLS, useKernel3dTools } from './toolSets';
 
 describe('useOrbitTool', () => {
@@ -109,6 +109,19 @@ describe('camera.pan', () => {
     handle.onMove?.(drag(10));
     expect(camera().target.x).toBeCloseTo(twenty / 2);
     expect(camera().distance).toBe(10);
+  });
+});
+
+describe('camera.orbit', () => {
+  it('turns to where the pointer was released, when no move delivered it', () => {
+    const { deps, camera } = depsFor({ distance: 10 });
+    const handle = (cameraOrbitAction.invoker as OngoingInvoker).start(ctxOf(deps), undefined);
+    const drag = (dx: number) => ctxOf(deps, {
+      drag: { start: { x: 0, y: 0 }, current: { x: dx, y: 0 }, delta: { x: dx, y: 0 }, screenDelta: { x: dx, y: 0 } },
+    } as Partial<InvocationCtx>);
+    handle.onMove?.(drag(20));
+    handle.onEnd?.(drag(35), 'commit');
+    expect(camera().yaw).toBeCloseTo(-35 * ORBIT_RATE);
   });
 });
 

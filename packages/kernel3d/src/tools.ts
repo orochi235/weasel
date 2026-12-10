@@ -89,11 +89,19 @@ function dragCamera(
 ) {
   if (!ctx.deps.camera3d) return {};
   const apply = cameraStepper(ctx.deps.camera3d, { x: 0, y: 0 }, (a, b) => ({ x: a.x - b.x, y: a.y - b.y }), step);
+  let last: { x: number; y: number } | undefined;
   return {
     kind,
     onMove(move: InvocationCtx) {
       const delta = screenDelta(move);
-      if (delta) apply(delta);
+      if (!delta) return;
+      last = delta;
+      apply(delta);
+    },
+    // A release can carry movement no move event delivered.
+    onEnd(end: InvocationCtx, reason: 'commit' | 'cancel') {
+      const delta = screenDelta(end);
+      if (reason === 'commit' && delta && !(last && delta.x === last.x && delta.y === last.y)) apply(delta);
     },
   };
 }
