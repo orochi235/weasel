@@ -1,0 +1,110 @@
+{
+ "area": "diagram.sequence.authoring",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/diagram/src/sequence/actions.ts",
+  "packages/diagram/src/sequence/author.ts",
+  "packages/diagram/src/sequence/authorActions.ts",
+  "packages/diagram/src/sequence/authorDrags.ts",
+  "packages/diagram/src/sequence/authorParams.ts",
+  "packages/diagram/src/sequence/authorPlace.ts",
+  "packages/diagram/src/sequence/authorSteps.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.14024399999999998,
+   "minutes": 0.11911666666666666,
+   "at": "2026-12-05T02:57:04.639Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Adding a box that regroups participants leaves a surviving box with non-contiguous members, so its span straddles the new box's columns",
+   "where": "packages/diagram/src/sequence/author.ts:103",
+   "severity": "medium",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "diagram.sequence",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1,
+   "scenario": "A, B, C in one box; add a second box around B alone; first box keeps A and C, its drawn extent still covers B and overlaps the new box",
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "Inserting a fragment checks only the outer fragment ID, so nested descendants can reuse existing IDs",
+   "where": "packages/diagram/src/sequence/authorSteps.ts:54",
+   "severity": "medium",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.sequence",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Adding a fragment section at index 0 inserts it at index 1 because the index is clamped to a minimum of one, contrary to its documented contract",
+   "where": "packages/diagram/src/sequence/authorSteps.ts:207",
+   "severity": "low",
+   "scenario": "alt fragment, insert section at index 0; the existing first section stays first and the new one lands at index 1",
+   "size": "line",
+   "cause": "index clamped to min 1",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "diagram.sequence",
+ "carried": {
+  "area": "diagram.sequence",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1629684,
+    "minutes": 0.15948333333333334,
+    "at": "2026-11-25T21:16:48.591Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 954,
+ "firstArea": "diagram.sequence_1"
+}

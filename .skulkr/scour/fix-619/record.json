@@ -1,0 +1,109 @@
+{
+ "run": 619,
+ "area": "diagram.sequence.authoring",
+ "commit": "0c85b066ed1a492797ac1a4b939960a594bcf097",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 3,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T04:45:30.402Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "0c85b066ed1a492797ac1a4b939960a594bcf097",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/sequence/authorSteps.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/sequence/authorSteps.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/sequence/author.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 57568e4c46 (guided)",
+     "sha": "57568e4c46"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 89f45e2e0b (guided)",
+     "sha": "89f45e2e0b"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed a882c3fdf3 (guided)",
+     "sha": "a882c3fdf3"
+    }
+   ],
+   "commits": 13,
+   "branch": "scour617-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 32,
+    "testFiles": {
+     "failed": 0,
+     "passed": 370,
+     "total": 370
+    },
+    "gui": true,
+    "tip": "fb52c208ec14c94710f1aaaf6edee391e21ce585"
+   },
+   "repairs": 0,
+   "costUsd": 1.282478307692308,
+   "minutes": 10.839733333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 617,
+   "area": "diagram.offPage"
+  },
+  {
+   "run": 618,
+   "area": "diagram.routing"
+  },
+  {
+   "run": 619,
+   "area": "diagram.sequence.authoring"
+  },
+  {
+   "run": 620,
+   "area": "diagram.sequence.layout"
+  },
+  {
+   "run": 621,
+   "area": "diagram.sequence.tools"
+  },
+  {
+   "run": 622,
+   "area": "diagram.theme"
+  },
+  {
+   "run": 623,
+   "area": "diagram.waypoints"
+  }
+ ]
+}
