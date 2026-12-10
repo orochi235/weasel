@@ -79,8 +79,10 @@ export function createEdgeEnds<TPose>(participants: ParticipantSource<TPose>, op
   const deriveFor = (derivePath: unknown): ReturnType<typeof edgeRouter<TPose>> => {
     const pathOpts = edgeRouteOptionsOf<TPose>(derivePath);
     if (pathOpts === null) return derive;
-    let routed = derives.get(pathOpts);
-    if (routed === undefined) derives.set(pathOpts, (routed = edgeRouter<TPose>({ ...pathOpts, ...own })));
+    const known = derives.get(pathOpts);
+    if (known !== undefined) return known;
+    const routed = edgeRouter<TPose>({ ...pathOpts, ...own });
+    derives.set(pathOpts, routed);
     return routed;
   };
   return function endsOf(edgeId: string): EdgeEnds<TPose> | null {

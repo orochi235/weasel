@@ -28,7 +28,8 @@ export function entryMemo<T>(): (keys: readonly unknown[], build: () => T) => { 
     }
     for (const at of path) at.held++;
     const leaf = path[path.length - 1]!;
-    const value = (leaf.value ??= build());
+    const value = leaf.value ?? build();
+    leaf.value = value;
     let released = false;
     const release = (): void => {
       if (released) return;

@@ -185,7 +185,12 @@ function unit(x: number, y: number): Vec2 {
 
 function stubsPath(stubs: readonly (readonly Vec2[])[]): Path {
   const b = new PathBuilder();
-  for (const run of stubs) run.forEach((p, i) => (i === 0 ? b.moveTo(p.x, p.y) : b.lineTo(p.x, p.y)));
+  for (const run of stubs) {
+    run.forEach((p, i) => {
+      if (i === 0) b.moveTo(p.x, p.y);
+      else b.lineTo(p.x, p.y);
+    });
+  }
   return b.build();
 }
 

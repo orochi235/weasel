@@ -160,12 +160,12 @@ export function createPass(pipeline: EffectPipeline, opts: RunPipelineOptions): 
  *  that has one, and of a `many` input, the first wire's value. */
 function passThrough(stage: EffectStage, inputs: Readonly<Record<string, unknown>>): Record<string, unknown> {
   const out = new Map<string, unknown>();
-  const valueOf = (input: EffectPort): unknown => {
+  const inputValue = (input: EffectPort): unknown => {
     const value = getOwn(inputs, input.id);
     return input.many === true ? (value as readonly unknown[] | undefined)?.[0] : value;
   };
   for (const port of stage.outputs ?? []) {
-    const value = (stage.inputs ?? []).filter((i) => i.type === port.type).map(valueOf).find((v) => v !== undefined);
+    const value = (stage.inputs ?? []).filter((i) => i.type === port.type).map(inputValue).find((v) => v !== undefined);
     if (value !== undefined) out.set(port.id, value);
   }
   return Object.fromEntries(out);
