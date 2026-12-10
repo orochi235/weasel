@@ -1,0 +1,150 @@
+{
+ "run": 655,
+ "area": "apps.site.demos_4",
+ "commit": "3c66ee9041718103bd019e2ac187e140e0a49860",
+ "on": "main",
+ "ledgerCommit": "bb518c2c7465f4c78f9f8b7d83b8035e1b357f67",
+ "size": 5,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T14:38:58.623Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "3c66ee9041718103bd019e2ac187e140e0a49860",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/GestureGrammarDemo.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/GestureGrammarDemo.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/GesturesDemo.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/GesturesDemo.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/HudGalleryDemo.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed d0dea072c1 (guided)",
+     "sha": "d0dea072c1"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 81507d0294 (guided)",
+     "sha": "81507d0294"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 6bd38bf141 (guided)",
+     "sha": "6bd38bf141"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 6bd38bf141 (guided)",
+     "sha": "6bd38bf141"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 90eb589d92 (guided)",
+     "sha": "90eb589d92"
+    }
+   ],
+   "commits": 17,
+   "branch": "scour655-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 25,
+    "testFiles": {
+     "failed": 1,
+     "passed": 35,
+     "total": 36
+    },
+    "gui": true,
+    "baseline": [
+     "scripts/ci-checks.gate.ts"
+    ],
+    "tip": "e04707ea4dcc455c6962a9586cc7d2a76878739d"
+   },
+   "repairs": 0,
+   "costUsd": 1.4168682777777777,
+   "minutes": 9.877666666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 655,
+   "area": "apps.site.demos_4"
+  },
+  {
+   "run": 656,
+   "area": "apps.site.demos_5"
+  },
+  {
+   "run": 657,
+   "area": "apps.site.demos_6"
+  },
+  {
+   "run": 658,
+   "area": "apps.site.demos_9"
+  },
+  {
+   "run": 659,
+   "area": "apps.site.demos.platformer.physics"
+  },
+  {
+   "run": 660,
+   "area": "apps.site.demos.platformer.world"
+  }
+ ],
+ "groupFiles": [
+  "apps/site/demos/GestureGrammarDemo.tsx",
+  "apps/site/demos/GesturesDemo.tsx",
+  "apps/site/demos/HudGalleryDemo.tsx",
+  "apps/site/demos/Lines3dDemo.tsx",
+  "apps/site/demos/MermaidKindsDemo.tsx",
+  "apps/site/demos/ParallaxDemo.tsx",
+  "apps/site/demos/MenuDemo.tsx",
+  "apps/site/demos/PageGridDemo.tsx",
+  "apps/site/demos/PTouchLabelDemo.tsx",
+  "apps/site/demos/RenderToPixelsDemo.tsx",
+  "apps/site/demos/platformer/physics.ts",
+  "apps/site/demos/platformer/world.ts",
+  "apps/site/demos/platformer/useInput.ts",
+  "apps/site/demos/platformer/usePlatformerAudio.ts"
+ ]
+}

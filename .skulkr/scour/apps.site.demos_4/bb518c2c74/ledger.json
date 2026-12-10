@@ -1,0 +1,234 @@
+{
+ "area": "apps.site.demos_4",
+ "commit": "bb518c2c7465f4c78f9f8b7d83b8035e1b357f67",
+ "files": [
+  "apps/site/demos/GeomDemo.tsx",
+  "apps/site/demos/GestureGrammarDemo.module.css",
+  "apps/site/demos/GestureGrammarDemo.tsx",
+  "apps/site/demos/GesturesDemo.draw.ts",
+  "apps/site/demos/GesturesDemo.tsx",
+  "apps/site/demos/HandleLockLabDemo.module.css",
+  "apps/site/demos/HandleLockLabDemo.tsx",
+  "apps/site/demos/HandleSnapLabDemo.tsx",
+  "apps/site/demos/HistoryDemo.module.css",
+  "apps/site/demos/HistoryDemo.tsx",
+  "apps/site/demos/HudContextMenuDemo.tsx",
+  "apps/site/demos/HudDemo.tsx",
+  "apps/site/demos/HudGalleryDemo.tsx",
+  "apps/site/demos/IconsDemo.module.css",
+  "apps/site/demos/IconsDemo.tsx",
+  "apps/site/demos/ImageDemo.tsx",
+  "apps/site/demos/IngestionDemo.tsx",
+  "apps/site/demos/InsertDemo.tsx",
+  "apps/site/demos/Kernel3dDemo.module.css",
+  "apps/site/demos/Kernel3dDemo.tsx",
+  "apps/site/demos/KeymapDemo.module.css"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.0898316,
+   "minutes": 1.9901833333333334,
+   "at": "2026-11-30T04:45:58.416Z",
+   "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.21995119999999999,
+   "minutes": 1.01435,
+   "at": "2026-11-30T04:46:59.564Z",
+   "findings": 0
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.2773232,
+   "minutes": 1.2173,
+   "at": "2026-11-30T04:48:15.262Z",
+   "findings": 0
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.5115372,
+   "minutes": 1.6891,
+   "at": "2026-11-30T04:49:56.861Z",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.7497658,
+   "minutes": 1.9841166666666668,
+   "at": "2026-11-30T04:51:56.202Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2120478,
+   "minutes": 0.11611666666666667,
+   "at": "2026-12-04T04:30:36.615Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 0
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.13686900000000002,
+   "minutes": 0.09238333333333333,
+   "at": "2026-12-05T00:04:11.008Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "4be5d81b83a65064c415547a4b0bf3416d9990a8",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.135799,
+   "minutes": 0.08523333333333333,
+   "at": "2026-12-05T00:04:25.148Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "effc2d7db0de8bd74b3e54c13aa3274d998afb6f",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Gesture pad stays stuck mid-press after losing pointer capture without a release",
+   "where": "apps/site/demos/GestureGrammarDemo.tsx:181 (GestureGrammarDemo, pad pointer handlers)",
+   "severity": "low",
+   "scenario": "press on the pad (it calls `setPointerCapture`), then lose the capture without a `pointerup` or `pointercancel` reaching the pad. One way is switching apps mid-press and releasing there. `press.current` is never cleared, and if the press had become a drag, `engaged` stays true. Every later press is dropped by the `press.current` guard at line 182, so the pad stops logging presses, clicks and drags, and keeps reporting \"engaged — mid-drag\", until a `pointerup` arrives with the same pointer id. The pad should end the press when it loses capture, as GesturesDemo does with `onLostPointerCapture` and as the kit's `openPointerSession` does with its lost-capture and missed-release recovery.",
+   "fix": [
+    "apps/site/demos/GestureGrammarDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "no lostpointercapture / missed-release handling",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    8
+   ],
+   "sources": {
+    "claude": [
+     4,
+     5
+    ],
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Escape and window blur never cancel a drag, rect, radial or click-vs-drag gesture, though the demo says they do",
+   "where": "apps/site/demos/GesturesDemo.tsx:77 (canceled / onPointerDown routing)",
+   "severity": "low",
+   "scenario": "in the \"drag\", \"drag-rect\", \"radial\" or \"click vs drag\" mode, press on the canvas, drag, and press Escape (or Cmd+Tab away). Nothing happens: the marquee or trace keeps following the pointer and commits on release. The comment on `canceled` says \"pointercancel, Escape, a blur\" cancel the gesture, and only the threshold mode actually does it, because `startThresholdDrag` listens for Escape itself. `useDragGesture`, `useDragRect` and `useDragRadial` add no key or blur listeners (no `keydown`/`blur`/`Escape` in packages/core/src/interactions/gestures outside pointerDrag), and the demo routes only pointercancel and lostpointercapture to `cancel()`.",
+   "fix": [
+    "apps/site/demos/GesturesDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "cancel routed only from pointer events",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A missed pointer release leaves the canvas locked mid-gesture until the mode changes",
+   "where": "apps/site/demos/GesturesDemo.tsx:177 (onPointerDown)",
+   "severity": "low",
+   "scenario": "start a drag in any canvas mode, and let the release never reach the canvas (released after Cmd+Tab to another app, or in \"local-space\"/\"drag + drop\" mode pressed on the bare canvas, where nothing captures, and released outside it). `pointer.current` keeps the mouse's pointerId. Every later press is then dropped by `pointer.current !== null`, and moves are ignored because `buttons & 1` is 0, so the canvas stops answering until another mode is picked. A fresh `pointerdown` from the same pointerId shows the earlier release was missed. It should end or cancel the stale gesture and start a new one, not be ignored.",
+   "fix": [
+    "apps/site/demos/GesturesDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "stale pointer id blocks same-id press",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Two quick drags on the pad are logged as a doubleclick",
+   "where": "apps/site/demos/GestureGrammarDemo.tsx:217 (onDoubleClick)",
+   "severity": "low",
+   "scenario": "drag on the pad twice in quick succession, near the same spot. Pointer capture keeps both press and release on the pad, so the browser fires `click` twice and then `dblclick`. The demo correctly emits no click for a drag, but it passes the native `dblclick` straight through, so the log shows `doubleclick` and the `doubleClick` spec matches after two drags with no click at all. The double click should be dropped when either press was a drag.",
+   "size": "function",
+   "cause": "native dblclick not gated on the drag state",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A rejected HUD bitmap promise leaves the image widgets and flip button uncreated, with empty cells and an unhandled rejection",
+   "where": "apps/site/demos/HudGalleryDemo.tsx:68",
+   "severity": "low",
+   "scenario": "bitmap promise rejects; only a success handler exists, so the image widgets and flip button never appear while captions and backdrops remain, and the rejection escapes the effect",
+   "fix": [
+    "apps/site/demos/HudGalleryDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "promise has no rejection handler",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "apps.site.demos.part2",
+ "lines": 2193,
+ "firstArea": "apps.site.demos.part2_2"
+}
