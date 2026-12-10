@@ -1,5 +1,5 @@
 /** Each DOM input event as the `RecordedEvent` a recording keeps of it. */
-import { MOD_ALT, MOD_CTRL, MOD_META, MOD_SHIFT, type RecordedEvent } from './recording';
+import { MOD_ALT, MOD_ALTGRAPH, MOD_CTRL, MOD_META, MOD_SHIFT, type RecordedEvent } from './recording';
 
 /** The physical key a key event names: its `code`, or with none its `key` case-folded, since Shift pressed mid-hold
  *  changes the `key` its release reports. */
@@ -10,12 +10,13 @@ export type Target = RecordedEvent['target'];
 
 /** `e`'s modifiers as the `m` bitmask; an empty object when none is held, so the spread
  *  omits the field entirely (no `:0` in the JSON). */
-export function modifiersOf(e: { altKey: boolean; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }): { m?: number } {
+export function modifiersOf(e: Pick<KeyboardEvent, 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'getModifierState'>): { m?: number } {
   const m =
     (e.altKey ? MOD_ALT : 0) |
     (e.ctrlKey ? MOD_CTRL : 0) |
     (e.metaKey ? MOD_META : 0) |
-    (e.shiftKey ? MOD_SHIFT : 0);
+    (e.shiftKey ? MOD_SHIFT : 0) |
+    (e.getModifierState('AltGraph') ? MOD_ALTGRAPH : 0);
   return m === 0 ? {} : { m };
 }
 

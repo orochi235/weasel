@@ -1,5 +1,5 @@
 export {
-  createInputRecorder, decodeModifiers, MOD_ALT, MOD_CTRL, MOD_META, MOD_SHIFT,
+  createInputRecorder, decodeModifiers, MOD_ALT, MOD_ALTGRAPH, MOD_CTRL, MOD_META, MOD_SHIFT,
   type InputRecorder, type RecordedEvent, type Recording, type RecordingBaseline, type RecordingProfile,
 } from './recorder';
 export { replayRecording, type ReplayOptions } from './replay';

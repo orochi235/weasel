@@ -31,6 +31,9 @@ export const MOD_CTRL = 2;
 export const MOD_META = 4;
 /** Shift held, in `RecordedEvent.m`. */
 export const MOD_SHIFT = 8;
+/** AltGr held, in `RecordedEvent.m`: the event's `getModifierState('AltGraph')`. Recordings made before it was
+ *  kept never set it. */
+export const MOD_ALTGRAPH = 16;
 
 /** One input event as recorded: its type, its time since `start()`, and the fields replay needs to fire it again. */
 export interface RecordedEvent {
@@ -50,7 +53,7 @@ export interface RecordedEvent {
   deltaY?: number;
   /** A wheel's `WheelEvent.deltaMode` (1 lines, 2 pages); omitted for pixels. */
   deltaMode?: number;
-  /** Modifier bitmask: `MOD_ALT | MOD_CTRL | MOD_META | MOD_SHIFT`. Omitted when no
+  /** Modifier bitmask: `MOD_ALT | MOD_CTRL | MOD_META | MOD_SHIFT | MOD_ALTGRAPH`. Omitted when no
    *  modifiers were held. */
   m?: number;
   /** @deprecated Use `m` (bitmask). Retained for forward-compat with
@@ -77,13 +80,14 @@ export interface RecordedEvent {
   target: 'canvas' | 'document' | 'other';
 }
 
-/** A `RecordedEvent`'s modifier state as the four flags the DOM event constructors expect.
+/** A `RecordedEvent`'s modifier state as the flags the DOM event constructors expect.
  *  Falls back to the deprecated boolean fields so legacy recordings still replay. */
 export function decodeModifiers(rec: Pick<RecordedEvent, 'm' | 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey'>): {
   altKey: boolean;
   ctrlKey: boolean;
   metaKey: boolean;
   shiftKey: boolean;
+  modifierAltGraph: boolean;
 } {
   if (typeof rec.m === 'number') {
     return {
@@ -91,6 +95,7 @@ export function decodeModifiers(rec: Pick<RecordedEvent, 'm' | 'altKey' | 'ctrlK
       ctrlKey: (rec.m & MOD_CTRL) !== 0,
       metaKey: (rec.m & MOD_META) !== 0,
       shiftKey: (rec.m & MOD_SHIFT) !== 0,
+      modifierAltGraph: (rec.m & MOD_ALTGRAPH) !== 0,
     };
   }
   return {
@@ -98,6 +103,7 @@ export function decodeModifiers(rec: Pick<RecordedEvent, 'm' | 'altKey' | 'ctrlK
     ctrlKey: !!rec.ctrlKey,
     metaKey: !!rec.metaKey,
     shiftKey: !!rec.shiftKey,
+    modifierAltGraph: false,
   };
 }
 

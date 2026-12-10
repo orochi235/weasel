@@ -9,7 +9,7 @@ import { PointerLog } from './pointerLog';
 import type { InputRecorder, RecordedEvent, Recording, RecordingBaseline, RecordingProfile } from './recording';
 
 export {
-  decodeModifiers, MOD_ALT, MOD_CTRL, MOD_META, MOD_SHIFT,
+  decodeModifiers, MOD_ALT, MOD_ALTGRAPH, MOD_CTRL, MOD_META, MOD_SHIFT,
   type InputRecorder, type RecordedEvent, type Recording, type RecordingBaseline, type RecordingProfile,
 } from './recording';
 

@@ -74,4 +74,18 @@ describe('replayed keys', () => {
     });
     expect(ups).toEqual(['O', 'Shift']);
   });
+
+  it('records and replays a keystroke typed with AltGr as AltGr, not as a Ctrl+Alt chord alone', async () => {
+    const canvas = document.body.appendChild(document.createElement('canvas'));
+    const rec = createInputRecorder({ canvas: () => canvas });
+    rec.start();
+    canvas.dispatchEvent(new KeyboardEvent('keydown', {
+      bubbles: true, key: '@', code: 'KeyQ', ctrlKey: true, altKey: true, modifierAltGraph: true,
+    }));
+    const recording = rec.stop();
+    const heard: Array<[boolean, boolean, boolean]> = [];
+    canvas.addEventListener('keydown', (e) => heard.push([e.getModifierState('AltGraph'), e.ctrlKey, e.altKey]));
+    await replayRecording(recording, { canvas, mode: 'realtime' });
+    expect(heard).toEqual([[true, true, true]]);
+  });
 });
