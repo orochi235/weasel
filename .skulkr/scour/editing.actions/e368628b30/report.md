@@ -4,8 +4,8 @@ Repeated blind reviews of the area `editing.actions` (35 files, 3358 lines) at t
 `e368628b30`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.17, or 40 occasions have run.
-Stopped: D11 has been found 7 times, so it goes to a spot fix first. The next defect should cost about $1.73. `skulkr scour report editing.actions` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.29. `skulkr scour report editing.actions` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -41,6 +41,7 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  24 | claude |        4 |   0 |       25 |  15 |   2 |       78.9 |   53.9 |    20.6% | $0.90 |    $0.84 |     2.4 |
 |  25 | claude |        2 |   0 |       25 |  15 |   2 |       79.0 |   54.0 |    20.0% | $0.74 |    $0.87 |     2.5 |
 |  26 | claude |        3 |   0 |       25 |  14 |   3 |       56.4 |   31.4 |    17.9% | $0.70 |    $0.90 |     2.2 |
+|  27 | codex  |        1 |   1 |       26 |  15 |   3 |       62.1 |   36.1 |    18.9% | $0.15 |    $0.87 |     0.2 |
 
 ## Estimates
 
@@ -49,10 +50,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         1 |        2 |          – |      – |        – |       – |
-| claude         | Chao2     |        25 |       23 |       46.0 |   23.0 |    15.7% |       – |
-| all sources    | Chao2     |        26 |       25 |       56.4 |   31.4 |    17.9% |       – |
-| codex × claude | Chapman   |         – |       25 |       71.0 |   46.0 |        – |       0 |
+| codex          | Chao2     |         1 |        1 |          – |      – |        – |       – |
+| all sources    | Chao2     |        27 |       26 |       27.0 |   69.0 |    72.6% |       – |
+| codex × claude | Chapman   |         – |       26 |       95.0 |   69.0 |        – |       0 |
 
 ## Defects
 
@@ -85,3 +85,4 @@ Each source's column counts the occasions that found the defect.
 | D23 | Transform Again's duplicate replay checks enablement on content without page structure but copies the unfiltered selection, so it copies page structure | packages/editing/src/actions/transformAgain/action.ts:33 (replay)                                                                                                   |    19 |     0 |      1 | low      |
 | D24 | Pathfinder enabled answers true in cases where run would change nothing                                                                                 | packages/editing/src/actions/pathfinder/action.tsx:86 (makePathfinderAction enabled)                                                                                |    21 |     0 |      1 | low      |
 | D25 | Flip's ops builder dedupes members with Array.includes, which is quadratic in selection size, and enabled runs it on every poll                         | packages/editing/src/actions/flip/action.ts:90 (flipOps)                                                                                                            |    23 |     0 |      1 | low      |
+| D26 | Equal-gap distribution of overlapping boxes computes a negative gap that reorders them, so repeat invocations keep moving different boxes               | packages/editing/src/actions/distribute/plan.ts:47                                                                                                                  |    27 |     1 |      0 | medium   |

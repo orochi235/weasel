@@ -1,0 +1,113 @@
+{
+ "run": 630,
+ "area": "editing.actions",
+ "commit": "407e2dede68ff356756718afdd4a78f819a012eb",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T04:56:36.835Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "407e2dede68ff356756718afdd4a78f819a012eb",
+   "defects": [
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/distribute/plan.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 4888a130ea (guided)",
+     "sha": "4888a130ea"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour630-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 35,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1658,
+     "total": 1658
+    },
+    "gui": true,
+    "tip": "70f4c8595d946d91503af3ef74559881531097e6"
+   },
+   "repairs": 0,
+   "costUsd": 0.6318926400000003,
+   "minutes": 26.03565,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 630,
+   "area": "editing.actions"
+  },
+  {
+   "run": 631,
+   "area": "editing.actions.edit"
+  },
+  {
+   "run": 632,
+   "area": "editing.actions.insert"
+  },
+  {
+   "run": 633,
+   "area": "editing.actions.move.behaviors"
+  },
+  {
+   "run": 634,
+   "area": "editing.actions.move.commit"
+  },
+  {
+   "run": 635,
+   "area": "editing.actions.move.drag"
+  },
+  {
+   "run": 636,
+   "area": "editing.actions.move.layout"
+  },
+  {
+   "run": 637,
+   "area": "editing.booleans"
+  },
+  {
+   "run": 638,
+   "area": "editing.chrome"
+  },
+  {
+   "run": 639,
+   "area": "editing.engine"
+  }
+ ],
+ "groupFiles": [
+  "packages/editing/src/actions/distribute/plan.ts",
+  "packages/editing/src/actions/edit/createPaintAction.ts",
+  "packages/editing/src/actions/edit/setVertexColor.ts",
+  "packages/editing/src/actions/insert/action.ts",
+  "packages/editing/src/actions/move/action.ts",
+  "packages/editing/src/actions/move/commit/geometryData.ts",
+  "packages/editing/src/actions/move/layout/container.ts",
+  "packages/editing/src/actions/move/layout/dropPass.ts",
+  "packages/editing/src/actions/move/session.ts",
+  "packages/editing/src/activePaints/activePaints.ts",
+  "packages/editing/src/clipboard/clipboardOps.ts",
+  "packages/editing/src/chrome/outlineMask.ts",
+  "packages/editing/src/chrome/shapeOutline.ts",
+  "packages/editing/src/selection/useSelection.ts"
+ ],
+ "verifyRefused": "2026-12-10T05:20:18.841Z",
+ "relanded": "2026-12-10T05:22:41.024Z"
+}

@@ -322,6 +322,18 @@
    "at": "2026-11-29T17:05:00.349Z",
    "matcher": "claude-opus-5-5",
    "findings": 3
+  },
+  {
+   "n": 27,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/27-codex.md",
+   "costUsd": 0.14735900000000002,
+   "minutes": 0.17086666666666667,
+   "at": "2026-12-05T02:58:55.401Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 1
   }
  ],
  "defects": [
@@ -949,6 +961,27 @@
      23
     ]
    }
+  },
+  {
+   "id": "D26",
+   "claim": "Equal-gap distribution of overlapping boxes computes a negative gap that reorders them, so repeat invocations keep moving different boxes",
+   "where": "packages/editing/src/actions/distribute/plan.ts:47",
+   "severity": "medium",
+   "scenario": "Boxes at starts 0, 1, 2 with widths 100, 10, 10: gap -54 moves the middle box to 46, past the rightmost start; the next invocation re-sorts and moves the box at 2 to 68",
+   "fix": [
+    "packages/editing/src/actions/distribute/plan.ts"
+   ],
+   "cause": "no stable ordering rule when the shared gap cannot preserve order",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "codex": [
+     27
+    ]
+   }
   }
  ],
  "lines": 3358,
@@ -975,6 +1008,22 @@
    "verdict": "fixed",
    "after": 26,
    "from": "1725e5260dbee8457637a9ab34dd2d094f395ece",
+   "to": "5d846272dacfef65af0395d141e46a32e872d76a"
+  },
+  {
+   "id": "D11",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 26,
+   "from": "5d846272dacfef65af0395d141e46a32e872d76a",
+   "to": "5d846272dacfef65af0395d141e46a32e872d76a"
+  },
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 26,
+   "from": "5d846272dacfef65af0395d141e46a32e872d76a",
    "to": "5d846272dacfef65af0395d141e46a32e872d76a"
   }
  ],
