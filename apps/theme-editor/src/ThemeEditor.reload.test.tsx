@@ -17,12 +17,20 @@ vi.mock('./theme/draftStorage', async (actual) => {
   const real = await actual<typeof import('./theme/draftStorage')>();
   return {
     ...real,
-    clearDraft: (name: string) =>
-      new Promise<boolean>((done) => setTimeout(() => (refuse.clear ? done(false) : void real.clearDraft(name).then(done)), 50)),
+    clearDraft: (name: string) => {
+      const clear = new Promise<boolean>((done) =>
+        setTimeout(() => (refuse.clear ? done(false) : void real.clearDraft(name).then(done)), 50),
+      );
+      clears.add(clear);
+      void clear.finally(() => clears.delete(clear));
+      return clear;
+    },
   };
 });
 // Whether the browser refuses to remove a draft, as a full quota does.
 const refuse = vi.hoisted(() => ({ clear: false }));
+// Clears still on their way. One a test leaves behind would land in the next test's storage and remove its draft.
+const clears = vi.hoisted(() => new Set<Promise<boolean>>());
 
 function stubStorage() {
   const items = new Map<string, string>();
@@ -38,8 +46,9 @@ function stubStorage() {
 }
 
 describe('<ThemeEditor> reload', () => {
-  afterEach(() => {
+  afterEach(async () => {
     cleanup();
+    await Promise.all(clears);
     vi.unstubAllGlobals();
     refuse.clear = false;
   });
