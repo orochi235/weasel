@@ -15,7 +15,8 @@ export interface MeshGrid {
   points: readonly Point[];
 }
 
-/** An even grid of `rows` × `cols` patches over the box. */
+/** An even grid of `rows` × `cols` patches over the box. Throws a `RangeError`
+ *  for a `rows` or `cols` that is not finite. */
 export function meshGridOver(
   box: Rect,
   rows: number,
@@ -25,8 +26,12 @@ export function meshGridOver(
 }
 
 /** A grid of `rows` × `cols` patches whose points are where `map` sends an
- *  even grid over the unit square — a mesh resampled at a new resolution. */
+ *  even grid over the unit square — a mesh resampled at a new resolution. Each
+ *  count is rounded and at least 1; one that is not finite throws a `RangeError`. */
 export function meshGridFrom(map: UvMap, rows: number, cols: number): MeshGrid {
+  if (!Number.isFinite(rows) || !Number.isFinite(cols)) {
+    throw new RangeError(`meshGridFrom: rows and cols must be finite, got ${rows} × ${cols}`);
+  }
   const r = Math.max(1, Math.round(rows));
   const c = Math.max(1, Math.round(cols));
   const points: Point[] = [];

@@ -88,6 +88,33 @@ describe('resolveAutoConfig', () => {
     expect(out).toEqual({ a: 10, b: 30 });
   });
 
+  it('resolves a nested auto path a resolver reads, declared after it', () => {
+    const nested = resolveConfigSchema(
+      f.schema({
+        gap: f.number(0).auto((c) => (c.grid as { size: number }).size / 2),
+        grid: f.group({ size: f.number(8).auto(() => 20) }),
+      }),
+    );
+    const out = resolveAutoConfig(
+      nested,
+      { gap: 0, grid: { size: 8 } },
+      new Set(['gap', 'grid.size']),
+    );
+    expect(out).toEqual({ gap: 10, grid: { size: 20 } });
+  });
+
+  it('throws naming the path when nested resolvers cycle', () => {
+    const cyclic = resolveConfigSchema(
+      f.schema({
+        a: f.number(1).auto((c) => (c.grid as { b: number }).b + 1),
+        grid: f.group({ b: f.number(2).auto((c) => (c.a as number) + 1) }),
+      }),
+    );
+    expect(() =>
+      resolveAutoConfig(cyclic, { a: 1, grid: { b: 2 } }, new Set(['a', 'grid.b'])),
+    ).toThrow(/cycle at "a"/);
+  });
+
   it('throws naming the path when resolvers cycle', () => {
     const cyclic = resolveConfigSchema(
       f.schema({
@@ -99,11 +126,17 @@ describe('resolveAutoConfig', () => {
     expect(() => resolveAutoConfig(cyclic, { a: 1, b: 2 }, new Set(['a', 'b']))).toThrow(/"a"/);
   });
 
-  it('throws on a resolver that reads its own path', () => {
+  it('hands a resolver reading its own path nothing there, as `in` says', () => {
     const selfish = resolveConfigSchema(
-      f.schema({ a: f.number(1).auto((c) => (c.a as number) + 1) }),
+      f.schema({
+        a: f.number(1).auto((c) => ('a' in c ? 0 : ((c.a as number | undefined) ?? 10))),
+        grid: f.group({ b: f.number(1).auto((c) => ((c.grid as { b?: number }).b ?? 0) + 5) }),
+      }),
     );
-    expect(() => resolveAutoConfig(selfish, { a: 1 }, new Set(['a']))).toThrow(/cycle/i);
+    expect(resolveAutoConfig(selfish, { a: 1, grid: { b: 1 } }, new Set(['a', 'grid.b']))).toEqual({
+      a: 10,
+      grid: { b: 5 },
+    });
   });
 
   it('ignores an auto path the schema does not have', () => {

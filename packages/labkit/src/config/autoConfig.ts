@@ -84,7 +84,9 @@ export function resolveAutoConfig<TC>(
     try {
       // Read `out` only after the resolver has run: it forces its own
       // dependencies, and each of those replaced `out`.
-      const computed = resolve?.(demand(() => out, resolvers, need, inFlight));
+      const computed = resolve?.(
+        demand(() => out, { resolvers, need, resolving: inFlight, self: path }),
+      );
       const value = prefAutoValue(leaf, computed);
       if (value !== undefined) out = withConfigValueAt(out, path, value);
     } finally {
@@ -97,45 +99,66 @@ export function resolveAutoConfig<TC>(
   return out as unknown as TC;
 }
 
+interface Demand {
+  resolvers: ReadonlyMap<string, Resolver | undefined>;
+  need: (path: string) => void;
+  resolving: ReadonlySet<string>;
+  /** The path whose resolver reads this config: its own key reads as absent, as `in` says, never as a cycle. */
+  self: string;
+}
+
 /**
- * The config a resolver reads. A top-level key that is itself unpinned is
- * forced before it is handed back, which is what makes declaration order
- * irrelevant and turns a genuine loop into a named error. Enumerating the
- * config or testing a key with `in` forces every such key first, except one
- * already being resolved, which reads as absent.
- *
- * Only top-level keys are trapped: a resolver reaching `c.grid.size` gets the
- * already-dropped branch, and a nested auto path it depends on resolves by
- * schema order alone.
+ * The config a resolver reads. A key that is itself unpinned is forced before it is handed back, at any depth: a
+ * group holding unpinned leaves comes back as a view of its own that forces them the same way. That is what makes
+ * declaration order irrelevant and turns a genuine loop into a named error. Enumerating the config or testing a key
+ * with `in` forces every such key first, except one already being resolved, which reads as absent. The resolver's
+ * own key always reads as absent, so it can fall back on something else.
  */
-function demand(
-  read: () => Record<string, unknown>,
-  resolvers: ReadonlyMap<string, Resolver | undefined>,
-  need: (path: string) => void,
-  resolving: ReadonlySet<string>,
-): Record<string, unknown> {
+function demand(read: () => Record<string, unknown>, d: Demand, at = ''): Record<string, unknown> {
+  const pathOf = (key: string): string => (at === '' ? key : `${at}.${key}`);
   const settle = (key: string | symbol): void => {
-    if (typeof key === 'string' && resolvers.has(key) && !resolving.has(key)) need(key);
+    if (typeof key !== 'string') return;
+    const path = pathOf(key);
+    if (d.resolvers.has(path) && !d.resolving.has(path)) d.need(path);
+  };
+  const holdsAuto = (path: string): boolean => {
+    for (const p of d.resolvers.keys()) if (p.startsWith(`${path}.`)) return true;
+    return false;
+  };
+  /** `value`, read at `key`, as the resolver sees it: a group holding unpinned leaves as a view forcing them. */
+  const view = (key: string | symbol, value: unknown): unknown => {
+    if (typeof key !== 'string' || !isRecord(value) || !holdsAuto(pathOf(key))) return value;
+    const group = (): Record<string, unknown> => {
+      const held = ownAt(read(), key);
+      return isRecord(held) ? held : {};
+    };
+    return demand(group, d, pathOf(key));
   };
   // A target of its own, never the config: every trap reads `read()`, and a frozen config as the target would
   // make reporting a key a resolver has since written break the proxy's invariants.
   return new Proxy({} as Record<string, unknown>, {
     get(_target, key) {
-      if (typeof key === 'string' && resolvers.has(key)) need(key);
-      return Reflect.get(read(), key);
+      if (typeof key === 'string' && pathOf(key) !== d.self && d.resolvers.has(pathOf(key))) {
+        d.need(pathOf(key));
+      }
+      return view(key, Reflect.get(read(), key));
     },
     has(_target, key) {
       settle(key);
       return Reflect.has(read(), key);
     },
     ownKeys() {
-      for (const key of resolvers.keys()) if (!key.includes('.')) settle(key);
+      const prefix = at === '' ? '' : `${at}.`;
+      for (const path of d.resolvers.keys()) {
+        const rest = path.slice(prefix.length);
+        if (path.startsWith(prefix) && !rest.includes('.')) settle(rest);
+      }
       return Reflect.ownKeys(read());
     },
     getOwnPropertyDescriptor(_target, key) {
       settle(key);
       const found = Reflect.getOwnPropertyDescriptor(read(), key);
-      return found && { ...found, configurable: true };
+      return found && { ...found, value: view(key, found.value), configurable: true };
     },
   });
 }

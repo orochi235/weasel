@@ -35,6 +35,43 @@ describe('loadIndexBundle', () => {
   });
 });
 
+describe("the page's render", () => {
+  it("is the primary file's, though another file comes first in the index", async () => {
+    const own = () => null;
+    const other = () => null;
+    const bundle = await loadIndexBundle(indexId('ui/Chip'), {
+      index: [entry('/lab/ChipArc.stories.tsx', 'Arc'), entry('/Chip.stories.tsx', 'Basic')],
+      importOf: async (file) =>
+        file === '/Chip.stories.tsx'
+          ? { default: meta({ title: 'ui/Chip', index: own }), Basic: story({ render: () => null }) }
+          : { default: meta({ title: 'ui/Chip', index: other }), Arc: story({ render: () => null }) },
+    });
+    expect(bundle.render).toBe(own);
+  });
+});
+
+describe('an indexed export the module lacks', () => {
+  const index: BundleEntry[] = [
+    { ...entry('/chip.stories.tsx', 'Basic'), tags: ['gallery'], description: 'basic' },
+    { ...entry('/chip.stories.tsx', 'Gone'), tags: ['gallery', 'lab'], description: 'gone' },
+  ];
+
+  it('is left out of the tags, galleries, labs, and descriptions as well as the stories', async () => {
+    const bundle = await loadIndexBundle(indexId('ui/Chip'), { index, importOf: async () => moduleOf('Basic') });
+    expect(bundle.stories.map((s) => s.exportName)).toEqual(['Basic']);
+    expect(bundle.tags).toEqual(['gallery']);
+    expect(bundle.galleries).toEqual(['ui-chip--basic']);
+    expect(bundle.labs).toEqual([]);
+    expect(bundle.descriptions).toEqual({ 'ui-chip--basic': 'basic' });
+  });
+
+  it('rejects the page when none of its exports loads', async () => {
+    await expect(loadIndexBundle(indexId('ui/Chip'), { index, importOf: async () => ({}) })).rejects.toThrow(
+      /has no story export "Basic"/,
+    );
+  });
+});
+
 describe('titles sharing one index page', () => {
   it("load each file's stories under that file's own title", async () => {
     const bundle = await loadIndexBundle(indexId('labkit/Lab'), {

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useInsertionEffect, useMemo, useRef, useState } from 'react';
 import { withConfigValueAt } from './path';
 
 /** The values an instrument reported for its auto paths, by dotted path. */
@@ -27,14 +27,18 @@ interface Report {
   epoch: number;
 }
 
-/** How many times each path has gone auto, advanced by the render that first sees it auto. */
-function advance(
-  at: { auto: ReadonlySet<string>; of: Map<string, number> },
-  auto: ReadonlySet<string>,
-) {
-  if (at.auto === auto) return;
-  for (const path of auto) if (!at.auto.has(path)) at.of.set(path, (at.of.get(path) ?? 0) + 1);
-  at.auto = auto;
+/** How many times each path has gone auto, as of a committed auto set. */
+interface Epochs {
+  auto: ReadonlySet<string>;
+  of: ReadonlyMap<string, number>;
+}
+
+/** The epochs `auto` makes of the committed ones: each path auto in it and not in `from` gone auto once more. */
+function advanced(from: Epochs, auto: ReadonlySet<string>): Epochs {
+  if (from.auto === auto) return from;
+  const of = new Map(from.of);
+  for (const path of auto) if (!from.auto.has(path)) of.set(path, (of.get(path) ?? 0) + 1);
+  return { auto, of };
 }
 
 /**
@@ -51,11 +55,16 @@ export function useAutoReports(auto: ReadonlySet<string>): {
   reports: AutoReports;
   report: (path: string, value: unknown) => void;
 } {
-  const epochs = useRef({ auto, of: new Map<string, number>() });
-  advance(epochs.current, auto);
+  // Counted from the last committed set, never from whatever rendered last: a render React abandons must not move
+  // them. The commit adopts what its render counted, before any effect can report.
+  const committed = useRef<Epochs>({ auto, of: new Map() });
+  const epochs = useMemo(() => advanced(committed.current, auto), [auto]);
+  useInsertionEffect(() => {
+    committed.current = epochs;
+  });
   const [held, setHeld] = useState<ReadonlyMap<string, Report>>(new Map());
   const [report] = useState(() => (path: string, value: unknown): void => {
-    const epoch = epochs.current.of.get(path) ?? 0;
+    const epoch = committed.current.of.get(path) ?? 0;
     setHeld((prev) => {
       const was = prev.get(path);
       if (value === undefined || value === null) {
@@ -71,9 +80,9 @@ export function useAutoReports(auto: ReadonlySet<string>): {
   const reports = useMemo(() => {
     const out = new Map<string, unknown>();
     for (const [path, r] of held) {
-      if (auto.has(path) && r.epoch === (epochs.current.of.get(path) ?? 0)) out.set(path, r.value);
+      if (auto.has(path) && r.epoch === (epochs.of.get(path) ?? 0)) out.set(path, r.value);
     }
     return out.size === 0 ? NONE : out;
-  }, [held, auto]);
+  }, [held, auto, epochs]);
   return { reports, report };
 }

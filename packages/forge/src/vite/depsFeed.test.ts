@@ -109,4 +109,52 @@ describe('createDepsFeed', () => {
     await settle();
     expect(events).toEqual(['served', 'pushed new.tsx']);
   });
+
+  it('holds an edit landing during two overlapping deps.js builds until both are served', async () => {
+    const feed = createDepsFeed({ root: () => '/repo', index: () => [], logError: (err) => { throw err; } });
+    const send = vi.fn();
+    const server = { ws: { send } } as unknown as ViteDevServer;
+    const first = feed.module(async () => null);
+    const second = feed.module(async () => null);
+    feed.redeps(server);
+    builds.shift()!(graph('before.tsx'));
+    await first;
+    await settle();
+    expect(builds).toHaveLength(1);
+    builds.shift()!(graph('before.tsx'));
+    await second;
+    await settle();
+    expect(builds).toHaveLength(1);
+    builds.shift()!(graph('after.tsx'));
+    await settle();
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ event: 'forge:deps', data: graph('after.tsx') }));
+  });
+
+  it('drops a rebuild that finishes after a deps.js build started later was served', async () => {
+    const feed = createDepsFeed({ root: () => '/repo', index: () => [], logError: (err) => { throw err; } });
+    const send = vi.fn();
+    const server = { ws: { send } } as unknown as ViteDevServer;
+    const first = feed.module(async () => null);
+    builds.shift()!(graph('first.tsx'));
+    await first;
+
+    feed.redeps(server);
+    const rebuilding = builds.shift()!;
+    const served = feed.module(async () => null);
+    builds.shift()!(graph('new.tsx'));
+    expect(await served).toContain('new.tsx');
+    rebuilding(graph('old.tsx'));
+    await settle();
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('serves a component titled `__proto__` as an entry of the graph', async () => {
+    const feed = createDepsFeed({ root: () => '/repo', index: () => [], logError: (err) => { throw err; } });
+    const served = feed.module(async () => null);
+    builds.shift()!(JSON.parse('{"__proto__": {"source": "proto.tsx"}}') as ComponentGraph);
+    const source = (await served).replace(/^export default /, 'return ');
+    const value = new Function(source)() as Record<string, unknown>;
+    expect(Object.hasOwn(value, '__proto__')).toBe(true);
+    expect(Object.getPrototypeOf(value)).toBe(Object.prototype);
+  });
 });

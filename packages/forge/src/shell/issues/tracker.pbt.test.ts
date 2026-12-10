@@ -68,7 +68,7 @@ describe('newIssueUrl', () => {
         expect(`${url.origin}${url.pathname}`).toBe('https://github.com/o/r/issues/new');
         expect(url.searchParams.get('title')).toBe(r.title);
         expect(url.searchParams.get('body')).toBe(reportBody(r, c));
-        expect(url.searchParams.get('labels')).toBe(`forge:${r.component}`);
+        expect(url.searchParams.get('labels')).toBe(`forge:${r.component.trim()}`);
         expect(url.hash).toBe('');
       }),
       runs(RUNS),

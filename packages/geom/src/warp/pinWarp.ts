@@ -143,11 +143,12 @@ export function unwarpPoint(
   let e = missAt(p);
   let miss = Math.hypot(e.x, e.y);
   for (let k = 0; k < 50 && miss > tolerance; k++) {
-    const d = 1e-6 * Math.max(1, Math.abs(p.x), Math.abs(p.y));
-    const ax = map({ x: p.x + d, y: p.y }), bx = map({ x: p.x - d, y: p.y });
-    const ay = map({ x: p.x, y: p.y + d }), by = map({ x: p.x, y: p.y - d });
-    const j00 = (ax.x - bx.x) / (2 * d), j10 = (ax.y - bx.y) / (2 * d);
-    const j01 = (ay.x - by.x) / (2 * d), j11 = (ay.y - by.y) / (2 * d);
+    // Each axis steps by its own scale, so a far-off x does not coarsen the derivative along y.
+    const dx = 1e-6 * Math.max(1, Math.abs(p.x)), dy = 1e-6 * Math.max(1, Math.abs(p.y));
+    const ax = map({ x: p.x + dx, y: p.y }), bx = map({ x: p.x - dx, y: p.y });
+    const ay = map({ x: p.x, y: p.y + dy }), by = map({ x: p.x, y: p.y - dy });
+    const j00 = (ax.x - bx.x) / (2 * dx), j10 = (ax.y - bx.y) / (2 * dx);
+    const j01 = (ay.x - by.x) / (2 * dy), j11 = (ay.y - by.y) / (2 * dy);
     const det = j00 * j11 - j01 * j10;
     // Where the map folds flat here, step by the miss itself.
     let sx = e.x, sy = e.y;

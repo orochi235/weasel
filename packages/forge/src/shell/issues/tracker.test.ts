@@ -24,6 +24,8 @@ describe('newIssueUrl', () => {
     expect(`${url.origin}${url.pathname}`).toBe('https://github.com/acme/widgets/issues/new');
     expect(url.searchParams.get('title')).toBe('Thumb drifts');
     expect(url.searchParams.get('labels')).toBe('forge:Slider');
+    const spaced = new URL(newIssueUrl(repo, { ...report, component: 'Slider ' }, context));
+    expect(spaced.searchParams.get('labels')).toBe('forge:Slider');
     expect(url.searchParams.get('body')).toBe(reportBody(report, context));
   });
 

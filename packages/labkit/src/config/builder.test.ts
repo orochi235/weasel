@@ -120,6 +120,17 @@ describe('builder', () => {
     const s = f.schema({ showGrid: f.boolean(true), cellSize: f.number(20) });
     expect(s.defaults()).toEqual({ showGrid: true, cellSize: 20 });
   });
+
+  it('schema.defaults() gives no key to a node that holds no value', () => {
+    const s = f.schema({
+      n: f.number(1),
+      go: f.action(() => {}),
+      note: f.label('x'),
+      rule: f.separator(),
+      again: f.alias('n'),
+    });
+    expect(Object.keys(s.defaults())).toEqual(['n']);
+  });
 });
 
 describe('builder / node option collisions', () => {

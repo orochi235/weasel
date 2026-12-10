@@ -5475,3 +5475,28 @@ Calls the lanes made without a ruling:
   pointer, where it was asked once per target, container, and index (diagram.labels D1, 5792f38e34).
 - 2026-12-09 (the fixer's call): an edge's end handles route with the options its own `edgeDerivePath` was made
   with, `EdgeEndOptions` laid over them where both set one (diagram.edges D2, 0fffbbecdb).
+
+## Audit scour fix 687 (2026-12-10): labkit's auto config and jobs
+
+- 2026-12-10 (the fixer's call): an `.auto(fn)` resolver reading its own key gets `undefined`, as `in` says, where it
+  threw `auto resolver cycle`; reading another key still being resolved is still a cycle (labkit.config.auto D7,
+  156700dc65).
+- 2026-12-10 (the fixer's call): a job whose `begin` the state setter never applies ends with status `'error'` once
+  the commit showing it running has passed; launching from the state as it stands was the alternative
+  (labkit.instrument D4, c2d28723fc).
+## Audit scour fix 679 (2026-12-10): geom's hit tests, warp, and booleans
+
+- 2026-12-10 (the fixer's call): every path hit test counts boundaries in, a polygon path's outline as a rect path's
+  edges already were: `pathContainsPoint` answers true on the outline, a box flush with a shape's edge is contained,
+  and a region touching a shape meets it. Making the rect path half-open instead was the alternative (geom_3 D7,
+  17af6d834e).
+- 2026-12-10 (the fixer's call): `meshGridFrom`, and so `meshGridOver`, `clothOver`, and `resizeCloth`, throw a
+  `RangeError` for a `rows` or `cols` that is not finite, rather than building a grid of no points or looping without
+  end (geom.warp D2).
+## Audit scour fix 673 (2026-12-10): forge
+
+- 2026-12-10 (the fixer's call): a component page leaves out a story whose export its module lacks, from its tags,
+  gallery and lab ids, and descriptions as well as its stories, and rejects like the story opened alone when none of
+  its exports loads; failing the whole page on any one missing export was the alternative (forge.story D1, eb9084cb9a).
+- 2026-12-10 (the fixer's call): a hash change to the same story with no `t` moves a paused playhead to the span's
+  start; opening the route with no `t` still leaves the clock where it stands (forge.timeline D7, 28c46892e9).

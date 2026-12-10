@@ -130,6 +130,11 @@ describe('pinWarpMap', () => {
     close(unwarpPoint(map, map(p), map(p), 1e-9), p, 5);
   });
 
+  it('undoes a map along y when x lies far from the origin', () => {
+    const map = (p: Point) => ({ x: p.x, y: p.y + p.y ** 3 });
+    close(unwarpPoint(map, { x: 1e12, y: 10 }), { x: 1e12, y: 2 }, 5);
+  });
+
   it.each([90, 180, 270])('undoes a map that turns the shape %i degrees', (deg) => {
     const a = (deg * Math.PI) / 180, c = { x: 50, y: 50 };
     const turn = (p: Point) => ({

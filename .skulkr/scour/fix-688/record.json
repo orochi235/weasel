@@ -1,0 +1,145 @@
+{
+ "run": 688,
+ "area": "labkit.annotations.part2",
+ "commit": "e7930601156a065fdce3002d07ccb2ca7fbf24cf",
+ "on": "main",
+ "ledgerCommit": "389968c2f3a3d9435888bb3df0d325605e42a1a9",
+ "size": 6,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T15:43:34.709Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "e7930601156a065fdce3002d07ccb2ca7fbf24cf",
+   "defects": [
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/paint.ts",
+      "packages/labkit/src/annotations/capture.ts",
+      "packages/labkit/src/annotations/markReads.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/markTools.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/store.ts",
+      "packages/labkit/src/annotations/markReads.ts",
+      "packages/labkit/src/annotations/markTools.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/markScenes.ts",
+      "packages/labkit/src/annotations/AnnotationOverlay.tsx",
+      "packages/labkit/src/annotations/markShape.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/AnnotationOverlay.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/AnnotationTargets.tsx",
+      "packages/labkit/src/annotations/types.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D17",
+     "verdict": "not fixed",
+     "line": "[D17] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D19",
+     "verdict": "not fixed",
+     "line": "[D19] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D12",
+     "verdict": "not fixed",
+     "line": "[D12] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D9",
+     "verdict": "not fixed",
+     "line": "[D9] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D4",
+     "verdict": "not fixed",
+     "line": "[D4] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D13",
+     "verdict": "not fixed",
+     "line": "[D13] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 13,
+   "branch": "scour687-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 18,
+    "testFiles": {
+     "failed": 0,
+     "passed": 667,
+     "total": 667
+    },
+    "gui": true,
+    "tip": "980c25170a7a0d104359fd3551ad69e09ae00d40",
+    "round": 2
+   },
+   "repairs": 0,
+   "costUsd": 2.401430021052632,
+   "minutes": 32.82986666666667,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 687,
+   "area": "labkit.annotations.part1"
+  },
+  {
+   "run": 688,
+   "area": "labkit.annotations.part2"
+  },
+  {
+   "run": 689,
+   "area": "labkit.config.auto"
+  },
+  {
+   "run": 690,
+   "area": "labkit.instrument"
+  }
+ ],
+ "verifyRefused": "2026-12-10T16:14:01.627Z"
+}

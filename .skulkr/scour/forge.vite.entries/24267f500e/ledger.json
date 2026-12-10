@@ -1107,6 +1107,411 @@
      4
     ]
    }
+  },
+  {
+   "id": "D45",
+   "claim": "History cache key omits tag ref names, so a renamed lightweight release tag on the same commit leaves stale component version labels",
+   "where": "packages/forge/src/vite/history.ts:158",
+   "severity": "low",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "An edit that lands while deps.js is being served, after a graph has already gone out, can leave the page and depsSent holding the pre-edit graph",
+   "where": "packages/forge/src/vite/depsFeed.ts:96 (createDepsFeed → module / redeps)",
+   "severity": "medium",
+   "scenario": "a graph has been sent once (`depsSent !== null`); a page reloads (or a second tab opens) and requests `deps.js`, so `module()` starts building and reads file F. F is edited: the plugin invalidates F and calls `redeps`, which, since `depsSent !== null`, starts `rebuild` concurrently instead of recording `editedWhileServing`. The rebuild reads the new F, sets `depsSent = G1` and pushes `forge:deps` G1. Then `module()` finishes with the graph it built from the old F, overwrites `depsSent = G0` and serves G0; the page's `import('virtual:forge/deps.js').then(setDependencies)` lands after the push and replaces G1 with G0. The page shows the stale graph, and because `depsSent` now equals G0, nothing re-pushes until a later edit happens to change the graph again. Should: an edit during `module()` always schedules a rebuild after it is served (the `editedWhileServing` path), whatever `depsSent` holds, or `module()` should not overwrite a `depsSent` written by a rebuild that started after it.",
+   "fix": [
+    "packages/forge/src/vite/depsFeed.ts"
+   ],
+   "size": "function",
+   "cause": "edit-while-serving recorded only when nothing was sent yet",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D3",
+    "sightings": [
+     2,
+     4,
+     7,
+     9,
+     10,
+     12,
+     14,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "componentOf's meta reader stops at an identifier argument, so the API table names a different component than the graph",
+   "where": "packages/forge/src/vite/componentOf.ts:79 (objectOf)",
+   "severity": "medium",
+   "scenario": "`const config = { title: 'ui/Card', component: Button }; export default meta(config);`. The indexer's `objectOf` (ast.ts:281) follows the identifier through top-level `const`s, so the entry's `componentName` is `Button` and the dependency graph (bindings.ts `componentOf`) keys `Button`. componentOf.ts's `objectOf` sees an Identifier as `meta`'s argument (or as a `const meta = base` initializer), drops out of its loop with `undefined`, so `assigned` finds nothing and `componentOf` falls back to the title's last segment, `Card`. The props table shows Card's API, or none at all, while the graph says Button. The doc comment says it picks the component \"as the dependency graph picks it\". It should follow an identifier to its declaration's initializer, as the indexer does.",
+   "fix": [
+    "packages/forge/src/vite/componentOf.ts"
+   ],
+   "size": "function",
+   "cause": "identifier not followed in objectOf loop",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D5",
+    "sightings": [
+     3,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "componentOf reads `component` through a spread of an imported object, but the indexer treats that spread as setting nothing",
+   "where": "packages/forge/src/vite/componentOf.ts:150 (componentIn)",
+   "severity": "low",
+   "scenario": "`import { base } from './shared'; export default meta({ ...base, title: 'ui/Card' })` where `base = { component: Button }`. `componentIn` resolves the spread's symbol across files and returns `Button`. The indexer's `lookup` (ast.ts:331) reads a spread only through the file's own `bindings`, finds no `base`, and records no `componentName`, so the graph keys the title stand-in `Card`. The API table and the dependency graph then describe different components. The function's own doc says a spread it cannot read \"is taken to set nothing, as the story indexer takes it\", but it reads spreads the indexer cannot. The two readers need to agree on how far they reach.",
+   "fix": [
+    "packages/forge/src/vite/componentOf.ts",
+    "packages/forge/src/vite/ast.ts"
+   ],
+   "size": "function",
+   "cause": "two readers answer the same question differently",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D6",
+    "sightings": [
+     3,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "An unscoped package's release tag pattern also matches a scoped package's tags with the same base name",
+   "where": "packages/forge/src/vite/history.ts:136 (createHistoryReader load)",
+   "severity": "low",
+   "scenario": "for a file in package `foo`, the refs are `--refs=foo@[0-9]*`. `git name-rev --refs` matches a pattern against every suffix of the refname after a `/`, so the tag `refs/tags/@scope/foo@2.0.0` matches too, through its suffix `foo@2.0.0`. In a repo with both `foo` and `@scope/foo`, `introduced` and `modifiedIn` for `foo`'s files can name `@scope/foo`'s release. The pattern should be anchored, for example `refs/tags/foo@[0-9]*`, and likewise for `v[0-9]*` and `[0-9]*`.",
+   "fix": [
+    "packages/forge/src/vite/history.ts"
+   ],
+   "size": "line",
+   "cause": "unanchored name-rev ref pattern",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D9",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "The issues endpoint parses req.url with new URL(req.url, base), so a request path starting with //host/ is read as a host and the path match goes wrong",
+   "where": "packages/forge/src/vite/issues/endpoint.ts:150 (serveIssues middleware)",
+   "severity": "low",
+   "scenario": "a request for `//anything/__forge/issues?component=X` parses as host `anything`, pathname `/__forge/issues`, so the endpoint answers a path that is not its own, while the capture endpoint (`req.url.split('?')[0]`) would not — the same \"is this request for me\" decision answered two ways in two places",
+   "size": "line",
+   "cause": "protocol-relative req.url parsed against a base URL",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D11",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "componentOf's forge-wrapper check rejects a meta the story indexer accepts, such as a namespace import of a re-exporting module or an `export *` from forge, so the two disagree on the component",
+   "where": "packages/forge/src/vite/componentOf.ts:107 (isForgeWrapper)",
+   "severity": "medium",
+   "scenario": "`import * as h from './storyHelpers'` where storyHelpers has `export { meta } from '@weasel-js/forge'`, and the story file does `export default h.meta({ component: Button })`. `foreignCallees` (indexFile.ts:73-79) reports `h.meta` as a namespace-member callee, the wrapper resolver finds forge's `meta` behind it, and the indexer treats the file as native. `isForgeWrapper` only accepts a namespace import whose own specifier is `@weasel-js/forge` (`fromForge(d)` on the NamespaceImport), so `objectOf` stops at the call, `assigned` finds no `component`, and `componentOf`/`metaComponentOf` fall back to the title stand-in or the meta type's `component` property (props `any`). The same happens for a named import from a helper that does `export * from '@weasel-js/forge'`: `getImmediateAliasedSymbol` jumps straight to forge's own declaration and never meets a specifier whose text is `@weasel-js/forge`, so the loop ends false. The doc comment says \"The story indexer reads no other call as a meta, so neither does this\", but the indexer reads both cases. Expected: one answer for whether a callee is forge's `meta`/`story`. Actual: the args table and the component graph get a different component from the one the index reports (or none).",
+   "fix": [
+    "packages/forge/src/vite/componentOf.ts"
+   ],
+   "size": "function",
+   "cause": "wrapper check reimplemented narrower than the indexer's resolver",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D12",
+    "sightings": [
+     6,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "componentOf does not see through a TypeScript cast: an identifier inside a cast in objectOf, or a cast or call inside a spread in componentIn, is not followed where the babel indexer follows it",
+   "where": "packages/forge/src/vite/componentOf.ts:72 (objectOf), packages/forge/src/vite/componentOf.ts:137 (componentIn)",
+   "severity": "low",
+   "scenario": "`const meta = { component: Button }; export default meta satisfies Meta<typeof Button>;`. Because the default export is not a bare identifier, TS creates no alias symbol for it. Its declaration is an ExportAssignment whose expression is a SatisfiesExpression. The loop unwraps that to the Identifier `meta` and then gives up, since Identifier is neither an object literal, a call, nor a cast. `assigned` returns undefined, so the args table loses the component, or `metaComponentOf` reads the `Meta` type's `component` and gets `any` props. In the same way, a spread `...(base as Meta)` or `...meta({ component: X })` in componentIn goes through `getSymbolAtLocation` on a non-identifier expression, which yields no symbol, so the component the spread carries is dropped. The babel side (`ast.ts` objectOf/lookup) follows identifiers through casts and wrapper calls in both positions, so the indexer's `componentName` and the TS-side component disagree.",
+   "fix": [
+    "packages/forge/src/vite/componentOf.ts"
+   ],
+   "size": "function",
+   "cause": "identifier/cast/call not unwrapped in TS-side object resolution",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D13",
+    "sightings": [
+     6,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A rebuild queued before reset() runs against the new root and marks the graph as sent though no page requested it",
+   "where": "packages/forge/src/vite/depsFeed.ts:73 (createDepsFeed → rebuild / reset)",
+   "severity": "low",
+   "scenario": "An edit lands while a rebuild is running, so `coalesced` holds it in `next`. Then `reset()` runs for a new root: it bumps `generation` and sets `depsSent = null`, meaning no page has asked for this root's graph yet. When the queued run starts, it reads `started = generation` (the new value), builds the new root's graph, finds `json !== depsSent` (null), and sets `depsSent`, invalidates `deps.js` and pushes `forge:deps`. Every later edit then rebuilds the graph and runs git for a root whose graph no page has asked for. What should happen: `reset` drops the queued call, or the run checks against the generation in effect when the call was queued.",
+   "fix": [
+    "packages/forge/src/vite/depsFeed.ts"
+   ],
+   "size": "function",
+   "cause": "coalesced queue survives reset; generation captured at run start, not at enqueue",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D14",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "The name-rev --refs pattern lets a package's version be read from another package's tag whose name has a path segment starting with a digit or v+digit",
+   "where": "packages/forge/src/vite/history.ts:139 (createHistoryReader → load, name-rev --refs)",
+   "severity": "low",
+   "scenario": "`git name-rev --refs=<pattern>` matches the pattern against every `/`-separated tail of the ref name, and its wildmatch `*` also matches `/`. So `--refs=[0-9]*` and `--refs=v[0-9]*`, meant to catch unscoped `1.2.0` or `v1.2.0` tags, also match a scoped package's tag such as `@scope/3d@1.0.0` (its tail `3d@1.0.0` matches `[0-9]*`) or `@scope/v2-utils@4.0.0`. A component in another package can then get `introduced`/`modifiedIn` set to that package's version. What should happen: anchor the unscoped patterns to the full ref, e.g. `--refs=refs/tags/v[0-9]*`, and `refs/tags/[0-9]*` refined to exclude `/`.",
+   "fix": [
+    "packages/forge/src/vite/history.ts"
+   ],
+   "size": "line",
+   "cause": "name-rev --refs matches ref name subpaths",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D15",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "repoOf treats an SSH host alias such as `github-work` as a GitHub Enterprise host instead of github.com",
+   "where": "packages/forge/src/vite/issues/endpoint.ts:62 (repoOf)",
+   "severity": "low",
+   "scenario": "the remote is `git@github-work:owner/repo.git`, a common `~/.ssh/config` alias convention. The github.com test `^(?:[\\w-]+\\.)*github\\.com(?:[-_][\\w-]+)?$` needs a literal `github.com`, so `host` stays `github-work`. `ghRepo` then becomes `github-work/owner/repo`, and gh fails on the unknown host. The panel shows an error (502), or \"not logged in\" if gh says to run `gh auth login`, where it should list the github.com issues. The doc promises that a host \"named for\" github.com counts, but only the `github.com-work` and `work.github.com` spellings are accepted.",
+   "size": "line",
+   "cause": "alias pattern only accepts a `github.com` stem",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D17",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A story with `isolate: undefined` makes isolateOf throw, which drops the whole file from the index",
+   "where": "packages/forge/src/vite/indexFile.ts:197 (isolateOf)",
+   "severity": "low",
+   "scenario": "a story under an isolating meta writes `isolate: undefined` (or `parameters: { forge: { isolate: undefined } }`). `prop` returns the `undefined` Identifier, `stringOf` → `valueOf` finds no binding for it and answers undefined, so `isolateOf` throws `\"<export>: isolate must be a string literal\"`. `indexFile` rethrows, and every story in the file disappears from the workshop and from `forgeTest`, where the runtime would simply have read the story as not isolated, falling back to the meta's reason. The literal `undefined` (and `void 0`) should read as \"not set\" and fall through to `metaIsolate`, not as an unreadable value.",
+   "size": "line",
+   "cause": "`undefined` identifier treated as a non-literal value",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D20",
+    "sightings": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "indexProgram drops `__namedExportsOrder` without applying its order to the stories",
+   "where": "packages/forge/src/vite/indexFile.ts:180 (indexProgram)",
+   "severity": "low",
+   "scenario": "a CSF file exports `__namedExportsOrder = ['B', 'A']`, which Storybook's CSF reader uses to order the stories (bundlers emit it for re-export-heavy files). Here it is only filtered out, and entries keep source order, so forge's tree and ids order the stories differently from Storybook for the same file, although this indexer otherwise ports Storybook's reading.",
+   "size": "function",
+   "cause": "ported rule applied partially",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D23",
+    "sightings": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "`tags` written with a spread element are silently dropped from the index",
+   "where": "packages/forge/src/vite/indexFile.ts:221 (tagsOf)",
+   "severity": "low",
+   "scenario": "`tags: [...sharedTags, 'beta']` with `const sharedTags = ['autodocs']`. `stringOf(SpreadElement)` is undefined, so `flatMap` drops it, and the entry gets `['beta']` where the runtime story carries both. The `!tag` removal in `combineTags` then works on an incomplete set. `valueOf` can already follow the spread's argument through top-level consts, so each spread could be expanded the way `lookup` expands object spreads.",
+   "size": "function",
+   "cause": "array spreads not followed",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D25",
+    "sightings": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A story file with a syntax error fails without naming the file, because indexStoryResolved parses it with foreignCallees before indexFile",
+   "where": "packages/forge/src/vite/indexStory.ts:41 (indexStoryResolved), packages/forge/src/vite/indexFile.ts:57 (foreignCallees)",
+   "severity": "low",
+   "scenario": "a story file with a syntax error, transformed by `forgeTest` or indexed by the workshop. `foreignCallees` calls `parseFile` with no try/catch, so babel's bare SyntaxError (\"Unexpected token (3:5)\") escapes. The `${file}: …` wrapping in `indexFile` (indexFile.ts:37) is never reached, so the message gives no file name.",
+   "fix": [
+    "packages/forge/src/vite/indexFile.ts"
+   ],
+   "size": "line",
+   "cause": "file-name wrapping on only one of two parse paths",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D27",
+    "sightings": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "A numeric key in a namespace destructure is recorded as a number rather than a string import name",
+   "where": "packages/forge/src/vite/moduleInfo.ts:53 (moduleInfo, declareStatement)",
+   "severity": "low",
+   "scenario": "`import * as ns from './x'; const { 0: zero } = ns;` — `p.key` is a NumericLiteral, cast to StringLiteral, and `nameOf` returns its numeric `value`, so `imports.get('zero').imported` is the number `0`, breaking the `Import.imported: string` contract and `mod.exports.get(0)` lookups in trace (finds nothing where `'0'` is the export). Should `String()` it or skip non-identifier/string keys.",
+   "size": "line",
+   "cause": "unchecked cast of key node",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D15",
+    "sightings": [
+     5,
+     7,
+     9,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "`export default interface` is read as a value default export",
+   "where": "packages/forge/src/vite/moduleInfo.ts:96 (moduleInfo, ExportDefaultDeclaration)",
+   "severity": "low",
+   "scenario": "`export default interface Props { … }` — `decl.type` is `TSInterfaceDeclaration`, not Function/Class/Identifier, so it falls to `declare(DEFAULT_LOCAL, decl)` and `exports.set('default', local)`, making a type-only export look like a value export that `declaring(..., 'default')` resolves to a binding. Type declarations (`TSInterfaceDeclaration`, `TSDeclareFunction`) should be skipped like `import type`.",
+   "size": "line",
+   "cause": "type-only default not filtered",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D23",
+    "sightings": [
+     9,
+     23,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "moduleInfo exports `declare`d values, which have no runtime binding",
+   "where": "packages/forge/src/vite/moduleInfo.ts:43 (declareStatement)",
+   "severity": "low",
+   "scenario": "`export declare const meta: ...` or `export declare function story(...)` in a `.ts` file is recorded as a local export and traced as the binding a name is declared as; `TSEnumDeclaration` already skips `declare`, but `VariableDeclaration`/`FunctionDeclaration` (`TSDeclareFunction` aside) with `declare: true` do not, so the tracer can resolve a name to a declaration that does not exist at runtime instead of following on.",
+   "fix": [
+    "packages/forge/src/vite/moduleInfo.ts"
+   ],
+   "size": "line",
+   "cause": "missing `declare` check",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D26",
+    "sightings": [
+     10
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -1396,5 +1801,17 @@
   ]
  },
  "lines": 1658,
- "firstArea": "forge.vite.part1_2"
+ "firstArea": "forge.vite.part1_2",
+ "spotFixes": [
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "changed": true
+  }
+ ],
+ "reviewAt": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e"
 }

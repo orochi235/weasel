@@ -6,6 +6,7 @@ import type { IndexEntry } from '../story/types.ts';
 import { hoistPages, writePages } from './build.ts';
 import { clientResolver, type ComponentGraphBuilder, type ResolveImport } from './componentGraph.ts';
 import { createDepsFeed } from './depsFeed.ts';
+import { watchGitRefs } from './gitRefs.ts';
 import { ownEntries } from './ownEntries.ts';
 import { propControls, type TypedocOptions } from './propControls.ts';
 import type { PropControlsOptions } from './propTypes.ts';
@@ -132,6 +133,7 @@ function storiesReaching(changed: readonly EnvironmentModuleNode[], current: Rea
 export function forge(options: ForgeOptions): Plugin[] {
   let root = process.cwd();
   let base = '/';
+  let serving = false;
   let logger: Logger | undefined;
   const logError = (err: unknown) => logger?.error(`[forge] ${messageOf(err)}`);
   /** The open server's watcher, which a file the index reads outside the root is added to. */
@@ -147,9 +149,11 @@ export function forge(options: ForgeOptions): Plugin[] {
   /** What the shell config's source names under `at`: its title, undefined and so the default when unread. */
   const shellUnder = (at: string) => readShellFields(options.shellConfig ? resolve(at, options.shellConfig) : undefined, logger);
 
-  const modules = virtualModules(options, { index, files, root: () => root, base: () => base });
+  const modules = virtualModules(options, { index, files, root: () => root, base: () => base, serving: () => serving });
   /** Each open server's capture endpoint, oldest first: a restart opens the new server's before closing the old. */
   const captures: CaptureEndpoint[] = [];
+  /** Each open server's watch on git's refs, which the component history reads, oldest first. */
+  const refWatches: (() => void)[] = [];
 
   /** Re-reads a story file after `event` and pushes the index when it changed; true when it did. */
   async function reindex(server: ViteDevServer, file: string, event: 'add' | 'change' | 'unlink'): Promise<boolean> {
@@ -189,6 +193,7 @@ export function forge(options: ForgeOptions): Plugin[] {
       configResolved(config) {
         root = config.root;
         base = config.base;
+        serving = config.command === 'serve';
         logger = config.logger;
         stories.reset();
         deps.reset();
@@ -214,8 +219,12 @@ export function forge(options: ForgeOptions): Plugin[] {
         watchSources(server, { files: [...files().keys()], stories: options.stories, componentGraph: deps.componentGraph, reindex, redeps: deps.redeps, logError });
         captures.push(servePages(server, base, () => shellUnder(root)));
         serveIssues(server, base, () => root);
+        refWatches.push(watchGitRefs(root, () => deps.redeps(server), logError));
       },
-      closeServer: () => captures.shift()?.close(),
+      closeServer: () => {
+        refWatches.shift()?.();
+        return captures.shift()?.close();
+      },
     },
   ];
 }

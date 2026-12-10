@@ -1,5 +1,4 @@
 import type { Affine } from './affine';
-import { SINGULAR_RATIO } from './scalar';
 
 /**
  * The affine map carrying the points of `from` closest to those of `to`, by
@@ -25,8 +24,10 @@ export function fitAffine(from: ArrayLike<number>, to: ArrayLike<number>): Affin
     sxu += x * u; syu += y * u; sxv += x * v; syv += y * v;
   }
   const spread = sxx + syy;
-  // Judged against the points' own scale, as `SINGULAR_RATIO` judges every zero: a repeated point's mean rounds.
-  if (!(spread > SINGULAR_RATIO * SINGULAR_RATIO * (spread + n * (fx * fx + fy * fy)))) return null;
+  // A repeated point's mean rounds, leaving each centered point off by a few units in the last place of the
+  // mean. Distinct points far from the origin can be closer than any fixed share of their distance from it.
+  const noise = 4 * n * Number.EPSILON;
+  if (!(spread > noise * noise * (spread + n * (fx * fx + fy * fy)))) return null;
   const det = sxx * syy - sxy * sxy;
   let a: number, b: number, c: number, d: number;
   if (det > 1e-12 * spread * spread) {

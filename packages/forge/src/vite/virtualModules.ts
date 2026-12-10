@@ -2,6 +2,7 @@ import type { ViteDevServer } from 'vite';
 import type { IndexEntry } from '../story/types.ts';
 import { captureEntry, captureFrameEntry } from './capture/entries.ts';
 import { frameEntry, shellEntry } from './entries.ts';
+import { jsonModule } from './jsonModule.ts';
 import { posixResolve } from './posixPath.ts';
 
 export const PREFIX = 'virtual:forge/';
@@ -34,6 +35,8 @@ export interface VirtualModuleState {
   files(): Map<string, IndexEntry[]>;
   root(): string;
   base(): string;
+  /** Whether a dev server serves the modules, rather than a build writing them. */
+  serving(): boolean;
 }
 
 /** The source of every virtual module but `deps.js`, by name. */
@@ -42,7 +45,7 @@ export function virtualModules(options: VirtualModuleOptions, src: VirtualModule
     path ? `export { default } from ${JSON.stringify(posixResolve(src.root(), path))};\n` : 'export default {};\n';
   const frameStyles = () => (options.frameStyles ?? []).map((path) => posixResolve(src.root(), path));
   return {
-    'index.js': () => `export default ${JSON.stringify(src.index())};\n`,
+    'index.js': () => jsonModule(JSON.stringify(src.index())),
     'importers.js': () => {
       const lines = [...src.files()]
         .filter(([, entries]) => entries.length > 0)
@@ -51,7 +54,7 @@ export function virtualModules(options: VirtualModuleOptions, src: VirtualModule
     },
     'frame-config.js': () => configModule(options.frameConfig),
     'shell-config.js': () => configModule(options.shellConfig),
-    'shell-entry.js': () => shellEntry(src.base(), options.stories),
+    'shell-entry.js': () => shellEntry(src.base(), options.stories, src.serving()),
     'frame-entry.js': () => frameEntry(frameStyles()),
     'capture-entry.js': () => captureEntry(),
     'capture-frame-entry.js': () => captureFrameEntry(frameStyles()),

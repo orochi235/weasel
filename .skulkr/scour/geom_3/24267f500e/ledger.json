@@ -1,0 +1,513 @@
+{
+ "area": "geom_3",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/geom/src/nearest.ts",
+  "packages/geom/src/niceStep.ts",
+  "packages/geom/src/openFill.ts",
+  "packages/geom/src/outlineSegments.ts",
+  "packages/geom/src/outputGrid.ts",
+  "packages/geom/src/path.ts",
+  "packages/geom/src/pathHitTest.ts",
+  "packages/geom/src/pathSubpaths.ts",
+  "packages/geom/src/pbt.fixture.ts",
+  "packages/geom/src/place.ts",
+  "packages/geom/src/points.ts",
+  "packages/geom/src/points2.ts",
+  "packages/geom/src/polyRoots.ts",
+  "packages/geom/src/polyline.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.1689418,
+   "minutes": 1.9707166666666667,
+   "at": "2026-12-04T13:20:05.833Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.109502,
+   "minutes": 1.99445,
+   "at": "2026-12-04T13:22:06.679Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.925312,
+   "minutes": 2.3877,
+   "at": "2026-12-04T13:24:30.328Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.9790274,
+   "minutes": 3.280666666666667,
+   "at": "2026-12-04T13:27:47.738Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.610161,
+   "minutes": 1.7227333333333334,
+   "at": "2026-12-04T13:29:33.956Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.728345,
+   "minutes": 2.18485,
+   "at": "2026-12-04T13:31:45.436Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.0156876,
+   "minutes": 0.16195,
+   "at": "2026-12-05T17:58:42.031Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.23067000000000001,
+   "minutes": 1.8611833333333334,
+   "at": "2026-12-05T18:00:35.490Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Squared-distance overflow makes cubic nearest-point search return the wrong point when candidates all compare as infinity",
+   "where": "packages/geom/src/nearest.ts:62",
+   "severity": "low",
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   },
+   "carried": {
+    "area": "geom.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D3",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 8,
+   "scenario": "Use the horizontal cubic with x controls 0, 1e160, 2e160, 3e160, all y zero, and probe (1e160,1e155). The true minimum is around t = 1/3 with representable distance 1e155. Every squared sample and refined distance is Infinity, so none beats the initial candidate at t = 0.",
+   "cause": "unscaled squared-distance comparison",
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "pathIntersectsRect misses an open line that polygonIntersectsPath counts as a hit",
+   "where": "packages/geom/src/pathHitTest.ts:248 (pathIntersectsRect)",
+   "severity": "low",
+   "scenario": "Take a polygon path `M 0 0 L 100 0` (an open two-point line) and a rect `{x: 40, y: -5, width: 20, height: 10}` that straddles it. `closedSubpaths` puts the four-coord run in `open`, so `subpaths.length === 0` and the function returns false. `polygonIntersectsPath` with that rect as a polygon returns true, because it checks `open` runs as lines. So whether a region overlaps a line depends on whether the region arrives as a `Rect` or a `Point[]`. With `openFill: 'none'`, every open subpath, however many points it has, is invisible to the rect test in the same way.",
+   "fix": [
+    "packages/geom/src/pathHitTest.ts"
+   ],
+   "size": "function",
+   "cause": "rect variant checks only the region subpaths, never the open runs",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A lone trailing moveTo point counts as a hit in lasso tests but not in stroke tests",
+   "where": "packages/geom/src/pathSubpaths.ts:47 (flatten, PATH_M case / final push)",
+   "severity": "medium",
+   "scenario": "Take `M 0 0 L 10 0 L 10 10 Z M 500 500` (a stray trailing `M`, common in imported SVG). `flatten` pushes `[500, 500]` as a one-point open run. In `polygonIntersectsPath`, a lasso drawn around (500, 500) and nowhere near the triangle returns true, because `anyVertexInPolygon(open, …)` matches the stray point. `polygonContainsPath` with a lasso tight around the triangle returns false, because the stray point is outside it. `someFlatEdge` / `strokeHitTest` ignore the point because it has no edges, and nothing is drawn there. So the same question, whether that point is part of the path, gets two different answers.",
+   "fix": [
+    "packages/geom/src/pathSubpaths.ts"
+   ],
+   "size": "line",
+   "cause": "a run of one point (`sub.length >= 2`) is kept as an open subpath",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "pathIntersectsPolygon and polygonIntersectsPath give different answers on whether a polygon meets an open line",
+   "where": "packages/geom/src/pathHitTest.ts:285 (pathIntersectsPolygon)",
+   "severity": "medium",
+   "scenario": "path `M 0 0 L 100 0` (a single straight line; its flattened run has 4 numbers, so `regionSubpaths` leaves it open even under openFill `'close'`), polygon a triangle straddling the line. `polygonIntersectsPath(poly, path)` → true (it walks open runs via `anyOpenEdgeCrossesPolygon`); `pathIntersectsPolygon(path, poly)` → false, since `closedSubpaths` is empty and it returns false at once. The same holds for any open polyline under openFill `'none'`, and for `pathIntersectsRect`. One question, two answers depending on argument order.",
+   "fix": [
+    "packages/geom/src/pathHitTest.ts"
+   ],
+   "size": "function",
+   "cause": "open runs dropped by closedSubpaths in one direction only",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "flatSubpaths' per-path cache adds an entry for every distinct tolerance and never evicts, so it grows without bound",
+   "where": "packages/geom/src/pathSubpaths.ts:19 (flatSubpaths)",
+   "severity": "medium",
+   "scenario": "a caller passing a zoom-derived `flattenTolerance` (e.g. `0.5 / zoom`, as `{ px }` tolerances elsewhere in the engine are resolved) to `strokeHitTest`/`pathContainsPoint` on a long-lived path adds a full flattened copy to that path's Map at every zoom level it is hit-tested at; nothing evicts them while the path lives. No such caller in the tree today (grep), so only public-API callers reach it.",
+   "size": "function",
+   "cause": "cache keyed by unbounded float key",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    6,
+    8
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     4,
+     6
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "fix": [
+    "packages/geom/src/pathSubpaths.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "polygonContainsPath tests an open subpath's closing chord, so a lasso that encloses an unfilled open stroke misses it",
+   "where": "packages/geom/src/pathHitTest.ts:316 (polygonContainsPath)",
+   "severity": "medium",
+   "scenario": "An unfilled open path shaped like a \"C\" (M 100 0 C 0 0 0 100 100 100, stroke only, default `openFill: 'close'`). A concave freehand lasso hugs the C without crossing it, so every vertex and every drawn edge is inside. `regionSubpaths` moves the run among `closed`, and `anyEdgeCrossesPolygon` then tests the implicit chord from (100,100) back to (100,0). That chord runs through the lasso's notch, so the call returns false and the shape is not selected. The comment at the end of the function admits \"can only err toward false\". The caller `regionTakes` (packages/core/src/core/geometry/regionHit.ts:171) uses this for `mode === 'enclosed'` and, unlike the intersect path at :174, has no way to say the shape is unfilled. The fix: test open runs with `anyOpenEdgeCrossesPolygon`, which is already in the file, and add a `filled` option matching `polygonIntersectsPath`'s so an unfilled closed-by-fill run is also checked as a line.",
+   "fix": [
+    "packages/geom/src/pathHitTest.ts",
+    "packages/core/src/core/geometry/regionHit.ts"
+   ],
+   "size": "function",
+   "cause": "open runs checked as closed; no `filled` option",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    8
+   ],
+   "sources": {
+    "claude": [
+     3
+    ],
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "pathContainsRect, pathContainsPolygon and pathContainsPoint give different boundary answers for a RectPath and the identical polygon path",
+   "where": "packages/geom/src/pathHitTest.ts:229 (pathContainsRect), :268 (pathContainsPolygon), :62 (pathContainsPoint)",
+   "severity": "medium",
+   "scenario": "`RectPath {x:0,y:0,width:100,height:100}` and the polygon `M0 0 L100 0 L100 100 L0 100 Z`. For `rect = {x:0,y:0,width:50,height:50}` (flush with the shape's top-left from inside, as a snapped marquee or child box is) the RectPath answers contained (inclusive comparisons), while the polygon answers false: vertex (0,0) lies in the rect under the inclusive `rectContainsPoint` (`anyVertexInRect`), and the rect's left edge meets the path's top edge at a shared endpoint, which `segmentsCross` counts. A rect flush with the right or bottom edge fails even earlier, because the polygon branch of `pathContainsPoint` is half-open (x = 100 is outside) while the rect branch is inclusive. The same shape gets two answers depending only on which `Path` kind holds it.",
+   "fix": [
+    "packages/geom/src/pathHitTest.ts",
+    "packages/geom/src/box.ts"
+   ],
+   "size": "function",
+   "cause": "inclusive rect branch vs half-open/touch-counting polygon branch",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    8
+   ],
+   "sources": {
+    "claude": [
+     4,
+     6
+    ],
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A zero-length rectangle stroke span can register a hit near a corner.",
+   "where": "packages/geom/src/outlineSegments.ts (someRectEdge), packages/geom/src/pathHitTest.ts (strokeHitTest)",
+   "severity": "low",
+   "scenario": "A span starts at the end of one rectangle edge and ends at the start of the next. Both endpoints represent the same corner, but the distance test can report a hit near it.",
+   "fix": [
+    "packages/geom/src/outlineSegments.ts"
+   ],
+   "cause": "The early-out checks for equal edge indices, allowing zero-length intervals on adjacent edges to reach the distance test.",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   },
+   "size": "line"
+  },
+  {
+   "id": "D9",
+   "claim": "Whole-outline traversal visits closed contours before open contours that appear earlier in the path.",
+   "where": "packages/geom/src/outlineSegments.ts:73 (someFlatEdge)",
+   "severity": "medium",
+   "scenario": "Walk `M0 0 L10 0 M20 0 L30 0 L30 10 Z` with no span and a visitor that records the first segment then returns true. It records the segment starting at (20,0), although someSegment documents authored subpath order and the first segment starts at (0,0).",
+   "fix": [
+    "packages/geom/src/pathSubpaths.ts"
+   ],
+   "size": "function",
+   "cause": "traversal groups runs by closure",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Nearest-path queries can return a close command on a move-only contour.",
+   "where": "packages/geom/src/nearest.ts:161 (nearestOnPath)",
+   "severity": "low",
+   "scenario": "Query at (0,0) on `M0 0 Z M100 100 L110 100`. The degenerate close of the first contour wins with distance zero, even though a move-only contour draws no segment and the nearest drawn segment starts at (100,100).",
+   "size": "function",
+   "cause": "close commands treated as drawable without a preceding segment",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Filled containment rejects regions that enclose a redundant contour under the nonzero fill rule.",
+   "where": "packages/geom/src/pathHitTest.ts:244 (pathContainsRect), packages/geom/src/pathHitTest.ts:280 (pathContainsPolygon)",
+   "severity": "medium",
+   "scenario": "Under nonzero fill, nest a same-direction square from (4,4) to (6,6) inside a square from (0,0) to (10,10). The region from (2,2) to (8,8) is entirely filled. Both containment APIs reject it because its interior contains vertices of the inner contour, whose winding step does not create a hole.",
+   "size": "design",
+   "cause": "authored contours assumed to bound unfilled area",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Filled overlap reports hits on contours whose fill cancels completely.",
+   "where": "packages/geom/src/pathHitTest.ts:248 (pathIntersectsRect), packages/geom/src/pathHitTest.ts:285 (pathIntersectsPolygon), packages/geom/src/pathHitTest.ts:340 (polygonIntersectsPath)",
+   "severity": "medium",
+   "scenario": "Build two coincident squares under evenodd fill. Point containment correctly reports an empty fill. A rectangle or lasso that encloses both squares nevertheless reports overlap through the contour-vertex shortcut, even for polygonIntersectsPath with filled left at true and no stroke under consideration.",
+   "size": "design",
+   "cause": "authored edges treated as boundaries of the effective fill",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Segment projection produces NaN for a distant perpendicular probe of a tiny horizontal segment.",
+   "where": "packages/geom/src/points2.ts:52 (segmentT), packages/geom/src/points.ts:99 (segmentT)",
+   "severity": "low",
+   "scenario": "For a segment from (0,0) to (1e-160,0) and probe (5e-161,1e155), the square underflow fallback divides the perpendicular displacement by 1e-160, then multiplies Infinity by a zero direction component. The returned parameter is NaN instead of 0.5, and the nearest point and distance also become NaN. The array implementation has the same arithmetic.",
+   "size": "function",
+   "cause": "projection rescales inactive components",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Differentiating a polynomial with large finite coefficients can cause the solver to miss both roots.",
+   "where": "packages/geom/src/polyRoots.ts:17 (polynomialRoots01)",
+   "severity": "low",
+   "scenario": "Coefficients [2e307, -1.2e308, 1.2e308] define a polynomial that is positive at 0 and 1 and negative at 0.5, with two roots in the interval. The derivative's linear coefficient overflows, so its computed turning point is 0 and the solver returns no roots.",
+   "size": "function",
+   "cause": "unscaled derivative coefficient multiplication",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Trimmed outline traversal drops a nonempty curve span when both endpoints project to the same chord endpoint.",
+   "where": "packages/geom/src/outlineSegments.ts:40 (someSegment)",
+   "severity": "medium",
+   "scenario": "Trim `M0 0 Q10.4 0.1 10 0` from t = 0.97 to t = 0.99 with tolerance 0.5. The quadratic flattens to one horizontal chord. Both exact trim points have x greater than 10 and project onto the chord's final endpoint, so their flattened lengths are equal and the visitor receives nothing. The actual span has distinct endpoints and a stroke probe at either should hit.",
+   "size": "function",
+   "cause": "projected chord distance used to decide whether a curve span is empty",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A lasso misses a stroke lying entirely on its right edge.",
+   "where": "packages/geom/src/pathHitTest.ts:353 (polygonIntersectsPath)",
+   "severity": "medium",
+   "scenario": "Lasso a square from (0,0) to (10,10) with an unfilled path `M10 2 L10 8` along its right edge. The endpoints fail the half-open point-in-polygon test, the shared edge fails the single-crossing test, and the function returns false although the open line touches the closed lasso along its entire length.",
+   "size": "function",
+   "cause": "overlap check combines half-open containment with a crossing-only predicate",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "geom.part2",
+ "carried": {
+  "area": "geom.part2",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1724084,
+    "minutes": 0.13911666666666667,
+    "at": "2026-11-25T21:18:47.740Z",
+    "findings": 4
+   }
+  ]
+ },
+ "lines": 1433,
+ "spotFixes": [
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "06ae3375e5148b7ff4ed6eeae82036c06d052564",
+   "changed": true
+  }
+ ],
+ "reviewAt": "06ae3375e5148b7ff4ed6eeae82036c06d052564",
+ "firstArea": "geom.part2_1"
+}
