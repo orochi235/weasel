@@ -40,7 +40,7 @@ export interface TransportControl {
 /** Whether `clock` has played out in the direction it plays, so play starts it over: a forward run at its end, a
  *  backward one at its start. */
 export function playedOut(clock: TrialClock, backward: boolean): boolean {
-  if (backward && clock.seekable) return clock.elapsed <= 0 && Number.isFinite(clock.duration);
+  if (backward && clock.seekable) return clock.elapsed <= 0;
   return clock.ended;
 }
 
@@ -68,6 +68,19 @@ export function transportControl(
     kept = next;
     hold(next, chosen);
   };
+  /** Starts a played-out run over, as a player's play does; a run with nowhere to start from stays where it is. */
+  const restart = (): void => {
+    if (!clock.seekable) reset?.();
+    else if (kept.backward) {
+      // An endless run starts over from the end of its first pass; one with no length has no end to start from.
+      const end = Number.isFinite(spanOf(clock)) ? spanOf(clock) : clock.duration;
+      if (Number.isFinite(end)) clock.seek(end, 'end');
+    } else {
+      reset?.();
+      // A run that opens at its end starts over from its start instead.
+      if (clock.ended || !reset) clock.seek(0);
+    }
+  };
   const control: TransportControl = {
     playing: playingNow(),
     speed: held.speed,
@@ -79,17 +92,9 @@ export function transportControl(
     scrubs,
     touch,
     play() {
-      // A run played out starts over, the way a player's play does.
       if (playedOut(clock, kept.backward)) {
-        if (!clock.seekable) reset?.();
-        // An endless run starts over from the end of its first pass.
-        else if (kept.backward)
-          clock.seek(Number.isFinite(spanOf(clock)) ? spanOf(clock) : clock.duration, 'end');
-        else {
-          reset?.();
-          // A run that opens at its end starts over from its start instead.
-          if (clock.ended || !reset) clock.seek(0);
-        }
+        restart();
+        if (playedOut(clock, kept.backward)) return;
       }
       clock.rate = signed(kept.speed, kept.backward);
     },

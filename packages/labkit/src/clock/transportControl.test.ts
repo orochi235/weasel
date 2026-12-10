@@ -1,6 +1,6 @@
 import { shownInPass } from '@weasel-js/clock';
 import { describe, expect, it } from 'vitest';
-import { transportControl } from './transportControl';
+import { playedOut, transportControl } from './transportControl';
 import { transportHoldOf } from './transportHold';
 import { createTrialClock } from './trialClock';
 
@@ -62,6 +62,30 @@ describe('transportControl stepping its speed', () => {
 });
 
 describe('transportControl starting a played-out run over', () => {
+  it('leaves paused a run that is not seekable and opens at its end, which cannot start over', () => {
+    const handle = createTrialClock({ duration: 1000, seekable: false, start: 'end' });
+    const control = transportControl(
+      handle.clock,
+      held,
+      () => {},
+      () => {},
+      handle.reset,
+    );
+    control.play();
+    expect(handle.clock.rate).toBe(0);
+    expect(transportControl(handle.clock, held, () => {}).playing).toBe(false);
+  });
+
+  it('counts a run with no length played backward to 0 as played out, and leaves it there', () => {
+    const { clock } = createTrialClock({ start: 1000 });
+    expect(playedOut(clock, true)).toBe(false);
+    clock.seek(0);
+    expect(playedOut(clock, true)).toBe(true);
+    transportControl(clock, { speed: 1, backward: true }, () => {}).play();
+    expect(clock.rate).toBe(0);
+    expect(clock.elapsed).toBe(0);
+  });
+
   it('plays an endless loop played backward to its start again from the end of its first pass', () => {
     const { clock } = createTrialClock({ duration: 1000, loop: true });
     transportControl(clock, { speed: 1, backward: true }, () => {}).play();
