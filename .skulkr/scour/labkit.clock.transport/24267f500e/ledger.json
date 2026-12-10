@@ -1,0 +1,1150 @@
+{
+ "area": "labkit.clock.transport",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/labkit/src/clock/ClockFrames.stories.less",
+  "packages/labkit/src/clock/ClockFrames.stories.tsx",
+  "packages/labkit/src/clock/HeldClock.tsx",
+  "packages/labkit/src/clock/TrialTransport.tsx",
+  "packages/labkit/src/clock/contexts.ts",
+  "packages/labkit/src/clock/hooks.ts",
+  "packages/labkit/src/clock/index.ts",
+  "packages/labkit/src/clock/runTo.ts",
+  "packages/labkit/src/clock/transportControl.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.009542799999999999,
+   "minutes": 0.1532,
+   "at": "2026-12-06T04:24:56.915Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "c1cbb7b3ca6e50574bff36ac5dd65e36e4f22ce3",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.1908276,
+   "minutes": 1.6488500000000001,
+   "at": "2026-12-06T04:26:37.472Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.209518,
+   "minutes": 1.7597,
+   "at": "2026-12-06T04:28:23.521Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.19338200000000003,
+   "minutes": 1.7138,
+   "at": "2026-12-06T04:30:07.241Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.28263520000000003,
+   "minutes": 2.103683333333333,
+   "at": "2026-12-06T04:32:13.783Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A held clock that is not seekable replays its whole run from the start on every frame, so ClockFrames over a long run takes quadratic time",
+   "where": "packages/labkit/src/clock/runTo.ts:8 (runTo), called from HeldClock.tsx:31 (holdAt)",
+   "severity": "low",
+   "scenario": "`<ClockFrames spec={{ duration: 600000, seekable: false, step: 16 }} every={1000}>`. Each of 600 frames",
+   "fix": [
+    "packages/labkit/src/clock/HeldClock.tsx"
+   ],
+   "size": "design",
+   "cause": "each frame reruns the run from its start",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.clock",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D23",
+    "sightings": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A held clock keeps the first mix factory it was given, so ClockFrames and HeldClock keep showing the old mix after the spec's mix changes",
+   "where": "packages/labkit/src/clock/HeldClock.tsx:41 (sameDeclaration), :56 (useDeclared)",
+   "severity": "medium",
+   "scenario": "`<ClockFrames spec={{ duration, mix: () => makeMix(config.voice) }}>` with an inline spec. Changing `config.voice` produces a spec that differs only in `mix`. `sameDeclaration` skips `mix`, so `useDeclared` keeps the old spec object and every frame's `holdAt` calls the old factory: the frames keep playing the previous voice while the live trial plays the new one. Expected: a changed mix gives new held clocks. Comparing factories by identity would reopen on every render for an inline arrow, so this needs a key or a ref from the caller.",
+   "size": "design",
+   "cause": "mix excluded from the declaration identity",
+   "confidence": "sure",
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "labkit.clock",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D27",
+    "sightings": [
+     21,
+     24,
+     25
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D3",
+   "claim": "Advancing a held clock can invoke frame callbacks during React rendering.",
+   "where": "packages/labkit/src/clock/HeldClock.tsx (createHeldKeeper, HeldClock); packages/labkit/src/clock/runTo.ts (runTo)",
+   "severity": "medium",
+   "scenario": "When a mounted, non-seekable held clock advances, listeners from the previous commit can run during render. Imperative content can advance before the new held time commits, and callbacks that update React state can trigger render-phase updates.",
+   "cause": "Render-time memoization advances the existing clock handle, which emits frame callbacks synchronously.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/clock/runTo.ts",
+    "packages/clock/src/clock.ts"
+   ],
+   "size": "design"
+  },
+  {
+   "id": "D4",
+   "claim": "Rendering a new held time mutates the clock still used by the committed tree.",
+   "where": "packages/labkit/src/clock/HeldClock.tsx:119 (HeldClock)",
+   "severity": "medium",
+   "scenario": "Mount a held clock at 100 ms, then transition to 600 ms while a descendant suspends. The candidate render seeks the shared handle to 600 ms and synchronously notifies its committed subscribers, even though the screen still has the 100 ms props and the candidate can be abandoned. The committed clock should stay at 100 ms until the new time commits.",
+   "size": "design",
+   "cause": "mutation of a committed external store during render",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Changing a held mix's history window leaves its previous seek limit in effect.",
+   "where": "packages/labkit/src/clock/HeldClock.tsx:96 (sameDeclaration)",
+   "severity": "medium",
+   "scenario": "Hold a looping mix at 1000 ms with keep set to 50 ms, then render the same declaration with keep set to 2000 ms and at set to 100 ms. The equality check reuses the handle with the old history window, so the seek can clamp to its retained horizon instead of reaching 100 ms on the newly declared clock.",
+   "size": "function",
+   "cause": "declaration equality omits keep",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A decimal pass boundary can display the start of the next pass instead of the end of the previous pass.",
+   "where": "packages/labkit/src/clock/HeldClock.tsx:51 (endsPass)",
+   "severity": "low",
+   "scenario": "Hold a loop with duration 1000 / 60 at the elapsed time 3 * duration. The product is a pass boundary, but its remainder against duration is nonzero in binary floating point, so the seek uses the start edge and shows pass 3 instead of the end of pass 2.",
+   "size": "function",
+   "cause": "modulo disagrees with the clock's pass-boundary calculation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A frame listener that throws during synchronous stepping leaves the clock playing.",
+   "where": "packages/labkit/src/clock/runTo.ts:17 (runTo)",
+   "severity": "low",
+   "scenario": "Run a clock toward 500 ms in 100 ms steps and let a frame listener throw at 100 ms. The exception exits before the final rate reset and rebase, so the caller receives the exception and the clock is left running at rate 1 on the synthetic timeline. The operation should restore the paused and rebased state on failure.",
+   "size": "function",
+   "cause": "cleanup only runs on successful completion",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A tiny positive step can prevent the synchronous stepping loop from terminating.",
+   "where": "packages/labkit/src/clock/runTo.ts:19 (runTo)",
+   "severity": "low",
+   "scenario": "Pass a positive step of Number.MIN_VALUE for a one-second forward-only clock. The calculated iteration count is Infinity, decrementing it never changes it, and repeated additions of the step eventually stop changing the synthetic timestamp far short of the target. The operation should reject an unworkable step or fail when its timestamp stops advancing.",
+   "size": "function",
+   "cause": "unchecked iteration count and timestamp progress",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Reverse playback on an unbounded clock cannot restart from zero.",
+   "where": "packages/labkit/src/clock/transportControl.ts:42 (playedOut)",
+   "severity": "medium",
+   "scenario": "Open a seekable clock at 1000 ms with no duration and rate -1, and let it stop at zero. The predicate reports that the run has not played out, so replay never schedules and another Play merely assigns a negative rate at zero, which stops again on sync. Reverse exhaustion should be recognized at zero, with a defined finite restart point or an unavailable restart when the run has none.",
+   "fix": [
+    "packages/labkit/src/clock/TrialTransport.tsx"
+   ],
+   "size": "function",
+   "cause": "reverse exhaustion depends on a finite forward duration",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A pending replay timer can start playback after a manual change.",
+   "where": "packages/labkit/src/clock/TrialTransport.tsx:51 (TrialTransport)",
+   "severity": "medium",
+   "scenario": "With replay due, manually change a clock through another transport so its hold becomes touched and move it away from the end while it is paused. If the timer runs before React has flushed the old effect's cleanup, it reads the new hold but plays anyway. The callback should check the live touched and played-out state before starting.",
+   "size": "line",
+   "cause": "timer eligibility is checked only at effect setup",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "ClockFrames shows the previous pass at frames that begin a new pass.",
+   "where": "packages/labkit/src/clock/HeldClock.tsx:160 (ClockFrames)",
+   "severity": "medium",
+   "scenario": "Set duration to 1000, loop to 2, every to 250 and passes to \"all\", and render a child that displays clock.pass and clock.phase. The 1000 ms cell shows pass 0 at phase 1 because HeldClock seeks to the end side of the boundary. framesSweep defines that frame as the start of the second pass, so it should show pass 1 at phase 0. This can display the wrong state for animations that visibly reset at the start of a pass.",
+   "size": "function",
+   "cause": "frame sampling inherits standalone held-clock boundary semantics",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A held clock rerender can leave newly mounted frame listeners blank at the run's end.",
+   "where": "packages/labkit/src/clock/HeldClock.tsx:122 (HeldClock)",
+   "severity": "medium",
+   "scenario": "Mount a nonseekable held clock with duration 1000, step 100 and at 500, then change at to 1000 and mount a child whose drawing uses useClockFrame in that update. The reused clock emits its last frame inside runTo during render, before the new child's effect subscribes. The final synthetic sync has already stopped the clock and cleared its change flag, so the post-commit sync emits nothing and the new child never draws. The child should receive the committed 1000 ms frame.",
+   "size": "function",
+   "cause": "synthetic end sync consumes the change before subscribers mount",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/clock/hooks.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "A shared transport can discard another transport's speed or direction change.",
+   "where": "packages/labkit/src/clock/transportControl.ts:65 (transportControl)",
+   "severity": "medium",
+   "scenario": "Render two useTransportControl consumers for one playing clock at 1x forward. In the same event, call setSpeed(2) on the first and setBackward(true) on the second before React renders either consumer again. The second control combines its new direction with its captured 1x speed, so the clock plays at -1 instead of -2. Both actions should compose against the clock's shared transport settings.",
+   "fix": [
+    "packages/labkit/src/clock/useTransportControl.ts",
+    "packages/labkit/src/clock/TrialTransport.tsx"
+   ],
+   "size": "function",
+   "cause": "independent mutable copies of shared transport settings",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "During a paused-to-playing rate ramp, the transport offers Play while the clock is starting.",
+   "where": "packages/labkit/src/clock/transportControl.ts:64 (transportControl)",
+   "severity": "low",
+   "scenario": "On a paused trial clock call clock.ramp(1, 500), then press Space before its rate becomes positive. The clock has scheduled motion and is no longer inert, but the transport sees rate 0, offers Play, and its toggle replaces the ramp with immediate playback. The transport should offer Pause and cancel the scheduled motion.",
+   "size": "line",
+   "cause": "playback state ignores active ramps at zero rate",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Replay can restart a seekable mix partway through its run.",
+   "where": "packages/labkit/src/clock/transportControl.ts:88 (transportControl)",
+   "severity": "medium",
+   "scenario": "Play a 10-second mix with a 1-second history limit from 0 to the end, until its history horizon is later than 0, then click Play. The reset seeks toward 0 through the existing transport and lands at its history horizon. The run is now short of its end, so play resumes from the horizon and skips the beginning instead of starting another full run. The same happens with automatic replay.",
+   "fix": [
+    "packages/clock/src/clock.ts"
+   ],
+   "size": "design",
+   "cause": "replay resets through a history-limited seek",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Play appears to restart a nonseekable run that opens at its end",
+   "where": "packages/labkit/src/clock/transportControl.ts:83 (transportControl.play)",
+   "severity": "low",
+   "scenario": "Mount TrialTransport on a valid clock with duration 1000, seekable false and start set to 'end'. Play resets it to 1000, gives it a positive rate and briefly displays Pause, then the clock stops without moving. The transport should recognize that the reset cannot start playback and avoid entering the playing state.",
+   "size": "design",
+   "cause": "restart assumes reset moves a nonseekable clock off its end",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/clock/src/clock.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "At a pass boundary, HeldClock displays a different frame depending on whether the clock is seekable.",
+   "where": "packages/labkit/src/clock/HeldClock.tsx:67 (place)",
+   "severity": "medium",
+   "scenario": "Hold a 400 ms looping clock at 400 ms. A seekable clock is deliberately placed at pass 0, phase 1; a forward-only clock with step 100 runs to pass 1, phase 0. The latter shows the next pass's start even though the held-time boundary rule calls for the preceding pass's end.",
+   "size": "design",
+   "cause": "run-forward path cannot select the pass end",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Running a still forward can replace its declared resume speed with 1x.",
+   "where": "packages/labkit/src/clock/runTo.ts:16 (runTo)",
+   "severity": "medium",
+   "scenario": "A lab holds a forward-only clock with step 16 and speed 2, and a component reads useTransportControl before the still runs to its requested time. The temporary rate of 1 updates the clock's shared transport hold. The final write to 0 leaves that hold at 1, so the control reads 1 and subsequently plays at 1 instead of the declared 2.",
+   "fix": [
+    "packages/labkit/src/clock/transportHold.ts"
+   ],
+   "size": "design",
+   "cause": "synthetic stepping exposes its temporary rate as a playback change",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "An infinite held time on a non-seekable looping clock makes runTo loop forever and block the thread",
+   "where": "packages/labkit/src/clock/runTo.ts:14 (runTo)",
+   "severity": "high",
+   "scenario": "HeldClock forwards at=Infinity; the iteration budget starts at Infinity and stays there when decremented, and a looping clock never pauses at a terminal pass or reaches Infinity",
+   "fix": [
+    "packages/labkit/src/clock/runTo.ts"
+   ],
+   "cause": "iteration budget derived from an unbounded target",
+   "size": "line",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.clock",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D2",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "toggle uses the playing value captured when the control was made, so two toggles before a rerender repeat play or pause instead of undoing each other",
+   "where": "packages/labkit/src/clock/transportControl.ts:86 (toggle)",
+   "severity": "medium",
+   "scenario": "An imperative consumer holding the exported control calls toggle twice before React publishes a fresh control; the first call already changed clock.rate, and the second repeats it",
+   "fix": [
+    "packages/labkit/src/clock/transportControl.ts"
+   ],
+   "cause": "stale playing snapshot instead of reading live clock.rate",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.clock",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D3",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A HeldClock held at the time its clock opens never fires a frame, so useClockFrame inside it never runs",
+   "where": "packages/labkit/src/clock/HeldClock.tsx:24 (holdAt), :73 (HeldClock effect)",
+   "severity": "medium",
+   "scenario": "`<ClockFrames spec={{ duration: 2000 }} every={250}>` whose child draws through `useClockFrame` (an imperative renderer, a ref-written readout). The first frame is `at = 0`. `holdAt` creates the clock with `rate: 0` (`run.changed` false), and `clock.seek(0)` returns early because nothing moved (`clock.ts:275`), so `change()` never runs. HeldClock's effect then calls `clock.sync(performance.now())`. This is the first sync (`run.last` is NaN), so nothing advances, `elapsed` is unchanged, and `wasChanged` is false. `syncTo` therefore never emits `hub.frames` (`clock.ts:196`). The child's frame listener is never called, and that frame stays blank. Every other `at` goes through `change()` on seek and does draw. The same happens for any `at` equal to the spec's `start`, and for a non-seekable clock without a `step`. The fix is to make HeldClock's first sync always emit a frame, for example by marking the clock changed (or emitting a frame) once the clock is held.",
+   "fix": [
+    "packages/labkit/src/clock/HeldClock.tsx",
+    "packages/clock/src/clock.ts",
+    "packages/clock/src/clock.ts)"
+   ],
+   "size": "function",
+   "cause": "a frame is emitted only on change, and holding at the opening time is no change",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.clock",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D4",
+    "sightings": [
+     3,
+     5,
+     8,
+     9,
+     10,
+     12,
+     13,
+     15,
+     17,
+     18,
+     20,
+     23,
+     24,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Play does nothing for an endless looping clock played backward to its start",
+   "where": "packages/labkit/src/clock/transportControl.ts:46 (playedOut), :78 (play)",
+   "severity": "medium",
+   "scenario": "a seekable clock with `duration: 2000, loop: true` (an ordinary looping animation). The user presses R (backward) and plays it back to `elapsed` 0, or presses R and Play while it sits at its start. `syncTo` stops a backward clock at 0 and sets its rate to 0 (`clock.ts:184`). Play then calls `playedOut(clock, true)`, which for a backward seekable clock requires `Number.isFinite(spanOf(clock))`. The span is Infinity, so it falls through to `clock.ended`, which is also false for an endless run. Nothing is sought, `rate` is set to `-speed`, and the next sync stops the clock at 0 again. The Play button flips on and straight back off, and `TrialTransport`'s `replay` never fires because `out` stays false. Play should start the clock over from somewhere it can run backward from, such as the end of the current or first pass (`seek(duration, 'end')`).",
+   "fix": [
+    "packages/labkit/src/clock/transportControl.ts"
+   ],
+   "size": "function",
+   "cause": "playedOut requires a finite span for backward runs",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.clock",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D5",
+    "sightings": [
+     3,
+     5,
+     8,
+     11,
+     14,
+     19,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A held clock that is not seekable and has no step warns once per frame and once per re-render instead of once",
+   "where": "packages/labkit/src/clock/HeldClock.tsx:31 (holdAt)",
+   "severity": "low",
+   "scenario": "`<ClockFrames spec={{ duration: 2000, seekable: false }} every={100}>` makes 21 `HeldClock`s, and each `useMemo` call to `holdAt` logs the same `console.warn`. StrictMode doubles the memo, and any change to `at` or the declaration repeats it, so a dev console gets dozens of identical warnings for one misdeclaration.",
+   "size": "line",
+   "cause": "warning raised per instance in a memoized factory, not once per declaration",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.clock",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D7",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A held clock that is not seekable and opens past 0 stays at its opening time instead of moving to `at` for every earlier frame",
+   "where": "packages/labkit/src/clock/runTo.ts:13 (runTo), packages/labkit/src/clock/HeldClock.tsx:30 (holdAt)",
+   "severity": "low",
+   "scenario": "`spec = { duration: 1000, seekable: false, step: 16, start: 500 }`. `framesSweep` yields elapsed 0, 100, … from 0, but the clock opens at 500, so `runTo` breaks at once (`elapsed >= at`) and frames 0–400 all show 500, with no warning. Each frame's label still says its own time.",
+   "fix": [
+    "packages/labkit/src/clock/HeldClock.tsx"
+   ],
+   "size": "function",
+   "cause": "frames swept from 0 while an unseekable clock cannot run backward from its `start`",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.clock",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D8",
+    "sightings": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "<HeldClock> opens a whole new clock and mix every time `at` changes, instead of seeking the existing clock",
+   "where": "packages/labkit/src/clock/HeldClock.tsx:68 (HeldClock)",
+   "severity": "low",
+   "scenario": "a host moves one held moment, e.g. `<HeldClock spec={s} at={scrubbed}>` driven by a slider. Each `at` builds a new handle via `holdAt`: a new `spec.mix()` (a blits mix per value, never reused), and for a non-seekable clock with `step` a `runTo` from 0 to `at` again, O(at/step) syncs per change; every child's `useClockFrame` unsubscribes and resubscribes to the new handle. Seeking (or running on from where it stands, when `at` grows) the clock already open for the same declaration would give the same picture without remaking it.",
+   "size": "function",
+   "cause": "`at` in the useMemo key that opens the clock",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.clock",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D10",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The scrub bar and End reach past the shorter last pass of a fractional loop count",
+   "where": "packages/labkit/src/clock/transportControl.ts:68 (transportControl length / seek)",
+   "severity": "low",
+   "scenario": "`{ duration: 1000, loop: 2.5 }`, in pass 2 (span 2500). `length` reports 1000, so the scrub bar runs to `origin + 1000`. Seeking to 800 asks for 2800, which the clock clamps to 2500. Positions 500–1000 along the bar all land on the run's end, and the playhead jumps back from where the user dropped it. In the last pass, `length` should be what is left of the span.",
+   "size": "function",
+   "cause": "pass length taken as duration in the partial last pass",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.clock",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D14",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Play on a played-out seekable clock restarts at 0 instead of its declared start, while a non-seekable one restarts at start",
+   "where": "packages/labkit/src/clock/transportControl.ts:79 (play)",
+   "severity": "low",
+   "scenario": "A clock declares `start: 500, duration: 2000` and runs forward to its end. On a seekable clock, Play (and `<TrialTransport replay>`) seeks to 0. The same declaration with `seekable: false` goes through `handle.reset()`, which reopens at `hub.opening()` = 500. Two answers to \"where does a replay start\" for one declaration. Should: both start the run where it opens, or both start at 0.",
+   "size": "line",
+   "cause": "seek(0) instead of the clock's opening",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.clock",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D16",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "ClockFrames with passes=\"all\" on a loop: true spec walks frames forever and never stops",
+   "where": "packages/labkit/src/clock/HeldClock.tsx:101 (ClockFrames)",
+   "severity": "low",
+   "scenario": "`<ClockFrames spec={{ duration: 1000, loop: true }} every={100} passes=\"all\">`. `framesSweep`'s `walk()` (packages/ui-input/src/sweep.ts:165) yields forever for an endless run, and `Sequence` walks it to render each frame, so the render hangs. `ClockFrames` passes `passes` through without checking it against an endless span. It should refuse that pairing or cap it.",
+   "size": "line",
+   "cause": "no guard for endless run × all passes",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.clock",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D17",
+    "sightings": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A HeldClock held at a pass boundary of a looping clock shows the next pass's start instead of the current pass's end",
+   "where": "packages/labkit/src/clock/HeldClock.tsx:29 (holdAt)",
+   "severity": "low",
+   "scenario": "a looping seekable spec is held at `at = k * duration`. That can come from `framesSweep`'s continuous `at(u)` with u = 1 on a `'first'` walk (sweep.ts:161), or from a caller passing `at={duration}`. `seek(at)` defaults to `'start'`, so the clock reads phase 0 of pass k+1. A frame meant as the end of pass 0 draws the first frame again. `transportControl.seek` handles the same boundary by seeking with `'end'` (transportControl.ts:110).",
+   "size": "line",
+   "cause": "seek line defaults to start at pass lines",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.clock",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D18",
+    "sightings": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The transport playhead is computed as phase * duration rather than the clock's shown time, so seeking to it can land an ulp away",
+   "where": "packages/labkit/src/clock/transportControl.ts:69 (transportControl, playhead)",
+   "severity": "low",
+   "scenario": "A looping clock far into its run (large `pass`). `playhead = origin + phase * duration`, while the clock package defines the shown time as `origin + elapsed - pass * duration` (`shownInPass`, packages/clock/src/hold.ts:7), and forge reads it that way. `seek(control.playhead)`, as the arrow keys do with `± step`, goes back through `passStart + within`, and can move a paused clock off its place and fire a change. The scrub bar and forge's readout can also differ in the last digits. The shown time is defined in two places.",
+   "fix": [
+    "packages/labkit/src/clock/transportControl.ts"
+   ],
+   "size": "line",
+   "cause": "a second definition of the shown time",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.clock",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D19",
+    "sightings": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Play on a reversed run with loop below 1 seeks to the wrong end because the transport counts passes differently from the clock",
+   "where": "packages/labkit/src/clock/transportControl.ts:37 (spanOf)",
+   "severity": "medium",
+   "scenario": "a seekable clock declared `{ duration: 1000, loop: 0 }` (or `0.5`; `checkLoop` accepts both, and the clock reads them as one pass through `passesOf` = `Math.max(1, loop)`, so its span is 1000). The user turns Reverse on and plays the run backward to 0, then presses Play. `playedOut` is true, so `play()` calls `clock.seek(spanOf(clock), 'end')`, where `spanOf` = `duration * loop` = 0 (or 500). The clock seeks to 0 (or halfway), not to 1000. With `loop: 0` the backward rate is set at 0 and the next sync stops it there, so Play does nothing. Expected: the run starts over from its end at 1000.",
+   "fix": [
+    "packages/labkit/src/clock/transportControl.ts"
+   ],
+   "size": "line",
+   "cause": "re-derived pass count that skips passesOf's clamp",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.clock",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D24",
+    "sightings": [
+     16,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A trial that declares no clock resolves to another trial's clock or the lab's clock and hands that to its contents",
+   "where": "packages/labkit/src/clock/hooks.ts:43 (useTrialClockHandle / resolve)",
+   "severity": "medium",
+   "scenario": "a lab with two trials, A whose instrument declares no `clock` and B whose does; B is the focused trial. A `<TrialTransport>` (or `useTrialClock()`, `useClockFrame`, `useTransportControl`) rendered inside A gets `TrialClockContext` = null (useTrialClockSetup's `provided` is `handle` = null for a clockless trial), so `resolve()` falls through to `lab.focusedTrialId` and returns B's clock — or `registry.shared` when nothing is focused. A's transport then shows and drives B's clock, and with `keys` it answers keys pressed inside A for B's clock. `TrialTransport`'s doc says it \"renders nothing for a trial without a clock\", and `PENDING_CLOCK` exists precisely so a trial \"resolves to none rather than to another trial's\"; the clockless case misses that guard because null means both \"outside every trial\" and \"inside a trial with no clock\".",
+   "fix": [
+    "packages/labkit/src/clock/useTrialClockSetup.ts",
+    "packages/labkit/src/clock/contexts.ts"
+   ],
+   "size": "function",
+   "cause": "null context value conflates \"no trial\" with \"trial without a clock\"",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.clock",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D26",
+    "sightings": [
+     19
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "labkit.clock",
+ "carried": {
+  "area": "labkit.clock",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.17645339999999998,
+    "minutes": 0.19625,
+    "at": "2026-11-26T05:09:13.912Z",
+    "findings": 3
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 0.8986086,
+    "minutes": 1.4440333333333335,
+    "at": "2026-11-28T14:25:30.110Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.9744852,
+    "minutes": 1.6785,
+    "at": "2026-11-28T14:27:10.973Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.7548856,
+    "minutes": 1.8144500000000001,
+    "at": "2026-11-28T14:29:00.046Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.6894584,
+    "minutes": 2.030483333333333,
+    "at": "2026-11-28T14:31:02.042Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.3961786,
+    "minutes": 2.9057666666666666,
+    "at": "2026-11-28T19:15:11.612Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.8573354,
+    "minutes": 2.0408,
+    "at": "2026-11-28T19:17:14.232Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 0.9142448,
+    "minutes": 2.8806166666666666,
+    "at": "2026-11-28T19:20:07.252Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.8005766,
+    "minutes": 2.4453333333333336,
+    "at": "2026-11-28T19:22:34.172Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 1.0568048,
+    "minutes": 3.0669666666666666,
+    "at": "2026-11-28T19:25:38.382Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 0.9610992,
+    "minutes": 2.9212333333333333,
+    "at": "2026-11-28T19:28:33.799Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 1.0513952,
+    "minutes": 2.5010666666666665,
+    "at": "2026-11-28T19:31:03.999Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 1.0352274,
+    "minutes": 2.527716666666667,
+    "at": "2026-11-28T19:33:35.806Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 0.9429240000000001,
+    "minutes": 2.29975,
+    "at": "2026-11-28T19:35:53.939Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 0.9319955999999999,
+    "minutes": 2.457933333333333,
+    "at": "2026-11-28T19:38:21.579Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 1.236309,
+    "minutes": 3.36965,
+    "at": "2026-11-28T19:41:43.891Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 0.605707,
+    "minutes": 1.3785833333333335,
+    "at": "2026-11-28T20:13:23.510Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 18,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/18-claude.md",
+    "costUsd": 0.8538136000000001,
+    "minutes": 2.4543,
+    "at": "2026-11-28T20:15:50.900Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 19,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/19-claude.md",
+    "costUsd": 1.0224497999999997,
+    "minutes": 2.387433333333333,
+    "at": "2026-11-28T20:18:14.293Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 20,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/20-claude.md",
+    "costUsd": 0.910576,
+    "minutes": 2.603,
+    "at": "2026-11-28T20:20:50.622Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 21,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/21-claude.md",
+    "costUsd": 0.9415857999999999,
+    "minutes": 2.68,
+    "at": "2026-11-28T20:23:31.557Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 22,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/22-claude.md",
+    "costUsd": 0.7786253999999999,
+    "minutes": 2.148633333333333,
+    "at": "2026-11-28T20:25:40.605Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 23,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/23-claude.md",
+    "costUsd": 0.75698,
+    "minutes": 1.8968666666666667,
+    "at": "2026-11-28T20:27:34.559Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 24,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/24-claude.md",
+    "costUsd": 1.1573832,
+    "minutes": 2.9319333333333333,
+    "at": "2026-11-28T20:30:30.634Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 25,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/25-claude.md",
+    "costUsd": 0.6689754,
+    "minutes": 1.35365,
+    "at": "2026-11-28T20:31:52.018Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 26,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/26-claude.md",
+    "costUsd": 0.7889797999999999,
+    "minutes": 2.1444166666666664,
+    "at": "2026-11-28T20:34:00.845Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 27,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/27-claude.md",
+    "costUsd": 0.9065181999999999,
+    "minutes": 2.5272833333333335,
+    "at": "2026-11-28T20:36:32.685Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 28,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/28-claude.md",
+    "costUsd": 0.8964053999999999,
+    "minutes": 1.9807833333333333,
+    "at": "2026-11-28T20:38:31.740Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 625,
+ "firstArea": "labkit.clock_1"
+}

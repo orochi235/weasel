@@ -1,0 +1,211 @@
+{
+ "run": 734,
+ "area": "labkit.clock.transport",
+ "commit": "efc3b55d8366438535fbdbf5c1a847d825b96915",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 13,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T22:19:22.224Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "efc3b55d8366438535fbdbf5c1a847d825b96915",
+   "defects": [
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/HeldClock.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/HeldClock.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/HeldClock.tsx"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/HeldClock.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/runTo.ts",
+      "packages/clock/src/clock.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/runTo.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/clock/src/clock.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/TrialTransport.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/useTransportControl.ts",
+      "packages/labkit/src/clock/TrialTransport.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/TrialTransport.tsx"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/hooks.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/transportHold.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/transportControl.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed abaec6d86a (guided)",
+     "sha": "abaec6d86a"
+    },
+    {
+     "id": "D5",
+     "verdict": "not fixed",
+     "line": "[D5] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 6244d0765a (guided)",
+     "sha": "6244d0765a"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 7c32564832 (guided)",
+     "sha": "7c32564832"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 6244d0765a (guided)",
+     "sha": "6244d0765a"
+    },
+    {
+     "id": "D7",
+     "verdict": "not fixed",
+     "line": "[D7] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 3180d13f29 (guided)",
+     "sha": "3180d13f29"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 3180d13f29 (guided)",
+     "sha": "3180d13f29"
+    },
+    {
+     "id": "D13",
+     "verdict": "not fixed",
+     "line": "[D13] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 9ad2f18a9a (guided)",
+     "sha": "9ad2f18a9a"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 6244d0765a (guided)",
+     "sha": "6244d0765a"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed cf8bcaf5e9 (guided)",
+     "sha": "cf8bcaf5e9"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 9fd4859d1d (guided)",
+     "sha": "9fd4859d1d"
+    }
+   ],
+   "commits": 9,
+   "branch": "scour734-labkit.clock.transport-b1",
+   "verify": {
+    "ok": true,
+    "files": 21,
+    "testFiles": {
+     "failed": 0,
+     "passed": 504,
+     "total": 504
+    },
+    "gui": true,
+    "tip": "5badfe0b49e66e051869b253477d5cf22a9c3692"
+   },
+   "repairs": 0,
+   "costUsd": 4.397155999999999,
+   "minutes": 13.894116666666667,
+   "guided": true
+  }
+ ]
+}
