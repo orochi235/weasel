@@ -23,7 +23,9 @@ export function stacksLayoutFor(columns: readonly (readonly TileItem[])[], span:
   const tallest = Math.max(1, ...columns.map((c) => c.length));
   const base = depth + tallest * tileHeight + 2;
   const colX = (column: number) => (column - 1) * pitch;
-  const trailingX = columns.length * pitch + 6;
+  // A column's room: the pitch, or the tile and its receding side where they reach past it.
+  const rightOf = (column: number) => (column === 0 ? 0 : colX(column) + Math.max(pitch, tileWidth + depth));
+  const trailingX = rightOf(columns.length) + 6;
   const tiles = columns.flatMap((col, i) => col.map((item, k) => ({ item, column: i + 1, level: k, x: colX(i + 1), y: base - (k + 1) * tileHeight })));
   const empties = columns.flatMap((col, i) => (col.length ? [] : [{ column: i + 1, x: colX(i + 1) }]));
   return {
@@ -33,7 +35,7 @@ export function stacksLayoutFor(columns: readonly (readonly TileItem[])[], span:
     axisEnd: span * pitch,
     trailingX,
     tickX: (column: number) => colX(column) + tileWidth / 2,
-    width: Math.max(span * pitch, sz.trailingWidth ? trailingX + sz.trailingWidth : 0),
+    width: Math.max(rightOf(span), sz.trailingWidth ? trailingX + sz.trailingWidth : 0),
     height: base + AXIS,
   };
 }

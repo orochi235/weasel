@@ -32,6 +32,12 @@ describe('stacksLayoutFor', () => {
     expect(stacksLayoutFor(COLUMNS, 3, { ...SIZES, trailingWidth: 120 }).width).toBe(3 * 38 + 6 + 120);
   });
 
+  it('makes room for tiles wider than the pitch, past the last column and before the trailing label', () => {
+    const wide = { ...SIZES, tileWidth: 40 };
+    expect(stacksLayoutFor(COLUMNS, 3, wide).width).toBe(2 * 38 + 48);
+    expect(stacksLayoutFor(COLUMNS, 3, { ...wide, trailingWidth: 120 }).trailingX).toBe(2 * 38 + 48 + 6);
+  });
+
   it('labels the first column and every fifth', () => {
     expect(defaultTicksFor(3)).toEqual([1]);
     expect(defaultTicksFor(12)).toEqual([1, 5, 10]);
