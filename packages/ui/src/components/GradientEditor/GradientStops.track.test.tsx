@@ -3,6 +3,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { screen, fireEvent } from '@testing-library/react';
 import type { GradientPaint, Paint } from '@weasel-js/paint';
 import { stubRect } from '../Slider/testing/stubRect';
+import { arcShape } from '@weasel-js/geom';
+import { Along } from '../Along';
 import { GradientEditor } from './GradientEditor';
 import { renderWithIcons } from '../../testing/withIcons';
 
@@ -43,4 +45,13 @@ describe('GradientEditor stop track', () => {
     expect(stopsOf(commits)).toHaveLength(2);
   });
 
+  it('lays the transparency checker along a curved track rather than across its box', () => {
+    const { container } = renderWithIcons(
+      <Along shape={arcShape({ center: { x: 100, y: 100 }, radius: 80, start: 300, end: 60 })}>
+        <GradientEditor value={THREE} onChange={() => {}} />
+      </Along>,
+    );
+    expect(container.querySelector('path[data-checker]')).not.toBeNull();
+    expect(container.querySelector('div[data-checker]')).toBeNull();
+  });
 });

@@ -1,13 +1,13 @@
 import { useMemo, useRef, type CSSProperties, type ReactElement, type ReactNode } from 'react';
-import { sampleGradientStops, type ColorSpace, type GradStop, type GradientPaint, type Paint } from '@weasel-js/paint';
-import { Slider, type Thumb, type TrackCtx } from '../Slider';
-import { paintGradientTrack } from '../Slider/paintGradientTrack';
+import { sampleGradientStops, type GradStop, type GradientPaint, type Paint } from '@weasel-js/paint';
+import { Slider, type Thumb } from '../Slider';
 import { POSITION_FORMAT, StopEditor } from './StopEditor';
 import { stopOrder, useStopSelection } from './useStopSelection';
 import s from './GradientStops.module.css';
 import { useFieldLocale } from '../../useFieldLocale';
 import { useEditDraft } from '../../useEditDraft';
 import { useFocusAfterCommit } from './useFocusAfterCommit';
+import { stopTrack } from './stopTrack';
 
 /** Fewer than two stops is not a gradient any renderer can ramp between. */
 const MIN_STOPS = 2;
@@ -39,23 +39,6 @@ function stopThumbs(stops: readonly GradStop[], order: number[], selected: numbe
     valueText: position.format(stop.offset),
     shape: { render: ({ active }) => <StopFace color={stop.color} selected={index === selected} dragged={active} /> },
   }));
-}
-
-/** The track under the handles: the gradient over the checker, sampled at every stop so a hard edge stays one. */
-function stopTrack(stops: readonly GradStop[], space: ColorSpace): (ctx: TrackCtx) => ReactNode {
-  const paintTrack = paintGradientTrack({
-    gradient: (t) => sampleGradientStops(stops, t, space),
-    // The track lerps between samples in sRGB whatever the gradient does,
-    // so a hue arc needs more of them to not read as a straight line.
-    samples: space === 'rgb' ? 32 : 64,
-    breaks: stops.map((stop) => stop.offset),
-  });
-  return (ctx) => (
-    <>
-      <div className={s.checker} />
-      {paintTrack(ctx)}
-    </>
-  );
 }
 
 /** Props for {@link GradientStops}. */

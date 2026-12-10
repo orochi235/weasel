@@ -3,15 +3,6 @@
   display: contents;
 }
 
-/* The ramp is painted over this, so a stop with less than full opacity shows
- * the checker through it rather than the panel. */
-.checker {
-  composes: checker from '../checker.module.css';
-  position: absolute;
-  inset: 0;
-  background: var(--wzl-checker-layer);
-}
-
 /* Wide enough that a handle's color reads at a glance. */
 .track {
   --rp-thumb-size: 16px;
