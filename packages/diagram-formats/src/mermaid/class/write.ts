@@ -59,6 +59,9 @@ const HEADS: Readonly<Record<string, readonly [string, string]>> = {
   'triangle-hollow': ['<|', '|>'], diamond: ['*', '*'], 'diamond-hollow': ['o', 'o'], arrow: ['<', '>'], 'arrow-open': ['<', '>'],
 };
 
+/** The end of `e` that is not `id`. */
+const otherEnd = (e: DataEdge, id: string): string => (e.from === id ? e.to : e.from);
+
 class ClassWriter {
   readonly lines: string[] = [];
   readonly ids: Map<string, string>;
@@ -70,7 +73,8 @@ class ClassWriter {
     for (const n of out.page.data.nodes) {
       if (n.outline !== 'note') continue;
       const own = out.edges.filter((e) => e.from === n.id || e.to === n.id);
-      const to = own.length === 1 && own[0]!.from === n.id ? out.byId.get(own[0]!.to) : undefined;
+      // A note's one connector names its class whichever way it runs.
+      const to = own.length === 1 ? out.byId.get(otherEnd(own[0]!, n.id)) : undefined;
       const target = to !== undefined && to.outline !== 'note' ? own[0]! : null;
       if (own.length > (target !== null ? 1 : 0)) out.warnings.add('Mermaid notes join one class; their other connectors were dropped.');
       this.notes.set(n.id, target);
@@ -135,7 +139,7 @@ class ClassWriter {
   noteLines(): void {
     for (const [id, target] of this.notes) {
       const text = nodeLines(this.out.byId.get(id)!, this.out.warnings, 'Mermaid').map((l) => spelled(l, /\\/g)).join('\\n');
-      this.lines.push(target === null ? `  note "${text}"` : `  note for ${this.id(target.to)} "${text}"`);
+      this.lines.push(target === null ? `  note "${text}"` : `  note for ${this.id(otherEnd(target, id))} "${text}"`);
     }
   }
 
