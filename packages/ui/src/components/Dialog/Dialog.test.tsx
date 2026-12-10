@@ -4,6 +4,11 @@ import { renderWithIcons } from '../../testing/withIcons';
 import { useState } from 'react';
 import { Dialog } from './Dialog';
 
+function Closable() {
+  const [open, setOpen] = useState(true);
+  return <Dialog open={open} onOpenChange={setOpen} title="X">body</Dialog>;
+}
+
 describe('Dialog', () => {
   it('renders nothing when open is false', () => {
     renderWithIcons(<Dialog open={false} title="X">body</Dialog>);
@@ -40,7 +45,7 @@ describe('Dialog', () => {
   });
 
   it('renders the footer slot when provided', () => {
-    renderWithIcons(<Dialog open title="X" footer={<button>OK</button>}>body</Dialog>);
+    renderWithIcons(<Dialog open title="X" footer={<button type="button">OK</button>}>body</Dialog>);
     expect(screen.getByRole('button', { name: 'OK' })).toBeTruthy();
   });
 
@@ -52,11 +57,7 @@ describe('Dialog', () => {
   });
 
   it('closes via Escape', () => {
-    function Wrap() {
-      const [open, setOpen] = useState(true);
-      return <Dialog open={open} onOpenChange={setOpen} title="X">body</Dialog>;
-    }
-    renderWithIcons(<Wrap />);
+    renderWithIcons(<Closable />);
     const dialog = screen.getByRole('dialog');
     fireEvent.keyDown(dialog, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
