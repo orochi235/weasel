@@ -20,7 +20,7 @@ import { dlog } from '../../dlog';
 import { fromKeyboard } from '../Menu/useContextMenu';
 import s from './CurveEditor.module.css';
 import { dispatchContextMenu, dispatchKey, dispatchPress, type LayerEdit, type LayerPoint } from './layerDispatch';
-import { LayerHostContext, settleLayer, useLayerRegistry, type LayerHost } from './layerHost';
+import { LayerHostContext, settleLayer, useLayerRegistry, type LayerEntry, type LayerHost } from './layerHost';
 import { readModifiers, usePlotLayerCtx } from './layerCtx';
 import type { HoldProps } from '../Disabled';
 import { useControlHold } from '../Disabled/controlHold';
@@ -102,7 +102,8 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
   const presses = props.readOnlyPresses && !hold.disabled;
 
   const { ctxFor: makeCtx, base: renderCtxBase } = usePlotLayerCtx(xRange, yRange, width, height);
-  const { register, layers } = useLayerRegistry();
+  const leaving = useRef<(entry: LayerEntry) => void>(() => {});
+  const { register, layers } = useLayerRegistry((entry) => leaving.current(entry));
   const plotRef = useRef<Plot2DHandle | null>(null);
 
   const { snapshot, record, undo, redo } = useLayerHistory(layers);
@@ -118,12 +119,12 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
     settleLayer(edit.entry, { commit: edit.next, prev: edit.prev });
   }, [records, record]);
 
-  const { start, busy, cancel, activeEntry } = useLayerGesture({
+  const { start, busy, cancel, cancelIf, activeEntry } = useLayerGesture({
     toModel: (e) => plotRef.current?.clientToModel(e) ?? null,
     ctxFor: makeCtx,
-    layers,
     onEdit: (before) => { if (records) record(before); },
   });
+  leaving.current = cancelIf;
 
   // A hold that starts mid-drag ends the drag, as it would refuse the press that began it.
   useEffect(() => { if (hold.refuses) cancel(); }, [hold.refuses, cancel]);

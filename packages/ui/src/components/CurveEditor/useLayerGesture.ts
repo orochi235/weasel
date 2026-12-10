@@ -39,7 +39,6 @@ export interface LayerGestureHost {
   /** A pointer event's position in model space, or null while the plot is not mounted. */
   toModel(e: PointerEvent): ModelPoint | null;
   ctxFor(modifiers: ModifierState): LayerCtx;
-  layers(): readonly LayerEntry[];
   /** Called when a gesture ends having changed its layer, with every layer's state from before it began. */
   onEdit(before: LayerSnapshot): void;
 }
@@ -63,13 +62,9 @@ export function useLayerGesture(host: LayerGestureHost) {
     setActiveEntry(null);
   }, []);
 
-  // A layer leaving the editor mid-drag is an unmount mid-drag, and cancels the gesture.
-  const live = (entry: LayerEntry) => hostRef.current.layers().includes(entry);
-
   const onMoveRef = useLatest((e: PointerEvent) => {
     const a = activeRef.current;
     if (!a) return;
-    if (!live(a.entry)) { sessionRef.current?.cancel(); return; }
     const model = hostRef.current.toModel(e);
     if (!model) return;
     const current = working(a);
@@ -90,7 +85,6 @@ export function useLayerGesture(host: LayerGestureHost) {
   const onEndRef = useLatest((e: PointerEvent) => {
     const a = activeRef.current;
     if (!a) return;
-    if (!live(a.entry)) { onCancelRef.current(); return; }
     const current = working(a);
     const ctx = hostRef.current.ctxFor(readModifiers(e));
     const finalState = a.gesture.onCommit ? a.gesture.onCommit(current, ctx) : current;
@@ -131,6 +125,10 @@ export function useLayerGesture(host: LayerGestureHost) {
   const busy = useCallback(() => activeRef.current !== null, []);
   /** Cancel the gesture in flight, if any, restoring its layer. */
   const cancel = useCallback(() => { sessionRef.current?.cancel(); }, []);
+  /** Cancel the gesture in flight if it runs on `entry`: a layer leaving the editor mid-drag is an unmount mid-drag. */
+  const cancelIf = useCallback((entry: LayerEntry) => {
+    if (activeRef.current?.entry === entry) sessionRef.current?.cancel();
+  }, []);
 
-  return { start, busy, cancel, activeEntry };
+  return { start, busy, cancel, cancelIf, activeEntry };
 }

@@ -133,6 +133,31 @@ describe('curve layers and the edit protocol', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('a layer leaving mid-drag with the pointer still cancels its drag at once, and the editor takes keys again', () => {
+    const onCancel = vi.fn();
+    const counter: CurveLayer<number> = {
+      id: 'count',
+      render: (n) => <text data-count="">{n}</text>,
+      onKeyDown: (n, e, _ctx, { commit }) => { if (e.key === 'Enter') commit(n + 1); },
+    };
+    function Pair({ dragged }: { dragged: boolean }): ReactElement {
+      const [n, setN] = useState(0);
+      return editor(
+        <>
+          <CustomLayer layer={counter} state={n} onInput={setN} />
+          {dragged && <KeyframeLayer label="x" state={STATE} onInput={() => {}} onCancel={onCancel} />}
+        </>,
+      );
+    }
+    const { rerender } = render(<Pair dragged />);
+    down(100, 0);
+    move(140, 20);
+    rerender(<Pair dragged={false} />);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(svg(), { key: 'Enter' });
+    expect(document.querySelector('[data-count]')!.textContent).toBe('1');
+  });
+
   it('a click-curve layer left with no curve to press takes a click in empty space as its new point', () => {
     const onChange = vi.fn();
     render(editor(<FunctionLayer state={functionLayerState([{ x: 0, y: 0 }])} onChange={onChange} />));
