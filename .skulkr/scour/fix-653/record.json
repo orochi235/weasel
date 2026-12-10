@@ -1,0 +1,223 @@
+{
+ "run": 653,
+ "area": "apps.site.demos_19",
+ "commit": "7679f7352df27d24c16415943ad347501e8825df",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 11,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T14:26:00.397Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "7679f7352df27d24c16415943ad347501e8825df",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/pinWarpSolverLab/meshLayer.ts",
+      "apps/site/demos/pinWarpSolverLab/meshModel.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/pinWarpSolverLab/meshModel.ts",
+      "apps/site/demos/pinWarpSolverLab/SolverPanel.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/rotatedResize/math.ts",
+      "apps/site/demos/rotatedResize/panels.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/rotatedResize/panels.tsx",
+      "apps/site/demos/rotatedResize/math.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/score/scoreRoll.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/score/scoreRoll.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/shapedVisualOrder.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/text-shaping/src/shaper.ts",
+      "apps/site/demos/shapedVisualOrder.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/forceGraph/overrides.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/pathEditLabScene.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/pathLab/pathLab.tsx",
+      "apps/site/demos/AddExtremesLabDemo.tsx",
+      "apps/site/demos/AnchorSelectLabDemo.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 9a86a98908 (guided)",
+     "sha": "9a86a98908"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed e9e20703c0 (guided)",
+     "sha": "e9e20703c0"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 61c2a2df48 (guided)",
+     "sha": "61c2a2df48"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 241cdaa3b0 (guided)",
+     "sha": "241cdaa3b0"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed bd04d0a430 (guided)",
+     "sha": "bd04d0a430"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed ca50de1165 (guided)",
+     "sha": "ca50de1165"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 30b60bed36 (guided)",
+     "sha": "30b60bed36"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 30b60bed36 (guided)",
+     "sha": "30b60bed36"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed d329f0c0cd (guided)",
+     "sha": "d329f0c0cd"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 45a95b843c (guided)",
+     "sha": "45a95b843c"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 208314ac69 (guided)",
+     "sha": "208314ac69"
+    }
+   ],
+   "commits": 18,
+   "branch": "scour653-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 25,
+    "testFiles": {
+     "failed": 1,
+     "passed": 41,
+     "total": 42
+    },
+    "gui": true,
+    "baseline": [
+     "scripts/ci-checks.gate.ts"
+    ],
+    "tip": "c3c6bee3096d97afea4fb680c3725915161488af"
+   },
+   "repairs": 0,
+   "costUsd": 3.9138475749999997,
+   "minutes": 14.027433333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 653,
+   "area": "apps.site.demos_19"
+  },
+  {
+   "run": 654,
+   "area": "apps.site.demos_3"
+  }
+ ],
+ "groupFiles": [
+  "apps/site/demos/pinWarpSolverLab/meshLayer.ts",
+  "apps/site/demos/pinWarpSolverLab/meshModel.ts",
+  "apps/site/demos/pinWarpSolverLab/SolverPanel.tsx",
+  "apps/site/demos/rotatedResize/math.ts",
+  "apps/site/demos/rotatedResize/panels.tsx",
+  "apps/site/demos/score/scoreRoll.ts",
+  "apps/site/demos/shapedVisualOrder.ts",
+  "packages/text-shaping/src/shaper.ts",
+  "apps/site/demos/forceGraph/overrides.ts",
+  "apps/site/demos/pathEditLabScene.ts",
+  "apps/site/demos/pathLab/pathLab.tsx",
+  "apps/site/demos/AddExtremesLabDemo.tsx",
+  "apps/site/demos/AnchorSelectLabDemo.tsx",
+  "apps/site/demos/DitherDemo.tsx",
+  "apps/site/demos/DownloadLink.tsx",
+  "apps/site/demos/EffectsDemo.tsx",
+  "apps/site/demos/ExportDemo.tsx",
+  "apps/site/demos/FontFallbackDemo.tsx"
+ ]
+}

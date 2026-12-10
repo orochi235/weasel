@@ -96,9 +96,18 @@ export function DitherDemo() {
   const [grid, setGrid] = useState<GridChoice>(180);
   const { dpr: ratio } = useDeviceProfile();
   const [view, setView] = useState<View>(() => openingView(180, ratio));
+  // The view the grid last opened at, and for which dpr: unmoved, it opens again when the dpr changes.
+  const [opened, setOpened] = useState(() => ({ view, dpr: ratio }));
+  if (opened.dpr !== ratio) {
+    const reopened = view === opened.view ? openingView(grid, ratio) : opened.view;
+    setOpened({ view: reopened, dpr: ratio });
+    if (reopened !== opened.view) setView(reopened);
+  }
   const pickGrid = (next: GridChoice) => {
+    const at = openingView(next, ratio);
     setGrid(next);
-    setView(openingView(next, ratio));
+    setView(at);
+    setOpened({ view: at, dpr: ratio });
     onDots.doc.set(OUTPUT_GRID_KEY, snapGridFor(next));
   };
   const [method, setMethod] = useState<DitherMethod>('bayer');

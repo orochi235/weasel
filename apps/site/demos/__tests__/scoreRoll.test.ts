@@ -29,11 +29,12 @@ describe('scoreRoll', () => {
       { step: 0, pitch: { midi: 48 } }, { step: 0, pitch: { midi: 72 } },
     ], SIZE));
     expect(high.y).toBeLessThan(low.y);
-    expect(low.y - high.y).toBeCloseTo((24 / (ROLL_PITCHES.high - ROLL_PITCHES.low)) * SIZE.height);
-    for (const cue of SCORE_CUES) {
-      for (const bar of notes(scoreRoll(barOf(cue.name, 8), SIZE))) {
-        expect(bar.y, cue.name).toBeGreaterThanOrEqual(0);
-        expect(bar.y + bar.height, cue.name).toBeLessThanOrEqual(SIZE.height);
+    expect(low.y - high.y).toBeCloseTo((24 / (ROLL_PITCHES.high - ROLL_PITCHES.low)) * (SIZE.height - high.height));
+    const ends = [{ step: 0, pitch: { midi: ROLL_PITCHES.low } }, { step: 0, pitch: { midi: ROLL_PITCHES.high } }];
+    for (const cue of [...SCORE_CUES.map((c) => barOf(c.name, 8)), ends]) {
+      for (const bar of notes(scoreRoll(cue, SIZE))) {
+        expect(bar.y).toBeGreaterThan(-1e-9);
+        expect(bar.y + bar.height).toBeLessThan(SIZE.height + 1e-9);
       }
     }
   });

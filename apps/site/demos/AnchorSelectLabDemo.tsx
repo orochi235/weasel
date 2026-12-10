@@ -62,7 +62,7 @@ function AnchorSelectTrial({ ctx }: { ctx: RenderContext<PathLabState, Config> }
         pathEdit={pathEdit}
         tune={tune}
       />
-      <OpeningSteps steps={[['selectEveryNthAnchor']]} />
+      <OpeningSteps scene={scene} steps={[['selectEveryNthAnchor']]} />
     </PathLabStage>
   );
 }

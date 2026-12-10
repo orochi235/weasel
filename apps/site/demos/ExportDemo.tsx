@@ -2,7 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useLatestOnly } from '@weasel-js/react';
 import { pathNode, SceneCanvas, useScene } from '@weasel-js/core';
 import { solid } from '@weasel-js/paint';
-import { exportFormatRegistry, exportFormats, exportRegions, selectionRegion, type ExportRegion, type ExportScene } from '@weasel-js/export';
+import { exportFormatRegistry, exportFormats, exportRegions, selectionRegion, selectionRegionsSource, type ExportRegion, type ExportRegions, type ExportScene } from '@weasel-js/export';
 import { registerSvgExport } from '@weasel-js/svg';
 import { Button } from '@weasel-js/ui/components/Button';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
@@ -42,7 +42,9 @@ export function ExportDemo() {
 
   const doc = scene as unknown as ExportScene;
   const picked = selectionRegion(doc, selection.current, 'Selection');
-  const target = region === 'page' ? PAGE : picked;
+  // The selection's region is read from each revision the export draws, so a shape moved meanwhile stays inside it.
+  const target: ExportRegions | null =
+    region === 'page' ? [PAGE] : picked && selectionRegionsSource(selection.current, { name: 'Selection' });
 
   const runs = useLatestOnly();
   const run = async () => {
@@ -51,7 +53,7 @@ export function ExportDemo() {
     setError(null);
     setFile(null);
     try {
-      const blob = await exportRegions(doc, [target], format, { background: '#ffffff' });
+      const blob = await exportRegions(doc, target, format, { background: '#ffffff' });
       if (!mine()) return;
       const extension = exportFormatRegistry.get(format)?.extension ?? format;
       setFile({ blob, filename: `${region}.${extension}` });
