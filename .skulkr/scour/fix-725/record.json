@@ -1,0 +1,196 @@
+{
+ "run": 725,
+ "area": "ui.testing",
+ "commit": "e0d820e0b881108621e0b33ea04b00ef01e484fe",
+ "on": "main",
+ "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "size": 12,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T21:22:03.456Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "e0d820e0b881108621e0b33ea04b00ef01e484fe",
+   "defects": [
+    {
+     "id": "D27",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/testing/selectRow.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/testing/selectRow.ts"
+     ]
+    },
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/testing/selectRow.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/testing/shown.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/testing/shown.ts"
+     ]
+    },
+    {
+     "id": "D37",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/testing/shown.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/testing/sweep.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/testing/sweep.ts"
+     ]
+    },
+    {
+     "id": "D38",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/testing/sweep.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/testing/teardown.tsx"
+     ]
+    },
+    {
+     "id": "D51",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/testing/teardown.tsx"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/testing/teardown.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed e8f3b84ca1 (guided)",
+     "sha": "e8f3b84ca1"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed e8f3b84ca1 (guided)",
+     "sha": "e8f3b84ca1"
+    },
+    {
+     "id": "D36",
+     "verdict": "fixed",
+     "line": "[D36] (scour): fixed a5b7be2b27 (guided)",
+     "sha": "a5b7be2b27"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed e4a14afa75 (guided)",
+     "sha": "e4a14afa75"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed e4a14afa75 (guided)",
+     "sha": "e4a14afa75"
+    },
+    {
+     "id": "D37",
+     "verdict": "fixed",
+     "line": "[D37] (scour): fixed dbe103e827 (guided)",
+     "sha": "dbe103e827"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed c3632213ab (guided)",
+     "sha": "c3632213ab"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed 1819993f13 (guided)",
+     "sha": "1819993f13"
+    },
+    {
+     "id": "D38",
+     "verdict": "fixed",
+     "line": "[D38] (scour): fixed fa4f9a5ba5 (guided)",
+     "sha": "fa4f9a5ba5"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 478694a833 (guided)",
+     "sha": "478694a833"
+    },
+    {
+     "id": "D51",
+     "verdict": "fixed",
+     "line": "[D51] (scour): fixed 74ce412a3c (guided)",
+     "sha": "74ce412a3c"
+    },
+    {
+     "id": "D29",
+     "verdict": "not fixed",
+     "line": "[D29] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 12,
+   "branch": "scour725-ui.testing-b1",
+   "verify": {
+    "ok": true,
+    "files": 8,
+    "testFiles": {
+     "failed": 0,
+     "passed": 33,
+     "total": 33
+    },
+    "gui": true,
+    "tip": "47d66c46fdc73d08842834d3d0e824552993669b"
+   },
+   "repairs": 0,
+   "costUsd": 3.9232174000000004,
+   "minutes": 14.5312,
+   "guided": true
+  }
+ ]
+}

@@ -29,31 +29,35 @@ export async function storyCases(modules: Record<string, () => Promise<unknown>>
 
 const INTERACTIVE = 'button, [role="button"], input, select, textarea, [tabindex], [role="slider"], [role="tab"], canvas, svg';
 
-/** Hover, focus, press and drag the first few things in `root` a person could reach. */
-function poke(root: HTMLElement): void {
-  const targets = [root.firstElementChild, ...root.querySelectorAll(INTERACTIVE)]
-    .filter((el): el is HTMLElement => el instanceof HTMLElement || el instanceof SVGElement)
-    .slice(0, 4);
-  for (const el of targets) {
-    if (!el.isConnected) continue;
-    act(() => {
-      const at = { clientX: 4, clientY: 4, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0, buttons: 1 };
-      fireEvent.pointerOver(el, at);
-      fireEvent.pointerEnter(el, at);
-      fireEvent.mouseOver(el, at);
-      fireEvent.pointerMove(el, at);
-      el.focus?.();
-      fireEvent.keyDown(el, { key: 'ArrowDown' });
-      fireEvent.keyUp(el, { key: 'ArrowDown' });
-      fireEvent.pointerDown(el, at);
-      fireEvent.mouseDown(el, at);
-      fireEvent.pointerMove(el, { ...at, clientX: 24, clientY: 18 });
-      fireEvent.pointerMove(el.ownerDocument, { ...at, clientX: 40, clientY: 30 });
-      fireEvent.pointerUp(el, { ...at, buttons: 0 });
-      fireEvent.mouseUp(el, { ...at, buttons: 0 });
-      fireEvent.click(el, at);
-    });
+/** Hover, focus, press and drag the first few things a person could reach in each of `tops`, the elements a story
+ *  rendered at its top: in its container and in the portals its mount added to the body. */
+function poke(tops: readonly Element[]): void {
+  for (const top of tops) {
+    const targets = [...new Set([top, ...top.querySelectorAll(INTERACTIVE)])]
+      .filter((el): el is HTMLElement => el instanceof HTMLElement || el instanceof SVGElement)
+      .slice(0, 4);
+    for (const el of targets) if (el.isConnected) pokeOne(el);
   }
+}
+
+function pokeOne(el: HTMLElement): void {
+  act(() => {
+    const at = { clientX: 4, clientY: 4, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0, buttons: 1 };
+    fireEvent.pointerOver(el, at);
+    fireEvent.pointerEnter(el, at);
+    fireEvent.mouseOver(el, at);
+    fireEvent.pointerMove(el, at);
+    el.focus?.();
+    fireEvent.keyDown(el, { key: 'ArrowDown' });
+    fireEvent.keyUp(el, { key: 'ArrowDown' });
+    fireEvent.pointerDown(el, at);
+    fireEvent.mouseDown(el, at);
+    fireEvent.pointerMove(el, { ...at, clientX: 24, clientY: 18 });
+    fireEvent.pointerMove(el.ownerDocument, { ...at, clientX: 40, clientY: 30 });
+    fireEvent.pointerUp(el, { ...at, buttons: 0 });
+    fireEvent.mouseUp(el, { ...at, buttons: 0 });
+    fireEvent.click(el, at);
+  });
 }
 
 /** A probe installed for the file: before its first test, and put back after its last. */
@@ -69,14 +73,17 @@ function fileProbe(): () => LeakProbe {
   };
 }
 
-/** Mounts `Story`, pokes it, and unmounts it; its container leaves the document however the mount ends. */
+/** Mounts `Story`, pokes it and what its mount portals to the body, and unmounts it; its container leaves the document
+ *  however the mount ends. */
 export async function cycle(probe: LeakProbe, Story: ComponentType): Promise<void> {
+  const before = new Set(document.body.children);
   const host = document.body.appendChild(document.createElement('div'));
   let view: { unmount(): void } | null = null;
   try {
     view = render(<Story />, { container: host, wrapper: withIcons });
     await actSettled(async () => {});
-    poke(host);
+    const portals = [...document.body.children].filter((el) => el !== host && !before.has(el));
+    poke([host.firstElementChild, ...portals].filter((el) => el !== null));
     await actSettled(async () => {});
   } finally {
     view?.unmount();
