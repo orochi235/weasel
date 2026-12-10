@@ -8,7 +8,7 @@ import {
 } from '@weasel-js/core';
 import type { Rect } from '@weasel-js/geom';
 import { cellThenNearest } from '../snaps';
-import { defaultCenterOf } from './sequence';
+import { defaultCenterOf, sameSpot } from './sequence';
 import { linesFor, nearestFreeCell, packTiles, settleTiles, tileGridOf, type TileGrid, type TileShape } from './tileCells';
 import { tileDropTargets, tileLanding } from './tileDrop';
 
@@ -62,9 +62,11 @@ type CellToPose<TPose> = (cell: Rect, dragged: TPose) => TPose;
 const LABELS = { drop: 'Tile drop', shift: 'Tile swap' };
 
 /** Each arrival's pose: its own cell when that is free and in reach, else the nearest free one;
- *  `null` when one finds no free cell among the first `slots`. */
+ *  `null` when one finds no free cell among the first `slots`. An arrival already where its own cell
+ *  places it, as a drop's `commitDrop` left it, keeps its pose rather than being mapped again. */
 function placeArrivals<TPose>(
   shape: TileShape<TPose>,
+  container: LayoutContainer,
   grid: TileGrid<TPose>,
   slots: number,
   children: ReadonlyArray<LayoutChild<TPose>>,
@@ -81,13 +83,14 @@ function placeArrivals<TPose>(
   for (const c of children) {
     if (!arrivals.has(c.id)) continue;
     const own = grid.indexOf(c.pose);
-    let idx: number;
     if (own !== null && own < slots && !taken.has(own)) {
-      idx = own;
-    } else {
-      idx = nearestFreeCell(grid, slots, taken, shape.centerOf(c.pose));
-      if (idx < 0) return null;
+      taken.add(own);
+      const placed = cellToPose(grid.rectAt(own), c.pose);
+      if (!sameSpot(shape.centerOf(placed), shape.centerOf(c.pose), container)) poses.set(c.id, placed);
+      continue;
     }
+    const idx = nearestFreeCell(grid, slots, taken, shape.centerOf(c.pose));
+    if (idx < 0) return null;
     taken.add(idx);
     poses.set(c.id, cellToPose(grid.rectAt(idx), c.pose));
   }
@@ -170,7 +173,7 @@ export function tileGrid<TPose>(
       // arrivals are placed at, and a growing grid extends by it.
       const grid = gridOf(container.bounds, n - arrivals.size);
       const slots = overflow === 'reject' ? capacity : linesFor(shape, n) * shape.perLine;
-      const poses = placeArrivals(shape, grid, slots, children, arrivals, cellToPose);
+      const poses = placeArrivals(shape, container, grid, slots, children, arrivals, cellToPose);
       if (poses === null) return null;
       if (overflow !== 'grow') return { poses };
       const lines = linesFor(shape, n);

@@ -41,6 +41,14 @@ export function defaultCenterOf(pose: unknown): { x: number; y: number } {
   return { x: (p.x ?? 0) + (p.width ?? 0) / 2, y: (p.y ?? 0) + (p.height ?? 0) / 2 };
 }
 
+/** Whether points `p` and `q` in `within` are one spot, past rounding at the container's scale. */
+export function sameSpot(p: { x: number; y: number }, q: { x: number; y: number }, within: LayoutContainer): boolean {
+  const { x, y, width, height } = within.bounds;
+  // Rounding is a few ulps of where the container sits, and a little of its size for the arrangement's arithmetic.
+  const tol = 64 * Number.EPSILON * (Math.abs(x) + Math.abs(y)) + 1e-9 * (width + height);
+  return Math.abs(p.x - q.x) <= tol && Math.abs(p.y - q.y) <= tol;
+}
+
 const withAllAt = <T,>(list: readonly T[], index: number, items: readonly T[]): T[] => [
   ...list.slice(0, index),
   ...items,
@@ -72,14 +80,8 @@ const selvesOf = <TPose,>(drop: LayoutDrop<TPose>): LayoutChild<TPose>[] =>
  */
 export function sequenceLayout<TPose>(seq: Sequencer<TPose>): LayoutStrategy<TPose> {
   /** Whether `a` and `b` sit at different centers, past rounding at `within`'s scale. */
-  const moved = (a: TPose, b: TPose, within: LayoutContainer): boolean => {
-    const p = seq.centerOf(a);
-    const q = seq.centerOf(b);
-    const { x, y, width, height } = within.bounds;
-    // Rounding is a few ulps of where the container sits, and a little of its size for the arrangement's arithmetic.
-    const tol = 64 * Number.EPSILON * (Math.abs(x) + Math.abs(y)) + 1e-9 * (width + height);
-    return !(Math.abs(p.x - q.x) <= tol && Math.abs(p.y - q.y) <= tol);
-  };
+  const moved = (a: TPose, b: TPose, within: LayoutContainer): boolean =>
+    !sameSpot(seq.centerOf(a), seq.centerOf(b), within);
 
   const arranged = (
     container: LayoutContainer,

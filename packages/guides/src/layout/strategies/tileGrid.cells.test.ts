@@ -57,4 +57,14 @@ describe('tileGrid cells', () => {
     const cols = targets.map((t) => (t.meta as { col: number }).col);
     expect([Math.min(...cols), Math.max(...cols)]).toEqual([437, 565]);
   });
+
+  it('leaves an arrival a drop already put in its cell alone, rather than mapping it again', () => {
+    type R = P & { rotation: number };
+    const layout = tileGrid<R>({ cols: 2, rows: 1, cellToPose: (cell, d) => ({ ...d, ...cell, rotation: d.rotation + 90 }) });
+    const box = { id: 'C', bounds: { x: 0, y: 0, width: 100, height: 50 } };
+    const dropped = { id: 'd', pose: { x: 50, y: 0, width: 50, height: 50, rotation: 90 } };
+    expect(layout.arrive!(box, [dropped], new Set(['d']))!.poses.has('d')).toBe(false);
+    const inserted = { id: 'd', pose: { x: 60, y: 10, width: 20, height: 20, rotation: 0 } };
+    expect(layout.arrive!(box, [inserted], new Set(['d']))!.poses.get('d')).toEqual({ x: 50, y: 0, width: 50, height: 50, rotation: 90 });
+  });
 });
