@@ -1,0 +1,357 @@
+{
+ "area": "core.animation.pose",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/core/src/animation/poseHelpers.ts",
+  "packages/core/src/animation/poseTarget.ts",
+  "packages/core/src/animation/poseTransition.ts",
+  "packages/core/src/animation/reflow.ts",
+  "packages/core/src/animation/reflowGlide.ts",
+  "packages/core/src/animation/rewind.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0,
+   "minutes": 0,
+   "at": "2026-12-04T04:42:21.863Z",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.21633580000000002,
+   "minutes": 0.14615,
+   "at": "2026-12-04T04:43:23.131Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A canceled glide won't restart while an unrelated transition animates the same key, so the node stays short of its slot",
+   "where": "packages/core/src/animation/reflow.ts:155 (onCourse)",
+   "severity": "low",
+   "scenario": "Two reflow transitions share an animator and glide same-ID nodes with a custom interpolation lacking pose axes; cancel the first glide while the second runs, then re-request the first's destination: the shared key looks active, so the early return at line 199 skips it",
+   "cause": "key-based activity check ignores which transition owns the animation",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A rejected tween (e.g. ms NaN) still writes and records its destination pose, because the transform is recorded before the animator validates and throws",
+   "where": "packages/core/src/animation/poseHelpers.ts:110 (tweenPose)",
+   "severity": "medium",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.animation",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Reflow transitions sharing an animator derive tween keys from node ID alone, so disposing one cancels the other's glide for the same ID and leaves a stale override",
+   "where": "packages/core/src/animation/reflow.ts:49",
+   "severity": "medium",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.animation",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D3",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "scenePoseTarget's shape check reads the caller's descriptor instead of the one the target was built with",
+   "where": "packages/core/src/animation/poseTarget.ts:205 (scenePoseTarget)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.animation",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D6",
+    "sightings": [
+     2,
+     7,
+     24
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "core.animation",
+ "carried": {
+  "area": "core.animation",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1668854,
+    "minutes": 0.35373333333333334,
+    "at": "2026-11-25T06:23:21.212Z",
+    "findings": 4
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.1208954,
+    "minutes": 2.9500333333333333,
+    "at": "2026-11-25T06:26:28.601Z",
+    "findings": 5
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.1205478,
+    "minutes": 3.0289333333333333,
+    "at": "2026-11-25T06:29:30.408Z",
+    "findings": 5
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.3053416,
+    "minutes": 3.6885000000000003,
+    "at": "2026-11-25T06:33:11.771Z",
+    "findings": 1
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.5589164000000001,
+    "minutes": 2.2002833333333336,
+    "at": "2026-11-25T06:35:23.968Z",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.3932998,
+    "minutes": 6.196066666666667,
+    "at": "2026-11-25T06:41:35.985Z",
+    "findings": 2
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.1352462,
+    "minutes": 3.9553333333333334,
+    "at": "2026-11-25T06:45:33.398Z",
+    "findings": 2
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.066385,
+    "minutes": 4.48515,
+    "at": "2026-11-25T06:50:02.592Z",
+    "findings": 3
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.7177908000000001,
+    "minutes": 2.9227999999999996,
+    "at": "2026-11-25T06:52:58.013Z",
+    "findings": 2
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 0.7159508000000001,
+    "minutes": 3.1755666666666666,
+    "at": "2026-11-25T06:56:08.595Z",
+    "findings": 3
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 0.798146,
+    "minutes": 3.41865,
+    "at": "2026-11-25T06:59:33.777Z",
+    "findings": 2
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 0.884077,
+    "minutes": 6.900966666666666,
+    "at": "2026-11-25T07:06:27.887Z",
+    "findings": 1
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 1.0948836,
+    "minutes": 5.0593,
+    "at": "2026-11-25T07:11:31.494Z",
+    "findings": 1
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 1.0209662,
+    "minutes": 2.6156,
+    "at": "2026-11-25T07:14:08.496Z",
+    "findings": 3
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 1.0116635999999999,
+    "minutes": 3.7274333333333334,
+    "at": "2026-11-25T07:17:52.201Z",
+    "findings": 2
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 1.1684482,
+    "minutes": 3.5418166666666666,
+    "at": "2026-11-25T07:21:24.786Z",
+    "findings": 3
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 0.8031344,
+    "minutes": 2.256616666666667,
+    "at": "2026-11-25T07:23:40.239Z",
+    "findings": 1
+   },
+   {
+    "n": 18,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/18-claude.md",
+    "costUsd": 0.9703514000000001,
+    "minutes": 2.78435,
+    "at": "2026-11-25T07:26:27.405Z",
+    "findings": 4
+   },
+   {
+    "n": 19,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/19-claude.md",
+    "costUsd": 0.9216727999999998,
+    "minutes": 3.6288666666666662,
+    "at": "2026-11-25T07:30:05.193Z",
+    "findings": 2
+   },
+   {
+    "n": 20,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/20-claude.md",
+    "costUsd": 1.0094278,
+    "minutes": 6.744283333333334,
+    "at": "2026-11-25T07:36:49.905Z",
+    "findings": 2
+   },
+   {
+    "n": 21,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/21-claude.md",
+    "costUsd": 0.8957242,
+    "minutes": 3.7357166666666664,
+    "at": "2026-11-25T07:40:34.095Z",
+    "findings": 3
+   },
+   {
+    "n": 22,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/22-claude.md",
+    "costUsd": 1.0839016,
+    "minutes": 2.98365,
+    "at": "2026-11-25T07:43:33.156Z",
+    "findings": 4
+   },
+   {
+    "n": 23,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/23-claude.md",
+    "costUsd": 1.0511553999999999,
+    "minutes": 2.8022833333333335,
+    "at": "2026-11-25T07:46:21.342Z",
+    "findings": 2
+   },
+   {
+    "n": 24,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/24-claude.md",
+    "costUsd": 1.2603384,
+    "minutes": 4.25375,
+    "at": "2026-11-25T07:50:36.622Z",
+    "findings": 5
+   }
+  ]
+ },
+ "lines": 1093,
+ "firstArea": "core.animation_2"
+}
