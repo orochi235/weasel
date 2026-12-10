@@ -12,6 +12,9 @@ afterEach(cleanup);
 
 const tip = (): HTMLElement | null => screen.queryByRole('tooltip');
 const settle = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
+// The pointer starts wherever an earlier file left it. Resting on a label, it opens that row's help by hover: the
+// tooltip outlives an Escape and, placed under the label, takes a click meant for the control.
+const park = (): Promise<void> => userEvent.hover(screen.getByRole('button', { name: 'Before' }));
 
 function Rows() {
   return (
@@ -26,6 +29,7 @@ function Rows() {
 
 test('Tab crosses a described row in one stop, and the help opens for the control it lands on', async () => {
   render(<Rows />);
+  await park();
   screen.getByRole('button', { name: 'Before' }).focus();
   await userEvent.tab();
   expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Author' }));
@@ -46,9 +50,7 @@ test('Tab crosses a described row in one stop, and the help opens for the contro
 
 test('a click on a described row\'s control opens no help', async () => {
   render(<Rows />);
-  // The pointer starts wherever an earlier file left it. Resting on the label, it opens the help by hover, and
-  // the tooltip, placed under the label, takes the click meant for the control.
-  await userEvent.hover(screen.getByRole('button', { name: 'Before' }));
+  await park();
   await userEvent.click(screen.getByRole('textbox', { name: 'Author' }));
   expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Author' }));
   await settle(900);
