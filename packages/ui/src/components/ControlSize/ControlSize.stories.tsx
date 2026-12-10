@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { Bar } from '@weasel-js/ui/components/Bar';
 import { Button } from '@weasel-js/ui/components/Button';
@@ -20,13 +21,14 @@ type Story = StoryObj<typeof ControlSizeScope>;
 const OPTIONS = [{ value: 'linear', label: 'Linear' }, { value: 'ease', label: 'Ease' }];
 
 function Controls({ size }: { size?: ControlSize }) {
+  const [width, setWidth] = useState(120);
   return (
     <>
       <Button size={size}>Apply</Button>
       <Select aria-label="Curve" options={OPTIONS} defaultSelectedKey="linear" width="fit" size={size} />
       <Input aria-label="Name" defaultValue="Layer 1" size={size} />
       <NumberField aria-label="Count" defaultValue={3} width="fit" size={size} />
-      <UnitField aria-label="Width" value={120} onChange={() => {}} width="fit" size={size} />
+      <UnitField aria-label="Width" value={width} onChange={setWidth} width="fit" size={size} />
     </>
   );
 }
