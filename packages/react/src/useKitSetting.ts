@@ -35,7 +35,7 @@ export function KitSettingsProvider({ value, children }: { value: KitSettingsOve
   }, [store, value]);
   useLayoutEffect(() => {
     store.store.flush();
-  }, [store, value]);
+  });
   return createElement(KitSettingsContext.Provider, { value: store.store }, children);
 }
 

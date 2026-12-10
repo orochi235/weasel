@@ -6,13 +6,17 @@
  * writes is painted the frame it is written.
  */
 import { useCallback, useRef } from 'react';
+import { createPart } from '@weasel-js/registry';
 import type { VisibleRaf, VisibleRafOptions } from './useVisibleRaf';
 
 type FrameClock = (cb: FrameRequestCallback) => number;
 type FrameCancel = (handle: number) => void;
 
 /** Another window's frame functions, one pair per window, since loops on one clock are grouped by its identity. */
-const windowClocks = new WeakMap<Window, { request: FrameClock; cancel: FrameCancel }>();
+const windowClockOf = createPart((view: Window): { request: FrameClock; cancel: FrameCancel } => ({
+  request: (cb) => view.requestAnimationFrame(cb),
+  cancel: (handle) => view.cancelAnimationFrame(handle),
+}));
 
 /** The clock a loop runs on: its injected one, else the `requestAnimationFrame` of `doc`'s window. */
 export function clockFor(opts: VisibleRafOptions, doc: Document | null): { request: FrameClock; cancel: FrameCancel | undefined } {
@@ -20,12 +24,7 @@ export function clockFor(opts: VisibleRafOptions, doc: Document | null): { reque
   const view = doc?.defaultView;
   // This window's are read live, so a stub a test installs is used.
   if (!view || (typeof window !== 'undefined' && view === window)) return { request: requestAnimationFrame, cancel: cancelAnimationFrame };
-  let clock = windowClocks.get(view);
-  if (!clock) {
-    clock = { request: (cb) => view.requestAnimationFrame(cb), cancel: (handle) => view.cancelAnimationFrame(handle) };
-    windowClocks.set(view, clock);
-  }
-  return clock;
+  return windowClockOf(view);
 }
 
 /** A loop with a frame scheduled that another loop's frame may run early, in the same animation frame. */
