@@ -110,7 +110,7 @@ export function ToolbarDock({ docks, bars, layout, onLayoutChange, movable = fal
                         if (!lifted && !drawn(id, orientation)) return spring;
                         return [
                           spring,
-                          <div key={id} ref={lifted ? undefined : hosts.attach(id)} className={s.slot} style={lifted ? undefined : leastSize(getOwn(leasts, id))} {...{ [DOCK_BAR]: lifted ? undefined : id, [DOCK_END]: end ? '' : undefined }} data-dock-held={lifted ? id : undefined} data-dock-dragging={view?.barId === id ? '' : undefined} data-dock-drop={dropSide(view, id)}>
+                          <div key={id} ref={lifted ? undefined : hosts.attach(id)} className={s.slot} style={lifted ? undefined : leastSize(getOwn(leasts, id))} {...{ [DOCK_BAR]: lifted ? undefined : id, [DOCK_END]: end ? '' : undefined }} data-dock-held={lifted ? id : undefined} data-dock-dragging={view?.barId === id ? '' : undefined} data-dock-drop={dropSide(view, id)} data-dock-rtl={dropSide(view, id) && markRtl(view)}>
                             {lifted && <div className={s.hold} style={holdSize(view)} />}
                           </div>,
                         ];
@@ -180,7 +180,7 @@ function DockRow({ index, dock, view, children }: { index: number; dock: string;
   return (
     <>
       {newRowAt(view, dock) === index && <div className={s.newRow} data-dock-drop="row" />}
-      <div className={s.row} data-dock-row={index} data-dock-drop={rowEndAt(view, dock, index)}>
+      <div className={s.row} data-dock-row={index} data-dock-drop={rowEndAt(view, dock, index)} data-dock-rtl={rowEndAt(view, dock, index) && markRtl(view)}>
         {children}
       </div>
     </>
@@ -192,6 +192,9 @@ function dropSide(view: DockDragView | null, id: string): 'before' | 'after' | u
   const drop = view?.drop;
   return drop && 'bar' in drop && drop.bar === id ? drop.side : undefined;
 }
+
+/** `''` where the drop a drag marks is in a row drawn right to left, which flips the side its mark is drawn on. */
+const markRtl = (view: DockDragView | null): '' | undefined => (view?.drop && 'rtl' in view.drop ? '' : undefined);
 
 /** The row index in `dock` a drag would make a new row at, if any. */
 function newRowAt(view: DockDragView | null, dock: string): number | undefined {

@@ -194,11 +194,11 @@
   box-shadow: 2px 0 0 var(--wzl-accent);
 }
 
-.slot:dir(rtl)[data-dock-drop='before'] {
+.slot[data-dock-rtl][data-dock-drop='before'] {
   box-shadow: 2px 0 0 var(--wzl-accent);
 }
 
-.slot:dir(rtl)[data-dock-drop='after'] {
+.slot[data-dock-rtl][data-dock-drop='after'] {
   box-shadow: -2px 0 0 var(--wzl-accent);
 }
 
@@ -236,11 +236,11 @@
   box-shadow: inset -2px 0 0 var(--wzl-accent);
 }
 
-.row:dir(rtl)[data-dock-drop='start'] {
+.row[data-dock-rtl][data-dock-drop='start'] {
   box-shadow: inset -2px 0 0 var(--wzl-accent);
 }
 
-.row:dir(rtl)[data-dock-drop='end'] {
+.row[data-dock-rtl][data-dock-drop='end'] {
   box-shadow: inset 2px 0 0 var(--wzl-accent);
 }
 

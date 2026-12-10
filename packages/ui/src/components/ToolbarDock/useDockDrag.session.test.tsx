@@ -124,3 +124,17 @@ describe('the handlers kept for each bar', () => {
     expect(result.current.handlers('file')).not.toBe(was);
   });
 });
+
+describe('the drop mark in a row a stylesheet sets right to left', () => {
+  it('is drawn for the row’s measured direction, not the document’s', () => {
+    setup(start([['file', 'view', 'shape']]));
+    press(handle('File'), [50, 15], [[60, 15], [190, 15]]);
+    expect(document.querySelector('[data-dock-drop]')).not.toHaveAttribute('data-dock-rtl');
+    release([50, 15]);
+    document.querySelector<HTMLElement>('[data-dock-row]')!.style.direction = 'rtl';
+    press(handle('File'), [50, 15], [[60, 15], [190, 15]]);
+    const marked = document.querySelector('[data-dock-drop]');
+    expect(marked).not.toBeNull();
+    expect(marked).toHaveAttribute('data-dock-rtl');
+  });
+});
