@@ -39,7 +39,8 @@ export interface SurfaceHandle {
   registerClear: (id: string, clear: SurfaceClear) => () => void;
   /** Subscribe a tile to the frames it is dirty on. A tile paints on its own
    *  loop, so this is how the surface wakes one: a resize of the shared buffer
-   *  clears every tile, not only the one that moved. */
+   *  clears every tile, not only the one that moved. A tile already placed
+   *  paints on the next frame, which this asks for. */
   registerPainter: (id: string, paint: TilePainter) => () => void;
   containerRef: (el: HTMLElement | null) => void;
   /** The element tile rects are measured against, and so the one a tile's own
@@ -122,7 +123,11 @@ function createSurfaceHandle(
       };
     },
     registerClear: (id, clear) => surface.holdClear(id, clear),
-    registerPainter: (id, paint) => surface.holdPainter(id, paint),
+    registerPainter: (id, paint) => {
+      const release = surface.holdPainter(id, paint);
+      schedule();
+      return release;
+    },
     containerRef: (el) => {
       if (!surface.setContainer(el)) return;
       watch('container', el);

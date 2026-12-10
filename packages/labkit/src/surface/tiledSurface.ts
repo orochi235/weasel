@@ -194,8 +194,12 @@ export class TiledSurface {
     };
   }
 
+  /** Paint tile `id` with `paint` from its next frame on: the tile, if placed, is dirtied, since a frame it already
+   *  had found no painter to call. */
   holdPainter(id: string, paint: TilePainter): () => void {
-    return hold(this.painters, 'painter', id, paint);
+    const release = hold(this.painters, 'painter', id, paint);
+    if (this.tiles.has(id)) this.dirty.add(id);
+    return release;
   }
 
   /** Narrow to the tiles inside `el`, telling every scope listener, as placing or dropping a tile under a scope

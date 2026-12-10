@@ -128,6 +128,14 @@ describe('TiledSurface', () => {
     expect(frames[0]?.retiled).toBe(true);
   });
 
+  it('paints a tile whose painter arrives after its last frame', () => {
+    const { surface } = settled();
+    const paint = vi.fn();
+    surface.holdPainter('a', paint);
+    surface.step(() => {});
+    expect(paint).toHaveBeenCalledTimes(1);
+  });
+
   it('changes nothing when an id nothing holds is dropped', () => {
     const { surface, frames } = settled();
     frames.length = 0;
