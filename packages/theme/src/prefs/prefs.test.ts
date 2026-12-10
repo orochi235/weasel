@@ -214,6 +214,13 @@ describe('a theme that extends another', () => {
   });
 });
 
+describe('a hook whose value may be a gradient', () => {
+  it('is edited as CSS text where the theme sets it to a color', () => {
+    const solid = defineTheme({ name: 'solid', pins: { 'titlebar-surface': '#334455' } });
+    expect(prefLeaves(themePrefsSchema(solid)).get('titlebar.titlebar-surface')?.kind).toBe('string');
+  });
+});
+
 describe('themePrefsReferences', () => {
   const refer = themePrefsReferences(SCHEMA);
 
