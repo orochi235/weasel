@@ -62,13 +62,13 @@ describe('headless page, context loss', () => {
     expect(sessions[1]!.renders).toBe(1);
   });
 
-  it('fails the render its context is lost during, and opens a new session for the next', async () => {
+  it('draws a render its context is lost during again, on a new session', async () => {
     serveHeadlessPage();
     await root[PAGE_GLOBAL]!.render(request());
     sessions[0]!.loseNext = true;
-    await expect(root[PAGE_GLOBAL]!.render(request())).rejects.toThrow(/context is lost/);
-    expect(sessions).toHaveLength(2);
     await expect(root[PAGE_GLOBAL]!.render(request())).resolves.toMatchObject({ width: 1, height: 1 });
+    expect(sessions).toHaveLength(2);
+    expect(sessions[0]!.disposed).toBe(true);
     expect(sessions[1]!.renders).toBe(1);
   });
 
