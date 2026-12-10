@@ -139,15 +139,15 @@ describe('Split', () => {
           </Split>,
         );
         const zone = container.querySelector('.lk-split') as HTMLElement;
-        const report = (el: Element | null) =>
+        const report = (el: Element | null, width: number) =>
           act(async () => {
-            for (const o of observed.filter((seen) => seen.el === el)) o.report(176);
+            for (const o of observed.filter((seen) => seen.el === el)) o.report(width);
           });
         // The strip renders no pane until it has an extent.
-        await report(zone);
-        expect(widths(container)).toEqual(['140px', '160px']);
-        // Split measures what the zone fills, not the zone, which grows to hold an overflow.
-        await report(zone.closest('.lk-split__frame')?.parentElement ?? null);
+        await report(zone, 176);
+        expect(widths(container)).toEqual(['16px', '160px']);
+        // A zone given less than its parent's width, beside a sibling or inside its own padding, lays out in its own.
+        await report(zone.closest('.lk-split__frame')?.parentElement ?? null, 500);
         expect(widths(container)).toEqual(['16px', '160px']);
       } finally {
         vi.unstubAllGlobals();
@@ -221,20 +221,27 @@ describe('Split', () => {
     expect(screen.getByRole('separator')).toHaveAccessibleName(/outline/i);
   });
 
-  it('renders the content alone, with no sidebar pane or seam, when the sidebar is null', async () => {
-    const { container } = renderBody({ sidebar: null, sidebarClassName: 'lk-x__side' });
-    // After the strip's first layout pass, not before: a sidebar node that was never shown must take no room.
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 20));
-    });
-    expect(screen.getByText('instrument output')).toBeInTheDocument();
-    expect(container.querySelector('.lk-x__side')).toBeNull();
-    expect(screen.queryByRole('separator')).toBeNull();
-    expect(container.querySelector('.windease-affordance-hit')).toBeNull();
-    const pane = container.querySelector('[data-node="lk-split-content"]') as HTMLElement;
-    expect(pane.style.left).toBe('0px');
-    expect(pane.style.width).toBe(`${VIEWPORT.w}px`);
-  });
+  it.each([
+    ['null', null],
+    ['undefined', undefined],
+    ['false, as `open && <Outline/>` gives when closed', false],
+  ])(
+    'renders the content alone, with no sidebar pane or seam, when the sidebar is %s',
+    async (_, sidebar) => {
+      const { container } = renderBody({ sidebar, sidebarClassName: 'lk-x__side' });
+      // After the strip's first layout pass, not before: a sidebar node that was never shown must take no room.
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 20));
+      });
+      expect(screen.getByText('instrument output')).toBeInTheDocument();
+      expect(container.querySelector('.lk-x__side')).toBeNull();
+      expect(screen.queryByRole('separator')).toBeNull();
+      expect(container.querySelector('.windease-affordance-hit')).toBeNull();
+      const pane = container.querySelector('[data-node="lk-split-content"]') as HTMLElement;
+      expect(pane.style.left).toBe('0px');
+      expect(pane.style.width).toBe(`${VIEWPORT.w}px`);
+    },
+  );
 
   it('keeps the content mounted when a sidebar arrives and when it leaves', async () => {
     const mounts = vi.fn();

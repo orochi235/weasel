@@ -8,6 +8,9 @@ export interface JobProgressProps {
   className?: string;
 }
 
+/** The digits a count with no total reserves, so it climbs to 99999 without moving what follows it. */
+const OPEN_COUNT_DIGITS = 5;
+
 /** A running job's progress, failures and outcome. Determinate once the job
  *  reports a total; a job that cannot count up front never sends one, so the
  *  bar sweeps while it runs rather than inventing a denominator, and ends full
@@ -25,6 +28,12 @@ export function JobProgress({ job, className }: JobProgressProps) {
   // Only a running job sweeps: one that ended without a total says how it ended.
   const sweeping = !determinate && status === 'running';
   const fraction = determinate ? handled / range : status === 'done' ? 1 : 0;
+  // One that ended without a total reports its full or empty bar as a fraction of 1, and how it ended.
+  const value = determinate
+    ? { now: handled, max: range, text: undefined }
+    : sweeping
+      ? null
+      : { now: fraction, max: 1, text: status === 'done' ? 'Done' : 'Failed' };
   const cls = ['lk-job', `lk-job--${status}`, className].filter(Boolean).join(' ');
 
   return (
@@ -33,9 +42,10 @@ export function JobProgress({ job, className }: JobProgressProps) {
         className={`lk-job__track${sweeping ? ' lk-job__track--indeterminate' : ''}`}
         role="progressbar"
         aria-label="Job progress"
-        aria-valuenow={determinate ? handled : undefined}
-        aria-valuemin={determinate ? 0 : undefined}
-        aria-valuemax={determinate ? range : undefined}
+        aria-valuenow={value?.now}
+        aria-valuemin={value ? 0 : undefined}
+        aria-valuemax={value?.max}
+        aria-valuetext={value?.text}
       >
         {/* Scaling a full-width bar keeps the fill off the layout path, so
             progress updates never reflow the status bar. */}
@@ -48,14 +58,15 @@ export function JobProgress({ job, className }: JobProgressProps) {
       <span className="lk-job__count">
         <span>
           {handled}
-          {determinate ? ` / ${total}` : ''}
+          {determinate ? ` / ${range}` : ''}
         </span>
-        {/* The widest count this job reaches, unseen, holds the cell's width as the count climbs. */}
-        {determinate ? (
-          <span className="lk-job__count-sizer" aria-hidden="true">
-            {`${range} / ${total}`}
-          </span>
-        ) : null}
+        {/* The widest count this job reaches, unseen, holds the cell's width as the count climbs;
+            with no total to bound it, a reserve of digits does. */}
+        <span className="lk-job__count-sizer" aria-hidden="true">
+          {determinate
+            ? `${range} / ${range}`
+            : '0'.repeat(Math.max(String(handled).length, OPEN_COUNT_DIGITS))}
+        </span>
       </span>
 
       {failures.length > 0 && (

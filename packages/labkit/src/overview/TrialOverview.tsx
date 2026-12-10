@@ -7,60 +7,22 @@
  * `minimap.center` / `minimap.pan` actions, run on a dispatcher of its own with
  * the trial's camera as `rootView`, and the same crosshair geometry.
  */
-import {
-  ActionsProvider,
-  ActiveToolContextProvider,
-  DepRegistryProvider,
-  FALLBACK_ACCENT,
-  type Tool,
-  useActionsRegistry,
-  useDepSource,
-  useDeviceProfile,
-  useGestureDispatcher,
-  useLatest,
-  usePointerPosition,
-  type View,
-  type ViewApi,
-  viewScreenToWorld,
-} from '@weasel-js/core';
+import type { View } from '@weasel-js/core';
 import type { Rect } from '@weasel-js/geom';
-import {
-  createMinimapCenterAction,
-  createMinimapPanAction,
-  crosshairRects,
-  MINIMAP_CENTER_ACTION_ID,
-  MINIMAP_PAN_ACTION_ID,
-} from '@weasel-js/minimap';
-import {
-  type CSSProperties,
-  type ReactNode,
-  type RefObject,
-  useCallback,
-  useContext,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-import {
-  CameraContext,
-  type CameraContextValue,
-  pointerElsewhere,
-  usePublishPointer,
-} from '../canvas/CameraInput';
-import { CanvasStackContext } from '../canvas/CanvasStackContext';
-import { fromCameraView } from '../canvas/cameraView';
-import { clientToHost, hostBox } from '../canvas/hostBox';
-import { type ThemeColorSpec, useThemeColors } from '../canvas/useThemeColors';
+import { type CSSProperties, type ReactNode, useContext, useId, useMemo, useRef } from 'react';
+import { CameraContext, type CameraContextValue } from '../canvas/CameraInput';
 import type { ViewportSize, WorldFrame } from '../canvas/worldSpec';
 import {
   PersistedFloatingPanel,
   type PersistedFloatingPanelProps,
 } from '../primitives/PersistedFloatingPanel';
+import { OverviewInput } from './OverviewInput';
 import { OverviewMarks } from './OverviewMarks';
+import { ChromeCanvas, LayersCanvas } from './overviewCanvases';
+import { OVERVIEW_KEYS, useOverviewKeys } from './overviewKeys';
 
-/** The view id the overview publishes its pointer under. */
+/** What the view id each overview publishes its pointer under starts with; each adds its own suffix, so two overviews
+ *  tell their pointers apart. */
 export const OVERVIEW_VIEW_ID = 'overview';
 
 /** A rect in the instrument's world. */
@@ -96,20 +58,6 @@ export interface TrialOverviewProps {
 }
 
 const PADDING = 6;
-const OVERVIEW_INPUT: Tool = {
-  id: 'overview',
-  eligibility: { always: true },
-  bindings: [
-    {
-      spec: { kind: 'pointerDown' },
-      actionId: MINIMAP_CENTER_ACTION_ID,
-      opts: { id: 'overview.pointerDown' },
-    },
-    { spec: { kind: 'drag' }, actionId: MINIMAP_PAN_ACTION_ID, opts: { id: 'overview.drag' } },
-  ],
-};
-const TOOLS_BY_ID: ReadonlyMap<string, Tool> = new Map([[OVERVIEW_INPUT.id, OVERVIEW_INPUT]]);
-const CHANNELS = { wheel: false, pinch: false, contextMenu: false, ingest: false } as const;
 
 /** A world rect as a frame-local one. */
 function toLocalRect(b: OverviewBounds, frame: WorldFrame): OverviewBounds {
@@ -128,23 +76,6 @@ function fitRect(rect: OverviewBounds, size: ViewportSize): View {
     y: rect.y + rect.height / 2 - size.height / (2 * s),
     scale: { x: s, y: s },
   };
-}
-
-/** A canvas's 2D context sized to `size` at `dpr` device pixels per CSS pixel. */
-function prepare(
-  canvas: HTMLCanvasElement | null,
-  size: ViewportSize,
-  dpr: number,
-): CanvasRenderingContext2D | null {
-  const ctx = canvas?.getContext('2d') ?? null;
-  if (!canvas || !ctx) return null;
-  const w = Math.round(size.width * dpr);
-  const h = Math.round(size.height * dpr);
-  if (canvas.width !== w) canvas.width = w;
-  if (canvas.height !== h) canvas.height = h;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, size.width, size.height);
-  return ctx;
 }
 
 /**
@@ -179,7 +110,11 @@ function Overview({
       framed ? fitRect({ x, y, width: w, height: h }, size) : { x: 0, y: 0, scale: { x: 1, y: 1 } },
     [framed, x, y, w, h, size],
   );
+  // The DOM content is the stage's, laid out where the stage lays it out, whatever part of it `bounds` frames.
+  const picture = camera.content ?? content;
   const boxRef = useRef<HTMLDivElement | null>(null);
+  const viewId = `${OVERVIEW_VIEW_ID}:${useId()}`;
+  useOverviewKeys(boxRef, camera, content);
 
   return (
     <PersistedFloatingPanel
@@ -188,16 +123,27 @@ function Overview({
       {...(persist ? { persist } : {})}
     >
       <div className="lk-overview__title">{title}</div>
-      <div ref={boxRef} className="lk-overview__box" data-no-drag style={boxVars(size)}>
-        {render && content ? (
-          <div className="lk-overview__content" style={contentVars(fit, content)}>
-            {render({ size: { width: content.width, height: content.height } })}
+      <div
+        ref={boxRef}
+        className="lk-overview__box"
+        data-no-drag
+        style={boxVars(size)}
+        role="application"
+        aria-roledescription="overview"
+        aria-label={`${title}: arrow keys move the view, Home centers it`}
+        aria-keyshortcuts={OVERVIEW_KEYS}
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: role="application" is the interactive case — its arrow and Home keys reach it only with focus.
+        tabIndex={0}
+      >
+        {render && picture ? (
+          <div className="lk-overview__content" style={contentVars(fit, picture)}>
+            {render({ size: { width: picture.width, height: picture.height } })}
           </div>
         ) : null}
         {render ? null : <LayersCanvas fit={fit} size={size} frame={camera.frame} />}
         <OverviewMarks fit={fit} camera={camera} />
-        <ChromeCanvas fit={fit} size={size} camera={camera} />
-        <OverviewInput boxRef={boxRef} fit={fit} camera={camera} />
+        <ChromeCanvas fit={fit} size={size} camera={camera} viewId={viewId} />
+        <OverviewInput boxRef={boxRef} fit={fit} camera={camera} viewId={viewId} />
       </div>
     </PersistedFloatingPanel>
   );
@@ -222,172 +168,4 @@ function contentVars(fit: View, content: OverviewBounds): CSSProperties {
     ['--lk-overview-cw' as string]: `${content.width}px`,
     ['--lk-overview-ch' as string]: `${content.height}px`,
   } as CSSProperties;
-}
-
-/** A canvas instrument's layers, redrawn through the fit camera, and again on each of the stack's ticks while
- *  one of them is `timed`. */
-function LayersCanvas({ fit, size, frame }: { fit: View; size: ViewportSize; frame: WorldFrame }) {
-  const stack = useContext(CanvasStackContext);
-  const ref = useRef<HTMLCanvasElement | null>(null);
-  const layers = stack?.surface?.layers;
-  const ticks = stack?.surface?.ticks;
-  const { dpr } = useDeviceProfile();
-  const draw = useCallback(() => {
-    const ctx = prepare(ref.current, size, dpr);
-    if (!ctx || !layers) return;
-    const local: WorldFrame = { originPx: { x: 0, y: 0 }, yDir: frame.yDir };
-    const view = fromCameraView(fit, local);
-    for (const layer of layers) {
-      if (!layer.visible || layer.id.startsWith('__lk_')) continue;
-      ctx.save();
-      layer.render(ctx, view, local);
-      ctx.restore();
-    }
-  }, [layers, fit, size, frame.yDir, dpr]);
-  useLayoutEffect(draw, [draw]);
-  const timed = layers?.some((l) => l.visible && l.timed) ?? false;
-  useEffect(() => (ticks && timed ? ticks(draw) : undefined), [ticks, timed, draw]);
-  return <canvas ref={ref} className="lk-overview__canvas" />;
-}
-
-const CHROME_COLORS: ThemeColorSpec<'frame' | 'crosshair'> = {
-  frame: ['--wzl-fg', '#ffffff'],
-  crosshair: ['--wzl-accent', FALLBACK_ACCENT],
-};
-
-/** The visible-rect indicator and the linked crosshair. */
-function ChromeCanvas({
-  fit,
-  size,
-  camera,
-}: {
-  fit: View;
-  size: ViewportSize;
-  camera: CameraContextValue;
-}) {
-  const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
-  const colors = useThemeColors(canvas, CHROME_COLORS);
-  const pointer = usePointerPosition();
-  const root = camera.view.get();
-  const host = camera.view.hostSize?.() ?? null;
-  const { dpr } = useDeviceProfile();
-  // No dependency list: this renders only when the pointer, the trial's
-  // camera, the theme or the density changed, and each one changes the chrome.
-  useLayoutEffect(() => {
-    const ctx = prepare(canvas, size, dpr);
-    if (!ctx || !colors) return;
-    const s = fit.scale.x;
-    const px = (x: number, y: number) => ({ x: (x - fit.x) * s, y: (y - fit.y) * s });
-    if (host) {
-      const a = px(root.x, root.y);
-      ctx.strokeStyle = colors.frame;
-      ctx.lineWidth = 1;
-      ctx.setLineDash([2, 3]);
-      ctx.strokeRect(
-        a.x + 0.5,
-        a.y + 0.5,
-        (host.width / root.scale.x) * s,
-        (host.height / root.scale.y) * s,
-      );
-      ctx.setLineDash([]);
-    }
-    // Frame-local already, the space `fit` works in.
-    const local = pointerElsewhere(pointer, OVERVIEW_VIEW_ID, camera.frame);
-    if (local) {
-      const at = px(local.x, local.y);
-      const { halo, bars } = crosshairRects(at.x, at.y, { x: 1, y: 1 });
-      ctx.fillStyle = 'rgb(0 0 0 / 60%)';
-      for (const r of halo) ctx.fillRect(r.x, r.y, r.width, r.height);
-      ctx.fillStyle = colors.crosshair;
-      for (const r of bars) ctx.fillRect(r.x, r.y, r.width, r.height);
-    }
-  });
-  return <canvas ref={setCanvas} className="lk-overview__canvas lk-overview__chrome" />;
-}
-
-/**
- * The overview's input, on a dispatcher of its own: its actions and deps are
- * isolated from the trial's, its pointer store is shared with it.
- */
-function OverviewInput(props: {
-  boxRef: RefObject<HTMLDivElement | null>;
-  fit: View;
-  camera: CameraContextValue;
-}) {
-  return (
-    <DepRegistryProvider>
-      <ActionsProvider>
-        <ActiveToolContextProvider>
-          <OverviewDispatch {...props} />
-        </ActiveToolContextProvider>
-      </ActionsProvider>
-    </DepRegistryProvider>
-  );
-}
-
-function OverviewDispatch({
-  boxRef,
-  fit,
-  camera,
-}: {
-  boxRef: RefObject<HTMLDivElement | null>;
-  fit: View;
-  camera: CameraContextValue;
-}) {
-  const registry = useActionsRegistry();
-  const fitRef = useLatest(fit);
-  const root = camera.view;
-  useDepSource('rootView', () => root as ViewApi);
-
-  useEffect(() => {
-    if (!registry) return;
-    const offs = [
-      registry.register(createMinimapCenterAction()),
-      registry.register(createMinimapPanAction()),
-    ];
-    return () => {
-      for (const off of offs) off();
-    };
-  }, [registry]);
-
-  const clientToLocal = useMemo(
-    () => (cx: number, cy: number) =>
-      viewScreenToWorld(fitRef.current, clientToHost(hostBox(boxRef.current), cx, cy)),
-    [boxRef, fitRef],
-  );
-
-  useGestureDispatcher({
-    canvasRef: boxRef,
-    // Always present: `OverviewInput` mounts the provider directly above.
-    actions: registry as NonNullable<typeof registry>,
-    entriesById: TOOLS_BY_ID,
-    clientToWorld: clientToLocal,
-    keyboard: false,
-    channels: CHANNELS,
-  });
-
-  usePublishPointer(boxRef, clientToLocal, camera.frame, OVERVIEW_VIEW_ID);
-
-  // The box sits inside the stage's element, whose own dispatcher, loupe and
-  // pointer publisher would otherwise take every event that bubbles out of it.
-  useEffect(() => {
-    const el = boxRef.current;
-    if (!el) return;
-    const stop = (e: Event): void => e.stopPropagation();
-    const kinds = [
-      'pointerdown',
-      'pointermove',
-      'pointerup',
-      'click',
-      'wheel',
-      'dblclick',
-      'contextmenu',
-    ];
-    for (const k of kinds) el.addEventListener(k, stop);
-    return () => {
-      for (const k of kinds) el.removeEventListener(k, stop);
-    };
-  }, [boxRef]);
-
-  return null;
 }

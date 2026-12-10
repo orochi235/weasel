@@ -19,6 +19,7 @@ export { useSnapSource } from '../domains/snap/registry';
 export { rotationSnapSource } from '../domains/snap/rotationSource';
 export { pathSnapSource, type PathSnapSourceOptions } from '../domains/paths/pathSnap/pathSnapSource';
 export { DEFAULT_SNAP_PX, createBareSnapSession } from '../domains/snap/session2d';
+export { createPointerSnapSession, type PointerSnapOptions } from '../domains/snap/pointerSession';
 export { createSnapReadoutLayer } from '../domains/snap/readoutLayer';
 export { measuredSegmentCommands, pillCommands, tickedSegment } from '../domains/snap/readoutDraw';
 export type { SnapReadoutDep } from '../domains/snap/readoutDep';

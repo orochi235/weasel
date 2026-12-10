@@ -33,6 +33,19 @@ describe('JobProgress', () => {
     expect(fill.style.transform).toBe('scaleX(1)');
   });
 
+  it('reports a job with no total that finished as a full, done progressbar', () => {
+    const { track } = parts({ ...base, done: 0, status: 'done' });
+    expect(track).toHaveAttribute('aria-valuenow', '1');
+    expect(track).toHaveAttribute('aria-valuemax', '1');
+    expect(track).toHaveAttribute('aria-valuetext', 'Done');
+  });
+
+  it('reports a job with no total that failed as an empty, failed progressbar', () => {
+    const { track } = parts({ ...base, done: 3, status: 'error', error: 'boom' });
+    expect(track).toHaveAttribute('aria-valuenow', '0');
+    expect(track).toHaveAttribute('aria-valuetext', 'Failed');
+  });
+
   it('stops sweeping once a job with no total fails: an empty bar', () => {
     const { track, fill } = parts({ ...base, done: 3, status: 'error', error: 'boom' });
     expect(track).not.toHaveClass('lk-job__track--indeterminate');
@@ -61,6 +74,7 @@ describe('JobProgress', () => {
     expect(fill.style.transform).toBe('scaleX(1)');
     expect(track).toHaveAttribute('aria-valuenow', '130');
     expect(track).toHaveAttribute('aria-valuemax', '130');
-    expect(container.querySelector('.lk-job__count-sizer')).toHaveTextContent('130 / 120');
+    expect(container.querySelector('.lk-job__count-sizer')).toHaveTextContent('130 / 130');
+    expect(container.querySelector('.lk-job__count > span')).toHaveTextContent('130 / 130');
   });
 });
