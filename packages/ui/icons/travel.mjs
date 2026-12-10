@@ -2,8 +2,8 @@ import { n } from '../../icons/scripts/lib/base.mjs';
 
 // ── landing, takeoff ─────────────────────────────────────────────────────
 // Airport signage's arrivals and departures: a plane in profile over the ground. The body hides the far wing and most
-// of the near one, which shows as a swept sliver under it. Solid, as on the signs: the body is under two stroke widths
-// deep, so an outline of it would fuse into one blob at chrome size.
+// of the near one, which shows as a swept sliver under it. Drawn as an outline in the set's stroke, not solid as on the
+// signs (Mike, 2026-12-10).
 
 // The profile as one outline, nose along +x and y down, centered on the origin: from the tail up the fin, along the
 // top edge to the nose, round it (two quadratic curves through `NOSE`), back along the belly and down round the near
@@ -37,7 +37,7 @@ function profile(at, deg) {
 
 const GROUND = 'M2.75 16.75H17.25';
 const glyph = (at, deg) => `
-    <path d="${profile(at, deg)}" fill="currentColor" stroke="none"/>
+    <path d="${profile(at, deg)}"/>
     <path d="${GROUND}"/>`;
 
 export const TRAVEL = {
