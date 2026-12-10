@@ -158,7 +158,7 @@ function keyModel(m: Model, key: string, dir: MenuDirection): boolean {
     case 'Enter':
     case ' ':
       if (enabledSub(e)) return nav([...m.stack, firstRowOf(e.entries)]);
-      nav(m.stack, e !== undefined && e.kind !== 'submenu' && e.kind !== 'separator' && !e.disabled);
+      nav(m.stack, e !== undefined && e.kind !== 'separator' && !e.disabled);
       if (e?.kind === 'item' && !e.disabled) choose(m, level, at!);
       return true;
   }
