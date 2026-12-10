@@ -70,4 +70,25 @@ describe('moveAction — layout drop across layers', () => {
     scene.undo();
     expect(scene.get(dragged)!).toMatchObject({ parent: null, layer: 'main', pose: home });
   });
+
+  it('passes over a container on a layer the dragging view does not paint', () => {
+    const scene = createScene<object, 'main' | 'top', RectPose>({ systemLayers: [{ id: 'main' }, { id: 'top' }] });
+    const box = scene.add({ kind: 'group', layer: 'top', data: {}, pose: { x: 100, y: 100, width: 100, height: 100 } });
+    const dragged = scene.add({ kind: 'mark', layer: 'main', data: {}, pose: { x: 0, y: 0, width: 20, height: 10 } });
+    const view = { get: () => null, layerIsPainted: (layer: string) => layer !== 'top' };
+    const invoker = moveAction.invoker;
+    if (!invoker || invoker.timing !== 'ongoing') throw new Error('expected ongoing');
+    const base = {
+      world: { x: 10, y: 5 },
+      screen: { x: 0, y: 0 },
+      modifiers: { alt: false, ctrl: false, meta: false, shift: false },
+      deps: { operands: { get: () => [dragged] as NodeId[] }, scene, view, layout: { getLayout: (cid: string) => (cid === box ? first : null) } },
+    };
+    const drag = { start: { x: 10, y: 5 }, current: { x: 150, y: 150 }, delta: { x: 140, y: 145 } };
+    const handle: OngoingHandle = invoker.start(base as unknown as InvocationCtx, undefined);
+    const at = { ...base, world: drag.current, drag } as unknown as InvocationCtx;
+    handle.onMove!(at);
+    handle.onEnd!(at, 'commit');
+    expect(scene.get(dragged)!.parent).toBe(null);
+  });
 });

@@ -2,7 +2,7 @@ import { pathContainsPoint, type Rect } from '@weasel-js/geom';
 import type { NodeId, Scene, StrategyView } from '@weasel-js/core';
 import { poseDescriptorForNode, toPlane, rectFromPlane, type PlaneMap, type PoseDescriptor, composeWorldPose, sceneViewPoseAdapter, refusalOf, isPageStructure } from '@weasel-js/core/engine';
 import type { DropRegion, LayoutContainer, LayoutDropTargetMode, LayoutStrategy } from '@weasel-js/core/engine';
-import { planeOf, renderOrderCompare } from '@weasel-js/core';
+import { paintsLayer, planeOf, renderOrderCompare } from '@weasel-js/core';
 import type { MoveSession } from '../session';
 import { dropIn, type DraggedChild } from './dragged';
 import { containerView, contentBoxOf, poseHoldsPoint } from './view';
@@ -90,6 +90,8 @@ export function pickContainer(
     const node = scene.get(id);
     // Which page takes a drop is the pages' own rule, not a layout drop.
     if (!node || isPageStructure(node)) return;
+    // A container the dragging view does not paint cannot take what is dropped there.
+    if (!paintsLayer(session.view as Parameters<typeof paintsLayer>[0], node.layer)) return;
     const worldPose = composeWorldPose(poseAdapter, id as string, pc.compose);
     const g = poseDescriptorForNode(d, node);
     const plane = planeOf(session.view, node.layer);
