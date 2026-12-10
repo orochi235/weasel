@@ -235,6 +235,20 @@ describe('pools in a scene', () => {
     expect(lanesOf(scene as never, pool)).toEqual([first, second, lane]);
   });
 
+  it('add no lane past a locked lane that the layout would move by growing a lane before it to its least', () => {
+    const scene = makeScene();
+    const pool = build(scene, 'pool-rows', { x: 0, y: 0, width: 480, height: 240 });
+    const [first, second] = lanesOf(scene as never, pool);
+    const save = JSON.parse(JSON.stringify(scene.toJSON())) as { nodes: { id: string; pose: RectPose }[] };
+    const poseIn = (id: string) => save.nodes.find((n) => n.id === id)!.pose;
+    poseIn(first!).height = 20;
+    poseIn(second!).y = 20;
+    poseIn(pool).height = 140;
+    const back = loadScene(save as never, { registry: withDiagramRegistry() });
+    back.setLocked(second!, true);
+    expect(addLane(back as never, pool)).toBeNull();
+  });
+
   it('add a lane past a locked lane in a pool at a fractional place, where the lane stays put', () => {
     const scene = makeScene();
     const pool = build(scene, 'pool-rows', { x: 123.456, y: 0.3, width: 480, height: 240 });

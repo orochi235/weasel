@@ -14,7 +14,7 @@ import type { NodeStyle } from '../dataTypes';
 import { diagramThemeOf } from '../theme/resolve';
 import { themeWrites, type ThemedScene } from '../theme/themeWrites';
 import { DIAGRAM_THEME_KEY } from '../theme/types';
-import { laneMiddle, poolHeader, regionAxisOf, stackedLanes } from './laneStack';
+import { laneMiddle, MIN_LANE_SIZE, poolHeader, regionAxisOf, stackedLanes } from './laneStack';
 import { firstLaneTitles, firstLanes, poolHolding, regionSpecs, type ContainerBuildOptions } from './regionSpecs';
 import { bodyBox, diagramContainerOf, regionHeaderOf, titleIdOf, type DiagramContainer } from './trait';
 import { EPS, type Rect } from '@weasel-js/geom';
@@ -118,7 +118,8 @@ function restackLocked(scene: AnyScene, poolId: NodeId, kept: readonly NodeId[],
   // A lane's place in the pool is read back through its world pose, so it carries rounding as large as the pool's.
   const scale = Math.max(1, Math.abs(box.x) + box.width, Math.abs(box.y) + box.height);
   const near = (a: number, b: number) => Math.abs(a - b) <= EPS * scale;
-  const sizes = kept.map((id, k) => ({ id: id as string, size: (axis === 'y' ? at[k]?.height : at[k]?.width) ?? 0 }));
+  // Sized as the pool's layout writes them, at least MIN_LANE_SIZE.
+  const sizes = kept.map((id, k) => ({ id: id as string, size: Math.max(MIN_LANE_SIZE, (axis === 'y' ? at[k]?.height : at[k]?.width) ?? 0) }));
   const stacked = stackedLanes(axis, local, regionHeaderOf(pool) ?? poolHeader(axis), sizes);
   const shifted = kept.filter((id, k) => {
     const p = at[k];
