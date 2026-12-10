@@ -93,6 +93,12 @@ describe('sequenceLayout', () => {
     expect(l.boxes[0]!.label).toBeDefined();
   });
 
+  it('reports a wide autonumber badge on the rightmost lifeline in the bounds', () => {
+    const l = sequenceLayout({ participants: [{ id: 'a' }, { id: 'b' }], autonumber: 1e20, steps: [msg('m1', 'b', 'a')] });
+    const badge = l.messages[0]!.number!.box;
+    expect(badge.x + badge.width).toBeLessThanOrEqual(l.width);
+  });
+
   it('ends a bar still open at a destruction at the cross, not the foot', () => {
     const doomed: SequenceData = {
       participants: [{ id: 'a' }, { id: 'b' }],

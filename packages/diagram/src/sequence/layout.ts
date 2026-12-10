@@ -84,7 +84,7 @@ export function sequenceLayout(data: SequenceData, opts: SequenceLayoutOptions =
   });
   const all = unionRects([
     ...rows.heads.map((h) => h.box), ...rows.notes.map((n) => n.box), ...rows.fragments.map((f) => f.box), ...boxes.map((b) => b.box),
-    ...rows.messages.flatMap((msg) => (msg.text ? [msg.text] : [])),
+    ...rows.messages.flatMap((msg) => [...(msg.text ? [msg.text] : []), ...(msg.number ? [msg.number.box] : [])]),
     { x: 0, y: 0, width: cols.right, height: foot },
   ])!;
   return {
