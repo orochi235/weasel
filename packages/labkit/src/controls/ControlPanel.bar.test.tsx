@@ -100,6 +100,35 @@ describe('<ControlPanel> group drawn as a bar', () => {
     expect(setConfig).toHaveBeenCalledWith('text.bold', 'false:on');
   });
 
+  it('keeps an auto leaf its auto readout and toggle', () => {
+    const auto = resolveConfigSchema(
+      f.schema({
+        text: f
+          .group({
+            bold: f.boolean(false),
+            gap: f
+              .number(12)
+              .auto(() => 18)
+              .range(0, 48)
+              .label('Gap'),
+          })
+          .as('bar'),
+      }),
+      [],
+    );
+    render(
+      <ControlPanel
+        schema={auto}
+        config={{ text: { bold: false, gap: 12 } }}
+        auto={new Set(['text.gap'])}
+        setConfig={vi.fn()}
+      />,
+    );
+    const bar = screen.getByRole('toolbar');
+    expect(within(bar).getByRole('button', { name: 'Pin Gap' })).toBeInTheDocument();
+    expect(within(bar).getByText('auto')).toBeInTheDocument();
+  });
+
   it('opens what does not fit from a button where the group says so', () => {
     const menu = resolveConfigSchema(
       f.schema({

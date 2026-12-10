@@ -34,8 +34,9 @@ export interface ControlBarProps {
   draft?: (path: string, value: unknown) => void;
   /** Puts back what an edit's drafts at a path wrote over, run when the edit ends in a cancel. */
   cancel?: (path: string) => void;
-  /** Whether the lab draws the leaf's control itself, which then keeps its row form. */
-  custom: (path: string, leaf: PrefLeaf) => boolean;
+  /** Whether the leaf keeps its row form in the bar: the lab draws its control itself, or it can go auto, which
+   *  only its row shows and toggles. */
+  keepsRow: (path: string, leaf: PrefLeaf) => boolean;
   /** The leaf at a path as one of the panel's rows. */
   row: (path: string) => ReactNode;
   /** A nested group's rows, for a group the bar opens from a button. */
@@ -63,7 +64,7 @@ export function ControlBar(props: ControlBarProps) {
     bind,
     draft,
     cancel,
-    custom,
+    keepsRow,
     row,
     open,
     reset,
@@ -79,7 +80,7 @@ export function ControlBar(props: ControlBarProps) {
         ...(around === undefined ? {} : { siblings: around }),
       },
       render: () =>
-        custom(at, leaf) ? (
+        keepsRow(at, leaf) ? (
           row(at)
         ) : (
           <Cell
@@ -102,10 +103,10 @@ export function ControlBar(props: ControlBarProps) {
   const drawn = (at: string, node: PrefLeaf | PrefGroup): boolean =>
     visible(at) &&
     (isPrefLeaf(node) || Object.entries(node.children).some(([k, c]) => drawn(`${at}.${k}`, c)));
-  // A leaf the lab draws itself keeps its own control, so it never fuses into a run of paired flags.
+  // A leaf that keeps its row never fuses into a run of paired flags.
   const own = (leaves: readonly BarLeafNode[]) =>
     Object.fromEntries(
-      leaves.filter((n) => custom(n.path, n.leaf)).map((n) => [n.path, () => row(n.path)]),
+      leaves.filter((n) => keepsRow(n.path, n.leaf)).map((n) => [n.path, () => row(n.path)]),
     );
   // A bar takes the panel's whole width, a pairs group's included.
   return (
