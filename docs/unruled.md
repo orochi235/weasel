@@ -5642,3 +5642,6 @@ Calls the lanes made without a ruling:
   `keysMeeting` and `shownCount` answer none for it, and `boxesMeet` answers false for it, or for a box whose max is
   below its min. `planeFloor` already widened such a side for this reason. Counting the tile a line or point lies in,
   and both tiles where it lies on their shared edge, was the alternative.
+- 2026-12-10 (the fixer's call): the plane scheme's `childrenOf` throws a `RangeError` where a child's tile index, or
+  the index of its far edge, is past `Number.MAX_SAFE_INTEGER`, as `keysMeeting` does for a box. Answering no children
+  there was the alternative.

@@ -94,6 +94,14 @@ describe('plane scheme levels deep past exact tile indices', () => {
     expect(() => scheme.keysMeeting([0, 0, Infinity, 1], 0)).toThrow(RangeError);
   });
 
+  it('throws rather than naming children whose indices are not exact integers', () => {
+    const unit = createPlaneScheme(1);
+    const [parent] = unit.keysMeeting([2 ** 52, 0, 2 ** 52 + 1, 1], 0);
+    expect(parent).toEqual({ z: 0, x: 2 ** 52, y: 0 });
+    expect(() => unit.childrenOf(parent!)).toThrow(RangeError);
+    expect(new Set(unit.childrenOf({ z: 0, x: 2 ** 50, y: 0 }).map((k) => unit.idOf(k))).size).toBe(4);
+  });
+
   it('holds a line far past exact indices at its own span\'s level', () => {
     const keys = planeFloor(scheme, 512, [1e18, 0, 1e18, 1]);
     expect(keys.length).toBeGreaterThan(0);

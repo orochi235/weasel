@@ -23,7 +23,7 @@ export interface TileScheme<K, V> {
   levelOf(key: K): number;
   /** The tile one level coarser that holds this one, or null at the top. */
   parentOf(key: K): K | null;
-  /** The tiles one level finer that this one holds. */
+  /** The tiles one level finer that this one holds. A scheme may throw a `RangeError` where it cannot name them. */
   childrenOf(key: K): readonly K[];
   /** The tile's extent, `[min…, max…]`. */
   boundsOf(key: K): Float64Array;
@@ -66,6 +66,10 @@ export const LEVEL_SLACK = 1 / 16;
 export function createPlaneScheme(tilePx = 512): TileScheme<PlaneTileKey, PlaneTileView> {
   const side = (z: number): number => tilePx / 2 ** z;
   const key = (z: number, x: number, y: number): PlaneTileKey => ({ z, x, y });
+  /** Throws unless tile edge index `i` at level `z` is an exact integer. */
+  const exact = (what: string, i: number, z: number): void => {
+    if (Math.abs(i) > Number.MAX_SAFE_INTEGER) throw new RangeError(`${what}: tile index ${i} at level ${z} is not an exact integer`);
+  };
   /** The first and last tile index on each axis meeting `box` at level `z`, last before first where none does. */
   const span = (box: TileBox, z: number): [number, number, number, number] => {
     // A side of no length meets no tile, wherever it lies.
@@ -73,9 +77,7 @@ export function createPlaneScheme(tilePx = 512): TileScheme<PlaneTileKey, PlaneT
     const s = side(z);
     const x0 = Math.floor(box[0]! / s), y0 = Math.floor(box[1]! / s);
     const x1 = Math.ceil(box[2]! / s) - 1, y1 = Math.ceil(box[3]! / s) - 1;
-    for (const i of [x0, y0, x1 + 1, y1 + 1]) {
-      if (Math.abs(i) > Number.MAX_SAFE_INTEGER) throw new RangeError(`keysMeeting: tile index ${i} at level ${z} is not an exact integer`);
-    }
+    for (const i of [x0, y0, x1 + 1, y1 + 1]) exact('keysMeeting', i, z);
     return [x0, y0, x1, y1];
   };
   const keysMeeting = (box: TileBox, z: number): PlaneTileKey[] => {
@@ -89,8 +91,11 @@ export function createPlaneScheme(tilePx = 512): TileScheme<PlaneTileKey, PlaneT
     idOf: (k) => `${k.z}/${k.x}/${k.y}`,
     levelOf: (k) => k.z,
     parentOf: (k) => key(k.z - 1, Math.floor(k.x / 2), Math.floor(k.y / 2)),
-    childrenOf: (k) => [key(k.z + 1, 2 * k.x, 2 * k.y), key(k.z + 1, 2 * k.x + 1, 2 * k.y),
-      key(k.z + 1, 2 * k.x, 2 * k.y + 1), key(k.z + 1, 2 * k.x + 1, 2 * k.y + 1)],
+    childrenOf: (k) => {
+      for (const i of [2 * k.x, 2 * k.y, 2 * k.x + 2, 2 * k.y + 2]) exact('childrenOf', i, k.z + 1);
+      return [key(k.z + 1, 2 * k.x, 2 * k.y), key(k.z + 1, 2 * k.x + 1, 2 * k.y),
+        key(k.z + 1, 2 * k.x, 2 * k.y + 1), key(k.z + 1, 2 * k.x + 1, 2 * k.y + 1)];
+    },
     boundsOf: (k) => {
       const s = side(k.z);
       return Float64Array.of(k.x * s, k.y * s, (k.x + 1) * s, (k.y + 1) * s);
