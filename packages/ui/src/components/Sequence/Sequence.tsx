@@ -3,7 +3,8 @@ import type { ReactElement, ReactNode } from 'react';
 import { repeatKeys } from '../../repeatKeys';
 import s from './Sequence.module.css';
 
-interface SequenceBase<A> {
+/** Props for {@link Sequence}, as a one-dimensional sweep or a grid. */
+export type SequenceProps<A, B = undefined> = {
   /** The parameter stepped through: one cell per step, or one row per step with `across`. */
   sweep: Sweep<A>;
   /** Captions under each cell. Default: the sweep's label for its step; `false`
@@ -18,10 +19,7 @@ interface SequenceBase<A> {
   /** The accessible name of the list or grid. */
   'aria-label': string;
   className?: string;
-}
-
-/** Props for {@link Sequence}, as a one-dimensional sweep or a grid. */
-export type SequenceProps<A, B = undefined> = SequenceBase<A> & (
+} & (
   | { across?: undefined; children: (value: A) => ReactNode }
   | { across: Sweep<B>; children: (value: A, column: B) => ReactNode }
 );
