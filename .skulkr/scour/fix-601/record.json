@@ -1,0 +1,71 @@
+{
+ "run": 601,
+ "area": "devtools.toolkit",
+ "commit": "1dc67a28dfbf17a795253c8732f998bbe0e0f77c",
+ "on": "main",
+ "ledgerCommit": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T04:20:16.557Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "1dc67a28dfbf17a795253c8732f998bbe0e0f77c",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/toolkit/gridCells.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 60757381ca (guided)",
+     "sha": "60757381ca"
+    }
+   ],
+   "commits": 16,
+   "branch": "scour598-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 34,
+    "testFiles": {
+     "failed": 0,
+     "passed": 650,
+     "total": 650
+    },
+    "gui": true,
+    "tip": "7da5f42962a8800e43aa5a18e9273feb98ba8772"
+   },
+   "repairs": 0,
+   "costUsd": 0.26350235000000005,
+   "minutes": 12.598583333333334,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 598,
+   "area": "devtools"
+  },
+  {
+   "run": 599,
+   "area": "devtools.page.handlers"
+  },
+  {
+   "run": 600,
+   "area": "devtools.page.transport"
+  },
+  {
+   "run": 601,
+   "area": "devtools.toolkit"
+  }
+ ]
+}
