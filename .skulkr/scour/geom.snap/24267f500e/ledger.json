@@ -817,5 +817,17 @@
   ]
  },
  "lines": 1474,
- "firstArea": "geom.part2_2"
+ "firstArea": "geom.part2_2",
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "7ca31a5809c62418b8c454916ecbc179085cbcdd",
+   "changed": true
+  }
+ ],
+ "reviewAt": "7ca31a5809c62418b8c454916ecbc179085cbcdd"
 }

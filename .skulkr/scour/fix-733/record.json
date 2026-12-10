@@ -1,0 +1,170 @@
+{
+ "run": 733,
+ "area": "geom.snap",
+ "commit": "cb6953ce6aa8abaa425215ad00757115703de27c",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 10,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T22:13:13.764Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "cb6953ce6aa8abaa425215ad00757115703de27c",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/snap/flat.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/snap/flat.ts"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/snap/flat.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/snap/flat.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/snap/resolve.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/snap/resolve.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/snap/resolve.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/transformPath.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/poseRotation.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/screenBand.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed c01741c627 (guided)",
+     "sha": "c01741c627"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 40548d2cc5 (guided)",
+     "sha": "40548d2cc5"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed b3167a4f86 (guided)",
+     "sha": "b3167a4f86"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed c01741c627 (guided)",
+     "sha": "c01741c627"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 8dd4da43a5 (guided)",
+     "sha": "8dd4da43a5"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed 946756f4a5 (guided)",
+     "sha": "946756f4a5"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 41914d5e10 (guided)",
+     "sha": "41914d5e10"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 8daff61cf0 (guided)",
+     "sha": "8daff61cf0"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 93015b5944 (guided)",
+     "sha": "93015b5944"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed b373545c9c (guided)",
+     "sha": "b373545c9c"
+    }
+   ],
+   "commits": 10,
+   "branch": "scour733-geom.snap-b1",
+   "verify": {
+    "ok": true,
+    "files": 19,
+    "testFiles": {
+     "failed": 0,
+     "passed": 5217,
+     "total": 5217
+    },
+    "gui": true,
+    "tip": "378f38e7486cf2d71e21ffcae830bfbeda8c3fd0"
+   },
+   "repairs": 0,
+   "costUsd": 2.9617238000000006,
+   "minutes": 9.985866666666666,
+   "guided": true
+  }
+ ]
+}
