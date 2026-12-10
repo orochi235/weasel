@@ -32,7 +32,8 @@ interface Row {
 export interface System {
   rows: Row[];
   m: number;
-  normal: NormalSystem;
+  /** Built on first read, so a system whose residuals already hold never pays for it. */
+  readonly normal: NormalSystem;
   pinned: ReadonlySet<number>;
   mobility: Float64Array;
   /** Coordinates: the points', then a parameter per `onPath`. */
@@ -169,8 +170,14 @@ export function buildSystem(  points: readonly ConstraintPoint[],
     const vars = Int32Array.from(coordinatesOf(c, count, param));
     for (let k = 0; k < height; k++) rowCols.push(vars);
   }
-  const normal = new NormalSystem(rowCols, mobility);
-  return { rows, m: rowCols.length, normal, pinned, mobility, size };
+  let normal: NormalSystem | undefined;
+  return {
+    rows, m: rowCols.length, pinned, mobility, size,
+    get normal() {
+      normal ??= new NormalSystem(rowCols, mobility);
+      return normal;
+    },
+  };
 }
 
 /** Run the damped solve for `sys` on its coordinates `y`, in place, answering the residuals it ends at. */
