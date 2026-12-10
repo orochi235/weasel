@@ -10,6 +10,10 @@ import s from './Features.module.css';
 /** The ids of the tools each preset mounts, its tool sets opened. */
 const TOOL_IDS = new Map(describePresets({ editing: Object.values(FEATURE_PRESETS) }).map((d) => [d.id, d.tools]));
 
+/** The actions a preset registers: its own, then those its tools bind, each once. */
+const actionsOf = (preset: FeaturePreset): Action[] =>
+  [...new Map([...preset.actions ?? [], ...preset.toolActions ?? []].map((a) => [a.id, a])).values()];
+
 /** An action's label, then each key it answers to. */
 function ActionChip({ action }: { action: Action }) {
   return (
@@ -73,7 +77,7 @@ export function Features() {
             <PresetRow
               key={name}
               name={<code>{name}</code>}
-              actions={preset.actions ?? []}
+              actions={actionsOf(preset)}
               tools={TOOL_IDS.get(preset.id) ?? []}
               {...(preset.chrome ? { chrome: preset.chrome } : {})}
               {...(preset.includes ? { includes: preset.includes } : {})}

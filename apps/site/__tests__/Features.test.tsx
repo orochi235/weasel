@@ -26,6 +26,17 @@ describe('the canvas features page', () => {
     expect(edit.textContent).not.toMatch(/Undo/);
   });
 
+  it('lists the actions a preset brings for its tools beside its own', () => {
+    render(<Features />);
+    const rows = within(screen.getAllByRole('table')[0]!).getAllByRole('row');
+    for (const [name, preset] of Object.entries(FEATURE_PRESETS)) {
+      const row = rows.find((r) => within(r).queryByRole('rowheader')?.textContent === name)!;
+      const actions = within(row).getAllByRole('cell')[0]!.textContent!;
+      for (const action of preset.toolActions ?? []) expect(actions, name).toContain(action.label ?? action.id);
+    }
+    expect(FEATURE_PRESETS.insert.toolActions?.length).toBeGreaterThan(0);
+  });
+
   it('lists the presets each one includes', () => {
     render(<Features />);
     const pick = within(screen.getAllByRole('table')[0]!).getAllByRole('row')
