@@ -11,7 +11,7 @@ export function DownloadLink({ blob, filename }: { blob: Blob; filename: string 
   }, [blob]);
   return (
     <a ref={ref} className={s.link} download={filename}>
-      Download {filename} <span className={s.size}>{(blob.size / 1024).toFixed(1)} kB</span>
+      Download {filename} <span className={s.size}>{(blob.size / 1000).toFixed(1)} kB</span>
     </a>
   );
 }
