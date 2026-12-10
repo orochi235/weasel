@@ -157,9 +157,7 @@ export function nearestBetweenFlats(a: Flat, b: Flat): { onA: Vec; onB: Vec } {
 /** `a ∩ b`, or null when they miss each other by more than `eps`. */
 export function intersectFlats(a: Flat, b: Flat, eps = 1e-6): Flat | null {
   const { onA, onB } = nearestBetweenFlats(a, b);
-  let gap2 = 0;
-  for (let i = 0; i < onA.length; i++) gap2 += (onA[i] - onB[i]) ** 2;
-  if (!(Math.sqrt(gap2) <= eps) || !isFiniteVec(onA)) return null;
+  if (!(Math.hypot(...onA.map((v, i) => v - onB[i])) <= eps) || !isFiniteVec(onA)) return null;
   const n = a.at.length;
   const normals = orthonormalize([
     ...complement(orthonormalize(a.dirs), n),
