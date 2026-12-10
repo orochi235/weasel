@@ -1,0 +1,273 @@
+{
+ "area": "diagram.edges",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/diagram/src/diagramTypes/types.ts",
+  "packages/diagram/src/diagramViewProps.ts",
+  "packages/diagram/src/edge.ts",
+  "packages/diagram/src/edgeEndLayer.ts",
+  "packages/diagram/src/edgeId.ts",
+  "packages/diagram/src/edgeLabel.ts",
+  "packages/diagram/src/edgeStroke.ts",
+  "packages/diagram/src/edgeTrait.ts",
+  "packages/diagram/src/effect-audio.entry.ts",
+  "packages/diagram/src/effect.entry.ts",
+  "packages/diagram/src/entryMemo.ts",
+  "packages/diagram/src/faceCapCenter.ts",
+  "packages/diagram/src/faceMeasure.ts",
+  "packages/diagram/src/faceRemeasure.ts",
+  "packages/diagram/src/firstSight.ts",
+  "packages/diagram/src/fitContainers.ts",
+  "packages/diagram/src/footprint.ts",
+  "packages/diagram/src/force.bench.ts",
+  "packages/diagram/src/force.ts",
+  "packages/diagram/src/force3.ts",
+  "packages/diagram/src/forceClusters.ts",
+  "packages/diagram/src/forceTerms.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.2366172000000004,
+   "minutes": 1.9583833333333334,
+   "at": "2026-12-04T22:56:30.870Z",
+   "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.46409500000000004,
+   "minutes": 1.45755,
+   "at": "2026-12-04T22:57:59.063Z",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.6542894,
+   "minutes": 1.6797333333333335,
+   "at": "2026-12-04T22:59:40.757Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.9389654000000001,
+   "minutes": 2.15705,
+   "at": "2026-12-04T23:01:50.605Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 1.1606772,
+   "minutes": 2.72275,
+   "at": "2026-12-04T23:04:34.722Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.7260644,
+   "minutes": 2.647466666666667,
+   "at": "2026-12-04T23:07:14.956Z",
+   "findings": 0
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.7910661999999999,
+   "minutes": 2.2026666666666666,
+   "at": "2026-12-04T23:09:31.161Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.137844,
+   "minutes": 0.0964,
+   "at": "2026-12-05T02:55:22.455Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "8ae91537ceade8d22f17bf42201d4db12559feae",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A label added by double-click is set in the built-in face, not the diagram's theme face",
+   "where": "packages/diagram/src/edgeLabel.ts:25 (LABEL_STYLE, used by beginEditing via edgeLabelSpec)",
+   "severity": "medium",
+   "scenario": "a host installs `createEditEdgeLabelAction({ fill: theme.label.fill })` (the CHANGELOG's own example) on a diagram whose theme font is, say, 16px serif. Double-clicking an unlabeled edge adds a label set in sans-serif 10px (`labelStyleOf(DEFAULT_FONT)`), while every label `diagramScene` builds for that diagram is `labelStyleOf(ctx.labelFont ?? ctx.font)` (dataEdges.ts:117) or `themeLabelStyle(theme)`. The option's doc says the default is \"the diagram's, two sizes down\", but the action never reads the scene's `diagram:theme`; the new label is mismatched in face and size until the host passes `style` itself.",
+   "fix": [
+    "packages/diagram/src/edgeLabel.ts",
+    "packages/diagram/src/theme/resolve.ts",
+    "packages/diagram/src/labels/fit.ts"
+   ],
+   "size": "function",
+   "cause": "default style fixed at module load instead of read from the scene's theme",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Edge-end handles are routed without the edge's own routing options",
+   "where": "packages/diagram/src/edgeEndLayer.ts:72 (createEdgeEnds)",
+   "severity": "low",
+   "scenario": "a consumer registers its own `edgeDerivePath({ selfLoopStandoff: 40 })` (as the `EDGE_DERIVE_PATH` doc invites). `createEdgeEnds` builds its router from `EdgeEndOptions`, which has no `selfLoopStandoff` and never reads the edge's registered `derivePath`. For a self-loop, the reconnect handles sit at the ports picked under the default standoff, not where the drawn path's ends are. The doc says the ends are \"routed as the edge's own `derivePath` routes it\".",
+   "fix": [
+    "packages/diagram/src/edgeEndLayer.ts"
+   ],
+   "size": "function",
+   "cause": "route options duplicated rather than taken from the edge's derivePath",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "entryMemo keeps every primitive key it ever sees, growing without bound",
+   "where": "packages/diagram/src/entryMemo.ts:19 (entryMemo)",
+   "severity": "low",
+   "scenario": "object keys are held weakly, but primitive keys (a color string, a size) go into a strong `Map` at each level and are never evicted. If a host registers painters with ever-changing primitive options, such as a color picked live, each distinct value adds a level that is never freed.",
+   "size": "function",
+   "cause": "cache without a bound on strong keys",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "labelSize measures label width at an unset font size but sets its height for size 10, so width and height disagree",
+   "where": "packages/diagram/src/edgeLabel.ts:30 (labelSize)",
+   "severity": "low",
+   "scenario": "`edgeLabelSpec(edgeId, 'yes', { layer, style: { fontFamily: 'Inter' }, measure })` (a style that names no size, which `EditEdgeLabelOptions.style` and `EdgeLabelOptions.style` accept). The estimate branch fills `fontSize` with 10, but the `measure` branch passes `style` as given, so `measure` sizes the text at its own fallback (16 for `canvasMeasure`/`estimatedWidth`) while the height is 10. The box is about 1.6 times too wide for a 10px label. Both branches should measure at the same size.",
+   "size": "line",
+   "cause": "fontSize default applied to one branch only",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "claude": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A cluster's depth overlap in a 3D force run is measured from its body-center range, not its box, so clusters clear in depth get pushed apart and overlapping ones can be missed",
+   "where": "packages/diagram/src/forceClusters.ts:149 (inDepth)",
+   "severity": "low",
+   "scenario": "`force3` on a clustered graph where a cluster's members have different depths. Cluster A holds a body at z=0 with hd=100 and one at z=50 with hd=0, so its depth box is [-100, 100] while its centers span 0..50. A body B at z=150 with hd=10 has the box [140, 160], which clears A by 40, more than the default padding of 24. `inDepth` takes the box midpoints from `c0 + c1` and gets dz = 300 − 50 = 250, so gapZ = (200 + 20 − 250)/2 + 24 = 9 > 0. It reports an overlap and shoves A and B apart. Mirror cases report clear when the boxes overlap. The plane test (`clearance`) uses the box edges `x0 + x1`. The depth test should use `z0 + z1` the same way; `c0`/`c1` should only feed the \"all level\" check.",
+   "fix": [
+    "packages/diagram/src/forceClusters.ts"
+   ],
+   "size": "line",
+   "cause": "center of the z span taken from the body centers instead of the box edges",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "claude": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A body locked during font loading keeps fallback metrics after unlock, since the face generation is marked handled before locked content is skipped",
+   "where": "packages/diagram/src/faceRemeasure.ts:66",
+   "severity": "",
+   "scenario": "A body is locked while the real face loads; the remeasure pass skips it and the generation is recorded as handled; after unlock no pass runs until another text or font change, so the old fallback dimensions stay",
+   "fix": [
+    "packages/diagram/src/faceRemeasure.ts"
+   ],
+   "size": "function",
+   "cause": "skipped locked content not tracked for a later remeasure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "diagram.part2",
+ "carried": {
+  "area": "diagram.part2",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1595384,
+    "minutes": 0.10245,
+    "at": "2026-11-25T21:16:30.453Z",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 2292,
+ "firstArea": "diagram.part2_1"
+}

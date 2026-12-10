@@ -3,25 +3,46 @@
  * painter twice hands the registry the entry it already holds rather than a
  * second one under the same id, which it refuses.
  */
-type Level<T> = { strong: Map<unknown, Level<T>>; weak: WeakMap<object, Level<T>>; value?: T };
+type Level<T> = { strong: Map<unknown, Level<T>>; weak: WeakMap<object, Level<T>>; held: number; value?: T };
 
-const level = <T>(): Level<T> => ({ strong: new Map(), weak: new WeakMap() });
+const level = <T>(): Level<T> => ({ strong: new Map(), weak: new WeakMap(), held: 0 });
 
-/** A memo keyed on a tuple: object keys are held weakly, the rest strongly. */
-export function entryMemo<T>(): (keys: readonly unknown[], build: () => T) => T {
+const isWeak = (key: unknown): key is object => key !== null && (typeof key === 'object' || typeof key === 'function');
+
+/** A memo keyed on a tuple: object keys are held weakly, the rest strongly. Each call holds its
+ *  entry until it calls the `release` it is handed; an entry no call holds is dropped, with the
+ *  keys that led only to it. */
+export function entryMemo<T>(): (keys: readonly unknown[], build: () => T) => { value: T; release: () => void } {
   const root = level<T>();
   return (keys, build) => {
-    let at = root;
+    const path: Level<T>[] = [root];
     for (const key of keys) {
-      const weak = key !== null && (typeof key === 'object' || typeof key === 'function');
-      let next = weak ? at.weak.get(key as object) : at.strong.get(key);
+      const at = path[path.length - 1]!;
+      let next = isWeak(key) ? at.weak.get(key) : at.strong.get(key);
       if (next === undefined) {
         next = level<T>();
-        if (weak) at.weak.set(key as object, next);
+        if (isWeak(key)) at.weak.set(key, next);
         else at.strong.set(key, next);
       }
-      at = next;
+      path.push(next);
     }
-    return (at.value ??= build());
+    for (const at of path) at.held++;
+    const leaf = path[path.length - 1]!;
+    const value = leaf.value ?? build();
+    leaf.value = value;
+    let released = false;
+    const release = (): void => {
+      if (released) return;
+      released = true;
+      for (const at of path) at.held--;
+      if (leaf.held === 0) delete leaf.value;
+      for (let i = keys.length - 1; i >= 0; i--) {
+        if (path[i + 1]!.held > 0) break;
+        const key = keys[i];
+        if (isWeak(key)) path[i]!.weak.delete(key);
+        else path[i]!.strong.delete(key);
+      }
+    };
+    return { value, release };
   };
 }

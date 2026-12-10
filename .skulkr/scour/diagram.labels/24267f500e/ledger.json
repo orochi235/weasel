@@ -1,0 +1,102 @@
+{
+ "area": "diagram.labels",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/diagram/src/fromData.ts",
+  "packages/diagram/src/graph.ts",
+  "packages/diagram/src/grid.ts",
+  "packages/diagram/src/headerClick.ts",
+  "packages/diagram/src/icons.gen.ts",
+  "packages/diagram/src/icons.table.ts",
+  "packages/diagram/src/imageRelease.ts",
+  "packages/diagram/src/index.ts",
+  "packages/diagram/src/itemDrop.ts",
+  "packages/diagram/src/itemDropTarget.ts",
+  "packages/diagram/src/keyedIndex.ts",
+  "packages/diagram/src/label.ts",
+  "packages/diagram/src/labelCommands.ts",
+  "packages/diagram/src/labelDragLayer.ts",
+  "packages/diagram/src/labelTrait.ts",
+  "packages/diagram/src/labels/fit.ts",
+  "packages/diagram/src/labels/install.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.134489,
+   "minutes": 0.1057,
+   "at": "2026-12-05T02:55:37.383Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "8ae91537ceade8d22f17bf42201d4db12559feae",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.134219,
+   "minutes": 0.10265,
+   "at": "2026-12-05T03:10:16.904Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Item drop reuses a cached canDrop verdict from a different pointer position within the same target, container and insertion index, so a drop is accepted at a refused position (or refused at an accepted one)",
+   "where": "packages/diagram/src/itemDrop.ts:105",
+   "severity": "medium",
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "carried": {
+    "area": "diagram.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1,
+   "scenario": "Host allows one part of a surface and rejects another within the same cache key; preview and release reuse the first verdict after the pointer moves to the forbidden point",
+   "cause": "cache key omits pointer position",
+   "fix": [
+    "packages/diagram/src/itemDrop.ts"
+   ],
+   "size": "function"
+  }
+ ],
+ "target": 2600,
+ "parent": "diagram.part2",
+ "carried": {
+  "area": "diagram.part2",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1595384,
+    "minutes": 0.10245,
+    "at": "2026-11-25T21:16:30.453Z",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 2419,
+ "firstArea": "diagram.part2_2"
+}

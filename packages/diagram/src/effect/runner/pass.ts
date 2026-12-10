@@ -31,7 +31,8 @@ export interface EffectPass {
   step(): Promise<string | undefined>;
   /** The run so far: a new object after each step. */
   readonly run: EffectRun;
-  /** Disposes every value the pass made. Its previews are the caller's. */
+  /** Disposes every value the pass made. Its previews are the caller's. A disposer that throws is
+   *  reported as an uncaught error, and the rest still run. */
   dispose(): void;
 }
 
@@ -58,8 +59,12 @@ export function createPass(pipeline: EffectPipeline, opts: RunPipelineOptions): 
       const from = made.get(w.from.stage);
       const value = from && getOwn(from, w.from.port);
       if (value === undefined) continue;
-      if (many.has(w.to.port)) inputs.set(w.to.port, [...(inputs.get(w.to.port) as unknown[] | undefined ?? []), value]);
-      else inputs.set(w.to.port, value);
+      if (!many.has(w.to.port)) inputs.set(w.to.port, value);
+      else {
+        const list = inputs.get(w.to.port) as unknown[] | undefined;
+        if (list === undefined) inputs.set(w.to.port, [value]);
+        else list.push(value);
+      }
     }
     return Object.fromEntries(inputs);
   };
@@ -137,7 +142,12 @@ export function createPass(pipeline: EffectPipeline, opts: RunPipelineOptions): 
           const value = getOwn(outputs, port.id);
           if (value === undefined || given.has(value) || done.has(value)) continue;
           done.add(value);
-          kindOf(port.type)?.dispose?.(value);
+          try {
+            kindOf(port.type)?.dispose?.(value);
+          } catch (err) {
+            // Reported as an uncaught error would be, so one bad disposer neither strands the rest nor the run.
+            queueMicrotask(() => { throw err; });
+          }
         }
       }
       made.clear();
@@ -150,12 +160,12 @@ export function createPass(pipeline: EffectPipeline, opts: RunPipelineOptions): 
  *  that has one, and of a `many` input, the first wire's value. */
 function passThrough(stage: EffectStage, inputs: Readonly<Record<string, unknown>>): Record<string, unknown> {
   const out = new Map<string, unknown>();
-  const valueOf = (input: EffectPort): unknown => {
+  const inputValue = (input: EffectPort): unknown => {
     const value = getOwn(inputs, input.id);
     return input.many === true ? (value as readonly unknown[] | undefined)?.[0] : value;
   };
   for (const port of stage.outputs ?? []) {
-    const value = (stage.inputs ?? []).filter((i) => i.type === port.type).map(valueOf).find((v) => v !== undefined);
+    const value = (stage.inputs ?? []).filter((i) => i.type === port.type).map(inputValue).find((v) => v !== undefined);
     if (value !== undefined) out.set(port.id, value);
   }
   return Object.fromEntries(out);

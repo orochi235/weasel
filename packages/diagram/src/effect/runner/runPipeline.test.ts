@@ -115,6 +115,22 @@ describe('runPipeline', () => {
     expect(run.stages.g!.values).toEqual({ out: '7' });
   });
 
+  it('disposes every value and resolves its run when one disposer throws, reporting the throw', async () => {
+    const report = vi.spyOn(globalThis, 'queueMicrotask').mockImplementation(() => {});
+    const disposed: unknown[] = [];
+    const dispose = (v: unknown) => {
+      disposed.push(v);
+      if (v === 2) throw new Error('stuck');
+    };
+    const p: EffectPipeline = { stages: [stage('a', 'two'), stage('b', 'double', ['in'])], wires: [wire('a', 'b')] };
+    const run = await runPipeline(p, { evaluators: EVAL, kinds: { number: { dispose } } });
+    const reported = report.mock.calls.length;
+    report.mockRestore();
+    expect(run.stages.b!.values).toEqual({ out: '4' });
+    expect(disposed).toEqual([2, 4]);
+    expect(reported).toBe(1);
+  });
+
   it('shows, previews, and then disposes each value it made through its kind, but never a source', async () => {
     const shown = { kind: 'bitmap' } as unknown as ImageBitmap;
     const dispose = vi.fn();

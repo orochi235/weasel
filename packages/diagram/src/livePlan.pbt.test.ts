@@ -1,5 +1,5 @@
 /**
- * `sameGraph` against a plain model of a graph: the same set of nodes, the same edges counted with repeats, and every
+ * `sameGraph` against a plain model of a graph: the same set of nodes, the same edges by id and ends, and every
  * node in the same box. Ids draw on the characters a string key would join with, so a spelling that confuses two
  * graphs shows.
  */
@@ -25,14 +25,14 @@ function modelSame(a: Graph, b: Graph): boolean {
     const m = b.node(n.id);
     if (m === undefined || JSON.stringify(m.bounds) !== JSON.stringify(n.bounds)) return false;
   }
-  const ends = (g: Graph) => g.edges.map((e) => JSON.stringify([e.from, e.to])).sort();
+  const ends = (g: Graph) => g.edges.map((e) => JSON.stringify([e.id, e.from, e.to])).sort();
   return JSON.stringify(ends(a)) === JSON.stringify(ends(b));
 }
 
-/** `g` with its nodes and edges in another order, and the edges renamed. */
+/** `g` with its nodes and edges in another order. */
 const shuffled = (g: Graph, seed: number): Graph => {
   const turn = <T,>(xs: readonly T[]) => xs.map((x, i) => ({ x, k: (i * 7919 + seed) % 101 })).sort((p, q) => p.k - q.k).map(({ x }) => x);
-  return graphOf(turn(g.nodes), turn(g.edges).map((e, i) => ({ ...e, id: `f${i}` })));
+  return graphOf(turn(g.nodes), turn(g.edges));
 };
 
 /** Two graphs: drawn apart, or one drawn and the other its nodes with an edge redrawn or a box moved. */

@@ -11,6 +11,8 @@ import { relayoutBodies, type RelayoutScene } from './bodyRelayout';
 import { labelFitOps } from './labels/fit';
 import { diagramLabelOf } from './labelTrait';
 import { redrawSequences } from './sequence/commit';
+import { sequenceLocked } from './sequence/layer';
+import { sequenceRootOf } from './sequence/trait';
 import type { DiagramTheme } from './theme/types';
 import { diagramNodeOf } from './trait';
 
@@ -50,26 +52,55 @@ export function remeasureText<TPose>(scene: Scene<unknown, string, TPose>, opts:
   });
 }
 
+/** The bodies, labels and sequences in `scene` that {@link remeasureText} leaves as they stand for a lock,
+ *  each with whether it is still held. */
+function lockedText(sc: AnyScene): Map<string, () => boolean> {
+  const held = new Map<string, () => boolean>();
+  for (const node of sc.renderOrderNodes()) {
+    const id = node.id as string;
+    const locked = diagramNodeOf(node)?.body !== undefined
+      ? () => [id, ...sc.childrenOf(id as never)].some((c) => sc.isLocked(c as never))
+      : diagramLabelOf(node) !== null
+        ? () => sc.isLocked(id as never)
+        : sequenceRootOf(node) !== null ? () => sequenceLocked(sc, id) : null;
+    if (locked?.() === true) held.set(id, locked);
+  }
+  return held;
+}
+
 /**
  * Calls {@link remeasureText} on `scene` each time the registered faces
  * change (`faceGeneration`): a lazy face landing or failing, a canvas face
- * measured again. A burst of changes is measured once, after it. Returns the
+ * measured again. A burst of changes is measured once, after it. Text a lock
+ * kept from being measured is measured once it is unlocked. Returns the
  * unsubscribe.
  */
 export function installFaceRemeasure<TPose>(scene: Scene<unknown, string, TPose>, opts: RemeasureOptions): () => void {
+  const sc = scene as unknown as AnyScene;
   let seen = faceGeneration();
   let queued = false;
   let live = true;
+  let held = new Map<string, () => boolean>();
+  const freed = (): boolean => {
+    for (const [id, locked] of held) if (sc.get(id as never) !== undefined && !locked()) return true;
+    return false;
+  };
   const run = (): void => {
     queued = false;
-    if (!live || faceGeneration() === seen) return;
+    if (!live || (faceGeneration() === seen && !freed())) return;
     seen = faceGeneration();
     remeasureText(scene, opts);
+    held = lockedText(sc);
   };
-  const off = subscribeGlyphReady(() => {
-    if (queued || faceGeneration() === seen) return;
+  const queue = (): void => {
     queued = true;
     queueMicrotask(run);
+  };
+  const off = subscribeGlyphReady(() => {
+    if (!queued && faceGeneration() !== seen) queue();
   });
-  return () => { live = false; off(); };
+  const offScene = scene.subscribe(() => {
+    if (!queued && held.size > 0 && freed()) queue();
+  });
+  return () => { live = false; off(); offScene(); };
 }

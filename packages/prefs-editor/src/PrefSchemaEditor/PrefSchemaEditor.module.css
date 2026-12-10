@@ -90,6 +90,9 @@
 .previewStage[data-held] > :first-child { margin-inline-start: var(--held-x); margin-block-start: var(--held-y); }
 /* The dialog at a width the reader drags, to see the form at the sizes an app might give it. */
 .previewDialog { flex: 0 1 var(--preview-w); min-width: 0; min-height: 0; }
+/* At its own height, not an inline dialog's cap of the stage's: the rail body holds a settled height the cap would
+   cut through, and the stage scrolls. */
+.previewStage > .previewDialog { max-height: none; }
 /* A host's own drawing of the asset, at whatever size it takes. */
 .previewHosted { flex: 1; min-height: 0; overflow: auto; padding: var(--wzl-space-3); }
 /* A node's properties as a sidebar would hold them, raised off the workspace as the dialog is. */

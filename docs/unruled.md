@@ -5465,3 +5465,13 @@ Calls the lanes made without a ruling:
   Should the active paints write their starting paints into the shared options when it is made, which in draw writes a
   persisted pref at startup, or should the shape tools read the active paints? draw lines them up today by giving its
   shared tool option prefs the same defaults.
+
+## Audit scour fix 610 (2026-12-09): diagram edges, effect runs, and item drops
+
+- 2026-12-09 (the fixer's call): an effect pass's value kind whose `dispose` throws is reported as an uncaught
+  error (`queueMicrotask`), and the pass goes on disposing the rest, so `runPipeline` still resolves with its run;
+  rethrowing after the loop was the alternative (diagram.effect.runner D1, c589558617).
+- 2026-12-09 (the fixer's call): `canDropItem` is asked at every move of a carried item, since its target carries the
+  pointer, where it was asked once per target, container, and index (diagram.labels D1, 5792f38e34).
+- 2026-12-09 (the fixer's call): an edge's end handles route with the options its own `edgeDerivePath` was made
+  with, `EdgeEndOptions` laid over them where both set one (diagram.edges D2, 0fffbbecdb).

@@ -94,6 +94,17 @@ describe('the item drop', () => {
     expect(canDrop).toHaveBeenCalledWith({ kind: 'blur' }, expect.objectContaining({ target: 'bag', container: 'bag', index: 1 }));
   });
 
+  it('asks again where the pointer moves within one place, so a refused point is refused', () => {
+    const canDrop = vi.fn((_item: unknown, t: { at: { x: number } }) => (t.at.x < 600 ? true : { refuse: 'Not here' }));
+    const { report, carry, ctxAt } = setup({ canDrop });
+    const handle = carry(0, 0);
+    handle.onMove!(ctxAt(590, 230));
+    handle.onMove!(ctxAt(610, 230));
+    expect(overlaysOf(handle)).toContainEqual({ kind: 'reason', at: { x: 610, y: 230 }, text: 'Not here' });
+    handle.onEnd!(ctxAt(610, 230), 'commit');
+    expect(report).not.toHaveBeenCalled();
+  });
+
   it('asks for the deps named in requires, and hands report the ones the carry came over with', () => {
     const { report, ctxAt } = setup();
     const action = createItemDropAction({ participants: (() => []) as never, report, requires: ['insert', 'scene'] });

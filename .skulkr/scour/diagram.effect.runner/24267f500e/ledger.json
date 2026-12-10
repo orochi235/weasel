@@ -1,0 +1,104 @@
+{
+ "area": "diagram.effect.runner",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/diagram/src/effect/releaseReplaced.ts",
+  "packages/diagram/src/effect/renameClusterAction.ts",
+  "packages/diagram/src/effect/run.ts",
+  "packages/diagram/src/effect/runPorts.ts",
+  "packages/diagram/src/effect/runner/order.ts",
+  "packages/diagram/src/effect/runner/params.ts",
+  "packages/diagram/src/effect/runner/pass.ts",
+  "packages/diagram/src/effect/runner/previews.ts",
+  "packages/diagram/src/effect/runner/runPipeline.ts",
+  "packages/diagram/src/effect/runner/runner.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.136229,
+   "minutes": 0.10371666666666667,
+   "at": "2026-12-05T02:52:44.056Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "8ae91537ceade8d22f17bf42201d4db12559feae",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A throwing custom disposer stops output cleanup, skipping later outputs and leaving the ownership list uncleared; runPipeline's caller gets neither result nor previews",
+   "where": "packages/diagram/src/effect/runner/pass.ts:141",
+   "severity": "medium",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.effect.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Many-valued input preparation copies the accumulated value list per wire, giving quadratic work and allocation each run",
+   "where": "packages/diagram/src/effect/runner/pass.ts:62",
+   "severity": "low",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.effect.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A preview/format failure after successful evaluation withholds valid outputs from downstream stages, so results depend on whether previews are enabled",
+   "where": "packages/diagram/src/effect/runner/pass.ts:108",
+   "severity": "",
+   "scenario": "Evaluation succeeds but preview rendering throws; downstream stages never receive the valid result",
+   "fix": [
+    "packages/diagram/src/effect/runner/pass.ts"
+   ],
+   "cause": "outputs published only after presentation awaits",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "diagram.effect.part2",
+ "carried": {
+  "area": "diagram.effect.part2",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1634584,
+    "minutes": 0.14826666666666666,
+    "at": "2026-11-25T21:16:13.711Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 766,
+ "firstArea": "diagram.effect.part2_2"
+}

@@ -1,0 +1,167 @@
+{
+ "run": 610,
+ "area": "diagram.edges",
+ "commit": "fdc2dd33aaec6968ad3b63a92292db8eee2da644",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 6,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T04:33:05.184Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "fdc2dd33aaec6968ad3b63a92292db8eee2da644",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/edgeLabel.ts",
+      "packages/diagram/src/theme/resolve.ts",
+      "packages/diagram/src/labels/fit.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/edgeLabel.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/edgeEndLayer.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/entryMemo.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/faceRemeasure.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/forceClusters.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed f99352ba96 (guided)",
+     "sha": "f99352ba96"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 4e0f729f42 (guided)",
+     "sha": "4e0f729f42"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 0fffbbecdb (guided)",
+     "sha": "0fffbbecdb"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 843ed0c930 (guided)",
+     "sha": "843ed0c930"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed b93303cc0f (guided)",
+     "sha": "b93303cc0f"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed c027c15744 (guided)",
+     "sha": "c027c15744"
+    }
+   ],
+   "commits": 18,
+   "branch": "scour610-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 42,
+    "testFiles": {
+     "failed": 0,
+     "passed": 403,
+     "total": 403
+    },
+    "gui": true,
+    "tip": "4b939d498da71ac3812f3ad47ffc20c9718a2bc9"
+   },
+   "repairs": 0,
+   "costUsd": 2.733363333333333,
+   "minutes": 17.472733333333334,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 610,
+   "area": "diagram.edges"
+  },
+  {
+   "run": 611,
+   "area": "diagram.effect.runner"
+  },
+  {
+   "run": 612,
+   "area": "diagram.hops"
+  },
+  {
+   "run": 613,
+   "area": "diagram.labels"
+  },
+  {
+   "run": 614,
+   "area": "diagram.layered.ordering"
+  },
+  {
+   "run": 615,
+   "area": "diagram.layered.placement"
+  },
+  {
+   "run": 616,
+   "area": "diagram.layout"
+  }
+ ],
+ "groupFiles": [
+  "packages/diagram/src/edgeLabel.ts",
+  "packages/diagram/src/theme/resolve.ts",
+  "packages/diagram/src/labels/fit.ts",
+  "packages/diagram/src/edgeEndLayer.ts",
+  "packages/diagram/src/entryMemo.ts",
+  "packages/diagram/src/faceRemeasure.ts",
+  "packages/diagram/src/forceClusters.ts",
+  "packages/diagram/src/effect/runner/pass.ts",
+  "packages/diagram/src/hops/install.ts",
+  "packages/diagram/src/itemDrop.ts",
+  "packages/diagram/src/layered/expand.ts",
+  "packages/diagram/src/layered/level.ts",
+  "packages/diagram/src/layered/plan.ts",
+  "packages/diagram/src/livePlan.ts",
+  "packages/diagram/src/liveProducers.ts"
+ ]
+}

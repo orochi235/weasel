@@ -23,6 +23,18 @@
    "minutes": 0.13066666666666665,
    "at": "2026-11-25T21:16:14.622Z",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.134959,
+   "minutes": 0.14821666666666666,
+   "at": "2026-12-05T02:53:19.974Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "8ae91537ceade8d22f17bf42201d4db12559feae",
+   "findings": 1
   }
  ],
  "defects": [
@@ -40,6 +52,28 @@
      1
     ]
    }
+  },
+  {
+   "id": "D2",
+   "claim": "A connector locked when jumps were turned off keeps its stored hops after an editor remount, because the deferred-clear set is in memory only and the new installer never reconciles them",
+   "where": "packages/diagram/src/hops/install.ts:89",
+   "severity": "",
+   "scenario": "Turn jumps off while a connector is locked, remount the editor, then unlock the connector: its stored hops are never cleared",
+   "fix": [
+    "packages/diagram/src/hops/install.ts"
+   ],
+   "size": "design",
+   "cause": "deferred writes not persisted across installs",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
   }
- ]
+ ],
+ "lines": 797
 }

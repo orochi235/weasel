@@ -32,6 +32,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/audio/src/graph/createAudioGraph.ts', 'set at graph creation from its state, and read without being made'],
   ['packages/d3/src/pendingRemovals.ts', 'the emit path reads it without making it'],
   ['packages/d3/src/liveTransitions.ts', 'two other functions read it without making it'],
+  ['packages/diagram/src/edge.ts', 'set by edgeDerivePath to the options it was made with, and read by edgeRouteOptionsOf without being made'],
   ['packages/diagram/src/containers/laneStack.ts', 'set by stacksAlong to the axis its caller names, and read by regionAxisOf without being made'],
   ['packages/diagram/src/containers/trait.ts', 'set by headedBy to the header its caller names, and read by regionHeaderOf without being made'],
   ['packages/editing/src/actions/move/delta.ts', 'replaced every call with a value from the call\'s arguments'],

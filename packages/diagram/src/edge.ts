@@ -132,7 +132,7 @@ export function edgeDerivePath<TPose>(
   opts: EdgeRouteOptions<TPose> = {},
 ): (node: { data: unknown }, deps: readonly (DerivedDep<TPose> | undefined)[]) => Path | null {
   const routeOf = edgeRouter(opts);
-  return (node, deps) => {
+  const derive = (node: { data: unknown }, deps: readonly (DerivedDep<TPose> | undefined)[]): Path | null => {
     const route = routeOf(node, deps);
     if (route?.stubs !== undefined) return stubsPath(route.stubs);
     const points = route?.points;
@@ -140,6 +140,16 @@ export function edgeDerivePath<TPose>(
     const hops = diagramEdgeOf(node)?.hops;
     return hops !== undefined && hops.length > 0 ? withHops(points, hops) : polylineFromPoints(points as { x: number; y: number }[]);
   };
+  optionsByPath.set(derive, opts as EdgeRouteOptions<unknown>);
+  return derive;
+}
+
+const optionsByPath = new WeakMap<object, EdgeRouteOptions<unknown>>();
+
+/** The options a `derivePath` that {@link edgeDerivePath} made routes with; `null` for any other
+ *  `derivePath`. */
+export function edgeRouteOptionsOf<TPose>(derivePath: unknown): EdgeRouteOptions<TPose> | null {
+  return typeof derivePath === 'function' ? (optionsByPath.get(derivePath) as EdgeRouteOptions<TPose> | undefined) ?? null : null;
 }
 
 /** An edge's route as {@link edgeDerivePath} draws it, before it becomes a
@@ -175,7 +185,12 @@ function unit(x: number, y: number): Vec2 {
 
 function stubsPath(stubs: readonly (readonly Vec2[])[]): Path {
   const b = new PathBuilder();
-  for (const run of stubs) run.forEach((p, i) => (i === 0 ? b.moveTo(p.x, p.y) : b.lineTo(p.x, p.y)));
+  for (const run of stubs) {
+    run.forEach((p, i) => {
+      if (i === 0) b.moveTo(p.x, p.y);
+      else b.lineTo(p.x, p.y);
+    });
+  }
   return b.build();
 }
 

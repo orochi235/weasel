@@ -1,0 +1,109 @@
+{
+ "run": 611,
+ "area": "diagram.effect.runner",
+ "commit": "fdc2dd33aaec6968ad3b63a92292db8eee2da644",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 3,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T04:33:05.194Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "fdc2dd33aaec6968ad3b63a92292db8eee2da644",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/effect/runner/pass.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/effect/runner/pass.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/effect/runner/pass.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed c6dc6b715f (guided)",
+     "sha": "c6dc6b715f"
+    },
+    {
+     "id": "D3",
+     "verdict": "not fixed",
+     "line": "[D3] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed c589558617 (guided)",
+     "sha": "c589558617"
+    }
+   ],
+   "commits": 18,
+   "branch": "scour610-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 42,
+    "testFiles": {
+     "failed": 0,
+     "passed": 403,
+     "total": 403
+    },
+    "gui": true,
+    "tip": "4b939d498da71ac3812f3ad47ffc20c9718a2bc9"
+   },
+   "repairs": 0,
+   "costUsd": 1.3666816666666666,
+   "minutes": 17.473883333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 610,
+   "area": "diagram.edges"
+  },
+  {
+   "run": 611,
+   "area": "diagram.effect.runner"
+  },
+  {
+   "run": 612,
+   "area": "diagram.hops"
+  },
+  {
+   "run": 613,
+   "area": "diagram.labels"
+  },
+  {
+   "run": 614,
+   "area": "diagram.layered.ordering"
+  },
+  {
+   "run": 615,
+   "area": "diagram.layered.placement"
+  },
+  {
+   "run": 616,
+   "area": "diagram.layout"
+  }
+ ]
+}

@@ -1,0 +1,89 @@
+{
+ "area": "diagram.layered.ordering",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/diagram/src/layered/across.ts",
+  "packages/diagram/src/layered/bands.ts",
+  "packages/diagram/src/layered/cloudFixture.ts",
+  "packages/diagram/src/layered/clusterSpans.ts",
+  "packages/diagram/src/layered/cycles.ts",
+  "packages/diagram/src/layered/expand.ts",
+  "packages/diagram/src/layered/fixtures.ts",
+  "packages/diagram/src/layered/inward.ts",
+  "packages/diagram/src/layered/level.ts",
+  "packages/diagram/src/layered/order.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.13639900000000002,
+   "minutes": 0.16296666666666668,
+   "at": "2026-12-05T02:53:40.067Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "8ae91537ceade8d22f17bf42201d4db12559feae",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Label row assignment rescans and filters every labeled gap per rank/label lookup, making row numbering quadratic on long labeled chains",
+   "where": "packages/diagram/src/layered/expand.ts:67",
+   "severity": "low",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.layered",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Level-edge obstruction check uses endpoint box centers instead of named port positions, missing boxes in the actual port-to-port corridor",
+   "where": "packages/diagram/src/layered/level.ts:117",
+   "severity": "",
+   "scenario": "Edge uses explicitly named ports offset from box centers; an obstructing box lies in the port-to-port corridor but outside the center-to-center corridor, so the router misses it",
+   "fix": [
+    "packages/diagram/src/layered/level.ts"
+   ],
+   "size": "line",
+   "cause": "corridor computed from box centers, not effective port placements",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "diagram.layered",
+ "carried": {
+  "area": "diagram.layered",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.15907839999999998,
+    "minutes": 0.11735,
+    "at": "2026-11-25T21:16:15.863Z",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 1396,
+ "firstArea": "diagram.layered_1"
+}

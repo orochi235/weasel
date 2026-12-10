@@ -1,0 +1,83 @@
+{
+ "run": 615,
+ "area": "diagram.layered.placement",
+ "commit": "fdc2dd33aaec6968ad3b63a92292db8eee2da644",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T04:33:05.243Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "fdc2dd33aaec6968ad3b63a92292db8eee2da644",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/layered/plan.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "not fixed",
+     "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 18,
+   "branch": "scour610-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 42,
+    "testFiles": {
+     "failed": 0,
+     "passed": 403,
+     "total": 403
+    },
+    "gui": true,
+    "tip": "4b939d498da71ac3812f3ad47ffc20c9718a2bc9"
+   },
+   "repairs": 0,
+   "costUsd": 0.4555605555555555,
+   "minutes": 17.477716666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 610,
+   "area": "diagram.edges"
+  },
+  {
+   "run": 611,
+   "area": "diagram.effect.runner"
+  },
+  {
+   "run": 612,
+   "area": "diagram.hops"
+  },
+  {
+   "run": 613,
+   "area": "diagram.labels"
+  },
+  {
+   "run": 614,
+   "area": "diagram.layered.ordering"
+  },
+  {
+   "run": 615,
+   "area": "diagram.layered.placement"
+  },
+  {
+   "run": 616,
+   "area": "diagram.layout"
+  }
+ ]
+}

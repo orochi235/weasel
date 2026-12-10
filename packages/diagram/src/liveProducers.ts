@@ -34,9 +34,10 @@ export type LiveLayoutProducer<TPose> = (ctx: LiveLayoutCtx<TPose>) => LiveLayou
  *  arriving the instant it comes back. */
 export const EASE_FRAMES = 24;
 
-/** How far along an eased run is at `frame`, before and after its easing. */
+/** How far along an eased run is at `frame`, before and after its easing. A run of no frames, or fewer,
+ *  has arrived at its first. */
 export function progress(frame: number, frames: number, easing: EasingFn): { t: number; u: number } {
-  const t = Math.min((frame + 1) / frames, 1);
+  const t = frames > 0 ? Math.min((frame + 1) / frames, 1) : 1;
   return { t, u: easing(t) };
 }
 
@@ -116,7 +117,7 @@ export function forceProducer<TPose>(
 /** Options for {@link easedProducer}. */
 export interface EasedProducerOptions {
   layout?: LayoutOptions;
-  /** Frames to arrive in. Default 24. */
+  /** Frames to arrive in. Default 24; 0 or fewer arrives on the first. */
   frames?: number;
   easing?: EasingFn;
 }
