@@ -123,3 +123,26 @@ describe('GradientHandles under a transform that stretches one axis', () => {
     expect(onChange.mock.calls[0][0].to.y).toBeCloseTo(0);
   });
 });
+
+describe('GradientHandles switched to another kind mid-drag', () => {
+  it('ends the drag with no commit, and Escape puts nothing back', () => {
+    const onInput = vi.fn();
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    const conic: GradientPaint = { kind: 'conic-gradient', center: { x: 0, y: 0 }, angle: 1, stops: STOPS };
+    const at = (value: GradientPaint) => (
+      <GradientHandles value={value} toScreen={toScreen} toLocal={toLocal} onInput={onInput} onChange={onChange} onCancel={onCancel} width={400} height={300} />
+    );
+    const { rerender } = render(at(LINEAR));
+    const end = press('Gradient end', 1);
+    fireEvent.pointerMove(end, { clientX: 150, clientY: 80, pointerId: 1 });
+    rerender(at(conic));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    onInput.mockClear();
+    fireEvent.pointerMove(end, { clientX: 160, clientY: 90, pointerId: 1 });
+    fireEvent.keyDown(end, { key: 'Escape' });
+    fireEvent.pointerUp(end, { clientX: 160, clientY: 90, pointerId: 1 });
+    expect(onInput).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});

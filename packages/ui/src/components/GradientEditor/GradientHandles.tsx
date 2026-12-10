@@ -1,4 +1,4 @@
-import { type ReactElement, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactElement, type ReactNode } from 'react';
 import { type GradientPaint } from '@weasel-js/paint';
 import { DragPoint, Guide, HandleOverlay, useOverlayEdit, type EditPhase, type OverlayPoint as Point } from './handleOverlay';
 import s from './handleOverlay.module.css';
@@ -56,6 +56,13 @@ export interface GradientHandlesProps extends HoldProps {
 export function GradientHandles(props: GradientHandlesProps): ReactElement {
   const { toScreen, toLocal, width, height, className } = props;
   const { shown: value, emit, session } = useOverlayEdit(props.value, props);
+  // A new kind gives each handle another meaning: a drag begun on the old one ends, keeping the new value.
+  const kind = useRef(value.kind);
+  useLayoutEffect(() => {
+    if (kind.current === value.kind) return;
+    kind.current = value.kind;
+    session.abandon();
+  });
   const handleRadius = handleHalf('--wzl-handle-size-lg', useTints().resolved);
 
   return (
