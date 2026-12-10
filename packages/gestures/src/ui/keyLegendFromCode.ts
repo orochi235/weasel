@@ -26,7 +26,8 @@ export function keyLegendFromCode(code: string, opts: KeyLegendOptions = {}): Ke
   if (mod) return keyLegendsFromMods([{ name: mod }], own === undefined ? opts : { ...opts, labels: { [mod]: own } })[0]!;
   if (own !== undefined) return { label: own };
   const char = /^Key([A-Z])$/.exec(code) ?? /^Digit(\d)$/.exec(code);
-  if (char) return keyLegendFromKey(char[1]!, opts);
+  // A letter key's unshifted `KeyboardEvent.key` is lowercase.
+  if (char) return keyLegendFromKey(char[1]!.toLowerCase(), opts);
   if (code === 'NumpadEnter') return keyLegendFromKey('Enter', opts);
   const sent = code === 'IntlBackslash' ? '§' : usLayoutCharsOf(code)?.[0];
   if (sent !== undefined) return keyLegendFromKey(sent, opts);

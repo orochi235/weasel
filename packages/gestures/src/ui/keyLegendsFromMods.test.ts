@@ -217,6 +217,7 @@ describe('labels', () => {
   it('reaches a letter key whichever case it is named in', () => {
     expect(keyLegendFromKey('z', { labels: { Z: 'Y' } }).label).toBe('Y');
     expect(keyLegendFromKey('z', { labels: { z: 'y' } }).label).toBe('y');
+    expect(keyLegendFromKey('Z', { labels: { z: 'Я' } }).label).toBe('Я');
   });
 
   it('marks a relabeled modifier as a modifier, whatever its label', () => {

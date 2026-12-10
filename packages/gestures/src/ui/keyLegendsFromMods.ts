@@ -207,7 +207,7 @@ export function keyLegendFromKey(
   const key = eventKeyName(raw);
   const single = isOneCharacter(key);
   const override = getOwn(opts.labels, raw) ?? getOwn(opts.labels, key)
-    ?? (single ? getOwn(opts.labels, key.toUpperCase()) : undefined);
+    ?? (single ? getOwn(opts.labels, key.toUpperCase()) ?? getOwn(opts.labels, key.toLowerCase()) : undefined);
   const mod = getOwn(MOD_KEYS, key);
   if (mod) return keyLegendsFromMods([{ name: mod, optional: opts.optional }], override === undefined ? opts : { ...opts, labels: { [mod]: override } })[0]!;
   const entry = getOwn(NAMED_KEY, key);

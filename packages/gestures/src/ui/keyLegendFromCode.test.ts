@@ -28,6 +28,7 @@ describe('keyLegendFromCode', () => {
   it('takes a punctuation key\'s label by the key it sends, as it does a letter\'s', () => {
     expect(keyLegendFromCode('BracketLeft', { labels: { '[': 'Ü' } })).toEqual({ label: 'Ü' });
     expect(keyLegendFromCode('Semicolon', { labels: { ';': 'Ö' } })).toEqual({ label: 'Ö' });
+    expect(keyLegendFromCode('KeyZ', { labels: { z: 'Я' } })).toEqual({ label: 'Я' });
   });
 
   it('takes a label by code before the tables', () => {
