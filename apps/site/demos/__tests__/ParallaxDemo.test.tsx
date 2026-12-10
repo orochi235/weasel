@@ -118,6 +118,17 @@ describe('ParallaxDemo', () => {
     expect((300 - held.view!.x) * 2).toBeCloseTo(300);
   });
 
+  it('gives each hill one anchor per corner', () => {
+    render(<ParallaxDemo />);
+    const hills = [...held.scene!.nodes.values()].filter((n) => n.layer === 'hills');
+    expect(hills.length).toBeGreaterThan(0);
+    for (const hill of hills) {
+      const { coords } = (hill.data as { path: { coords: Float32Array } }).path;
+      const anchors = Array.from({ length: coords.length / 2 }, (_, i) => `${coords[2 * i]!.toFixed(3)},${coords[2 * i + 1]!.toFixed(3)}`);
+      expect(new Set(anchors).size, hill.id).toBe(anchors.length);
+    }
+  });
+
   it('holds wheel zoom to the zoom control\'s range', () => {
     const { container } = render(<ParallaxDemo />);
     const canvas = container.querySelector('canvas')!;

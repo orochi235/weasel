@@ -83,11 +83,12 @@ type LayerId = 'hills' | 'trees';
 const leaf = (id: string, layer: LayerId, pose: Pose, path: Path, color: string, parent?: string) =>
   ({ id: asNodeId(id), kind: 'mark' as const, layer, pose, parent: parent ? asNodeId(parent) : null, data: { path, fill: { paint: solid(color) } } });
 
-// A half-sine bump across the top of the box, flat along the bottom.
+// A half-sine bump across the top of the box, flat along the bottom: the sweep starts and ends on the bottom
+// corners, and closing it draws the base.
 const hill = (id: string, x: number, y: number, w: number, h: number, color: string) => {
   const N = 16;
-  const top = Array.from({ length: N + 1 }, (_, i) => ({ x: (i / N) * w, y: h * (1 - Math.sin((Math.PI * i) / N)) }));
-  return leaf(id, 'hills', { x, y, width: w, height: h }, polygonFromPoints([...top, { x: w, y: h }, { x: 0, y: h }]), color);
+  const top = Array.from({ length: N + 1 }, (_, i) => ({ x: (i / N) * w, y: i === N ? h : h * (1 - Math.sin((Math.PI * i) / N)) }));
+  return leaf(id, 'hills', { x, y, width: w, height: h }, polygonFromPoints(top), color);
 };
 
 // A tree is a group of its foliage and trunk: foliage over the top three
