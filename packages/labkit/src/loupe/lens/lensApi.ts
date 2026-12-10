@@ -179,7 +179,8 @@ function createLatch<C>(
     latchGlass(on) {
       if (disposed) return;
       const lensId = up();
-      if (on && lensId === null) setLatched(open());
+      // Latched inside the open's batch, so a listener told the lens is up already finds it latched.
+      if (on && lensId === null) scene.batch('open quick lens', () => setLatched(open()));
       else if (!on && lensId !== null) {
         setLatched(null);
         close(lensId);

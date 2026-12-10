@@ -79,6 +79,9 @@ export interface LensOverlayProps<C> {
   /** The positioned element the lenses cover when no lab surface is above: the layer portals into it, with a canvas
    *  of its own that fills it. Ignored under a surface, whose container they cover. */
   container?: HTMLElement | null;
+  /** The lens riding the pointer, such as a latched Glass lens, or null. Its body takes no press: it sits under the
+   *  pointer, so it would take every press meant for what it is over, the toggle that turns it off included. */
+  riding?: () => string | null;
 }
 
 /** What a host's readouts are drawn from: the lens's slot props, and the lens's interior, which holds whatever its
@@ -273,6 +276,7 @@ export function LensOverlay<C>({
   renderReadouts,
   onFocusLens,
   container: own = null,
+  riding,
 }: LensOverlayProps<C>) {
   const top = useSurfaceCanvas('top');
   const [layer, setLayer] = useState<HTMLDivElement | null>(null);
@@ -295,6 +299,9 @@ export function LensOverlay<C>({
   const selection = scene.getSelection();
   const selected = new Set(selection);
   const boxes = hitBoxesOf(scene, selected, view, preview);
+  const rider = riding?.() ?? null;
+  const pressable =
+    rider === null ? boxes : boxes.filter((b) => scene.get(b.nodeId as NodeId)?.data.lensId !== rider);
   useWheelPassThrough(input, layer);
 
   const pressFocus = useFocusReports(scene, onFocusLens);
@@ -338,7 +345,7 @@ export function LensOverlay<C>({
         // biome-ignore lint/a11y/noNoninteractiveTabindex: role="application" is the interactive case — the dispatcher listens here, and undo and delete keys reach it only with focus.
         tabIndex={0}
       >
-        {boxes.map((b) => (
+        {pressable.map((b) => (
           <div
             key={`${b.role}:${b.nodeId}`}
             className="lk-lens-hit"
