@@ -47,9 +47,16 @@ function gapWithin(gap: number, length: number, n: number): number {
   return n > 1 ? Math.min(gap, Math.max(0, length) / (n - 1)) : gap;
 }
 
-/** Whether `offset` into a cell `size` wide lies in it; a cell squeezed to zero size holds the point it sits on. */
-function inCell(offset: number, size: number): boolean {
-  return size > 0 ? offset < size : offset <= 0;
+/** The line of cells `size` wide every `pitch` from `start` that `v` falls in, or null before the first or in a
+ *  gap. Read against `start + k * pitch`, the edges `rectAt` places, so a cell's own corner falls in it however
+ *  the division rounds; a cell squeezed to zero size holds the point it sits on. */
+function lineAt(v: number, start: number, size: number, pitch: number): number | null {
+  let k = Math.floor((v - start) / pitch);
+  if (start + k * pitch > v) k--;
+  else if (start + (k + 1) * pitch <= v) k++;
+  if (!(k >= 0)) return null;
+  const offset = v - (start + k * pitch);
+  return (size > 0 ? offset < size : offset <= 0) ? k : null;
 }
 
 /** The grid over `bounds` while it holds `n` children: its cell pitch, and
@@ -79,11 +86,9 @@ export function tileGridOf<TPose>(
     },
     indexOf(pose) {
       const p = shape.centerOf(pose);
-      const col = Math.floor((p.x - bounds.x) / (cw + gx));
-      const row = Math.floor((p.y - bounds.y) / (ch + gy));
-      if (col < 0 || row < 0) return null;
-      if (!inCell(p.x - bounds.x - col * (cw + gx), cw)) return null;
-      if (!inCell(p.y - bounds.y - row * (ch + gy), ch)) return null;
+      const col = lineAt(p.x, bounds.x, cw, cw + gx);
+      const row = lineAt(p.y, bounds.y, ch, ch + gy);
+      if (col === null || row === null) return null;
       if (byColumn ? row >= rows : col >= cols) return null;
       return byColumn ? col * rows + row : row * cols + col;
     },

@@ -16,4 +16,12 @@ describe('tileGrid cells', () => {
     const again = layout.childPoses(small, [{ id: 'a', pose: got.get('a')! }, { id: 'b', pose: got.get('b')! }]);
     expect(again).toEqual(got);
   });
+
+  it('keeps a child on the corner of the cell that placed it, at fractional pitches', () => {
+    const layout = tileGrid<{ x: number; y: number }>({ cols: 10, rows: 1, cellToPose: (cell) => ({ x: cell.x, y: cell.y }) });
+    const strip = { id: 'C', bounds: { x: 1, y: 0, width: 1, height: 1 } };
+    const children = [2, 4, 9].map((i) => ({ id: `c${i}`, pose: { x: 1 + i * 0.1, y: 0 } }));
+    const got = layout.childPoses(strip, children);
+    for (const c of children) expect(got.get(c.id)).toEqual(c.pose);
+  });
 });
