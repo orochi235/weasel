@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { solid } from '@weasel-js/paint';
 import { type Action, commitOps, createToolOptionValues, defineAction, defineTool, ellipsePath, type InvocationCtx, type RectPose, resolveParams, SceneCanvas, shareToolOptions, type Tool, type ToolOptionsSpec, type ToolOptionShare, useScene, WeaselProvider } from '@weasel-js/core';
-import { pxReach } from '@weasel-js/geom';
+import { pointSegmentDistance, pxReach } from '@weasel-js/geom';
 import { pref, PX_UNIT } from '@weasel-js/prefs';
 import { brushRing } from '@weasel-js/cursor';
 import { shareBrushSize } from '@weasel-js/brush';
@@ -50,28 +50,46 @@ function brushTool(id: string, label: string, act: Act, share?: ToolOptionShare)
   return defineTool({ id, presentation: { label }, bindings: [{ spec: { kind: 'drag' }, actionId: id }], actions: [action], options });
 }
 
+/** Points every `step` of travel along `trail`, from its first: samples a fast stroke
+ *  left far apart still get the points between them. */
+function stepsAlong(trail: readonly Point[], step: number): Point[] {
+  if (trail.length === 0 || !(step > 0)) return [...trail];
+  const out = [trail[0]!];
+  let next = step;
+  let walked = 0;
+  for (let i = 1; i < trail.length; i++) {
+    const a = trail[i - 1]!, b = trail[i]!;
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    for (; next <= walked + len; next += step) {
+      const t = (next - walked) / len;
+      out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+    }
+    walked += len;
+  }
+  return out;
+}
+
 /** One dot per radius of travel along the stroke. */
 const dots: Act = ({ deps }, trail, r) => {
   const scene = deps.scene!;
-  const ops = [];
-  let last: Point | null = null;
-  for (const p of trail) {
-    if (last && Math.hypot(p.x - last.x, p.y - last.y) < r) continue;
-    last = p;
+  const ops = stepsAlong(trail, r).map((p) => {
     const pose = { x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r };
     const node = { id: scene.mintId(), kind: 'mark', layer: 'default', parent: null, pose, data: { path: ellipsePath(pose), fill: { paint: solid(DOT) } } };
-    ops.push(coreOps.insert({ node, label: 'Dots' }));
-  }
+    return coreOps.insert({ node, label: 'Dots' });
+  });
   commitOps(deps, ops, 'Dots');
 };
 
-/** Every dot whose center the stroke passed within its radius. */
+/** Every dot whose center the stroke passed within its radius, between its samples too. */
 const erase: Act = ({ deps }, trail, r) => {
   const scene = deps.scene!;
   const hit = [...scene.nodes.values()].filter((n) => {
     const b = n.pose as RectPose;
-    const c = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
-    return trail.some((p) => Math.hypot(p.x - c.x, p.y - c.y) <= r);
+    const cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+    return trail.some((p, i) => {
+      const a = trail[Math.max(0, i - 1)]!;
+      return pointSegmentDistance(cx, cy, a.x, a.y, p.x, p.y) <= r;
+    });
   });
   commitOps(deps, hit.map((node) => coreOps.delete({ node, label: 'Erase' })), 'Erase');
 };
