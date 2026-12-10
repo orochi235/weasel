@@ -4,7 +4,6 @@ import { useHover } from 'react-aria';
 import { useKitSetting } from '@weasel-js/react';
 import { Focusable } from '../Tooltip/Focusable';
 import { inlineMarkdownText } from '../InlineMarkdown';
-import { nodeText } from '../../nodeText';
 import { Tooltip, TooltipTrigger } from '../Tooltip';
 import { drawn } from '../MotifFrame/root';
 import { HELP_ICON, useRowHelp } from './rowHelp';
@@ -79,15 +78,15 @@ export function PropertyHelp({ label, description, autoValue, disabledReason, wi
       )}
     </Tooltip>
   );
-  // Outside the row: inside it would be part of a <label>'s text, and so of the control's name. The auto value goes
-  // in as its text, since the tooltip already mounts the node.
+  // Outside the row: inside it would be part of a <label>'s text, and so of the control's name. The auto value is
+  // drawn here too, since only what it renders, not its props, says what it reads.
   const text =
     host &&
     createPortal(
       <span id={help.id} hidden>
         {description && inlineMarkdownText(description)}
         {disabledReason && <> {disabledReason}</>}
-        {drawn(autoValue) && ` auto ${nodeText(autoValue)}`.trimEnd()}
+        {drawn(autoValue) && <> auto {autoValue}</>}
       </span>,
       host,
     );
