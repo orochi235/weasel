@@ -181,6 +181,15 @@ describe('as3DView', () => {
     expect(as3DView({ ...bare, depth: 'bogus' })).toEqual(cam);
   });
 
+  it('gives a stored camera whose near is not short of its far the default clip distances', () => {
+    expect(as3DView({ ...cam, near: 5, far: 5 })).toEqual(cam);
+    expect(as3DView({ ...cam, near: 50, far: 2 })).toEqual(cam);
+    const { far: _f, ...nearOnly } = cam;
+    expect(as3DView({ ...nearOnly, near: 5000 })).toEqual(cam);
+    const narrow = { ...cam, near: 2, far: 50 };
+    expect(as3DView(narrow)).toBe(narrow);
+  });
+
   it('brings pitch and distance inside the limits it is given', () => {
     expect(as3DView(cam, { maxDistance: 4, maxPitch: 0.1 })).toMatchObject({
       distance: 4,
