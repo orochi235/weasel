@@ -55,6 +55,20 @@ describe('TileShelf', () => {
     expect(container.querySelector('svg')!.lastElementChild!.tagName).toBe('g');
   });
 
+  it('outlines every tile carrying the traced key, across groups and within one', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { container } = render(<TileShelf aria-label="Fixes" traced="k" groups={[
+      { key: 'a', label: 'a', items: [{ key: 'k' }, { key: 'k' }] },
+      { key: 'b', label: 'b', items: [{ key: 'k' }] },
+    ]} />);
+    expect(tiles(container)).toHaveLength(3);
+    expect([...container.querySelectorAll('svg > polygon')].map((p) => p.getAttribute('points'))).toEqual(
+      [0, 9, 36].map((x) => outlineOf({ x, y: 12, width: 7, height: 26, depth: 6 })),
+    );
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
+  });
+
   it('fades and outlines nothing for a traced key it does not hold', () => {
     const { container } = draw({ traced: 'elsewhere' });
     expect(container.querySelector('svg')!.getAttribute('class')).not.toMatch(/tracing/);

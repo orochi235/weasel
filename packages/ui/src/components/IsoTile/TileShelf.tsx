@@ -38,7 +38,7 @@ export interface TileShelfProps {
 /**
  * Isometric tiles standing on end along a shelf in labeled groups, each tile one item colored by its tone, with an
  * optional dot above it. While a key on the shelf is traced, its whole group keeps its colors, the other groups fade
- * to `--tile-faded`, and the traced tile is outlined above its neighbors.
+ * to `--tile-faded`, and every tile carrying it is outlined above its neighbors.
  */
 export function TileShelf({
   groups, traced: tracedGiven, onTrace, onPick, 'aria-label': label, className,
@@ -48,15 +48,15 @@ export function TileShelf({
   const layout = shelfLayoutFor(groups, { tileWidth, gap, groupGap, depth });
   const base = DOT + depth + tileHeight;
   const top = base - tileHeight;
-  const tracedTile = traced === null ? undefined : layout.groups.flatMap((g) => g.tiles).find((t) => t.item.key === traced);
-  const classes = [s.shelf, tracedTile ? s.tracing : '', className].filter(Boolean).join(' ');
+  const tracedTiles = traced === null ? [] : layout.groups.flatMap((g) => g.tiles).filter((t) => t.item.key === traced);
+  const classes = [s.shelf, tracedTiles.length ? s.tracing : '', className].filter(Boolean).join(' ');
   return (
     <svg className={classes} viewBox={`0 0 ${layout.width} ${base + LABEL}`} width={layout.width} role={onPick ? 'group' : 'img'} aria-label={label}>
       <line className={s.board} x1={0} x2={layout.width} y1={base} y2={base} />
       {layout.groups.map(({ group, tiles, labelX }) => (
         <g key={group.key} className={s.group} data-traced={tiles.some((t) => t.item.key === traced) ? '' : undefined}>
-          {tiles.map(({ item, x }) => (
-            <IsoTile key={item.key} x={x} y={top} width={tileWidth} height={tileHeight} depth={depth}
+          {tiles.map(({ item, x }, i) => (
+            <IsoTile key={`${i}-${item.key}`} x={x} y={top} width={tileWidth} height={tileHeight} depth={depth}
               tone={item.tone} title={item.title} name={item.title ?? item.key} traced={item.key === traced}
               onPointerEnter={() => hover(item.key)} onPointerLeave={() => hover(null)}
               onFocus={() => focus(item.key)} onBlur={() => focus(null)}
@@ -67,8 +67,10 @@ export function TileShelf({
           <text className={s.label} x={labelX} y={base + LABEL - 2}>{group.label}</text>
         </g>
       ))}
-      {/* Drawn after every tile, so no neighbor's faces cover an edge of it. */}
-      {tracedTile && <polygon className={s.outline} points={outlineOf({ x: tracedTile.x, y: top, width: tileWidth, height: tileHeight, depth })} />}
+      {/* Drawn after every tile, so no neighbor's faces cover an edge of one. */}
+      {tracedTiles.map(({ x }) => (
+        <polygon key={x} className={s.outline} points={outlineOf({ x, y: top, width: tileWidth, height: tileHeight, depth })} />
+      ))}
     </svg>
   );
 }
