@@ -1,13 +1,14 @@
 /**
  * Stateful property test of a transport over a trial clock: random plays, pauses, toggles, speed and direction
  * changes, seeks, and frames, through a fresh `transportControl` each time as a transport re-renders, against a
- * model of the speed and direction it holds. Every step checks the clock's signed rate and the hold; a seek lands
+ * model of the speed and direction it holds. Every step checks the clock's signed rate and the hold; play leaves
+ * the rate of a run that cannot start over as it was; a seek lands
  * the playhead at its time held to the current pass, and leaves the pass where it was.
  */
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
-import { transportControl } from './transportControl';
+import { playedOut, transportControl } from './transportControl';
 import { transportHoldOf } from './transportHold';
 import { createTrialClock, type TrialClock } from './trialClock';
 
@@ -50,8 +51,14 @@ class Press implements fc.Command<Model, Real> {
     const was = r.clock.rate;
     const plays = this.act === 'play' || (this.act === 'toggle' && was === 0);
     if (this.act === 'toggle') t.count(was === 0 ? 'toggled on' : 'toggled off');
+    // Played out with nowhere to start over from (no reset here for a clock that cannot seek, no end for one with no
+    // length played backward), play leaves the rate as it was.
+    const stuck =
+      playedOut(r.clock, m.backward) &&
+      (!r.clock.seekable || (m.backward && !Number.isFinite(r.clock.duration)));
+    if (plays && stuck) t.count('cannot start over');
     control(r)[this.act]();
-    check(m, r, plays ? signed(m, r.clock) : 0);
+    check(m, r, !plays ? 0 : stuck ? was : signed(m, r.clock));
   }
   toString = (): string => this.act;
 }
@@ -189,6 +196,7 @@ describe('a transport over a trial clock', () => {
         'sought past',
         'sought within',
         'ended',
+        'cannot start over',
       ])
         t.atLeast(what, 20);
     },
