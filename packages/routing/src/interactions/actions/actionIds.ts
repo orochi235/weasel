@@ -36,5 +36,5 @@ export type InvokeParams<Id extends string> =
   [Id] extends [DynamicActionId] ? Record<string, unknown>
   // The intersection of each id's entry, inferred through a parameter: its one entry, whole, for a single id.
   : [Id] extends [KnownActionId]
-    ? (Id extends KnownActionId ? (params: ActionParamSchema[Id]) => void : never) extends (params: infer P) => void ? P : never
+    ? (Id extends unknown ? (params: ActionParamSchema[Id & KnownActionId]) => void : never) extends (params: infer P) => void ? P : never
     : NoParams;
