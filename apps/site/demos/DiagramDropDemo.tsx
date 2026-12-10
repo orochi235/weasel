@@ -66,12 +66,14 @@ let made = 0;
 export function DiagramDropDemo() {
   const [st, setSt] = useState<State>(START);
   const specs = useMemo(() => diagramScene(dataOf(st), { font: FONT, layout: 'none' }), [st]);
-  const onDropItem = ({ item, container, index, at }: ItemDrop) => setSt((was) => {
+  const onDropItem = ({ item, container, index, at }: ItemDrop) => {
     const id = `${item as Kind}-${++made}`;
-    if (container === 'row' && index !== null) return { ...was, row: [...was.row.slice(0, index), id, ...was.row.slice(index)] };
-    const node: DataNode = { id, lines: [id], ...STEP, at: { x: at.x - STEP.width / 2, y: at.y - STEP.height / 2 }, pinned: true };
-    return { ...was, loose: [...was.loose, node] };
-  });
+    setSt((was) => {
+      if (container === 'row' && index !== null) return { ...was, row: [...was.row.slice(0, index), id, ...was.row.slice(index)] };
+      const node: DataNode = { id, lines: [id], ...STEP, at: { x: at.x - STEP.width / 2, y: at.y - STEP.height / 2 }, pinned: true };
+      return { ...was, loose: [...was.loose, node] };
+    });
+  };
   // A step dragged out of the row stands where it was left; one dragged in joins the row's end.
   const onMove = (moves: readonly NodeMove[]) => setSt((was) => {
     const to = new Map(moves.map((m) => [m.id, m]));
