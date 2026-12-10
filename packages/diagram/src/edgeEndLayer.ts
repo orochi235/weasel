@@ -18,7 +18,7 @@ import {
   type RenderLayer,
 } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
-import { edgeRouter, type ResolvedRoute, type Router } from './edge';
+import { edgeRouter, edgeRouteOptionsOf, type ResolvedRoute, type Router } from './edge';
 import { diagramEdgeOf, type DiagramEdge } from './edgeTrait';
 import type { GraphNodeLike } from './graph';
 import { offersPorts, type ParticipantPose, type ParticipantSource } from './portAffordance';
@@ -58,7 +58,8 @@ export interface EdgeEnds<TPose> {
   route: ResolvedRoute;
 }
 
-/** Options shared by the edge-end affordance and the reconnect action. */
+/** Options shared by the edge-end affordance and the reconnect action. An edge whose `derivePath`
+ *  `edgeDerivePath` made is routed with that path's own options, these taking precedence. */
 export interface EdgeEndOptions<TPose> extends PortsOptions<TPose> {
   routers?: Readonly<Record<string, Router>>;
 }
@@ -66,12 +67,22 @@ export interface EdgeEndOptions<TPose> extends PortsOptions<TPose> {
 /** Resolves an edge's two ends from `participants`, routed as the edge's own
  *  `derivePath` routes it. `null` for a node that is not a drawable edge. */
 export function createEdgeEnds<TPose>(participants: ParticipantSource<TPose>, opts: EdgeEndOptions<TPose> = {}) {
-  const derive = edgeRouter<TPose>({
+  const own: EdgeEndOptions<TPose> = {
     ...(opts.poseDescriptor ? { poseDescriptor: opts.poseDescriptor } : {}),
     ...(opts.frame ? { frame: opts.frame } : {}),
     ...(opts.read ? { read: opts.read } : {}),
     ...(opts.routers ? { routers: opts.routers } : {}),
-  });
+  };
+  const derive = edgeRouter<TPose>(own);
+  // An edge's own derivePath's options, under these, so a self-loop turns where its drawn path does.
+  const derives = new Map<object, ReturnType<typeof edgeRouter<TPose>>>();
+  const deriveFor = (derivePath: unknown): ReturnType<typeof edgeRouter<TPose>> => {
+    const pathOpts = edgeRouteOptionsOf<TPose>(derivePath);
+    if (pathOpts === null) return derive;
+    let routed = derives.get(pathOpts);
+    if (routed === undefined) derives.set(pathOpts, (routed = edgeRouter<TPose>({ ...pathOpts, ...own })));
+    return routed;
+  };
   return function endsOf(edgeId: string): EdgeEnds<TPose> | null {
     const byId = new Map<string, ParticipantPose<TPose>>();
     for (const p of participants()) byId.set(p.node.id, p);
@@ -84,7 +95,7 @@ export function createEdgeEnds<TPose>(participants: ParticipantSource<TPose>, op
     const to = byId.get(deps[1]!);
     if (from === undefined || to === undefined) return null;
     const dep = (p: ParticipantPose<TPose>) => ({ node: p.node, pose: p.pose }) as unknown as DerivedDep<TPose>;
-    const route = derive(edge.node, [dep(from), dep(to)]);
+    const route = deriveFor((edge.node as { derivePath?: unknown }).derivePath)(edge.node, [dep(from), dep(to)]);
     const p = route?.points;
     if (route === null || p === undefined || p.length < 2) return null;
     return { edge, trait, from, to, points: { from: p[0]!, to: p[p.length - 1]! }, route };

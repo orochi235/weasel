@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { edgeDerivePath, edgeRouter } from './edge';
 import { createEdgeEnds } from './edgeEndLayer';
 import type { GraphNodeLike } from './graph';
 import type { LayoutFrame } from './layoutFrame';
@@ -34,5 +35,19 @@ describe('createEdgeEnds', () => {
     const ends = createEdgeEnds<Rect>(PARTICIPANTS, { frame: SHIFTED })('ab')!;
     expect(ends.points.from).toEqual({ x: 1100, y: 20 });
     expect(ends.points.to).toEqual({ x: 1300, y: 20 });
+  });
+
+  it("routes a self-loop with its own derivePath's options", () => {
+    const derivePath = edgeDerivePath<Rect>({ selfLoopStandoff: 40 });
+    const loop = {
+      node: { id: 'aa', kind: 'mark', dependsOn: ['A', 'A'], derivePath, data: { diagram: { from: {}, to: {}, router: 'straight' } } } as GraphNodeLike,
+      pose: { x: 0, y: 0, width: 0, height: 0 } as Rect,
+    };
+    const a = shape('A', 0);
+    const ends = createEdgeEnds<Rect>(() => [a, loop])('aa')!;
+    const dep = { node: a.node, pose: a.pose } as never;
+    const drawn = edgeRouter<Rect>({ selfLoopStandoff: 40 })(loop.node, [dep, dep])!;
+    expect(ends.route.waypoints).toEqual(drawn.waypoints);
+    expect(ends.points).toEqual({ from: drawn.points[0], to: drawn.points.at(-1) });
   });
 });
