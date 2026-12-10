@@ -1,0 +1,221 @@
+{
+ "run": 676,
+ "area": "forge.vite.entries",
+ "commit": "d6808703c60c5236293b971cfb4207cafec552fd",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 12,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T15:09:40.587Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "d6808703c60c5236293b971cfb4207cafec552fd",
+   "defects": [
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/depsFeed.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/depsFeed.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/depsFeed.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/depsFeed.ts",
+      "packages/forge/src/shell/followEdits.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/plugin.ts"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/virtualModules.ts",
+      "packages/forge/src/vite/plugin.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/forgeTest.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/forgeTest.ts"
+     ]
+    },
+    {
+     "id": "D37",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/folderTitles.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/csf/loadCsfModule.tsx"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/issues/endpoint.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/issues/tracker.ts",
+      "packages/forge/src/vite/issues/answer.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed 460e205d0c (guided)",
+     "sha": "460e205d0c"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed da4cec92c4 (guided)",
+     "sha": "da4cec92c4"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 5be34b34b3 (guided)",
+     "sha": "5be34b34b3"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 21d43d958c (guided)",
+     "sha": "21d43d958c"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed bc8eca6647 (guided)",
+     "sha": "bc8eca6647"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed c3c54e7d86 (guided)",
+     "sha": "c3c54e7d86"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 68333168f6 (guided)",
+     "sha": "68333168f6"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 57084d0708 (guided)",
+     "sha": "57084d0708"
+    },
+    {
+     "id": "D37",
+     "verdict": "fixed",
+     "line": "[D37] (scour): fixed 72786744ae (guided)",
+     "sha": "72786744ae"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 2695fbac0c (guided)",
+     "sha": "2695fbac0c"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed d74d83101d (guided)",
+     "sha": "d74d83101d"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed c35fc8cad6 (guided)",
+     "sha": "c35fc8cad6"
+    }
+   ],
+   "commits": 19,
+   "branch": "scour673-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 51,
+    "testFiles": {
+     "failed": 1,
+     "passed": 6588,
+     "total": 6589
+    },
+    "gui": true,
+    "baseline": [
+     "scripts/ci-checks.gate.ts"
+    ],
+    "tip": "3ef791ba4072202c53431a74cb0e8f8882682d97"
+   },
+   "repairs": 0,
+   "costUsd": 5.973333149999998,
+   "minutes": 33.69121666666667,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 673,
+   "area": "forge.shell.loupe.lenses"
+  },
+  {
+   "run": 674,
+   "area": "forge.story"
+  },
+  {
+   "run": 675,
+   "area": "forge.timeline"
+  },
+  {
+   "run": 676,
+   "area": "forge.vite.entries"
+  }
+ ],
+ "verifyRefused": "2026-12-10T15:41:49.746Z"
+}
