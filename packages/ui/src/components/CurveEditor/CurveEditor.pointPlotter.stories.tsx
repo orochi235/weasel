@@ -19,6 +19,9 @@ interface InteractiveProps {
 
 function Interactive(props: InteractiveProps) {
   const [value, setValue] = useState<ControlPoint[]>(props.initial);
+  if (props.xMin === props.xMax || props.yMin === props.yMax) {
+    return <p role="alert">Each axis needs a max that differs from its min: a range with no span has nowhere to plot.</p>;
+  }
   return (
     <CurveEditor
       {...POINT_PLOTTER_PROPS}

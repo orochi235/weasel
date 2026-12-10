@@ -1,13 +1,13 @@
 import { useMemo, useRef, type CSSProperties, type ReactElement, type ReactNode } from 'react';
-import { sampleGradientStops, type ColorSpace, type GradStop, type GradientPaint, type Paint } from '@weasel-js/paint';
-import { Slider, type Thumb, type TrackCtx } from '../Slider';
-import { paintGradientTrack } from '../Slider/paintGradientTrack';
+import { sampleGradientStops, type GradStop, type GradientPaint, type Paint } from '@weasel-js/paint';
+import { Slider, type Thumb } from '../Slider';
 import { POSITION_FORMAT, StopEditor } from './StopEditor';
 import { stopOrder, useStopSelection } from './useStopSelection';
 import s from './GradientStops.module.css';
 import { useFieldLocale } from '../../useFieldLocale';
 import { useEditDraft } from '../../useEditDraft';
 import { useFocusAfterCommit } from './useFocusAfterCommit';
+import { stopTrack } from './stopTrack';
 
 /** Fewer than two stops is not a gradient any renderer can ramp between. */
 const MIN_STOPS = 2;
@@ -41,23 +41,6 @@ function stopThumbs(stops: readonly GradStop[], order: number[], selected: numbe
   }));
 }
 
-/** The track under the handles: the gradient over the checker, sampled at every stop so a hard edge stays one. */
-function stopTrack(stops: readonly GradStop[], space: ColorSpace): (ctx: TrackCtx) => ReactNode {
-  const paintTrack = paintGradientTrack({
-    gradient: (t) => sampleGradientStops(stops, t, space),
-    // The track lerps between samples in sRGB whatever the gradient does,
-    // so a hue arc needs more of them to not read as a straight line.
-    samples: space === 'rgb' ? 32 : 64,
-    breaks: stops.map((stop) => stop.offset),
-  });
-  return (ctx) => (
-    <>
-      <div className={s.checker} />
-      {paintTrack(ctx)}
-    </>
-  );
-}
-
 /** Props for {@link GradientStops}. */
 export interface GradientStopsProps {
   value: GradientPaint;
@@ -89,11 +72,12 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
   const position = useMemo(() => new Intl.NumberFormat(locale, POSITION_FORMAT), [locale]);
   const { selected, select, afterRemoval } = useStopSelection(stops, props.selectedStop, props.onSelectionChange);
 
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const handleEls = (): HTMLElement[] => Array.from(trackRef.current?.querySelectorAll<HTMLElement>(HANDLE) ?? []);
   // Set while a landing focuses its handle: the selection it reports is already sent.
   const landing = useRef(false);
-  const focusNext = useFocusAfterCommit(stops, (index, how) => {
+  const focusNext = useFocusAfterCommit(stops, rootRef, (index, how) => {
     select(index, how.report);
     if (!how.focus) return;
     landing.current = true;
@@ -115,7 +99,8 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
   // Handles are keyed by index, so focus left on the track would stay on whatever stop shifts into its place.
   const removed = (index: number, refocus: boolean): void => {
     const { next, lost } = afterRemoval(index);
-    const focus = refocus || (trackRef.current?.contains(document.activeElement) ?? false);
+    const track = trackRef.current;
+    const focus = refocus || (track?.contains((track.getRootNode() as Document | ShadowRoot).activeElement) ?? false);
     focusNext.request(next, stops.length - 1, { focus, report: lost });
   };
   const remove = (index: number, refocus: boolean): void => {
@@ -127,7 +112,7 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
   const thumbs = stopThumbs(stops, order, selected, position);
 
   return (
-    <>
+    <div ref={rootRef} className={s.stops}>
       <div
         ref={trackRef}
         onFocus={(e) => {
@@ -170,7 +155,9 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
         />
       </div>
 
+      {/* Keyed by the stop, so a selection change mid-edit unmounts the field, canceling its edit on the stop it began on. */}
       {stops.length > 0 && <StopEditor
+        key={selected}
         stop={stops[selected]}
         place={order.indexOf(selected) + 1}
         count={stops.length}
@@ -184,6 +171,6 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
       />}
 
       {spaceBar}
-    </>
+    </div>
   );
 }

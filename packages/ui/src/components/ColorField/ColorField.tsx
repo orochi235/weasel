@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { normalizeHex, parseColor, rgbaToHex, hexAlpha, withAlpha01 } from '@weasel-js/paint';
 import { OpacityRange } from '../OpacityRange/OpacityRange';
 import { ColorChip, useRecordApplied, type AppliedColor } from './ColorChip';
@@ -50,10 +50,15 @@ export interface ColorFieldProps extends HoldProps {
  * `hsl()`, a name) is read as the color it names; one that cannot be read here (`rgb(from …)`, `lab()`) is black.
  */
 function hex8Of(value: string): string {
+  return readHex8(value) ?? '#000000ff';
+}
+
+/** `value` as `#rrggbbaa`, or null where it cannot be read here. */
+function readHex8(value: string): string | null {
   try {
     return normalizeHex(rgbaToHex(parseColor(value)), 'rgba');
   } catch {
-    return '#000000ff';
+    return null;
   }
 }
 
@@ -88,6 +93,16 @@ export function ColorField(props: ColorFieldProps) {
   // A pick that began on a placeholder stays RGB-only, though a preview has since made the field determinate.
   const pickRgb = (rgb: string, began: boolean): string => (began && alphaDraft === null ? rgb : compose(rgb, visibleAlpha));
 
+  // The value the gesture in flight began from. A preview of that same color sends it as the caller wrote it, so a
+  // cancel's restore, or a drag back to the start, gives back `rgba(…)` or a name rather than its hex.
+  const start = useRef<{ value: string | undefined } | null>(null);
+  const preview = (next: string): void => {
+    start.current ??= { value: mixed || unset ? undefined : value };
+    const from = start.current.value;
+    onInput?.(from !== undefined && readHex8(from) === readHex8(next) ? from : next);
+  };
+  const settle = (): void => { start.current = null; };
+
   const recordApplied = useRecordApplied();
   const apply = (next: string) => onChange(next) ?? next;
 
@@ -110,14 +125,16 @@ export function ColorField(props: ColorFieldProps) {
           aria-label={props['aria-label'] ?? 'Color'}
           onInput={(rgb, began) => {
             setPicked(rgb);
-            onInput?.(pickRgb(rgb, began));
+            preview(pickRgb(rgb, began));
           }}
           onChange={(rgb, began) => {
+            settle();
             setPicked(null);
             setAlphaDraft(null);
             return apply(pickRgb(rgb, began));
           }}
           onCancel={() => {
+            settle();
             setPicked(null);
             onCancel?.();
           }}
@@ -130,15 +147,17 @@ export function ColorField(props: ColorFieldProps) {
           aria-label={props['aria-label']}
           onInput={(a01) => {
             setAlphaDraft(a01);
-            onInput?.(compose(visibleRgb, a01));
+            preview(compose(visibleRgb, a01));
           }}
           onChange={(a01) => {
+            settle();
             setAlphaDraft(null);
             setPicked(null);
             const next = compose(visibleRgb, a01);
             recordApplied(apply(next), next);
           }}
           onCancel={() => {
+            settle();
             setAlphaDraft(null);
             onCancel?.();
           }}

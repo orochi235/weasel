@@ -1,10 +1,13 @@
 import { describe, it, expect, vi } from 'vitest';
+import { createPortal } from 'react-dom';
 import { act, screen, fireEvent, within } from '@testing-library/react';
 import type { Paint, GradStop, GradientPaint } from '@weasel-js/paint';
 import { seedMeshPatch, type MeshGradientPaint } from '@weasel-js/renderer/mesh';
 import { asPaint, getPaintKind, registerPaintKind } from '@weasel-js/paint-kinds';
 import { GradientEditor } from './GradientEditor';
 import { renderWithIcons } from '../../testing/withIcons';
+import { stubRect } from '../Slider/testing/stubRect';
+import { OpacityRange } from '../OpacityRange/OpacityRange';
 import '@weasel-js/paint-kinds/mesh';
 
 const LINEAR: GradientPaint = {
@@ -248,5 +251,35 @@ describe('GradientEditor readOnly', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'OKLab' }));
     expect(onChange).not.toHaveBeenCalled();
     expect(screen.getAllByText('Locked').length).toBeGreaterThan(0);
+  });
+});
+
+describe('GradientEditor held', () => {
+  it.each([['disabled', { disabled: true }], ['read-only', { readOnly: true }]] as const)('commits no stop drag that ends after it turns %s', (_, held) => {
+    const onInput = vi.fn();
+    const onChange = vi.fn();
+    const at = (props: object) => <GradientEditor value={LINEAR} onInput={onInput} onChange={onChange} {...props} />;
+    const { rerender } = renderWithIcons(at({}));
+    const thumb = screen.getByRole('slider', { name: 'Gradient stop 1' });
+    stubRect(thumb.parentElement!, { left: 0, width: 200 });
+    fireEvent.pointerDown(thumb, { clientX: 0, clientY: 12, button: 0, pointerId: 1 });
+    fireEvent.pointerMove(document, { clientX: 60, clientY: 12, pointerId: 1 });
+    expect(onInput).toHaveBeenCalled();
+    rerender(at(held));
+    fireEvent.pointerUp(document, { clientX: 60, clientY: 12, pointerId: 1 });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("disables a registered editor's kit control in a portal", () => {
+    const dispose = registerPaintKind({
+      ...getPaintKind('mesh-gradient')!,
+      Editor: () => createPortal(<OpacityRange aria-label="Portal" value={1} onChange={() => {}} />, document.body),
+    });
+    try {
+      renderWithIcons(<GradientEditor value={seedMeshPatch('#ff0000ff') as unknown as Paint} disabled onChange={() => {}} />);
+      expect(screen.getByLabelText('Portal opacity')).toBeDisabled();
+    } finally {
+      act(() => { dispose(); });
+    }
   });
 });

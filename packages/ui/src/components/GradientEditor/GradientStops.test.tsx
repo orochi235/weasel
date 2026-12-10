@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { screen, fireEvent } from '@testing-library/react';
+import { screen, fireEvent, within } from '@testing-library/react';
 import type { GradientPaint, Paint } from '@weasel-js/paint';
 import { stubRect } from '../Slider/testing/stubRect';
 import { GradientEditor, type GradientEditorProps } from './GradientEditor';
@@ -90,6 +90,20 @@ describe('GradientEditor stops', () => {
     fireEvent.pointerUp(opacity);
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(stopsOf(onChange)[0]).toEqual({ offset: 0, color: '#ff000040' });
+  });
+
+  it.each(['#ff00007f', 'rgba(255, 0, 0, 0.5)'])('gives an echoing caller %s back exactly when an opacity scrub is canceled', (color) => {
+    const seen: Paint[] = [];
+    function Echo() {
+      const [value, setValue] = useState<Paint>({ ...THREE, stops: [{ offset: 0, color }, THREE.stops[2]] });
+      return <GradientEditor value={value} onInput={(next) => { seen.push(next); setValue(next); }} onChange={setValue} />;
+    }
+    renderWithIcons(<Echo />);
+    const opacity = screen.getByLabelText('Stop 1 opacity');
+    fireEvent.pointerDown(opacity);
+    fireEvent.input(opacity, { target: { value: '25' } });
+    fireEvent.keyDown(opacity, { key: 'Escape' });
+    expect((seen.at(-1) as GradientPaint).stops[0].color).toBe(color);
   });
 
   it("draws a commit-only caller's opacity scrub on the stop's handle", () => {
@@ -203,6 +217,19 @@ describe('GradientEditor stops', () => {
       fireEvent.focus(handle(3));
       fireEvent.contextMenu(handle(1));
       expect(document.activeElement).toBe(handle(2));
+    });
+
+    it('keeps focus on its stop inside a shadow root when a right-click removes one before it', () => {
+      const host = document.body.appendChild(document.createElement('div'));
+      const shadow = host.attachShadow({ mode: 'open' });
+      const container = shadow.appendChild(document.createElement('div'));
+      renderWithIcons(<Live initial={THREE} />, { container });
+      const inShadow = (place: number) => within(container).getByRole('slider', { name: `Gradient stop ${place}` });
+      inShadow(3).focus();
+      fireEvent.focus(inShadow(3));
+      fireEvent.contextMenu(inShadow(1));
+      expect(shadow.activeElement).toBe(inShadow(2));
+      host.remove();
     });
 
     it('follows a stop the track removed', () => {

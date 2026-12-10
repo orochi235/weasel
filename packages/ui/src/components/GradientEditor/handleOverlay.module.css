@@ -24,6 +24,8 @@
   stroke-width: 2;
   cursor: grab;
   pointer-events: auto;
+  /* A finger's drag on a handle moves it, never the page under it. */
+  touch-action: none;
 }
 
 .handle:active {

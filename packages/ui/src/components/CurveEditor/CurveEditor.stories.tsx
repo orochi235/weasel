@@ -24,8 +24,18 @@ interface InteractiveProps {
   width: number;
 }
 
+/** The points in x order, as a `'1d'` domain or a `'function'` constraint holds them. */
+const byX = (points: readonly ControlPoint[]): ControlPoint[] => [...points].sort((a, b) => a.x - b.x);
+
 function Interactive(props: InteractiveProps) {
   const [value, setValue] = useState(props.initial);
+  // A control turning on x order mid-story hands the editor the points it holds, put in that order.
+  const ordered = props.constrain === 'function' || props.domain === '1d';
+  const [wasOrdered, setWasOrdered] = useState(ordered);
+  if (ordered !== wasOrdered) {
+    setWasOrdered(ordered);
+    if (ordered) setValue(byX);
+  }
   return (
     <CurveEditor
       value={value}

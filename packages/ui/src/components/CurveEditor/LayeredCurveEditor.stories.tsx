@@ -159,7 +159,7 @@ function RimContourDemo(args: RimContourArgs) {
   const [partitionState, setPartitionState] = useState<PartitionState>(() => ({ x: b }));
   const [seamLo, seamHi] = seamBounds(bevelState.points, splineState.points);
 
-  // Moving the seam (handle drag or the initialB control) moves both curves' ends with it; the bounds keep it clear of
+  // Moving the seam moves both curves' ends with it; the bounds keep it clear of
   // their interior anchors, so a cancel that moves it back leaves both curves as they were.
   const moveSeam = (to: number) => {
     const next = clampSeam(to, [seamLo, seamHi]);
@@ -168,12 +168,6 @@ function RimContourDemo(args: RimContourArgs) {
     setSplineState((prev) => ({ ...prev, points: withEnds(prev.points, next, HALF_WIDTH) }));
     setPartitionState((prev) => prev.x === next ? prev : { x: next });
   };
-  const [initialB, setInitialB] = useState(args.initialB);
-  if (args.initialB !== initialB) {
-    setInitialB(args.initialB);
-    moveSeam(args.initialB);
-  }
-
   const bevelClamp = useMemo(() => [0, b] as const, [b]);
   const splineClamp = useMemo(() => [b, HALF_WIDTH] as const, [b]);
   const partitionLayer = useMemo(() => createPartitionLayer(seamLo, seamHi), [seamLo, seamHi]);
@@ -243,7 +237,8 @@ export const FunctionPlusDerivative: StoryObj = {
 };
 
 export const RimContour: StoryObj<RimContourArgs> = {
-  render: (args) => <StoryRoot><RimContourDemo {...args} /></StoryRoot>,
+  // A new initialB starts the demo afresh, so the control's change never sits outside the plot's undo history.
+  render: (args) => <StoryRoot><RimContourDemo key={args.initialB} {...args} /></StoryRoot>,
   args: {
     initialB: 0.25,
     width: 600,
@@ -251,7 +246,7 @@ export const RimContour: StoryObj<RimContourArgs> = {
   argTypes: {
     initialB: {
       control: { type: 'range', min: 0.05, max: 0.95, step: 0.01 },
-      description: 'Initial bevel width (model units, range 0..1). The on-plot handle adjusts it live afterward.',
+      description: 'Initial bevel width (model units, range 0..1); changing it starts the demo afresh. The on-plot handle adjusts it live afterward.',
     },
     width: {
       control: { type: 'range', min: 300, max: 900, step: 20 },

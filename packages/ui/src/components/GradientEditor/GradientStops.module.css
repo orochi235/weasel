@@ -1,10 +1,6 @@
-/* The ramp is painted over this, so a stop with less than full opacity shows
- * the checker through it rather than the panel. */
-.checker {
-  composes: checker from '../checker.module.css';
-  position: absolute;
-  inset: 0;
-  background: var(--wzl-checker-layer);
+/* The stops' controls lay out as the editor's own rows; this only bounds where focus counts as in the stops. */
+.stops {
+  display: contents;
 }
 
 /* Wide enough that a handle's color reads at a glance. */

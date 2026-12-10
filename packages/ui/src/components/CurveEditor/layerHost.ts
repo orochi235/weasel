@@ -52,14 +52,19 @@ function stackOrder(a: LayerEntry, b: LayerEntry): number {
 
 /**
  * The editor's side of layer registration. `layers()` lists what is registered bottom to top, the order the layers
- * draw in, which is the order their groups sit in the plot.
+ * draw in, which is the order their groups sit in the plot. Whatever the editor puts in `onLeaveRef` hears each layer as it
+ * unregisters.
  */
 export function useLayerRegistry() {
   const entries = useRef(new Set<LayerEntry>());
+  const onLeaveRef = useRef<((entry: LayerEntry) => void) | null>(null);
   const register = useCallback((entry: LayerEntry) => {
     entries.current.add(entry);
-    return () => { entries.current.delete(entry); };
+    return () => {
+      entries.current.delete(entry);
+      onLeaveRef.current?.(entry);
+    };
   }, []);
   const layers = useCallback((): LayerEntry[] => [...entries.current].sort(stackOrder), []);
-  return { register, layers };
+  return { register, layers, onLeaveRef };
 }

@@ -74,8 +74,7 @@ describe('RimContour story', () => {
   });
 
   it('holds the seam between interior anchors nearer it than the sliver', () => {
-    const story = (initialB: number): ReactNode => RimContour.render!({ initialB, width: 600 }, {} as never);
-    const { rerender } = render(story(0.4));
+    render(RimContour.render!({ initialB: 0.4, width: 600 }, {} as never));
     const svg = document.querySelector('svg')!;
     const drag = (from: number, to: number): void => {
       fireEvent.pointerDown(svg, { clientX: from, clientY: 162, button: 0, pointerId: 1 });
@@ -85,7 +84,9 @@ describe('RimContour story', () => {
     // The interior anchors at y 0.55 go to x 0.397 and 0.403, either side of the seam and under a sliver from it.
     drag(60, 238.2);
     drag(300, 241.8);
-    rerender(story(0.3));
+    fireEvent.pointerDown(svg, { clientX: 240, clientY: 180, button: 0, pointerId: 1 });
+    fireEvent.pointerMove(document, { clientX: 180, clientY: 180, pointerId: 1, buttons: 1 });
+    fireEvent.pointerUp(document, { clientX: 180, clientY: 180, pointerId: 1 });
     expect(seam('spline', 'first')).toBe('at 0.4, 0.78');
     expect(seam('bevel', 'last')).toBe('at 0.4, 0.78');
   });
