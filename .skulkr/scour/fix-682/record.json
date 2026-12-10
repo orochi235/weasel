@@ -1,0 +1,78 @@
+{
+ "run": 682,
+ "area": "geom.curves",
+ "commit": "71f165f8a025c27a5a139f29d635e0072cb23ef0",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T15:22:45.462Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "71f165f8a025c27a5a139f29d635e0072cb23ef0",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/easingSpec.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "not fixed",
+     "line": "[D2] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 15,
+   "branch": "scour679-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 37,
+    "testFiles": {
+     "failed": 1,
+     "passed": 5310,
+     "total": 5311
+    },
+    "gui": true,
+    "baseline": [
+     "scripts/ci-checks.gate.ts"
+    ],
+    "tip": "4a82f9055050458f76d41373be1f04b2529f535b"
+   },
+   "repairs": 0,
+   "costUsd": 0.5403465555555558,
+   "minutes": 20.61165,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 679,
+   "area": "geom_3"
+  },
+  {
+   "run": 680,
+   "area": "geom.along"
+  },
+  {
+   "run": 681,
+   "area": "geom.booleans.curves"
+  },
+  {
+   "run": 682,
+   "area": "geom.curves"
+  },
+  {
+   "run": 683,
+   "area": "geom.warp"
+  }
+ ]
+}
