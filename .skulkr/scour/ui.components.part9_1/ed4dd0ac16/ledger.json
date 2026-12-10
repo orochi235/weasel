@@ -487,9 +487,300 @@
      5
     ]
    }
+  },
+  {
+   "id": "D19",
+   "claim": "Ring arrow keys include swatches from nested palettes.",
+   "where": "packages/ui/src/components/SwatchGrid/SwatchRings.tsx:129 (RingGroup)",
+   "severity": "medium",
+   "scenario": "Put a small SwatchGrid in a group's supported lead slot before the group's own colors. The descendant query returns the lead palette's buttons first, but ring indices count only the group's options, so arrow navigation measures the wrong centers and can focus a lead swatch.",
+   "fix": [
+    "packages/ui/src/components/SwatchGrid/SwatchButton.tsx"
+   ],
+   "size": "function",
+   "cause": "descendant query crosses palette boundaries",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D17",
+    "sightings": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Switch thumb sits off-center because the content-box track's 1px border pushes the 12px thumb 2px high and 2px short of the \"on\" end",
+   "where": "packages/ui/src/components/Switch/Switch.module.css:12 (.track / .thumb)",
+   "severity": "low",
+   "scenario": "`.track` is `width: 28px; height: 16px; border: 1px solid transparent` with no `box-sizing` (no global reset exists: theme/src sets none, and other components such as Checkbox/box.module.css set `border-box` themselves). The border box is therefore 30×18 and the padding box 28×16. The thumb (12×12, `top: 1px; inset-inline-start: 1px`) lies in the padding box: 2px from the top edge of the border box but 4px from the bottom; off, 2px from the start; on (`translateX(12px)`), 4px from the end. Indeterminate (`translateX(6px)`) sits at 7..19 of 28, 1px left of center. Expected: equal gaps all round (either `box-sizing: border-box` on `.track`, or a 14px thumb / 13px translate). Switch.browser.test.tsx's `thumbAt` rounds the fraction, so it cannot see this.",
+   "size": "line",
+   "cause": "content-box track with a border",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D7",
+    "sightings": [
+     4,
+     5,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Swatch previews stay active after the pointer moves off the swatch.",
+   "where": "packages/ui/src/components/SwatchGrid/SwatchGrid.tsx:117 (SwatchGridLine)",
+   "severity": "medium",
+   "scenario": "Hover a swatch in an incomplete final row, then move sideways into the blank part of the grid. The pointer has left the swatch, but the callback only clears on leaving the enclosing grid. A ring has the same problem when moving onto its lead or drag band. The caller still shows the former swatch as hovered.",
+   "fix": [
+    "packages/ui/src/components/SwatchGrid/SwatchRings.tsx",
+    "packages/ui/src/components/SwatchGrid/SwatchGrid.tsx"
+   ],
+   "size": "function",
+   "cause": "pointer exit is tracked at group level",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D14",
+    "sightings": [
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Leaving the swatch palette with one input clears a preview still held by the other.",
+   "where": "packages/ui/src/components/SwatchGrid/SwatchGrid.tsx:115 (SwatchGridLine)",
+   "severity": "low",
+   "scenario": "Tab to a swatch, hover it, then move the pointer off the palette without moving keyboard focus. The unconditional pointer-leave callback clears the readout although the swatch still has focus. Likewise, tabbing away clears the readout with a stationary pointer over a swatch. The rendered preview should reflect the source still active.",
+   "fix": [
+    "packages/ui/src/components/SwatchGrid/SwatchRings.tsx"
+   ],
+   "size": "function",
+   "cause": "hover and focus independently clear the same callback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D15",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Ring spacing stays stale when a palette lead resizes on its own.",
+   "where": "packages/ui/src/components/SwatchGrid/SwatchRings.tsx:57 (useSwatchMetrics)",
+   "severity": "medium",
+   "scenario": "A lead changes its own height when an image loads or a child expands without rerendering SwatchRings. The ring's item observer measures width in the child, while the parent only reads lead height during its own commits. The next ring keeps its old depth and can overlap the now-taller lead.",
+   "size": "function",
+   "cause": "radial metrics are measured only on parent commits",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D16",
+    "sightings": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Arrow navigation can stall on an overflowing closed ring.",
+   "where": "packages/ui/src/components/SwatchGrid/SwatchRings.tsx:231 (ringKeyDown)",
+   "severity": "low",
+   "scenario": "Start-align two 20 px swatches with a 4 px gap on a closed circular run of length 21 px. The first center is 10 px along the run and the second swatch starts at 24 px, wholly past the end. The second's DOM center is held at the seam, more than half a turn forward from the first center. An arrow pointing along the first swatch's forward tangent fails the screen-direction test, leaving the second swatch unreachable by that arrow even though moving focus would scroll it into view.",
+   "size": "function",
+   "cause": "directional navigation uses clipped presentation coordinates",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D18",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Switch thumbs move outside the track under CSS-only RTL direction.",
+   "where": "packages/ui/src/components/Switch/Switch.module.css:56 (selected thumb)",
+   "severity": "low",
+   "scenario": "Give an ancestor `direction: rtl` in CSS without setting an HTML dir attribute. The thumb's logical inset anchors it to the right, but the selector `:dir(rtl)` follows document directionality and fails to reverse the transform. Turning the switch on shifts the thumb farther right instead of across the track. The mixed state has the same mismatch.",
+   "size": "function",
+   "cause": "logical inset and transform use different direction sources",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D19",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Moving from a swatch onto its ring's scroll band leaves a stale hover readout.",
+   "where": "packages/ui/src/components/SwatchGrid/SwatchRings.tsx:148 (RingGroup)",
+   "severity": "low",
+   "scenario": "Hover an unfocused swatch on a scrollable ring, then move onto an exposed part of that ring's drag band. The band is still a hit target inside the same group, so its pointer-leave handler does not run. The caller keeps displaying the old color while the pointer is over no swatch.",
+   "size": "function",
+   "cause": "clearing hover only on exit from the group",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D24",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Inner-ring swatches can lose their only keyboard route back to the preceding ring.",
+   "where": "packages/ui/src/components/SwatchGrid/SwatchRings.tsx:209 (ringStep)",
+   "severity": "medium",
+   "scenario": "Fit two rings with three columns and seven swatches. The last ring holds indices 3 through 6. From index 6, the i-minus-columns candidate is index 3 on the same ring, so it fails the adjacent-ring test. An arrow aimed at an outer-ring swatch cannot move there from this position even when that swatch is the only candidate in the arrow's direction.",
+   "size": "function",
+   "cause": "fixed column offset on the overflow ring",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D25",
+    "sightings": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The switch's keyboard focus indicator can disappear in forced-colors mode.",
+   "where": "packages/ui/src/components/Switch/Switch.module.css:34 (.switch[data-focus-visible] .track)",
+   "severity": "medium",
+   "scenario": "Tab to a switch in forced-colors mode with a theme whose focus-ring color matches the system Canvas color. The track opts out of forced color adjustment, so the outline stays transparent and the shadow keeps the theme color. On the Canvas background the focus state has no visible indicator.",
+   "size": "line",
+   "cause": "forced-colors opt-out preserves a transparent outline and a theme-colored focus ring",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D26",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A tight curve causes separate palette groups to overlap.",
+   "where": "packages/ui/src/components/SwatchGrid/ringPlan.ts:85 (ringsOf)",
+   "severity": "medium",
+   "scenario": "Two one-swatch groups are centered on a circular arc with radius smaller than one swatch pitch. Planning reserves one ring per group, but shifting by the second ring's depth folds the curve. Reusing the first ring puts the two equally sized, centered swatches at the same position, where the latter intercepts clicks meant for the former.",
+   "fix": [
+    "packages/ui/src/components/SwatchGrid/ringPlan.ts",
+    "packages/ui/src/components/SwatchGrid/SwatchRings.tsx"
+   ],
+   "size": "design",
+   "cause": "folded rings reuse an occupied run without sharing its layout",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D28",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The Switch keyboard focus indicator disappears in forced-colors mode.",
+   "where": "packages/ui/src/components/Switch/Switch.module.css:34 (focused track)",
+   "severity": "low",
+   "scenario": "Tab to a switch in a forced-colors theme → the track opts out of forced color adjustment, leaving the outline transparent and the shadow dependent on the ordinary theme token. For a theme with a focus color matching the forced palette around the control, the keyboard focus indication disappears.",
+   "size": "line",
+   "cause": "forced-colors override omits a system-color focus outline",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D32",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part9_1",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D15",
+     "sightings": [
+      5
+     ]
+    }
+   }
   }
  ],
  "target": 1600,
  "parent": "ui.components.part9",
- "lines": 1229
+ "lines": 1229,
+ "reviewAt": "91d067677607f898939e95dd5af7202b2f017d32",
+ "fixMoves": [
+  {
+   "run": 319,
+   "after": 5,
+   "from": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "to": "56aa2045eae1e252892cf117b9b3a568319d2a3a",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "56aa2045eae1e252892cf117b9b3a568319d2a3a",
+   "to": "91d067677607f898939e95dd5af7202b2f017d32",
+   "changed": false
+  }
+ ]
 }
