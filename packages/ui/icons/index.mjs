@@ -18,6 +18,7 @@ import { VARIANTS } from './variants.mjs';
 import { MARKS } from './marks.mjs';
 import { KEYS } from './keys.mjs';
 import { WEATHER } from './weather.mjs';
+import { TRAVEL } from './travel.mjs';
 
 export const namespace = 'ui';
 export const owner = '@weasel-js/ui';
@@ -46,6 +47,12 @@ export const groups = [
       icicles: ['freeze', 'frozen', 'ice', 'cold'],
       melt: ['thaw', 'melt', 'drip', 'warm'],
       thaw: ['thaw', 'melt', 'warm', 'spark'],
+    },
+  }],
+  ['Travel', TRAVEL, {
+    tags: {
+      landing: ['arrivals', 'arrive', 'land', 'plane', 'airport', 'inbound'],
+      takeoff: ['departures', 'depart', 'launch', 'plane', 'airport', 'outbound'],
     },
   }],
   ['Appearance', APPEARANCE],
