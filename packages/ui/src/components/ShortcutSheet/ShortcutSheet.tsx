@@ -31,7 +31,9 @@ const noSubscribe = () => () => {};
 function distinctChips(shortcuts: readonly ShortcutInput[], format: FormatShortcutOptions): { id: string; shortcut: ShortcutInput }[] {
   const seen = new Set<string>();
   return shortcuts.flatMap((shortcut) => {
-    const id = JSON.stringify(formatShortcutParts(shortcut, format));
+    const parts = formatShortcutParts(shortcut, format);
+    if (!parts) return [];
+    const id = JSON.stringify(parts);
     if (seen.has(id)) return [];
     seen.add(id);
     return [{ id, shortcut }];
@@ -40,14 +42,15 @@ function distinctChips(shortcuts: readonly ShortcutInput[], format: FormatShortc
 
 function Row({ row, platform }: { row: ShortcutRow; platform: Platform }) {
   const format: FormatShortcutOptions = { platform, legend: platform === 'macos' ? 'auto' : 'text' };
+  const chips = distinctChips(row.shortcuts, format);
   return (
     <li className={styles.row}>
       <span className={styles.glyph}>{row.icon && <Icon name={row.icon} />}</span>
       <span className={styles.label}>{row.label}</span>
       <span className={styles.keys}>
-        {row.shortcuts.length === 0
+        {chips.length === 0
           ? <span className={styles.none}>No key</span>
-          : distinctChips(row.shortcuts, format).map((c) => <ShortcutKeys key={c.id} shortcut={c.shortcut} format={format} />)}
+          : chips.map((c) => <ShortcutKeys key={c.id} shortcut={c.shortcut} format={format} />)}
       </span>
     </li>
   );

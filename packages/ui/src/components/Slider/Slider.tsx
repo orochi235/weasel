@@ -62,7 +62,7 @@ export function Slider<T extends Thumb<Quantity> = Thumb>(props: SliderProps<T>)
   // The infinity stops join whatever stops there are, so arrow keys and a
   // strict drag can land on them; they are labeled only among labeled stops.
   const stops = useMemo(() => {
-    if (stopList.length === 0) return props.stops;
+    if (stopList.length === 0) return undefined;
     const labeled = span.even || stopList.some(stop => stop.label !== undefined);
     const end = (value: number, sign: number) => (labeled ? { value, label: qty(sign * Infinity, display ?? READOUT, { locale }).text } : { value });
     return [
@@ -70,10 +70,10 @@ export function Slider<T extends Thumb<Quantity> = Thumb>(props: SliderProps<T>)
       ...stopList,
       ...(track.max > span.max ? [end(track.max, 1)] : []),
     ];
-  }, [span.even, stopList, props.stops, track.min, track.max, span.min, span.max, display, locale]);
+  }, [span.even, stopList, track.min, track.max, span.min, span.max, display, locale]);
   const plain = props as unknown as SliderProps<PlainThumb>;
   const handlers = { onInput, onChange, onCancel } as unknown as Pick<SliderProps<PlainThumb>, 'onInput' | 'onChange' | 'onCancel'>;
-  if (endless === undefined && !tagged) return <SliderBody {...plain} {...handlers} thumbs={thumbs} />;
+  if (endless === undefined && !tagged && !onAddThumb) return <SliderBody {...plain} {...handlers} thumbs={thumbs} />;
   const shown = (t: PlainThumb): T => retagThumb<T>(endless === undefined ? t : { ...t, value: fromTrack(t.value) });
   const outward = (next: PlainThumb[]) => next.map(shown);
   return (
@@ -84,7 +84,13 @@ export function Slider<T extends Thumb<Quantity> = Thumb>(props: SliderProps<T>)
       thumbs={thumbs}
       onInput={next => onInput(outward(next))}
       onChange={next => onChange(outward(next))}
-      keyStep={keyStep && ((t, steps, i) => keyStep(shown(t), steps, i))}
+      keyStep={keyStep && ((t, steps, i) => {
+        const next = keyStep(shown(t), steps, i);
+        if (Number.isFinite(next) || endless === undefined) return next;
+        if (t.value === track.min && track.min < span.min && steps > 0) return span.min;
+        if (t.value === track.max && track.max > span.max && steps < 0) return span.max;
+        return next;
+      })}
       onAddThumb={onAddThumb && (at => {
         const made = onAddThumb(endless === undefined ? at : fromTrack(at));
         return made && onTrack(untagThumb(made), track.min, track.max);

@@ -8,6 +8,7 @@
 }
 
 .rule {
+  box-sizing: border-box;
   flex: none;
   width: var(--wzl-scale-bar-px);
   height: var(--wzl-space-2);

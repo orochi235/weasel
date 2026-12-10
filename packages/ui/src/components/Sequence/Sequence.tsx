@@ -3,14 +3,9 @@ import type { ReactElement, ReactNode } from 'react';
 import { repeatKeys } from '../../repeatKeys';
 import s from './Sequence.module.css';
 
-/** Props for {@link Sequence}. */
-export interface SequenceProps<A, B = undefined> {
+interface SequenceBase<A> {
   /** The parameter stepped through: one cell per step, or one row per step with `across`. */
   sweep: Sweep<A>;
-  /** A second parameter, one column per step: every pairing of the two, as a grid. */
-  across?: Sweep<B>;
-  /** A cell's content for its step, and its column's step under `across`. */
-  children: (value: A, across: B) => ReactNode;
   /** Captions under each cell. Default: the sweep's label for its step; `false`
    *  for none. A grid labels its rows and columns instead. */
   caption?: false | ((value: A) => ReactNode);
@@ -24,6 +19,12 @@ export interface SequenceProps<A, B = undefined> {
   'aria-label': string;
   className?: string;
 }
+
+/** Props for {@link Sequence}, as a one-dimensional sweep or a grid. */
+export type SequenceProps<A, B = undefined> = SequenceBase<A> & (
+  | { across?: undefined; children: (value: A) => ReactNode }
+  | { across: Sweep<B>; children: (value: A, column: B) => ReactNode }
+);
 
 function Capped({ shown }: { shown: string | number }): ReactElement {
   return <p className={s.capped}>Showing the first {shown} steps.</p>;
@@ -107,7 +108,7 @@ export function Sequence<A, B = undefined>(props: SequenceProps<A, B>): ReactEle
         {rows.steps.map((value, i) => (
           <li key={keys[i]} className={s.item}>
             <figure className={s.cell}>
-              {children(value, undefined as B)}
+              {children(value)}
               {caption !== false && <figcaption className={s.caption}>{caption(value)}</figcaption>}
             </figure>
           </li>
