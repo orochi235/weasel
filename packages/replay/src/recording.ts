@@ -14,12 +14,13 @@ export interface RecordingBaseline<TView = unknown> {
   tool?: string;
 }
 
-/** How aggressively the recorder samples pointermove. Other event types are always captured.
+/** How aggressively the recorder samples pointermove. Other event types are always captured, and so is a
+ *  pointermove that presses or releases a second button mid-drag, which the browser reports in place of a press.
  *
  *  - `gesture-only` (default) — pointermove only between pointerdown and the matching
  *    pointerup/pointercancel.
  *  - `full` — every pointermove, including idle drift. Use for replaying hover behaviors.
- *  - `events-only` — no pointermove at all; loses gesture trajectory. */
+ *  - `events-only` — no other pointermove; loses gesture trajectory. */
 export type RecordingProfile = 'gesture-only' | 'full' | 'events-only';
 
 /** Bitmask values used in `RecordedEvent.m`. OR together; absent / zero
