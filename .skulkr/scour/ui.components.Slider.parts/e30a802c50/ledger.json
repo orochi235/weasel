@@ -1,0 +1,151 @@
+{
+ "area": "ui.components.Slider.parts",
+ "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+ "files": [
+  "packages/ui/src/components/Slider/Slider.tsx",
+  "packages/ui/src/components/Slider/SliderBand.tsx",
+  "packages/ui/src/components/Slider/SliderBody.tsx",
+  "packages/ui/src/components/Slider/SliderMarks.tsx",
+  "packages/ui/src/components/Slider/SliderRegion.tsx",
+  "packages/ui/src/components/Slider/SliderThumb.tsx",
+  "packages/ui/src/components/Slider/index.ts",
+  "packages/ui/src/components/Slider/lab/SliderArc.stories.module.css",
+  "packages/ui/src/components/Slider/lab/SliderArc.stories.tsx",
+  "packages/ui/src/components/Slider/lab/SliderArcView.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.1296922000000003,
+   "minutes": 2.66175,
+   "at": "2026-12-04T00:53:48.297Z",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.7068806000000001,
+   "minutes": 1.7249833333333335,
+   "at": "2026-12-04T00:55:32.316Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.7378764,
+   "minutes": 1.6647166666666666,
+   "at": "2026-12-04T00:57:13.125Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.6549330000000001,
+   "minutes": 1.5198166666666666,
+   "at": "2026-12-04T00:58:44.697Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 1.0579454000000001,
+   "minutes": 2.972383333333333,
+   "at": "2026-12-04T01:01:43.417Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A tagged thumb from `onAddThumb` is not untagged on the plain path, so `ordered` insertion compares against a Quantity object",
+   "where": "packages/ui/src/components/Slider/Slider.tsx:71 (Slider, plain-path return)",
+   "severity": "low",
+   "scenario": "a `Slider<Thumb<Quantity>>` whose current thumbs are all bare numbers (so `tagged` is false and `endless` is unset) takes the plain path, which hands `props.onAddThumb` straight to `SliderBody`. If `onAddThumb` returns a tagged thumb (`{ value: qty(...) }`), `useSliderPointer` (line 74) evaluates `t.value > created.value` against a Quantity object under `constraint: 'ordered'`, so the new thumb is appended instead of inserted in value order. Placement then reads `created.value` as a track number. The tagged path (line 85) runs `onTrack(untagThumb(made), …)` on the same callback, so the two paths handle the result differently.",
+   "fix": [
+    "packages/ui/src/components/Slider/Slider.tsx"
+   ],
+   "size": "line",
+   "cause": "onAddThumb result untagged on one path only",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "With `endless` and `keyStep`, arrow keys cannot move a thumb off an infinity stop",
+   "where": "packages/ui/src/components/Slider/Slider.tsx:79 (Slider, `keyStep` wrapper)",
+   "severity": "medium",
+   "scenario": "`<Slider endless=\"max\" keyStep={(t, s) => t.value * 10 ** (s / 10)} …/>`. Drag or key the thumb onto the ∞ stop. ArrowLeft / ArrowDown / PageDown then do nothing. The wrapper hands the consumer `shown(t)`, whose value is `fromTrack(track.max) = Infinity`. Any arithmetic keyStep (`v + s`, `v * k`) returns Infinity. `sliderKey` (packages/ui-input/src/slider.ts:206) clamps that to the track's max, which is where the thumb already is, so `onThumbKeyDown` returns at `v === next[index].value`. Only Home leaves the stop. A `-endless` low end does the same on ArrowUp. Without `keyStep`, `crossEnd` steps the thumb back into the range. With it, `crossEnd` is skipped, and the consumer can't step out of an infinity it was handed.",
+   "fix": [
+    "packages/ui/src/components/Slider/Slider.tsx",
+    "packages/ui-input/src/slider.ts"
+   ],
+   "size": "function",
+   "cause": "a thumb on an endless stop is passed to `keyStep` as ±Infinity, and nothing handles that step back into the range",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "With no stops inside [min, max], an endless slider passes the consumer's out-of-range stops through raw, so SliderBody lets thumbs reach positions past max",
+   "where": "packages/ui/src/components/Slider/Slider.tsx:63 (Slider, the `stops` memo)",
+   "severity": "low",
+   "scenario": "`min={0} max={100} step={10} endless=\"max\" stops={[105]}`. `useSpan` drops 105 (outside 0..100), so `stopList` is empty and the memo returns `props.stops` unfiltered. SliderBody's `usableStops` then filters against the extended track (0..110), keeps 105, draws a tick there, and drags or arrow keys land on it; `fromTrack(105)` reports `Infinity`. Given `stops={[50, 105]}` instead, the non-empty branch rebuilds the list from `stopList` and 105 is dropped. So the same out-of-range stop is ignored or honored depending on whether any other stop is in range. Expected: the empty case returns `stopList` (empty) too, so out-of-range stops are ignored both ways.",
+   "fix": [
+    "packages/ui/src/components/Slider/Slider.tsx"
+   ],
+   "size": "line",
+   "cause": "early return uses unfiltered props.stops",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "ui.components.Slider",
+ "lines": 649,
+ "firstArea": "ui.components.Slider_2"
+}

@@ -155,6 +155,38 @@ describe('Jog along a curve', () => {
     expect(next.x).toBeLessThan(want.x);
   });
 
+  it('runs its scrubber in reading order on a bottom rim, from its left end', () => {
+    renderWithIcons(
+      <Along arc={{ start: 90, end: 270 }}>
+        <Jog {...props} onSeek={() => {}} />
+      </Along>,
+    );
+    const curved = screen.getByRole('slider').closest('[data-shape]')!;
+    const d = curved.querySelector('path')!.getAttribute('d')!.split(/[\s,]+/).filter((t) => /^-?[\d.]/.test(t)).map(Number);
+    const [startX, endX] = [d[0]!, d[d.length - 2]!];
+    expect(startX).toBeLessThan(endX);
+  });
+
+  it('lays the parts past a curve too short for them straight along its ends, none on another', () => {
+    // An arc 20 long: radius 10 swept 360 / π degrees.
+    const short = arcShape({ center: { x: 100, y: 100 }, radius: 10, start: 0, end: 360 / Math.PI });
+    renderWithIcons(<Along shape={short}><Jog {...props} onSeek={() => {}} /></Along>);
+    const spots = ['Previous step', 'Play', 'Next step'].map((name) => placed(partOf(screen.getByRole('button', { name }))));
+    for (let i = 1; i < spots.length; i++) {
+      expect(Math.hypot(spots[i]!.x - spots[i - 1]!.x, spots[i]!.y - spots[i - 1]!.y)).toBeGreaterThan(39);
+    }
+  });
+
+  it('keeps its scrubber 80 long on a curve too short for it, straight on past the end it overruns', () => {
+    // An arc 30 long: radius 10 swept 540 / π degrees. Its parts take 240, so the scrubber has only 15 on the arc.
+    const short = arcShape({ center: { x: 100, y: 100 }, radius: 10, start: 0, end: 540 / Math.PI });
+    renderWithIcons(<Along shape={short}><Jog {...props} onSeek={() => {}} /></Along>);
+    const curved = screen.getByRole('slider').closest('[data-shape]')!;
+    expect(curved).toHaveAttribute('data-shape', 'line');
+    const [x1, y1, x2, y2] = curved.querySelector('path')!.getAttribute('d')!.match(/-?[\d.]+/g)!.map(Number);
+    expect(Math.hypot(x2! - x1!, y2! - y1!)).toBeCloseTo(80, 3);
+  });
+
   it('stays a straight row on a line', () => {
     renderWithIcons(<Along shape={lineShape({ x: 0, y: 0 }, { x: 200, y: 0 })}><Jog {...props} onSeek={() => {}} /></Along>);
     expect(screen.getByRole('slider').closest('[data-shape]')).toBeNull();

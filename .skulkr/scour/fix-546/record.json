@@ -1,0 +1,76 @@
+{
+ "run": 546,
+ "area": "ui.components.part3",
+ "commit": "e1cd61aa2960742f7a1ae621ab10e26895d602cb",
+ "on": "main",
+ "ledgerCommit": "e30a802c50384569827af522dc0e74a87a50acd9",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T03:05:18.087Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "e1cd61aa2960742f7a1ae621ab10e26895d602cb",
+   "defects": [
+    {
+     "id": "D37",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Dialog/Dialog.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D37",
+     "verdict": "not fixed",
+     "line": "[D37] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 2,
+   "branch": "scour545-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 22,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1227,
+     "total": 1227
+    },
+    "gui": true,
+    "tip": "c3ba0a535282ae908f0e25def23d8eb8303ed444"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 13.466383333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 545,
+   "area": "ui.components.Menu"
+  },
+  {
+   "run": 546,
+   "area": "ui.components.part3"
+  },
+  {
+   "run": 547,
+   "area": "ui.components.part7"
+  },
+  {
+   "run": 548,
+   "area": "ui.components.part8_1"
+  },
+  {
+   "run": 549,
+   "area": "ui.components.Slider.parts"
+  }
+ ],
+ "verifyRefused": "2026-12-10T03:17:43.174Z"
+}

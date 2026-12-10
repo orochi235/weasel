@@ -15,4 +15,11 @@ describe('Input adornments', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
     expect(onClick).toHaveBeenCalledTimes(1);
   });
+
+  test('a native input in an adornment keeps its own border and padding', () => {
+    render(<Input aria-label="Name" trailingAdornment={<input aria-label="Inner" />} />);
+    const inner = getComputedStyle(screen.getByRole('textbox', { name: 'Inner' }));
+    expect(inner.borderTopStyle).not.toBe('none');
+    expect(inner.paddingLeft).not.toBe('0px');
+  });
 });

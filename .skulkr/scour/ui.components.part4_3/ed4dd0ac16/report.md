@@ -4,8 +4,8 @@ Repeated blind reviews of the area `ui.components.part4_3` (16 files, 937 lines)
 `ed4dd0ac16`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.84, or 40 occasions have run.
-Stopped: D4 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.11. `skulkr scour report ui.components.part4_3` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Stopped: D12 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.11. `skulkr scour report ui.components.part4_3` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -29,7 +29,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |       24 |       34.4 |   10.4 |    15.4% |       – |
 | all sources | Chao2     |         6 |       24 |        6.0 |   10.4 |    15.4% |       – |
 
 ## Defects
@@ -62,3 +61,6 @@ Each source's column counts the occasions that found the defect.
 | D22 | The painted fill snaps to a step grid when the native range treats uppercase ANY as allowing any step.     | packages/ui/src/components/InlineRange/InlineRange.tsx:46 (thumbValue)       |     5 |     2 | low      |
 | D23 | Strong text loses nested emphasis when the emphasis comes at the end.                                      | packages/ui/src/components/InlineMarkdown/parseInline.ts:40 (parseInline)    |     5 |     1 | medium   |
 | D24 | A held range still calls native pointer and keyboard handlers.                                             | packages/ui/src/components/InlineRange/InlineRange.tsx:94 (InlineRange)      |     5 |     1 | low      |
+| D25 | A short curved Jog can stack all three transport buttons at one endpoint.                                  | packages/ui/src/components/Jog/JogAlong.tsx:42 (JogAlong)                    |     – |     0 | medium   |
+| D26 | The bottom-rim Jog scrubber increases in the opposite direction to the row's reading order.                | packages/ui/src/components/Jog/JogAlong.tsx:83 (scrubStretch)                |     – |     0 | medium   |
+| D27 | The curved Jog fails to preserve the minimum scrub length on short arcs.                                   | packages/ui/src/components/Jog/JogAlong.tsx:78 (scrubStretch)                |     – |     0 | medium   |

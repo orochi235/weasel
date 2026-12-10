@@ -4,7 +4,7 @@ import { spanKeys } from './SpanSegments';
 import s from './SpanStrip.module.css';
 
 const seamAt = (el: HTMLElement | null, at: number, { track, trackSpan, tracks }: PlacedSpan): void => {
-  el?.style.setProperty('--seam-at', at.toFixed(5));
+  el?.style.setProperty('--seam-at', String(at));
   el?.style.setProperty('--span-track', String(track));
   el?.style.setProperty('--span-tracks', String(tracks));
   el?.style.setProperty('--span-track-span', String(trackSpan));
@@ -15,7 +15,7 @@ export function SpanSeams({ placed }: { placed: readonly PlacedSpan[] }): ReactE
   const keys = spanKeys(placed);
   return (
     <>
-      {placed.map((p, i) => p.share > 0 && p.from + p.share < 0.999 && (
+      {placed.map((p, i) => p.share > 0 && p.from + p.share < 1 && (
         <span key={keys[i]} ref={(el) => seamAt(el, p.from + p.share, p)} className={s.seam} aria-hidden="true" />
       ))}
     </>

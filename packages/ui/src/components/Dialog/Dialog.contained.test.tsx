@@ -211,6 +211,40 @@ describe('inertOutside', () => {
     root.remove();
   });
 
+  it('leaves live an overlay already after the kept one, as one opened in the same render', () => {
+    const root = document.createElement('div');
+    const [lower, upper] = [0, 1].map(() => {
+      const el = document.createElement('div');
+      el.setAttribute('data-weasel-overlay', '');
+      return el;
+    });
+    root.append(lower, upper);
+    const releaseLower = inertOutside(root, lower);
+    const releaseUpper = inertOutside(root, upper);
+    expect(upper.hasAttribute('inert')).toBe(false);
+    expect(lower.hasAttribute('inert')).toBe(true);
+    releaseUpper();
+    releaseLower();
+  });
+
+  it('frees an element moved out of the root while it holds', async () => {
+    const root = document.createElement('div');
+    const keep = document.createElement('div');
+    const toolbar = document.createElement('div');
+    root.append(keep, toolbar);
+    document.body.append(root);
+    const release = inertOutside(root, keep);
+    expect(toolbar.hasAttribute('inert')).toBe(true);
+    document.body.append(toolbar);
+    await waitFor(() => expect(toolbar.hasAttribute('inert')).toBe(false));
+    root.append(toolbar);
+    await waitFor(() => expect(toolbar.hasAttribute('inert')).toBe(true));
+    release();
+    expect(toolbar.hasAttribute('inert')).toBe(false);
+    root.remove();
+    toolbar.remove();
+  });
+
   it('leaves alone what was inert before it', () => {
     const root = document.createElement('div');
     const keep = document.createElement('div');

@@ -4,8 +4,8 @@ Repeated blind reviews of the area `ui.components.part8_1` (25 files, 1519 lines
 `7deef059cc`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Stopped: D8 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.18. `skulkr scour report ui.components.part8_1` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.17. `skulkr scour report ui.components.part8_1` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -39,7 +39,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         5 |       23 |       26.6 |    3.6 |     6.9% |       – |
 | all sources    | Chao2     |        16 |       28 |       16.0 |   35.0 |    55.6% |       – |
 | claude × codex | Chapman   |         – |       28 |       63.0 |   35.0 |        – |       2 |
 
@@ -77,3 +76,4 @@ Each source's column counts the occasions that found the defect.
 | D26 | Shortcut search can match a chord by combining keys from different strokes.                                                                             | packages/ui/src/components/ShortcutSheet/sheetRows.ts:19 (keyNames)                                               |    16 |      0 |     1 | low      |
 | D27 | A narrow open span's label extends toward the wrong end of the strip in RTL.                                                                            | packages/ui/src/components/SpanStrip/SpanStrip.module.css:64 (.segment[data-open] > .label)                       |    16 |      0 |     1 | medium   |
 | D28 | The Failed SpanStrip story renders the failed stage fully filled.                                                                                       | packages/ui/src/components/SpanStrip/SpanStrip.stories.tsx:24 (Failed)                                            |    16 |      0 |     1 | low      |
+| D29 | Scale bar rule is wider than its calibrated length with default box sizing                                                                              | packages/ui/src/components/ScaleBar/ScaleBar.module.css:10 (.rule)                                                |     – |      0 |     0 | medium   |

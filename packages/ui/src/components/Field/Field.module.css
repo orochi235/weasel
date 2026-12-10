@@ -121,7 +121,7 @@
   cursor: not-allowed;
 }
 
-.frame input {
+.frame > input {
   flex: 1;
   min-width: 0;
   background: transparent;
@@ -131,7 +131,7 @@
   font: inherit;
 }
 
-.frame input::placeholder {
+.frame > input::placeholder {
   color: var(--wzl-fg-subtle);
 }
 

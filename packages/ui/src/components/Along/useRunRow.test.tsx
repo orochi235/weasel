@@ -95,13 +95,13 @@ describe('useRunRow', () => {
     }
   });
 
-  test("with overflow 'center' a row too long sits centered and does not scroll", () => {
+  test("with overflow 'center' a row too long sits centered, overflowing its ends straight, and does not scroll", () => {
     const { getByTestId } = render(<Chips count={5} overflow="center" />);
     const root = getByTestId('row');
     expect(root).not.toHaveAttribute('data-scrolls');
     expect(root.querySelector('[data-more-past]')).toBeNull();
-    // Laid back by half the 40 over: the two ends, wholly off, wait at the run's ends.
-    expect(xs(root)).toEqual(['0px', '20px', '50px', '80px', '100px']);
+    // Laid back by half the 40 over: the two ends, wholly off, carry on past the run's ends.
+    expect(xs(root)).toEqual(['-10px', '20px', '50px', '80px', '110px']);
   });
 });
 

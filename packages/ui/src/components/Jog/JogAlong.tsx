@@ -1,10 +1,11 @@
 import { useMemo, useRef, type ReactElement, type ReactNode } from 'react';
-import { runLength, trackRun, trackSlice, type TrackRun, type TrackShape } from '@weasel-js/geom';
+import { runLength, trackRun, type TrackShape } from '@weasel-js/geom';
 import type { RunAlign } from '../Along/alongContext';
 import { RunScope } from '../Run';
 import { useItemLengths, useRunGap } from '../Along/useItemLengths';
 import { useRunRow } from '../Along/useRunRow';
 import type { JogParts } from './Jog';
+import { scrubShapeFor } from './jogScrub';
 import s from './JogAlong.module.css';
 
 /** Px the scrubber keeps along a run too short for it, as a straight Jog's does. */
@@ -39,8 +40,12 @@ export function JogAlong({ parts, shape, align, className, held }: {
   const rest = runLength(drawn.map((key) => lengths.get(key) ?? 0), gap) + (scrubs ? gap : 0);
   const scrubLength = Math.max(SCRUB_MIN, run.length - rest);
   const row = useRunRow({ root, keyOf: jogKeyOf, run, lengths: order.map((key) => (key === 'scrub' ? scrubLength : lengths.get(key) ?? 0)), gap, align, overflow: 'center' });
-  const [lo, hi] = scrubs ? scrubStretch(run, row.place(order.indexOf('scrub')).at * run.length, scrubLength) : [0, 0];
-  const scrubShape = useSlice(scrubs ? shape : undefined, lo, hi);
+  // Rounded, so a re-render that moves nothing hands the scrubber the same shape and it does not re-measure.
+  const center = scrubs ? Math.round(row.place(order.indexOf('scrub')).at * run.length * 1e3) / 1e3 : 0;
+  const scrubShape = useMemo<TrackShape | undefined>(
+    () => (scrubs ? scrubShapeFor(run, center - scrubLength / 2, center + scrubLength / 2, SCRUB_MIN) : undefined),
+    [scrubs, run, center, scrubLength],
+  );
 
   const part = (key: PartKey, node: ReactNode) => {
     const { className: item, style } = row.place(order.indexOf(key));
@@ -63,22 +68,4 @@ export function JogAlong({ parts, shape, align, className, held }: {
       </RunScope>
     </div>
   );
-}
-
-/** The stretch `lo..hi` of `shape`, one identity while those hold, so the scrubber does not re-measure every render. */
-function useSlice(shape: TrackShape | undefined, lo: number, hi: number): TrackShape | undefined {
-  return useMemo(() => (shape ? trackSlice(shape, lo, hi) : undefined), [shape, lo, hi]);
-}
-
-/** The shape fractions, low then high, of a stretch `length` long centered `center` along `run`. Rounded, so a re-render
- *  that moves nothing hands the scrubber the same shape. */
-function scrubStretch(run: TrackRun, center: number, length: number): [number, number] {
-  if (run.length <= 0) return [0.5, 0.5];
-  const f = (d: number) => {
-    const g = Math.min(1, Math.max(0, d / run.length));
-    return Math.round(run.toShape(g) * 1e6) / 1e6;
-  };
-  const a = f(center - length / 2);
-  const b = f(center + length / 2);
-  return a <= b ? [a, b] : [b, a];
 }
