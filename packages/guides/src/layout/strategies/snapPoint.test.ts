@@ -107,6 +107,14 @@ describe('snapPoint', () => {
     expect(targets.length).toBeGreaterThan(0);
   });
 
+  it('grid pattern with a decimal spacing keeps the line on the far edge', () => {
+    const layout = snapPoint<P>({ pattern: 'grid', gridSpacing: 0.1 });
+    const narrow = { ...container, bounds: { x: 0, y: 0, width: 0.3, height: 0 } };
+    const xs = layout.getDropTargets(narrow, [], dragged({ x: 0, y: 0 })).map((t) => t.origin.x);
+    expect(xs).toHaveLength(4);
+    expect(xs[3]).toBe(0.3);
+  });
+
   it('grid pattern with non-divisible spacing floors to the last in-bounds step', () => {
     const layout = snapPoint<P>({ pattern: 'grid', gridSpacing: 30 });
     const targets = layout.getDropTargets(container, [], dragged({ x: 0, y: 0 }));
