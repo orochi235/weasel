@@ -222,8 +222,9 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
 
   override activate(opts?: { keys?: boolean }): void {
     if (opts?.keys !== false) takeKeys(this);
-    super.activate();
+    // Deps and tools move first, so an actions subscriber reading them sees the canvas whose actions it was told of.
     for (const f of this.onActivate) f();
+    super.activate();
   }
 
   readonly registry: ActionsRegistry = {
