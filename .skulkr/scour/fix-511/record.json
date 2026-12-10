@@ -1,0 +1,103 @@
+{
+ "run": 511,
+ "area": "path-tools.pen.tool",
+ "commit": "5e7d671368c8ed34c41c8a89316304f59fc5701e",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 4,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T00:27:07.136Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "5e7d671368c8ed34c41c8a89316304f59fc5701e",
+   "defects": [
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pen/penActions.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pen/penActions.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/path-tools/src/pen/penTargets.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pen/usePenTool.finish.test.tsx",
+      "packages/path-tools/src/pen/testing/penHarness.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D10",
+     "verdict": "not fixed",
+     "line": "[D10] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D13",
+     "verdict": "not fixed",
+     "line": "[D13] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D1",
+     "verdict": "not fixed",
+     "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D3",
+     "verdict": "not fixed",
+     "line": "[D3] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 8,
+   "branch": "scour510-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 18,
+    "testFiles": {
+     "failed": 0,
+     "passed": 579,
+     "total": 579
+    },
+    "gui": true,
+    "tip": "8091b6d2551dfe533acf556e44388140f9c31e40"
+   },
+   "repairs": 0,
+   "costUsd": 1.2850938666666665,
+   "minutes": 8.59365,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 510,
+   "area": "path-tools.pen.actions"
+  },
+  {
+   "run": 511,
+   "area": "path-tools.pen.tool"
+  }
+ ]
+}
