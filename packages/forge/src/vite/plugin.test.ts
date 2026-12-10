@@ -65,7 +65,7 @@ const stubs: Plugin = {
   load: (id) =>
     // The side effects keep vite 8.3's bundler from dropping the shell as dead code.
     id.startsWith('\0stub:')
-      ? 'export const mountWorkshop = () => { globalThis.mounted = true; return { setIndex() {} }; };\nexport const followEdits = () => ({ importers() {} });\nexport const mountFrame = () => { globalThis.mounted = true; };\n'
+      ? 'export const mountWorkshop = () => { globalThis.mounted = true; return { setIndex() {} }; };\nexport const followEdits = () => ({ importers() {}, dependencies() {} });\nexport const mountFrame = () => { globalThis.mounted = true; };\n'
       : undefined,
 };
 

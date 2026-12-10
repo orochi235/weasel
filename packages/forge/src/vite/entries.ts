@@ -18,9 +18,9 @@ const workshop = mountWorkshop({
   issuesBase: ${JSON.stringify(base)},
   stories: ${JSON.stringify(stories)},
 });
-// Read from source on first request, so the graph costs nothing until the page is up.
-import('virtual:forge/deps.js').then((m) => workshop.setDependencies(m.default));
 const edits = followEdits(import.meta.hot, workshop);
+// Read from source on first request, so the graph costs nothing until the page is up.
+import('virtual:forge/deps.js').then((m) => edits.dependencies(m.default));
 import.meta.hot?.accept('virtual:forge/importers.js', (next) => edits.importers(next?.default));
 `;
 }
