@@ -65,6 +65,20 @@ describe('outline mask occluders', () => {
     expect(occludersOf('a', area, reads, 1, new Map()).ids).toEqual([]);
   });
 
+  it('takes an unfilled shape in front as covering only its stroke', () => {
+    const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    scene.add({
+      id: asNodeId('inner'), kind: 'mark', layer: 'main', data: { shape: 'rect', ...FILL }, pose: { x: 40, y: 40, width: 20, height: 20 },
+    } as never);
+    scene.add({
+      id: asNodeId('frame'), kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 100, height: 100 },
+      data: { shape: 'rect', stroke: { paint: { kind: 'solid', color: '#000' }, width: 2 } },
+    } as never);
+    const reads = readsOf(scene as unknown as ReturnType<typeof sceneOf>);
+    expect(occludersOf('inner', { x: 37, y: 37, width: 26, height: 26 }, reads, 1, new Map()).ids).toEqual([]);
+    expect(occludersOf('inner', { x: -5, y: 37, width: 70, height: 26 }, reads, 1, new Map()).ids).toEqual(['frame']);
+  });
+
   it('nothing in front: the topmost node gets no occluders', () => {
     const scene = sceneOf();
     const area = { x: 0, y: 0, width: 1000, height: 1000 };

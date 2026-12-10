@@ -56,8 +56,10 @@ export function occludersOf(
     const node = scene.get(other);
     if (!node || node.kind === 'group' || isNodeHidden(scene, other)) continue;
     if (reads.paints && !reads.paints(node.layer)) continue;
-    const reach = inkReachOf(other, node, reads, scale);
-    if (!reach) continue;
+    const inked = inkReachOf(other, node, reads, scale);
+    if (!inked || (!inked.filled && inked.distance <= 0)) continue;
+    // An unfilled shape covers only what its stroke paints, so its region is the band an open run's would be.
+    const reach = inked.filled ? inked : { ...inked, open: true };
     // A closed edge stays within its silhouette's box grown by the reach at a
     // miter's default limit; an open one's heads can reach further, so it is built.
     if (!reach.open && !rectsOverlap(growRect(boundsOfPath(reach.silhouette), reach.distance * 4), area)) continue;
