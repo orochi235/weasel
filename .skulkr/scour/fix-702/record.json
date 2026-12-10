@@ -1,0 +1,150 @@
+{
+ "run": 702,
+ "area": "labkit.surface",
+ "commit": "abad31c0f5a0014c6de34e24b3f5cedb908ebee3",
+ "on": "main",
+ "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+ "size": 7,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T18:06:43.988Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "abad31c0f5a0014c6de34e24b3f5cedb908ebee3",
+   "defects": [
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/surface/clip.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/surface/clip.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/surface/clip.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/surface/clip.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/surface/tiledSurface.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/surface/tiledSurface.ts",
+      "packages/labkit/src/surface/useTiledSurface.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/surface/useElementWatch.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 31546cf102 (guided)",
+     "sha": "31546cf102"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 03985b146f (guided)",
+     "sha": "03985b146f"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 7288fdf88d (guided)",
+     "sha": "7288fdf88d"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed a62fd47fa6 (guided)",
+     "sha": "a62fd47fa6"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 8906652c11 (guided)",
+     "sha": "8906652c11"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 960c94ec48 (guided)",
+     "sha": "960c94ec48"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 84d2556adc (guided)",
+     "sha": "84d2556adc"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour700-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 33,
+    "testFiles": {
+     "failed": 0,
+     "passed": 593,
+     "total": 593
+    },
+    "gui": true,
+    "tip": "85c19014a2de07afae15a609d70a5f4e794adb6b"
+   },
+   "repairs": 0,
+   "costUsd": 3.3821259733333333,
+   "minutes": 21.1927,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 700,
+   "area": "labkit.specimen"
+  },
+  {
+   "run": 701,
+   "area": "labkit.state.snapshots"
+  },
+  {
+   "run": 702,
+   "area": "labkit.surface"
+  },
+  {
+   "run": 703,
+   "area": "labkit.undo"
+  }
+ ]
+}
