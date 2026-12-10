@@ -7,7 +7,7 @@ import type { Bounds, OutlineDef } from './types';
 
 /** The component glyph's body, its tabs, and its margin from the box's corner. */
 const ICON = { width: 14, height: 12, tab: { width: 6, height: 3 }, margin: 6 };
-/** The room the glyph keeps clear on each side, so a centered label never runs under it. */
+/** The room the glyph keeps clear on its side, and the content on the other where the box has room for both. */
 const ICON_SIDE = ICON.margin * 2 + ICON.width + ICON.tab.width / 2;
 /** The height the glyph and its margins take; a box shorter than this or narrower than `ICON_SIDE` shrinks the glyph. */
 const ICON_TALL = ICON.margin * 2 + ICON.height;
@@ -31,9 +31,11 @@ const component: OutlineDef = {
     for (const t of tabs) b.moveTo(left - tw / 2, t).lineTo(left + tw / 2, t).lineTo(left + tw / 2, t + th).lineTo(left - tw / 2, t + th).close();
     return b.build();
   },
+  // Centered between equal sides while the box is wide enough; narrower, the left side gives way first.
   content: ({ x, y, width: w, height: h }) => {
-    const side = Math.min(ICON_SIDE * iconScaleFor(w, h), w / 2);
-    return { x: x + side, y, width: w - side * 2, height: h };
+    const side = ICON_SIDE * iconScaleFor(w, h);
+    const left = Math.min(side, Math.max(0, w - side * 2));
+    return { x: x + left, y, width: w - side - left, height: h };
   },
   boxForContent: (c) => ({ width: c.width + ICON_SIDE * 2, height: c.height }),
 };
