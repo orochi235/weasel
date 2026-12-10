@@ -9,6 +9,7 @@ import { DEFAULT_BG_COLOR } from './docPersistence';
 import type { DrawScene } from './drawDocument';
 import { reportSvgUnread, reportSvgWarnings } from './fileNotices';
 import { PAPER_SIZES } from './paperSizes';
+import { svgOpenOrder } from './svgOpenOrder';
 import { LEGACY_DRAW_NAMESPACES, legacyPaperSize, withLegacyDrawMeta } from './svgLegacy';
 
 type OnWarn = (warning: ParseResult['warnings'][number]) => void;
@@ -96,13 +97,16 @@ export interface OpenSvgTarget {
  * Save does: text that is not an SVG document says so, and anything else gives its own message. The
  * file's name once read, or null when the picker was canceled or the file was not read.
  */
-async function pickAndRead(did: 'opened' | 'imported', read: (text: string, name: string) => void): Promise<string | null> {
+async function pickAndRead(did: 'opened' | 'imported', read: (text: string, name: string) => void, current = () => true): Promise<string | null> {
   const file = await pickFile('.svg,image/svg+xml');
-  if (!file) return null;
+  if (!file || !current()) return null;
   try {
-    read(await file.text(), file.name);
+    const text = await file.text();
+    if (!current()) return null;
+    read(text, file.name);
     return file.name;
   } catch (err) {
+    if (!current()) return null;
     const why = err instanceof Error ? err.message : String(err);
     reportSvgUnread(did, file.name, err instanceof UnreadableSvgError ? `It is not an SVG document: ${why}` : why);
     return null;
@@ -115,10 +119,11 @@ async function pickAndRead(did: 'opened' | 'imported', read: (text: string, name
  */
 export async function openSvgFile(target: OpenSvgTarget): Promise<void> {
   const warnings: string[] = [];
+  const current = svgOpenOrder(target.scene).take();
   const name = await pickAndRead('opened', (text, picked) => {
     openSvgText(target.scene, text, picked, (w) => warnings.push(w), () => target.leaveMode());
-  });
-  if (name === null) return;
+  }, current);
+  if (name === null || !current()) return;
   reportSvgWarnings('Opened', warnings);
   target.setFilename(name);
   target.showFirstPage();

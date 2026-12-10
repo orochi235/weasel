@@ -29,6 +29,30 @@
    "minutes": 0.1024,
    "at": "2026-11-25T21:12:06.989Z",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.20924379999999998,
+   "minutes": 0.09003333333333334,
+   "at": "2026-12-04T04:23:59.681Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.212586,
+   "minutes": 0.16266666666666665,
+   "at": "2026-12-04T13:56:21.564Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+   "findings": 1
   }
  ],
  "defects": [
@@ -39,13 +63,42 @@
    "severity": "low",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    2
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     2
+    ]
+   },
+   "scenario": "A named re-export introduces an alias inside an export list spread over several lines; the alias is skipped and no entry exists under the public alias",
+   "cause": "brace list matched only within single lines",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "Index keyed by bare name keeps the first declaration, so same-named declarations in different packages resolve to the wrong one",
+   "where": "apps/draw/vite-plugin-source-index/exportInfo.ts:36 (and sourceLookup.ts:10)",
+   "severity": "",
+   "scenario": "Looking up `Point` from the gesture or SVG animation package returns the geometry `Point` declaration (whichever was indexed first)",
+   "fix": [
+    "apps/draw/vite-plugin-source-index/exportInfo.ts",
+    "apps/draw/src/dev/sourceLookup.ts"
+   ],
+   "size": "design",
+   "cause": "index keyed by bare name, first wins",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
     ]
    }
   }
- ]
+ ],
+ "lines": 1342
 }

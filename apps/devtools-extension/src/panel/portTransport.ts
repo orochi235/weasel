@@ -94,6 +94,7 @@ export function createPortTransport(tabId: number, connect: (name: string) => Po
       if (port !== p) return;
       port = null;
       answerAll();
+      if (port || closed) return;
       quiet = heard ? 0 : quiet + 1;
       if (quiet <= 1) reopen();
       else retry = after(Math.min(RETRY_MAX_MS, RETRY_MS * 2 ** (quiet - 2)), reopen);

@@ -1,0 +1,93 @@
+{
+ "run": 545,
+ "area": "ui.components.Menu",
+ "commit": "e1cd61aa2960742f7a1ae621ab10e26895d602cb",
+ "on": "main",
+ "ledgerCommit": "cd10d283d884d05e19c1feb55ddb848c42749ffa",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T03:05:18.076Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "e1cd61aa2960742f7a1ae621ab10e26895d602cb",
+   "defects": [
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/useContextMenu.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D11",
+     "verdict": "not fixed",
+     "line": "[D11] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 2,
+   "branch": "scour545-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 22,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1227,
+     "total": 1227
+    },
+    "gui": true,
+    "tip": "c3ba0a535282ae908f0e25def23d8eb8303ed444"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 13.4664,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 545,
+   "area": "ui.components.Menu"
+  },
+  {
+   "run": 546,
+   "area": "ui.components.part3"
+  },
+  {
+   "run": 547,
+   "area": "ui.components.part7"
+  },
+  {
+   "run": 548,
+   "area": "ui.components.part8_1"
+  },
+  {
+   "run": 549,
+   "area": "ui.components.Slider.parts"
+  }
+ ],
+ "groupFiles": [
+  "packages/ui/src/components/Menu/useContextMenu.ts",
+  "packages/ui/src/components/Dialog/Dialog.tsx",
+  "packages/ui/src/components/QuantityText/QuantityText.tsx",
+  "packages/ui/src/components/ReorderHandle/ReorderHandle.tsx",
+  "packages/ui/src/components/SidebarPanel/SidebarPanel.tsx",
+  "packages/ui/src/components/SpanStrip/SpanStrip.stories.tsx",
+  "packages/ui/src/components/ScaleBar/ScaleBar.module.css",
+  "packages/ui/src/components/Sequence/Sequence.tsx",
+  "packages/ui/src/components/ShortcutSheet/ShortcutSheet.stories.tsx",
+  "packages/ui/src/components/ShortcutSheet/ShortcutSheet.tsx",
+  "packages/ui/src/components/SidebarPanel/SidebarPanel.stories.tsx",
+  "packages/ui/src/components/SpanStrip/SpanMarks.tsx",
+  "packages/ui/src/components/Slider/Slider.tsx",
+  "packages/ui-input/src/slider.ts"
+ ],
+ "verifyRefused": "2026-12-10T03:17:43.174Z",
+ "relanded": "2026-12-10T03:18:46.765Z"
+}

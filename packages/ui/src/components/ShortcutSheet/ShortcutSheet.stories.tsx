@@ -4,7 +4,7 @@ import { ActionsProvider } from '@weasel-js/routing/react';
 import { toolSet, type Action } from '@weasel-js/routing';
 import { type Tool } from '@weasel-js/core';
 import { Button } from '@weasel-js/ui/components/Button';
-import { ShortcutSheet, useShortcutSheetCommand } from '@weasel-js/ui/components/ShortcutSheet';
+import { ShortcutSheet } from '@weasel-js/ui/components/ShortcutSheet';
 import { RegisterActions } from '@weasel-js/routing/testing/registerAction';
 import { icon } from '../../icons.gen';
 
@@ -42,16 +42,10 @@ function Demo({ initiallyOpen }: { initiallyOpen: boolean }) {
   return (
     <ActionsProvider>
       <RegisterActions actions={ACTIONS} />
-      <Command open={() => setOpen(true)} />
       <Button onClick={() => setOpen(true)}>Keyboard shortcuts</Button>
       <ShortcutSheet open={open} onOpenChange={setOpen} tools={{ registry: TOOLS }} toolSets={SETS} />
     </ActionsProvider>
   );
-}
-
-function Command({ open }: { open: () => void }) {
-  useShortcutSheetCommand(open);
-  return null;
 }
 
 const meta: Meta<typeof Demo> = {

@@ -4,7 +4,7 @@ Repeated blind reviews of the area `apps.draw.src.dev.toolkit` (18 files, 1890 l
 `ae5848da64`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
 Not stopped yet. The next defect should cost about $0.45. `skulkr scour report apps.draw.src.dev.toolkit` rewrites this file from the ledger.
 
 ## Yield by occasion
@@ -42,7 +42,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         2 |        2 |        2.5 |    0.5 |    33.3% |       – |
 | all sources    | Chao2     |        19 |       30 |       19.0 |   14.0 |    31.8% |       – |
 | claude × codex | Chapman   |         – |       30 |       44.0 |   14.0 |        – |       1 |
 

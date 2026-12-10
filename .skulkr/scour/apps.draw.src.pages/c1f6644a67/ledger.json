@@ -98,6 +98,18 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
    "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.1484546,
+   "minutes": 0.14731666666666668,
+   "at": "2026-12-05T02:50:54.379Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "41b79be53fe0747c2bb511a86edd4a503f632ad3",
+   "findings": 1
   }
  ],
  "defects": [
@@ -343,6 +355,28 @@
      5
     ]
    }
+  },
+  {
+   "id": "D11",
+   "claim": "A slow SVG Open read resumes after a later Open or New and replaces that newer document, its filename and view",
+   "where": "apps/draw/src/openSvg.ts (pickAndRead / openSvgFile)",
+   "severity": "medium",
+   "scenario": "Open a large SVG, then Open or New again before the first read resolves; the stale read lands and replaces the newer document",
+   "fix": [
+    "apps/draw/src/openSvg.ts",
+    "apps/draw/src/fileCommands.ts"
+   ],
+   "cause": "async read result applied without checking the request still owns the document",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -364,5 +398,17 @@
   ]
  },
  "lines": 837,
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "to": "af682529623f297042eb61cc5615ced83b3e480e",
+   "changed": true
+  }
+ ],
+ "reviewAt": "af682529623f297042eb61cc5615ced83b3e480e",
  "firstArea": "apps.draw.src.part2_1"
 }

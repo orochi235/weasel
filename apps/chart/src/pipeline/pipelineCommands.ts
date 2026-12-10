@@ -1,3 +1,4 @@
+import { createPart, createLatest } from '@weasel-js/registry';
 import { useCommand } from '@weasel-js/core';
 import { BETWEEN_GESTURES } from '@weasel-js/routing';
 import { RESET_ROUTE_ACTION_ID } from '@weasel-js/diagram';
@@ -38,10 +39,15 @@ export const PIPELINE_MENUS: MenuContributions = {
   run: RUN_MENU,
 };
 
+const loadsOf = createPart((_owner: PipelineDoc['change']) => createLatest());
+
 async function openPipeline(pipeline: PipelineDoc, onReplaced: () => void): Promise<void> {
+  const current = loadsOf(pipeline.change).take();
   const file = await pickFile(`${PIPELINE_FILE_EXTENSION},application/json`);
-  if (file === null) return;
-  pipeline.change(pipelineFromJson(await file.text()), 'Open pipeline');
+  if (file === null || !current()) return;
+  const text = await file.text();
+  if (!current()) return;
+  pipeline.change(pipelineFromJson(text), 'Open pipeline');
   onReplaced();
 }
 
@@ -49,6 +55,7 @@ async function openPipeline(pipeline: PipelineDoc, onReplaced: () => void): Prom
  *  or Open has replaced the pipeline. */
 export function usePipelineCommands(pipeline: PipelineDoc, onReplaced: () => void): void {
   useNewCommand(PIPELINE_ACTIONS.new, 'New', () => {
+    loadsOf(pipeline.change).drop();
     pipeline.change(emptyPipeline(), 'New pipeline');
     onReplaced();
   });

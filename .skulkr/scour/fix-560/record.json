@@ -1,0 +1,92 @@
+{
+ "run": 560,
+ "area": "apps.draw.src.pages",
+ "commit": "e1cd61aa2960742f7a1ae621ab10e26895d602cb",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T03:06:01.587Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "e1cd61aa2960742f7a1ae621ab10e26895d602cb",
+   "defects": [
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/openSvg.ts",
+      "apps/draw/src/fileCommands.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 4bb50b68ff (guided)",
+     "sha": "4bb50b68ff"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour552-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 15,
+    "testFiles": {
+     "failed": 0,
+     "passed": 6574,
+     "total": 6574
+    },
+    "gui": true,
+    "tip": "4bb50b68ff13debeb4e58310957d361167005d0b"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 3.6709,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 552,
+   "area": "apps.chart.src.pages"
+  },
+  {
+   "run": 553,
+   "area": "apps.chart.src.pipeline"
+  },
+  {
+   "run": 554,
+   "area": "apps.chart.src.theming"
+  },
+  {
+   "run": 555,
+   "area": "apps.chart.src.workspace"
+  },
+  {
+   "run": 556,
+   "area": "apps.devtools-extension"
+  },
+  {
+   "run": 557,
+   "area": "apps.draw"
+  },
+  {
+   "run": 558,
+   "area": "apps.draw.src.dev.toolkit"
+  },
+  {
+   "run": 559,
+   "area": "apps.draw.src.document"
+  },
+  {
+   "run": 560,
+   "area": "apps.draw.src.pages"
+  }
+ ]
+}

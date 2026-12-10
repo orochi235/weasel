@@ -38,8 +38,12 @@ export function importChart(scene: ChartScene, file: { name: string; text(): Pro
 /** The chart in `format`: the whole chart, or for a one-page format the page in view, named for what it holds. */
 export function exportChart(scene: ChartScene, format: DiagramFormat, pages: ChartPages): { blob: Blob; name: string; warnings: readonly string[] } {
   const leftOut: string[] = [];
-  const doc = documentFromScene(scene, { theme: chartThemeOf(scene), warn: (m) => leftOut.push(m) });
   const page = pages.shown?.id;
+  const target = format.onePage ? page ?? pages.placed[0]?.id : undefined;
+  const doc = documentFromScene(scene, {
+    theme: chartThemeOf(scene),
+    warn: (message, pageId) => { if (target === undefined || target === pageId) leftOut.push(message); },
+  });
   const out = format.write!(doc, page !== undefined ? { page } : {});
   const { text } = out;
   const warnings = [...leftOut, ...out.warnings];

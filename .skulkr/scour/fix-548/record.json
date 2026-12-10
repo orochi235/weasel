@@ -1,0 +1,193 @@
+{
+ "run": 548,
+ "area": "ui.components.part8_1",
+ "commit": "e1cd61aa2960742f7a1ae621ab10e26895d602cb",
+ "on": "main",
+ "ledgerCommit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+ "size": 10,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T03:05:18.109Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "e1cd61aa2960742f7a1ae621ab10e26895d602cb",
+   "defects": [
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SidebarPanel/SidebarPanel.tsx"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SidebarPanel/SidebarPanel.tsx"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SpanStrip/SpanStrip.stories.tsx"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SpanStrip/SpanStrip.stories.tsx"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ScaleBar/ScaleBar.module.css"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Sequence/Sequence.tsx"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ShortcutSheet/ShortcutSheet.stories.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ShortcutSheet/ShortcutSheet.tsx"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SidebarPanel/SidebarPanel.stories.tsx"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SpanStrip/SpanMarks.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 2137e66a6c (guided)",
+     "sha": "2137e66a6c"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 2137e66a6c (guided)",
+     "sha": "2137e66a6c"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed 2137e66a6c (guided)",
+     "sha": "2137e66a6c"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 2137e66a6c (guided)",
+     "sha": "2137e66a6c"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed 2137e66a6c (guided)",
+     "sha": "2137e66a6c"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 2137e66a6c (guided)",
+     "sha": "2137e66a6c"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 2137e66a6c (guided)",
+     "sha": "2137e66a6c"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 2137e66a6c (guided)",
+     "sha": "2137e66a6c"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 2137e66a6c (guided)",
+     "sha": "2137e66a6c"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 2137e66a6c (guided)",
+     "sha": "2137e66a6c"
+    }
+   ],
+   "commits": 2,
+   "branch": "scour545-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 22,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1227,
+     "total": 1227
+    },
+    "gui": true,
+    "tip": "c3ba0a535282ae908f0e25def23d8eb8303ed444"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 13.466333333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 545,
+   "area": "ui.components.Menu"
+  },
+  {
+   "run": 546,
+   "area": "ui.components.part3"
+  },
+  {
+   "run": 547,
+   "area": "ui.components.part7"
+  },
+  {
+   "run": 548,
+   "area": "ui.components.part8_1"
+  },
+  {
+   "run": 549,
+   "area": "ui.components.Slider.parts"
+  }
+ ],
+ "verifyRefused": "2026-12-10T03:17:43.174Z"
+}

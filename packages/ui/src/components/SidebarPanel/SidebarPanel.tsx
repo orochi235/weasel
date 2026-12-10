@@ -73,7 +73,7 @@ export function SidebarPanel(props: SidebarPanelProps) {
               {...fold.control}
               // The body is unmounted while folded, so there is nothing to name.
               aria-controls={collapsed ? undefined : fold.body.id}
-              aria-label={title === undefined ? 'Contents' : undefined}
+              aria-label={title == null || title === false || (typeof title === 'string' && title.trim() === '') ? 'Contents' : undefined}
             >
               <DisclosureMark open={!collapsed} />
               {title !== undefined && <span className={s.title}>{title}</span>}
@@ -81,7 +81,7 @@ export function SidebarPanel(props: SidebarPanelProps) {
           ) : title !== undefined ? (
             <span className={cx(s.title, titleBox)}>{title}</span>
           ) : null}
-          {actions !== undefined && <div className={s.actions}>{actions}</div>}
+          {actions !== undefined && <div className={s.actions}>{holdScope(props, actions)}</div>}
           {trailing !== undefined && <div className={s.trailing}>{trailing}</div>}
           {onHide !== undefined && (
             <Button {...CLOSE_BUTTON_PROPS}

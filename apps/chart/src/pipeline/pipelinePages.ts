@@ -15,7 +15,7 @@ export const PIPELINE_PAGE_MENU: MenuRuns = {
 /** Registers Add Page, which appends a page sized like the last, and Delete Page, which drops the last. Stages
  *  stay where they are. Both apply only under the node graph `look`, the one that draws pages. */
 export function usePipelinePageCommands(pipeline: PipelineDoc, look: EditorLook): void {
-  const { doc, change } = pipeline;
+  const { committed: doc, change } = pipeline;
   const pages = doc.pages ?? [];
   const drawn = look === 'nodeGraph';
   useCommand(PIPELINE_PAGE_ACTIONS.add, 'Add Page', () => {

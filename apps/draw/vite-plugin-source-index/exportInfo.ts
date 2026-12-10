@@ -27,7 +27,7 @@ function readJsdocAbove(lines: string[], exportLineIndex: number): string | null
 
 const DECLARATION =
   /^\s*export\s+(?:declare\s+)?(?:async\s+)?(?:function\*?|const|let|class|abstract\s+class|type|interface|enum)\s+([A-Za-z_$][\w$]*)/;
-const LIST = /^\s*export\s+(?:type\s+)?\{([^}]*)\}/;
+const LIST = /^\s*export\s+(?:type\s+)?\{/;
 
 /** Index every export in `files` (path → source) by name. A declaration wins
  *  over an `export { … }` list naming the same symbol, so a barrel's re-export
@@ -47,9 +47,14 @@ export function indexExports(files: Readonly<Record<string, string>>): SourceInd
       }
       const list = LIST.exec(lines[i]!);
       if (!list) continue;
-      for (const part of list[1]!.split(',')) {
+      const start = i;
+      let body = lines[i]!.slice(list[0].length);
+      while (!body.includes('}') && i + 1 < lines.length) body += `\n${lines[++i]}`;
+      const close = body.indexOf('}');
+      if (close < 0) continue;
+      for (const part of body.slice(0, close).replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '').split(',')) {
         const name = /([A-Za-z_$][\w$]*)\s*$/.exec(part.trim())?.[1];
-        if (name && name !== 'type' && !listed.has(name)) listed.set(name, { path, line: i + 1, jsdoc: readJsdocAbove(lines, i) });
+        if (name && name !== 'type' && !listed.has(name)) listed.set(name, { path, line: start + 1, jsdoc: readJsdocAbove(lines, start) });
       }
     }
   }

@@ -1,0 +1,295 @@
+{
+ "area": "apps.chart.src.workspace",
+ "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "files": [
+  "apps/chart/src/App.tsx",
+  "apps/chart/src/ChartWorkspace.tsx",
+  "apps/chart/src/NewChartDialog.tsx",
+  "apps/chart/src/PlotDataSection.tsx",
+  "apps/chart/src/SequenceEdits.tsx",
+  "apps/chart/src/SequencePanel.tsx",
+  "apps/chart/src/StencilPanel.tsx",
+  "apps/chart/src/app.css",
+  "apps/chart/src/autoLayout.ts",
+  "apps/chart/src/chartCommands.ts",
+  "apps/chart/src/chartDocument.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.0480462,
+   "minutes": 1.9528666666666668,
+   "at": "2026-11-29T14:46:08.443Z",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.5225718000000001,
+   "minutes": 1.1543833333333333,
+   "at": "2026-11-29T14:47:17.873Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.22380600000000003,
+   "minutes": 0.6816833333333333,
+   "at": "2026-11-29T14:47:58.921Z",
+   "findings": 0
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.315183,
+   "minutes": 0.93955,
+   "at": "2026-11-29T14:48:55.438Z",
+   "findings": 0
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.6239496000000001,
+   "minutes": 1.80165,
+   "at": "2026-11-29T14:50:43.682Z",
+   "findings": 0
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.46166480000000004,
+   "minutes": 1.5008833333333333,
+   "at": "2026-11-29T14:52:13.930Z",
+   "findings": 0
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.8674758,
+   "minutes": 1.0243,
+   "at": "2026-11-29T14:53:15.584Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 0.8906297999999999,
+   "minutes": 1.7219333333333333,
+   "at": "2026-11-29T14:54:59.177Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2113438,
+   "minutes": 0.13868333333333333,
+   "at": "2026-12-04T04:22:30.811Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 0
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.215886,
+   "minutes": 0.116,
+   "at": "2026-12-04T13:55:55.822Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+   "findings": 1
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.137729,
+   "minutes": 0.1238,
+   "at": "2026-12-05T01:43:58.449Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "04f4b297dfaacb007340a2ce7a6b3293d76657fa",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "\"Box participants\" on the members of a labeled box throws away its label and colors",
+   "where": "apps/chart/src/SequenceEdits.tsx:88 (SequenceEdits, Box participants button)",
+   "severity": "low",
+   "scenario": "a sequence has box `b1` with `label: 'Backend'` and `colors`, holding participants P1 and P2. The user selects both heads and clicks \"Box participants\", which the panel shows whenever any participant is selected. `addBox` takes P1 and P2 out of every box they were in, so `b1` is left empty and dropped, and then it adds a fresh box with a new id and no label or colors. The diagram looks the same except that the label and fill are gone, and an undo entry is recorded for that. It should do nothing when the selection is already exactly one box's members, or keep that box's label and colors. The same thing happens when the selection is a superset of a box's members: the old box's label is lost instead of being carried over.",
+   "fix": [
+    "apps/chart/src/SequenceEdits.tsx"
+   ],
+   "size": "line",
+   "cause": "new box built without the label/colors of the box it supersedes",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    8
+   ],
+   "sources": {
+    "claude": [
+     1,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Sequence panel's open/closed start state is not recomputed when Undo reverses a New/Open/Import",
+   "where": "apps/chart/src/ChartWorkspace.tsx:145 (ChartWorkspace, key={replaced} on SequencePanel); apps/chart/src/SequencePanel.tsx:63",
+   "severity": "low",
+   "scenario": "a chart holding a sequence → File › New… with a flowchart template: `showFirstPage` bumps `replaced`, SequencePanel remounts and starts collapsed (no sequence). Undo restores the sequence, but nothing bumps `replaced`, so the panel stays collapsed although the chart again holds a sequence. The reverse happens too (Open a chart with a sequence, Undo → panel open over an empty chart). The panel's doc says it is open from the start when the chart holds a sequence; \"the chart was replaced\" is signaled only from the three commands, not from the scene's history.",
+   "fix": [
+    "apps/chart/src/ChartWorkspace.tsx"
+   ],
+   "size": "function",
+   "cause": "replacement signaled by command callback, not scene change",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Fragment picker silently refuses to retype a selected multi-section fragment to a single-section type but still changes the tool's default fragment type",
+   "where": "apps/chart/src/SequencePanel.tsx:101 (SequencePanel, Fragment onSelectionChange)",
+   "severity": "low",
+   "scenario": "select an `alt` fragment with two sections, pick `opt` in the Fragment picker → `setFragmentType` returns the data unchanged (a multi-section fragment takes only another multi-section type), `commitSelected` writes nothing, and the picker snaps back to `alt` with no message; meanwhile `setFragment('opt')` has changed what the fragment tool adds next. Expected: either the single-section types are disabled while such a fragment is selected, or the refusal is reported, and the tool default isn't changed by a retype that didn't happen.",
+   "fix": [
+    "apps/chart/src/SequencePanel.tsx"
+   ],
+   "size": "function",
+   "cause": "picker options not filtered by what the selection can take",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "claude": [
+     7
+    ],
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A pending Open's file load is not invalidated by New, so the older load can replace the newly created chart when its read finishes",
+   "where": "apps/chart/src/NewChartDialog.tsx:19 (NewChartDialog)",
+   "severity": "",
+   "scenario": "User starts Open, then creates a chart from a template with New before the file read finishes; the read completes and replaces the new chart",
+   "fix": [
+    "apps/chart/src/NewChartDialog.tsx",
+    "(loadLatestChart/replaceChartWithDocument)"
+   ],
+   "cause": "New bypasses the async load guard used by Open",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "apps.chart.src.part1",
+ "carried": {
+  "area": "apps.chart.src.part1",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.16810440000000001,
+    "minutes": 0.1101,
+    "at": "2026-11-25T21:11:46.474Z",
+    "findings": 1
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.7510807999999998,
+    "minutes": 3.0059,
+    "at": "2026-11-27T00:19:50.163Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.9555542,
+    "minutes": 2.61485,
+    "at": "2026-11-27T00:22:27.580Z",
+    "findings": 0
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.1261784,
+    "minutes": 3.0980333333333334,
+    "at": "2026-11-27T00:25:34.652Z",
+    "findings": 0
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.5047246,
+    "minutes": 1.8660833333333333,
+    "at": "2026-11-27T00:27:28.297Z",
+    "findings": 0
+   }
+  ]
+ },
+ "lines": 702,
+ "firstArea": "apps.chart.src.part1_1"
+}
