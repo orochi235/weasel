@@ -50,7 +50,9 @@ describe('useRestoredHistory', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const rebuild = (name: string, args: unknown) =>
       name === TRIAL_EDIT_OP ? trialEditOp(args as TrialEditArgs, store, 't') : null;
-    renderHook(() => useRestoredHistory({ store, trialId: 't', enabled: true, maxDepth: 50, rebuild }));
+    renderHook(() =>
+      useRestoredHistory({ store, trialId: 't', enabled: true, maxDepth: 50, rebuild }),
+    );
     expect(store.getState().trials[0]?.history).toBeUndefined();
     expect(warn).toHaveBeenCalledOnce();
     warn.mockRestore();

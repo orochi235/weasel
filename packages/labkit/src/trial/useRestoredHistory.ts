@@ -29,7 +29,10 @@ function restoreOrWarn<T>(trialId: string, restore: () => T): T | undefined {
   try {
     return restore();
   } catch (error) {
-    console.warn(`[labkit] trial "${trialId}": its saved undo could not be restored; leaving it out`, error);
+    console.warn(
+      `[labkit] trial "${trialId}": its saved undo could not be restored; leaving it out`,
+      error,
+    );
     return undefined;
   }
 }
@@ -84,7 +87,8 @@ export function useHeldOwnHistory(args: {
     () =>
       source
         ? holdOwnUndo(store, trialId, source, (data) => {
-            if (typeof data === 'object' && data !== null) restoreOwn(trialId, source, data, rebuild);
+            if (typeof data === 'object' && data !== null)
+              restoreOwn(trialId, source, data, rebuild);
           })
         : undefined,
     [store, trialId, source, rebuild],
