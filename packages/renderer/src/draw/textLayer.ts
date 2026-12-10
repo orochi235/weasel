@@ -34,8 +34,10 @@ interface AtlasUse {
   readonly group: Pick<LaidOutGroup, 'source' | 'page' | 'family' | 'weight' | 'style'>;
 }
 
-/** One instanced draw: the glyphs between two changes of atlas set. */
+/** One instanced draw: the glyphs between two changes of atlas set or of origin. */
 interface Span {
+  /** Where its instances are measured from: the first text it holds. */
+  readonly origin: readonly [number, number];
   readonly buffer: GpuBuffer;
   readonly geometry: GpuGeometry;
   readonly count: number;
@@ -57,7 +59,6 @@ interface Layer {
   complete: boolean;
   /** Something in it the instances cannot carry: every frame draws it text by text. */
   fallback: boolean;
-  origin: readonly [number, number];
   spans: Span[];
   probes: AreaProbe[];
   /** The largest size a run in a face with outlines is set at; `-Infinity` for none. */
@@ -69,6 +70,10 @@ interface Layer {
 
 /** No outline tier: the layer draws from atlases, and stands aside where the tier would take a glyph. */
 const NO_OUTLINES: PaintRunsOptions = { outlineMinSize: undefined };
+
+/** How far a text may sit from its span's origin, in layer units: a float32 offset here still holds a glyph's corners
+ *  to 1/128 of a unit, where one past 1e9 is 64 units out. */
+const SPAN_REACH = 65536;
 
 const generationNow = (): string => `${glyphGeneration()}:${textEngineGeneration()}`;
 
@@ -173,20 +178,24 @@ export class TextLayers {
   }
 
   private build(ctx: DrawContext, texts: readonly TextDrawCommand[], generation: string): Layer {
-    const first = texts[0];
     const layer: Layer = {
-      generation, complete: true, fallback: false, origin: first ? [first.x, first.y] : [0, 0],
+      generation, complete: true, fallback: false,
       spans: [], probes: [], outlineSize: -Infinity, touched: this.serial, shown: -1,
     };
     const out = new InstanceWriter();
     let atlases: AtlasUse[] = [];
+    let origin: readonly [number, number] | null = null;
     const close = () => {
-      if (out.count > 0) layer.spans.push(this.upload(out, atlases));
+      if (out.count > 0) layer.spans.push(this.upload(out, atlases, origin!));
       out.count = 0;
       atlases = [];
     };
     for (const text of texts) {
       if (text.runs.some((r) => r.stroke !== undefined)) return this.fallBack(layer);
+      if (origin === null || Math.abs(text.x - origin[0]) > SPAN_REACH || Math.abs(text.y - origin[1]) > SPAN_REACH) {
+        close();
+        origin = [text.x, text.y];
+      }
       const { laid, dx, dy } = laidOutText(text);
       layer.outlineSize = Math.max(layer.outlineSize, outlineSizeOf(laid, text.runs));
       const { groups, decorations } = cachedPaintRuns(laid, text.runs, NO_OUTLINES, 'read');
@@ -218,7 +227,7 @@ export class TextLayers {
         const color = parseColor(isSolidPaint(fill) ? fill.color : '#000');
         const opacity = isSolidPaint(fill) ? fill.opacity ?? 1 : 1;
         out.group(
-          group.quadData, dx - layer.origin[0], dy - layer.origin[1],
+          group.quadData, dx - origin[0], dy - origin[1],
           color[0], color[1], color[2], color[3] * opacity,
           packSlot(slot + 1, canvas ? GLYPH_MODE_R8 : GLYPH_MODE_MSDF),
           group.synthetic.bold ? SYNTH_BOLD_AMOUNT : 0,
@@ -230,7 +239,7 @@ export class TextLayers {
     return layer;
   }
 
-  private upload(out: InstanceWriter, atlases: AtlasUse[]): Span {
+  private upload(out: InstanceWriter, atlases: AtlasUse[], origin: readonly [number, number]): Span {
     const gpu = this.gpu;
     this.corners ??= gpu.createBuffer('vertex', new Float32Array([0, 1, 2, 3]), 'static');
     this.indices ??= gpu.createBuffer('index', new Uint16Array([0, 1, 2, 0, 2, 3]), 'static');
@@ -246,7 +255,7 @@ export class TextLayers {
       ],
       indexBuffer: this.indices, indexFormat: 'uint16',
     });
-    return { buffer, geometry, count: out.count, atlases };
+    return { origin, buffer, geometry, count: out.count, atlases };
   }
 }
 
@@ -343,16 +352,16 @@ function drawLayer(ctx: DrawContext, layer: Layer): boolean {
   const area = layer.probes.some((p) => glyphNeedsArea(p.fieldScale, screenUvAxes(m, dpr, p.axes)));
   flushForOwnDraw(ctx);
   const prog = ctx.glyphLayerProgram!(area);
-  const [ox, oy] = layer.origin;
   MODEL.set(m);
-  MODEL[6] = m[0] * ox + m[3] * oy + m[6];
-  MODEL[7] = m[1] * ox + m[4] * oy + m[7];
-  setProjAndModel(ctx, prog, MODEL);
   setColorUniform(ctx, prog, 1, 1, 1, 1);
   uploadBatchMatrices(ctx, prog, [{ colorMatrix: ctx.state.colorMatrix, alpha: ctx.state.alpha }]);
   prog.set1f('u_devicePx', dpr);
   const stencil = clipTest(ctx.clipDepth);
   for (const span of layer.spans) {
+    const [ox, oy] = span.origin;
+    MODEL[6] = m[0] * ox + m[3] * oy + m[6];
+    MODEL[7] = m[1] * ox + m[4] * oy + m[7];
+    setProjAndModel(ctx, prog, MODEL);
     prog.setTexture('u_samplers', ctx.whiteTexture, 0);
     for (let s = 1; s < BATCH_TEXTURE_SLOTS; s++) {
       const a = span.atlases[s - 1];

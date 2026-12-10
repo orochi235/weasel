@@ -132,3 +132,13 @@ describe('a text layer\'s outline size', () => {
     expect(layer.outlineSize).toBe(12);
   });
 });
+
+describe('a text layer\'s spans', () => {
+  it('measure a text far from the one before it from an origin of its own', () => {
+    const { gpu } = countingGpu();
+    const layers = new TextLayers(gpu);
+    const at = (x: number) => ({ ...text('a'), x }) as TextDrawCommand;
+    const layer = layers.layerFor({} as DrawContext, [at(1e9), at(1e9 + 50), at(0)]);
+    expect(layer.spans.map((s) => s.origin)).toEqual([[1e9, 0], [0, 0]]);
+  });
+});
