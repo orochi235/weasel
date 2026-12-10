@@ -75,9 +75,12 @@ function renderForKind(
   if (value.kind === 'linear-gradient') {
     const from = toScreen(value.from);
     const to = toScreen(value.to);
-    // A zero-length gradient has no direction, so an endpoint stays a pixel off the other, as the radius does.
-    const away = (p: Point, fixed: Point, at: Point, other: Point) =>
-      apart(toLocal(p), fixed, onePixel(at, toLocal), unit(fixed, other));
+    // A zero-length gradient has no direction, so an endpoint stays a pixel off the other, as the radius does: a pixel
+    // measured the way the point lies from the fixed end, since a transform can stretch one screen axis over another.
+    const away = (p: Point, fixed: Point, at: Point, other: Point): Point => {
+      const toward = unit(at, distance(p, at) > 0 ? p : toScreen(other));
+      return apart(toLocal(p), fixed, onePixel(at, toward, toLocal), unit(fixed, other));
+    };
     return (
       <>
         <Guide x1={from.x} y1={from.y} x2={to.x} y2={to.y} />
@@ -100,7 +103,8 @@ function renderForKind(
   if (value.kind === 'radial-gradient') {
     const center = toScreen(value.center);
     const edge = toScreen({ x: value.center.x + value.radius, y: value.center.y });
-    const floor = onePixel(center, toLocal);
+    // One pixel along the radius arm, which lies along the gradient's +x wherever that falls on screen.
+    const floor = onePixel(center, unit(center, toScreen({ x: value.center.x + 1, y: value.center.y })), toLocal);
     return (
       <>
         <path className={s.guide} d={circlePath(value.center, value.radius, toScreen)} />
@@ -166,9 +170,10 @@ function distance(a: Point, b: Point): number {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
-/** One overlay pixel at `at`, in gradient space, so a floor holds whatever the gradient's units are. */
-function onePixel(at: Point, toLocal: (p: Point) => Point): number {
-  return distance(toLocal({ x: at.x + 1, y: at.y }), toLocal(at));
+/** One overlay pixel from `at` along the unit direction `dir`, in gradient space, so a floor holds whatever the
+ *  gradient's units are. */
+function onePixel(at: Point, dir: Point, toLocal: (p: Point) => Point): number {
+  return distance(toLocal({ x: at.x + dir.x, y: at.y + dir.y }), toLocal(at));
 }
 
 /** `p` kept at least `floor` from `fixed`: pushed out along the line from `fixed` through it, or along `dir` where they meet. */

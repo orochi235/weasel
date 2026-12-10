@@ -101,3 +101,25 @@ describe('GradientHandles conic arm', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 });
+
+describe('GradientHandles under a transform that stretches one axis', () => {
+  // Gradient +x runs down the screen at half scale, so one screen pixel along it is two gradient units.
+  const turned = (p: { x: number; y: number }) => ({ x: 200 - p.y, y: p.x / 2 + 20 });
+  const unturned = (p: { x: number; y: number }) => ({ x: 2 * (p.y - 20), y: 200 - p.x });
+
+  it('holds a radius dragged onto the center one screen pixel long along its arm', () => {
+    const onChange = vi.fn();
+    const radial: GradientPaint = { kind: 'radial-gradient', center: { x: 50, y: 50 }, radius: 10, stops: STOPS };
+    render(<GradientHandles value={radial} toScreen={turned} toLocal={unturned} onChange={onChange} width={400} height={300} />);
+    drag('Gradient radius', turned(radial.center));
+    expect(onChange.mock.calls[0][0].radius).toBeCloseTo(2);
+  });
+
+  it('holds a linear end dragged onto the start one screen pixel off it along the gradient', () => {
+    const onChange = vi.fn();
+    render(<GradientHandles value={LINEAR} toScreen={turned} toLocal={unturned} onChange={onChange} width={400} height={300} />);
+    drag('Gradient end', turned(LINEAR.from));
+    expect(onChange.mock.calls[0][0].to.x).toBeCloseTo(2);
+    expect(onChange.mock.calls[0][0].to.y).toBeCloseTo(0);
+  });
+});
