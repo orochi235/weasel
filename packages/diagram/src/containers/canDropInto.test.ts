@@ -97,6 +97,13 @@ describe('diagramCanDropInto', () => {
     expect(asked).toEqual([[['shape'], 'lane'], [['shape'], 'box']]);
   });
 
+  it('lets a pool keep a node that is no lane but already sits in it', () => {
+    const nodes: Record<string, N & { parent?: string | null }> = { ...NODES, held: { ...NODES.shape!, id: 'held', parent: 'pool' } };
+    const canIn = diagramCanDropInto({ get: (id: never) => nodes[id as string] });
+    expect(canIn('pool', ['held'])).toBe(true);
+    expect(canIn('pool', ['held', 'shape'])).toBe(false);
+  });
+
   it('leaves lanes out of the participants a connector can end on', () => {
     expect(dataKeyReader(NODES.lane!)).toBeNull();
     expect(dataKeyReader(NODES.pool!)).not.toBeNull();

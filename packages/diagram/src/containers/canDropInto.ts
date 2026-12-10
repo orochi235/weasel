@@ -16,7 +16,8 @@ export type CanReparent = (ids: readonly string[], container: string) => DropVer
  * axis (so no insert lands in one), and a lane goes nowhere but a pool. A stencil body, an edge, or a label takes nothing, and
  * edges and labels are never dropped in: they stay where they are, drawn from
  * what they are attached to. A plain group — a group carrying no diagram
- * trait — takes anything but a lane, and nothing else takes anything. `canReparent` is asked about a move the rules allow
+ * trait — takes anything but a lane, and nothing else takes anything. A node may always stay in the parent it is
+ * already in. `canReparent` is asked about a move the rules allow
  * into a container the nodes are not already in, and has the last word; an insert asks it with no `ids`.
  */
 export function diagramCanDropInto(
@@ -46,9 +47,10 @@ export function diagramCanDropInto(
     return node.kind === 'group' && !hasDiagramTrait(node);
   };
   return (parent, ids) => {
+    // A drag within the parent the nodes already sit in is no reparent, whatever that parent would take in.
+    if (ids.length > 0 && ids.every((id) => nodeOf(id)?.parent === parent)) return nodeOf(parent) !== undefined && !ids.some(attached);
     if (!allowed(parent, ids)) return false;
-    if (canReparent === undefined || (ids.length > 0 && ids.every((id) => nodeOf(id)?.parent === parent))) return true;
-    return canReparent(ids, parent);
+    return canReparent === undefined ? true : canReparent(ids, parent);
   };
 }
 
