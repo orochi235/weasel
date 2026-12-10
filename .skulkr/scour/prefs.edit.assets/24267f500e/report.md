@@ -4,8 +4,8 @@ Repeated blind reviews of the area `prefs.edit.assets` (16 files, 1430 lines) at
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (8.2%). The next defect should cost about $0.25. `skulkr scour report prefs.edit.assets` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Stopped: the next occasion's chance of a new finding is under 20% (8.2%). The next defect should cost about $0.24. `skulkr scour report prefs.edit.assets` rewrites this file from the ledger.
 
 ## Yield by occasion
 
