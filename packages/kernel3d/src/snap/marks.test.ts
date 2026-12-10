@@ -25,6 +25,12 @@ describe('projectPoint', () => {
   it('answers null behind the camera', () => {
     expect(projectPoint(BEHIND, VP)).toBeNull();
   });
+
+  it('answers null past the far plane, where the camera draws nothing', () => {
+    const vp: Viewport3d = { ...VP, camera: createCamera({ distance: 10, far: 15 }) };
+    expect(projectPoint({ x: 0, y: 0, z: -4 }, vp)).not.toBeNull();
+    expect(projectPoint({ x: 0, y: 0, z: -6 }, vp)).toBeNull();
+  });
 });
 
 describe('projectSnapMarks', () => {

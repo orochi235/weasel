@@ -107,7 +107,8 @@ function eyeOf(m: Mat4): Vec3 | null {
   return Number.isFinite(eye.x + eye.y + eye.z) ? eye : null;
 }
 
-type Clip = readonly [number, number, number, number];
+/** A point in clip space: x, y, z, and w. */
+export type Clip = readonly [number, number, number, number];
 
 /** Signed distances to the near and far planes in clip space; `>= 0` is the
  *  side the camera draws. GL puts them at `z = -w` and `z = w`. */
@@ -123,6 +124,34 @@ function lerpClip(a: Clip, b: Clip, t: number): Clip {
     lerp(a[2], b[2], t),
     lerp(a[3], b[3], t),
   ];
+}
+
+/**
+ * The part of the clip-space segment `a`→`b` between the near and far planes, as the span of `t` it keeps, or
+ * `null` when it keeps none of it. A side that is NaN, as every depth is under planes with no depth between them,
+ * keeps nothing.
+ */
+export function depthSpan(a: Clip, b: Clip): readonly [number, number] | null {
+  let t0 = 0;
+  let t1 = 1;
+  for (const side of CLIP_SIDES) {
+    const da = side(a);
+    const db = side(b);
+    if (Number.isNaN(da) || Number.isNaN(db) || (da < 0 && db < 0)) return null;
+    if (da < 0) t0 = Math.max(t0, da / (da - db));
+    else if (db < 0) t1 = Math.min(t1, da / (da - db));
+  }
+  return t0 > t1 ? null : [t0, t1];
+}
+
+/** The point at `t` along the clip-space segment `a`→`b`, landing on `a` and `b` themselves at 0 and 1. */
+export function clipAt(a: Clip, b: Clip, t: number): Clip {
+  return t === 0 ? a : t === 1 ? b : lerpClip(a, b, t);
+}
+
+/** Whether a clip-space point lies between the near and far planes, where the camera draws it. */
+export function inDepth(p: Clip): boolean {
+  return CLIP_SIDES.every((side) => side(p) >= 0);
 }
 
 /** The three edges leaving corner `i` toward a higher bit, as bit masks. */
@@ -176,19 +205,10 @@ export function projectAabbToScreen(
       if (i & bit) continue;
       const a = corners[i];
       const b = corners[i | bit];
-      let t0 = 0;
-      let t1 = 1;
-      for (const side of CLIP_SIDES) {
-        const da = side(a);
-        const db = side(b);
-        // A side that is NaN, as every depth is under planes with no depth between them, draws nothing.
-        if (Number.isNaN(da) || Number.isNaN(db) || (da < 0 && db < 0)) { t0 = 1; t1 = 0; break; }
-        if (da < 0) t0 = Math.max(t0, da / (da - db));
-        else if (db < 0) t1 = Math.min(t1, da / (da - db));
-      }
-      if (t0 > t1) continue;
-      extend(t0 === 0 ? a : lerpClip(a, b, t0));
-      extend(t1 === 1 ? b : lerpClip(a, b, t1));
+      const span = depthSpan(a, b);
+      if (!span) continue;
+      extend(clipAt(a, b, span[0]));
+      extend(clipAt(a, b, span[1]));
     }
   }
 

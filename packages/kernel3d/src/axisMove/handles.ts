@@ -77,8 +77,7 @@ export function axisHandles<TData, TLayer extends string>(
   const from = projectPoint(center, vp);
   const { eye, forward } = cameraBasis(vp.camera, vp.up);
   const depth = dot(sub(center, eye), forward);
-  // projectPoint clips only at the near plane.
-  if (!from || !(depth <= vp.camera.far)) return [];
+  if (!from) return [];
   const lengthPx = opts.lengthPx ?? 80;
   const headPx = Math.min(opts.headPx ?? 14, lengthPx / 2);
   // A short step's screen rate, so the arrow is foreshortened as at its base rather than swollen by its tip's depth.
