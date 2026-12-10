@@ -47,7 +47,8 @@ export interface D3Binding<TData, TPose, TPayload = Record<string, unknown>> {
 
   /** Emit the diff against the scene as one batched op group. Returns the merged
    *  selection (enter + update). Order of the selection matches the order of the
-   *  bound `data` array. */
+   *  bound `data` array. A hole in a sparse array is no datum: it is skipped, and the
+   *  index every mapper and the selection see counts only the data present. */
   join(): D3Selection<TData, TPose>;
 }
 

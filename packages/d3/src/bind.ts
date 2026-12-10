@@ -78,8 +78,10 @@ export function d3Bind<
       const layer = (options.layer ?? scene.layers[0]?.id) as TLayer;
       if (!layer) throw new Error('d3Bind: scene has no layers; pass `layer` in options');
 
-      const diff = diffJoin(scene, data, options.key, layer);
-      const values = joinValues(data, diff, mappers);
+      // A hole in a sparse array is no datum: every index from here on counts the data present.
+      const present = data.filter(() => true);
+      const diff = diffJoin(scene, present, options.key, layer);
+      const values = joinValues(present, diff, mappers);
       // A node already on its way out stops that exit here: re-entering keys
       // rebind as UPDATE, and still-absent ones exit afresh.
       for (const id of [...diff.keys, ...diff.exit]) cancelPendingRemoval(scene, id);
@@ -93,7 +95,7 @@ export function d3Bind<
       return createSelection<TData, TPose>(
         scene,
         diff.keys,
-        [...data],
+        present,
         priorPoses,
         options.animator,
         options.poseDescriptor,
