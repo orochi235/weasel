@@ -21,18 +21,25 @@ const KINDS = (Object.keys(SAMPLES) as Kind[]).map((value) => ({ value, label: v
 export function PlotKindsDemo() {
   const [kind, setKind] = useState<Kind>('gantt');
   const [charts, setCharts] = useState<Partial<Record<Kind, PlotData>>>({});
+  const [errors, setErrors] = useState<Partial<Record<Kind, string>>>({});
   const data = charts[kind];
+  const error = errors[kind];
   useEffect(() => {
-    if (data !== undefined) return;
+    if (data !== undefined || error !== undefined) return;
     let live = true;
-    void Promise.resolve(DIAGRAM_MERMAID.read!(SAMPLES[kind])).then(({ document }) => {
-      if (live) setCharts((c) => ({ ...c, [kind]: (document.pages[0] as PlotPage).data }));
-    });
+    // Started inside `then`, so a reader that throws rejects here as one that rejects does.
+    Promise.resolve().then(() => DIAGRAM_MERMAID.read!(SAMPLES[kind])).then(
+      ({ document }) => { if (live) setCharts((c) => ({ ...c, [kind]: (document.pages[0] as PlotPage).data })); },
+      (err: unknown) => { if (live) setErrors((e) => ({ ...e, [kind]: String(err) })); },
+    );
     return () => { live = false; };
-  }, [kind, data]);
+  }, [kind, data, error]);
   return (
     <div className="ckd-demo">
-      <div className="ckd-row"><SegmentedBar items={KINDS} value={kind} onChange={(k) => k && setKind(k)} aria-label="Chart kind" size="sm" /></div>
+      <div className="ckd-row">
+        <SegmentedBar items={KINDS} value={kind} onChange={(k) => k && setKind(k)} aria-label="Chart kind" size="sm" />
+        {error && <span role="alert">{error}</span>}
+      </div>
       <DemoStage width={640} height={400}>
         {data && (
           <PlotView
