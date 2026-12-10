@@ -5,7 +5,7 @@ import * as pathTools from '@weasel-js/path-tools/presets';
 import { useAnimator } from '@weasel-js/animator/react';
 import { createParallaxLayer, createParallaxPlane, createTiledLayer } from '@weasel-js/parallax';
 import type { DrawCommand } from '@weasel-js/core/renderer';
-import type { ParallaxOptions, Path, View, RenderLayer, Fill } from '@weasel-js/core';
+import type { CanvasSize, ParallaxOptions, Path, View, RenderLayer, Fill } from '@weasel-js/core';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { ZoomControl } from '@weasel-js/ui/components/ZoomControl';
@@ -19,9 +19,9 @@ const W = 600, H = 400;
 const ZOOM_MIN = 0.5, ZOOM_MAX = 3;
 const ZOOM = { min: ZOOM_MIN, max: ZOOM_MAX };
 
-// Every view keeps the stage's bottom edge on world y = H, whatever moved it, so
-// no zoom or pan can sink the ground off the stage.
-const pinGround = (v: View): View => ({ ...v, y: H - H / v.scale.y });
+// Every view keeps the stage's bottom edge, `height` px down, on world y = H, whatever moved it or resized the
+// stage, so no zoom, pan or taller stage can lift the ground off its bottom edge.
+const pinGround = (v: View, height: number): View => ({ ...v, y: H - height / v.scale.y });
 
 interface Shape { x: number; y: number; width: number; height: number; color: string }
 
@@ -83,11 +83,12 @@ type LayerId = 'hills' | 'trees';
 const leaf = (id: string, layer: LayerId, pose: Pose, path: Path, color: string, parent?: string) =>
   ({ id: asNodeId(id), kind: 'mark' as const, layer, pose, parent: parent ? asNodeId(parent) : null, data: { path, fill: { paint: solid(color) } } });
 
-// A half-sine bump across the top of the box, flat along the bottom.
+// A half-sine bump across the top of the box, flat along the bottom: the sweep starts and ends on the bottom
+// corners, and closing it draws the base.
 const hill = (id: string, x: number, y: number, w: number, h: number, color: string) => {
   const N = 16;
-  const top = Array.from({ length: N + 1 }, (_, i) => ({ x: (i / N) * w, y: h * (1 - Math.sin((Math.PI * i) / N)) }));
-  return leaf(id, 'hills', { x, y, width: w, height: h }, polygonFromPoints([...top, { x: w, y: h }, { x: 0, y: h }]), color);
+  const top = Array.from({ length: N + 1 }, (_, i) => ({ x: (i / N) * w, y: i === N ? h : h * (1 - Math.sin((Math.PI * i) / N)) }));
+  return leaf(id, 'hills', { x, y, width: w, height: h }, polygonFromPoints(top), color);
 };
 
 // A tree is a group of its foliage and trunk: foliage over the top three
@@ -134,6 +135,7 @@ function ParallaxDemoInner() {
     initial: NODES,
   });
   const [view, setView] = useState<View>({ x: 0, y: 0, scale: { x: 1, y: 1 } });
+  const size = useRef<CanvasSize>({ width: W, height: H });
   const [zoomParallax, setZoomParallax] = useState(false);
   const animator = useAnimator();
   const [skyPlane] = useState(() => createParallaxPlane(opts('sky', false, 0)));
@@ -154,8 +156,13 @@ function ParallaxDemoInner() {
       scene.setLayerParallax('trees', opts('trees', zoom, anchorX));
     });
   };
-  const onViewChange = (v: View) => setView(pinGround(v));
-  const zoomTo = (z: number) => onViewChange(zoomAt(view, { x: W / 2, y: H }, z / view.scale.x, ZOOM));
+  const onViewChange = (v: View) => setView(pinGround(v, size.current.height));
+  const onResize = (next: CanvasSize) => {
+    size.current = next;
+    setView((v) => pinGround(v, next.height));
+  };
+  const zoomTo = (z: number) =>
+    onViewChange(zoomAt(view, { x: size.current.width / 2, y: size.current.height }, z / view.scale.x, ZOOM));
   const playIntro = () => animator.tween({
     from: INTRO_FROM, to: 0, ms: 1400, easing: 'easeOutCubic',
     onTick: (x) => apply(written.current.zoom, x), cancelKey: 'intro',
@@ -183,7 +190,7 @@ function ParallaxDemoInner() {
     <>
       <div className="ckd-toolbar">
         <Button onClick={playIntro}>play intro</Button>
-        <Button onClick={() => setView({ x: 0, y: 0, scale: { x: 1, y: 1 } })}>
+        <Button onClick={() => onViewChange({ x: 0, y: 0, scale: { x: 1, y: 1 } })}>
           reset view
         </Button>
         <ZoomControl zoom={view.scale.x} min={ZOOM_MIN} max={ZOOM_MAX} onZoomInput={zoomTo} onZoomChange={zoomTo} />
@@ -198,6 +205,7 @@ function ParallaxDemoInner() {
           scene={scene}
           view={view}
           onViewChange={onViewChange}
+          onResize={onResize}
           viewport={{ zoom: ZOOM, touchZoom: ZOOM }}
           selection={{ mode: 'multiple' }}
           layers={{

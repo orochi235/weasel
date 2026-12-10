@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, type RefObject } from 'react';
 import { useKeyState } from '@weasel-js/core';
 import type { Input } from './physics';
 
@@ -7,10 +7,10 @@ const RIGHT = ['ArrowRight', 'KeyD'];
 const JUMP = ['Space', 'KeyW', 'ArrowUp'];
 const OWNED = [...LEFT, ...RIGHT, ...JUMP];
 
-/** Reads one simulation step's input. Call it once per step: the jump press is
- *  taken by the step that reads it. */
-export function usePlatformerInput(): () => Input {
-  const keys = useKeyState({ preventDefault: OWNED });
+/** Reads one simulation step's input from keys typed while focus is inside `target`, so the page still scrolls
+ *  with focus anywhere else. Call it once per step: the jump press is taken by the step that reads it. */
+export function usePlatformerInput(target: RefObject<HTMLElement | null>): () => Input {
+  const keys = useKeyState({ target, preventDefault: OWNED });
   return useCallback(
     () => ({
       left: keys.isDown(LEFT),

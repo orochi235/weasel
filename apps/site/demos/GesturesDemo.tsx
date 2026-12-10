@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { startThresholdDrag, type ThresholdDragHandle } from '@weasel-js/routing';
+import { openPointerSession, startThresholdDrag, type PointerSession, type ThresholdDragHandle } from '@weasel-js/routing';
 import { useHandleDrag } from '@weasel-js/routing/react';
 import {
   clientToCanvas,
@@ -11,7 +11,7 @@ import {
   useDropZone,
   useKeyModifiers,
 } from '@weasel-js/core';
-import type { ModifierState } from '@weasel-js/core';
+import { useLatest, type ModifierState } from '@weasel-js/core';
 import num from '@weasel-js/theme/numeric.module.css';
 import { SegmentedBar, type SegmentedBarItem } from '@weasel-js/ui/components/Segmented';
 import { RAD_TO_DEG } from '@weasel-js/geom';
@@ -67,7 +67,7 @@ export function GesturesDemo() {
   }, []);
 
   // ── coordinate helpers ─────────────────────────────────────────────────────
-  const modsOf = (e: React.PointerEvent): ModifierState => ({
+  const modsOf = (e: PointerEvent | React.PointerEvent): ModifierState => ({
     alt: e.altKey, shift: e.shiftKey, meta: e.metaKey, ctrl: e.ctrlKey,
   });
 
@@ -172,19 +172,50 @@ export function GesturesDemo() {
   });
 
   // ── pointer routing on the canvas ───────────────────────────────────────────
-  // The pointer the gesture in flight follows: a second button or finger mid-drag is not a new drag.
-  const pointer = useRef<number | null>(null);
+  // What the mode in flight does with its pointer. Read through a ref: the controllers change identity each render.
+  const gesture = useLatest({
+    move: (e: PointerEvent, canvas: HTMLCanvasElement) => {
+      const m = modeRef.current;
+      const p = dragPointOf(e, canvas);
+      if (m === 'drag') drag.move(p, modsOf(e));
+      else if (m === 'click') click.move(p, modsOf(e));
+      else if (m === 'rect') rect.move(p.worldX, p.worldY, modsOf(e));
+      else if (m === 'radial') radial.move(p.worldX, p.worldY, modsOf(e));
+    },
+    end: () => {
+      const m = modeRef.current;
+      if (m === 'drag') drag.end();
+      else if (m === 'click') click.end();
+      else if (m === 'rect') rect.end();
+      else if (m === 'radial') radial.end();
+    },
+    cancel: () => {
+      const m = modeRef.current;
+      if (m === 'drag') drag.cancel();
+      else if (m === 'click') click.cancel();
+      else if (m === 'rect') rect.cancel();
+      else if (m === 'radial') radial.cancel();
+    },
+  });
+  // The session ends the gesture on release, and cancels it on pointercancel, Escape, a blur, a missed release, or a
+  // new press of its pointer. A second button or finger mid-drag is not a new drag.
+  const session = useRef<PointerSession | null>(null);
   const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (e.button !== 0 || pointer.current !== null) return;
-    pointer.current = e.pointerId;
+    if (e.button !== 0 || session.current?.active || thresholdDrag.current) return;
     const m = modeRef.current;
-    const p = dragPointOf(e, e.currentTarget);
-    if (m === 'drag') { e.currentTarget.setPointerCapture(e.pointerId); drag.start(p, modsOf(e)); }
-    else if (m === 'click') { e.currentTarget.setPointerCapture(e.pointerId); click.start(p, modsOf(e)); }
-    else if (m === 'rect') { e.currentTarget.setPointerCapture(e.pointerId); rect.start(p.worldX, p.worldY, modsOf(e)); }
-    else if (m === 'radial') { e.currentTarget.setPointerCapture(e.pointerId); radial.start(p.worldX, p.worldY, modsOf(e)); }
-    else if (m === 'threshold') {
-      const canvas = canvasRef.current!;
+    const canvas = e.currentTarget;
+    const p = dragPointOf(e, canvas);
+    if (m === 'drag') drag.start(p, modsOf(e));
+    else if (m === 'click') click.start(p, modsOf(e));
+    else if (m === 'rect') rect.start(p.worldX, p.worldY, modsOf(e));
+    else if (m === 'radial') radial.start(p.worldX, p.worldY, modsOf(e));
+    if (m === 'drag' || m === 'click' || m === 'rect' || m === 'radial') {
+      session.current = openPointerSession(canvas, e, {
+        onMove: (ev) => gesture.current.move(ev, canvas),
+        onEnd: () => gesture.current.end(),
+        onCancel: () => gesture.current.cancel(),
+      }, { missedRelease: 'cancel' });
+    } else if (m === 'threshold') {
       const local = (cx: number, cy: number) => {
         const [x, y] = clientToCanvas(canvas, cx, cy);
         return { x, y };
@@ -193,6 +224,7 @@ export function GesturesDemo() {
       setReadout(`threshold ${TH}px · engaged ✗ — no move events until you cross the dead-zone`);
       draw();
       const sx = e.clientX, sy = e.clientY;
+      const done = () => { thresholdDrag.current = null; };
       thresholdDrag.current = startThresholdDrag(e, {
         threshold: TH,
         onStart: () => { if (ov.current.threshold) ov.current.threshold.engaged = true; },
@@ -201,44 +233,21 @@ export function GesturesDemo() {
           setReadout(`threshold ${TH}px · engaged ✓ · moved ${fmt(Math.hypot(ev.clientX - sx, ev.clientY - sy))}px`);
           draw();
         },
-        onEnd: () => {},
-        onCancel: () => canceled('threshold', 'threshold drag'),
-        onClick: () => setReadout(`threshold ${TH}px · released inside the dead-zone — that was a click, not a drag`),
+        onEnd: done,
+        onCancel: () => { done(); canceled('threshold', 'threshold drag'); },
+        onClick: () => {
+          done();
+          setReadout(`threshold ${TH}px · released inside the dead-zone — that was a click, not a drag`);
+        },
       });
     }
   };
-  const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (e.pointerId !== pointer.current || !(e.buttons & 1)) return;
-    const m = modeRef.current;
-    const p = dragPointOf(e, e.currentTarget);
-    if (m === 'drag') drag.move(p, modsOf(e));
-    else if (m === 'click') click.move(p, modsOf(e));
-    else if (m === 'rect') rect.move(p.worldX, p.worldY, modsOf(e));
-    else if (m === 'radial') radial.move(p.worldX, p.worldY, modsOf(e));
-  };
-  const onPointerUp = (e: React.PointerEvent) => {
-    if (e.pointerId !== pointer.current) return;
-    pointer.current = null;
-    const m = modeRef.current;
-    if (m === 'drag') drag.end();
-    else if (m === 'click') click.end();
-    else if (m === 'rect') rect.end();
-    else if (m === 'radial') radial.end();
-  };
-  const onPointerCancel = (e: React.PointerEvent) => {
-    if (e.pointerId !== pointer.current) return;
-    pointer.current = null;
-    const m = modeRef.current;
-    if (m === 'drag') drag.cancel();
-    else if (m === 'click') click.cancel();
-    else if (m === 'rect') rect.cancel();
-    else if (m === 'radial') radial.cancel();
-  };
 
   const selectMode = (id: ModeId) => {
+    session.current?.cancel();
+    session.current = null;
     for (const g of [drag, click, rect, radial, thresholdDrag.current]) g?.cancel();
     thresholdDrag.current = null;
-    pointer.current = null;
     modeRef.current = id;
     setMode(id);
     ov.current = { ...NO_OVERLAYS };
@@ -265,10 +274,6 @@ export function GesturesDemo() {
           height={H}
           className="ckd-canvas"
           onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerCancel}
-          onLostPointerCapture={onPointerCancel}
         />
         {mode === 'handle' && (
           // Transparent hit-target overlaying the drawn rect; useHandleDrag

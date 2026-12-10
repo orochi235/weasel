@@ -38,4 +38,30 @@ describe('GestureGrammarDemo', () => {
     await act(async () => { fireEvent.pointerUp(pad, at(1, 50)); });
     expect(lines()[1]).toMatch(/click/);
   });
+
+  it('ends a press whose capture is lost with no release, so the next press logs', async () => {
+    const { pad, lines, at } = mount();
+    await act(async () => {
+      fireEvent.pointerDown(pad, at(1, 50));
+      fireEvent.pointerMove(pad, at(1, 120));
+      fireEvent.lostPointerCapture(pad, at(1, 120));
+    });
+    expect(pad.textContent).toContain('initial');
+    const logged = lines().length;
+    await act(async () => { fireEvent.pointerDown(pad, at(1, 60)); });
+    expect(lines()).toHaveLength(logged + 1);
+  });
+
+  it('logs no doubleclick after two quick drags', async () => {
+    const { pad, lines, at } = mount();
+    for (const x of [50, 60]) {
+      await act(async () => {
+        fireEvent.pointerDown(pad, at(1, x));
+        fireEvent.pointerMove(pad, at(1, x + 80));
+        fireEvent.pointerUp(pad, at(1, x + 80));
+      });
+    }
+    await act(async () => { fireEvent.doubleClick(pad, { clientX: 140, clientY: 50 }); });
+    expect(lines().some((l) => /doubleclick/.test(l))).toBe(false);
+  });
 });

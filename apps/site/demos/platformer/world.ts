@@ -267,7 +267,10 @@ export function advanceWorld(
     g.accumulator -= STEP;
     stepWorld(g, nextInput(), hooks);
   }
-  if (g.outcome !== 'playing') g.accumulator = 0;
+  if (g.outcome === 'playing') return;
+  const rest = g.accumulator;
+  g.accumulator = 0;
+  stepEnding(g, rest, hooks);
 }
 
 /**

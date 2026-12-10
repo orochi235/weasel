@@ -1,10 +1,14 @@
 import { createElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { worldPoseOf, type Scene, type View } from '@weasel-js/core';
+import { worldPoseOf, type CanvasSize, type Scene, type View } from '@weasel-js/core';
 import { ParallaxDemo } from '../ParallaxDemo';
 
-const held = vi.hoisted(() => ({ scene: null as Scene<unknown, string, unknown> | null, view: null as View | null }));
+const held = vi.hoisted(() => ({
+  scene: null as Scene<unknown, string, unknown> | null,
+  view: null as View | null,
+  onResize: null as ((size: CanvasSize) => void) | null,
+}));
 vi.mock('@weasel-js/core', async (importOriginal) => {
   const core = await importOriginal<typeof import('@weasel-js/core')>();
   return {
@@ -14,8 +18,9 @@ vi.mock('@weasel-js/core', async (importOriginal) => {
       held.scene = scene as never;
       return scene;
     },
-    SceneCanvas: (props: { view: View }) => {
+    SceneCanvas: (props: { view: View; onResize: (size: CanvasSize) => void }) => {
       held.view = props.view;
+      held.onResize = props.onResize;
       return createElement(core.SceneCanvas, props as never);
     },
   };
@@ -97,6 +102,31 @@ describe('ParallaxDemo', () => {
     for (let i = 0; i < 5; i++) fireEvent.wheel(canvas, { deltaY: -100, ctrlKey: true, clientX: 300, clientY: 20 });
     expect(held.view!.scale.x).toBeGreaterThan(1);
     groundOnStage(held.view!);
+  });
+
+  it('keeps the ground on the bottom edge of a stage made taller, and zooms about that edge', () => {
+    render(<ParallaxDemo />);
+    act(() => { held.onResize!({ width: 600, height: 520 }); });
+    const bottom = (view: View) => (400 - view.y) * view.scale.y;
+    expect(bottom(held.view!)).toBeCloseTo(520);
+    const field = screen.getByRole('textbox', { name: 'Zoom' });
+    fireEvent.change(field, { target: { value: '200%' } });
+    fireEvent.blur(field);
+    expect(held.view!.scale.x).toBe(2);
+    expect(bottom(held.view!)).toBeCloseTo(520);
+    // Zoomed about the bottom center: world x 300 stays at screen x 300.
+    expect((300 - held.view!.x) * 2).toBeCloseTo(300);
+  });
+
+  it('gives each hill one anchor per corner', () => {
+    render(<ParallaxDemo />);
+    const hills = [...held.scene!.nodes.values()].filter((n) => n.layer === 'hills');
+    expect(hills.length).toBeGreaterThan(0);
+    for (const hill of hills) {
+      const { coords } = (hill.data as { path: { coords: Float32Array } }).path;
+      const anchors = Array.from({ length: coords.length / 2 }, (_, i) => `${coords[2 * i]!.toFixed(3)},${coords[2 * i + 1]!.toFixed(3)}`);
+      expect(new Set(anchors).size, hill.id).toBe(anchors.length);
+    }
   });
 
   it('holds wheel zoom to the zoom control\'s range', () => {

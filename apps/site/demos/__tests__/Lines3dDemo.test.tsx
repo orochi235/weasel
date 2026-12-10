@@ -1,4 +1,4 @@
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Lines3dDemo } from '../Lines3dDemo';
 
@@ -24,5 +24,11 @@ describe('Lines3dDemo', () => {
       act(() => { for (const cb of due) cb(now); });
     }
     expect(queued.size).toBe(0);
+  });
+
+  it('says so when no WebGL2 context can be made', () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    render(<Lines3dDemo />);
+    expect(screen.getByRole('alert').textContent).toMatch(/WebGL2/);
   });
 });

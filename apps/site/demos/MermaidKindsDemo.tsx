@@ -26,10 +26,12 @@ export function MermaidKindsDemo() {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
-    void Promise.resolve().then(() => DIAGRAM_MERMAID.read!(SAMPLES[kind])).then(
-      ({ document }) => {
+    void Promise.resolve()
+      .then(() => DIAGRAM_MERMAID.read!(SAMPLES[kind]))
+      .then(({ document }) => documentSpecs(document).specs)
+      .then((next) => {
         if (!live) return;
-        setSpecs(documentSpecs(document).specs);
+        setSpecs(next);
         setError(null);
       },
       (err: unknown) => {
@@ -40,10 +42,17 @@ export function MermaidKindsDemo() {
     );
     return () => { live = false; };
   }, [kind]);
+  // The last kind's diagram or error is cleared at once, not left under the new selection until its read settles.
+  const pick = (next: Kind | null) => {
+    if (!next) return;
+    setKind(next);
+    setSpecs([]);
+    setError(null);
+  };
   return (
     <div className="ckd-demo">
       <div className="ckd-row">
-        <SegmentedBar items={KINDS} value={kind} onChange={(k) => k && setKind(k)} aria-label="Diagram kind" size="sm" />
+        <SegmentedBar items={KINDS} value={kind} onChange={pick} aria-label="Diagram kind" size="sm" />
         {error && <span role="alert">{error}</span>}
       </div>
       <DemoStage width={640} height={380}>

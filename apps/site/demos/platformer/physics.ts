@@ -76,9 +76,12 @@ export function createBodyState(at: Vec2): BodyState {
  * for that many seconds.
  */
 export function applyImpulse(s: BodyState, v: { vx?: number; vy?: number }, carry = 0): BodyState {
+  // An upward push leaves the ground, so no coyote jump can replace it.
+  const lifts = v.vy !== undefined && v.vy < 0;
   return {
     ...s,
-    body: { ...s.body, vx: v.vx ?? s.body.vx, vy: v.vy ?? s.body.vy },
+    body: { ...s.body, vx: v.vx ?? s.body.vx, vy: v.vy ?? s.body.vy, onGround: !lifts && s.body.onGround },
+    coyote: lifts ? 0 : s.coyote,
     carry: Math.max(s.carry, carry),
     cuttable: v.vy === undefined && s.cuttable,
   };

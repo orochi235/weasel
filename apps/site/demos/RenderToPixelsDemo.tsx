@@ -86,6 +86,8 @@ export function RenderToPixelsDemo() {
           new ImageData(Uint8ClampedArray.from(first.data), first.width, first.height), 0, 0);
       }
       setReadout(`headless ${first.width}×${first.height} px · identical: ${identical ? 'yes' : 'no'}`);
+    }).catch((err: unknown) => {
+      if (live) setReadout(`render failed: ${err instanceof Error ? err.message : String(err)}`);
     });
     return () => { live = false; unregister(); };
   }, [scene]);

@@ -21,7 +21,8 @@ export const VOICE_LIMIT = 48;
 /** The music bus's level under the one-shots. */
 export const MUSIC_GAIN = 0.325;
 
-type Audio = { engine: AudioEngine; bed: PatternPlayer | null };
+/** `unlocked` once the engine's unlock resolves: from then on the readout follows the context's state. */
+type Audio = { engine: AudioEngine; bed: PatternPlayer | null; unlocked: boolean };
 
 const contextState = (engine: AudioEngine): 'suspended' | 'running' =>
   engine.state() === 'running' ? 'running' : 'suspended';
@@ -83,17 +84,18 @@ export function usePlatformerAudio(animator: Animator, onBonk: () => void): Plat
     if (!audio.current) {
       const engine = createAudioEngine({ buses: ['sfx', BED_BUS], voiceLimit: VOICE_LIMIT });
       engine.bus(BED_BUS).setGain(MUSIC_GAIN);
-      audio.current = { engine, bed: null };
+      audio.current = { engine, bed: null, unlocked: false };
       // A browser can suspend the context later (an interruption, a background
       // tab); the readout and the enable button follow it there and back.
       engine.context.addEventListener('statechange', () => {
-        if (audio.current?.engine === engine && audio.current.bed) setAudioState(contextState(engine));
+        if (audio.current?.engine === engine && audio.current.unlocked) setAudioState(contextState(engine));
       });
     }
     const { engine } = audio.current;
     void engine.unlock().then(() => {
       const a = audio.current;
       if (a?.engine !== engine) return;
+      a.unlocked = true;
       setAudioState(contextState(engine));
       if (!a.bed && !musicCut.current) {
         engine.bus(BED_BUS).mute(!musicOnNow.current);
