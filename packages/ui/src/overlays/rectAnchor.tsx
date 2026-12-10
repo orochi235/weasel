@@ -4,7 +4,7 @@ import { useIsSSR } from 'react-aria';
 import s from './rectAnchor.module.css';
 
 /** Far past the 1/64px a browser lays out in, and far short of anything seen. */
-const ANCHOR_NUDGE_PX = 1 / 16;
+const ANCHOR_NUDGE_PX = 1 / 32;
 
 type Rect = { x: number; y: number; width: number; height: number };
 
