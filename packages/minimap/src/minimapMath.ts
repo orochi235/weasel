@@ -12,8 +12,11 @@ import type { PathDrawCommand } from '@weasel-js/core';
 /** Inset (CSS px) around the fit rect on each side. Matches the spec note. */
 const DEFAULT_FIT_PADDING = 8;
 
-/** Fallback view returned when there is nothing to fit (empty scene, etc.). */
-export const FALLBACK_FIT_VIEW: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+/** Fallback view returned when there is nothing to fit (empty scene, etc.). Frozen: {@link computeFitView} hands
+ *  each caller a copy of its own. */
+export const FALLBACK_FIT_VIEW: View = Object.freeze({ x: 0, y: 0, scale: Object.freeze({ x: 1, y: 1 }) });
+
+const fallbackFitView = (): View => ({ x: 0, y: 0, scale: { x: 1, y: 1 } });
 
 /**
  * Fit policy for `<MinimapCanvas>` / `computeFitView`.
@@ -54,7 +57,7 @@ const DEFAULT_INDICATOR_DASH: readonly number[] = [2, 3];
 function fitRectInto(rect: Bounds, dims: ViewportDims, padding: number): View {
   if (dims.width > 0 && dims.height > 0) {
     const fitted = fitViewToBounds(rect, dims, FALLBACK_FIT_VIEW, { padding, minScale: 0, maxScale: Number.MAX_VALUE });
-    if (fitted) return fitted;
+    if (fitted) return fitted === FALLBACK_FIT_VIEW ? fallbackFitView() : fitted;
   }
   return {
     x: rect.x - dims.width / 2,
@@ -112,7 +115,7 @@ export interface ComputeFitViewOptions {
  * Derive a `View` that fits the chosen world rect into a minimap of
  * `dims.width × dims.height` CSS px. Uniform scale on both axes; the rect
  * is centered with `padding` (default 8) on each side. The smaller-axis
- * fit ratio wins, so the whole rect is visible. An empty scene gives
+ * fit ratio wins, so the whole rect is visible. An empty scene gives a copy of
  * {@link FALLBACK_FIT_VIEW}; a function `fit` is passed through unchanged.
  *
  * A rect with one zero axis (a line) is fitted along the other. One with no
@@ -133,7 +136,7 @@ export function computeFitView<TData, TLayer extends string, TPose>(
   }
   if (fit === 'scene' || fit === 'live') {
     const rect = sceneLeafBounds(scene, descriptor, fit === 'live' ? 'shown' : 'document', opts.layers);
-    if (rect === null) return FALLBACK_FIT_VIEW;
+    if (rect === null) return fallbackFitView();
     return fitRectInto(rect, dims, padding);
   }
   // { kind: 'world', rect }

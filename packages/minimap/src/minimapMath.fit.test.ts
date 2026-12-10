@@ -21,3 +21,14 @@ describe('computeFitView — a boolean group', () => {
     expect(view.x + 100 / view.scale.x).toBeCloseTo(995, 6);
   });
 });
+
+describe('computeFitView — an empty scene', () => {
+  it('hands each caller a view of its own to adjust', () => {
+    const scene = createScene<Record<string, unknown>, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const descriptor = RECT_POSE_DESCRIPTOR as PoseDescriptor<RectPose>;
+    const first = computeFitView(scene, { width: 200, height: 200 }, 'scene', descriptor);
+    first.x = 100;
+    first.scale.x = 3;
+    expect(computeFitView(scene, { width: 200, height: 200 }, 'scene', descriptor)).toEqual({ x: 0, y: 0, scale: { x: 1, y: 1 } });
+  });
+});
