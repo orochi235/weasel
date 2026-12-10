@@ -84,7 +84,9 @@ export function resolveAutoConfig<TC>(
     try {
       // Read `out` only after the resolver has run: it forces its own
       // dependencies, and each of those replaced `out`.
-      const computed = resolve?.(demand(() => out, { resolvers, need, resolving: inFlight, self: path }));
+      const computed = resolve?.(
+        demand(() => out, { resolvers, need, resolving: inFlight, self: path }),
+      );
       const value = prefAutoValue(leaf, computed);
       if (value !== undefined) out = withConfigValueAt(out, path, value);
     } finally {
