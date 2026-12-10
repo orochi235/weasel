@@ -75,7 +75,7 @@ export interface TdReflection {
   name: string;
   variant?: string;
   kind: number;
-  flags?: { isOptional?: boolean; isReadonly?: boolean; isRest?: boolean };
+  flags?: { isOptional?: boolean; isReadonly?: boolean; isRest?: boolean; isAbstract?: boolean };
   comment?: TdComment;
   sources?: { fileName: string }[];
   children?: TdReflection[];
