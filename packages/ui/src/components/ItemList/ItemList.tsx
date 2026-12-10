@@ -17,6 +17,7 @@ import { untabControls } from '../../rowControls';
 import { DragGhost } from '../DragGhost';
 import type { HoldProps } from '../Disabled';
 import { useControlHold, type ControlHold } from '../Disabled/controlHold';
+import { describedBy } from '../Disabled/HoldReason';
 import { useRowInput } from './useRowInput';
 import { useListCuts, type ItemListCutProps } from './listCuts';
 import s from './ItemList.module.css';
@@ -175,7 +176,7 @@ export const ItemList = forwardRef(function ItemList(
         {...containerProps}
         role="group"
         aria-disabled={hold.focus['aria-disabled']}
-        aria-describedby={hold.focus['aria-describedby']}
+        aria-describedby={describedBy(containerProps?.['aria-describedby'], hold.focus['aria-describedby'])}
         data-held={hold.held}
       >
         <div className={s.empty}>{empty ?? '—'}</div>
@@ -226,7 +227,7 @@ export const ItemList = forwardRef(function ItemList(
             onFocus={interactive ? input.onFocus(row) : row.rowProps?.onFocus}
             data-drop={dropSide(dropIndex, i, rows.length)}
             data-dragging={row.dragging ? 'true' : undefined}
-            {...(interactive ? rowHold(hold) : {})}
+            {...(interactive ? rowHold(hold, row.rowProps?.['aria-describedby']) : {})}
           >
             {mode === 'grid'
               ? <GridCells row={row} tabIndex={tabIndex} trailing={trailingColumn} cellRef={input.targetRef(row.id)} />
@@ -280,9 +281,10 @@ function heldRowProps(row: ItemListRow, hold: ControlHold): ItemListRow['rowProp
   return rest;
 }
 
-/** What each row carries of the list's hold: `aria-disabled` and the reason, which a row takes and an option too. */
-function rowHold(hold: ControlHold) {
-  return { 'aria-disabled': hold.focus['aria-disabled'], 'aria-describedby': hold.focus['aria-describedby'] };
+/** What each row carries of the list's hold: `aria-disabled` and the reason, which a row takes and an option too, the
+ *  reason beside the description the row's own props give it. */
+function rowHold(hold: ControlHold, describes?: string) {
+  return { 'aria-disabled': hold.focus['aria-disabled'], 'aria-describedby': describedBy(describes, hold.focus['aria-describedby']) };
 }
 
 /** The dragged rows as the ghost draws them: leading and label, no controls. */
