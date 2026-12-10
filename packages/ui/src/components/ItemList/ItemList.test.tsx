@@ -63,6 +63,13 @@ describe('ItemList', () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
+  it('stays a listbox when a row\'s trailing controls render nothing', () => {
+    const showControls = false;
+    render(<ItemList selectionMode="single" rows={[{ id: 'a', label: 'One', trailing: showControls && <button type="button">Hide</button> }]} />);
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    expect(screen.queryByRole('gridcell')).toBeNull();
+  });
+
   it('adds the classes containerProps and rowProps give to its own', () => {
     const rows = [{ id: 'a', label: 'Plain' }, { id: 'b', label: 'Hooked', rowProps: { className: 'row-hook' } }];
     const { container } = render(<ItemList rows={rows} containerProps={{ className: 'list-hook' }} />);

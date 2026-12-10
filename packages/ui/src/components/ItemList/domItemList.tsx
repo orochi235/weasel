@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import { measureRowList, type HeadlessComponent, type RowListFace, type RowListLayout } from '@weasel-js/ui-logic';
 import { nodeText } from '../../nodeText';
 import type { DomTarget } from '../../createDomMeasureEnv';
-import { ItemList, type ItemListProps, type ItemListRow } from './ItemList';
+import { isDrawn, ItemList, type ItemListProps, type ItemListRow } from './ItemList';
 
 /** An {@link ItemList} as the shared measure reads it. */
 export interface DomItemListState {
@@ -19,9 +19,9 @@ export interface DomItemListState {
  *  content. Once any row has trailing content every row gets a trailing cell, an empty one 0 wide, as `ItemList`
  *  draws its grid. */
 export function itemListFaceOf(state: DomItemListState): RowListFace {
-  const trailingColumn = state.props.rows.some((r) => r.trailing != null);
+  const trailingColumn = state.props.rows.some((r) => isDrawn(r.trailing));
   const width = (r: ItemListRow, slot: 'leading' | 'trailing') =>
-    (r[slot] == null ? (slot === 'trailing' && trailingColumn ? 0 : undefined) : state.slotWidth?.(r, slot) ?? 0);
+    (!isDrawn(r[slot]) ? (slot === 'trailing' && trailingColumn ? 0 : undefined) : state.slotWidth?.(r, slot) ?? 0);
   return {
     rows: state.props.rows.map((r) => ({
       id: r.id, label: state.labelText?.(r) ?? nodeText(r.label), leadingWidth: width(r, 'leading'), trailingWidth: width(r, 'trailing'),

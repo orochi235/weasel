@@ -131,7 +131,7 @@ export const ItemList = forwardRef(function ItemList(
   }: ItemListProps,
   ref: Ref<HTMLDivElement>,
 ) {
-  const hasTrailing = rows.some((r) => r.trailing != null);
+  const hasTrailing = rows.some((r) => isDrawn(r.trailing));
   const activatable = onAction !== undefined || onCutsChange !== undefined;
   const mode = listMode({ selectionMode, activatable, controls: hasTrailing });
   const interactive = mode !== 'list';
@@ -184,7 +184,7 @@ export const ItemList = forwardRef(function ItemList(
     ));
   }
 
-  const trailingColumn = mode === 'grid' && rows.some((row) => row.trailing != null);
+  const trailingColumn = mode === 'grid' && hasTrailing;
   const roles = LIST_ROLES[mode];
   return hold.wrap(hold.scope(
     <div
@@ -239,6 +239,11 @@ export const ItemList = forwardRef(function ItemList(
     </div>,
   ));
 });
+
+/** Whether React draws anything for `node`: not for `null`, `undefined`, or a boolean, as `cond && <Button />` gives. */
+export function isDrawn(node: ReactNode): boolean {
+  return node != null && typeof node !== 'boolean';
+}
 
 /** A row's leading decoration and label. */
 function RowContent({ row }: { row: ItemListRow }) {
