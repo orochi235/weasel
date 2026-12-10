@@ -4,7 +4,7 @@
  * lottie-web's does. Every segment is a cubic, so two outlines of one vertex count interpolate.
  */
 import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
-import { readProp, readScalar, readVector, valueAt, type Ease, type Prop } from './keys';
+import { keyRowsOf, readProp, readScalar, readVector, valueAt, type Ease, type Prop } from './keys';
 import type { ReadCtx } from './context';
 import type { RawProp, RawShape } from './json';
 
@@ -135,9 +135,7 @@ function builtOutline(item: RawShape, names: Record<string, number[]>, ctx: Read
   }
   const reverse = item.d === 3;
   const polygon = item.sy === 2;
-  const at = (t: number | null): Record<string, number[]> =>
-    Object.fromEntries(Object.entries(props).map(([n, p]) => [n, t === null ? p.rest : valueAt(p, t)]));
-  const rest = builtD(item.ty, at(null), reverse, polygon);
+  const rest = builtD(item.ty, Object.fromEntries(Object.entries(props).map(([n, p]) => [n, p.rest])), reverse, polygon);
   const moving = Object.values(props).filter((p) => p.keys);
   if (moving.length === 0) return { rest };
   const timing = (p: Prop<number[]>) => p.keys!.map((k) => [k.t, k.ease]);
@@ -146,10 +144,10 @@ function builtOutline(item: RawShape, names: Record<string, number[]>, ctx: Read
   if (together && Object.entries(props).some(([n, p]) => p.keys && n !== 'p' && n !== 's')) {
     ctx.warn(`${what} is keyed as whole outlines, whose vertices move in straight lines between keys where its own corners or points turn`);
   }
-  const times = [...new Set(moving.flatMap((p) => p.keys!.map((k) => k.t)))].sort((a, b) => a - b);
-  const keys = times.map((t, n) => ({
-    t, value: builtD(item.ty, at(t), reverse, polygon),
-    ease: together ? moving[0].keys![n].ease[0] : undefined,
+  const entries = Object.entries(props);
+  const keys = keyRowsOf(entries.map(([, p]) => p.keys ?? [])).map(({ t, at }) => ({
+    t, value: builtD(item.ty, Object.fromEntries(entries.map(([n, p], k) => [n, at[k]?.value ?? valueAt(p, t)])), reverse, polygon),
+    ease: together ? at.find((k) => k !== null)!.ease[0] : undefined,
   }));
   return { rest, keys };
 }

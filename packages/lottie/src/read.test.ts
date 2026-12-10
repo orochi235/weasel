@@ -125,6 +125,18 @@ describe('readLottie', () => {
     expect(trimmed(2)).not.toMatch(/trims each of its shapes on its own/);
   });
 
+  it('keeps a jump in a built shape\'s keys, each key eased by the key before it', () => {
+    const ease = (x1: number, x2: number) => ({ o: { x: [x1], y: [0] }, i: { x: [x2], y: [1] } });
+    const size = { a: 1, k: [
+      { t: 0, s: [10, 10], ...ease(0.5, 0.5) }, { t: 10, s: [20, 20], h: 1 }, { t: 10, s: [40, 40], ...ease(0.25, 0.75) }, { t: 20, s: [60, 60] },
+    ] };
+    const read = readLottie(anim([shapeLayer({ shapes: [{ ty: 'rc', p: still([50, 50]), s: size, r: still(0) }, shapeLayer({}).shapes[1]] })]));
+    const keys = trackFor(read.clip, 'l/fl1.d')!.keys;
+    expect(keys.map((k) => k.t)).toEqual([0, (10 / 30) * 1000, (10 / 30) * 1000, (20 / 30) * 1000]);
+    expect(keys[1].value).not.toEqual(keys[2].value);
+    expect(keys.map((k) => k.easing)).toEqual([undefined, { bezier: [0.5, 0, 0.5, 1] }, { steps: 1 }, { bezier: [0.25, 0, 0.75, 1] }]);
+  });
+
   it('moves the scene: a trim edge, a fill color and a rotation', () => {
     const played = playLottie(shapes);
     played.at(750);

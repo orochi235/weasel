@@ -12,7 +12,7 @@ import { lerpPathData, shapePath } from '@weasel-js/svg/internal';
 import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
 import { mintId, type ReadCtx } from './context';
 import { outlineOf, type Outline } from './geometry';
-import { mapProp, readScalar, trackOf, valueAt, type Prop } from './keys';
+import { keyRowsOf, mapProp, readScalar, trackOf, valueAt, type Prop } from './keys';
 import type { RawProp, RawShape, RawTransform } from './json';
 import { readStyle, type Style } from './styles';
 import { chainOf } from './transform';
@@ -56,7 +56,6 @@ function joined(reached: readonly Reached[], ctx: ReadCtx, what: string): Outlin
   const timing = (o: Outline) => o.keys!.map((k) => [k.t, k.ease]);
   const together = moving.every((r) => deepEqual(timing(r.outline), timing(moving[0].outline)));
   if (!together) ctx.warn(`${what} joins shapes that move on keys of their own; its outline is keyed wherever any of them is, straight between`);
-  const times = [...new Set(moving.flatMap((r) => r.outline.keys!.map((k) => k.t)))].sort((a, b) => a - b);
   const at = (o: Outline, t: number): string => {
     if (!o.keys) return o.rest;
     const track: SampledTrack<string> = { kind: 'sampled', keys: o.keys.map((k) => ({ t: k.t, value: k.value, ...(k.ease !== undefined ? { easing: k.ease } : {}) })), interpolate: lerpPathData };
@@ -64,7 +63,9 @@ function joined(reached: readonly Reached[], ctx: ReadCtx, what: string): Outlin
   };
   return {
     rest,
-    keys: times.map((t, n) => ({ t, value: reached.map((r) => at(r.outline, t)).join(' '), ease: together ? moving[0].outline.keys![n].ease : undefined })),
+    keys: keyRowsOf(reached.map((r) => r.outline.keys ?? [])).map(({ t, at: here }) => ({
+      t, value: reached.map((r, k) => here[k]?.value ?? at(r.outline, t)).join(' '), ease: together ? here.find((k) => k !== null)!.ease : undefined,
+    })),
   };
 }
 
