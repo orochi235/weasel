@@ -1,12 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { install3dWatch, watch3d } from './watch3d';
 
-function announce(trialId: string): void {
+function trialHost(trialId: string): HTMLElement {
   const host = document.createElement('div');
   host.setAttribute('data-trial-id', trialId);
+  document.body.append(host);
+  return host;
+}
+
+function announce(host: Element): void {
   const canvas = document.createElement('canvas');
   host.append(canvas);
-  document.body.append(host);
   const hook = (globalThis as { __THREE_DEVTOOLS__?: EventTarget }).__THREE_DEVTOOLS__;
   hook?.dispatchEvent(new CustomEvent('observe', { detail: { domElement: canvas } }));
 }
@@ -20,13 +24,14 @@ describe('watch3d', () => {
   it('a second call of an unsubscribe leaves a later subscription in place', () => {
     vi.useFakeTimers();
     install3dWatch();
+    const host = trialHost('t1');
     const first = vi.fn();
-    const stop = watch3d('t1', first);
+    const stop = watch3d(host, first);
     stop();
     const later = vi.fn();
-    watch3d('t1', later);
+    watch3d(host, later);
     stop();
-    announce('t1');
+    announce(host);
     vi.runAllTimers();
     expect(first).not.toHaveBeenCalled();
     expect(later).toHaveBeenCalledWith('a three.js renderer');
@@ -36,14 +41,15 @@ describe('watch3d', () => {
     vi.useFakeTimers();
     install3dWatch();
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const host = trialHost('t2');
     const late = vi.fn();
     const after = vi.fn();
-    watch3d('t2', () => {
-      watch3d('t2', late);
+    watch3d(host, () => {
+      watch3d(host, late);
       throw new Error('boom');
     });
-    watch3d('t2', after);
-    announce('t2');
+    watch3d(host, after);
+    announce(host);
     vi.runAllTimers();
     expect(after).toHaveBeenCalledOnce();
     expect(late).not.toHaveBeenCalled();
@@ -54,7 +60,9 @@ describe('watch3d', () => {
     vi.useFakeTimers();
     install3dWatch();
     const found = vi.fn();
-    watch3d('t3', found);
+    const trial = document.createElement('div');
+    trial.setAttribute('data-trial-id', 't3');
+    watch3d(trial, found);
     const outside = document.createElement('div');
     const canvas = document.createElement('canvas');
     outside.append(canvas);
@@ -62,11 +70,23 @@ describe('watch3d', () => {
     const hook = (globalThis as { __THREE_DEVTOOLS__?: EventTarget }).__THREE_DEVTOOLS__;
     hook?.dispatchEvent(new CustomEvent('observe', { detail: { domElement: canvas } }));
     vi.advanceTimersByTime(20);
-    const trial = document.createElement('div');
-    trial.setAttribute('data-trial-id', 't3');
     document.body.append(trial);
     trial.append(outside);
     vi.runAllTimers();
     expect(found).toHaveBeenCalledWith('a three.js renderer');
+  });
+
+  it('reports a renderer only to the trial it draws in, where two labs hold trials with one id', () => {
+    vi.useFakeTimers();
+    install3dWatch();
+    const drawn = vi.fn();
+    const other = vi.fn();
+    const host = trialHost('twin');
+    watch3d(host, drawn);
+    watch3d(trialHost('twin'), other);
+    announce(host);
+    vi.runAllTimers();
+    expect(drawn).toHaveBeenCalledOnce();
+    expect(other).not.toHaveBeenCalled();
   });
 });

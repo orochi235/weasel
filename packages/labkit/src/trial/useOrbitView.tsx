@@ -1,5 +1,13 @@
 import { isDev } from '@weasel-js/react';
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from 'react';
 import type { Instrument } from '../instrument/types';
 import { type TrialOrbit, TrialOrbitContext } from './useTrialOrbit';
 import { install3dWatch, watch3d } from './watch3d';
@@ -51,12 +59,13 @@ function warnOfNoCamera(instrument: Instrument, how: string): void {
 export function TrialOrbitProvider({
   orbit,
   instrument,
-  trialId,
+  root,
   children,
 }: {
   orbit: TrialOrbit | null;
   instrument: Instrument;
-  trialId: string;
+  /** The trial's own element, which the watch hears of renderers inside. */
+  root: RefObject<HTMLElement | null>;
   children: ReactNode;
 }) {
   const undeclared = instrument.orbit === undefined && isDev();
@@ -80,10 +89,10 @@ export function TrialOrbitProvider({
     setHolders((n) => n + 1);
     return () => setHolders((n) => n - 1);
   }, [undeclared, instrument]);
-  useEffect(
-    () => (undeclared ? watch3d(trialId, declare) : undefined),
-    [undeclared, trialId, declare],
-  );
+  useEffect(() => {
+    const el = root.current;
+    return undeclared && el ? watch3d(el, declare) : undefined;
+  }, [undeclared, root, declare]);
   const missing = holders > 0 ? 'useOrbitView' : found;
   return (
     <TrialOrbitContext.Provider value={orbit}>

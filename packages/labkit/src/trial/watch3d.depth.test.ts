@@ -79,12 +79,13 @@ describe('watch3d, for a canvas that joins its trial late', () => {
   it('reports WebGL depth testing turned on again once the canvas is in the trial', () => {
     vi.useFakeTimers();
     const found = vi.fn();
-    watch3d('gl', found);
+    const host = trialHost('gl');
+    watch3d(host, found);
     const canvas = document.createElement('canvas');
     const gl = new FakeGl(canvas);
     gl.enable(DEPTH_TEST);
     vi.advanceTimersByTime(5000);
-    trialHost('gl').append(canvas);
+    host.append(canvas);
     gl.enable(DEPTH_TEST);
     vi.runAllTimers();
     expect(found).toHaveBeenCalledOnce();
@@ -97,14 +98,15 @@ describe('watch3d, for a canvas that joins its trial late', () => {
   it('reports a WebGPU canvas drawn again once it is in the trial', () => {
     vi.useFakeTimers();
     const found = vi.fn();
-    watch3d('gpu', found);
+    const host = trialHost('gpu');
+    watch3d(host, found);
     const canvas = document.createElement('canvas');
     const context = new FakeGpuContext(canvas);
     const device = new FakeGpuDevice();
     const pipeline = device.createRenderPipeline(DEPTH);
     drawFrame(device, context, pipeline);
     vi.advanceTimersByTime(5000);
-    trialHost('gpu').append(canvas);
+    host.append(canvas);
     drawFrame(device, context, pipeline);
     vi.runAllTimers();
     expect(found).toHaveBeenCalledWith('WebGPU with depth testing');
@@ -116,12 +118,13 @@ describe('watch3d, for WebGPU canvases sharing a device', () => {
     vi.useFakeTimers();
     const solid = vi.fn();
     const flat = vi.fn();
-    watch3d('solid', solid);
-    watch3d('flat', flat);
+    const hosts = { solid: trialHost('solid'), flat: trialHost('flat') };
+    watch3d(hosts.solid, solid);
+    watch3d(hosts.flat, flat);
     const device = new FakeGpuDevice();
-    const contexts = ['solid', 'flat'].map((id) => {
+    const contexts = [hosts.solid, hosts.flat].map((host) => {
       const canvas = document.createElement('canvas');
-      trialHost(id).append(canvas);
+      host.append(canvas);
       const context = new FakeGpuContext(canvas);
       context.configure({ device });
       return context;
@@ -136,9 +139,10 @@ describe('watch3d, for WebGPU canvases sharing a device', () => {
   it("leaves a canvas reconfigured onto another device out of its former device's depth", () => {
     vi.useFakeTimers();
     const found = vi.fn();
-    watch3d('moved', found);
+    const host = trialHost('moved');
+    watch3d(host, found);
     const canvas = document.createElement('canvas');
-    trialHost('moved').append(canvas);
+    host.append(canvas);
     const context = new FakeGpuContext(canvas);
     const before = new FakeGpuDevice();
     const now = new FakeGpuDevice();
@@ -153,9 +157,10 @@ describe('watch3d, for WebGPU canvases sharing a device', () => {
 
   it('counts an async depth-tested pipeline once it builds, and never one that fails', async () => {
     const found = vi.fn();
-    watch3d('async', found);
+    const host = trialHost('async');
+    watch3d(host, found);
     const canvas = document.createElement('canvas');
-    trialHost('async').append(canvas);
+    host.append(canvas);
     const context = new FakeGpuContext(canvas);
     const device = new FakeGpuDevice();
     const failed = device.createRenderPipelineAsync({ ...DEPTH, fails: true });

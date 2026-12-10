@@ -56,7 +56,7 @@ export function TrialContexts({
   const wheelSlot = useRef<CameraWheelSlot['current']>(null);
   return (
     <TrialIdProvider trialId={trialId} writes={writes}>
-      <TrialOrbitProvider orbit={orbit} instrument={instrument} trialId={trialId}>
+      <TrialOrbitProvider orbit={orbit} instrument={instrument} root={root}>
         <TrialClockContext.Provider value={clock}>
           <TrialRootContext.Provider value={root}>
             <AnnotationsContext.Provider value={annotations}>

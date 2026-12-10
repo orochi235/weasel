@@ -4,7 +4,8 @@ import { after, createKeyedEmitter, getOwn, setOwn } from '@weasel-js/registry';
 type Hook = EventTarget;
 type Global = { __THREE_DEVTOOLS__?: Hook; [ctor: string]: unknown };
 
-const byTrial = createKeyedEmitter<string, [how: string]>();
+/** Keyed by a trial's own element: two labs can hold trials with one id. */
+const byTrial = createKeyedEmitter<Element, [how: string]>();
 
 /** How long a renderer's canvas has to join a trial, for one created by three and appended after the
  *  constructor returns, or built into a host that joins the trial later. */
@@ -17,11 +18,9 @@ function findTrial(
   attempt = 0,
   done?: (found: boolean) => void,
 ): void {
-  const id = canvas.isConnected
-    ? canvas.closest('[data-trial-id]')?.getAttribute('data-trial-id')
-    : null;
-  if (id) {
-    byTrial.emit(id, how);
+  const trial = canvas.isConnected ? canvas.closest('[data-trial-id]') : null;
+  if (trial) {
+    byTrial.emit(trial, how);
     done?.(true);
     return;
   }
@@ -257,7 +256,7 @@ export function install3dWatch(): void {
 }
 
 /** Calls `found` with how, whenever a three.js renderer or a depth-tested WebGL or WebGPU canvas draws
- *  into trial `trialId`'s DOM. */
-export function watch3d(trialId: string, found: (how: string) => void): () => void {
-  return byTrial.subscribe(trialId, found);
+ *  into the DOM of the trial whose element is `trial`, and no trial inside it. */
+export function watch3d(trial: Element, found: (how: string) => void): () => void {
+  return byTrial.subscribe(trial, found);
 }
