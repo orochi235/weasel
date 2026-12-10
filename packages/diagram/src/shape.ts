@@ -119,11 +119,12 @@ const diagramEntries = entryMemo<NodeShapeEntry<unknown, unknown>>();
  */
 export function registerDiagramShape<TPose>(opts: DiagramShapeOptions<TPose> = {}): () => void {
   const entry = diagramEntries([opts.id, opts.read, opts.poseDescriptor, opts.frame], () => diagramShape(opts as DiagramShapeOptions<unknown>));
-  const unregister = registerNodeShape(entry, { priority: 'high' });
+  const unregister = registerNodeShape(entry.value, { priority: 'high' });
   // A node already drawn by an outline's name was painted and picked by what the name resolved to then.
   const unwatch = onOutlinesChange(refreshNodeShapes);
   return () => {
     unwatch();
     unregister();
+    entry.release();
   };
 }
