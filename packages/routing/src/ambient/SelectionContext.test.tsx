@@ -254,6 +254,27 @@ describe('usePublishSelection — unmount', () => {
     expect(seen).toEqual(['y']);
   });
 
+  it('keeps a selection another component republished by hand when the canvas that first published it goes away', () => {
+    let seen: readonly NodeId[] = [];
+    let republish: () => void = () => {};
+    function Imperative(): ReactNode {
+      const { publishSelection } = useSelectionContext()!;
+      republish = () => publishSelection([asNodeId('x')]);
+      return null;
+    }
+    const tree = (canvas: boolean) => (
+      <SelectionContextProvider>
+        {canvas ? <Publisher ids={[asNodeId('x')]} /> : null}
+        <Imperative />
+        <Reader onRead={(ids) => { seen = ids; }} />
+      </SelectionContextProvider>
+    );
+    const { rerender } = render(tree(true));
+    act(() => republish());
+    rerender(tree(false));
+    expect(seen).toEqual(['x']);
+  });
+
   it('keeps a selection published in the commit that removes the canvas that held the slot before', () => {
     let seen: readonly NodeId[] = [];
     let hideFirst: () => void = () => {};
