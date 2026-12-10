@@ -1,4 +1,6 @@
-import { arcShape, ellipseShape, lineShape, type ArcTrackShape, type EllipseTrackShape, type TrackShape } from '@weasel-js/geom';
+import {
+  arcShape, ellipseShape, lineShape, trackSlice, type ArcTrackShape, type EllipseTrackShape, type TrackRun, type TrackShape,
+} from '@weasel-js/geom';
 
 const flip = (direction: 'cw' | 'ccw' | undefined): 'cw' | 'ccw' => (direction === 'ccw' ? 'cw' : 'ccw');
 const negate = (v: { x: number; y: number }) => ({ x: -v.x, y: -v.y });
@@ -29,4 +31,30 @@ export function reversedShape(shape: TrackShape): TrackShape {
       return { f: 1 - f, distance };
     },
   };
+}
+
+/**
+ * The scrubber's shape over the stretch `lo..hi` px along `run`, running in reading order. A stretch on the run, or with
+ * at least `min` of it on the run, follows the run's part of it; one past an end, or with less than `min` on it, is a line
+ * along the tangent of the end it lies past most, where the row's parts past that end are laid.
+ */
+export function scrubShapeFor(run: TrackRun, lo: number, hi: number, min: number): TrackShape {
+  const { length } = run;
+  if (length <= 0) {
+    const f = run.toShape(0.5);
+    return trackSlice(run.shape, f, f);
+  }
+  const onLo = Math.min(length, Math.max(0, lo));
+  const onHi = Math.min(length, Math.max(0, hi));
+  if (onHi - onLo >= Math.min(min, hi - lo)) {
+    const a = run.toShape(onLo / length);
+    const b = run.toShape(onHi / length);
+    return a <= b ? trackSlice(run.shape, a, b) : reversedShape(trackSlice(run.shape, b, a));
+  }
+  const before = Math.max(0, Math.min(hi, 0) - lo);
+  const after = Math.max(0, hi - Math.max(lo, length));
+  const base = after > before ? length : 0;
+  const { point, tangent } = run.at(base / length);
+  const along = (d: number) => ({ x: point.x + (d - base) * tangent.x, y: point.y + (d - base) * tangent.y });
+  return lineShape(along(lo), along(hi));
 }
