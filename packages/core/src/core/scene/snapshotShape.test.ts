@@ -32,3 +32,28 @@ describe('assertSnapshotShape on layers', () => {
     for (const layer of accepted) expect(() => assertSnapshotShape(withLayer(layer))).not.toThrow();
   });
 });
+
+describe('assertSnapshotShape on nodes', () => {
+  const node = { id: 'n', kind: 'mark', layer: 'a', pose: { x: 0, y: 0, width: 1, height: 1 }, data: {} };
+  const withNode = (n: Record<string, unknown>) => ({ version: 3, systemLayers: [{ id: 'a' }], nodes: [n] });
+
+  it('refuses a hole in the layer or node list, naming its place', () => {
+    const layers: unknown[] = [{ id: 'a' }, { id: 'b' }];
+    delete layers[0];
+    expect(() => assertSnapshotShape({ version: 3, systemLayers: layers, nodes: [] })).toThrow(/layer 0 has no string `id`/);
+    const nodes: unknown[] = [node, { ...node, id: 'm' }];
+    delete nodes[1];
+    expect(() => assertSnapshotShape({ version: 3, systemLayers: [{ id: 'a' }], nodes })).toThrow(/node 1 is not an object/);
+  });
+
+  it('refuses a page run whose pasteboard is not a boolean', () => {
+    expect(() => assertSnapshotShape(withNode({ ...node, kind: 'group', pageRun: { pasteboard: 'true' } })))
+      .toThrow(/node "n" has a `pageRun` that has a `pasteboard` that is not a boolean/);
+    expect(() => assertSnapshotShape(withNode({ ...node, kind: 'group', pageRun: { pasteboard: true } }))).not.toThrow();
+  });
+
+  it('accepts a level of detail whose rung starts at an infinite size', () => {
+    const lod = (fromPx: number) => withNode({ ...node, lod: [{ as: 'box', fromPx: 0 }, { as: 'full', fromPx }] });
+    expect(() => assertSnapshotShape(lod(Infinity))).not.toThrow();
+  });
+});

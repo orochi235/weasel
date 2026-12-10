@@ -20,7 +20,7 @@ export interface TreeEditsEnv<TData, TLayer extends string, TPose> {
   generateId(): NodeId;
   store: Pick<
     ReturnType<typeof createNodeStore<TData, TLayer, TPose>>,
-    'requireNode' | 'siblingsOf' | 'descendants' | 'removalClosure' | 'stageNodeFunctions' | 'noteLiveRemove'
+    'requireNode' | 'siblingsOf' | 'descendants' | 'removalClosure' | 'stageNodeFunctions' | 'noteLiveRemove' | 'dependents'
   >;
   locks: Pick<LockGuard<TLayer>, 'refuse' | 'refuseLayer' | 'lifted'>;
   layers: Pick<ReturnType<typeof createLayerStack<TLayer>>, 'requireLayerIndex' | 'assertSubtreeLayer'>;
@@ -98,11 +98,15 @@ export function createTreeEdits<TData, TLayer extends string, TPose>(
     const payload: {
       id: NodeId; kind: 'mark' | 'group'; layer: TLayer; pose: TPose; data: TData;
       parent: NodeId | null; index: number; dependsOn?: AddNodeSpec<TData, TLayer, TPose>['dependsOn'];
+      dependedBy?: readonly NodeId[];
     } = {
       id, kind: spec.kind, layer: spec.layer, pose: spec.pose, data: spec.data,
       parent, index: slotIndex(spec.index ?? Infinity, siblingsOf(parent).length),
     };
     if (spec.dependsOn !== undefined) payload.dependsOn = spec.dependsOn;
+    // The nodes already naming `id` ahead of it, so undo can tell them from a dependent an untracked edit gave it.
+    const ahead = [...env.store.dependents.dependentsOf(id)];
+    if (ahead.length > 0) payload.dependedBy = ahead;
     // Assigned rather than spread into the literal: a spread after named fields is V8's slow clone.
     return Object.assign(payload, statedFields(spec), fnKeysOf(fnFields, spec as unknown as FnBearingNode, 'opKey'));
   }

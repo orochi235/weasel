@@ -10,6 +10,9 @@ export interface Motion {
   at(t: number): number[];
   /** Its velocity `t` ms into its run, in axis units per second. */
   velocity(t: number): number[];
+  /** Whether it is at rest at `ms`. One cut short at the longest a run is sampled for is still
+   *  moving there, and carries on on the main thread. */
+  readonly rests: boolean;
 }
 
 const clamp = (t: number, ms: number): number => clampTo(t, 0, ms);
@@ -31,6 +34,7 @@ export function tweenMotion(o: {
   return {
     ms,
     at,
+    rests: true,
     velocity(t) {
       // The easing is any function, so its slope is read off it.
       const h = Math.min(1, ms / 2);
@@ -44,8 +48,8 @@ export function tweenMotion(o: {
   };
 }
 
-/** How long a run is allowed before it is called at rest regardless: a spring so lightly
- *  damped it rings for minutes is sampled for this long and then lands. */
+/** The longest a run is sampled for: a spring so lightly damped it rings for minutes, or a long
+ *  coast, is handed to the compositor for this long and then carries on on the main thread. */
 const LONGEST_MS = 60_000;
 const STEP_MS = 1000 / 120;
 
@@ -53,7 +57,8 @@ const STEP_MS = 1000 / 120;
  * A spring toward `to`, or with `to` null a coast, from `start` at `velocity`: the motion the
  * animator's own physics voice runs, solved by blits without a mix. It ends where the animator's
  * would, as the voice lands, on the first `STEP_MS` past each bound blits gives: a spring once
- * within `threshold` of `to` and slower than it, a coast once slower than it.
+ * within `threshold` of `to` and slower than it, a coast once slower than it. Past `LONGEST_MS`
+ * it ends there, not at rest.
  */
 export function physicsMotion(o: {
   start: readonly number[];
@@ -73,9 +78,14 @@ export function physicsMotion(o: {
   const x = new Float64Array(run.axes);
   const v = new Float64Array(run.axes);
   let ms = 0;
-  while (!run.at(ms, x, v) && ms < LONGEST_MS) ms = Math.min(LONGEST_MS, ms + Math.max(STEP_MS, run.landsIn(ms)));
+  let rests = run.at(ms, x, v);
+  while (!rests && ms < LONGEST_MS) {
+    ms = Math.min(LONGEST_MS, ms + Math.max(STEP_MS, run.landsIn(ms)));
+    rests = run.at(ms, x, v);
+  }
   return {
     ms,
+    rests,
     at: (t) => { run.at(clamp(t, ms), x, v); return Array.from(x); },
     velocity: (t) => { run.at(clamp(t, ms), x, v); return Array.from(v); },
   };

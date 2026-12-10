@@ -49,6 +49,21 @@ describe('physics handed to the compositor', () => {
     expect(e.inlineX()).toBeCloseTo(e.target.committed().x, 2);
   });
 
+  it('a coast that outlasts its sampling carries on to where the main-thread decay stops', () => {
+    const { animator, step, timeline } = setup();
+    const e = element(timeline);
+    const p = plain();
+    let done = 0;
+    act(() => {
+      animator.decay({ target: e.target, velocity: { x: 500 }, onDone: () => { done += 1; }, compositor: 'auto' });
+      animator.decay({ target: p, velocity: { x: 500 }, compositor: 'off' });
+    });
+    step(0);
+    for (let i = 0; i < 200 && done === 0; i++) step(1000);
+    expect(done).toBe(1);
+    expect(e.target.committed().x).toBeCloseTo(p.committed().x, 0);
+  });
+
   it('a spring on an angle turns the short way round, as on the main thread', () => {
     const { animator, step, timeline } = setup();
     const angle: TargetAxes<number> = { count: 1, to: (r) => [r], from: (a) => a[0]!, angles: [0] };

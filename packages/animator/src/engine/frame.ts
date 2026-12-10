@@ -144,7 +144,7 @@ export function createFrame(host: FrameHost): Frame {
       } catch (error) {
         // Whatever threw unguarded, the next frame comes: a frame left framing asks for no other.
         framing = false;
-        if (table.awake) host.requestFrame();
+        if (table.awake || host.afterTicks.length > 0) host.requestFrame();
         throw error;
       }
       framing = false;
@@ -152,7 +152,8 @@ export function createFrame(host: FrameHost): Frame {
       host.afterShow?.();
       // After the tick batch, so each subscriber sees the latest color overrides and poses.
       host.subscribers.emit();
-      if (table.awake) {
+      // A callback queued for after the ticks by the ones this frame ran, or by its refold, asked for no frame.
+      if (table.awake || host.afterTicks.length > 0) {
         host.requestFrame();
         return;
       }

@@ -117,8 +117,9 @@ export type SpringCue = Pick<SpringStart, 'from' | 'to' | 'velocity' | 'stiffnes
 
 // A voice cued now reads voice time 0 at codec time `time`. Each patch starts its subject at `from`
 // and its velocity, and the codec releases it toward a `to` timed at 0. With `replaces`, it takes
-// over that tag's voices on its subject and adds their velocity to its own.
-export function cueSpring(mix: Mix<unknown, Out>, key: unknown, sp: SpringCue, replaces?: string): Handle<unknown> {
+// over that tag's voices on its subject and adds their velocity to its own. With `start`, it waits
+// until that codec time to start.
+export function cueSpring(mix: Mix<unknown, Out>, key: unknown, sp: SpringCue, replaces?: string, start?: number): Handle<unknown> {
   // With no target the spring force is zero whatever the stiffness: a spring of stiffness 0 coasts.
   const patch: Patch<unknown, Out, void> = springPatch<unknown, Out, number[]>('v', {
     from: sp.from, to: sp.from, velocity: sp.velocity,
@@ -127,7 +128,9 @@ export function cueSpring(mix: Mix<unknown, Out>, key: unknown, sp: SpringCue, r
       settle: sp.settle, settleBy: 'length' as const, settleOn: sp.to == null ? 'speed' as const : 'reach' as const,
     }),
   });
-  const handle = mix.cue({ patch, subjects: [key], ...tagged(sp.tag), ...(replaces !== undefined && { replaces }) });
+  const handle = mix.cue({
+    patch, subjects: [key], ...tagged(sp.tag), ...(replaces !== undefined && { replaces }), ...(start !== undefined && { start }),
+  });
   if (sp.to) handle.to(key, sp.to, 0);
   return handle;
 }
@@ -177,10 +180,11 @@ export function playAt(rewinds: Rewinds<Voice>, v: Voice, rate: number): void {
   else v.handle.rate = rate;
 }
 
-/** Cues spring voice `v` afresh as `next`, at the rate it played at unless given one. */
-export function recueSpring(rewinds: Rewinds<Voice>, v: Voice, next: SpringStart, rate = v.handle.rate): void {
+/** Cues spring voice `v` afresh as `next`, at the rate it played at unless given one, from codec
+ *  time `start` where given. */
+export function recueSpring(rewinds: Rewinds<Voice>, v: Voice, next: SpringStart, rate = v.handle.rate, start?: number): void {
   v.handle.fade({ over: 0 });
-  const handle = cueSpring(v.slot.lane.mix, v.slot.key, next);
+  const handle = cueSpring(v.slot.lane.mix, v.slot.key, next, undefined, start);
   handle.rate = rate;
   v.handle = handle;
   v.spring = next;

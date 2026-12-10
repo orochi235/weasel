@@ -7,8 +7,9 @@ import { createAnimatorApi } from './animatorApi';
 import { createCodec, type Codec } from './codec';
 import type { ActiveAnimation, AnimationContext, AnimationSeed } from './context';
 import { createFrame, type AnimatorClock } from './frame';
-import { createHandoffs } from './handoff/handoffs';
+import { createHandoffs, type Handoffs } from './handoff/handoffs';
 import { createTargetBook } from './offsets';
+import { createIds } from './ids';
 import { createTable, each, type Table } from './table';
 import { createEmitter } from '@weasel-js/registry';
 
@@ -60,7 +61,7 @@ export function createAnimatorCore(host: CoreHost): AnimatorCore {
   }, fail);
   const afterTicks: (() => void)[] = [];
   const subscribers = createEmitter();
-  let nextId = 1;
+  const ids = createIds();
   let atEnd = false;
   let ahead = 0;
   const pacing = createPacing(clock, host.wall ?? defaultWall, host.now, () => !frame.framing() && !table.awake && handoffs.any());
@@ -105,8 +106,8 @@ export function createAnimatorCore(host: CoreHost): AnimatorCore {
   const ctx: AnimationContext = {
     codec,
     targets,
-    nextId: () => nextId++,
-    issued: (id) => Number.isInteger(id) && id >= 1 && id < nextId,
+    nextId: ids.next,
+    issued: ids.issued,
     atEnd: () => atEnd,
     ahead: () => ahead,
     starting: (end, start, late = 0) => {
@@ -152,11 +153,11 @@ export function createAnimatorCore(host: CoreHost): AnimatorCore {
   return {
     api,
     // The animator's own frames only go forward, whichever way an outside clock last moved.
-    tick(t) { checkFrame(t, 1); frameOnto('tick', t); pacing.outside.on = false; pacing.framed(t); driveTo(table, clock, 1); frame.tick(t); },
+    tick(t) { checkFrame(t, 1); frameOnto('tick', t); pacing.outside.on = false; pacing.framed(t); driveTo(table, handoffs, clock, 1); frame.tick(t); },
     follow(t, rate, wall) {
       checkFrame(t, rate); frameOnto('follow', t); pacing.follow(rate, wall);
       const moved = clock.frameT == null ? 0 : t - clock.frameT;
-      driveTo(table, clock, moved < 0 || (moved === 0 && rate < 0) ? -1 : 1);
+      driveTo(table, handoffs, clock, moved < 0 || (moved === 0 && rate < 0) ? -1 : 1);
       frame.tick(t);
     },
     suspended: pacing.suspend,
@@ -211,8 +212,10 @@ function frameOrigin(clock: AnimatorClock, host: Pick<CoreHost, 'now' | 'nowFoll
 }
 
 /** Turns the way frames drive the clock, giving every animation its new rate. */
-function driveTo(table: Pick<Table, 'turn'>, clock: AnimatorClock, drive: 1 | -1): void {
-  if (drive !== clock.drive) table.turn(() => { clock.drive = drive; });
+function driveTo(table: Pick<Table, 'turn'>, handoffs: Pick<Handoffs, 'turned'>, clock: AnimatorClock, drive: 1 | -1): void {
+  if (drive === clock.drive) return;
+  table.turn(() => { clock.drive = drive; });
+  handoffs.turned();
 }
 
 /** Refused before the frame starts: a NaN time is kept as the last frame's, and every frame
@@ -259,8 +262,11 @@ function createPacing(clock: AnimatorClock, wallNow: () => number, now: () => nu
     },
     /** A frame of the animator's own loop comes at `t`. */
     framed(t: number): void { toWall = wallNow() - t; },
-    /** The clock was seeded from idle. */
-    seeded(): void { if (outside.on) outside.wall = wallNow(); },
+    /** The clock was seeded from idle: from the host's `now` unless an outside clock drives it. */
+    seeded(): void {
+      if (outside.on) outside.wall = wallNow();
+      else toWall = wallNow() - clock.frameT!;
+    },
     /** The frame loop stops unseen. Runs on the compositor ask for no frames, so the clock has
      *  counted only to its last read. */
     suspend(): void {

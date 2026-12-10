@@ -1,0 +1,559 @@
+{
+ "area": "animator.engine.handoff",
+ "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "files": [
+  "packages/animator/src/engine/core.ts",
+  "packages/animator/src/engine/decay.ts",
+  "packages/animator/src/engine/frame.ts",
+  "packages/animator/src/engine/handoff/eligible.ts",
+  "packages/animator/src/engine/handoff/handoffs.ts",
+  "packages/animator/src/engine/handoff/motion.ts",
+  "packages/animator/src/engine/handoff/run.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.2499918,
+   "minutes": 3.5455833333333335,
+   "at": "2026-11-29T13:13:11.821Z",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.2279390000000001,
+   "minutes": 4.22985,
+   "at": "2026-11-29T13:17:25.874Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 1.2939994000000001,
+   "minutes": 4.4822999999999995,
+   "at": "2026-11-29T13:21:55.306Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 1.4755185999999998,
+   "minutes": 4.983983333333333,
+   "at": "2026-11-29T13:26:54.637Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 1.1021541999999998,
+   "minutes": 3.6112833333333336,
+   "at": "2026-11-29T13:30:31.521Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2188438,
+   "minutes": 0.10251666666666667,
+   "at": "2026-12-04T04:20:57.719Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.21853,
+   "minutes": 0.12126666666666666,
+   "at": "2026-12-04T13:55:08.897Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.137579,
+   "minutes": 0.12236666666666667,
+   "at": "2026-12-05T00:01:06.801Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "4be5d81b83a65064c415547a4b0bf3416d9990a8",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A compositor run stays one frame out of place after an outside clock reverses at the same speed",
+   "where": "packages/animator/src/engine/core.ts:136 (follow)",
+   "severity": "low",
+   "scenario": "a handed-off tween plays under `follow(t, 1, wall)` frames; the outside clock then turns and runs backward at the same speed (`follow(t - 16, -1, wall + 16)`). `pacing.follow` sets `outside.wall` to the new frame's wall first, then `driveTo` flips the drive, and `table.turn` → `rerate` → the run's `onRate` → `hs.place` places the browser animation at the clock it read *before* this frame advances `elapsed`, against this frame's wall. So the browser shows the run's clock as of the previous frame at the current wall time, one frame's `dt` off. After the frame, `handoffs.frame` sees no change: `pace` is `|timeScale|·|rate|`, so it is still 1 after the flip, and `elapsed` grew by `|dt|` at the predicted pace, so the drift check passes and nothing re-places the run. The run on the compositor stays `dt` (~16 ms) away from what the animator's clock says until something else re-places it. It should be placed after the frame's clock has advanced, or the turn should mark the handoffs stale.",
+   "fix": [
+    "packages/animator/src/engine/core.ts",
+    "packages/animator/src/engine/handoff/handoffs.ts"
+   ],
+   "size": "function",
+   "cause": "placing happens before the frame's clock advances, and the drift check can't see a sign flip",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "`ctx.afterFrame` called during a frame's after-ticks or its refold is stranded when nothing else is awake",
+   "where": "packages/animator/src/engine/core.ts:116 (ctx.afterFrame)",
+   "severity": "low",
+   "scenario": "`afterFrame` asks for a frame only when no frame is running, on the assumption that the running one will run `cb`. But `frame.tick` drains `afterTicks` with `splice(0)` before running the callbacks, and at the end asks for another frame only when `table.awake`. Suppose a quiet (deferred) spring's `setTarget`/`setVelocity` runs from inside an after-ticks callback, such as a supervisor `onFrame`, or from the refold. Its `waits.moved()` calls `ctx.afterFrame` (offsetPhysics.ts:43), which pushes the callback for the next frame and asks for none. If every remaining animation is idle or deferred, no frame comes, the landing check never runs, and the spring stays deferred to its old `landsIn` instead of being re-deferred for its new motion. The frame should ask for another frame whenever `afterTicks` is non-empty when it finishes.",
+   "fix": [
+    "packages/animator/src/engine/frame.ts"
+   ],
+   "size": "line",
+   "cause": "callbacks queued mid-frame rely on `table.awake` to get a frame",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A compositor coast or spring is capped at 60 s (LONGEST_MS) where the main-thread run keeps going, and with decay's defaults almost every coast reaches the cap",
+   "where": "packages/animator/src/engine/handoff/motion.ts:118 (physicsMotion)",
+   "severity": "medium",
+   "scenario": "`animator.decay({ target: elementTarget, velocity: 500, compositor: 'auto' })` with the default friction 0.95 and threshold 0.5 gives damping c = -ln 0.95 ≈ 0.0513/s, so the coast needs (1/c)·ln(500/0.5) ≈ 135 s to slow below the threshold. `physicsMotion` caps `ms` at `LONGEST_MS` (60 000), so the browser animation ends at 60 s while the element is still moving at about 500·0.95^60 ≈ 23 units/s. `endCommit` then commits `m.at(60000)`, about 450 units short of where the run would have stopped. The same call on the main thread (`compositor: 'off'`, or any refusal) has no such cap (`offsetPhysics`/blits contain no 60 s limit), so it coasts the full distance and stops smoothly. With the defaults, any starting speed above 0.5·e^(60c) ≈ 11 units/s hits the cap. A spring with low damping hits it too: its destination is committed, so letGo shows the destination, and the element jumps from `at(60000)` to `to`. The doc says the compositor run \"ends where the animator's would\", but it does not.",
+   "fix": [
+    "packages/animator/src/engine/handoff/motion.ts",
+    "packages/animator/src/engine/handoff/start.ts"
+   ],
+   "size": "function",
+   "cause": "compositor-only duration cap that the main-thread physics does not share",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Releasing a run that is playing backward cancels its browser animation without writing an inline value, so the committed destination can flash for a frame",
+   "where": "packages/animator/src/engine/handoff/run.ts:138 (release)",
+   "severity": "low",
+   "scenario": "A compositor tween or spring is playing backward (negative `setTimeScale`, or an outside clock driving the animator backward). Between frames, from an event handler, the caller runs `animator.hold(...)`, `target.commit(...)` or a new main-thread tween on the same target. Each of these calls `s.handoff.release()`. `release` calls `letGo(null)`, which cancels the browser animation and writes nothing. `continueOnMainThread` only commits `at(local)` when going forward (`if (!backward) target.commit(at(local))`). The backward child is an offset tween over the committed destination and first shows at the next frame. Until then the element shows its inline style, which is the committed destination (`committing(s, o.to, …)` set it when the run started), not the value the run had reached. The element jumps to the destination and back. The forward path does not flash, because `commit` shows the value while `live === 0`. The backward path should write `motion.at(local)` inline the way `letGo(value)` does on the other exits.",
+   "fix": [
+    "packages/animator/src/engine/handoff/run.ts"
+   ],
+   "size": "line",
+   "cause": "letGo(null) on the release path, with no write when going backward",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Before the first frame tick, wall() treats the host's now() as document-timeline time, so the first compositor handoff on a custom-clock host is placed seconds off",
+   "where": "packages/animator/src/engine/core.ts:240 (createPacing, host.wall)",
+   "severity": "low",
+   "scenario": "The host's `now()` is not on the document timeline (`CoreHost.now` only has to match the frame loop's clock, e.g. a host clock starting at 0). The animator has never ticked, so `toWall` is still 0. A compositor tween starts: `seedClock` sets `frameT = now()` (≈0), and `wall()` returns `frameT + 0`. `handoffs.place` then sets `startTime = wall() - own/rate` ≈ 0, while `document.timeline.currentTime` is e.g. 5000. The browser animation jumps straight to its end (`fill: 'both'`) and `onfinish` fires at once. The run is shown at its destination until the first real `tick` sets `toWall` and `handoffs.frame` sees the drift and places it again. It should be placed at its start. The same stale-offset reading happens whenever `toWall` comes from a much older frame and the host clock has since drifted from the wall.",
+   "fix": [
+    "packages/animator/src/engine/core.ts"
+   ],
+   "size": "function",
+   "cause": "wall offset only learned from a ticked frame",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Two late frame timestamps after an intervening clock read can move the frame baseline backward, so the next forward frame counts already-elapsed time twice",
+   "where": "packages/animator/src/engine/frame.ts:121",
+   "severity": "low",
+   "scenario": "Only compositor animations are running; a clock read advances elapsed time past pending frame timestamps; the first older frame keeps the clock position but clears the counted-time marker; a second older timestamp then moves the baseline backward, and the next forward frame replays time already counted",
+   "size": "line",
+   "cause": "counted-time marker cleared on first stale frame",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A throwing style callback in release skips browser cancellation, handoff removal and target reset after the run is already marked gone, stranding the compositor animation",
+   "where": "packages/animator/src/engine/handoff/run.ts:117 (release)",
+   "severity": "medium",
+   "scenario": "the element target's style callback throws during cancellation or completion; later teardown sees the run as already gone, so the element keeps its compositor style and the target stays occupied",
+   "size": "line",
+   "cause": "gone flag set before a fallible callback",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/animator/src/engine/handoff/run.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "A handed-off run released while paused and playing backward continues forward",
+   "where": "packages/animator/src/engine/handoff/run.ts:107 (release)",
+   "severity": "medium",
+   "scenario": "a compositor run plays backward because of a negative per-animation time scale or the animator's backward direction, and its handle is paused. Then a hold or a main-thread animation on the target calls `s.handoff.release()`. `backward = table.rateOf(a) < 0` reads 0 while `a.paused`, so `takeBack` builds a forward continuation. With a negative `timeScale`, `child.setTimeScale(a.timeScale)` then runs that forward tween backward from 0, so it ends at once at where the run stood rather than at the run's start. With the animator's direction negative, the child is registered under that direction and runs backward from 0 in the same way. In both cases the continuation does not carry the backward run on to the start. The direction should come from `timeScale * direction` whatever the pause.",
+   "fix": [
+    "packages/animator/src/engine/handoff/run.ts",
+    "packages/animator/src/engine/handoff/handoffs.ts"
+   ],
+   "size": "line",
+   "cause": "`rateOf` is 0 while paused, so it loses the sign",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "animator.engine",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D4",
+    "sightings": [
+     2,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A throw from onDone in a taken-back run's continuation leaves the original run's row on the table forever",
+   "where": "packages/animator/src/engine/handoff/run.ts:113 (release, done callback)",
+   "severity": "low",
+   "scenario": "a run handed to the compositor is taken back (for example by a hold), and the caller's `onDone` throws when the continuation ends. The callback calls `ctx.reportEnd(id); ends.onDone?.(); ctx.finish(id)`. The throw skips `ctx.finish(id)` and propagates out of the child's tick. `frame.retireThrown` drops only the child. The parent row stays: `ended`, deferred to `Infinity`, counted in `waiting`. `isActive(key)` stays true, it shows in `live()`, and it keeps its key until something interrupts or cancels it. A main-thread tween whose `onDone` throws is dropped by `retireThrown` instead.",
+   "fix": [
+    "packages/animator/src/engine/handoff/run.ts"
+   ],
+   "size": "line",
+   "cause": "finish is not in a `finally` around the user's onDone",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "animator.engine",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D5",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A taken-back compositor run's row stays on the table forever when its main-thread continuation leaves without finishing",
+   "where": "packages/animator/src/engine/handoff/run.ts:107 (launch → release)",
+   "severity": "medium",
+   "scenario": "An element-target tween with `compositor: 'prefer'` is handed off. A hold or a second animation on the target then calls `s.handoff.release()`. `release` defers the parent row to `Infinity` and starts a child through `continueOnMainThread`. Only the child's `onDone` ends the parent (`ctx.reportEnd`/`ctx.finish`). If the child leaves any other way, the parent row is never taken off. Two such ways: the child's commit in `end` throws because the target's setter throws, so `retireThrown` cancels the child; or the user's `easing`/`interpolate` throws on a progress value that keyframe sampling never hit, so the codec faults the child id. Either way the parent stays on the table with `due: Infinity`, holding its `cancelKey` and its target. Consequences: `isActive()` and `isActive(key)` stay true, `onDone` never fires, and every later handoff on that target is refused with \"another animation is moving its target\". The parent should leave whenever its child does, finished or canceled.",
+   "fix": [
+    "packages/animator/src/engine/handoff/run.ts",
+    "packages/animator/src/engine/handoff/takeBack.ts"
+   ],
+   "size": "function",
+   "cause": "parent's exit wired only to the child's onDone",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "animator.engine",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D6",
+    "sightings": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "follow measures a frame against a clock seeded from host.now(), which a hosted animator's outside clock may not share",
+   "where": "packages/animator/src/engine/core.ts:151 (createAnimatorCore → follow; seedClock at :62)",
+   "severity": "medium",
+   "scenario": "Take `createHostedAnimator({ now: () => performance.now(), … })` driven by `follow(timelineT, 1)`. Its docs put `tick`'s `t` on the host's clock and `follow`'s `t` on an outside clock. With the animator idle (`frameT` null), a tween starts. `seedClock` sets `frameT = host.now()`, say 50000. The next `follow(1200, 1)` computes `moved = 1200 - 50000 < 0`, so `driveTo` turns the drive to -1, and `frame.tick` advances `elapsed` by about 48800 ms played backward. The new tween reads `nowMs <= 0` at once and ends at its `from`, with `onDone` fired, instead of playing forward. The same happens when one host mixes `tick` and `follow`: `frameT` is left on the other clock and the first frame jumps. `useAnimator` hides this because its `now()` returns `clock.elapsed` and it calls `resumed()` when the clock changes; the core and `createHostedAnimator` do neither. The first followed frame after a seed should advance by 0, not by the gap between clocks.",
+   "fix": [
+    "packages/animator/src/engine/core.ts",
+    "packages/animator/src/createHostedAnimator.ts"
+   ],
+   "size": "function",
+   "cause": "seed clock and followed clock not the same origin",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "animator.engine",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D7",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A target whose show throws while only a timeline hold moves it logs an error every frame and is never stopped",
+   "where": "packages/animator/src/engine/core.ts:89 (targets stop), packages/animator/src/engine/offsets.ts:203 (createTargetBook stop)",
+   "severity": "medium",
+   "scenario": "A timeline track holds an element target through `startTimeline`'s `openHold` (animatorApi.ts:85), and that target's `show` throws. `createTargetBook.stop` calls `owner.stop(s)`. That retires only what `table.on(s)` lists, plus `s.parts`. The timeline's hold is in neither: the timeline row is not filed under the target, and `openHold` never adds a part (only holdRows does). So nothing detaches the target. It stays in `showing`, `show` throws again next frame, and `console.error` fires every frame for as long as the timeline holds. The hold that should stop never does.",
+   "fix": [
+    "packages/animator/src/engine/holds.ts",
+    "packages/animator/src/engine/animatorApi.ts"
+   ],
+   "size": "function",
+   "cause": "openHold registers no stop with the target",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "animator.engine",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D8",
+    "sightings": [
+     3,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Reading the clock between frames adds elapsed time that the next tick adds again, so up to one frame is counted twice",
+   "where": "packages/animator/src/engine/core.ts:206 (createPacing → current), packages/animator/src/engine/frame.ts (tick)",
+   "severity": "low",
+   "scenario": "only compositor runs are active (`asleep`), and something reads `elapsed()` between frames at host time N, for example registering a new animation. `current()` adds `N - frameT` and sets `frameT = N`. The frame that follows arrives with a rAF timestamp t < N (Chrome stamps rAF with the frame's begin time, which can come before the tasks that ran in that frame). `frame.tick` computes `max(0, t - N) = 0` and then sets `frameT = t`, moving it backward. The next frame charges `t2 - t`, which counts the span t..N a second time. Every animation clock and every compositor placement then runs that much ahead. `tick` should not move `frameT` backward when that would charge time already counted.",
+   "fix": [
+    "packages/animator/src/engine/frame.ts"
+   ],
+   "size": "line",
+   "cause": "frameT rewound below a value counted on read",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "animator.engine",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D14",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A handed-off run whose target setter throws on end or cancel never cancels its browser animation",
+   "where": "packages/animator/src/engine/handoff/run.ts:110 (launch → end), packages/animator/src/engine/handoff/run.ts:156 (seed.onCancel)",
+   "severity": "medium",
+   "scenario": "An element target's setter throws when the run commits. `end` calls `s.set(...)` before `letGo`. The throw escapes the tick, and `retireThrown` → `table.retire` → `onCancel` calls `s.set(...)` again before `letGo`. That throw is caught as \"threw again\", and `letGo` is never reached. Result: the `Element.animate` animation (`fill: 'both'`) keeps showing on the element, `s.handoff` still points at the dead run (so later handoffs on that target are refused as \"another animator\"), and the run stays in `Handoffs.runs`. Because the run stays in `runs`, `keepsTime()` is true forever, `frameT` is never nulled, and `handoffs.frame()` re-places a dead animation every frame. The main-thread path guards exactly this case with `leaveTarget`'s try/finally (\"a setter that throws there still stops its voices\"); this path should do the same.",
+   "fix": [
+    "packages/animator/src/engine/handoff/run.ts"
+   ],
+   "size": "function",
+   "cause": "commit not wrapped in try/finally around letGo",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "animator.engine",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D18",
+    "sightings": [
+     10
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "animator.engine",
+ "carried": {
+  "area": "animator.engine",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1733694,
+    "minutes": 0.16631666666666667,
+    "at": "2026-11-25T21:11:49.857Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.9011398,
+    "minutes": 5.27415,
+    "at": "2026-11-26T23:52:49.410Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.094353,
+    "minutes": 4.46235,
+    "at": "2026-11-26T23:57:18.696Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.0196076,
+    "minutes": 4.30205,
+    "at": "2026-11-27T00:01:38.225Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.9222203999999999,
+    "minutes": 4.274816666666666,
+    "at": "2026-11-27T00:05:55.747Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.2496456,
+    "minutes": 5.422316666666667,
+    "at": "2026-11-27T00:11:21.688Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.8941932,
+    "minutes": 5.200933333333333,
+    "at": "2026-11-27T00:16:35.251Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.1192461999999999,
+    "minutes": 5.2817,
+    "at": "2026-11-27T00:21:52.996Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 1.5908445999999998,
+    "minutes": 6.610333333333333,
+    "at": "2026-11-27T00:28:30.889Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 1.7534264000000002,
+    "minutes": 4.285233333333333,
+    "at": "2026-11-27T00:32:48.506Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   }
+  ]
+ },
+ "lines": 1009,
+ "firstArea": "animator.engine_2"
+}

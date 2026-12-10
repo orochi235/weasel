@@ -5089,8 +5089,8 @@ Calls the lanes made without a ruling:
 - 2026-12-06 (the fixer's call): a stagger item or loop pass whose factory returns an animation whose id its animator
   never issued throws, naming the item or pass, and ends the composite as a throwing factory does. The ruling asked for
   a set of the handle objects the animator issues; that would refuse a wrapper of the animator's own handle, such as
-  core's rewinding pose spring that `staggerSpringPose({ rewind: true })` returns. A handle of another animator whose id
-  happens to match one this animator issued still passes, and is watched by that id.
+  core's rewinding pose spring that `staggerSpringPose({ rewind: true })` returns. Since scour fix 473 (2026-12-09)
+  each animator issues ids from blocks of its own, so another animator's id never matches one this animator issued.
 - 2026-12-06 (the fixer's call): `solveIk` throws a `RangeError` on an `iterations` that is not a whole number, as it
   does on a negative one. Taking the floor, so `0.5` runs no sweep, was the alternative.
 
@@ -5340,6 +5340,19 @@ Calls the lanes made without a ruling:
 - 2026-12-09 (the fixer's call): deleting a paged scene's last page keeps the page run, so the scene stays paged with
   no page; what is added meanwhile sits at the top of the tree, and the next page edit that gives the run a page puts it
   on the pages, as a new run does (`setPages`). Unpaging the scene with its last page was the alternative.
+## Audit scour fix 473 (2026-12-09): animator's engine
+
+- 2026-12-09 (the fixer's call): an empty array has no axes, as an empty object already had none, so `createTarget`,
+  `spring`, `decay`, and a numeric `tween` refuse `[]` as they refuse `{}`, and a sampled track of `[]` keys needs an
+  `interpolate` between keys, as one of `{}` keys does. Moving a value of no axes on a voice of none was the
+  alternative.
+## Audit scour fix 473 (2026-12-09): animator's engine, open questions
+
+- `animator.engine.codec` D5 (`packages/animator/src/engine/codecVoice.ts`): a spring that interrupts under a key takes
+  the velocity blits' `mix.velocity` reads, which blits gives per second of voice time, unscaled by the voice's rate,
+  for every voice: a paused, sped-up, or backward tween or path lends its 1× forward speed. Should blits read velocity
+  per second of mix time (times the voice's rate), or should the animator scale what it carries? Left unfixed; the
+  codec's own `own(id).velocity` for a path is read by nothing.
 ## Audit scour fix 505 (2026-12-09): labkit's control panel
 
 - 2026-12-09 (the fixer's call): a `ControlPanel` folds the whole panel when `collapsed` holds the root key `''`,

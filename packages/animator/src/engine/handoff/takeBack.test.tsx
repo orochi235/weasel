@@ -44,6 +44,20 @@ describe('a run taken back to the main thread', () => {
     expect(animator.isActive()).toBe(false);
   });
 
+  it('playing backward, shows where it stands until the next frame', () => {
+    const { animator, step, timeline } = setup();
+    const e = element(timeline);
+    let h: ReturnType<typeof tween>;
+    act(() => { h = tween(animator, e.target, 100); });
+    step(0);
+    step(500);
+    act(() => { h.setTimeScale(-1); });
+    step(100);
+    act(() => { e.target.commit(e.target.committed()); });
+    expect(e.last().canceled).toBe(true);
+    expect(e.inlineX()).toBeCloseTo(40, 6);
+  });
+
   it('leaves the table when its onDone throws', () => {
     const { animator, step, timeline } = setup();
     const e = element(timeline);
@@ -89,6 +103,24 @@ describe('a run whose target setter throws as it is canceled', () => {
     expect(() => act(() => { h.cancel(); })).toThrow('set');
     expect(e.last().canceled).toBe(true);
     expect(animator.isActive()).toBe(false);
+    bad = false;
+    act(() => { tween(animator, e.target, 0); });
+    expect(e.made).toHaveLength(2);
+  });
+});
+
+describe('a run whose style throws as it is canceled', () => {
+  it('still cancels its browser animation and lets go of the target', () => {
+    const { animator, step, timeline } = setup();
+    let bad = false;
+    const e = element(timeline, 0, { get opacity() { if (bad) throw new Error('style'); return 1; } });
+    let h: ReturnType<typeof tween>;
+    act(() => { h = tween(animator, e.target, 100); });
+    step(0);
+    step(500);
+    bad = true;
+    expect(() => act(() => { h.cancel(); })).toThrow('style');
+    expect(e.last().canceled).toBe(true);
     bad = false;
     act(() => { tween(animator, e.target, 0); });
     expect(e.made).toHaveLength(2);
