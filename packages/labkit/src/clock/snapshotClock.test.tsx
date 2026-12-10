@@ -33,6 +33,17 @@ function Probe() {
   return null;
 }
 
+function requireLab(): LabContextValue {
+  if (!lab) throw new Error('the lab has not rendered');
+  return lab;
+}
+
+function firstOf<T>(items: readonly T[]): T {
+  const first = items[0];
+  if (first === undefined) throw new Error('the list is empty');
+  return first;
+}
+
 function Readout() {
   const clock = useTrialClock();
   return <output aria-label="clock">{clock ? String(clock.elapsed) : 'none'}</output>;
@@ -83,12 +94,12 @@ describe('a trial clock in a snapshot', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'seek' }));
     expect(shown()).toBe('1200');
-    const trialId = lab!.trials[0]!.id;
-    act(() => lab!.saveSnapshot(trialId, 'held'));
+    const trialId = firstOf(requireLab().trials).id;
+    act(() => requireLab().saveSnapshot(trialId, 'held'));
     fireEvent.click(screen.getByRole('button', { name: 'home' }));
     expect(shown()).toBe('0');
-    const saved = lab!.savedSnapshots[0]!;
-    act(() => lab!.loadSnapshot(trialId, saved.id));
+    const saved = firstOf(requireLab().savedSnapshots);
+    act(() => requireLab().loadSnapshot(trialId, saved.id));
     expect(shown()).toBe('1200');
   });
   it('comes back where it rested when saved before it ever moved', async () => {
@@ -96,11 +107,11 @@ describe('a trial clock in a snapshot', () => {
       wrapper: withIcons,
     });
     expect(shown()).toBe('700');
-    const trialId = lab!.trials[0]!.id;
-    act(() => lab!.saveSnapshot(trialId, 'rest'));
+    const trialId = firstOf(requireLab().trials).id;
+    act(() => requireLab().saveSnapshot(trialId, 'rest'));
     fireEvent.click(screen.getByRole('button', { name: 'seek' }));
     expect(shown()).toBe('1200');
-    act(() => lab!.loadSnapshot(trialId, lab!.savedSnapshots[0]!.id));
+    act(() => requireLab().loadSnapshot(trialId, firstOf(requireLab().savedSnapshots).id));
     expect(shown()).toBe('700');
   });
   it('comes back in the pass it stood in, for a clock of several passes', async () => {
@@ -108,24 +119,24 @@ describe('a trial clock in a snapshot', () => {
       wrapper: withIcons,
     });
     fireEvent.click(screen.getByRole('button', { name: 'seek' }));
-    const trialId = lab!.trials[0]!.id;
-    act(() => lab!.saveSnapshot(trialId, 'third pass'));
+    const trialId = firstOf(requireLab().trials).id;
+    act(() => requireLab().saveSnapshot(trialId, 'third pass'));
     fireEvent.click(screen.getByRole('button', { name: 'home' }));
     expect(shown()).toBe('0');
-    act(() => lab!.loadSnapshot(trialId, lab!.savedSnapshots[0]!.id));
+    act(() => requireLab().loadSnapshot(trialId, firstOf(requireLab().savedSnapshots).id));
     expect(shown()).toBe('2500');
   });
   it("lets go of a trial's load hold when the trial closes", async () => {
     await renderSettled(<Lab instruments={[timed]} />, {
       wrapper: withIcons,
     });
-    const trialId = lab!.trials[0]!.id;
-    act(() => lab!.saveSnapshot(trialId, 'held'));
-    act(() => lab!.loadSnapshot(trialId, lab!.savedSnapshots[0]!.id));
-    act(() => lab!.addTrial('Timed'));
+    const trialId = firstOf(requireLab().trials).id;
+    act(() => requireLab().saveSnapshot(trialId, 'held'));
+    act(() => requireLab().loadSnapshot(trialId, firstOf(requireLab().savedSnapshots).id));
+    act(() => requireLab().addTrial('Timed'));
     const before = released.count;
-    act(() => lab!.closeTrial(trialId));
-    expect(lab!.trials.map((t) => t.id)).not.toContain(trialId);
+    act(() => requireLab().closeTrial(trialId));
+    expect(requireLab().trials.map((t) => t.id)).not.toContain(trialId);
     expect(released.count).toBe(before + 1);
   });
 });
