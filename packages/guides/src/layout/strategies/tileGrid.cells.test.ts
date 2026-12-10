@@ -47,4 +47,14 @@ describe('tileGrid cells', () => {
     const got = layout.reflowPoses(box, [{ id: 'r', pose: cell(50) }], drop, onR!);
     expect(new Set([got.get('o')!.y, got.get('r')!.y])).toEqual(new Set([0, 50]));
   });
+
+  it('offers a drop into a huge grid only the 129 × 129 cells around its probe', () => {
+    const layout = tileGrid<P>({ cols: 100_000, rows: 100_000 });
+    const huge = { id: 'C', bounds: { x: 0, y: 0, width: 1e6, height: 1e6 } };
+    const drop = dropOf({ id: 'd', originPose: at('d', -50).pose, pose: { x: 5000, y: 5000, width: 10, height: 10 }, sourceContainerId: null });
+    const targets = layout.getDropTargets(huge, [], drop);
+    expect(targets).toHaveLength(129 * 129);
+    const cols = targets.map((t) => (t.meta as { col: number }).col);
+    expect([Math.min(...cols), Math.max(...cols)]).toEqual([437, 565]);
+  });
 });

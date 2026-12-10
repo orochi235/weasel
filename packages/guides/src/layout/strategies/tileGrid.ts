@@ -30,7 +30,9 @@ export type TileGridOverflow = 'reject' | 'grow' | 'scroll';
 
 /** Options for `tileGrid`. */
 export interface TileGridOptions<TPose> {
-  /** Columns, rounded down. Under one, or not finite, the grid has no cells. */
+  /** Columns, rounded down. Under one, or not finite, the grid has no cells. A
+   *  grid more than 129 cells across or down offers a drop, or places an
+   *  arrival in, only the cells within 64 of it on that axis. */
   cols: number;
   /** Rows, rounded down. Under one, or not finite, the grid has no cells. */
   rows: number;

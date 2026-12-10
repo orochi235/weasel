@@ -13,9 +13,9 @@ interface TileDrop<TPose> {
   /** The cells the drop may use: the grid's, then, in a grid that overflows, as many past its end as it takes
    *  to give every child and member one. */
   slots: number;
-  /** The cells a member from outside may take: every one of `slots` nobody stays in, or none when the grid
-   *  refuses overflow and the drop would overfill it. */
-  open: number[];
+  /** Whether members from outside may take a cell: not when the grid refuses overflow and the drop would
+   *  overfill it. They may take any of `slots` nobody stays in. */
+  room: boolean;
 }
 
 /** `container`'s grid as it stood before the drop: sized for what stays and the members that came from it. */
@@ -32,18 +32,22 @@ function tileDropOf<TPose>(
   // Room is counted in children, not occupied cells: two stacked in one cell still need a cell each.
   const needed = children.length + drop.members.length;
   const slots = shape.overflow === 'reject' ? grid.cells : Math.max(grid.cells, needed);
-  const open: number[] = [];
-  if (needed <= slots) for (let i = 0; i < slots; i++) if (!residentAt.has(i)) open.push(i);
-  return { grid, residentAt, slots, open };
+  return { grid, residentAt, slots, room: needed <= slots };
 }
 
-/** What each member is offered: any cell for one from inside, which swaps with whoever is there, and only the
- *  open ones for one from outside, which has nobody to swap with; never one an earlier member holds. */
+/** The cells `m` may take, among those around its probe: any for a member from inside, which swaps with whoever
+ *  is there, and only free ones for a member from outside, which has nobody to swap with. */
+function cellsFor<TPose>(td: TileDrop<TPose>, m: LayoutDropMember<TPose>, containerId: string): number[] {
+  if (m.sourceContainerId === containerId) return td.grid.cellsAround(m.probe, td.grid.cells);
+  if (!td.room) return [];
+  return td.grid.cellsAround(m.probe, td.slots).filter((i) => !td.residentAt.has(i));
+}
+
+/** What each member is offered: the cells it may take, never one an earlier member holds. */
 function tileOffers<TPose>(
   shape: TileShape<TPose>, cellToPose: CellToPose<TPose>, containerId: string, td: TileDrop<TPose>,
 ): OffersFor<TPose, number> {
-  const every = Array.from({ length: td.grid.cells }, (_, i) => i);
-  return (m, held) => (m.sourceContainerId === containerId ? every : td.open)
+  return (m, held) => cellsFor(td, m, containerId)
     .filter((i) => !held.includes(i))
     .map((i): Offer<TPose, number> => {
       const cellRect = td.grid.rectAt(i);

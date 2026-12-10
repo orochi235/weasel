@@ -35,6 +35,19 @@ export interface TileGrid<TPose> {
   cells: number;
   /** The container bounds that hold `lineCount` lines at this pitch. */
   boundsFor(lineCount: number): ContainerBounds;
+  /** The cells among the first `slots` within 64 lines of `at` on each axis — every one of them in a grid no
+   *  bigger than that — in index order, so a huge declared grid is never listed whole. */
+  cellsAround(at: { x: number; y: number }, slots: number): number[];
+}
+
+/** Lines either side of a point, on each axis, that a grid too big to list whole offers around it. */
+const CELL_REACH = 64;
+
+/** The lines `[lo, hi)` of `count` that one axis offers around line `at`: every one when there are few enough. */
+function windowOf(count: number, at: number): [number, number] {
+  if (count <= 2 * CELL_REACH + 1) return [0, count];
+  const mid = Math.min(Math.max(Math.round(at), CELL_REACH), count - CELL_REACH - 1);
+  return [mid - CELL_REACH, mid + CELL_REACH + 1];
 }
 
 /** How many lines `n` children fill, never fewer than declared. */
@@ -97,6 +110,20 @@ export function tileGridOf<TPose>(
       return byColumn
         ? { ...bounds, width: lineCount * cw + gx * (lineCount - 1) }
         : { ...bounds, height: lineCount * ch + gy * (lineCount - 1) };
+    },
+    cellsAround(at, slots) {
+      const lines = Math.ceil(slots / perLine);
+      const [c0, c1] = windowOf(byColumn ? lines : perLine, (at.x - bounds.x) / (cw + gx));
+      const [r0, r1] = windowOf(byColumn ? perLine : lines, (at.y - bounds.y) / (ch + gy));
+      const out: number[] = [];
+      // Counted from 0, since `i++` from an index past a safe integer never moves.
+      for (let dr = 0; dr < r1 - r0; dr++) {
+        for (let dc = 0; dc < c1 - c0; dc++) {
+          const i = byColumn ? (c0 + dc) * perLine + r0 + dr : (r0 + dr) * perLine + c0 + dc;
+          if (i < slots) out.push(i);
+        }
+      }
+      return byColumn ? out.sort((a, b) => a - b) : out;
     },
   };
 }
@@ -184,7 +211,7 @@ function byCell<TPose>(
     });
 }
 
-/** The free cell among the first `slots` whose center is nearest `at`, or -1 when none is free. */
+/** The free cell among the first `slots` whose center is nearest `at`, of those `cellsAround` it, or -1 when none is free. */
 export function nearestFreeCell(
   grid: TileGrid<unknown>,
   slots: number,
@@ -193,7 +220,7 @@ export function nearestFreeCell(
 ): number {
   let best = -1;
   let bestD = Infinity;
-  for (let i = 0; i < slots; i++) {
+  for (const i of grid.cellsAround(at, slots)) {
     if (taken.has(i)) continue;
     const r = grid.rectAt(i);
     const dx = r.x + r.width / 2 - at.x;
