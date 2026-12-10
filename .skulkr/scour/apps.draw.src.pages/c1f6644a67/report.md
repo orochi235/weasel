@@ -1,11 +1,11 @@
-# apps.draw.src.part2_1: saturation
+# apps.draw.src.pages: saturation
 
-Repeated blind reviews of the area `apps.draw.src.part2_1` (16 files, 837 lines) at the frozen commit
+Repeated blind reviews of the area `apps.draw.src.pages` (16 files, 837 lines) at the frozen commit
 `c1f6644a67`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.74, or 40 occasions have run.
-Stopped: D2 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.45. `skulkr scour report apps.draw.src.part2_1` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.33. `skulkr scour report apps.draw.src.pages` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -20,8 +20,9 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   3 | claude |        3 |   0 |        7 |   4 |   2 |        9.7 |    2.7 |    24.2% | $0.46 |    $0.25 |     1.1 |
 |   4 | claude |        3 |   1 |        8 |   4 |   2 |       11.0 |    3.0 |    21.4% | $0.50 |    $0.28 |     1.3 |
 |   5 | claude |        5 |   1 |        9 |   3 |   3 |       10.2 |    1.2 |    10.5% | $0.50 |    $0.31 |     1.3 |
-|   6 | codex  |        1 |   1 |       10 |   4 |   3 |       12.2 |    2.2 |    15.4% | $0.22 |    $0.30 |     0.1 |
+|   6 | codex  |        1 |   0 |       10 |   4 |   3 |       12.2 |    2.2 |    15.4% | $0.22 |    $0.30 |     0.1 |
 |   7 | codex  |        1 |   0 |       10 |   4 |   3 |       12.3 |    2.3 |    15.2% | $0.22 |    $0.32 |     0.1 |
+|   8 | codex  |        1 |   1 |       11 |   5 |   3 |       14.6 |    3.6 |    19.4% | $0.15 |    $0.31 |     0.1 |
 
 ## Estimates
 
@@ -30,10 +31,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         3 |        2 |        2.0 |    0.0 |    16.7% |       – |
-| claude         | Chao2     |         5 |        9 |       10.2 |    1.2 |    10.5% |       – |
-| all sources    | Chao2     |         8 |       10 |        7.0 |    4.0 |    28.6% |       – |
-| claude × codex | Chapman   |         – |       10 |       14.0 |    4.0 |        – |       1 |
+| all sources    | Chao2     |         9 |       11 |        8.0 |    8.0 |    42.1% |       – |
+| claude × codex | Chapman   |         – |       11 |       19.0 |    8.0 |        – |       1 |
 
 ## Defects
 
@@ -51,3 +50,4 @@ Each source's column counts the occasions that found the defect.
 | D8  | A session's undo stack or document left in localStorage without its scene is never moved and stays there forever                                                                                | apps/draw/src/openSession.ts:51 (moveFromLocalStorage)                        |     2 |      2 |     0 | low      |
 | D9  | A stroke with only markers counts as fully opaque, so the scrub starts from the wrong base and the selection can't be brightened                                                                | apps/draw/src/opacityScrub/computeScrubbedPaints.ts:15 (brightestAlphaOf)     |     4 |      1 |     0 | low      |
 | D10 | Moving a newer localStorage scene into an IndexedDB store that holds no scene keeps that store's stale history and document records beside it                                                   | apps/draw/src/openSession.ts:62 (moveFromLocalStorage)                        |     5 |      1 |     0 | low      |
+| D11 | A slow SVG Open read resumes after a later Open or New and replaces that newer document, its filename and view                                                                                  | apps/draw/src/openSvg.ts (pickAndRead / openSvgFile)                          |     8 |      0 |     1 | medium   |

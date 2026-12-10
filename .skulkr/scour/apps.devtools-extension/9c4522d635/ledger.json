@@ -41,6 +41,30 @@
    "minutes": 0.1221,
    "at": "2026-11-25T21:12:08.182Z",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2111678,
+   "minutes": 0.12518333333333334,
+   "at": "2026-12-04T04:23:44.792Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.209306,
+   "minutes": 0.12928333333333333,
+   "at": "2026-12-04T13:56:17.537Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+   "findings": 1
   }
  ],
  "defects": [
@@ -51,13 +75,23 @@
    "severity": "low",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    2,
+    3
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     2,
+     3
     ]
-   }
+   },
+   "scenario": "Outgoing page finishes loading and schedules delayed probes; navigation starts and clears the badge; a delayed probe fires while the old page is still installed, gets a fresh token, and repopulates the badge with the old count",
+   "cause": "navigation reset does not cancel timer-pending probes",
+   "fix": [
+    "apps/devtools-extension/src/background/badge.ts"
+   ],
+   "confidence": "sure"
   },
   {
    "id": "D2",
@@ -74,5 +108,6 @@
     ]
    }
   }
- ]
+ ],
+ "lines": 1303
 }

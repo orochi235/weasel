@@ -22,7 +22,7 @@ export interface DocumentFromSceneOptions {
   /** The theme colors are read against when the scene's `diagram:theme` names none. Default the night theme. */
   theme?: DiagramTheme;
   /** Hears, one sentence each, of a plot or sequence the document leaves out. */
-  warn?: (message: string) => void;
+  warn?: (message: string, pageId: string) => void;
 }
 
 type AnyScene = ReadScene & {
@@ -106,7 +106,7 @@ export function documentFromScene<TData, TLayer extends string>(
       return;
     }
     const where = topLevel.has(node.id) ? `on page "${page.name ?? page.id}"` : `inside a group or container on page "${page.name ?? page.id}"`;
-    opts.warn?.(`The ${kind} "${node.id}" ${where} was left out: its page exports another plot or sequence.`);
+    opts.warn?.(`The ${kind} "${node.id}" ${where} was left out: its page exports another plot or sequence.`, page.id);
   };
 
   const labels = new Map<string, ReadNode>();

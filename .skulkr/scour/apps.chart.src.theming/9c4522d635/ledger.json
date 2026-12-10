@@ -40,6 +40,42 @@
    "minutes": 0.08823333333333333,
    "at": "2026-11-25T21:12:00.702Z",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2102198,
+   "minutes": 0.14196666666666666,
+   "at": "2026-12-04T04:23:07.124Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.210242,
+   "minutes": 0.17295,
+   "at": "2026-12-04T13:56:15.510Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+   "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.131639,
+   "minutes": 0.15748333333333334,
+   "at": "2026-12-05T01:51:36.398Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "04f4b297dfaacb007340a2ce7a6b3293d76657fa",
+   "findings": 1
   }
  ],
  "defects": [
@@ -50,14 +86,27 @@
    "severity": "medium",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    2,
+    3,
+    4
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     2,
+     3,
+     4
     ]
-   }
+   },
+   "scenario": "another scene edit commits after the first live theme update and before the gesture is canceled; cancel undoes that edit and removes it from redo along with the theme draft",
+   "cause": "cancel restores a recorded history index instead of reverting only the gesture's own changes",
+   "fix": [
+    "apps/chart/src/theme/useThemeEdit.ts"
+   ],
+   "confidence": "sure"
   }
  ],
+ "lines": 1225,
  "firstArea": "apps.chart.src.part2"
 }
