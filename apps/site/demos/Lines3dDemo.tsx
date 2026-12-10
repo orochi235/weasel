@@ -43,6 +43,7 @@ export function Lines3dDemo() {
   const size = useRef<CanvasSize>({ width: W, height: H });
   const glCanvas = useRef<HTMLCanvasElement>(null);
   const pass = useRef<{ gl: WebGL2RenderingContext; lines: LinePass } | null>(null);
+  const [noGl, setNoGl] = useState(false);
 
   const loop = useElapsedRaf((elapsed, self) => {
     const target = pass.current;
@@ -71,8 +72,12 @@ export function Lines3dDemo() {
 
   useEffect(() => {
     const canvas = glCanvas.current;
-    const gl = canvas?.getContext('webgl2') ?? null;
-    if (!canvas || !gl) return;
+    if (!canvas) return;
+    const gl = canvas.getContext('webgl2');
+    if (!gl) {
+      setNoGl(true);
+      return;
+    }
     pass.current = { gl, lines: createLinePass(gl) };
     // A page of GL demos can pass the browser's context cap, which drops the oldest; the pass is rebuilt on restore.
     const onLost = (e: Event): void => { e.preventDefault(); pass.current = null; };
@@ -103,6 +108,7 @@ export function Lines3dDemo() {
         layers={{ scene: { drawOne: () => [] } }}
       />
       <canvas ref={glCanvas} className={styles.lines} />
+      {noGl && <p role="alert" className={styles.noGl}>This browser could not create a WebGL2 context, so no lines are drawn.</p>}
     </DemoStage>
   );
 }
