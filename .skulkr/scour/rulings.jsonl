@@ -1669,3 +1669,4 @@
 {"area":"path-tools.constraintLinks","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D11","ruling":"fixed","why":"anchorEditWouldChange runs finishPathEditFrame, so a refused split disables the action","in":"1e5537200c","date":"2026-12-10T18:30:18.013Z"}
 {"area":"path-tools.fillet","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D4","ruling":"fixed","why":"clampTrims keeps each stored trim; checked A=40 stores 40, B stores 100 and draws 20","in":"c70de5b476","date":"2026-12-10T18:30:26.082Z"}
 {"area":"path-tools.girth","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D8","ruling":"fixed","why":"widthPointNear and the overlay use drawnWidthsOf","in":"1414e04e9a","date":"2026-12-10T18:30:32.879Z"}
+{"area":"path-tools.girth","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D4","ruling":"fixed","why":"the leave binding takes ANY_MODS","in":"87b29dcc94","date":"2026-12-10T18:30:39.746Z"}
