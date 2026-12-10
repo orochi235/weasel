@@ -197,7 +197,8 @@ export function createNodeRasterHost(options: NodeRasterHostOptions = {}): NodeR
       const pending = opening;
       opening = null;
       const opened = pending ? await pending.catch(() => null) : null;
-      await Promise.all([...closing, opened ? close(opened) : undefined]);
+      // As in `drop`: a close that fails, as on a browser already gone, has still closed what it could.
+      await Promise.all([...closing, opened ? close(opened).catch(() => undefined) : undefined]);
     })();
   }
 
