@@ -8,7 +8,10 @@ import { lerp } from '../scalar';
 /** Options for {@link warpPath}. */
 export interface WarpPathOptions {
   /** How far, in output units, the refitted curves may stray from the warped
-   *  original. Default 0.5. */
+   *  original where it is sampled: at least 8 times evenly along each segment,
+   *  more along a longer one, and halved where the warp bends a stretch between
+   *  two samples. A bend narrower than the spacing between samples can pass
+   *  unseen. Default 0.5. */
   tolerance?: number;
 }
 
