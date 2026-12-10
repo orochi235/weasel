@@ -88,7 +88,8 @@ function quadWithinPx(x: number, y: number, q: readonly number[], slop2: number)
     if (cr > 0) pos++;
     else if (cr < 0) neg++;
   }
-  if (pos === 0 || neg === 0) return true;
+  // With every cross product zero the quad has no area: only its edges hold the point.
+  if (pos + neg > 0 && (pos === 0 || neg === 0)) return true;
   for (let i = 0; i < 8; i += 2) {
     const j = (i + 2) % 8;
     if (pointSegmentDistance2(x, y, q[i], q[i + 1], q[j], q[j + 1]) <= slop2) return true;
