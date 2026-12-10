@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { isApplePlatform } from '@weasel-js/gestures';
 import {
   ActionDisabledReason,
@@ -18,6 +18,7 @@ import {
   type InputEvent,
   type ModifierState,
   type NodeId,
+  type PointerSession,
   type ResolvedCandidate,
   type Rule,
   type Tool,
@@ -246,6 +247,9 @@ export function RoutingDemo() {
   const flagsRef = useRef(flags);
   const [trace, setTrace] = useState<Trace | null>(null);
   const [log, setLog] = useState<string[]>([]);
+  // A press still down at unmount ends with it, even where pointer capture did not hold the pointer here.
+  const press = useRef<PointerSession | null>(null);
+  useEffect(() => () => press.current?.cancel(), []);
 
   const commit = (b: Board) => {
     boardRef.current = b;
@@ -316,7 +320,7 @@ export function RoutingDemo() {
     const pointerId = e.pointerId;
     let dragging = false;
 
-    openPointerSession(svg, e, {
+    press.current = openPointerSession(svg, e, {
       onMove: (m) => {
         if (!dragging) {
           if (!pastDragThreshold(e, m)) return;

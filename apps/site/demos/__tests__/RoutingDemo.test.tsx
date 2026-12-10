@@ -43,4 +43,11 @@ describe('RoutingDemo', () => {
     expect(boxA(container).getAttribute('y')).toBe('90');
   });
 
+  it('ends a press that is still down when the demo unmounts', () => {
+    const { container, unmount } = render(<RoutingDemo />);
+    act(() => { pointer(container.querySelector('svg')!, 'pointerdown', 60, 70); });
+    expect(sessions.at(-1)!.active).toBe(true);
+    unmount();
+    expect(sessions.at(-1)!.active).toBe(false);
+  });
 });
