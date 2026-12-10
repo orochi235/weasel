@@ -1497,5 +1497,14 @@
  "spotTried": [
   "D9"
  ],
- "reviewAt": "068a4db86a19829019398ab5bdbfdf09f64b7b1c"
+ "reviewAt": "b6d8fbede03dc408ddcacdc05c519a16768170ca",
+ "fixMoves": [
+  {
+   "run": 371,
+   "after": 31,
+   "from": "068a4db86a19829019398ab5bdbfdf09f64b7b1c",
+   "to": "b6d8fbede03dc408ddcacdc05c519a16768170ca",
+   "changed": true
+  }
+ ]
 }
