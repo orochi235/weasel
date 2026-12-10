@@ -66,4 +66,17 @@ describe('useTrialLayers', () => {
     expect([...visibleLayers]).toEqual(['hud']);
     expect(layerItems.find((l) => l.id === 'hud')?.visible).toBe(true);
   });
+
+  it('lists an always-on layer where the canvas draws it, so a reorder leaves it there', () => {
+    const listed = [{ id: 'hud', label: 'HUD', alwaysOn: true }, 'a', 'b'];
+    const { layerItems } = layersOf(['hud', 'a', 'b'], listed, null);
+    expect(layerItems.map((l) => l.id)).toEqual(['hud', 'a', 'b']);
+    const swapped = layersOf(['hud', 'a', 'b'], listed, ['hud', 'b', 'a']);
+    expect(swapped.canvasLayers.map((l) => l.id)).toEqual(['hud', 'b', 'a']);
+  });
+
+  it('lists the layers in draw order whatever order they are declared in', () => {
+    const { layerItems } = layersOf(['a', 'b'], ['b', 'a'], null);
+    expect(layerItems.map((l) => l.id)).toEqual(['a', 'b']);
+  });
 });
