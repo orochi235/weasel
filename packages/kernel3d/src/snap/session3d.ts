@@ -3,10 +3,10 @@ import { nearestOnFlat, resolveSnap, type Flat } from '@weasel-js/geom/nd';
 import {
   add, cross, dot, len, normalize, scale, sub, type Vec3,
 } from '@weasel-js/geom/3d';
-import { cameraBasis } from '../camera';
+import { cameraBasis, unitUpFor } from '../camera';
 import { castOntoPlane, projectPoint, rectOf, viewProjectionOf, type Viewport3d } from '../project';
 import { projectAabbToScreen } from '../screen';
-import { DEFAULT_UP, viewportOf, type World3d } from '../world';
+import { viewportOf, type World3d } from '../world';
 import { inputFlat3d, planeBasis, tuple, vec3Of } from './plane';
 import { landingOf, type Landing3d } from './landing';
 import { boxProbes, subjectOf } from './probes3d';
@@ -56,7 +56,7 @@ interface Frame {
  */
 export function createSession3d<TData, TLayer extends string>(inputs: Session3dInputs<TData, TLayer>): SnapSession {
   const { req, world, store } = inputs;
-  const up = normalize(world.up ?? DEFAULT_UP);
+  const up = unitUpFor(world.up);
   const basis = planeBasis(up);
   const frame = frameOf(req, world, up);
   const sources = snapSourcesFor(inputs.sources, req.gesture);

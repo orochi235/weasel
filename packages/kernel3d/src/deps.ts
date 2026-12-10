@@ -13,6 +13,7 @@ import { DEFAULT_SNAP_PX, createSnapOutcomeStore, assertSnapSourceIds, createEnt
 import { isDev, type KitSettingsStore } from '@weasel-js/react';
 import type { Aabb, Vec3 } from '@weasel-js/geom/3d';
 import { aabbOfPose, type Pose3 } from './pose3';
+import { unitUpFor } from './camera';
 import { groundAxes } from './ground';
 import { rayAt, rectOf, viewProjectionOf, type Viewport3d } from './project';
 import { worldPickIndex } from './pickIndex';
@@ -21,7 +22,7 @@ import { draggedOnLevel, poseFromBounds, remappedPose } from './screenPose';
 import { createSession3d } from './snap/session3d';
 import { landing3dOf, shiftedBy } from './snap/landing';
 
-import { DEFAULT_UP, measuredBoxAt, viewportOf, type Node3d, type World3d } from './world';
+import { measuredBoxAt, viewportOf, type Node3d, type World3d } from './world';
 
 export type { Viewport3d, ViewportSource } from './project';
 export type { NodeBounds, Node3d, Scene3d, World3d } from './world';
@@ -267,7 +268,7 @@ export function createPoseDescriptor<TData, TLayer extends string>(
         const vp = castableViewport();
         const box = vp && boundsIn(vp, pose);
         // Read per call, as the camera reads it: a host may turn the world's up between gestures.
-        const up = world.up ?? DEFAULT_UP;
+        const up = unitUpFor(world.up);
         return vp && box ? draggedOnLevel(vp, box, pose, { x: dx, y: dy }, up, groundAxes(up).up) : pose;
       },
 

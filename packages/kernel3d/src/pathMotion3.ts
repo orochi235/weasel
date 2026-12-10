@@ -4,7 +4,7 @@ import {
   scale, sub, type LengthTable, type Quat, type Vec3,
 } from '@weasel-js/geom/3d';
 import type { Pose3 } from './pose3';
-import { DEFAULT_UP } from './world';
+import { unitUpFor } from './camera';
 
 /** Options for {@link pathMotion3}. */
 export interface PathMotion3Options<TNode = unknown> {
@@ -49,7 +49,7 @@ export function pathMotion3<TNode = unknown>(table: LengthTable, opts: PathMotio
     throw new Error(`pathMotion3: the length table has ${String(table.dim)} components; a 2D path goes to core's pathMotion`);
   }
   const anchor = opts.anchor ?? { x: 0, y: 0, z: 0 };
-  const up = normalize(opts.up ?? DEFAULT_UP);
+  const up = unitUpFor(opts.up);
 
   const facing = (tangent: Vec3, fallback: Quat): Quat => {
     if (len(tangent) === 0) return fallback;

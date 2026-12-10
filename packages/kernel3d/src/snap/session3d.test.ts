@@ -155,6 +155,16 @@ describe('createSnap3dDep: a 3D move', () => {
     expect(held({ kitSettings: wide, reachPx: 8 })).toBe(false);
   });
 
+  it('snaps in a world whose up has no direction, which the camera takes as +y', () => {
+    const { world: base, ids } = worldOf([pose3({ x: 0, y: 0.5, z: 0 })]);
+    const world: W = { ...base, up: { x: 0, y: 0, z: 0 } };
+    const move = moveOf(world, ids[0]!);
+    const out = createSnap3dDep(world, { sources: [centerTo({ x: 0.6, y: 0.5, z: 0 }, 'probe', Infinity)] })
+      .begin({ gesture: 'move', ids: [ids[0]!], press: move.press }).at(move.press, FREE);
+    expect(out.held).toBe(true);
+    expect(move.landed(out.point).position.x).toBeCloseTo(0.6, 6);
+  });
+
   it('omit drops a listed source for that gesture only', () => {
     const { world, ids } = worldOf([pose3({ x: 0, y: 0.5, z: 0 })]);
     const snap = createSnap3dDep(world, { sources: [centerTo({ x: 0.6, y: 0.5, z: 0 }, 'probe', Infinity)] });

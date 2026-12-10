@@ -5,11 +5,11 @@
  */
 
 import { polygonContainsPoint, pointSegmentDistance, type Point } from '@weasel-js/geom';
-import { add, dot, normalize, scale, sub, type Vec3 } from '@weasel-js/geom/3d';
-import { cameraBasis } from '../camera';
+import { add, dot, scale, sub, type Vec3 } from '@weasel-js/geom/3d';
+import { cameraBasis, unitUpFor } from '../camera';
 import { projectPoint, type Viewport3d } from '../project';
 import { subjectOf } from '../snap/probes3d';
-import { DEFAULT_UP, inWorld, type World3d } from '../world';
+import { inWorld, type World3d } from '../world';
 
 /** A world axis an axis move runs along. */
 export type WorldAxis = 'x' | 'y' | 'z';
@@ -69,8 +69,7 @@ export function axisHandles<TData, TLayer extends string>(
   viewport: Viewport3d,
   opts: AxisHandleOptions = {},
 ): AxisHandle[] {
-  const up = world.up ?? DEFAULT_UP;
-  const subject = subjectOf(world, ids, normalize(up));
+  const subject = subjectOf(world, ids, unitUpFor(world.up));
   if (!subject) return [];
   const vp = inWorld(world, viewport);
   const center = scale(add(subject.box.min, subject.box.max), 0.5);
