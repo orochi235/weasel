@@ -4,6 +4,7 @@ import { createOverrides } from './cssVars';
 import { watchCssVars } from './cssVarsWatch';
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   document.head.innerHTML = '';
 });
@@ -34,6 +35,32 @@ describe('watchCssVars', () => {
       { name: '--fg-t-accent', value: 'red', overridden: true, used: false },
       { name: '--fg-t-focus', value: 'red', overridden: false, used: false },
     ]);
+    watch.dispose();
+    overrides.dispose();
+  });
+
+  it('reports again once a viewport resize changes a value through a media query', () => {
+    vi.useFakeTimers();
+    const sheet = document.createElement('style');
+    sheet.textContent = '.a { color: var(--fg-t-gap); }';
+    document.head.append(sheet);
+    // jsdom evaluates no media query, so the breakpoint's effect is stood in for here.
+    let gap = '4px';
+    const real = window.getComputedStyle.bind(window);
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+      const style = real(el, pseudo);
+      const get = style.getPropertyValue.bind(style);
+      style.getPropertyValue = (name: string) => (name === '--fg-t-gap' ? gap : get(name));
+      return style;
+    });
+    const overrides = createOverrides(document);
+    const reports: CssVarReport[][] = [];
+    const watch = watchCssVars(document, overrides, (vars) => reports.push(vars), { under: document.body });
+    watch.scan();
+    gap = '8px';
+    window.dispatchEvent(new Event('resize'));
+    vi.advanceTimersByTime(200);
+    expect(reports.at(-1)).toEqual([{ name: '--fg-t-gap', value: '8px', overridden: false, used: false }]);
     watch.dispose();
     overrides.dispose();
   });
