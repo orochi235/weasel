@@ -178,6 +178,37 @@ export function themeLine(theme: DiagramTheme, kind: 'shape' | 'connector', role
   return { width, ...(dash ? { dash } : {}) };
 }
 
+/** The end markers and trim `theme` draws a connector in `role` with. */
+function edgeEndsOf(theme: DiagramTheme, role: string | undefined): Paint {
+  const { markerStart, markerEnd, trim } = edgeStrokeOf(roleEdgeStyle(theme, role));
+  return { ...(markerStart !== undefined ? { markerStart } : {}), ...(markerEnd !== undefined ? { markerEnd } : {}), ...(trim !== undefined ? { trim } : {}) };
+}
+
+/**
+ * `stroke` with each end marker and its trim moved from what `was` draws to what `now` does. One
+ * that differs from `was`'s, set by hand or by the diagram's type, stays.
+ */
+function reEnded(stroke: Paint, was: Paint, now: Paint): Paint {
+  const take = (have: unknown, w: unknown, n: unknown) => (deepEqual(have, w) ? n : have);
+  const { markerStart: s0, markerEnd: e0, trim: t0, ...rest } = stroke;
+  const markerStart = take(s0, was.markerStart, now.markerStart);
+  const markerEnd = take(e0, was.markerEnd, now.markerEnd);
+  const trim = take(t0, was.trim, now.trim);
+  return {
+    ...rest, ...(markerStart !== undefined ? { markerStart } : {}), ...(markerEnd !== undefined ? { markerEnd } : {}),
+    ...(trim !== undefined ? { trim } : {}),
+  };
+}
+
+/** A connector's `stroke` under `theme`: its color, width, and dash, and, given the theme `from` it was
+ *  drawn in, its ends; `undefined` where nothing changes. */
+function connectorStroke(stroke: Paint, trait: Trait, theme: DiagramTheme, from: DiagramTheme | undefined): Paint | undefined {
+  const look = edgeLook(trait, theme);
+  const lined = restroked(stroke, look.own.has('stroke') ? undefined : look.stroke, look.line, look.ownLine) ?? stroke;
+  const next = from === undefined ? lined : reEnded(lined, edgeEndsOf(from, trait.style), edgeEndsOf(theme, trait.style));
+  return deepEqual(next, stroke) ? undefined : next;
+}
+
 /** A connector's own colors and line, and its label's color, under `theme`. */
 function edgeLook(trait: Trait, theme: DiagramTheme) {
   const style = roleEdgeStyle(theme, trait.style);
@@ -195,8 +226,9 @@ const ownerOf = (node: ThemedNode): string | null =>
  * clusters and containers and their titles, connectors and their labels. Given
  * `ids`, only those boxes and connectors, and the text that belongs to them.
  * Given `from`, the theme the scene was in, text moves by the step between the
- * two themes' sizes, except where its owner's author set the size. A node
- * already as the theme draws it is left out.
+ * two themes' sizes, except where its owner's author set the size, and a
+ * connector's end markers and trim move to the theme's where they are still
+ * `from`'s. A node already as the theme draws it is left out.
  */
 export function themeWrites(scene: ThemedScene, theme: DiagramTheme, ids?: ReadonlySet<string>, from?: DiagramTheme): Map<string, unknown> {
   const out = new Map<string, unknown>();
@@ -219,9 +251,7 @@ export function themeWrites(scene: ThemedScene, theme: DiagramTheme, ids?: Reado
     if (trait !== null && ('seq' in trait || 'sequence' in trait)) continue;
     if (trait !== null && 'from' in trait && 'to' in trait) {
       if (ids !== undefined && !ids.has(node.id)) continue;
-      const look = edgeLook(trait, theme);
-      const stroke = data.stroke === undefined ? undefined
-        : restroked(data.stroke, look.own.has('stroke') ? undefined : look.stroke, look.line, look.ownLine);
+      const stroke = data.stroke === undefined ? undefined : connectorStroke(data.stroke, trait, theme, from);
       if (stroke !== undefined) out.set(node.id, { ...data, stroke });
       continue;
     }
