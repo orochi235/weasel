@@ -38,16 +38,25 @@ export function diagramStyleOf(node: { data: unknown }): DiagramStyleState | nul
   };
 }
 
-type Sized = { style?: { fontSize?: unknown } } | undefined;
+type Face = { fontFamily?: unknown; fontSize?: unknown; fontWeight?: unknown; fontStyle?: unknown; letterSpacing?: unknown };
+type Faced = { style?: Face } | undefined;
 
-/** Writes each node's new data, then lays out again every body whose text changed size. A locked
- *  node keeps its look, as it keeps its place through a layout. */
+/** Whether `a` and `b` set their text in faces that measure differently. */
+function faceChanged(a: Faced, b: Faced): boolean {
+  const [x, y] = [a?.style, b?.style];
+  return x?.fontFamily !== y?.fontFamily || x?.fontSize !== y?.fontSize || x?.fontWeight !== y?.fontWeight
+    || x?.fontStyle !== y?.fontStyle || x?.letterSpacing !== y?.letterSpacing;
+}
+
+/** Writes each node's new data, then lays out again every body whose text changed face: its size,
+ *  its family, or anything else it measures by. A locked node keeps its look, as it keeps its place
+ *  through a layout. */
 function writeAll(scene: AnyScene, writes: ReadonlyMap<string, unknown>, measure?: MeasureRowText): void {
   const bodies: string[] = [];
   for (const [id, data] of writes) {
     if (scene.isLocked(id as never)) continue;
     const node = scene.get(id as never)!;
-    if ((node.data as Sized)?.style?.fontSize !== (data as Sized)?.style?.fontSize && node.parent !== null) bodies.push(node.parent);
+    if (faceChanged(node.data as Faced, data as Faced) && node.parent !== null) bodies.push(node.parent);
     scene.update(id as never, { data });
   }
   relayoutBodies(scene as unknown as RelayoutScene, bodies, measure);

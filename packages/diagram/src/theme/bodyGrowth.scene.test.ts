@@ -46,6 +46,16 @@ describe('a body whose text grows', () => {
     expect(box('c/1').width).toBeGreaterThan(200);
   });
 
+  it('lays out again under a font family that measures wider at the same size', () => {
+    const { scene, box } = setup();
+    const before = box('c').width;
+    const measure = (text: string, s: { fontSize?: number; fontFamily?: string }) =>
+      ({ width: text.length * (s.fontSize ?? 12) * (s.fontFamily === 'Wide' ? 40 : 0.6), height: Math.ceil((s.fontSize ?? 12) * 1.2) });
+    applyDiagramTheme(scene, setThemeValue(forkTheme(night), ['font', 'family'], 'Wide'), undefined, { measure });
+    expect(box('c').width).toBeGreaterThan(before);
+    expect(inside(box('c/1'), box('c'))).toBe(true);
+  });
+
   it('grows under a size set by hand too', () => {
     const { scene, box } = setup();
     const before = box('c').height;
