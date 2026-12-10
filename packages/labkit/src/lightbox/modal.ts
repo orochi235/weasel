@@ -50,7 +50,7 @@ export function opensLightbox(
 export function inertOutside(keep: readonly Element[]): () => void {
   const path = new Set<Element>();
   for (const el of keep) {
-    for (let node: Element | null = el; node && node !== document.body; node = node.parentElement) {
+    for (let node: Element | null = el; node && node !== el.ownerDocument.body; node = node.parentElement) {
       path.add(node);
     }
   }
