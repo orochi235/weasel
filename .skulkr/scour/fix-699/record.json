@@ -1,0 +1,198 @@
+{
+ "run": 699,
+ "area": "labkit.rulers",
+ "commit": "abad31c0f5a0014c6de34e24b3f5cedb908ebee3",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 11,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T17:54:12.665Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "abad31c0f5a0014c6de34e24b3f5cedb908ebee3",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/overview/TrialOverview.tsx"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/overview/TrialOverview.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/overview/TrialOverview.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/overview/TrialOverview.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/overview/TrialOverview.tsx"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/overview/TrialOverview.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/rulers/guideSnap.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/rulers/guideSnap.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/input/usePublishPointer.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/rulers/CameraRulers.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/barrel/snap.ts",
+      "packages/core/src/import-shims/engine.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed cd5a9f0768 (guided)",
+     "sha": "cd5a9f0768"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed c6f8b1e0e1 (guided)",
+     "sha": "c6f8b1e0e1"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 23b28c7760 (guided)",
+     "sha": "23b28c7760"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 6e519b1568 (guided)",
+     "sha": "6e519b1568"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 6e519b1568 (guided)",
+     "sha": "6e519b1568"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 9422280372 (guided)",
+     "sha": "9422280372"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 4d5e307d88 (guided)",
+     "sha": "4d5e307d88"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 4d5e307d88 (guided)",
+     "sha": "4d5e307d88"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed c5cb59dc2e (guided)",
+     "sha": "c5cb59dc2e"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 612fef5bdb (guided)",
+     "sha": "612fef5bdb"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 4d5e307d88 (guided)",
+     "sha": "4d5e307d88"
+    }
+   ],
+   "commits": 17,
+   "branch": "scour697-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 47,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2555,
+     "total": 2555
+    },
+    "gui": true,
+    "tip": "a111c1bdabc7ab2b75fb2a92c615c5032703dd0d"
+   },
+   "repairs": 0,
+   "costUsd": 6.089433031578949,
+   "minutes": 19.921516666666665,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 697,
+   "area": "labkit.loupe.regions"
+  },
+  {
+   "run": 698,
+   "area": "labkit.primitives"
+  },
+  {
+   "run": 699,
+   "area": "labkit.rulers"
+  }
+ ]
+}

@@ -1,0 +1,370 @@
+{
+ "area": "labkit.rulers",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/labkit/src/overview/TrialOverview.less",
+  "packages/labkit/src/overview/TrialOverview.stories.tsx",
+  "packages/labkit/src/overview/TrialOverview.tsx",
+  "packages/labkit/src/overview/index.ts",
+  "packages/labkit/src/passthrough/weasel-canvas.ts",
+  "packages/labkit/src/pbt.fixture.ts",
+  "packages/labkit/src/rulers/CameraRulers.less",
+  "packages/labkit/src/rulers/CameraRulers.tsx",
+  "packages/labkit/src/rulers/guideSnap.ts",
+  "packages/labkit/src/rulers/rulersEntry.ts",
+  "packages/labkit/src/rulers/rulersPart.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0143636,
+   "minutes": 0.12466666666666666,
+   "at": "2026-12-05T22:36:16.209Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3394444,
+   "minutes": 2.13775,
+   "at": "2026-12-05T22:38:25.693Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.313788,
+   "minutes": 1.9983499999999998,
+   "at": "2026-12-05T22:40:25.899Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.30754800000000004,
+   "minutes": 2.0029333333333335,
+   "at": "2026-12-05T22:42:26.371Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.319088,
+   "minutes": 1.7525,
+   "at": "2026-12-05T22:44:11.799Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The trial overview provides no keyboard control for recentering or panning the camera.",
+   "where": "packages/labkit/src/overview/TrialOverview.tsx:98",
+   "severity": "low",
+   "scenario": "A keyboard user can operate the surrounding panel where supported but cannot navigate the trial camera from the overview.",
+   "cause": "Navigation is bound to pointer presses and drags, and the overview has no focusable navigation control.",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The overview’s viewport outline lags externally controlled camera changes.",
+   "where": "packages/labkit/src/overview/TrialOverview.tsx:271 (ChromeCanvas)",
+   "severity": "medium",
+   "scenario": "A controlled Stage changes pan through a reset button while the pointer is outside the trial. Stage renders with the new pan, but ChromeCanvas reads camera.view.get() before useCameraView publishes the new view in its insertion effect. The layout effect paints the old rect and it stays there until another render.",
+   "size": "function",
+   "cause": "camera snapshot read before commit",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Resizing a Stage leaves the overview’s viewport outline at its previous size.",
+   "where": "packages/labkit/src/overview/TrialOverview.tsx:272 (ChromeCanvas)",
+   "severity": "medium",
+   "scenario": "Resize the DOM Stage's container while keeping its view and content size fixed. Stage's resize observer only invokes the optional onResize callback and invalidates tile rects. With no callback driving a render, the overview retains the old outline until another update instead of resizing it with the viewport.",
+   "size": "function",
+   "cause": "no subscription to camera host size",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Redrawing the overview on one canvas changes how independent layers composite.",
+   "where": "packages/labkit/src/overview/TrialOverview.tsx:240 (LayersCanvas)",
+   "severity": "medium",
+   "scenario": "Draw a background layer and a foreground layer that clears a hole in its own paint. CanvasStack gives each layer its own canvas, so the hole reveals the background. LayersCanvas gives them a shared canvas, so the foreground's clearRect erases the background too.",
+   "size": "function",
+   "cause": "shared backing store for independent layers",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A bounded guide is drawn where it cannot be grabbed.",
+   "where": "packages/labkit/src/rulers/CameraRulers.tsx:35 (guideLine)",
+   "severity": "low",
+   "scenario": "Supply a vertical guide at x=80 with a y span of 50 to 100. The SVG draws it from the top to the bottom of the viewport, but the ruler hit layer only accepts presses near the span. Dragging the visible line at y=150 pans the camera instead of moving the guide.",
+   "size": "function",
+   "cause": "guide rendering ignores span",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The camera snap dep ignores per-gesture source selection.",
+   "where": "packages/labkit/src/rulers/guideSnap.ts:39 (createPointSnapDep)",
+   "severity": "medium",
+   "scenario": "A camera contribution starts a point session with omit set to ['guides'] to keep the pointer free of ruler guides. A nearby guide still catches the pointer. A contribution that supplies its own source in req.sources also gets no candidates from that source.",
+   "fix": [
+    "packages/core/src/barrel/snap.ts",
+    "packages/core/src/import-shims/engine.ts"
+   ],
+   "size": "function",
+   "cause": "source filtering bypasses the request",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Enabling guide snapping drops point gesture constraints.",
+   "where": "packages/labkit/src/rulers/guideSnap.ts:67 (createPointSnapDep)",
+   "severity": "medium",
+   "scenario": "A camera action starts a point session at (0,0) with constrain set to 'axis'. With the modifier held, a pointer at (20,3) should stay on the horizontal axis, including when snapping is suspended. The camera point session returns (20,3) on suspension and can snap to an off-axis guide when active because it always resolves over the full plane.",
+   "size": "function",
+   "cause": "hard-coded input plane and unconstrained early return",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The property-test run override accepts an infinite count.",
+   "where": "packages/labkit/src/pbt.fixture.ts:14 (runs)",
+   "severity": "low",
+   "scenario": "Run a deep property test with WEASEL_PBT_RUNS=1e309. Number converts it to Infinity and runs passes it on, so both the requested number of runs and the timeout from timeoutFor become infinite instead of falling back to finite defaults.",
+   "size": "line",
+   "cause": "unvalidated numeric run override",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Two overviews treat each other's pointer as their own.",
+   "where": "packages/labkit/src/overview/TrialOverview.tsx:369 (OverviewDispatch)",
+   "severity": "low",
+   "scenario": "Mount two overview panels in one Stage. Hover the second panel. The first panel suppresses the linked crosshair because their pointer publications use the same view ID. Unmounting a panel that previously published can also clear the other panel's current pointer because the publisher's cleanup compares view IDs.",
+   "size": "function",
+   "cause": "shared pointer publisher identity across overview instances",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/core/src/input/usePublishPointer.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Guide snapping uses camera-world coordinates for gestures in a gesture plane.",
+   "where": "packages/labkit/src/rulers/guideSnap.ts:55 (createPointSnapDep)",
+   "severity": "low",
+   "scenario": "At camera zoom 1, place a vertical guide at x=100 and begin a point snap session in a plane that adds 50 to camera-world x. At plane x=148 the guide should attract the point to 150 within the 8-pixel reach. The guide source receives no plane and tests against 100, so the point stays at 148.",
+   "size": "function",
+   "cause": "gesture plane omitted from collection and screen projection",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A Safari trackpad pinch over the overview reaches the stage.",
+   "where": "packages/labkit/src/overview/TrialOverview.tsx:377 (OverviewDispatch)",
+   "severity": "medium",
+   "scenario": "Pinch over the overview box on Safari with stage trackpad pinch enabled. The overview disables its own pinch channel and stops wheel events, but WebKit's gesturestart and gesturechange events bubble into the stage dispatcher and zoom the stage. This bypasses the box's input isolation and differs from the ctrl+wheel pinch path.",
+   "size": "line",
+   "cause": "missing WebKit pinch events in propagation guard",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Framing a subrectangle relocates the DOM preview's content.",
+   "where": "packages/labkit/src/overview/TrialOverview.tsx:173 (Overview)",
+   "severity": "medium",
+   "scenario": "Show a fixed 640×420 stage picture in the overview and set bounds to { x: 100, y: 50, width: 200, height: 100 } to frame part of it. The camera fits those world coordinates, but the DOM preview also moves its local origin to (100,50) and reports the crop size as the content size. A feature at (0,0) in the picture now appears inside the framed region, while the rectangle and recentering still use the stage's original world coordinates.",
+   "size": "function",
+   "cause": "framing bounds also used as DOM content placement",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "labkit.part2",
+ "carried": {
+  "area": "labkit.part2",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1686734,
+    "minutes": 0.16978333333333334,
+    "at": "2026-11-26T05:11:20.800Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 1127,
+ "firstArea": "labkit.part2_1"
+}
