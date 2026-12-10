@@ -109,6 +109,27 @@ describe('a store over a theme, back as a theme', () => {
     store.set('swatch.swatch-size', 20);
     expect(resolveTheme(themeFromPrefs(store, weaselTheme))['--wzl-swatch-size' as never]).toBe('20px');
   });
+
+  it('pins no hook held at its own fallback, which kit CSS resolves per element', () => {
+    const store = open(SCHEMA);
+    store.setAuto('button.button-h', false);
+    expect(themePrefsPins(store)).toEqual({});
+    const lit = defineTheme({ name: 'lit', pins: { 'field-border': { by: 'mode', light: '2px solid red' } } });
+    const split = open(themePrefsSchema(lit));
+    split.setAuto('field.field-border', false);
+    expect(themePrefsPins(split)).toEqual({ 'field-border': { by: 'mode', light: '2px solid red' } });
+  });
+});
+
+describe('a hook whose fallback is no value to pin', () => {
+  it('shows unset with no default, pins nothing from an empty field, and pins what is typed', () => {
+    expect(LEAVES.get('dialog.dialog-top')).toMatchObject({ kind: 'string', default: '', auto: { on: true, value: '' } });
+    const store = open(SCHEMA);
+    store.setAuto('dialog.dialog-top', false);
+    expect(themePrefsPins(store)).toEqual({});
+    store.set('dialog.dialog-top', '10%');
+    expect(themePrefsPins(store)).toEqual({ 'dialog-top': '10%' });
+  });
 });
 
 describe('values a store kept when every token was split by every axis', () => {
@@ -191,6 +212,15 @@ describe('themePrefsValues', () => {
     expect(scopes.get('surface.surface')).toEqual(store.scope('surface.surface'));
     expect(scopes.has('gray.gray-100')).toBe(false);
   });
+
+  it('reads a split leaf with no member at the selection from the pinned theme, as the preview draws it', () => {
+    const store = open(SCHEMA);
+    store.set('surface.surface', { $by: 'axis.mode', $in: { dark: '#101010' } });
+    store.set('axis.mode', 'light');
+    const { values, scopes } = themePrefsValues(store, weaselTheme);
+    expect((values.surface as Record<string, unknown>).surface).toBe(resolveTheme(weaselTheme, { mode: 'light' })['--wzl-surface']);
+    expect(scopes.get('surface.surface')).toEqual(store.scope('surface.surface'));
+  });
 });
 
 describe('themePrefsValues over a token leaf outside any group', () => {
@@ -214,12 +244,24 @@ describe('a theme that extends another', () => {
   });
 });
 
+describe('a hook whose value may be a gradient', () => {
+  it('is edited as CSS text where the theme sets it to a color', () => {
+    const solid = defineTheme({ name: 'solid', pins: { 'titlebar-surface': '#334455' } });
+    expect(prefLeaves(themePrefsSchema(solid)).get('titlebar.titlebar-surface')?.kind).toBe('string');
+  });
+});
+
 describe('themePrefsReferences', () => {
   const refer = themePrefsReferences(SCHEMA);
 
   it('reads a whole-value var() of a token as the leaf that edits it', () => {
     expect(refer(LEAVES.get('button.button-confirm-fg')!.default)).toEqual({ property: '--wzl-fg-on-accent', path: 'fg.fg-on-accent' });
     expect(refer(' var( --wzl-gray-50 ) ')).toEqual({ property: '--wzl-gray-50', path: 'gray.gray-50' });
+  });
+
+  it('reads var() in any case, and comments where CSS takes whitespace', () => {
+    expect(refer('VAR(--wzl-gray-50)')).toEqual({ property: '--wzl-gray-50', path: 'gray.gray-50' });
+    expect(refer('var(/* frame */ --wzl-border /* keep in sync */)')).toEqual({ property: '--wzl-border', path: 'border.border' });
   });
 
   it('reads a property that is no token of the theme as a reference with no leaf', () => {

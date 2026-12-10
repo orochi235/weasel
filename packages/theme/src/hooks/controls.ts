@@ -33,6 +33,7 @@ export const CONTROL_HOOKS: readonly TokenHook[] = [
     type: 'dimension',
     value: 'calc(var(--btn-height) * 0.1)',
     description: 'Corner radius of a Button. Unset, a tenth of its height.',
+    noPinDefault: true,
   },
   {
     name: 'button-surface',
@@ -126,9 +127,9 @@ export const CONTROL_HOOKS: readonly TokenHook[] = [
   {
     name: 'select-border',
     type: 'border',
-    value: '1px solid var(--wzl-border)',
+    value: 'var(--wzl-field-border, 1px solid color-mix(in srgb, var(--wzl-border), var(--wzl-border-strong) 30%))',
     description:
-      'Border of a Select’s trigger. Unset, a boxed trigger draws --wzl-border and a bare one a transparent border of the same width.',
+      'Border of a Select’s trigger. Unset, a boxed trigger draws a field’s border, --wzl-field-border, and a bare one a transparent border 1px wide.',
     varies: true,
   },
   {
@@ -193,6 +194,7 @@ export const CONTROL_HOOKS: readonly TokenHook[] = [
     value: 'auto',
     description: 'Side of the square every leading glyph of a Tree sits centered in, and the gutter a hung glyph takes. Unset, each glyph keeps its own size.',
     varies: true,
+    noPinDefault: true,
   },
   {
     name: 'button-pad-x',

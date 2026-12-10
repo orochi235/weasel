@@ -4,7 +4,7 @@ import type { TokenHook } from '../hooks.ts';
 export const FRAME_HOOKS: readonly TokenHook[] = [
   {
     name: 'titlebar-surface',
-    type: 'color',
+    type: 'gradient',
     value: 'var(--_edge)',
     description:
       'Background of the strip a `titlebar` frame carries its title in: a color, a gradient, or stripes. Unset, the frame’s edge color. A frame that names a tint paints the tint instead.',
@@ -19,7 +19,8 @@ export const FRAME_HOOKS: readonly TokenHook[] = [
     name: 'titlebar-align',
     type: 'string',
     value: 'start',
-    description: 'Text alignment of a `titlebar` frame’s title along its strip.',
+    description:
+      'Where a `titlebar` frame’s title, and any control beside it, sit along its strip: a `justify-content` value such as `start`, `center`, or `end`.',
   },
   {
     name: 'titlebar-weight',

@@ -14,6 +14,10 @@ describe('readCssNumber', () => {
     expect(readCssNumber('3ex')).toEqual({ value: 3, unit: 'ex' });
   });
 
+  it('reads a unit in any case as the lowercase unit', () => {
+    expect(readCssNumber('8PX')).toEqual({ value: 8, unit: 'px' });
+  });
+
   it('refuses text that is not one number', () => {
     expect(readCssNumber('calc(1px + 2px)')).toBeUndefined();
     expect(readCssNumber('+-1px')).toBeUndefined();

@@ -138,6 +138,7 @@ export const PANEL_HOOKS: readonly TokenHook[] = [
     description:
       'Where a modal Dialog’s top edge sits in its overlay, as a length or a percentage of the overlay’s height. Unset or `auto`, the box is centered; set, a change in its height moves only its bottom edge. PrefsDialog’s rail modal sets 10%. Its height cap reads it as 16px when unset or `auto`, the margin a centered box keeps.',
     varies: true,
+    noPinDefault: true,
   },
   {
     name: 'dialog-left',
@@ -146,6 +147,7 @@ export const PANEL_HOOKS: readonly TokenHook[] = [
     description:
       'Where a modal Dialog’s inline-start edge sits in its overlay, as a length or a percentage of the overlay’s width. Unset or `auto`, the box is centered; set, a change in its width moves only its far edge. Its width cap reads it as 16px when unset or `auto`, the margin a centered box keeps.',
     varies: true,
+    noPinDefault: true,
   },
   {
     name: 'prefs-across-gap',

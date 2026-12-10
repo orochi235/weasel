@@ -137,6 +137,21 @@ describe('useColorModePreference', () => {
     expect(result.current.preference).toBe('light');
   });
 
+  it('reads the new store when storage changes under the same storageKey', () => {
+    fakeSystem(true);
+    const a = memoryStorage();
+    const b = memoryStorage();
+    a.setItem('k', 'light');
+    b.setItem('k', 'dark');
+    const { result, rerender } = renderHook(
+      ({ s }) => useColorModePreference({ storageKey: 'k', storage: s }),
+      { initialProps: { s: a } },
+    );
+    expect(result.current.preference).toBe('light');
+    rerender({ s: b });
+    expect(result.current.preference).toBe('dark');
+  });
+
   it('reads and writes a storage the caller supplies', () => {
     fakeSystem(true);
     const own = memoryStorage();

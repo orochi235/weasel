@@ -3,10 +3,11 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { LONG, longText, quick } from '@weasel-js/registry/testing/hostile.fixture';
 import { readCssNumber } from './cssNumber';
+import { runs, timeoutFor } from './pbt.fixture';
 import { resolveCurrentColor } from './currentColor';
 
-const RUNS = Number(globalThis.process?.env?.WEASEL_PBT_RUNS) || 40;
-const TIMEOUT = Math.max(5_000, RUNS * 300);
+const RUNS = runs(40).numRuns;
+const TIMEOUT = timeoutFor(40, 300);
 
 /** `resolveCurrentColor`'s answer, or `null` where it throws its own error for a form it does not flatten. */
 function resolved(text: string): string | null {

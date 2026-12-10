@@ -27,6 +27,9 @@ export interface TokenHook {
   readonly description: string;
   /** Its reads carry different fallbacks (by size, by row or title), which the description names. */
   readonly varies?: true;
+  /** `value` means something only as its reads' fallback (a keyword one read refuses, a component's own
+   *  property), so a theme editor shows the hook unset with no default, and a pin of it starts empty. */
+  readonly noPinDefault?: true;
 }
 
 export const TOKEN_HOOKS: readonly TokenHook[] = [...FRAME_HOOKS, ...CONTROL_HOOKS, ...PANEL_HOOKS];

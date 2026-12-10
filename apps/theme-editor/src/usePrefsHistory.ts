@@ -59,6 +59,8 @@ export interface PrefsHistory {
   set: (path: string, value: unknown) => void;
   setAt: (path: string, value: unknown, at: PrefSelection) => void;
   setAuto: (path: string, next: boolean) => void;
+  /** Turn the leaf's auto off with `value` pinned, a split value's whole scope included: one step, as `setAuto` is. */
+  pin: (path: string, value: unknown) => void;
   reset: (path?: string) => void;
 }
 
@@ -86,6 +88,7 @@ export function usePrefsHistory(store: PrefsStore<PrefGroup>): PrefsHistory {
         write(path, `set ${path}`, () => store.set(path as PrefPath<PrefGroup>, value as never, { at })),
       setAuto: (path, next) =>
         write(`auto:${path}`, `${next ? 'unpin' : 'pin'} ${path}`, () => store.setAuto(path as PrefPath<PrefGroup>, next)),
+      pin: (path, value) => write(`auto:${path}`, `pin ${path}`, () => store.set(path as PrefPath<PrefGroup>, value as never)),
       reset: (path) => write(`reset:${path ?? ''}`, `reset ${path ?? 'all'}`, () => store.reset(path)),
     };
   }, [store]);

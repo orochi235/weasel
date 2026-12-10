@@ -81,6 +81,18 @@ describe('<ThemePrefs>', () => {
     expect(`${rules}\n${adopted}`).toMatch(/weasel-prefs[^{]*\{[^}]*--wzl-gray-50:\s*#ff3366/i);
   });
 
+  it('pins an alias at the value it shows, which follows a pinned token, not the base theme’s', () => {
+    mount();
+    fireEvent.click(within(screen.getByRole('navigation')).getByText('Accent'));
+    const field = (path: string) => document.querySelector(`[data-pref-path="${path}"] input`) as HTMLInputElement;
+    fireEvent.input(field('accent.accent-base'), { target: { value: '#ff3366' } });
+    fireEvent.change(field('accent.accent-base'), { target: { value: '#ff3366' } });
+    expect(field('accent.accent').value.toLowerCase()).toBe('#ff3366');
+    fireEvent.click(screen.getByRole('button', { name: 'Pin accent' }));
+    expect(screen.getByRole('button', { name: 'Pin accent' })).toHaveAttribute('aria-pressed', 'true');
+    expect(field('accent.accent').value.toLowerCase()).toBe('#ff3366');
+  });
+
   it('takes an edit back with Undo and makes it again with Redo', () => {
     mount();
     fireEvent.click(within(screen.getByRole('navigation')).getByText('Gray'));

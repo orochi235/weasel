@@ -101,7 +101,9 @@ export interface ThemePrefsReference {
   readonly path?: string;
 }
 
-const WHOLE_VAR = /^\s*var\(\s*(--[\w-]+)\s*\)\s*$/;
+// CSS reads a comment as whitespace, and a function's name in any case.
+const GAP = String.raw`(?:\s|/\*[\s\S]*?\*/)*`;
+const WHOLE_VAR = new RegExp(String.raw`^${GAP}var\(${GAP}(--[\w-]+)${GAP}\)${GAP}$`, 'i');
 
 /**
  * Reads a token's CSS as a reference to another custom property where the whole of it is one `var()` with no
