@@ -5603,7 +5603,7 @@ Calls the lanes made without a ruling:
 
 - 2026-12-10 (the fixer's call): a number row with no value and a `min` lands on `min` at its first step either way,
   as an HTML number input does; ArrowUp used to land a step above it and ArrowDown went nowhere, and
-  `menuNumberCanStep` now says both directions move such a row (menu D6).
+  `menuNumberCanStep` now says both directions move such a row, so the hud draws its minus chip live (menu D6).
 - 2026-12-10 (the fixer's call, 5ef9eca124): a value row redrawn through `setEntries` keeps what was set while the
   menu is open, unless the redrawn row brings a value other than the one its predecessor opened with, which wins as
   newer (menu D10).
