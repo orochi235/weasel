@@ -71,6 +71,8 @@ export function serveHeadlessPage(options: HeadlessPageOptions = {}): void {
       replaceIfLost();
       throw err;
     }
+    // The session drew, so it has a context, whatever a probe found when it opened.
+    refused = false;
     if (format === 'png') {
       const blob = await rasterToPng(image);
       return { width: image.width, height: image.height, base64: toBase64(new Uint8Array(await blob.arrayBuffer()), `a ${image.width} × ${image.height} PNG`) };

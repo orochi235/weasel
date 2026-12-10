@@ -95,6 +95,18 @@ describe('headless page, context loss', () => {
     expect(root[PAGE_GLOBAL]!.usable()).toBe(false);
   });
 
+  it('reports itself usable again once the session a refused probe opened draws', async () => {
+    serveHeadlessPage();
+    await root[PAGE_GLOBAL]!.render(request());
+    sessions[0]!.lost = true;
+    vi.mocked(HTMLCanvasElement.prototype.getContext)
+      .mockImplementationOnce(() => ({ isContextLost: () => true }) as never)
+      .mockImplementationOnce(() => null);
+    await expect(root[PAGE_GLOBAL]!.render(request())).resolves.toMatchObject({ width: 1, height: 1 });
+    expect(sessions).toHaveLength(2);
+    expect(root[PAGE_GLOBAL]!.usable()).toBe(true);
+  });
+
   it('reports itself unusable when its first session gets no context', async () => {
     vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(null);
     serveHeadlessPage();
