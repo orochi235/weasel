@@ -14,11 +14,14 @@ export const Generic = (_props: { onValue?: <T>(value: T) => T; keyed?: { [T in 
   'Qualified.ts': `import type * as Models from './models';
 export const Qualified = (_props: { options?: Models.Options }) => null;
 `,
+  'selection.ts': 'export interface Selection { ids: string[] }\n',
+  'Inline.ts': "export const Inline = (_props: { selection?: import('./selection').Selection }) => null;\n",
 };
 
 const STORIES: Record<string, string> = {
   generic: `import { Generic } from './Generic';\nexport default { component: Generic };\n`,
   qualified: `import { Qualified } from './Qualified';\nexport default { component: Qualified };\n`,
+  inline: `import { Inline } from './Inline';\nexport default { component: Inline };\n`,
 };
 
 describe('the type definitions an API carries', () => {
@@ -48,6 +51,12 @@ describe('the type definitions an API carries', () => {
     const table = api('qualified');
     expect(table?.types?.['Models.Options']).toEqual({ text: 'interface Options {\n    dense: boolean;\n}', description: 'How a chart is drawn.' });
     expect(table?.sources).toContain(at('models.ts'));
+  });
+
+  it('defines a project type an inline import type names, and watches its file', () => {
+    const table = api('inline');
+    expect(table?.types?.Selection?.text).toMatch(/^interface Selection \{\s+ids: string\[\];\s+\}$/);
+    expect(table?.sources).toContain(at('selection.ts'));
   });
 
   afterAll(() => rmSync(root, { recursive: true, force: true }));
