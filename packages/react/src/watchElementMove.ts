@@ -115,6 +115,8 @@ export function watchElementMove(element: Element, onMove: () => void): () => vo
   let observer: IntersectionObserver | null = null;
   let shown: IntersectionObserver | null = null;
   let unwatchSize: (() => void) | undefined;
+  /** The box the installed frame was built around. */
+  let framed: DOMRectReadOnly | null = null;
   let retry: ReturnType<typeof setTimeout> | undefined;
   // An observer still delivers entries queued before it disconnected, so each answers only while it is the one
   // installed; and `onMove` may stop the watch itself.
@@ -129,6 +131,7 @@ export function watchElementMove(element: Element, onMove: () => void): () => vo
     clearTimeout(retry);
     observer?.disconnect();
     observer = null;
+    framed = null;
     shown?.disconnect();
     shown = null;
     unwatchSize?.();
@@ -215,18 +218,21 @@ export function watchElementMove(element: Element, onMove: () => void): () => vo
       },
     );
     observer = io;
+    framed = box;
     io.observe(element);
-    // A box resized wholly inside its frame changes no ratio the observer watches, so its size is watched too.
-    unwatchSize = watchResize(element, () => {
-      if (!stopped && observer === io && movedTo(box, element.getBoundingClientRect()) && report()) frame(1);
-    });
   };
 
   const unwatchClip = clipRoot ? watchElementMove(clipRoot, () => void report()) : undefined;
+  // A box resized wholly inside its frame changes no ratio the frame watches. One observer for the whole watch:
+  // one made inside a resize report is a loop the browser complains of.
+  const unwatchFramedSize = watchResize(element, () => {
+    if (!stopped && framed && movedTo(framed, element.getBoundingClientRect()) && report()) frame(1);
+  });
   frame(1);
   return () => {
     stopped = true;
     unwatchClip?.();
+    unwatchFramedSize();
     disconnect();
   };
 }
