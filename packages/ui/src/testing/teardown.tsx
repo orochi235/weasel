@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
 import { act, fireEvent, render } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { grownSince, installLeakProbe, type LeakProbe } from '@weasel-js/react/testing/leakProbe';
+import { grownSince, installLeakProbe, type LeakProbe, type Live } from '@weasel-js/react/testing/leakProbe';
 import { domResidue } from '@weasel-js/react/testing/domResidue';
 import { actSettled } from '@weasel-js/react/testing/renderSettled';
 import { storiesOf } from './composeStory';
@@ -74,8 +74,9 @@ function fileProbe(): () => LeakProbe {
 }
 
 /** Mounts `Story`, pokes it and what its mount portals to the body, and unmounts it; its container leaves the document
- *  however the mount ends. */
-export async function cycle(probe: LeakProbe, Story: ComponentType): Promise<void> {
+ *  however the mount ends. Returns the timeouts still pending once the unmount settled, read before the flush runs
+ *  them: one a story left running past its teardown is gone from `probe.live()` after it. */
+export async function cycle(probe: LeakProbe, Story: ComponentType): Promise<Live[]> {
   const before = new Set(document.body.children);
   const host = document.body.appendChild(document.createElement('div'));
   let view: { unmount(): void } | null = null;
@@ -89,9 +90,12 @@ export async function cycle(probe: LeakProbe, Story: ComponentType): Promise<voi
     view?.unmount();
     host.remove();
   }
+  await actSettled(async () => {});
+  const pending = probe.live().filter((r) => r.kind === 'timeout');
   probe.flush();
   await actSettled(async () => {});
   probe.flush();
+  return pending;
 }
 
 /** One test per case, each failing on whatever its second mount left behind. Hands back the file's probe. */
@@ -106,8 +110,8 @@ export function describeTeardown(title: string, cases: [string, ComponentType][]
       await cycle(probe(), story);
       const before = probe().live();
       const dom = domResidue();
-      await cycle(probe(), story);
-      expect(grownSince(before, probe().live())).toEqual([]);
+      const pending = await cycle(probe(), story);
+      expect(grownSince(before, [...probe().live(), ...pending])).toEqual([]);
       expect(domResidue()).toEqual(dom);
     });
   });

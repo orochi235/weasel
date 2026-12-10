@@ -1,8 +1,8 @@
 /// <reference types="vite/client" />
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { grownSince } from '@weasel-js/react/testing/leakProbe';
-import { describeTeardown, storyCases } from './testing/teardown';
+import { cycle, describeTeardown, storyCases } from './testing/teardown';
 import { ActionSettingsPopover } from './components/ActionSettings';
 import { useFontFamilyOptions, useFontWeightOptions } from './components/FontOptions';
 import { createRecentColorsStore, RecentColorsProvider, useRecentColors } from './components/RecentColors';
@@ -52,4 +52,15 @@ describe('every store releases what it registered once its last subscriber leave
     probe().flush();
     expect(grownSince(before, probe().live())).toEqual([]);
   });
+});
+
+/** Schedules a long timeout on mount and never clears it. */
+function Leaky(): ReactNode {
+  useEffect(() => { setTimeout(() => {}, 60_000); }, []);
+  return null;
+}
+
+it('reports a timeout a story leaves pending past its unmount, though the flush after runs it', async () => {
+  const pending = await cycle(probe(), Leaky);
+  expect(pending.map((r) => r.what)).toContain('setTimeout(60000)');
 });
