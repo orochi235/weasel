@@ -176,12 +176,14 @@ export function planeFloor(scheme: TileScheme<PlaneTileKey, PlaneTileView>, tile
   if (!(floorTiles >= 2)) throw new RangeError(`planeFloor: floorTiles ${floorTiles} must be at least 2: a box straddling a tile edge meets 2 a side`);
   const span = Math.max(bounds[2]! - bounds[0]!, bounds[3]! - bounds[1]!);
   if (!(span >= 0) || !Number.isFinite(span)) return [];
+  // Tiles come whole: a fractional limit allows its whole part.
+  const n = Math.floor(floorTiles);
   // The level the span fills, or one less where the box straddles tile edges and takes one more a side.
   // A point fills no level: it takes level 0's.
-  const fills = span > 0 ? Math.floor(Math.log2((floorTiles * tilePx) / span)) : 0;
+  const fills = span > 0 ? Math.floor(Math.log2((n * tilePx) / span)) : 0;
   const fits = (z: number) => {
     const s = tilePx / 2 ** z;
-    for (let i = 0; i < 2; i++) if (Math.ceil(bounds[2 + i]! / s) - Math.floor(bounds[i]! / s) > floorTiles) return false;
+    for (let i = 0; i < 2; i++) if (Math.ceil(bounds[2 + i]! / s) - Math.floor(bounds[i]! / s) > n) return false;
     return true;
   };
   const z = Math.min(fits(fills) ? fills : fills - 1, exactLevel(tilePx, bounds));

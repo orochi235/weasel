@@ -37,6 +37,14 @@ describe('planeFloor floorTiles', () => {
   });
 });
 
+describe('planeFloor fractional floorTiles', () => {
+  it('holds the box in the whole tiles the limit allows', () => {
+    const keys = planeFloor(createPlaneScheme(512), 512, [1000, 10, 2200, 20], 2.5);
+    expect(new Set(keys.map((k) => k.x)).size).toBeLessThanOrEqual(2);
+    expect(keys.every((k) => k.z === -2)).toBe(true);
+  });
+});
+
 describe('planeFloor aligned boxes', () => {
   it('takes the level the span fills when the box meets no more than floorTiles a side there', () => {
     const keys = planeFloor(createPlaneScheme(512), 512, [0, 0, 512, 512], 2);
