@@ -44,7 +44,8 @@ export function useRowHelp(cue: RefObject<HTMLElement | null>, within: string | 
   const delay = useLatest(useKitSetting('help.focusDelayMs') ?? FOCUS_DELAY);
 
   useEffect(() => {
-    const row = within === undefined ? null : cue.current?.closest(within);
+    if (within === undefined) return;
+    const row = cue.current?.closest(within);
     if (!row) return;
     const ids = (el: Element): string[] =>
       (el.getAttribute('aria-describedby') ?? '').split(/\s+/).filter((x) => x !== '' && x !== id);
@@ -60,8 +61,10 @@ export function useRowHelp(cue: RefObject<HTMLElement | null>, within: string | 
       const el = node instanceof Element ? node : node.parentElement;
       return !!el && !!cue.current?.parentElement?.contains(el) && !el.closest(`[${ROW_READOUT_ATTR}]`);
     };
+    // A row nested in this one's control, an object leaf's, has its own help: its controls are not this row's.
+    const inRow = (node: Node): boolean => (node instanceof Element ? node : node.parentElement)?.closest(within) === row;
     const describe = (): void => {
-      const controls = [...row.querySelectorAll(CONTROLS)].filter((el) => !own(el));
+      const controls = [...row.querySelectorAll(CONTROLS)].filter((el) => !own(el) && inRow(el));
       // The tab stop, where the first control is not one: an inline slider's track gives its readout the stop.
       const first = controls.find((el) => (el as HTMLElement).tabIndex >= 0) ?? controls[0];
       if (first !== described) release();
@@ -79,7 +82,7 @@ export function useRowHelp(cue: RefObject<HTMLElement | null>, within: string | 
     // matches it however it was focused.
     const pressed = heldPointers(row);
     const onFocus = (e: Event): void => {
-      if (pressed.count() > 0 || own(e.target as Node)) return;
+      if (pressed.count() > 0 || own(e.target as Node) || !inRow(e.target as Node)) return;
       pending.current();
       pending.current = after(delay.current, () => setShown(true));
     };
