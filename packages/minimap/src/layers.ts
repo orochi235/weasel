@@ -48,7 +48,7 @@ const HALO = 1;
 /** The halo's color: dark enough to separate the accent from any content. */
 export const CROSSHAIR_HALO = 'rgba(0, 0, 0, 0.6)';
 
-/** An axis-aligned rect, `{ x, y, w, h }`. */
+/** An axis-aligned rect, `{ x, y, width, height }`. */
 export interface CrosshairRect { x: number; y: number; width: number; height: number }
 
 /**

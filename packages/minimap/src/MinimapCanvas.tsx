@@ -174,13 +174,16 @@ function MinimapCanvasInner<TData, TLayer extends string, TPose>(
       animator={animator}
       className={className}
       canvasRef={setCanvasRef}
+      input
+      camera={null}
     />
   );
 }
 
 /**
  * Opinionated minimap on a canvas of its own. Renders the same `scene` the
- * main canvas is showing through a derived "fit" view, and overlays a dashed
+ * main canvas is showing through a derived "fit" view, every layer at its
+ * world position with no parallax, and overlays a dashed
  * indicator of where the main canvas is looking. Press anywhere in it to
  * recenter the main view on that world point; drag to pan continuously;
  * wheel or pinch to zoom the main view about the point under the cursor or

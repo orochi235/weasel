@@ -39,4 +39,14 @@ describe('a canvas and the browser’s touch handling', () => {
     );
     expect(container.querySelector('canvas')!.hasAttribute('data-wzl-input')).toBe(false);
   });
+
+  it('keeps touch for itself on a scene view whose consumer takes input', () => {
+    const { container } = render(
+      <SceneViewCanvas
+        scene={createScene({ systemLayers: [{ id: 'main' }] })} view={{ x: 0, y: 0, scale: { x: 1, y: 1 } }} width={100} height={80}
+        input
+      />,
+    );
+    expect(container.querySelector('canvas')!.hasAttribute('data-wzl-input')).toBe(true);
+  });
 });

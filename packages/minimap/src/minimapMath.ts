@@ -1,5 +1,8 @@
 /** Pure math helpers for `<MinimapCanvas>`: no GL, DOM, or renderer. */
-import { fitViewToBounds, hidesSubtree, paintedSceneLayers, sceneContentBounds, unionAabb, viewportWorldRect, worldPoses } from '@weasel-js/core';
+import {
+  boundsOfPath, fitViewToBounds, hidesSubtree, paintedSceneLayers, sceneContentBounds, sceneDerivedPathOf, unionAabb, viewportWorldRect,
+  worldPoses,
+} from '@weasel-js/core';
 import type { NodeId, PoseReading, Scene, SceneViewLayers } from '@weasel-js/core';
 import type { View } from '@weasel-js/core';
 import type { Bounds, ViewportDims } from '@weasel-js/core';
@@ -9,8 +12,11 @@ import type { PathDrawCommand } from '@weasel-js/core';
 /** Inset (CSS px) around the fit rect on each side. Matches the spec note. */
 const DEFAULT_FIT_PADDING = 8;
 
-/** Fallback view returned when there is nothing to fit (empty scene, etc.). */
-export const FALLBACK_FIT_VIEW: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+/** Fallback view returned when there is nothing to fit (empty scene, etc.). Frozen: {@link computeFitView} hands
+ *  each caller a copy of its own. */
+export const FALLBACK_FIT_VIEW: View = Object.freeze({ x: 0, y: 0, scale: Object.freeze({ x: 1, y: 1 }) });
+
+const fallbackFitView = (): View => ({ x: 0, y: 0, scale: { x: 1, y: 1 } });
 
 /**
  * Fit policy for `<MinimapCanvas>` / `computeFitView`.
@@ -51,7 +57,7 @@ const DEFAULT_INDICATOR_DASH: readonly number[] = [2, 3];
 function fitRectInto(rect: Bounds, dims: ViewportDims, padding: number): View {
   if (dims.width > 0 && dims.height > 0) {
     const fitted = fitViewToBounds(rect, dims, FALLBACK_FIT_VIEW, { padding, minScale: 0, maxScale: Number.MAX_VALUE });
-    if (fitted) return fitted;
+    if (fitted) return fitted === FALLBACK_FIT_VIEW ? fallbackFitView() : fitted;
   }
   return {
     x: rect.x - dims.width / 2,
@@ -66,9 +72,11 @@ function fitRectInto(rect: Bounds, dims: ViewportDims, padding: number): View {
  * node is boxed by the union of the marks under it, each its world pose as
  * `reading` says, read through `descriptor`; containers add no box
  * of their own, and a mark whose bounds are not finite is skipped, which would
- * otherwise make the whole union non-finite. A hidden node is left out with its
- * subtree, and a mark on a layer the view does not paint is left out alone,
- * at any depth. `null` when nothing has bounds.
+ * otherwise make the whole union non-finite. A mark that derives its path is
+ * boxed by that path, and the children a mark consumes (a boolean group's
+ * operands) add nothing, as neither is painted apart from its result. A hidden
+ * node is left out with its subtree, and a mark on a layer the view does not
+ * paint is left out alone, at any depth. `null` when nothing has bounds.
  */
 function sceneLeafBounds<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
@@ -79,12 +87,14 @@ function sceneLeafBounds<TData, TLayer extends string, TPose>(
   const worldPose = worldPoses(scene, reading);
   const painted = new Set(paintedSceneLayers(scene.layers, layers).filter((l) => l.visible !== false).map((l) => l.id));
   const unpainted = new Set(scene.layers.filter((l) => !painted.has(l.id)).map((l) => l.id));
+  const pathOf = sceneDerivedPathOf(scene, reading === 'document' ? (node) => node.pose : undefined);
   const boxOf = (id: NodeId): Bounds | null => {
     const node = scene.get(id);
     if (!node || hidesSubtree(node)) return null;
-    const parts: (Bounds | null)[] = scene.childrenOf(id).map(boxOf);
+    const parts: (Bounds | null)[] = node.consumesChildren === true ? [] : scene.childrenOf(id).map(boxOf);
     if (node.kind === 'mark' && !unpainted.has(node.layer)) {
-      const b = poseDescriptorForNode(descriptor, node).getBounds(worldPose(id));
+      const path = node.dependsOn === undefined ? null : pathOf(node, worldPose(id));
+      const b = path === null ? poseDescriptorForNode(descriptor, node).getBounds(worldPose(id)) : boundsOfPath(path);
       if ([b.x, b.y, b.width, b.height].every(Number.isFinite)) parts.push(b);
     }
     return unionAabb(parts);
@@ -105,7 +115,7 @@ export interface ComputeFitViewOptions {
  * Derive a `View` that fits the chosen world rect into a minimap of
  * `dims.width × dims.height` CSS px. Uniform scale on both axes; the rect
  * is centered with `padding` (default 8) on each side. The smaller-axis
- * fit ratio wins, so the whole rect is visible. An empty scene gives
+ * fit ratio wins, so the whole rect is visible. An empty scene gives a copy of
  * {@link FALLBACK_FIT_VIEW}; a function `fit` is passed through unchanged.
  *
  * A rect with one zero axis (a line) is fitted along the other. One with no
@@ -126,7 +136,7 @@ export function computeFitView<TData, TLayer extends string, TPose>(
   }
   if (fit === 'scene' || fit === 'live') {
     const rect = sceneLeafBounds(scene, descriptor, fit === 'live' ? 'shown' : 'document', opts.layers);
-    if (rect === null) return FALLBACK_FIT_VIEW;
+    if (rect === null) return fallbackFitView();
     return fitRectInto(rect, dims, padding);
   }
   // { kind: 'world', rect }
