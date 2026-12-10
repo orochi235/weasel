@@ -73,7 +73,7 @@ class Spin implements fc.Command<Model, Real> {
   run(m: Model, r: Real): void {
     const i = this.at % r.rows.nums.length;
     const e = r.rows.nums[i]!;
-    const from = m.nums[i] ?? e.min ?? 0;
+    const from = m.nums[i] ?? (e.min === undefined ? 0 : e.min - (e.step ?? 1));
     const bounds = { step: e.step ?? 1, min: e.min, max: e.max, endless: e.endless };
     const next = spinKey(this.key, from, bounds);
     if (this.key === 'ArrowUp' || this.key === 'ArrowDown') {

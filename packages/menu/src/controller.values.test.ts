@@ -95,11 +95,14 @@ describe('a number row', () => {
     expect(set).not.toHaveBeenCalled();
   });
 
-  it('starts an unknown value from its lower bound', () => {
+  it('lands an unknown value on its lower bound at the first step either way', () => {
     const { c, zoom } = setup(null);
     expect(c.numberValue(zoom)).toBeUndefined();
     c.spin(zoom, 'ArrowUp');
-    expect(c.numberValue(zoom)).toBe(3);
+    expect(c.numberValue(zoom)).toBe(2);
+    const down = setup(null);
+    down.c.spin(down.zoom, 'ArrowDown');
+    expect(down.c.numberValue(down.zoom)).toBe(2);
   });
 });
 

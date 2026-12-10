@@ -5598,3 +5598,12 @@ Calls the lanes made without a ruling:
   a tall bar has no strip (diagram.outlines D11, 5f5972961f).
 - 2026-12-10 (the fixer's call): a near-square stadium's content keeps widening as its box widens, a 100×100 one
   offering a row about 35 px wide across its middle (diagram.outlines D8, 530129134e).
+
+## Audit scour fix 731 (2026-12-10): menu
+
+- 2026-12-10 (the fixer's call): a number row with no value and a `min` lands on `min` at its first step either way,
+  as an HTML number input does; ArrowUp used to land a step above it and ArrowDown went nowhere, and
+  `menuNumberCanStep` now says both directions move such a row (menu D6).
+- 2026-12-10 (the fixer's call, 5ef9eca124): a value row redrawn through `setEntries` keeps what was set while the
+  menu is open, unless the redrawn row brings a value other than the one its predecessor opened with, which wins as
+  newer (menu D10).
