@@ -1,5 +1,5 @@
 import { act, render } from '@testing-library/react';
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { createKitSettingsStore, type KitSettingPath } from './kitSettings';
 import { KitSettingsProvider, useKitSetting, useKitSettings } from './useKitSetting';
@@ -126,5 +126,25 @@ describe('useKitSetting', () => {
     expect(read()).toBe(600);
     act(() => setMs(700));
     expect(read()).toBe(700);
+  });
+
+  it('shows a descendant\'s layout effect the new value on the update\'s own commit', () => {
+    const seen: unknown[] = [];
+    function Probe({ ms }: { ms: number }): null {
+      const store = useKitSettings();
+      useLayoutEffect(() => {
+        seen.push(store.get(at('tree.typeaheadMs')));
+      }, [store, ms]);
+      return null;
+    }
+    let setMs!: (ms: number) => void;
+    function Host(): React.ReactNode {
+      const [ms, set] = useState(500);
+      setMs = set;
+      return <KitSettingsProvider value={{ tree: { typeaheadMs: ms } } as never}><Probe ms={ms} /></KitSettingsProvider>;
+    }
+    render(<Host />);
+    act(() => setMs(250));
+    expect(seen).toEqual([500, 250]);
   });
 });
