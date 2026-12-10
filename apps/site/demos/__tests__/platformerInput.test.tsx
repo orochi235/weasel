@@ -1,23 +1,28 @@
 import { describe, it, expect } from 'vitest';
+import { useRef } from 'react';
 import { act, render } from '@testing-library/react';
 import { usePlatformerInput } from '../platformer/useInput';
 import type { Input } from '../platformer/physics';
 
+let stage: HTMLElement | null = null;
+
 function mount() {
   let read!: () => Input;
   function Harness() {
-    read = usePlatformerInput();
-    return null;
+    const ref = useRef<HTMLDivElement>(null);
+    read = usePlatformerInput(ref);
+    return <div ref={ref} tabIndex={0} />;
   }
-  render(<Harness />);
+  const { container } = render(<Harness />);
+  stage = container.firstElementChild as HTMLElement;
   return () => read();
 }
 
-const key = (type: 'keydown' | 'keyup', code: string, init: KeyboardEventInit = {}) => {
+const key = (type: 'keydown' | 'keyup', code: string, init: KeyboardEventInit = {}, at: EventTarget | null = stage) => {
   let e!: KeyboardEvent;
   act(() => {
     e = new KeyboardEvent(type, { code, key: code, bubbles: true, cancelable: true, ...init });
-    window.dispatchEvent(e);
+    at!.dispatchEvent(e);
   });
   return e;
 };
@@ -60,6 +65,12 @@ describe('usePlatformerInput', () => {
     mount();
     expect(key('keydown', 'Space').defaultPrevented).toBe(true);
     expect(key('keydown', 'ArrowUp').defaultPrevented).toBe(true);
+  });
+
+  it('leaves keys typed outside the stage to the page', () => {
+    const step = mount();
+    expect(key('keydown', 'Space', {}, document.body).defaultPrevented).toBe(false);
+    expect(step().jumpPressed).toBe(false);
   });
 
   it('clears everything on window blur so a held key cannot stick', () => {

@@ -59,7 +59,9 @@ export function SceneScrollerDemo() {
 
 function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
   const animator = useAnimator();
-  const input = usePlatformerInput();
+  // The game's keys are live only while focus is on the stage, so the page scrolls and the toolbar's buttons work.
+  const stage = useRef<HTMLDivElement>(null);
+  const input = usePlatformerInput(stage);
   const [initialGame] = useState(freshGame);
   const game = useRef<GameRefs>(initialGame);
 
@@ -283,31 +285,33 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
         <Button onClick={onRestart}>restart</Button>
         <span className={`ckd-readout ${num.numeric}`}>zoom {CAM_SCALE}x</span>
       </div>
-      <DemoStage width={W} height={H}>
-        <SceneCanvas
-          className="ckd-canvas"
-          scene={scene}
-          selectable={false}
-          features={[TEXT]}
-          animator={animator}
-          ref={canvas}
-          onResize={(size) => { dims.current = size; }}
-          defaultView={initialView}
-          layerGroups={layerGroups}
-          layers={{
-            scene: { drawOne: defaultDrawOne, cull: true },
-            sky: { layer: layers.sky, before: 'scene' },
-            far: { layer: layers.far, before: 'scene' },
-            mid: { layer: layers.mid, before: 'scene' },
-            near: { layer: layers.near, before: 'scene' },
-            debug: { layer: layers.debug, after: 'scene' },
-            hud: { layer: layers.hud, after: 'debug' },
-            callouts: { layer: layers.callouts, after: 'hud' },
-            ending: { layer: layers.ending, after: 'callouts' },
-            selectionOverlay: null,
-          }}
-        />
-      </DemoStage>
+      <div ref={stage}>
+        <DemoStage width={W} height={H}>
+          <SceneCanvas
+            className="ckd-canvas"
+            scene={scene}
+            selectable={false}
+            features={[TEXT]}
+            animator={animator}
+            ref={canvas}
+            onResize={(size) => { dims.current = size; }}
+            defaultView={initialView}
+            layerGroups={layerGroups}
+            layers={{
+              scene: { drawOne: defaultDrawOne, cull: true },
+              sky: { layer: layers.sky, before: 'scene' },
+              far: { layer: layers.far, before: 'scene' },
+              mid: { layer: layers.mid, before: 'scene' },
+              near: { layer: layers.near, before: 'scene' },
+              debug: { layer: layers.debug, after: 'scene' },
+              hud: { layer: layers.hud, after: 'debug' },
+              callouts: { layer: layers.callouts, after: 'hud' },
+              ending: { layer: layers.ending, after: 'callouts' },
+              selectionOverlay: null,
+            }}
+          />
+        </DemoStage>
+      </div>
       <div className="ckd-toolbar">
         <Checkbox isSelected={showBoxes} onChange={setShowBoxes}>collision boxes</Checkbox>
         <Button onClick={swarm}>swarm +40</Button>
