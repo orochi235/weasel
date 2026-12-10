@@ -90,21 +90,23 @@ export function splineEditorActions(input: { readonly current: SplineEditorInput
         const axis = ctx.modifiers.shift && !end
           ? normalAxisAt(now.samples, polarPoint(now.mode, original.s, original.r))
           : null;
-        let last = original;
+        /** Where the anchor lands with the pointer at `world`. */
+        const placed = (world: WorldPoint) => {
+          const live = input.current;
+          return end
+            ? dragEnd(live.mode, end, world, original.w)
+            : dragInterior(live.mode, live.anchors, idx, axis ? projectOntoAxis(axis, world) : world);
+        };
         now.setActive(idx);
         return {
           kind: 'anchor-move',
           onMove(step) {
-            const live = input.current;
-            last = end
-              ? dragEnd(live.mode, end, step.world, original.w)
-              : dragInterior(live.mode, live.anchors, idx, axis ? projectOntoAxis(axis, step.world) : step.world);
-            live.draft(idx, last);
+            input.current.draft(idx, placed(step.world));
           },
-          onEnd(_end, how) {
+          onEnd(release, how) {
             const live = input.current;
             live.setActive(null);
-            live.commit(idx, how === 'commit' ? last : original);
+            live.commit(idx, how === 'commit' ? placed(release.world) : original);
           },
         };
       },
