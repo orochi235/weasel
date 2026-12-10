@@ -18,7 +18,10 @@
  * The tie rule and the sample grid were read in a browser, headless Chromium
  * over SwiftShader and over ANGLE Metal (Apple M1 Max), 2026-10-27: an edge
  * through a pixel center covers it when the inside lies toward +x, or toward
- * +y along a horizontal edge, in GL's window space.
+ * +y along a horizontal edge, in GL's window space. WebGPU's rasterizer takes
+ * a horizontal edge's tie the other way, toward -y there (Metal on an Apple
+ * GPU, 2026-12-10), so the map carries that half of the rule from the device
+ * (`GpuLimits.horizontalTieUp`).
  */
 
 import type { GlMat3, Path, PolygonPath } from '@weasel-js/geom';
@@ -72,21 +75,24 @@ export interface WindowMap {
   ay: number; by: number; cy: number;
   /** The viewport's center, where every fragment lands near. */
   midX: number; midY: number;
+  /** Whether a pixel center on a horizontal edge goes to the side toward +y. */
+  tieUp: boolean;
 }
 
 /**
  * The map a draw under `proj` (as `u_proj` holds it) goes through, into a
- * viewport of `width × height` device pixels whose corner is `origin`.
+ * viewport of `width × height` device pixels whose corner is `origin`, on a
+ * rasterizer whose horizontal ties go toward +y where `tieUp`.
  */
 export function windowMap(
-  proj: GlMat3, origin: readonly [number, number], width: number, height: number,
+  proj: GlMat3, origin: readonly [number, number], width: number, height: number, tieUp = true,
 ): WindowMap {
   const hw = width / 2;
   const hh = height / 2;
   return {
     ax: proj[0] * hw, bx: proj[3] * hw, cx: (proj[6] + 1) * hw + origin[0],
     ay: proj[1] * hh, by: proj[4] * hh, cy: (proj[7] + 1) * hh + origin[1],
-    midX: origin[0] + hw, midY: origin[1] + hh,
+    midX: origin[0] + hw, midY: origin[1] + hh, tieUp,
   };
 }
 
@@ -150,7 +156,7 @@ function sameTransform(a: Float64Array, m: GlMat3): boolean {
 
 function sameMap(a: WindowMap, b: WindowMap): boolean {
   return a.ax === b.ax && a.bx === b.bx && a.cx === b.cx && a.ay === b.ay && a.by === b.by
-    && a.cy === b.cy && a.midX === b.midX && a.midY === b.midY;
+    && a.cy === b.cy && a.midX === b.midX && a.midY === b.midY && a.tieUp === b.tieUp;
 }
 
 function buildHull(path: Path, m: GlMat3, map: WindowMap): Hull | null {
@@ -295,6 +301,14 @@ function packOrigin(ox: number, oy: number): number {
   return (ox + ORIGIN_BIAS) + (oy + ORIGIN_BIAS) * ORIGIN_SPAN;
 }
 
+/** The packable origin pixel nearest `v` units, or NaN where every packable one is over a pixel away. A line the
+ *  last pixel center of a full-size canvas lies on rounds to one past the range. */
+function originPixel(v: number): number {
+  const o = Math.round(v / UNITS);
+  if (Math.abs(o) < ORIGIN_BIAS) return o;
+  return Math.abs(o) === ORIGIN_BIAS ? Math.sign(o) * (ORIGIN_BIAS - 1) : Number.NaN;
+}
+
 /** One half-plane per edge of the counterclockwise polygon `p`, in units. */
 function planesOf(p: number[], map: WindowMap): HullSet {
   const count = p.length / 2;
@@ -309,12 +323,12 @@ function planesOf(p: number[], map: WindowMap): HullSet {
     const dy = p[(2 * e + 3) % p.length] - vy;
     const a = -dy;
     const b = dx;
-    const tie = a > 0 || (a === 0 && b > 0) ? 0 : 1;
+    const tie = a > 0 || (a === 0 && (b > 0) === map.tieUp) ? 0 : 1;
     const t = ((centerX - vx) * dx + (centerY - vy) * dy) / (dx * dx + dy * dy);
-    const ox = Math.round((vx + t * dx) / UNITS);
-    const oy = Math.round((vy + t * dy) / UNITS);
+    const ox = originPixel(vx + t * dx);
+    const oy = originPixel(vy + t * dy);
     let plane: [number, number, number, number];
-    if (Math.abs(ox) < ORIGIN_BIAS && Math.abs(oy) < ORIGIN_BIAS) {
+    if (!Number.isNaN(ox) && !Number.isNaN(oy)) {
       plane = [a, b, a * (UNITS * ox - vx) + b * (UNITS * oy - vy) - tie, packOrigin(ox, oy)];
     } else {
       // The line passes far outside anything drawn, so one side of it holds

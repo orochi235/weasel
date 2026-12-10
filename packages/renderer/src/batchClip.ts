@@ -231,6 +231,10 @@ export function cutConvexPolygon(
   return count;
 }
 
+/** Whether the edge from a vertex at signed distance `from` to one at `to` crosses the line strictly: a vertex on
+ *  the line is kept as it is, so a crossing there would add it twice. */
+const crosses = (from: number, to: number): boolean => (from > 0 && to < 0) || (from < 0 && to > 0);
+
 /** One Sutherland–Hodgman pass: keep the side of `axis = at` where
  *  `sign * (v - at) >= 0`. */
 function clipEdge(
@@ -239,11 +243,11 @@ function clipEdge(
 ): number {
   if (n === 0) return 0;
   let m = 0;
-  let prev = n - 1;
-  let prevIn = sign * (src[prev * stride + axis] - at) >= 0;
+  let prevD = sign * (src[(n - 1) * stride + axis] - at);
   for (let cur = 0; cur < n; cur++) {
-    const curIn = sign * (src[cur * stride + axis] - at) >= 0;
-    if (curIn !== prevIn) {
+    const curD = sign * (src[cur * stride + axis] - at);
+    if (crosses(prevD, curD)) {
+      const prev = cur === 0 ? n - 1 : cur - 1;
       const [a, b] = canonical(src, prev * stride, cur * stride);
       const t = (at - src[a + axis]) / (src[b + axis] - src[a + axis]);
       lerpInto(src, a, b, t, stride, out, m * stride);
@@ -251,12 +255,11 @@ function clipEdge(
       out[m * stride + axis] = at;
       m++;
     }
-    if (curIn) {
+    if (curD >= 0) {
       out.set(src.subarray(cur * stride, cur * stride + stride), m * stride);
       m++;
     }
-    prev = cur;
-    prevIn = curIn;
+    prevD = curD;
   }
   return m;
 }
@@ -270,22 +273,22 @@ export function clipPlane(
   if (n === 0) return 0;
   let m = 0;
   let prev = n - 1;
-  let prevIn = pa * src[prev * stride] + pb * src[prev * stride + 1] + pc >= 0;
+  let prevD = pa * src[prev * stride] + pb * src[prev * stride + 1] + pc;
   for (let cur = 0; cur < n; cur++) {
     const o = cur * stride;
-    const curIn = pa * src[o] + pb * src[o + 1] + pc >= 0;
-    if (curIn !== prevIn) {
+    const curD = pa * src[o] + pb * src[o + 1] + pc;
+    if (crosses(prevD, curD)) {
       const [a, b] = canonical(src, prev * stride, o);
       const da = pa * src[a] + pb * src[a + 1] + pc, db = pa * src[b] + pb * src[b + 1] + pc;
       lerpInto(src, a, b, da / (da - db), stride, out, m * stride);
       m++;
     }
-    if (curIn) {
+    if (curD >= 0) {
       out.set(src.subarray(cur * stride, cur * stride + stride), m * stride);
       m++;
     }
     prev = cur;
-    prevIn = curIn;
+    prevD = curD;
   }
   return m;
 }

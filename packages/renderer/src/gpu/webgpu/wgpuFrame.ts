@@ -97,21 +97,28 @@ export class Frame implements ResourceHost {
   flush(): void {
     const open = this.pass;
     if (open) this.close(open);
-    this.ring.upload();
-    if (this.encoder) this.device.queue.submit([this.encoder.finish()]);
-    this.encoder = null;
-    this.serial++;
-    for (const object of this.retired) object.destroy();
-    this.retired = [];
-    if (open) this.resume(open);
+    try {
+      this.ring.upload();
+      if (this.encoder) this.device.queue.submit([this.encoder.finish()]);
+      this.encoder = null;
+      this.serial++;
+      for (const object of this.retired) object.destroy();
+      this.retired = [];
+    } finally {
+      if (open) this.resume(open);
+    }
   }
 
-  /** Run `encode` on the encoder outside any pass, the open one resuming after. */
+  /** Run `encode` on the encoder outside any pass, the open one resuming after, whether or not `encode` throws, so
+   *  `pass` never holds an ended encoder. */
   outsidePass(encode: (encoder: GPUCommandEncoder) => void): void {
     const open = this.pass;
     if (open) this.close(open);
-    encode(this.commands());
-    if (open) this.resume(open);
+    try {
+      encode(this.commands());
+    } finally {
+      if (open) this.resume(open);
+    }
   }
 
   begin(desc: GpuPassDesc, target: PassAttachments): void {

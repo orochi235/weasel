@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   getImageBitmap,
   imageLoadsSettled,
+  imagePending,
   imageStatus,
   subscribeImageReady,
   isVectorImageSrc,
@@ -98,6 +99,13 @@ describe('imageCache', () => {
     expect(imageStatus('bad')).toBe('error');
     expect(getImageBitmap('bad')).toBeUndefined();
     expect(calls).toBe(1); // no retry on a cached error
+  });
+
+  it('caches the error of a loader that throws rather than rejects', async () => {
+    __setImageLoaderForTests(() => { throw new Error('unsupported'); });
+    expect(getImageBitmap('thrown')).toBeUndefined();
+    await expect(imageLoadsSettled()).resolves.toBeDefined();
+    expect(imageStatus('thrown')).toBe('error');
   });
 
   it('reset clears cache + subscribers', () => {
@@ -300,6 +308,16 @@ describe('imageCache — vector sources re-raster at their drawn size', () => {
     expect(imageStatus(SVG)).toBe('ready');
     expect(getImageBitmap(SVG, { width: 300, height: 150 })).toBe(natural);
     expect(requests).toHaveLength(2);
+  });
+
+  it('gives up the bucket of a re-raster whose loader throws rather than rejects', async () => {
+    const requests = manualLoader();
+    await primeNatural(requests, 100, 50);
+    __setImageLoaderForTests(() => { throw new Error('too big'); });
+    getImageBitmap(SVG, { width: 300, height: 150 });
+    await flush();
+
+    expect(imagePending(SVG)).toBe(false);
   });
 
   it('frees the replaced raster’s GL texture when the new one lands', async () => {

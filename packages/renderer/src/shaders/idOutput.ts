@@ -27,11 +27,17 @@ export const MAX_PICK_ID = 0xffffff;
 export const ID_UNIFORM = 'u_weaselId';
 
 const MAIN = /\bvoid\s+main\s*\(\s*(?:void\s*)?\)/g;
+/** Where a global declaration can start: not inside a parameter list, which is the only other place `out` goes, and
+ *  not after a layout qualifier, which starts the declaration itself. */
+const DECLARATION = String.raw`(?<![(,]\s*)(?<!\blayout\s*\([^)]*\)\s*)(?<![\w.])`;
 /** A color output at global scope: `out vec4 name;`, with or without
  *  `layout(location = 0)` and a precision. */
-const COLOR_OUT = /^([ \t]*)(layout\s*\(\s*location\s*=\s*0\s*\)\s*)?out\s+((?:lowp|mediump|highp)\s+)?vec4\s+([A-Za-z_]\w*)\s*;/gm;
+const COLOR_OUT = new RegExp(
+  String.raw`${DECLARATION}(layout\s*\(\s*location\s*=\s*0\s*\)\s*)?out\s+((?:lowp|mediump|highp)\s+)?vec4\s+([A-Za-z_]\w*)\s*;`,
+  'g',
+);
 /** Any output at global scope, the color one included. */
-const ANY_OUT = /^[ \t]*(?:layout\s*\([^)]*\)\s*)?(?:flat\s+|smooth\s+)?out\s+/gm;
+const ANY_OUT = new RegExp(String.raw`${DECLARATION}(?:layout\s*\([^)]*\)\s*)?(?:flat\s+|smooth\s+)?out\s+`, 'g');
 
 function count(re: RegExp, src: string): number {
   return src.match(re)?.length ?? 0;
@@ -47,16 +53,25 @@ export function wrappableFrag(source: string): { frag: string; color: string } |
   if (count(MAIN, frag) !== 1) return null;
   if (count(COLOR_OUT, frag) !== 1 || count(ANY_OUT, frag) !== 1) return null;
   let color = '';
-  const placed = frag.replace(COLOR_OUT, (_m, indent: string, _layout, precision: string | undefined, name: string) => {
+  const placed = frag.replace(COLOR_OUT, (_m, _layout, precision: string | undefined, name: string) => {
     color = name;
-    return `${indent}layout(location = 0) out ${precision ?? ''}vec4 ${name};`;
+    return `layout(location = 0) out ${precision ?? ''}vec4 ${name};`;
   });
   return { frag: placed, color };
 }
 
-/** `frag` with its `main` renamed `name`, ready for a new `main` that calls it. */
-export function renamedMain(frag: string, name: string): string {
-  return frag.replace(MAIN, `void ${name}()`);
+/** `base`, or `base` numbered, whichever `src` does not already use as a word. */
+export function freeName(src: string, base: string): string {
+  const used = new Set(src.match(/[A-Za-z_]\w*/g));
+  let name = base;
+  for (let k = 1; used.has(name); k++) name = `${base}${k}`;
+  return name;
+}
+
+/** `frag` with its `main` renamed to a name it does not use, led by `base`, ready for a new `main` that calls it. */
+export function renamedMain(frag: string, base: string): { frag: string; main: string } {
+  const main = freeName(frag, base);
+  return { frag: frag.replace(MAIN, `void ${main}()`), main };
 }
 
 /**
@@ -67,16 +82,18 @@ export function renamedMain(frag: string, name: string): string {
 export function withIdOutput(vert: string, source: string): { vert: string; frag: string } | null {
   if (count(MAIN, stripComments(vert)) !== 1) return null;
   const shape = wrappableFrag(source);
-  if (!shape || shape.frag.includes(ID_UNIFORM) || shape.frag.includes('weasel_idOut')) return null;
-  const { frag, color } = shape;
+  if (!shape || shape.frag.includes(ID_UNIFORM)) return null;
+  const { frag, main } = renamedMain(shape.frag, 'weasel_main');
+  const { color } = shape;
+  const idOut = freeName(frag, 'weasel_idOut');
   return {
     vert,
-    frag: `${renamedMain(frag, 'weasel_main')}
+    frag: `${frag}
 uniform highp vec4 ${ID_UNIFORM};
-layout(location = 1) out highp vec4 weasel_idOut;
+layout(location = 1) out highp vec4 ${idOut};
 void main() {
-  weasel_main();
-  weasel_idOut = ${color}.a > 0.0 && ${color}.a >= ${ID_UNIFORM}.a ? vec4(${ID_UNIFORM}.rgb, 1.0) : vec4(0.0);
+  ${main}();
+  ${idOut} = ${color}.a > 0.0 && ${color}.a >= ${ID_UNIFORM}.a ? vec4(${ID_UNIFORM}.rgb, 1.0) : vec4(0.0);
 }
 `,
   };

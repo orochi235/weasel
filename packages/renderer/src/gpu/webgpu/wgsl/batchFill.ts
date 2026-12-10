@@ -1,5 +1,5 @@
 import {
-  BATCH_ATTRIBUTE_LOCATIONS, BATCH_MATRIX_SLOTS, BATCH_TEXTURE_SLOTS, PAINT_MODE_CONIC, PAINT_MODE_IMAGE, RAMP_SLOT,
+  BATCH_ATTRIBUTE_LOCATIONS, BATCH_MATRIX_SLOTS, BATCH_TEXTURE_SLOTS, PAINT_MODE_CONIC, RAMP_SLOT,
   packSlot, withHull, withMatrix,
 } from '../../../shaders/batchFill';
 import { HULL_PLANES } from '../../../batchHull';
@@ -148,8 +148,9 @@ export function fragmentWgsl({ matrices, hulls, area }: BatchBuild): string {
   } else {
     texel = sampleSlot(in.v_texSlot, in.v_uv, ddx, ddy);
   }
-  texel = vec4f(mix(texel.rgb, straightRgb(texel), step(${PAINT_MODE_IMAGE - 0.5}, in.v_paintMode)), texel.a);
-  let isGlyph = step(0.5, in.v_paintMode) * step(in.v_paintMode, 2.5);${area ? `
+  let isGlyph = step(0.5, in.v_paintMode) * step(in.v_paintMode, 2.5);
+  // Every texel but a glyph's field is premultiplied: an image's, the ramp's, and white.
+  texel = vec4f(mix(texel.rgb, straightRgb(texel), 1.0 - isGlyph), texel.a);${area ? `
   tapSlot = in.v_texSlot;` : ''}
   let coverage = glyphCoverage(texel, in.v_paintMode, in.v_post * isGlyph, in.v_uv, u.u_fieldScale[in.v_texSlot].v${area ? ' * isGlyph, in.v_cell' : ''});
   let src = mix(texel, vec4f(1.0), isGlyph) * u.u_color * in.v_vertexColor;

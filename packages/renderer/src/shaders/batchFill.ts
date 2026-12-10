@@ -41,9 +41,10 @@
  * is not known until it is sampled, so a gradient or an image under a group's
  * matrix names that matrix, and shares the draw with whatever is around it.
  *
- * **An image's texel is premultiplied, and nothing else's is.** The color
- * matrix wants straight color, so an image vertex says what it is with
- * `PAINT_MODE_IMAGE` and the fragment divides its alpha back out.
+ * **Every texel is premultiplied but a glyph's field.** An image's is, and so
+ * is the ramp atlas's, so filtering between its texels blends as the stops do.
+ * The color matrix wants straight color, so the fragment divides alpha back
+ * out of every texel that is a color.
  *
  * `a_post` is the alpha factor applied *after* the color matrix. An image quad
  * puts its opacity there. Solid geometry leaves it at 1 and folds its own
@@ -113,7 +114,7 @@ export const PAINT_MODE_PLAIN = 0;
 export const PAINT_MODE_RADIAL = 3;
 export const PAINT_MODE_CONIC = 4;
 
-/** Paint mode for an image quad, whose texel is premultiplied. Above the
+/** Paint mode for an image quad, whose opacity rides `a_post`. Above the
  *  gradient modes, so `isGrad` is a range too. */
 export const PAINT_MODE_IMAGE = 5;
 
@@ -298,9 +299,9 @@ void main() {
   } else {
     texel = sampleSlot(v_texSlot, v_uv);
   }
-  // At 0 the mix is the texel itself, so a solid still gets its color exactly.
-  texel.rgb = mix(texel.rgb, straightRgb(texel), step(${PAINT_MODE_IMAGE - 0.5}, v_paintMode));
   float isGlyph = step(0.5, v_paintMode) * step(v_paintMode, 2.5);
+  // Every texel but a glyph's field is premultiplied: an image's, the ramp's, and white, which comes back exactly.
+  texel.rgb = mix(texel.rgb, straightRgb(texel), 1.0 - isGlyph);
   // Unconditional, and multiplied out afterwards rather than branched around:
   // see the file header. A glyph's a_post is its synthetic-bold shift. A slot
   // that is not an atlas keeps a stale field scale, which would send its

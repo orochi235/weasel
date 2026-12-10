@@ -1,4 +1,5 @@
 import { rampU } from '../cache/GradientRampAtlas';
+import { STRAIGHT_RGB_GLSL } from './straightRgb';
 
 /**
  * GLSL ES 3.0 sources for gradient-fill paths (linear, radial, conic).
@@ -44,7 +45,7 @@ uniform vec2  u_gradDir;
 uniform float u_gradLen;
 uniform float u_gradRadius;
 uniform float u_gradAngle;
-
+${STRAIGHT_RGB_GLSL}
 const float PI = 3.14159265358979323846;
 
 vec4 shadePaint(vec2 world) {
@@ -62,7 +63,7 @@ vec4 shadePaint(vec2 world) {
   // Fill opacity into the alpha channel before the matrix, which is where the
   // batch program's vertex alpha sits. The two have to agree, since a linear
   // gradient goes through that one and a radial through this.
-  vec4 src = vec4(rampColor.rgb, rampColor.a * u_opacity);
+  vec4 src = vec4(straightRgb(rampColor), rampColor.a * u_opacity);
   vec4 mapped = clamp(u_colorMatrix * src + u_colorBias, 0.0, 1.0);
   float a = mapped.a * u_alpha;
   return vec4(mapped.rgb * a, a);

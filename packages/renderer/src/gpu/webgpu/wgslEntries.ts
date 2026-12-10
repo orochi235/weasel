@@ -65,10 +65,14 @@ export function reflectEntries(source: string): WgslEntries {
   const consts = moduleConsts(src);
   const attributes = new Map<string, number>();
   const inputs: number[] = [];
-  for (const [name, location] of inputsOf(src, vs.params, consts)) {
+  const read = inputsOf(src, vs.params, consts);
+  for (const [name, location] of read) {
     attributes.set(name, location);
-    if (!name.startsWith('a_')) attributes.set(`a_${name}`, location);
     if (!inputs.includes(location)) inputs.push(location);
+  }
+  // An input's a_ alias never stands in for an input of that name.
+  for (const [name, location] of read) {
+    if (!name.startsWith('a_') && !attributes.has(`a_${name}`)) attributes.set(`a_${name}`, location);
   }
   const direct = /^@location\s*\(([^)]*)\)/.exec(fs.result);
   const outputs = new Set<number>(direct

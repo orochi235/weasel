@@ -58,6 +58,12 @@ describe('buildGradientRamp', () => {
     expect(b).toBeLessThan(20);
   });
 
+  it('stores its texels premultiplied, so a transparent stop filters in no color', () => {
+    const ramp = buildGradientRamp([{ offset: 0, color: 'rgba(0, 0, 255, 0)' }, { offset: 1, color: 'rgba(255, 0, 0, 0.5)' }]);
+    expect(Array.from(ramp.slice(0, 4))).toEqual([0, 0, 0, 0]);
+    expect(Array.from(ramp.slice(255 * 4, 256 * 4))).toEqual([128, 0, 0, 128]);
+  });
+
   it('single-stop ramp fills entirely with that color', () => {
     const stops: GradStop[] = [{ offset: 0, color: '#ff0000' }];
     const ramp = buildGradientRamp(stops);

@@ -75,6 +75,7 @@ export interface PaintBindContext {
    * Bake a stop ramp into the frame's ramp atlas and return the atlas and the
    * `v` the ramp's own row sits at — every ramp in a frame shares one
    * texture, so a paint must sample at the returned `v` and not at a constant.
+   * Its texels are premultiplied, as `createTexture`'s are.
    *
    * `space` is the blend the stops are baked through, defaulting to `'rgb'`.
    * It is part of the atlas key, so the same stops under two spaces take two

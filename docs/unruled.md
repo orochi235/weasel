@@ -5555,3 +5555,6 @@ Calls the lanes made without a ruling:
 - 2026-12-10 (the fixer's call, minor changeset): `GpuLimits` gains an optional `horizontalTieUp` (false on WebGPU),
   carried on `WindowMap`, since WebGPU's stencil keeps a hull's top edge and drops its bottom, the reverse of WebGL
   (measured on Metal, teitou; renderer.batch D5, 67059a79d1).
+- 2026-12-10 (the fixer's call): the WebGL/WebGPU parity case "text filled with a gradient, a pattern and a translucent
+  solid" allows a difference of 3 rather than 2, since the premultiplied gradient ramp moves one anti-aliased
+  gradient-text edge pixel by a unit (renderer.cache D15).

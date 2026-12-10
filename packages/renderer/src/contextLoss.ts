@@ -32,10 +32,10 @@ export class ContextLossWatch {
   }
 }
 
-/** A watch on `events`, or null when it is nothing that can be listened to. */
+/** A watch on `events`, or null when it is nothing a listener can be added to and removed from. */
 export function watchContextLoss(
   events: Partial<EventTarget> | null, onRestored: () => void, lost = false, onLost?: () => void,
 ): ContextLossWatch | null {
-  if (!events || typeof events.addEventListener !== 'function') return null;
+  if (typeof events?.addEventListener !== 'function' || typeof events.removeEventListener !== 'function') return null;
   return new ContextLossWatch(events as EventTarget, onRestored, lost, onLost);
 }

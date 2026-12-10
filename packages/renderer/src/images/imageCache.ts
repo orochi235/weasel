@@ -112,6 +112,15 @@ export function imageLoader(): ImageLoader {
   return loader;
 }
 
+/** Load through {@link loader}, a synchronous throw read as a rejection so the entry settles. */
+function load(src: string, size?: ImageRasterSize): Promise<ImageBitmap> {
+  try {
+    return loader(src, size);
+  } catch (error) {
+    return Promise.reject(error);
+  }
+}
+
 function notify(): void {
   ready.emit();
 }
@@ -161,7 +170,7 @@ export function setImageCacheBudget(bytes: number): number {
 function startLoad(src: string): void {
   const entry: Entry = { status: 'loading', readAt: ++reads };
   cache.set(src, entry);
-  entry.done = loader(src).then(
+  entry.done = load(src).then(
     (bitmap) => {
       // The entry may have been replaced/cleared mid-flight (reset, etc.);
       // only commit if this src is still the one we started loading.
@@ -219,7 +228,7 @@ function maybeReraster(src: string, entry: Entry, v: VectorRaster, drawnAt: Imag
     width: Math.max(1, Math.round(v.natural.width * target)),
     height: Math.max(1, Math.round(v.natural.height * target)),
   };
-  v.pendingDone = loader(src, size).then(
+  v.pendingDone = load(src, size).then(
     (bitmap) => {
       if (cache.get(src) !== entry) {
         closeUnlessOwned(bitmap);

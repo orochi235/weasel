@@ -296,4 +296,15 @@ describe('a WGSL attribute given by a const or with spaces', () => {
     expect([...e.inputs].sort()).toEqual([0, 2, 3]);
     expect([...e.outputs]).toEqual([0]);
   });
+
+  it('gives an a_-named input its own location over another input\'s a_ alias, in either order', () => {
+    for (const params of ['@location(0) position: vec2f, @location(1) a_position: vec2f', '@location(1) a_position: vec2f, @location(0) position: vec2f']) {
+      const e = reflectEntries([
+        `@vertex fn vs(${params}) -> @builtin(position) vec4f { return vec4f(0.0); }`,
+        '@fragment fn fs() -> @location(0) vec4f { return vec4f(1.0); }',
+      ].join('\n'));
+      expect(e.attributes.get('a_position')).toBe(1);
+      expect(e.attributes.get('position')).toBe(0);
+    }
+  });
 });

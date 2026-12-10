@@ -53,9 +53,17 @@ describe('clipConvexPolygon', () => {
     expect(cut(square(0, 0, 1, 1), 4, { x0: 5, y0: 5, x1: 6, y1: 6 }).length).toBeLessThan(3);
   });
 
+  it('leaves fewer than three corners for a polygon that only touches the rect along an edge', () => {
+    expect(cut(square(0, 0, 2, 2), 4, { x0: -2, y0: 0, x1: 0, y1: 2 }).length).toBeLessThan(3);
+  });
+
+  it('keeps a corner on the rect edge once, not again as a crossing', () => {
+    expect(cut(square(0, 0, 2, 2), 4, { x0: -2, y0: 0, x1: 1, y1: 2 })).toEqual([[0, 0, 0], [1, 0, 1], [1, 2, 5], [0, 2, 4]]);
+  });
+
   it('turns a diamond into an octagon when the rect cuts every corner off', () => {
     const diamond = new Float32Array([0, -2, 0, 2, 0, 0, 0, 2, 0, -2, 0, 0]);
-    expect(cut(diamond, 4, { x0: -1, y0: -1, x1: 1, y1: 1 })).toHaveLength(8);
+    expect(cut(diamond, 4, { x0: -1.5, y0: -1.5, x1: 1.5, y1: 1.5 })).toHaveLength(8);
   });
 });
 
