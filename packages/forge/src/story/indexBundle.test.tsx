@@ -35,6 +35,21 @@ describe('loadIndexBundle', () => {
   });
 });
 
+describe("the page's render", () => {
+  it("is the primary file's, though another file comes first in the index", async () => {
+    const own = () => null;
+    const other = () => null;
+    const bundle = await loadIndexBundle(indexId('ui/Chip'), {
+      index: [entry('/lab/ChipArc.stories.tsx', 'Arc'), entry('/Chip.stories.tsx', 'Basic')],
+      importOf: async (file) =>
+        file === '/Chip.stories.tsx'
+          ? { default: meta({ title: 'ui/Chip', index: own }), Basic: story({ render: () => null }) }
+          : { default: meta({ title: 'ui/Chip', index: other }), Arc: story({ render: () => null }) },
+    });
+    expect(bundle.render).toBe(own);
+  });
+});
+
 describe('an indexed export the module lacks', () => {
   const index: BundleEntry[] = [
     { ...entry('/chip.stories.tsx', 'Basic'), tags: ['gallery'], description: 'basic' },

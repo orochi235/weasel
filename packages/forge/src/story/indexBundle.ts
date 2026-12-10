@@ -74,7 +74,8 @@ export async function loadIndexBundle(id: string, source: IndexBundleSource): Pr
   const primary = byComponent(entries)[0];
   if (!primary) throw new Error(`No component with index "${id}"`);
   const { title } = primary;
-  const files = [...new Set(entries.map((e) => e.file))];
+  // The primary file first, so its `index` render wins over another file's.
+  const files = [...new Set([primary.file, ...entries.map((e) => e.file)])];
   const mods = await Promise.all(files.map(importOf));
   const entryOf = (file: string) => entries.find((e) => e.file === file);
   const byFile = new Map(files.map((file, i) => [file, load(mods[i] ?? {}, entryOf(file)?.title ?? title, parameters, entryOf(file)?.metaId)]));
