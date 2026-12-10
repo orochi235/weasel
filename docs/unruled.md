@@ -5555,3 +5555,14 @@ Calls the lanes made without a ruling:
 - 2026-12-10 (the fixer's call, minor changeset): `GpuLimits` gains an optional `horizontalTieUp` (false on WebGPU),
   carried on `WindowMap`, since WebGPU's stencil keeps a hull's top edge and drops its bottom, the reverse of WebGL
   (measured on Metal, teitou; renderer.batch D5, 67059a79d1).
+
+## Audit scour fix 723 (2026-12-10): labkit control bar
+
+- 2026-12-10 (the fixer's call): a number cell cut off ends in an ellipsis, where it used to clip with none by an
+  earlier deliberate choice, and every number cell's tooltip leads with its full reading (labkit.controls.controlBar
+  D7, 86ca66ac79).
+- 2026-12-10 (the fixer's call): an auto-capable leaf in a bar is drawn as its row, keeping its auto readout and pin
+  toggle but losing the compact bar look and fusing with neighboring flags (labkit.controls.controlBar D10,
+  b3d4d85958).
+- 2026-12-10 (the fixer's call): ui's `DialogRow` puts its body in a `Disabled` scope that follows the row's own
+  `disabled`, for every dialog row (labkit.controls.controlBar D12, 9a1c6e99be).
