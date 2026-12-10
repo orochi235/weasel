@@ -19,7 +19,8 @@ export const FRAME_HOOKS: readonly TokenHook[] = [
     name: 'titlebar-align',
     type: 'string',
     value: 'start',
-    description: 'Text alignment of a `titlebar` frame’s title along its strip.',
+    description:
+      'Where a `titlebar` frame’s title, and any control beside it, sit along its strip: a `justify-content` value such as `start`, `center`, or `end`.',
   },
   {
     name: 'titlebar-weight',
