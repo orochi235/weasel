@@ -4,7 +4,7 @@
  *  KeyboardEvent objects and dispatching them at the right target.
  *
  *  Modes:
- *   - `realtime` paces events using their recorded `t` (setTimeout deltas).
+ *   - `realtime` dispatches each event at its recorded `t` after the start.
  *   - `flush` fires as fast as the event loop allows, with a single rAF
  *     yield between events so React effects and the canvas's rAF-scheduled
  *     paints get a chance to run before the next input lands.
@@ -205,7 +205,6 @@ export async function replayRecording(rec: Recording, opts: ReplayOptions): Prom
   if (opts.beforeFirstEvent) {
     await opts.beforeFirstEvent();
   }
-  let prevT = 0;
   const shift = shiftOf(rec, opts.canvas);
   /** The presses of the gestures in flight, so their moves replay held rather than as hovers. */
   const held = new HeldPresses();
@@ -216,16 +215,17 @@ export async function replayRecording(rec: Recording, opts: ReplayOptions): Prom
     keys.track(ev);
     pickTarget(ev, opts.canvas).dispatchEvent(native);
   };
+  // Each wait runs to its event's recorded time from the start, so time spent in handlers does not pile up.
+  const start = performance.now();
   try {
     for (let i = 0; i < rec.events.length; i++) {
       const ev = rec.events[i];
-      if (mode === 'realtime') await sleep(ev.t - prevT, signal);
+      if (mode === 'realtime') await sleep(ev.t - (performance.now() - start), signal);
       else if (i > 0) await rafTick(signal);
       if (signal?.aborted) return;
       opts.onEvent?.(ev, i);
       if (signal?.aborted) return;
       fire(ev);
-      prevT = ev.t;
     }
   } finally {
     // A replay stopped, or a recording ended, mid-gesture: let go of what it holds, or the next real press lands in it.

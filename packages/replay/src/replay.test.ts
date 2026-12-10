@@ -85,7 +85,7 @@ describe('replayRecording', () => {
       for (const type of ['pointerdown', 'pointermove', 'pointerup']) {
         canvas.addEventListener(type, () => seen.push(type));
       }
-      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
       vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
         queueMicrotask(() => cb(0));
         return 0;
@@ -118,6 +118,16 @@ describe('replayRecording', () => {
       await vi.advanceTimersByTimeAsync(120);
       await done;
       expect(seen).toHaveLength(4);
+    });
+
+    it('realtime mode keeps to the recorded times however long each event takes to handle', async () => {
+      const at: number[] = [];
+      const begun = performance.now();
+      canvas.addEventListener('pointermove', () => { at.push(performance.now() - begun); vi.advanceTimersByTime(30); });
+      const done = replayRecording(baseRecording(events), { canvas, mode: 'realtime' });
+      await vi.advanceTimersByTimeAsync(200);
+      await done;
+      expect(at).toEqual([40, 80]);
     });
 
     it('flush mode replays every event without waiting on the clock', async () => {
