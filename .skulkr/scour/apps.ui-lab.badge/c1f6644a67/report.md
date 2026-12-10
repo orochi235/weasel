@@ -1,11 +1,11 @@
-# apps.ui-lab_2: saturation
+# apps.ui-lab.badge: saturation
 
-Repeated blind reviews of the area `apps.ui-lab_2` (15 files, 1136 lines) at the frozen commit
+Repeated blind reviews of the area `apps.ui-lab.badge` (15 files, 1136 lines) at the frozen commit
 `c1f6644a67`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.23, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (18.5%). The next defect should cost about $1.40. `skulkr scour report apps.ui-lab_2` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.55. `skulkr scour report apps.ui-lab.badge` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -16,7 +16,7 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
 |   1 | claude |        3 |   3 |        3 |   3 |   0 |          – |      – |        – | $1.64 |    $0.55 |     3.5 |
-|   2 | claude |        2 |   3 |        6 |   6 |   0 |       13.5 |    7.5 |    71.4% | $0.79 |    $0.40 |     1.9 |
+|   2 | claude |        2 |   2 |        6 |   6 |   0 |       13.5 |    7.5 |    71.4% | $0.79 |    $0.40 |     1.9 |
 |   3 | claude |        2 |   1 |        7 |   5 |   2 |       11.2 |    4.2 |    39.7% | $0.92 |    $0.48 |     2.3 |
 |   4 | claude |        2 |   2 |        9 |   7 |   2 |       18.2 |    9.2 |    53.5% | $0.85 |    $0.47 |     2.1 |
 |   5 | claude |        3 |   2 |       11 |   8 |   3 |       19.5 |    8.5 |    48.1% | $1.36 |    $0.50 |     3.7 |
@@ -25,6 +25,7 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   8 | claude |        3 |   2 |       14 |   8 |   4 |       21.0 |    7.0 |    31.8% | $0.67 |    $0.54 |     1.6 |
 |   9 | claude |        3 |   0 |       14 |   6 |   6 |       16.7 |    2.7 |    18.5% | $1.33 |    $0.63 |     3.3 |
 |  10 | codex  |        0 |   0 |       14 |   6 |   6 |       16.7 |    2.7 |    18.9% | $0.00 |    $0.63 |     0.0 |
+|  11 | codex  |        1 |   1 |       15 |   7 |   6 |       18.7 |    3.7 |    22.1% | $0.14 |    $0.60 |     0.1 |
 
 ## Estimates
 
@@ -33,10 +34,10 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         2 |        1 |        1.0 |    0.0 |     0.0% |       – |
+| codex          | Chao2     |         3 |        2 |        2.7 |    0.7 |    50.0% |       – |
 | claude         | Chao2     |         9 |       14 |       16.7 |    2.7 |    18.5% |       – |
-| all sources    | Chao2     |        11 |       14 |       10.0 |    2.7 |    18.5% |       – |
-| claude × codex | Chapman   |         – |       14 |       14.0 |    0.0 |        – |       0 |
+| all sources    | Chao2     |        12 |       15 |       11.0 |   14.0 |    48.3% |       – |
+| claude × codex | Chapman   |         – |       15 |       29.0 |   14.0 |        – |       0 |
 
 ## Defects
 
@@ -58,3 +59,4 @@ Each source's column counts the occasions that found the defect.
 | D12 | A canceled anchor drag still commits the params in onEnd instead of discarding the edit                                                                                  | apps/ui-lab/src/badge/compose/splineActions.ts:95 (splineEditorActions → move.onEnd)                                                                   |     7 |      2 |     0 | low      |
 | D13 | Scrolling a weight over a dot writes one undo step per wheel notch instead of one per scroll burst                                                                       | apps/ui-lab/src/badge/compose/splineActions.ts:160 (splineEditorActions, weigh.run)                                                                    |     8 |      1 |     0 | medium   |
 | D14 | A Firefox mouse-wheel notch is smaller than WHEEL_NOTCH, so an anchor's weight changes only every other notch                                                            | apps/ui-lab/src/badge/compose/splineGeometry.ts:99 (WHEEL_NOTCH / wheelWeight)                                                                         |     8 |      2 |     0 | low      |
+| D15 | The anchor drag commits the last move sample and ignores the release coordinates, so the anchor settles short of where the pointer was released                          | apps/ui-lab/src/badge/compose/splineActions.ts:97 (splineEditorActions → move.onEnd)                                                                   |    11 |      0 |     1 | low      |
