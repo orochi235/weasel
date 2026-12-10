@@ -59,4 +59,11 @@ describe('withDragFeedback', () => {
     host.remove();
     expect(strokes).toEqual(['rgb(1, 2, 3)', 'rgb(4, 5, 6)']);
   });
+
+  it("takes a layer id of its own when an instrument's layer already holds the usual one", () => {
+    const drag = { item: {}, screenPos: { x: 0, y: 0 }, feedback: { ok: true } } as unknown as DragState;
+    const own = { id: '__lk_drag_feedback', visible: true, render: () => {} };
+    const ids = withDragFeedback([own], drag, { current: null }).map((l) => l.id);
+    expect(new Set(ids).size).toBe(2);
+  });
 });
