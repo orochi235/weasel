@@ -5393,3 +5393,9 @@ Calls the lanes made without a ruling:
   so no synchronous probe tells them apart. An async check (a `local()` `FontFace` load, making `registerAvailableFonts`
   async, a published signature change), or a per-platform alias table (Windows maps Helvetica to Arial)? (Same as 448's
   open question.)
+
+## Audit scour fix 598 (2026-12-09): devtools' handshake
+
+- 2026-12-09 (the fixer's call): devtools' client gives up a handshake after a fixed 5 seconds with no `sup`, kept
+  private rather than an option on a published type, and a late `sup` still moves the client to `connected`
+  (devtools D23, 7febcde7ad).

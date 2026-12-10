@@ -149,6 +149,18 @@
    "at": "2026-12-01T16:45:03.498Z",
    "matcher": "claude-opus-5-5",
    "findings": 1
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.22613799999999998,
+   "minutes": 0.1469,
+   "at": "2026-12-04T13:58:46.006Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+   "findings": 1
   }
  ],
  "defects": [
@@ -443,6 +455,28 @@
    "sources": {
     "claude": [
      9
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "selectionSubtree marks a node visited before the path-only skip check, so an explicitly selected node reached first via a pose-derived selection is omitted, depending on selection order (shapeSources too)",
+   "where": "packages/core/src/interactions/actions/selectionSubtree.ts:49 (and shapeSources :73)",
+   "severity": "medium",
+   "scenario": "a node reached indirectly from a pose-derived selection before its own explicit selection is processed is omitted from the transform; selected first, it is included",
+   "fix": [
+    "packages/core/src/interactions/actions/selectionSubtree.ts"
+   ],
+   "size": "line",
+   "cause": "visited mark set before skip check",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
     ]
    }
   }

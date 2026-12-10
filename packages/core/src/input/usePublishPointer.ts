@@ -35,43 +35,52 @@ export function usePublishPointer(
     // What the store holds from this publisher: by identity, since two views with no registry both have a null view
     // id. The store holds a copy of what is set, so it is read back; a set the store ignored as unchanged keeps it.
     let mine: PointerWorldPos = null;
+    let mineId: number | null = null;
     const publish = (e: PointerEvent): void => {
       const at = locateRef.current(e.pointerId, e.clientX, e.clientY);
       if (!at) return;
       const before = store.getVersion();
       store.set(at);
-      if (store.getVersion() !== before) mine = store.get();
-      else if (store.get() !== mine) mine = null;
+      if (store.getVersion() !== before) {
+        mine = store.get();
+      } else if (store.get() !== mine) {
+        mine = null;
+      }
+      mineId = mine === null ? null : e.pointerId;
     };
     const held = heldPointers(el);
     const clear = (): void => {
       if (mine && store.get() === mine) store.set(null);
       mine = null;
+      mineId = null;
     };
     // Whether a held pointer has left the element since it last moved over it.
-    let outside = false;
+    const outside = new Set<number>();
     const onMove = (e: PointerEvent): void => {
-      outside = false;
+      outside.delete(e.pointerId);
       publish(e);
     };
     const onLeave = (e: PointerEvent): void => {
-      if (held.count() === 0) {
-        clear();
+      if (!held.has(e.pointerId)) {
+        if (mineId === e.pointerId) clear();
         return;
       }
-      outside = true;
+      outside.add(e.pointerId);
       publish(e);
     };
     // A press that left the element ends with no leave to follow: released, canceled, or let go
     // off the window, which the held set learns of from the next move with no button down.
     const unheld = held.subscribe(() => {
-      if (held.count() > 0 || !outside) return;
-      outside = false;
-      clear();
+      for (const id of outside) {
+        if (held.has(id)) continue;
+        outside.delete(id);
+        if (id === mineId) clear();
+      }
     });
     // The element's own listener has the moves that still target it; other pointers' moves are not this view's.
     const onDocMove = (e: PointerEvent): void => {
       if (!held.has(e.pointerId) || el.contains(e.target as Node | null)) return;
+      outside.add(e.pointerId);
       publish(e);
     };
     el.addEventListener('pointermove', onMove);

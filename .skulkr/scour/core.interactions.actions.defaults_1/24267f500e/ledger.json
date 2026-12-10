@@ -1,0 +1,88 @@
+{
+ "area": "core.interactions.actions.defaults_1",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/core/src/interactions/actions/defaults/cancelAll.ts",
+  "packages/core/src/interactions/actions/defaults/containerScroll.ts",
+  "packages/core/src/interactions/actions/defaults/contextMenu.ts",
+  "packages/core/src/interactions/actions/defaults/copySubtree.ts",
+  "packages/core/src/interactions/actions/defaults/index.ts",
+  "packages/core/src/interactions/actions/defaults/lockedReach.ts",
+  "packages/core/src/interactions/actions/defaults/nudgeSteps.ts",
+  "packages/core/src/interactions/actions/defaults/requiresOperands.ts",
+  "packages/core/src/interactions/actions/defaults/segmentUnder.ts",
+  "packages/core/src/interactions/actions/defaults/sliceOps.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.219114,
+   "minutes": 0.12878333333333333,
+   "at": "2026-12-04T13:58:31.563Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Wheel scrolling in a rotated container converts world deltas to local using basis lengths and loses orientation, so it yields to viewport pan when the container could scroll in the wheel's direction",
+   "where": "packages/core/src/interactions/actions/defaults/containerScroll.ts:216",
+   "severity": "medium",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.interactions.actions.defaults",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Wheel hit-testing uses a scrollable container's committed pose and ignores pose overrides, so during a preview the wheel targets the container's old location",
+   "where": "packages/core/src/interactions/actions/defaults/containerScroll.ts (scrollablesAt)",
+   "severity": "low",
+   "scenario": "A pose override moves a scrollable container on screen; a wheel event over the visible container falls through to viewport panning, or a wheel over its old location scrolls it when no other hit competes",
+   "fix": [
+    "packages/core/src/interactions/actions/defaults/containerScroll.ts"
+   ],
+   "cause": "hit box and clip computed from committed poses, not overridden ones",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "core.interactions.actions.defaults",
+ "carried": {
+  "area": "core.interactions.actions.defaults",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1646584,
+    "minutes": 0.16401666666666667,
+    "at": "2026-11-25T21:14:59.951Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 695
+}

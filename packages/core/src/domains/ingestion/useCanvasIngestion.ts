@@ -103,7 +103,7 @@ export function useCanvasIngestion(
   const registryOf = useLatest(getRegistry);
   const ingest = useCallback<CanvasIngestion['ingest']>((input, point) => {
     const items: IngestItem[] = (input as (File | IngestItem)[]).map((entry) =>
-      entry instanceof File ? itemsFromFiles([entry])[0] : entry,
+      'kind' in entry ? entry : itemsFromFiles([entry])[0],
     );
     if (items.length === 0) return false;
     const registry = registryOf.current();

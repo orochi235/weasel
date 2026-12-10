@@ -67,7 +67,7 @@ describe('SceneCanvas — auto-wires PointerContext getDropPoint', () => {
     pointerMoveAt(canvas, 100, 200);
     expect(probedCtx!.getDropPoint()).toEqual({ world: { x: 100, y: 200 }, viewId: null });
     // pointerleave clears.
-    fireEvent.pointerLeave(canvas);
+    fireEvent.pointerLeave(canvas, { pointerId: 1 });
     expect(probedCtx!.getDropPoint()).toBeNull();
   });
 

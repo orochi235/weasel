@@ -1,0 +1,109 @@
+{
+ "run": 577,
+ "area": "core.interactions.actions.defaults_1",
+ "commit": "e1cd61aa2960742f7a1ae621ab10e26895d602cb",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 2,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T03:06:46.418Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "e1cd61aa2960742f7a1ae621ab10e26895d602cb",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/interactions/actions/defaults/containerScroll.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/interactions/actions/defaults/containerScroll.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed c7f65f8339 (guided)",
+     "sha": "c7f65f8339"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed c7f65f8339 (guided)",
+     "sha": "c7f65f8339"
+    }
+   ],
+   "commits": 5,
+   "branch": "scour571-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 30,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2733,
+     "total": 2733
+    },
+    "gui": true,
+    "tip": "ed58f85bf672d593519021a2e51d91b5decc2b4a"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 44.808283333333335,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 571,
+   "area": "core.domains.chromeCaps"
+  },
+  {
+   "run": 572,
+   "area": "core.domains.paths.anchors"
+  },
+  {
+   "run": 573,
+   "area": "core.domains.paths.snap"
+  },
+  {
+   "run": 574,
+   "area": "core.domains.snap"
+  },
+  {
+   "run": 575,
+   "area": "core.domains.viewports"
+  },
+  {
+   "run": 576,
+   "area": "core.input"
+  },
+  {
+   "run": 577,
+   "area": "core.interactions.actions.defaults_1"
+  },
+  {
+   "run": 578,
+   "area": "core.interactions.actions.defaults.viewport"
+  },
+  {
+   "run": 579,
+   "area": "core.interactions.actions.deps"
+  },
+  {
+   "run": 580,
+   "area": "core.interactions.actions.part2"
+  }
+ ],
+ "verifyRefused": "2026-12-10T03:51:11.566Z"
+}

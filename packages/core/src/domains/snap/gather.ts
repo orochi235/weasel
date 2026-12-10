@@ -1,7 +1,6 @@
 import type { SnapCandidate, SnapResolution, Vec } from '@weasel-js/geom/nd';
 import { distinct } from './marks';
 import type { SnapCollect, SnapGesture, SnapMark, SnapProbeAt, SnapSource, SourceCandidate } from './types';
-import { maxOf } from '@weasel-js/geom';
 import type { SnapBegin } from 'interactions/actions/snapDep';
 
 const DEFAULT_GESTURES: readonly SnapGesture[] = ['point', 'move', 'resize'];
@@ -112,8 +111,7 @@ export function resolveHolding<P>(
 }
 
 function same(a: Vec, b: Vec): boolean {
-  const eps = ORIGIN_EPS * Math.max(1, maxOf(b, Math.abs));
-  return a.every((v, i) => Math.abs(v - b[i]) <= eps);
+  return a.every((v, i) => Math.abs(v - b[i]) <= Math.max(ORIGIN_EPS, 2 * Number.EPSILON * Math.abs(b[i])));
 }
 
 /** The marks of the candidates a result meets, with `delta` the resolved

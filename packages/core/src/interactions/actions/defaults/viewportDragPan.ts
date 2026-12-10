@@ -145,7 +145,7 @@ export const viewportDragPanAction = defineAction({
           const { tracker, inertia, view: v } = scratch;
           if (reason === 'cancel' || !tracker || !inertia || !v.decay) return;
           const { vx, vy } = tracker.getVelocity(performance.now());
-          const scale = scratch.base.scale;
+          const scale = v.get().scale;
           v.decay({
             // Screen px/ms → world units/ms, matching the onMove conversion.
             velocity: { vx: -vx / scale.x, vy: -vy / scale.y },
