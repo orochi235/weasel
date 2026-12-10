@@ -455,12 +455,12 @@ describe('keyboard', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('Home and End send a focused seam to its bounds', () => {
+  it('Home and End send a focused seam to a key step short of its neighbor, so no band closes', () => {
     const { seams, onChange } = setup();
     fireEvent.keyDown(seams()[0], { key: 'End' });
-    expect(froms(onChange.mock.calls[0][0])).toEqual([0, 60, 60]);
+    expect(froms(onChange.mock.calls[0][0])).toEqual([0, 59, 60]);
     fireEvent.keyDown(seams()[1], { key: 'Home' });
-    expect(froms(onChange.mock.calls[1][0])).toEqual([0, 20, 20]);
+    expect(froms(onChange.mock.calls[1][0])).toEqual([0, 20, 21]);
   });
 
   it('splits the selected band at its midpoint on s, keeping the selection on its left half', () => {
@@ -870,7 +870,7 @@ describe('BandEditor quantities', () => {
     expect(seam.getAttribute('aria-valuetext')).toBe('1 over 12');
     fireEvent.keyDown(seam, { key: 'End' });
     const next = onChange.mock.calls[0]![0] as Band<string, Tagged>[];
-    expect(next[1]!.from).toEqual({ value: 1 / 2, display: { kind: 'fraction' } });
+    expect(next[1]!.from.display).toEqual({ kind: 'fraction' });
     expect(next[0]!.from.display).toEqual({ kind: 'fraction' });
   });
 

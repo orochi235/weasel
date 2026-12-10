@@ -54,15 +54,21 @@ export function BandStrip<T, F extends Quantity>(props: BandStripProps<T, F>): R
   const { bands, shown, lo, hi, scale, display, selectedIndex, hold } = props;
   const locale = useFieldLocale();
   const selects = hold.access.state !== 'disabled';
-  const neighbors = ({ thumbs, index }: BoundsCtx): [number, number] =>
-    [thumbs[index - 1]?.value ?? lo, thumbs[index + 1]?.value ?? hi];
+  const { toUnit, fromUnit } = props;
+  // A seam stops a key step short of its neighbor, as a range end does, so no band closes to nothing; a band given
+  // narrower than that is not widened, only kept from narrowing further.
+  const neighbors = ({ thumbs, index }: BoundsCtx): [number, number] => {
+    const own = thumbs[index]!.value;
+    const below = fromUnit(toUnit(thumbs[index - 1]?.value ?? lo) + KEY_STEP);
+    const above = fromUnit(toUnit(thumbs[index + 1]?.value ?? hi) - KEY_STEP);
+    return [Math.min(own, below), Math.max(own, above)];
+  };
   const thumbs: Thumb[] = bands.slice(1).map((band, k) => ({
     value: band.from,
     label: `Seam ${k + 1}`,
     valueText: qty(shown[k + 1]!.from, display, { locale }).spoken,
     bounds: neighbors,
   }));
-  const { toUnit, fromUnit } = props;
 
   const renderRegion = ({ index: i }: { index: number }): ReactNode => {
     // With no bands the slider still asks for the region after its last thumb.
