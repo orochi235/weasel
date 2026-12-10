@@ -18,10 +18,10 @@ const TO_NOSE = [
 ];
 const NOSE = [[7.4, -1.1], [7.5, 0.05], [7.4, 1.2], [5.2, 1.2]];
 const FROM_NOSE = [
-  [0.2, 1.2], // the wing's leading root, on the belly
-  [-2.4, 3.4], // the wing's leading tip
-  [-3.8, 3.4], // the wing's trailing tip
-  [-2.4, 1.2], // the wing's trailing root
+  [1.4, 1.2], // the wing's leading root, on the belly
+  [-1.4, 3.7], // the wing's leading tip
+  [-3.6, 3.7], // the wing's trailing tip
+  [-2.6, 1.2], // the wing's trailing root
   [-4.2, 1.2], // where the belly sweeps up toward the tail
   [-7.6, -0.2], // the tail's lower end
 ];
