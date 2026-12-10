@@ -50,6 +50,19 @@ function placing(el: HTMLElement) {
 }
 
 describe('useDragDrop place', () => {
+  it('checks a second placement against the first, before the state has rendered', () => {
+    const el = document.createElement('div');
+    el.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 400 }) as DOMRect;
+    Object.defineProperty(el, 'offsetWidth', { value: 400 });
+    Object.defineProperty(el, 'offsetHeight', { value: 400 });
+    const { place, cells } = placing(el);
+    act(() => {
+      place(ITEM);
+      place(ITEM);
+    });
+    expect(cells()).toHaveLength(1);
+  });
+
   it('places nothing on a canvas with no size, as one hidden with `display: none` has', () => {
     const { place, cells } = placing(document.createElement('div'));
     act(() => place(ITEM));
