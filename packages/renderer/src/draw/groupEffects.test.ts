@@ -50,6 +50,13 @@ describe('effectsWindow', () => {
       .toEqual({ x: -8, y: -8, width: 416, height: 316 });
   });
 
+  it('spends a capped side on the visible part first, then on the margins its effects read', () => {
+    const group: GroupDrawCommand = { kind: 'group', effects: blur({ radius: 4 }), children: [rect(-100, 10, 500, 10)] };
+    const capped = (maxSide: number) => effectsWindow(group, mat3.identity(), BUFFER, 400, 300, 1, maxSide)!;
+    expect(capped(400)).toMatchObject({ x: 0, width: 400 });
+    expect(capped(404)).toMatchObject({ x: -2, width: 404 });
+  });
+
   it('runs a composite that clears outside its group over the whole window', () => {
     expect(at({ composite: 'destination-in', children: [rect(10, 10, 5, 5)] })).toEqual(BUFFER);
   });
