@@ -17,6 +17,8 @@ const meta: Meta<typeof DetailList> = {
 export default meta;
 type Story = StoryObj<typeof DetailList>;
 
+const SOURCE = 'packages/editing/src/tools/select/collapseDeferred.ts';
+
 const rows = (
   <>
     <DetailRow label="id"><Code>select.collapseDeferred</Code></DetailRow>
@@ -25,7 +27,9 @@ const rows = (
     <DetailRow label="requires">
       {['selection'].map((d) => <Code key={d}>{d}</Code>)}
     </DetailRow>
-    <DetailRow label="source"><Button variant="link">packages/editing/src/tools/select/collapseDeferred.ts</Button></DetailRow>
+    <DetailRow label="source">
+      <Button variant="link" aria-label={`Copy ${SOURCE}`} onClick={() => void navigator.clipboard?.writeText(SOURCE)}>{SOURCE}</Button>
+    </DetailRow>
     <DetailRow label="description">
       Collapses a pending multi-selection to the node under the pointer once the drag threshold is not crossed.
     </DetailRow>
