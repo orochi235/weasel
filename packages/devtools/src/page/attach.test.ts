@@ -3,6 +3,7 @@ import type { CanvasExtensionApi, CanvasInspection, ContributionDepReader, Debug
 import { createDispatchTrace } from '@weasel-js/routing';
 import { createScene } from '@weasel-js/core';
 import { canvasRoot } from './attach';
+import { answer } from './handlers';
 import { historySlice } from './history';
 import { isPanelMessage } from './messageShape';
 import { DEVTOOLS_PROTOCOL } from './protocol';
@@ -109,9 +110,14 @@ describe('a root\'s dimension', () => {
 
 describe('set-overlays', () => {
   const msg = (overlays: unknown) => ({ type: 'set-overlays', protocol: DEVTOOLS_PROTOCOL, requestId: 1, rootId: 'r', overlays });
-  it('accepts debug features only', () => {
+  it('reads as a panel message by shape alone, and is refused naming a feature that is not a debug feature', () => {
     expect(isPanelMessage(msg({ bounds: true, fps: false }))).toBe(true);
-    expect(isPanelMessage(msg({ highlight: true }))).toBe(false);
-    expect(isPanelMessage(msg({ theme: true }))).toBe(false);
+    expect(isPanelMessage(msg({ theme: true }))).toBe(true);
+    expect(isPanelMessage(msg({ theme: 'on' }))).toBe(false);
+    const steer = vi.fn();
+    expect(() => answer({} as never, msg({ bounds: true, theme: true }) as never, steer)).toThrow(/not a debug feature: "theme"/);
+    expect(steer).not.toHaveBeenCalled();
+    expect(answer({} as never, msg({ bounds: true }) as never, steer)).toBeNull();
+    expect(steer).toHaveBeenCalledWith({ overlays: { bounds: true } });
   });
 });
