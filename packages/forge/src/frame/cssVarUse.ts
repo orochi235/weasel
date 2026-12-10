@@ -43,24 +43,55 @@ function blockOf(rule: CSSRule): string {
   return open < 0 ? '' : text.slice(open + 1, text.lastIndexOf('}'));
 }
 
-function walk(rules: CSSRuleList, root: Element, defs: Map<string, Set<string>>, seeds: Set<string>, parent?: Reach): void {
-  for (const rule of Array.from(rules)) {
+/** A nested rule's selector made absolute under its parent's: `&` stands for the parent, and a part without one is
+ *  relative to it. */
+function nestedSelector(selector: string, scope: string): string {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i <= selector.length; i++) {
+    const c = selector[i];
+    if (c === '(' || c === '[') depth++;
+    else if (c === ')' || c === ']') depth--;
+    else if ((c === ',' && depth === 0) || i === selector.length) {
+      parts.push(selector.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  const parent = `:is(${scope})`;
+  return parts.map((part) => (part.includes('&') ? part.replaceAll('&', parent) : `${parent} ${part}`)).join(', ');
+}
+
+type GroupingRule = CSSRule & { cssRules?: CSSRuleList; style?: CSSStyleDeclaration; selectorText?: string };
+
+/** `scope` is the selector a nested rule's is relative to, absent at a sheet's top level. */
+function walk(rules: CSSRuleList, root: Element, defs: Map<string, Set<string>>, seeds: Set<string>, scope?: string): void {
+  for (const rule of Array.from(rules) as GroupingRule[]) {
     const imported = (rule as CSSRule & { styleSheet?: CSSStyleSheet | null }).styleSheet;
     if (imported) {
       const inner = cssRulesOf(imported);
       if (inner) walk(inner, root, defs, seeds);
       continue;
     }
-    const children = (rule as CSSRule & { cssRules?: CSSRuleList }).cssRules;
+    const children = rule.cssRules;
     if (rule.type !== STYLE_RULE) {
+      // Declarations after a nested rule apply to the rule holding them.
+      if (scope !== undefined && rule.style && !children) readReached(rule.style.cssText, scope, root, defs, seeds);
       // @media, @supports, @layer and @container hold rules; a keyframe or a font face reaches no element.
-      if (children) walk(children, root, defs, seeds, parent);
+      if (children) walk(children, root, defs, seeds, scope);
       continue;
     }
-    // A nested rule's selector is relative to its parent's, so it inherits the parent's reach.
-    const at = parent ?? reach((rule as CSSStyleRule).selectorText, root);
-    if (at.within || at.above) readBlock(blockOf(rule), defs, at.within ? seeds : null);
+    const selector = scope === undefined ? rule.selectorText! : nestedSelector(rule.selectorText!, scope);
+    // A rule holding nested ones serializes them in its text, so its own declarations are read from its style.
+    const nests = children !== undefined && children.length > 0;
+    readReached(nests ? rule.style!.cssText : blockOf(rule), selector, root, defs, seeds);
+    if (nests) walk(children, root, defs, seeds, selector);
   }
+}
+
+function readReached(block: string, selector: string, root: Element, defs: Map<string, Set<string>>, seeds: Set<string>): void {
+  const at = reach(selector, root);
+  if (at.within || at.above) readBlock(block, defs, at.within ? seeds : null);
 }
 
 /** Every enabled sheet styling `doc`: its own, then its adopted ones, which come after them all and hold a theme's tokens. */

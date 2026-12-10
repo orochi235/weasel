@@ -76,4 +76,13 @@ describe('usedCssVars', () => {
     const root = mount('<span class="t-chip" style="--t-own: var(--t-deep); margin: var(--t-own)"></span>');
     expect(tVars(usedCssVars(document, root))).toEqual(['--t-deep', '--t-media', '--t-own']);
   });
+
+  it("counts a var a nested rule reads where it reaches into the story, and not its ancestor parent's own", () => {
+    addStyle(
+      '.t-page { color: var(--t-page-ink); & .t-chip { color: var(--t-nested); } > .t-root > .t-absent { color: var(--t-miss); } ' +
+        '.t-chip { margin: var(--t-relative); } }',
+    );
+    const root = mount('<span class="t-chip"></span>');
+    expect(tVars(usedCssVars(document, root))).toEqual(['--t-nested', '--t-relative']);
+  });
 });
