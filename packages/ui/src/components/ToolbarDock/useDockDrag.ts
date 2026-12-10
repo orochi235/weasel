@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import type { ThresholdDragHandle } from '@weasel-js/routing';
 import { useKitSetting, useLatest } from '@weasel-js/react';
-import { BAR_LEAD } from '../Bar/useBarOverflow';
+import { DOCK_HANDLE } from './dockContext';
 import { barElement, drawnBars, drawnLayout, isRtlAt, keyTarget, movedLayout, placeWords, spreadTarget, type DockDropMark } from './dockDrop';
 import { startBarDrag } from './dockPointer';
 import { floatWhereDrawn, homeTarget } from './dockTear';
@@ -98,7 +98,7 @@ export function useDockDrag({ root, layer, docks, bars, layout: given, source, o
     const id = refocus.current;
     refocus.current = null;
     if (id === null || !root.current) return;
-    const handle = barElement(root.current, id)?.querySelector<HTMLElement>(`[${BAR_LEAD}]`);
+    const handle = barElement(root.current, id)?.querySelector<HTMLElement>(`[${DOCK_HANDLE}]`);
     if (handle && handle !== document.activeElement) handle.focus();
   });
 
