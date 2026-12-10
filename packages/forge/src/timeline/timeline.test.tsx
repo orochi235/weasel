@@ -168,7 +168,7 @@ describe('a story with a timeline, in the workshop', () => {
 });
 
 describe('a hash change under the open story', () => {
-  it('seeks to a t that differs and pauses there, and leaves the clock alone when the hash holds none', async ({ lab }) => {
+  it('seeks to a t that differs and pauses there, and to the start when the hash holds none', async ({ lab }) => {
     const { mount, until, loaded } = lab;
     mount('/#/t--timed');
     await loaded();
@@ -183,8 +183,8 @@ describe('a hash change under the open story', () => {
     act(() => {
       location.hash = '#/t--timed?other=1';
     });
-    await act(() => new Promise((r) => setTimeout(r, 50)));
-    expect(playhead()).toBe(4000);
+    await until(() => expect(playhead()).toBe(0));
+    expect(tParam()).toBeNull();
   });
 
   it('writes the next scrub after a hash t to the URL', async ({ lab }) => {
