@@ -72,15 +72,15 @@ function createQuadtreeLayer(
     draw: (_data, _view, dims) => {
       const tree = buildLiveTree(dims);
       const cmds: DrawCommand[] = [];
+      // Every cell draws its outline, so a split shows through its leaves' edges.
       function walk(n: QuadNode) {
-        if (!n.children) return;
         const width = Math.max(0.5, 2.5 - n.depth * 0.4);
         cmds.push({
           kind: 'path',
           path: { kind: 'rect', x: n.x, y: n.y, width: n.width, height: n.height },
           stroke: { paint: { color: 'rgba(0, 220, 240, 0.7)' }, width },
         });
-        for (const c of n.children) walk(c);
+        for (const c of n.children ?? []) walk(c);
       }
       walk(tree);
       return cmds;
