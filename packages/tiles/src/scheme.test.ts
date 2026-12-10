@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createPlaneScheme, planeFloor } from './scheme';
+import { boxesMeet, createPlaneScheme, planeFloor } from './scheme';
 
 describe('planeFloor', () => {
   const scheme = createPlaneScheme(256);
@@ -34,6 +34,14 @@ describe('planeFloor floorTiles', () => {
       expect(new Set(keys.map((k) => k.x)).size).toBeLessThanOrEqual(n);
       expect(new Set(keys.map((k) => k.y)).size).toBeLessThanOrEqual(n);
     }
+  });
+});
+
+describe('planeFloor fractional floorTiles', () => {
+  it('holds the box in the whole tiles the limit allows', () => {
+    const keys = planeFloor(createPlaneScheme(512), 512, [1000, 10, 2200, 20], 2.5);
+    expect(new Set(keys.map((k) => k.x)).size).toBeLessThanOrEqual(2);
+    expect(keys.every((k) => k.z === -2)).toBe(true);
   });
 });
 
@@ -94,9 +102,30 @@ describe('plane scheme levels deep past exact tile indices', () => {
     expect(() => scheme.keysMeeting([0, 0, Infinity, 1], 0)).toThrow(RangeError);
   });
 
+  it('throws rather than naming children whose indices are not exact integers', () => {
+    const unit = createPlaneScheme(1);
+    const [parent] = unit.keysMeeting([2 ** 52, 0, 2 ** 52 + 1, 1], 0);
+    expect(parent).toEqual({ z: 0, x: 2 ** 52, y: 0 });
+    expect(() => unit.childrenOf(parent!)).toThrow(RangeError);
+    expect(new Set(unit.childrenOf({ z: 0, x: 2 ** 50, y: 0 }).map((k) => unit.idOf(k))).size).toBe(4);
+  });
+
   it('holds a line far past exact indices at its own span\'s level', () => {
     const keys = planeFloor(scheme, 512, [1e18, 0, 1e18, 1]);
     expect(keys.length).toBeGreaterThan(0);
     expect(keys.length).toBeLessThanOrEqual(4);
+  });
+});
+
+describe('boxes with a side of no length', () => {
+  const scheme = createPlaneScheme(512);
+
+  it('meet no tile, inside a tile or on its edge', () => {
+    expect(scheme.keysMeeting([100, 0, 100, 200], 0)).toEqual([]);
+    expect(scheme.keysMeeting([512, 0, 512, 200], 0)).toEqual([]);
+    expect(scheme.shownCount!({ box: [100, 0, 100, 200], pxPerUnit: 1 }, 0)).toBe(0);
+    expect(boxesMeet([10, 10, 10, 20], [0, 0, 512, 512], 2)).toBe(false);
+    expect(boxesMeet([0, 0, 512, 512], [10, 10, 10, 20], 2)).toBe(false);
+    expect(boxesMeet([10, 10, 11, 20], [0, 0, 512, 512], 2)).toBe(true);
   });
 });

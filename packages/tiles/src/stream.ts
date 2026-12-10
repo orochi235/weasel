@@ -3,6 +3,7 @@
  * nearest first, with a cap on how many load at once; a load the view no longer wants is aborted;
  * and tiles held past the bound are released, the longest unwanted first.
  */
+import { coarsenUntil, shownOrNull, wantedOrNull } from './pyramidLevel';
 import type { TileScheme, WantedTile } from './scheme';
 
 /** How a stream loads and frees a tile's payload. */
@@ -103,18 +104,22 @@ export class TileStream<K, V, P> {
   private wantedAt(view: V): readonly WantedTile<K>[] {
     const { scheme, level } = this.opts;
     const cap = this.opts.maxHeld ?? 256;
+    const under = (n: number) => n <= cap;
     const fits = scheme.levelFor(view, undefined);
     let z = Number.isFinite(fits) ? Math.min(level, fits) : level;
-    let wanted = scheme.wanted(view, z);
+    // Counting what is on screen first, where the scheme can, keeps a far zoom-out from listing a huge level.
+    if (scheme.shownCount) z = coarsenUntil(z, shownOrNull(scheme, view, z) ?? 0, (l) => shownOrNull(scheme, view, l), under);
+    const listed = new Map([[z, scheme.wanted(view, z)]]);
+    const count = (l: number): number | null => {
+      const ws = listed.get(l) ?? wantedOrNull(scheme, view, l);
+      if (ws !== null) listed.set(l, ws);
+      return ws?.length ?? null;
+    };
+    z = coarsenUntil(z, listed.get(z)!.length, count, under);
+    let wanted = listed.get(z)!;
     while (z < level) {
-      let finer: readonly WantedTile<K>[];
-      try {
-        finer = scheme.wanted(view, z + 1);
-      } catch (error) {
-        if (error instanceof RangeError) break;
-        throw error;
-      }
-      if (finer.length > cap) break;
+      const finer = wantedOrNull(scheme, view, z + 1);
+      if (finer === null || finer.length > cap) break;
       z++;
       wanted = finer;
     }

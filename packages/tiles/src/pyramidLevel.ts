@@ -19,31 +19,23 @@ export function wantedOrNull<K, V>(scheme: TileScheme<K, V>, view: V, level: num
   }
 }
 
-/** The level at or above `level` whose screen and stand-ins, two payloads a tile, fit `maxBytes` beside
- *  `floorCount` floor tiles, at `bytesPerTile` each; and what the view wants there. Without
- *  `bytesPerTile`, `level`. A scheme with `shownCount` lists only the level chosen. */
-export function levelUnderBytes<K, V>(
-  scheme: TileScheme<K, V>, view: V, level: number, floorCount: number, bytesPerTile: number | undefined, maxBytes: number,
-): { level: number; wanted: readonly WantedTile<K>[] } {
-  if (bytesPerTile === undefined) return { level, wanted: scheme.wanted(view, level) };
-  const listed = new Map<number, readonly WantedTile<K>[]>();
-  const count = (z: number): number | null => {
-    if (scheme.shownCount) {
-      try {
-        return scheme.shownCount(view, z);
-      } catch (error) {
-        if (error instanceof RangeError) return null;
-        throw error;
-      }
-    }
-    const ws = z === level ? scheme.wanted(view, z) : wantedOrNull(scheme, view, z);
-    if (ws === null) return null;
-    listed.set(z, ws);
-    return ws.reduce((n, w) => (w.ring ? n : n + 1), 0);
-  };
-  const fits = (n: number) => (2 * n + floorCount) * bytesPerTile <= maxBytes;
+/** How many of `view`'s tiles at `level` are on screen, by the scheme's `shownCount`; null where it has
+ *  none, or no such level (a `RangeError`). */
+export function shownOrNull<K, V>(scheme: TileScheme<K, V>, view: V, level: number): number | null {
+  if (!scheme.shownCount) return null;
+  try {
+    return scheme.shownCount(view, level);
+  } catch (error) {
+    if (error instanceof RangeError) return null;
+    throw error;
+  }
+}
+
+/** From `level`, where `count` answers `n`, the coarser level whose count `fits` takes: each step goes to the
+ *  nearest coarser level with fewer, passing over up to eight with as many, and the search
+ *  stops at the last level taken once none has fewer, or one has none or more, or `count` answers null. */
+export function coarsenUntil(level: number, n: number, count: (z: number) => number | null, fits: (n: number) => boolean): number {
   let z = level;
-  let n = count(z) ?? 0;
   search: while (!fits(n)) {
     for (let d = 1; d <= SAME_COUNT_LEVELS && z - d >= COARSEST; d++) {
       const m = count(z - d);
@@ -56,5 +48,24 @@ export function levelUnderBytes<K, V>(
     }
     break;
   }
+  return z;
+}
+
+/** The level at or above `level` whose screen and stand-ins, two payloads a tile, fit `maxBytes` beside
+ *  `floorCount` floor tiles, at `bytesPerTile` each; and what the view wants there. Without
+ *  `bytesPerTile`, `level`. A scheme with `shownCount` lists only the level chosen. */
+export function levelUnderBytes<K, V>(
+  scheme: TileScheme<K, V>, view: V, level: number, floorCount: number, bytesPerTile: number | undefined, maxBytes: number,
+): { level: number; wanted: readonly WantedTile<K>[] } {
+  if (bytesPerTile === undefined) return { level, wanted: scheme.wanted(view, level) };
+  const listed = new Map<number, readonly WantedTile<K>[]>();
+  const count = (z: number): number | null => {
+    if (scheme.shownCount) return shownOrNull(scheme, view, z);
+    const ws = z === level ? scheme.wanted(view, z) : wantedOrNull(scheme, view, z);
+    if (ws === null) return null;
+    listed.set(z, ws);
+    return ws.reduce((n, w) => (w.ring ? n : n + 1), 0);
+  };
+  const z = coarsenUntil(level, count(level) ?? 0, count, (n) => (2 * n + floorCount) * bytesPerTile <= maxBytes);
   return { level: z, wanted: listed.get(z) ?? scheme.wanted(view, z) };
 }

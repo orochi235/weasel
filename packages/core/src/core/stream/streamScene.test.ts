@@ -68,6 +68,17 @@ describe('a streamed scene', () => {
     expect(scene.nodes.size).toBe(0);
   });
 
+  it('asks the source for single cells when the view wants more than maxCells', async () => {
+    const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const source = endless();
+    const stream = streamScene(scene, source, { maxConcurrent: 100, maxCells: 16 });
+    stream.update({ x: 0, y: 0, scale: { x: 1, y: 1 } }, DIMS);
+    await flush();
+    expect(source.loads.length).toBeGreaterThan(16);
+    for (const c of source.loads) expect([c.box[0], c.box[2] - c.box[0]]).toEqual([c.x * CELL, CELL]);
+    stream.dispose();
+  });
+
   it('keeps a node a recorded edit touched past its cell\'s drop, so undo finds it', async () => {
     const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
     const stream = streamScene(scene, endless(), { maxConcurrent: 4, maxCells: 4, margin: 0 });

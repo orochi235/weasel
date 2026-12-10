@@ -23,13 +23,13 @@ export interface TileScheme<K, V> {
   levelOf(key: K): number;
   /** The tile one level coarser that holds this one, or null at the top. */
   parentOf(key: K): K | null;
-  /** The tiles one level finer that this one holds. */
+  /** The tiles one level finer that this one holds. A scheme may throw a `RangeError` where it cannot name them. */
   childrenOf(key: K): readonly K[];
   /** The tile's extent, `[min…, max…]`. */
   boundsOf(key: K): Float64Array;
   /** Texels per world unit at this tile's level, on each axis. */
   texelsPerUnit(key: K): number;
-  /** The tiles at `level` meeting `box`. */
+  /** The tiles at `level` meeting `box`: none for a box with a side of no length. */
   keysMeeting(box: TileBox, level: number): readonly K[];
   /** The level a view wants, given the level it showed last (or undefined). */
   levelFor(view: V, prev: number | undefined): number;
@@ -66,14 +66,18 @@ export const LEVEL_SLACK = 1 / 16;
 export function createPlaneScheme(tilePx = 512): TileScheme<PlaneTileKey, PlaneTileView> {
   const side = (z: number): number => tilePx / 2 ** z;
   const key = (z: number, x: number, y: number): PlaneTileKey => ({ z, x, y });
-  /** The first and last tile index on each axis meeting `box` at level `z`. */
+  /** Throws unless tile edge index `i` at level `z` is an exact integer. */
+  const exact = (what: string, i: number, z: number): void => {
+    if (Math.abs(i) > Number.MAX_SAFE_INTEGER) throw new RangeError(`${what}: tile index ${i} at level ${z} is not an exact integer`);
+  };
+  /** The first and last tile index on each axis meeting `box` at level `z`, last before first where none does. */
   const span = (box: TileBox, z: number): [number, number, number, number] => {
+    // A side of no length meets no tile, wherever it lies.
+    if (!(box[2]! > box[0]!) || !(box[3]! > box[1]!)) return [0, 0, -1, -1];
     const s = side(z);
     const x0 = Math.floor(box[0]! / s), y0 = Math.floor(box[1]! / s);
     const x1 = Math.ceil(box[2]! / s) - 1, y1 = Math.ceil(box[3]! / s) - 1;
-    for (const i of [x0, y0, x1 + 1, y1 + 1]) {
-      if (Math.abs(i) > Number.MAX_SAFE_INTEGER) throw new RangeError(`keysMeeting: tile index ${i} at level ${z} is not an exact integer`);
-    }
+    for (const i of [x0, y0, x1 + 1, y1 + 1]) exact('keysMeeting', i, z);
     return [x0, y0, x1, y1];
   };
   const keysMeeting = (box: TileBox, z: number): PlaneTileKey[] => {
@@ -87,8 +91,11 @@ export function createPlaneScheme(tilePx = 512): TileScheme<PlaneTileKey, PlaneT
     idOf: (k) => `${k.z}/${k.x}/${k.y}`,
     levelOf: (k) => k.z,
     parentOf: (k) => key(k.z - 1, Math.floor(k.x / 2), Math.floor(k.y / 2)),
-    childrenOf: (k) => [key(k.z + 1, 2 * k.x, 2 * k.y), key(k.z + 1, 2 * k.x + 1, 2 * k.y),
-      key(k.z + 1, 2 * k.x, 2 * k.y + 1), key(k.z + 1, 2 * k.x + 1, 2 * k.y + 1)],
+    childrenOf: (k) => {
+      for (const i of [2 * k.x, 2 * k.y, 2 * k.x + 2, 2 * k.y + 2]) exact('childrenOf', i, k.z + 1);
+      return [key(k.z + 1, 2 * k.x, 2 * k.y), key(k.z + 1, 2 * k.x + 1, 2 * k.y),
+        key(k.z + 1, 2 * k.x, 2 * k.y + 1), key(k.z + 1, 2 * k.x + 1, 2 * k.y + 1)];
+    },
     boundsOf: (k) => {
       const s = side(k.z);
       return Float64Array.of(k.x * s, k.y * s, (k.x + 1) * s, (k.y + 1) * s);
@@ -149,9 +156,13 @@ function mantissaBits(n: number): number {
   return Math.floor(Math.log2(m)) + 1;
 }
 
-/** Whether boxes `a` and `b` of `dim` dimensions overlap, an edge touching counted out. */
+/** Whether boxes `a` and `b` of `dim` dimensions overlap, an edge touching counted out: a box with a side of
+ *  no length meets nothing. */
 export function boxesMeet(a: TileBox, b: TileBox, dim: number): boolean {
-  for (let i = 0; i < dim; i++) if (a[i]! >= b[dim + i]! || b[i]! >= a[dim + i]!) return false;
+  for (let i = 0; i < dim; i++) {
+    const a0 = a[i]!, a1 = a[dim + i]!, b0 = b[i]!, b1 = b[dim + i]!;
+    if (a0 >= b1 || b0 >= a1 || a1 <= a0 || b1 <= b0) return false;
+  }
   return true;
 }
 
@@ -165,12 +176,14 @@ export function planeFloor(scheme: TileScheme<PlaneTileKey, PlaneTileView>, tile
   if (!(floorTiles >= 2)) throw new RangeError(`planeFloor: floorTiles ${floorTiles} must be at least 2: a box straddling a tile edge meets 2 a side`);
   const span = Math.max(bounds[2]! - bounds[0]!, bounds[3]! - bounds[1]!);
   if (!(span >= 0) || !Number.isFinite(span)) return [];
+  // Tiles come whole: a fractional limit allows its whole part.
+  const n = Math.floor(floorTiles);
   // The level the span fills, or one less where the box straddles tile edges and takes one more a side.
   // A point fills no level: it takes level 0's.
-  const fills = span > 0 ? Math.floor(Math.log2((floorTiles * tilePx) / span)) : 0;
+  const fills = span > 0 ? Math.floor(Math.log2((n * tilePx) / span)) : 0;
   const fits = (z: number) => {
     const s = tilePx / 2 ** z;
-    for (let i = 0; i < 2; i++) if (Math.ceil(bounds[2 + i]! / s) - Math.floor(bounds[i]! / s) > floorTiles) return false;
+    for (let i = 0; i < 2; i++) if (Math.ceil(bounds[2 + i]! / s) - Math.floor(bounds[i]! / s) > n) return false;
     return true;
   };
   const z = Math.min(fits(fills) ? fills : fills - 1, exactLevel(tilePx, bounds));

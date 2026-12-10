@@ -5663,3 +5663,13 @@ Calls the lanes made without a ruling:
   it in `useTextDraft` (b32043ca20, reverted) broke `SelectionPanel`'s cancel of edits in flight on unmount
   (3d54da6ccc), while `useDebouncedText` still sends its last keystrokes through `onInput` there, a preview no
   `onChange` or `onCancel` follows. ui.part2_2 D2 stays open.
+
+## Audit scour fix 745 (2026-12-10): tiles
+
+- 2026-12-10 (the fixer's call): a box with a side of no length meets no tile, wherever it lies: the plane scheme's
+  `keysMeeting` and `shownCount` answer none for it, and `boxesMeet` answers false for it, or for a box whose max is
+  below its min. `planeFloor` already widened such a side for this reason. Counting the tile a line or point lies in,
+  and both tiles where it lies on their shared edge, was the alternative.
+- 2026-12-10 (the fixer's call): the plane scheme's `childrenOf` throws a `RangeError` where a child's tile index, or
+  the index of its far edge, is past `Number.MAX_SAFE_INTEGER`, as `keysMeeting` does for a box. Answering no children
+  there was the alternative.
