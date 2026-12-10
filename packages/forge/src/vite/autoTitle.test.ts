@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { autoTitle } from './autoTitle';
-import { globBase, globDirectory } from './storyGlob';
+import { globBase, globBases, globDirectory } from './storyGlob';
 
 const ROOT = '/repo';
 const under = (file: string, stories = ['path/**/*']) => autoTitle(`${ROOT}/${file}`, ROOT, stories);
@@ -79,5 +79,17 @@ describe('globBase', () => {
     ['./a.stories.tsx', '.'],
   ])('%s searches from %j, the directory auto-titles count from', (pattern, base) => {
     expect(globBase(pattern)).toBe(base);
+  });
+});
+
+describe('globBases', () => {
+  it.each([
+    ['{../common,../extra}/**/*.stories.tsx', ['../common', '../extra']],
+    ['../{a,b/{c,d}}/*.tsx', ['../a', '../b/c', '../b/d']],
+    ['src/**/*.stories.{ts,tsx}', ['src']],
+    ['src/{x}/*.tsx', ['src']],
+    ['src/\\{a,b}/*.tsx', ['src/\\{a,b}']],
+  ])('%s searches from %j', (pattern, bases) => {
+    expect(globBases(pattern)).toEqual(bases);
   });
 });

@@ -26,3 +26,33 @@ export function globDirectory(pattern: string): string {
 export function globBase(pattern: string): string {
   return globDirectory(pattern.replace(/^\.\//, '')) || '.';
 }
+
+/**
+ * Every directory a match of `pattern` lies under: `globBase` of each alternative its brace lists spell out, so
+ * `{../common,../extra}/**` searches from `../common` and `../extra` rather than from the root.
+ */
+export function globBases(pattern: string): string[] {
+  return [...new Set(braceAlternatives(pattern).map(globBase))];
+}
+
+/** `pattern` with each brace list `{a,b}` spelled out into its alternatives; a brace holding no top-level comma is left as written. */
+function braceAlternatives(pattern: string): string[] {
+  for (let open = pattern.indexOf('{'); open !== -1; open = pattern.indexOf('{', open + 1)) {
+    if (pattern[open - 1] === '\\') continue;
+    const cuts = [open];
+    let depth = 0;
+    for (let at = open; at < pattern.length; at++) {
+      const char = pattern[at];
+      if (pattern[at - 1] === '\\' && at > open) continue;
+      if (char === '{') depth++;
+      else if (char === ',' && depth === 1) cuts.push(at);
+      else if (char === '}' && --depth === 0) {
+        if (cuts.length === 1) break;
+        const head = pattern.slice(0, open);
+        const tail = pattern.slice(at + 1);
+        return [...cuts, at].slice(1).flatMap((end, k) => braceAlternatives(head + pattern.slice(cuts[k]! + 1, end) + tail));
+      }
+    }
+  }
+  return [pattern];
+}

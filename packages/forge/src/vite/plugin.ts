@@ -14,7 +14,7 @@ import { serveIssues } from './issues/endpoint.ts';
 import { servePages } from './servePages.ts';
 import { readShellFields } from './shellTitle.ts';
 import { createStoryIndex } from './storyIndex.ts';
-import { globBase } from './storyGlob.ts';
+import { globBases } from './storyGlob.ts';
 import { storybookShims } from './storybookShims.ts';
 import { invalidateVirtual, MODULES, PREFIX, virtualModules } from './virtualModules.ts';
 import { titleStandIn } from './componentOf.ts';
@@ -75,7 +75,7 @@ const isOutside = (root: string, path: string): boolean => /^\.\.(\/|$)/.test(po
 function watchSources(server: ViteDevServer, { files, stories, componentGraph, reindex, redeps, logError }: SourceWatch): void {
   // vite watches only its root, and a story added under a glob's directory outside it must still be reported.
   const { root } = server.config;
-  const outside = stories.map((pattern) => resolve(root, globBase(pattern))).filter((dir) => isOutside(root, dir));
+  const outside = stories.flatMap((pattern) => globBases(pattern).map((dir) => resolve(root, dir))).filter((dir) => isOutside(root, dir));
   server.watcher.add([...files, ...outside]);
   if (!server.config.plugins.some((p) => p.name === WATCH_PROBE)) void warnWhenWatchIsSilent(server);
   for (const event of ['add', 'change', 'unlink'] as const) {
