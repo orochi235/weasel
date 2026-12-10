@@ -1,0 +1,105 @@
+{
+ "run": 625,
+ "area": "diagram-formats.drawXml",
+ "commit": "963d0442798d211e89f5e246e4bafd5d7c02ef74",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 3,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T04:50:50.443Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "963d0442798d211e89f5e246e4bafd5d7c02ef74",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/drawXml/cells.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/drawXml/pageCells.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/drawXml/writeEdge.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 443ea14a00 (guided)",
+     "sha": "443ea14a00"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 83724aa744 (guided)",
+     "sha": "83724aa744"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 991c766377 (guided)",
+     "sha": "991c766377"
+    }
+   ],
+   "commits": 18,
+   "branch": "scour624-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 40,
+    "testFiles": {
+     "failed": 0,
+     "passed": 103,
+     "total": 103
+    },
+    "gui": true,
+    "tip": "23ebce3073e1bddcd2cb496d98e687bd182395ee"
+   },
+   "repairs": 0,
+   "costUsd": 1.4201820375,
+   "minutes": 14.405416666666667,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 624,
+   "area": "diagram-formats.dot"
+  },
+  {
+   "run": 625,
+   "area": "diagram-formats.drawXml"
+  },
+  {
+   "run": 626,
+   "area": "diagram-formats.mermaid.architecture"
+  },
+  {
+   "run": 627,
+   "area": "diagram-formats.mermaid.c4Class"
+  },
+  {
+   "run": 628,
+   "area": "diagram-formats.mermaid.charts"
+  },
+  {
+   "run": 629,
+   "area": "diagram-formats.mermaid.common"
+  }
+ ]
+}

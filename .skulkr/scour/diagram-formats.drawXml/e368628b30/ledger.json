@@ -27,6 +27,18 @@
    "minutes": 0.14418333333333333,
    "at": "2026-11-25T21:15:42.622Z",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.133474,
+   "minutes": 0.166,
+   "at": "2026-12-05T00:28:52.661Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
+   "findings": 1
   }
  ],
  "defects": [
@@ -59,6 +71,25 @@
      1
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "Exported connector label fraction is measured along the node-center/waypoint line, ignoring explicit ports, so the label shifts on the exported connector",
+   "where": "packages/diagram-formats/src/drawXml/writeEdge.ts:75",
+   "severity": "low",
+   "scenario": "Edge with explicit connector ports away from node centers, especially with bends: the label fraction measured on the centerline maps to a different point on the exported connector",
+   "cause": "label fraction measured on centerline, not port-to-port path",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
   }
- ]
+ ],
+ "lines": 1554
 }
