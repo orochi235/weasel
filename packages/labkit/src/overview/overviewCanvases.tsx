@@ -1,6 +1,15 @@
 import { FALLBACK_ACCENT, useDeviceProfile, usePointerPosition, type View } from '@weasel-js/core';
 import { crosshairRects } from '@weasel-js/minimap';
-import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { watchResize } from '@weasel-js/react';
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useReducer,
+  useRef,
+  useState,
+} from 'react';
 import { type CameraContextValue, pointerElsewhere } from '../canvas/CameraInput';
 import { CanvasStackContext } from '../canvas/CanvasStackContext';
 import { fromCameraView } from '../canvas/cameraView';
@@ -79,14 +88,19 @@ export function ChromeCanvas({
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
   const colors = useThemeColors(canvas, CHROME_COLORS);
   const pointer = usePointerPosition();
-  const root = camera.view.get();
-  const host = camera.view.hostSize?.() ?? null;
   const { dpr } = useDeviceProfile();
+  // The camera's host resizing changes the visible rect with nothing else rendering this.
+  const [, redraw] = useReducer((n: number) => n + 1, 0);
+  const hostEl = camera.element();
+  useEffect(() => watchResize(hostEl, redraw), [hostEl]);
   // No dependency list: this renders only when the pointer, the trial's
   // camera, the theme or the density changed, and each one changes the chrome.
   useLayoutEffect(() => {
     const ctx = prepare(canvas, size, dpr);
     if (!ctx || !colors) return;
+    // Read at commit, not render: a camera publishes a new view in its commit, after this renders.
+    const root = camera.view.get();
+    const host = camera.view.hostSize?.() ?? null;
     const s = fit.scale.x;
     const px = (x: number, y: number) => ({ x: (x - fit.x) * s, y: (y - fit.y) * s });
     if (host) {
