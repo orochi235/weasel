@@ -1,0 +1,214 @@
+{
+ "run": 726,
+ "area": "guides.layout.tiles",
+ "commit": "e0d820e0b881108621e0b33ea04b00ef01e484fe",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 13,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T21:22:09.123Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "e0d820e0b881108621e0b33ea04b00ef01e484fe",
+   "defects": [
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/layout/types.ts",
+      "packages/editing/src/actions/move/layout/dropPass.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/guides/src/layout/strategies/tileGrid.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/guides/src/layout/strategies/tileCells.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/guides/src/layout/strategies/tileGrid.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/guides/src/layout/strategies/tileCells.ts",
+      "packages/core/src/layout/types.ts",
+      "packages/guides/src/layout/strategies/tileGrid.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/layoutPass.ts",
+      "packages/guides/src/layout/strategies/tileGrid.ts",
+      "packages/core/src/layout/types.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/guides/src/layout/strategies/tileGrid.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/guides/src/layout/strategies/tileGrid.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/guides/src/layout/strategies/testing/moveLayoutStubs.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/guides/src/layout/strategies/testing/moveLayoutStubs.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/guides/src/layout/strategies/slots.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/guides/src/layout/strategies/snapPoint.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/guides/src/layout/strategies/tileDrop.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 3e189969b7 (guided)",
+     "sha": "3e189969b7"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed b4f8264e07 (guided)",
+     "sha": "b4f8264e07"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed ffeef24f51 (guided)",
+     "sha": "ffeef24f51"
+    },
+    {
+     "id": "D7",
+     "verdict": "not fixed",
+     "line": "[D7] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 7fee72f21c (guided)",
+     "sha": "7fee72f21c"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 7df7b62412 (guided)",
+     "sha": "7df7b62412"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed be72388186 (guided)",
+     "sha": "be72388186"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed f75e7c59a8 (guided)",
+     "sha": "f75e7c59a8"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 9ee103b76d (guided)",
+     "sha": "9ee103b76d"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 9ee103b76d (guided)",
+     "sha": "9ee103b76d"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 1d1d8997ef (guided)",
+     "sha": "1d1d8997ef"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed a9e4476cf9 (guided)",
+     "sha": "a9e4476cf9"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed be72388186 (guided)",
+     "sha": "be72388186"
+    }
+   ],
+   "commits": 11,
+   "branch": "scour726-guides.layout.tiles-b1",
+   "verify": {
+    "ok": true,
+    "files": 19,
+    "testFiles": {
+     "failed": 0,
+     "passed": 650,
+     "total": 650
+    },
+    "gui": true,
+    "tip": "733f58a15a2fbdd1955bb6e50513bbdfb4114448"
+   },
+   "repairs": 0,
+   "costUsd": 3.2315721999999996,
+   "minutes": 9.043216666666666,
+   "guided": true
+  }
+ ]
+}

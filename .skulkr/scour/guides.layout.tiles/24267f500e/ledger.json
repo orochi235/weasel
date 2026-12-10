@@ -1,0 +1,509 @@
+{
+ "area": "guides.layout.tiles",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/guides/src/layout/strategies/slots.ts",
+  "packages/guides/src/layout/strategies/snapPoint.ts",
+  "packages/guides/src/layout/strategies/testing/moveLayoutStubs.ts",
+  "packages/guides/src/layout/strategies/tileCells.ts",
+  "packages/guides/src/layout/strategies/tileGrid.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0094668,
+   "minutes": 0.15711666666666665,
+   "at": "2026-12-05T21:27:16.122Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "41b79be53fe0747c2bb511a86edd4a503f632ad3",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2017612,
+   "minutes": 1.718,
+   "at": "2026-12-05T21:29:00.234Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.1927716,
+   "minutes": 1.5743166666666668,
+   "at": "2026-12-05T21:30:34.960Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2319516,
+   "minutes": 1.8020166666666666,
+   "at": "2026-12-05T21:32:24.194Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.21422039999999998,
+   "minutes": 2.1987333333333337,
+   "at": "2026-12-05T21:34:36.407Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Mixed resident and incoming tile drops can discard a valid swap target in a full grid that allows overflow.",
+   "where": "packages/guides/src/layout/strategies/tileDrop.ts (tileDropOf, tileOffers, displacedBy)",
+   "severity": "medium",
+   "scenario": "In a full grid that allows overflow, drop one resident and one incoming child on an occupied cell. The incoming child takes the resident's vacated cell, leaving no place for the displaced resident, so the swap target is filtered out.",
+   "fix": [
+    "packages/guides/src/layout/strategies/tileDrop.ts"
+   ],
+   "cause": "Overflow offers count the vacated cell as room for the incoming child and omit the space needed for displacement.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Decimal grid spacing can omit a point on the container edge.",
+   "where": "packages/guides/src/layout/strategies/snapPoint.ts:62 (buildPoints)",
+   "severity": "low",
+   "scenario": "A grid spanning x = 0 through 0.3 with spacing 0.1 offers x = 0, 0.1, and 0.2. The intended grid line at 0.3 disappears because Math.floor(0.3 / 0.1) is 2. Rounding the index alone would still drop it at the far-edge check because 3 * 0.1 is 0.30000000000000004.",
+   "size": "function",
+   "cause": "exact floor and edge comparisons on floating-point grid coordinates",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/guides/src/layout/strategies/snapPoint.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "A layout stub map returns inherited properties as strategies.",
+   "where": "packages/guides/src/layout/strategies/testing/moveLayoutStubs.ts:105 (makeCtx)",
+   "severity": "low",
+   "scenario": "Use a plain object such as {} to supply no layouts and give a test container the id \"constructor\". The stub returns Object instead of null, so a caller invoking the returned strategy's getDropTargets gets a TypeError.",
+   "size": "line",
+   "cause": "unchecked prototype lookup",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/guides/src/layout/strategies/testing/moveLayoutStubs.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "A container resized below its grid gaps gets negative-sized children.",
+   "where": "packages/guides/src/layout/strategies/tileCells.ts:57 (tileGridOf)",
+   "severity": "medium",
+   "scenario": "Put two children in a two-column grid with gap 20, then resize the parent from width 100 to width 10. The layout pass computes cell widths of -5 and writes those widths into both poses. The first cell also fails its own occupancy test. An arrangement whose gaps no longer fit needs to keep child sizes valid or decline to place them.",
+   "size": "function",
+   "cause": "gap budget subtracted without checking available space",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/guides/src/layout/strategies/tileGrid.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "A mixed selection can change the pitch midway through a growing-grid drop.",
+   "where": "packages/guides/src/layout/strategies/tileGrid.ts:268 (getDropTargets)",
+   "severity": "medium",
+   "scenario": "Drop a selection containing a root child B followed by resident A onto a full 1×1 grow grid of height 100. The move action places B in the provisional row at y=100 before querying A. The query for A treats both working children as already sized into the old bounds, so its targets now have height 50. If A takes the target at y=50, the arrival pass grows the box to height 200 and places B at the original pitch, but leaves A at y=50 with height 50. The resident and arriving child should both use the original 100-unit pitch throughout the drop.",
+   "size": "design",
+   "cause": "provisional arrivals counted as sized residents for internal placements and swaps",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/editing/src/actions/move/layout/dropPass.ts",
+    "packages/core/src/layout/types.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "Large declared tile counts can hang drop enumeration.",
+   "where": "packages/guides/src/layout/strategies/tileGrid.ts:128 (offeredCells)",
+   "severity": "low",
+   "scenario": "A data-driven grid configured with 100,000 columns and 100,000 rows accepts both finite numbers, then enumerates ten billion cells on the first drag over it, even if empty. This blocks the UI and runs out of memory. Counts above the safe integer range also make the loop counter stop advancing if iteration gets that far. The strategy needs a practical finite limit or bounded target generation.",
+   "fix": [
+    "packages/guides/src/layout/strategies/tileCells.ts",
+    "packages/core/src/layout/types.ts",
+    "packages/guides/src/layout/strategies/tileGrid.ts"
+   ],
+   "size": "design",
+   "cause": "unbounded eager enumeration of the declared cell count",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "An internal drop can put two children in one occupied cell when the dragged child has no source cell.",
+   "where": "packages/guides/src/layout/strategies/tileGrid.ts:105 (computeSwap)",
+   "severity": "medium",
+   "scenario": "Give a 2×1 grid a gap and call the strategy with resident A centered in the gap and B in the first cell. An internal drag of A offers B's cell. Picking it makes computeSwap return null because A has no source cell, yet commitDrop moves A directly onto B. The preview leaves B in place and a later resting pass can assign the contested cell by id, so the dragged child can lose its chosen cell. The target should either be unavailable or displace B to a free cell.",
+   "size": "function",
+   "cause": "occupied targets offered without a valid source cell for the swap",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   },
+   "fix": [
+    "packages/guides/src/layout/strategies/tileGrid.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Dense snap grids can omit the snap point under the pointer.",
+   "where": "packages/guides/src/layout/strategies/snapPoint.ts:99 (getDropTargets)",
+   "severity": "medium",
+   "scenario": "In a 1000-unit-wide container with unit spacing, drag a 300-unit-wide child from its center so its proposed x is 150 and the pointer is at x=300. The grid only emits x=86 through x=214. The nearest snap lands at x=214 or rejects the drop with a small tolerance, although the pointer is exactly on a valid grid point at x=300.",
+   "fix": [
+    "packages/core/src/layout/types.ts",
+    "packages/editing/src/actions/move/layout/dropPass.ts"
+   ],
+   "size": "design",
+   "cause": "bounded target search uses the pose anchor while snapping uses the pointer probe",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A full reject grid can offer a drop that the arrival hook rolls back.",
+   "where": "packages/guides/src/layout/strategies/tileGrid.ts:269 (getDropTargets)",
+   "severity": "medium",
+   "scenario": "Give a 2 × 1 reject grid two existing children whose centers are both in its first cell, for example by loading an unarranged scene. An outside drag is offered the second cell and the move pass accepts it. The scene arrival hook then rejects the edit because it would have three children. The drop pass should refuse the full grid up front so the preview agrees with the outcome.",
+   "size": "line",
+   "cause": "drop targets check occupied indices while arrival checks child capacity",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/guides/src/layout/strategies/tileGrid.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Test fixture scene lookups can return inherited prototype properties as scene data.",
+   "where": "packages/guides/src/layout/strategies/testing/moveLayoutStubs.ts:78 (makeScene)",
+   "severity": "low",
+   "scenario": "Supply a root with id \"constructor\", omit its parent from the parents record, and pass an empty layout record to makeCtx. The scene stub reports the inherited Object constructor as its parent, and the layout stub likewise resolves that id to the constructor instead of null. Both lookups should treat omitted keys as missing, allowing tests of ordinary string IDs without bogus parents or strategies.",
+   "size": "line",
+   "cause": "plain-object lookup includes inherited keys",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/guides/src/layout/strategies/testing/moveLayoutStubs.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "Cross-container tile drops apply the placement transform twice to the committed pose.",
+   "where": "packages/guides/src/layout/strategies/tileGrid.ts:161 (placeArrivals)",
+   "severity": "medium",
+   "scenario": "Define cellToPose to spread the cell into the pose and add 90 degrees to the incoming child's rotation. Drag an unrotated child into a free cell. The selected target and commitDrop put it at 90 degrees, then arrive maps that already placed pose through the callback and stores 180 degrees. A drag that is already in its chosen cell should keep the pose computed from the pre-drop pose.",
+   "fix": [
+    "packages/core/src/core/scene/layoutPass.ts",
+    "packages/guides/src/layout/strategies/tileGrid.ts",
+    "packages/core/src/layout/types.ts"
+   ],
+   "size": "design",
+   "cause": "arrival re-applies cellToPose after commitDrop",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Positive finite spacing can overflow grid indices and leave a dense snap grid empty.",
+   "where": "packages/guides/src/layout/strategies/snapPoint.ts:30 (gridRange)",
+   "severity": "low",
+   "scenario": "With gridSpacing = 1e-310 and a 100 × 100 container, drag at (50, 50). Both the grid count and the scaled probe overflow to Infinity. gridRange returns two infinite endpoints per axis and the NaN span makes buildPoints return no targets. The documented dense-grid behavior should still offer local points for a positive finite spacing, even if adjacent points round to the same coordinates.",
+   "size": "function",
+   "cause": "window arithmetic uses an overflowing absolute grid index",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Customizing only centerOf can cause a slots layout to undo its own ordering.",
+   "where": "packages/guides/src/layout/strategies/slots.ts:51 (slots)",
+   "severity": "low",
+   "scenario": "Use rowSlots in a 200-unit container and pass centerOf that reads the left edge. Place z, width 20, at slot x=50 and a, width 180, at slot x=150. The default mapper writes left edges 40 and 60. On the next layout both left edges classify as slot 0, and the ID tie-break moves a ahead of z. The two independent options need compatible defaults or documentation explaining that a custom slotToPose must put the chosen anchor at the slot.",
+   "fix": [
+    "packages/guides/src/layout/strategies/slots.ts"
+   ],
+   "size": "function",
+   "cause": "placement and occupancy use different anchors",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A fractional tile origin can be classified outside the cell that generated it.",
+   "where": "packages/guides/src/layout/strategies/tileCells.ts:68 (tileGridOf.indexOf)",
+   "severity": "low",
+   "scenario": "A point-pose mapper returning the cell's top-left places a child in column 2 of a 10-column grid of width 1 starting at x=1. rectAt returns x=1.2, but subtracting 1 and dividing by 0.1 rounds just below 2. indexOf treats the point as in column 1 or in a gap, and an outside drag can be offered occupied column 2.",
+   "fix": [
+    "packages/guides/src/layout/strategies/tileCells.ts"
+   ],
+   "size": "function",
+   "cause": "inverse pitch arithmetic disagrees with generated boundaries",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Resizing a row of slots can reverse the existing order",
+   "where": "packages/guides/src/layout/strategies/slots.ts:63 (slots, order)",
+   "severity": "medium",
+   "scenario": "In a width-100 row, put z in the first slot at x=25 and a in the second at x=75. Resize to width 40 from the right. Both old centers are nearest the new slot at x=30, so the id tiebreak puts a first and z second. Resizing should re-space the existing sequence.",
+   "fix": [
+    "packages/guides/src/layout/strategies/sequence.ts",
+    "packages/core/src/layout/types.ts",
+    "packages/core/src/core/scene/layoutPass.ts"
+   ],
+   "size": "design",
+   "cause": "old poses ranked against new slot positions",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Shrinking a tile grid can move children to different cells",
+   "where": "packages/guides/src/layout/strategies/tileGrid.ts:259 (tileGrid, childPoses)",
+   "severity": "medium",
+   "scenario": "In a width-100 two-column grid, put B in the left cell and A in the right. Resize from the right to width 40. B's old center at x=25 is now in the right cell, and A's old center at x=75 is outside. The layout assigns B to the right and fills the left with A, although no child left and both original cell indices still exist.",
+   "fix": [
+    "packages/core/src/layout/types.ts",
+    "packages/core/src/core/scene/layoutPass.ts"
+   ],
+   "size": "design",
+   "cause": "old poses classified using resized cell pitch",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Scrolling extent can exclude occupied overflow rows",
+   "where": "packages/guides/src/layout/strategies/tileGrid.ts:320 (tileGrid, contentExtent)",
+   "severity": "medium",
+   "scenario": "Query the scrolling extent of a 2×2, 100-unit-tall grid containing a single child at y=150 with height 50, for example when the scroll layout is resolved for pre-positioned scene content. The method reports height 100 from the child count, so the host cannot scroll to the occupied fourth row. The extent needs to reach y=200.",
+   "size": "function",
+   "cause": "extent derived from count instead of occupied cells",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "guides.layout",
+ "carried": {
+  "area": "guides.layout",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.17785440000000002,
+    "minutes": 0.13501666666666667,
+    "at": "2026-11-25T23:54:41.303Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 835,
+ "firstArea": "guides.layout_2"
+}
