@@ -1,0 +1,98 @@
+{
+ "area": "apps.site.demos.stroke",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "apps/site/demos/StorageDemo.module.css",
+  "apps/site/demos/StorageDemo.tsx",
+  "apps/site/demos/StreamingDemo.module.css",
+  "apps/site/demos/StreamingDemo.tsx",
+  "apps/site/demos/StrokeAndFillDemo.tsx",
+  "apps/site/demos/StrokeMarkersDemo.tsx",
+  "apps/site/demos/StrokeTrimLabDemo.module.css",
+  "apps/site/demos/StrokeTrimLabDemo.tsx",
+  "apps/site/demos/StrokeWidthLabDemo.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.139794,
+   "minutes": 0.12526666666666667,
+   "at": "2026-12-05T00:10:29.316Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "024e8ad90a8ccacac043993f5f762b56c97d94fd",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.135209,
+   "minutes": 0.11808333333333333,
+   "at": "2026-12-05T00:10:48.790Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "effc2d7db0de8bd74b3e54c13aa3274d998afb6f",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0,
+   "minutes": 0,
+   "at": "2026-12-05T00:34:10.804Z",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 0
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "PDF export link keeps the last object URL after trim controls change (or a later write fails), so “Open the PDF” opens an export made with earlier settings and nothing shows which settings it used",
+   "where": "apps/site/demos/StrokeTrimLabDemo.tsx:144",
+   "severity": "low",
+   "scenario": "Write a PDF, then change a trim control; the SVG preview updates but the link still opens the old PDF. A failed later write also leaves the old link visible.",
+   "fix": [
+    "apps/site/demos/StrokeTrimLabDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "object URL not cleared on configuration change or failed write",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "apps.site.demos.part5",
+ "carried": {
+  "area": "apps.site.demos.part5",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.15865839999999998,
+    "minutes": 0.08163333333333334,
+    "at": "2026-11-25T21:12:58.974Z",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 1017,
+ "firstArea": "apps.site.demos.part5_3"
+}
