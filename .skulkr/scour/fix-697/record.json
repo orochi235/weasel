@@ -1,0 +1,95 @@
+{
+ "run": 697,
+ "area": "labkit.loupe.regions",
+ "commit": "abad31c0f5a0014c6de34e24b3f5cedb908ebee3",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 2,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T17:54:12.645Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "abad31c0f5a0014c6de34e24b3f5cedb908ebee3",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/LoupeBubble.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/SourceLoupe.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "not fixed",
+     "line": "[D2] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D1",
+     "verdict": "not fixed",
+     "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 17,
+   "branch": "scour697-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 47,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2555,
+     "total": 2555
+    },
+    "gui": true,
+    "tip": "a111c1bdabc7ab2b75fb2a92c615c5032703dd0d"
+   },
+   "repairs": 0,
+   "costUsd": 1.1071696421052635,
+   "minutes": 19.9197,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 697,
+   "area": "labkit.loupe.regions"
+  },
+  {
+   "run": 698,
+   "area": "labkit.primitives"
+  },
+  {
+   "run": 699,
+   "area": "labkit.rulers"
+  }
+ ],
+ "groupFiles": [
+  "packages/labkit/src/loupe/LoupeBubble.tsx",
+  "packages/labkit/src/loupe/SourceLoupe.tsx",
+  "packages/labkit/src/primitives/JobProgress.tsx",
+  "packages/labkit/src/primitives/JobProgress.less",
+  "packages/labkit/src/primitives/Split.tsx",
+  "packages/labkit/src/primitives/splitFloors.ts",
+  "packages/labkit/src/primitives/PersistedFloatingPanel.tsx",
+  "packages/labkit/src/overview/TrialOverview.tsx",
+  "packages/labkit/src/rulers/guideSnap.ts",
+  "packages/core/src/input/usePublishPointer.ts",
+  "packages/labkit/src/rulers/CameraRulers.tsx",
+  "packages/core/src/barrel/snap.ts",
+  "packages/core/src/import-shims/engine.ts"
+ ]
+}
