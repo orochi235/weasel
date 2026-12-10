@@ -79,9 +79,9 @@ export const Input = forwardRef(function Input(
     >
       {shows(label) && <Label className={f.label}>{label}</Label>}
       <div className={`${f.frame} ${s.frame}`}>
-        {leadingAdornment !== undefined && <span className={s.adornment} data-wzl-subordinate="">{leadingAdornment}</span>}
+        {shows(leadingAdornment) && <span className={s.adornment} data-wzl-subordinate="">{leadingAdornment}</span>}
         <RACInput ref={ref} enterKeyHint={enterKeyHint} autoCapitalize={autoCapitalize} placeholder={mixed ? MIXED_HINT : placeholder} />
-        {trailingAdornment !== undefined && <span className={s.adornment} data-wzl-subordinate="">{trailingAdornment}</span>}
+        {shows(trailingAdornment) && <span className={s.adornment} data-wzl-subordinate="">{trailingAdornment}</span>}
       </div>
       <FieldFoot description={description} errorMessage={errorMessage} />
     </TextField>,

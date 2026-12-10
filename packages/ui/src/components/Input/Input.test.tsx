@@ -74,5 +74,13 @@ describe('Input', () => {
     expect(screen.getByTestId('lead').textContent).toBe('$');
     expect(screen.getByTestId('trail').textContent).toBe('px');
   });
+
+  it('draws no adornment slot for an adornment that renders nothing', () => {
+    const show = false;
+    const { container } = render(
+      <Input label="Size" leadingAdornment={show ? <span>$</span> : null} trailingAdornment={show && <span>px</span>} />,
+    );
+    expect(container.querySelectorAll('[data-wzl-subordinate]')).toHaveLength(0);
+  });
 });
 
