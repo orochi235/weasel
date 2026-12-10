@@ -89,6 +89,8 @@ export interface TdReflection {
   type?: TdType;
   /** A type parameter's default. */
   default?: TdType;
+  /** A parameter's default, as source writes it. */
+  defaultValue?: string;
   inheritedFrom?: TdType;
   /** A project's package, when TypeDoc read one package. */
   packageName?: string;

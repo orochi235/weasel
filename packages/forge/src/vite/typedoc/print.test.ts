@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { Kind, type TdReflection } from './json';
-import { typeText } from './print';
+import { signatureText, typeText } from './print';
 
 const base: TdReflection = { id: 2, name: 'Base', kind: 256 };
 const constructor = (flags: TdReflection['flags'], on: 'signature' | 'declaration'): string =>
@@ -21,5 +21,16 @@ describe('a constructor type', () => {
     expect(constructor({ isAbstract: true }, 'signature')).toBe('abstract new () => Base');
     expect(constructor({ isAbstract: true }, 'declaration')).toBe('abstract new () => Base');
     expect(constructor({}, 'signature')).toBe('new () => Base');
+  });
+});
+
+describe('a signature', () => {
+  const parameter = (name: string, more: Partial<TdReflection> = {}): TdReflection => ({ id: 0, name, kind: 32768, type: { type: 'intrinsic', name: 'string' }, ...more });
+  const signature = (...parameters: TdReflection[]): string =>
+    signatureText({ id: 1, name: 'reset', kind: 4096, parameters, type: { type: 'intrinsic', name: 'void' } });
+
+  it('marks a parameter with a default optional, unless a required one follows it', () => {
+    expect(signature(parameter('mode', { defaultValue: "'soft'" }))).toBe('(mode?: string) => void');
+    expect(signature(parameter('mode', { defaultValue: "'soft'" }), parameter('id'))).toBe('(mode: string, id: string) => void');
   });
 });

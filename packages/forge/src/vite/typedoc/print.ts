@@ -142,9 +142,11 @@ function indexSignatureText(signature: TdReflection): string {
 function signatureParts(signature: TdReflection, arrow: string, abstract = false): string {
   const construct = signature.kind === Kind.ConstructorSignature ? `${abstract || signature.flags?.isAbstract ? 'abstract ' : ''}new ` : '';
   const generics = signature.typeParameters?.length ? `<${signature.typeParameters.map(typeParameterText).join(', ')}>` : '';
-  const params = (signature.parameters ?? []).map(
-    (p) => `${p.flags?.isRest ? '...' : ''}${p.name}${p.flags?.isOptional ? '?' : ''}: ${typeText(p.type)}`,
-  );
+  const parameters = signature.parameters ?? [];
+  // A parameter with a default may be left out, as TypeScript prints it, unless a required one follows it.
+  const required = parameters.reduce((last, p, i) => (!p.flags?.isOptional && !p.flags?.isRest && p.defaultValue === undefined ? i : last), -1);
+  const optional = (p: TdReflection, i: number) => p.flags?.isOptional || (p.defaultValue !== undefined && i > required);
+  const params = parameters.map((p, i) => `${p.flags?.isRest ? '...' : ''}${p.name}${optional(p, i) ? '?' : ''}: ${typeText(p.type)}`);
   return `${construct}${generics}(${params.join(', ')})${arrow}${typeText(signature.type)}`;
 }
 
