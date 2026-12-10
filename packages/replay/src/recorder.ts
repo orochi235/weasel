@@ -3,8 +3,7 @@
  *  phase so we see them before any app handler can stopPropagation, a drag's Escape among them.
  *  Listeners are only attached between `start()` and `stop()`. It records input events, not scene edits.
  */
-import { focusedControlOwnsKey, isEditableTarget, isElement, isNode } from '@weasel-js/gestures';
-import { fieldChord } from '@weasel-js/routing';
+import { fieldChord, focusedControlOwnsKey, isEditableTarget, isElement, isNode } from '@weasel-js/gestures';
 import { keyRecordOf, physicalKeyOf, wheelRecordOf, type Target } from './eventRecords';
 import { PointerLog } from './pointerLog';
 import type { InputRecorder, RecordedEvent, Recording, RecordingBaseline, RecordingProfile } from './recording';
