@@ -20,12 +20,13 @@ function fold(onToggle: () => void) {
   };
 }
 
-/** What stands before a row's label: the fold mark in its gutter, and the row's `leading`. */
+/** What stands before a row's label: the fold mark in its gutter, and the row's `leading`. Only a branch's mark is
+ *  marked `data-tree-twisty`, the part of a row a drag does not start from. */
 export function TreeRowLead({ foldBy, branch, open, leading, onToggle }: Props) {
   return (
     <>
       {foldBy === 'twisty' && (
-        <span className={s.twisty} aria-hidden="true" data-tree-twisty="" onClick={branch ? fold(onToggle) : undefined}>
+        <span className={s.twisty} aria-hidden="true" data-tree-twisty={branch ? '' : undefined} onClick={branch ? fold(onToggle) : undefined}>
           {branch && <DisclosureMark open={open} />}
         </span>
       )}

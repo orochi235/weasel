@@ -282,6 +282,19 @@ describe('Tree — drag to reorder', () => {
     for (const fn of Object.values(calls)) expect(fn).not.toHaveBeenCalled();
   });
 
+  it('starts a drag from a press in a leaf\'s empty fold gutter, and none from a branch\'s mark', () => {
+    const { row } = setup();
+    const gutter = (name: string) => row(name).querySelector('[aria-hidden="true"]') as HTMLElement;
+    fireEvent.pointerDown(gutter('Zed'), { pointerId: 1, button: 0, clientX: 4, clientY: 80 });
+    move(30);
+    expect(screen.getByRole('treeitem', { name: 'Zed' })).toHaveAttribute('data-dragging', 'true');
+    release(30);
+    fireEvent.pointerDown(gutter('Group'), { pointerId: 1, button: 0, clientX: 4, clientY: 10 });
+    move(60);
+    expect(screen.getByRole('treeitem', { name: 'Group' })).not.toHaveAttribute('data-dragging');
+    release(60);
+  });
+
   it('refuses a drop into the dragged node itself even when canDrop allows everything', () => {
     const canDrop = vi.fn(() => true);
     const { onMove, row } = setup({ canDrop });
