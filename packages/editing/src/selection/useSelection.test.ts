@@ -31,6 +31,16 @@ describe('useSelection', () => {
     expect(second.getSelection()).toEqual([a]);
   });
 
+  it('leaves a scene it seeded cleared when handed it again', () => {
+    const first = sceneWithNodes();
+    const second = sceneWithNodes();
+    const { rerender } = renderHook(({ scene }) => useSelection({ scene, initial: [a] }), { initialProps: { scene: first } });
+    act(() => first.setSelection([]));
+    rerender({ scene: second });
+    rerender({ scene: first });
+    expect(first.getSelection()).toEqual([]);
+  });
+
   it('starts empty by default', () => {
     const { result } = renderHook(() => useSelection());
     expect(result.current.current).toEqual([]);

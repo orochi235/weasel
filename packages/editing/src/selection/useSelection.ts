@@ -122,10 +122,11 @@ export function useSelection(opts: UseSelectionOptions = {}): SelectionApi {
   // A store that already holds a selection wins: the hook is joining it, not
   // resetting it. In an effect, not during render — the store has other
   // subscribers.
-  const seeded = useRef<SelectionStore | null>(null);
+  // Every store seeded once, so returning to one whose selection was cleared leaves it cleared.
+  const seeded = useRef(new WeakSet<SelectionStore>());
   useLayoutEffect(() => {
-    if (!scene || seeded.current === scene) return;
-    seeded.current = scene;
+    if (!scene || seeded.current.has(scene)) return;
+    seeded.current.add(scene);
     if (initialRef.current.length > 0 && scene.getSelection().length === 0) {
       scene.setSelection(initialRef.current.map(asNodeId));
     }
