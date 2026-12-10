@@ -1,0 +1,95 @@
+{
+ "run": 565,
+ "area": "core.canvas.nodeShapes.outlines",
+ "commit": "e1cd61aa2960742f7a1ae621ab10e26895d602cb",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T03:06:22.032Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "e1cd61aa2960742f7a1ae621ab10e26895d602cb",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/nodeShapes/pathPosePainter.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "not fixed",
+     "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 1,
+   "branch": "scour561-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 14,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2661,
+     "total": 2661
+    },
+    "gui": true,
+    "tip": "6c82a4f0c08fa0823e5063b13be7d5fa4168f5be"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 7.88975,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 561,
+   "area": "core.affordances"
+  },
+  {
+   "run": 562,
+   "area": "core.animation.behaviors"
+  },
+  {
+   "run": 563,
+   "area": "core.animation.pose"
+  },
+  {
+   "run": 564,
+   "area": "core.animation.rig"
+  },
+  {
+   "run": 565,
+   "area": "core.canvas.nodeShapes.outlines"
+  },
+  {
+   "run": 566,
+   "area": "core.canvas.reach"
+  },
+  {
+   "run": 567,
+   "area": "core.canvas.views"
+  },
+  {
+   "run": 568,
+   "area": "core.core"
+  },
+  {
+   "run": 569,
+   "area": "core.core.scene.history"
+  },
+  {
+   "run": 570,
+   "area": "core.debug"
+  }
+ ]
+}

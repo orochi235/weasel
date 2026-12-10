@@ -5,7 +5,7 @@ Repeated blind reviews of the area `core.canvas.nodeShapes.outlines` (6 files, 5
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (16.6%). `skulkr scour report core.canvas.nodeShapes.outlines` rewrites this file from the ledger.
+Not stopped yet. `skulkr scour report core.canvas.nodeShapes.outlines` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -24,8 +24,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         2 |        3 |        4.5 |    1.5 |    50.0% |       – |
-| claude      | Chao2     |        20 |        9 |       12.8 |    3.8 |    11.9% |       – |
 | all sources | Chao2     |        22 |       11 |        1.0 |    8.6 |    16.6% |       – |
 
 ## Defects
