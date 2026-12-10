@@ -79,7 +79,7 @@ function Panels({ controller, dismiss }: { controller: MenuController; dismiss: 
                   onPointerMove={(e) => controller.hover(level, index, { x: e.clientX, y: e.clientY })}
                   onPointerDown={(e) => {
                     e.preventDefault();
-                    controller.press(level, index);
+                    if (e.button === 0) controller.press(level, index);
                   }}
                 >
                   <span className={s.check}>{entry.kind === 'item' && entry.checked ? '✓' : ''}</span>
