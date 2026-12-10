@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { solid } from '@weasel-js/paint';
 import { IDENTITY_POSE_COMPOSITION, SceneCanvas, asPolygonPath, effectivePose, composePath, pathPoseDescriptor, PathBuilder, polygonFromPoints, useScene, asNodeId, translatePath, textCommandFromRuns } from '@weasel-js/core';
 import { joinPaths } from '@weasel-js/geom';
 import styles from './CompoundPathsDemo.module.css';
-import type { Fill, Path, Stroke } from '@weasel-js/core';
+import type { Fill, Path, SceneCanvasApi, Stroke } from '@weasel-js/core';
 import { DemoStage } from './DemoStage';
 import { move, pick, transform } from '@weasel-js/editing/presets';
 
@@ -142,11 +142,18 @@ export function CompoundPathsDemo() {
 
   // A drag shows through pose overrides, which bump no scene version: follow them too.
   useSyncExternalStore(scene.overrides.subscribe, scene.overrides.getGeneration);
+  // World (0, 0) is the canvas's content corner, inside its border, not the stage's corner.
+  const canvasRef = useRef<SceneCanvasApi | null>(null);
+  const [origin, setOrigin] = useState({ x: 0, y: 0 });
+  useLayoutEffect(() => {
+    const el = canvasRef.current?.element;
+    if (el) setOrigin({ x: el.offsetLeft + el.clientLeft, y: el.offsetTop + el.clientTop });
+  }, []);
   const honkBounds = () => {
     const g = scene.get(asNodeId('goose'));
     if (!g) return null;
     const b = pathPoseDescriptor.getBounds(effectivePose(scene, g));
-    return { x: b.x + b.width / 2 - 18, y: b.y - 22, width: 36, height: 16 };
+    return { x: origin.x + b.x + b.width / 2 - 18, y: origin.y + b.y - 22, width: 36, height: 16 };
   };
 
   return (
@@ -154,6 +161,7 @@ export function CompoundPathsDemo() {
       <div className={styles.stage}>
         <DemoStage width={W} height={H}>
           <SceneCanvas features={[pick, move, transform]}
+            ref={canvasRef}
             className="ckd-canvas"
             scene={scene}
             backgroundFill={{ color: '#87ceeb' }}
@@ -180,15 +188,15 @@ export function CompoundPathsDemo() {
               },
             }}
           />
+          <HonkButton
+            getBounds={honkBounds}
+            onHonk={() => {
+              setToast('HONK');
+              window.clearTimeout(toastTimer.current);
+              toastTimer.current = window.setTimeout(() => setToast(null), 900);
+            }}
+          />
         </DemoStage>
-        <HonkButton
-          getBounds={honkBounds}
-          onHonk={() => {
-            setToast('HONK');
-            window.clearTimeout(toastTimer.current);
-            toastTimer.current = window.setTimeout(() => setToast(null), 900);
-          }}
-        />
         {toast && (
           <div className={styles.toast}>
             {toast}
