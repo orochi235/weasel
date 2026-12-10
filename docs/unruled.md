@@ -5625,3 +5625,7 @@ Calls the lanes made without a ruling:
   the owner refuses the write")? The hook cannot tell the two apart without `write` saying whether it took the text,
   a change to its contract. Its one caller, `StringControl`, never shows `local`, so what is lost is `onInput` previews
   typed in that window. ui.part2_1 D1 stays open.
+- 2026-12-10 (question, not fixed): should the ui teardown audit count a timeout a story leaves pending past its
+  unmount, which its flush now runs and so forgets? Counting every one (89db93f42a, reverted in c413f22a13) failed 31
+  stories on bounded one-shot timers, among them `swallowNextClick`'s 500 ms guard, a 1500 ms one in the ActionLeaf
+  story, and 7000 ms ones. A rule by delay, or an allowlist of owners, is the call. ui.testing D29 stays open.
