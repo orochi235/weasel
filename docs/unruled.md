@@ -5629,3 +5629,7 @@ Calls the lanes made without a ruling:
   unmount, which its flush now runs and so forgets? Counting every one (89db93f42a, reverted in c413f22a13) failed 31
   stories on bounded one-shot timers, among them `swallowNextClick`'s 500 ms guard, a 1500 ms one in the ActionLeaf
   story, and 7000 ms ones. A rule by delay, or an allowlist of owners, is the call. ui.testing D29 stays open.
+- 2026-12-10 (question, not fixed): should a text field that unmounts mid-edit commit its draft or drop it? Committing
+  it in `useTextDraft` (b32043ca20, reverted) broke `SelectionPanel`'s cancel of edits in flight on unmount
+  (3d54da6ccc), while `useDebouncedText` still sends its last keystrokes through `onInput` there, a preview no
+  `onChange` or `onCancel` follows. ui.part2_2 D2 stays open.
