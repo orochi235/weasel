@@ -181,9 +181,11 @@ function reflectionsUnder(value: unknown, found: TdReflection[] = []): TdReflect
   } else if (value && typeof value === 'object') {
     const record = value as Record<string, unknown>;
     if (typeof record.id === 'number' && typeof record.variant === 'string') found.push(record as unknown as TdReflection);
+    // A reference's `target` names some other reflection, and only what is nested here belongs to this one; a type
+    // operator's `target` is its operand, nested here.
+    const named = record.type === 'reference' || record.variant === 'reference';
     for (const key of Object.keys(record)) {
-      // A type's `target` names some other reflection; only what is nested here belongs to this one.
-      if (key !== 'target') reflectionsUnder(record[key], found);
+      if (key !== 'target' || !named) reflectionsUnder(record[key], found);
     }
   }
   return found;

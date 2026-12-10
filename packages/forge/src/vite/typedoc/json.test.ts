@@ -35,4 +35,15 @@ describe('a link by reflection id', () => {
     expect(linkTo(project, 31)).toBe('[`it`](ref:index/Dial)');
     expect(linkTo(project, 21)).toBe('[`it`](ref:index/Dial)');
   });
+
+  it('reaches a member of an object type a type operator takes', () => {
+    const operand: TdReflection = { id: 3, name: '__type', variant: 'declaration', kind: 65536, children: [{ id: 4, name: 'size', variant: 'declaration', kind: 1024 }] };
+    const project: TdReflection = {
+      id: 0,
+      name: 'docs',
+      kind: 1,
+      children: [{ id: 1, name: 'Keys', variant: 'declaration', kind: Kind.TypeAlias, type: { type: 'typeOperator', operator: 'keyof', target: { type: 'reflection', declaration: operand } } }],
+    };
+    expect(linkTo(project, 4)).toBe('[`it`](ref:Keys)');
+  });
 });
