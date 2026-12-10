@@ -142,14 +142,16 @@ export function setWidthPointAt(
 }
 
 /** The topmost stroke edge within `reach` of `(x, y)` on screen, and the width point a
- *  press there moves: the anchor within `reach` along the path, or a new one. */
+ *  press there moves: the corner whose cut it lies on, the anchor within `reach` along the path, or a new one. */
 export function widthEdgeAt(scene: AnyScene, x: number, y: number, scale: number, reach: GirthReach): GirthEdgeHit | null {
   const found = edgeAt(scene, x, y, scale, (edge) => gapWithin(edge, Math.abs(edge.gap), reach));
   if (!found) return null;
   const { edge } = found;
+  const anchors = anchorPoints(found.target.path);
+  // A cut corner's outline is that corner's anchor's: an anchor inserted there would shorten the sides it cuts.
+  if (edge.corner !== undefined && anchors[edge.corner]) return { ...found, index: edge.corner, at: anchors[edge.corner] };
   let index: number | null = null;
   let bestD = reach.px;
-  const anchors = anchorPoints(found.target.path);
   const [from, to] = subpathOf(found.target.path, edge);
   for (let i = from; i < to; i++) {
     const p = anchors[i];

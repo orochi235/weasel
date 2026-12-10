@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PathBuilder } from '@weasel-js/geom';
+import { PathBuilder, type Path } from '@weasel-js/geom';
 import { setup } from './girthTool.fixture';
 
 const RED_TO_BLUE = [1, 0, 0, 1, 0, 0, 1, 1];
@@ -14,6 +14,18 @@ describe('the width point a Girth press takes', () => {
     expect(widths).toHaveLength(5);
     expect(widths[1]).toBe(10);
     expect([widths[0], widths[2], widths[3], widths[4]].every(Number.isNaN)).toBe(true);
+  });
+
+  it('takes a cut corner\'s own anchor on its outline, leaving the cut as it was', () => {
+    const box = new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(100, 50).lineTo(0, 50).close().build();
+    const path = { ...box, corners: [{ shape: 'bevel', radius: 30 }, null, null, null] } as Path;
+    const t = setup(path, { paint: { color: '#000' }, width: 4 }, { x: 0, y: 0, width: 100, height: 50 });
+    // The bevel runs from (30, 0) to (0, 30); its outer edge at the middle sits 2 out from (15, 15).
+    t.drag([[13.6, 13.6], [10.6, 10.6]]);
+    const widths = t.widths()!;
+    expect(widths).toHaveLength(4);
+    expect(widths[0]).toBeCloseTo(4 + 6 * Math.SQRT2, 1);
+    expect((t.data().path as { corners?: unknown[] }).corners?.[0]).toEqual({ shape: 'bevel', radius: 30 });
   });
 
   it('passes over a press beside the stretch a trim leaves undrawn', () => {

@@ -4,7 +4,7 @@
  */
 import { pathContainsPoint, segmentT, lerp, type Path } from '@weasel-js/geom';
 import { resolveScreenLength } from '@weasel-js/paint';
-import { extractPolylines } from '@weasel-js/geom/tessellate';
+import { extractPolylines, type Polyline } from '@weasel-js/geom/tessellate';
 import type { Stroke } from '@weasel-js/paint';
 import { strokeFlattening } from './tessellate/flattening';
 import { nibWidthScale } from './tessellate/nib';
@@ -34,6 +34,9 @@ export interface StrokeEdgeHit {
   /** What a stored half-width is multiplied by to give the edge's distance
    *  there: the nib's factor, doubled for an inner or outer stroke. */
   factor: number;
+  /** The anchor of the path whose cut corner the hit lies on, numbered as
+   *  `vertexWidths` numbers them; absent off a cut corner. */
+  corner?: number;
 }
 
 /** Options for {@link nearestStrokeEdge}. */
@@ -66,7 +69,7 @@ export function nearestStrokeEdge(
     const hit = nearestStrokeEdge(offsets, stroke, x - ox, y - oy, opts);
     return hit && { ...hit, x: hit.x + ox, y: hit.y + oy };
   }
-  const { path: outline, vertexWidths: vw } = cornerResolved(path, stroke.vertexWidths);
+  const { path: outline, vertexWidths: vw, sources } = cornerResolved(path, stroke.vertexWidths);
   const nibScale = stroke.nib ? nibWidthScale(stroke.nib) : null;
   const align = stroke.align ?? 'center';
   const cap = stroke.cap ?? 'butt';
@@ -101,13 +104,24 @@ export function nearestStrokeEdge(
         : radialGap(Math.hypot(x - fx, y - fy), edge, inked !== null && (d >= 0) !== (inked === 'right'));
       if (best !== null && Math.abs(gap) >= Math.abs(best.gap)) continue;
       const sign = side === 'right' ? 1 : -1;
+      const corner = sources ? cornerOf(pl, sources, i, j) : undefined;
       best = {
         x: fx, y: fy, nx: rx * sign, ny: ry * sign, side, left, right, gap,
         factor: scale * (nibScale ? nibScale(dx / len, dy / len) : 1),
+        ...(corner === undefined ? {} : { corner }),
       };
     }
   }
   return best;
+}
+
+/** The source anchor whose cut corner the flattened segment from point `i` to point `j` of `pl` lies on: the one
+ *  both ends of the cut path's segment it belongs to came from. Undefined off a corner. */
+function cornerOf(pl: Polyline, sources: Uint32Array, i: number, j: number): number | undefined {
+  const a = pl.anchorA?.[i];
+  const b = j === 0 && pl.closed ? pl.closeAnchor ?? pl.anchorA?.[0] : pl.anchorB?.[j];
+  if (a === undefined || b === undefined || a === b) return undefined;
+  return sources[a] === sources[b] ? sources[a] : undefined;
 }
 
 /** How far a point `(px, py)` from a segment's start, the segment running `(dx, dy)` of length `len`, lies past the

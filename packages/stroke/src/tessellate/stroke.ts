@@ -166,15 +166,19 @@ export function strokePolylines(
 }
 
 /** `path` with its corners cut, and `vertexWidths` (null when empty) moved to
- *  the anchors the cuts leave: what a stroke's widths are read along. */
+ *  the anchors the cuts leave: what a stroke's widths are read along. `sources`
+ *  gives each anchor of the cut path the anchor of `path` it came from; null when
+ *  the cuts added none. */
 export function cornerResolved(
   path: Path, vertexWidths: readonly VertexWidth[] | undefined,
-): { path: Path; vertexWidths: readonly VertexWidth[] | null } {
+): { path: Path; vertexWidths: readonly VertexWidth[] | null; sources: Uint32Array | null } {
   const resolved = path.kind === 'polygon' ? resolveCornersWithSources(path) : null;
   const given = vertexWidths && vertexWidths.length > 0 ? vertexWidths : null;
+  const sources = resolved?.anchorSources ?? null;
   return {
     path: resolved?.path ?? path,
-    vertexWidths: given && resolved?.anchorSources ? remapPerAnchor(given, resolved.anchorSources, 1) : given,
+    vertexWidths: given && sources ? remapPerAnchor(given, sources, 1) : given,
+    sources,
   };
 }
 
