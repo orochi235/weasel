@@ -14,13 +14,12 @@ import {
   GLYPH_MODE_MSDF,
   GLYPH_MODE_R8,
   glyphFieldScale,
-  glyphNeedsArea,
-  GLYPH_AREA_MARGIN,
   SYNTH_BOLD_AMOUNT,
 } from '@weasel-js/font';
 import { outlineGroupMesh, outlineGroupStrokeMesh } from '../glyphOutlineMesh';
 import type { BatchCut } from '../batchClip';
-import { glyphUvAxes, placeGlyph, screenUvAxes, type PlacedGlyph } from '../glyphCorners';
+import { placeGlyph, type PlacedGlyph } from '../glyphCorners';
+import { QuadGrowth } from './glyphArea';
 import { QUAD_STRIDE, SYNTHETIC_ITALIC_RADIANS } from '@weasel-js/text';
 import type { DrawContext, GlyphPaintKind } from './drawContext';
 import { drawTriangles } from './drawTriangles';
@@ -161,19 +160,11 @@ function ruleMesh(x0: number, y0: number, x1: number, y1: number): Mesh {
   };
 }
 
-/**
- * How far a group's glyph quads grow for area coverage, in screen units: 0
- * unless its glyphs are small enough on screen to need it, read from its first
- * quad, since every quad in a group shares its font size and transform. Device
- * pixels decide it, not CSS ones.
- */
-function areaGrowth(
-  ctx: DrawContext, quads: ArrayLike<number>, m: GlMat3, tanItalic: number, fieldScale: readonly [number, number],
-): number {
-  const dpr = (ctx.deviceWidth ?? ctx.widthCss) / (ctx.widthCss || 1);
-  const pxPerUv = screenUvAxes(m, dpr, glyphUvAxes(quads, 0, tanItalic));
-  return glyphNeedsArea(fieldScale, pxPerUv) ? GLYPH_AREA_MARGIN / dpr : 0;
-}
+const devicePxPerCss = (ctx: DrawContext): number => (ctx.deviceWidth ?? ctx.widthCss) / (ctx.widthCss || 1);
+
+/** `drawTextGroup`'s and `drawPaintedGlyphs`' quad growth, each restarted per group. */
+const textGrowth = new QuadGrowth();
+const paintedGrowth = new QuadGrowth();
 
 /**
  * Stage one group of atlas glyphs into the batch.
@@ -216,13 +207,18 @@ function drawTextGroup(
 
   const batch = ctx.drawBatch;
   const m = ctx.state.transform;
-  const grow = areaGrowth(ctx, group.quadData, m, tanItalic, fieldScale);
-  const area = grow > 0;
+  const quads = group.quadData;
+  const growth = textGrowth.begin(quads, m, devicePxPerCss(ctx), tanItalic, fieldScale);
+  let area = growth.at(0) > 0;
   let slot = stageGlyphs(ctx, atlasId, fieldScale, area);
   const rgba = foldColorInto(ctx, color[0], color[1], color[2], color[3] * opacity, glyphRgba);
 
-  const quads = group.quadData;
   for (let at = 0; at < quads.length; at += QUAD_STRIDE) {
+    const grow = growth.at(at);
+    if ((grow > 0) !== area) {
+      area = grow > 0;
+      slot = stageGlyphs(ctx, atlasId, fieldScale, area);
+    }
     if (batch.wouldOverflow(4)) {
       flushBatch(ctx);
       slot = stageGlyphs(ctx, atlasId, fieldScale, area);
@@ -281,14 +277,14 @@ function drawPaintedGlyphs(
   flushForOwnDraw(ctx);
   const fill = group.fill!.paint!;
   const m = ctx.state.transform;
-  const grow = areaGrowth(ctx, group.quadData, m, tanItalic, fieldScale);
+  const growth = paintedGrowth.begin(group.quadData, m, devicePxPerCss(ctx), tanItalic, fieldScale);
   let bound: ShaderProgram | null;
   if (kind === 'pattern') {
     bound = bindPattern(ctx, prog, fill as TexturePaint, BATCH_MODEL);
   } else if (kind === 'gradient') {
     bound = bindGradient(ctx, prog, fill as Extract<Paint, { kind: 'linear-gradient' | 'radial-gradient' | 'conic-gradient' }>, BATCH_MODEL);
   } else {
-    const painted = renderPaintToScratch(ctx, fill, glyphScreenBounds(group, dx, dy, tanItalic, m, grow));
+    const painted = renderPaintToScratch(ctx, fill, glyphScreenBounds(group, dx, dy, tanItalic, m, growth));
     bound = painted && bindScratchPaint(ctx, prog, painted);
   }
   if (!bound) return;
@@ -304,7 +300,7 @@ function drawPaintedGlyphs(
   const quads = group.quadData;
   for (let at = 0; at < quads.length; at += QUAD_STRIDE) {
     if (batch.wouldOverflow(4)) drawStagedGlyphs(ctx, bound, stencil);
-    batch.pushGlyph(quads, at, dx, dy, tanItalic, m, OPAQUE_WHITE, GLYPH_PAINT_SLOT, mode, 0, grow);
+    batch.pushGlyph(quads, at, dx, dy, tanItalic, m, OPAQUE_WHITE, GLYPH_PAINT_SLOT, mode, 0, growth.at(at));
   }
   drawStagedGlyphs(ctx, bound, stencil);
   batch.clip = cut;
@@ -318,16 +314,16 @@ function drawStagedGlyphs(ctx: DrawContext, prog: ShaderProgram, stencil: GpuSte
   batch.reset();
 }
 
-/** The screen-space box of a group's glyph quads, grown by `grow`, corner
- *  for corner as `DrawBatch.pushGlyph` places them. */
+/** The screen-space box of a group's glyph quads, each grown as `growth`
+ *  says, corner for corner as `DrawBatch.pushGlyph` places them. */
 function glyphScreenBounds(
-  group: LaidOutGroup, dx: number, dy: number, tanItalic: number, m: GlMat3, grow: number,
+  group: LaidOutGroup, dx: number, dy: number, tanItalic: number, m: GlMat3, growth: QuadGrowth,
 ): ScreenBox {
   const b = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
   const q = group.quadData;
   const placed: PlacedGlyph = { xy: [], uv: [] };
   for (let at = 0; at < q.length; at += QUAD_STRIDE) {
-    placeGlyph(q, at, dx, dy, tanItalic, m, grow, placed);
+    placeGlyph(q, at, dx, dy, tanItalic, m, growth.at(at), placed);
     const c = placed.xy;
     for (let k = 0; k < 8; k += 2) {
       b.minX = Math.min(b.minX, c[k]); b.maxX = Math.max(b.maxX, c[k]);

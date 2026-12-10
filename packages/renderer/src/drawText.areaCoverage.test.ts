@@ -93,6 +93,15 @@ describe('drawText — which batch build a run of atlas glyphs draws with', () =
     expect(small[1].x - small[0].x).toBeCloseTo(cellPx + 2 * GLYPH_AREA_MARGIN, 6);
   });
 
+  it('decides each glyph\'s margin by its own size where one paint spans two sizes', () => {
+    const large = text(72) as Extract<DrawCommand, { kind: 'text' }>;
+    const mixed = { ...large, runs: [large.runs[0], { ...large.runs[0], fontSize: 12 }] } as DrawCommand;
+    const posts = stagedGlyphs(mixed).map((v) => v.post);
+    expect(posts).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 6, 4, 0, 2, 6, 4]);
+    const { out, area } = programsFor(mixed);
+    expect(out).toEqual([area]);
+  });
+
   it('never cuts a grown quad, whose corner index an interpolated cut would misname', () => {
     const { ctx, calls } = createRecorderCtx();
     // A clip whose bottom edge runs through the middle of 12px glyphs.
