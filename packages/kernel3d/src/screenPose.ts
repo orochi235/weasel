@@ -4,14 +4,12 @@
  * depth the pose already has.
  */
 
-import { aabbOfPoints, add, dot, len, quatIdentity, scale as scaleBy, sub, type Aabb, type Vec3 } from '@weasel-js/geom/3d';
+import { add, dot, len, quatIdentity, scale as scaleBy, sub, type Aabb, type Vec3 } from '@weasel-js/geom/3d';
 import { cameraBasis } from './camera';
 import type { Axis } from './ground';
 import type { Pose3 } from './pose3';
 import type { ScreenRect } from './screen';
 import { castOntoPlane, type Viewport3d } from './project';
-
-const NAN3: Vec3 = { x: NaN, y: NaN, z: NaN };
 
 /**
  * The plane through `p` that faces the camera.
@@ -103,19 +101,81 @@ function uniformFactor(src: ScreenRect, kx: number, ky: number): number {
   return src.height === 0 ? Math.abs(kx) : Math.sqrt(Math.abs(kx * ky));
 }
 
+type WorldAxis = 'x' | 'y' | 'z';
+
+/**
+ * The extents of a world-axis-aligned box that covers `width` by `height` across `right` and `up`, the view plane's
+ * axes, with the axis `forward` lies most along taking the geometric mean of the other two. A box's span across
+ * a direction is the sum of its extents, each weighted by how much its axis lies along that direction, so each
+ * extent takes some of both sides at once under an oblique view. Where no box covers the rectangle so, too thin for
+ * how the view meets the axes, it takes the shape a view down that axis would, as large as fits inside it.
+ */
+function extentsCovering(width: number, height: number, basis: { right: Vec3; up: Vec3; forward: Vec3 }): Vec3 {
+  const axes: WorldAxis[] = ['x', 'y', 'z'];
+  const along = (v: Vec3, a: WorldAxis) => Math.abs(v[a]);
+  const d = axes.reduce((m, a) => (along(basis.forward, a) > along(basis.forward, m) ? a : m));
+  const [p0, q0] = axes.filter((a) => a !== d) as [WorldAxis, WorldAxis];
+  const [p, q] = along(basis.right, p0) >= along(basis.right, q0) ? [p0, q0] : [q0, p0];
+  // Extents a = s², b = (ρs)², and their mean ρs²: each side is s² times a quadratic in ρ, so their ratio fixes ρ.
+  const span = (v: Vec3, rho: number) => along(v, p) + along(v, d) * rho + along(v, q) * rho * rho;
+  const rho = positiveRoot(
+    height * along(basis.right, q) - width * along(basis.up, q),
+    height * along(basis.right, d) - width * along(basis.up, d),
+    height * along(basis.right, p) - width * along(basis.up, p),
+  );
+  const out = { x: 0, y: 0, z: 0 };
+  if (rho === null || !(span(basis.right, rho) > 0)) {
+    // As large as it can be while its outline stays inside the rectangle.
+    const across = (v: Vec3) => along(v, p) * width + along(v, q) * height + along(v, d) * Math.sqrt(width * height);
+    const fit = Math.min(width / across(basis.right), height / across(basis.up));
+    const k = Number.isFinite(fit) ? fit : 1;
+    out[p] = width * k;
+    out[q] = height * k;
+    out[d] = Math.sqrt(width * height) * k;
+    return out;
+  }
+  const s2 = width / span(basis.right, rho);
+  out[p] = s2;
+  out[q] = rho * rho * s2;
+  out[d] = rho * s2;
+  return out;
+}
+
+/** The root of `a ρ² + b ρ + c` that is zero or more, the smaller when both are; `null` when neither is. */
+function positiveRoot(a: number, b: number, c: number): number | null {
+  const scale = Math.max(Math.abs(a), Math.abs(b), Math.abs(c));
+  if (!(scale > 0)) return null;
+  if (Math.abs(a) <= 1e-12 * scale) {
+    const r = -c / b;
+    return Number.isFinite(r) && r >= 0 ? r : null;
+  }
+  const disc = b * b - 4 * a * c;
+  if (!(disc >= 0)) return null;
+  const sq = Math.sqrt(disc);
+  // The form that does not cancel, and its partner by Vieta.
+  const r1 = (-b - Math.sign(b || 1) * sq) / (2 * a);
+  const r2 = r1 !== 0 ? c / (a * r1) : -b / a;
+  const roots = [r1, r2].filter((r) => Number.isFinite(r) && r >= 0);
+  return roots.length > 0 ? Math.min(...roots) : null;
+}
+
 /**
  * The world box `bounds` covers at the template's depth, as a pose; the template when a corner
  * casts no ray.
  *
- * The rectangle is flat and a box is not, so the third extent — the one
- * no screen rectangle names — is the mean of the two it does. The result
- * is world-axis-aligned and unrotated: the pose carries none of the
- * template's shape, which is the contract, and it takes only its depth.
+ * The rectangle is flat and a box is not, so the box's extents are the
+ * ones whose outline across the view plane is the rectangle, with the
+ * extent along the world axis the camera looks most along the geometric
+ * mean of the other two. Looking down an axis, that is the rectangle's own
+ * width and height and their mean. The result is world-axis-aligned and
+ * unrotated: the pose carries none of the template's shape, which is the
+ * contract, and it takes only its depth.
  *
  * Extents are written as `scale`, so this reads a pose as carrying a
  * unit primitive — the same assumption `aabbOfPose` makes by default.
  */
 export function poseFromBounds(vp: Viewport3d, bounds: ScreenRect, template: Pose3): Pose3 {
+  const basis = cameraBasis(vp.camera, vp.up);
   const plane = viewPlaneAt(vp, template.position);
 
   const corners: Vec3[] = [];
@@ -132,16 +192,9 @@ export function poseFromBounds(vp: Viewport3d, bounds: ScreenRect, template: Pos
 
   const width = len(sub(corners[1]!, corners[0]!));
   const height = len(sub(corners[2]!, corners[0]!));
-  const half = Math.sqrt(width * height) / 2;
-  const box = aabbOfPoints(
-    corners.flatMap((c) => [
-      add(c, scaleBy(plane.normal, half)),
-      sub(c, scaleBy(plane.normal, half)),
-    ]),
-  ) ?? { min: NAN3, max: NAN3 };
   return {
-    position: scaleBy(add(box.min, box.max), 0.5),
+    position: scaleBy(add(add(corners[0]!, corners[1]!), add(corners[2]!, corners[3]!)), 0.25),
     rotation: quatIdentity(),
-    scale: sub(box.max, box.min),
+    scale: extentsCovering(width, height, basis),
   };
 }

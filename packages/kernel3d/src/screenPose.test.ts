@@ -5,7 +5,7 @@ import { groundAxes } from './ground';
 import { aabbOfPose, pose3 } from './pose3';
 import { viewProjectionOf } from './project';
 import { projectAabbToScreen } from './screen';
-import { draggedOnLevel, remappedPose } from './screenPose';
+import { draggedOnLevel, poseFromBounds, remappedPose } from './screenPose';
 import type { Viewport3d } from './project';
 
 describe('draggedOnLevel', () => {
@@ -50,5 +50,19 @@ describe('remappedPose about the box', () => {
     const out = screenOf(remappedPose(vp, aabbOfPose(pose, base), src, pose, src, dst));
     expect(Math.abs(out.x + out.width / 2 - (dst.x + dst.width / 2))).toBeLessThan(5);
     expect(Math.abs(out.y + out.height / 2 - (dst.y + dst.height / 2))).toBeLessThan(5);
+  });
+});
+
+describe('poseFromBounds', () => {
+  it('builds a box whose outline is the rectangle under a three-quarter view', () => {
+    const vp: Viewport3d = { camera: createCamera({ distance: 12, pitch: 0.6, yaw: 0.8 }), width: 800, height: 600 };
+    const rect = { x: 0, y: 0, width: 800, height: 600 };
+    for (const bounds of [{ x: 350, y: 250, width: 100, height: 100 }, { x: 360, y: 220, width: 80, height: 160 }]) {
+      const pose = poseFromBounds(vp, bounds, pose3({ x: 0, y: 0.5, z: 0 }));
+      const back = projectAabbToScreen(aabbOfPose(pose), viewProjectionOf(vp), rect)!;
+      // Within the perspective a box's depth adds, not the half again an outline of a slab adds.
+      expect(Math.abs(back.width / bounds.width - 1)).toBeLessThan(0.12);
+      expect(Math.abs(back.height / bounds.height - 1)).toBeLessThan(0.12);
+    }
   });
 });
