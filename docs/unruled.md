@@ -3656,6 +3656,9 @@ Calls the lanes made without a ruling:
 - 2026-11-20: A `BandEditor` range end stops one key step (1% of the track) short of the other end when no locked band
   holds the range open, for a drag as for a key. That gives Home and End, and `aria-valuemin` / `aria-valuemax`, a
   value the end can take; the alternative was leaving the inward bound open and Home and End unhandled there.
+- 2026-12-09 (my call, scour fix 521): A `BandEditor` seam stops one key step short of its neighbor seam or range end,
+  for a drag as for Home and End, as a range end does, so no band closes to zero width; a band given narrower than
+  that keeps its width but cannot narrow further.
 - 2026-11-20: A `BandEditor` given an empty `value` draws an empty strip, read as a list not yet loaded, rather than
   throwing or warning that a band list has at least one band.
 ## Audit round fifty-seven (2026-11-20): Bar

@@ -113,6 +113,7 @@ describe('ActionButton forwards the native <button> contract', () => {
     void (<ActionButton label="x" type="submit" onPress={() => {}} />);
     // `label` and `active` own these; JSX lets any hyphenated name through, so the type is what says it.
     expectTypeOf<ActionButtonProps>().not.toHaveProperty('aria-label');
+    expectTypeOf<ActionButtonProps>().not.toHaveProperty('dangerouslySetInnerHTML');
     expectTypeOf<ActionButtonProps>().not.toHaveProperty('aria-pressed');
   });
 });

@@ -3,7 +3,7 @@ import {
   buttonParts, measureButton, type ButtonFace, type ButtonLayout, type ButtonPart, type ButtonSize,
   type HeadlessComponent,
 } from '@weasel-js/ui-logic';
-import { nodeText } from '../../nodeText';
+import { nodeText, opaqueElementIn, reusableNode } from '../../nodeText';
 import type { DomTarget } from '../../createDomMeasureEnv';
 import s from './Button.module.css';
 import { Spinner } from '../Spinner';
@@ -23,8 +23,9 @@ export type { ButtonSize } from '@weasel-js/ui-logic';
 export type ButtonVariant = 'solid' | 'ghost' | 'link';
 
 /** The `<button>` attributes {@link Button} writes itself, from `pressed`, `loading`, `disabled`, and its
- *  accessible name. */
-export type ButtonOwnedAttribute = 'aria-pressed' | 'aria-busy' | 'aria-disabled' | 'aria-label' | 'disabled' | 'children';
+ *  accessible name, and its content, which its parts' slots are. */
+export type ButtonOwnedAttribute =
+  | 'aria-pressed' | 'aria-busy' | 'aria-disabled' | 'aria-label' | 'disabled' | 'children' | 'dangerouslySetInnerHTML';
 
 /** The native `<button>` attributes and handlers a {@link Button} passes through: every one but those it writes
  *  itself. A handler runs as given; `className` joins the button's own and `style` merges over its appearance. */
@@ -101,7 +102,7 @@ export const Button = forwardRef(function Button(
     type = 'button',
     className,
     style,
-    children,
+    children: given,
     shortcut,
     tooltip,
     disabledReason,
@@ -126,7 +127,9 @@ export const Button = forwardRef(function Button(
     .filter(Boolean)
     .join(' ');
 
-  const face = buttonFaceOf({ ...props, size });
+  // Read once for the face and the tooltip and again to render, so a generator must not be spent by the first read.
+  const children = reusableNode(given);
+  const face = buttonFaceOf({ ...props, children, size });
   const appearance = useAppearance({ stance, grade, emphasis, tint });
 
   return (
@@ -170,12 +173,12 @@ export function buttonFaceOf(
 /** A {@link Button} as {@link domButton} reads it: its props, and how to read its label's text. */
 export type DomButtonState = ButtonProps & {
   /** The text a label renders, where its React node does not hold it, as a component rendering a translation does
-   *  not. Absent, the label is measured by its text content, which such a component has none of. */
+   *  not. Absent, the label is measured by its text content, and `measure` throws on a label holding a component. */
   labelText?(label: ReactNode): string;
 };
 
 /** The slot before a label: it hands the button the label's baseline, as `measureButton` gives it. */
-const leadSlot = (face: ButtonFace<ReactNode>) => (face.label === undefined ? s.iconSlot : `${s.iconSlot} ${s.lead}`);
+const leadSlot = (face: ButtonFace<ReactNode>, slot: string) => (face.label === undefined ? slot : `${slot} ${s.lead}`);
 
 /** One part of a button as the DOM draws it: a slot `Button.module.css` lays out from the tokens `measureButton`
  *  reads. */
@@ -183,9 +186,9 @@ function ButtonPartSlot(
   { part, face, label }: { part: ButtonPart; face: ButtonFace<ReactNode>; label: ReactNode },
 ): ReactNode {
   switch (part) {
-    case 'spinner': return face.iconOnly ? <Spinner /> : <span className={leadSlot(face)}><Spinner /></span>;
+    case 'spinner': return face.iconOnly ? <Spinner /> : <span className={leadSlot(face, s.spinnerSlot)}><Spinner /></span>;
     case 'icon': return <span className={s.iconSlot}>{face.icon}</span>;
-    case 'leading': return <span className={leadSlot(face)}>{face.leadingIcon}</span>;
+    case 'leading': return <span className={leadSlot(face, s.iconSlot)}>{face.leadingIcon}</span>;
     case 'trailing': return <span className={s.iconSlot}>{face.trailingIcon}</span>;
     case 'label': return <span className={s.label}>{label}</span>;
   }
@@ -194,15 +197,24 @@ function ButtonPartSlot(
 /**
  * {@link Button} on the measure/draw contract a HUD button implements too: `measure` is `@weasel-js/ui-logic`'s
  * `measureButton` (pass `createDomMeasureEnv(el)` for any element in the themed root), and `draw` renders the button.
- * A `link` button is inline text with no box of its own, so `measure` throws on one. An unsized button is `md` on
- * both sides: `measure` cannot read a `ControlSizeScope`, so `draw` does not either.
+ * A `link` button is inline text with no box of its own, so `measure` throws on one. It throws too on a label holding a
+ * component, such as one rendering a translation, whose text it cannot see: pass the label's text as `labelText`. An
+ * unsized button is `md` on both sides: `measure` cannot read a `ControlSizeScope`, so `draw` does not either.
  */
 export const domButton: HeadlessComponent<DomButtonState, ButtonLayout, DomTarget<HTMLButtonElement>, ReactElement> = {
   measure: (state, c, env) => {
     if (state.variant === 'link') {
       throw new Error('domButton.measure: a `link` Button is sized by the text around it, not the button tokens');
     }
-    return measureButton(buttonFaceOf(state, state.labelText), c, env);
+    // `.fullWidth` draws the button across all the width it is offered; an icon-only one stays square.
+    const fills = state.fullWidth && !state.iconOnly && Number.isFinite(c.maxWidth);
+    const children = reusableNode(state.children);
+    const opaque = state.iconOnly || state.labelText ? undefined : opaqueElementIn(children);
+    if (opaque !== undefined) {
+      throw new Error(`domButton.measure: the label holds <${opaque}>, whose rendered text it cannot read; pass that text as \`labelText\``);
+    }
+    const face = buttonFaceOf({ ...state, children }, state.labelText);
+    return measureButton(face, fills ? { ...c, minWidth: Math.max(c.minWidth, c.maxWidth) } : c, env);
   },
-  draw: ({ labelText: _, ...props }, target) => <Button ref={target.ref} {...props} size={props.size ?? 'md'} />,
+  draw: ({ labelText: _, ...props }, target) => <Button {...props} ref={target.ref} size={props.size ?? 'md'} />,
 };

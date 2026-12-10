@@ -61,7 +61,7 @@ function PerforatedComponent({ variant, focused, params }: {
         <rect className="badge-stroke" x="0" y="0" width="100" height="100" mask={`url(#${maskId})`} />
       )}
       {focused && (
-        <rect className="badge-focus" x="-4" y="-4" width="108" height="108" mask={`url(#${maskId})`} />
+        <rect className="badge-focus" x="-4" y="-4" width="108" height="108" />
       )}
     </g>
   );

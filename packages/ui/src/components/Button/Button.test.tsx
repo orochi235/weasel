@@ -194,6 +194,14 @@ describe('Button', () => {
   });
 });
 
+describe('a Button labeled by a generator', () => {
+  it('renders the label it measured, its fragments read once', () => {
+    function* parts() { yield 'Sa'; yield 've'; }
+    render(<Button leadingIcon={<i />}>{parts()}</Button>);
+    expect(screen.getByRole('button', { name: 'Save' }).children).toHaveLength(2);
+  });
+});
+
 /** Enter keyboard modality, then focus — RAC only opens tooltips on focus-visible. */
 function keyboardFocus(el: HTMLElement) {
   fireEvent.keyDown(document.body, { key: 'Tab' });

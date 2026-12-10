@@ -37,5 +37,5 @@ export function itemListFaceOf(state: DomItemListState): RowListFace {
  */
 export const domItemList: HeadlessComponent<DomItemListState, RowListLayout, DomTarget<HTMLDivElement>, ReactElement> = {
   measure: (state, c, env) => measureRowList(itemListFaceOf(state), c, env),
-  draw: (state, target) => <ItemList ref={target.ref} {...state.props} />,
+  draw: (state, target) => <ItemList {...state.props} ref={target.ref} />,
 };

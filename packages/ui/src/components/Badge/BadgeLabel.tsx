@@ -1,4 +1,4 @@
-import type { ComponentProps, FocusEvent, HTMLAttributes, KeyboardEvent, MouseEvent, ReactNode } from 'react';
+import { useRef, type ComponentProps, type FocusEvent, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import s from './Badge.module.css';
 import { Focusable, Tooltip, TooltipTrigger } from '../Tooltip';
 
@@ -41,12 +41,14 @@ interface BadgeTargetProps {
  */
 export function BadgeTarget(props: BadgeTargetProps) {
   const { element, href, onClick, tooltip, onFocusChange, extra, children } = props;
+  // Space acts on a release whose press this label saw, as a native button does.
+  const spaceDown = useRef(false);
   const shared = {
     ...extra,
     className: [s.target, extra?.className].filter(Boolean).join(' '),
     'aria-label': props['aria-label'] ?? extra?.['aria-label'],
     onFocus: (e: FocusEvent<HTMLElement>) => { extra?.onFocus?.(e); onFocusChange(e.currentTarget); },
-    onBlur: (e: FocusEvent<HTMLElement>) => { extra?.onBlur?.(e); onFocusChange(null); },
+    onBlur: (e: FocusEvent<HTMLElement>) => { spaceDown.current = false; extra?.onBlur?.(e); onFocusChange(null); },
     onClick: (e: MouseEvent<HTMLElement>) => {
       extra?.onClick?.(e);
       if (!e.defaultPrevented) onClick?.();
@@ -71,12 +73,14 @@ export function BadgeTarget(props: BadgeTargetProps) {
           // A key clicks, as on a native button, so the caller's own onClick sees it and may cancel it.
           onOwnKey('Enter', () => e.currentTarget.click())(e);
           // Space acts on release, as a native button does; held, it must not scroll the page.
-          onOwnKey(' ', (ev) => ev.preventDefault())(e);
+          onOwnKey(' ', (ev) => { ev.preventDefault(); spaceDown.current = true; })(e);
         }}
         onKeyUp={(e) => {
           extra?.onKeyUp?.(e);
-          if (e.defaultPrevented) return;
-          onOwnKey(' ', () => e.currentTarget.click())(e);
+          if (e.key !== ' ') return;
+          const pressed = spaceDown.current;
+          spaceDown.current = false;
+          if (pressed && !e.defaultPrevented) onOwnKey(' ', () => e.currentTarget.click())(e);
         }}
       >
         {children}

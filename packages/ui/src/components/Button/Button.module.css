@@ -307,16 +307,21 @@
 
 /* ---------- Slots ---------- */
 
-.iconSlot {
+.iconSlot,
+.spinnerSlot {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
 }
 
-.size_xs .iconSlot > svg { width: var(--wzl-button-icon-size, 12px); height: var(--wzl-button-icon-size, 12px); }
-.size_sm .iconSlot > svg { width: var(--wzl-button-icon-size, 12px); height: var(--wzl-button-icon-size, 12px); }
-.size_md .iconSlot > svg { width: var(--wzl-button-icon-size, 14px); height: var(--wzl-button-icon-size, 14px); }
+/* An icon slot is the size measureButton reserves for an icon, whatever the icon is: an svg fills it, and an image
+   or any other child is held inside it. */
+.size_xs .iconSlot,
+.size_sm .iconSlot { inline-size: var(--wzl-button-icon-size, 12px); block-size: var(--wzl-button-icon-size, 12px); }
+.size_md .iconSlot { inline-size: var(--wzl-button-icon-size, 14px); block-size: var(--wzl-button-icon-size, 14px); }
+.iconSlot > * { max-inline-size: 100%; max-block-size: 100%; }
+.iconSlot > svg { inline-size: 100%; block-size: 100%; }
 
 /* A row takes a button's baseline from its first slot, and a glyph has none, so a glyph before the label would hand
    the row its bottom edge. A zero-width character set as the label is gives the slot the label's baseline. */

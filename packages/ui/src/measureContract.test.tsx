@@ -1,7 +1,8 @@
+import { createRef } from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { UNBOUNDED, type MeasureEnv } from '@weasel-js/ui-logic';
-import { buttonFaceOf, domButton } from './components/Button';
+import { buttonFaceOf, domButton, type DomButtonState } from './components/Button';
 import { domItemList, itemListFaceOf } from './components/ItemList';
 import { nodeText } from './nodeText';
 import { ControlSizeScope } from './components/ControlSize';
@@ -33,12 +34,25 @@ describe('domButton', () => {
     expect(screen.getByRole('button').className).toMatch(/size_md/);
   });
 
+  it('measures a full-width button across the width it is offered, as it draws', () => {
+    const offered = { minWidth: 20, maxWidth: 200, minHeight: 0, maxHeight: Infinity };
+    expect(domButton.measure({ fullWidth: true, children: 'Go' }, offered, env).width).toBe(200);
+    expect(domButton.measure({ fullWidth: true, children: 'Go' }, UNBOUNDED, env).width).toBe(36);
+  });
+
+  it('hands the target ref the button it draws, over a ref among the props', () => {
+    const target = createRef<HTMLButtonElement>();
+    const own = createRef<HTMLButtonElement>();
+    render(domButton.draw({ children: 'Save', ref: own } as DomButtonState, { ref: target }));
+    expect(target.current).toBe(screen.getByRole('button'));
+  });
+
   it('refuses to measure a link button, which the surrounding text sizes', () => {
     expect(() => domButton.measure({ variant: 'link', children: 'More' }, UNBOUNDED, env)).toThrow(/link/);
   });
 
   it('gives a label that renders nothing no label part', () => {
-    for (const children of [null, false, true, '']) {
+    for (const children of [null, false, true, '', <>{false}</>, <>{null}{''}</>]) {
       expect(buttonFaceOf({ leadingIcon: '+', children }).label).toBeUndefined();
       render(domButton.draw({ leadingIcon: '+', children }, {}));
       expect(screen.getByRole('button').children).toHaveLength(1);
@@ -69,6 +83,11 @@ describe('a label whose text a component renders', () => {
     const supplied = domButton.measure({ children: <Message text="Save" />, labelText: () => 'Save' }, UNBOUNDED, env);
     expect(supplied.width).toBe(domButton.measure({ children: 'Save' }, UNBOUNDED, env).width);
     expect(buttonFaceOf({ children: <Message text="Save" /> }, () => 'Save').label).toBe('Save');
+  });
+
+  it('refuses to measure a button whose label holds one and no text is supplied, naming it', () => {
+    expect(() => domButton.measure({ children: <b><Message text="Save" /></b> }, UNBOUNDED, env)).toThrow(/<Message>/);
+    expect(domButton.measure({ children: <b>Save</b> }, UNBOUNDED, env).width).toBe(48);
   });
 
   it('is measured by the text the caller supplies, for an item list row', () => {
