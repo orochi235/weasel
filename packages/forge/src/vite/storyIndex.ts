@@ -8,6 +8,7 @@ import type { ResolveImport } from './componentGraph.ts';
 import { foreignCallees, type UnreadExport } from './indexFile.ts';
 import { indexStory } from './indexStory.ts';
 import { isStoryFile } from './storyGlob.ts';
+import { importBase } from './trace.ts';
 import { warnShared } from './titleReport.ts';
 import { createWrapperResolver, sameResolution, type WrapperResolution } from './wrappers.ts';
 
@@ -143,8 +144,10 @@ export function createStoryIndex(options: StoryIndexOptions): StoryIndex {
   const update: StoryIndex['update'] = async (file, event, resolveImport) => {
     const current = files();
     const own = event === 'add' ? matches(file) : current.has(file);
+    const base = importBase(file);
+    // An added file can also take over an import that resolved elsewhere: `helper.ts` beside `helper/index.ts`.
     const through = [...wrappersOf]
-      .filter(([story, { reads, unresolved }]) => story !== file && (reads.has(file) || (event === 'add' && unresolved)))
+      .filter(([story, { reads, unresolved, bases }]) => story !== file && (reads.has(file) || (event === 'add' && (unresolved || bases.has(base)))))
       .map(([story]) => story);
     if (!own && through.length === 0) return null;
 

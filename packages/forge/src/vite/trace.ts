@@ -1,3 +1,4 @@
+import { posix } from 'node:path';
 import type { ResolveImport } from './componentGraph.ts';
 import { type ModuleInfo, moduleInfo } from './moduleInfo.ts';
 
@@ -5,6 +6,8 @@ import { type ModuleInfo, moduleInfo } from './moduleInfo.ts';
 export interface Trace {
   reads: Set<string>;
   unresolved: boolean;
+  /** Each path a resolved import of a project file named, as `importBase` reads it, which a file added there can shadow. */
+  bases: Set<string>;
   info(file: string): ModuleInfo | null;
   /** The file `spec` names from `importer`, or null for nothing, or for a virtual module. */
   target(spec: string, importer: string): Promise<string | null>;
@@ -52,10 +55,13 @@ export function createTracer(read: (file: string) => string): (resolve: ResolveI
     const trace: Trace = {
       reads: new Set(),
       unresolved: false,
+      bases: new Set(),
       info: infoFor,
       async target(spec, importer) {
         const id = (await resolve(spec, importer).catch(() => null))?.split('?')[0];
         if (!id) trace.unresolved = true;
+        if (/^\.\.?(\/|$)/.test(spec)) trace.bases.add(importBase(posix.join(posix.dirname(importer), spec)));
+        if (id && !id.startsWith('\0') && !id.split('/').includes('node_modules')) trace.bases.add(importBase(id));
         return id && !id.startsWith('\0') ? id : null;
       },
       declaring: async (at, name) => {
@@ -107,4 +113,12 @@ function unaliased(mod: ModuleInfo, local: string): string {
     local = mod.aliases.get(local)!;
   }
   return local;
+}
+
+/**
+ * The path an import naming `path` is resolved from, with a script extension or a trailing `/index.<ext>` removed: an
+ * added file whose own base it is (`helper.ts` beside `helper/index.ts`) can take the import over.
+ */
+export function importBase(path: string): string {
+  return path.replace(/\/index\.[cm]?[jt]sx?$/, '').replace(/\.[cm]?[jt]sx?$/, '').replace(/\/$/, '');
 }

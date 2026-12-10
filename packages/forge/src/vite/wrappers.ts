@@ -13,6 +13,8 @@ export interface WrapperResolution {
   reads: Set<string>;
   /** Whether an import on the way resolved to nothing, so a file added later could change the answer. */
   unresolved: boolean;
+  /** Each path an import on the way was resolved from, as `importBase` reads it, so a file added there can change the answer. */
+  bases: Set<string>;
 }
 
 export const NO_FOREIGN: ForeignStories = { values: {}, calls: {}, reexports: {}, specs: {} };
@@ -38,7 +40,7 @@ export function createWrapperResolver(read: (file: string) => string) {
     const readFile = code === undefined ? read : (path: string) => (path === file ? code : read(path));
     const wrappers = new Map<string, 'meta' | 'story'>();
     const direct = [...(trace.info(file)?.imports.values() ?? [])].some((imp) => imp.spec === '@weasel-js/forge');
-    if (callees.length === 0 && !direct) return { wrappers, foreign: NO_FOREIGN, reads: trace.reads, unresolved: false };
+    if (callees.length === 0 && !direct) return { wrappers, foreign: NO_FOREIGN, reads: trace.reads, unresolved: false, bases: trace.bases };
     const forge = await trace.target('@weasel-js/forge', file);
     const own = new Map<string, 'meta' | 'story'>();
     if (forge) {
@@ -54,6 +56,6 @@ export function createWrapperResolver(read: (file: string) => string) {
       }
     }
     const foreign = forge ? await foreignStories(file, wrappers, own, trace, readFile) : NO_FOREIGN;
-    return { wrappers, foreign, reads: trace.reads, unresolved: trace.unresolved };
+    return { wrappers, foreign, reads: trace.reads, unresolved: trace.unresolved, bases: trace.bases };
   };
 }
