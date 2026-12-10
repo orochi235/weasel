@@ -42,12 +42,12 @@ function eventFault(e: unknown): string | null {
 const isObject = (v: unknown): boolean => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** Whether `s` is a baseline replay can restore: none, or a version 2 snapshot holding a scene and a view, and
- *  a tool's id if it names one. */
+ *  a tool's id if it names one. The scene and view are the host's, of any JSON shape, and its restore checks them. */
 const isSceneSnapshot = (s: unknown): boolean => {
   if (s === null) return true;
+  if (!isObject(s)) return false;
   const b = s as { version?: unknown; scene?: unknown; view?: unknown; tool?: unknown };
-  return isObject(s) && b.version === 2 && isObject(b.scene) && isObject(b.view)
-    && (b.tool === undefined || typeof b.tool === 'string');
+  return b.version === 2 && 'scene' in b && 'view' in b && (b.tool === undefined || typeof b.tool === 'string');
 };
 
 /** Whether `o` is a canvas origin: a finite `left` and `top`. */
