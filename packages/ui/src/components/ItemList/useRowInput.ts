@@ -4,6 +4,7 @@ import type { ListMode } from '@weasel-js/ui-logic';
 import { modsOf } from '../../useReorderDragList';
 import { useRowNavigation } from '../../useRowNavigation';
 import { walkControls } from '../../rowControls';
+import { inlineDirection } from '../../useRovingTabIndex';
 import type { ItemListProps, ItemListRow } from './ItemList';
 import s from './ItemList.module.css';
 
@@ -77,7 +78,8 @@ export function useRowInput({ rows, mode, looks, moves, ranges, axis, onAction, 
       return;
     }
     if (onTarget && nav.onKeyDown(row.id, e)) return;
-    const [back, on] = axis === 'x' ? ROW_KEYS_X : ROW_KEYS_Y;
+    const [back, on] = axis === 'y' ? ROW_KEYS_Y
+      : inlineDirection(e.currentTarget) === 'rtl' ? [ROW_KEYS_X[1], ROW_KEYS_X[0]] : ROW_KEYS_X;
     if (e.key === back || e.key === on) {
       // From a row's controls, the keys along the list still move between rows.
       e.preventDefault();
@@ -90,6 +92,8 @@ export function useRowInput({ rows, mode, looks, moves, ranges, axis, onAction, 
   const onClick = (row: ItemListRow, i: number) => (e: MouseEvent<HTMLDivElement>) => {
     row.rowProps?.onClick?.(e);
     if (e.defaultPrevented || isInControlWithin(pressedElementOf(e.nativeEvent), e.currentTarget)) return;
+    // React bubbles a click from a portal its controls opened (a menu) through the row; it is not a press on it.
+    if (!e.currentTarget.contains(e.target as Node)) return;
     nav.anchor.current = row.id;
     if (looks) onAction?.(row.id, i, modsOf(e));
   };

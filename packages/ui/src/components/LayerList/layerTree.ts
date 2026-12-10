@@ -33,7 +33,7 @@ export function moveLayers(items: LayerListItem[], move: LayerMove): LayerListIt
     return changed ? out : list;
   };
   const lifted = lift(items);
-  const block = move.ids.flatMap((id) => taken.get(id) ?? []);
+  const block = [...moving].flatMap((id) => taken.get(id) ?? []);
   const place = (list: LayerListItem[]): LayerListItem[] => {
     const at = Math.max(0, Math.min(list.length, move.index));
     return [...list.slice(0, at), ...block, ...list.slice(at)];

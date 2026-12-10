@@ -1,4 +1,4 @@
-import { useCallback, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useId, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useLatest } from '@weasel-js/react';
 import { isNode } from '@weasel-js/gestures';
@@ -12,6 +12,7 @@ import { barMenuRoot } from '../Bar/barMenuRoot';
 import { OpenPanels } from '../Menu/ContextMenuHost';
 import { menuUnder } from '../Menu/menuUnder';
 import { useMenuPortal } from '../Menu/useMenuPortal';
+import { useDismiss } from '../Menu/useDismiss';
 import { runValues, shownMenuBar, type MenuBarPart as Title } from './menuBarTitles';
 import { MenuBarTitle } from './MenuBarTitle';
 import { useMenuBarFocus } from './useMenuBarFocus';
@@ -99,6 +100,12 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
     focus.closed(key === undefined ? undefined : buttons.current.get(key));
   }, [openedNow, focus]);
 
+  // Tracking the pointer with no menu drawn ends as a drawn menu is dismissed, or when focus leaves the bar.
+  const endTracking = useCallback(() => setOpened((o) => (o?.menu === null ? null : o)), []);
+  const onBarBlur = (e: FocusEvent) => {
+    if (!(isNode(e.relatedTarget) && bar.current?.contains(e.relatedTarget))) endTracking();
+  };
+
   // A title that can no longer open takes its menu with it; set during render so the stranded menu never commits.
   if (opened !== null && (disabled.has(opened.key) || !menus.some((m) => m.key === opened.key))) setOpened(null);
 
@@ -130,7 +137,7 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
       {anchor}
       <MenuBarKeys titles={menus} disabled={disabled} chord={accessChord} />
       <div className={className ? `${s.root} ${className}` : s.root}>
-        <div ref={bar} role="menubar" aria-label={label} className={s.bar} onFocus={focus.onFocus}>
+        <div ref={bar} role="menubar" aria-label={label} className={s.bar} onFocus={focus.onFocus} onBlur={onBarBlur}>
           {menus.map((t) => (
             <MenuBarTitle
               key={t.key}
@@ -153,6 +160,7 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
           <PrefsBar key={t.key} schema={t.schema} over={over ?? schema} values={runValues(schema, t.schema, values, read)} onChange={onChange} />
         ))}
       </div>
+      {opened && opened.menu === null && <TrackingDismiss inside={inside} end={endTracking} bar={bar} />}
       {opened?.menu && target && createPortal(
         <div ref={panels} className={s.panels}>
           <OpenPanels
@@ -169,6 +177,14 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
       )}
     </MenuBarHandleContext.Provider>
   );
+}
+
+/** Ends the bar's pointer tracking on a press or wheel off its titles, the window's blur, or a resize. */
+function TrackingDismiss({ inside, end, bar }: {
+  inside(t: EventTarget | null): boolean; end(): void; bar: { readonly current: HTMLElement | null };
+}): null {
+  useDismiss(inside, end, () => bar.current ?? undefined);
+  return null;
 }
 
 /** What the bar's key layer drives `bar` through. */

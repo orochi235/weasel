@@ -71,7 +71,7 @@ export function CutBar({ slot, range, axis, label, busy, editable, reachable, mo
       role="separator"
       aria-orientation={axis === 'y' ? 'horizontal' : 'vertical'}
       {...(editable ? { 'aria-valuenow': range.gap, 'aria-valuemin': range.min, 'aria-valuemax': range.max } : {})}
-      aria-label={label ?? 'Cut'}
+      aria-label={label || 'Cut'}
       aria-busy={busy || undefined}
       tabIndex={editable ? (reachable ? 0 : -1) : undefined}
       onKeyDown={onKeyDown}

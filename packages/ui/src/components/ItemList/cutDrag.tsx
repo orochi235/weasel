@@ -34,7 +34,8 @@ export function slotAt(surface: Element, at: { x: number; y: number } | undefine
   const root = surface.getRootNode() as Partial<DocumentOrShadowRoot>;
   // jsdom has no elementFromPoint; `enabled` must not throw where it is missing.
   const hit = typeof root.elementFromPoint === 'function' ? root.elementFromPoint(at.x, at.y)?.closest(`[${CUT_SLOT_ATTR}]`) : null;
-  if (!hit || !surface.contains(hit)) return null;
+  // Only a bar of this list's own: a list nested in one of its rows or heads has cuts of its own.
+  if (!hit || hit.parentElement !== surface) return null;
   const slot = Number(hit.getAttribute(CUT_SLOT_ATTR));
   return Number.isInteger(slot) ? slot : null;
 }
@@ -90,6 +91,7 @@ function Dispatch(props: CutDraggerProps): null {
     entriesById: NO_ENTRIES,
     keyboard: false,
     hears: 'own',
+    presses: 'resolved',
     channels: CHANNELS,
   });
   return null;

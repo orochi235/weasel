@@ -17,6 +17,7 @@ import { untabControls } from '../../rowControls';
 import { DragGhost } from '../DragGhost';
 import type { HoldProps } from '../Disabled';
 import { useControlHold, type ControlHold } from '../Disabled/controlHold';
+import { describedBy } from '../Disabled/HoldReason';
 import { useRowInput } from './useRowInput';
 import { useListCuts, type ItemListCutProps } from './listCuts';
 import s from './ItemList.module.css';
@@ -130,7 +131,7 @@ export const ItemList = forwardRef(function ItemList(
   }: ItemListProps,
   ref: Ref<HTMLDivElement>,
 ) {
-  const hasTrailing = rows.some((r) => r.trailing != null);
+  const hasTrailing = rows.some((r) => isDrawn(r.trailing));
   const activatable = onAction !== undefined || onCutsChange !== undefined;
   const mode = listMode({ selectionMode, activatable, controls: hasTrailing });
   const interactive = mode !== 'list';
@@ -165,17 +166,17 @@ export const ItemList = forwardRef(function ItemList(
 
   useUntabbedTrailing(mode === 'grid', input.targets);
 
-  const cls = [s.list, className].filter(Boolean).join(' ');
+  const cls = [s.list, className, containerProps?.className].filter(Boolean).join(' ');
   if (rows.length === 0) {
     // A list role wants items it does not have; a group can carry the list's name and its hold.
     return hold.wrap(hold.scope(
       <div
+        {...containerProps}
         className={cls}
         ref={setRefs}
-        {...containerProps}
         role="group"
         aria-disabled={hold.focus['aria-disabled']}
-        aria-describedby={hold.focus['aria-describedby']}
+        aria-describedby={describedBy(containerProps?.['aria-describedby'], hold.focus['aria-describedby'])}
         data-held={hold.held}
       >
         <div className={s.empty}>{empty ?? '—'}</div>
@@ -183,13 +184,13 @@ export const ItemList = forwardRef(function ItemList(
     ));
   }
 
-  const trailingColumn = mode === 'grid' && rows.some((row) => row.trailing != null);
+  const trailingColumn = mode === 'grid' && hasTrailing;
   const roles = LIST_ROLES[mode];
   return hold.wrap(hold.scope(
     <div
+      {...containerProps}
       className={cls}
       ref={setRefs}
-      {...containerProps}
       role={roles.container}
       aria-multiselectable={selectionMode === 'multiple' && mode !== 'list' ? true : undefined}
       aria-readonly={hold.focus['aria-readonly']}
@@ -207,26 +208,27 @@ export const ItemList = forwardRef(function ItemList(
         return [...listCuts.before(i), (
           <div
             key={`row:${row.id}`}
+            {...heldRowProps(row, hold)}
             className={[
               s.row,
               row.selected && s.selected,
               row.muted && s.muted,
               row.className,
+              row.rowProps?.className,
             ].filter(Boolean).join(' ')}
-            {...heldRowProps(row, hold)}
             role={roles.row}
             aria-selected={selectionMode && mode !== 'list' ? !!row.selected : undefined}
             ref={(el) => {
               input.rowRef(row.id)(el);
               if (mode === 'listbox') input.targetRef(row.id)(el);
             }}
-            tabIndex={mode === 'listbox' ? tabIndex : row.rowProps?.tabIndex}
+            tabIndex={mode === 'listbox' ? tabIndex : ownTabIndex(row, hold)}
             onKeyDown={interactive ? input.onKeyDown(row, i) : row.rowProps?.onKeyDown}
             onClick={interactive ? input.onClick(row, i) : row.rowProps?.onClick}
             onFocus={interactive ? input.onFocus(row) : row.rowProps?.onFocus}
             data-drop={dropSide(dropIndex, i, rows.length)}
             data-dragging={row.dragging ? 'true' : undefined}
-            {...(interactive ? rowHold(hold) : {})}
+            {...(interactive ? rowHold(hold, row.rowProps?.['aria-describedby']) : {})}
           >
             {mode === 'grid'
               ? <GridCells row={row} tabIndex={tabIndex} trailing={trailingColumn} cellRef={input.targetRef(row.id)} />
@@ -237,6 +239,11 @@ export const ItemList = forwardRef(function ItemList(
     </div>,
   ));
 });
+
+/** Whether React draws anything for `node`: not for `null`, `undefined`, or a boolean, as `cond && <Button />` gives. */
+export function isDrawn(node: ReactNode): boolean {
+  return node != null && typeof node !== 'boolean';
+}
 
 /** A row's leading decoration and label. */
 function RowContent({ row }: { row: ItemListRow }) {
@@ -280,9 +287,16 @@ function heldRowProps(row: ItemListRow, hold: ControlHold): ItemListRow['rowProp
   return rest;
 }
 
-/** What each row carries of the list's hold: `aria-disabled` and the reason, which a row takes and an option too. */
-function rowHold(hold: ControlHold) {
-  return { 'aria-disabled': hold.focus['aria-disabled'], 'aria-describedby': hold.focus['aria-describedby'] };
+/** The tab index a row's own props give it, out of the tab order while the list is held with no reason. */
+function ownTabIndex(row: ItemListRow, hold: ControlHold): number | undefined {
+  const own = row.rowProps?.tabIndex;
+  return own !== undefined && hold.unreachable ? -1 : own;
+}
+
+/** What each row carries of the list's hold: `aria-disabled` and the reason, which a row takes and an option too, the
+ *  reason beside the description the row's own props give it. */
+function rowHold(hold: ControlHold, describes?: string) {
+  return { 'aria-disabled': hold.focus['aria-disabled'], 'aria-describedby': describedBy(describes, hold.focus['aria-describedby']) };
 }
 
 /** The dragged rows as the ghost draws them: leading and label, no controls. */

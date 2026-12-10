@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { ActionsProvider } from '@weasel-js/routing/react';
 import type { Action } from '@weasel-js/routing';
@@ -275,6 +275,21 @@ describe('MenuBar', () => {
     expect(document.activeElement).toBe(before);
   });
 
+  it('keeps focus in the menus as the pointer switches them, giving it back to what had it when the last one closes', () => {
+    const { file, edit } = setup();
+    const before = screen.getByRole('button', { name: 'Before' });
+    act(() => before.focus());
+    fireEvent.pointerDown(file);
+    const refocused = vi.fn();
+    before.addEventListener('focus', refocused);
+    fireEvent.pointerEnter(edit);
+    expect(refocused).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(screen.getByRole('menu'));
+    fireEvent.pointerDown(edit);
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(document.activeElement).toBe(before);
+  });
+
   it('gives focus back to where it was, not to the title, when a row runs', () => {
     const { file } = setup();
     const before = screen.getByRole('button', { name: 'Before' });
@@ -509,6 +524,24 @@ describe('MenuBar conditions', () => {
     expect(view.getAttribute('aria-expanded')).toBe('false');
     fireEvent.pointerEnter(screen.getByRole('menuitem', { name: 'Edit' }));
     expect(rowNames()).toEqual(['Undo']);
+  });
+
+  it.each([
+    ['a press elsewhere', () => { fireEvent.pointerDown(document.body); }],
+    ['focus leaving the bar', () => { act(() => { screen.getByRole('button', { name: 'Before' }).focus(); }); }],
+  ])('stops tracking the pointer past a title with no rows on %s, so a later hover opens nothing', (_, away) => {
+    render(
+      <ActionsProvider>
+        <RegisterActions actions={ACTIONS} />
+        <button type="button">Before</button>
+        <MenuBar schema={pref.group('', { ...MIXED.children, edit: SCHEMA.children.edit! })} values={{ on: false }} />
+      </ActionsProvider>,
+    );
+    fireEvent.pointerDown(screen.getByRole('menuitem', { name: 'File' }));
+    fireEvent.pointerEnter(screen.getByRole('menuitem', { name: 'View' }));
+    away();
+    fireEvent.pointerEnter(screen.getByRole('menuitem', { name: 'Edit' }));
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 
   it('closes an open menu whose title becomes disabled', () => {

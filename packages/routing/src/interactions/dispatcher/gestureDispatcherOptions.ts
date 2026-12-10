@@ -152,6 +152,14 @@ export interface UseGestureDispatcherOptions {
    * released in place still clicks the control.
    */
   controls?: 'leave' | 'take';
+  /**
+   * Which primary presses open a gesture. `'all'` (default): every one this
+   * surface takes, capturing the pointer whether a binding would run or not.
+   * `'resolved'`: only those a binding resolves for, as a secondary press
+   * already is, so a press nothing here would drag keeps its native click on
+   * whatever it landed on: a list's rows under a drag bound to its separators.
+   */
+  presses?: 'all' | 'resolved';
   /** Default true. Set false to opt out of dispatcher wiring (e.g. demos that disable it). */
   enabled?: boolean;
   /** Handed the held pointers when the listeners attach, and `null` when they detach. */

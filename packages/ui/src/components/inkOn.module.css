@@ -3,5 +3,5 @@
  * custom property resolves where the property is declared. 0.564 is the oklch lightness at which black and white
  * reach WCAG's 4.5:1 together; rounding up makes the switch a step, so a ground near it never gets a gray between. */
 .inkOn {
-  --wzl-ink-on: oklch(from var(--wzl-ink-ground) clamp(0, round(up, 0.564 - l, 1), 1) 0 0);
+  --wzl-ink-on: oklch(from var(--wzl-ink-ground) clamp(0, round(up, 0.564 - l, 1), 1) 0 0 / 1);
 }

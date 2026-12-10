@@ -54,7 +54,7 @@ export type DispatcherTools = Pick<ActiveToolContextValue, 'active' | 'hotkeySta
 
 /** {@link useGestureDispatcher} over the tools and deps given, rather than the providers in scope. */
 export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: DispatcherTools, depRegistry: DepRegistry): void {
-  const { canvasRef, actions, entriesById, enabled = true, keyboard = true, affordanceAt, classifyTarget, dispatcher: dispatcherOpt, trace: traceOpt, clientToWorld, clientToLocal, requestRedraw, paintedCursor, cursorSink, getRuleCtx, onClick, onDoubleClick, views, channels, longPress, claimKeys = false, hears = 'scope', yieldKeys = false, controls = 'leave', wheelFirst } = opts;
+  const { canvasRef, actions, entriesById, enabled = true, keyboard = true, affordanceAt, classifyTarget, dispatcher: dispatcherOpt, trace: traceOpt, clientToWorld, clientToLocal, requestRedraw, paintedCursor, cursorSink, getRuleCtx, onClick, onDoubleClick, views, channels, longPress, claimKeys = false, hears = 'scope', yieldKeys = false, controls = 'leave', presses = 'all', wheelFirst } = opts;
   // Read out as booleans, not the object: the attach effect depends on
   // them, and an inline `channels={{...}}` would re-bind every listener on
   // every render.
@@ -116,6 +116,7 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
   const longPressRef = useLatest(longPress);
   const kitSettingsRef = useLatest(kitSettings);
   const controlsRef = useLatest(controls);
+  const pressesRef = useLatest(presses);
   const wheelFirstRef = useLatest(wheelFirst);
 
   const takeClicks = useClickMemory();
@@ -155,6 +156,7 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
       onDoubleClick: () => onDoubleClickRef.current,
       clicks: takeClicks(surface),
       controls: () => controlsRef.current,
+      presses: () => pressesRef.current,
       wheelFirst: () => wheelFirstRef.current?.() === true,
       yieldKeys,
     }, {
@@ -168,7 +170,7 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
       carry: carryChannel,
     });
   }, [enabled, keyboard, yieldKeys, surfaceSwaps, takeSurface, takeClicks, pointerChannel, hoverChannel, wheelChannel, pinchChannel, contextMenuChannel, ingestChannel, carryChannel,
-    allDispatchers, dispatchersChanged, mountedRef, clientToLocalRef, controlsRef, ctxRef, heldPointer, kitSettingsRef, longPressRef, onClickRef, onDoubleClickRef, cursorRef, registryRef, requestRedrawRef, rootTargetRef, viewsRef, wheelFirstRef]);
+    allDispatchers, dispatchersChanged, mountedRef, clientToLocalRef, controlsRef, pressesRef, ctxRef, heldPointer, kitSettingsRef, longPressRef, onClickRef, onDoubleClickRef, cursorRef, registryRef, requestRedrawRef, rootTargetRef, viewsRef, wheelFirstRef]);
 }
 
 /** The keymap stack and dispatch trace this dispatcher keeps, each published as a dep beside the rule context. */

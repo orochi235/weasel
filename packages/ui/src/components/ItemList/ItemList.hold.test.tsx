@@ -71,6 +71,17 @@ describe('ItemList held', () => {
     expect(option('Alpha')).toHaveAccessibleDescription('Shared');
   });
 
+  it('disabled with no reason takes a grid row\'s own tab stop out of the tab order too', () => {
+    render(
+      <ItemList
+        disabled
+        rows={[{ id: 'a', label: 'Alpha', trailing: <button type="button">Hide</button>, rowProps: { tabIndex: 0 } }]}
+        containerProps={{ 'aria-label': 'Items' }}
+      />,
+    );
+    expect(screen.getByRole('row').getAttribute('tabindex')).toBe('-1');
+  });
+
   it('read-only, a grid is aria-readonly and holds its rows\' controls', () => {
     const onChange = vi.fn();
     render(
@@ -100,5 +111,25 @@ describe('ItemList held', () => {
     const list = screen.getByRole('group', { name: 'Layers' });
     expect(list).toHaveAccessibleDescription('Select a layer first');
     expect(list.getAttribute('data-held')).toBe('disabled');
+  });
+
+  it('keeps the descriptions the consumer gives the list and its rows beside the reason', () => {
+    const rows = [{ id: 'a', label: 'Alpha', rowProps: { 'aria-describedby': 'row-help' } }];
+    const { rerender } = render(
+      <>
+        <p id="list-help">Drag to reorder</p>
+        <p id="row-help">Pinned</p>
+        <ItemList rows={rows} selectionMode="single" containerProps={{ 'aria-label': 'Items', 'aria-describedby': 'list-help' }} />
+      </>,
+    );
+    expect(option('Alpha')).toHaveAccessibleDescription('Pinned');
+    rerender(
+      <>
+        <p id="list-help">Drag to reorder</p>
+        <p id="row-help">Pinned</p>
+        <ItemList rows={[]} disabled disabledReason="Busy" containerProps={{ 'aria-label': 'Items', 'aria-describedby': 'list-help' }} />
+      </>,
+    );
+    expect(screen.getByRole('group', { name: 'Items' })).toHaveAccessibleDescription('Drag to reorder Busy');
   });
 });

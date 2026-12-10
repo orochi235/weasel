@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import { act, render, screen, fireEvent, cleanup } from '@testing-library/react';
 import type { Ref } from 'react';
+import { createPortal } from 'react-dom';
 import { ItemList } from './ItemList';
 import { useReorderDragList } from '../../useReorderDragList';
 
@@ -61,6 +62,24 @@ describe('ItemList', () => {
     expect(row).toHaveAttribute('data-row-index', '3');
     fireEvent.click(row);
     expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays a listbox when a row\'s trailing controls render nothing', () => {
+    const showControls = false;
+    render(<ItemList selectionMode="single" rows={[{ id: 'a', label: 'One', trailing: showControls && <button type="button">Hide</button> }]} />);
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    expect(screen.queryByRole('gridcell')).toBeNull();
+  });
+
+  it('adds the classes containerProps and rowProps give to its own', () => {
+    const rows = [{ id: 'a', label: 'Plain' }, { id: 'b', label: 'Hooked', rowProps: { className: 'row-hook' } }];
+    const { container } = render(<ItemList rows={rows} containerProps={{ className: 'list-hook' }} />);
+    const list = container.firstElementChild!;
+    expect(list.classList).toContain('list-hook');
+    expect(list.classList.length).toBeGreaterThan(1);
+    const plain = screen.getByText('Plain').parentElement!;
+    const hooked = screen.getByText('Hooked').parentElement!;
+    expect([...hooked.classList]).toEqual([...plain.classList, 'row-hook']);
   });
 
   it('renders the overlay inside the container, before the rows', () => {
@@ -276,7 +295,7 @@ describe('ItemList', () => {
   });
 
   describe('row controls', () => {
-    const rows = (onToggle: (id: string) => void) => ['a', 'b'].map((id) => ({
+    const rows = (onToggle: (id: string) => void, ids = ['a', 'b']) => ids.map((id) => ({
       id,
       label: id.toUpperCase(),
       trailing: (
@@ -302,6 +321,14 @@ describe('ItemList', () => {
       render(<ItemList selectionMode="single" onAction={onAction} rows={rows(onToggle)} />);
       fireEvent.click(btn('eye b'));
       expect(onToggle).toHaveBeenCalledWith('b-eye');
+      expect(onAction).not.toHaveBeenCalled();
+    });
+
+    it('leaves a click in a portal a control opened to the control', () => {
+      const onAction = vi.fn();
+      const menu = (id: string) => createPortal(<button type="button">Rename {id}</button>, document.body);
+      render(<ItemList selectionMode="single" onAction={onAction} rows={[{ id: 'a', label: 'A', trailing: menu('a') }]} />);
+      fireEvent.click(screen.getByText('Rename a'));
       expect(onAction).not.toHaveBeenCalled();
     });
 
@@ -346,6 +373,14 @@ describe('ItemList', () => {
       act(() => { btn('eye a').focus(); });
       fireEvent.keyDown(btn('eye a'), { key: 'ArrowDown' });
       expect(cell('B')).toHaveFocus();
+    });
+
+    it('moves between rows from a control the way a right-to-left horizontal list runs', () => {
+      const { container } = render(<ItemList axis="x" selectionMode="single" rows={rows(() => {}, ['a', 'b', 'c'])} />);
+      container.setAttribute('dir', 'rtl');
+      act(() => { btn('eye b').focus(); });
+      fireEvent.keyDown(btn('eye b'), { key: 'ArrowLeft' });
+      expect(cell('C')).toHaveFocus();
     });
   });
 });
