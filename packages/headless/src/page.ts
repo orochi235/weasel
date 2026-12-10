@@ -63,7 +63,7 @@ export function serveHeadlessPage(options: HeadlessPageOptions = {}): void {
   const usable = (): boolean => !(refused || (canvas !== null && canvas.getContext('webgl2') === null));
 
   /** Draw on the session, and once more on the one opened in its place when its context is lost during the draw. */
-  function draw(args: Parameters<RasterSession['render']>[0]): RasterImage {
+  function draw(args: ReturnType<typeof pageRenderArgs>['args']): RasterImage {
     try {
       return session.render(args);
     } catch (err) {
