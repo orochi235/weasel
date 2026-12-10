@@ -97,6 +97,13 @@ describe('writing a Mermaid ER diagram', () => {
     const text = writeErDiagram({ pages: [{ kind: 'graph', id: 'p', width: 100, height: 100, data: { nodes: [{ id: 'my entity', lines: ['my entity'] }], edges: [] } }] }).text;
     expect(page(text).data.nodes[0]!.rows?.[0]).toEqual({ kind: 'label', text: 'my entity' });
   });
+
+  it('keeps an entity\'s blank name, written as an empty alias, rather than reading its id', () => {
+    const text = writeErDiagram({ pages: [{ kind: 'graph', id: 'p', width: 100, height: 100, data: { nodes: [{ id: 'A', rows: [{ kind: 'label', text: '' }] }], edges: [] } }] }).text;
+    expect(text).toContain('A[""]');
+    expect(page(text).data.nodes[0]!.rows?.[0]).toEqual({ kind: 'label', text: '' });
+    expect(page('erDiagram\n  A[ ]').data.nodes[0]!.rows?.[0]).toEqual({ kind: 'label', text: 'A' });
+  });
 });
 
 /** `text` read, with node `from` renamed `to` in its nodes, their names, and edges. */

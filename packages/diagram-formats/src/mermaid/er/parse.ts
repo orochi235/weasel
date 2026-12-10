@@ -55,10 +55,11 @@ function entityOf(m: RegExpExecArray, lines: readonly Statement[], at: { i: numb
       attributes.push(attributeOf(s));
     }
   }
-  const label = quoted ?? plain?.trim();
+  // A quoted alias names the entity even when empty; a bare one only when it holds text.
+  const label = quoted ?? (plain?.trim() || undefined);
   return {
     kind: 'entity', id: id!, attributes, line,
-    ...(label !== undefined && label !== '' ? { label } : {}),
+    ...(label !== undefined ? { label } : {}),
     ...(cssClass !== undefined ? { cssClass } : {}),
   };
 }
