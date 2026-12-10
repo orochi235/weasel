@@ -1,4 +1,5 @@
-import { cleanup } from '@testing-library/react';
+import { cleanup, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { countPathAnchors, type Path } from '@weasel-js/core';
 import { giveKeys } from '@weasel-js/react/testing/giveKeys';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
@@ -25,6 +26,19 @@ describe('AnchorSelectLabDemo', () => {
     giveKeys(container.querySelector('.lk-trial-scene canvas'));
     const before = anchors();
     // Grow takes the 4 seeded anchors to 12; deleting them leaves the other 4.
+    press(']', 'BracketRight');
+    press('Delete', 'Delete');
+    expect(before - anchors()).toBe(12);
+  });
+
+  it('selects its opening anchors again on Reset', async () => {
+    const { container } = await renderSettled(<StrictMode><AnchorSelectLabDemo /></StrictMode>, { wrapper: withIcons });
+    giveKeys(container.querySelector('.lk-trial-scene canvas'));
+    const before = anchors();
+    press('Delete', 'Delete');
+    await userEvent.click(screen.getByRole('button', { name: 'Reset trial' }));
+    expect(anchors()).toBe(before);
+    giveKeys(container.querySelector('.lk-trial-scene canvas'));
     press(']', 'BracketRight');
     press('Delete', 'Delete');
     expect(before - anchors()).toBe(12);

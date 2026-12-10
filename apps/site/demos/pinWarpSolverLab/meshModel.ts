@@ -9,14 +9,17 @@ import type { ArapStage } from '@weasel-js/geom/warp';
 import { resolvePathWarp } from '@weasel-js/path-tools';
 import { solverTrace } from './solverTrace';
 
-/** A step of the solve, by its index in the trace; `null` is the last, the result. */
-export type StepPick = number | null;
+/**
+ * A step of the solve, by its stage and round, so it names the same step in the solve a later pin drag makes;
+ * `null`, or a step that solve does not take, is the last, the result.
+ */
+export type StepPick = { stage: ArapStage; round: number } | null;
 
 export interface MeshModel {
   triangles: Uint32Array;
   /** Vertex positions at the step shown, in world space. */
   world: Float64Array;
-  /** Each triangle's signed area at the step shown over its area at rest; at or below 0 it has turned over. */
+  /** Each triangle's signed area at the step shown over its area at rest; see {@link turnedOver}. */
   ratio: Float64Array;
   /** Outline edges, as vertex pairs in the triangle's winding, with the triangle owning each. */
   outline: { a: number; b: number; tri: number }[];
@@ -26,6 +29,9 @@ export interface MeshModel {
   steps: readonly { stage: ArapStage; round: number }[];
   index: number;
 }
+
+/** Whether a triangle with area ratio `ratio` has turned over: at or below 0, or not a number, as a non-finite vertex gives. */
+export const turnedOver = (ratio: number): boolean => !(ratio > 0);
 
 const doubleArea = (P: ArrayLike<number>, a: number, b: number, c: number) =>
   (P[2 * b] - P[2 * a]) * (P[2 * c + 1] - P[2 * a + 1]) - (P[2 * b + 1] - P[2 * a + 1]) * (P[2 * c] - P[2 * a]);
@@ -56,7 +62,8 @@ export function meshModelOf(node: EditableShape | null | undefined, pick: StepPi
   if (!resolved || resolved.held.warp.kind !== 'pin') return null;
   const trace = solverTrace(resolved.held.source, resolved.held.warp.pins);
   if (!trace) return null;
-  const index = pick === null ? trace.steps.length - 1 : Math.max(0, Math.min(trace.steps.length - 1, pick));
+  const picked = pick ? trace.steps.findIndex((s) => s.stage === pick.stage && s.round === pick.round) : -1;
+  const index = picked < 0 ? trace.steps.length - 1 : picked;
   const at = trace.steps[index].vertices;
   const { vertices: V, triangles: T } = trace.mesh;
   const n = V.length >> 1;
@@ -73,9 +80,9 @@ export function meshModelOf(node: EditableShape | null | undefined, pick: StepPi
     const a = T[3 * t], b = T[3 * t + 1], c = T[3 * t + 2];
     const rest = doubleArea(V, a, b, c);
     ratio[t] = rest === 0 ? 1 : doubleArea(at, a, b, c) / rest;
-    if (ratio[t] <= 0) inverted++;
+    if (turnedOver(ratio[t])) inverted++;
   }
-  const flipped = new Set(outline.filter((e) => ratio[e.tri] <= 0).map((e) => e.tri));
+  const flipped = new Set(outline.filter((e) => turnedOver(ratio[e.tri])).map((e) => e.tri));
   const steps = trace.steps.map(({ stage, round }) => ({ stage, round }));
   return { triangles: T, world, ratio, outline, inverted, invertedOnOutline: flipped.size, steps, index };
 }

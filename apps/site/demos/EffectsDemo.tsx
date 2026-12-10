@@ -6,6 +6,7 @@ import { Field } from '@weasel-js/ui/components/Field';
 import { InlineRange } from '@weasel-js/ui/components/InlineRange';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { DemoStage } from './DemoStage';
+import s from './EffectsDemo.module.css';
 
 const W = 720;
 const H = 360;
@@ -90,7 +91,7 @@ export function EffectsDemo() {
         />
       </DemoStage>
       <div className="ckd-controls">
-        <Field orientation="row" className="ckd-control" label="Blur radius" output={radius}>
+        <Field orientation="row" className="ckd-control" label="Blur radius" output={<span className={s.readout}>{radius}</span>}>
           <InlineRange
             min={0}
             max={24}

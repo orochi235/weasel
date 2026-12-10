@@ -10,7 +10,7 @@ import {
 } from '@weasel-js/core';
 import type { DrawCommand } from '@weasel-js/core/renderer';
 import { ellipsePath, PATH_L, PATH_M, PATH_Z, lerp, type PolygonPath } from '@weasel-js/geom';
-import { meshModelOf, type MeshModel, type StepPick } from './meshModel';
+import { meshModelOf, turnedOver, type MeshModel, type StepPick } from './meshModel';
 
 export type MeshShow = 'area' | 'wire' | 'off';
 
@@ -33,7 +33,7 @@ const mix = (a: number[], b: number[], t: number) => `rgb(${a.map((v, i) => Math
 
 /** The color a triangle takes for its area ratio, in bins from halved to doubled; turned over is magenta. */
 export function areaColor(ratio: number): string {
-  if (!(ratio > 0)) return INVERTED;
+  if (turnedOver(ratio)) return INVERTED;
   const bin = Math.max(-STEPS, Math.min(STEPS, Math.round(Math.log2(ratio) * STEPS)));
   return bin < 0 ? mix(SAME, SHRUNK, -bin / STEPS) : mix(SAME, GROWN, bin / STEPS);
 }
@@ -87,7 +87,7 @@ export function meshCommands(model: MeshModel, show: MeshShow, px: number): Draw
   }
   out.push({ kind: 'path', path: trianglesPath(world, T, all), stroke: { paint: { kind: 'solid', color: WIRE }, width: px } });
   // Turned over last, so another triangle folded across one cannot hide it.
-  const flipped = all.filter((t) => ratio[t] <= 0);
+  const flipped = all.filter((t) => turnedOver(ratio[t]));
   if (flipped.length > 0) out.push({ kind: 'path', path: trianglesPath(world, T, flipped), fill: { paint: { kind: 'solid', color: INVERTED } } });
   return out;
 }
@@ -101,12 +101,12 @@ export function backwardCommands(model: MeshModel, px: number): DrawCommand[] {
   const out: DrawCommand[] = [];
   const r = RING_PX * px;
   for (let t = 0; t < ratio.length; t++) {
-    if (ratio[t] > 0) continue;
+    if (!turnedOver(ratio[t])) continue;
     let cx = 0, cy = 0;
     for (let k = 0; k < 3; k++) { cx += world[2 * T[3 * t + k]] / 3; cy += world[2 * T[3 * t + k] + 1] / 3; }
     out.push({ kind: 'path', path: ellipsePath({ x: cx - r, y: cy - r, width: 2 * r, height: 2 * r }), stroke: magenta(2 * px) });
   }
-  const backward = model.outline.filter((e) => ratio[e.tri] <= 0);
+  const backward = model.outline.filter((e) => turnedOver(ratio[e.tri]));
   if (backward.length > 0) out.push({ kind: 'path', path: segmentsPath(world, backward), stroke: magenta(4 * px) });
   return out;
 }

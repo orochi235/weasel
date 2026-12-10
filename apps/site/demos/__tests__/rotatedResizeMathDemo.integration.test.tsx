@@ -76,6 +76,27 @@ describe('RotatedResizeMathDemo', () => {
     expect(container.querySelectorAll('.rrmd-ghost')).toHaveLength(overlays);
   });
 
+  it('keeps every SVG rect drawable when a corner is dragged past the fixed one', () => {
+    const { container } = render(<RotatedResizeMathDemo />);
+    const green = container.querySelector('.rrmd-panel')!;
+    green.querySelector('canvas')!.getBoundingClientRect = () => ({
+      left: 0, top: 0, x: 0, y: 0, width: 320, height: 240,
+      right: 320, bottom: 240, toJSON: () => ({}),
+    }) as DOMRect;
+    const topLeft = rotatePoint(80, 70, 160, 120, Math.PI / 6);
+    const past = rotatePoint(300, 220, 160, 120, Math.PI / 6);
+
+    fireEvent.pointerDown(green, { clientX: topLeft.x, clientY: topLeft.y, pointerId: 1, buttons: 1 });
+    fireEvent.pointerMove(green, { clientX: past.x, clientY: past.y, pointerId: 1, buttons: 1 });
+    const rects = [...container.querySelectorAll('svg rect')];
+    expect(rects.length).toBeGreaterThan(0);
+    for (const r of rects) {
+      expect(Number(r.getAttribute('width'))).toBeGreaterThanOrEqual(0);
+      expect(Number(r.getAttribute('height'))).toBeGreaterThanOrEqual(0);
+    }
+    fireEvent.pointerUp(green, { clientX: past.x, clientY: past.y, pointerId: 1 });
+  });
+
   it('says what the median panel recovers', () => {
     const { container } = render(<RotatedResizeMathDemo />);
     expect(container.textContent).toContain('recovers size and rotation');

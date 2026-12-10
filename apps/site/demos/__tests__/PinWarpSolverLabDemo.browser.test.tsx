@@ -14,6 +14,12 @@ afterEach(cleanup);
 /** Index 1 of the trace is the second linear step: what the two-step solve alone returns. */
 const TWO_STEP = 1;
 
+/** The disc's model at step `index` of its solve. */
+function discAt(index: number) {
+  const node = createLabScene('disc').get(asNodeId(SHAPE_ID)) as EditableShape;
+  return meshModelOf(node, meshModelOf(node, null)!.steps[index])!;
+}
+
 /** How many of the scene canvas's pixels are magenta inside a CSS-pixel rect, read back from its GL context. */
 function magentaIn(canvas: HTMLCanvasElement, x0 = 0, y0 = 0, x1 = Infinity, y1 = Infinity): number {
   const gl = canvasGl(canvas);
@@ -49,7 +55,7 @@ test('the squashed disc paints its fold magenta at step 2, none once untangled, 
 
   await scrubTo(TWO_STEP);
   // Where step 2's turned-over triangle lies, in world space; the view opens unscrolled at 1:1.
-  const model = meshModelOf(createLabScene('disc').get(asNodeId(SHAPE_ID)) as EditableShape, TWO_STEP)!;
+  const model = discAt(TWO_STEP);
   const t = model.ratio.findIndex((r) => r <= 0);
   const corner = (k: number, c: number) => model.world[2 * model.triangles[3 * t + k] + c];
   const cx = (corner(0, 0) + corner(1, 0) + corner(2, 0)) / 3, cy = (corner(0, 1) + corner(1, 1) + corner(2, 1)) / 3;
@@ -74,7 +80,7 @@ const fire = (el: Element, type: string, x: number, y: number) =>
 test('step 2’s mesh and count follow a pin dragged three quarters back, where its fold grows', async () => {
   const { canvas } = await mount();
   await scrubTo(TWO_STEP);
-  const atRest = meshModelOf(createLabScene('disc').get(asNodeId(SHAPE_ID)) as EditableShape, TWO_STEP)!.inverted;
+  const atRest = discAt(TWO_STEP).inverted;
   expect(atRest).toBeGreaterThan(0);
   await expect.poll(() => screen.getByTestId('inverted').textContent, { timeout: 8000 }).toBe(String(atRest));
   const before = magentaIn(canvas());

@@ -8,8 +8,14 @@ import type { PresetId } from '../pinWarpSolverLab/presets';
 /** Index 1 is the second linear step: what the two-step solve alone returns. */
 const TWO_STEP = 1;
 
-const modelOf = (preset: PresetId, pick: StepPick = null) =>
-  meshModelOf(createLabScene(preset).get(asNodeId(SHAPE_ID)) as EditableShape, pick)!;
+const nodeOf = (preset: PresetId) => createLabScene(preset).get(asNodeId(SHAPE_ID)) as EditableShape;
+
+/** The preset's model at step `index` of its own solve, or at its result. */
+const modelOf = (preset: PresetId, index?: number) => {
+  const node = nodeOf(preset);
+  const result = meshModelOf(node, null)!;
+  return index === undefined ? result : meshModelOf(node, result.steps[index])!;
+};
 
 const colorsOf = (cmds: ReturnType<typeof meshCommands>) =>
   cmds.flatMap((c) => (c.kind === 'path' && c.fill ? [(c.fill.paint as { color: string }).color] : []));
@@ -19,7 +25,16 @@ describe('the pin warp solver lab mesh', () => {
     const disc = modelOf('disc');
     expect(disc.steps.slice(0, 2).map((s) => s.stage)).toEqual(['similarity', 'rigid']);
     expect(disc.index).toBe(disc.steps.length - 1);
-    expect(modelOf('disc', 10_000).index).toBe(disc.index);
+    expect(meshModelOf(nodeOf('disc'), { stage: 'local-global', round: 10_000 })!.index).toBe(disc.index);
+  });
+
+  it('shows a picked step by its stage and round in another solve, and the result where that solve lacks it', () => {
+    const bend = modelOf('bend');
+    const untangling: StepPick = modelOf('disc').steps.at(-1)!;
+    expect(meshModelOf(nodeOf('bend'), untangling)!.index).toBe(bend.index);
+    const rigid = modelOf('disc', TWO_STEP).steps[TWO_STEP];
+    const atRigid = meshModelOf(nodeOf('bend'), rigid)!;
+    expect(atRigid.steps[atRigid.index]).toMatchObject(rigid);
   });
 
   it('shows the two-step solve folding both failure presets, and the untangling pass clearing them', () => {

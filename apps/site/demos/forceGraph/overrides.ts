@@ -29,7 +29,7 @@ export function syncGraphPoses(scene: GraphScene, nodes: readonly Positioned[], 
   scene.overrides.commit();
 }
 
-/** Promote the settled layout to document state: one undo entry, overrides gone. */
+/** Promote the settled layout to document state: one undo entry, and the simulation's overrides gone, another writer's kept. */
 export function bakeGraphPoses(scene: GraphScene, nodes: readonly Positioned[], radius: number): void {
   scene.batch('settle', () => {
     for (const n of nodes) {
@@ -41,5 +41,6 @@ export function bakeGraphPoses(scene: GraphScene, nodes: readonly Positioned[], 
       });
     }
   });
-  scene.overrides.clearAll();
+  for (const [id, entry] of entriesOf.get(scene) ?? []) scene.overrides.clear(id, entry);
+  entriesOf.delete(scene);
 }
