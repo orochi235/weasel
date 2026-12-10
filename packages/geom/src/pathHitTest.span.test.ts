@@ -91,3 +91,11 @@ describe('strokeHitTest — span', () => {
     }
   });
 });
+
+describe('strokeHitTest — an empty span on a rect', () => {
+  it('hits nothing when the window closes on a corner, from the end of one edge to the start of the next', () => {
+    const rect: Path = { kind: 'rect', x: 0, y: 0, width: 10, height: 10 };
+    const span = { from: { run: 0, segment: 0, t: 1 }, to: { run: 0, segment: 1, t: 0 } };
+    expect(strokeHitTest(rect, 10.5, -0.5, 1, { span })).toBe(false);
+  });
+});

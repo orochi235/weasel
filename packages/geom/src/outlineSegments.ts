@@ -84,7 +84,8 @@ function someRectEdge(rect: RectPath, span: CurveSpan | undefined, visit: Segmen
     const j = (i + 1) & 3;
     const t0 = i === lo.segment ? lo.t : 0;
     const t1 = i === hi.segment ? hi.t : 1;
-    if (!(t1 > t0) && lo.segment === hi.segment) return false;
+    // A stretch of no length, such as a span that ends on a corner where the next edge starts, draws nothing.
+    if (!(t1 > t0)) continue;
     const at = (f: number): [number, number] => [lerp(cx[i], cx[j], f), lerp(cy[i], cy[j], f)];
     if (visit(...at(t0), ...at(t1))) return true;
   }
