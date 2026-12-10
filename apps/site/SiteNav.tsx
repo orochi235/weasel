@@ -63,9 +63,12 @@ export function SiteNav({ activeId, onPick }: NavProps) {
   );
 }
 
-/** Whether the link to `id` marks page `activeId` as its own: the Releases link owns the older releases too. */
+/** Whether the link to `id` marks page `activeId` as its own: the Releases link owns the older releases too, and
+ *  the Packages link each package's pages. */
 const ownsPage = (id: string, activeId: string): boolean =>
-  id === activeId || (isReleasesPage(id) && isReleasesPage(activeId));
+  id === activeId
+  || (isReleasesPage(id) && isReleasesPage(activeId))
+  || (id === PACKAGES_ID && parsePackageRoute(activeId) !== null);
 
 function NavLink({ id, activeId, onPick, children }: NavProps & { id: string; children: string }) {
   return (

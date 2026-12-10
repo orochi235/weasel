@@ -23,7 +23,77 @@
    "minutes": 0.08263333333333334,
    "at": "2026-11-25T21:13:10.523Z",
    "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.13447900000000002,
+   "minutes": 0.18986666666666666,
+   "at": "2026-12-05T00:31:05.224Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.133299,
+   "minutes": 0.15298333333333333,
+   "at": "2026-12-05T01:52:16.414Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "8ae91537ceade8d22f17bf42201d4db12559feae",
+   "findings": 1
   }
  ],
- "defects": []
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Fixed 72 px unbroken wordmark overflows narrow or zoomed viewports, forcing horizontal scrolling; the narrow-width rule only changes card columns",
+   "where": "apps/site/FrontPage/FrontPage.module.css:26 (masthead), apps/site/FrontPage/Wordmark.tsx:6",
+   "severity": "",
+   "scenario": "Viewport narrower than the 72 px wordmark plus the grid's horizontal padding (narrow window or high zoom): the page overflows horizontally and must scroll",
+   "fix": [
+    "apps/site/FrontPage/FrontPage.module.css"
+   ],
+   "size": "line",
+   "cause": "fixed font size with no narrow-width scaling",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Under forced-colors the clipped-gradient wordmark letters after \"w\" lose their only fill and become invisible",
+   "where": "apps/site/FrontPage/Wordmark.module.css:24",
+   "severity": "",
+   "scenario": "Forced-colors mode (e.g. Windows High Contrast) suppresses the background gradient; the letters after \"w\" are transparent text and vanish",
+   "fix": [
+    "apps/site/FrontPage/Wordmark.module.css"
+   ],
+   "size": "line",
+   "cause": "no solid foreground fallback under forced-colors",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 240
 }

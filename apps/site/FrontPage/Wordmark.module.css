@@ -24,3 +24,11 @@
   background-clip: text;
   color: transparent;
 }
+
+/* Forced colors drop the gradient, which is the tail's only paint. */
+@media (forced-colors: active) {
+  .tail {
+    background-image: none;
+    color: inherit;
+  }
+}

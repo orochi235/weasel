@@ -25,7 +25,8 @@
 
 .title {
   margin: 0;
-  font-size: 72px;
+  /* The word runs about 3.3em wide, so a fifth of the viewport keeps it inside a narrow or zoomed window. */
+  font-size: min(72px, 20vw);
 }
 
 .version {

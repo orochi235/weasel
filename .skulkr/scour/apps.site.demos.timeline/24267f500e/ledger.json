@@ -1,0 +1,98 @@
+{
+ "area": "apps.site.demos.timeline",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "apps/site/demos/TextScriptDemo.module.css",
+  "apps/site/demos/TextScriptDemo.tsx",
+  "apps/site/demos/TextShapingDemo.module.css",
+  "apps/site/demos/TextShapingDemo.tsx",
+  "apps/site/demos/ThemeDemo.module.css",
+  "apps/site/demos/ThemeDemo.tsx",
+  "apps/site/demos/TiledSurfaceDemo.tsx",
+  "apps/site/demos/TimelineDemo.tsx",
+  "apps/site/demos/TimelineFramesDemo.tsx",
+  "apps/site/demos/ToolReflectionDemo.module.css"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.136029,
+   "minutes": 0.12965,
+   "at": "2026-12-05T00:11:41.217Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "024e8ad90a8ccacac043993f5f762b56c97d94fd",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.133694,
+   "minutes": 0.09238333333333333,
+   "at": "2026-12-05T00:11:56.889Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "effc2d7db0de8bd74b3e54c13aa3274d998afb6f",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0,
+   "minutes": 0,
+   "at": "2026-12-05T00:34:48.442Z",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 0
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Frame export demo says \"saved\" even when blocked or declined downloads leave frames missing",
+   "where": "apps/site/demos/TimelineFramesDemo.tsx:77–79",
+   "severity": "low",
+   "scenario": "Browser settings block multiple automatic downloads or the user declines them; the demo still says \"saved\" while some frames are missing",
+   "fix": [
+    "apps/site/demos/TimelineFramesDemo.tsx",
+    "packages/storage/src/fileIO.ts"
+   ],
+   "cause": "download helper returns without confirmation",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "apps.site.demos.part5",
+ "carried": {
+  "area": "apps.site.demos.part5",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.15865839999999998,
+    "minutes": 0.08163333333333334,
+    "at": "2026-11-25T21:12:58.974Z",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 911,
+ "firstArea": "apps.site.demos.part5_5"
+}

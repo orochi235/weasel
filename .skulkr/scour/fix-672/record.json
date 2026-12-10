@@ -1,0 +1,141 @@
+{
+ "run": 672,
+ "area": "apps.site.shell",
+ "commit": "01b0b0084bf05418d862673c48c1581ba0b564a0",
+ "on": "main",
+ "ledgerCommit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+ "size": 5,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T14:49:04.547Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "01b0b0084bf05418d862673c48c1581ba0b564a0",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/site/ReleaseHistory.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/site/ReleaseHistory.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/site/Features/Features.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/site/ReleaseSection.tsx",
+      "apps/shared/releases.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/site/SiteNav.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 13c77edfa1 (guided)",
+     "sha": "13c77edfa1"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 01321a2a54 (guided)",
+     "sha": "01321a2a54"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 79ec59f110 (guided)",
+     "sha": "79ec59f110"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed e38671dabe (guided)",
+     "sha": "e38671dabe"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed cfc4ffe02a (guided)",
+     "sha": "cfc4ffe02a"
+    }
+   ],
+   "commits": 14,
+   "branch": "scour666-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 22,
+    "testFiles": {
+     "failed": 1,
+     "passed": 6587,
+     "total": 6588
+    },
+    "gui": true,
+    "baseline": [
+     "scripts/ci-checks.gate.ts"
+    ],
+    "tip": "79ec59f110c23fb45a981d5ddf53f729624d2556",
+    "round": 2
+   },
+   "repairs": 0,
+   "costUsd": 1.2706401052631577,
+   "minutes": 30.778166666666667,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 666,
+   "area": "apps.site.demos.timeline"
+  },
+  {
+   "run": 667,
+   "area": "apps.site.demos.warp"
+  },
+  {
+   "run": 668,
+   "area": "apps.site.FrontPage"
+  },
+  {
+   "run": 669,
+   "area": "apps.site.icons"
+  },
+  {
+   "run": 670,
+   "area": "apps.site.Packages"
+  },
+  {
+   "run": 671,
+   "area": "apps.site.routes"
+  },
+  {
+   "run": 672,
+   "area": "apps.site.shell"
+  }
+ ],
+ "verifyRefused": "2026-12-10T15:19:38.843Z"
+}

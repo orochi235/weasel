@@ -39,10 +39,17 @@ export function WhatsNew({ onSelect }: Props) {
       ),
     },
     { id: 'place', header: 'Filed under', accessor: placeOf },
-    { id: 'created', header: 'Created', accessor: (d) => instant(d.created), render: (d) => <DateCell iso={d.created} /> },
+    {
+      id: 'created',
+      header: 'Created',
+      numeric: true,
+      accessor: (d) => instant(d.created),
+      render: (d) => <DateCell iso={d.created} />,
+    },
     {
       id: 'lastModified',
       header: 'Last modified',
+      numeric: true,
       accessor: (d) => instant(d.lastModified),
       render: (d) => <DateCell iso={d.lastModified} />,
     },

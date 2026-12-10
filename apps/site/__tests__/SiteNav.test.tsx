@@ -27,4 +27,12 @@ describe('the sidebar', () => {
       cleanup();
     }
   });
+
+  it("marks Packages active on the package list and on each package's pages", () => {
+    for (const id of ['pkg', packageRoute('geom'), packageRoute('geom', 'reference', 'Rect')]) {
+      render(<SiteNav activeId={id} onPick={() => {}} />);
+      expect(screen.getByRole('link', { name: '📦 Packages' }), id).toHaveClass('active');
+      cleanup();
+    }
+  });
 });

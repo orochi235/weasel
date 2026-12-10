@@ -1,4 +1,5 @@
-import { isOlderRelease } from '@shared/releaseMajor';
+import { isOlderRelease, majorOf } from '@shared/releaseMajor';
+import { UNRELEASED } from '@shared/releases';
 
 /** The front page: what an empty hash shows. */
 export const FRONT_ID = '';
@@ -33,12 +34,14 @@ export const VERSION_PARAM = 'v';
 
 /**
  * The page to show for route `id` under query string `search`: a release history page whose
- * `?v=` names a version kept on the other one is swapped for it, so an old link still lands.
+ * `?v=` names a version kept on the other one is swapped for it, so an old link still lands. A
+ * `?v=` that names no version leaves the page as it is.
  */
 export function releasesRouteFor(id: string, search: string): string {
   if (!isReleasesPage(id)) return id;
   const version = new URLSearchParams(search).get(VERSION_PARAM);
   if (!version) return id;
+  if (version !== UNRELEASED && majorOf(version) === undefined) return id;
   return isOlderRelease(version) ? OLDER_RELEASES_ID : RELEASES_ID;
 }
 

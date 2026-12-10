@@ -8,14 +8,12 @@ import {
   matches,
   type ReleaseIndexEntry,
   type Tag,
+  UNRELEASED,
 } from '@shared/releases';
 import num from '@weasel-js/theme/numeric.module.css';
 import { Button } from '@weasel-js/ui/components/Button';
 import { isoDay } from './isoDay';
 import { ReleaseEntry } from './ReleaseEntry';
-
-/** Matches the `UNRELEASED` label the changelogs plugin stamps on pending changesets. */
-const UNRELEASED = 'Unreleased';
 
 /** How many entries a release that opens itself may hold before it waits to be asked for them. */
 const DEFER_OVER = 100;
