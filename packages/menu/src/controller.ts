@@ -7,14 +7,11 @@ import { EMPTY_TYPEAHEAD, timerScheduler, type Scheduler, type TypeaheadBuffer }
 import { planKey } from './keyPlan';
 import { carryStack } from './carryStack';
 import type { MenuDirection, Point, MenuRect } from './placement';
-import { inTriangle } from './triangle';
+import { createHover, createPending } from './hover';
 
 export { TYPEAHEAD_RESET_MS } from '@weasel-js/ui-input';
 export { timerScheduler, type Scheduler };
-/** How long the pointer rests on a submenu row before its panel opens, in milliseconds. */
-export const SUBMENU_OPEN_MS = 200;
-/** How long a move toward an open submenu keeps it open while the pointer crosses other rows, in milliseconds. */
-export const DIAGONAL_GRACE_MS = 300;
+export { SUBMENU_OPEN_MS, DIAGONAL_GRACE_MS } from './hover';
 
 /** What {@link createMenuController} needs: the entries, how to close, and optionally a clock. */
 export interface MenuControllerOptions {
@@ -70,35 +67,11 @@ export interface MenuController {
   dispose(): void;
 }
 
-/** Heading from `from`, the point the deferral began, toward the near edge of the child of `level`'s panel. */
-function headingIntoChild(
-  panels: ReadonlyMap<number, MenuRect>, stack: MenuStack, from: Point | null, level: number, p: Point,
-): boolean {
-  const child = panels.get(level + 1);
-  const parent = panels.get(level);
-  if (!child || !parent || !from || stack.length <= level + 1) return false;
-  const edge = child.x >= parent.x ? child.x : child.x + child.width;
-  return inTriangle(p, from, { x: edge, y: child.y }, { x: edge, y: child.y + child.height });
-}
-
 /** The first level where `a` and `b` stand on different rows, or the shorter one's length. */
 function firstChange(a: MenuStack, b: MenuStack): number {
   const n = Math.min(a.length, b.length);
   for (let i = 0; i < n; i++) if (a[i] !== b[i]) return i;
   return n;
-}
-
-/** At most one pending timer, tagged with its kind: setting one cancels the last, and none fires once `closed`. */
-function createPending(sched: Scheduler, closed: () => boolean) {
-  let stop: (() => void) | null = null;
-  let kind: 'open' | 'diagonal' | null = null;
-  const cancel = () => { stop?.(); stop = null; kind = null; };
-  const later = (k: 'open' | 'diagonal', fn: () => void, ms: number) => {
-    cancel();
-    kind = k;
-    stop = sched.set(() => { stop = null; kind = null; if (!closed()) fn(); }, ms);
-  };
-  return { cancel, later, kind: () => kind };
 }
 
 /** Carry out what a key asks beyond moving the highlight. */
@@ -124,8 +97,6 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
   let stack: MenuStack = [opts.highlightFirst ? firstRow(root) : null];
   let listeners = createEmitter();
   const panels = new Map<number, MenuRect>();
-  let lastPoint: Point | null = null;
-  let deferred: { level: number; index: number | null } | null = null;
   let typed: TypeaheadBuffer = EMPTY_TYPEAHEAD;
   let closed = false;
   const notify = () => listeners.emit();
@@ -138,7 +109,8 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
     for (const level of [...panels.keys()]) if (level >= next.length || level > changed) panels.delete(level);
     notify();
   };
-  const { cancel, later, kind: pendingKind } = createPending(sched, () => closed);
+  const pending = createPending(sched, () => closed);
+  const { cancel } = pending;
   const entryAt = (level: number, index: number) => entriesAt(root, stack, level)[index];
   const isRowAt = (level: number, index: number) => {
     const e = entryAt(level, index);
@@ -164,16 +136,7 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
     const base = [...stack.slice(0, level), index];
     set(e?.kind === 'submenu' && !e.disabled ? [...base, null] : base);
   };
-
-  const hoverNow = (level: number, index: number | null) => {
-    cancel();
-    if (index === null && stack.length !== level + 1) return;
-    const next = [...stack.slice(0, level), index];
-    if (next.length !== stack.length || next[level] !== stack[level]) set(next);
-    if (index === null) return;
-    const e = entryAt(level, index);
-    if (e?.kind === 'submenu' && !e.disabled) later('open', () => openAt(level, index), SUBMENU_OPEN_MS);
-  };
+  const pointer = createHover({ stack: () => stack, entryAt, set: (next) => set(next), openAt, panels, pending });
 
   return {
     stack: () => stack,
@@ -186,8 +149,7 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
       if (plan.stack !== stack || plan.effect.kind !== 'none') cancel();
       typed = plan.typed;
       if (plan.stack !== stack) {
-        // The pointer's last point says nothing about where it heads next once the keyboard has moved the menu.
-        lastPoint = null;
+        pointer.forgetPoint();
         set(plan.stack);
       }
       applyKeyEffect(plan.effect, opts, { choose, finish, entryAt, spin: numbers.spin });
@@ -195,20 +157,7 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
     },
     hover(level, row, point) {
       if (closed || level >= stack.length) return;
-      // A separator is over no row, as the panel's padding is.
-      const index = row !== null && isRowAt(level, row) ? row : null;
-      const sameRow = index === stack[level];
-      if (point && !sameRow && headingIntoChild(panels, stack, lastPoint, level, point)) {
-        deferred = { level, index };
-        if (pendingKind() !== 'diagonal') {
-          later('diagonal', () => { if (deferred) hoverNow(deferred.level, deferred.index); }, DIAGONAL_GRACE_MS);
-        }
-        return;
-      }
-      if (point) lastPoint = point;
-      if (sameRow && stack.length > level + 1) { cancel(); return; }
-      if (sameRow && pendingKind() === 'open') return;
-      hoverNow(level, index);
+      pointer.hover(level, row, point);
     },
     press(level, index) {
       if (closed || level >= stack.length || !isRowAt(level, index)) return;
@@ -220,14 +169,13 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
     collapse(level) {
       if (closed || level < 0 || level >= stack.length - 1) return;
       cancel();
-      deferred = null;
+      pointer.dropDeferred();
       set(stack.slice(0, level + 1));
     },
     setPanel(level, rect) { panels.set(level, rect); },
     setEntries(entries) {
       if (closed) return;
-      cancel();
-      deferred = null;
+      pointer.carry(root, entries);
       const next = carryStack(root, entries, stack);
       root = entries;
       // Carried rows are the rows they were, so their panels stand until the renderer places them again.
