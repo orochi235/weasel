@@ -6,7 +6,7 @@ import type { CurvePosition, CurveSpan } from './along/curvePosition';
 import { pathLengthTable } from './along/pathTable';
 import { DEFAULT_FLATTEN_TOLERANCE } from './flatten';
 import type { Path, PolygonPath, RectPath } from './path';
-import { flatSubpaths } from './pathSubpaths';
+import { flatRuns } from './pathSubpaths';
 import { originOf } from './paths/pathOrigin';
 import { polylineAtCurve, type PolylinePlace } from './tessellate/atCurve';
 import { extractPolylines } from './tessellate/polyline';
@@ -58,19 +58,17 @@ export function someSegment(
   return false;
 }
 
-/** {@link someSegment} untrimmed: pen order does not matter, so the walk skips the anchor bookkeeping a span needs. */
+/** {@link someSegment} untrimmed, over the cached flattening, which skips the anchor bookkeeping a span needs. */
 function someFlatEdge(path: PolygonPath, tolerance: number | undefined, visit: SegmentVisit): boolean {
-  const { closed, open } = flatSubpaths(path, tolerance ?? DEFAULT_FLATTEN_TOLERANCE);
-  const run = (sub: readonly number[], wrap: boolean): boolean => {
+  for (const { coords: sub, closed } of flatRuns(path, tolerance ?? DEFAULT_FLATTEN_TOLERANCE)) {
     const n = sub.length;
-    const last = wrap ? n : n - 2;
+    const last = closed ? n : n - 2;
     for (let i = 0; i < last; i += 2) {
       const j = (i + 2) % n;
       if (visit(sub[i], sub[i + 1], sub[j], sub[j + 1])) return true;
     }
-    return false;
-  };
-  return closed.some((sub) => run(sub, true)) || open.some((sub) => run(sub, false));
+  }
+  return false;
 }
 
 /** {@link someSegment} for a rect, in `rectToContour`'s order: from the

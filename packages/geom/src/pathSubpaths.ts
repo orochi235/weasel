@@ -22,6 +22,26 @@ const TOLERANCES_KEPT = 4;
  * of its last few tolerances.
  */
 export function flatSubpaths(path: PolygonPath, tolerance: number): FlatSubpaths {
+  return flattenedAt(path, tolerance).subpaths;
+}
+
+/** `path`'s flattened runs in authored order, each with whether it is closed. */
+export function flatRuns(path: PolygonPath, tolerance: number): readonly FlatRun[] {
+  return flattenedAt(path, tolerance).runs;
+}
+
+/** One flattened run and whether a `Z` closes it. */
+export interface FlatRun {
+  coords: readonly number[];
+  closed: boolean;
+}
+
+interface Flattened {
+  subpaths: FlatSubpaths;
+  runs: readonly FlatRun[];
+}
+
+function flattenedAt(path: PolygonPath, tolerance: number): Flattened {
   const byTolerance = flattened(path);
   let flat = byTolerance.get(tolerance);
   if (!flat) {
@@ -39,21 +59,26 @@ export interface FlatSubpaths {
   open: readonly (readonly number[])[];
 }
 
-const flattened = createPart<PolygonPath, Map<number, FlatSubpaths>>(() => new Map());
+const flattened = createPart<PolygonPath, Map<number, Flattened>>(() => new Map());
 
-function flatten(path: PolygonPath, tolerance: number): FlatSubpaths {
+function flatten(path: PolygonPath, tolerance: number): Flattened {
   const drawn = resolveCorners(path);
   const { commands } = drawn;
   const coords = worldCoords(drawn);
   const closed: number[][] = [];
   const open: number[][] = [];
+  const runs: FlatRun[] = [];
+  const end = (run: number[], isClosed: boolean): void => {
+    (isClosed ? closed : open).push(run);
+    runs.push({ coords: run, closed: isClosed });
+  };
   let sub: number[] = [];
 
   forEachSegment(commands, coords, (cmd, ci, curX, curY, _i, opensSubpath) => {
     if (opensSubpath) sub = [curX, curY];
     switch (cmd) {
       case PATH_M:
-        if (sub.length >= 4) open.push(sub);
+        if (sub.length >= 4) end(sub, false);
         sub = [coords[ci], coords[ci + 1]];
         break;
       case PATH_L:
@@ -77,16 +102,15 @@ function flatten(path: PolygonPath, tolerance: number): FlatSubpaths {
         );
         break;
       case PATH_Z:
-        if (sub.length >= 6) closed.push(sub);
-        else if (sub.length >= 4) open.push(sub);
+        if (sub.length >= 4) end(sub, sub.length >= 6);
         sub = [];
         break;
       default:
         throw new Error(`pathHitTest: unknown command ${cmd}`);
     }
   }, originOf(drawn));
-  if (sub.length >= 4) open.push(sub);
-  return { closed, open };
+  if (sub.length >= 4) end(sub, false);
+  return { subpaths: { closed, open }, runs };
 }
 
 /** `flatSubpaths`, with each open run a fill closes moved among the closed. */
