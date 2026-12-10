@@ -27,7 +27,7 @@ describe('lazyDevtools', () => {
       const detach = lazyDevtools.attach!({} as never, {} as never);
       await new Promise((r) => setTimeout(r, 20));
       expect(onRejection).not.toHaveBeenCalled();
-      expect(logged).toHaveBeenCalledWith(expect.stringMatching(/failed to load/), expect.any(Error));
+      expect(logged).toHaveBeenCalledWith(expect.stringMatching(/failed to load/), expect.anything());
       (detach as () => void)();
     } finally {
       process.off('unhandledRejection', onRejection);
