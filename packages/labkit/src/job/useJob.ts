@@ -179,19 +179,18 @@ export function useJob<TS, TC, TItem>({
     );
   }, [capRef, configRef, setStateRef, stateRef]);
 
+  useLayoutEffect(() => {
+    if (pendingLaunch.current?.()) pendingLaunch.current = null;
+  });
   // The commit showing a run as running also applied every update its start queued, `begin`'s included, so a
   // `begin` still not run then never will be: the setter dropped it.
+  const shown = progress.run;
   useLayoutEffect(() => {
-    const retry = pendingLaunch.current;
-    if (!retry || retry()) {
-      pendingLaunch.current = null;
-      return;
-    }
-    if (progress.run !== token.current) return;
+    if (!pendingLaunch.current || shown !== token.current) return;
     pendingLaunch.current = null;
     token.current += 1;
     setProgress((p) => ({ ...p, status: 'error', error: NEVER_BEGAN }));
-  });
+  }, [shown]);
 
   // Re-run when the declared key changes. `auto` covers the first mount too.
   const lastKey = useRef<readonly unknown[] | null>(null);
