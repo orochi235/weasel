@@ -5655,3 +5655,6 @@ Calls the lanes made without a ruling:
 
 - 2026-12-10 (the fixer's call): a hole in the data `d3Bind` joins is no datum: the join skips it, and the index
   every mapper, the selection, and its transitions see counts only the data present (d3 D21).
+- 2026-12-10 (the fixer's call): a d3 transition's `.remove()` the scene refuses (the node's layer locked by the
+  time the transition ends on it) leaves the node in place and logs an error, and the transition ends as it would
+  have; nothing retries the delete after unlocking (d3 D14).

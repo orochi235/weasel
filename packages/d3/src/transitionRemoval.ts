@@ -38,7 +38,7 @@ export function createStageRemoval<TPose>(
         releases.push([id, release]);
         hooks.whenItemDone(i, () => {
           release();
-          if (hooks.present(i)) scene.remove(id);
+          if (hooks.present(i)) removeOrWarn(scene, id);
         });
       });
     },
@@ -50,4 +50,14 @@ export function createStageRemoval<TPose>(
       releases.length = 0;
     },
   };
+}
+
+/** Delete `id`, as an undoable edit. A delete the scene refuses (its layer is locked) leaves the
+ *  node where it stands, reported rather than thrown into the frame that ended the transition. */
+function removeOrWarn<TPose>(scene: Scene<unknown, string, TPose>, id: NodeId): void {
+  try {
+    scene.remove(id);
+  } catch (err) {
+    console.error(`d3Bind.transition.remove: the scene refused to remove "${id}"; leaving it`, err);
+  }
 }

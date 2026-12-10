@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { act } from '@testing-library/react';
 import { asNodeId } from '@weasel-js/core';
 import type { D3Selection } from './types';
@@ -64,5 +64,26 @@ describe('d3Bind transition — a hold whose node leaves the scene', () => {
     act(() => s.scene.current.remove(asNodeId('a')));
     s.play(100);
     expect(await settled(end)).toBe(true);
+  });
+});
+
+describe('d3Bind transition — a removal its locked layer refuses', () => {
+  it('leaves the node, reports it, and still ends', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const s = createTransitionRig();
+    act(() => void s.bind([{ id: 'a', x: 0 }]));
+    let end!: Promise<void>;
+    act(() => {
+      s.binding([]).exit((exit) => {
+        end = exit.transition().duration(100).remove().end();
+      }).join();
+    });
+    s.play(50);
+    act(() => s.scene.current.setLayerLocked('graph', true));
+    s.play(100);
+    expect(await settled(end)).toBe(true);
+    expect(s.x('a')).toBe(0);
+    expect(error).toHaveBeenCalledTimes(1);
+    error.mockRestore();
   });
 });
