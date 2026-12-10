@@ -4,8 +4,8 @@ Repeated blind reviews of the area `ui.components.MotifFrame_1` (13 files, 914 l
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Stopped: D2 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.17. `skulkr scour report ui.components.MotifFrame_1` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.16. `skulkr scour report ui.components.MotifFrame_1` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -15,8 +15,8 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
-|   1 | codex  |        1 |   1 |        1 |   1 |   0 |          – |      – |        – | $0.01 |    $0.01 |     0.1 |
-|   2 | codex  |       12 |  11 |       12 |  11 |   1 |       25.8 |   13.8 |    71.6% | $0.22 |    $0.02 |     2.1 |
+|   1 | codex  |        1 |   0 |        1 |   1 |   0 |          – |      – |        – | $0.01 |    $0.01 |     0.1 |
+|   2 | codex  |       12 |  10 |       12 |  11 |   1 |       25.8 |   13.8 |    71.6% | $0.22 |    $0.02 |     2.1 |
 |   3 | codex  |        9 |   1 |       13 |   5 |   7 |       14.2 |    1.2 |     9.5% | $0.18 |    $0.03 |     1.6 |
 |   4 | codex  |        8 |   1 |       14 |   4 |   5 |       15.2 |    1.2 |     7.3% | $0.21 |    $0.04 |     1.6 |
 |   5 | codex  |        9 |   2 |       16 |   5 |   5 |       18.0 |    2.0 |     8.5% | $0.18 |    $0.05 |     1.6 |
@@ -28,7 +28,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |       16 |       18.1 |    2.1 |     8.7% |       – |
 | all sources | Chao2     |         6 |       16 |        5.0 |    2.1 |     8.7% |       – |
 
 ## Defects
