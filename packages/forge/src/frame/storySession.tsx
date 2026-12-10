@@ -38,13 +38,16 @@ export interface StorySession {
  * `document.fonts` is absent in jsdom, so the message stays synchronous
  * there; the deferral is only exercised in a browser.
  */
-function announceRendered(send: (msg: FromFrame) => void): void {
+function announceRendered(send: (msg: FromFrame) => void, live: () => boolean): void {
   const { fonts } = document;
   if (!fonts) {
     send({ type: 'rendered' });
     return;
   }
-  const afterPaint = () => requestAnimationFrame(() => send({ type: 'rendered' }));
+  const afterPaint = () =>
+    requestAnimationFrame(() => {
+      if (live()) send({ type: 'rendered' });
+    });
   void fonts.ready.then(afterPaint, afterPaint);
 }
 
@@ -59,6 +62,7 @@ export function createStorySession({
 }: StorySessionOptions): StorySession {
   let initialized = false;
   let rendered = false;
+  let disposed = false;
   let config: unknown;
   let state: unknown = null;
   let globals: StoryGlobals = {};
@@ -111,7 +115,7 @@ export function createStorySession({
     }
     if (!rendered) {
       rendered = true;
-      announceRendered(send);
+      announceRendered(send, () => !disposed);
     }
     onCommit();
   };
@@ -121,7 +125,10 @@ export function createStorySession({
   });
 
   return {
-    dispose: () => offStale?.(),
+    dispose: () => {
+      disposed = true;
+      offStale?.();
+    },
     init: (msg) =>
       input(() => {
         initialized = true;
