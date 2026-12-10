@@ -32,4 +32,23 @@ describe('createMeasureLayer', () => {
     expect(centers[1]!.x).toBeCloseTo(40, 3);
     expect(centers[1]!.y).toBeCloseTo(30, 3);
   });
+
+  it('draws no handles on a picked measurement that is locked or on a locked layer, which no drag can edit', () => {
+    const scene = createScene<object, 'notes', RectPose>({ systemLayers: [{ id: 'notes', annotation: true }] });
+    const any = scene as unknown as AnyScene;
+    const id = any.mintId();
+    any.add(measureNode(id, 'notes', { x: 0, y: 0 }, { x: 10, y: 0 }) as never);
+    const ms = createMeasurements({ layer: 'notes' });
+    ms.picked.set(id as NodeId);
+    const layer = createMeasureLayer(any, ms);
+    const handles = () => handleCenters(
+      layer.draw(undefined, { x: 0, y: 0, scale: { x: 1, y: 1 } }, { width: 100, height: 100, dpr: 1 }) as DrawCommand[],
+    );
+    expect(handles()).toHaveLength(2);
+    scene.setLocked(id as never, true);
+    expect(handles()).toEqual([]);
+    scene.setLocked(id as never, false);
+    scene.setLayerLocked('notes', true);
+    expect(handles()).toEqual([]);
+  });
 });
