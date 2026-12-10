@@ -78,6 +78,11 @@ describe('loadCsfModule', () => {
     expect(stories.map((s) => s.exportName)).toEqual(['Two']);
   });
 
+  it('honors a sticky includeStories from each name\'s start, as the index does', () => {
+    const module = { default: { title: 'ui/B', includeStories: /Example/y }, BadExample: {}, ExampleTwo: {}, Example: {} };
+    expect(loadCsfModule(module, AUTO_TITLE).map((s) => s.exportName)).toEqual(['ExampleTwo', 'Example']);
+  });
+
   it("titles its stories with the index's title, whatever the meta names", () => {
     const [bare] = loadCsfModule({ default: {}, A: {} }, 'ui/Auto');
     expect(bare?.title).toBe('ui/Auto');
