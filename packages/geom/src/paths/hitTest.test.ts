@@ -108,8 +108,8 @@ describe('strokeHitTest', () => {
     expect(strokeHitTest(curve, 60, 22.5, 2)).toBe(true);
     // Far away misses.
     expect(strokeHitTest(curve, 1000, 1000, 8)).toBe(false);
-    // pathContainsPoint returns false anywhere — open paths have no enclosed area.
-    expect(pathContainsPoint(curve, 60, 22.5)).toBe(false);
+    // A point on the outline is in the shape, as one on a rect's edge is.
+    expect(pathContainsPoint(curve, 60, 22.5)).toBe(true);
   });
 
   it('hits the edge of a rect (not its interior)', () => {

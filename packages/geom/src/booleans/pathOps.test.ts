@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { pathIntersect, pathUnion } from './index';
+import { pathUnion } from './index';
 import { PATH_M, PATH_L, PATH_C, PATH_Z } from '../commands';
 import type { RectPath, PolygonPath } from '../path';
 import { pathContainsPoint } from '../pathHitTest';

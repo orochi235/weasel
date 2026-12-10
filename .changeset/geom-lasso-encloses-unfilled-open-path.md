@@ -1,5 +1,5 @@
 ---
-"@weasel-js/geom": patch
+"@weasel-js/geom": minor
 "@weasel-js/core": patch
 ---
 

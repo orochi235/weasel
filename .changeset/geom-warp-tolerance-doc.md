@@ -2,6 +2,6 @@
 "@weasel-js/geom": patch
 ---
 
-`warpPath`'s `tolerance` documents that it holds where the warped curve is sampled, and that a bend narrower than the spacing between samples can pass unseen.
+`warpPath`'s `tolerance` says it holds where the warped curve is sampled, so a bend narrower than the samples' spacing can pass unseen.
 
 <!-- entry: fix -->
