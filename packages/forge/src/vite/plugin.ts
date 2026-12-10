@@ -6,6 +6,7 @@ import type { IndexEntry } from '../story/types.ts';
 import { hoistPages, writePages } from './build.ts';
 import { clientResolver, type ComponentGraphBuilder, type ResolveImport } from './componentGraph.ts';
 import { createDepsFeed } from './depsFeed.ts';
+import { watchGitRefs } from './gitRefs.ts';
 import { ownEntries } from './ownEntries.ts';
 import { propControls, type TypedocOptions } from './propControls.ts';
 import type { PropControlsOptions } from './propTypes.ts';
@@ -150,6 +151,8 @@ export function forge(options: ForgeOptions): Plugin[] {
   const modules = virtualModules(options, { index, files, root: () => root, base: () => base });
   /** Each open server's capture endpoint, oldest first: a restart opens the new server's before closing the old. */
   const captures: CaptureEndpoint[] = [];
+  /** Each open server's watch on git's refs, which the component history reads, oldest first. */
+  const refWatches: (() => void)[] = [];
 
   /** Re-reads a story file after `event` and pushes the index when it changed; true when it did. */
   async function reindex(server: ViteDevServer, file: string, event: 'add' | 'change' | 'unlink'): Promise<boolean> {
@@ -214,8 +217,12 @@ export function forge(options: ForgeOptions): Plugin[] {
         watchSources(server, { files: [...files().keys()], stories: options.stories, componentGraph: deps.componentGraph, reindex, redeps: deps.redeps, logError });
         captures.push(servePages(server, base, () => shellUnder(root)));
         serveIssues(server, base, () => root);
+        refWatches.push(watchGitRefs(root, () => deps.redeps(server), logError));
       },
-      closeServer: () => captures.shift()?.close(),
+      closeServer: () => {
+        refWatches.shift()?.();
+        return captures.shift()?.close();
+      },
     },
   ];
 }
