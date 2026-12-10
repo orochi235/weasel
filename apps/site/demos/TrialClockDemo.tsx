@@ -1,6 +1,6 @@
-import { defineInstrument, Lab, useClockFrame, useTrialClock } from '@weasel-js/labkit';
+import { defineInstrument, Lab, useClockFrame, useTransportControl, useTrialClock } from '@weasel-js/labkit';
 import { Button } from '@weasel-js/ui/components/Button';
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
 import s from './TrialClockDemo.module.css';
@@ -9,32 +9,32 @@ const RADIUS = 160;
 
 const seconds = (elapsed: number) => `${(elapsed / 1000).toFixed(2)}s`;
 
-/** Play, pause and reverse through the trial's clock, and its time written
- *  per frame without re-rendering. */
+/** Play, pause and reverse through the trial's transport: the control the lab's
+ *  own transport keys work, so both read and keep one speed and direction. */
+function TransportButtons() {
+  const transport = useTransportControl();
+  if (!transport) return null;
+  return (
+    <>
+      <Button onClick={transport.toggle}>{transport.playing ? 'Pause' : 'Play'}</Button>
+      <Button onClick={() => transport.setBackward(!transport.backward)}>
+        {transport.backward ? 'Forward' : 'Reverse'}
+      </Button>
+    </>
+  );
+}
+
+/** The transport's buttons, and the clock's time written per frame without re-rendering. */
 function Controls() {
   const clock = useTrialClock();
   const readout = useRef<HTMLSpanElement>(null);
-  const [direction, setDirection] = useState<1 | -1>(1);
   useClockFrame((elapsed) => {
     if (readout.current) readout.current.textContent = seconds(elapsed);
   });
   if (!clock) return null;
-  // `rate` is 0 while paused, so the direction to resume in is kept beside it.
-  const playing = clock.rate !== 0;
   return (
     <div className={s.controls}>
-      {/* eslint-disable-next-line react-hooks/immutability -- the clock is driven by setting `rate` */}
-      <Button onClick={() => { clock.rate = playing ? 0 : direction; }}>
-        {playing ? 'Pause' : 'Play'}
-      </Button>
-      <Button onClick={() => {
-        const next = direction === 1 ? -1 : 1;
-        setDirection(next);
-        // eslint-disable-next-line react-hooks/immutability -- the clock is driven by setting `rate`
-        if (playing) clock.rate = next;
-      }}>
-        {direction === 1 ? 'Reverse' : 'Forward'}
-      </Button>
+      <TransportButtons />
       <span ref={readout} className={s.readout}>{seconds(clock.elapsed)}</span>
     </div>
   );
