@@ -1,7 +1,7 @@
 // apps/site/demos/__tests__/platformerPhysics.test.ts
 import { describe, it, expect } from 'vitest';
 import { parseLevel, TILE } from '../platformer/level';
-import { BODY_H, COYOTE, JUMP_BUFFER, STEP, createBodyState, spikeOverlap, stepBody, type BodyState, type Input } from '../platformer/physics';
+import { BODY_H, COYOTE, JUMP_BUFFER, STEP, applyImpulse, createBodyState, spikeOverlap, stepBody, type BodyState, type Input } from '../platformer/physics';
 
 /** A geometry fixture: no spawn or goal needed. */
 const fixture = (rows: string[]) => parseLevel(rows, { markers: 'optional' });
@@ -301,5 +301,17 @@ describe('? blocks and bonks', () => {
     expect(s.bonk).not.toBeNull();
     s = stepBody(s, BONK_LEVEL, JUMP_HELD, STEP);
     expect(s.bonk).toBeNull();
+  });
+});
+
+describe('applyImpulse', () => {
+  it('lifts a grounded body off the ground, so a jump pressed in the next step does not replace the bounce', () => {
+    const grounded = run(createBodyState({ x: 2 * TILE, y: TILE }));
+    expect(grounded.body.onGround).toBe(true);
+    const bounced = applyImpulse(grounded, { vy: -300 });
+    expect(bounced.body.onGround).toBe(false);
+    const next = stepBody(bounced, FLAT, { ...IDLE, jumpPressed: true, jumpHeld: true }, STEP);
+    expect(next.jumped).toBe(false);
+    expect(next.body.vy).toBeGreaterThan(-300 - 1);
   });
 });
