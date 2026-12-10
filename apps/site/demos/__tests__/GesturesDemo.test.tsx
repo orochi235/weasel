@@ -51,6 +51,27 @@ describe('GesturesDemo', () => {
     expect(readout()).toMatch(/canceled/);
   });
 
+  it.each(['drag', 'drag-rect', 'radial', 'click vs drag'])('cancels a %s gesture on Escape and on a window blur', async (mode) => {
+    const { readout, at, fire } = await mount(mode);
+    await fire('pointerDown', at(1, 50, 50));
+    await fire('pointerMove', at(1, 120, 110));
+    await act(async () => { fireEvent.keyDown(window, { key: 'Escape' }); });
+    expect(readout()).toMatch(/canceled/);
+    await fire('pointerDown', at(1, 50, 50));
+    await fire('pointerMove', at(1, 120, 110));
+    await act(async () => { fireEvent.blur(window); });
+    expect(readout()).toMatch(/canceled/);
+  });
+
+  it('starts a new drag on a press of the pointer whose release it never saw', async () => {
+    const { readout, at, fire } = await mount('drag');
+    await fire('pointerDown', at(1, 50, 50));
+    await fire('pointerMove', at(1, 60, 50));
+    await fire('pointerDown', at(1, 200, 200));
+    await fire('pointerMove', at(1, 230, 200));
+    expect(readout()).toContain('Δ (30, 0)');
+  });
+
   it('says a threshold drag ended by Escape was canceled', async () => {
     const { readout, at, fire } = await mount('threshold');
     await fire('pointerDown', at(1, 50, 50));
