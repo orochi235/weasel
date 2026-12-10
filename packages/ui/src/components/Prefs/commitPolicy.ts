@@ -69,6 +69,6 @@ export function withCommitPolicy(
   if (live === null) return field;
   if (field.kind !== 'number' && field.kind !== 'string' && field.kind !== 'color') return field;
   if (settles[live]) return { ...field, onInput: undefined };
-  const waits = field.kind === 'string' && textWaitMs ? { inputWaitMs: textWaitMs } : {};
+  const waits = field.kind === 'string' && textWaitMs !== undefined ? { inputWaitMs: textWaitMs } : {};
   return { ...field, onInput: field.onInput ?? field.onChange, ...waits } as PropertyControlProps;
 }

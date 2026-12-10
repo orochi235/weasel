@@ -69,6 +69,10 @@
   color: var(--wzl-fg-muted);
 }
 
+.row:is([data-overridden], [data-unset]) > .name .lead {
+  color: inherit;
+}
+
 .lead[data-hidden] {
   visibility: hidden;
 }
@@ -248,7 +252,7 @@
 }
 
 .rule .number {
-  flex: 0 0 4.5ch;
+  flex: 0 0 8ch;
   text-align: end;
 }
 

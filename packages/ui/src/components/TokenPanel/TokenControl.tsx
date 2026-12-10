@@ -1,4 +1,4 @@
-import { type CSSProperties, useMemo } from 'react';
+import { type CSSProperties, useMemo, useState } from 'react';
 import { useNativeHold } from '../Disabled/nativeHold';
 import { Input } from '../Input';
 import { NumberField } from '../NumberField';
@@ -25,11 +25,12 @@ function Curve({ points, label }: { points: readonly [number, number, number, nu
 export function TokenControl({ token, set }: { token: TokenEntry; set: (value: string) => void }) {
   const { name, type, value } = token;
   const label = `${name} value`;
+  const [textFocused, setTextFocused] = useState(false);
   const hex = useMemo(() => (type === 'color' ? toHex(value) : null), [type, value]);
 
   if (type === 'dimension' || type === 'duration' || type === 'number') {
     const split = splitUnit(value);
-    if (split) {
+    if (split && !textFocused) {
       return (
         <>
           <NumberField
@@ -75,6 +76,8 @@ export function TokenControl({ token, set }: { token: TokenEntry; set: (value: s
         value={value}
         placeholder="unset"
         onChange={set}
+        onFocus={() => setTextFocused(true)}
+        onBlur={() => setTextFocused(false)}
         leadingAdornment={
           type !== 'color' ? undefined : hex ? (
             <ColorInput name={name} hex={hex} set={(picked) => set(keepAlpha(picked, value))} />

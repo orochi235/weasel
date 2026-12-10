@@ -43,7 +43,7 @@ export function groupHeading(ctx: WalkCtx, group: PrefGroup, path: string): Grou
   const leaf = key === undefined ? undefined : getOwn(group.children, key);
   const reset = groupReset(ctx, group, path);
   const own = key === undefined ? '' : path === '' ? key : `${path}.${key}`;
-  if (key === undefined || leaf === undefined || !isPrefLeaf(leaf) || rendererOf(ctx.renderers, own, leaf.kind) || ctx.leaves) {
+  if (group.name === '' || key === undefined || leaf === undefined || !isPrefLeaf(leaf) || rendererOf(ctx.renderers, own, leaf.kind) || ctx.leaves) {
     return { off, name, className: undefined, control: reset, entries };
   }
   const shown = shownLeaf(ctx, leaf);

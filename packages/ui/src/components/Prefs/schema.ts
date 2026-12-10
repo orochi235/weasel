@@ -78,7 +78,8 @@ const isFragment = (group: PrefGroup): boolean => group.as === 'fragment';
  *  fragment has what its children have. */
 export function prefPageHasOwn(group: PrefGroup): boolean {
   return Object.values(group.children).some(
-    (child) => isPrefLeaf(child) || (isFragment(child) ? prefPageHasOwn(child) : !prefGroupOpensPage(child)),
+    (child) => isPrefLeaf(child) || (isFragment(child) || child.as === 'section' || child.as === undefined
+      ? prefPageHasOwn(child) : !prefGroupOpensPage(child)),
   );
 }
 
@@ -123,7 +124,7 @@ function countPrefLeaves(node: PrefLeaf | PrefGroup): number {
 export function prefRailItems(root: PrefGroup): PrefRailItem[] {
   const items: PrefRailItem[] = [];
   // The root's own page holds its leaves and every top-level group that is not a page itself.
-  const loose = Object.values(root.children).filter((c) => isPrefLeaf(c) || !prefGroupIsPage(c));
+  const loose = Object.values(root.children).filter((c) => isPrefLeaf(c) || (!prefGroupIsPage(c) && (!isFragment(c) || prefPageHasOwn(c))));
   const passing = (group: PrefGroup): { passes?: true } =>
     Object.keys(group.children).length > 0 && !prefPageHasOwn(group) ? { passes: true } : {};
   const nest = (group: PrefGroup, path: string, depth: number): void => {
@@ -145,8 +146,8 @@ export function prefRailItems(root: PrefGroup): PrefRailItem[] {
   if (loose.length > 0) {
     const matches = loose.reduce((n, c) => n + countPrefLeaves(c), 0);
     items.push({ path: '', name: looseEntryName(root.name), depth: 0, matches });
-    nest(root, '', 1);
   }
+  nest(root, '', loose.length > 0 ? 1 : 0);
   for (const [key, child] of Object.entries(root.children)) {
     if (isPrefLeaf(child) || !prefGroupIsPage(child)) continue;
     items.push({ path: key, name: child.name, depth: 0, matches: countPrefLeaves(child), ...passing(child) });
