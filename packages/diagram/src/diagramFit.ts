@@ -4,7 +4,7 @@
  * call to `fit()` — each applied only while the view is still the last fit,
  * except `fit()`, which takes the view back.
  */
-import { RIGID_POSE_COMPOSITION, worldPosesOf, clampView, fitViewToBounds, useLatest, viewportWorldRect, type Bounds, type RectPose, type SceneCanvasApi, type View } from '@weasel-js/core';
+import { RIGID_POSE_COMPOSITION, axisAlignedBounds, worldPosesOf, clampView, fitViewToBounds, useLatest, viewportWorldRect, type Bounds, type RectPose, type SceneCanvasApi, type View } from '@weasel-js/core';
 import { unionRects, growRect } from '@weasel-js/geom';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { isBodyOrRegion } from './bodyNode';
@@ -39,14 +39,15 @@ export interface DiagramFit {
 /** The space a fit keeps clear around a diagram, in CSS pixels, and a bounded view's margin in world units. */
 export const DEFAULT_FIT_PADDING = 16;
 
-/** The world rect every node box with its port labels, cluster box, route point and edge label takes, and
+/** The world rect every node box as drawn, turned or not, with its port labels, cluster box, route point and edge label takes, and
  *  `extra`, or `null` for none. */
 function diagramBounds(specs: readonly FitNode[], extra?: Bounds): Bounds | null {
   const world = worldPosesOf(specs as never, RIGID_POSE_COMPOSITION) as Map<string, RectPose>;
   const boxes: Bounds[] = specs.filter((s) => isBodyOrRegion(s) || diagramClusterOf(s) !== null)
     .map((s) => {
       const box = (world.get(s.id ?? '') ?? s.pose) as RectPose;
-      return diagramContainerOf(s) === null ? grownBy(box, diagramNodeOf(s as never)?.margin) : box;
+      // Grown in its own frame, then taken as drawn: a turned body reaches past its unturned box.
+      return axisAlignedBounds(diagramContainerOf(s) === null ? { ...box, ...grownBy(box, diagramNodeOf(s as never)?.margin) } : box);
     });
   for (const s of specs) {
     const edge = diagramEdgeOf(s);
