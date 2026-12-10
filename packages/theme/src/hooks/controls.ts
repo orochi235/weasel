@@ -160,8 +160,8 @@ export const CONTROL_HOOKS: readonly TokenHook[] = [
   {
     name: 'tree-fold-size',
     type: 'dimension',
-    value: '16px',
-    description: 'Size of the leading glyph a Tree folds a branch by, where its branches fold by their glyphs.',
+    value: 'var(--wzl-tree-leading-size, 16px)',
+    description: 'Size of the leading glyph a Tree folds a branch by, where its branches fold by their glyphs. Unset, it is --wzl-tree-leading-size, else 16px.',
   },
   {
     name: 'tree-guide',

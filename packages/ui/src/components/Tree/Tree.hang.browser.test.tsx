@@ -38,3 +38,21 @@ test('without hang a glyph pushes its label along', () => {
   render(<Tree aria-label="T" nodes={NODES} defaultExpandedIds={['g']} />);
   expect(labelLeft('Ex')).toBeGreaterThan(labelLeft('Why'));
 });
+
+test('under foldBy="leading", a branch\'s label lines up with its sibling leaves\' at any leading size', () => {
+  const { container } = render(
+    <Tree aria-label="T" foldBy="leading" nodes={[{ id: 'g', label: 'Group', leading: GLYPH, children: [] }, { id: 'w', label: 'Double-u' }]} />,
+  );
+  container.style.setProperty('--wzl-tree-leading-size', '20px');
+  expect(labelLeft('Group')).toBe(labelLeft('Double-u'));
+});
+
+test('with hang under foldBy="leading", a leaf\'s hung glyph lines up with its sibling branch\'s fold glyph', () => {
+  render(<Tree aria-label="T" hang foldBy="leading" nodes={[
+    { id: 'g', label: 'Group', leading: <svg data-testid="fold" width={16} height={16} />, children: [] },
+    { id: 'z', label: 'Zed', leading: <svg data-testid="leaf" width={16} height={16} /> },
+  ]} />);
+  const left = (id: string) => screen.getByTestId(id).getBoundingClientRect().left;
+  expect(left('leaf')).toBe(left('fold'));
+  expect(labelLeft('Zed')).toBe(labelLeft('Group'));
+});

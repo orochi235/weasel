@@ -12,13 +12,15 @@ export function RowTip({ rowId, why, el, placement = 'right' }: {
   placement?: TooltipProps['placement'];
 }) {
   const rowTip = useRowTip();
+  const says = why !== undefined;
   useEffect(() => {
-    const at = why === undefined ? null : (el?.current ?? document.getElementById(rowId));
+    const at = says ? (el?.current ?? document.getElementById(rowId)) : null;
     if (at) rowTip.rest(rowId, at);
     else rowTip.clear();
-    // `rowTip` is new every render; keyed on what it shows.
+    // `rowTip` is new every render. Keyed on which row has something to say, not on `why` itself: an element built in
+    // render is new every render, and would restart the rest each time.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rowId, why]);
+  }, [rowId, says]);
   if (!rowTip.tip || why === undefined || rowTip.tip.id !== rowId) return null;
   return (
     <TooltipTrigger open>
