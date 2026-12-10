@@ -80,7 +80,7 @@ export function parseBoxShadow(value: string): BoxShadow[] {
     for (const word of splitTop(layer, /\s/)) {
       if (word.toLowerCase() === 'inset') { inset = true; continue; }
       const n = readCssNumber(word);
-      const unit = n?.unit.toLowerCase();
+      const unit = n?.unit;
       if (n && (unit === 'px' || (unit === '' && n.value === 0))) { lengths.push(n.value); continue; }
       if (n || MATH.test(word)) throw new Error(`parseBoxShadow: ${word} is not a px length`);
       color.push(word);
