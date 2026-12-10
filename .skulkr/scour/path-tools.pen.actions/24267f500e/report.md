@@ -4,8 +4,8 @@ Repeated blind reviews of the area `path-tools.pen.actions` (7 files, 700 lines)
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Stopped: D2 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.13. `skulkr scour report path-tools.pen.actions` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Stopped: D2 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.12. `skulkr scour report path-tools.pen.actions` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -15,7 +15,7 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
-|   1 | codex  |        2 |   2 |        2 |   2 |   0 |          – |      – |        – | $0.01 |    $0.00 |     0.2 |
+|   1 | codex  |        2 |   0 |        2 |   2 |   0 |          – |      – |        – | $0.01 |    $0.00 |     0.2 |
 |   2 | codex  |       10 |   9 |       11 |  10 |   1 |       22.3 |   11.3 |    69.4% | $0.25 |    $0.02 |     1.9 |
 |   3 | codex  |       11 |   4 |       15 |   7 |   7 |       17.3 |    2.3 |    14.6% | $0.27 |    $0.04 |     1.8 |
 |   4 | codex  |       10 |   2 |       17 |   8 |   1 |       27.5 |   10.5 |    21.1% | $0.30 |    $0.05 |     2.4 |

@@ -1,0 +1,168 @@
+{
+ "run": 510,
+ "area": "path-tools.pen.actions",
+ "commit": "5e7d671368c8ed34c41c8a89316304f59fc5701e",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 8,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T00:27:07.126Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "5e7d671368c8ed34c41c8a89316304f59fc5701e",
+   "defects": [
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pen/penJoin.ts",
+      "packages/path-tools/src/pen/penActions.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": true,
+     "files": [
+      "packages/path-tools/src/pen/penJoin.ts",
+      "packages/path-tools/src/pen/penActions.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pen/penActions.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pen/penPreviewLayer.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pen/penPreviewLayer.ts",
+      "packages/path-tools/src/pen/penActions.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pen/penPreviewLayer.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pen/penActions.ts",
+      "packages/path-tools/src/pen/usePenTool.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pen/penContinuation.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 3fd847d8aa (guided)",
+     "sha": "3fd847d8aa"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 19427ca99c (guided)",
+     "sha": "19427ca99c"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 4894fbd588 (guided)",
+     "sha": "4894fbd588"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 815427368a (guided)",
+     "sha": "815427368a"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 041e5ac95b (guided)",
+     "sha": "041e5ac95b"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 3deb2b81e0 (guided)",
+     "sha": "3deb2b81e0"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 8091b6d255 (guided)",
+     "sha": "8091b6d255"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 80b2fb604d (guided)",
+     "sha": "80b2fb604d"
+    }
+   ],
+   "commits": 8,
+   "branch": "scour510-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 18,
+    "testFiles": {
+     "failed": 0,
+     "passed": 579,
+     "total": 579
+    },
+    "gui": true,
+    "tip": "8091b6d2551dfe533acf556e44388140f9c31e40"
+   },
+   "repairs": 0,
+   "costUsd": 2.570187733333333,
+   "minutes": 8.592933333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 510,
+   "area": "path-tools.pen.actions"
+  },
+  {
+   "run": 511,
+   "area": "path-tools.pen.tool"
+  }
+ ],
+ "groupFiles": [
+  "packages/path-tools/src/pen/penJoin.ts",
+  "packages/path-tools/src/pen/penActions.ts",
+  "packages/path-tools/src/pen/penPreviewLayer.ts",
+  "packages/path-tools/src/pen/usePenTool.ts",
+  "packages/path-tools/src/pen/penContinuation.ts",
+  "packages/path-tools/src/pen/penTargets.ts",
+  "packages/path-tools/src/pen/usePenTool.finish.test.tsx",
+  "packages/path-tools/src/pen/testing/penHarness.ts"
+ ]
+}
