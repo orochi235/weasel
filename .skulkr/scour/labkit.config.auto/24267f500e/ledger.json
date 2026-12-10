@@ -1,0 +1,255 @@
+{
+ "area": "labkit.config.auto",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/labkit/src/config/auto.ts",
+  "packages/labkit/src/config/autoConfig.ts",
+  "packages/labkit/src/config/autoReports.ts",
+  "packages/labkit/src/config/baseNode.ts",
+  "packages/labkit/src/config/builder.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 0.9132996000000001,
+   "minutes": 1.5585166666666668,
+   "at": "2026-12-04T18:12:58.858Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.6798500000000001,
+   "minutes": 1.6633666666666667,
+   "at": "2026-12-04T18:14:39.693Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.6156286,
+   "minutes": 1.4188666666666667,
+   "at": "2026-12-04T18:16:05.207Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.5990346,
+   "minutes": 1.3863666666666667,
+   "at": "2026-12-04T18:17:28.761Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.5391436,
+   "minutes": 1.30955,
+   "at": "2026-12-04T18:18:47.876Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Auto resolvers reading nested auto paths get undefined when the nested auto is declared later, and nested dependency cycles bypass the cycle check, because the demand proxy intercepts only top-level keys",
+   "where": "packages/labkit/src/config/autoConfig.ts:106",
+   "severity": "medium",
+   "scenario": "An earlier resolver reads c.grid.size while grid.size is auto and declared later: it gets undefined, and moving the dependency earlier makes it work",
+   "cause": "demand proxy intercepts only top-level keys",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.config",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Epoch ref mutated during render lets an abandoned speculative render invalidate committed auto reports",
+   "where": "packages/labkit/src/config/autoReports.ts:55",
+   "severity": "medium",
+   "scenario": "A transition renders with a path pinned, then suspends or is abandoned; the next committed render with the original auto path invalidates the report on recompute",
+   "cause": "ref mutated during render",
+   "confidence": "sure",
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   },
+   "carried": {
+    "area": "labkit.config",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 3,
+   "size": "function"
+  },
+  {
+   "id": "D3",
+   "claim": "A bare AUTO written at a group with no auto leaf beneath it adds the group's own path to the auto set",
+   "where": "packages/labkit/src/config/autoConfig.ts:163 (applyConfigWrite)",
+   "severity": "medium",
+   "scenario": "config `{ grid: { size: 8, gap: 2 } }`, autoPaths `[]`; `applyConfigWrite(config, [], 'grid', AUTO)` (a store `setConfig('grid', AUTO)`, or panelAuto's `pinning` at panelAuto.ts:77). The group check is `isAuto(value) && autoPaths.some(p => p.startsWith('grid.'))`, which is false when nothing under `grid` is auto yet, so it falls to `[...filter, ...unpin]` with `unpin = ['grid']` (withoutAuto pushed the path itself). Result: autoPaths `['grid']`, a non-leaf. The doc says a bare `AUTO` at a group path changes nothing. The stray entry is never cleared: a later write at `grid.size` keeps it (`under('grid')` tests `p === 'grid.size' || p.startsWith('grid.size.')`), and it's persisted with the trial's auto set. Whether `path` is a group is decided from the auto set instead of from the value held there (`isRecord(held)`), so the two give different answers.",
+   "size": "function",
+   "cause": "group-ness inferred from autoPaths rather than the held value",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/config/autoConfig.ts",
+    "(trialRecordActions.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "defaults() writes a key for every value-less node (action, label, separator, alias)",
+   "where": "packages/labkit/src/config/builder.ts:247 (shapeDefaults)",
+   "severity": "low",
+   "scenario": "`f.schema({ n: f.number(1), go: f.action(...), note: f.label('x') })`. `defaults()` returns `{ n: 1, go: undefined, note: undefined }`. These nodes \"hold no value\" (compound.ts:22–41), but shapeDefaults copies every non-branch entry's `default`. The instrument's starting config (`defineInstrument.ts:21`) then carries own keys that no leaf owns. An alias's key shows up as a config key next to the leaf it aliases, and anything that enumerates the config (an export or a diff, `Object.keys`) lists them. They should be skipped like branches that hold nothing.",
+   "size": "line",
+   "cause": "shapeDefaults does not skip value-less node kinds",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Pinning and then unpinning again within one batched render leaves the previous auto stretch's report in place instead of invalidating it",
+   "where": "packages/labkit/src/config/autoReports.ts:34 (advance)",
+   "severity": "low",
+   "scenario": "path `count` is auto, and the instrument has reported `12`. In one batched update (one event handler, or `applyConfigWrite` called twice before a render) the path is pinned and then set auto again. The next render's `auto` set still holds `count`, so `advance` never counts a new stretch. The epoch doesn't change, and `reports` keeps showing `12` from before the pin, which contradicts the docstring: \"pinning a path ends its report, so going auto again shows nothing until the instrument reports afresh\". The stretch count comes from render-observed set differences, so a pin that no render saw is lost.",
+   "fix": [
+    "packages/labkit/src/config/autoReports.ts"
+   ],
+   "size": "design",
+   "cause": "stretch boundaries inferred from rendered snapshots",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "resolveAutoConfig drops the value of a leaf that cannot be auto when its path is in the auto set",
+   "where": "packages/labkit/src/config/autoConfig.ts:57 (resolveAutoConfig)",
+   "severity": "medium",
+   "scenario": "a trial is saved while `gap: f.number(8).auto()` is unpinned, so its record holds `auto: ['gap']`; the author then removes `.auto()` because `undefined` must never reach the instrument (as `BaseNode.auto`'s doc says to). Or code calls `setConfig('gap', AUTO)` on a pinned-only leaf; `applyConfigWrite` has no schema and accepts it. In both cases `resolveAutoConfig` collects every leaf in `autoPaths` with no `prefCanAuto` check, drops `gap` (dropAtPath), and `prefAutoValue` gives `undefined`, so the instrument reads `config.gap === undefined` for a leaf declared pinned-only. The row chrome (`rowAuto.ts:72`, `labSource.ts:65`) treats the same leaf as pinned, so the panel shows 8 while the instrument gets undefined. Expected: a path whose leaf cannot be auto is ignored, keeping its stored value.",
+   "fix": [
+    "packages/labkit/src/config/autoConfig.ts",
+    "packages/labkit/src/config/autoReports.ts"
+   ],
+   "size": "line",
+   "cause": "auto set not filtered by prefCanAuto",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A resolver that reads its own key throws \"auto resolver cycle\" instead of getting its own non-auto value",
+   "where": "packages/labkit/src/config/autoConfig.ts:118 (demand, get trap)",
+   "severity": "low",
+   "scenario": "`size: f.number(10).auto((c) => (c.size as number | undefined) ?? 10)`, or any resolver that reads its own key as a fallback. While `size` resolves, `get('size')` calls `need('size')`. `size` is in flight, so it throws `[labkit] auto resolver cycle at \"size\"`. The `has`, `ownKeys` and `getOwnPropertyDescriptor` traps instead treat an in-flight key as absent (`settle` skips `resolving`). So `'size' in c` is false while `c.size` throws: two answers to the same question. The error escapes `resolveAutoConfig` and breaks the trial's config read.",
+   "fix": [
+    "packages/labkit/src/config/autoConfig.ts"
+   ],
+   "size": "line",
+   "cause": "get trap forces in-flight keys where the other traps skip them",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "labkit.config",
+ "carried": {
+  "area": "labkit.config",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1684284,
+    "minutes": 0.14845,
+    "at": "2026-11-26T05:09:28.275Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 842,
+ "firstArea": "labkit.config_1"
+}
