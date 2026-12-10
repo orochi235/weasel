@@ -71,21 +71,23 @@ export const insertAction: Action = inPlane(defineAction({
         return copiesOf.copies;
       };
 
+      const step = (moveCtx: InvocationCtx): void => {
+        const carried = { to: null as InsertPoint | null };
+        const next = finiteFrame(frame, moveCtx, () => {
+          if (gesture.repositioning) {
+            carryStart(session, frame.pointer, moveCtx.world, moveCtx);
+            carried.to = { x: moveCtx.world.x, y: moveCtx.world.y };
+          }
+          return nextFrame(session, readers, frame, moveCtx);
+        }, (f) => f.shaped);
+        // The carry has moved the start even when the frame is dropped, so the pointer it carried to stands.
+        frame = next === frame && carried.to ? { ...frame, pointer: carried.to } : next;
+      };
+
       return {
         kind: 'insert',
         autoPan: true,
-        onMove(moveCtx: InvocationCtx): void {
-          const carried = { to: null as InsertPoint | null };
-          const next = finiteFrame(frame, moveCtx, () => {
-            if (gesture.repositioning) {
-              carryStart(session, frame.pointer, moveCtx.world, moveCtx);
-              carried.to = { x: moveCtx.world.x, y: moveCtx.world.y };
-            }
-            return nextFrame(session, readers, frame, moveCtx);
-          }, (f) => f.shaped);
-          // The carry has moved the start even when the frame is dropped, so the pointer it carried to stands.
-          frame = next === frame && carried.to ? { ...frame, pointer: carried.to } : next;
-        },
+        onMove: step,
         overlay(): OngoingOverlay | null {
           if (!gesture.open) return null;
           // Resolve params on every overlay() so thunked params (polygon
@@ -118,6 +120,8 @@ export const insertAction: Action = inPlane(defineAction({
           try {
             if (reason === 'cancel') cancelInsert(session);
             else {
+              // A release past the last move gets a frame of its own, so the shape lands where it let go.
+              if (endCtx.drag && (endCtx.world.x !== frame.pointer.x || endCtx.world.y !== frame.pointer.y)) step(endCtx);
               trail = endCtx.drag?.points ?? frame.points;
               try {
                 committed = commitInsert(session, frame, trail, gesture.userRotation);

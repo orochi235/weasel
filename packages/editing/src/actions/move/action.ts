@@ -49,12 +49,22 @@ export const moveAction: Action = inPlane(defineAction({
       const subject = [...(ctx.deps.operands?.get() ?? [])] as string[];
       const hold = session.scene.overrides.hold();
       const preview = createTransformPreview(ctx.deps, session.scene, () => frame.previews);
-      // Where the last move put the pointer; null until the first.
-      let engaged: { x: number; y: number } | null = null;
+      // Whether a move came since the press.
+      let engaged = false;
+      // Where the last frame accepted put the pointer, and its move; null until one is accepted.
+      let at: { x: number; y: number } | null = null;
+      // Where the last frame was tried, accepted or not: a release there runs no frame again.
+      let tried: { x: number; y: number } | null = null;
       let lastMove: InvocationCtx | null = null;
       const shown = createEmitter();
       const show = (moveCtx: InvocationCtx): void => {
-        frame = finiteFrame(frame, moveCtx, () => nextFrame(session, readers, moveCtx), (f) => f.previews);
+        tried = moveCtx.world;
+        const next = finiteFrame(frame, moveCtx, () => nextFrame(session, readers, moveCtx), (f) => f.previews);
+        if (next !== frame) {
+          at = moveCtx.world;
+          lastMove = moveCtx;
+        }
+        frame = next;
         hold.set(preview.poses());
       };
       session.gestureCtx.refresh = () => {
@@ -68,8 +78,7 @@ export const moveAction: Action = inPlane(defineAction({
         onMove(moveCtx: InvocationCtx): void {
           if (!moveCtx.drag) return;
           if (!engaged) session.lifecycle.start(session.ids as unknown as string[]);
-          engaged = moveCtx.world;
-          lastMove = moveCtx;
+          engaged = true;
           show(moveCtx);
         },
         subscribe: (changed) => shown.subscribe(changed),
@@ -83,12 +92,9 @@ export const moveAction: Action = inPlane(defineAction({
             // started, so they are canceled, not asked to commit.
             if (reason === 'commit' && engaged) {
               // A release past the last move gets a frame of its own, so every behavior judges the same point.
-              if (endCtx.drag && (endCtx.world.x !== engaged.x || endCtx.world.y !== engaged.y)) {
-                engaged = endCtx.world;
-                lastMove = endCtx;
-                show(endCtx);
-              }
-              const commit = commitMove({ session, delta: frame.delta, at: engaged, told: () => { told = true; } });
+              if (endCtx.drag && (endCtx.world.x !== tried?.x || endCtx.world.y !== tried?.y)) show(endCtx);
+              // With no frame accepted the delta is zero, so the press is where the pointer stands.
+              const commit = commitMove({ session, delta: frame.delta, at: at ?? ctx.world, told: () => { told = true; } });
               committed = commit.committed;
               // A swap, a delete, or a slot or page placement moved nothing by the delta, so it cannot repeat as one.
               if (commit.translated) recordTransform(session.scene, { kind: 'translate', ...frame.delta }, subject);

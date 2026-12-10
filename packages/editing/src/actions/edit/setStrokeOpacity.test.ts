@@ -18,6 +18,16 @@ describe('setStrokeOpacityAction', () => {
       .toEqual({ paint: { color: '#aabbcc', opacity: 0.5 }, width: 3 });
   });
 
+  it('keeps a stroke width changed while the opacity gesture was open', () => {
+    const scene = makeScene({ a: { stroke: solidStroke('#aabbccff', 3) } });
+    const ctx = makeCtx({ selectionIds: ['a'], scene, params: { alpha01: 0.5 } });
+    const h = getInvoker().start(ctx, { params: { alpha01: 0.5 } });
+    scene.get('a' as NodeId)!.data = { stroke: solidStroke('#aabbccff', 8) };
+    h.onEnd?.(ctx, 'commit');
+    expect((scene.updates[0].data as { stroke: Stroke }).stroke)
+      .toEqual({ paint: { color: '#aabbcc', opacity: 0.5 }, width: 8 });
+  });
+
   it('clamps alpha01 to [0, 1]', () => {
     const scene = makeScene({ a: { stroke: solidStroke('#aabbccff', 3) } });
     const ctx = makeCtx({ selectionIds: ['a'], scene, params: { alpha01: 2 } });

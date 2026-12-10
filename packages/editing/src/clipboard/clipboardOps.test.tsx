@@ -278,6 +278,33 @@ describe('useClipboardOps', () => {
     ]);
   });
 
+  it('steps on from the world-space snapshot once a lagging adapter holds the last paste', () => {
+    // The page the copies land on starts at x = 100: commitPaste hands back local poses, a snapshot world ones.
+    type Obj = { id: string; x: number; y: number };
+    let nextId = 0;
+    const inserts: Obj[] = [];
+    const pool: Obj[] = [{ id: 'a', x: 0, y: 0 }];
+    const adapter: InsertAdapter<Obj> = {
+      ...rootsTree<Obj>(),
+      commitInsert: () => null,
+      commitPaste: (clipboard, offset) => (clipboard.items as Obj[]).map((src) => ({
+        id: `n${nextId++}`, x: src.x + offset.dx - 100, y: src.y + offset.dy,
+      })),
+      snapshotSelection: (ids) => ({ items: pool.filter((p) => ids.includes(p.id)) }),
+      getPasteOffset: () => ({ dx: 1, dy: 1 }),
+      insertNode: (o) => { inserts.push(o); },
+      setSelection: () => {},
+      getSelection: () => [asNodeId('a')],
+    };
+    const flush = () => { for (const o of inserts) if (!pool.some((p) => p.id === o.id)) pool.push({ ...o, x: o.x + 100 }); };
+    const { result } = renderHook(() => useClipboardOps(adapter, { getSelection: () => [asNodeId('a')] }));
+    act(() => { result.current.copy(); });
+    act(() => { result.current.paste(); });
+    flush();
+    act(() => { result.current.paste(); });
+    expect(inserts.map((o) => o.x)).toEqual([-99, -98]);
+  });
+
   it('still cascades: second paste reads the just-pasted ids as source', () => {
     const helpers = makeAdapter();
     helpers.seed({ id: 'a', x: 0, y: 0 });

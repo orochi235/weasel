@@ -48,6 +48,15 @@ describe('MoveEnd.pointer', () => {
     expect(seen).toEqual([{ x: 10, y: 4 }]);
   });
 
+  it('is the last accepted point when the release carries a non-finite one', () => {
+    const { press, opts, at, seen, scene, a } = fixture();
+    const handle = (moveAction.invoker as OngoingInvoker).start(press, opts) as OngoingHandle;
+    handle.onMove!(at(10, 4, 10));
+    handle.onEnd!(at(Number.NaN, 4, 10), 'commit');
+    expect(seen).toEqual([{ x: 10, y: 4 }]);
+    expect(scene.get(a)!.pose.x).toBe(10);
+  });
+
   it('runs a last frame at a release past the last move, and commits what it shows', () => {
     const { press, opts, at, moved, scene, a } = fixture();
     const handle = (moveAction.invoker as OngoingInvoker).start(press, opts) as OngoingHandle;

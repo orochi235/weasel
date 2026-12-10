@@ -31,6 +31,16 @@ describe('useSelection', () => {
     expect(second.getSelection()).toEqual([a]);
   });
 
+  it('leaves a scene it seeded cleared when handed it again', () => {
+    const first = sceneWithNodes();
+    const second = sceneWithNodes();
+    const { rerender } = renderHook(({ scene }) => useSelection({ scene, initial: [a] }), { initialProps: { scene: first } });
+    act(() => first.setSelection([]));
+    rerender({ scene: second });
+    rerender({ scene: first });
+    expect(first.getSelection()).toEqual([]);
+  });
+
   it('starts empty by default', () => {
     const { result } = renderHook(() => useSelection());
     expect(result.current.current).toEqual([]);
@@ -320,6 +330,14 @@ describe('useSelection range', () => {
     act(() => result.current.set([d, b]));
     act(() => result.current.applyClick(c, SHIFT));
     expect(result.current.current).toEqual([b, c]);
+  });
+
+  it('anchors on the last id of a selection set over the one a click made', () => {
+    const { result } = renderHook(() => useSelection({ mode: 'multiple', extend: 'meta', range: 'shift', order }));
+    act(() => result.current.applyClick(a, NO_MODS));
+    act(() => result.current.set([a, b]));
+    act(() => result.current.applyClick(d, SHIFT));
+    expect(result.current.current).toEqual([b, c, d]);
   });
 
   it('walks a scene in the order it paints when handed no order', () => {

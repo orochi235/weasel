@@ -5454,3 +5454,14 @@ Calls the lanes made without a ruling:
   top-left worked out from the default 54×36 size, and the diagram grows the box from that corner to fit its label, so
   the node sits right of and below its `pos`. Centering it needs either the drawn size at import (a measure in
   `readDot`, which takes none) or a center anchor on `DataNode`, a published type. Which should it be?
+## Audit scour fix 630 (2026-12-09): editing's actions, chrome, and selection
+
+- 2026-12-09 (the fixer's call): distributing by gaps leaves every box where it is when the boxes overlap so much that
+  the shared gap would carry one box past the next, rather than reordering them, after which each repeat moved a
+  different box. Spacing them by left edges instead was the alternative (editing.actions D26).
+- 2026-12-09 (question, not fixed): `editing.booleans` D2: `createActivePaints`' `initial` (and `defaults`) paints are
+  only what the swatch reads while the shared tool options hold no `fill` or `stroke`; the shape tools read those
+  options and fall back to their own default (`DEFAULT_SHAPE_PAINT`), so the first shape can disagree with the swatch.
+  Should the active paints write their starting paints into the shared options when it is made, which in draw writes a
+  persisted pref at startup, or should the shape tools read the active paints? draw lines them up today by giving its
+  shared tool option prefs the same defaults.

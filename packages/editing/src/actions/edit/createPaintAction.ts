@@ -84,9 +84,10 @@ function explicitIds(params: Readonly<Record<string, unknown>> | undefined): rea
  * touching the scene, and commits one batch (one undo entry) through
  * `commitOps`.
  *
- * The `from` data is re-read at commit rather than reused from the start
- * snapshot, so a concurrent edit to a field this action does not own is not
- * clobbered.
+ * The data is re-read at commit rather than reused from the start snapshot,
+ * and the gesture's state merged into it, so a concurrent edit is not
+ * clobbered: neither to a field this action does not own, nor to a part of its
+ * own paint the gesture leaves alone.
  */
 export function createPaintAction<TState, TValue, K extends string, P>(
   spec: PaintActionSpec<TState, TValue, K, P>,
@@ -115,6 +116,17 @@ export function createPaintAction<TState, TValue, K extends string, P>(
 
   const baseOf = (scene: Scene<Data, string, unknown>, id: NodeId): TValue | null | undefined =>
     paintBaseOf(scene as never, id, spec.dataKey) as TValue | null | undefined;
+
+  /** Reads each node's paint afresh, so a commit merges into what an edit made during the gesture rather than
+   *  reverting it to the gesture's start. */
+  const rebase = (scratch: Scratch<TState, TValue, K>): void => {
+    for (const id of scratch.ids) {
+      const node = scratch.scene.get(id);
+      if (!node) continue;
+      scratch.startData.set(id, { ...(node.data as Data) });
+      scratch.bases.set(id, baseOf(scratch.scene, id));
+    }
+  };
 
   return defineAction<string, P>({
     id: spec.id,
@@ -173,6 +185,7 @@ export function createPaintAction<TState, TValue, K extends string, P>(
               scratch.previews.clear();
               return;
             }
+            rebase(scratch);
             const ops: Op[] = [];
             for (const id of scratch.ids) {
               const write = writeFor(scratch, id);

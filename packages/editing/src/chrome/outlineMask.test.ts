@@ -4,7 +4,7 @@ import { pathContainsPoint, type Path } from '@weasel-js/geom';
 import { createScene, asNodeId, type RectPose } from '@weasel-js/core/engine';
 import type { DrawnBoundsScene } from '@weasel-js/core';
 import { createSelectionOverlayLayer } from './overlay';
-import { occludersOf, type MaskReads } from './outlineMask';
+import { clipOutside, occludersOf, type MaskReads } from './outlineMask';
 
 const FILL = { fill: { paint: { kind: 'solid', color: '#f00' } } } as const;
 const DIMS = { width: 400, height: 400, dpr: 1 };
@@ -63,6 +63,22 @@ describe('outline mask occluders', () => {
     const area = { x: -3, y: -3, width: 106, height: 66 };
     const reads = { ...readsOf(scene), paints: () => false };
     expect(occludersOf('a', area, reads, 1, new Map()).ids).toEqual([]);
+  });
+
+  it('takes an unfilled shape in front as covering only its stroke', () => {
+    const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    scene.add({
+      id: asNodeId('inner'), kind: 'mark', layer: 'main', data: { shape: 'rect', ...FILL }, pose: { x: 40, y: 40, width: 20, height: 20 },
+    } as never);
+    scene.add({
+      id: asNodeId('frame'), kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 100, height: 100 },
+      data: { shape: 'rect', stroke: { paint: { kind: 'solid', color: '#000' }, width: 2 } },
+    } as never);
+    const reads = readsOf(scene as unknown as ReturnType<typeof sceneOf>);
+    const area = { x: -5, y: 37, width: 70, height: 26 };
+    const clip = clipOutside(occludersOf('inner', area, reads, 1, new Map()).regions, area, 1)!;
+    expect(pathContainsPoint(clip, 50, 50)).toBe(true);
+    expect(pathContainsPoint(clip, 0, 50)).toBe(false);
   });
 
   it('nothing in front: the topmost node gets no occluders', () => {

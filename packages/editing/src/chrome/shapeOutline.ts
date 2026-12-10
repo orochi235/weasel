@@ -40,6 +40,8 @@ interface Edge {
    *  and heads without touching the node or its silhouette. */
   inherited: unknown;
   distance: number;
+  /** Whether the edge is the band the ink covers rather than the silhouette grown. */
+  open: boolean;
   edge: Path;
   /** The edge last carried to where the node is now, and the outline it was carried to. */
   carried?: { key: Path; edge: Path };
@@ -106,6 +108,8 @@ export interface InkReach {
   /** World units past the silhouette. */
   distance: number;
   open: boolean;
+  /** Whether the silhouette's interior is painted. */
+  filled: boolean;
 }
 
 /** `node`'s silhouette and its ink's reach past it, or `null` when it has no
@@ -124,7 +128,9 @@ export function inkReachOf(
   const distance = (ink?.outset ?? 0) + (ink?.outsetPx ?? 0) / scale;
   const open = isOpen(silhouette);
   if (open && distance <= 0) return null;
-  return { silhouette, key: derivedPath ?? silhouette, pose, inherited, stroke: ink?.stroke, distance, open };
+  return {
+    silhouette, key: derivedPath ?? silhouette, pose, inherited, stroke: ink?.stroke, distance, open, filled: ink?.filled ?? true,
+  };
 }
 
 /** The region a node's ink covers, its silhouette grown by `reach`: held in
@@ -138,7 +144,7 @@ export function edgeOfReach(
     return silhouette;
   }
   const held = edges.get(id);
-  if (held && held.inherited === inherited && held.distance === distance && held.stroke === reach.stroke) {
+  if (held && held.inherited === inherited && held.distance === distance && held.stroke === reach.stroke && held.open === open) {
     if (held.key === key) return held.edge;
     if (held.carried?.key === key) return held.carried.edge;
     const carry = edgeCarryFor(held.key, held.pose, key, pose, reads.inFlight(id));
@@ -150,7 +156,7 @@ export function edgeOfReach(
   }
   const edge = open ? inkBand(silhouette, reach.stroke, pose, distance, scale) : offsetPath(silhouette, distance);
   if (edge.kind === 'polygon' && edge.commands.length === 0) return null;
-  edges.set(id, { key, pose, stroke: reach.stroke, inherited, distance, edge });
+  edges.set(id, { key, pose, stroke: reach.stroke, inherited, distance, open, edge });
   return edge;
 }
 
