@@ -87,7 +87,8 @@ export function fullRoute(edge: AvoidEdge): Vec2[] {
  *  changed shape or with changed stops, or holding no route but those in
  *  `pathless`, which found none when last routed; then those with one of
  *  their `routes` meeting a changed obstacle's box, inflated as
- *  {@link changedObstacles} answers it. */
+ *  {@link changedObstacles} answers it, and each of `pathless` once any
+ *  obstacle changed, since a search can reach anywhere in the scene. */
 export function dirtyEdges(
   edges: readonly AvoidEdge[],
   keys: ReadonlyMap<string, string>,
@@ -106,7 +107,7 @@ export function dirtyEdges(
   for (const e of edges) {
     const attached = changed.ids.has(e.from.node) || changed.ids.has(e.to.node);
     if (attached || keys.get(e.id) !== stopsKey(e) || (e.route === undefined && !pathless.has(e.id))) first.push(e);
-    else if (meeting.has(e.id)) rest.push(e);
+    else if (meeting.has(e.id) || (pathless.has(e.id) && changed.ids.size > 0)) rest.push(e);
   }
   return [...first, ...rest];
 }
