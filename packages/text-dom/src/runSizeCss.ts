@@ -1,8 +1,9 @@
 /**
  * A run's relative size and its rise as the overlay's CSS. The canvas scales a run's `fontScale` and script, and
- * raises its shift, from the node's own size, while the overlay's font size also carries a node-level script's; so
- * these are written against the node's size, which `placeOverlay` sets on the overlay as `NODE_SIZE_PROPERTY`.
- * Outside an overlay, the size the span sits in stands in for it.
+ * raises its shift, from the node's own size and baseline, while the overlay's font size and line also carry a
+ * node-level script's; so these are written against the node's size and rise, which `placeOverlay` sets on the
+ * overlay as `NODE_SIZE_PROPERTY` and `NODE_RISE_PROPERTY`. Outside an overlay, the size the span sits in stands in
+ * for the size, and the rise is none.
  */
 
 import { scriptMetricsFor, type resolveRunFace, type StyledRun } from '@weasel-js/text';
@@ -11,12 +12,16 @@ import { SCRIPT_ATTR } from './runStyle';
 /** The node's font size, unscripted, as a CSS length in the overlay's own pixels. */
 export const NODE_SIZE_PROPERTY = '--weasel-node-size';
 
+/** How far a node-level script raises the overlay's line, as a CSS length in the overlay's own pixels. */
+export const NODE_RISE_PROPERTY = '--weasel-node-rise';
+
 /** `n` times the node's font size. */
 export const nodeEms = (n: number): string => `calc(var(${NODE_SIZE_PROPERTY}, 1em) * ${n})`;
 
 /**
  * A run's script and baseline shift as the canvas sets them: a script at its face's preset size, unless the run sizes
- * itself, and the rise, the shift or else the preset's, as a fraction of the node's size.
+ * itself, and the rise, the shift or else the preset's, as a fraction of the node's size from the node's own
+ * baseline, so a run's script or shift replaces a node-level script's rather than adding to it.
  */
 export function writeRise(span: HTMLElement, run: StyledRun, face: ReturnType<typeof resolveRunFace>): void {
   const { script } = run;
@@ -25,7 +30,8 @@ export function writeRise(span: HTMLElement, run: StyledRun, face: ReturnType<ty
   if (preset && run.fontSize == null && run.fontScale == null) span.style.fontSize = nodeEms(preset.size);
   const shift = run.baselineShift ?? preset?.shift;
   if (shift === undefined) return;
-  const scale = run.fontSize != null ? undefined : run.fontScale ?? preset?.size ?? 1;
-  // A relatively sized span's own em is a fixed share of the node's size; an absolutely sized one's is not.
-  span.style.verticalAlign = scale !== undefined && scale > 0 ? `${shift / scale}em` : nodeEms(shift);
+  // A span that scales the node's size itself has a fixed share of it as its em; any other's em is not.
+  const scale = run.fontSize != null ? undefined : run.fontScale ?? preset?.size;
+  const rise = scale !== undefined && scale > 0 ? `${shift / scale}em` : `var(${NODE_SIZE_PROPERTY}, 1em) * ${shift}`;
+  span.style.verticalAlign = `calc(${rise} - var(${NODE_RISE_PROPERTY}, 0px))`;
 }

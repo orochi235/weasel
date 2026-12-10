@@ -75,7 +75,7 @@ export function useTextEdit(
 
   const { applyStyleToSelection, toggleStyle, focusRef } = useSelectionStyling({
     overlayRef, editingIdRef, optsRef, historyRef, styleOf, restyleNode, baseRef, sendDraft,
-    pendingRef, armPending, selectionRef, publishRange,
+    pendingAt, armPending, selectionRef, publishRange,
   });
 
   useEffect(() => {

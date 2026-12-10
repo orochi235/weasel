@@ -4,6 +4,7 @@
  */
 import fc from 'fast-check';
 import type { Fill } from '@weasel-js/paint';
+import { deepEqual } from '@weasel-js/registry';
 import type { RunStylePatch, StyledRun } from '@weasel-js/text';
 
 /** `{ numRuns: n }`, or the count in `WEASEL_PBT_RUNS` when set: a deep run on the fleet raises every property's at once. */
@@ -105,9 +106,9 @@ export function canonical(style: RunStylePatch): RunStylePatch {
   return out as RunStylePatch;
 }
 
-const keyOf = (style: RunStylePatch): string => JSON.stringify(Object.entries(canonical(style)).sort(([a], [b]) => (a < b ? -1 : 1)));
-
-export const sameStyle = (a: RunStylePatch, b: RunStylePatch): boolean => keyOf(a) === keyOf(b);
+/** Whether `a` and `b` are one style, as the run normalizer compares them: a paint or length by value, whatever its
+ *  keys' order. */
+export const sameStyle = (a: RunStylePatch, b: RunStylePatch): boolean => deepEqual(canonical(a), canonical(b));
 
 export function toUnits(rs: readonly StyledRun[]): Unit[] {
   return rs.flatMap(({ text, ...style }) => [...text.split('')].map((ch) => ({ ch, style: canonical(style) })));
@@ -116,12 +117,11 @@ export function toUnits(rs: readonly StyledRun[]): Unit[] {
 /** Units back to runs: neighbors alike merged, nothing empty. */
 export function fromUnits(units: readonly Unit[]): StyledRun[] {
   const out: StyledRun[] = [];
-  let lastKey = '';
+  let lastStyle: RunStylePatch = {};
   for (const u of units) {
-    const key = keyOf(u.style);
     const last = out[out.length - 1];
-    if (last && key === lastKey) last.text += u.ch;
-    else { out.push({ text: u.ch, ...canonical(u.style) }); lastKey = key; }
+    if (last && sameStyle(u.style, lastStyle)) last.text += u.ch;
+    else { out.push({ text: u.ch, ...canonical(u.style) }); lastStyle = u.style; }
   }
   return out;
 }

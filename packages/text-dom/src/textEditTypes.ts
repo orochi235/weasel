@@ -124,7 +124,8 @@ export interface UseTextEditOptions {
    * whose own `TextStyle` sets it. A run cannot say "not underlined" or "no
    * script", so that edit is expressed by lowering the node's value and raising
    * it on the runs outside the selection — which needs somewhere to put the new
-   * node style. Without this or `onChange`, such a toggle is declined and
+   * node style, and `setRuns` for those runs unless the selection covers the
+   * whole text. Without them or `onChange`, such a toggle is declined and
    * nothing changes. Bold and italic need neither: a run
    * says "regular" or "upright" itself. See `flagRange` in `@weasel-js/text`.
    *
@@ -295,7 +296,8 @@ export interface UseTextEditReturn {
    * Lowering a flag the *node* sets, or taking off a `script` it sets, is
    * neither of those — a run cannot say "not underlined" or "no script" — so it
    * rewrites instead: the node's value is cleared and raised on every run outside
-   * the range. That needs `setStyle` or `onChange`; without either it is declined. Bold and italic are spared that: a run's own
+   * the range. That needs `onChange`, or `setStyle` and, unless the range is the whole text, `setRuns`; without them it
+   * is declined. Bold and italic are spared that: a run's own
    * `fontWeight` can say "regular" and its `italic: false` "upright", so each is
    * written over the range.
    *
