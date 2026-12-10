@@ -182,3 +182,15 @@ describe('transportControl.setSpeed', () => {
     expect(clock.rate).toBe(1);
   });
 });
+
+describe('transportControl over a clock ramping up from a pause', () => {
+  it('reads as playing, and pauses by ending the ramp', () => {
+    const { clock } = createTrialClock({ duration: 1000 });
+    clock.ramp(1, 500);
+    const control = transportControl(clock, held, () => {});
+    expect(control.playing).toBe(true);
+    control.toggle();
+    expect(clock.rate).toBe(0);
+    expect(clock.ramping).toBe(false);
+  });
+});

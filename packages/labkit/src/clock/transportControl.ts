@@ -7,6 +7,7 @@ import { spanOf, type TrialClock } from './trialClock';
  * held here.
  */
 export interface TransportControl {
+  /** Whether the clock moves or a ramp is taking it somewhere. */
   readonly playing: boolean;
   /** Unsigned, one of the clock's `speeds` or whatever it opened at. */
   readonly speed: number;
@@ -61,8 +62,9 @@ export function transportControl(
   const length = finite ? Math.min(clock.duration, spanOf(clock) - passStart) : clock.elapsed;
   const signed = (speed: number, backward: boolean): number =>
     backward && clock.seekable ? -speed : speed;
-  // Read live, so calls made before a fresh control is made build on each other.
-  const playingNow = (): boolean => clock.rate !== 0;
+  // Read live, so calls made before a fresh control is made build on each other. A ramp is motion on its way, even
+  // from a rate of 0.
+  const playingNow = (): boolean => clock.rate !== 0 || clock.ramping;
   let kept = { speed: held.speed, backward: held.backward };
   const keep = (next: { speed: number; backward: boolean }, chosen = false): void => {
     kept = next;
