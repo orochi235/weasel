@@ -38,3 +38,18 @@ test('a placement hook set to auto keeps the dialog inside its overlay', () => {
     root.remove();
   }
 });
+
+test('a dialog whose header and footer outgrow its overlay scrolls to its footer', () => {
+  const root = box(400, 90);
+  try {
+    const modal = open(root, <Dialog open title="Confirm" footer={<button type="button">Delete</button>}>Body</Dialog>);
+    const dialog = screen.getByRole('dialog');
+    expect(modal.getBoundingClientRect().bottom).toBeLessThanOrEqual(root.getBoundingClientRect().bottom);
+    dialog.scrollTop = dialog.scrollHeight;
+    const footer = screen.getByRole('button', { name: 'Delete' }).getBoundingClientRect();
+    expect(footer.bottom).toBeLessThanOrEqual(dialog.getBoundingClientRect().bottom + 0.5);
+  } finally {
+    cleanup();
+    root.remove();
+  }
+});
