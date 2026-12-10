@@ -1,0 +1,104 @@
+{
+ "run": 683,
+ "area": "geom.warp",
+ "commit": "71f165f8a025c27a5a139f29d635e0072cb23ef0",
+ "on": "main",
+ "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+ "size": 3,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T15:22:45.476Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "71f165f8a025c27a5a139f29d635e0072cb23ef0",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/warp/mesh.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/warp/pinWarp.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/warp/warpPath.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 9aa5310287 (guided)",
+     "sha": "9aa5310287"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed bbb5adc4b5 (guided)",
+     "sha": "bbb5adc4b5"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 393cc0e697 (guided)",
+     "sha": "393cc0e697"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour679-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 37,
+    "testFiles": {
+     "failed": 1,
+     "passed": 5310,
+     "total": 5311
+    },
+    "gui": true,
+    "baseline": [
+     "scripts/ci-checks.gate.ts"
+    ],
+    "tip": "4a82f9055050458f76d41373be1f04b2529f535b"
+   },
+   "repairs": 0,
+   "costUsd": 1.6210396666666673,
+   "minutes": 20.61235,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 679,
+   "area": "geom_3"
+  },
+  {
+   "run": 680,
+   "area": "geom.along"
+  },
+  {
+   "run": 681,
+   "area": "geom.booleans.curves"
+  },
+  {
+   "run": 682,
+   "area": "geom.curves"
+  },
+  {
+   "run": 683,
+   "area": "geom.warp"
+  }
+ ]
+}
