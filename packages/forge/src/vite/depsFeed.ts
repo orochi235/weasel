@@ -3,6 +3,7 @@ import type { ViteDevServer } from 'vite';
 import type { ComponentGraph, IndexEntry } from '../story/types.ts';
 import { clientResolver, createComponentGraph, type ComponentGraphBuilder, type ResolveImport } from './componentGraph.ts';
 import { createHistoryReader, type HistoryReader } from './history.ts';
+import { jsonModule } from './jsonModule.ts';
 import { getOwn } from './ownKeys.ts';
 import { invalidateVirtual } from './virtualModules.ts';
 
@@ -54,8 +55,11 @@ export function createDepsFeed({ root, index, logError }: DepsFeedOptions): Deps
   let depsSent: string | null = null;
   /** Bumped by `reset`, so a rebuild running or queued for the old root drops what it built. */
   let generation = 0;
-  /** Whether a `module` build is running, and the server of an edit landing during it, rebuilt for once it is served. */
-  let serving = false;
+  /** How many builds have started, and which of them `depsSent` came from: a build started earlier never replaces it. */
+  let started = 0;
+  let sentBuild = 0;
+  /** How many `module` builds are running, and the server of an edit landing during one, rebuilt for once all are served. */
+  let serving = 0;
   let editedWhileServing: ViteDevServer | null = null;
 
   const componentGraph = (): ComponentGraphBuilder => (deps ??= createComponentGraph({ root: root(), read: (file) => readFileSync(file, 'utf8') }));
@@ -73,12 +77,14 @@ export function createDepsFeed({ root, index, logError }: DepsFeedOptions): Deps
   }
 
   /** Rebuilds the graph after an edit and pushes it when it changed. Edits landing while one runs share the next. */
-  const rebuild = coalesced(async ({ server, started }: { server: ViteDevServer; started: number }) => {
-    if (started !== generation) return;
+  const rebuild = coalesced(async ({ server, at }: { server: ViteDevServer; at: number }) => {
+    if (at !== generation) return;
+    const build = ++started;
     const graph = await graphOf(clientResolver(server));
     const json = JSON.stringify(graph);
-    if (started !== generation || json === depsSent) return;
+    if (at !== generation || build < sentBuild || json === depsSent) return;
     depsSent = json;
+    sentBuild = build;
     invalidateVirtual(server, ['deps.js']);
     server.ws.send({ type: 'custom', event: 'forge:deps', data: graph });
   }, logError);
@@ -86,26 +92,33 @@ export function createDepsFeed({ root, index, logError }: DepsFeedOptions): Deps
   return {
     componentGraph,
     async module(resolveImport) {
-      serving = true;
+      serving++;
       try {
         for (;;) {
-          const started = generation;
+          const at = generation;
+          const build = ++started;
           const graph = await graphOf(resolveImport);
-          if (started !== generation) continue;
-          depsSent = JSON.stringify(graph);
-          return `export default ${depsSent};\n`;
+          if (at !== generation) continue;
+          // A build started since and already served or pushed holds the newer graph, which this page gets too.
+          if (build > sentBuild || depsSent === null) {
+            depsSent = JSON.stringify(graph);
+            sentBuild = build;
+          }
+          return jsonModule(depsSent);
         }
       } finally {
-        serving = false;
+        serving--;
         const edited = editedWhileServing;
-        editedWhileServing = null;
-        if (edited && depsSent !== null) rebuild({ server: edited, started: generation });
+        if (serving === 0 && edited) {
+          editedWhileServing = null;
+          if (depsSent !== null) rebuild({ server: edited, at: generation });
+        }
       }
     },
     redeps(server) {
       // While deps.js is served, a rebuild finishing first would be overwritten by the older graph it serves.
-      if (serving) editedWhileServing = server;
-      else if (depsSent !== null) rebuild({ server, started: generation });
+      if (serving > 0) editedWhileServing = server;
+      else if (depsSent !== null) rebuild({ server, at: generation });
     },
     reset() {
       generation++;

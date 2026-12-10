@@ -90,4 +90,16 @@ describe('CaptureView', () => {
     expect(labTheme).toHaveBeenCalledWith({ theme: 'chrome' });
     await waitFor(() => expect(onRendered).toHaveBeenCalled());
   });
+
+  it("applies the story's own globals over the payload's to its host, as the workshop does", async () => {
+    const applyGlobals = vi.fn();
+    const onRendered = vi.fn();
+    const own = { ...story, globals: { mode: 'light' } };
+    const { container } = render(
+      <CaptureView subject={{ kind: 'story', story: own }} payload={payload} setup={{ applyGlobals }} onRendered={onRendered} />,
+    );
+    const box = container.querySelector<HTMLElement>('[data-fg-capture]');
+    expect(applyGlobals).toHaveBeenCalledWith({ mode: 'light' }, expect.objectContaining({ root: box }));
+    await waitFor(() => expect(onRendered).toHaveBeenCalled());
+  });
 });

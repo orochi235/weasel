@@ -1,0 +1,75 @@
+{
+ "run": 675,
+ "area": "forge.timeline",
+ "commit": "d6808703c60c5236293b971cfb4207cafec552fd",
+ "on": "main",
+ "ledgerCommit": "c06d1893cb74ebf02786bb0bb58d4425d1b41691",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T15:09:40.576Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "d6808703c60c5236293b971cfb4207cafec552fd",
+   "defects": [
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/timeline/RoutePlayhead.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 28c46892e9 (guided)",
+     "sha": "28c46892e9"
+    }
+   ],
+   "commits": 19,
+   "branch": "scour673-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 51,
+    "testFiles": {
+     "failed": 1,
+     "passed": 6588,
+     "total": 6589
+    },
+    "gui": true,
+    "baseline": [
+     "scripts/ci-checks.gate.ts"
+    ],
+    "tip": "3ef791ba4072202c53431a74cb0e8f8882682d97"
+   },
+   "repairs": 0,
+   "costUsd": 0.4977777624999999,
+   "minutes": 33.690416666666664,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 673,
+   "area": "forge.shell.loupe.lenses"
+  },
+  {
+   "run": 674,
+   "area": "forge.story"
+  },
+  {
+   "run": 675,
+   "area": "forge.timeline"
+  },
+  {
+   "run": 676,
+   "area": "forge.vite.entries"
+  }
+ ],
+ "verifyRefused": "2026-12-10T15:41:49.746Z"
+}

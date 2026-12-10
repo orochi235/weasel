@@ -132,7 +132,8 @@ export function nearestOnQuadratic(
 
 /**
  * Nearest point on a command-stream path to (px,py), over every `L`, `Q`, `C`
- * and the closing edge each `Z` draws. The earliest segment wins a tie.
+ * and the closing edge each `Z` draws; a `Z` closing a subpath that drew no
+ * segment draws none. The earliest segment wins a tie.
  * Returns `null` when the path has no segment, and throws on a command code
  * `PATH_COMMANDS` does not declare.
  */
@@ -144,10 +145,13 @@ export function nearestOnPath(
 ): PathNearest | null {
   let best: PathNearest | null = null;
   let startX = 0, startY = 0;
+  // Whether the subpath drew a segment: a `Z` closing a lone point draws nothing.
+  let drew = false;
   forEachSegment(commands, coords, (cmd, ci, x0, y0, commandIndex) => {
     let hit: CurveNearest;
     if (cmd === PATH_M) {
       startX = coords[ci]; startY = coords[ci + 1];
+      drew = false;
       return;
     } else if (cmd === PATH_L) {
       hit = nearestOnSegment(px, py, x0, y0, coords[ci], coords[ci + 1]);
@@ -159,10 +163,13 @@ export function nearestOnPath(
         coords[ci], coords[ci + 1], coords[ci + 2], coords[ci + 3], coords[ci + 4], coords[ci + 5],
       );
     } else if (cmd === PATH_Z) {
+      if (!drew) return;
+      drew = false;
       hit = nearestOnSegment(px, py, x0, y0, startX, startY);
     } else {
       throw new Error(`nearestOnPath: unknown command code ${cmd}`);
     }
+    if (cmd !== PATH_Z) drew = true;
     if (best === null || hit.distance < best.distance) best = { ...hit, commandIndex, coordIndex: ci };
   });
   return best;

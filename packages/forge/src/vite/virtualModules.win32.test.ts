@@ -10,7 +10,7 @@ describe('virtualModules on Windows', () => {
   it('imports config modules and frame styles by the slashed path vite writes for their ids', () => {
     const modules = virtualModules(
       { stories: [], frameConfig: 'forge.frame.ts', shellConfig: 'forge.shell.ts', frameStyles: ['src/frame.css'] },
-      { index: () => [], files: () => new Map(), root: () => 'C:\\app', base: () => '/' },
+      { index: () => [], files: () => new Map(), root: () => 'C:\\app', base: () => '/', serving: () => true },
     );
     expect(modules['frame-config.js']!()).toContain('"C:/app/forge.frame.ts"');
     expect(modules['shell-config.js']!()).toContain('"C:/app/forge.shell.ts"');

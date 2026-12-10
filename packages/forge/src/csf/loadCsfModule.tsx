@@ -11,6 +11,7 @@ import {
   useState,
 } from 'react';
 import { DEFAULT_LAYOUT, type StoryGlobals, type StoryLayout, type StoryViewport } from '../protocol/messages';
+import { regexFilter } from '../story/exportFilter';
 import { storyId, storyNameFromExport } from '../story/ids';
 import type { Decorator, LoadedStory, PlayContext, StoryContext } from '../story/types';
 import { type ArgsScope, ArgsContext, appliedLocal, coverOf, type LocalArgs } from './argsContext';
@@ -63,7 +64,7 @@ const withoutUndefined = (args: Args): Args =>
 
 /** Storybook's `matches` from `isExportStory`. */
 const matches = (key: string, filter: string[] | RegExp) =>
-  Array.isArray(filter) ? filter.includes(key) : key.match(filter) !== null;
+  Array.isArray(filter) ? filter.includes(key) : regexFilter(filter.source, filter.flags)(key);
 
 /** Storybook's `combineParameters`: plain objects merge deeply, anything else is replaced. */
 function combineParameters(...sources: (Record<string, unknown> | undefined)[]): Record<string, unknown> {

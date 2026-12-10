@@ -6,7 +6,7 @@ import type { CurvePosition, CurveSpan } from './along/curvePosition';
 import { pathLengthTable } from './along/pathTable';
 import { DEFAULT_FLATTEN_TOLERANCE } from './flatten';
 import type { Path, PolygonPath, RectPath } from './path';
-import { flatSubpaths } from './pathSubpaths';
+import { flatRuns } from './pathSubpaths';
 import { originOf } from './paths/pathOrigin';
 import { polylineAtCurve, type PolylinePlace } from './tessellate/atCurve';
 import { extractPolylines } from './tessellate/polyline';
@@ -37,7 +37,13 @@ export function someSegment(
     const tail = r === span.to.run ? place(span.to) : null;
     const from = head?.length ?? 0;
     const to = tail?.length ?? Infinity;
-    if (!(from < to)) continue;
+    if (!(from < to)) {
+      // Both ends can project onto one point of a coarse flattening while the curve's own ends still differ.
+      if (head && tail && before(span.from, span.to) && visit(head.x + o.x, head.y + o.y, tail.x + o.x, tail.y + o.y)) {
+        return true;
+      }
+      continue;
+    }
     const p = pl.points;
     const n = p.length / 2;
     const end = pl.closed && n >= 2 ? n : n - 1;
@@ -58,19 +64,21 @@ export function someSegment(
   return false;
 }
 
-/** {@link someSegment} untrimmed: pen order does not matter, so the walk skips the anchor bookkeeping a span needs. */
+/** Whether `a` comes before `b` within one run. */
+const before = (a: CurvePosition, b: CurvePosition): boolean =>
+  a.segment < b.segment || (a.segment === b.segment && a.t < b.t);
+
+/** {@link someSegment} untrimmed, over the cached flattening, which skips the anchor bookkeeping a span needs. */
 function someFlatEdge(path: PolygonPath, tolerance: number | undefined, visit: SegmentVisit): boolean {
-  const { closed, open } = flatSubpaths(path, tolerance ?? DEFAULT_FLATTEN_TOLERANCE);
-  const run = (sub: readonly number[], wrap: boolean): boolean => {
+  for (const { coords: sub, closed } of flatRuns(path, tolerance ?? DEFAULT_FLATTEN_TOLERANCE)) {
     const n = sub.length;
-    const last = wrap ? n : n - 2;
+    const last = closed ? n : n - 2;
     for (let i = 0; i < last; i += 2) {
       const j = (i + 2) % n;
       if (visit(sub[i], sub[i + 1], sub[j], sub[j + 1])) return true;
     }
-    return false;
-  };
-  return closed.some((sub) => run(sub, true)) || open.some((sub) => run(sub, false));
+  }
+  return false;
 }
 
 /** {@link someSegment} for a rect, in `rectToContour`'s order: from the
@@ -86,7 +94,8 @@ function someRectEdge(rect: RectPath, span: CurveSpan | undefined, visit: Segmen
     const j = (i + 1) & 3;
     const t0 = i === lo.segment ? lo.t : 0;
     const t1 = i === hi.segment ? hi.t : 1;
-    if (!(t1 > t0) && lo.segment === hi.segment) return false;
+    // A stretch of no length, such as a span that ends on a corner where the next edge starts, draws nothing.
+    if (!(t1 > t0)) continue;
     const at = (f: number): [number, number] => [lerp(cx[i], cx[j], f), lerp(cy[i], cy[j], f)];
     if (visit(...at(t0), ...at(t1))) return true;
   }

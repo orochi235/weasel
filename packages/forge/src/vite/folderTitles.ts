@@ -16,7 +16,7 @@ export interface FolderTitleRule {
  * none fits the file's name), or `null` when the rule does not cover it. A story in a component folder is
  * `<library>/<folder>`, or `<library>/<folder>/<export>` for one of the names `exportsOf(folder)` returns; `<folder>`
  * is the path under `components`, two segments when the first is a lowercase group (`inspector/SelectionPanel`).
- * Outside a `lab/` directory the file is named for its title's last segment, ignoring case, an aspect after a dot
+ * Outside a `lab/` directory, or one nested in it, the file is named for its title's last segment, ignoring case, an aspect after a dot
  * aside (`Slider.detents.stories.tsx`). A story elsewhere under `src` is titled for its directory.
  */
 export function folderTitles(rel: string, rule: FolderTitleRule, exportsOf: (folder: string) => ReadonlySet<string>): { expected: string | null; folder: string; fits: (title: string) => boolean } | null {
@@ -33,7 +33,7 @@ export function folderTitles(rel: string, rule: FolderTitleRule, exportsOf: (fol
   const segs = dirs.slice(1);
   if (segs.length === 0) return null;
   const folder = /^[a-z]/.test(segs[0]!) ? segs.slice(0, 2) : segs.slice(0, 1);
-  const lab = segs.slice(folder.length).join('/') === 'lab';
+  const lab = segs[folder.length] === 'lab';
   const base = `${rule.library}/${folder.join('/')}`;
   const named = (segment: string) => name.toLowerCase() === segment.toLowerCase();
   const exported = exportsOf(folder.join('/'));

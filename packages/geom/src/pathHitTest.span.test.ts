@@ -3,6 +3,7 @@ import { strokeHitTest } from './pathHitTest';
 import { PATH_L, PATH_M, PATH_Z } from './commands';
 import { scale } from './affine';
 import type { Path } from './path';
+import { pathFromD } from './paths/pathFromD';
 import { curveSpan, type CurveSpan } from './along/curvePosition';
 import { pathLengthTable } from './along/pathTable';
 
@@ -88,6 +89,26 @@ describe('strokeHitTest — span', () => {
       const slop = { px: 4, transform };
       expect(strokeHitTest(LINE, 25, 0, 0, { span, slop })).toBe(true);
       expect(strokeHitTest(LINE, 75, 0, 0, { span, slop })).toBe(false);
+    }
+  });
+});
+
+describe('strokeHitTest — an empty span on a rect', () => {
+  it('hits nothing when the window closes on a corner, from the end of one edge to the start of the next', () => {
+    const rect: Path = { kind: 'rect', x: 0, y: 0, width: 10, height: 10 };
+    const span = { from: { run: 0, segment: 0, t: 1 }, to: { run: 0, segment: 1, t: 0 } };
+    expect(strokeHitTest(rect, 10.5, -0.5, 1, { span })).toBe(false);
+  });
+});
+
+describe('strokeHitTest — a short span of a coarsely flattened curve', () => {
+  it('hits at both ends of the span when both project onto the end of one chord', () => {
+    // At tolerance 0.5 the quadratic flattens to one chord, and both trim points lie past its end.
+    const path = pathFromD('M0 0 Q10.4 0.1 10 0');
+    const span = { from: { run: 0, segment: 0, t: 0.97 }, to: { run: 0, segment: 0, t: 0.99 } };
+    const at = (t: number) => ({ x: 2 * (1 - t) * t * 10.4 + t * t * 10, y: 2 * (1 - t) * t * 0.1 });
+    for (const p of [at(0.97), at(0.99)]) {
+      expect(strokeHitTest(path, p.x, p.y, 0.01, { span, flattenTolerance: 0.5 })).toBe(true);
     }
   });
 });
