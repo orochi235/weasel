@@ -147,6 +147,13 @@ describe('solveConstraints', () => {
     expect(r.unsatisfied).toEqual([1]);
   });
 
+  it('reports a skipped fixed anchor the solve moved, with no reference given', () => {
+    const constraints: PathConstraint[] = [{ kind: 'fixed', anchor: 0 }, { kind: 'length', segment: [0, 1], length: 20 }];
+    const r = solveConstraints([P(0, 0), P(10, 0)], constraints, { skip: [0] });
+    expect(r.points[0].x).toBeCloseTo(-5, 4);
+    expect(r.unsatisfied).toEqual([0]);
+  });
+
   it('judges what holds at a looser tolerance the caller gives', () => {
     const r = solveConstraints([P(0, 0), P(100, 0.5)], [{ kind: 'horizontal', segment: [0, 1] }], { tolerance: 1 });
     expect(r.iterations).toBe(0);

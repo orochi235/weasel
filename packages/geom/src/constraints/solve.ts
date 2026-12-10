@@ -170,7 +170,9 @@ function judge(
   opts: SolveConstraintsOptions,
   tolerance: number,
 ): number[] {
-  const { axisAngle, axisAngles, projections, reference, float32, storedFrom } = opts;
+  const { axisAngle, axisAngles, projections, float32, storedFrom } = opts;
+  // A `fixed` anchor with no reference was kept where it is now, skipped or not.
+  const reference = points.map((p, i) => opts.reference?.[i] ?? p);
   const judging: UnsatisfiedConstraintsOptions = { axisAngle, axisAngles, projections, reference, tolerance, float32, storedFrom };
   return [...new Set([
     ...unsatisfiedConstraints(out, constraints, judging),
