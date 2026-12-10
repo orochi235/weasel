@@ -1,0 +1,138 @@
+{
+ "run": 666,
+ "area": "apps.site.demos.timeline",
+ "commit": "01b0b0084bf05418d862673c48c1581ba0b564a0",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T14:49:04.463Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "01b0b0084bf05418d862673c48c1581ba0b564a0",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/TimelineFramesDemo.tsx",
+      "packages/storage/src/fileIO.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 62eeec77fb (guided)",
+     "sha": "62eeec77fb"
+    }
+   ],
+   "commits": 14,
+   "branch": "scour666-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 22,
+    "testFiles": {
+     "failed": 1,
+     "passed": 6587,
+     "total": 6588
+    },
+    "gui": true,
+    "baseline": [
+     "scripts/ci-checks.gate.ts"
+    ],
+    "tip": "79ec59f110c23fb45a981d5ddf53f729624d2556",
+    "round": 2
+   },
+   "repairs": 0,
+   "costUsd": 0.25412802105263155,
+   "minutes": 30.774466666666665,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 666,
+   "area": "apps.site.demos.timeline"
+  },
+  {
+   "run": 667,
+   "area": "apps.site.demos.warp"
+  },
+  {
+   "run": 668,
+   "area": "apps.site.FrontPage"
+  },
+  {
+   "run": 669,
+   "area": "apps.site.icons"
+  },
+  {
+   "run": 670,
+   "area": "apps.site.Packages"
+  },
+  {
+   "run": 671,
+   "area": "apps.site.routes"
+  },
+  {
+   "run": 672,
+   "area": "apps.site.shell"
+  }
+ ],
+ "groupFiles": [
+  "apps/site/demos/TimelineFramesDemo.tsx",
+  "packages/storage/src/fileIO.ts",
+  "apps/site/demos/PerAxisZoomDemo.tsx",
+  "apps/site/demos/PerceptualColorSlidersDemo.tsx",
+  "packages/paint/src/chromaCurve.ts",
+  "apps/site/FrontPage/FrontPage.module.css",
+  "apps/site/FrontPage/Wordmark.module.css",
+  "apps/site/canvas-kit-demo.css",
+  "apps/site/canvasBackend.ts",
+  "apps/site/icons/packages.mjs",
+  "apps/site/releaseIcons.ts",
+  "apps/site/icons.gen.ts",
+  "apps/site/isoDay.ts",
+  "apps/site/WhatsNew.tsx",
+  "apps/site/Packages/reference/Reference.tsx",
+  "apps/site/Packages/reference/ReferenceView.tsx",
+  "apps/site/routes.ts",
+  "apps/site/ReleaseHistory.tsx",
+  "apps/site/Features/Features.tsx",
+  "apps/site/ReleaseSection.tsx",
+  "apps/shared/releases.ts",
+  "apps/site/SiteNav.tsx"
+ ],
+ "verifyRefused": "2026-12-10T15:19:38.843Z",
+ "relanded": "2026-12-10T15:19:51.834Z",
+ "landing": "left out: scour666-group-b1 is not in main; red: batch/2026-12-10-scour666 and its branches kept; worktree /Users/mike/src/weasel/.worktrees/batch-2026-12-10-scour666; logs in /Users/mike/.local/state/weasel-skulkr/scour/fix-666; capstone repair: unattributed: apps/theme-editor/src/ThemeEditor.reload.test.tsx, scripts/ci-checks.gate.ts; nothing to retest; main red at e793060115: 1 failures it has too (scripts/ci-checks.gate.ts)",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 1,
+   "ok": true,
+   "commits": 0,
+   "verify": {
+    "ok": true,
+    "files": 23,
+    "testFiles": {
+     "failed": 1,
+     "passed": 6587,
+     "total": 6588
+    },
+    "gui": true,
+    "baseline": [
+     "scripts/ci-checks.gate.ts"
+    ]
+   },
+   "costUsd": 0.3243052,
+   "at": "2026-12-10T15:57:22.247Z"
+  }
+ ]
+}
