@@ -77,4 +77,16 @@ describe('KitSettingsFromPrefs', () => {
     first.unmount();
     expect(document.documentElement.hasAttribute('data-wzl-kit-look-mode')).toBe(false);
   });
+
+  it('with `css`, gives back a root attribute stamped before it mounted once it unmounts', () => {
+    const root = document.documentElement;
+    root.setAttribute('data-wzl-kit-look-mode', 'dark');
+    const store = open();
+    act(() => store.set('kit.look.mode', 'light'));
+    const { unmount } = render(<KitSettingsFromPrefs store={store} at="kit" css />);
+    expect(root.getAttribute('data-wzl-kit-look-mode')).toBe('light');
+    unmount();
+    expect(root.getAttribute('data-wzl-kit-look-mode')).toBe('dark');
+    root.removeAttribute('data-wzl-kit-look-mode');
+  });
 });
