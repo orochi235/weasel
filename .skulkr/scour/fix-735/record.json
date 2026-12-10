@@ -1,0 +1,214 @@
+{
+ "run": 735,
+ "area": "replay",
+ "commit": "1e4753141e6d1dba7604923d28a312a7b83ba153",
+ "on": "main",
+ "ledgerCommit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+ "size": 13,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T22:40:59.634Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "1e4753141e6d1dba7604923d28a312a7b83ba153",
+   "defects": [
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/replay/src/replay.ts",
+      "packages/replay/src/recorder.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/replay/src/recorder.ts",
+      "packages/replay/src/replay.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/replay/src/replay.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/replay/src/recorder.ts",
+      "packages/replay/src/replay.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/replay/src/replay.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/replay/src/replay.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/replay/src/replay.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/replay/src/replay.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/replay/src/replay.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/replay/src/recordingIO.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/replay/src/recordingIO.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/channels/keyboard.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/replay/README.md"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D9",
+     "verdict": "not fixed",
+     "line": "[D9] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed dcbfe5870b (guided)",
+     "sha": "dcbfe5870b"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 4f61e25a65 (guided)",
+     "sha": "4f61e25a65"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed b41ff41d00 (guided)",
+     "sha": "b41ff41d00"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 16cd6ae7d4 (guided)",
+     "sha": "16cd6ae7d4"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 89e2781da4 (guided)",
+     "sha": "89e2781da4"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 491c396632 (guided)",
+     "sha": "491c396632"
+    },
+    {
+     "id": "D4",
+     "verdict": "not fixed",
+     "line": "[D4] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D5",
+     "verdict": "not fixed",
+     "line": "[D5] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D21",
+     "verdict": "not fixed",
+     "line": "[D21] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 55518fe2ab (guided)",
+     "sha": "55518fe2ab"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 99b792ab25 (guided)",
+     "sha": "99b792ab25"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 9f19e7f345 (guided)",
+     "sha": "9f19e7f345"
+    }
+   ],
+   "commits": 12,
+   "branch": "scour735-replay-b1",
+   "verify": {
+    "ok": true,
+    "files": 26,
+    "testFiles": {
+     "failed": 0,
+     "passed": 4122,
+     "total": 4122
+    },
+    "gui": true,
+    "tip": "496f1b5cb58988d3f1fa63c4ea25aabc61a001d2"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 31.28175,
+   "guided": true
+  }
+ ],
+ "stopped": true,
+ "relanded": "2026-12-10T23:12:17.419Z"
+}
