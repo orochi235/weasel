@@ -55,7 +55,7 @@ export function IsoTile({
   const press = onClick && ((e: KeyboardEvent) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     e.preventDefault();
-    onClick();
+    if (!e.repeat) onClick();
   });
   const button = onClick ? { role: 'button', tabIndex: 0, 'aria-label': title, onKeyDown: press, onFocus, onBlur } : {};
   return (
