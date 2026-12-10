@@ -1,0 +1,199 @@
+{
+ "run": 509,
+ "area": "labkit.trial.hooks",
+ "commit": "5e7d671368c8ed34c41c8a89316304f59fc5701e",
+ "on": "main",
+ "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+ "size": 11,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T00:26:55.521Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "5e7d671368c8ed34c41c8a89316304f59fc5701e",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/trial/useConfigWrites.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/trial/useRestoredHistory.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/trial/useTrialChromeContext.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/trial/useTrialContributions.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": true,
+     "files": [
+      "packages/labkit/src/trial/useTrialJob.ts",
+      "packages/labkit/src/job/useJob.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/trial/useTrialLayers.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/trial/TrialLayerList.tsx"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/trial/useTrialTool.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/trial/trialUndo.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/trial/trialHistory.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/trial/useOrbitView.tsx",
+      "packages/labkit/src/trial/TrialChrome.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed baf96287a2 (guided)",
+     "sha": "baf96287a2"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed b72a3f32d3 (guided)",
+     "sha": "b72a3f32d3"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 054dab4f47 (guided)",
+     "sha": "054dab4f47"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed dabad87ff8 (guided)",
+     "sha": "dabad87ff8"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed ee03e436f0 (guided)",
+     "sha": "ee03e436f0"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 7b0c001adc (guided)",
+     "sha": "7b0c001adc"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 7b0c001adc (guided)",
+     "sha": "7b0c001adc"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 99a22c5f7c (guided)",
+     "sha": "99a22c5f7c"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed 81854bab27 (guided)",
+     "sha": "81854bab27"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 3d79daa9b7 (guided)",
+     "sha": "3d79daa9b7"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 0e4079006c (guided)",
+     "sha": "0e4079006c"
+    }
+   ],
+   "commits": 16,
+   "branch": "scour507-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 40,
+    "testFiles": {
+     "failed": 0,
+     "passed": 529,
+     "total": 529
+    },
+    "gui": true,
+    "tip": "b114f59c229e943a597d1c53b54d4da537194a48"
+   },
+   "repairs": 0,
+   "costUsd": 7.78187316923077,
+   "minutes": 18.443883333333332,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 507,
+   "area": "labkit.trial.body"
+  },
+  {
+   "run": 508,
+   "area": "labkit.trial.chrome"
+  },
+  {
+   "run": 509,
+   "area": "labkit.trial.hooks"
+  }
+ ]
+}

@@ -747,5 +747,17 @@
   }
  ],
  "lines": 2377,
- "firstArea": "labkit.trial.part2"
+ "firstArea": "labkit.trial.part2",
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+   "to": "d289674cd169248ce3cc45db766ca68d64157a1b",
+   "changed": true
+  }
+ ],
+ "reviewAt": "d289674cd169248ce3cc45db766ca68d64157a1b"
 }
