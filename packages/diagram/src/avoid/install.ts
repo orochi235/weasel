@@ -63,11 +63,13 @@ export function routeDataOps(scene: AnyScene, routes: AvoidRoutes): Op[] {
 const touched = (s: SceneEditSummary): boolean =>
   s.added.size + s.removed.size + s.posed.size + s.reparented.size + s.dataChanged.size > 0;
 
-/** The offset carrying `before` to `after`, read off their bounds. */
-function offsetOf(poseDescriptor: PoseDescriptor<unknown>, before: unknown, after: unknown): Vec2 {
+/** Whether `after` moves an edge of `before`'s bounds `px` or further, or turns it: anything that moves its ports. */
+function movedFrom(poseDescriptor: PoseDescriptor<unknown>, before: unknown, after: unknown, px: number): boolean {
   const a = poseDescriptor.getBounds(before);
   const b = poseDescriptor.getBounds(after);
-  return { x: b.x - a.x, y: b.y - a.y };
+  const far = (u: number, v: number) => Math.abs(u - v) >= px;
+  if (far(a.x, b.x) || far(a.y, b.y) || far(a.x + a.width, b.x + b.width) || far(a.y + a.height, b.y + b.height)) return true;
+  return (poseDescriptor.getRotation?.(before) ?? 0) !== (poseDescriptor.getRotation?.(after) ?? 0);
 }
 
 /** `input` with each edge's waypoints where `data`, what the followers before
@@ -92,9 +94,7 @@ function avoidFollower<TPose>(scene: Scene<unknown, string, TPose>, router: Avoi
     const px = opts.pixelSize?.() ?? 1;
     for (const [id, pose] of frame) {
       const was = last.frame.get(id);
-      if (was === undefined) return false;
-      const d = offsetOf(poseDescriptor, was, pose);
-      if (Math.abs(d.x) >= px || Math.abs(d.y) >= px) return false;
+      if (was === undefined || movedFrom(poseDescriptor, was, pose, px)) return false;
     }
     return true;
   };

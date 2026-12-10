@@ -30,4 +30,21 @@ describe('the avoid follower’s first frame of a drag', () => {
     const shown = follower.preview(frame, new Map()).find((p) => p.id === 'ab')!;
     expect((shown.data as { stroke?: unknown }).stroke).toEqual({ width: 3 });
   });
+
+  it('previews again when a resize keeps the top-left corner but moves the far edges', () => {
+    const scene: AvoidScene = createScene<unknown, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }],
+      registry: withDiagramRegistry(),
+      initial: [box('a', 0, 0), box('b', 400, 0), {
+        id: 'ab', kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 0, height: 0 },
+        data: { diagram: { from: {}, to: {}, router: 'avoid', route: [] } },
+        dependsOn: ['a', 'b'], derivePath: EDGE_DERIVE_PATH,
+      }] as never,
+    });
+    const { follower } = installAvoidRouting(scene);
+    follower.begin?.();
+    const first = follower.preview(new Map([['b', { x: 400, y: 200, width: 100, height: 60 }]]), new Map());
+    const grown = follower.preview(new Map([['b', { x: 400, y: 200, width: 100, height: 400 }]]), new Map());
+    expect(grown).not.toBe(first);
+  });
 });
