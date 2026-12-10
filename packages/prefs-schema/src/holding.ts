@@ -84,7 +84,9 @@ function insideLeaf(leaf: PrefLeaf, rest: string, at: string): PrefLeavesFound {
   }
   if (leaf.kind === 'list' || leaf.kind === 'map') {
     // An entry is described by the item, as the reader reads through it; a path the item does not describe stays unseen.
-    const { item } = leaf as PrefList | PrefMap;
+    // An app-defined renderer's list or map may declare no item; then nothing describes its entries.
+    const { item } = leaf as Partial<PrefList | PrefMap>;
+    if (item === undefined) return UNSEEN;
     const [step, inner] = prefEntrySplit(leaf, rest);
     if (leaf.kind === 'map' || /^\d+$/.test(step)) {
       const found: PrefLeavesFound = inner === undefined ? [{ leaf: item }] : insideLeaf(item, inner, under(at, step));

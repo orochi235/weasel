@@ -58,4 +58,9 @@ describe('prefLeavesHolding', () => {
     const read = prefShownReader({ name: '', children: { styles } }, (path) => prefValueAt(values, path));
     expect(read('styles.0.italic')).toBe(true);
   });
+
+  it('reads a path into a list or a map that declares no item as unseen', () => {
+    const bare = { kind: 'map', name: 'M', description: '', default: {} } as PrefLeaf;
+    expect(prefLeavesHolding({ name: '', children: { settings: bare } }, 'settings.primary.enabled')).toBe(UNSEEN);
+  });
 });
