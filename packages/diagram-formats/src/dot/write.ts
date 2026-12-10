@@ -50,33 +50,21 @@ function color(out: GraphOut, key: string, value: string | undefined): string | 
   return `${key}="${hexColor(value, 'hex')}"`;
 }
 
-/** Whether DOT can write `fill`, which a CSS variable, say, it cannot. */
-const writableFill = (fill: string | undefined) => fill !== undefined && tryParseColor(fill) !== null;
-
-/** Whether the `node` default is `filled`: the theme's fill is one DOT writes, or there is none, which Graphviz fills
- *  in its own default. */
-const filledByDefault = (out: GraphOut) => {
-  const { fill } = nodeStyleIn(out);
-  return fill === undefined || writableFill(fill);
-};
-
 function nodeAttrs(out: GraphOut, node: DataNode, placed: boolean): string {
   const { shape, rounded, peripheries, missing, marked } = shapeOf(node.outline);
   if (missing) out.warnings.add('DOT has no shape for some outlines; they were written as boxes.');
   const own = changed(nodeStyleIn(out, node), nodeStyleIn(out));
   const dash = nodeStyleIn(out, node).dash;
   const dashed = dash !== undefined && dash.length > 0;
-  const byDefault = filledByDefault(out);
-  const filled = byDefault || writableFill(own.fill);
-  const styles = [rounded ? 'rounded' : null, filled ? 'filled' : null, dashed ? dashWord(out, dash) : null].filter((s) => s !== null);
-  // Written when it says more than the default's `filled`, or when the default is dashed and this one is not.
-  const ownStyle = styles.length > (byDefault ? 1 : 0) || (!dashed && dashedDefault(nodeStyleIn(out).dash));
+  const styles = [rounded ? 'rounded' : null, 'filled', dashed ? dashWord(out, dash) : null].filter((s) => s !== null);
+  // Written when it says more than `filled`, or when the default it would otherwise take is dashed and this one is not.
+  const ownStyle = styles.length > 1 || (!dashed && dashedDefault(nodeStyleIn(out).dash));
   const page = out.page.height;
   return attrList([
     `label=${quoteLabel(nodeLines(node, out.warnings, 'DOT'))}`,
     shape !== 'box' ? `shape=${shape}` : null,
     peripheries !== undefined ? `peripheries=${peripheries}` : null,
-    ownStyle ? `style="${styles.length > 0 ? styles.join(',') : 'solid'}"` : null,
+    ownStyle ? `style="${styles.join(',')}"` : null,
     marked ? `${OUTLINE_ATTR}=${dotId(node.outline as string)}` : null,
     color(out, 'fillcolor', own.fill), color(out, 'color', own.stroke), color(out, 'fontcolor', own.text),
     penwidth(own.strokeWidth),
@@ -187,7 +175,7 @@ export function writeDot(doc: DiagramDocument, opts?: WriteOptions): ExportResul
     && page.data.nodes.every((n) => finite(n.at?.x, n.at?.y, n.width, n.height));
   const node = nodeStyleIn(out);
   const nodeFill = color(out, 'fillcolor', node.fill);
-  const nodeStyles = [filledByDefault(out) ? 'filled' : null, node.dash !== undefined && node.dash.length > 0 ? dashWord(out, node.dash) : null]
+  const nodeStyles = [nodeFill !== null || node.fill === undefined ? 'filled' : null, node.dash !== undefined && node.dash.length > 0 ? dashWord(out, node.dash) : null]
     .filter((w) => w !== null);
   const edge = edgeStyleIn(out);
   const rankdir = page.direction === undefined ? null : getOwn(RANKDIR, page.direction) ?? null;
