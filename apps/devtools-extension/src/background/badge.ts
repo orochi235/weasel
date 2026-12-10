@@ -27,12 +27,18 @@ export function watchBadges(api: ExtensionApi, refresh: Refresh = (tabId, curren
     if (!latest) probes.set(tabId, (latest = createLatest()));
     return refresh(tabId, latest.take());
   };
+  const cancelPending = (tabId: number): void => {
+    for (const timer of pending.get(tabId) ?? []) clearTimeout(timer);
+    pending.delete(tabId);
+  };
   api.tabs?.onUpdated.addListener((tabId, info) => {
     if (info.status === 'loading') {
+      cancelPending(tabId);
       probes.get(tabId)?.drop();
       void clearBadge(api, tabId);
     }
     if (info.status !== 'complete') return;
+    cancelPending(tabId);
     let timers = pending.get(tabId);
     if (!timers) pending.set(tabId, (timers = new Set()));
     for (const delay of BADGE_DELAYS) {
@@ -44,8 +50,7 @@ export function watchBadges(api: ExtensionApi, refresh: Refresh = (tabId, curren
     }
   });
   api.tabs?.onRemoved?.addListener((tabId) => {
-    for (const timer of pending.get(tabId) ?? []) clearTimeout(timer);
-    pending.delete(tabId);
+    cancelPending(tabId);
     probes.get(tabId)?.drop();
     probes.delete(tabId);
   });

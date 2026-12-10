@@ -6,6 +6,7 @@ import { pref, type PrefGroup } from '@weasel-js/prefs';
 import { backgroundOf, setBackground } from './docBackground';
 import { DEFAULT_BG_COLOR, DEFAULT_FILENAME } from './docPersistence';
 import { exportPagesFile, exportSelectionFile } from './exportPage';
+import { svgOpenOrder } from './svgOpenOrder';
 import { importSvgFile, openSvgFile, type OpenSvgTarget } from './openSvg';
 import { PAPER_SIZES, type PaperSizeKey } from './paperSizes';
 import { saveSvgFile } from './saveSvg';
@@ -62,6 +63,7 @@ export function useFileCommands(target: FileCommandsTarget): void {
     const { page } = target;
     const paper = isPaperKey(size, PAPER_SIZES) ? paperSize(size)
       : page ? { width: page.width, height: page.height } : paperSize(target.paperSize ?? DEFAULT_PAPER);
+    svgOpenOrder(scene).drop();
     target.leaveMode();
     // The batch is what names the entry and captures the prior selection.
     scene.batch('New document', () => {

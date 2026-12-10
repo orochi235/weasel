@@ -2,7 +2,7 @@ import { useToolOptionParams } from '@weasel-js/routing/react';
 import { setToolOption, toolSetHas, type Tool, type ToolOptionsSpec, type ToolOptionValues, type ToolsApi } from '@weasel-js/core';
 import {
   SEQUENCE_FRAGMENT_OPTIONS, SEQUENCE_MARK_OPTIONS, SEQUENCE_MESSAGE_OPTIONS, SEQUENCE_PARTICIPANT_OPTIONS, SEQUENCE_TOOLS,
-  findStep, sequenceRootOf, sequenceSelectionOf, setFragmentType, setMessageArrow, setParticipantOutline,
+  findStep, SEQ_MULTI_SECTION, sequenceRootOf, sequenceSelectionOf, setFragmentType, setMessageArrow, setParticipantOutline,
   type SeqArrowName, type SeqFragment, type SeqMark, type SeqParticipantKind,
 } from '@weasel-js/diagram';
 import type { PrefEnumOption } from '@weasel-js/prefs';
@@ -99,6 +99,10 @@ export function SequencePanel({ tools, scene, selected, values }: {
         label="Fragment" orientation="row" width="fit" options={choicesOf<SeqFragment['type']>(FRAGMENT)}
         {...shown(sel?.fragments, fragment, fragType)}
         onSelectionChange={(type) => {
+          if (!SEQ_MULTI_SECTION.has(type) && sel?.fragments.some((id) => {
+            const step = findStep(sel.data.steps, id);
+            return step?.kind === 'fragment' && step.sections.length > 1;
+          })) return;
           setFragment(type);
           apply((d) => foldEach(d, sel!.fragments, (e, id) => setFragmentType(e, id, type)), 'Change fragment type');
         }}

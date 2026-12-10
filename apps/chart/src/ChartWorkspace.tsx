@@ -166,7 +166,7 @@ export function ChartWorkspace({ chart }: { chart: ChartDoc }): ReactElement {
               </SceneCanvas>
             )}
           </div>
-          <ChartPageStrip scene={scene} pages={pages} theme={theme} />
+          <ChartPageStrip key={replaced} scene={scene} pages={pages} theme={theme} />
         </div>
         <Sidebar side="right" className="wc-sidebar wc-format" aria-label="Format">
           <PlotDataSection scene={scene} selected={selection.current} />

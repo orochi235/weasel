@@ -48,6 +48,8 @@ export function SequenceEdits({ scene, sel }: { scene: ChartScene; sel: Sequence
   const fragments = sel.fragments.map((id) => findStep(data.steps, id)).filter((f) => f?.kind === 'fragment');
   const uncreated = foldEach(data, sel.participants, (d, id) => removeMarksOf(d, 'create', id));
   const boxed = (data.boxes ?? []).filter((b) => sel.boxes.includes(b.id) || b.members.some((m) => sel.participants.includes(m)));
+  const alreadyBoxed = boxed.some((box) => box.members.length === sel.participants.length
+    && box.members.every((id) => sel.participants.includes(id)));
   const messages = sel.messages.map((id) => findStep(data.steps, id)).filter((m) => m?.kind === 'message');
   const activation = (key: 'activate' | 'deactivate', end: End) => commit(
     foldEach(data, sel.messages, (d, id) => setMessageActivation(d, id, { [key]: end === 'none' ? undefined : end })),
@@ -86,7 +88,7 @@ export function SequenceEdits({ scene, sel }: { scene: ChartScene; sel: Sequence
           </Button>
         </>
       )}
-      {sel.participants.length > 0 && (
+      {sel.participants.length > 0 && !alreadyBoxed && (
         <Button onClick={() => commit(addBox(data, { id: freshSeqId(data, 'b'), members: sel.participants }), 'Box participants')}>
           Box participants
         </Button>
