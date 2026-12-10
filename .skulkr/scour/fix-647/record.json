@@ -1,0 +1,155 @@
+{
+ "run": 647,
+ "area": "apps.site.demos_1",
+ "commit": "7679f7352df27d24c16415943ad347501e8825df",
+ "on": "main",
+ "ledgerCommit": "f5f565054f8b9c8ec08e602d602b433cd64b3f56",
+ "size": 5,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T14:23:28.807Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "7679f7352df27d24c16415943ad347501e8825df",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/AnnotationCaptureDemo.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/AnnotationCaptureDemo.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/AnimationDemo.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/AudioDemo.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/CanvasViewDemo.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 97e5189b5e (guided)",
+     "sha": "97e5189b5e"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 97e5189b5e (guided)",
+     "sha": "97e5189b5e"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 2a178f6e24 (guided)",
+     "sha": "2a178f6e24"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 91a50ab268 (guided)",
+     "sha": "91a50ab268"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 7127f120ef (guided)",
+     "sha": "7127f120ef"
+    }
+   ],
+   "commits": 20,
+   "branch": "scour647-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 32,
+    "testFiles": {
+     "failed": 1,
+     "passed": 3597,
+     "total": 3598
+    },
+    "gui": true,
+    "baseline": [
+     "scripts/ci-checks.gate.ts"
+    ],
+    "tip": "aeb643d188705747a03dfca66624bbd77a51a262"
+   },
+   "repairs": 0,
+   "costUsd": 2.1876312500000012,
+   "minutes": 15.25145,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 647,
+   "area": "apps.site.demos_1"
+  },
+  {
+   "run": 648,
+   "area": "apps.site.demos_10"
+  },
+  {
+   "run": 649,
+   "area": "apps.site.demos_12"
+  },
+  {
+   "run": 650,
+   "area": "apps.site.demos_13"
+  },
+  {
+   "run": 651,
+   "area": "apps.site.demos_17"
+  },
+  {
+   "run": 652,
+   "area": "apps.site.demos_18"
+  }
+ ],
+ "groupFiles": [
+  "apps/site/demos/AnnotationCaptureDemo.tsx",
+  "apps/site/demos/AnimationDemo.tsx",
+  "apps/site/demos/AudioDemo.tsx",
+  "apps/site/demos/CanvasViewDemo.tsx",
+  "apps/site/demos/RotatedResizeMathDemo.tsx",
+  "apps/site/demos/ScoreDemo.tsx",
+  "apps/site/demos/SharedBrushSizeDemo.tsx",
+  "apps/site/demos/SkinDemo.tsx",
+  "packages/core/src/animation/rig/useRig.ts",
+  "apps/site/demos/VertexColorAnimationDemo.tsx",
+  "apps/site/demos/ToolReflectionDemo.tsx",
+  "apps/site/demos/TrialClockDemo.tsx",
+  "apps/site/demos/TweenLabDemo.tsx",
+  "apps/site/demos/pathEffectLab.tsx",
+  "apps/site/demos/curveLab/presets.ts",
+  "apps/site/demos/curveLab/RepresentationPanel.tsx",
+  "apps/site/demos/curveLab/ReadoutHud.tsx",
+  "apps/site/demos/animation/FlickSnapPanel.tsx",
+  "apps/site/demos/ditherDemoExport.ts"
+ ]
+}

@@ -1,0 +1,240 @@
+{
+ "area": "apps.site.demos_1",
+ "commit": "f5f565054f8b9c8ec08e602d602b433cd64b3f56",
+ "files": [
+  "apps/site/demos/AddExtremesLabDemo.tsx",
+  "apps/site/demos/AlignDemo.tsx",
+  "apps/site/demos/AlignmentGuidesDemo.tsx",
+  "apps/site/demos/AnchorFieldsLabDemo.tsx",
+  "apps/site/demos/AnchorSelectLabDemo.tsx",
+  "apps/site/demos/AnimationDemo.module.css",
+  "apps/site/demos/AnimationDemo.tsx",
+  "apps/site/demos/AnimatorDemo.module.css",
+  "apps/site/demos/AnimatorDemo.tsx",
+  "apps/site/demos/AnnotationCaptureDemo.tsx",
+  "apps/site/demos/AudioDemo.tsx",
+  "apps/site/demos/AutoControlsDemo.tsx",
+  "apps/site/demos/BendAlongLabDemo.tsx",
+  "apps/site/demos/BidiDemo.module.css",
+  "apps/site/demos/BidiDemo.tsx",
+  "apps/site/demos/BooleanOpsDemo.tsx",
+  "apps/site/demos/BridgeLabDemo.tsx",
+  "apps/site/demos/CanvasViewDemo.module.css",
+  "apps/site/demos/CanvasViewDemo.tsx",
+  "apps/site/demos/ClipDemo.module.css",
+  "apps/site/demos/ClipDemo.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.4582850000000003,
+   "minutes": 2.6338666666666666,
+   "at": "2026-11-30T03:52:23.045Z",
+   "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.48575159999999995,
+   "minutes": 1.8596,
+   "at": "2026-11-30T03:54:14.852Z",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.584191,
+   "minutes": 2.3236666666666665,
+   "at": "2026-11-30T03:56:34.637Z",
+   "findings": 0
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 1.008991,
+   "minutes": 2.3943499999999998,
+   "at": "2026-11-30T03:58:58.703Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.6726521999999999,
+   "minutes": 1.5434833333333333,
+   "at": "2026-11-30T04:00:31.596Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2183318,
+   "minutes": 0.12063333333333333,
+   "at": "2026-12-04T04:29:43.775Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.135569,
+   "minutes": 0.1319,
+   "at": "2026-12-05T00:02:59.100Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "4be5d81b83a65064c415547a4b0bf3416d9990a8",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.141159,
+   "minutes": 0.21456666666666666,
+   "at": "2026-12-05T00:31:58.448Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Ending the breathing pulse resets the card's effect but never repaints, so the card can stay drawn mid-pulse",
+   "where": "apps/site/demos/AnimationDemo.tsx:139 (AnimationCards, breathing effect cleanup)",
+   "severity": "low",
+   "scenario": "select one card, let it pulse, then click empty canvas (or Shift-click a second card). The cleanup cancels the loop and writes `scale = 1, alpha = 1` into the effects map, but the scene layer repaints only on the animator's ticks (`redrawOn`) or a scene change. With nothing else animating, no tick follows the cancel, so the card keeps the last frame's scale (up to 1.06×) and alpha (as low as 0.85) until some unrelated repaint. It should snap back to rest at once.",
+   "fix": [
+    "apps/site/demos/AnimationDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "effect mutation outside the repaint signal",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "`enable audio` drops a rejected unlock as an unhandled promise rejection",
+   "where": "apps/site/demos/AudioDemo.tsx:172 (AudioDemo, enable)",
+   "severity": "low",
+   "scenario": "`kit.engine.unlock()` rejects (for example, the browser refuses to resume the context) → `void ….then(...)` has no rejection handler, so the page logs an unhandled rejection and the readout never updates. It should catch the rejection and still refresh `engine.state()`.",
+   "size": "line",
+   "cause": "missing catch on fire-and-forget promise",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    7
+   ],
+   "sources": {
+    "claude": [
+     2
+    ],
+    "codex": [
+     7
+    ]
+   },
+   "fix": [
+    "apps/site/demos/AudioDemo.tsx"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "Two mounted AnnotationCaptureDemos share one module-scope paneRef, so one captures the other's pane and unmounting one blanks the other's base",
+   "where": "apps/site/demos/AnnotationCaptureDemo.tsx:18 (paneRef)",
+   "severity": "low",
+   "scenario": "the module keeps a mount count (`mounts`) because more than one demo can be mounted at a time, but `paneRef` is a single `createRef` that every instance's `<div ref={paneRef}>` writes. With two instances mounted, `targets()` and `base()` in both read whichever div attached last, so capturing from the first lab exports the second lab's quadrants, at the second lab's hue. When either instance unmounts, React sets `paneRef.current = null`. The survivor's `base()` then returns `markup: ''` and its export comes out marks-only on a transparent background. Each mounted lab should capture its own pane.",
+   "fix": [
+    "apps/site/demos/AnnotationCaptureDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "per-instance ref held at module scope",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    8
+   ],
+   "sources": {
+    "claude": [
+     4,
+     5
+    ],
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Shrinking the stage below the PiP view's fixed 240x160 viewport pushes the view off the canvas (negative top, nested zoom view at x=162 on a 120px-wide stage)",
+   "where": "apps/site/demos/CanvasViewDemo.tsx:114",
+   "severity": "low",
+   "scenario": "Shrink the stage to 120 CSS px: below 168 px tall the bottom-anchored view gets a negative top; at 120 px wide the nested zoom viewport starts at canvas x=162, entirely off the stage",
+   "size": "line",
+   "cause": "fixed PiP viewport size not clamped to stage size",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The latest capture result is held at module scope, so a capture in one AnnotationCaptureDemo instance shows up in every other instance's capture panel",
+   "where": "apps/site/demos/AnnotationCaptureDemo.tsx:17 (module-level latest capture, read at :57)",
+   "severity": "",
+   "scenario": "Two instances mount; a capture in one shows in the other's preview and uses the other's pane; removing one clears the ref for the survivor",
+   "fix": [
+    "apps/site/demos/AnnotationCaptureDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "per-instance state held at module scope",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "apps.site.demos.part1",
+ "lines": 2191,
+ "firstArea": "apps.site.demos.part1_1"
+}
