@@ -73,6 +73,14 @@ const mod = {
     render: () => null,
     play: async () => boom(),
   }),
+  Stateful: story({
+    config: f.schema({ step: f.number(2) }),
+    initialState: ({ step }) => ({ n: step }),
+    render: ({ state }) => createElement('p', null, String(state.n)),
+    play: async ({ canvasElement }) => {
+      if (canvasElement.textContent !== '2') throw new Error(`the story rendered "${canvasElement.textContent}"`);
+    },
+  }),
 };
 
 afterEach(() => {
@@ -160,6 +168,10 @@ describe('runStory', () => {
     expect((error as Error).message).toBe('play fault: button missing');
     expect((error as Error).stack).toContain('boom');
     expect(document.body.children).toHaveLength(0);
+  });
+
+  it("renders a story with its initial state from the first render, as the workshop's trial does", async () => {
+    await expect(runStory(mod, 'Stateful', FILE, AUTO_TITLE)).resolves.toBeUndefined();
   });
 
   it('renders and plays the story under the globals it is given', async () => {

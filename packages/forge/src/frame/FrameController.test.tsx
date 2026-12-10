@@ -75,7 +75,12 @@ function start(loaded: LoadedStory, setup?: FrameSetup) {
   shell.on((msg) => received.push(msg));
   const container = document.createElement('div');
   document.body.append(container);
-  const stop = startFrame({ story: loaded, channel: frame, container, ...(setup ? { setup } : {}) });
+  const stopFrame = startFrame({ story: loaded, channel: frame, container, ...(setup ? { setup } : {}) });
+  let stopped = false;
+  const stop = () => {
+    if (!stopped) stopFrame();
+    stopped = true;
+  };
   cleanups.push(() => {
     barriers.delete(barrier);
     stop();
@@ -85,7 +90,7 @@ function start(loaded: LoadedStory, setup?: FrameSetup) {
   });
   const of = <T extends FromFrame['type']>(type: T) =>
     received.filter((m): m is Extract<FromFrame, { type: T }> => m.type === type);
-  return { shell, received, of };
+  return { shell, received, of, stop };
 }
 
 const init = { type: 'init', config: { label: 'clicks', gated: 1 }, state: null, globals: {} } as const;
@@ -132,6 +137,27 @@ describe('startFrame', () => {
     expect(of('rendered')).toHaveLength(1);
   });
 
+  it('says nothing once stopped while its first render waits on fonts', async () => {
+    let fontsReady: () => void = () => {};
+    const ready = new Promise<void>((resolve) => {
+      fontsReady = resolve;
+    });
+    Object.defineProperty(document, 'fonts', { value: { ready }, configurable: true });
+    try {
+      const { shell, of, stop } = start(counter);
+      shell.send(init);
+      await flush();
+      act(() => stop());
+      fontsReady();
+      await ready;
+      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      await flush();
+      expect(of('rendered')).toEqual([]);
+    } finally {
+      delete (document as { fonts?: unknown }).fonts;
+    }
+  });
+
   it('renders on init and seeds state when the trial has none', async () => {
     const { shell, of } = start(counter);
     shell.send(init);
@@ -170,6 +196,28 @@ describe('startFrame', () => {
     for (const listener of listeners) listener();
     await flush();
     expect(of('answers').at(-1)?.answers.hidden).toEqual(['label']);
+  });
+
+  it('answers again under the same config after a show-if predicate threw once', async () => {
+    let throws = true;
+    const flaky: LoadedStory = {
+      ...counter,
+      config: f.schema({
+        label: f.string('clicks').showIf(() => {
+          if (!throws) return true;
+          throws = false;
+          throw new Error('not ready');
+        }),
+      }),
+    };
+    const { shell, of } = start(flaky);
+    shell.send(init);
+    await flush();
+    expect(of('fault')).toEqual([expect.objectContaining({ message: 'not ready' })]);
+    expect(of('answers')).toEqual([]);
+    shell.send({ type: 'state', state: { n: 1 } });
+    await flush();
+    expect(of('answers').at(-1)?.answers.configKey).toBe(stableStringify(init.config));
   });
 
   it('answers hidden paths from the story schema', async () => {

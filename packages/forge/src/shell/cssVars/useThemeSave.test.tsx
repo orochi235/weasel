@@ -117,4 +117,26 @@ describe('useThemeSave', () => {
     await save();
     expect(puts[0]?.pins?.['gray-50']).toEqual(weasel.pins?.['gray-50']);
   });
+
+  it('keeps an edit made while the save was out as one step back to the saved state', async () => {
+    let now: VarsState = { overrides: { '--wzl-gray-50': '#123456' }, scales: {} };
+    const history = {
+      ...fakeHistory({}),
+      current: () => now,
+      reset: vi.fn((next: VarsState) => {
+        now = next;
+      }),
+    };
+    const { api } = store(() => {
+      now = { overrides: { ...now.overrides, '--wzl-gray-100': '#abcdef' }, scales: {} };
+      return saved();
+    });
+    const { save } = mount(api, { '--wzl-gray-50': '#123456' }, history);
+    await save();
+    expect(history.reset).toHaveBeenCalledWith(
+      { overrides: { '--wzl-gray-100': '#abcdef' }, scales: {} },
+      { overrides: {}, scales: {} },
+    );
+    expect(now).toEqual({ overrides: { '--wzl-gray-100': '#abcdef' }, scales: {} });
+  });
 });

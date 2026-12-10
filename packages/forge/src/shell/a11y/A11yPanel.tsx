@@ -39,7 +39,9 @@ function Finding({ finding, point }: { finding: A11yFinding; point: Point }) {
           const reason = plainReason(node.reason);
           return (
             <li key={compositeKey([finding.id, ...node.target])} {...pointAt(point, [node])}>
-              <code>{node.target.join(' ')}</code>
+              <button type="button" className="fg-a11y__target" aria-label={`Highlight ${node.target.join(' ')}`}>
+                <code>{node.target.join(' ')}</code>
+              </button>
               {reason ? <p className="fg-a11y__reason">{reason}</p> : null}
             </li>
           );

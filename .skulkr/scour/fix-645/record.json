@@ -1,0 +1,84 @@
+{
+ "run": 645,
+ "area": "forge.shell.frames",
+ "commit": "df79b28261df9a50e41d5a95a7808cdfd993a506",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T05:05:28.546Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "df79b28261df9a50e41d5a95a7808cdfd993a506",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/frameLink.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 706b48ab43 (guided)",
+     "sha": "706b48ab43"
+    }
+   ],
+   "commits": 19,
+   "branch": "scour640-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 42,
+    "testFiles": {
+     "failed": 0,
+     "passed": 316,
+     "total": 316
+    },
+    "gui": true,
+    "tip": "2ef23cc05ec893795e20c1ecdbb280b8ee16d035"
+   },
+   "repairs": 0,
+   "costUsd": 0.045754899999999994,
+   "minutes": 560.4138166666667,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 640,
+   "area": "forge"
+  },
+  {
+   "run": 641,
+   "area": "forge.frame.host"
+  },
+  {
+   "run": 642,
+   "area": "forge.frame.indexPage"
+  },
+  {
+   "run": 643,
+   "area": "forge.shell.a11y"
+  },
+  {
+   "run": 644,
+   "area": "forge.shell.cssVars"
+  },
+  {
+   "run": 645,
+   "area": "forge.shell.frames"
+  },
+  {
+   "run": 646,
+   "area": "forge.shell.loupe.capture"
+  }
+ ],
+ "verifyRefused": "2026-12-10T05:26:42.876Z"
+}

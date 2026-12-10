@@ -42,7 +42,7 @@ export function useVarsEdits(send: ((msg: ToFrame) => void) | null): VarsEdits {
   const history: VarsHistory = {
     ...opened,
     commit: (next, key) => opened.commit(live(next), key),
-    reset: (next) => opened.reset(live(next)),
+    reset: (next, back) => opened.reset(live(next), back === undefined ? undefined : live(back)),
   };
   const written = (name: string, value: string | null): VarsState => {
     const now = history.current();

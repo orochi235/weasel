@@ -3,6 +3,7 @@ import { type RefObject, useEffect, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import type { FrameSetup } from '../frame/FrameController';
 import type { StoryGlobals } from '../protocol/messages';
+import { storyConfig } from '../shell/globals';
 import { StoryGlobalsContext } from '../shell/StoryGlobalsContext';
 import { StoryTrial } from '../shell/StoryTrial';
 import { loadStories } from '../story/load';
@@ -34,7 +35,8 @@ interface TestTrialProps {
 /** The trial a story test runs in: its config and state, held the way a lab trial holds them. */
 function TestTrial({ story, setup, hostRef, onConfig, onRendered, onError }: TestTrialProps) {
   const [config, setConfigState] = useState<unknown>(() => story.config.defaults());
-  const [state, setState] = useState<unknown>(null);
+  // Seeded before the first render, as the workshop's trial is, so the story never renders with `null` state.
+  const [state, setState] = useState<unknown>(() => story.initialState?.(storyConfig(config)) ?? null);
   useEffect(() => onConfig(config), [config, onConfig]);
   const ctx = {
     config,
@@ -89,9 +91,11 @@ export async function runStory(
   container.style.height = story.viewport ? `${story.viewport.height}px` : '100vh';
   document.body.append(container);
   let root: Root | undefined;
+  let stopped = false;
   /** Returns what unmounting threw, having released everything else regardless. */
   const cleanup = (): { error: unknown } | null => {
     if (leftover === cleanup) leftover = null;
+    stopped = true;
     let thrown: { error: unknown } | null = null;
     try {
       root?.unmount();
@@ -125,6 +129,8 @@ export async function runStory(
   try {
     try {
       await setup.prepare?.(story);
+      // The next run stopped this one while it prepared: it has timed out, and its container is gone.
+      if (stopped) return;
       root = createRoot(container, { onUncaughtError: fail });
       root.render(
         <StoryGlobalsContext.Provider value={globals}>

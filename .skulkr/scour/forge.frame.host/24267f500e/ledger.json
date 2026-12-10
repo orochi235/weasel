@@ -1,0 +1,121 @@
+{
+ "area": "forge.frame.host",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/forge/src/frame/FrameController.tsx",
+  "packages/forge/src/frame/StoryHost.tsx",
+  "packages/forge/src/frame/a11y.ts",
+  "packages/forge/src/frame/a11yContrast.ts",
+  "packages/forge/src/frame/a11yHighlight.ts",
+  "packages/forge/src/frame/capture/CaptureView.tsx",
+  "packages/forge/src/frame/capture/capture.css",
+  "packages/forge/src/frame/capture/mountCapture.tsx",
+  "packages/forge/src/frame/cssVarUse.ts",
+  "packages/forge/src/frame/cssVars.ts",
+  "packages/forge/src/frame/cssVarsWatch.ts",
+  "packages/forge/src/frame/documentScroll.ts",
+  "packages/forge/src/frame/fault.ts",
+  "packages/forge/src/frame/frame.css",
+  "packages/forge/src/frame/frameDecorators.tsx",
+  "packages/forge/src/frame/frameServices.ts",
+  "packages/forge/src/frame/globalsTarget.ts",
+  "packages/forge/src/frame/index.ts",
+  "packages/forge/src/frame/index/Description.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.143064,
+   "minutes": 0.25105,
+   "at": "2026-12-05T03:07:36.968Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "CSS var usage scan never visits nested rules, so var() references in nested declarations targeting story descendants are omitted from the used-variable filter",
+   "where": "packages/forge/src/frame/cssVarUse.ts:62",
+   "severity": "low",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.frame",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D3",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Overlapping capture requests replace the shared React root before the earlier view paints, leaving the earlier render promise never settled",
+   "where": "packages/forge/src/frame/capture/mountCapture.tsx:106",
+   "severity": "medium",
+   "scenario": "A second render request replaces the first keyed view before its paint callback fires; the first caller's promise stays pending forever",
+   "fix": [
+    "packages/forge/src/frame/capture/mountCapture.tsx"
+   ],
+   "size": "function",
+   "cause": "superseded requests never settled",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "CSS variable report stays stale after a viewport-only resize that changes custom property values through media queries",
+   "where": "packages/forge/src/frame/cssVarsWatch.ts:43",
+   "severity": "low",
+   "scenario": "Viewport resize crosses a media query breakpoint changing a custom property; no mutation or commit fires, so the report shows the pre-resize value until an unrelated mutation",
+   "fix": [
+    "packages/forge/src/frame/cssVarsWatch.ts"
+   ],
+   "size": "function",
+   "cause": "rescan not triggered by viewport changes",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "forge.frame",
+ "carried": {
+  "area": "forge.frame",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1693834,
+    "minutes": 0.1727,
+    "at": "2026-11-25T21:18:01.855Z",
+    "findings": 3
+   }
+  ]
+ },
+ "lines": 1419,
+ "firstArea": "forge.frame_1"
+}

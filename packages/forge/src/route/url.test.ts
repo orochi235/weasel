@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { argsToSchema } from '../csf/argsToSchema';
 import {
   decodeKnob,
+  encodeKnob,
   formatRoute,
   knobParams,
   knobPaths,
@@ -184,6 +185,21 @@ describe('knobsToParams', () => {
     expect(knobsToParams(schema, {})).toEqual({});
   });
 
+  it('writes a JSON knob set to null, which reads back null rather than the default', () => {
+    const json = f.schema({ flag: f.custom('json', true as unknown) });
+    const params = knobsToParams(json, { flag: null });
+    expect(params).toEqual({ flag: 'null' });
+    expect(paramsToKnobs(json, params)).toEqual({ flag: null });
+  });
+
+  it('leaves out a structured knob JSON cannot write, rather than throwing', () => {
+    const json = f.schema({ tree: f.custom('json', {} as unknown), size: f.number(1) });
+    const tree: Record<string, unknown> = {};
+    tree.self = tree;
+    expect(knobsToParams(json, { tree, size: 2 })).toEqual({ size: '2' });
+    expect(encodeKnob({ n: 1n })).toBeUndefined();
+  });
+
   it('leaves out forge’s own $globals pins', () => {
     const withGlobals = f.schema({ size: f.number(1), $globals: f.group({ mode: f.string('lab') }) });
     expect(knobsToParams(withGlobals, { size: 1, $globals: { mode: 'dark' } })).toEqual({});
@@ -288,7 +304,7 @@ describe('sameKnob', () => {
     expect(sameKnob([1, undefined], [1])).toBe(false);
     expect(sameKnob([undefined], [])).toBe(false);
     expect(sameKnob([1, undefined], [1, undefined])).toBe(true);
-    expect(sameKnob([, 1], [5, 1])).toBe(false);
+    expect(sameKnob(Object.assign(new Array<number>(2), { 1: 1 }), [5, 1])).toBe(false);
     expect(sameKnob({ a: 1, b: undefined }, { a: 1 })).toBe(true);
   });
 
