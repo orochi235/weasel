@@ -5686,3 +5686,6 @@ Calls the lanes made without a ruling:
 - 2026-12-10 (the fixer's call): a d3 transition's `.remove()` the scene refuses (the node's layer locked by the
   time the transition ends on it) leaves the node in place and logs an error, and the transition ends as it would
   have; nothing retries the delete after unlocking (d3 D14).
+- 2026-12-10 (the fixer's call): prefs-schema's entry exports its recursive helper types, as `PrefPathKey`,
+  `PrefPathJoined`, `PrefKeyNamed`, `PrefFlatFieldsOf`, `PrefNestedFields`, `PrefDottedHead`, `PrefHeldValueOf`, and
+  `PrefUnsetValueOf`, so its public declarations name nothing unexported; a `minor` changeset (80fcc869df).
