@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { createPart } from '@weasel-js/registry';
+import { createEmitter, createPart } from '@weasel-js/registry';
 
 /** Something that calls `fn` on each change it makes, until the returned function stops it. */
 export interface Notifier {
@@ -11,18 +11,12 @@ export interface Notifier {
  * subscription on the source moves the count before telling React, whatever order the source calls its listeners in.
  */
 const notifiedOf = createPart((source: Notifier): { n: number; subscribe: (fn: () => void) => () => void } => {
-  const listeners = new Set<() => void>();
-  const c = {
-    n: 0,
-    subscribe: (fn: () => void): (() => void) => {
-      listeners.add(fn);
-      return () => { listeners.delete(fn); };
-    },
-  };
+  const react = createEmitter();
+  const c = { n: 0, subscribe: react.subscribe };
   // Held for the source's life, so a change between a render and its effect is counted too.
   source.subscribe(() => {
     c.n++;
-    for (const fn of [...listeners]) fn();
+    react.emit();
   });
   return c;
 });
