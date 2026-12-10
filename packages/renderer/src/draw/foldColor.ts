@@ -1,3 +1,4 @@
+import { clamp01 } from '@weasel-js/geom';
 import { applyColorMatrix } from '../state/colorMatrix';
 import { IDENTITY_COLOR_MATRIX } from '../state/GroupState';
 import type { DrawContext } from './drawContext';
@@ -31,7 +32,8 @@ export function foldsColor(ctx: DrawContext): boolean {
  * `a = mapped.a * u_alpha`, and for a vertex whose texel is white or a
  * distance field `src` is the vertex color alone. So the same arithmetic done
  * here gives the same fragment under an identity matrix, and the group's
- * matrix and alpha need not reach the shader. With folding off and a real
+ * matrix and alpha need not reach the shader: an identity matrix still clamps,
+ * so authored alpha past 1 is clamped before group alpha. With folding off and a real
  * matrix live the shader does it, and the color goes in as authored.
  */
 export function foldColor(
@@ -39,7 +41,7 @@ export function foldColor(
 ): [number, number, number, number] {
   const cm = ctx.state.colorMatrix;
   const alpha = ctx.state.alpha;
-  if (isIdentityColorMatrix(cm)) return [r, g, b, a * alpha];
+  if (isIdentityColorMatrix(cm)) return [clamp01(r), clamp01(g), clamp01(b), clamp01(a) * alpha];
   if (!colorFolding.enabled) return [r, g, b, a];
   const out = applyColorMatrix(cm, r, g, b, a);
   out[3] *= alpha;
@@ -52,7 +54,7 @@ export function foldColorInto(
   ctx: DrawContext, r: number, g: number, b: number, a: number, out: [number, number, number, number],
 ): readonly [number, number, number, number] {
   if (!isIdentityColorMatrix(ctx.state.colorMatrix)) return foldColor(ctx, r, g, b, a);
-  out[0] = r; out[1] = g; out[2] = b; out[3] = a * ctx.state.alpha;
+  out[0] = clamp01(r); out[1] = clamp01(g); out[2] = clamp01(b); out[3] = clamp01(a) * ctx.state.alpha;
   return out;
 }
 
