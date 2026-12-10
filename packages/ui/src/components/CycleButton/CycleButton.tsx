@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, type ReactElement, type ReactNode, type Ref } from 'react';
 import type { ColorModePreference } from '@weasel-js/theme';
-import { Button, type ButtonBase, type ButtonVariant } from '../Button/Button';
+import { Button, ValueButton, type ButtonBase, type ButtonVariant } from '../Button/Button';
 import { composeHandler } from '../../nativeProps';
 import { useControlSize, type ControlSize } from '../ControlSize';
 import { COLOR_MODES } from '../ColorModeControl/colorModes';
@@ -64,18 +64,19 @@ function CycleButtonInner<T extends string = string>(
   const name = `${ariaLabel}${current ? `: ${current.label}` : ''} — click for ${next.label}`;
 
   return (
-    <Button
+    <ValueButton
       {...rest}
       ref={ref}
       variant={variant}
       size={resolved}
       iconOnly
+      holdsValue
       aria-label={name}
       tooltip={name}
       onClick={composeHandler(onClick, (event) => onChange((event.shiftKey ? previous : next).value))}
     >
       {current?.icon}
-    </Button>
+    </ValueButton>
   );
 }
 

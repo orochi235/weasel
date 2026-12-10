@@ -3,6 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { screen, fireEvent } from '@testing-library/react';
 import type { ColorModePreference } from '@weasel-js/theme';
 import { renderWithIcons } from '../../testing/withIcons';
+import { ReadOnly } from '../Disabled';
 import { CycleButton, COLOR_MODE_OPTIONS, type CycleButtonOption } from './CycleButton';
 
 function Mode({ value, onChange }: { value: ColorModePreference; onChange: (next: ColorModePreference) => void }) {
@@ -130,5 +131,14 @@ describe('CycleButton', () => {
     expect(screen.getByRole('button', { name: 'Theme — click for Auto' })).toBeTruthy();
     expect(warn).not.toHaveBeenCalled();
     warn.mockRestore();
+  });
+
+  it('keeps its value in a read-only scope, as a toggle does', () => {
+    const onChange = vi.fn();
+    renderWithIcons(<ReadOnly reason="Shared"><Mode value="auto" onChange={onChange} /></ReadOnly>);
+    const button = screen.getByRole('button', { name: /^Theme: Auto/ });
+    fireEvent.click(button);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(button).toHaveAttribute('data-readonly');
   });
 });
