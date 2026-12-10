@@ -57,7 +57,7 @@ function duck(): Path {
   return joinPaths([body, ...[headLocal, beakLocal, eyeLocal].map((p) => asPolygonPath(composePath(body, p)))]);
 }
 
-function hamburglar(): Path {
+function pilferer(): Path {
   // Disjoint subpaths under one pose: hat + cape, no touching.
   const b = new PathBuilder();
   // Hat brim + crown.
@@ -120,7 +120,7 @@ function octopus(): Path {
 const INITIAL: Shape[] = [
   { id: 'ghost',      pose: translatePath(ghost(),      40,  40), fill: '#e8e8f0', stroke: '#1a130d' },
   { id: 'duck',       pose: translatePath(duck(),      330,  60), fill: '#f5c542', stroke: '#7a5b10' },
-  { id: 'hamburglar', pose: translatePath(hamburglar(),540,  60), fill: '#2a2a32', stroke: '#000' },
+  { id: 'pilferer',   pose: translatePath(pilferer(),  540,  60), fill: '#2a2a32', stroke: '#000' },
   { id: 'goose',      pose: translatePath(goose(),     620, 200), fill: '#fafafa', stroke: '#1a130d' },
   { id: 'octopus',    pose: translatePath(octopus(),    50, 240), fill: '#c47ad4', stroke: '#5a2e6a' },
 ];
@@ -197,14 +197,14 @@ export function CompoundPathsDemo() {
       </div>
       <aside className={styles.story}>
         <h3 className={styles.title}>
-          The Tale of the Ghost, the Duck, the Hamburglar, the Goose, and the Octopus
+          The Tale of the Ghost, the Duck, the Pilferer, the Goose, and the Octopus
         </h3>
         <p className={styles.lead}>
           The afternoon hung over the canvas like a damp beach towel —
           cyan, patient, vaguely chlorinated. The Ghost drifted in expecting
           a quiet haunt and found instead a crime in progress, which is the
           ghost equivalent of going out for milk and walking into a heist.
-          The Hamburglar (a hat and a cape with no discernible body, like
+          The Pilferer (a hat and a cape with no discernible body, like
           a noun without a verb) was attempting to abscond with the Duck's
           lunch: a tidy stack of compound polygons, evenodd-filled, lightly
           seasoned.
@@ -218,7 +218,7 @@ export function CompoundPathsDemo() {
           morning for an excuse and roughly a decade for an audience. The
           honk landed like a dropped piano in a library. The button above
           her head depressed itself out of sheer peer pressure. The
-          Hamburglar froze the way only a hat can freeze — which is to say,
+          Pilferer froze the way only a hat can freeze — which is to say,
           theatrically, and slightly to the left. The cape rippled. The hat
           trembled. Somewhere, a metaphor wept.
         </p>
@@ -227,7 +227,7 @@ export function CompoundPathsDemo() {
           is <em>always</em> a dock — the Octopus unspooled six tentacles,
           then seven, then eight, like a magician pulling regret out of a
           sleeve. With the gentleness of a sommelier and the precision of a
-          tax audit, she relieved the Hamburglar of the stolen polygons.
+          tax audit, she relieved the Pilferer of the stolen polygons.
           The cape collapsed in defeat. The hat sighed. (Hats can sigh.
           You've just never listened.)
         </p>
