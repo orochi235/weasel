@@ -154,6 +154,29 @@ describe('useTextEdit — one write per session', () => {
     expect(commit.mock.calls[0][1].style).toEqual({ fontSize: 16 });
   });
 
+  it('declines lowering a node flag over part of the text with setStyle and no setRuns', () => {
+    const { h, styles, setStyle } = underlinedNode();
+    delete h.opts.setRuns;
+    const { result } = renderHook(() => useTextEdit(h.opts));
+    act(() => result.current.startEdit('a'));
+    unruleTwo(getOverlay(h.container)!);
+    act(() => result.current.commitEdit());
+    expect(setStyle).not.toHaveBeenCalled();
+    expect(styles.a).toEqual({ fontSize: 16, underline: true });
+  });
+
+  it('lowers a node flag over the whole text with setStyle and no setRuns', () => {
+    const { h, setStyle } = underlinedNode();
+    delete h.opts.setRuns;
+    const { result } = renderHook(() => useTextEdit(h.opts));
+    act(() => result.current.startEdit('a'));
+    const overlay = getOverlay(h.container)!;
+    selectChars(overlay, 0, 7);
+    act(() => { pressKey(overlay, 'u', { meta: true }); });
+    act(() => result.current.commitEdit());
+    expect(setStyle).toHaveBeenCalledWith('a', { fontSize: 16 });
+  });
+
   it('leaves runs and style out of a plain edit handed to an onChange option', () => {
     const h = makeRichHarness({ a: { text: 'abc' } });
     const commit = vi.fn();
