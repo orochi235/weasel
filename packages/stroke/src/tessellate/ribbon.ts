@@ -4,7 +4,7 @@
  * those edges.
  */
 
-import { maxOf, minOf, DEG_TO_RAD } from '@weasel-js/geom';
+import { DEG_TO_RAD } from '@weasel-js/geom';
 
 export type Cap = 'butt' | 'round' | 'square';
 export type Join = 'miter' | 'round' | 'bevel';
@@ -151,11 +151,16 @@ function outsideOf(a: Seg, b: Seg): boolean | null {
  * assumption that breaks on tapered trapezoids (outer edges fan in/out).
  */
 function tapersPast(a: Seg, b: Seg, onPositive: boolean, varyingThreshold: number): boolean {
-  const outerA = onPositive ? [a.negA, a.negB] : [a.posA, a.posB];
-  const outerB = onPositive ? [b.negA, b.negB] : [b.posA, b.posB];
-  const taperA = maxOf(outerA) / Math.max(1e-9, minOf(outerA));
-  const taperB = maxOf(outerB) / Math.max(1e-9, minOf(outerB));
-  return taperA > varyingThreshold || taperB > varyingThreshold;
+  return outerTaper(a, onPositive) > varyingThreshold || outerTaper(b, onPositive) > varyingThreshold;
+}
+
+/** How far `s`'s outer edge (the −n one when `negative`) moves toward or away from the path along it, against the
+ *  ribbon's narrower half-width there, read as a ratio: wider end over narrower for a stroke centered on its path.
+ *  An edge offset across the path still measures by how far it moves. */
+function outerTaper(s: Seg, negative: boolean): number {
+  const moves = Math.abs(negative ? s.negB - s.negA : s.posB - s.posA);
+  const half = Math.min(s.posA + s.negA, s.posB + s.negB) / 2;
+  return 1 + moves / Math.max(1e-9, half);
 }
 
 /** Whether the join of `a` and `b` bevels for their taper, whatever its style. */
@@ -211,10 +216,6 @@ export function emitJoin(
   const cornerA = plA[cornerSrc];
   const cornerB = plB[cornerSrc];
   const cornerT = plT[cornerSrc];
-  // The join is drawn on the outer edge: the −n side when turning toward +n.
-  // Both segments agree on it at the shared corner, so either sizes the
-  // miter limit.
-  const halfAtCorner = onPositive ? a.negB : a.posB;
   const forceBevelForVarying = bevel ?? tapersPast(a, b, onPositive, varyingThreshold);
 
   const beveled = (): JoinRim => {
@@ -231,8 +232,7 @@ export function emitJoin(
     const bOX = verts[bOuterStart * 2], bOY = verts[bOuterStart * 2 + 1];
     const apex = lineLineIntersect(aOX, aOY, adx, ady, bOX, bOY, -bdx, -bdy);
     if (!apex) return beveled();
-    const miterLen = Math.hypot(apex[0] - a.bx, apex[1] - a.by);
-    if (miterLen > miterLimit * halfAtCorner) return beveled();
+    if (miterTooLong(a, b, apex, onPositive, miterLimit)) return beveled();
     // A miter join's outer face is a kite quadrilateral with vertices
     // (R1, apex, R0, J) — covered by TWO triangles. The bevel inner half
     // (R1, R0, J) fills the area between the joint corner and the diagonal
@@ -255,6 +255,25 @@ export function emitJoin(
 
   const between = emitRoundJoin(a, aOuterEnd, bOuterStart, onPositive, verts, idx, anchorA, anchorB, anchorT, cornerA, cornerB, cornerT, inner);
   return { negative: onPositive, between };
+}
+
+/**
+ * Whether the miter of the join of `a` into `b`, its tip at `apex` on the outer edges (the −n ones when
+ * `negative`), runs past `miterLimit`: its length, from where the inner edges meet to the tip, as SVG measures it,
+ * against the wider of the two segments' widths at the corner. The same lines and widths meet whichever way the
+ * path runs, and an edge offset across the path measures as any other.
+ */
+function miterTooLong(a: Seg, b: Seg, apex: [number, number], negative: boolean, miterLimit: number): boolean {
+  // The inner edges are the +n ones when the outer are −n.
+  const sign = negative ? 1 : -1;
+  const inA = negative ? a.posB : a.negB, inB = negative ? b.posA : b.negA;
+  const inner = lineLineIntersect(
+    a.bx + sign * a.nxUnit * inA, a.by + sign * a.nyUnit * inA, a.bx - a.ax, a.by - a.ay,
+    b.ax + sign * b.nxUnit * inB, b.ay + sign * b.nyUnit * inB, b.ax - b.bx, b.ay - b.by,
+  );
+  if (!inner) return true;
+  const width = Math.max(a.posB + a.negB, b.posA + b.negA);
+  return Math.hypot(apex[0] - inner[0], apex[1] - inner[1]) > miterLimit * width;
 }
 
 const ROUND_STEP_RAD = 10 * DEG_TO_RAD;   // ~10° per fan triangle

@@ -137,7 +137,6 @@ export function ribbonStyle(stroke: Stroke): RibbonStyle {
 export function strokePolylines(
   path: Path, stroke: Stroke, width: number, flattenTolerance: number | undefined, metric?: StrokeMetric,
 ): { polylines: Polyline[]; rectInMetric: RectPath | null } {
-  const align = stroke.align ?? 'center';
   // RectPath fast path for inner/outer alignment: shift the rect by half-width
   // so the ribbon's center alignment lands the stroke on the desired side of
   // the original geometric edge. Arbitrary paths handle alignment via stencil
@@ -146,9 +145,8 @@ export function strokePolylines(
   let workingPath: Path = rectInMetric ?? path;
   // A rect a metric rotates out of its axes is stroked centered, `width` being a length in the metric's space.
   const shifts = !metric || rectInMetric !== null;
-  if (shifts && workingPath.kind === 'rect' && align !== 'center' && alignedStrokeRectHolds(workingPath, align, width)) {
-    workingPath = { kind: 'rect', ...alignedStrokeRect(workingPath, align, width) };
-  }
+  const shifted = shifts && workingPath.kind === 'rect' ? alignedRect(workingPath, stroke, width) : null;
+  if (shifted) workingPath = shifted;
 
   // Per-point widths come first, in the space the points are in, so a trim
   // interpolates them rather than re-reading an anchor's.
@@ -185,16 +183,29 @@ export function cornerResolved(
 /**
  * Whether the ribbon {@link tessellateStroke} builds for `stroke` on `path` is
  * already on its `align` side: centered strokes, and a rect's inner or outer
- * one, built from the rect shifted by half the width (in `metric`'s space,
- * where one is given) while {@link alignedStrokeRectHolds}. Anything else gets
- * a centered ribbon, which the caller cuts to its side of the path.
+ * one of a single width, built from the rect shifted by half the width (in
+ * `metric`'s space, where one is given) while {@link alignedStrokeRectHolds}.
+ * Anything else gets a centered ribbon, which the caller cuts to its side of
+ * the path.
  */
 export function ribbonAligns(path: Path, stroke: Stroke, metric?: StrokeMetric): boolean {
-  const align = stroke.align ?? 'center';
-  if (align === 'center') return true;
+  if ((stroke.align ?? 'center') === 'center') return true;
   if (path.kind !== 'rect') return false;
   const rect = metric ? rectIntoMetric(path, metric) : path;
-  return rect !== null && alignedStrokeRectHolds(rect, align, ribbonStyle(stroke).width);
+  return rect !== null && alignedRect(rect, stroke, ribbonStyle(stroke).width) !== null;
+}
+
+/**
+ * `rect` shifted by half of `width` to `stroke`'s `align` side, so a centered
+ * ribbon along it draws on that side of `rect`; null for a centered stroke, an
+ * inner one {@link alignedStrokeRectHolds} refuses, and one whose `vertexWidths`
+ * or nib give its edges widths of their own, which no one shift lands.
+ */
+function alignedRect(rect: RectPath, stroke: Stroke, width: number): RectPath | null {
+  const align = stroke.align ?? 'center';
+  if (align === 'center' || stroke.nib || (stroke.vertexWidths?.length ?? 0) > 0) return null;
+  if (!alignedStrokeRectHolds(rect, align, width)) return null;
+  return { kind: 'rect', ...alignedStrokeRect(rect, align, width) };
 }
 
 /** What `out` holds, as a mesh placed where `path`'s own vertices are. */

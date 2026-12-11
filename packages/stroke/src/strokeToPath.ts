@@ -7,7 +7,7 @@
  * self-overlap resolved, so the outline and the drawn stroke cannot disagree.
  */
 import type { Stroke } from '@weasel-js/paint';
-import { invert, transformPath, type Affine, type Path, type PolygonPath } from '@weasel-js/geom';
+import { DEFAULT_FLATTEN_TOLERANCE, invert, transformPath, type Affine, type Path, type PolygonPath } from '@weasel-js/geom';
 import { pathIntersect, pathSubtract, pathUnion, ringsToPath } from '@weasel-js/geom/booleans';
 import { strokeInsets } from './markerInset';
 import { strokeAtScale } from './strokeAtScale';
@@ -61,7 +61,15 @@ export function strokeToPath(path: Path, stroke: Stroke, opts: StrokeToPathOptio
   if (!frame) return outlineOf(path, stroke, drawn);
   const back = invert(frame);
   if (!back) return EMPTY;
-  return transformPath(outlineOf(transformPath(path, back), stroke, drawn), frame) as PolygonPath;
+  // The outline is built in the frame, where a path unit is as short as the frame's longest stretch allows.
+  const flattenTolerance = (opts.flattenTolerance ?? DEFAULT_FLATTEN_TOLERANCE) / longestStretch(frame);
+  return transformPath(outlineOf(transformPath(path, back), stroke, { ...drawn, flattenTolerance }), frame) as PolygonPath;
+}
+
+/** How far `m` stretches a unit length in the direction it stretches most: its largest singular value. */
+function longestStretch(m: Affine): number {
+  const [a, b, c, d] = m;
+  return Math.hypot((a + d) / 2, (b - c) / 2) + Math.hypot((a - d) / 2, (b + c) / 2);
 }
 
 function outlineOf(path: Path, stroke: Stroke, opts: StrokeToPathOptions): PolygonPath {
