@@ -148,9 +148,9 @@ function realOp(r: Real, op: Op): void {
       r.live.set(op.id, made);
       return;
     }
-    case 'connect': return r.graph.connect(op.from, op.to);
-    case 'disconnect': return r.graph.disconnect(op.from, op.to);
-    case 'set': return r.graph.set(op.id, op.param, op.value);
+    case 'connect': r.graph.connect(op.from, op.to); return;
+    case 'disconnect': r.graph.disconnect(op.from, op.to); return;
+    case 'set': r.graph.set(op.id, op.param, op.value); return;
   }
 }
 
