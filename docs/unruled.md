@@ -5746,3 +5746,10 @@ Calls the lanes made without a ruling:
   made to the stages after it, its run entry keeping its cost and `taken` beside the `error`, so a run's results no
   longer depend on whether previews are on (diagram.effect.runner D3). Failing the stage and leaving what it feeds
   unreached, as an evaluator that throws does, was the alternative.
+## Audit scour fix 763 (2026-12-10): labkit zoom
+
+- 2026-12-10 (the fixer's call): `lab.zoom`'s Zoom in and Zoom out answer `enabled` from the focused camera's range,
+  as the header's buttons do, so View → Zoom in disables at the camera's maximum and its key (Mod+=) goes unhandled
+  there and passes on, as it does over a trial with no camera (labkit.lab.page D14). Keeping the keys handled at the
+  limit as a step the camera clamps back, with only the menu row disabled, was the alternative; it gives the menu and
+  the action two rules.
