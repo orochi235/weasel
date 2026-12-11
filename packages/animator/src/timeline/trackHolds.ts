@@ -1,4 +1,5 @@
 import type { Target } from '../target';
+import { each } from '../engine/table';
 import { nestedTime } from './nestedClock';
 import { sampleTrack } from './sampleTrack';
 import type { SampledTrack, TimelineTrack, Track } from './types';
@@ -224,14 +225,14 @@ export function createTrackSampler(open?: OpenTrackHold, gone: () => boolean = (
       edit += 1;
     },
     release() {
-      for (const runs of held.values()) {
-        for (const h of runs.values()) {
-          if (!h.hold) continue;
-          h.hold.leave(true);
-          h.hold = null;
-          h.where = null;
-        }
-      }
+      // Every hold lets go though a target's setter throws as one commits; the first throw goes on after.
+      each([...held.values()].flatMap((runs) => [...runs.values()]), (h) => {
+        const { hold } = h;
+        if (!hold) return;
+        h.hold = null;
+        h.where = null;
+        hold.leave(true);
+      });
     },
   };
 }
