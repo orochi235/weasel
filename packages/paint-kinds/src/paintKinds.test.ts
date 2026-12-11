@@ -2,7 +2,8 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import type { GradientPaint, Paint } from '@weasel-js/paint';
 import { getPaintDrawKind, registerPaintDrawKind, registerPaintDrawKindLoader, warmPaintKinds } from '@weasel-js/renderer';
 import {
-  getPaintKind, paintKindOf, paintKindRegistry, registerPaintKind, registerPaintKindLoader, seedTile, withPaintKind,
+  getPaintKind, listPaintKinds, paintKindOf, paintKindRegistry, registerPaintKind, registerPaintKindLoader, seedTile,
+  withPaintKind,
 } from './paintKinds';
 import type { PaintKindEntry } from './paintKindEntry';
 import { _resetPaintKindsForTests } from './test-seams';
@@ -154,5 +155,14 @@ describe('a loader disposer held across a reset', () => {
     drop();
     getPaintKind('mesh-gradient');
     await vi.waitFor(() => { expect(getPaintKind('mesh-gradient')).toBeDefined(); });
+  });
+});
+
+describe('the kind order', () => {
+  it('keeps a lazy built-in among the built-ins when it lands after a consumer kind', async () => {
+    registerPaintKind(washEntry());
+    await warmPaintKinds(['mesh-gradient']);
+    const ids = listPaintKinds().map((entry) => entry.id);
+    expect(ids.indexOf('mesh-gradient')).toBeLessThan(ids.indexOf('test-wash'));
   });
 });

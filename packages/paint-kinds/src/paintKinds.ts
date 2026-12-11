@@ -147,8 +147,17 @@ const LAZY_BUILTINS: ReadonlyArray<readonly [string, PaintKindLoader]> = [
   ['mesh-gradient', async () => (await import('./meshKindLazy')).meshGradientKind],
 ];
 
+/** Each id's place in the kind order: where it was first registered or declared with a loader, so a kind loaded on
+ *  first use lands where it was declared rather than after whatever registered before it landed. */
+const SLOTS = new Map<string, number>();
+
+function claimSlot(id: string): void {
+  if (!SLOTS.has(id)) SLOTS.set(id, SLOTS.size);
+}
+
 function seed(): void {
   for (const entry of BUILTINS) {
+    claimSlot(entry.id);
     KINDS.push(entry.id, entry, { source: 'kit', fallback: true });
     registerPaintDrawKind(entry, { fallback: true });
   }
@@ -171,6 +180,7 @@ export function registerPaintKind(entry: PaintKindEntry, options?: Pick<PushOpti
       'gradient kind reads as a stop list and builds from one; supply both or neither.',
     );
   }
+  claimSlot(entry.id);
   // The draw half goes on first and comes off first: it is the one that can
   // throw, and the editor's list fires its subscribers, who may read both.
   const dropDraw = registerPaintDrawKind(entry, options);
@@ -184,7 +194,8 @@ export function registerPaintKind(entry: PaintKindEntry, options?: Pick<PushOpti
 /**
  * Declare a paint kind that is loaded the first time something looks it up,
  * so its code stays out of the bundle until a paint of it appears — typically
- * `() => import('./myKind').then((m) => m.myKindEntry)`.
+ * `() => import('./myKind').then((m) => m.myKindEntry)`. It takes its place in
+ * {@link listPaintKinds} here, where it is declared, not where it lands.
  *
  * Until it lands the kind is unregistered: the renderer draws nothing for its
  * paints, and every other reader treats it as unknown. Declaring the loader,
@@ -197,6 +208,7 @@ export function registerPaintKind(entry: PaintKindEntry, options?: Pick<PushOpti
  * whatever it displaced, and the kind it registered.
  */
 export function registerPaintKindLoader(id: string, load: PaintKindLoader, options?: Pick<PushOptions, 'fallback'>): () => void {
+  claimSlot(id);
   const token = {};
   let live = LOADERS_HERE.get(id);
   if (!live) LOADERS_HERE.set(id, live = new Set());
@@ -228,18 +240,29 @@ export function getPaintKind(kind: string | undefined): PaintKindEntry | undefin
   return entry;
 }
 
-/** Every registered kind, built-ins first, in registration order. The same
+/** Every registered kind, built-ins first, each where it was first registered or declared with a loader. The same
  *  array until the registry changes. */
 export function listPaintKinds(): readonly PaintKindEntry[] {
-  return allKinds();
+  const all = allKinds();
+  if (all !== orderedFrom) {
+    orderedFrom = all;
+    ordered = Object.freeze([...all].sort((a, b) => slotOf(a.id) - slotOf(b.id)));
+  }
+  return ordered;
 }
 const allKinds = createValuesReader(KINDS.reflection);
+let orderedFrom: readonly PaintKindEntry[] | undefined;
+let ordered: readonly PaintKindEntry[] = [];
+
+function slotOf(id: string): number {
+  return SLOTS.get(id) ?? Number.MAX_SAFE_INTEGER;
+}
 
 /** Every registered gradient kind — the ones that read as and build from a
- *  stop list — in registration order. The same array until the registry
+ *  stop list — in {@link listPaintKinds}' order. The same array until the registry
  *  changes. */
 export function listGradientKinds(): readonly PaintKindEntry[] {
-  const all = allKinds();
+  const all = listPaintKinds();
   if (all !== gradientsFrom) {
     gradientsFrom = all;
     gradients = Object.freeze(all.filter((entry) => entry.stopsOf && entry.fromStops));
@@ -285,5 +308,6 @@ export function paintKindOf(paint: Paint): PaintKindEntry | undefined {
 export function _reseedPaintKinds(): void {
   KINDS.clear();
   LOADERS_HERE.clear();
+  SLOTS.clear();
   seed();
 }
