@@ -4,7 +4,7 @@
  * `documentFromScene` and `documentSpecs` know scenes, so a codec is written
  * once for a chart and for a data-backed host alike.
  */
-import type { DataEdge, DiagramData, DiagramTheme, LayoutDirection, LayoutOptions, SequenceData } from '@weasel-js/diagram';
+import type { DataEdge, DiagramData, DiagramTheme, LayoutDirection, LayoutOptions, MeasureRowText, SequenceData } from '@weasel-js/diagram';
 import type { Rect } from '@weasel-js/geom';
 import type { PlotData } from '@weasel-js/plot';
 
@@ -102,6 +102,14 @@ export interface WriteOptions {
   page?: string;
 }
 
+/** How a format reads a file. */
+export interface ReadOptions {
+  /** Measures label text, for a format that places a node by its center (DOT's `pos`): the box its label grows
+   *  past its least size is centered there. Pass the `measure` the diagram is drawn with. Without one, a node is
+   *  centered at its least size, so a label that grows it pushes it right and down. */
+  measure?: MeasureRowText;
+}
+
 /** A file format a diagram can be read from or written to. */
 export interface DiagramFormat {
   id: string;
@@ -112,7 +120,7 @@ export interface DiagramFormat {
   /** Whether `text` looks like this format, from its content alone. */
   detect(text: string): boolean;
   /** Throws on text this format cannot read. */
-  read?(text: string): ImportResult | Promise<ImportResult>;
+  read?(text: string, opts?: ReadOptions): ImportResult | Promise<ImportResult>;
   write?(doc: DiagramDocument, opts?: WriteOptions): ExportResult;
   /** Whether {@link write} writes one page rather than the whole document. */
   onePage?: boolean;

@@ -8,7 +8,7 @@
 export {
   formatFits, formatFitsKinds, requireGraphPage, graphPagesOf, writtenPage,
   type DiagramDocument, type DiagramFormat, type DocumentPage, type EmbedBase, type ExportResult, type GraphPage, type ImportResult, type PageBase, type PageLayout,
-  type PageEmbed, type PageKind, type PlotPage, type SequencePage, type WriteOptions,
+  type PageEmbed, type PageKind, type PlotPage, type ReadOptions, type SequencePage, type WriteOptions,
 } from './document';
 export { DIAGRAM_FORMATS, detectFormat, readDocument } from './formats';
 export { DIAGRAM_JSON } from './jsonFormat';
