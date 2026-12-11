@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { getOwn, hasOwnKey } from './getOwn';
 
 describe('getOwn', () => {
@@ -30,5 +30,13 @@ describe('hasOwnKey', () => {
     expect(hasOwnKey(table, 'light')).toBe(true);
     expect(hasOwnKey(table, 'constructor')).toBe(false);
     expect(hasOwnKey(table, 'hasOwnProperty')).toBe(false);
+  });
+
+  it('narrows a string naming a numeric key to its string form, as the runtime value is', () => {
+    const table: { 0: string; a: string } = { 0: 'zero', a: 'a' };
+    const key: string = Object.keys(table)[0] ?? '';
+    if (hasOwnKey(table, key)) expectTypeOf(key).toEqualTypeOf<'0' | 'a'>();
+    const index: number = 0;
+    if (hasOwnKey(table, index)) expectTypeOf(index).toEqualTypeOf<0>();
   });
 });

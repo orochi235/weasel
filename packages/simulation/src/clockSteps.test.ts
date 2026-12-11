@@ -16,6 +16,13 @@ describe('createClockSteps', () => {
     expect(steps.owed(200, 10)).toBe(10);
   });
 
+  it('owes nothing for a frame without a valid step that goes back from where the clock last stood', () => {
+    const steps = createClockSteps();
+    expect(steps.owed(50, 16)).toBe(3);
+    expect(steps.owed(49, 0)).toBe(0);
+    expect(steps.owed(60, 0)).toBe(1);
+  });
+
   it.each([
     [0.1, [0.1, 0.6]],
     [0.7, [43.4, 102.19999999999999]],

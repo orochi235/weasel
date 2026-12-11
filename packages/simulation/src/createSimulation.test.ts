@@ -43,7 +43,24 @@ describe('createSimulation', () => {
       forces: [() => { seen = [a.x, a.y, a.vx!, a.vy!]; }],
     });
     sim.tick();
-    expect(seen).toEqual([0, 5, 0, 0]);
+    expect(seen).toEqual([10 * Math.sqrt(0.5), 5, 0, 0]);
+  });
+
+  it('places nodes given no position on d3-force\'s spiral, apart from each other', () => {
+    const nodes = [{ id: 'a' }, { id: 'b' }, { id: 'c' }] as TestNode[];
+    createSimulation<TestNode>({ nodes });
+    const expected = [[7.0710678118654755, 0], [-9.03088751750192, 8.273032735715967], [1.3823220809823638, -15.750847141167634]];
+    nodes.forEach((n, i) => {
+      expect(n.x).toBeCloseTo(expected[i]![0]!, 12);
+      expect(n.y).toBeCloseTo(expected[i]![1]!, 12);
+    });
+  });
+
+  it('stands a pinned node at its pin before the first force reads it', () => {
+    const a: TestNode = { id: 'a', x: 0, y: 0, fx: 200, fy: 100 };
+    let seen: number[] = [];
+    createSimulation<TestNode>({ nodes: [a], forces: [() => { seen = [a.x, a.y]; }] }).tick();
+    expect(seen).toEqual([200, 100]);
   });
 
   it('initializes a force pushed into the array it was created with, when that array is handed back', () => {
@@ -137,7 +154,7 @@ describe('createSimulation', () => {
 });
 
 describe('createSimulation in three dimensions', () => {
-  it('moves z only when asked for three dimensions, and primes it to 0', () => {
+  it('moves z only when asked for three dimensions, placing an unset z where d3-force-3d does', () => {
     const flat: TestNode = { id: 'a', x: 0, y: 0, vz: 5 };
     createSimulation<TestNode>({ nodes: [flat] }).tick();
     expect(flat.z).toBeUndefined();

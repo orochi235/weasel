@@ -194,14 +194,14 @@ export function createReflectable<V, K = string>(options?: ReflectableOptions): 
   const stacks = new Map<K, readonly Registrant<V>[]>();
   const listeners = createEmitter();
   let version = 0;
-  /** Advances on every change, announced or still held by a `batch`, so `entries` inside one sees it. */
-  let revision = 0;
-  let snapshot: { revision: number; entries: readonly ReflectedEntry<V, K>[] } | null = null;
+  /** Dropped on every change, announced or still held by a `batch`, so `entries` inside one sees it and no
+   *  removed registrant stays reachable through it. */
+  let snapshot: readonly ReflectedEntry<V, K>[] | null = null;
   let depth = 0;
   let pending = false;
 
   function changed(): void {
-    revision++;
+    snapshot = null;
     if (depth > 0) {
       pending = true;
       return;
@@ -217,8 +217,8 @@ export function createReflectable<V, K = string>(options?: ReflectableOptions): 
     get: (key) => stacks.get(key)?.at(-1)?.value,
     has: (key) => (stacks.get(key)?.length ?? 0) > 0,
     entries() {
-      if (snapshot?.revision !== revision) snapshot = { revision, entries: entriesOf(stacks) };
-      return snapshot.entries;
+      snapshot ??= entriesOf(stacks);
+      return snapshot;
     },
     subscribe: listeners.subscribe,
     getVersion: () => version,

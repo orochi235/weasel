@@ -37,11 +37,18 @@ export const MACHINE_FONT_CANDIDATES: readonly FontCandidate[] = [
 
 const PROBE_TEXT = 'mmmmmmmmmmlli WQ@#';
 const PROBE_GENERICS = ['monospace', 'serif', 'sans-serif'] as const;
+/** Glyphs whose shapes tell metric-compatible families apart (Helvetica's and Arial's R, G, t and a differ). */
+const SHAPE_TEXT = 'RGQta@';
+const SHAPE_WIDTH = 200;
+const SHAPE_HEIGHT = 48;
 
 function probeContext(): CanvasRenderingContext2D | null {
   if (typeof document === 'undefined') return null;
   try {
-    return document.createElement('canvas').getContext('2d');
+    const canvas = document.createElement('canvas');
+    canvas.width = SHAPE_WIDTH;
+    canvas.height = SHAPE_HEIGHT;
+    return canvas.getContext('2d');
   } catch {
     return null;
   }
@@ -66,8 +73,33 @@ function isInstalled(ctx: CanvasRenderingContext2D, baselines: readonly number[]
   }
 }
 
+/** A hash of the pixels `family` draws {@link SHAPE_TEXT} with, or null where they cannot be read. */
+function shapeOf(ctx: CanvasRenderingContext2D, family: string): number | null {
+  try {
+    ctx.clearRect(0, 0, SHAPE_WIDTH, SHAPE_HEIGHT);
+    ctx.font = `36px "${family}", serif`;
+    ctx.fillText(SHAPE_TEXT, 2, 38);
+    const { data } = ctx.getImageData(0, 0, SHAPE_WIDTH, SHAPE_HEIGHT);
+    let hash = 0x811c9dc5;
+    for (let i = 3; i < data.length; i += 4) hash = Math.imul(hash ^ data[i]!, 0x01000193);
+    return hash >>> 0;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * `families` less each one that draws the same pixels as a family listed after it. A browser draws a family it maps to
+ * another (Chromium on Windows draws Helvetica as Arial) exactly as that family, so the two cannot both be real; the
+ * later one is kept, so a list names an alias before the family it is commonly drawn as.
+ */
+function withoutAliases(ctx: CanvasRenderingContext2D, families: readonly string[]): string[] {
+  const shapes = families.map((family) => shapeOf(ctx, family));
+  return families.filter((_, i) => shapes[i] === null || !shapes.includes(shapes[i]!, i + 1));
+}
+
 /** The families of `families` the machine has installed, in the order given; none where there is no canvas to
- *  measure text with. */
+ *  measure text with. A family the browser draws as another listed after it is left out, as that family's alias. */
 export function installedFamiliesIn(families: readonly string[]): string[] {
   const ctx = probeContext();
   if (!ctx) return [];
@@ -77,7 +109,7 @@ export function installedFamiliesIn(families: readonly string[]): string[] {
   } catch {
     return [];
   }
-  return families.filter((family) => isInstalled(ctx, baselines, family));
+  return withoutAliases(ctx, families.filter((family) => isInstalled(ctx, baselines, family)));
 }
 
 /** The families {@link registerAvailableFonts} enrolled, in the order given, and the release of their holds. */

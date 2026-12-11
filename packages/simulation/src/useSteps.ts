@@ -7,6 +7,10 @@ import type { UseSimulationOptions } from './types';
  *  frame loop steps it. */
 const DEFAULT_STEP_MS = 1000 / 60;
 
+/** The most steps one clock frame runs. The rest of what a seek or a stalled thread owes is forgiven, as time spent
+ *  hidden is, so a frame that owes thousands cannot hang the page and make the next frame owe more. */
+export const MAX_STEPS_PER_FRAME = 64;
+
 /** What runs a simulation's steps: its own frame loop, or `opts.clock`. */
 export interface Steps {
   /** Steps from here on; time on a clock spent stopped owes none. */
@@ -49,7 +53,7 @@ export function useSteps(
   useLayoutEffect(() => {
     if (!clock) return;
     return clock.onFrame((elapsed) => {
-      const n = owed.owed(elapsed, clock.step ?? DEFAULT_STEP_MS);
+      const n = Math.min(owed.owed(elapsed, clock.step ?? DEFAULT_STEP_MS), MAX_STEPS_PER_FRAME);
       rebased.current = false;
       for (let i = 0; i < n && running.current && !rebased.current; i++) {
         restarted.current = false;
