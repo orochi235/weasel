@@ -223,12 +223,14 @@ export function watchElementMove(element: Element, onMove: () => void): () => vo
   };
 
   const unwatchClip = clipRoot ? watchElementMove(clipRoot, () => void report()) : undefined;
-  // A box resized wholly inside its frame changes no ratio the frame watches. One observer for the whole watch, and
-  // a box losing its area left to the frame, which sees that: an observer made inside a resize report is a loop.
+  // A box resized wholly inside its frame changes no ratio the frame watches, so a resize rebuilds the frame around
+  // the old box, whose first report then finds the move. Reporting here instead runs `onMove`'s layout work inside
+  // a resize report, which the browser counts as a resize loop; one observer serves the whole watch for the same
+  // reason, and a box losing its area is left to the frame, which sees that.
   const unwatchFramedSize = watchResize(element, () => {
     if (stopped || !framed) return;
     const now = element.getBoundingClientRect();
-    if (now.width > 0 && now.height > 0 && movedTo(framed, now) && report()) frame(1);
+    if (now.width > 0 && now.height > 0 && movedTo(framed, now)) frame(1, framed);
   });
   frame(1);
   return () => {
