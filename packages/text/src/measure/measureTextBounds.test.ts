@@ -81,4 +81,13 @@ describe('measureTextBounds with maxWidth', () => {
     );
     expect(doubled.height).toBeCloseTo(base.height * 2, 5);
   });
+
+  it('justifies across alignWidth when the drawn box is wider than the wrap', async () => {
+    await registerFont('inter', {}, '/fonts/inter/inter.json', '/fonts/inter/inter.png');
+    const style = { fontFamily: 'inter', fontSize: 16, align: 'justify' } as const;
+    const unwrapped = measureTextBounds('AB AB AB', style);
+    const alignWidth = unwrapped.width * 2;
+    const b = measureTextBounds('AB AB AB', style, { maxWidth: unwrapped.width * 0.75, alignWidth });
+    expect(b.width).toBeCloseTo(alignWidth, 3);
+  });
 });
