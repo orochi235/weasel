@@ -2,7 +2,7 @@ import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import { useIconVariant } from '@weasel-js/icons/react';
 import { Icon, Input } from '@weasel-js/ui';
 import { inlineDirection } from '@weasel-js/ui/roving-tab-index';
-import { groupIcons, pageIndex, stepIndex } from './iconPickerModel';
+import { groupIcons, optionIdFor, pageIndex, stepIndex } from './iconPickerModel';
 import s from './IconPicker.module.css';
 
 /** Every registered icon, searchable, to choose one from by qualified name. `value` is the one marked chosen, and
@@ -13,7 +13,7 @@ export function IconPicker({ value, group, onChange }: {
   onChange: (next: string) => void;
 }) {
   const base = useId();
-  const optionId = (ref: string) => `${base}-${ref.replace(/\W/g, '_')}`;
+  const optionId = (ref: string) => optionIdFor(base, ref);
   const { entries: all, state } = useIconVariant('all');
   const entries = group === undefined ? all : all.filter((e) => e.glyph.group === group);
   const [query, setQuery] = useState('');
