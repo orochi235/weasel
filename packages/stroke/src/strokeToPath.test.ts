@@ -41,6 +41,17 @@ describe('strokeToPath', () => {
     expect(boundsOfPath(level).height).toBeCloseTo(2);
   });
 
+  it('flattens curves in a scaled frame to the tolerance in the path\'s units', () => {
+    const k = 0.5523 * 100;
+    const circle = new PathBuilder().moveTo(100, 0).curveTo(100, k, k, 100, 0, 100).curveTo(-k, 100, -100, k, -100, 0)
+      .curveTo(-100, -k, -k, -100, 0, -100).curveTo(k, -100, 100, -k, 100, 0).close().build();
+    const framed = strokeToPath(
+      circle, { paint: PAINT, width: 0.2 }, { frame: [10, 0, 0, 10, 0, 0], flattenTolerance: 0.25 },
+    );
+    const plain = strokeToPath(circle, { paint: PAINT, width: 2 }, { flattenTolerance: 0.25 });
+    expect(framed.coords.length).toBe(plain.coords.length);
+  });
+
   it('answers an empty path for a frame that flattens everything', () => {
     const out = strokeToPath(line(0, 0, 100, 0), { paint: PAINT, width: 10 }, { frame: [0, 0, 0, 0, 0, 0] });
     expect(out.commands.length).toBe(0);
