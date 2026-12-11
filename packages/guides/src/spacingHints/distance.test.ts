@@ -44,6 +44,16 @@ describe('measureDistances', () => {
     expect(measureDistances(outer, inner).gaps).toEqual(expected);
   });
 
+  it('draws a held box\'s distances through the range it shares with the outer box', () => {
+    // The inner box overhangs the outer's top, so its own center (y = 5) is outside the outer box.
+    const expected = [
+      { axis: 'x', min: 0, max: 10, at: 10 },
+      { axis: 'x', min: 40, max: 100, at: 10 },
+    ];
+    expect(measureDistances(box(10, -10, 30, 30), box(0, 0, 100, 100)).gaps).toEqual(expected);
+    expect(measureDistances(box(0, 0, 100, 100), box(10, -10, 30, 30)).gaps).toEqual(expected);
+  });
+
   it('measures nothing on an axis where the boxes partly overlap, or for a flush edge', () => {
     expect(measureDistances(box(0, 0, 20, 20), box(10, 10, 20, 20)).gaps).toEqual([]);
     expect(measureDistances(box(0, 0, 10, 10), box(10, 0, 10, 10)).gaps).toEqual([]);

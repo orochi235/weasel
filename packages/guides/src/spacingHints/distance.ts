@@ -25,7 +25,8 @@ export interface DistanceReadout {
  * is drawn through the range the boxes share on the other axis, or through
  * `from`'s center when they share none, with a leader to `to`. When one box
  * holds the other on an axis and they overlap on the other, the inner box's
- * distances to the outer's two edges on that axis instead. An axis where the
+ * distances to the outer's two edges on that axis instead, drawn through the
+ * range the boxes share. An axis where the
  * boxes partly overlap, or meet flush, has no distance.
  */
 export function measureDistances(from: Bounds, to: Bounds): DistanceReadout {
@@ -62,7 +63,7 @@ function measureAxis(from: Bounds, to: Bounds, axis: Axis, out: DistanceReadout)
       ? [to, from]
       : [null, null];
   if (inner === null || outer === null) return;
-  const at = mid(inner, c);
+  const at = (sharedMin + sharedMax) / 2;
   push(lo(outer, axis), lo(inner, axis), at);
   push(hi(inner, axis), hi(outer, axis), at);
 }
