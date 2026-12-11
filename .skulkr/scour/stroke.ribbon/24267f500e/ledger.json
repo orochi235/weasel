@@ -1,0 +1,289 @@
+{
+ "area": "stroke.ribbon",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/stroke/src/tessellate/insets.ts",
+  "packages/stroke/src/tessellate/metric.ts",
+  "packages/stroke/src/tessellate/nib.ts",
+  "packages/stroke/src/tessellate/ribbon.ts",
+  "packages/stroke/src/tessellate/ribbonWindow.ts",
+  "packages/stroke/src/tessellate/stroke.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 0.8199926,
+   "minutes": 2.2188,
+   "at": "2026-12-04T18:21:28.166Z",
+   "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.9749984,
+   "minutes": 7.518716666666666,
+   "at": "2026-12-04T18:29:03.596Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 1.4374792,
+   "minutes": 5.905383333333333,
+   "at": "2026-12-04T18:35:28.475Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.6617016,
+   "minutes": 2.01875,
+   "at": "2026-12-04T18:37:31.312Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.5801913999999999,
+   "minutes": 1.69285,
+   "at": "2026-12-04T18:39:14.303Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.8834350000000001,
+   "minutes": 2.8622166666666664,
+   "at": "2026-12-04T18:42:06.665Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Metric normalization yields NaN when squaring a large anisotropic coefficient overflows while the determinant is finite",
+   "where": "packages/stroke/src/tessellate/metric.ts:69",
+   "severity": "low",
+   "scenario": "Finite, highly anisotropic coefficients: the square overflows to Infinity, normalization divides Infinity by Infinity, and a NaN coefficient reaches coordinate transforms",
+   "fix": [
+    "packages/stroke/src/tessellate/metric.ts"
+   ],
+   "cause": "unscaled squaring overflows",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "stroke",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A large finite uniform similarity overflows the determinant and is reported singular",
+   "where": "packages/stroke/src/tessellate/metric.ts:69",
+   "severity": "low",
+   "scenario": "Large uniform-scale matrix: the determinant overflows to Infinity and the metric is treated as singular",
+   "fix": [
+    "packages/stroke/src/tessellate/metric.ts"
+   ],
+   "cause": "determinant computed without scaling",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "stroke",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D3",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A rect's inner/outer stroke with vertexWidths or a nib is offset by the uniform width but still reported as aligned",
+   "where": "packages/stroke/src/tessellate/stroke.ts:127 (strokePolylines), packages/stroke/src/tessellate/stroke.ts:166 (ribbonAligns)",
+   "severity": "medium",
+   "scenario": "`{ kind: 'rect', x: 0, y: 0, width: 100, height: 50 }` stroked `{ width: 4, align: 'inner', vertexWidths: [2, 20, 2, 20] }` (or `nib: { angle: 0, ratio: 0.2 }`). strokePolylines shifts the rect inward by `width / 2` = 2, then populateWidths gives each vertex its own width (10 half-width at the 20 vertices, or a nib factor < 1 on one pair of edges). The centered ribbon on the shifted rect then crosses the rect's edge by 8 where the width is 20, and pulls in from it (a gap) where it is 2 or nib-narrowed. ribbonAligns only checks `alignedStrokeRectHolds(rect, align, width)`, so it returns true and the renderer (`renderer/src/draw/pathPaint.ts:138`) and `strokeToPath` skip the side cut that would have fixed it. Expected: either the shift uses each vertex's own half-widths, or ribbonAligns returns false when `vertexWidths`/`nib` are set so the centered ribbon is cut to its side like any polygon.",
+   "fix": [
+    "packages/stroke/src/tessellate/stroke.ts"
+   ],
+   "size": "function",
+   "cause": "shift and aligned-check ignore per-vertex and nib widths",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A nib's direction is read in the metric's space for a rect but in world space for every other path",
+   "where": "packages/stroke/src/tessellate/stroke.ts:136 (strokePolylines), packages/stroke/src/tessellate/nib.ts:30 (applyNib)",
+   "severity": "low",
+   "scenario": "under a stretching view (a `metric`, e.g. x scaled 4× against y, as a chart with an unequal zoom), a stroke with `nib` on a rect is flattened in the metric's space (`rectInMetric`), so applyNib measures each edge's direction after `P`; the same rectangle written as a polygon is flattened in world and applyNib measures world directions. `P` changes diagonal directions, so the two give different nib factors on the same edges, and a polygon's nib widths are not mapped through the metric at all (unlike `vertexWidths`, which get `scale`). Same shape, two answers.",
+   "fix": [
+    "packages/stroke/src/tessellate/nib.ts",
+    "packages/stroke/src/tessellate/vertexWidths.ts",
+    "packages/stroke/src/tessellate/stroke.ts"
+   ],
+   "size": "function",
+   "cause": "nib applied in whichever space the points happen to be in",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Miter limit is sized only by the incoming segment's outer edge, so a corner between two widths gets a miter or a bevel depending on drawing direction",
+   "where": "packages/stroke/src/tessellate/ribbon.ts:178 (emitJoin)",
+   "severity": "medium",
+   "scenario": "a nib or a metric's `scale` splits each corner so the two sides keep their own widths (nib.ts:22 says so). The comment at ribbon.ts:171 assumes \"both segments agree on it at the shared corner\", which no longer holds. With `halfAtCorner = outerA[1]`, a corner from a thin side (nib factor 0.2) into a thick one has its apex compared against the thin half-width and bevels, while the same corner drawn in the reverse direction (thick into thin) compares against the thick one and miters. Reversing a path's direction changes its joins. Expected: a limit independent of direction, e.g. against the larger (or both) outer half-widths.",
+   "size": "line",
+   "cause": "stale assumption that both sides share one width at a corner",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "claude": [
+     2,
+     6
+    ]
+   },
+   "fix": [
+    "packages/stroke/src/tessellate/ribbon.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "The varying-width bevel test compares taper within one segment, but varyingWidthJoinThreshold is documented as a ratio between adjacent segments",
+   "where": "packages/stroke/src/tessellate/ribbon.ts:163 (emitJoin)",
+   "severity": "low",
+   "scenario": "`vertexWidths` [2, 2, 10, 10] on a 4-point open polyline with `join: 'miter'`. At point 1, segment 0 is 2 wide and segment 1 starts 2 wide, so the adjacent widths match. paint.ts:227/233 says a join is forced to bevel only when the \"widths differ\" across it, so this join should miter. The code forces a bevel because segment 1 tapers 5× along its length (`taperB`). The reverse also happens: a nib-split corner where segment a is 2 wide and segment b is 10 wide, each uniform, keeps its miter or round join, though the documented rule says bevel. The code and the `Stroke` docs give two different answers to \"when does a join fall back to bevel\"; one of them has to change.",
+   "fix": [
+    "packages/stroke/src/tessellate/ribbon.ts",
+    "packages/paint/src/paint.ts"
+   ],
+   "size": "line",
+   "cause": "doc describes cross-corner ratio, code measures per-segment taper",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A NaN nib ratio or angle makes every width, and so every vertex, NaN",
+   "where": "packages/stroke/src/tessellate/nib.ts:13 (nibWidthScale)",
+   "severity": "low",
+   "scenario": "`nib: { angle: 0, ratio: NaN }`, from a cleared number field or an unparsable imported attribute. `Math.min(1, Math.max(0, NaN))` is NaN, so the scale returns NaN for every direction. `applyNib` writes NaN widths, and the ribbon's vertices are all NaN, so the stroke disappears and its bounds are poisoned. The clamp reads as if it bounds the ratio, but NaN passes straight through. A non-finite ratio should fall back to a default, such as 1 (round), as `widthHasInk` already does for widths.",
+   "size": "line",
+   "cause": "Math.min/Math.max clamp passes NaN through",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "When the outer edge is offset past half width, the miter limit is compared against a negative half width and every miter join becomes a bevel",
+   "where": "packages/stroke/src/tessellate/ribbon.ts:172 (emitJoin)",
+   "severity": "low",
+   "scenario": "per-point offsets make `neg = w/2 − o` negative (o > w/2) along both segments, and the turn puts the −n side outside. `halfAtCorner` is negative, so `miterLen > miterLimit * halfAtCorner` always holds and a 'miter' join is drawn as a bevel even at a shallow angle. The taper test also divides by `max(1e-9, min)` and gives a negative ratio. The test should measure against the edge's distance from the ribbon's middle (`(pos+neg)/2`), or its absolute value.",
+   "size": "line",
+   "cause": "signed edge distance used as a length",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "stroke",
+ "carried": {
+  "area": "stroke",
+  "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2454836,
+    "minutes": 0.24185,
+    "at": "2026-11-26T23:10:23.376Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   }
+  ]
+ },
+ "lines": 871,
+ "firstArea": "stroke_3"
+}
