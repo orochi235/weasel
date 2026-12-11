@@ -104,8 +104,9 @@ function readPairKerning(bytes: ArrayBuffer): PairKerning | null {
 function lookupIndexSets(
   v: DataView, gpos: number, kernLookups: Map<number, number[]>, spend: (steps: number) => void,
 ): number[][] {
-  const scripts: { tag: string; langSysAt: number[] }[] = [];
-  const langSysesOf = new Map<number, number[]>();
+  // One entry per Script table, however many records name it, ranked by the best tag among them.
+  const scripts = new Map<number, { rank: number; langSysAt: number[] }>();
+  const rankOf = (t: string): number => (t === 'latn' ? 0 : t === 'DFLT' ? 1 : 2);
   inRange(() => {
     const scriptOffset = v.getUint16(gpos + 4);
     if (scriptOffset === 0) return;
@@ -115,27 +116,27 @@ function lookupIndexSets(
       inRange(() => {
         const rec = scriptList + 2 + i * 6;
         const script = scriptList + v.getUint16(rec + 4);
-        let langSysAt = langSysesOf.get(script);
-        if (!langSysAt) {
-          langSysAt = [];
-          const defaultOffset = v.getUint16(script);
-          if (defaultOffset !== 0) langSysAt.push(script + defaultOffset);
-          const langSysCount = v.getUint16(script + 2);
-          for (let j = 0; j < langSysCount; j++) langSysAt.push(script + v.getUint16(script + 4 + j * 6 + 4));
-          spend(langSysCount);
-          langSysesOf.set(script, langSysAt);
+        const rank = rankOf(tag(v, rec));
+        const known = scripts.get(script);
+        if (known) {
+          known.rank = Math.min(known.rank, rank);
+          return;
         }
-        scripts.push({ tag: tag(v, rec), langSysAt });
+        const langSysAt: number[] = [];
+        const defaultOffset = v.getUint16(script);
+        if (defaultOffset !== 0) langSysAt.push(script + defaultOffset);
+        const langSysCount = v.getUint16(script + 2);
+        for (let j = 0; j < langSysCount; j++) langSysAt.push(script + v.getUint16(script + 4 + j * 6 + 4));
+        spend(langSysCount);
+        scripts.set(script, { rank, langSysAt });
       });
     }
   });
-  const rank = (t: string): number => (t === 'latn' ? 0 : t === 'DFLT' ? 1 : 2);
-  scripts.sort((a, b) => rank(a.tag) - rank(b.tag));
 
   const sets: number[][] = [];
   const seen = new Set<string>();
   const langSysSeen = new Set<number>();
-  for (const { langSysAt } of scripts) {
+  for (const { langSysAt } of [...scripts.values()].sort((a, b) => a.rank - b.rank)) {
     for (const at of langSysAt) {
       if (langSysSeen.has(at)) continue;
       langSysSeen.add(at);
