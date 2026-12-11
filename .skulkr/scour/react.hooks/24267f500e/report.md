@@ -4,8 +4,8 @@ Repeated blind reviews of the area `react.hooks` (15 files, 931 lines) at the fr
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Stopped: D1 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.28. `skulkr scour report react.hooks` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Stopped: the next occasion's chance of a new finding is under 20% (8.0%). The next defect should cost about $0.27. `skulkr scour report react.hooks` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -15,7 +15,7 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
-|   1 | codex  |        1 |   1 |        1 |   1 |   0 |          – |      – |        – | $0.23 |    $0.23 |     0.5 |
+|   1 | codex  |        1 |   0 |        1 |   1 |   0 |          – |      – |        – | $0.23 |    $0.23 |     0.5 |
 |   2 | codex  |       18 |  17 |       18 |  17 |   1 |       52.0 |   34.0 |    80.1% | $0.52 |    $0.04 |     2.3 |
 |   3 | codex  |       16 |   4 |       22 |  10 |  11 |       25.0 |    3.0 |    13.6% | $0.41 |    $0.05 |     4.6 |
 |   4 | codex  |       14 |   2 |       24 |   9 |   6 |       29.1 |    5.1 |    12.7% | $0.44 |    $0.07 |     2.7 |
