@@ -53,6 +53,12 @@ describe('writing Mermaid', () => {
     expect(p.data.edges[0]!.label).toBe('&lt;3 &#65;');
   });
 
+  it('writes a label\'s line breaks as <br> and reads them back', () => {
+    const doc = pageOf({ nodes: [{ id: 'a' }, { id: 'b' }], edges: [{ from: 'a', to: 'b', label: 'one\n\ntwo' }] });
+    expect(writeFlowchart(doc).text).toContain('|"one<br><br>two"|');
+    expect(back(doc).data.edges[0]!.label).toBe('one\n\ntwo');
+  });
+
   it('reads back the same topology, labels, shapes, and containers', () => {
     const p = back(pageOf(FLOW));
     expect(topology(p.data)).toEqual(topology(FLOW));

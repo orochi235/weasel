@@ -21,7 +21,11 @@ const trimmed = (lines: readonly string[]) => {
   const out = lines.map(trim);
   return out.every((l) => l === '') ? [] : out;
 };
-const label = (text: string | undefined) => (text === undefined || trim(text) === '' ? undefined : trim(text));
+/** A label as Mermaid reads it back: each of its lines trimmed, and one that is all empty lines as none. */
+const label = (text: string | undefined) => {
+  const lines = text === undefined ? [] : trimmed(text.split('\n'));
+  return lines.length === 0 ? undefined : lines.join('\n');
+};
 
 const byId = <T extends { id: string }>(xs: readonly T[] | undefined) => [...(xs ?? [])].sort((a, b) => (a.id < b.id ? -1 : 1));
 
