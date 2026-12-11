@@ -73,6 +73,10 @@ export function drawsBeforeMove(commands: ArrayLike<number>): boolean {
 export interface TransformPathOptions {
   /** Give a far-out result with no origin one. Default true. */
   autoOrigin?: boolean;
+  /** Under a map that does not scale every direction alike, draw a polygon's corners as the curves the map makes of
+   *  them, dropping their specs. Default false: each radius scales by the map's mean scale and stays editable, which
+   *  redraws a corner from that one radius rather than stretching it. */
+  expandCorners?: boolean;
 }
 
 /** Whether `m` scales every direction alike: a rotation, mirror, and uniform scale, which keep a corner's shape. */
@@ -84,9 +88,9 @@ function conformal(m: Affine): boolean {
 }
 
 function transformPolygon(path: PolygonPath, m: Affine, opts: TransformPathOptions): PolygonPath {
-  // A corner radius scales as a length does, by the map's mean scale, only where the map scales every direction
-  // alike; under any other a corner is drawn as the curves the map makes of it.
-  const source = hasCorners(path) && !conformal(m) ? resolveCorners(path) : path;
+  // A corner radius scales as a length does, by the map's mean scale: exact only where the map scales every
+  // direction alike.
+  const source = opts.expandCorners && hasCorners(path) && !conformal(m) ? resolveCorners(path) : path;
   const scaled = scaleCorners(source, Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])));
   const o = source.origin;
   if (o === undefined) {

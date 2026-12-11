@@ -15,15 +15,19 @@ describe('transformPath: corners', () => {
     return false;
   };
 
-  it('draws a round corner under a nonuniform scale as the curve the scale makes of it', () => {
-    const out = transformPath(square(), [4, 0, 0, 1, 0, 0]) as PolygonPath;
+  it('keeps a corner editable under a nonuniform scale unless told to expand it', () => {
+    expect((transformPath(square(), [4, 0, 0, 1, 0, 0]) as PolygonPath).corners).toEqual([{ shape: 'round', radius: 20 }]);
+  });
+
+  it('draws a round corner under a nonuniform scale as the curve the scale makes of it, with expandCorners', () => {
+    const out = transformPath(square(), [4, 0, 0, 1, 0, 0], { expandCorners: true }) as PolygonPath;
     expect(out.corners).toBeUndefined();
     expect(hasPoint(out, 40, 0)).toBe(true);
     expect(hasPoint(out, 0, 10)).toBe(true);
   });
 
   it('keeps a corner as a scaled radius under a uniform scale and a rotation', () => {
-    const out = transformPath(square(), [0, 2, -2, 0, 5, 5]) as PolygonPath;
+    const out = transformPath(square(), [0, 2, -2, 0, 5, 5], { expandCorners: true }) as PolygonPath;
     expect(out.corners).toEqual([{ shape: 'round', radius: 20 }]);
   });
 });
