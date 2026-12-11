@@ -8,7 +8,7 @@
  * these shapes is a change to core's contract that happens to be spelled here.
  */
 
-import type { FramedRect, View, Rect } from '@weasel-js/geom';
+import type { FramedRect, Path, View, Rect } from '@weasel-js/geom';
 import type { SelectIntent, SelectionExtendKey, SelectionMode } from '@weasel-js/select';
 export type { SelectIntent, SelectionExtendKey, SelectionMode };
 
@@ -94,7 +94,8 @@ export type HitShape =
   /** A world-space polygon — for a region that is a turned square on screen,
    *  which under non-uniform zoom is no rotated rect in world. */
   | { kind: 'polygon'; points: readonly { x: number; y: number }[] }
-  | { kind: 'path'; d: Path2D };
+  /** A world-space path, the geometry `pathContainsPoint` tests. */
+  | { kind: 'path'; path: Path };
 
 /** What a recorded viewport change was: a translation or a scale change. */
 export type ViewportMoveKind = 'pan' | 'zoom';
