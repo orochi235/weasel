@@ -211,8 +211,8 @@ export function registerPaintKind(entry: PaintKindEntry, options?: Pick<PushOpti
 export function registerPaintKindLoader(id: string, load: PaintKindLoader, options?: Pick<PushOptions, 'fallback'>): () => void {
   claimSlot(id);
   const token = {};
-  let live = LOADERS_HERE.get(id);
-  if (!live) LOADERS_HERE.set(id, live = new Set());
+  const live = LOADERS_HERE.get(id) ?? new Set<object>();
+  LOADERS_HERE.set(id, live);
   live.add(token);
   const drop = registerPaintDrawKindLoader(id, load, {
     fallback: options?.fallback,
