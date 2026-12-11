@@ -14,11 +14,15 @@ export function createClockSteps(): ClockSteps {
   let base = 0;
   let paid = 0;
   let span = Number.NaN;
+  /** Where the clock last stood, so a frame without a valid step steps only when it moved on from there. */
+  let last = 0;
   return {
     owed(elapsed, stepMs) {
+      const before = last;
+      last = elapsed;
       // A step of 0 would owe Infinity steps; one that is not a positive span steps once a moving frame.
       if (!(stepMs > 0 && stepMs < Infinity)) {
-        const moved = elapsed > (paid > 0 ? base + paid * span : base);
+        const moved = elapsed > before;
         base = elapsed;
         paid = 0;
         span = Number.NaN;
@@ -40,6 +44,7 @@ export function createClockSteps(): ClockSteps {
       return n;
     },
     rebase(elapsed) {
+      last = elapsed;
       base = elapsed;
       paid = 0;
     },
