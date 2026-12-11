@@ -412,24 +412,11 @@ registry per property. Trim keeps its paint-context registry: measured 2026-11-2
 builds a frame's commands 2.2× slower at 100 and 1,000 nodes (`tests/perf/scene/trim-data-ply.bench.ts`). An animated `transform` moves each shape's pose by the change from the transform the
 import baked, and animated geometry attributes are re-lowered each sample (`svgClipBinder`, built 2026-11-25).
 
-- **(P2) [agent] Some imported SMIL plays differently from a browser** (2026-11-25; narrowed 2026-12-03).
-  `packages/svg/src/smilChromium.browser.test.ts` compares the import with Chromium's playback; loops on their
-  own period, `additive`/`accumulate="sum"`, syncbase and `repeat(n)` begins match it. Left, each warned:
-  `animateMotion` (blits: "Keys on a vector channel travel a curve"); an additive animation over another
-  animation of the same attribute, and two replacing ones on one attribute (the later should stand), since
-  animator's holds on one target are alternatives mixed by weight (`engine/holdStore.ts`, one blits `role`) and
-  none adds onto the holds under it; `accumulate` over a repeat that never ends; a begin list's later entries,
-  which restart it; and an `<animateTransform>` that lets go at its end, which holds its last value. Begins on an
-  event, an access key, a wall clock or `indefinite` have no clock in a clip and stay warned. Closes when each
-  of these is carried or ruled out, checked in that test.
-
-- **(P3) [agent] A CSS animation that composites onto another animation of the same property replaces it**
-  (2026-11-25). `parseSvg` carries `animation-composition: add`/`accumulate` onto an element's own value, but where
-  a later animation in the list adds onto an earlier one on that property, it warns and replaces it
-  (`readCssAnimations`): the result is a sum of two eased tracks, which keys cannot hold, and animator's holds on one
-  target mix by weight only. Needs a hold that sums onto those beneath it (blits' `add` blend mode,
-  `blend-modes.ts`, carried through animator's target holds). Closes when two stacked animations on one property
-  play summed, checked in `cssAnimation.browser.test.ts`.
+- **(P2) [agent] Imported SMIL `<animateMotion>` is dropped, warned** (2026-11-25; narrowed 2026-12-10).
+  `packages/svg/src/smilChromium.browser.test.ts` compares the import with Chromium's playback. A motion path
+  needs keys that travel a curve at constant speed, which waits on blits' "Make keys on a vector channel travel
+  a curve". Begins on an event, an access key, a wall clock or `indefinite` have no clock in a clip and stay
+  warned. Closes when `<animateMotion>` plays as Chromium's does, checked in that test.
 
 - **(P3) [agent] A CSS animation running forever on a period the others do not share is imported as one period**
   (2026-12-03), where SMIL's loops in a nested timeline on its own period (`animations.ts`). Closes when such a

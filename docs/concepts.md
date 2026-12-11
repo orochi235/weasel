@@ -353,7 +353,9 @@ Two on one target combine, by two rules:
 - **A hold stands in.** `animator.hold({ target, value, weight })` shows a value
   in place of the committed one: a drag preview, a timeline's sampled track, a
   rig clip. Several holds on a target are alternatives, mixed by weight; weights
-  short of 1 leave the rest to the committed value. On an
+  short of 1 leave the rest to the committed value. A hold given `composite`
+  lays over the holds that came before it instead: `'replace'` covers them, and
+  `'add'` adds its value onto what they show. On an
   angle axis the holds meet at their average direction by weight, so two turn the
   short way toward each other. A hold given `axes` holds only those, each by
   the target's name for it or by index: `axes: ['y']` on a point, and a rig's joints by name, so
