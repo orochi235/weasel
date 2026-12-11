@@ -11,7 +11,7 @@
 // and forge's @babel/parser (2026-11-16). A link to the package is renamed itself instead.
 //
 //   node scripts/link-workspaces.mjs [worktree]      default: the current directory
-import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, unlinkSync } from 'node:fs';
+import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, unlinkSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { cli } from './lib/help.mjs';
 import { MODULE_CACHE_ROOT } from './lib/module-cache.mjs';
@@ -91,14 +91,19 @@ for (const pattern of JSON.parse(read(join(root, 'package.json'))).workspaces) {
     linked++;
   }
 }
+// alpo writes a link's type paths into its own installed copy (`dist/tsconfig.json`), which tsconfig.json extends,
+// so a borrowed copy would carry this worktree's links into the host's. Give the worktree a copy of its own.
+const alpo = join('node_modules', '@msb235', 'alpo');
+const alpoCopied = !existsSync(join(root, alpo)) && existsSync(join(host, alpo));
+if (alpoCopied) cpSync(join(host, alpo), join(root, alpo), { recursive: true });
 // These caches hold imports already resolved, and are cleared only when the host's lockfile changes, so a
 // run from before a link existed keeps its old resolution (font's opentype.js 1.3.4 in place of its 2.0.0).
-if (linked + nestedLinked > 0) {
+if (linked + nestedLinked > 0 || alpoCopied) {
   for (const cache of ['.vitest-cache', '.vite', '.vite-browser']) {
     rmSync(join(root, 'node_modules', cache), { recursive: true, force: true });
   }
   rmSync(join(root, MODULE_CACHE_ROOT), { recursive: true, force: true });
 }
 console.log(
-  `linked ${linked} workspace packages and ${nestedLinked} package node_modules into ${root}; the rest resolves from ${host}`,
+  `linked ${linked} workspace packages and ${nestedLinked} package node_modules into ${root}${alpoCopied ? ', copied alpo' : ''}; the rest resolves from ${host}`,
 );
