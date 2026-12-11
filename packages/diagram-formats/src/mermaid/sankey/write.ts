@@ -2,6 +2,7 @@
 import type { ExportResult, PlotPage } from '../../document';
 import { Warnings } from '../../graphRead';
 import { titleLines, warnDroppedPageName } from '../common/lines';
+import { distinctSpellings } from '../common/spellings';
 import { oneLine } from '../common/text';
 
 /** A field bare where it reads back the same, else quoted, a quote inside doubled. A row starting `%%` or `acc` would
@@ -14,7 +15,11 @@ export function writeMermaidSankey(page: PlotPage): ExportResult {
   if (data.kind !== 'sankey') throw new Error(`Mermaid writes this chart as a sankey only; the page holds a ${(data as { kind: string }).kind}`);
   const warnings = new Warnings();
   warnDroppedPageName({ ...(page.name !== undefined ? { name: page.name } : {}), data }, (m) => warnings.add(m));
-  const field = (s: string) => quoted(oneLine(s, 'sankey', (m) => warnings.add(m)));
+  const names = distinctSpellings(
+    data.links.flatMap((l) => [l.source, l.target]), (s) => oneLine(s, 'sankey', (m) => warnings.add(m)),
+    () => warnings.add('Mermaid would read some node names as one once written; they were numbered to stay apart.'), ' ',
+  );
+  const field = (s: string) => quoted(names.get(s) ?? s);
   const rows = data.links.map((l) => {
     const ok = Number.isFinite(l.value) && l.value >= 0;
     if (!ok) warnings.add('Mermaid holds flows of zero or more; others were written as 0.');
