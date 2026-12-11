@@ -67,6 +67,15 @@ function rasterWhole(g: GroupDrawCommand): boolean {
   return !!g.effects?.length || !!g.isolate || !!g.colorMatrix || (g.composite ?? 'source-over') !== 'source-over';
 }
 
+/** Whether drawing `cmd` reads what is already drawn under it: a group composite other than `source-over`, not
+ *  inside a group that composites its children into a buffer of their own. */
+function readsBackdrop(cmd: DrawCommand): boolean {
+  if (cmd.kind !== 'group') return false;
+  if ((cmd.composite ?? 'source-over') !== 'source-over') return true;
+  if (cmd.isolate || cmd.effects?.length) return false;
+  return cmd.children.some(readsBackdrop);
+}
+
 function hasCarrier(commands: readonly DrawCommand[]): boolean {
   return commands.some((c) => carriedObjects(c) !== undefined || (c.kind === 'group' && hasCarrier(c.children)));
 }
@@ -124,7 +133,12 @@ function collect(
 ): void {
   const raster = (cmd: DrawCommand) => {
     const at = placed(cmd, state, clips);
-    if (at) out.push({ raster: at, source: cmd });
+    if (!at) return;
+    // A run of raster commands is drawn onto a clear image, without the objects before it.
+    if (readsBackdrop(cmd) && out.some((item) => 'object' in item)) {
+      skipped.push({ kind: cmd.kind, detail: 'group composite over .lbx objects drawn before it, which an image cannot composite onto' });
+    }
+    out.push({ raster: at, source: cmd });
   };
   for (const cmd of commands) {
     const carried = carriedObjects(cmd);

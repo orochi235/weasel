@@ -100,6 +100,28 @@
    "at": "2026-12-01T19:29:29.523Z",
    "matcher": "claude-opus-5-5",
    "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 0.9449402000000001,
+   "minutes": 1.76675,
+   "at": "2026-12-03T02:39:35.911Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 10,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/10-claude.md",
+   "costUsd": 0.9345532,
+   "minutes": 1.7186,
+   "at": "2026-12-03T02:41:20.383Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
   }
  ],
  "defects": [
@@ -313,7 +335,82 @@
      8
     ]
    }
+  },
+  {
+   "id": "D10",
+   "claim": "loupe.pick ignores the click's own client point and picks at the last hover position instead",
+   "where": "packages/loupe/src/actions.ts:173 (createLoupeActions)",
+   "severity": "medium",
+   "scenario": "`createLoupePickAction` hands its `pick` the click's `{ x: clientX, y: clientY }`, but `createLoupeActions` wires it as `pick: () => input.pickAtPointer()`, throwing that point away; labkit's `pickAtPointer` (packages/labkit/src/loupe/lite/useLoupe.ts:241) then reads `pointerOnHost()`, the last point a hover saw. A click whose point differs from the last hover (a touch or pen tap with no hover before it, or a click after the pointer moved with no hover routed, e.g. while another hotkey action held the move) picks the color at the stale point rather than under the click. `LoupePickInput.pick` is documented to pick \"at the click's client point, or wherever the host last saw the pointer when the click carries none\"; this path always takes the fallback.",
+   "fix": [
+    "packages/loupe/src/actions.ts",
+    "packages/labkit/src/loupe/lite/hostLoupe.ts",
+    "packages/labkit/src/loupe/lite/useLoupe.ts"
+   ],
+   "size": "function",
+   "cause": "click point discarded at the adapter",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "claude": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "pick(p) maps a point outside the lens through the lens, while sourceAt returns p unchanged there, so the pick reads magnified content instead of what is under the point",
+   "where": "packages/loupe/src/model.ts:271 (createLoupeModel → pick)",
+   "severity": "low",
+   "scenario": "a caller does `model.pick({ x, y })` with a point the lens does not cover (a click beside a stationary lens). `pick` runs `throughLens` without checking `surface.covers(p)`, so `loupeSourcePoint` extrapolates the lens mapping and samples a point `(p − center) / factor` from the aim: a color from somewhere unrelated to the click. `sourceAt(p)` handles that same point as \"not covered → `p` itself\", so the model answers \"what is at `p`\" two ways. labkit's own caller guards with `insideLens`, but the public `LoupeModel.pick` has no such guard.",
+   "size": "line",
+   "cause": "missing `covers(p)` check in `pick`",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "claude": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A model created with aimMode 'pinned' never samples its pin until something else moves the aim",
+   "where": "packages/loupe/src/model.ts:197 (createLoupeModel)",
+   "severity": "low",
+   "scenario": "`createLoupeModel({ surface, aimMode: 'pinned' })` pins the origin, but `aimUnsampled` starts `false` and nothing calls `aimed()`, so on a framed surface `settle` never samples and on an unframed one `ended()` has nothing owed. `color` stays `null` and `onColorChange` never fires for the pinned point until `holdPin`, `pinAt`, a mode change or an explicit `resample()`; the same model after `pinAt(origin)` reports the color.",
+   "size": "line",
+   "cause": "initial pin not marked unsampled",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "claude": [
+     10
+    ]
+   }
   }
  ],
- "lines": 1275
+ "lines": 1275,
+ "spotFixes": [
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+   "to": "e82b6d7a475eb3988e90b91c98ab8133c99dd0fa"
+  }
+ ],
+ "reviewAt": "e82b6d7a475eb3988e90b91c98ab8133c99dd0fa"
 }

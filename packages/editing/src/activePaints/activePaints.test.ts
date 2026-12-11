@@ -26,6 +26,13 @@ describe('createActivePaints', () => {
     expect(p.get().stroke).toBeNull();
   });
 
+  it('writes its initial paints into the values that hold none, so the shape tools draw with them', () => {
+    const values = createToolOptionValues();
+    values.set(SHARED_TOOL_OPTIONS, 'stroke', null);
+    createActivePaints({ values, initial: { fill: { kind: 'solid', color: '#7ab8d4' }, stroke: { kind: 'solid', color: '#ff0000' } } });
+    expect(values.get(SHARED_TOOL_OPTIONS)).toEqual({ fill: { color: '#7ab8d4' }, stroke: null });
+  });
+
   it('reads its initial paints while the values hold none', () => {
     const p = createActivePaints({ initial: { fill: { kind: 'solid', color: '#7ab8d4' } } });
     expect(p.get().fill).toEqual({ color: '#7ab8d4' });

@@ -18,6 +18,7 @@ describe('toHex8', () => {
     expect(toHex8('#xyz')).toBe('#xyz');
     expect(toHex8('#12345')).toBe('#12345');
     expect(withAlpha01('#xyz', 0.5)).toBe('#xyz');
+    expect(withAlpha01('#abcdefzz', 0.5)).toBe('#abcdefzz');
     expect(hexAlpha('#aabbcc8g')).toBe(1);
   });
   it('expands #rgba to #rrggbbaa', () => {

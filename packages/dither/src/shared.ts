@@ -29,6 +29,11 @@ export function checkImageSize(caller: string, width: number, height: number): v
   }
 }
 
+/** Throws when `threshold` is NaN, which no gray is below or above: the mask would be blank whatever the image. */
+export function checkThreshold(caller: string, threshold: number): void {
+  if (Number.isNaN(threshold)) throw new RangeError(`${caller}: the threshold is NaN, so no gray is below it`);
+}
+
 /** The gray an ordered dither compares against at dot (x, y): below it is ink. */
 export function bayerCutoff(x: number, y: number, threshold: number): number {
   const m = BAYER_4X4[wrapPositive(y, 4) * 4 + wrapPositive(x, 4)]!;

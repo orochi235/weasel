@@ -18,7 +18,8 @@ export async function createProtectTexture(mask: Uint8Array, width: number, heig
     throw new RangeError(`createProtectTexture: mask holds ${mask.length} dots, ${width}×${height} needs ${width * height}`);
   }
   // A bitmap has at least one pixel; `width` and `height` still say the mask holds no dot.
-  const bw = Math.max(1, width), bh = Math.max(1, height);
+  const empty = width * height === 0;
+  const bw = empty ? 1 : width, bh = empty ? 1 : height;
   const data = new Uint8ClampedArray(bw * bh * 4);
   for (let i = 0; i < width * height; i++) {
     const v = mask[i] ? 255 : 0;

@@ -396,12 +396,10 @@ describe('<MinimapCanvas>', () => {
     const root = lastCall[0] as GroupDrawCommand;
     const indicator = root.children[root.children.length - 1] as PathDrawCommand;
     expect(indicator.stroke?.paint).toEqual({ kind: 'solid', color: '#ff00aa' });
-    // The command sits inside the fit view's transform, so its world-unit
-    // numbers times the fit scale are what reaches the screen.
-    const scale = root.transform![0];
-    expect(scale).not.toBeCloseTo(1, 2);
-    expect((indicator.stroke?.width as number) * scale).toBeCloseTo(3, 6);
-    expect(indicator.stroke?.dash?.map((d) => d * scale)).toEqual([expect.closeTo(5, 6), expect.closeTo(2, 6)]);
+    // The command sits inside the fit view's transform; a `{ px }` stroke resolves against it.
+    expect(root.transform![0]).not.toBeCloseTo(1, 2);
+    expect(indicator.stroke?.width).toEqual({ px: 3 });
+    expect(indicator.stroke?.dash).toEqual([5, 2]);
   });
 
   it('strokes the indicator in the theme\'s accent by default, and follows a theme change', async () => {
