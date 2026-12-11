@@ -45,7 +45,9 @@ describe('zoneAt', () => {
       const ns = j < m.edge ? 'n' : j >= b.height - m.edge ? 's' : '';
       const we = i < m.edge ? 'w' : i >= b.width - m.edge ? 'e' : '';
       if (ns || we) { expect(z).toBe(ns + we); return; }
-      if (j < m.titleH) expect(z).toBe(i >= b.width - m.edge - m.closeSize ? 'close' : 'title');
+      const boxTop = (m.titleH - m.closeSize) / 2;
+      const inBox = i >= b.width - m.edge - m.closeSize && j >= boxTop && j < boxTop + m.closeSize;
+      if (j < m.titleH) expect(z).toBe(inBox ? 'close' : 'title');
       else expect(z).toBe('content');
     }), runs(RUNS * 10));
     for (const z of [...ALL_ZONES, 'outside']) seen.atLeast(z, 5);
