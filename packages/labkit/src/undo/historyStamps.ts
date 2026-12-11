@@ -3,7 +3,16 @@ import { maxOf } from '@weasel-js/geom';
 import { latestStamp } from '../state/savedUndo';
 import { editStamp, seedEditStamp } from './editStamp';
 
-type Stamped = Pick<History, 'observe' | 'entries'>;
+type Stamped = Pick<History, 'observe' | 'entries' | 'serialize'>;
+
+/** The ids of every entry `history` still holds: its stacks', and those of the branches a branching history kept,
+ *  which `switchBranch` can make the redo stack again. */
+function heldIds(history: Pick<History, 'entries' | 'serialize'>): Set<number> {
+  const { undo, redo } = history.entries();
+  const held = new Set([...undo, ...redo].map((e) => e.id));
+  for (const branch of history.serialize().branches ?? []) for (const e of branch.entries) held.add(e.id);
+  return held;
+}
 
 /**
  * Stamps each entry `history` records or merges into with `editStamp`, by id, into `stamps`, so its steps
@@ -11,15 +20,15 @@ type Stamped = Pick<History, 'observe' | 'entries'>;
  * whole ones. Returns the stop.
  */
 export function stampEdits(history: Stamped, stamps: Map<number, number>): () => void {
+  // Past this many stamps, those of entries the history let go of (dropped redo, its limit) are dropped too.
+  let bound = 2 * stamps.size + 16;
   return history.observe((step) => {
     if (step.kind !== 'push' && step.kind !== 'coalesce') return;
     for (const entry of step.entries) stamps.set(entry.id, editStamp());
-    const { undo, redo } = history.entries();
-    // Entries the history let go of (dropped redo, its limit) take their stamps with them.
-    if (stamps.size > 2 * (undo.length + redo.length) + 16) {
-      const held = new Set([...undo, ...redo].map((e) => e.id));
-      for (const id of stamps.keys()) if (!held.has(id)) stamps.delete(id);
-    }
+    if (stamps.size <= bound) return;
+    const held = heldIds(history);
+    for (const id of stamps.keys()) if (!held.has(id)) stamps.delete(id);
+    bound = 2 * stamps.size + 16;
   });
 }
 
