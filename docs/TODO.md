@@ -1118,16 +1118,6 @@ only story runner in the repo.
   `Dialog.module.css`): after Escape on the Title row, the Author row's tooltip ("Who made it.") was still in the
   document where the test expects none. The same commit passed it three times running on the fleet. The tooltip for
   a row Tab has left sometimes outlives the move, under load.
-- **(P2) [agent] labkit: `LabLightbox.browser.test.tsx` reads a mark's pixel color flakily** (2026-12-06). "an
-  expanded trial keeps its marks over it and takes new ones" failed once in guided fix 294's gate (`expected
-  '67,56,202' to be '0,0,255'`), then passed on the same tree in the capstone retest and on `main`; the batch
-  touched no labkit code. It failed the same way, same pixel, in audit round 331's `ui.overlays-b1` check (342
-  browser files at once, 2026-12-07), again touching no labkit code, and passed alone on the fleet at 851 ms. Its
-  read already retries for 5 s, so the margin stays `67,56,202` for 5 s under load: a stale frame, not a read
-  that comes early. It failed again on teitou in guided fix 406's verify (2026-12-08, no labkit code touched)
-  and passed three times running on studio at that commit: something accent-colored (a seam's hover bar, a focus
-  ring) sometimes lies 2px inside the expanded pane's edge. Closes when the cause is found and the test passes repeatedly under load.
-
 - **(P3) [maintainer] Ten published packages have no badge on the site's Releases chips:** `export`, `lottie`,
   `paint-kinds`, `prefs-editor`, `prefs-schema`, `replay`, `scale`, `text-tools`, `tiles`, and `ui-canvas`. `PACKAGE_ICONS`
   (`apps/site/releaseIcons.ts`) has no entry for them, so their chips draw no glyph; the badges are drawn in
