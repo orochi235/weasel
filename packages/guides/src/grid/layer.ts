@@ -44,11 +44,15 @@ export interface GridLayerOptions {
   /**
    * The area to cover, in world units, read every paint with that paint's
    * view and canvas size; the part of it the canvas shows is drawn. Lines
-   * start at its own `x`/`y`. Omitted, the grid
+   * start at its own `x`/`y` unless `origin` is given. Omitted, the grid
    * covers whatever the canvas shows, with its lines measured from world
    * zero so they stay put as the view pans.
    */
   bounds?: (view: View, dims: Dims) => Rect;
+  /** A point the root's lattice, and that of every region with no frame,
+   *  passes through: give it the `origin` its snap source snaps from.
+   *  Default the bounds' corner, else world `(0, 0)`. */
+  origin?: Point;
   /** Lines every N cells get the accent style. 0/undef = no accent. */
   accentEvery?: number;
   /** Optional finer subdivisions per cell. e.g. 4 -> 4 sub-lines per cell. */
@@ -93,8 +97,7 @@ export function createGridLayer(opts: GridLayerOptions): RenderLayer<unknown> {
       const seen = padded(viewportWorldRect(view, dims), view);
       const b = bounds ? intersect(bounds, seen) : seen;
       if (!hasArea(b)) return [];
-      // The root's lines run from the bounds' corner, else from world zero, as snapping reads them.
-      const anchor = bounds ? { x: bounds.x, y: bounds.y } : { x: 0, y: 0 };
+      const anchor = opts.origin ?? (bounds ? { x: bounds.x, y: bounds.y } : { x: 0, y: 0 });
       const root = lattice(b, placed(gridLines(opts.spacing, opts.unitSystem, opts.scopes), anchor), opts, view, styles);
       const regions = opts.regions?.() ?? [];
       if (regions.length === 0) return root;
