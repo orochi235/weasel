@@ -1,0 +1,847 @@
+{
+ "area": "diagram-formats.pages",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/diagram-formats/src/htmlEntities.ts",
+  "packages/diagram-formats/src/index.ts",
+  "packages/diagram-formats/src/jsonFormat.ts",
+  "packages/diagram-formats/src/jsonPageData.ts",
+  "packages/diagram-formats/src/labelBoxes.ts",
+  "packages/diagram-formats/src/lineError.ts",
+  "packages/diagram-formats/src/markReaders.ts",
+  "packages/diagram-formats/src/pageKinds.ts",
+  "packages/diagram-formats/src/pageLayout.ts",
+  "packages/diagram-formats/src/pageRoots.ts",
+  "packages/diagram-formats/src/pageSvg.ts",
+  "packages/diagram-formats/src/pbt.fixture.ts",
+  "packages/diagram-formats/src/plotPages.ts",
+  "packages/diagram-formats/src/rowLines.ts",
+  "packages/diagram-formats/src/sceneReaders.ts",
+  "packages/diagram-formats/src/sequencePage.ts",
+  "packages/diagram-formats/src/shiftData.ts",
+  "packages/diagram-formats/src/templates/catalog.ts",
+  "packages/diagram-formats/src/templates/starters.ts",
+  "packages/diagram-formats/src/templates/templateScene.ts",
+  "packages/diagram-formats/src/testing/asGraph.ts",
+  "packages/diagram-formats/src/testing/authoredScene.ts",
+  "packages/diagram-formats/src/testing/docScene.ts",
+  "packages/diagram-formats/src/testing/pageScene.ts",
+  "packages/diagram-formats/src/testing/samePage.ts",
+  "packages/diagram-formats/src/toScene.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.15086460000000002,
+   "minutes": 0.1628,
+   "at": "2026-12-05T01:42:46.914Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A collapsed shape with a blank header loses that header on save, so it reopens unfolded with changed geometry",
+   "where": "packages/diagram-formats/src/sceneReaders.ts:178",
+   "severity": "",
+   "scenario": "A collapsed shape whose header text is empty is saved and reopened: the builder omits the header text child, the reader writes the hidden rows with no header before them, and the builder cannot restore the collapsed state",
+   "fix": [
+    "packages/diagram-formats/src/sceneReaders.ts"
+   ],
+   "size": "line",
+   "cause": "header recovered only from its text child, not from the band",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Plot JSON import reports success for chart entries missing required fields that the renderer cannot draw",
+   "where": "packages/diagram-formats/src/jsonPageData.ts:58",
+   "severity": "",
+   "scenario": "A damaged JSON file whose chart entries are missing required fields imports as a success, then fails to render",
+   "fix": [
+    "packages/diagram-formats/src/jsonPageData.ts"
+   ],
+   "size": "function",
+   "cause": "validation stops at the outer object shape",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Native JSON reader accepts a sequence page with data {} without warnings; sequenceLayout later throws on missing participants",
+   "where": "packages/diagram-formats/src/jsonFormat.ts:38",
+   "severity": "medium",
+   "scenario": "`{\"kind\":\"sequence\", ..., \"data\":{}}` or a plot page whose `data` lacks its kind and series. `pageProblem` checks only that `data` is an object (graph pages get their lists checked). `read` succeeds, and a TypeError is thrown later, deep in `sequenceLayout` or `plotSpecs`, when the document is opened. The reader should report it the way it reports a graph page with no `nodes` list.",
+   "cause": "validation covers graph pages only",
+   "size": "function",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D1",
+    "sightings": [
+     1,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "documentFromScene drops a shape's header band and header text colors",
+   "where": "packages/diagram-formats/src/sceneReaders.ts:194 (readShape)",
+   "severity": "medium",
+   "scenario": "a class box (header row) whose `colors` set `header: '#ff0000'` and/or `headerText: '#00ff00'` is drawn by `diagramScene` (the band's paint goes on the node's `headerFill`, the title's on the header row's fill via `rowTextColor`, packages/diagram/src/dataColors.ts:42-54). `readShape` builds `colors` from `fill`, `stroke`, the first *non-header* row's text fill, `strokeWidth` and `dash` only; nothing in the package reads `headerFill` or a header row's fill (grep for `headerText|headerFill` in diagram-formats is empty). So the scene → document → JSON round trip (the native format, \"which carries everything the model holds\") comes back with the theme's header colors. Also, a node whose only text row is its header (a folded class box, or one with no fields) gets `text` from `dataOf(undefined)`, so an own text color is lost too and returns to the theme's when it is expanded.",
+   "fix": [
+    "packages/diagram-formats/src/sceneReaders.ts"
+   ],
+   "size": "function",
+   "cause": "reader omits NodeStyle fields `header`/`headerText`",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D4",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "documentFromScene drops a container's or pool's own stroke width",
+   "where": "packages/diagram-formats/src/sceneReaders.ts:262 (regionColors)",
+   "severity": "low",
+   "scenario": "a region with `colors.strokeWidth: 3`, from the user, or from DOT's cluster `penwidth` (dot/read.ts readCluster writes `strokeWidth`), is drawn with that width (`regionSpecs.ts:63` → `outlineOf(style, 'region')` uses `style.strokeWidth`). `regionColors` compares only `fill`, `stroke` and title `text`, so on export the width is gone and the box comes back at the theme's width. The node path (`readShape`) does read `stroke.width`.",
+   "fix": [
+    "packages/diagram-formats/src/sceneReaders.ts"
+   ],
+   "size": "line",
+   "cause": "region reader omits strokeWidth",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D5",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "laidOutPage sizes the page from boxes only, ignoring laid-out routes",
+   "where": "packages/diagram-formats/src/pageLayout.ts:86 (laidOutPage)",
+   "severity": "low",
+   "scenario": "a self-loop, or an edge that layout routes around the outside of the nodes, gets `routed` points past the outermost node box. The page's width, height and the top/left shift come only from node and container boxes, so the route (and its label) can fall outside the page or across its margin after import.",
+   "size": "function",
+   "cause": "extent omits edge routes and labels",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D8",
+    "sightings": [
+     2,
+     19,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "JSON reader accepts ids repeated across pages and repeated page ids, which the document model forbids",
+   "where": "packages/diagram-formats/src/jsonFormat.ts:58 (read / pageProblem)",
+   "severity": "low",
+   "scenario": "a `.diagram.json` with two pages each holding node `a`, or two pages with id `p` → `read` returns it with no warning or error, though `PageBase` says ids share one namespace across the document; `documentSpecs` then feeds both `a`s to one `diagramScene` call, so one node overwrites or collides with the other when the scene is built, far from the reader that could have named the problem. `pageProblem` validates every other structural requirement up front.",
+   "size": "function",
+   "cause": "uniqueness of ids not validated",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D11",
+    "sightings": [
+     3,
+     12,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "readMarks stops at the first missing mark index and drops every later mark",
+   "where": "packages/diagram-formats/src/markReaders.ts:61 (readMarks)",
+   "severity": "low",
+   "scenario": "a shape drawn with marks `<id>/mark:0..2`, then mark node `<id>/mark:1` is removed from the scene (a delete, or an op that rebuilds only some marks). The loop returns when `scene.get('<id>/mark:1')` is undefined, so `mark:2` is silently missing from the exported DataNode. It should read every mark child.",
+   "size": "function",
+   "cause": "index probe in place of a child walk",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D17",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "JSON document whose version is NaN or a fraction is read as version 2",
+   "where": "packages/diagram-formats/src/jsonFormat.ts:63 (read)",
+   "severity": "low",
+   "scenario": "`{\"format\":\"weasel-diagram\",\"version\":1.5,...}` (a NaN can't come from JSON.parse, but a non-integer or negative number can). It passes `typeof === 'number'` and `> VERSION` is false, then `version < 2` picks the upgrade path by plain comparison: 1.5 gets upgraded as v1 and 0 or -3 do too, with no error for a version that never existed. Non-integer and below-1 versions should be refused, the way a version newer than the reader is.",
+   "size": "line",
+   "cause": "version checked for type only, not for being a known integer",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D18",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "JSON reader copies unknown top-level keys into the document",
+   "where": "packages/diagram-formats/src/jsonFormat.ts:84 (read)",
+   "severity": "low",
+   "scenario": "a file with extra top-level fields (`{\"format\":..., \"version\":2, \"pages\":[...], \"foo\": {...}}`). `const { format, version, ...document } = json` keeps `foo` on the returned DiagramDocument, and the next `write` spreads it back out, so junk survives round trips. The reader also checks nothing past `pages`, `crossPageEdges` and `theme`. Only DiagramDocument's own keys should be picked.",
+   "size": "line",
+   "cause": "rest-spread of unvalidated input",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D20",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "documentSpecs' doc comment says unplaced graph pages use layered, but the code uses the page's own layout and also lays out fully placed pages that have an unboxed pool or empty container",
+   "where": "packages/diagram-formats/src/toScene.ts:62 (documentSpecs doc comment)",
+   "severity": "low",
+   "scenario": "a page with `layout: { name: 'tree' }` is laid out with `tree` (`laidOutPage` reads `page.layout?.name ?? 'layered'`), and a page whose nodes all have `at` but holding a pool with no `box` is laid out too (`needsLayout`), contrary to \"A graph page whose nodes all have a place is drawn where they say\".",
+   "size": "line",
+   "cause": "stale doc comment",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D26",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Diagram JSON reader accepts a cluster with no members list, which then throws in every graph writer",
+   "where": "packages/diagram-formats/src/jsonFormat.ts:41 (pageProblem)",
+   "severity": "low",
+   "scenario": "a JSON page with `clusters: [{ \"id\": \"g\" }]` passes validation (only `hasId` is checked), reads fine, and then `DIAGRAM_DOT.write` / Mermaid write throw `TypeError: g.members is not iterable` from `clusterTree` (`for (const m of g.members)`, graphWrite.ts:75), as does anything else iterating a cluster's members. The reader exists to say what keeps a page from being drawn, so it should reject (or default) a missing/non-array `members`; the same goes for a container's `members`/`lanes` given as a non-array (a string `members: \"ab\"` iterates characters).",
+   "fix": [
+    "packages/diagram-formats/src/jsonFormat.ts"
+   ],
+   "size": "function",
+   "cause": "validation checks ids only, not the lists consumers iterate",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D30",
+    "sightings": [
+     9,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A collapsed node exports every hidden row as visible text, and its collapsed state is dropped without a warning",
+   "where": "packages/diagram-formats/src/rowLines.ts:5 (rowLines), reached through packages/diagram-formats/src/graphWrite.ts:47 (nodeLines)",
+   "severity": "low",
+   "scenario": "Take a class-style node folded to its header. `readShape` (sceneReaders.ts:172-177) gives it `rows: [header, ...folded]` and `collapsed: true`. `rowLines` writes every row as a line and ignores `collapsed`. The DOT label therefore holds all the hidden fields, while `width`/`height` (write.ts:60-61) are the collapsed box's size. Read back, the node is open, and on a placed page its text overflows a header-sized box. Unlike marks, ports and slots, this loss gets no warning. It should write the header alone, or warn that the collapse was dropped.",
+   "fix": [
+    "packages/diagram-formats/src/graphWrite.ts"
+   ],
+   "size": "function",
+   "cause": "`collapsed` is never consulted when rows are flattened to lines",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D44",
+    "sightings": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "sortedPage sorts with localeCompare, which ties distinct ids, so the comparison can fail spuriously",
+   "where": "packages/diagram-formats/src/testing/samePage.ts:5 (byId)",
+   "severity": "low",
+   "scenario": "The property tests draw ids from `oddText`, whose `ODD` set includes U+200B (zero-width space). Under ICU collation, `'a\\u200b'.localeCompare('a') === 0`. Two such nodes or edges keep their input order, so a writer and a reader that list them in different orders compare as unequal even though the same items are on the page. Member lists are sorted by code unit (`.sort()`), so only the top-level lists are affected.",
+   "size": "line",
+   "cause": "collation order used where a total code-unit order is needed",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D45",
+    "sightings": [
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "JSON reader passes plot page data through without checking it",
+   "where": "packages/diagram-formats/src/jsonFormat.ts:28 (pageProblem)",
+   "severity": "low",
+   "scenario": "`{\"kind\":\"sequence\", ..., \"data\":{}}` or a plot page whose `data` lacks its kind and series. `pageProblem` checks only that `data` is an object (graph pages get their lists checked). `read` succeeds, and a TypeError is thrown later, deep in `sequenceLayout` or `plotSpecs`, when the document is opened. The reader should report it the way it reports a graph page with no `nodes` list.",
+   "size": "function",
+   "cause": "validation covers graph pages only",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D52",
+    "sightings": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A pool nested in a container is left out of the container's members on export",
+   "where": "packages/diagram-formats/src/sceneReaders.ts:283 (membersOf)",
+   "severity": "low",
+   "scenario": "a pool placed inside a container (authoredScene's `parent` allows it) → `readRegion` for the container lists only shapes and role-`container` regions, so the pool is not a member → reimported, the pool sits outside the container and the container fits without it.",
+   "size": "line",
+   "cause": "role filter excludes `pool`",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D54",
+    "sightings": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "JSON reader never checks edge ids for repeats, so it accepts documents that documentSpecs then refuses",
+   "where": "packages/diagram-formats/src/jsonFormat.ts:120 (repeatedId)",
+   "severity": "medium",
+   "scenario": "a hand-edited or merged `.diagram.json` whose two edges share `id: \"e1\"`, or whose edge id is also a node's id, or whose `crossPageEdges` reuse a page edge's id → `read` returns it with no warning, and opening it then fails inside `diagramScene` (its own id checks, `edge id \"e\" names two different edges`), or builds two scene nodes under one id. `repeatedId` checks only nodes, containers, lanes and clusters, so it settles the \"ids are unique\" question for some item kinds and leaves edges to blow up later. It should refuse these with the same \"uses the id … twice\" error, as it does for nodes.",
+   "size": "function",
+   "cause": "edges left out of the duplicate-id scan",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D57",
+    "sightings": [
+     22,
+     25,
+     27,
+     28,
+     29
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "PAGE_TEMPLATES is a plain object, so a lookup by a caller-supplied id can reach Object.prototype members",
+   "where": "packages/diagram-formats/src/templates/catalog.ts:51 (PAGE_TEMPLATES)",
+   "severity": "low",
+   "scenario": "a host resolving a template from a stored or URL id, `PAGE_TEMPLATES[id]`, with `id = 'toString'` or `'constructor'` gets a function instead of `undefined`, and `template.page(...)` throws. Build it with a null prototype (or a Map) so a miss is a miss.",
+   "size": "line",
+   "cause": "user-keyed table with a prototype",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D61",
+    "sightings": [
+     23,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "addTemplatePage on a scene with no pages puts all existing content on the new template page",
+   "where": "packages/diagram-formats/src/templates/templateScene.ts:39 (addTemplatePage)",
+   "severity": "low",
+   "scenario": "the scene has content but no page run (`pagesOf` → null), and a user adds a chart template. `addPage` → `setPages` creates a run with only the template's page, then calls `placeOnPages` on every existing root, so the old graph lands on the new plot page. `documentFromScene` then exports that page as the plot and leaves the graph out with a warning. A pageless scene's content should get a page of its own (as `documentFromScene`'s `contentPage` treats it) before the template page is added after it.",
+   "size": "function",
+   "cause": "pageless content adopted by the first page created",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D66",
+    "sightings": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "addTemplatePage places the page it makes for pageless content at the origin rather than around that content, so the content overlaps the template's page",
+   "where": "packages/diagram-formats/src/templates/templateScene.ts:44 (addTemplatePage)",
+   "severity": "medium",
+   "scenario": "a scene with no pages holding a 60×30 node at world (500, 40). `contentPageOf` gives `{x: 500, y: 40, width: 60, height: 30}`, but only its id and size go into `pages`. `layoutPages` places that page at (0, 0)–(60, 30), and the template page at x = 100. `setPages` calls `placeOnPages`, which reparents the node without moving it (its doc says \"not moved\"), so the node stays at world x 500. That puts it on top of the template's page and outside its own, and it exports at page-local x 500 on a 60-wide page. The fix that went in this week (D66) only works when content starts within the 40 gap of the origin, which is what its test uses (node at x 50). Expected: the held page is placed around the content (origin at `held.x/held.y`, or the content shifted onto it), so the content sits inside page-1 and clear of the new page.",
+   "fix": [
+    "packages/diagram-formats/src/templates/templateScene.ts"
+   ],
+   "size": "function",
+   "cause": "held page drops contentPageOf's x/y",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D71",
+    "sightings": [
+     30,
+     31,
+     32,
+     33,
+     34
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "diagram-formats",
+ "carried": {
+  "area": "diagram-formats",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1671534,
+    "minutes": 0.14893333333333333,
+    "at": "2026-11-25T21:15:42.215Z",
+    "findings": 3
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 2.5143383999999998,
+    "minutes": 7.466516666666667,
+    "at": "2026-11-26T15:11:28.607Z",
+    "findings": 5
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.1723105999999999,
+    "minutes": 6.087683333333333,
+    "at": "2026-11-26T15:17:34.016Z",
+    "findings": 5
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.8033736,
+    "minutes": 3.904383333333333,
+    "at": "2026-11-26T15:21:28.452Z",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.5293412,
+    "minutes": 5.1042000000000005,
+    "at": "2026-11-26T15:28:54.443Z",
+    "findings": 5
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.8645282000000003,
+    "minutes": 6.999866666666667,
+    "at": "2026-11-26T15:35:54.581Z",
+    "findings": 6
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.154366,
+    "minutes": 5.226466666666667,
+    "at": "2026-11-26T15:41:08.315Z",
+    "findings": 5
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.0819368,
+    "minutes": 5.574816666666667,
+    "at": "2026-11-26T15:46:42.945Z",
+    "findings": 3
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 1.285344,
+    "minutes": 6.3741666666666665,
+    "at": "2026-11-26T15:53:05.568Z",
+    "findings": 6
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 1.4995888,
+    "minutes": 6.964083333333334,
+    "at": "2026-11-26T16:00:03.562Z",
+    "findings": 3
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 1.7817736000000004,
+    "minutes": 6.409833333333333,
+    "at": "2026-11-26T16:06:28.325Z",
+    "findings": 5
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 2.0313878,
+    "minutes": 9.626983333333333,
+    "at": "2026-11-26T16:16:06.104Z",
+    "findings": 6
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 4.370610600000001,
+    "minutes": 11.607716666666667,
+    "at": "2026-11-26T16:35:50.651Z",
+    "findings": 7
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 3.1362149699999993,
+    "minutes": 10.530583333333334,
+    "at": "2026-11-26T16:47:11.495Z",
+    "matcher": "claude-haiku-5-5",
+    "findings": 7
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 2.10434493,
+    "minutes": 5.47825,
+    "at": "2026-11-26T16:54:50.787Z",
+    "findings": 3
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 1.3622800499999999,
+    "minutes": 7.15965,
+    "at": "2026-11-26T17:02:00.643Z",
+    "findings": 4
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 1.3532738500000003,
+    "minutes": 6.412633333333333,
+    "at": "2026-11-26T17:08:26.242Z",
+    "findings": 4
+   },
+   {
+    "n": 18,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/18-claude.md",
+    "costUsd": 1.3514023499999999,
+    "minutes": 6.761783333333334,
+    "at": "2026-11-26T17:15:12.204Z",
+    "findings": 4
+   },
+   {
+    "n": 19,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/19-claude.md",
+    "costUsd": 1.19369595,
+    "minutes": 5.413666666666667,
+    "at": "2026-11-26T17:20:37.262Z",
+    "findings": 5
+   },
+   {
+    "n": 20,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/20-claude.md",
+    "costUsd": 1.39199645,
+    "minutes": 6.5578666666666665,
+    "at": "2026-11-26T17:27:10.999Z",
+    "findings": 5
+   },
+   {
+    "n": 21,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/21-claude.md",
+    "costUsd": 2.07511425,
+    "minutes": 5.805883333333333,
+    "at": "2026-11-26T17:32:59.848Z",
+    "findings": 4
+   },
+   {
+    "n": 22,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/22-claude.md",
+    "costUsd": 2.2062696,
+    "minutes": 5.030866666666666,
+    "at": "2026-11-30T23:19:19.497Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 23,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/23-claude.md",
+    "costUsd": 1.8726846000000001,
+    "minutes": 4.519616666666666,
+    "at": "2026-11-30T23:23:56.288Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 24,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/24-claude.md",
+    "costUsd": 1.8245634,
+    "minutes": 3.7016833333333334,
+    "at": "2026-12-01T00:25:43.004Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 25,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/25-claude.md",
+    "costUsd": 1.1988742000000001,
+    "minutes": 3.9204666666666665,
+    "at": "2026-12-01T00:29:40.116Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 26,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/26-claude.md",
+    "costUsd": 1.143746,
+    "minutes": 4.335166666666667,
+    "at": "2026-12-01T00:34:00.550Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 27,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/27-claude.md",
+    "costUsd": 2.1167366,
+    "minutes": 3.951683333333333,
+    "at": "2026-12-01T01:17:04.602Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 28,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/28-claude.md",
+    "costUsd": 2.2189441999999997,
+    "minutes": 7.9001,
+    "at": "2026-12-01T01:24:59.249Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 29,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/29-claude.md",
+    "costUsd": 2.3933071999999997,
+    "minutes": 6.983433333333333,
+    "at": "2026-12-01T01:31:58.590Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 30,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/30-claude.md",
+    "costUsd": 1.9388054000000001,
+    "minutes": 3.1051499999999996,
+    "at": "2026-12-01T02:38:06.967Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 31,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/31-claude.md",
+    "costUsd": 2.1236104,
+    "minutes": 4.64265,
+    "at": "2026-12-01T02:42:46.236Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 32,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/32-claude.md",
+    "costUsd": 1.1649432000000002,
+    "minutes": 3.82335,
+    "at": "2026-12-01T02:46:35.934Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 33,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/33-claude.md",
+    "costUsd": 0.9245846,
+    "minutes": 3.4827833333333333,
+    "at": "2026-12-01T02:50:05.230Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 34,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/34-claude.md",
+    "costUsd": 1.4382326,
+    "minutes": 5.730566666666667,
+    "at": "2026-12-01T02:56:04.197Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 1950,
+ "firstArea": "diagram-formats_2"
+}

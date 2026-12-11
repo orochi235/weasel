@@ -1,0 +1,388 @@
+{
+ "run": 758,
+ "areas": [
+  {
+   "area": "diagram-elk",
+   "ledgerCommit": "e3c37ef2c96e2ad4cdaa5ee1257f366e704f8c98",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fe61156e53044f945607ca9a7e93dded63a7e22e",
+     "defects": [
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-elk/src/elkPlan.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed baf4ef5bfb (guided)",
+       "sha": "baf4ef5bfb"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour758-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 129,
+       "total": 129
+      },
+      "gui": true,
+      "tip": "8b54079ea21592ee6b34f23ccfbbbedb06dfc7c0"
+     },
+     "repairs": 0,
+     "costUsd": 0.9550418285714289,
+     "minutes": 45.3121,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "diagram.effect.runner",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fe61156e53044f945607ca9a7e93dded63a7e22e",
+     "defects": [
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/runner/pass.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed b6f927ec60 (guided)",
+       "sha": "b6f927ec60"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour758-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 129,
+       "total": 129
+      },
+      "gui": true,
+      "tip": "8b54079ea21592ee6b34f23ccfbbbedb06dfc7c0"
+     },
+     "repairs": 0,
+     "costUsd": 0.9550418285714289,
+     "minutes": 45.31325,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "diagram.layered.placement",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fe61156e53044f945607ca9a7e93dded63a7e22e",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/layered/plan.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "question",
+       "line": "[D1] (scour): question (An unheld pin is documented to stay put while the rest is laid out around the slot it would have had (LayeredPlan.unheld), so nodes and routes may cross its authored box. Clearing it needs routes (and arguably nodes) to detour around an arbitrary authored box inside the layered plan, a design change: should the layered plan route around unheld pins' actual bounds, or is the documented 'laid out around the slot' contract the intended answer?)",
+       "sha": null
+      }
+     ],
+     "commits": 12,
+     "branch": "scour758-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 129,
+       "total": 129
+      },
+      "gui": true,
+      "tip": "8b54079ea21592ee6b34f23ccfbbbedb06dfc7c0"
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 45.314416666666666,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "diagram-formats.pages",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 2,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fe61156e53044f945607ca9a7e93dded63a7e22e",
+     "defects": [
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/jsonPageData.ts"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/sceneReaders.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed 4df540cdfb (guided)",
+       "sha": "4df540cdfb"
+      },
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed d034c1f783 (guided)",
+       "sha": "d034c1f783"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour758-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 129,
+       "total": 129
+      },
+      "gui": true,
+      "tip": "8b54079ea21592ee6b34f23ccfbbbedb06dfc7c0"
+     },
+     "repairs": 0,
+     "costUsd": 1.9100836571428579,
+     "minutes": 45.315583333333336,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "diagram-formats.mermaid.flowchart",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fe61156e53044f945607ca9a7e93dded63a7e22e",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/mermaid/flowchart/read.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed 132410f673 (guided)",
+       "sha": "132410f673"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour758-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 129,
+       "total": 129
+      },
+      "gui": true,
+      "tip": "8b54079ea21592ee6b34f23ccfbbbedb06dfc7c0"
+     },
+     "repairs": 0,
+     "costUsd": 0.9550418285714289,
+     "minutes": 45.316766666666666,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "diagram-formats.mermaid.gantt",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fe61156e53044f945607ca9a7e93dded63a7e22e",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/mermaid/journey/write.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed 4262ebf3a8 (guided)",
+       "sha": "4262ebf3a8"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour758-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 129,
+       "total": 129
+      },
+      "gui": true,
+      "tip": "8b54079ea21592ee6b34f23ccfbbbedb06dfc7c0"
+     },
+     "repairs": 0,
+     "costUsd": 0.9550418285714289,
+     "minutes": 45.31798333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "diagram-formats.mermaid.sequence",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fe61156e53044f945607ca9a7e93dded63a7e22e",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/mermaid/sankey/write.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed 09e99d772f (guided)",
+       "sha": "09e99d772f"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour758-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 129,
+       "total": 129
+      },
+      "gui": true,
+      "tip": "8b54079ea21592ee6b34f23ccfbbbedb06dfc7c0"
+     },
+     "repairs": 0,
+     "costUsd": 0.9550418285714289,
+     "minutes": 45.31908333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "diagram-formats.dot",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fe61156e53044f945607ca9a7e93dded63a7e22e",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/dot/positions.ts",
+        "packages/diagram-formats/src/dot/read.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "question",
+       "line": "[D1] (scour): question (The DOT reader turns pos (a center) into DataNode.at (a top-left) using the node's minimum size, and cannot know the label-grown size since reading has no measure. Fixing it changes a published type: either DataNode gains a way to place a node by its center (e.g. an anchor for at), or readDot / the DOT format's read takes a text measure. Which, if either?)",
+       "sha": null
+      }
+     ],
+     "commits": 12,
+     "branch": "scour758-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 129,
+       "total": 129
+      },
+      "gui": true,
+      "tip": "8b54079ea21592ee6b34f23ccfbbbedb06dfc7c0"
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 45.320283333333336,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "fe61156e53044f945607ca9a7e93dded63a7e22e",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-11T01:40:54.117Z",
+ "verifyRefused": "2026-12-11T01:58:48.172Z",
+ "relanded": "2026-12-11T02:26:13.806Z"
+}
