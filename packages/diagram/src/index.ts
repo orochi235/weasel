@@ -225,7 +225,7 @@ export {
   clusterDerivePose,
 } from './clusterBox';
 export { DIAGRAM_CLUSTER_UPGRADE, upgradeClusterNames } from './clusterUpgrade';
-export { clusterLabelIdOf } from './dataClusters';
+export { clusterLabelIdOf, clusterRowIdOf } from './dataClusters';
 export type { DiagramAnchor, DiagramDerivePose, ClusterPoseOptions } from './clusterBox';
 export { DEFAULT_CLUSTER_STYLE, DEFAULT_NODE_STYLE, diagramScene, edgeIdOf } from './fromData';
 export { dataNodeSize } from './dataNodeSize';
@@ -236,6 +236,7 @@ export type { DataContainer, DataLane } from './dataTypes';
 export { rowTextStyle } from './rowStyle';
 export type {
   DataEdge,
+  ClusterRow,
   DataCluster,
   DataNode,
   DiagramData,

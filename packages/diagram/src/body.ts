@@ -111,7 +111,7 @@ export interface RowPortBox extends Bounds {
 }
 
 const DEFAULT_PADDING = 8;
-const DEFAULT_GAP = 4;
+export const DEFAULT_GAP = 4;
 /** The space above and below a header row's text, inside its band. */
 export const HEADER_PAD = 4;
 /** The least room between a header's title and its `aside`. */

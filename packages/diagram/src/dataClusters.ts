@@ -4,9 +4,22 @@
  */
 import { maxOf, minOf, type Rect } from '@weasel-js/geom';
 import type { ClusterInset } from './cluster';
+import type { RowTextStyle } from './body';
+import { rowText } from './buildBody';
 import { outlineOf, type DataCluster, type DiagramSceneData, type DiagramSpec, type NodeStyle } from './dataTypes';
 import { ANCHOR_DERIVE_POSE, CLUSTER_DERIVE_POSE, boxAround, type DiagramAnchor } from './clusterBox';
 import { nestClusters } from './clusterTree';
+
+/** One line of a cluster's heading, its label or one of its rows, measured. */
+export interface HeadingLine {
+  id: string;
+  text: string;
+  style?: RowTextStyle;
+  width: number;
+  height: number;
+  /** Down from the top of the first line. */
+  y: number;
+}
 
 /** A cluster with its members settled and its inset worked out. */
 export interface ResolvedCluster {
@@ -19,9 +32,36 @@ export interface ResolvedCluster {
   parent?: string;
   inset: ClusterInset;
   pad: number;
-  title: { width: number; height: number } | null;
-  /** Room for the title across the box, when there is one. */
+  /** Its label, then its rows, stacked. */
+  heading: readonly HeadingLine[];
+  /** Room for the heading across the box, when there is one. */
   minWidth?: number;
+}
+
+/** The node id of a cluster's `i`th row. */
+export const clusterRowIdOf = (id: string, i: number): string => `${id}/row:${i}`;
+
+/** A cluster's label and rows as lines stacked `gap` apart. */
+function headingOf(
+  cluster: DataCluster,
+  measure: (text: string, style?: RowTextStyle) => { width: number; height: number },
+  gap: number,
+): HeadingLine[] {
+  const texts = [
+    ...(cluster.label ? [{ id: clusterLabelIdOf(cluster.id), text: cluster.label }] : []),
+    ...(cluster.rows ?? []).map((row, i) => ({
+      id: clusterRowIdOf(cluster.id, i),
+      text: rowText(row),
+      ...(row.style !== undefined ? { style: row.style } : {}),
+    })),
+  ];
+  let y = 0;
+  return texts.map((t) => {
+    const size = measure(t.text, t.style);
+    const line = { ...t, ...size, y };
+    y += size.height + gap;
+    return line;
+  });
 }
 
 /** The width a cluster's box needs to hold a title `title` wide, `pad` in from either side. */
@@ -36,7 +76,7 @@ export function resolveClusters(
   clusters: readonly DataCluster[],
   ids: Set<string>,
   nodeIds: ReadonlySet<string>,
-  opts: { padding: number; title: (text: string) => { width: number; height: number } },
+  opts: { padding: number; gap: number; measure: (text: string, style?: RowTextStyle) => { width: number; height: number } },
 ): ResolvedCluster[] {
   for (const cluster of clusters) {
     if (ids.has(cluster.id)) throw new Error(`diagramScene: cluster id "${cluster.id}" is already a node or cluster id`);
@@ -56,12 +96,13 @@ export function resolveClusters(
   return nested.map((g, i) => ({ g, i })).sort((a, b) => depth(a.g.id) - depth(b.g.id) || a.i - b.i).map(({ g }) => {
     const cluster = declared.get(g.id)!;
     const pad = cluster.padding ?? opts.padding;
-    const title = cluster.label ? opts.title(cluster.label) : null;
-    // The label sits in the top inset, half a pad above what the box holds.
-    const inset = { top: pad + (title ? title.height + pad / 2 : 0), right: pad, bottom: pad, left: pad };
+    const heading = headingOf(cluster, opts.measure, opts.gap);
+    const last = heading.at(-1);
+    // The heading sits in the top inset, half a pad above what the box holds.
+    const inset = { top: pad + (last ? last.y + last.height + pad / 2 : 0), right: pad, bottom: pad, left: pad };
     return {
-      cluster, direct: g.direct, members: g.members, inset, pad, title,
-      ...(title ? { minWidth: clusterMinWidth(title.width, pad) } : {}),
+      cluster, direct: g.direct, members: g.members, inset, pad, heading,
+      ...(last ? { minWidth: clusterMinWidth(maxOf(heading, (l) => l.width), pad) } : {}),
       ...(g.parent !== undefined ? { parent: g.parent } : {}),
     };
   });
@@ -130,7 +171,7 @@ export function clusterBoxes(
 }
 
 /**
- * Each cluster's box, and its label when it has one, around where its members
+ * Each cluster's box, and its label and rows, around where its members
  * were placed. In the order given, so an outer box paints behind the boxes
  * inside it. A box depends on its members and on the labels it takes in
  * (see {@link labelsByCluster}), so a wire's label stays inside it.
@@ -138,7 +179,7 @@ export function clusterBoxes(
 export function clusterSpecs(
   clusters: readonly ResolvedCluster[],
   placedAt: ReadonlyMap<string, Rect>,
-  styleOf: (cluster: DataCluster) => { style: NodeStyle; text: NonNullable<DiagramSceneData['style']> },
+  styleOf: (cluster: DataCluster) => { style: NodeStyle; text: (row?: RowTextStyle) => NonNullable<DiagramSceneData['style']> },
   wireLabels: readonly WireLabel[] = [],
 ): DiagramSpec[] {
   const labels = labelsByCluster(clusters, wireLabels);
@@ -167,18 +208,19 @@ export function clusterSpecs(
       dependsOn: [...g.direct, ...(labels.get(g.cluster.id) ?? []).map((l) => l.id)] as never[],
       derivePose: CLUSTER_DERIVE_POSE as never,
     });
-    if (g.title === null || !g.cluster.label) continue;
-    const anchor: DiagramAnchor = { at: { u: 0, v: 0 }, offset: { x: g.pad, y: g.pad } };
-    specs.push({
-      id: clusterLabelIdOf(g.cluster.id) as never,
-      kind: 'mark',
-      layer: 'main',
-      pickable: false,
-      pose: { x: x + g.pad, y: y + g.pad, width: g.title.width, height: g.title.height },
-      data: { diagram: { anchor }, text: g.cluster.label, style: text, fill: { paint: { color: style.text } } },
-      dependsOn: [g.cluster.id as never],
-      derivePose: ANCHOR_DERIVE_POSE as never,
-    });
+    for (const line of g.heading) {
+      const anchor: DiagramAnchor = { at: { u: 0, v: 0 }, offset: { x: g.pad, y: g.pad + line.y } };
+      specs.push({
+        id: line.id as never,
+        kind: 'mark',
+        layer: 'main',
+        pickable: false,
+        pose: { x: x + g.pad, y: y + g.pad + line.y, width: line.width, height: line.height },
+        data: { diagram: { anchor }, text: line.text, style: text(line.style), fill: { paint: { color: style.text } } },
+        dependsOn: [g.cluster.id as never],
+        derivePose: ANCHOR_DERIVE_POSE as never,
+      });
+    }
   }
   return specs;
 }
