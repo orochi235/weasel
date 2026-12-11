@@ -403,7 +403,7 @@ describe('attachHud claims', () => {
     const api = makeApi();
     attachHud(api, hud);
     hud.add(widgetAt('scroller', ['pointer', 'wheel']));
-    expect(hitAt(api)?.claimedKinds).toEqual(['pointer', 'wheel', 'doubleClick', 'contextMenu', 'longPress']);
+    expect(hitAt(api)?.claimedKinds).toEqual(['pointer', 'wheel']);
   });
 
   it('a widget declaring nothing carries the default claim set', () => {
