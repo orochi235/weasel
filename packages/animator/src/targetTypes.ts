@@ -75,6 +75,14 @@ export interface TargetPhysicsOptions<T> extends Omit<TargetSpringOptions<T>, 't
   to?: T | null;
 }
 
+/**
+ * How a hold lays over the holds that came onto its target before it, named as the Web Animations
+ * `composite` names it. Unset, it mixes with its neighbors as alternatives, by weight; `'replace'` lays
+ * over all of them, a weight of 1 hiding them; `'add'` adds its value onto what they show, scaled by its
+ * weight, the committed value showing through it.
+ */
+export type HoldComposite = 'replace' | 'add';
+
 /** What `animator.hold` takes. */
 export interface HoldOptions<T> {
   /** The value to hold. */
@@ -94,6 +102,9 @@ export interface HoldOptions<T> {
    * only these. Default: every axis.
    */
   axes?: readonly AxisRef<T>[];
+  /** How it lays over the target's holds before it. Default: mixed with them by weight. With
+   *  `'add'`, `value` is the amount added, in the target's axes. */
+  composite?: HoldComposite;
   /** Any new animation passed the same cancelKey cancels this one. */
   cancelKey?: string;
   /** Names this hold in {@link AnimatorEvent}s and `animator.live()`. */

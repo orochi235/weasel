@@ -1,6 +1,7 @@
 import type { Remap } from '@msb235/blits';
 import type { AxisRef } from '../axisNames';
 import type { Target } from '../target';
+import type { HoldComposite } from '../targetTypes';
 import type { AnimationHandle, Interpolate, InterpolatorFactory } from '../types';
 import type { KeyEasing } from './keyEasing';
 
@@ -54,6 +55,9 @@ export interface SampledTrack<T> {
   /** The axes of the target the track holds, by name or by index, as `HoldOptions.axes`.
    *  Default: every axis. A clip carries them as they are written here. */
   axes?: readonly AxisRef<T>[];
+  /** How the track's hold lays over the holds on its target before it, as `HoldOptions.composite`.
+   *  Default: mixed with them by weight. A clip carries it as it is. */
+  composite?: HoldComposite;
 }
 
 /** A clock that events are booked against, reading in ms. An `AudioEngine`

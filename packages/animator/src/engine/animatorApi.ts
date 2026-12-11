@@ -82,10 +82,10 @@ function startTimeline(host: ApiHost, o: TimelineOptions): ReturnType<Animator['
   };
   // A seek or an edit between frames shows its targets before it returns, as it calls a track's
   // `onTick`: an export that seeks and renders each frame draws the pose it seeked to.
-  const hold: OpenTrackHold = (target, value, weight, axes, fixed) => {
+  const hold: OpenTrackHold = (target, value, weight, axes, fixed, composite) => {
     const s = stateOf(target);
     const show = (): void => { if (!host.framing()) ctx.targets.showNow(s); };
-    const held = openHold(ctx, { target: s, value, weight, axes, fixed, onError: (error) => ctx.fail(id, error) });
+    const held = openHold(ctx, { target: s, value, weight, axes, fixed, composite, onError: (error) => ctx.fail(id, error) });
     show();
     return {
       touch() { held.touch(); show(); },

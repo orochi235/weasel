@@ -1,9 +1,10 @@
-import { angle as angleChannel, quat, role, sum, vec, type Channel, type RoleFold } from '@msb235/blits';
+import { ADD, createFold, MIX, REPLACE, type FoldLayer, type HoldComposite } from './holdFold';
 
 /**
  * One hold on each of any number of a store's rows, its values and weights kept as rows of flat
  * arrays: `values` laid out as the rows' committed values, `weights` one a row. A row's holds
- * are its layers that hold it, and they are alternatives mixed by weight.
+ * are its layers that hold it: alternatives mixed by weight, unless one composites onto those
+ * that joined before it.
  */
 export interface HoldLayer {
   /** Row `r`'s held value at `r * axes`. A new array once the store grows. */
@@ -25,6 +26,8 @@ export interface HoldSources {
   /** True where `value` and `weight` answer the same until the row is touched: they are then
    *  asked as it is held and touched, and on no frame of their own. */
   fixed?: boolean;
+  /** How it lays over the holds that joined the row before it. Default: mixed with them by weight. */
+  composite?: HoldComposite;
 }
 
 /** Holds folded per row into what they add to its committed value. */
@@ -64,12 +67,13 @@ export interface HoldStore {
   valueOf(layer: HoldLayer, row: number): number[];
 }
 
-interface Layer extends HoldLayer {
+interface Layer extends HoldLayer, FoldLayer {
   values: Float64Array;
   weights: Float64Array;
   has: Uint8Array;
-  /** Row `r`'s held axes at `r * axes`, nonzero at each; null while every row holds all. */
   covers: Uint8Array | null;
+  order: Float64Array;
+  modes: Uint8Array;
   sources: (HoldSources | undefined)[];
   /** Made by `free`, to hold rows one at a time for whoever asks, and dropped once it holds none. */
   pooled: boolean;
@@ -91,7 +95,7 @@ function wider<A extends Float64Array | Uint8Array | Int32Array>(a: A, length: n
 function makeLayer(rows: number, n: number, pooled: boolean): Layer {
   return {
     values: new Float64Array(rows * n), weights: new Float64Array(rows), has: new Uint8Array(rows),
-    covers: null, sources: [], pooled, rows: 0, asked: new Set(),
+    order: new Float64Array(rows), modes: new Uint8Array(rows), covers: null, sources: [], pooled, rows: 0, asked: new Set(),
   };
 }
 
@@ -99,6 +103,8 @@ function widenLayer(l: Layer, rows: number, n: number): void {
   l.values = wider(l.values, rows * n);
   l.weights = wider(l.weights, rows);
   l.has = wider(l.has, rows);
+  l.order = wider(l.order, rows);
+  l.modes = wider(l.modes, rows);
   // A row the store grows into holds every axis until a hold on it says otherwise, as `part` leaves one.
   if (l.covers) l.covers = wider(l.covers, rows * n, 1);
 }
@@ -109,71 +115,6 @@ function ask(l: Layer, row: number, n: number): void {
   if (!src) return;
   if (src.weight) l.weights[row] = src.weight();
   if (src.value && share(l.weights[row]!) > 0 && src.value(l.values, row * n) === false) l.weights[row] = 0;
-}
-
-/** How a row's holds fold: as members of one blits role over an `axes`-wide channel, so they
- *  are alternatives. Each axis takes `w / max(1, total)` of each hold's distance from the
- *  committed value, and an angle meets the others at the direction they average to, the short
- *  way round. */
-function holdRole(n: number, angle: Uint8Array): RoleFold {
-  const turn = angle.some((a) => a) ? angleChannel({ turn: 2 * Math.PI }) : null;
-  const each: Channel<number>[] = Array.from({ length: n }, (_, a) => (angle[a] ? turn! : sum()));
-  return role(vec(each) as unknown as Channel<number[]>);
-}
-
-/** Folds a row's holds against a committed value, as {@link HoldStore.fold} does: the row's
- *  layers among `layersOf()`, `countOf(row)` of them, through one role over its axes, and each
- *  rotation in `blocks` through `role(quat())`. */
-function createFold(
-  n: number, angle: Uint8Array, blocks: Int32Array | null, layersOf: () => readonly Layer[], countOf: (row: number) => number,
-): HoldStore['fold'] {
-  const turnFold = blocks ? role(quat()) : null;
-  const holdFold = holdRole(n, angle);
-  /** One row's holds as `holdFold` reads them, axis by axis: grown to the most a row has had. */
-  let values = new Float64Array(n);
-  let weights = new Float64Array(n);
-  const out = new Float64Array(n);
-  const taken = new Float64Array(n);
-
-  return (row, committed, at, skip, delta, total) => {
-    const k = countOf(row);
-    if (values.length < k * n) {
-      values = new Float64Array(k * n);
-      weights = new Float64Array(k * n);
-    }
-    let m = 0;
-    for (const l of layersOf()) {
-      if (!l.has[row]) continue;
-      const from = row * n;
-      const w = l === skip ? 0 : share(l.weights[row]!);
-      for (let a = 0; a < n; a++) {
-        values[a * k + m] = l.values[from + a]! - committed[at + a]!;
-        weights[a * k + m] = l.covers && !l.covers[from + a] ? 0 : w;
-      }
-      // A rotation's distance is the turn from the committed value to the held one: v ⊗ c⁻¹.
-      if (blocks) for (const b of blocks) heldTurn(l.values, from + b, committed, at + b, values, b * k + m, k);
-      m++;
-    }
-    holdFold(values, weights, m, out, 0, taken, 0);
-    // Laid out axis by axis, a block's members are role(quat())'s own layout from `b * k`.
-    if (blocks) for (const b of blocks) turnFold!(values.subarray(b * k), weights.subarray(b * k), m, out, b, taken, b);
-    for (let a = 0; a < n; a++) {
-      total[a] = taken[a]!;
-      delta[a] = taken[a]! > 0 ? out[a]! : 0;
-    }
-    if (blocks) for (const b of blocks) if (!(taken[b]! > 0)) delta[b + 3] = 1;
-  };
-}
-
-/** The turn from the rotation from `ct` in `c` to the one from `vt` in `v`, `v ⊗ c⁻¹`, written into
- *  `out` axis by axis from `ot`, `stride` apart, as a role's members are laid out. */
-function heldTurn(v: ArrayLike<number>, vt: number, c: ArrayLike<number>, ct: number, out: Float64Array, ot: number, stride: number): void {
-  const ax = v[vt]!, ay = v[vt + 1]!, az = v[vt + 2]!, aw = v[vt + 3]!;
-  const bx = -c[ct]!, by = -c[ct + 1]!, bz = -c[ct + 2]!, bw = c[ct + 3]!;
-  out[ot] = aw * bx + ax * bw + ay * bz - az * by;
-  out[ot + stride] = aw * by - ax * bz + ay * bw + az * bx;
-  out[ot + 2 * stride] = aw * bz + ax * by - ay * bx + az * bw;
-  out[ot + 3 * stride] = aw * bw - ax * bx - ay * by - az * bz;
 }
 
 /** `read` writes row `row`'s committed value into `out` from `at`. `angles` are the axes that
@@ -202,10 +143,13 @@ export function createHoldStore(
     place: new Int32Array(cap).fill(-1),
     /** The frame each row was last folded on. */
     folded: new Int32Array(cap),
+    /** How many holds on each row composite onto those under them. */
+    stacked: new Int32Array(cap),
   };
   let pass = 0;
+  let joins = 0;
 
-  const fold = createFold(n, angle, blocks, () => layers, (row) => store.count[row]!);
+  const fold = createFold(n, angle, blocks, () => layers, (row) => store.count[row]!, (row) => store.stacked[row]!);
 
   const scratchDelta = new Array<number>(n);
   const scratchTotal = new Array<number>(n);
@@ -238,7 +182,7 @@ export function createHoldStore(
       if (want <= cap) return;
       cap = Math.max(want, cap * 2);
       for (const k of ['delta', 'cover', 'at'] as const) store[k] = wider(store[k], cap * n);
-      for (const k of ['count', 'held', 'folded'] as const) store[k] = wider(store[k], cap);
+      for (const k of ['count', 'held', 'folded', 'stacked'] as const) store[k] = wider(store[k], cap);
       store.place = wider(store.place, cap, -1);
       for (const l of layers) widenLayer(l, cap, n);
     },
@@ -252,6 +196,9 @@ export function createHoldStore(
       if (l.has[row]) throw new Error(`holds: row ${row} is held by this layer already`);
       l.has[row] = 1;
       l.rows += 1;
+      l.order[row] = ++joins;
+      l.modes[row] = sources?.composite === 'add' ? ADD : sources?.composite === 'replace' ? REPLACE : MIX;
+      if (l.modes[row] !== MIX) store.stacked[row]! += 1;
       if (sources) {
         l.sources[row] = sources;
         if (!sources.fixed) l.asked.add(row);
@@ -265,6 +212,8 @@ export function createHoldStore(
       const l = layer as Layer;
       if (!l.has[row]) return;
       l.has[row] = 0;
+      if (l.modes[row] !== MIX) store.stacked[row]! -= 1;
+      l.modes[row] = MIX;
       if (--l.rows === 0 && l.pooled) drop(l);
       l.sources[row] = undefined;
       l.asked.delete(row);

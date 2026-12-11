@@ -7,6 +7,7 @@ import { axisIndexes } from '../axisNames';
 import { checkClip } from './clipShape';
 import { isBlitsEasing, resolveKeyEasing, type BlitsEasing, type KeyEasing } from './keyEasing';
 import type { Target } from '../target';
+import type { HoldComposite } from '../targetTypes';
 import type { Interpolate } from '../types';
 import type { EventTrack, NestedTimeline, SampledTrack, TimelineEvent, TimelineOptions, TimelineTrack, Track } from './types';
 
@@ -42,6 +43,8 @@ export interface ClipSampledTrack {
   /** The part of the target the track holds: the target's names for its axes, a rig's joints
    *  among them, or positions in its axes where it has no names. */
   axes?: number[] | string[];
+  /** `SampledTrack.composite`. */
+  composite?: HoldComposite;
 }
 
 /** An `EventTrack` as data: each event is a name and what to carry with it. */
@@ -173,6 +176,7 @@ function bindTrack(track: ClipTrack, binder: ClipBinder): Track {
     interpolateName: track.interpolate,
     ...bindWeight(track, binder),
     axes: bindAxes(track, target),
+    composite: track.composite,
   });
 }
 
@@ -301,6 +305,7 @@ function sampledToClip(track: SampledTrack<any>, where: string): ClipSampledTrac
     weight: typeof track.weight === 'function' ? track.weightName
       : track.weight === undefined ? undefined : finiteOr(track.weight, `${where} has a weight of #`),
     axes: track.axes && ([...track.axes] as ClipSampledTrack['axes']),
+    composite: track.composite,
   });
 }
 

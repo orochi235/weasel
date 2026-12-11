@@ -5,7 +5,7 @@ export type { AxisName, AxisRef } from './axisNames';
 export {
   COMPOSITOR_PROPERTIES, createElementTarget, type ElementAnimation, type ElementStyle, type ElementTargetOptions, type StyledElement,
 } from './elementTarget';
-export type { CompositorMode, Interrupt } from './targetTypes';
+export type { CompositorMode, HoldComposite, Interrupt } from './targetTypes';
 export { createTargetTable, type ShownArray, type TargetTable, type TargetTableOptions } from './targetTable';
 export { axesOf, type Axes } from './engine/axes';
 export { checkTargetSpring, checkTargetTween } from './engine/checks';
