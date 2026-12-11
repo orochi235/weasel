@@ -1,4 +1,4 @@
-import { cursorPaintOps } from './paint';
+import { chromeLineWidthScale, cursorPaintOps } from './paint';
 import type { CursorPaintOp } from './paint';
 import { CURSOR_ANGLE_STEPS, CURSOR_MAX_CSS_PX, rotationFitsInBox } from './types';
 import type { CursorGlyph } from './types';
@@ -121,7 +121,8 @@ export function bakeCursor(glyph: CursorGlyph, opts: BakeOptions = {}): string {
   // Halos first, then ink; within each pass, source order is z-order. The
   // pass structure is `paint.ts`'s, so the painted tier draws the same glyph
   // rather than a second drawing that resembles it.
-  const paths = cursorPaintOps(glyph).map(renderOp).join('');
+  const weight = glyph.radius === undefined ? {} : { lineWidthScale: chromeLineWidthScale(glyph, size) };
+  const paths = cursorPaintOps(glyph, weight).map(renderOp).join('');
 
   const c = glyph.box / 2;
   const theta = (step / CURSOR_ANGLE_STEPS) * Math.PI * 2;

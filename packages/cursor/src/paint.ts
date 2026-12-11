@@ -123,9 +123,9 @@ export function worldCursorPx(
 
 /**
  * The `lineWidthScale` that keeps a glyph's line weight at chrome weight while
- * its geometry scales — what a world-sized glyph wants, and what a fixed-size
- * one must not have (there, weight scaling is what makes the painted tier
- * match the baked one).
+ * its geometry scales — what a world-sized glyph wants, and a glyph with a
+ * `radius` at any size. Any other fixed-size glyph must not have it: there,
+ * weight scaling is what makes the painted tier match the baked one.
  */
 export function chromeLineWidthScale(glyph: CursorGlyph, size: number): number {
   return glyph.box / size;

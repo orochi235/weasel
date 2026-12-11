@@ -115,6 +115,13 @@ describe('bakeCursor', () => {
     expect(svg).toContain(`stroke="#141418" stroke-width="1.6"`);
   });
 
+  it('keeps a glyph with a radius, a brush ring, at chrome line weight at any size', () => {
+    const ring: CursorGlyph = { box: 24, hotspot: [12, 12], radius: 9.9, paths: [{ role: 'stroke', d: 'M 6 6 L 18 18', width: 1.6 }] };
+    const svg = decodeURIComponent(bakeCursor(ring, { size: 48 }));
+    // Half the authored width in a viewBox drawn twice as large: 1.6 CSS px.
+    expect(svg).toContain(`stroke="#141418" stroke-width="0.8"`);
+  });
+
   it('declares the requested size on the svg element', () => {
     const svg = decodeURIComponent(bakeCursor(PENCIL, { size: 32 }));
     // For a cursor image, 1 image px == 1 CSS px, so the declared width IS the

@@ -93,9 +93,10 @@ export function createPaintedCursorLayer(state: PaintedCursorState): RenderLayer
         : (cursor.size ?? 24);
       if (!(size > 0) || !Number.isFinite(size)) return [];
 
+      // A glyph that measures something keeps chrome weight at a fixed size too, as `bakeCursor` draws it.
       const ops = cursorPaintOps(
         glyph,
-        worldSized ? { lineWidthScale: chromeLineWidthScale(glyph, size) } : {},
+        worldSized || glyph.radius !== undefined ? { lineWidthScale: chromeLineWidthScale(glyph, size) } : {},
       );
       const [a, b, c, d, e, f] = cursorPaintMatrix(glyph, {
         size,
