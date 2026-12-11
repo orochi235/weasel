@@ -270,6 +270,10 @@
   transform: translateX(min(-50%, var(--rp-thumb-inset) - 100%));
 }
 
+.stopLabel[data-crowded] {
+  visibility: hidden;
+}
+
 .stopLabel[data-selected] {
   color: var(--wzl-fg);
   font-weight: var(--wzl-font-weight-medium);
