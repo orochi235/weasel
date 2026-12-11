@@ -60,15 +60,15 @@ test('a readout below a dot thumb larger than the band clears the thumb', async 
 
 test('readouts restack when a track metric set through a custom property shrinks', async () => {
   const { container } = render(
-    <div style={{ position: 'relative', width: 240, height: 240, margin: 60, '--band': '80px' } as CSSProperties}>
+    <div style={{ position: 'relative', width: 240, height: 240, margin: 60, '--band': '160px' } as CSSProperties}>
       <Along arc={{ start: 240, end: 120, direction: 'ccw', inset: 16 }}>
         <Slider
           min={0}
           max={100}
           trackHeight="var(--band)"
           readoutPlacement="below-thumb"
-          thumbs={[{ value: 48, shape: 'dot' }, { value: 52, shape: 'dot' }]}
-          renderReadout={() => <span style={{ display: 'inline-block', width: 20, height: 10 }} />}
+          thumbs={[{ value: 40, shape: 'dot' }, { value: 60, shape: 'dot' }]}
+          renderReadout={() => <span style={{ display: 'inline-block', width: 70, height: 10 }} />}
           onInput={() => {}}
         />
       </Along>
@@ -76,9 +76,13 @@ test('readouts restack when a track metric set through a custom property shrinks
   );
   await document.fonts.ready;
   await frame();
+  const [wideA, wideB] = [...container.querySelectorAll('[data-readout="below"]')].map((el) => el.getBoundingClientRect());
+  // Far enough apart on the thick band to share a row, and too close for one on the thin band.
+  expect(wideA!.top).toBeCloseTo(wideB!.top, 0);
   (container.firstElementChild as HTMLElement).style.setProperty('--band', '4px');
   await frame();
   await frame();
   const [a, b] = [...container.querySelectorAll('[data-readout="below"]')].map((el) => el.getBoundingClientRect());
   expect(overlap(a!, b!)).toBe(false);
+  expect(Math.abs(a!.top - b!.top)).toBeGreaterThan(5);
 });
