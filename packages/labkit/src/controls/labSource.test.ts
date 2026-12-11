@@ -50,7 +50,10 @@ describe('createLabConfigSource', () => {
   });
 
   it('resets the root as one write of the whole config', () => {
-    const resolved = resolvedOf({ a: { kind: 'number', default: 1 }, b: { kind: 'number', default: 2 } });
+    const resolved = resolvedOf({
+      a: { kind: 'number', default: 1 },
+      b: { kind: 'number', default: 2 },
+    });
     const config = { a: 5, b: 6 };
     const setConfig = vi.fn();
     createLabConfigSource({ resolved, config, shown: config, setConfig }).reset(['']);

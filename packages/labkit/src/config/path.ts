@@ -26,7 +26,8 @@ export const isConfigPathUnder = (path: string, at: string): boolean =>
   at === '' || path === at || path.startsWith(`${at}.`);
 
 /** `key` under the dotted path `at`, which is `''` at the root. */
-export const configPathJoin = (at: string, key: string): string => (at === '' ? key : `${at}.${key}`);
+export const configPathJoin = (at: string, key: string): string =>
+  at === '' ? key : `${at}.${key}`;
 
 /** Whether `segment` names an entry of a list: a whole number written as `String` writes it. */
 const isIndex = (segment: string): boolean => /^(0|[1-9]\d*)$/.test(segment);

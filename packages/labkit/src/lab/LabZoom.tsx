@@ -110,7 +110,10 @@ function LabZoomControls() {
   const canIn = zoom !== null && range !== undefined && zoom < range.max * (1 - 1e-9);
   const canOut = zoom !== null && range !== undefined && zoom > range.min * (1 + 1e-9);
   // What the buttons and the menu's variants both ask: a step past a limit is one the camera clamps back.
-  const reach = useLatest({ in: canIn, out: canOut, reset: true } satisfies Record<ZoomKind, boolean>);
+  const reach = useLatest({ in: canIn, out: canOut, reset: true } satisfies Record<
+    ZoomKind,
+    boolean
+  >);
 
   useEffect(() => {
     const action: Action = {
@@ -121,7 +124,8 @@ function LabZoomControls() {
       variants: VARIANTS,
       enabled: (_deps, _at, _carried, params) => {
         const kind = params?.kind as ZoomKind | undefined;
-        const steps = viewRef.current !== null && (kind === undefined || reach.current[kind] !== false);
+        const steps =
+          viewRef.current !== null && (kind === undefined || reach.current[kind] !== false);
         return steps ? true : ActionDisabledReason.NotApplicable;
       },
       invoker: {

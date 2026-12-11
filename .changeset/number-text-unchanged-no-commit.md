@@ -2,6 +2,6 @@
 '@weasel-js/prefs-editor': patch
 ---
 
-Leaving a number field in the schema editor's unit settings without changing its text no longer writes the attribute again or adds an undo step.
+Leaving a unit number field in the schema editor without changing it no longer writes the attribute again or adds an undo step.
 
 <!-- entry: fix -->

@@ -10,7 +10,8 @@ type Stamped = Pick<History, 'observe' | 'entries' | 'serialize'>;
 function heldIds(history: Pick<History, 'entries' | 'serialize'>): Set<number> {
   const { undo, redo } = history.entries();
   const held = new Set([...undo, ...redo].map((e) => e.id));
-  for (const branch of history.serialize().branches ?? []) for (const e of branch.entries) held.add(e.id);
+  for (const branch of history.serialize().branches ?? [])
+    for (const e of branch.entries) held.add(e.id);
   return held;
 }
 

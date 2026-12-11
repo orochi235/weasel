@@ -87,11 +87,19 @@ export function DraftDialogRow({
         // Read as the body draws, after `onOpen`, which need not draw this row again.
         const write = drafter(live.current);
         const update = (fn: (prev: unknown) => unknown): void =>
-          write((prev) => ({ ...prev, value: { value: fn(prev.value === undefined ? now.current.value : prev.value.value) } }));
-        return children(draft.value === undefined ? value : draft.value.value, (next) => update(() => next), update, {
-          auto: draft.auto ?? auto,
-          setAuto: (next) => write((prev) => ({ ...prev, auto: next })),
-        });
+          write((prev) => ({
+            ...prev,
+            value: { value: fn(prev.value === undefined ? now.current.value : prev.value.value) },
+          }));
+        return children(
+          draft.value === undefined ? value : draft.value.value,
+          (next) => update(() => next),
+          update,
+          {
+            auto: draft.auto ?? auto,
+            setAuto: (next) => write((prev) => ({ ...prev, auto: next })),
+          },
+        );
       }}
     </DialogRow>
   );
@@ -104,9 +112,12 @@ function done(
   auto: boolean,
   { setValue, commit, setAuto }: Pick<DraftDialogRowProps, 'setValue' | 'commit' | 'setAuto'>,
 ): void {
-  const pin = draft.auto !== undefined && draft.auto !== auto && setAuto ? () => setAuto(draft.auto!) : undefined;
-  const write = draft.value && (() => setValue(commit ? commit(draft.value!.value) : draft.value!.value));
-  if (draft.auto === false) pin?.();
+  const chosen = draft.auto;
+  const pin =
+    chosen !== undefined && chosen !== auto && setAuto ? () => setAuto(chosen) : undefined;
+  const held = draft.value;
+  const write = held && (() => setValue(commit ? commit(held.value) : held.value));
+  if (chosen === false) pin?.();
   write?.();
-  if (draft.auto === true) pin?.();
+  if (chosen === true) pin?.();
 }

@@ -49,7 +49,8 @@ describe('the settings of a layout\'s dialog', () => {
     expect(group('view')).toHaveAttribute('aria-expanded', 'false');
     rerender(<SettingsTree over={SETTINGS} sought="grid" {...props} />);
     expect(group('view')).toHaveAttribute('aria-expanded', 'true');
-    const more = { ...SETTINGS, children: { ...SETTINGS.children, look: { name: 'Look', children: { glow: SETTINGS.children.view!.children!.grid! } } } } as typeof SETTINGS;
+    const glow = { kind: 'boolean', name: 'Glow', description: '', default: false } as const;
+    const more = { ...SETTINGS, children: { ...SETTINGS.children, look: { name: 'Look', children: { glow } } } };
     rerender(<SettingsTree over={more} sought="" {...props} />);
     expect(group('view')).toHaveAttribute('aria-expanded', 'false');
     expect(group('look')).toHaveAttribute('aria-expanded', 'true');

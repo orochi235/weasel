@@ -295,7 +295,11 @@ describe('a .dialog body that unpins its leaf', () => {
         </button>
       ));
     return renderWithIcons(
-      <ControlPanel schema={resolveConfigSchema(f.schema({ gap: leaf }))} config={{ gap: 12 }} setConfig={() => {}} />,
+      <ControlPanel
+        schema={resolveConfigSchema(f.schema({ gap: leaf }))}
+        config={{ gap: 12 }}
+        setConfig={() => {}}
+      />,
     );
   };
 

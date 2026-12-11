@@ -82,8 +82,7 @@ export function usePanelWrites(
   const settle = pinning(writes.setConfig);
   const setConfig: Write = (path, value) => {
     // A group's write settles every leaf under it, so it ends their drafts too.
-    for (const at of [...drafted().keys()])
-      if (isConfigPathUnder(at, path)) drafted().delete(at);
+    for (const at of [...drafted().keys()]) if (isConfigPathUnder(at, path)) drafted().delete(at);
     settle(path, value);
   };
   const draftConfig = writes.draftConfig && draftPinning(writes.draftConfig);

@@ -2,6 +2,6 @@
 '@weasel-js/prefs-editor': patch
 ---
 
-The schema editor keeps the Actions list, and its Add action group button, on the shelf for an editable action catalog that holds nothing yet, so its first group can be made.
+The schema editor keeps an editable but empty action catalog's Actions list on the shelf, so Add action group can make its first group.
 
 <!-- entry: fix -->

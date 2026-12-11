@@ -1,7 +1,15 @@
 import { type PrefLeaf, prefAutoValue, prefCanAuto, prefStartsAuto } from '@weasel-js/prefs';
 import { isAuto } from './auto';
 import { configLeaves } from './leaves';
-import { configPathJoin, configValueAt, isConfigPathUnder, isRecord, ownAt, setOwn, withConfigValueAt } from './path';
+import {
+  configPathJoin,
+  configValueAt,
+  isConfigPathUnder,
+  isRecord,
+  ownAt,
+  setOwn,
+  withConfigValueAt,
+} from './path';
 import type { ResolvedConfig } from './types';
 
 type Resolver = (config: Record<string, unknown>) => unknown;
@@ -199,7 +207,8 @@ export function applyConfigWrite<TC>(
   // A bare `AUTO` pins nothing. Over a group it unpins nothing either: with no schema here, which leaves under it
   // may be auto is unknown.
   const group =
-    isAuto(value) && (isRecord(held) || autoPaths.some((p) => p !== path && isConfigPathUnder(p, path)));
+    isAuto(value) &&
+    (isRecord(held) || autoPaths.some((p) => p !== path && isConfigPathUnder(p, path)));
   const next = group ? autoPaths : [...autoPaths.filter((p) => !under(p)), ...unpin];
   const same = next.length === autoPaths.length && next.every((p) => autoPaths.includes(p));
   return {
