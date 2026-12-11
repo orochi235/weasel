@@ -207,6 +207,8 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
 
   const framed = !!surface.subscribeFrame;
   const life = createLoupeLife(surface, settle, opts.onDispose);
+  // A model made pinned is aimed at its pin from the start, with no aimAt or pinAt to sample it.
+  if (aim.mode === 'pinned' && !life.ended()) aimUnsampled = framed || !sampleColor();
 
   /** The aim moved: sample it, now or on the frame that shows it. */
   const aimed = () => {
