@@ -72,10 +72,37 @@ function stepOf(format: string): number | 'month' | 'year' | null {
   return STEPS.find(([fields]) => fields.some((t) => tokens.has(t)))?.[1] ?? null;
 }
 
-/** What a drag snaps to under `format`, in milliseconds: the finest field it writes, a day at most. */
-export function ganttSnapFor(format: string): number {
+const MONTH = 30 * DAY;
+const YEAR = 12 * MONTH;
+
+/** The calendar unit ticks `gap` apart step in, as a snap: the unit the axis counts in, so weekly ticks give a day; 0
+ *  for no gap. */
+function unitOfGap(gap: number): number {
+  if (!(gap > 0 && gap < Infinity)) return 0;
+  return gap < 1000 ? 1 : gap < 60_000 ? 1000 : gap < 3_600_000 ? 60_000 : gap < DAY ? 3_600_000
+    : gap < 28 * DAY ? DAY : gap < 365 * DAY ? MONTH : YEAR;
+}
+
+/** What a drag snaps to, in milliseconds: the unit of the time axis's ticks, `tickGap` apart, never finer than the
+ *  finest field `format` writes. A snap of {@link MONTH} or more stands for whole months (a year is 12), which
+ *  {@link snapGantt} rounds to on the calendar. A day where neither says. */
+export function ganttSnapFor(format: string, tickGap = 0): number {
   const step = stepOf(format);
-  return typeof step === 'number' ? Math.min(step, DAY) : DAY;
+  const field = step === 'month' ? MONTH : step === 'year' ? YEAR : step ?? 0;
+  return Math.max(field, unitOfGap(tickGap)) || DAY;
+}
+
+/** The first instant of month `month`, counted from January of year 0. */
+const monthStart = (month: number) => utc(Math.floor(month / 12), ((month % 12) + 12) % 12, 1);
+
+/** `t` rounded to the nearest whole `step`, as {@link ganttSnapFor} gives it: on the calendar for whole months. */
+export function snapGantt(t: number, step: number): number {
+  if (step < MONTH) return Math.round(t / step) * step;
+  const months = Math.round(step / MONTH);
+  const d = new Date(t);
+  const lo = Math.floor((d.getUTCFullYear() * 12 + d.getUTCMonth()) / months) * months;
+  const [a, b] = [monthStart(lo), monthStart(lo + months)];
+  return t - a <= b - t ? a : b;
 }
 
 /** `text` read strictly in Day.js `format`, as milliseconds since the epoch; `null` when it does not read, or reads past

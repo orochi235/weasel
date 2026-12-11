@@ -85,6 +85,19 @@ describe('cssFontFamily', () => {
     expect(fonts.delete).not.toHaveBeenCalledWith(StubFace.made[0]);
   });
 
+  it('drops the face of a variant whose replacement failed to load', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await registerTestFont('sans-serif');
+    registerFontOutlines('sans-serif', {}, '/fonts/inter.ttf');
+    registerFontOutlines('sans-serif', { weight: 700 }, '/fonts/inter-bold.ttf');
+    cssFontFamily('sans-serif');
+    registerFontOutlines('sans-serif', {}, () => Promise.reject(new Error('gone')));
+    await loadFontOutlines('sans-serif');
+    cssFontFamily('sans-serif');
+    expect(fonts.delete).toHaveBeenCalledWith(StubFace.made[0]);
+    expect(fonts.delete).not.toHaveBeenCalledWith(StubFace.made[1]);
+  });
+
   it('takes the registration\'s cssSrc over its source', async () => {
     await registerTestFont('Helvetica');
     registerFontOutlines('Helvetica', {}, () => new ArrayBuffer(4), { cssSrc: 'local("Helvetica")' });

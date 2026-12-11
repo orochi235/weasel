@@ -79,7 +79,8 @@ transform follower. A body takes handles at its corners only, and a corner
 drag can make a round body an ellipse, so its view is clipped to an ellipse
 inside the rim (`--lk-lens-rim-in`, half of `RIM_PX`).
 
-The reticle's aim is `pinned`, `follow` or `glass`. Glass is the reticle's pose
+The reticle's aim is `pinned`, `follow` or `glass`, `@weasel-js/loupe`'s `LoupeAimMode`, the modes hud's lens aims
+by too; the patch (`patchAt`) and the leader (`leaderBetween`) are that package's reticle geometry. Glass is the reticle's pose
 derived from the body (`GLASS_POSE_KEY`), so `setAimOps` switches to it by
 setting the reticle's `dependsOn` and leaves it with a transform to where the
 derived pose put it. A Glass reticle is neither painted nor given a hit box: it

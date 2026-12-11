@@ -85,4 +85,28 @@ describe("useVisibleRaf phase: 'update'", () => {
     act(() => { paintClock.flush(); });
     expect(seen).toEqual([1]);
   });
+
+  it('leaves an update canceled and asked for again from another update\'s frame to its own next frame', () => {
+    const clock = makeClock();
+    const first = { current: null as VisibleRaf | null };
+    const second = { current: null as VisibleRaf | null };
+    const paint = { current: null as VisibleRaf | null };
+    let ran = 0;
+    render(
+      <>
+        <Loop handle={paint} frame={() => {}} options={clock} />
+        <Loop
+          handle={first}
+          frame={() => { second.current!.cancel(); second.current!.request(); }}
+          options={{ ...clock, phase: 'update' }}
+        />
+        <Loop handle={second} frame={() => { ran++; }} options={{ ...clock, phase: 'update' }} />
+      </>,
+    );
+    act(() => { paint.current!.request(); first.current!.request(); second.current!.request(); });
+    act(() => { clock.flush(); });
+    expect(ran).toBe(0);
+    act(() => { clock.flush(); });
+    expect(ran).toBe(1);
+  });
 });

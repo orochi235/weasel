@@ -1,5 +1,5 @@
 import type { Hud } from './hud';
-import { claimsOf, isFocusable, type HudKeyEvent, type Widget } from './widget';
+import { isFocusable, type HudKeyEvent, type Widget } from './widget';
 import { hideVisually, mirrorFocusedTree } from './accessibleMirror';
 import { holdsFocus, wireTextInput } from './textInputHost';
 
@@ -22,14 +22,13 @@ function keyEvent(e: KeyboardEvent, type: HudKeyEvent['type']): HudKeyEvent {
 export function wireFocus(
   element: HTMLElement,
   hud: Hud,
-  hitAtClient: (clientX: number, clientY: number) => Widget | null,
+  pressedAtClient: (clientX: number, clientY: number) => Widget | null,
 ): () => void {
   const onPointerDown = (e: PointerEvent) => {
-    const hit = hitAtClient(e.clientX, e.clientY);
-    // A widget that does not claim `pointer` lets the press through to the
-    // scene, so it takes no focus from it either.
-    const takes = hit !== null && claimsOf(hit).includes('pointer') && isFocusable(hit);
-    hud.focus(takes ? hit : null, { visible: false });
+    // The widget the press goes to: the topmost there that claims `pointer`. Where none does, the press goes to the
+    // scene, and takes focus off the HUD.
+    const hit = pressedAtClient(e.clientX, e.clientY);
+    hud.focus(hit !== null && isFocusable(hit) ? hit : null, { visible: false });
   };
 
   const liveFocused = (): Widget | null => {

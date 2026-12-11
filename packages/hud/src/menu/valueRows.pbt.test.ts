@@ -112,7 +112,9 @@ describe('caretAt', () => {
         const measure = (t: string) => Array.from(t).length * perChar;
         const right = w - m.padX - 3;
         const n = Array.from(draft).length;
-        const xAt = (i: number) => right - (n - i) * perChar;
+        // Trailing spaces hang past `right`, as the renderer hangs them.
+        const hung = (n - Array.from(draft.trimEnd()).length) * perChar;
+        const xAt = (i: number) => right + hung - (n - i) * perChar;
         const stops = clusterStops(draft);
         let last = -1;
         for (const x of [...xs].sort((a, b) => a - b)) {

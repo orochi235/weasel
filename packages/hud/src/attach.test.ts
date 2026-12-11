@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
 import { attachHud } from './attach';
 import { createHud } from './hud';
+import type { HudHitPayload } from './tool';
 import type {
   CanvasExtensionApi,
   ClaimableGesture,
@@ -344,6 +345,19 @@ describe('attachHud claims', () => {
     expect(hitAt(api)?.initialScratch?.widget.id).toBe('under');
   });
 
+  it('sends a gesture the top widget declines to the widget beneath that claims it', () => {
+    const hud = createHud();
+    const api = makeApi();
+    attachHud(api, hud);
+    hud.add(widgetAt('under', ['pointer']));
+    hud.add(widgetAt('over', ['wheel']));
+    const hit = hitAt(api) as (LayerHit<HudHitPayload> & { claimedKinds?: readonly ClaimableGesture[] }) | null;
+    expect(hit?.initialScratch?.widget.id).toBe('over');
+    expect(hit?.initialScratch?.claimants.pointer?.id).toBe('under');
+    expect(hit?.initialScratch?.claimants.wheel?.id).toBe('over');
+    expect(hit?.claimedKinds).toEqual(['wheel', 'pointer']);
+  });
+
   it('reads a widget’s claims at each hit-test, so a getter can change them', () => {
     const hud = createHud();
     const api = makeApi();
@@ -357,7 +371,8 @@ describe('attachHud claims', () => {
     expect(hitAt(api)?.initialScratch?.widget.id).toBe('under');
     interactive = true;
     expect(hitAt(api)?.initialScratch?.widget.id).toBe('modal');
-    expect(hitAt(api)?.claimedKinds).toEqual(['pointer']);
+    // `modal` takes the press; the gestures it declines go on to `under`.
+    expect(hitAt(api)?.claimedKinds).toEqual(['pointer', 'doubleClick', 'contextMenu', 'longPress']);
   });
 
   it('a kit rect stops the walk once setClaims gives it something to consume', () => {
@@ -369,7 +384,7 @@ describe('attachHud claims', () => {
     expect(hitAt(api)?.initialScratch?.widget.id).toBe('under');
     scrim.setClaims(['pointer', 'wheel']);
     expect(hitAt(api)?.initialScratch?.widget.id).toBe('scrim');
-    expect(hitAt(api)?.claimedKinds).toEqual(['pointer', 'wheel']);
+    expect(hitAt(api)?.claimedKinds).toEqual(['pointer', 'wheel', 'doubleClick', 'contextMenu', 'longPress']);
     scrim.setClaims([]);
     expect(hitAt(api)?.initialScratch?.widget.id).toBe('under');
   });

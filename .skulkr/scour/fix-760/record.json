@@ -1,0 +1,141 @@
+{
+ "run": 760,
+ "areas": [
+  {
+   "area": "rig",
+   "ledgerCommit": "bb518c2c7465f4c78f9f8b7d83b8035e1b357f67",
+   "size": 7,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4a05aa82efc91d6fc7867bed50b144c35b14cce1",
+     "defects": [
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/rig/src/bone/liveSubscribe.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/rig/src/bone/liveSubscribe.ts",
+        "packages/rig/src/useRigTools.ts",
+        "packages/rig/src/bone/useBoneTool.ts",
+        "packages/rig/src/weight/useWeightTool.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/rig/src/bone/useBoneTool.ts",
+        "packages/rig/src/weight/useWeightTool.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/rig/src/useRigTools.ts",
+        "packages/rig/src/weight/weightActions.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/rig/src/weight/useWeightTool.ts",
+        "packages/rig/src/bone/useBoneTool.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/rig/src/bone/useBoneTool.ts"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/rig/src/bone/boneActions.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 2ba7f01c0e (guided)",
+       "sha": "2ba7f01c0e"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 8dd0c3295b (guided)",
+       "sha": "8dd0c3295b"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 8498a9650d (guided)",
+       "sha": "8498a9650d"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 4dc5dc3349 (guided)",
+       "sha": "4dc5dc3349"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed 9cdfd0b966 (guided)",
+       "sha": "9cdfd0b966"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed a2ede65371 (guided)",
+       "sha": "a2ede65371"
+      },
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed a074b23829 (guided)",
+       "sha": "a074b23829"
+      }
+     ],
+     "commits": 7,
+     "branch": "scour760-rig-b1",
+     "verify": {
+      "ok": true,
+      "files": 20,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2572,
+       "total": 2572
+      },
+      "gui": true,
+      "tip": "4dc5dc3349f2cd5516a88d050d62d23653f2a634"
+     },
+     "repairs": 0,
+     "costUsd": 3.0790552,
+     "minutes": 9.7901,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "4a05aa82efc91d6fc7867bed50b144c35b14cce1",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-11T02:04:44.444Z"
+}

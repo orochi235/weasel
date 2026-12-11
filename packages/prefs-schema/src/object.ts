@@ -41,13 +41,14 @@ export function prefObjectField(held: Record<string, unknown> | undefined, key: 
 
 /** The object an `object` leaf holds after one of its fields is set: {@link prefObjectBase} with `key` at
  *  `value`, or without the key for `undefined`. A dotted key sets a field of a field, making the objects on
- *  the way, and clearing one drops an object it leaves empty. */
+ *  the way, and clearing one drops an object it leaves empty and leaves alone a value that holds no such field. */
 export function prefObjectWithField(pref: PrefObject, held: unknown, key: string, value: unknown): Record<string, unknown> {
   return withField(prefObjectBase(pref, held), key.split('.'), value);
 }
 
 function withField(base: Record<string, unknown>, [step, ...rest]: string[], value: unknown): Record<string, unknown> {
   const held = getOwn(base, step);
+  if (value === undefined && rest.length > 0 && !isObject(held)) return base;
   const next = rest.length === 0 ? value : withField(isObject(held) ? held : {}, rest, value);
   const drops = next === undefined || (rest.length > 0 && Object.keys(next as object).length === 0);
   if (!drops) return { ...base, [step]: next };

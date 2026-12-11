@@ -1,37 +1,33 @@
 import { useMemo } from 'react';
 import {
   checkPrefCondition, isPrefCondition, type PrefCondition, type PrefConditionSite, type PrefGroup, type PrefList,
-  type PrefMap, type PrefSection, PREF_ENTRY,
+  type PrefMap, type PrefSection,
 } from '@weasel-js/prefs';
 import { Button, Code, type ListOption } from '@weasel-js/ui';
 import { ConditionClipboard } from './ConditionClipboard';
 import { ConditionGroupRows } from './ConditionGroupRows';
+import { entryPathOf } from './entryPath';
 import { type PrefPlaces, prefOptionFor } from './prefOption';
 import type { ConditionScope } from './ConditionRow';
 import { type ConditionLeaf, conditionLeaves, leafKey, rootCondition, rootGroup } from '@weasel-js/prefs/edit';
 import s from './PrefConditionEditor.module.css';
 
 const NO_PATHS: readonly string[] = [];
-const ENTRY_STEP = `.${PREF_ENTRY}.`;
 const beneath = (path: string, out: string): boolean => path === out || path.startsWith(`${out}.`);
 
-/** Whether `exclude` leaves `found` out: a field of the entry by what an excluded path names past its last entry step. */
-function excluded(found: ConditionLeaf, exclude: readonly string[], group: string | undefined): boolean {
+/** Whether `exclude` leaves `found` out. A field of the entry is left out only by a path through `entry`, the value
+ *  path of that entry (`phases.*`): the path itself names all of it, and `phases.*.mode` its `mode`. */
+function excluded(found: ConditionLeaf, exclude: readonly string[], group: string | undefined, entry: string | undefined): boolean {
   if (found.over) return false;
   if (found.from !== 'item') {
     // A test read from its group names the group's pref, so it is excluded by that pref's full path.
     const at = found.from === 'group' && group ? `${group}.${found.path}` : found.path;
     return exclude.some((out) => beneath(at, out));
   }
-  return exclude.some((out) => {
-    // A path ending at the entry (`phases.*`) names all of it.
-    const through = `${out}.`;
-    const at = through.lastIndexOf(ENTRY_STEP);
-    if (at < 0) return false;
-    const field = through.slice(at + ENTRY_STEP.length, -1);
-    return field === '' || beneath(found.path, field);
-  });
+  if (entry === undefined) return false;
+  return exclude.some((out) => out === entry || (out.startsWith(`${entry}.`) && beneath(found.path, out.slice(entry.length + 1))));
 }
+
 
 /** Props for {@link PrefConditionEditor}. */
 export interface PrefConditionEditorProps {
@@ -49,9 +45,10 @@ export interface PrefConditionEditorProps {
   over?: PrefGroup | PrefSection;
   /**
    * Value paths no row is offered: the pref at one, and every pref beneath one, is left out of the pickers. For
-   * what the condition belongs to, which cannot sensibly be shown or enabled by its own value. A path through an
-   * entry (`phases.*.mode`) leaves out, from `entryOf`'s fields, the one at what follows its last `*` (`mode`), and
-   * one ending at the entry (`phases.*`) leaves out every one. A row that already reads such a pref keeps it.
+   * what the condition belongs to, which cannot sensibly be shown or enabled by its own value. A path through
+   * `entryOf`'s entry (`phases.*.mode`, where `entryOf` is the list at `phases`) leaves out the field of the entry at
+   * what follows (`mode`), and one ending at the entry (`phases.*`) leaves out every one; a path through another
+   * list's entry leaves out none of them. A row that already reads such a pref keeps it.
    */
   exclude?: readonly string[];
   /**
@@ -87,9 +84,10 @@ export function PrefConditionEditor({ value, onChange, schema, over, exclude = N
   const leaves = useMemo(() => conditionLeaves(schema, entryOf, over, group), [schema, entryOf, over, group]);
   const site = useMemo<PrefConditionSite>(() => ({ ...(entryOf ? { within: entryOf } : {}), ...(group === undefined ? {} : { group }) }), [entryOf, group]);
   const places = useMemo<PrefPlaces>(() => ({ entry: entryOf?.item.name || 'entry', over: over?.name || 'another schema' }), [entryOf, over]);
+  const entry = useMemo(() => (entryOf ? entryPathOf(schema, entryOf) : undefined), [schema, entryOf]);
   const prefOptions = useMemo<ListOption[]>(() => leaves
-    .filter((found) => !excluded(found, exclude, group))
-    .map((found) => prefOptionFor(leafKey(found), found, found.leaf.name, places)), [leaves, exclude, group, places]);
+    .filter((found) => !excluded(found, exclude, group, entry))
+    .map((found) => prefOptionFor(leafKey(found), found, found.leaf.name, places)), [leaves, exclude, group, entry, places]);
   const classes = [s.editor, className].filter(Boolean).join(' ');
   // A page not served securely has no clipboard, and then neither button is drawn.
   const clipboard = typeof navigator === 'undefined' ? undefined : navigator.clipboard;

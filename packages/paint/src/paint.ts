@@ -223,17 +223,20 @@ export interface Stroke {
    * draws nothing, whatever these say. Pair with `pressureToWidth` to
    * derive widths from stylus input.
    *
-   * Joins between adjacent segments whose widths differ by more than
-   * `varyingWidthJoinThreshold` (default 1.5×) are forced to bevel
-   * regardless of the `join` setting — miter math is unstable when widths
-   * vary across the corner.
+   * The joins at either end of a segment whose width tapers along it by
+   * more than `varyingWidthJoinThreshold` (default 1.5×) are forced to bevel
+   * regardless of the `join` setting: a miter or round join is drawn from
+   * edges running parallel to their segments, which a tapered segment's are
+   * not. Two segments of even but different widths meeting at a corner keep
+   * their join.
    */
   vertexWidths?: VertexWidth[];
   /**
-   * Max width ratio (greater / lesser) at which a non-bevel join is
-   * preserved when `vertexWidths` causes adjacent segments to differ.
-   * Beyond this ratio the join falls back to bevel. Default 1.5. Ignored
-   * when `vertexWidths` is absent.
+   * The most a segment's width may taper along it, its wider end over its
+   * narrower, for the joins at its ends to keep their `join` style; beyond
+   * it they bevel. With a `{ left, right }` pair, the taper is the outer
+   * edge's, against the stroke's half-width. Default 1.5. Ignored when
+   * `vertexWidths` is absent.
    */
   varyingWidthJoinThreshold?: number;
   /**
@@ -248,10 +251,10 @@ export interface Stroke {
  *  pen's does. */
 export interface StrokeNib {
   /** The nib's edge, in radians counterclockwise from the +x axis on screen
-   *  (y down), as the measure readout reads angles. */
+   *  (y down), as the measure readout reads angles. One that is not finite reads as 0. */
   angle: number;
   /** Thinnest over widest, 0..1: the width moving along the nib, as a
-   *  fraction of the width moving across it. */
+   *  fraction of the width moving across it. Clamped to 0..1; NaN reads as 1, a round nib. */
   ratio: number;
 }
 

@@ -1,8 +1,8 @@
 /** A plot page holding a gitgraph as Mermaid `gitGraph` text: front matter for its title, then a line per command. */
 import type { GitCommand } from '@weasel-js/plot';
-import { freshId } from '@weasel-js/registry';
 import type { ExportResult, PlotPage } from '../../document';
 import { titleLines, warnDroppedPageName } from '../common/lines';
+import { distinctSpellings } from '../common/spellings';
 import { oneLine } from '../common/text';
 
 type Warn = (m: string) => void;
@@ -16,22 +16,10 @@ function quoted(text: string, warn: Warn): string {
 
 /** Each of `names` as Mermaid strings hold it: its double quotes made single, and where that makes it another of
  *  `names`, numbered so that it stays apart. */
-function spellings(names: Iterable<string>, warn: Warn): Map<string, string> {
-  const all = new Set(names);
-  const taken = new Set([...all].filter((n) => !n.includes('"')));
-  const out = new Map<string, string>();
-  for (const name of all) {
-    if (!name.includes('"')) {
-      out.set(name, name);
-      continue;
-    }
-    const pick = freshId(name.replace(/"/g, "'"), taken, { bare: true, from: 2 });
-    if (pick !== name.replace(/"/g, "'")) warn('Mermaid strings hold no double quotes; names that would then be another\'s were numbered.');
-    taken.add(pick);
-    out.set(name, pick);
-  }
-  return out;
-}
+const spellings = (names: Iterable<string>, warn: Warn): Map<string, string> => distinctSpellings(
+  names, (name) => name.replace(/"/g, "'"),
+  () => warn('Mermaid strings hold no double quotes; names that would then be another\'s were numbered.'),
+);
 
 /** The names of `commands`' branches, `main` among them, and of their commits, each as `spellings` writes it. */
 function namesIn(commands: readonly GitCommand[], main: string, warn: Warn): Names {

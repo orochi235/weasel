@@ -94,12 +94,21 @@ const ownedDef: fc.Arbitrary<OwnedMenuDef> = fc.record({
 });
 
 describe('mergeMenuDefs', () => {
-  it('keeps every child of every live contribution once, in order, under its own key while it is free, and separates contributions', () => {
+  it('keeps every child of every live contribution once, in order, under its own key, and separates contributions', () => {
     const t = tally();
     fc.assert(fc.property(fc.array(ownedDef, { maxLength: 5 }), fc.constantFrom<string | null>(null, 'pen', 'select'), (defs, tool) => {
       const frozen = JSON.stringify(defs, (_k, v) => v);
-      const merged = mergeMenuDefs(defs, tool);
       const live = [...defs.filter((d) => d.owner === null), ...defs.filter((d) => d.owner !== null && d.owner === tool)];
+      const clash = [...new Set(live.map((d) => d.def.id))].some((id) => {
+        const keys = live.filter((d) => d.def.id === id).flatMap((d) => Object.keys(d.def.menu.children));
+        return new Set(keys).size !== keys.length;
+      });
+      if (clash) {
+        expect(() => mergeMenuDefs(defs, tool)).toThrow(/has key/);
+        t.hit('clash');
+        return;
+      }
+      const merged = mergeMenuDefs(defs, tool);
       expect(merged.map((m) => m.id)).toEqual([...new Set(live.map((d) => d.def.id))]);
       for (const m of merged) {
         const parts = live.filter((d) => d.def.id === m.id);
@@ -109,14 +118,14 @@ describe('mergeMenuDefs', () => {
         expect(rows).toEqual(parts.flatMap((p) => Object.values(p.def.menu.children)));
         expect(own.length - rows.length).toBe(parts.length - 1);
         if (parts.length > 1) t.hit('merged');
-        // The first part's children keep their keys.
-        for (const [k, n] of Object.entries(parts[0]!.def.menu.children)) expect(m.menu.children[k]).toBe(n);
+        // Every part's children keep their keys.
+        for (const p of parts) for (const [k, n] of Object.entries(p.def.menu.children)) expect(m.menu.children[k]).toBe(n);
         expect(m.when).toEqual(parts.find((p) => p.def.when)?.def.when);
         if (parts.length > 1 && Object.keys(parts[0]!.def.menu.children).some((k) => k.startsWith('~sep'))) t.hit('sep key taken');
       }
       expect(JSON.stringify(defs, (_k, v) => v)).toBe(frozen);
     }), runs(400));
-    t.expectHit('merged', 'sep key taken');
+    t.expectHit('merged', 'sep key taken', 'clash');
   }, timeoutFor(400, 1));
 });
 

@@ -88,6 +88,8 @@ export function createItemRuns(
           }
         }
       };
+      // A delay callback may have interrupted the item already, its teardown finding no timer to clear.
+      if (canceled()) return;
       if (delayMs > 0) runs.wait(i, delayMs, spawn);
       else spawn();
     },

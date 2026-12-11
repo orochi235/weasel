@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
 import { describe, expect, it } from 'vitest';
+import { requireValue } from '../testing/require';
 import { useOverAccess, withOverValues } from './over';
 
 const over: PrefGroup = {
@@ -23,9 +24,9 @@ const over: PrefGroup = {
 describe('useOverAccess', () => {
   it('keeps what an instrument writes outside a lab', () => {
     const { result } = renderHook(() => useOverAccess(over));
-    expect(result.current!.read('view.grid')).toBe(true);
-    act(() => result.current!.set('view.grid', false));
-    expect(result.current!.read('view.grid')).toBe(false);
+    expect(requireValue(result.current).read('view.grid')).toBe(true);
+    act(() => requireValue(result.current).set('view.grid', false));
+    expect(requireValue(result.current).read('view.grid')).toBe(false);
   });
 });
 

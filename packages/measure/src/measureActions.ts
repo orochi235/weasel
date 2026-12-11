@@ -1,10 +1,11 @@
 import type { Action, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
 import { defineAction, resolveParams } from '@weasel-js/routing';
 import {
-  type AnyScene, commitOps, type NodeId, SNAP_ANGLE_STEP, SNAP_ROLES, snapMods, createSpanSnap, createUnitFrameLookup,
+  type AnyScene, commitOps, createBareSnapSession, type NodeId, SNAP_ANGLE_STEP, SNAP_ROLES, type SnapBegin, snapMods,
+  createSpanSnap, createUnitFrameLookup,
 } from '@weasel-js/core';
 import {
-  measureBetween, measureEndsOf, withMeasureEnd,
+  measureBetween, measureEndsOf, samePoint, withMeasureEnd,
   type MeasureEnd, type MeasureFrameAt, type MeasurePoint,
 } from './measurement';
 import type { Measurements } from './measurements';
@@ -63,7 +64,7 @@ export function measureCreateAction(ms: Measurements): Action {
               ms.draft.set(null);
               if (reason !== 'commit' || !scene) return;
               const end = endAt(endCtx);
-              if (end.x === start.x && end.y === start.y) return;
+              if (samePoint(start, end)) return;
               const { id, op } = addMeasureOp(scene, ms.layer, start, end, between(end).frames);
               commitOps(deps, [op], 'Measure');
               ms.picked.set(id);
@@ -117,6 +118,12 @@ export function measurePickAction(ms: Measurements): Action {
   });
 }
 
+/** The `angleStep` a binding's params give, else 15°. */
+function angleStepOf(params: Record<string, unknown> | (() => Record<string, unknown>) | undefined): number {
+  const step = resolveParams(params)?.['angleStep'];
+  return typeof step === 'number' ? step : SNAP_ANGLE_STEP;
+}
+
 /** The node `id` on `scene`, as a measurement edit reads it. */
 function nodeOf(scene: AnyScene | undefined, id: NodeId) {
   return scene?.get(id);
@@ -126,7 +133,9 @@ function nodeOf(scene: AnyScene | undefined, id: NodeId) {
  * A drag on a measurement under any tool. On an end of the picked
  * measurement it moves that end, keeping its offset from the press, through
  * a `point` session of the `snap` dep in which the measurement's own ends
- * offer nothing; anywhere else on a
+ * offer nothing; while `snap.constrain` (Shift) is held the end stays on the
+ * line through the other end at the nearest step of the binding param
+ * `angleStep` (radians, default 15°), as when drawing one. Anywhere else on a
  * measurement it carries the whole measurement with the pointer. Either way
  * each moved end records the unit-scope frame it lands in. Previewed while it
  * runs; one undo step on release.
@@ -139,7 +148,7 @@ export function measureDragAction(ms: Measurements): Action {
     requires: ['scene', 'snap', 'applyOps', 'operands'],
     invoker: {
       timing: 'ongoing',
-      start(ctx: InvocationCtx): OngoingHandle {
+      start(ctx: InvocationCtx, opts): OngoingHandle {
         const hit = hitOf(ctx.drag?.affordance);
         const deps = ctx.deps;
         const scene = deps.scene as AnyScene | undefined;
@@ -147,8 +156,13 @@ export function measureDragAction(ms: Measurements): Action {
         if (!hit || !node) return {};
         const end: MeasureEnd | null = hit.part !== 'line' && ms.picked.get() === hit.id ? hit.part : null;
         const from = ctx.drag?.start ?? ctx.world;
-        const grabbed = (end && measureEndsOf(node)?.[end]) || from;
-        const snap = end ? deps.snap?.begin({ gesture: 'point', press: grabbed, ids: [hit.id] }) ?? null : null;
+        const ends = measureEndsOf(node);
+        const grabbed = (end && ends?.[end]) || from;
+        const req: SnapBegin | null = end && ends ? {
+          gesture: 'point', press: grabbed, ids: [hit.id],
+          origin: ends[end === 'start' ? 'end' : 'start'], constrain: { step: angleStepOf(opts?.params) },
+        } : null;
+        const snap = req && (deps.snap?.begin(req) ?? createBareSnapSession(req));
         const frameAt = framesOf(scene);
         let at = from;
         let landed = grabbed;

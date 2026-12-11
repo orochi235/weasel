@@ -6,9 +6,26 @@
  * writes is painted the frame it is written.
  */
 import { useCallback, useRef } from 'react';
+import { createPart } from '@weasel-js/registry';
 import type { VisibleRaf, VisibleRafOptions } from './useVisibleRaf';
 
 type FrameClock = (cb: FrameRequestCallback) => number;
+type FrameCancel = (handle: number) => void;
+
+/** Another window's frame functions, one pair per window, since loops on one clock are grouped by its identity. */
+const windowClockOf = createPart((view: Window): { request: FrameClock; cancel: FrameCancel } => ({
+  request: (cb) => view.requestAnimationFrame(cb),
+  cancel: (handle) => view.cancelAnimationFrame(handle),
+}));
+
+/** The clock a loop runs on: its injected one, else the `requestAnimationFrame` of `doc`'s window. */
+export function clockFor(opts: VisibleRafOptions, doc: Document | null): { request: FrameClock; cancel: FrameCancel | undefined } {
+  if (opts.requestFrame) return { request: opts.requestFrame, cancel: opts.cancelFrame };
+  const view = doc?.defaultView;
+  // This window's are read live, so a stub a test installs is used.
+  if (!view || (typeof window !== 'undefined' && view === window)) return { request: requestAnimationFrame, cancel: cancelAnimationFrame };
+  return windowClockOf(view);
+}
 
 /** A loop with a frame scheduled that another loop's frame may run early, in the same animation frame. */
 interface DueFrame {
@@ -59,12 +76,24 @@ export interface ScheduledFrameArgs {
   isVisible: () => boolean;
   /** Suspends the loop: found hidden with no event to say so. */
   suspendRef: { readonly current: () => void };
+  /** The document whose window's clock runs the loop when it injects none. */
+  documentOf: () => Document | null;
+}
+
+/** What {@link useScheduledFrame} hands its loop. */
+export interface ScheduledFrame {
+  scheduleRaf(): void;
+  cancelRaf(): void;
+  /** The clock the outstanding frame is scheduled on, or null with none outstanding. */
+  scheduledClock(): FrameClock | null;
 }
 
 /** One loop's frame: scheduled on its clock, run there or early by another loop's, and canceled. */
-export function useScheduledFrame(args: ScheduledFrameArgs): { scheduleRaf: () => void; cancelRaf: () => void } {
-  const { frameRef, optsRef, handleRef, aliveRef, pendingRef, isVisible, suspendRef } = args;
+export function useScheduledFrame(args: ScheduledFrameArgs): ScheduledFrame {
+  const { frameRef, optsRef, handleRef, aliveRef, pendingRef, isVisible, suspendRef, documentOf } = args;
   const rafRef = useRef<number | null>(null);
+  /** The clock `rafRef`'s frame is scheduled on. */
+  const clockRef = useRef<FrameClock | null>(null);
   /** Cancels `rafRef`'s frame on the clock that scheduled it; none for an injected clock given no canceller. */
   const cancelRef = useRef<((handle: number) => void) | undefined>(undefined);
   /** This loop's entry in `dueUpdates` or `duePaints`, while it has a frame scheduled there. */
@@ -84,13 +113,12 @@ export function useScheduledFrame(args: ScheduledFrameArgs): { scheduleRaf: () =
     const cancel = cancelRef.current;
     cancel?.(rafRef.current);
     rafRef.current = null;
+    clockRef.current = null;
   }, [leaveDue]);
 
   const scheduleRaf = useCallback(() => {
     if (rafRef.current !== null || !aliveRef.current) return;
-    const { requestFrame, cancelFrame } = optsRef.current;
-    const clock = requestFrame ?? requestAnimationFrame;
-    const cancel = requestFrame ? cancelFrame : cancelAnimationFrame;
+    const { request: clock, cancel } = clockFor(optsRef.current, documentOf());
     const update = optsRef.current.phase === 'update';
     let handle: number | null = null;
     /** Set once its own animation frame calls it: a clock may do so before returning the handle. */
@@ -99,8 +127,9 @@ export function useScheduledFrame(args: ScheduledFrameArgs): { scheduleRaf: () =
     const fire = (time: number, early: boolean): void => {
       // An update runs once an animation frame, however many loops would run it.
       if (early && update && ranAtRef.current === time) return;
-      // A frame run early, or canceled, whose callback a clock still calls.
-      if (!early && handle !== null && rafRef.current !== handle) return;
+      // A frame run early, or canceled, whose callback a clock still calls, or whose entry another loop's frame
+      // still runs from a list it took before the cancel: its loop may have scheduled a new frame since.
+      if (handle !== null && rafRef.current !== handle) return;
       if (!early) fired = true;
       leaveDue();
       // Run early, its own frame is dropped; the handle stays held below so requests still coalesce.
@@ -123,6 +152,7 @@ export function useScheduledFrame(args: ScheduledFrameArgs): { scheduleRaf: () =
     handle = clock((time) => fire(time, false));
     if (fired) return;
     rafRef.current = handle;
+    clockRef.current = clock;
     cancelRef.current = cancel;
     const set = update ? dueUpdates : updating === clock ? duePaints : null;
     if (set) {
@@ -130,7 +160,10 @@ export function useScheduledFrame(args: ScheduledFrameArgs): { scheduleRaf: () =
       set.add(entry);
       dueRef.current = { set, entry };
     }
-  }, [frameRef, optsRef, handleRef, aliveRef, pendingRef, isVisible, suspendRef, leaveDue]);
+  }, [frameRef, optsRef, handleRef, aliveRef, pendingRef, isVisible, suspendRef, documentOf, leaveDue]);
 
-  return { scheduleRaf, cancelRaf };
+  // The frame's own callback releases `rafRef` without clearing this, so it is read through `rafRef`.
+  const scheduledClock = useCallback(() => (rafRef.current === null ? null : clockRef.current), []);
+
+  return { scheduleRaf, cancelRaf, scheduledClock };
 }

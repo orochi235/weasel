@@ -95,7 +95,8 @@ export interface EffectStageRun {
    *  uploaded again; draw new pixels into a new one. */
   previews?: Readonly<Record<string, ImageBitmap>>;
   /** Why the stage failed, written where its cost goes. What it feeds is
-   *  left unreached. */
+   *  left unreached, unless only showing or previewing what it made failed:
+   *  those outputs still feed the stages after it. */
   error?: string;
 }
 

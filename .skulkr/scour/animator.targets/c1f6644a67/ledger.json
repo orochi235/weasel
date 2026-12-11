@@ -123,6 +123,18 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "effc2d7db0de8bd74b3e54c13aa3274d998afb6f",
    "findings": 1
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.132584,
+   "minutes": 0.0726,
+   "at": "2026-12-05T02:50:21.551Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "41b79be53fe0747c2bb511a86edd4a503f632ad3",
+   "findings": 0
   }
  ],
  "defects": [

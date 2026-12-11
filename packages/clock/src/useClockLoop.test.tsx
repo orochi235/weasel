@@ -306,4 +306,28 @@ describe('useClockLoop and a target replaced while the loop sleeps', () => {
       vi.useRealTimers();
     }
   });
+
+  it('runs the clock again once its target comes to resolve to nothing', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const frames = makeFrames();
+      const registry = createClockRegistry();
+      let el: Element | null = makeEl();
+      const handle = createClock({ rate: 1 });
+      registry.register('t1', handle, () => el);
+      mount(registry, frames);
+      frames.flushAt(0);
+      setIntersecting(el, false);
+      frames.flushAt(16);
+      const asleep = frames.requestFrame.mock.calls.length;
+      el = null;
+      act(() => void vi.advanceTimersByTime(1000));
+      expect(frames.requestFrame.mock.calls.length).toBe(asleep + 1);
+      frames.flushAt(32);
+      frames.flushAt(48);
+      expect(handle.clock.elapsed).toBe(16);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

@@ -518,6 +518,17 @@ describe('pointerDrag — abandoned render', () => {
     document.body.removeChild(source);
   });
 
+  it('keeps a custom ghost from catching the pointer, so the zone under it takes the drop', () => {
+    const ghost = document.createElement('div');
+    const { result } = renderHook(() => useDragHandle(() => ({ kind: 'item', ids: ['x'] }), { createGhost: () => ghost }));
+    const source = makeSource();
+    press(result.current.onPointerDown, source);
+    firePointer('pointermove', { clientX: 30, clientY: 0 });
+    expect(ghost.style.pointerEvents).toBe('none');
+    firePointer('pointerup', { clientX: 30, clientY: 0 });
+    document.body.removeChild(source);
+  });
+
   it('useDropZone drops into the committed callbacks', () => {
     const dropA = vi.fn();
     const dropB = vi.fn();

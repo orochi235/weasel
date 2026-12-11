@@ -73,17 +73,25 @@ export function createEdits(deps: EditsDeps) {
     return w;
   };
 
+  /** Open `e` through a new fader; an edge whose fader cannot be built leaves the graph. */
   const wire = (e: Edge): void => {
+    try {
+      e.fader = createFader(ctx, timers, e.from.out, e.to ? e.to.ins.get(e.port)! : output);
+    } catch (error) {
+      drop(edges, e);
+      throw error;
+    }
     e.state = 'open';
-    e.fader = createFader(ctx, timers, e.from.out, e.to ? e.to.ins.get(e.port)! : output);
     e.fader.open(fade(), deps.onSettle);
   };
 
   /** Wire what is no longer blocked, release what nothing touches, then wake `settled`. */
   const sweep = (): void => {
-    for (const e of edges) if (e.state === 'deferred' && !blocked(edges, e)) wire(e);
     try {
-      runEach(takeUntouched(leaving, edges), (w) => releaseWrapper(w, ctx.currentTime));
+      runEach([
+        () => runEach([...edges], (e) => { if (e.state === 'deferred' && !blocked(edges, e)) wire(e); }),
+        () => runEach(takeUntouched(leaving, edges), (w) => releaseWrapper(w, ctx.currentTime)),
+      ], (step) => step());
     } finally {
       deps.onSettle();
     }

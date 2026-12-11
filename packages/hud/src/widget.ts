@@ -172,9 +172,10 @@ export interface Widget {
   passes?(x: number, y: number): boolean;
   /** Which gestures this widget consumes. Absent means
    *  {@link DEFAULT_WIDGET_CLAIMS}; `[]` is decoration, and the hit-test walk
-   *  descends past it to whatever lies beneath. Anything not listed falls
-   *  through to the scene. Read at every hit-test, so a getter may answer
-   *  differently from one press to the next. */
+   *  descends past it to whatever lies beneath. A gesture not listed goes on
+   *  to the topmost widget beneath that claims it, or to the scene where none
+   *  does. Read at every hit-test, so a getter may answer differently from one
+   *  press to the next. */
   readonly claims?: readonly ClaimableGesture[];
   /** CSS cursor for a point inside this widget, in screen space. Resolved per
    *  point rather than read off hover state, because the layer's `hitTest`

@@ -148,6 +148,34 @@ describe('createExtensionRegistry', () => {
     expect(seen.every((v) => v === 'f')).toBe(true);
   });
 
+  it('shows a child listener every id it holds while a parent clear makes it take several over', () => {
+    const parent = make();
+    const child = make(parent);
+    parent.register('x', 'f');
+    parent.register('y', 'g');
+    child.register('x', 'f');
+    child.register('y', 'g');
+    const seen: [string | undefined, string | undefined][] = [];
+    child.subscribe(() => { seen.push([child.get('x'), child.get('y')]); });
+    parent.clear();
+    expect(seen).toEqual([['f', 'g']]);
+  });
+
+  it('answers for an id it holds while an older parent listener runs before the child takes it over', () => {
+    const parent = make();
+    const child = make(parent);
+    const reads: unknown[] = [];
+    parent.subscribe(() => {
+      reads.push([child.get('x'), child.has('x'), child.entries().map((e) => [e.key, e.value])]);
+    });
+    const off = parent.register('x', 'f');
+    child.register('x', 'f');
+    reads.length = 0;
+    off();
+    expect(reads).toEqual([['f', true, [['x', 'f']]]]);
+    expect(child.own.get('x')).toBe('f');
+  });
+
   it('ends a hold through its parent when it releases it', () => {
     const parent = make();
     const child = make(parent);

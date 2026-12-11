@@ -99,7 +99,11 @@
     "packages/svg/src/parse.ts"
    ],
    "size": "function",
-   "confidence": "sure"
+   "confidence": "sure",
+   "movedTo": {
+    "area": "svg.smil",
+    "id": "D174"
+   }
   },
   {
    "id": "D2",
@@ -183,6 +187,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "svg.smil",
+    "id": "D199"
    }
   },
   {
@@ -212,6 +220,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "svg.smil",
+    "id": "D200"
    }
   },
   {
@@ -241,6 +253,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "svg.smil",
+    "id": "D201"
    }
   },
   {
@@ -267,6 +283,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "svg.smil",
+    "id": "D175"
    }
   },
   {
@@ -289,6 +309,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "svg.smil",
+    "id": "D176"
    }
   },
   {
@@ -317,6 +341,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "svg.smil",
+    "id": "D177"
    }
   },
   {
@@ -345,6 +373,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "svg.smil",
+    "id": "D178"
    }
   },
   {
@@ -371,6 +403,10 @@
      3,
      4
     ]
+   },
+   "movedTo": {
+    "area": "svg.smil",
+    "id": "D179"
    }
   },
   {
@@ -404,6 +440,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "svg.smil",
+    "id": "D180"
    }
   },
   {
@@ -436,6 +476,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "svg.smil",
+    "id": "D181"
    }
   },
   {
@@ -464,6 +508,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "svg.smil",
+    "id": "D182"
    }
   },
   {
@@ -486,6 +534,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "svg.smil",
+    "id": "D183"
    }
   },
   {
@@ -514,6 +566,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "svg.smil",
+    "id": "D184"
    }
   },
   {
@@ -538,6 +594,10 @@
      2,
      5
     ]
+   },
+   "movedTo": {
+    "area": "svg.smil",
+    "id": "D185"
    }
   },
   {
@@ -564,6 +624,10 @@
      3,
      5
     ]
+   },
+   "movedTo": {
+    "area": "svg.smil",
+    "id": "D186"
    }
   },
   {
@@ -586,6 +650,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "svg.smil",
+    "id": "D187"
    }
   },
   {
@@ -635,6 +703,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "svg.smil",
+    "id": "D188"
    }
   },
   {
@@ -657,6 +729,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "svg.smil",
+    "id": "D189"
    }
   },
   {
@@ -683,6 +759,10 @@
      3,
      5
     ]
+   },
+   "movedTo": {
+    "area": "svg.smil",
+    "id": "D190"
    }
   },
   {
@@ -702,6 +782,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "svg.smil",
+    "id": "D191"
    }
   },
   {
@@ -726,6 +810,10 @@
      3,
      5
     ]
+   },
+   "movedTo": {
+    "area": "svg.smil",
+    "id": "D192"
    }
   },
   {
@@ -747,6 +835,10 @@
      3,
      4
     ]
+   },
+   "movedTo": {
+    "area": "svg.smil",
+    "id": "D193"
    }
   },
   {
@@ -774,6 +866,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "svg.smil",
+    "id": "D194"
    }
   },
   {
@@ -793,6 +889,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "svg.smil",
+    "id": "D202"
    }
   },
   {
@@ -856,6 +956,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "svg.smil",
+    "id": "D203"
    }
   },
   {
@@ -894,6 +998,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "svg.smil",
+    "id": "D195"
    }
   },
   {
@@ -913,6 +1021,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "svg.smil",
+    "id": "D196"
    }
   },
   {
@@ -937,6 +1049,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "svg.smil",
+    "id": "D197"
    }
   },
   {
@@ -959,6 +1075,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "svg.smil",
+    "id": "D204"
    }
   },
   {
@@ -981,6 +1101,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "svg.smil",
+    "id": "D198"
    }
   }
  ],

@@ -40,8 +40,10 @@ export interface GestureContext<TPose, TNode extends { id: string } = { id: stri
   pointer: PointerState;
   /**
    * Camera of the view the input landed in (a `<CanvasView>`'s own, not the
-   * surface's), current as of this frame. `null` where no view answered; a
-   * screen-pixel length then reads as one world unit.
+   * surface's), current as of this frame; under a parallax `plane`, the view
+   * derived for that plane, so a screen-pixel length read through it is in the
+   * plane's units. `null` where no view answered; a screen-pixel length then
+   * reads as one world unit.
    */
   view: View | null;
   /**

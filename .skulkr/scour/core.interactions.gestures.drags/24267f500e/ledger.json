@@ -1,0 +1,106 @@
+{
+ "area": "core.interactions.gestures.drags",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/core/src/interactions/gestures/dragGesture/dragGesture.ts",
+  "packages/core/src/interactions/gestures/dragGesture/dragPointOf.ts",
+  "packages/core/src/interactions/gestures/dragGesture/index.ts",
+  "packages/core/src/interactions/gestures/dragRadial/dragRadial.ts",
+  "packages/core/src/interactions/gestures/dragRadial/index.ts",
+  "packages/core/src/interactions/gestures/dragRect/dragRect.ts",
+  "packages/core/src/interactions/gestures/dragRect/index.ts",
+  "packages/core/src/interactions/gestures/frames.ts",
+  "packages/core/src/interactions/gestures/pointerDrag/index.ts",
+  "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.220146,
+   "minutes": 0.12263333333333333,
+   "at": "2026-12-04T13:58:53.163Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Canceling in onGestureStart still calls onStart with cleared state, so reading ctx.scratch throws",
+   "where": "packages/core/src/interactions/gestures/dragGesture/dragGesture.ts:124",
+   "severity": "medium",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.interactions.gestures",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A custom drag ghost keeps pointer events, so it intercepts elementFromPoint and steals its own drop",
+   "where": "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts:123",
+   "severity": "medium",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.interactions.gestures",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Canceling the gesture inside thresholdReached still marks it active and calls onActivate with cleared state",
+   "where": "packages/core/src/interactions/gestures/dragGesture/dragGesture.ts (move)",
+   "severity": "low",
+   "scenario": "thresholdReached cancels the gesture and returns true; move goes on to activate the closed gesture, onActivate reads cleared state, and the controller reports active with nothing to move or end",
+   "fix": [
+    "packages/core/src/interactions/gestures/dragGesture/dragGesture.ts"
+   ],
+   "size": "line",
+   "cause": "reentrancy check runs only after activation",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "core.interactions.gestures",
+ "carried": {
+  "area": "core.interactions.gestures",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1638184,
+    "minutes": 0.1151,
+    "at": "2026-11-25T21:15:07.327Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 928,
+ "firstArea": "core.interactions.gestures_1"
+}

@@ -27,6 +27,30 @@
    "minutes": 0.0836,
    "at": "2026-11-25T21:13:32.281Z",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2105958,
+   "minutes": 0.10353333333333334,
+   "at": "2026-12-04T04:40:38.066Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.1408696,
+   "minutes": 0.16503333333333334,
+   "at": "2026-12-05T00:18:40.086Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "de0cefd2b21863013c47074631217af414c4082a",
+   "findings": 1
   }
  ],
  "defects": [
@@ -44,6 +68,44 @@
      1
     ]
    }
+  },
+  {
+   "id": "D2",
+   "claim": "A Hann window of size two zeroes both samples, so the spectrum helper reports zero power for any input at the smallest accepted window size",
+   "where": "packages/audio/src/testing/spectrum.ts:44",
+   "severity": "low",
+   "scenario": "A test calls the spectrum helper with window size 2; audible input and silence both yield an all-zero power spectrum, so the signal is silently mismeasured",
+   "size": "line",
+   "cause": "Hann coefficients are zero at both endpoints",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "An exception in the first-quantum worklet callback skips resume and disposal, leaving offline rendering suspended",
+   "where": "packages/audio/src/testing/renderEngine.ts:75",
+   "severity": "low",
+   "scenario": "The first-quantum callback throws while offline rendering is suspended; the helper rejects but the render stays suspended and the engine is never disposed",
+   "cause": "first-quantum path lacks the finally block the later-quantum path uses",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
   }
- ]
+ ],
+ "lines": 1025
 }

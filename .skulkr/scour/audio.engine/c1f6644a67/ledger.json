@@ -123,6 +123,18 @@
    "at": "2026-12-04T04:39:12.369Z",
    "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
    "findings": 0
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.14266399999999999,
+   "minutes": 0.18768333333333334,
+   "at": "2026-12-05T00:19:07.612Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "de0cefd2b21863013c47074631217af414c4082a",
+   "findings": 1
   }
  ],
  "defects": [
@@ -395,6 +407,28 @@
    "sources": {
     "claude": [
      8
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A throw from a caller-supplied node disposal hook during patch-graph cleanup aborts dispose with the engine already marked disposed, so the remaining cleanup never runs and cannot be retried",
+   "where": "packages/audio/src/createAudioEngine.ts:322 (dispose)",
+   "severity": "low",
+   "scenario": "a caller's node disposal hook throws during dispose at line 332; the engine stops before clearing sounds, disposing buses, disconnecting master or closing an owned context, and calling dispose again exits at the initial guard",
+   "fix": [
+    "packages/audio/src/createAudioEngine.ts"
+   ],
+   "size": "line",
+   "cause": "disposed flag set before cleanup, and the patch-graph cleanup step is not isolated from throws",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
     ]
    }
   }

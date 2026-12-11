@@ -668,6 +668,33 @@
      5
     ]
    }
+  },
+  {
+   "id": "D27",
+   "claim": "A root-path condition into a list or map entry compares the stored form, not the shown one",
+   "where": "packages/prefs-schema/src/holding.ts:68 (insideLeaf)",
+   "severity": "low",
+   "scenario": "a list `styles` whose item is an object with a boolean field `italic` carrying an `encoding` (stores `'italic'`). The condition `{ path: 'styles.0.italic', is: true }` is judged by `prefJudge`. `prefReader` reads through the item (`fieldValue` → `entryAt`), but `prefShownReader` asks `prefLeavesHolding`, which returns `UNSEEN` for any path into a `list`/`map`, so the value is never decoded and `'italic' === true` fails. Two pathways answer \"which leaf describes this value\" differently: the reader knows the item, the decoder does not. `insideLeaf` should descend into `item` for an entry step, as `prefLeavesHoldingIn` does for `from: 'item'`.",
+   "fix": [
+    "packages/prefs-schema/src/holding.ts"
+   ],
+   "size": "function",
+   "cause": "list/map treated as unseen though `item` describes entries",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs-schema",
+    "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+    "id": "D5",
+    "sightings": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -739,5 +766,26 @@
   ]
  },
  "lines": 902,
- "firstArea": "prefs-schema_2"
+ "firstArea": "prefs-schema_2",
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "8f6aa8a188bb14ace510f1539c0831c279a1d15b",
+   "changed": true
+  }
+ ],
+ "reviewAt": "a971eceb1b90f50f1e105ec0a7c43cac8fc7849f",
+ "fixMoves": [
+  {
+   "run": 744,
+   "after": 5,
+   "from": "8f6aa8a188bb14ace510f1539c0831c279a1d15b",
+   "to": "a971eceb1b90f50f1e105ec0a7c43cac8fc7849f",
+   "changed": true
+  }
+ ]
 }

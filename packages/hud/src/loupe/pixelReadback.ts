@@ -5,6 +5,23 @@ import type { HudContentCtx } from '../widget';
 type Point = { x: number; y: number };
 type Rect = { x: number; y: number; width: number; height: number };
 
+/** Where a read-back picture goes in the lens: `source`, the part of the bitmap the aimed-at crop holds, drawn over
+ *  `at`, its share of the lens (0 to 1 each way). Only at the canvas's edge is it less than all of either. */
+interface Placement { source: Rect; at: Rect }
+
+/** The part of `got`, a device-px crop the readback clamped inside the canvas, that the `w` × `h` crop centered on
+ *  device pixel `c` asked for, and its share of that crop: so the pixel at `c` lands in the middle of the lens. */
+export function placementFor(got: Rect, c: Point, w: number, h: number): Placement {
+  const x0 = c.x - Math.floor(w / 2), y0 = c.y - Math.floor(h / 2);
+  const left = Math.max(x0, got.x), top = Math.max(y0, got.y);
+  const right = Math.min(x0 + w, got.x + got.width), bottom = Math.min(y0 + h, got.y + got.height);
+  const width = Math.max(0, right - left), height = Math.max(0, bottom - top);
+  return {
+    source: { x: left - got.x, y: top - got.y, width, height },
+    at: { x: (left - x0) / w, y: (top - y0) / h, width: width / w, height: height / h },
+  };
+}
+
 /** What a pixel-mode lens reads off its canvas's framebuffer: the picture it magnifies, and the color at a point. */
 export interface PixelReadback {
   /** The lens interior: `backdrop`, then the last picture read back over it. */
@@ -31,7 +48,7 @@ export function createPixelReadback(
   canvas: HTMLCanvasElement, surface: () => Rect | undefined, settled: (later: boolean) => void,
 ): PixelReadback {
   const reader = createCanvasReader(canvas);
-  let pixels: ImageBitmap | null = null;
+  let pixels: { image: ImageBitmap; place: Placement } | null = null;
   let pending = false;
   let wanted = false;
   let disposed = false;
@@ -41,8 +58,8 @@ export function createPixelReadback(
 
   const drop = () => {
     if (!pixels) return;
-    releaseImageSource(pixels);
-    pixels.close();
+    releaseImageSource(pixels.image);
+    pixels.image.close();
     pixels = null;
   };
 
@@ -60,10 +77,15 @@ export function createPixelReadback(
       // hole onto the unmagnified canvas.
       const out: DrawCommand[] = [backdrop];
       if (pixels) {
+        const { rect } = ctx, { source, at } = pixels.place;
         out.push({
           kind: 'image',
-          image: pixels,
-          ...ctx.rect,
+          image: pixels.image,
+          x: rect.x + at.x * rect.width,
+          y: rect.y + at.y * rect.height,
+          width: at.width * rect.width,
+          height: at.height * rect.height,
+          source,
           sampling: 'nearest',
         });
       }
@@ -85,13 +107,18 @@ export function createPixelReadback(
     },
     read(aim, width, height, factor) {
       if (disposed) return;
+      let w = 1, h = 1;
       const region = regionAt(
         aim,
-        (dpr) => Math.max(1, Math.round((width * dpr) / factor)),
-        (dpr) => Math.max(1, Math.round((height * dpr) / factor)),
+        (dpr) => (w = Math.max(1, Math.round((width * dpr) / factor))),
+        (dpr) => (h = Math.max(1, Math.round((height * dpr) / factor))),
       );
-      const data = region && reader.region(region);
+      // The pixel the aim is over, as `pixel` reads it: where the crop is clamped at the canvas's edge, the picture
+      // is placed so that pixel still sits in the middle of the lens.
+      const center = region && regionAt(aim, () => 1, () => 1);
+      const data = center && reader.region(region);
       if (!data) return;
+      const place = placementFor(region, center, w, h);
       pending = true;
       // A region read back later also holds the color under the aim.
       const later = data instanceof Promise;
@@ -99,7 +126,7 @@ export function createPixelReadback(
         (bmp) => {
           if (disposed) { bmp.close(); return; }
           drop();
-          pixels = bmp;
+          pixels = { image: bmp, place };
           pending = false;
           settled(later);
         },

@@ -136,8 +136,10 @@ export async function openBackends({ width, height, dpr, antialias = false }: Pa
   const built: { gl?: WeaselRenderer; gpu?: WeaselRenderer } = {};
   try {
     const b = await scoped(gpuDevice, 'building the renderer', (): Backends => {
-      const gl = built.gl = new WeaselRenderer({ gl: glContext, width, height, dpr });
-      const gpu = built.gpu = new WeaselRenderer({ gpu: { device: gpuDevice, canvas, antialias }, width, height, dpr });
+      const gl = new WeaselRenderer({ gl: glContext, width, height, dpr });
+      built.gl = gl;
+      const gpu = new WeaselRenderer({ gpu: { device: gpuDevice, canvas, antialias }, width, height, dpr });
+      built.gpu = gpu;
       return { gl, gpu, glContext, canvas, device: gpuDevice, width: glCanvas.width, height: glCanvas.height };
     });
     opened.push(b);
@@ -217,6 +219,9 @@ function interior(a: Uint8Array, p: number, width: number, height: number): bool
 
 /** Compare every pixel, or with `interiorOnly` those whose WebGL neighbors all match them. */
 export function diff(a: Uint8Array, b: Uint8Array, width: number, interiorOnly = false): Diff {
+  if (a.length !== b.length) {
+    throw new Error(`parity: the readbacks differ in size (${a.length} and ${b.length} bytes)`);
+  }
   let max = 0;
   let over = 0;
   const first: string[] = [];

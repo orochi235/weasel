@@ -23,12 +23,11 @@ export function hexAlpha(color: string): number {
 }
 
 /** Replace the alpha channel of `color` with `alpha01` (clamped to 0..1).
- *  Expands shorter hex forms first. Pass-through for non-hex inputs. */
+ *  Expands shorter hex forms first. Pass-through for non-hex inputs and malformed `#` values. */
 export function withAlpha01(color: string, alpha01: number): string {
-  const aa = byteHex(alpha01 * 255);
-  const eight = toHex8(color);
-  if (!eight.startsWith('#') || eight.length !== 9) return color;
-  return `${eight.slice(0, 7)}${aa}`;
+  const eight = color.startsWith('#') ? tryNormalizeHex(color, 'rgba') : null;
+  if (!eight) return color;
+  return `${eight.slice(0, 7)}${byteHex(alpha01 * 255)}`;
 }
 
 /** Merge a freshly-picked color with the previous color's alpha channel.

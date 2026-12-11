@@ -163,7 +163,7 @@ describe('runPipeline', () => {
     await expect(pending).rejects.toThrow();
     expect(after).not.toHaveBeenCalled();
   });
-  it('fails only the stage whose kind\'s preview rejects, closing the previews it made for that stage', async () => {
+  it('marks only the stage whose kind\'s preview rejects, closing the previews it made for that stage and still feeding what follows', async () => {
     const close = vi.fn();
     const dispose = vi.fn();
     const two = (id: string, extra: Partial<EffectStage> = {}): EffectStage => ({
@@ -178,7 +178,7 @@ describe('runPipeline', () => {
       kinds: { number: { preview: () => ({ close }) as unknown as ImageBitmap, dispose }, bad: { preview: () => Promise.reject(new Error('no bitmap')) } },
     });
     expect(run.stages.pair).toMatchObject({ error: 'no bitmap' });
-    expect(run.stages.after).toBeUndefined();
+    expect(run.stages.after!.values).toEqual({ out: '2' });
     expect(run.stages.src!.previews?.out).toBeDefined();
     expect(close).toHaveBeenCalledTimes(1);
     expect(dispose.mock.calls).toEqual([[2], [1]]);

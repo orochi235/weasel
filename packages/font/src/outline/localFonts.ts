@@ -163,6 +163,20 @@ const registeredHere = new WeakSet<OutlineFaceInfo>();
 export async function enableLocalFontOutlines(
   opts: LocalFontOutlinesOptions = {},
 ): Promise<LocalFontOutlinesResult> {
+  return (await registerLocalFontOutlines(opts)).result;
+}
+
+/** What {@link registerLocalFontOutlines} registered, and the release of those registrations. */
+export interface HeldLocalFontOutlines {
+  readonly result: LocalFontOutlinesResult;
+  /** Drops each face this call registered that nothing has registered over since. */
+  release(): void;
+}
+
+/** {@link enableLocalFontOutlines}, keeping hold of the registrations it made. In-package only. */
+export async function registerLocalFontOutlines(
+  opts: LocalFontOutlinesOptions = {},
+): Promise<HeldLocalFontOutlines> {
   const query = (globalThis as LocalFontWindow).queryLocalFonts;
   if (typeof query !== 'function') {
     throw new Error(
@@ -192,6 +206,7 @@ export async function enableLocalFontOutlines(
   }
 
   const families = new Set<string>();
+  const releases: (() => void)[] = [];
   let kept = 0;
   for (const { font } of chosen.values()) {
     const variant = parseFontStyle(font.style);
@@ -201,19 +216,18 @@ export async function enableLocalFontOutlines(
       kept++;
       continue;
     }
-    registerFontOutlines(font.family, variant, () => font.blob(), {
+    releases.push(registerFontOutlines(font.family, variant, () => font.blob(), {
       // The PostScript name is how a member is picked out of a `.ttc`
       // collection, which is what most macOS system families ship as.
       parser: createOpenTypeParser(font.postscriptName || undefined),
       // The DOM already has every installed face; naming it avoids reading
       // the collection file a second time.
       cssSrc: font.postscriptName ? `local(${cssString(font.postscriptName)})` : undefined,
-    });
+    }));
     registeredHere.add(outlineCssSource(font.family, variant.weight, variant.style)!.registration);
   }
   return {
-    families: [...families].sort((a, b) => a.localeCompare(b)),
-    faces: chosen.size - kept,
-    kept,
+    result: { families: [...families].sort((a, b) => a.localeCompare(b)), faces: chosen.size - kept, kept },
+    release: () => { for (const release of releases.splice(0)) release(); },
   };
 }

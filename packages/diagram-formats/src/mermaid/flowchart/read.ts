@@ -125,11 +125,11 @@ class MermaidReader {
       ...(start !== null ? { markerStart: start } : {}),
       ...(end !== 'arrow' ? { markerEnd: end } : {}),
     };
-    const label = link.text === undefined ? [] : textLines(link.text).filter((l) => l !== '');
+    const label = link.text === undefined ? [] : labelLines(link.text);
     this.edges.push({
       edge: {
         ...(id !== undefined ? { id } : {}), from, to,
-        ...(label.length > 0 ? { label: label.join(' ') } : {}), ...(Object.keys(colors).length > 0 ? { colors } : {}),
+        ...(label.length > 0 ? { label: label.join('\n') } : {}), ...(Object.keys(colors).length > 0 ? { colors } : {}),
       },
       index,
     });
@@ -245,7 +245,7 @@ export function readFlowchart(text: string): ImportResult {
     const members = r.membership.members(id, containerIds);
     const colors = r.styles.colorsOf(id, false);
     return {
-      id: containerIds.get(id)!, role: 'container', label: title !== undefined ? textLines(title).filter((l) => l !== '').join(' ') : id,
+      id: containerIds.get(id)!, role: 'container', label: title !== undefined ? labelLines(title).join('\n') : id,
       ...(members.length > 0 ? { members } : {}),
       ...(colors !== undefined ? { colors } : {}),
     };
@@ -258,4 +258,13 @@ export function readFlowchart(text: string): ImportResult {
     nodes, edges, containers,
   });
   return { document: { pages: [page] }, warnings: r.warnings.all() };
+}
+
+/** A label's lines with the blank ones at its ends dropped and those between its text kept, as breaks it was given. */
+function labelLines(text: string): string[] {
+  const lines = textLines(text);
+  let [first, last] = [0, lines.length];
+  while (first < last && lines[first] === '') first++;
+  while (last > first && lines[last - 1] === '') last--;
+  return lines.slice(first, last);
 }

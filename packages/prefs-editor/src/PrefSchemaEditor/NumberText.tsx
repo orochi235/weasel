@@ -4,8 +4,8 @@ import { Input } from '@weasel-js/ui';
 import s from './PrefSchemaEditor.module.css';
 
 /**
- * A number typed as text and taken when the field is left, or on Enter. Empty text is taken as `undefined`; text
- * that is no number, or a number `accept` refuses, is put back as it was.
+ * A number typed as text and taken when the field is left, or on Enter, unless its text is unchanged. Empty text is
+ * taken as `undefined`; text that is no number, or a number `accept` refuses, is put back as it was.
  */
 export function NumberText({ label, value, placeholder, accept, onCommit }: {
   label: string;
@@ -23,6 +23,10 @@ export function NumberText({ label, value, placeholder, accept, onCommit }: {
   }
   const commit = () => {
     const t = draft.trim();
+    if (t === shown) {
+      setDraft(shown);
+      return;
+    }
     const n = t === '' ? undefined : Number(t);
     // What is taken comes back as `value`; text that changes nothing reads as the value again.
     setDraft(shown);

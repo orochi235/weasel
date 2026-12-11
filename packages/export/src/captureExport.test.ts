@@ -124,4 +124,15 @@ describe('captureExport', () => {
     region.x = 99;
     expect(await read).toEqual({ x: 1, y: 2, width: 3, height: 4 });
   });
+
+  it('reads the regions it warmed, even when a resolver would answer differently by then', async () => {
+    const { scene } = plainScene();
+    const view = { x: 0, y: 0, width: 10, height: 10 };
+    let warmed: unknown;
+    const read = captureExport(scene, () => [view], {
+      warm: async (_doc, [r]) => { warmed = r; await tick(); view.x = 50; },
+      read: (_doc, [r]) => r,
+    });
+    expect(await read).toBe(warmed);
+  });
 });

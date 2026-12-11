@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { isPrefLeaf, isPrefSection } from '@weasel-js/prefs';
-import { Icon, Tree, treeBranchIds, type TreeNode } from '@weasel-js/ui';
-import { seekRows, soughtRow } from './rowSearch';
+import { Icon, Tree, type TreeNode } from '@weasel-js/ui';
+import { seekRows, soughtRow, useListFolds } from './rowSearch';
 import { GROUP_ICON, type PaletteDrag } from './Palette';
 import {
   childrenOf, joinPath, isAliasable, aliasedPaths, aliasesTo, type SchemaNode, type SchemaRoot, valuePathOf,
@@ -52,7 +52,7 @@ export function SettingsTree({ over, layout, sought, ghost, onDrag, onDrop }: {
     () => seekRows(all, sought),
     [all, sought],
   );
-  const open = useMemo(() => treeBranchIds(all), [all]);
+  const folds = useListFolds(all, rows, sought);
   // One row a drag: what it carries is new to the layout, and lands as one node.
   const dragOf = (ids: readonly string[], point: { x: number; y: number }): PaletteDrag | null => {
     const id = ids[0];
@@ -69,7 +69,7 @@ export function SettingsTree({ over, layout, sought, ghost, onDrag, onDrop }: {
       empty={<p className={s.storedEmpty}>{all.length === 0 ? 'The dialog holds no settings.' : 'Nothing matches.'}</p>}
       foldBy="leading"
       guides
-      defaultExpandedIds={open}
+      {...folds}
       // Rows leave this tree and never move within it.
       onMove={() => {}}
       canDrop={() => false}

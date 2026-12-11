@@ -6,20 +6,16 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 
 const registerCanvasFont = vi.fn((_family: string) => () => {});
 const listCanvasFonts = vi.fn(() => [] as { family: string; enrollment: string }[]);
+const release = vi.fn();
 const enableLocalFontOutlines = vi.fn(async (_opts?: { families?: readonly string[] }) =>
   ({ families: [] as string[], faces: 0 }));
-const unregisterFontOutlines = vi.fn();
-const listFontOutlines = vi.fn(() => [] as { family: string; weight: number; style: string; status: string }[]);
 vi.mock('./dynamic/dynamicAtlas', () => ({
   registerCanvasFont: (family: string) => registerCanvasFont(family),
   listCanvasFonts: () => listCanvasFonts(),
 }));
 vi.mock('./outline/localFonts', () => ({
-  enableLocalFontOutlines: (opts?: { families?: readonly string[] }) => enableLocalFontOutlines(opts),
-}));
-vi.mock('./outline/outlineRegistry', () => ({
-  unregisterFontOutlines: (family: string, variant: unknown) => unregisterFontOutlines(family, variant),
-  listFontOutlines: () => listFontOutlines(),
+  registerLocalFontOutlines: async (opts?: { families?: readonly string[] }) =>
+    ({ result: await enableLocalFontOutlines(opts), release }),
 }));
 
 const {
@@ -36,11 +32,22 @@ const GENERIC_WIDTH: Record<string, number> = { monospace: 600, serif: 500, 'san
  * and anything else at its generic's width, as a browser does for an absent family. `document.fonts.check` answers
  * true for every family, as the real API does for one the FontFaceSet does not hold.
  */
-function withInstalled(installed: string[] | Error, widthOf: (family: string) => number = () => 777): void {
+function withInstalled(
+  installed: string[] | Error, widthOf: (family: string) => number = () => 777, drawsAs: Record<string, string> = {},
+): void {
   Object.defineProperty(document, 'fonts', { configurable: true, value: { check: () => true } });
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => {
+    let drawn = '';
     const ctx = {
       font: '10px sans-serif',
+      clearRect(): void { drawn = ''; },
+      fillText(): void {
+        const first = /"([^"]+)"/.exec(ctx.font)?.[1] ?? '';
+        drawn = drawsAs[first] ?? first;
+      },
+      getImageData(): { data: Uint8ClampedArray } {
+        return { data: Uint8ClampedArray.from([...drawn].flatMap((c) => [0, 0, 0, c.charCodeAt(0)])) };
+      },
       measureText(): { width: number } {
         if (installed instanceof Error) throw installed;
         const list = ctx.font.replace(/^\d+px /, '');
@@ -61,7 +68,9 @@ beforeEach(() => {
   listCanvasFonts.mockReturnValue([]);
   enableLocalFontOutlines.mockReset();
   enableLocalFontOutlines.mockResolvedValue({ families: [], faces: 0 });
-  unregisterFontOutlines.mockReset();
+  // Releases an earlier test's enable left with the module.
+  disableMachineFontOutlines();
+  release.mockReset();
 });
 
 describe('registerAvailableFonts', () => {
@@ -104,6 +113,11 @@ describe('registerAvailableFonts', () => {
     // Helvetica is macOS's default sans-serif, so it differs only from serif and monospace.
     withInstalled(['Helvetica'], () => GENERIC_WIDTH['sans-serif']!);
     expect(registerAvailableFonts().families).toEqual(['Helvetica']);
+  });
+
+  it('leaves out a family the browser draws as another candidate, keeping the one it is drawn as', () => {
+    withInstalled(['Helvetica', 'Arial', 'Georgia'], undefined, { Helvetica: 'Arial' });
+    expect(registerAvailableFonts().families).toEqual(['Arial', 'Georgia']);
   });
 
   it('looks for the candidates it is given instead of the default list', () => {
@@ -166,20 +180,11 @@ describe('machine-font outlines', () => {
     await expect(enableMachineFontOutlines()).rejects.toThrow('denied');
   });
 
-  it('returns the enrolled families to the SDF tier when switched off, every face they registered', () => {
-    unregisterFontOutlines.mockClear();
+  it('drops the faces it registered when switched off, once', async () => {
     listCanvasFonts.mockReturnValue([{ family: 'Impact', enrollment: 'explicit' }]);
-    // The local-font indexer files a Semilight face at 350 and an Extra Black one at 950.
-    listFontOutlines.mockReturnValue([
-      { family: 'Impact', weight: 350, style: 'normal', status: 'ready' },
-      { family: 'Impact', weight: 950, style: 'italic', status: 'ready' },
-      { family: 'Georgia', weight: 400, style: 'normal', status: 'ready' },
-    ]);
+    await enableMachineFontOutlines();
     disableMachineFontOutlines();
-
-    expect(unregisterFontOutlines.mock.calls).toEqual([
-      ['Impact', { weight: 350, style: 'normal' }],
-      ['Impact', { weight: 950, style: 'italic' }],
-    ]);
+    disableMachineFontOutlines();
+    expect(release).toHaveBeenCalledTimes(1);
   });
 });

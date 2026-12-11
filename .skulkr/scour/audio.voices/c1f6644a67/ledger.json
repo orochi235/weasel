@@ -789,8 +789,26 @@
    "after": 5,
    "from": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
    "to": "274d1af119362423869593efef990ac9bc4d26b5"
+  },
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "b41d0593672dee42afbe2e065c350266ce2167ab",
+   "to": "514c53bbef9d30fe48667bb00ea4f9de00b28f00",
+   "changed": false
   }
  ],
- "reviewAt": "274d1af119362423869593efef990ac9bc4d26b5",
- "firstArea": "audio_4"
+ "reviewAt": "514c53bbef9d30fe48667bb00ea4f9de00b28f00",
+ "firstArea": "audio_4",
+ "fixMoves": [
+  {
+   "run": 383,
+   "after": 9,
+   "from": "274d1af119362423869593efef990ac9bc4d26b5",
+   "to": "b41d0593672dee42afbe2e065c350266ce2167ab",
+   "changed": true
+  }
+ ]
 }

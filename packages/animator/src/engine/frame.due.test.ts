@@ -12,7 +12,7 @@ function rig(codecFrame: () => void = () => {}) {
   const state = { now: 0, tripped: false, asked: 0, resting: false };
   const log: string[] = [];
   const table = createTable({
-    codec: { stop() {}, rate() {}, clockOf: () => undefined, seat() {}, ahead() {}, release() {} },
+    codec: { abandon() {}, rate() {}, clockOf: () => undefined, seat() {}, ahead() {}, release() {} },
     hub,
     elapsed: () => clock.elapsed,
     direction: () => (clock.timeScale < 0 ? -1 : 1),

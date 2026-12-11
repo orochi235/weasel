@@ -70,8 +70,9 @@ describe('createAudioEngine', () => {
     expect(ctx._sources[0].started[0]).toBeCloseTo(0.05, 6);
   });
 
-  it('reports engine time in ms from the audio clock in seconds', () => {
+  it('reports engine time in ms from the audio clock in seconds', async () => {
     const { ctx, engine } = engineHarness();
+    await engine.unlock();
     ctx._advance(250);
     expect(engine.now()).toBeCloseTo(250, 6);
   });

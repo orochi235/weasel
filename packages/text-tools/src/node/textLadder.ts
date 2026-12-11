@@ -1,4 +1,4 @@
-/** `kit:text`'s representations by on-screen size: nothing, gray bars for its lines, then its glyphs. */
+/** `kit:text`'s representations by on-screen size: its backdrop alone, gray bars for its lines, then its glyphs. */
 import { DEFAULT_TEXT_STYLE, resolveAlign, verticalAlignOffset } from '@weasel-js/text';
 import { commandFill, type DrawCommand } from '@weasel-js/renderer';
 import { resolveFill, type PaintedFill } from '@weasel-js/paint';
@@ -7,7 +7,7 @@ import type { TextNodeData } from './textPainter';
 import { textBackdropOf, textBoxOf } from './textFrame';
 import { greekSetOf, type GreekSet } from './greekLines';
 
-/** Below this many device pixels of font size a text node draws nothing. */
+/** Below this many device pixels of font size a text node draws its background, edge, and shadow, and no lines. */
 export const TEXT_GREEK_FROM_PX = 3;
 /** From this many device pixels of font size its glyphs are laid out; below, its lines are bars. */
 export const TEXT_FULL_FROM_PX = 6;
@@ -16,6 +16,7 @@ const GREEK_FILL: PaintedFill = { paint: { kind: 'solid', color: 'rgba(0,0,0,1)'
 const GREEK_ALPHA = 0.35;
 const SLOT = 'shape:text-greek';
 const SET_SLOT = 'shape:text-greek-set';
+const BACKDROP_SLOT = 'shape:text-backdrop';
 /** A bar's height, as a fraction of the font size. */
 const BAR_HEIGHT = 0.6;
 
@@ -79,10 +80,17 @@ export function paintGreekText(node: { data?: unknown }, pose: RectPose, inherit
   }, inherited);
 }
 
-/** `kit:text`'s ladder: `none` below 3 px of its largest font size, after any shrink, `greek` bars to 6 px, glyphs from there. */
+/** `node`'s background, edge, and shadow without its lines: a sticky note stays on the board when
+ *  its text is too small to show even as bars. Nothing for a node with no background. */
+function paintTextBackdrop(node: { data?: unknown }, pose: RectPose): DrawCommand[] {
+  return nodeMemo(node, BACKDROP_SLOT, pose, () => textBackdropOf(node.data as TextNodeData, pose));
+}
+
+/** `kit:text`'s ladder: its `backdrop` alone below 3 px of its largest font size, after any shrink,
+ *  `greek` bars to 6 px, glyphs from there. */
 export const TEXT_LADDER: Ladder<unknown, RectPose> = {
   rungs: [
-    { id: 'none', fromPx: 0, children: 'skip' },
+    { id: 'backdrop', fromPx: 0, children: 'skip', paint: (node, pose) => paintTextBackdrop(node, pose) },
     { id: 'greek', fromPx: TEXT_GREEK_FROM_PX, paint: (node, pose, ctx) => paintGreekText(node, pose, ctx?.inherited) },
     { id: 'full', fromPx: TEXT_FULL_FROM_PX },
   ],

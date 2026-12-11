@@ -41,15 +41,18 @@ export type RibbonPolyline = Polyline & {
 /**
  * Append the ribbon of `pl` to `out`.
  *
- * With `at`, one arc length per point of `pl`, each vertex also gets the arc
- * length a shader clips it by: a segment's own projection onto it, so a cut
+ * With `lengthsAt`, one arc length per point of `pl`, and `out.lengths` to
+ * write into, each vertex also gets the arc length a shader clips it by: a segment's own projection onto it, so a cut
  * through the quad is square to it however its corners were moved, and a
  * join's or cap's whole geometry the length of the point it sits at, so it
  * shows exactly while that point does. A join's corners are its own copies
  * then, not the segments'.
  */
-export function expandPolyline(pl: RibbonPolyline, style: RibbonStyle, out: RibbonOut, at?: ArrayLike<number>): void {
+export function expandPolyline(
+  pl: RibbonPolyline, style: RibbonStyle, out: RibbonOut, lengthsAt?: ArrayLike<number>,
+): void {
   const { verts, idx, anchorA, anchorB, anchorT } = out;
+  const at = out.lengths ? lengthsAt : undefined;
   const half = style.width / 2;
   const pts = pl.points;
   const ptCount = pts.length / 2;
@@ -249,6 +252,6 @@ function emitDot(
   const behind = makeSeg(x - tx * step, y - ty * step, x, y, pos, neg, pos, neg)!;
   const aheadRim = emitCap(ahead, left, left + 1, false, pos, neg, cap, verts, idx, anchorA, anchorB, anchorT, a, b, t);
   const behindRim = emitCap(behind, left, left + 1, true, pos, neg, cap, verts, idx, anchorA, anchorB, anchorT, a, b, t);
-  if (at && out.lengths) ownVertices(out, mark, at[0], false);
+  if (at) ownVertices(out, mark, at[0], false);
   return dotRing(left, aheadRim, behindRim, verts);
 }

@@ -15,7 +15,7 @@ import {
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { useEffect } from 'react';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { commands, page, userEvent } from 'vitest/browser';
 
 // Annotation marks are drawn into the lab's shared buffer and take input from
 // a box the lab mounts, neither inside the trial. Whether they come along when
@@ -24,6 +24,9 @@ import { page, userEvent } from 'vitest/browser';
 afterEach(cleanup);
 beforeEach(async () => {
   await page.viewport(1000, 700);
+  // The real pointer stays where the tab's last file left it, and over the expanded trial's seam it lights an
+  // accent bar 2px into the pane, which the pixel reads below take for a mark. The corner is the lightbox's margin.
+  await commands.pointer([{ to: [1, 1] }]);
 });
 
 const CONTENT = { width: 200, height: 100 };

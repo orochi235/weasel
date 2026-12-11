@@ -1,7 +1,10 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import type { GradientPaint, Paint } from '@weasel-js/paint';
 import { getPaintDrawKind, registerPaintDrawKind, registerPaintDrawKindLoader, warmPaintKinds } from '@weasel-js/renderer';
-import { getPaintKind, paintKindRegistry, registerPaintKind, registerPaintKindLoader, seedTile, withPaintKind } from './paintKinds';
+import {
+  getPaintKind, listPaintKinds, paintKindOf, paintKindRegistry, registerPaintKind, registerPaintKindLoader, seedTile,
+  withPaintKind,
+} from './paintKinds';
 import type { PaintKindEntry } from './paintKindEntry';
 import { _resetPaintKindsForTests } from './test-seams';
 
@@ -37,6 +40,19 @@ describe('tile seeds', () => {
   });
 });
 
+describe('image and texture seeds', () => {
+  it.each(['image', 'texture'])('seed a paint of their own kind', (kind) => {
+    const seeded = getPaintKind(kind)!.seed('#ff0000ff');
+    expect(seeded.kind).toBe(kind);
+    expect(paintKindOf(seeded)?.id).toBe(kind);
+  });
+
+  it('seeds an image of the color', () => {
+    const seeded = getPaintKind('image')!.seed('#ff0000ff') as { src: string };
+    expect(decodeURIComponent(seeded.src)).toContain('fill="#ff0000ff"');
+  });
+});
+
 describe('a gradient kind\'s color', () => {
   it('is the color at the start, whatever order the stops are listed in', () => {
     const paint = {
@@ -52,6 +68,14 @@ describe('a gradient kind\'s color', () => {
       stops: [{ offset: 0, color: '#ff0000ff' }, { offset: 0, color: '#0000ffff' }, { offset: 1, color: '#00ff00ff' }],
     } as Paint;
     expect(getPaintKind('linear-gradient')!.colorOf(paint)).toBe('#0000ffff');
+  });
+
+  it('is the first of several stops past the start, the one padding the ramp before them', () => {
+    const paint = {
+      kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 },
+      stops: [{ offset: 0.3, color: '#ff0000ff' }, { offset: 0.3, color: '#0000ffff' }, { offset: 1, color: '#ffffffff' }],
+    } as Paint;
+    expect(getPaintKind('linear-gradient')!.colorOf(paint)).toBe('#ff0000ff');
   });
 });
 
@@ -121,5 +145,29 @@ describe('registerPaintKind', () => {
     drop();
     unsubscribe();
     expect(seen).toEqual([[false, false]]);
+  });
+});
+
+describe('a loader disposer held across a reset', () => {
+  it('leaves the built-in loader the reset declared starting its load', async () => {
+    const drop = registerPaintKindLoader('mesh-gradient', () => new Promise<never>(() => {}));
+    _resetPaintKindsForTests();
+    drop();
+    getPaintKind('mesh-gradient');
+    await vi.waitFor(() => { expect(getPaintKind('mesh-gradient')).toBeDefined(); });
+  });
+});
+
+describe('the kind order', () => {
+  it('keeps a lazy built-in among the built-ins when it lands after a consumer kind', async () => {
+    registerPaintKind(washEntry());
+    await warmPaintKinds(['mesh-gradient']);
+    const ids = listPaintKinds().map((entry) => entry.id);
+    expect(ids.indexOf('mesh-gradient')).toBeLessThan(ids.indexOf('test-wash'));
+  });
+
+  it('starts loading a kind declared with a loader when the kinds are listed', async () => {
+    expect(listPaintKinds().map((entry) => entry.id)).not.toContain('mesh-gradient');
+    await vi.waitFor(() => { expect(listPaintKinds().map((entry) => entry.id)).toContain('mesh-gradient'); });
   });
 });

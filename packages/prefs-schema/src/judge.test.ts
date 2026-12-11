@@ -20,6 +20,17 @@ describe('prefReader', () => {
     const fill = { kind: 'paint', name: 'Fill', description: '', default: '#fff' } as unknown as PrefLeaf;
     expect(prefReader({ name: '', children: { fill } }, { fill: null })('fill')).toBeNull();
   });
+
+  it('reads a stored list held to its length limits, as the store reads it', () => {
+    const flag = { kind: 'boolean', name: 'F', description: '', default: false };
+    const flags = (limits: object) =>
+      ({ kind: 'list', name: 'Flags', description: '', default: [true, false], item: flag, ...limits }) as unknown as PrefLeaf;
+    const capped = prefReader({ name: '', children: { flags: flags({ maxItems: 1 }) } }, { flags: [false, true] });
+    expect(capped('flags.1')).toBeUndefined();
+    expect(capped('flags')).toEqual([false]);
+    const floored = prefReader({ name: '', children: { flags: flags({ minItems: 3 }) } }, { flags: [false] });
+    expect(floored('flags.0')).toBe(true);
+  });
 });
 
 const stroke = {

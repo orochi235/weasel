@@ -135,10 +135,45 @@ interface Place {
   opacity: number;
 }
 
+/** One axis of a source range split where it leaves the bitmap: each piece's span of the range, and the
+ *  bitmap span it draws, an edge texel's outer half where the range runs past that edge. */
+function clampedSpans(lo: number, size: number, extent: number): { from: number; to: number; s0: number; s1: number }[] {
+  const hi = lo + size;
+  const edge = Math.min(0.5, extent / 2);
+  const spans = [
+    { from: lo, to: Math.min(hi, 0), s0: 0, s1: edge },
+    { from: Math.max(lo, 0), to: Math.min(hi, extent), s0: Math.max(lo, 0), s1: Math.min(hi, extent) },
+    { from: Math.max(lo, extent), to: hi, s0: extent - edge, s1: extent },
+  ];
+  return spans.filter((sp) => sp.to > sp.from);
+}
+
+/** `p` with a source reaching past the bitmap drawn as the renderer's clamp to edge draws it: each part past an
+ *  edge filled with that edge's texels. */
+function placeClamped(ctx: PageCtx, ref: PdfRef, iw: number, ih: number, p: Place & { source: Rect }): void {
+  const src = p.source;
+  const kx = p.width / src.width;
+  const ky = p.height / src.height;
+  for (const xs of clampedSpans(src.x, src.width, iw)) {
+    const x = p.flipX ? p.x + p.width - (xs.to - src.x) * kx : p.x + (xs.from - src.x) * kx;
+    for (const ys of clampedSpans(src.y, src.height, ih)) {
+      const y = p.flipY ? p.y + p.height - (ys.to - src.y) * ky : p.y + (ys.from - src.y) * ky;
+      place(ctx, ref, iw, ih, {
+        ...p, x, y, width: (xs.to - xs.from) * kx, height: (ys.to - ys.from) * ky,
+        source: { x: xs.s0, y: ys.s0, width: xs.s1 - xs.s0, height: ys.s1 - ys.s0 },
+      });
+    }
+  }
+}
+
 /** Draws one placement of `ref`, whose bitmap is `iw` by `ih` pixels, upright in the page's y-down frame. */
 function place(ctx: PageCtx, ref: PdfRef, iw: number, ih: number, p: Place): void {
   const src = p.source ?? { x: 0, y: 0, width: iw, height: ih };
   if (!(src.width > 0 && src.height > 0 && p.width !== 0 && p.height !== 0)) return;
+  if (p.source && (src.x < 0 || src.y < 0 || src.x + src.width > iw || src.y + src.height > ih)) {
+    placeClamped(ctx, ref, iw, ih, { ...p, source: src });
+    return;
+  }
   const { out } = ctx;
   // Where the whole bitmap lands so that `src` fills the rect.
   const W = (iw * p.width) / src.width;

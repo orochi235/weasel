@@ -1,0 +1,71 @@
+{
+ "area": "devtools.views.registry",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/devtools/src/views/GestureRoute.stories.tsx",
+  "packages/devtools/src/views/GestureRoute.tsx",
+  "packages/devtools/src/views/HistoryTable.tsx",
+  "packages/devtools/src/views/HistoryView.module.css",
+  "packages/devtools/src/views/HistoryView.tsx",
+  "packages/devtools/src/views/NodeDetail.tsx",
+  "packages/devtools/src/views/RegistryBrowser.browser.module.css",
+  "packages/devtools/src/views/RegistryBrowser.module.css",
+  "packages/devtools/src/views/RegistryBrowser.tsx",
+  "packages/devtools/src/views/RegistryEntryDetail.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.135164,
+   "minutes": 0.12258333333333334,
+   "at": "2026-12-05T00:28:12.041Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "External selection of another entry in the same collapsed category doesn't reopen it, leaving the selected row hidden and unscrollable",
+   "where": "packages/devtools/src/views/RegistryBrowser.tsx:135",
+   "severity": "low",
+   "scenario": "Current category is collapsed; an external selection picks another entry in the same category; the detail pane changes but the selected row remains hidden",
+   "size": "line",
+   "cause": "open logic compares only category IDs",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "devtools.views",
+ "carried": {
+  "area": "devtools.views",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.16740339999999998,
+    "minutes": 0.16058333333333333,
+    "at": "2026-11-25T21:15:31.974Z",
+    "findings": 3
+   }
+  ]
+ },
+ "lines": 956,
+ "firstArea": "devtools.views_2"
+}

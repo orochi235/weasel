@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pageIndex, stepIndex } from './iconPickerModel';
+import { optionIdFor, pageIndex, stepIndex } from './iconPickerModel';
 
 // Four rows of three cells, 40px apart.
 const boxes = Array.from({ length: 12 }, (_, i) => ({ top: Math.floor(i / 3) * 40, left: (i % 3) * 40, width: 32 }));
@@ -35,5 +35,12 @@ describe('stepIndex', () => {
     expect(stepIndex(boxes, 4, 'ArrowLeft', 'rtl')).toBe(5);
     expect(stepIndex(boxes, 4, 'ArrowRight', 'rtl')).toBe(3);
     expect(stepIndex(boxes, 0, 'ArrowRight', 'rtl')).toBeNull();
+  });
+});
+
+describe('optionIdFor', () => {
+  it('gives icons whose names differ only in punctuation different ids', () => {
+    const ids = ['demo:dash-name', 'demo:dash_name', 'demo:dash.name', 'demo:dash_2d_name'].map((r) => optionIdFor('b', r));
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });

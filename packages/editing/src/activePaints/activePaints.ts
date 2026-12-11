@@ -67,7 +67,8 @@ export interface CreateActivePaintsOptions {
   /** Where the fill and stroke are kept, as the shared `fill` and `stroke` tool options. Default: a store of its
    *  own. */
   values?: ToolOptionValues;
-  /** The paints while `values` holds none. Default: `defaults`. */
+  /** The paints a slot `values` holds none of starts at, written there so the shape tools draw with them.
+   *  Default: `defaults`. */
   initial?: Partial<ActivePaintPair>;
   /** What `reset` sets, and the none toggle restores where it took no paint. Default {@link DEFAULT_ACTIVE_PAINTS}. */
   defaults?: Partial<ActivePaintPair>;
@@ -95,6 +96,11 @@ export function createActivePaints(options: CreateActivePaintsOptions = {}): Act
     fill: spelled(slotOr(options.initial, 'fill', defaults.fill)),
     stroke: spelled(slotOr(options.initial, 'stroke', defaults.stroke)),
   };
+  // The shape tools read their paints from `values`, so a slot it holds none of starts there, or the first shape
+  // would take the tool's own default while the swatch shows `start`.
+  const held = values.get(SHARED_TOOL_OPTIONS);
+  if (held.fill === undefined) values.set(SHARED_TOOL_OPTIONS, 'fill', start.fill);
+  if (held.stroke === undefined) values.set(SHARED_TOOL_OPTIONS, 'stroke', start.stroke);
   let focused: PaintSlot = options.focus ?? 'fill';
   const focusChanged = createEmitter();
 

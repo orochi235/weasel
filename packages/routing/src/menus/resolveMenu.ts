@@ -9,6 +9,7 @@ import {
 } from '@weasel-js/prefs-schema';
 import type { Action } from '../interactions/actions/action';
 import type { ActionDeps } from '../interactions/actions/invoker';
+import type { UiOngoingControl } from '../interactions/dispatcher/dispatcherApi';
 import { actionItems, type ActionItem } from '../interactions/actions/actionItems';
 import { actionItemShortcuts, type ActionShortcut } from '../interactions/actions/actionShortcuts';
 import { checkActive, checkEnabled, type ActionEnabledResult } from '../interactions/actions/actionEnabled';
@@ -30,6 +31,9 @@ export interface MenuSources {
   /** Whether `action`'s `eligible` rule lets it run now. A row it refuses is disabled. Absent, every action may. */
   eligible?(action: Action): boolean;
   trigger(id: string, params?: Record<string, unknown>): boolean;
+  /** Opens an ongoing action as the registry's `begin` does, which `trigger` never runs: a change in such an action's
+   *  settings submenu opens it here and commits at once. Absent, that change goes to `trigger`. */
+  begin?(id: string, params?: Record<string, unknown>): UiOngoingControl | null;
   /** The value at a leaf's dotted path. Booleans, enums, and numbers are left
    *  out of a menu without both this and `onChange`; colors, strings, objects,
    *  lists, maps, unions, fields and paints without this; and `showIf`/`enableIf`
@@ -111,12 +115,13 @@ const hintOf = ({ description, grade }: ActionItem): Pick<ActionItem, 'descripti
 });
 
 /** An action carrying settings as a submenu of its form's rows, read when the
- *  menu resolves; each change triggers the action with the params it makes. */
+ *  menu resolves; each change runs the action with the params it makes, an ongoing one as one whole edit. */
 function settingsOf(
   ctx: Ctx, it: ActionItem, base: Record<string, unknown>, key: string, label: string, off: boolean,
   why: { disabledReason?: string }, own: ActionOwn,
 ): MenuEntry {
   const settings = it.action.settings!;
+  const ongoing = it.action.invoker?.timing === 'ongoing';
   const read = () => readActionSettings(it.action, ctx.src.depsFor(it.action));
   const state = off ? null : read();
   // Read again after each change, so a later edit to a compound value builds on the earlier one.
@@ -126,7 +131,9 @@ function settingsOf(
   const onChange = (path: string, value: unknown): void => {
     const params = actionSettingsParams(settings, path, value, base);
     if (!params) return;
-    ctx.src.trigger(it.action.id, params);
+    // One opened and committed at once is one run and one undo step.
+    if (ongoing && ctx.src.begin) ctx.src.begin(it.action.id, params)?.end('commit');
+    else ctx.src.trigger(it.action.id, params);
     now = read();
     mixed = new Set(now?.mixed ?? []);
   };

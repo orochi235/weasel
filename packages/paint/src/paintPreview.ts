@@ -101,7 +101,8 @@ function sampledStops(paint: Extract<Paint, { stops: unknown }>): string | undef
     if (rgba === null) return undefined;
     stops.push({ offset: s.offset, rgba });
   }
-  return sampledCssStops((t) => faded(rgbaToHex(sampleResolvedStops(stops, t, space)), alpha), SAMPLES, (t) => `${(t * 100).toFixed(1)}%`);
+  const colorAt = (t: number): string => faded(rgbaToHex(sampleResolvedStops(stops, t, space)), alpha);
+  return sampledCssStops(colorAt, SAMPLES, (t) => `${(t * 100).toFixed(1)}%`, stops.map((s) => s.offset));
 }
 
 /** Where a radial or conic gradient centers in the chip: a `'bounds'` center is a fraction of the box, and a

@@ -245,9 +245,9 @@ describe('outline registry', () => {
         .toBe('M0 0L1 0L1-1ZM0.2-0.2L0.8-0.2L0.8-0.8Z');
     });
 
-    // A `Z` moves the pen back to its contour's start, so one written before a
-    // relative `m` would move every contour after it.
-    it('leaves open a contour a relative move continues from', async () => {
+    // A `Z` moves the pen back to its contour's start, so the relative `m` after
+    // it grows by the way back, keeping every contour after it in place.
+    it('closes a contour a relative move continues from, keeping the next one in place', async () => {
       const relative: OutlineParser = () => ({
         unitsPerEm: 1000,
         ascender: 0.8,
@@ -258,7 +258,7 @@ describe('outline registry', () => {
       registerFontOutlines('Rel', {}, new ArrayBuffer(4), { parser: relative });
       glyphOutline('Rel', 400, 'normal', 65);
       await settle();
-      expect(glyphOutline('Rel', 400, 'normal', 65)).toBe('M0 0L1 0L1-1m-0.8 0.8l0.6 0l0-0.6Z');
+      expect(glyphOutline('Rel', 400, 'normal', 65)).toBe('M0 0L1 0L1-1Zm0.2 -0.2l0.6 0l0-0.6Z');
     });
   });
 
@@ -331,6 +331,20 @@ describe('outline registry', () => {
       expect(parser).toHaveBeenCalledTimes(1);
     });
 
+    it('parses once when a subscriber asks for the face as it starts loading', async () => {
+      const parser = vi.fn(stubParser);
+      registerFontOutlines('Fake', {}, new ArrayBuffer(4), { parser });
+      const loads: Promise<unknown>[] = [];
+      let asked = 0;
+      const off = fontOutlineRegistry.subscribe(() => {
+        if (outlineStatus('Fake', 400, 'normal') === 'loading' && asked++ === 0) loads.push(loadFontOutlines('Fake'));
+      });
+      loads.push(loadFontOutlines('Fake'));
+      await Promise.all(loads);
+      off();
+      expect(parser).toHaveBeenCalledTimes(1);
+    });
+
     it('resolves to failed rather than rejecting when the bytes do not parse', async () => {
       vi.spyOn(console, 'warn').mockImplementation(() => {});
       registerFontOutlines('Fake', {}, new ArrayBuffer(4), {
@@ -356,6 +370,14 @@ describe('outline registry', () => {
       release();
       await expect(pending).resolves.toBe('failed');
       expect(outlineStatus('Fake', 400, 'normal')).toBe('failed');
+    });
+
+    it('moves to a ready replacement without waiting for the load it replaced', async () => {
+      registerFontOutlines('Fake', {}, () => new Promise<ArrayBuffer>(() => {}), { parser: stubParser });
+      const pending = loadFontOutlines('Fake');
+      await settle();
+      registerFontOutlines('Fake', {}, new ArrayBuffer(4), { parser: stubParser });
+      await expect(pending).resolves.toBe('ready');
     });
 
     it('reads a thunk source once when DOM text asks for the bytes before the canvas does', async () => {

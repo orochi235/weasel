@@ -87,24 +87,27 @@ function shapeAction(env: BoneEnv, editing: () => true | ActionDisabledReason): 
         const joint = name;
         const from = jointPositions(origin).get(joint)!;
         env.state.setActive(joint, at.id);
-        env.show(origin);
+        // The drag keeps its own skeleton: the tool's teardown may clear what `env.shown()` holds while it runs.
+        let next = origin;
+        env.show(next);
         let moved = false;
         return {
           onMove: (move: InvocationCtx) => {
             const dx = move.world.x - press.x;
             const dy = move.world.y - press.y;
             moved = dx !== 0 || dy !== 0;
-            env.show(moveJoint(origin, joint, from.x + dx, from.y + dy));
+            next = moveJoint(origin, joint, from.x + dx, from.y + dy);
+            env.show(next);
           },
           // The dispatcher hands `onEnd` a context with empty deps.
           onEnd: (_end: InvocationCtx, reason: 'commit' | 'cancel') => {
-            const next = env.shown();
             env.show(null);
-            if (reason === 'cancel' || !next) {
+            // A drag that ends where it pressed adds no bone and moves no joint.
+            if (reason === 'cancel' || (hit === null && !moved)) {
               env.state.setActive(before, beforeRig);
               return;
             }
-            if (hit !== null && !moved) return;
+            if (!moved) return;
             commitSkeleton(env, deps, at, next, hit === null ? 'Add bone' : 'Move joint');
           },
         };

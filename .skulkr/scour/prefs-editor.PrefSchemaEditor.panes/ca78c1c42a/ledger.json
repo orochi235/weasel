@@ -49,6 +49,50 @@
    "minutes": 0.18425,
    "at": "2026-11-26T05:18:36.820Z",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.6270128000000001,
+   "minutes": 2.902833333333333,
+   "at": "2026-11-29T14:55:08.611Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.8017686,
+   "minutes": 2.2754833333333333,
+   "at": "2026-11-29T14:57:25.773Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.7564112,
+   "minutes": 2.27305,
+   "at": "2026-11-29T14:59:42.457Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.767646,
+   "minutes": 2.2374,
+   "at": "2026-11-29T15:01:57.028Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
   }
  ],
  "defects": [
@@ -88,11 +132,95 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
      1
+    ],
+    "claude": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Settings and Parts lists hide filter matches inside branches the reader folded, and start new branches folded",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/SettingsTree.tsx:69 (SettingsTree), packages/prefs-editor/src/PrefSchemaEditor/PartsList.tsx:70 (PartsList)",
+   "severity": "medium",
+   "scenario": "In a layout's shelf, fold the \"View\" group of the Settings list, then type \"grid\" in the structure filter. `seekRows` keeps the `view` branch and its `grid` row, but the Tree is uncontrolled (`defaultExpandedIds={open}`), so `view` stays folded and the match is hidden. The list shows no \"Nothing matches.\" either. The Structure tree (`StructurePane.tsx`, `expandedIds={sought !== '' ? treeBranchIds(shown) : expanded}`) and the Actions list (`ActionList.tsx:72`) open every branch while a filter is set, so the same question gets two answers. Also, `defaultExpandedIds` is read only at mount. These lists stay mounted when the shown asset or `over` changes, so branches that show up later (another dialog's groups, new parts) start folded, unlike ActionList's \"a group made or moved since starts open\".",
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/SettingsTree.tsx",
+    "packages/prefs-editor/src/PrefSchemaEditor/PartsList.tsx"
+   ],
+   "size": "function",
+   "cause": "uncontrolled expansion where sibling lists control it",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "claude": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "NumberText commits on every blur even when the text is unchanged",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/NumberText.tsx:24 (commit)",
+   "severity": "medium",
+   "scenario": "Tab through the Unit fields of a number pref (Scale, Offset, Places, or an accepted suffix's scale). `commit` runs on blur with `draft === shown` and calls `onCommit(value)` anyway. Enter followed by blur commits twice. In `UnitEditor` each call runs `ctx.setValue(tidy({...unit, ...patch}))`, which builds a new unit object, so leaving a field you never edited writes the attribute again. That costs an edit through `writeAll` → `doc.commit`, and possibly an undo step with no visible change. It should do nothing when the trimmed draft equals the shown text.",
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/NumberText.tsx"
+   ],
+   "size": "line",
+   "cause": "no unchanged-text guard before onCommit",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Kind picker stores the string \"null\" as the kind when the Select reports a cleared selection",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/AddNodeDialog.tsx:60 (AddNodeForm)",
+   "severity": "low",
+   "scenario": "React Aria's Select calls `onSelectionChange(null)` when its selection is cleared. `setKind(String(k))` then stores `'null'`, so `missing` reads false, Add is enabled, and `onAdd` gets `kind: 'null'`. It should map null to null.",
+   "size": "line",
+   "cause": "unguarded String() on a nullable key",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4,
+     5
     ]
    }
   }

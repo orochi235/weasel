@@ -24,6 +24,13 @@ describe('dragging a gantt task', () => {
     const { drag, x } = dragOf(data, 0, 'move');
     expect(drag({ x: x(Date.UTC(2026, 0, 5, 9, 16, 10)), y: 0 }).sections[0]!.tasks[0]!.start).toEqual({ kind: 'date', date: '2026-01-05 09:16' });
   });
+
+  it('snaps no finer than the axis ticks, so a chart spanning days moves by whole hours though its format writes minutes', () => {
+    const data = chart('YYYY-MM-DD HH:mm', { name: 'a', start: { kind: 'date', date: '2026-01-05 09:15' }, end: { kind: 'duration', amount: 3, unit: 'd' } });
+    const { drag, x } = dragOf(data, 0, 'move');
+    const start = drag({ x: x(Date.UTC(2026, 0, 6, 9, 16, 10)), y: 0 }).sections[0]!.tasks[0]!.start;
+    expect(start).toMatchObject({ kind: 'date', date: expect.stringMatching(/^2026-01-0\d \d\d:00$/) });
+  });
 });
 
 describe('a gantt drag that does not move a task', () => {

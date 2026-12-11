@@ -147,6 +147,9 @@ describe("the lab header's zoom controls", () => {
     expect(stageZoom(container)).toBe(1.5);
     expect(zoomBar().getByRole('button', { name: 'Zoom in' })).toBeDisabled();
     expect(zoomBar().getByRole('button', { name: 'Zoom out' })).toBeEnabled();
+    // The action answers as the button does, so View → Zoom in is disabled and its key passes on.
+    expect(await key('=')).toBe(false);
+    expect(await key('-')).toBe(true);
   });
 
   it('answer Mod+=, Mod+- and Mod+0, claiming the key from the browser', async () => {

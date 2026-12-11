@@ -15,7 +15,55 @@
    "minutes": 0.06856666666666666,
    "at": "2026-11-25T21:13:38.446Z",
    "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.20340380000000002,
+   "minutes": 0.07353333333333334,
+   "at": "2026-12-04T04:40:51.884Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 0
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.132304,
+   "minutes": 0.11668333333333333,
+   "at": "2026-12-05T00:21:15.549Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "de0cefd2b21863013c47074631217af414c4082a",
+   "findings": 1
   }
  ],
- "defects": []
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Nonnumeric size option is mapped to the shared pixel-size key instead of raising an error",
+   "where": "packages/brush/src/brushSize.ts:19",
+   "severity": "low",
+   "scenario": "A schema declares the configured size option as a string or boolean with sharing configured; the helper returns a mapping to the shared pixel-size key, so the tool shares storage with numeric brush sizes",
+   "fix": [
+    "packages/brush/src/brushSize.ts"
+   ],
+   "size": "line",
+   "cause": "unit check returns early on nonnumeric leaf",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 47
 }

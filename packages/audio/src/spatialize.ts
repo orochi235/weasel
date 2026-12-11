@@ -16,7 +16,7 @@ export interface SpatialOptions {
   maxDistance?: number;
   /** Default 'inverse' — the natural-sounding one. */
   rolloff?: 'inverse' | 'linear';
-  /** How sharply gain falls. Default 1. */
+  /** How sharply gain falls. Default 1. Linear rolloff reads one above 1 as 1, as a `PannerNode` does. */
   rolloffFactor?: number;
   /** Offset along `right` mapping to full left/right. Default 500. */
   panWidth?: number;
@@ -87,7 +87,7 @@ export function spatialize(
     const span = maxDistance / 2 - refDistance / 2;
     gain = span <= 0 ? 0
       : rolloffFactor === 0 ? 1
-      : 1 - rolloffFactor * ((Math.min(distance, maxDistance) / 2 - refDistance / 2) / span);
+      : 1 - Math.min(rolloffFactor, 1) * ((Math.min(distance, maxDistance) / 2 - refDistance / 2) / span);
   } else {
     const fall = rolloffFactor === 0 ? 0 : rolloffFactor * (distance - refDistance);
     gain = refDistance === 0 ? 0 : refDistance / (refDistance + fall);

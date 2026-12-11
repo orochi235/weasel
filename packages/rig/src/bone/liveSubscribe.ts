@@ -25,13 +25,14 @@ export function createLiveSubscribe(source: Subscribe | undefined): {
         entry.off?.();
         entry.off = next?.(entry.fn);
       }
-      // What the old source answered may differ from the new one's.
-      for (const { fn } of [...live]) fn();
+      // What the old source answered may differ from the new one's. A listener an earlier one let go of hears nothing.
+      for (const entry of [...live]) if (live.has(entry)) entry.fn();
     },
   };
 }
 
-/** A stable subscription that follows `source` across renders: one given or changed after mount is listened to. */
+/** A stable subscription that follows `source` across renders: one given or changed after mount is listened to, and
+ *  every listener called, so a caller keeps `source` stable. */
 export function useLiveSubscribe(source: Subscribe | undefined): Subscribe {
   const [live] = useState(() => createLiveSubscribe(source));
   useLayoutEffect(() => live.setSource(source), [live, source]);

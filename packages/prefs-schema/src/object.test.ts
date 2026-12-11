@@ -11,6 +11,10 @@ const stroke: PrefObject = {
 };
 
 describe('prefObjectWithField', () => {
+  it('leaves a scalar field alone when clearing a field inside it that it cannot hold', () => {
+    expect(prefObjectWithField(stroke, { nib: 4, width: 2 }, 'nib.angle', undefined)).toEqual({ nib: 4, width: 2 });
+  });
+
   it('sets one field of the object held, leaving the object it was given alone', () => {
     const held = { paint: '#f00', width: 2 };
     expect(prefObjectWithField(stroke, held, 'width', 3)).toEqual({ paint: '#f00', width: 3 });

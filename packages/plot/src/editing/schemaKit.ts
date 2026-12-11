@@ -38,5 +38,6 @@ export const titleField = <D extends PlotData>(): PlotField<D> => ({
   type: { kind: 'string' },
   optional: true,
   get: (data) => data.title,
-  set: (data, v) => (v === undefined || typeof v === 'string' ? withTitle(data, v ?? '') : data),
+  // Every kind's title is optional, which `withTitle` cannot see through a generic `D`.
+  set: (data, v) => (v === undefined || typeof v === 'string' ? withTitle<PlotData>(data, v ?? '') as D : data),
 });

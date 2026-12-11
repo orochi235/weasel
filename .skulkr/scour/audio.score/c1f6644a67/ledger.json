@@ -133,6 +133,30 @@
    "at": "2026-12-03T03:04:09.913Z",
    "matcher": "claude-opus-5-5",
    "findings": 2
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.2233478,
+   "minutes": 0.1314,
+   "at": "2026-12-04T04:39:44.466Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 1
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.14073400000000003,
+   "minutes": 0.14931666666666665,
+   "at": "2026-12-05T00:19:59.213Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "de0cefd2b21863013c47074631217af414c4082a",
+   "findings": 1
   }
  ],
  "defects": [
@@ -340,12 +364,16 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    6
+    6,
+    12
    ],
    "sources": {
     "claude": [
      2,
      6
+    ],
+    "codex": [
+     12
     ]
    },
    "fix": [
@@ -557,6 +585,28 @@
    "sources": {
     "claude": [
      10
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A failed batch load leaves its siblings' decoded buffers cached with no handles returned to the caller",
+   "where": "packages/audio/src/soundCache.ts:77",
+   "severity": "low",
+   "scenario": "A batch with one failing URL rejects, while the other requests still decode and register their buffers; the caller gets no handles for them",
+   "fix": [
+    "packages/audio/src/soundCache.ts"
+   ],
+   "size": "function",
+   "cause": "batch rejects fast while sibling loads keep going",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
     ]
    }
   }

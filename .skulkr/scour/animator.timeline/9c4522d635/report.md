@@ -4,8 +4,8 @@ Repeated blind reviews of the area `animator.timeline` (17 files, 1806 lines) at
 `9c4522d635`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.18, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $1.19. `skulkr scour report animator.timeline` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.36. `skulkr scour report animator.timeline` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -30,6 +30,8 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  13 | claude |        3 |   1 |       33 |  17 |   8 |       49.7 |   16.7 |    25.0% | $1.15 |    $0.46 |     4.7 |
 |  14 | claude |        5 |   0 |       33 |  16 |   7 |       50.0 |   17.0 |    22.0% | $1.24 |    $0.50 |     5.2 |
 |  15 | claude |        4 |   2 |       35 |  18 |   6 |       60.2 |   25.2 |    23.5% | $1.11 |    $0.50 |     5.1 |
+|  16 | codex  |        1 |   1 |       36 |  19 |   6 |       64.2 |   28.2 |    24.6% | $0.24 |    $0.50 |     0.1 |
+|  17 | codex  |        1 |   1 |       37 |  20 |   6 |       68.4 |   31.4 |    25.7% | $0.24 |    $0.49 |     0.1 |
 
 ## Estimates
 
@@ -38,10 +40,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         1 |        2 |          – |      – |        – |       – |
-| claude         | Chao2     |        14 |       34 |       56.4 |   22.4 |    22.7% |       – |
-| all sources    | Chao2     |        15 |       35 |       60.2 |   25.2 |    23.5% |       – |
-| codex × claude | Chapman   |         – |       35 |       51.5 |   16.5 |        – |       1 |
+| codex          | Chao2     |         2 |        2 |        2.5 |    0.5 |    33.3% |       – |
+| all sources    | Chao2     |        17 |       37 |       17.0 |   49.5 |    57.2% |       – |
+| codex × claude | Chapman   |         – |       37 |       86.5 |   49.5 |        – |       1 |
 
 ## Defects
 
@@ -84,3 +85,5 @@ Each source's column counts the occasions that found the defect.
 | D33 | An edit that shortens the duration clamps the playhead but leaves the event cursor past it, so events are skipped once the duration grows again                            | packages/animator/src/timeline/createTimeline.ts:140 (edit); packages/animator/src/timeline/playhead.ts:97 (setDuration)            |    13 |     0 |      1 | medium   |
 | D34 | An event handler that pauses the timeline mid-frame has that frame's booking pass rebook every event the pause just retracted                                              | packages/animator/src/timeline/createTimeline.ts:69 (createTimeline tick → crossings.book)                                          |    15 |     0 |      1 | medium   |
 | D35 | toClip's recipe for a running timeline writes the passes left instead of the loop count authored                                                                           | packages/animator/src/timeline/clip.ts:327 (toClip doc comment)                                                                     |    15 |     0 |      1 | medium   |
+| D36 | Exclusive-to-inclusive window conversion subtracts too large an epsilon, so an event at the last representable time before a nested window's out point is skipped          | packages/animator/src/timeline/booking.ts:29                                                                                        |    16 |     1 |      0 | low      |
+| D37 | A throwing target setter during hold release skips the remaining holds, stranding sampled values on later targets after teardown                                           | packages/animator/src/timeline/trackHolds.ts:205 (hold release loop)                                                                |    17 |     1 |      0 | medium   |

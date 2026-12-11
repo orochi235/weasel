@@ -75,5 +75,22 @@
    }
   }
  ],
- "lines": 1003
+ "lines": 1003,
+ "reviewAt": "e90149c36037325cfbf4839c56a3b82451d881be",
+ "fixMoves": [
+  {
+   "run": 570,
+   "after": 2,
+   "from": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "to": "95da8950d3b1faf038233bed7c49b058ea568e8e",
+   "changed": true
+  },
+  {
+   "run": 753,
+   "after": 2,
+   "from": "95da8950d3b1faf038233bed7c49b058ea568e8e",
+   "to": "e90149c36037325cfbf4839c56a3b82451d881be",
+   "changed": false
+  }
+ ]
 }

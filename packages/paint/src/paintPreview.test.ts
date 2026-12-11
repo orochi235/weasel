@@ -106,6 +106,19 @@ describe('paintPreviewCss', () => {
   });
 });
 
+describe('a gradient preview\'s hard transitions', () => {
+  it('places both colors of a break at its offset', () => {
+    const css = paintPreviewCss({
+      kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, units: 'bounds',
+      stops: [
+        { offset: 0, color: '#ff0000ff' }, { offset: 0.5, color: '#ff0000ff' },
+        { offset: 0.5, color: '#0000ffff' }, { offset: 1, color: '#0000ffff' },
+      ],
+    });
+    expect(css).toMatch(/#ff0000\w* 50\.0%, #0000ff\w* 50\.0%/);
+  });
+});
+
 describe('sampledCssStops', () => {
   const pos = (t: number) => `${t}`;
   const jump = (t: number) => (t < 0.3 ? 'red' : 'blue');

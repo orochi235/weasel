@@ -50,23 +50,30 @@ export function DispatchView({ client, rootId }: DevtoolsViewProps): ReactElemen
     setError(null);
   }
   const readNow = useRef<() => void>(() => {});
+  // Counts presses of Clear, so a read in flight across one drops the records it brings back.
+  const clears = useRef(0);
 
   useEffect(() => {
     let live = true;
-    const once = (): Promise<void> => (!live ? Promise.resolve() : follower.read().then((slice) => {
-      if (!live) return;
-      if (slice.entries.length) {
-        const read = sequenced(slice.entries as unknown as TraceLogEntry[], slice.cursor);
-        setEntries((prev) => keepEach([...prev, ...read], KEEP));
-      }
-      if (slice.coords?.length) {
-        const read = sequenced(slice.coords as unknown as CoordEntry[], slice.coordCursor!);
-        setCoords((prev) => [...prev, ...read].slice(-KEEP));
-      }
-      setLive(slice.live as unknown as DispatchRecord | null);
-      setNow(Date.now());
-      setError(null);
-    }, (err: Error) => { if (live) setError(err.message); }));
+    const once = (): Promise<void> => {
+      if (!live) return Promise.resolve();
+      const clearsAtRead = clears.current;
+      return follower.read().then((slice) => {
+        if (!live) return;
+        const kept = clears.current === clearsAtRead;
+        if (kept && slice.entries.length) {
+          const read = sequenced(slice.entries as unknown as TraceLogEntry[], slice.cursor);
+          setEntries((prev) => keepEach([...prev, ...read], KEEP));
+        }
+        if (kept && slice.coords?.length) {
+          const read = sequenced(slice.coords as unknown as CoordEntry[], slice.coordCursor!);
+          setCoords((prev) => [...prev, ...read].slice(-KEEP));
+        }
+        setLive(slice.live as unknown as DispatchRecord | null);
+        setNow(Date.now());
+        setError(null);
+      }, (err: Error) => { if (live) setError(err.message); });
+    };
     const read = coalesced(once);
     readNow.current = read;
     const off = client.onChanged((id, areas) => { if (id === rootId && areas.includes('trace')) read(); });
@@ -101,7 +108,7 @@ export function DispatchView({ client, rootId }: DevtoolsViewProps): ReactElemen
           size="sm"
           variant="ghost"
           disabled={entries.length === 0 && coords.length === 0}
-          onClick={() => { setEntries([]); setCoords([]); }}
+          onClick={() => { clears.current++; setEntries([]); setCoords([]); }}
         >
           Clear
         </Button>

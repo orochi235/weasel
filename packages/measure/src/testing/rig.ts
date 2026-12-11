@@ -1,0 +1,74 @@
+/** The measure package's action rig for tests: a scene with a box and an annotation layer, every measure action,
+ *  and helpers that drive them the way the dispatcher does. */
+import type { Action, ImmediateInvoker, InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
+import { checkEnabled } from '@weasel-js/routing';
+import { type AnyScene, createScene, type NodeId, type RectPose, type SelectionApi } from '@weasel-js/core';
+import { MEASURE_ACTION_IDS } from '../actionIds';
+import { measureEndsOf } from '../measurement';
+import { createMeasurements, measureIds } from '../measurements';
+import { measureCommands } from '../measureCommands';
+import { measureCreateAction, measureDragAction, measurePickAtAction } from '../measureActions';
+import type { MeasureHit } from '../measureHit';
+import { MEASURE_AFFORDANCE_KIND } from '../measureLayer';
+
+type Pt = { x: number; y: number };
+
+export function setup() {
+  const scene = createScene<object, 'main' | 'notes', RectPose>({
+    systemLayers: [{ id: 'main' }, { id: 'notes', annotation: true }],
+  });
+  const box = scene.add({ kind: 'mark', layer: 'main', data: {}, pose: { x: 0, y: 0, width: 20, height: 10, rotation: 0 } }) as string;
+  let current: string[] = [box];
+  const selection = {
+    get: () => current,
+    set: (next: string[]) => { current = [...next]; },
+  } as unknown as SelectionApi;
+  const ms = createMeasurements({ layer: 'notes' });
+  const actions: Action[] = [
+    ...measureCommands(ms), measureCreateAction(ms), measurePickAtAction(ms), measureDragAction(ms),
+  ];
+  const action = (id: string): Action => actions.find((a) => a.id === id)!;
+  const deps: Record<string, unknown> = { scene: scene as unknown as AnyScene, operands: selection };
+  const pose = (id: string) => scene.get(id as never)!.pose as RectPose;
+
+  const ctx = (world: Pt, from: Pt, extra: Partial<InvocationCtx> = {}): InvocationCtx => ({
+    world,
+    screen: world,
+    modifiers: { alt: false, ctrl: false, meta: false, shift: false },
+    deps: deps as never,
+    drag: { start: from, current: world, delta: { x: world.x - from.x, y: world.y - from.y } },
+    ...extra,
+  });
+  /** Drag an ongoing action the way the dispatcher does: deps on `start` only. */
+  const drag = (
+    id: string, from: Pt, to: Pt,
+    opts: { shift?: boolean; release?: 'commit' | 'cancel'; params?: () => Record<string, unknown>; affordance?: unknown } = {},
+  ) => {
+    const startCtx = ctx(from, from);
+    if (opts.affordance) startCtx.drag = { ...startCtx.drag!, affordance: opts.affordance } as never;
+    const handle = (action(id).invoker as OngoingInvoker)
+      .start(startCtx, opts.params ? { params: opts.params } : undefined);
+    const moved = {
+      ...ctx(to, from),
+      modifiers: { alt: false, ctrl: false, meta: false, shift: opts.shift ?? false },
+      deps: {} as never,
+    };
+    handle.onMove?.(moved);
+    handle.onEnd?.(moved, opts.release ?? 'commit');
+    return handle;
+  };
+  const measure = (from: Pt, to: Pt, opts: Parameters<typeof drag>[3] = {}) => drag(MEASURE_ACTION_IDS.measure, from, to, opts);
+  const enabled = (id: string) => checkEnabled(action(id), deps as never);
+  const run = (id: string, params?: Record<string, unknown>) =>
+    (action(id).invoker as ImmediateInvoker).run(deps as never, params);
+  const ids = () => measureIds(scene as unknown as AnyScene, ms);
+  /** Where `id`'s ends are; `measureFrames.test.ts` reads the frames they landed in. */
+  const ends = (id: NodeId) => {
+    const e = measureEndsOf(scene.get(id as never));
+    return e && { start: e.start, end: e.end };
+  };
+  return { scene, box, selection, ms, deps, pose, measure, drag, enabled, run, ids, ends };
+}
+
+/** The affordance a press on `hit` routes with. */
+export const onHit = (hit: MeasureHit) => ({ kind: MEASURE_AFFORDANCE_KIND, payload: hit });

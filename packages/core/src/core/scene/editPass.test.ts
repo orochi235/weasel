@@ -142,6 +142,20 @@ describe('scene edit passes', () => {
     expect(ids(s!.removed)).toEqual([B]);
   });
 
+  it('summarizes reorders among siblings and changes to a node\'s other fields', () => {
+    const { scene } = setup();
+    const summaries: SceneEditSummary[] = [];
+    scene.addEditPass((s) => { summaries.push(s); return null; });
+    scene.batch('Restack', () => {
+      scene.reorder(B, 0);
+      scene.setHidden(A, true);
+    });
+    const [s] = summaries;
+    expect([...s!.reordered]).toEqual([B]);
+    expect([...s!.reparented]).toEqual([]);
+    expect([...s!.fieldsChanged]).toEqual([A]);
+  });
+
   it('leaves a node the edit removed out of every list but removed', () => {
     const { scene } = setup();
     const summaries: SceneEditSummary[] = [];

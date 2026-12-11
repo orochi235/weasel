@@ -94,4 +94,21 @@ describe('useCanvasFocus', () => {
     act(() => getByRole('button').focus());
     expect(hostFocus!.getFocused()).toBe(false);
   });
+
+  it('turns unfocused when the focused element is replaced by a new keyed one', async () => {
+    let focus: ReturnType<typeof useCanvasFocus> | null = null;
+    function Keyed({ id }: { id: number }) {
+      focus = useCanvasFocus();
+      return createElement('div', { ...focus.focusProps, key: id, 'data-testid': `host-${id}` });
+    }
+    const { getByTestId, rerender } = render(createElement(Keyed, { id: 1 }));
+    act(() => getByTestId('host-1').focus());
+    expect(focus!.getFocused()).toBe(true);
+    await act(async () => {
+      rerender(createElement(Keyed, { id: 2 }));
+      await Promise.resolve();
+    });
+    expect(focus!.focused).toBe(false);
+    expect(focus!.getFocused()).toBe(false);
+  });
 });

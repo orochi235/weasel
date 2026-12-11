@@ -4,8 +4,8 @@ Repeated blind reviews of the area `text-tools` (32 files, 2312 lines) at the fr
 `568f19b0a5`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.19, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (17.8%). The next defect should cost about $1.43. `skulkr scour report text-tools` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.33. `skulkr scour report text-tools` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -30,7 +30,7 @@ the same things every time. Chapman between two sources is better while they fin
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
 | codex          | Chao2     |         1 |        2 |          – |      – |        – |       – |
 | claude         | Chao2     |         4 |        7 |        7.8 |    0.8 |     7.5% |       – |
-| all sources    | Chao2     |         5 |        9 |        5.0 |    3.2 |    17.8% |       – |
+| all sources    | Chao2     |         5 |        9 |        5.0 |   14.0 |    60.9% |       – |
 | codex × claude | Chapman   |         – |        9 |       23.0 |   14.0 |        – |       0 |
 
 ## Defects

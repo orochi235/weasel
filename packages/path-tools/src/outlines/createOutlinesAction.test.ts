@@ -67,6 +67,13 @@ describe('createOutlinesAction', () => {
       .toBe(ActionDisabledReason.SelectionRequired);
   });
 
+  it('is not enabled for a node whose outline inks nothing, such as an empty text', () => {
+    const empty: NodeOutline = { stroked: false, path: () => rectPath(0, 0, 0, 0), parts: () => [], load: () => Promise.resolve() };
+    const { adapter } = makeAdapter({ g: empty });
+    expect(createOutlinesAction.enabled?.(stubDeps({ operands: selectionOf(['g']), createOutlinesAdapter: adapter })))
+      .toBe(ActionDisabledReason.NotApplicable);
+  });
+
   it('warns the user, rather than rejecting unheard, when minting a path throws', async () => {
     const notices = { warn: vi.fn() };
     const { adapter } = makeAdapter({ g: lateOutline() });

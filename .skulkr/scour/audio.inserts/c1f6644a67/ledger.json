@@ -73,6 +73,29 @@
    "at": "2026-11-29T16:56:38.868Z",
    "matcher": "claude-opus-5-5",
    "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0,
+   "minutes": 0,
+   "at": "2026-12-04T04:39:26.825Z",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 0
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.14172400000000002,
+   "minutes": 0.1574,
+   "at": "2026-12-05T00:19:32.722Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "de0cefd2b21863013c47074631217af414c4082a",
+   "findings": 1
   }
  ],
  "defects": [
@@ -370,6 +393,28 @@
    "sources": {
     "claude": [
      5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A throwing insert dispose hook on fade-out completion makes the insert pump skip its next call, stranding queued edits and leaving settlement waiters pending",
+   "where": "packages/audio/src/insertPump.ts:54 (via insertRoute.ts:74, insertSlot.ts:57)",
+   "severity": "low",
+   "scenario": "An insert fades out and its optional dispose hook throws; later edits waiting behind the fade stay unapplied and callers awaiting settlement hang until something else drives the pump",
+   "fix": [
+    "packages/audio/src/insertPump.ts",
+    "packages/audio/src/insertRoute.ts"
+   ],
+   "cause": "dispose hook exception escapes before the pump reschedules",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
     ]
    }
   }

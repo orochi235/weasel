@@ -96,7 +96,7 @@ const unnamed = new WeakSet<ConfigBranch>();
  *  throws. */
 function place(root: OpenShape, path: string, node: ConfigEntry): void {
   const segments = path.split('.');
-  const last = segments.pop()!;
+  const last = segments.pop() ?? path;
   const clash = (): never => {
     throw new Error(`[labkit] configFromPrefs: two members of the schema both sit at \`${path}\``);
   };

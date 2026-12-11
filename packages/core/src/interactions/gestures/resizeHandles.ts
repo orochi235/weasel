@@ -50,7 +50,7 @@ export interface CornerAnchor extends ResizeHandleAnchor {
  * means the same thing to each. A corner pins the diagonally opposite corner;
  * an edge pins the opposite edge and leaves the other axis free.
  */
-export const RESIZE_HANDLE_ANCHORS: readonly ResizeHandleAnchor[] = [
+export const RESIZE_HANDLE_ANCHORS: readonly ResizeHandleAnchor[] = frozenTable([
   { xEdge: 'min', yEdge: 'min', anchor: { x: 'max', y: 'max' }, kind: 'handle:top-left',     tag: 'min-min' },
   { xEdge: 'max', yEdge: 'min', anchor: { x: 'min', y: 'max' }, kind: 'handle:top-right',    tag: 'max-min' },
   { xEdge: 'min', yEdge: 'max', anchor: { x: 'max', y: 'min' }, kind: 'handle:bottom-left',  tag: 'min-max' },
@@ -59,7 +59,14 @@ export const RESIZE_HANDLE_ANCHORS: readonly ResizeHandleAnchor[] = [
   { xEdge: 'max', yEdge: 'mid', anchor: { x: 'min', y: 'free' }, kind: 'handle:right',       tag: 'max-mid' },
   { xEdge: 'mid', yEdge: 'max', anchor: { x: 'free', y: 'min' }, kind: 'handle:bottom',      tag: 'mid-max' },
   { xEdge: 'min', yEdge: 'mid', anchor: { x: 'max', y: 'free' }, kind: 'handle:left',        tag: 'min-mid' },
-];
+]);
+
+/** `table` with each entry and its anchor frozen: every canvas reads the one table, so an edit to an entry it
+ *  hands out would move every later resize's anchor. */
+function frozenTable(table: ResizeHandleAnchor[]): readonly ResizeHandleAnchor[] {
+  for (const entry of table) Object.freeze(Object.assign(entry, { anchor: Object.freeze(entry.anchor) }));
+  return Object.freeze(table);
+}
 
 /** True for a corner entry of {@link RESIZE_HANDLE_ANCHORS}. */
 export function isCornerHandle(entry: ResizeHandleAnchor): entry is CornerAnchor {
@@ -140,7 +147,7 @@ const EDGE_FRACTION: Record<HandleEdge, number> = { min: 0, mid: 0.5, max: 1 };
 export function cornerResizeHandles(bounds: Bounds): CornerHandle[] {
   return CORNER_ANCHORS.map((c) => {
     const p = handlePoint(bounds, c);
-    return { cx: p.x, cy: p.y, anchor: c.anchor };
+    return { cx: p.x, cy: p.y, anchor: { ...c.anchor } };
   });
 }
 

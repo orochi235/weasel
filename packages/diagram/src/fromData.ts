@@ -12,10 +12,9 @@ import { placeContainers, containerSpecs } from './dataContainerPlace';
 import { containerLayoutNodes, resolveContainers, type ContainerLayout } from './dataContainers';
 import { clusterSpecs, resolveClusters, type ResolvedCluster } from './dataClusters';
 import { bodyLayoutOf } from './bodyRelayout';
-import { growToFit } from './bodyFit';
-import { bodyTrait, measureBody, growToBody, type BodySpec, type MeasureRowText, type Row, type RowTextStyle } from './body';
+import { bodyTrait, type BodySpec, type MeasureRowText, type Row, type RowTextStyle } from './body';
 import { buildBody } from './buildBody';
-import { measureInFace } from './faceMeasure';
+import { dataBodyOf, folded, grownDataNode, sceneMeasureOf } from './dataNodeSize';
 import { edgeIdOf } from './edgeId';
 import { warnUnknownRefs } from './unknownRefs';
 import { asideFillOf, headerFillOf, ownNodeStyle, rowTextColor, withColors } from './dataColors';
@@ -53,8 +52,6 @@ export const SLOT_FRAME = 'M0 0H1V1H0Z';
 /** What a cluster is drawn with when there is no theme and nothing says otherwise. */
 export const DEFAULT_CLUSTER_STYLE: NodeStyle = { fill: 'rgba(123, 167, 199, 0.08)', stroke: '#7ba7c7', text: '#9fbdd6', strokeWidth: 1, dash: [4, 3] };
 export { LABEL_PLACEMENT };
-const MIN_WIDTH = 64;
-
 export { edgeIdOf };
 
 /** The room an edge's label asks layout for: none when the edge puts its
@@ -80,15 +77,6 @@ function graphEdgeOf(e: DataEdge, room: EdgeLabelRoom | null): GraphEdge {
     ...(e.toPort ? { toPort: e.toPort } : {}),
     ...(room !== null ? { label: room } : {}),
   };
-}
-
-/** Whether `n` is drawn collapsed: asked to be, and with a header to collapse to. */
-const folded = (n: DataNode): boolean => n.collapsed === true && n.rows?.[0]?.kind === 'header';
-
-/** The rows `n` is built from: its header alone when it is collapsed. */
-function rowsOf(n: DataNode): readonly Row[] {
-  if (folded(n)) return n.rows!.slice(0, 1);
-  return n.rows ?? (n.lines ?? []).map((text): Row => ({ kind: 'label', text }));
 }
 
 /** A slot's scene node: its image, else an empty frame for one with an id, else none. */
@@ -155,7 +143,7 @@ function mainSpecs(data: DiagramData, opts: DiagramSceneOptions): DiagramSpec[] 
   const font = opts.font ?? (theme ? themeFont(theme) : DEFAULT_FONT);
   const labelFont = theme ? themeLabelFont(theme, font) : font;
   const styleOf = (s: RowTextStyle | undefined) => textFace(s, font);
-  const measure = measureInFace(font, opts.measure);
+  const measure = sceneMeasureOf(opts);
 
   const ids = new Set<string>();
   for (const n of data.nodes) {
@@ -193,25 +181,11 @@ function mainSpecs(data: DiagramData, opts: DiagramSceneOptions): DiagramSpec[] 
     return true;
   });
 
-  const bodies = data.nodes.map((n) => ({
-    outline: n.outline ?? opts.outline ?? 'rect',
-    rows: rowsOf(n),
-    padding: n.padding ?? opts.padding ?? 8,
-    gap: n.gap ?? opts.gap ?? 4,
-    verticalAlign: n.verticalAlign ?? opts.verticalAlign ?? 'center',
-    ...(n.ports ? { ports: n.ports } : {}),
-    ...(n.portLabels ? { portLabels: n.portLabels } : {}),
-  }));
+  const bodies = data.nodes.map((n) => dataBodyOf(n, opts));
   // Seeded on the diagonal in source order, so whichever axis a layout reads
   // for in-rank order, it starts from the data's own order.
   const seeds: GraphNode[] = data.nodes.map((n, i) => {
-    // A collapsed node keeps the width its rows would give it open, so it does not jump on a toggle.
-    const floor = measureBody(bodies[i]!, measure);
-    const width = folded(n) ? Math.max(floor.minWidth, measureBody({ ...bodies[i]!, rows: n.rows! }, measure).minWidth) : floor.minWidth;
-    const at = { ...(n.at ?? { x: i, y: i }), width: n.width ?? opts.minWidth ?? MIN_WIDTH, height: folded(n) ? 0 : n.height ?? 0 };
-    const pose = folded(n)
-      ? growToBody(at, { minWidth: width, minHeight: floor.minHeight })
-      : growToFit(at, bodies[i]!, measure, floor);
+    const pose = grownDataNode(n, bodies[i]!, n.at ?? { x: i, y: i }, opts, measure);
     const { ports, outline, margin } = bodyTrait(bodies[i]!, pose, measure);
     return { id: n.id, bounds: pose, pinned: n.pinned === true, ...(ports !== undefined ? { ports } : {}),
       ...(outline !== undefined ? { outline } : {}), ...(margin !== undefined ? { margin } : {}) };

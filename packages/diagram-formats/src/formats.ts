@@ -1,5 +1,5 @@
 /** The formats a diagram reads from and writes to, and how a file finds its format. */
-import type { DiagramFormat, ImportResult } from './document';
+import type { DiagramFormat, ImportResult, ReadOptions } from './document';
 import { DIAGRAM_DOT } from './dot/format';
 import { DIAGRAM_JSON } from './jsonFormat';
 import { DIAGRAM_DRAW_XML } from './drawXml/format';
@@ -28,11 +28,11 @@ export function detectFormat(
   return passing[0] ?? null;
 }
 
-/** Reads `text` with the format {@link detectFormat} picks. Rejects when none reads it. */
+/** Reads `text` with the format {@link detectFormat} picks, passing it `opts`. Rejects when none reads it. */
 export async function readDocument(
-  text: string, fileName?: string, formats: readonly DiagramFormat[] = DIAGRAM_FORMATS,
+  text: string, fileName?: string, formats: readonly DiagramFormat[] = DIAGRAM_FORMATS, opts?: ReadOptions,
 ): Promise<ImportResult> {
   const format = detectFormat(text, fileName, formats.filter((f) => f.read !== undefined));
   if (format === null) throw new Error(`${fileName ?? 'The text'} is not a diagram file this package reads`);
-  return format.read!(text);
+  return format.read!(text, opts);
 }

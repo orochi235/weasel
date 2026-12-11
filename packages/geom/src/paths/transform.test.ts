@@ -45,6 +45,20 @@ describe('translatePath far out', () => {
 });
 
 describe('fitPathToRect', () => {
+  it('fits a beveled polygon by its drawn outline, so its bounds are the target', () => {
+    const diamond: PolygonPath = {
+      ...polygonFromPoints([{ x: 0, y: 50 }, { x: 50, y: 0 }, { x: 100, y: 50 }, { x: 50, y: 100 }]),
+      corners: [{ shape: 'bevel', radius: 10 }, null, { shape: 'bevel', radius: 10 }, null],
+    };
+    const src = boundsOfPath(diamond);
+    const target = { kind: 'rect' as const, x: src.x, y: src.y, width: src.width * 2, height: src.height };
+    const got = boundsOfPath(fitPathToRect(diamond, target));
+    expect(got.x).toBeCloseTo(target.x, 3);
+    expect(got.y).toBeCloseTo(target.y, 3);
+    expect(got.width).toBeCloseTo(target.width, 3);
+    expect(got.height).toBeCloseTo(target.height, 3);
+  });
+
   it('scales a RectPath to the target rect verbatim', () => {
     const r = rectPath(10, 20, 30, 40);
     const t = fitPathToRect(r, { kind: 'rect', x: 0, y: 0, width: 60, height: 80 });

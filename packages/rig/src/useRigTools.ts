@@ -9,7 +9,9 @@ import type { RigToolId } from './toolSets';
 /**
  * The rig a selection names: with one node selected, the nearest of it and its
  * ancestors whose `data.skeleton` exists, else that node itself, so a first
- * bone can be drawn onto it. With none or several selected, `null`.
+ * bone can be drawn onto it. A path (a node whose `data.path` exists) is not
+ * made a rig, since a rig weighs only the paths under it: with none above it,
+ * `null`. With none or several selected, `null`.
  */
 export function rigOfSelection(
   scene: { get(id: NodeId): { parent: NodeId | null; data?: unknown } | undefined },
@@ -23,7 +25,8 @@ export function rigOfSelection(
     if ((node.data as RigNodeData | null | undefined)?.skeleton) return id;
     id = node.parent;
   }
-  return scene.get(own) ? own : null;
+  const node = scene.get(own);
+  return node && !(node.data as { path?: unknown } | null | undefined)?.path ? own : null;
 }
 
 /** Options for {@link useRigTools}. */
@@ -41,7 +44,8 @@ export interface UseRigToolsOptions {
   /** Screen px around a joint within which a press takes it. */
   reachPx?: number;
   /** Notified when what `selection` or `rig` answers changes other than through the scene,
-   *  so the tools' overlays repaint. Not needed when both read only the scene. */
+   *  so the tools' overlays repaint. Not needed when both read only the scene.
+   *  Keep it stable across renders: a new function is taken for a new source, and repaints the overlays. */
   subscribe?: (listener: () => void) => () => void;
   /** The descriptor the rig's pose is read through, to place its skeleton. Give the one handed to
    *  `useRigNode`. Default `AUTO_POSE_DESCRIPTOR`. */

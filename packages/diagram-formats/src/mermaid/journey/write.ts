@@ -2,6 +2,7 @@
 import type { ExportResult, PlotPage } from '../../document';
 import { Warnings } from '../../graphRead';
 import { warnDroppedPageName } from '../common/lines';
+import { distinctSpellings } from '../common/spellings';
 import { oneLine } from '../common/text';
 
 /** A step's name as it opens its line: `(untitled)` for none, since Mermaid reads a step only with a name, a leading
@@ -46,6 +47,10 @@ export function writeMermaidJourney(page: PlotPage): ExportResult {
   const lines = ['journey'];
   const title = data.title !== undefined ? plain(data.title, /[#;]/g) : '';
   if (title !== '') lines.push(`  title ${title}`);
+  const actorNames = distinctSpellings(
+    data.sections.flatMap((section) => section.tasks.flatMap((t) => t.actors)), (a) => plain(a, /[#:;,]/g),
+    () => warnings.add('Mermaid would read some actors as one once written; they were numbered to stay apart.'), ' ',
+  );
   data.sections.forEach((section, s) => {
     const heading = section.name !== undefined ? plain(section.name, /[#:;]/g) : '';
     if (heading !== '') lines.push(`  section ${heading}`);
@@ -53,7 +58,7 @@ export function writeMermaidJourney(page: PlotPage): ExportResult {
     for (const t of section.tasks) {
       const score = Math.min(5, Math.max(1, Math.round(Number.isFinite(t.score) ? t.score : 1)));
       if (score !== t.score) warnings.add('Mermaid scores are whole numbers from 1 to 5; others were rounded into that range.');
-      const actors = t.actors.map((a) => plain(a, /[#:;,]/g)).filter((a) => a !== '');
+      const actors = t.actors.map((a) => actorNames.get(a) ?? '').filter((a) => a !== '');
       const name = stepName(plain(t.name, /[#:;]/g), (m) => warnings.add(m));
       if (name === null) continue;
       lines.push(`    ${name}: ${score}${actors.length > 0 ? `: ${actors.join(', ')}` : ''}`);

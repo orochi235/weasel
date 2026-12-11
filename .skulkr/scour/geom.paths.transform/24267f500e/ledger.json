@@ -1546,7 +1546,7 @@
  },
  "lines": 1651,
  "firstArea": "geom.paths.part2_3",
- "reviewAt": "04dfb0ed9554b7a6b93a34f5dc92ff7e439005f9",
+ "reviewAt": "064feec1dc156ebbb23d207963d837243752ed03",
  "spotFixes": [
   {
    "id": "D8",
@@ -1556,6 +1556,105 @@
    "from": "d793f27767eb6fb752981d7e9ee5ca022faa80e5",
    "to": "04dfb0ed9554b7a6b93a34f5dc92ff7e439005f9",
    "changed": false
+  },
+  {
+   "id": "D12",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "ef95e62cf3248f685607fa8b30b623b5255103bb",
+   "to": "064feec1dc156ebbb23d207963d837243752ed03",
+   "changed": false
+  },
+  {
+   "id": "D10",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "064feec1dc156ebbb23d207963d837243752ed03",
+   "to": "064feec1dc156ebbb23d207963d837243752ed03",
+   "changed": false
+  },
+  {
+   "id": "D17",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "064feec1dc156ebbb23d207963d837243752ed03",
+   "to": "064feec1dc156ebbb23d207963d837243752ed03",
+   "changed": false
+  },
+  {
+   "id": "D9",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "064feec1dc156ebbb23d207963d837243752ed03",
+   "to": "064feec1dc156ebbb23d207963d837243752ed03",
+   "changed": false
+  },
+  {
+   "id": "D11",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "064feec1dc156ebbb23d207963d837243752ed03",
+   "to": "064feec1dc156ebbb23d207963d837243752ed03",
+   "changed": false
+  },
+  {
+   "id": "D13",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "064feec1dc156ebbb23d207963d837243752ed03",
+   "to": "064feec1dc156ebbb23d207963d837243752ed03",
+   "changed": false
+  },
+  {
+   "id": "D15",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "064feec1dc156ebbb23d207963d837243752ed03",
+   "to": "064feec1dc156ebbb23d207963d837243752ed03",
+   "changed": false
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "064feec1dc156ebbb23d207963d837243752ed03",
+   "to": "064feec1dc156ebbb23d207963d837243752ed03",
+   "changed": false
+  },
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "064feec1dc156ebbb23d207963d837243752ed03",
+   "to": "064feec1dc156ebbb23d207963d837243752ed03",
+   "changed": false
+  },
+  {
+   "id": "D18",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "064feec1dc156ebbb23d207963d837243752ed03",
+   "to": "064feec1dc156ebbb23d207963d837243752ed03",
+   "changed": false
+  }
+ ],
+ "fixMoves": [
+  {
+   "run": 419,
+   "after": 10,
+   "from": "04dfb0ed9554b7a6b93a34f5dc92ff7e439005f9",
+   "to": "ef95e62cf3248f685607fa8b30b623b5255103bb",
+   "changed": true
   }
  ]
 }

@@ -23,4 +23,17 @@ describe('createUploadTracker', () => {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(12), gl.STATIC_DRAW);
     expect(tracker.uploads().map((u) => u.stride)).toEqual([6]);
   });
+
+  it('reads only uploads to the vertex buffer target', () => {
+    const recorder = createGLRecorder();
+    const { gl } = recorder;
+    const tracker = createUploadTracker(recorder);
+    const UNIFORM_BUFFER = 0x8a11;
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(4), gl.STATIC_DRAW);
+    gl.bindBuffer(UNIFORM_BUFFER, gl.createBuffer());
+    gl.bufferData(UNIFORM_BUFFER, new Float32Array(16), gl.DYNAMIC_DRAW);
+    expect(tracker.uploads().map((u) => u.data.length)).toEqual([4]);
+  });
 });

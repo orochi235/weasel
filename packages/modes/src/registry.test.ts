@@ -14,6 +14,13 @@ describe('createModeRegistry', () => {
       .toThrow(/duplicate mode id "normal"/);
   });
 
+  it('freezes each definition it registers, so its allowed tags cannot drift from a reader that cached them', () => {
+    const mine = { id: 'mine', kind: 'soft' as const, allows: ['creates-paths'], scoping: false };
+    const r = createModeRegistry({ modes: [NORMAL, mine], initial: 'mine' });
+    expect(r.byId('mine')).toBe(mine);
+    expect(() => mine.allows.push('edits-text')).toThrow(TypeError);
+  });
+
   it('lists every registered mode in order', () => {
     const r = createModeRegistry({ modes: DEFAULT_MODES, initial: 'normal' });
     expect(r.list().map((m) => m.id)).toEqual(DEFAULT_MODES.map((m) => m.id));

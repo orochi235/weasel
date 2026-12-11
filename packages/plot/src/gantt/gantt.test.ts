@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { handlesOf } from '../editing/editors';
 import { PLOT_THEME, seriesColor } from '../theme';
 import { compileGantt } from './compile';
-import { formatGanttDate, ganttSnapFor, parseGanttDate, strftime } from './dates';
+import { formatGanttDate, ganttSnapFor, parseGanttDate, snapGantt, strftime } from './dates';
 import { setGanttStartDay, setGanttEndDay, setGanttSectionName, setGanttTaskName } from './edit';
 import { ganttEditor } from './editor';
 import { DAY, addGanttDuration, excludedDays, scheduleGantt } from './schedule';
@@ -59,10 +59,21 @@ describe('gantt dates', () => {
     expect(formatGanttDate(Date.UTC(2026, 0, 5, 9, 5, 7, 12), 'YYYY.MM.DD [at] H:mm:ss.SSS')).toBe('2026.01.05 at 9:05:07.012');
     expect(formatGanttDate(at('2026-01-05'), 'x')).toBe(String(at('2026-01-05')));
     expect(ganttSnapFor('YYYY-MM-DD')).toBe(86_400_000);
-    expect(ganttSnapFor('YYYY-MM')).toBe(86_400_000);
     expect(ganttSnapFor('YYYY-MM-DD HH')).toBe(3_600_000);
     expect(ganttSnapFor('YYYY-MM-DD HH:mm')).toBe(60_000);
     expect(ganttSnapFor('X')).toBe(1000);
+  });
+
+  it('snaps to the unit the axis ticks in, never finer than the finest field the format writes', () => {
+    const DAY = 86_400_000;
+    expect(ganttSnapFor('YYYY-MM-DD HH:mm', 7 * DAY)).toBe(DAY);
+    expect(ganttSnapFor('YYYY-MM-DD HH:mm', 5 * 60_000)).toBe(60_000);
+    expect(ganttSnapFor('YYYY-MM-DD', 3_600_000)).toBe(DAY);
+    expect(ganttSnapFor('YYYY-MM', DAY)).toBe(ganttSnapFor('YYYY-MM-DD', 3 * 30 * DAY));
+    const month = ganttSnapFor('YYYY-MM');
+    expect(snapGantt(Date.UTC(2026, 0, 20), month)).toBe(Date.UTC(2026, 1, 1));
+    expect(snapGantt(Date.UTC(2026, 0, 10), month)).toBe(Date.UTC(2026, 0, 1));
+    expect(snapGantt(Date.UTC(2026, 8, 10), ganttSnapFor('YYYY'))).toBe(Date.UTC(2027, 0, 1));
   });
 
   it('writes a date past the years its format reads at the last one it reads, so it reads back', () => {

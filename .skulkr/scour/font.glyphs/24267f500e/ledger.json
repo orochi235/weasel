@@ -1,0 +1,80 @@
+{
+ "area": "font.glyphs",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/font/src/dynamic/fontLoads.ts",
+  "packages/font/src/dynamic/glyphRasterizer.ts",
+  "packages/font/src/dynamic/sharpColor.ts",
+  "packages/font/src/dynamic/shelfPack.ts",
+  "packages/font/src/emojiCluster.ts",
+  "packages/font/src/faceMetrics.ts",
+  "packages/font/src/fallback.ts",
+  "packages/font/src/familyFace.ts",
+  "packages/font/src/fetchAtlasFace.ts",
+  "packages/font/src/fontCatalog.ts",
+  "packages/font/src/fontStyle.ts",
+  "packages/font/src/glyphMetrics.ts",
+  "packages/font/src/glyphReady.ts",
+  "packages/font/src/glyphWarnings.ts",
+  "packages/font/src/heldFontUrls.ts",
+  "packages/font/src/index.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.140204,
+   "minutes": 0.12168333333333334,
+   "at": "2026-12-05T03:06:22.487Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Disabling machine outlines unregisters faces by currently enrolled family rather than the ones enable installed, so it removes app-registered faces and leaves enable's faces in unenrolled families",
+   "where": "packages/font/src/machineFonts.ts:115",
+   "severity": "medium",
+   "scenario": "App registers a variant in an enrolled family, then machine outlines are enabled and then disabled: disable removes the app's face. Or enable installs a face, its family is unenrolled, then disable runs: that face stays registered",
+   "fix": [
+    "packages/font/src/machineFonts.ts"
+   ],
+   "size": "function",
+   "cause": "disable doesn't track which registrations enable made",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "font",
+ "carried": {
+  "area": "font",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1678734,
+    "minutes": 0.1591,
+    "at": "2026-11-25T21:17:42.536Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 1320,
+ "firstArea": "font_2"
+}

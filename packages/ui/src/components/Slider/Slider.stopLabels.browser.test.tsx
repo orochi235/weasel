@@ -65,3 +65,23 @@ test('a stop label of two lines clears the readout below it', async () => {
   const readout = container.querySelector('[data-readout="below"]')!.getBoundingClientRect();
   expect(label.bottom).toBeLessThanOrEqual(readout.top);
 });
+
+test('a straight track hides a stop label that would print over one before it', async () => {
+  const { container } = render(
+    <div style={{ width: 260 }}>
+      <Slider
+        min={0}
+        max={1}
+        stops={[{ value: 0, label: 'None' }, { value: 0.05, label: 'Light' }, { value: 1, label: 'Full' }]}
+        thumbs={[{ value: 0 }]}
+        onInput={() => {}}
+      />
+    </div>,
+  );
+  await document.fonts.ready;
+  await new Promise((r) => requestAnimationFrame(r));
+  const shown = [...container.querySelectorAll('[data-slider-stop-label]')]
+    .filter((e) => getComputedStyle(e).visibility !== 'hidden')
+    .map((e) => e.textContent);
+  expect(shown).toEqual(['None', 'Full']);
+});

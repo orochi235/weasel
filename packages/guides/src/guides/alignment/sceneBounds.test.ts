@@ -32,6 +32,11 @@ describe('siblingBounds', () => {
     expect(siblingBounds(scene, [a])).toEqual([box(100, 100, 50, 50)]);
   });
 
+  it('leaves out a container holding part of a selection that spans nesting levels', () => {
+    const { scene, a, b, inner, innerB } = fixture();
+    expect(siblingIds(scene, [inner, b])).toEqual([innerB, a]);
+  });
+
   it('stays inside a group for a node inside it', () => {
     const { scene, inner } = fixture();
     expect(siblingBounds(scene, [inner])).toEqual([box(130, 110)]);

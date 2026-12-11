@@ -81,3 +81,34 @@ describe('one nested timeline track listed twice', () => {
     expect(r.open.size).toBe(2);
   });
 });
+
+describe('a timeline whose target throws as its hold lets go', () => {
+  it('lets go of every other track\'s hold, then throws', () => {
+    let tick: ((v: number, s?: number) => boolean) | null = null;
+    let onCancel: (() => void) | undefined;
+    const open = new Set<object>();
+    let made = 0;
+    const hold: OpenTrackHold = () => {
+      const bad = made++ === 0;
+      const h = { touch: () => {}, leave: () => { open.delete(h); if (bad) throw new Error('bad setter'); } };
+      open.add(h);
+      return h;
+    };
+    const register: TimelineRegister = (seed) => {
+      tick = seed.tick;
+      onCancel = seed.onCancel;
+      return {
+        id: seed.id, cancel: () => onCancel?.(), pause: () => {}, resume: () => {},
+        setTimeScale: () => {}, timeScale: () => 1, isPaused: () => false,
+      };
+    };
+    let w = 0;
+    const other = createTarget<number>({ get: () => w, set: (n) => { w = n; } });
+    const handle = createTimeline(register, 1, { tracks: [ramp(), ramp({ target: other })] }, undefined, hold);
+    tick!(0, 1);
+    tick!(50, 1);
+    expect(open.size).toBe(2);
+    expect(() => handle.cancel()).toThrow('bad setter');
+    expect(open.size).toBe(0);
+  });
+});

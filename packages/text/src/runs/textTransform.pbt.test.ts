@@ -52,7 +52,9 @@ describe('transformRunTexts, property', () => {
         const { starts, ends } = spans(source, o);
         expect(starts.length).toBe(o.text.length);
         expect(ends.length).toBe(o.text.length);
-        let next = 0;
+        // A mark the mapping drops at the run's opening joins the run before it, so no unit here spans it.
+        let next = starts.length > 0 ? starts[0]! : source.length;
+        expect(source.slice(0, next)).toMatch(/^\p{M}*$/u);
         for (let k = 0; k < starts.length; k++) {
           if (starts[k] !== next) expect(starts[k], `unit ${k} of ${JSON.stringify(o.text)}`).toBe(starts[k - 1]);
           expect(ends[k]! > starts[k]! && ends[k]! <= source.length).toBe(true);
@@ -67,8 +69,6 @@ describe('transformRunTexts, property', () => {
   it('maps a paragraph in one case and one locale as the whole string maps', () => {
     const t = tally();
     fc.assert(fc.property(paragraph, fc.constantFrom('uppercase' as const, 'lowercase' as const), fc.constantFrom(undefined, 'tr', 'el', 'lt'), ({ texts }, how, lang) => {
-      // A mark a locale drops (the dot after a Turkish `I`) has no piece to join when it opens a run.
-      fc.pre(texts.slice(1).every((x) => !/^\p{M}/u.test(x)));
       const out = transformRunTexts(texts, texts.map(() => how), texts.map(() => lang));
       const whole = texts.join('');
       const want = how === 'uppercase' ? whole.toLocaleUpperCase(lang) : whole.toLocaleLowerCase(lang);

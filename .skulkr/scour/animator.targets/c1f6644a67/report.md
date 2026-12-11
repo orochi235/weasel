@@ -1,11 +1,11 @@
-# animator_3: saturation
+# animator.targets: saturation
 
-Repeated blind reviews of the area `animator_3` (7 files, 1459 lines) at the frozen commit
+Repeated blind reviews of the area `animator.targets` (7 files, 1459 lines) at the frozen commit
 `c1f6644a67`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.74, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.45. `skulkr scour report animator_3` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.58. `skulkr scour report animator.targets` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -25,6 +25,7 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   8 | codex  |        0 |   0 |        6 |   2 |   2 |        6.9 |    0.9 |    11.1% | $0.21 |    $0.89 |     0.1 |
 |   9 | codex  |        1 |   1 |        7 |   3 |   2 |        9.0 |    2.0 |    17.1% | $0.22 |    $0.80 |     0.1 |
 |  10 | codex  |        1 |   1 |        8 |   4 |   2 |       11.6 |    3.6 |    22.5% | $0.24 |    $0.73 |     0.1 |
+|  11 | codex  |        0 |   0 |        8 |   4 |   2 |       11.6 |    3.6 |    22.7% | $0.13 |    $0.74 |     0.1 |
 
 ## Estimates
 
@@ -33,9 +34,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         4 |        2 |        2.8 |    0.8 |    60.0% |       – |
+| codex          | Chao2     |         5 |        2 |        2.8 |    0.8 |    66.7% |       – |
 | claude         | Chao2     |        11 |        7 |        9.0 |    2.0 |    17.6% |       – |
-| all sources    | Chao2     |        15 |        9 |       10.0 |   11.0 |    55.0% |       – |
+| all sources    | Chao2     |        16 |        9 |       11.0 |   11.0 |    55.0% |       – |
 | claude × codex | Chapman   |         – |        8 |       20.0 |   12.0 |        – |       0 |
 
 ## Defects

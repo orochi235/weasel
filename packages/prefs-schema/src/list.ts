@@ -24,3 +24,10 @@ export interface PrefList extends PrefValueBase<'list', readonly unknown[]> {
  * is drawn a control per entry whatever this says.
  */
 export type PrefListControl = 'list' | 'tokens';
+
+/** The entries the list leaf `leaf` reads `stored` as, before each is repaired: its `default` while shorter than
+ *  `minItems`, else cut to `maxItems`. */
+export function prefListHeld(leaf: PrefList, stored: readonly unknown[]): readonly unknown[] {
+  if (leaf.minItems !== undefined && stored.length < leaf.minItems) return leaf.default;
+  return leaf.maxItems !== undefined && stored.length > leaf.maxItems ? stored.slice(0, leaf.maxItems) : stored;
+}

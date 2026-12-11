@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { edgeHandlesFit } from './resizeHandles';
+import { cornerResizeHandles, edgeHandlesFit, RESIZE_HANDLE_ANCHORS } from './resizeHandles';
 import { IDENTITY_TARGET, type TargetTransform } from 'core/geometry/targetFrame';
 
 const ONE = { x: 1, y: 1 };
@@ -13,5 +13,15 @@ describe('edgeHandlesFit', () => {
   it('does not fit a body its frame collapses', () => {
     const flat: TargetTransform = { identity: false, toWorld: [1, 0, 0, 0, 0, 0], toLocal: null };
     expect(edgeHandlesFit({ width: 100, height: 100 }, flat, ONE, 8)).toBe(false);
+  });
+});
+
+describe('cornerResizeHandles', () => {
+  it('hands each caller anchors of its own, leaving the shared table as it was', () => {
+    const box = { x: 0, y: 0, width: 10, height: 10 };
+    const [first] = cornerResizeHandles(box);
+    first!.anchor.x = 'free';
+    expect(cornerResizeHandles(box)[0]!.anchor).toEqual({ x: 'max', y: 'max' });
+    expect(RESIZE_HANDLE_ANCHORS[0]!.anchor).toEqual({ x: 'max', y: 'max' });
   });
 });

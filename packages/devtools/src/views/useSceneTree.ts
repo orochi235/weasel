@@ -27,16 +27,21 @@ export function useSceneTree(client: DevtoolsClient, rootId: string): SceneTree 
     return () => { alive.current = false; };
   }, []);
 
+  // The newest read of each parent; an older one that settles after it is dropped.
+  const latest = useRef(new Map<string, number>());
   const load = useCallback((parent: string): void => {
     const body = parent === TOP ? { type: 'get-children' as const } : { type: 'get-children' as const, nodeId: parent };
+    const ask = (latest.current.get(parent) ?? 0) + 1;
+    latest.current.set(parent, ask);
+    const current = (): boolean => alive.current && latest.current.get(parent) === ask;
     client.request(rootId, body).then(
       (rows) => {
-        if (!alive.current) return;
+        if (!current()) return;
         setLevels((prev) => new Map(prev).set(parent, rows));
         if (parent === TOP) setError(null);
       },
       (err: Error) => {
-        if (!alive.current) return;
+        if (!current()) return;
         if (parent === TOP) setError(err.message);
         else {
           setExpandedState((prev) => {

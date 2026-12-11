@@ -10,6 +10,8 @@ export { LOUPE_FACTOR_MAX, LOUPE_FACTOR_MIN, LOUPE_FACTOR_STOPS, nearestStopInde
 export { createEyedropperModel } from './eyedropper';
 export type { EyedropperModel, EyedropperModelOptions } from './eyedropper';
 export { loupeExtent, loupeInnerView, loupeSourcePoint, placeBand } from './geometry';
+export { boxAround, centerOf, leaderBetween, outlinesOverlap, patchAt, rimReach } from './reticle';
+export type { LoupeOutline, LoupeShape } from './reticle';
 export type { BandPlacement, LoupePoint, LoupeRect, LoupeSize, PlaceBandArgs } from './geometry';
 export { createCanvasSource, sourceRegion } from './canvasSource';
 export type {

@@ -34,6 +34,8 @@ describe('shareBrushSize', () => {
     expect(() => shareBrushSize(inWorld({ unit: { scale: 1, suffix: 'mm' } }))).toThrow(/screen pixels/);
     expect(shareBrushSize(inWorld({ measure: 'length' }), 'brushSizeWorld')).toEqual({ radiusPx: 'brushSizeWorld' });
     expect(shareBrushSize(inWorld({ unit: { scale: 1, suffix: 'px' } }))).toEqual({ radiusPx: BRUSH_SIZE_PX });
+    expect(() => shareBrushSize(inWorld({ kind: 'string', default: 'big' }))).toThrow(/screen pixels/);
+    expect(shareBrushSize(inWorld({ kind: 'string', default: 'big' }), 'brushSizeName')).toEqual({ radiusPx: 'brushSizeName' });
   });
 
   it('returns the same share for the same size option and key, so a tool hook memoed on it holds across renders', () => {

@@ -25,7 +25,83 @@
    "minutes": 0.07988333333333333,
    "at": "2026-11-25T21:17:22.682Z",
    "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.5178826,
+   "minutes": 0.861,
+   "at": "2026-12-04T14:23:12.135Z",
+   "findings": 0
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 1.0020856000000002,
+   "minutes": 1.7817,
+   "at": "2026-12-04T14:24:59.586Z",
+   "findings": 0
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.5855018,
+   "minutes": 0.9131833333333333,
+   "at": "2026-12-04T14:25:55.661Z",
+   "findings": 0
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.7216458,
+   "minutes": 1.2998,
+   "at": "2026-12-04T14:27:14.951Z",
+   "findings": 0
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.133214,
+   "minutes": 0.12526666666666667,
+   "at": "2026-12-05T03:02:01.890Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 1
   }
  ],
- "defects": []
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Double-click group entry ignores the host's custom pickBest and uses the default best-hit picker, so it can enter a different group than the press selected",
+   "where": "packages/editing/src/presets/select.ts:18",
+   "severity": "low",
+   "scenario": "Host supplies a custom pickBest and groups overlap; a press selects one target, then the double-click enters the group under the default hit instead",
+   "fix": [
+    "packages/editing/src/presets/select.ts"
+   ],
+   "size": "line",
+   "cause": "group entry bypasses the select tool's target policy",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  }
+ ],
+ "lines": 357
 }

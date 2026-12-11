@@ -109,6 +109,51 @@
    "at": "2026-12-03T05:32:24.542Z",
    "matcher": "claude-opus-5-5",
    "findings": 1
+  },
+  {
+   "n": 10,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/10-claude.md",
+   "costUsd": 1.4773306000000002,
+   "minutes": 3.621766666666667,
+   "at": "2026-12-04T00:43:29.991Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 11,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/11-claude.md",
+   "costUsd": 1.2796716,
+   "minutes": 3.69905,
+   "at": "2026-12-04T00:47:12.300Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 12,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/12-claude.md",
+   "costUsd": 1.1490106,
+   "minutes": 3.67855,
+   "at": "2026-12-04T00:50:55.967Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.014497600000000001,
+   "minutes": 0.09788333333333334,
+   "at": "2026-12-05T17:28:08.117Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "5b3525567b6e4139329653e2fd28697547e90a88",
+   "findings": 0
   }
  ],
  "defects": [
@@ -373,7 +418,9 @@
    "scenario": "a stroke with `cap: 'round'` (or `'square'`) and `markerEnd: 'triangle-hollow'`. The inset stops the ribbon at x = -4, the triangle's back edge, but `expandPolyline` still adds the cap there, which reaches 0.5 marker units forward to x = -3.5. The outline (width 0.5) covers the back edge only out to -3.75, so a half-disc or square nub 0.25 units deep shows inside the hollow. The comment says the inset exists \"so the line does not show through the hollow\". `diamond-hollow` behaves the same way: the cap reaches past its back vertex into the open interior. `markerInset` and `trimInSpace` never look at `cap`. The filled heads hide the cap, and the crow-zero circles' outlines just cover it, so only the hollow heads show it.",
    "fix": [
     "packages/stroke/src/markerInset.ts",
-    "packages/stroke/src/strokeMarkerShapes.ts"
+    "packages/stroke/src/strokeMarkerShapes.ts",
+    "packages/stroke/src/tessellate/stroke.ts",
+    "tessellate/stroke.ts:"
    ],
    "size": "function",
    "cause": "inset ignores cap extension",
@@ -381,12 +428,18 @@
    "firstOccasion": 6,
    "sightings": [
     6,
-    7
+    7,
+    10,
+    11,
+    12
    ],
    "sources": {
     "claude": [
      6,
-     7
+     7,
+     10,
+     11,
+     12
     ]
    }
   },
@@ -413,21 +466,27 @@
    "id": "D14",
    "claim": "Open marker heads (arrow-open, crow-one, crow-many, crow-one-many) ignore the line's cap, so a round or square cap pokes out past the head",
    "where": "packages/stroke/src/strokeMarkerShapes.ts:107 (BUILTIN_MARKERS: arrow-open, crow-one, crow-many, crow-one-many)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "a line with `cap: 'round'` or `'square'` and `markerEnd: 'triangle-hollow'`. The ribbon stops at x = -4 (the back edge), and the cap then runs half a width (0.5 units) further, to x = -3.5. The outline (width 0.5) covers only to x = -3.75, so the cap's end shows inside the hollow, which the inset's own comment says it exists to prevent. `diamond-hollow` behaves the same at its back vertex. With `cap: 'square'`, `arrow-open` (inset 0) puts the cap's square corners at (0.5, ±0.5), outside the round join at the V's tip, so they show past the arrowhead; the crow's-foot heads with inset 0 show a stub past the anchor in the same way. Nothing on the inset path accounts for the cap: `markerInset` returns `entry.inset * size`, and `tessellate/insets.ts` never reads `cap`.",
    "fix": [
-    "packages/stroke/src/markerInset.ts"
+    "packages/stroke/src/markerInset.ts",
+    "packages/stroke/src/tessellate/stroke.ts",
+    "packages/stroke/src/strokeMarkerShapes.ts"
    ],
    "size": "function",
    "cause": "inset measured for a butt cap only",
    "confidence": "likely",
    "firstOccasion": 7,
    "sightings": [
-    7
+    7,
+    10,
+    11
    ],
    "sources": {
     "claude": [
-     7
+     7,
+     10,
+     11
     ]
    }
   },
@@ -476,6 +535,44 @@
      8
     ]
    }
+  },
+  {
+   "id": "D17",
+   "claim": "When a frame is given, flattenTolerance is applied in the frame's units rather than the path's, so curves are flattened at the wrong precision",
+   "where": "packages/stroke/src/strokeToPath.ts:52 (strokeToPath)",
+   "severity": "medium",
+   "scenario": "`strokeToPath(circlePath, stroke, { frame: scale(10), flattenTolerance: 0.25 })`, where the frame (a node's `poseFrameOf` with a 10× scale) takes frame units to path units. The path is mapped by `invert(frame)` into frame units, flattened there with tolerance 0.25 (frame units), and mapped back by `frame`: the chords stray up to 2.5 path units from the curve, 10× what `StrokeToPathOptions.flattenTolerance` documents (\"in the path's units\"). The same holds for the documented `{ px }` case (frame = inverse view scale): zoomed out to 0.1, the outline is 10× coarser than asked. Marker heads (`markerHeads(…, tolerance)`) are flattened at the same wrong tolerance. Should: divide the tolerance by the frame's scale (e.g. its largest singular value, or √|det| as a cheaper bound) before tessellating in frame space.",
+   "size": "line",
+   "cause": "tolerance not mapped into frame space",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "claude": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "expandPolyline throws when arc lengths are passed without an out.lengths array to write into",
+   "where": "packages/stroke/src/tessellate/expandPolyline.ts:133 (expandPolyline → ownVertices)",
+   "severity": "low",
+   "scenario": "Call `expandPolyline(pl, style, out, at)` with `at` set but an `out` that has no `lengths` array. `projectQuads` (line 129) and `emitDot` (line 206) both check `at && out.lengths`. Each join and each cap calls `ownVertices` on `at` alone (lines 133, 143, 150), and `ownVertices` does `const lengths = out.lengths!` and then `lengths[v] = s`. The first join or cap throws a TypeError. The fix is to skip arc lengths when `out.lengths` is missing, as the other two calls already do. Today's only caller (clipRibbon.ts:169) always sets `lengths`, so no current path reaches this.",
+   "size": "line",
+   "cause": "inconsistent guard (`at` vs `at && out.lengths`)",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "claude": [
+     11
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -498,5 +595,25 @@
   ]
  },
  "lines": 938,
+ "spotFixes": [
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "28d56097bb9b66451c105a1f8d08399e81f61d25"
+  },
+  {
+   "id": "D12",
+   "run": null,
+   "verdict": "filed",
+   "after": 12,
+   "from": "28d56097bb9b66451c105a1f8d08399e81f61d25",
+   "to": "28d56097bb9b66451c105a1f8d08399e81f61d25",
+   "changed": false
+  }
+ ],
+ "reviewAt": "28d56097bb9b66451c105a1f8d08399e81f61d25",
  "firstArea": "stroke_2"
 }

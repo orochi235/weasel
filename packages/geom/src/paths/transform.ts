@@ -54,7 +54,9 @@ function translatePolygonCopy(path: PolygonPath, dx: number, dy: number): Polygo
  *
  * A degenerate source axis (zero width or height) has no ratio to scale by,
  * so `rectToRect` translates that axis instead — a zero scale is not
- * invertible and would discard what is left on it.
+ * invertible and would discard what is left on it. Under a stretch that is not
+ * uniform, a polygon's corners become the curves the stretch makes of them
+ * (`expandCorners`), so its drawn bounds land on `target`.
  */
 export function fitPathToRect(path: Path, target: RectPath): Path {
   if (path.kind === 'rect') {
@@ -69,5 +71,6 @@ function scalePolygon(path: PolygonPath, dst: RectPath): PolygonPath {
   const src = boundsOfPath(local);
   const m = rectToRect(src.x, src.y, src.width, src.height, dst.x, dst.y, dst.width, dst.height);
   // src/dst are axis-aligned, so the polygon stays a polygon after this pure scale+translate.
-  return transformPath(origin ? { ...local, origin: { x: 0, y: 0 } } : path, m) as PolygonPath;
+  // A stretch draws corners as it stretches them, so the result's drawn bounds are `dst`.
+  return transformPath(origin ? { ...local, origin: { x: 0, y: 0 } } : path, m, { expandCorners: true }) as PolygonPath;
 }

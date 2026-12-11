@@ -45,9 +45,10 @@ export function modeShortcutSpec(shortcut: string): KeySpec {
  * The registry's declared mode shortcuts as an always-on contribution: one
  * action per shortcut this platform has a chord for, bound to its chord and gated on the mode it acts on —
  * `exit` / `discard` / `commit` / `cancel` while that mode is active, `entry`
- * while it is not. Install it with `<SceneCanvas ambient>`.
+ * while another soft mode is. A strict mode is left only by its commit or
+ * cancel, so no entry key is live inside one. Install it with `<SceneCanvas ambient>`.
  *
- * An entry key one mode shares with another mode's leaving key is reported as
+ * An entry key one mode shares with a soft mode's leaving key is reported as
  * a route conflict unless `canEnter` is given: that is what keeps the entry
  * key from firing inside the other mode.
  *
@@ -67,13 +68,15 @@ export function createModeShortcutsContribution(
 ): Contribution<never> {
   const actions: Action[] = [];
   const apple = isApplePlatform();
+  const soft = registry.list().filter((m) => m.kind !== 'strict');
   for (const mode of registry.list()) {
     const entry = shortcutOn(mode.entry?.shortcut, apple);
     const enter = handlers.enter;
     if (entry && enter) {
       // Without `canEnter` an entry key is live in every other mode, so it does not yield there.
-      actions.push(shortcutAction(mode, 'entry', entry, { mode: { not: mode.id } },
-        () => registry.current().id !== mode.id && (handlers.canEnter?.(mode.id) ?? true),
+      const from = soft.filter((m) => m.id !== mode.id).map((m) => m.id);
+      actions.push(shortcutAction(mode, 'entry', entry, { mode: { in: from } },
+        () => from.includes(registry.current().id) && (handlers.canEnter?.(mode.id) ?? true),
         () => enter(mode.id), handlers.canEnter !== undefined));
     }
     for (const role of LEAVING) {

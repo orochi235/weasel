@@ -59,10 +59,11 @@ export function continueOnMainThread<T>(
       interpolator: () => (u) => at(local + u * left),
     }));
   }
+  // The 1 ms floor is the tween's length only: the path runs back from `local` itself.
   const back = Math.max(local, 1);
   // The destination stays committed, as under a run played back on the main thread.
   return ctx.starting(true, () => startOffsetTween(ctx, {
     ...shared, to: dest, ms: back, easing: linear,
-    interpolator: () => (u) => at(u * back),
+    interpolator: () => (u) => at(u * local),
   }));
 }

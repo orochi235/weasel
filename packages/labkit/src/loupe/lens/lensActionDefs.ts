@@ -18,7 +18,7 @@ import {
   type RectPose,
 } from '@weasel-js/core';
 import * as coreOps from '@weasel-js/core/ops';
-import { LOUPE_FACTOR_MAX, LOUPE_FACTOR_MIN, LOUPE_FACTOR_STOPS } from '@weasel-js/loupe';
+import { LOUPE_FACTOR_MAX, LOUPE_FACTOR_MIN, LOUPE_FACTOR_STOPS, patchAt } from '@weasel-js/loupe';
 import { sameList } from '@weasel-js/registry';
 import type { Contribution, GestureBinding } from '@weasel-js/routing';
 import { ANY_MODS, defineAction } from '@weasel-js/routing';
@@ -30,7 +30,6 @@ import {
   lensClosure,
   lensesOf,
   lensIdsOf,
-  patchAt,
   setAimOps,
   settingsOf,
 } from './lensScene';

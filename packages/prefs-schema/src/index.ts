@@ -134,7 +134,8 @@ export {
 } from './schema';
 export type { PresetDescription } from './presets';
 export type {
-  PrefAtPath, PrefFieldsOf, PrefGroupAt, PrefGroupPath, PrefPath, PrefValueAt, PrefValueOf, PrefValuesOf,
+  PrefAtPath, PrefDottedHead, PrefFieldsOf, PrefFlatFieldsOf, PrefGroupAt, PrefGroupPath, PrefHeldValueOf, PrefKeyNamed,
+  PrefNestedFields, PrefPath, PrefPathJoined, PrefPathKey, PrefUnsetValueOf, PrefValueAt, PrefValueOf, PrefValuesOf,
 } from './paths';
 export {
   paramDefault,

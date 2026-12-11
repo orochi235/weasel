@@ -1,16 +1,23 @@
 import { useSyncExternalStore } from 'react';
-import { createPart } from '@weasel-js/registry';
+import { createEmitter, createPart } from '@weasel-js/registry';
 
 /** Something that calls `fn` on each change it makes, until the returned function stops it. */
 export interface Notifier {
   subscribe(fn: () => void): () => void;
 }
 
-/** How many times each source has notified since anything first read it here. */
-const countOf = createPart((source: Notifier): { n: number } => {
-  const c = { n: 0 };
+/**
+ * How many times each source has notified since anything first read it here, and React's listeners for it. One
+ * subscription on the source moves the count before telling React, whatever order the source calls its listeners in.
+ */
+const notifiedOf = createPart((source: Notifier): { n: number; subscribe: (fn: () => void) => () => void } => {
+  const react = createEmitter();
+  const c = { n: 0, subscribe: react.subscribe };
   // Held for the source's life, so a change between a render and its effect is counted too.
-  source.subscribe(() => { c.n++; });
+  source.subscribe(() => {
+    c.n++;
+    react.emit();
+  });
   return c;
 });
 
@@ -20,11 +27,9 @@ const countOf = createPart((source: Notifier): { n: number } => {
  * subscribe still re-renders, as `useSyncExternalStore` promises. `null` subscribes to nothing.
  */
 export function useNotified(source: Notifier | null): number {
-  const count = source === null ? null : countOf(source);
-  const read = () => count?.n ?? 0;
-  return useSyncExternalStore(source === null ? NONE : subscribeOf(source), read, read);
+  const notified = source === null ? null : notifiedOf(source);
+  const read = () => notified?.n ?? 0;
+  return useSyncExternalStore(notified === null ? NONE : notified.subscribe, read, read);
 }
 
 const NONE = (): (() => void) => () => {};
-/** `source.subscribe` bound to it, one function per source, so React keeps one subscription across renders. */
-const subscribeOf = createPart((source: Notifier): ((fn: () => void) => () => void) => (fn) => source.subscribe(fn));

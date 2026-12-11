@@ -5,8 +5,7 @@
  */
 
 import { listCanvasFonts, registerCanvasFont } from './dynamic/dynamicAtlas';
-import { enableLocalFontOutlines } from './outline/localFonts';
-import { listFontOutlines, unregisterFontOutlines } from './outline/outlineRegistry';
+import { registerLocalFontOutlines } from './outline/localFonts';
 
 /** A family worth looking for on a machine, and the kind of face it is, for grouping in a menu. */
 export interface FontCandidate {
@@ -38,11 +37,18 @@ export const MACHINE_FONT_CANDIDATES: readonly FontCandidate[] = [
 
 const PROBE_TEXT = 'mmmmmmmmmmlli WQ@#';
 const PROBE_GENERICS = ['monospace', 'serif', 'sans-serif'] as const;
+/** Glyphs whose shapes tell metric-compatible families apart (Helvetica's and Arial's R, G, t and a differ). */
+const SHAPE_TEXT = 'RGQta@';
+const SHAPE_WIDTH = 200;
+const SHAPE_HEIGHT = 48;
 
 function probeContext(): CanvasRenderingContext2D | null {
   if (typeof document === 'undefined') return null;
   try {
-    return document.createElement('canvas').getContext('2d');
+    const canvas = document.createElement('canvas');
+    canvas.width = SHAPE_WIDTH;
+    canvas.height = SHAPE_HEIGHT;
+    return canvas.getContext('2d');
   } catch {
     return null;
   }
@@ -67,8 +73,33 @@ function isInstalled(ctx: CanvasRenderingContext2D, baselines: readonly number[]
   }
 }
 
+/** A hash of the pixels `family` draws {@link SHAPE_TEXT} with, or null where they cannot be read. */
+function shapeOf(ctx: CanvasRenderingContext2D, family: string): number | null {
+  try {
+    ctx.clearRect(0, 0, SHAPE_WIDTH, SHAPE_HEIGHT);
+    ctx.font = `36px "${family}", serif`;
+    ctx.fillText(SHAPE_TEXT, 2, 38);
+    const { data } = ctx.getImageData(0, 0, SHAPE_WIDTH, SHAPE_HEIGHT);
+    let hash = 0x811c9dc5;
+    for (let i = 3; i < data.length; i += 4) hash = Math.imul(hash ^ data[i]!, 0x01000193);
+    return hash >>> 0;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * `families` less each one that draws the same pixels as a family listed after it. A browser draws a family it maps to
+ * another (Chromium on Windows draws Helvetica as Arial) exactly as that family, so the two cannot both be real; the
+ * later one is kept, so a list names an alias before the family it is commonly drawn as.
+ */
+function withoutAliases(ctx: CanvasRenderingContext2D, families: readonly string[]): string[] {
+  const shapes = families.map((family) => shapeOf(ctx, family));
+  return families.filter((_, i) => shapes[i] === null || !shapes.includes(shapes[i]!, i + 1));
+}
+
 /** The families of `families` the machine has installed, in the order given; none where there is no canvas to
- *  measure text with. */
+ *  measure text with. A family the browser draws as another listed after it is left out, as that family's alias. */
 export function installedFamiliesIn(families: readonly string[]): string[] {
   const ctx = probeContext();
   if (!ctx) return [];
@@ -78,7 +109,7 @@ export function installedFamiliesIn(families: readonly string[]): string[] {
   } catch {
     return [];
   }
-  return families.filter((family) => isInstalled(ctx, baselines, family));
+  return withoutAliases(ctx, families.filter((family) => isInstalled(ctx, baselines, family)));
 }
 
 /** The families {@link registerAvailableFonts} enrolled, in the order given, and the release of their holds. */
@@ -105,9 +136,13 @@ export function registerAvailableFonts(
  * Resolves the families that gained outlines; rejects where the API is absent or the user refuses.
  */
 export async function enableMachineFontOutlines(): Promise<readonly string[]> {
-  const { families: enabled } = await enableLocalFontOutlines({ families: explicitFamilies() });
-  return enabled;
+  const held = await registerLocalFontOutlines({ families: explicitFamilies() });
+  machineOutlineReleases.push(held.release);
+  return held.result.families;
 }
+
+/** The releases of the faces each {@link enableMachineFontOutlines} call registered. */
+const machineOutlineReleases: (() => void)[] = [];
 
 /** The families a `registerCanvasFont` call enrolled, leaving out those the `'canvas'` fallback policy enrolled on a
  *  miss, whose enrollment can lapse. */
@@ -115,11 +150,8 @@ function explicitFamilies(): string[] {
   return listCanvasFonts().flatMap((f) => (f.enrollment === 'explicit' ? [f.family] : []));
 }
 
-/** Return the families enrolled with `registerCanvasFont` to distance fields: every outline face registered for
- *  one, at whatever weight the local-font indexer filed it (a Semilight face at 350, say). */
+/** Return the families {@link enableMachineFontOutlines} upgraded to distance fields: every outline face it
+ *  registered that nothing has registered over since. A face the app registered itself stays. */
 export function disableMachineFontOutlines(): void {
-  const enrolled = new Set(explicitFamilies());
-  for (const { family, weight, style } of listFontOutlines()) {
-    if (enrolled.has(family)) unregisterFontOutlines(family, { weight, style });
-  }
+  for (const release of machineOutlineReleases.splice(0)) release();
 }

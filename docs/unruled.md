@@ -28,6 +28,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-07 (my call, scour fix 350): the dispatcher asks every action's `enabled` gate for a double-click at its
   press point, where the recognizer classified its target, rather than at its release; a click's gate still gets the
   release. Its run's `world` stays the release, with the press in `press`.
+- 2026-12-10 (my call, scour fix 749): Shift on a measurement end drag holds the end to 15° steps about the other end,
+  as drawing one does. Its step is the drag binding's own `angleStep` param, not `useMeasureTool`'s `angleStep`, which
+  `createMeasurementsContribution` cannot see: a tool given another step draws at that step and edits at 15°.
 - 2026-12-07 (my call, scour fix 346): a pointer pinned to a view that unmounts mid-gesture is routed to the root for
   the rest of that gesture (`createViewResolver`'s `at`), as the dispatcher's `views` option says, rather than hit-tested
   afresh, which sent its release to whatever view lay under it.
@@ -872,6 +875,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   a table twice or whose tables share bytes, and a `.dfont` whose map names one `sfnt` resource twice or two that
   overlap, rather than copying each repeat; fonts with legitimately overlapping tables, if any exist, are refused too.
   A CFF2 table now gets the CFF 1 check's bounds and operand rules, and is refused without CharStrings or an FDArray.
+- 2026-12-10 (font, my call, scour fix 750): `gposPairKerning` kerns from each script's default LangSys alone, since
+  text carries no language; a language's LangSys (`NLD `, `TRK `) no longer kerns a pair the default leaves unkerned.
+  A script with no default LangSys takes one tagged `dflt`, as HarfBuzz does, and a GPOS whose languages alone name a
+  `kern` feature kerns nothing from GPOS, so the legacy `kern` table is read.
 - 2026-11-23 (font, audit round 80, the fixer's call): `gposPairKerning` stops reading a GPOS table once its
   `kern` features and LangSys tables have named more lookup and feature indexes than four per byte of the font, and
   answers `null`, so the face kerns from its legacy `kern` table, rather than refusing the face; a damaged GPOS
@@ -2072,9 +2079,7 @@ Calls the round made:
 - `move`, `reorder` and `moveLayer` with a NaN index still put the node or layer at the front. Left as is.
 - `cycleVertexColors` refuses a negative `msPerCycle`, which used to run the cycle backward (`direction: -1` does
   that). A bus or voice `setGain` throws on a non-finite gain or ramp; a NaN `rampMs` used to mean no ramp.
-- A simulation on a clock declared seekable catches up every owed step in one frame after a long seek. Left as is; the
-  docs say to declare such a clock `seekable: false`. kernel3d's `groundHit` accepts points past the far plane, which
-  panning near the horizon needs.
+- kernel3d's `groundHit` accepts points past the far plane, which panning near the horizon needs.
 - A `miterLimit` of NaN or 0 bevels every join, where canvas ignores the value. Left as is.
 - An empty protect mask in dither makes an inert 1-pixel texture rather than an error.
 - A self-loop naming at most one port leaves ELK's route out of `ElkPlan.routes` and is drawn by the diagram's own
@@ -4382,7 +4387,8 @@ Calls the lanes made without a ruling:
   than `'oldest'` or `'quietest'`, and `setListener` on a `rolloff` other than `'inverse'` or `'linear'`, as every
   other engine option throws. There is no override. Running an unknown value as the default was the alternative.
 - 2026-11-23 (the fixer's call): `spatialize`'s linear rolloff stops falling at `maxDistance`, as a `PannerNode`'s
-  does, so a `rolloffFactor` below 1 holds `1 − rolloffFactor` there and beyond. Stretching the slope to reach 0 at
+  does, so a `rolloffFactor` below 1 holds `1 − rolloffFactor` there and beyond (one above 1 is read as 1, as the
+  node clamps it, from 2026-12-10). Stretching the slope to reach 0 at
   `maxDistance` for any factor was the alternative, and would part from the Web Audio model.
 - 2026-11-23 (the fixer's call): a node-built synth voice that starts after its `when` plays its whole envelope and
   gate from when it starts, as a worklet or buffer voice does. Keeping it on the original clock, so a late note
@@ -5678,3 +5684,98 @@ Calls the lanes made without a ruling:
 
 - 2026-12-10 (the fixer's call): the `clearable` rule moves into `UnsetValueOf`, so one type says when any leaf can
   read `undefined` (prefs-schema.kinds D12, 24c54513a9).
+
+## Audit scour fix 747 (2026-12-10): d3
+
+- 2026-12-10 (the fixer's call): a hole in the data `d3Bind` joins is no datum: the join skips it, and the index
+  every mapper, the selection, and its transitions see counts only the data present (d3 D21).
+- 2026-12-10 (the fixer's call): a d3 transition's `.remove()` the scene refuses (the node's layer locked by the
+  time the transition ends on it) leaves the node in place and logs an error, and the transition ends as it would
+  have; nothing retries the delete after unlocking (d3 D14).
+- 2026-12-10 (the fixer's call): prefs-schema's entry exports its recursive helper types, as `PrefPathKey`,
+  `PrefPathJoined`, `PrefKeyNamed`, `PrefFlatFieldsOf`, `PrefNestedFields`, `PrefDottedHead`, `PrefHeldValueOf`, and
+  `PrefUnsetValueOf`, so its public declarations name nothing unexported; a `minor` changeset (80fcc869df).
+
+## Audit scour fix 748 (2026-12-10): react hooks
+
+- 2026-12-10 (the fixer's call, against the ruling's direction): react.hooks D11's ruling said to watch the element's
+  own size with `watchResize`, but a ResizeObserver on every watched element raised "ResizeObserver loop completed
+  with undelivered notifications" in labkit's panes and failed 62 browser tests. `watchElementMove` instead watches a
+  second intersection frame one pixel inside the box once the move frame holds it whole, so a box shrinking inside
+  the outer frame changes how much the inner one holds and is reported (689debfde9).
+- 2026-12-10 (the fixer's call): `scheduledFrame` runs a target's frames on that target's own window, so a popout's
+  frames come from the popout's `requestAnimationFrame` (react.hooks D19); `useTiledSurface`'s popout test now fakes
+  that window's frames too (bff599c8a6).
+
+## Audit scour fix 752 (2026-12-10): audio
+
+- 2026-12-10 (the fixer's call): a stream voice ends when its element is paused from outside the engine (its own
+  controls, the page, the OS's media keys), as it ends when the element ends: `onDone` fires and its slot frees, and
+  playing the element again plays nothing through the engine until another `stream` call. Holding the voice through
+  the pause, so a resume plays on through it, was the alternative (audio.score D12).
+
+## Audit scour fix 757 (2026-12-10): stroke
+
+- 2026-12-10 (the fixer's call): a join is forced to bevel by a segment meeting it whose width tapers along it past
+  `varyingWidthJoinThreshold`, as the tessellator has always decided; two segments of even but different widths keep
+  their join. The `Stroke` docs said the opposite and now follow the code (stroke.ribbon D6).
+- 2026-12-10 (the fixer's call): a miter's limit is measured as SVG measures it, from where the inner edges meet to
+  the tip, against the wider of the two widths at the corner, so a corner between a nib's thin and thick sides joins
+  the same drawn either way; with a `{ left, right }` pair, the taper that forces a bevel is the outer edge's movement
+  against the stroke's half-width (stroke.ribbon D5, D8).
+- 2026-12-10 (the fixer's call): a nib whose `ratio` is NaN draws round, as 1, and one whose `angle` is not finite
+  reads it as 0, rather than drawing nothing (stroke.ribbon D7).
+## Audit scour fix 760 (2026-12-10): rig
+
+- 2026-12-10 (the fixer's call): the rig tools' `subscribe` option (`useRigTools`, `useBoneTool`, `useWeightTool`) is
+  to be kept stable across renders, as their docs now say: a new function is taken for a new source, moving every
+  listener to it and repainting the overlays, so an inline arrow repaints them on each render (rig D6). Forwarding
+  through a ref, so only the first function's identity counts, was the alternative; it would stop following a
+  `subscribe` given or changed after mount, which a test pins.
+- 2026-12-10 (the fixer's call): `rigOfSelection` makes no rig of a selected path (a node whose `data.path` exists)
+  with no skeleton above it, and answers `null`, so the rig tools have nothing to edit until the path is grouped: a rig
+  weighs only the nodes under it, so a skeleton on the path itself could never weigh that path (rig D7). Falling back
+  to the path's parent, which would put the skeleton on a group the user did not select and weigh its siblings too,
+  or counting a rig's own path among its members, which `rigMembersOf` in core would have to change for, were the
+  alternatives.
+## Audit scour fix 758 (2026-12-10): diagram effect runs and formats
+
+- 2026-12-10 (the fixer's call): an effect stage whose value kind's `show` or `preview` throws still feeds what it
+  made to the stages after it, its run entry keeping its cost and `taken` beside the `error`, so a run's results no
+  longer depend on whether previews are on (diagram.effect.runner D3). Failing the stage and leaving what it feeds
+  unreached, as an evaluator that throws does, was the alternative.
+## Audit scour fix 763 (2026-12-10): labkit zoom
+
+- 2026-12-10 (the fixer's call): `lab.zoom`'s Zoom in and Zoom out answer `enabled` from the focused camera's range,
+  as the header's buttons do, so View → Zoom in disables at the camera's maximum and its key (Mod+=) goes unhandled
+  there and passes on, as it does over a trial with no camera (labkit.lab.page D14). Keeping the keys handled at the
+  limit as a step the camera clamps back, with only the menu row disabled, was the alternative; it gives the menu and
+  the action two rules.
+
+## Audit scour fix 767 (2026-12-10): simulation
+
+- 2026-12-10 (my call, scour fix 767): a simulation on a clock runs at most 64 steps in one clock frame
+  (`MAX_STEPS_PER_FRAME`) and forgives the rest, after a seek or a stalled main thread alike, rather than catching up
+  every owed step at once. A small `step` at a high rate can owe more than that each frame, and then runs slower than
+  its clock.
+
+## Audit scour fix 767 (2026-12-10): machine fonts
+
+- 2026-12-10 (my call, scour fix 767): `installedFamiliesIn` (and so `registerAvailableFonts`) leaves out a family that
+  draws the same pixels as a family listed after it, taking it for that family's alias (Chromium on Windows draws
+  Helvetica as Arial). Which of the two is real cannot be measured, so the later one is kept, and
+  `MACHINE_FONT_CANDIDATES` lists Helvetica before Arial. A machine where both alias a third face keeps the later.
+## Audit scour fix 766 (2026-12-10): loupe
+
+- 2026-12-10 (the fixer's call): `LoupeModel.pick(p)` answers `null` for a `p` outside the box `surface.lens()` gives,
+  as for one whose source stands under the lens, rather than extrapolating the lens mapping to it (loupe D11). Sampling
+  `p` itself was the alternative; `covers` cannot tell the two apart, since a surface whose lens is painted over the
+  picture (labkit's) answers `false` everywhere.
+
+## Audit scour fix 766 (2026-12-10): editing's active paints
+
+- 2026-12-10 (the fixer's call): `createActivePaints` writes its initial fill and stroke into the shared `fill` and
+  `stroke` tool options that `values` holds none of when it is made, so the first shape drawn takes what the swatches
+  show (editing.booleans D2). With no `initial`, that is `DEFAULT_ACTIVE_PAINTS` (a white fill and a black stroke) in
+  place of each shape tool's own default. Leaving `values` alone and giving the shape tools a default to read from
+  the active paints was the alternative; nothing in routing's tool options offers such a hook.

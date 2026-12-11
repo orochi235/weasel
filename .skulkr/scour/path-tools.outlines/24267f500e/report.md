@@ -4,7 +4,7 @@ Repeated blind reviews of the area `path-tools.outlines` (17 files, 1617 lines) 
 `24267f500e`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
 Not stopped yet. The next defect should cost about $0.51. `skulkr scour report path-tools.outlines` rewrites this file from the ledger.
 
 ## Yield by occasion
@@ -15,7 +15,7 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
-|   1 | codex  |        2 |   2 |        2 |   2 |   0 |          – |      – |        – | $0.24 |    $0.12 |     0.3 |
+|   1 | codex  |        2 |   1 |        2 |   2 |   0 |          – |      – |        – | $0.24 |    $0.12 |     0.3 |
 |   2 | claude |        5 |   5 |        7 |   7 |   0 |       17.5 |   10.5 |    75.0% | $1.21 |    $0.21 |     1.9 |
 |   3 | claude |        2 |   2 |        9 |   9 |   0 |       33.0 |   24.0 |    88.9% | $1.03 |    $0.28 |     2.3 |
 |   4 | claude |        3 |   2 |       11 |  10 |   1 |       27.9 |   16.9 |    78.1% | $1.59 |    $0.37 |     3.8 |
@@ -29,8 +29,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         2 |        3 |        3.3 |    0.3 |    25.0% |       – |
-| claude         | Chao2     |         5 |       12 |       32.0 |   20.0 |    64.9% |       – |
 | all sources    | Chao2     |         7 |       15 |        6.0 |   23.0 |    61.5% |       – |
 | codex × claude | Chapman   |         – |       14 |       38.0 |   24.0 |        – |       0 |
 

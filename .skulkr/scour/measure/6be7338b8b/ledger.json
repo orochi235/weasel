@@ -34,6 +34,72 @@
    "minutes": 0.20075,
    "at": "2026-11-26T05:13:46.454Z",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.9728302,
+   "minutes": 1.3875166666666665,
+   "at": "2026-12-01T18:29:54.596Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.7137362,
+   "minutes": 1.8100833333333335,
+   "at": "2026-12-01T18:31:43.899Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 1.3681624000000001,
+   "minutes": 2.9063499999999998,
+   "at": "2026-12-01T18:34:38.590Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.9940764,
+   "minutes": 2.4088000000000003,
+   "at": "2026-12-01T18:37:03.363Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 1.2231750000000001,
+   "minutes": 2.1483333333333334,
+   "at": "2026-12-03T02:35:16.571Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.8753642000000001,
+   "minutes": 2.184833333333333,
+   "at": "2026-12-03T02:37:28.177Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
   }
  ],
  "defects": [
@@ -46,13 +112,29 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    2,
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
      1
+    ],
+    "claude": [
+     2,
+     3,
+     4,
+     5
     ]
-   }
+   },
+   "cause": "end hits ranked by recency only, without preferring the picked measurement",
+   "fix": [
+    "packages/measure/src/measureHit.ts",
+    "packages/measure/src/measureLayer.ts"
+   ],
+   "size": "function"
   },
   {
    "id": "D2",
@@ -70,7 +152,162 @@
      1
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "MeasureReadout stories ignore changed args, so editing story controls doesn't change the rendered readout",
+   "where": "packages/measure/src/MeasureReadout/MeasureReadout.stories.tsx:33 (Held)",
+   "severity": "low",
+   "scenario": "In forge, change `from` or `to` in the controls, or switch stories while the component stays mounted. The scene and measurement are built once in a `useState` initializer from the first args, so the readout keeps showing the original measurement. `selected` does update, because `Deps` reads it on every render.",
+   "size": "function",
+   "cause": "args read only in useState initializer",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    7
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     7
+    ]
+   },
+   "fix": [
+    "packages/measure/src/MeasureReadout/MeasureReadout.stories.tsx"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "Dragging a measurement's end onto its other end commits a zero-length measurement, which creating a measurement refuses",
+   "where": "packages/measure/src/measureActions.ts:166 (measureDragAction onEnd)",
+   "severity": "low",
+   "scenario": "with a grid snap source, drag the picked measurement's start onto the grid point its end sits on. `moveEndOps` commits start === end. `measureCreateAction` drops exactly this case (`end.x === start.x && end.y === start.y` → no node), so the two paths answer \"is a zero-length measurement allowed\" differently; the result is a node that draws two crossing ticks, reads Distance 0, and leaves Move by / Rotate by permanently disabled until it is deleted.",
+   "fix": [
+    "packages/measure/src/measureActions.ts"
+   ],
+   "size": "line",
+   "cause": "zero-length check only on create path",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Shift during a measurement end drag doesn't constrain the angle as it does while drawing a measurement",
+   "where": "packages/measure/src/measureActions.ts:153 (measureDragAction start)",
+   "severity": "low",
+   "scenario": "draw a measurement with Shift held and it locks to 15° steps through the start (`createSpanSnap` with `angleStep`). Drag an end of the picked measurement with Shift and the end goes through a plain `point` session (`deps.snap.begin({ gesture: 'point', … })`), with no span from the other end and no `angleStep`. The action still declares `modifierRoles: SNAP_ROLES`, so Shift is claimed but doesn't lock the angle. The same end placed by two gestures gets two different answers for Shift.",
+   "size": "function",
+   "cause": "end drag uses a point session, not a span session anchored at the fixed end",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A locked picked measurement still draws edit handles that no drag can use",
+   "where": "packages/measure/src/measureLayer.ts:46 (createMeasureLayer draw)",
+   "severity": "low",
+   "scenario": "pick a measurement, then lock it or its layer. `draw` checks only `scene.isHidden(picked)`, so the white end handles stay. `measureHitAt` skips locked measurements (`gates.locked`), so a press on a handle does nothing (or starts a new measurement under the measure tool). The handles promise an edit that can't happen. Draw should use the same `nodeGates` hidden/locked answer the hit test uses.",
+   "size": "line",
+   "cause": "draw and hit test gate on different questions",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "claude": [
+     4,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/measure/src/measureLayer.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "An end or move drag that ends where it started still commits an undo step",
+   "where": "packages/measure/src/measureActions.ts:170 (measureDragAction onEnd)",
+   "severity": "low",
+   "scenario": "drag a picked end away and back, or let it snap back onto its original point, then release. `moveEndOps` / `moveMeasureOps` build setPose/setData with `to` equal to `from`, and `commitOps` records a \"Move Measurement End\" step that changes nothing. `measureCreateAction` guards the zero-length case (`end.x === start.x && end.y === start.y`); the drag has no matching guard.",
+   "size": "line",
+   "cause": "no no-op guard before commit",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "claude": [
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/measure/src/measureActions.ts",
+    "packages/measure/src/measureEdits.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Clear all counts and deletes hidden measurements that every other measure path skips",
+   "where": "packages/measure/src/measureCommands.ts:107 (clearAll, `all`)",
+   "severity": "low",
+   "scenario": "a scene with two visible measurements and one the user hid (node hidden, or a hidden parent) → Clear all deletes the hidden one too, though the readout, hit test, Delete and the current-measurement rule (`currentMeasureId`, `measureHitAt`) all skip hidden ones. Worse, if only the hidden measurement is locked, Clear all is disabled with \"Locked\" while nothing the user can see is locked; and with only hidden measurements left, Clear all stays enabled although the readout shows nothing. `measureIds` is unfiltered here while every other caller filters by `nodeGates(...).hidden`.",
+   "fix": [
+    "packages/measure/src/measureCommands.ts"
+   ],
+   "size": "line",
+   "cause": "hidden filter missing on one path",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "claude": [
+     7
+    ]
+   }
   }
  ],
- "lines": 1250
+ "lines": 1250,
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+   "to": "1ca251a38ce5ea842bc70e466f4e7580f0f52ac6"
+  }
+ ],
+ "reviewAt": "1ca251a38ce5ea842bc70e466f4e7580f0f52ac6"
 }

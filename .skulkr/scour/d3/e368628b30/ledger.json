@@ -93,6 +93,29 @@
    "at": "2026-11-29T01:47:39.611Z",
    "matcher": "claude-opus-5-5",
    "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.147114,
+   "minutes": 0.20573333333333332,
+   "at": "2026-12-05T00:25:59.111Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "de0cefd2b21863013c47074631217af414c4082a",
+   "findings": 1
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.25094,
+   "minutes": 2.2487833333333334,
+   "at": "2026-12-05T19:09:03.096Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
   }
  ],
  "defects": [
@@ -134,11 +157,15 @@
    "sightings": [
     1,
     3,
-    4
+    4,
+    8,
+    9
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     8,
+     9
     ],
     "claude": [
      3,
@@ -151,23 +178,33 @@
     "packages/d3/src/transitionRuns.ts",
     "packages/d3/src/transition.ts"
    ],
-   "size": "line",
+   "size": "function",
    "confidence": "sure"
   },
   {
    "id": "D3",
    "claim": "interrupt(name) on a stale selection matches only by ID and cancels a replacement node's transition under the reused ID",
    "where": "packages/d3/src/selection.ts:64 (interrupt)",
-   "severity": "low",
+   "severity": "medium",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    9
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     9
     ]
-   }
+   },
+   "scenario": "Keep a selection, remove its mark, and join a replacement under the same key. Start a named transition on the replacement, then call the old selection's interrupt(name). Its id-only lookup stops the replacement, although starting a transition from that same old selection would reject the replacement by incarnation.",
+   "cause": "interrupt namespace ignores node incarnation",
+   "fix": [
+    "packages/d3/src/liveTransitions.ts",
+    "packages/d3/src/transitionRuns.ts"
+   ],
+   "size": "function",
+   "confidence": "sure"
   },
   {
    "id": "D4",
@@ -189,7 +226,8 @@
     4,
     5,
     6,
-    7
+    7,
+    9
    ],
    "sources": {
     "claude": [
@@ -199,6 +237,9 @@
      5,
      6,
      7
+    ],
+    "codex": [
+     9
     ]
    }
   },
@@ -274,20 +315,24 @@
    "id": "D8",
    "claim": "A user callback that throws while an item starts (runItem → prepare) leaves the transition hung, never ending",
    "where": "packages/d3/src/transition.ts:204 (runItem → prepare → itemEnds/itemJobs)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "A transition `.pose(fn)`, a tween's `from`/`to` or a delay function throws for one item. With a delay, the throw escapes from the `after` callback. The item is never finished or dropped, so `end()` never resolves and the item stays tracked in LIVE_ITEMS. With no delay, it throws out of `.end()` after `scheduled = true`, after the seeds are written and after some items are already running, so the transition can neither be retried nor end. `join()` takes care to throw having changed nothing (bind.ts:131); the transition path does not.",
    "size": "function",
    "cause": "no drop on throwing user callback",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
     3,
-    6
+    6,
+    9
    ],
    "sources": {
     "claude": [
      3,
      6
+    ],
+    "codex": [
+     9
     ]
    }
   },
@@ -363,18 +408,22 @@
    "id": "D12",
    "claim": "A chained transition whose root refuses (no lerp) stays scheduled, so a second end() returns a promise that never settles",
    "where": "packages/d3/src/transition.ts:208 (makeStage schedule)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "a pose descriptor without `lerp`, a join with `enterFrom` (so a node needs seeding), and `sel.transition().transition().end()`. The child's `schedule` sets `scheduled = true`, arms its removal, and tracks its items before it calls `parent.schedule()`, which throws from `refuseWithoutLerp`. The comment says a refused transition \"can be started again and refused again\", and that holds for a root. But a second `child.end()` returns at `if (scheduled …)` without throwing, and gives back a promise that never resolves. The child's `LIVE_ITEMS` entries and any `registerRemoval` subscriptions stay held. The refusal should run, or the parent should be scheduled, before the child changes any state.",
    "size": "function",
    "cause": "state set before parent.schedule() can throw",
    "confidence": "sure",
    "firstOccasion": 6,
    "sightings": [
-    6
+    6,
+    9
    ],
    "sources": {
     "claude": [
      6
+    ],
+    "codex": [
+     9
     ]
    }
   },
@@ -403,6 +452,190 @@
      7
     ]
    }
+  },
+  {
+   "id": "D14",
+   "claim": "Locking a node before its exit finishes leaves end() pending.",
+   "where": "packages/d3/src/transitionProgress.ts:66 (createTransitionProgress)",
+   "severity": "medium",
+   "scenario": "Start a duration-only .remove() exit, then lock its node's layer before the final frame. The removal waiter throws because the scene refuses the delete. finish() has already marked the item done, but the exception skips later waiters and settle(), leaving end() pending and a chained stage waiting indefinitely.",
+   "fix": [
+    "packages/d3/src/transitionRemoval.ts"
+   ],
+   "size": "function",
+   "cause": "waiter exception skips completion",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Locking a node between the join and transition start leaves the transition partially scheduled.",
+   "where": "packages/d3/src/transition.ts:267 (makeStage)",
+   "severity": "medium",
+   "scenario": "Join a changed pose, lock its layer, then call end(). The seed write fails with the scene's lock error after live entries are registered and prior poses are consumed. Unlocking and retrying leaves end() pending because the stage is already marked scheduled.",
+   "size": "function",
+   "cause": "seed writes outside startup failure handling",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A failed join can permanently cancel a running exit.",
+   "where": "packages/d3/src/bind.ts:85 (d3Bind)",
+   "severity": "medium",
+   "scenario": "Start an exit removal for a key. Lock its layer, try to rejoin the key with a new pose, and unlock. The attempted join throws on setPose, but it has already canceled the exit and released its removal, so the node is left behind even though the rejoin never succeeded.",
+   "size": "function",
+   "cause": "exit cancellation precedes successful join",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "An exit callback can cause the merged selection to adopt a replacement node.",
+   "where": "packages/d3/src/bind.ts:91 (d3Bind)",
+   "severity": "low",
+   "scenario": "Join an updated mark and an exiting mark. In the exit callback, rebuild the updated mark under its old id. The merged selection captures incarnations after the callback, so its first transition writes the old mark's prior pose into the replacement and animates the replacement as though the join had bound it.",
+   "size": "line",
+   "cause": "incarnations captured after user callback",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "During synchronous scene notification, a seed pose write can reach a replacement node.",
+   "where": "packages/d3/src/transition.ts:84 (seedFromPoses)",
+   "severity": "low",
+   "scenario": "Transition two updated nodes. A synchronous scene subscriber reacts to the first seed pose by removing and replacing the second node. The seed write loop uses the id it checked earlier and writes the old second node's pose to the replacement. The subsequent incarnation check drops the item after that write.",
+   "size": "line",
+   "cause": "stale incarnation check across scene writes",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A delay callback that interrupts its own transition can still leave a timer installed.",
+   "where": "packages/d3/src/transitionRuns.ts:81 (createItemRuns)",
+   "severity": "low",
+   "scenario": "A delay callback interrupts its own transition and returns a long delay. Teardown runs before there is a timer to clear, then launch() installs the timer anyway. The expired callback eventually sees cancellation, but until then the timer retains the canceled transition and its data.",
+   "size": "line",
+   "cause": "delay scheduled after reentrant teardown",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Entering without a payload mapper can write data that violates the scene's data type.",
+   "where": "packages/d3/src/bind.ts:150 (joinValues)",
+   "severity": "medium",
+   "scenario": "Bind a scene whose mark payload is { label: string } and give an entering datum a pose without setting .payload(). The join stores {}, so a renderer or later exit handler calling node.data.label.toUpperCase() throws despite the scene and exit selection guaranteeing a string label.",
+   "fix": [
+    "packages/d3/src/types.ts"
+   ],
+   "size": "design",
+   "cause": "unchecked empty payload cast",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Sparse input creates phantom items that prevent the transition from ending.",
+   "where": "packages/d3/src/bind.ts:237 (keysOf)",
+   "severity": "low",
+   "scenario": "Join an array with entries at indexes 0 and 2 and a hole at index 1, as can happen when an indexed feed has gaps. The join enters two marks but returns a selection of length three. An end() transition schedules only the two occupied ids, leaving the hole counted as an outstanding item forever. each() also invokes its callback for the hole with an undefined id.",
+   "fix": [
+    "packages/d3/src/selection.ts",
+    "packages/d3/src/transition.ts"
+   ],
+   "size": "function",
+   "cause": "sparse keys and dense item accounting",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A duration-only transition keeps running after its node is removed.",
+   "where": "packages/d3/src/transition.ts:153 (itemJobs)",
+   "severity": "low",
+   "scenario": "Start a transition with no pose change and no custom tween, then remove its node from the scene. Pose and custom jobs check for node loss on each tick, but a hold has an empty tick. A long hold keeps the missing node's chain registered until the full duration elapses, and an infinite hold keeps it registered indefinitely.",
+   "fix": [
+    "packages/d3/src/transitionTweens.ts"
+   ],
+   "size": "function",
+   "cause": "hold job omits node-loss check",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "lines": 1318,
@@ -422,7 +655,16 @@
    "after": 7,
    "from": "910940900d190dad71177dbf941e983129095e02",
    "to": "6283b0d9bc2fc7dde4b2c18a8006ec9e4c477c41"
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "6283b0d9bc2fc7dde4b2c18a8006ec9e4c477c41",
+   "to": "b15c8c723d802acdd1ed15fe755fe1d17f2499b7",
+   "changed": true
   }
  ],
- "reviewAt": "6283b0d9bc2fc7dde4b2c18a8006ec9e4c477c41"
+ "reviewAt": "b15c8c723d802acdd1ed15fe755fe1d17f2499b7"
 }

@@ -119,3 +119,32 @@ describe('a press on a short gantt bar', () => {
     expect(hit?.initialScratch).toMatchObject({ markId: end.markId, part: 'end' });
   });
 });
+
+describe('a press on a box handle of a turned plot', () => {
+  const data: GanttData = { kind: 'gantt', sections: [{ tasks: [
+    { name: 'long', start: { kind: 'date', date: '2024-01-01' }, end: { kind: 'duration', amount: 60, unit: 'd' } },
+  ] }] };
+  const sceneTurned = (rotation: number) => {
+    const scene = createScene<PlotSceneData, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const [root, ...marks] = plotSpecs(data, { id: 'p', box: { x: 0, y: 0, width: 400, height: 300 }, measure });
+    scene.add({ ...root, pose: { ...root!.pose, rotation } } as PlotSpec);
+    for (const spec of marks) scene.add(spec as PlotSpec);
+    return scene;
+  };
+  const view = { x: 0, y: 0, scale: { x: 1, y: 1 } } as never;
+
+  it('takes it inside the bar as drawn, and not in the corners of the world box around it', () => {
+    const move = (h: { part?: string }) => h.part === 'move';
+    const flat = [...plotHandles(sceneTurned(0) as never)].find(move)!;
+    const scene = sceneTurned(Math.PI / 4);
+    const turned = [...plotHandles(scene as never)].find(move)!;
+    const id = `${turned.markId}#move`;
+    const regionsAt = (x: number, y: number) => createPlotHandleAffordance(scene as never).regionsAt!({} as never, x, y, view).map((r) => r.id);
+    // The bar's middle, carried through the root's turn about its center.
+    const bx = flat.box!.x + flat.box!.width / 2 - 200;
+    const by = flat.box!.y + flat.box!.height / 2 - 150;
+    const c = Math.SQRT1_2;
+    expect(regionsAt(200 + bx * c - by * c, 150 + bx * c + by * c)).toContain(id);
+    expect(regionsAt(turned.box!.x + 1, turned.box!.y + 1)).not.toContain(id);
+  });
+});

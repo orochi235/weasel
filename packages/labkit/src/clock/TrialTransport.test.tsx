@@ -6,6 +6,7 @@ import type { Instrument } from '../instrument/types';
 import { Lab } from '../lab/Lab';
 import { LabContext, type LabContextValue } from '../lab/LabContext';
 import { it as liveTest } from '../testing/liveTest';
+import { requireValue } from '../testing/require';
 import { TrialTransport, type TrialTransportProps } from './TrialTransport';
 import { transportHoldOf } from './transportHold';
 import type { ClockCapability, TrialClock } from './trialClock';
@@ -325,7 +326,7 @@ describe('<TrialTransport>', () => {
 
     it("leaves a key pressed on the trial's canvas to the canvas", async ({ mount }) => {
       await mount({ duration: 1000 }, { keys: true });
-      const stage = document.querySelector('canvas[aria-label="stage"]')!;
+      const stage = requireValue(document.querySelector('canvas[aria-label="stage"]'));
       key(' ', stage);
       key('ArrowRight', stage);
       key('r', stage);

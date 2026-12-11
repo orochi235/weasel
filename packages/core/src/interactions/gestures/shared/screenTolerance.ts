@@ -5,17 +5,15 @@ import type { GestureContext } from '../types';
 import type { ActionDeps } from '@weasel-js/routing';
 import type { KitSettingsStore } from '@weasel-js/react';
 
-/** A screen-pixel tolerance in the units of the gesture's poses, per axis:
- *  through the camera of the view the gesture landed in, then its parallax
- *  plane when it has one. With no view, one pixel is one unit. */
+/** A screen-pixel tolerance in the units of the gesture's poses, per axis, through the view the gesture landed
+ *  in. With no view, one pixel is one unit. The plane is not read: under one, the view is the plane's own
+ *  (`inPlane` hands a gesture the plane's view), so its scale already carries the plane's. */
 export function screenTolerance(
   px: number,
   ctx: Pick<GestureContext<unknown>, 'view' | 'plane'>,
 ): { x: number; y: number } {
   const view: View | null = ctx.view;
-  const t = view ? pxExtent(px, view.scale) : { x: px, y: px };
-  const plane = ctx.plane;
-  return plane ? { x: t.x * Math.abs(plane.scale.x), y: t.y * Math.abs(plane.scale.y) } : t;
+  return view ? pxExtent(px, view.scale) : { x: px, y: px };
 }
 
 /** Reads the camera the gesture's `deps.view` answers for — the routed

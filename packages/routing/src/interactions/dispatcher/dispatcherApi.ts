@@ -130,7 +130,8 @@ export interface ResolveOnlyResult {
 
 /**
  * One candidate from `Dispatcher.resolveAll` — a binding that matched the
- * event, with why it did or didn't get to fire.
+ * event, with why it did or didn't get to fire. A binding an exclusive claim
+ * on the input barred is no candidate, and has no verdict here.
  *
  * Verdicts:
  *  - `would-fire`  — eligible, `enabled()` passed, and nothing above it fired.
@@ -214,13 +215,16 @@ export interface Dispatcher {
   resolveOnly(event: InputEvent, ctx: DispatcherContext): ResolveOnlyResult | null;
 
   /**
-   * Every binding that matches `event`, in dispatch precedence order, each
-   * with a verdict explaining whether it would fire. Nothing is dropped:
-   * candidates that `resolveOnly`'s walk would filter out are kept here,
-   * labeled `ineligible` above the winner and `shadowed` below it unless
-   * `evaluateShadowed` is on. Pure query, and it shares `resolveOnly`'s
-   * known divergence from a real dispatch. An input an open keymap withholds
-   * (a key it swallows, a press kept for the click it binds) lists none.
+   * Every binding that matches `event` and that no exclusive claim on the
+   * input bars, in dispatch precedence order, each with a verdict explaining
+   * whether it would fire. Candidates that `resolveOnly`'s walk would filter
+   * out are kept here, labeled `ineligible` above the winner and `shadowed`
+   * below it unless `evaluateShadowed` is on. A binding an exclusive
+   * affordance claim bars never reaches the walk, so it is left out rather
+   * than given a verdict; `explain` lists those in its record's `dropped`, filter `'claim'`.
+   * Pure query, and it shares `resolveOnly`'s known divergence from a real
+   * dispatch. An input an open keymap withholds (a key it swallows, a press
+   * kept for the click it binds) lists none.
    *
    * `resolveOnly` is the first `would-fire` entry of this list.
    *

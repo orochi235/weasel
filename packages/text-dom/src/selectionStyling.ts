@@ -1,9 +1,9 @@
 /** The styling commands an edit takes from shortcuts and chrome: a patch over the selection, or a toggle of one flag. */
 import { useCallback, useRef } from 'react';
 import {
-  applyStyleToRange, clearScriptOverRange, rangeWeight, setFlagOverRange, styleAtRange, styleHasFlag, unboldOverRange,
-  unboldPatch,
-  type FlagKey, type RangeRuns, type RangeStyle, type RunStylePatch, type TextStyle,
+  applyStyleToRange, clearScriptOverRange, rangeWeight, runsToPlainText, setFlagOverRange, styleAtRange, styleHasFlag,
+  unboldOverRange, unboldPatch,
+  type FlagKey, type RangeRuns, type RangeStyle, type RunStylePatch, type StyledRun, type TextStyle,
 } from '@weasel-js/text';
 import { armedOver, armPatch } from './armedStyle';
 import { domToRuns, type OverlayRunBase } from './domRuns';
@@ -58,11 +58,26 @@ function nodeKeysUnset(patch: RunStylePatch, nodeStyle: TextStyle): (FlagKey | '
   return script ? [...flags, 'script'] : flags;
 }
 
+/**
+ * Whether the edit can lower what its node sets over `range`: that writes the node style, and the flag raised on the
+ * runs outside `range`, so it needs `onChange`, or `setStyle` and `setRuns`, or `setStyle` alone where `range` covers
+ * every character and no run is left to raise it on.
+ */
+function canRewriteNode(
+  opts: Pick<UseTextEditOptions, 'setStyle' | 'setRuns' | 'onChange'>,
+  runs: readonly StyledRun[],
+  range: TextEditSelection,
+): boolean {
+  if (opts.onChange !== undefined) return true;
+  if (opts.setStyle === undefined) return false;
+  return opts.setRuns !== undefined || (range.start <= 0 && range.end >= runsToPlainText(runs).length);
+}
+
 /** What the styling commands read and write of the edit they style. */
 export interface SelectionStylingHost {
   readonly overlayRef: { readonly current: HTMLDivElement | null };
   readonly editingIdRef: { readonly current: string | null };
-  readonly optsRef: { readonly current: Pick<UseTextEditOptions, 'setStyle' | 'onChange'> };
+  readonly optsRef: { readonly current: Pick<UseTextEditOptions, 'setStyle' | 'setRuns' | 'onChange'> };
   readonly historyRef: { readonly current: OverlayHistory | null };
   /** The editing node's style: the one the edit holds, else the node's own. */
   readonly styleOf: (id: string) => TextStyle | undefined;
@@ -70,7 +85,8 @@ export interface SelectionStylingHost {
   readonly restyleNode: (overlay: HTMLDivElement, id: string, style: TextStyle | null) => OverlayRunBase;
   readonly baseRef: { readonly current: OverlayRunBase };
   readonly sendDraft: (overlay: HTMLElement) => void;
-  readonly pendingRef: { readonly current: RunStylePatch };
+  /** The style armed for the next character at the caret `at`: none when it was armed at another caret. */
+  readonly pendingAt: (at: number) => RunStylePatch;
   readonly armPending: (next: RunStylePatch, at: number) => void;
   readonly selectionRef: { readonly current: TextEditSelection | null };
   readonly publishRange: (overlay: HTMLElement, range: TextEditSelection) => void;
@@ -80,7 +96,7 @@ export interface SelectionStylingHost {
 export function useSelectionStyling(host: SelectionStylingHost) {
   const {
     overlayRef, editingIdRef, optsRef, historyRef, styleOf, restyleNode, baseRef, sendDraft,
-    pendingRef, armPending, selectionRef, publishRange,
+    pendingAt, armPending, selectionRef, publishRange,
   } = host;
   // The open overlay scroller's `focus`, which keeps a clipped box's scroll.
   const focusRef = useRef<(() => void) | null>(null);
@@ -99,8 +115,8 @@ export function useSelectionStyling(host: SelectionStylingHost) {
     // it takes the rewrite in `setFlagOverRange`: clear the node flag, raise
     // it outside the range. It reaches existing text even from a collapsed caret.
     const id = editingIdRef.current;
-    const canWriteStyle = optsRef.current.setStyle !== undefined || optsRef.current.onChange !== undefined;
     const runs = domToRuns(overlay);
+    const canWriteStyle = canRewriteNode(optsRef.current, runs, range);
     const unbolding = patch.bold === false && !('fontWeight' in patch);
     const nodeUnsets = id === null ? [] : nodeKeysUnset(patch, styleOf(id) ?? {});
     // With nowhere to write the node style, lowering what the node sets is declined; the rest of the patch still applies.
@@ -122,7 +138,7 @@ export function useSelectionStyling(host: SelectionStylingHost) {
       // would be absorbed by it. Arming the key off makes `beforeinput` open
       // a fresh span instead.
       if (range.start === range.end) {
-        armPending({ ...pendingRef.current, [key]: key !== 'script' ? false : undefined }, range.start);
+        armPending({ ...pendingAt(range.start), [key]: key !== 'script' ? false : undefined }, range.start);
       }
       restoreOverlayFocus(overlay, range, focusRef.current);
       // Whatever else the patch carried still applies on its own terms.
@@ -137,7 +153,7 @@ export function useSelectionStyling(host: SelectionStylingHost) {
     // the next character instead of silently doing nothing.
     if (range.start === range.end) {
       const armed = unbolding ? { ...patch, ...unboldPatch((id !== null ? styleOf(id) : undefined) ?? {}) } : patch;
-      armPending(armPatch(runStyleAt(runs, range.start), pendingRef.current, armed), range.start);
+      armPending(armPatch(runStyleAt(runs, range.start), pendingAt(range.start), armed), range.start);
       restoreOverlayFocus(overlay, range, focusRef.current);
       return;
     }
@@ -152,7 +168,7 @@ export function useSelectionStyling(host: SelectionStylingHost) {
     // when the patch came from chrome the selection is in that control.
     publishRange(overlay, range);
     sendDraft(overlay);
-  }, [publishRange, armPending, editingIdRef, optsRef, styleOf, restyleNode, sendDraft, pendingRef, selectionRef, baseRef, overlayRef]);
+  }, [publishRange, armPending, editingIdRef, optsRef, styleOf, restyleNode, sendDraft, pendingAt, selectionRef, baseRef, overlayRef]);
 
   /** `applyStyle`, as one step of the edit's undo; one that only armed a style still ends the typing step before it. */
   const applyStyleToSelection = useCallback((patch: RunStylePatch) => {
@@ -175,11 +191,11 @@ export function useSelectionStyling(host: SelectionStylingHost) {
     // arming a second time.
     const collapsed = range.start === range.end;
     const current = collapsed
-      ? armedOver(styleAtCaret(runs, range.start), pendingRef.current)
+      ? armedOver(styleAtCaret(runs, range.start), pendingAt(range.start))
       : styleAtRange(runs, range.start, range.end, { style: nodeStyle });
     const over = collapsed ? undefined : { runs, start: range.start, end: range.end };
     applyStyleToSelection(patchForToggle(current, toggle, nodeStyle, over));
-  }, [applyStyleToSelection, editingIdRef, styleOf, pendingRef, selectionRef, overlayRef]);
+  }, [applyStyleToSelection, editingIdRef, styleOf, pendingAt, selectionRef, overlayRef]);
 
   return { applyStyleToSelection, toggleStyle, focusRef };
 }

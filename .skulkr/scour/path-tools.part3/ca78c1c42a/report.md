@@ -4,8 +4,8 @@ Repeated blind reviews of the area `path-tools.part3` (37 files, 3597 lines) at 
 `ca78c1c42a`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.18, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (19.5%). The next defect should cost about $1.29. `skulkr scour report path-tools.part3` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.36. `skulkr scour report path-tools.part3` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -33,9 +33,7 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         1 |        3 |          – |      – |        – |       – |
-| claude         | Chao2     |         9 |       17 |       31.2 |   14.2 |    18.8% |       – |
-| all sources    | Chao2     |        10 |       19 |       31.1 |   12.1 |    19.5% |       – |
+| all sources    | Chao2     |        10 |       19 |       10.0 |   16.0 |    45.7% |       – |
 | codex × claude | Chapman   |         – |       19 |       35.0 |   16.0 |        – |       1 |
 
 ## Defects
@@ -63,3 +61,4 @@ Each source's column counts the occasions that found the defect.
 | D17 | A rejected face load is never caught, so it surfaces as an unhandled promise rejection                                                                           | packages/path-tools/src/shared/outlineSession.ts:65 (convertOne)             |     8 |     0 |      1 | medium   |
 | D18 | Add Pin on text whose font face is still loading does nothing to the text and gives no sign of why                                                               | packages/path-tools/src/warp/warpActions.ts:241 (createAddPinAction run)     |     8 |     0 |      1 | low      |
 | D19 | Shape Builder's drag never processes the release point, so it drops the faces crossed between the last move and the release                                      | packages/path-tools/src/shapeBuilder/shapeBuilderActions.ts:141 (drag onEnd) |     8 |     0 |      1 | low      |
+| D20 | Shape Builder commit accepts fractional face indices and throws in merge mode on the undefined cut lookup                                                        | packages/path-tools/src/shapeBuilder/shapeBuilder.ts:66                      |     – |     0 |      0 | low      |

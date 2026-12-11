@@ -1,15 +1,13 @@
 import { clamp as clampTo, normalizeZoom } from '@weasel-js/geom';
 import { type LoupePoint, type LoupeRect, loupeSourcePoint } from './geometry';
-import { createLoupeAim } from './aim';
+import { createLoupeAim, type LoupeAimMode } from './aim';
+
+export type { LoupeAimMode };
 
 /** How a loupe magnifies. `'vector'` re-renders the source through a zoomed-in
  *  view, so content stays sharp at any factor; `'pixel'` blows up the actual
  *  pixels the surface presented. */
 export type LoupeMode = 'vector' | 'pixel';
-
-/** What a loupe's aim follows. `'follow'` takes every aim it is given, the pointer's; `'pinned'` holds a point of the
- *  content still, ignoring aims, until it is pinned elsewhere or set to follow again. */
-export type LoupeAimMode = 'follow' | 'pinned';
 
 /**
  * What a loupe needs from the surface it magnifies. A painter implements it,
@@ -93,10 +91,10 @@ export interface LoupeModel {
   readonly color: string | null;
   setMode(mode: LoupeMode): void;
   setFactor(factor: number): void;
-  /** Aim at a surface point. Ignored while pinned, while the lens covers it or is hidden, and once the model is
+  /** Aim at a surface point. Ignored unless following, while the lens covers it or is hidden, and once the model is
    *  disposed. */
   aimAt(p: LoupePoint): void;
-  /** Pin the aim at the content under the aim now, or let it follow aims again from where it stands. */
+  /** Switch what the aim follows, the aim standing where it stands now (see {@link LoupeAimMode}). */
   setAimMode(mode: LoupeAimMode): void;
   /** Pin the aim at the content under surface point `p`. Ignored where `aimAt` would ignore it, the pin aside. */
   pinAt(p: LoupePoint): void;
@@ -110,6 +108,7 @@ export interface LoupeModel {
   holdPin(c: LoupePoint): void;
   /** Sample what the lens shows at `p`, a point inside it, and report that to
    *  `onPick`. Omit `p` to pick at the aim point. `null` while the lens is hidden,
+   *  for a `p` outside the lens's box,
    *  and where the point sampled stands under the lens. Leaves the aim alone. */
   pick(p?: LoupePoint): string | null;
   /** The surface point whose color the surface presents at `p`: `p` itself where the lens does not cover it, the
@@ -139,6 +138,12 @@ function sampleNow(surface: LoupeSurface, p: LoupePoint): string | null {
 
 /** Is `p` out of sight: the lens hidden, or standing over it? */
 const blind = (surface: LoupeSurface, p: LoupePoint) => surface.hidden() || surface.covers(p);
+
+/** Whether `p` lies in the lens's box, where the lens shows something. */
+function inLens(surface: LoupeSurface, p: LoupePoint): boolean {
+  const r = surface.lens();
+  return !!r && p.x >= r.x && p.x <= r.x + r.width && p.y >= r.y && p.y <= r.y + r.height;
+}
 
 /** The surface point the lens shows at `p`, a point inside it, or `null` where that is under the lens itself. */
 function throughLens(surface: LoupeSurface, p: LoupePoint, aim: LoupePoint, factor: number): LoupePoint | null {
@@ -208,6 +213,8 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
 
   const framed = !!surface.subscribeFrame;
   const life = createLoupeLife(surface, settle, opts.onDispose);
+  // A model made pinned is aimed at its pin from the start, with no aimAt or pinAt to sample it.
+  if (aim.mode === 'pinned' && !life.ended()) aimUnsampled = framed || !sampleColor();
 
   /** The aim moved: sample it, now or on the frame that shows it. */
   const aimed = () => {
@@ -246,7 +253,7 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
     },
 
     aimAt(p) {
-      if (ended() || blind(surface, p) || aim.mode === 'pinned') return;
+      if (ended() || blind(surface, p) || aim.mode !== 'follow') return;
       aim.follow(p);
       aimed();
     },
@@ -271,7 +278,7 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
     pick(p) {
       if (ended() || surface.hidden()) return null;
       let at: LoupePoint | null = aim.now();
-      if (p) at = throughLens(surface, p, at, factor);
+      if (p) at = inLens(surface, p) ? throughLens(surface, p, at, factor) : null;
       else if (surface.covers(at)) at = null;
       if (!at) return null;
       const hex = sampleNow(surface, at);

@@ -26,6 +26,12 @@ export const dateFormatOf = (data: GanttData): string => data.dateFormat?.trim()
 
 const dayOf = (t: number) => Math.floor(t / DAY);
 
+/** Whether an `excludes` entry names days of the week (`weekends`, a weekday's name) rather than a date. */
+export function excludesWeekdays(raw: string): boolean {
+  const word = raw.trim().toLowerCase();
+  return word === 'weekends' || WEEKDAYS.includes(word);
+}
+
 /** The days `excludes` names. With every weekday excluded, none is. */
 export function excludedDays(data: GanttData): GanttExcludes {
   const format = dateFormatOf(data);

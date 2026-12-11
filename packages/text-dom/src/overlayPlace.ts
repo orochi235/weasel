@@ -6,7 +6,7 @@
 import { numericWeight, scriptMetricsFor, verticalAlignOffset, type ResolvedTextStyle } from '@weasel-js/text';
 import type { ScreenLength } from '@weasel-js/paint';
 import { ZOOM_PROPERTY } from './domRuns';
-import { NODE_SIZE_PROPERTY } from './runSizeCss';
+import { NODE_RISE_PROPERTY, NODE_SIZE_PROPERTY } from './runSizeCss';
 import { baselineDrop } from './overlayBaseline';
 import { overlayAlignEdge } from './overlayDirection';
 import { applyOverlayTransform, overlayTop, overlayTransform } from './overlayFrame';
@@ -100,6 +100,7 @@ function typeset(el: HTMLDivElement, style: ResolvedTextStyle, pose: TextEditScr
   const lineHeight = pose.lineHeight ?? style.lineHeight;
   el.style.fontSize = `${pose.fontSize * (script?.size ?? 1)}px`;
   el.style.setProperty(NODE_SIZE_PROPERTY, `${pose.fontSize}px`);
+  el.style.setProperty(NODE_RISE_PROPERTY, `${(script?.shift ?? 0) * pose.fontSize}px`);
   el.style.lineHeight = script ? `${pose.fontSize * lineHeight}px` : String(lineHeight);
   // `letter-spacing` is not part of the CSS `font` shorthand. Under a
   // transform the world value is the value. Without one, `pose.fontSize` is

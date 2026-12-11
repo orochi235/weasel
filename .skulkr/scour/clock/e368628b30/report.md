@@ -4,8 +4,8 @@ Repeated blind reviews of the area `clock` (13 files, 1078 lines) at the frozen 
 `e368628b30`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.18, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (14.8%). The next defect should cost about $1.87. `skulkr scour report clock` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.27. `skulkr scour report clock` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -27,6 +27,8 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  10 | claude |        3 |   1 |       16 |   8 |   4 |       23.2 |    7.2 |    20.0% | $1.28 |    $0.53 |     3.3 |
 |  11 | claude |        5 |   1 |       17 |   8 |   3 |       26.7 |    9.7 |    18.2% | $0.94 |    $0.55 |     3.5 |
 |  12 | claude |        3 |   0 |       17 |   7 |   3 |       24.5 |    7.5 |    14.8% | $1.05 |    $0.62 |     3.7 |
+|  13 | codex  |        1 |   1 |       18 |   8 |   3 |       27.8 |    9.8 |    16.7% | $0.23 |    $0.60 |     0.2 |
+|  14 | codex  |        1 |   0 |       18 |   7 |   4 |       23.7 |    5.7 |    14.0% | $0.14 |    $0.60 |     0.2 |
 
 ## Estimates
 
@@ -35,10 +37,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         1 |        3 |          – |      – |        – |       – |
-| claude         | Chao2     |        11 |       14 |       16.4 |    2.4 |     8.5% |       – |
-| all sources    | Chao2     |        12 |       17 |       24.5 |    7.5 |    14.8% |       – |
-| codex × claude | Chapman   |         – |       17 |       59.0 |   42.0 |        – |       0 |
+| codex          | Chao2     |         2 |        1 |        1.0 |    0.0 |     0.0% |       – |
+| all sources    | Chao2     |        14 |       18 |       14.0 |   56.0 |    75.7% |       – |
+| codex × claude | Chapman   |         – |       18 |       74.0 |   56.0 |        – |       0 |
 
 ## Defects
 
@@ -63,3 +64,4 @@ Each source's column counts the occasions that found the defect.
 | D15 | reset opens a numeric start that lies past the declared run's end at that time once the run has been made endless                                               | packages/clock/src/clock.ts:330 (createClock's opening)                                                                                    |     7 |     0 |      1 | low      |
 | D16 | A clock that is not seekable still moves its playhead backward or forward when it is declared or overridden, or when its duration or loop is written            | packages/clock/src/clock.ts:142 (applyRun), packages/clock/src/clock.ts:92 (setDuration)                                                   |    10 |     0 |      2 | medium   |
 | D17 | holdPosition treats a record with no duration as if it were recorded under the clock's current duration, so it misplaces the time once the duration has changed | packages/clock/src/hold.ts:74 (elapsedOn)                                                                                                  |    11 |     0 |      1 | low      |
+| D18 | A sleeping clock loop never wakes when its offscreen target is cleared to null, so the playing clock stays frozen                                               | packages/clock/src/useClockLoop.ts:123 (sleeping loop's target check)                                                                      |    13 |     2 |      0 | medium   |

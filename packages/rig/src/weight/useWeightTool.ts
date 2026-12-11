@@ -25,7 +25,8 @@ export interface UseWeightToolOptions {
   /** Screen px around a joint within which a click picks it. Default 10. */
   reachPx?: number;
   /** Notified when what `rig` answers changes other than through the scene, so the tool's
-   *  overlay repaints. Not needed when `rig` reads only the scene. */
+   *  overlay repaints. Not needed when `rig` reads only the scene.
+   *  Keep it stable across renders: a new function is taken for a new source, and repaints the overlays. */
   subscribe?: (listener: () => void) => () => void;
   /** The descriptor the rig's pose is read through, to place its skeleton. Give the one handed to
    *  `useRigNode`. Default `AUTO_POSE_DESCRIPTOR`. */
@@ -57,14 +58,14 @@ export function useWeightTool(options: UseWeightToolOptions): Tool {
     scene: () => opts.current.scene,
     placed: () => placedRig(opts.current.scene, opts.current.rig(), opts.current.descriptor),
     reachPx: () => opts.current.reachPx,
-    painted: state.painted,
-    paint: state.paint,
+    painted: () => state.painted(),
+    paint: (next) => state.paint(next),
   }), [opts, state]);
 
   const actions = useMemo(() => createWeightActions(env), [env]);
   const kitSettings = useKitSettings();
   const overlay = useMemo(() => {
-    const listen = listenAll(state.listen, subscribe);
+    const listen = listenAll((fn) => state.listen(fn), subscribe, (fn) => kitSettings.subscribe(fn));
     const active = () => {
       const at = env.placed();
       return activeJointIn(state, at?.id, at?.skeleton);

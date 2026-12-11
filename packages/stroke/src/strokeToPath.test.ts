@@ -41,6 +41,17 @@ describe('strokeToPath', () => {
     expect(boundsOfPath(level).height).toBeCloseTo(2);
   });
 
+  it('flattens curves in a scaled frame to the tolerance in the path\'s units', () => {
+    const k = 0.5523 * 100;
+    const circle = new PathBuilder().moveTo(100, 0).curveTo(100, k, k, 100, 0, 100).curveTo(-k, 100, -100, k, -100, 0)
+      .curveTo(-100, -k, -k, -100, 0, -100).curveTo(k, -100, 100, -k, 100, 0).close().build();
+    const framed = strokeToPath(
+      circle, { paint: PAINT, width: 0.2 }, { frame: [10, 0, 0, 10, 0, 0], flattenTolerance: 0.25 },
+    );
+    const plain = strokeToPath(circle, { paint: PAINT, width: 2 }, { flattenTolerance: 0.25 });
+    expect(framed.coords.length).toBe(plain.coords.length);
+  });
+
   it('answers an empty path for a frame that flattens everything', () => {
     const out = strokeToPath(line(0, 0, 100, 0), { paint: PAINT, width: 10 }, { frame: [0, 0, 0, 0, 0, 0] });
     expect(out.commands.length).toBe(0);
@@ -191,5 +202,13 @@ describe('strokeToPath', () => {
     const holed = strokeToPath(tri, { paint: PAINT, width: 10, align: 'inner', vertexWidths: widths });
     const filled = strokeToPath(tri, { paint: PAINT, width: 10, align: 'inner', vertexWidths: [4, 10, 6] });
     expect(area(holed)).toBeCloseTo(area(filled), 3);
+  });
+
+  it('keeps a rect\'s aligned stroke of per-vertex or nib widths on its side, flush with the edge', () => {
+    const rect: Path = { kind: 'rect', x: 0, y: 0, width: 100, height: 50 };
+    const widths = strokeToPath(rect, { paint: PAINT, width: 4, align: 'inner', vertexWidths: [2, 20, 2, 20] });
+    expect(boundsOfPath(widths)).toMatchObject({ x: 0, y: 0, width: 100, height: 50 });
+    const nib = strokeToPath(rect, { paint: PAINT, width: 4, align: 'inner', nib: { angle: 0, ratio: 0.2 } });
+    expect(boundsOfPath(nib)).toMatchObject({ x: 0, y: 0, width: 100, height: 50 });
   });
 });

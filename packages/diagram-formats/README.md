@@ -109,7 +109,8 @@ first (`writtenPage`).
 `DIAGRAM_FORMATS` lists them. `detectFormat(text, fileName)` takes, of the
 formats whose `detect` passes, the first claiming the file's extension, else the
 first; an extension alone never picks one. `readDocument(text, fileName)` reads
-with it and rejects on a file nothing reads.
+with it and rejects on a file nothing reads; its fourth argument, `{ measure }`,
+reaches the format's `read`.
 
 | Format | Extensions | Reads | Writes |
 | --- | --- | --- | --- |
@@ -163,7 +164,10 @@ and outline paths, which become rects.
 
 Both hold a graph's topology and text, not its places (DOT holds them when
 every node has a `pos`), so a file reads into one page whose nodes have no
-`at`, and `documentSpecs` lays it out the way the page's `direction` says.
+`at`, and `documentSpecs` lays it out the way the page's `direction` says. A
+`pos` is a node's center: read with `{ measure }`, the one the page is drawn
+with, a node whose label grows it past its `width` stays centered there;
+without, it is centered at its `width` and grows right and down.
 Both readers are hand-written and throw an error naming the line on text they
 cannot read.
 

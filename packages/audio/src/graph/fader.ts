@@ -24,7 +24,12 @@ export function createFader(
   const gain = ctx.createGain();
   initParam(ctx, gain.gain, 0);
   from.connect(gain);
-  gain.connect(to);
+  try {
+    gain.connect(to);
+  } catch (error) {
+    from.disconnect(gain);
+    throw error;
+  }
 
   let cancel: (() => void) | null = null;
   let cancelOpen: (() => void) | null = null;

@@ -381,7 +381,9 @@ describe('createPrefsStore', () => {
     const backing = new Map<string, unknown>();
     const cache = createRecordCache({ storage: createMemoryAdapter(backing), prefix: 'p.' });
     const store = createPrefsStore(schema, cache);
-    store.set('limits', { cap: Infinity, other: 1 });
+    // A field the object does not declare is kept; it is passed as a variable, since the type names declared fields.
+    const limited = { cap: Infinity, other: 1 };
+    store.set('limits', limited);
     store.set('shape', { type: 'capped', cap: Infinity });
     store.set('rows', [{ cap: Infinity }]);
     await cache.flush();

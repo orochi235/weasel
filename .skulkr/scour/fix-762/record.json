@@ -1,0 +1,417 @@
+{
+ "run": 762,
+ "areas": [
+  {
+   "area": "ui.components.part7",
+   "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "size": 2,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b556585725eece60c5501f4ac13fa69930d11832",
+     "defects": [
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/QuantityText/QuantityText.tsx"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ReorderHandle/ReorderHandle.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D2",
+       "verdict": "question",
+       "line": "[D2] (scour): question (Should QuantityText's mute also hide its visible text from screen readers (aria-hidden on the whole box, unit-only form too), or only drop the spoken copy as today? e225c235f4 made it hide everything and was reverted in c4c7a1b4e2; three tests pin the current behavior, including a muted stacked fraction read once as MathML.)",
+       "sha": null
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 39db1d7d29 (guided)",
+       "sha": "39db1d7d29"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour762-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 23,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3888,
+       "total": 3888
+      },
+      "gui": true,
+      "tip": "6078fcec045c203658888c85dc621c0175c4bf30"
+     },
+     "repairs": 0,
+     "costUsd": 1.264088057142857,
+     "minutes": 29.087366666666668,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "ui.components.Slider.hooks",
+   "ledgerCommit": "e30a802c50384569827af522dc0e74a87a50acd9",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b556585725eece60c5501f4ac13fa69930d11832",
+     "defects": [
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/useRegionDrag.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed d87ab3fa1e (guided)",
+       "sha": "d87ab3fa1e"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour762-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 23,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3888,
+       "total": 3888
+      },
+      "gui": true,
+      "tip": "6078fcec045c203658888c85dc621c0175c4bf30"
+     },
+     "repairs": 0,
+     "costUsd": 1.264088057142857,
+     "minutes": 29.088516666666667,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "ui.components.Slider.readouts",
+   "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "size": 3,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b556585725eece60c5501f4ac13fa69930d11832",
+     "defects": [
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/ReadoutsAlong.tsx"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/SliderMarks.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/Slider.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed 8fb0b6882c (guided)",
+       "sha": "8fb0b6882c"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed 46f22e2f9e (guided)",
+       "sha": "46f22e2f9e"
+      },
+      {
+       "id": "D19",
+       "verdict": "not fixed",
+       "line": "[D19] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      }
+     ],
+     "commits": 11,
+     "branch": "scour762-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 23,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3888,
+       "total": 3888
+      },
+      "gui": true,
+      "tip": "6078fcec045c203658888c85dc621c0175c4bf30"
+     },
+     "repairs": 0,
+     "costUsd": 2.528176114285714,
+     "minutes": 29.089816666666668,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "ui.part2_1",
+   "ledgerCommit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b556585725eece60c5501f4ac13fa69930d11832",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/useDebouncedText.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "question",
+       "line": "[D1] (scour): question (useDebouncedText (published via Prefs) detects a refused write by the owner's value staying put on the render its own write bump causes; a test pins that fallback. An owner that applies writes on a later tick looks identical at that render, so supporting it means either dropping the refusal fallback, waiting some time before deciding, or a new option/return type on write (e.g. write returning a Promise, or an async flag). Which: keep the synchronous-answer contract and document it, or add one of those?)",
+       "sha": null
+      }
+     ],
+     "commits": 11,
+     "branch": "scour762-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 23,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3888,
+       "total": 3888
+      },
+      "gui": true,
+      "tip": "6078fcec045c203658888c85dc621c0175c4bf30"
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 29.091216666666668,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "ui-input",
+   "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b556585725eece60c5501f4ac13fa69930d11832",
+     "defects": [
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/ui-input/src/grid.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed 931ff948d8 (guided)",
+       "sha": "931ff948d8"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour762-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 23,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3888,
+       "total": 3888
+      },
+      "gui": true,
+      "tip": "6078fcec045c203658888c85dc621c0175c4bf30"
+     },
+     "repairs": 0,
+     "costUsd": 1.264088057142857,
+     "minutes": 29.092416666666665,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "ui-logic",
+   "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b556585725eece60c5501f4ac13fa69930d11832",
+     "defects": [
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Button/Button.tsx",
+        "packages/ui/src/components/Button/Button.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D11",
+       "verdict": "not fixed",
+       "line": "[D11] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      }
+     ],
+     "commits": 11,
+     "branch": "scour762-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 23,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3888,
+       "total": 3888
+      },
+      "gui": true,
+      "tip": "6078fcec045c203658888c85dc621c0175c4bf30"
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 29.093766666666667,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "ui-canvas.panels",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b556585725eece60c5501f4ac13fa69930d11832",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/PlotDataPanel/rowIds.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed fc437cf31c (guided)",
+       "sha": "fc437cf31c"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour762-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 23,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3888,
+       "total": 3888
+      },
+      "gui": true,
+      "tip": "6078fcec045c203658888c85dc621c0175c4bf30"
+     },
+     "repairs": 0,
+     "costUsd": 1.264088057142857,
+     "minutes": 29.09476666666667,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "cursor",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b556585725eece60c5501f4ac13fa69930d11832",
+     "defects": [
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/brushRing.ts",
+        "packages/cursor/src/resolve.ts",
+        "packages/cursor/src/bake.ts",
+        "packages/core/src/canvas/paintedCursorLayer.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 6db7ed9ffd (guided)",
+       "sha": "6db7ed9ffd"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour762-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 23,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3888,
+       "total": 3888
+      },
+      "gui": true,
+      "tip": "6078fcec045c203658888c85dc621c0175c4bf30"
+     },
+     "repairs": 0,
+     "costUsd": 1.264088057142857,
+     "minutes": 29.095983333333333,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "b556585725eece60c5501f4ac13fa69930d11832",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-11T03:42:47.371Z",
+ "verifyRefused": "2026-12-11T04:08:38.049Z",
+ "relanded": "2026-12-11T04:11:53.767Z"
+}

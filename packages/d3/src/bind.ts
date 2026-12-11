@@ -64,7 +64,7 @@ export function d3Bind<
     },
     payload(fn) {
       mappers.payload = fn;
-      return binding;
+      return binding as unknown as D3Binding<TData, TPose, TPayload, true>;
     },
     enterFrom(fn) {
       mappers.enterFrom = fn;
@@ -78,25 +78,31 @@ export function d3Bind<
       const layer = (options.layer ?? scene.layers[0]?.id) as TLayer;
       if (!layer) throw new Error('d3Bind: scene has no layers; pass `layer` in options');
 
-      const diff = diffJoin(scene, data, options.key, layer);
-      const values = joinValues(data, diff, mappers);
-      // A node already on its way out stops that exit here: re-entering keys
-      // rebind as UPDATE, and still-absent ones exit afresh.
-      for (const id of [...diff.keys, ...diff.exit]) cancelPendingRemoval(scene, id);
+      // A hole in a sparse array is no datum: every index from here on counts the data present.
+      const present = data.filter(() => true);
+      const diff = diffJoin(scene, present, options.key, layer);
+      const values = joinValues(present, diff, mappers);
 
       // Captured BEFORE the batch mutates them so `.transition()` can
       // interpolate from prior → new.
       const priorPoses = priorPosesOf(scene, diff, values);
       applyJoin(scene, diff, layer, values, exitFn === null);
+      // Only once the join has applied, since a refused one reverts: a node already on its way
+      // out stops that exit here, re-entering keys rebinding as UPDATE and still-absent ones
+      // exiting afresh.
+      for (const id of [...diff.keys, ...diff.exit]) cancelPendingRemoval(scene, id);
+      // Before the exit callback, which may replace a bound node under its id.
+      const incarnations = new Map(diff.keys.map((id) => [id, scene.incarnation(id)]));
       if (exitFn) exitFn(exitSelection(scene, diff.exit, options));
 
       return createSelection<TData, TPose>(
         scene,
         diff.keys,
-        [...data],
+        present,
         priorPoses,
         options.animator,
         options.poseDescriptor,
+        incarnations,
       );
     },
   };
@@ -174,7 +180,9 @@ function priorPosesOf<TPose, TPayload>(
     const node = scene.get(id);
     if (node) priorPoses.set(id, node.pose);
   }
-  diff.enter.forEach((i, k) => priorPoses.set(diff.keys[i], values.enter[k].from));
+  diff.enter.forEach((i, k) => {
+    priorPoses.set(diff.keys[i], values.enter[k].from);
+  });
   return priorPoses;
 }
 

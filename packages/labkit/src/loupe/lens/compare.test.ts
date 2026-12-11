@@ -1,5 +1,6 @@
 import type { InvocationCtx, Op } from '@weasel-js/core';
 import { describe, expect, it } from 'vitest';
+import { requireValue } from '../../testing/require';
 import {
   createSeamPreview,
   lensSides,
@@ -92,13 +93,17 @@ describe('the seam', () => {
       round: false,
       clip: { x: LEFT, y: TOP, width: BODY_SIZE, height: BODY_SIZE },
     });
-    expect(boxes.indexOf(seam!)).toBeGreaterThan(boxes.findIndex((b) => b.role === 'lens-body'));
+    expect(boxes.indexOf(requireValue(seam))).toBeGreaterThan(
+      boxes.findIndex((b) => b.role === 'lens-body'),
+    );
   });
 
   it('takes no press at a corner of its strip outside a round lens, near the lens’s edge', () => {
     const { api, lensId } = splitLens();
     api.apply(setLensOps(api.scene, lensId, { seam: 0.1 }));
-    const strip = hitBoxesOf(api.scene, new Set()).find((b) => b.role === 'lens-seam')!.rect;
+    const strip = requireValue(
+      hitBoxesOf(api.scene, new Set()).find((b) => b.role === 'lens-seam'),
+    ).rect;
     // The strip is as tall as the circle at its inner edge; its outer top corner lies outside the circle.
     expect(seamHit(api.scene, undefined, strip.x + 0.5, strip.y + 0.5, ONE)).toBeNull();
     const middle = strip.x + strip.width / 2;
@@ -125,7 +130,9 @@ describe('the seam', () => {
     const { api, lensId } = splitLens();
     api.apply(setLensOps(api.scene, lensId, { seam: 0.33 }));
     const view = zoom(20);
-    const box = hitBoxesOf(api.scene, new Set(), view).find((b) => b.role === 'lens-seam')!.rect;
+    const box = requireValue(
+      hitBoxesOf(api.scene, new Set(), view).find((b) => b.role === 'lens-seam'),
+    ).rect;
     const drawn = (box.x + box.width / 2) / 20;
     const near = (SEAM_GRAB - 0.5) / 20;
     expect(seamHit(api.scene, undefined, drawn - near, 200, view)).toEqual({ lensId });
@@ -159,7 +166,9 @@ describe('the seam', () => {
     const { api, lensId } = splitLens();
     api.apply(setLensOps(api.scene, lensId, { seam: 0.1 }));
     const seamX = LEFT + Math.round(BODY_SIZE * 0.1);
-    const box = hitBoxesOf(api.scene, new Set()).find((b) => b.role === 'lens-seam')!.rect;
+    const box = requireValue(
+      hitBoxesOf(api.scene, new Set()).find((b) => b.role === 'lens-seam'),
+    ).rect;
     expect(box.y).toBeGreaterThan(TOP + 10);
     expect(box.y + box.height).toBeLessThan(TOP + BODY_SIZE - 10);
     expect(seamHit(api.scene, undefined, seamX, TOP + 5, ONE)).toBeNull();
@@ -169,7 +178,9 @@ describe('the seam', () => {
   it('spans a square lens’s full height wherever the seam is', () => {
     const { api, lensId } = splitLens();
     api.apply(setLensOps(api.scene, lensId, { seam: 0.1, shape: 'square' }));
-    const box = hitBoxesOf(api.scene, new Set()).find((b) => b.role === 'lens-seam')!.rect;
+    const box = requireValue(
+      hitBoxesOf(api.scene, new Set()).find((b) => b.role === 'lens-seam'),
+    ).rect;
     expect(box).toMatchObject({ y: TOP, height: BODY_SIZE });
   });
 

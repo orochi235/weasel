@@ -189,6 +189,18 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "4be5d81b83a65064c415547a4b0bf3416d9990a8",
    "findings": 1
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.14214900000000003,
+   "minutes": 0.13701666666666668,
+   "at": "2026-12-05T01:51:13.127Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "8ae91537ceade8d22f17bf42201d4db12559feae",
+   "findings": 1
   }
  ],
  "defects": [
@@ -480,6 +492,52 @@
    "sources": {
     "codex": [
      16
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A registration that fails while interrupting the prior animation stops the new voice but never releases its clock, leaking one clock per failure",
+   "where": "packages/animator/src/engine/table.ts:105 (registration)",
+   "severity": "",
+   "scenario": "Registering an animation whose interruption of the prior animation throws, repeatedly; each failure keeps one voice clock alive until the animator is discarded",
+   "fix": [
+    "packages/animator/src/engine/table.ts"
+   ],
+   "size": "line",
+   "cause": "unregistered animation skips roster removal path that releases its clock",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "An animation paused at its end while playing backward is treated as playing forward and finishes at `to`",
+   "where": "packages/animator/src/engine/tweenAnimation.ts:69 (startTween tick); also offsetTween.ts:106, handoff/run.ts:139",
+   "severity": "medium",
+   "scenario": "a loop run backward (or a timeline under a negative time scale) starts a tween at its end (`startAt = ms`, playing backward). Then the animator is paused (`api.pause()`), or the tween's handle is paused. `frame.tick` passes `scale = 0`, because `clock.paused` and `anim.paused` both zero the scale. The animation's own clock still reads `ms`, so `t >= 1 && scale >= 0` holds and the tween emits `o.to` and finishes. offsetTween's `scale >= 0 && nowMs >= o.ms` and run.ts's `scale >= 0 && at >= motion.ms` do the same. A paused animation should stay where it is. Instead it completes forward, at the wrong end, and fires `onDone`. startTween has no `due`, so it is ticked every frame while paused. offsetTween and runs stay in the schedule's every-frame set under `clock.paused`, because `schedule.rateOf` does not read the animator's pause.",
+   "fix": [
+    "packages/animator/src/engine/tweenAnimation.ts",
+    "packages/animator/src/engine/offsetTween.ts",
+    "packages/animator/src/engine/handoff/run.ts"
+   ],
+   "size": "function",
+   "cause": "a scale of 0 is read as forward; the direction is lost while paused",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "animator.engine",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D3",
+    "sightings": [
+     2
     ]
    }
   }

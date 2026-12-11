@@ -6,7 +6,7 @@ import {
   createEditAnchorsDepForTests as makeEditAnchorsDep, gridSnapSourceForTests as gridSource,
   sceneOfPathsForTests as sceneOfPaths, snapSessionDepForTests as sessionDep, stubDepsForTests as stubDeps,
 } from '@weasel-js/core/test-seams';
-import type { SnapDep, SnapSource } from '@weasel-js/core';
+import type { PathEditExtension, SnapDep, SnapSource } from '@weasel-js/core';
 import { editAnchorsAction } from './editAnchors';
 
 const square = pathFromD('M0 0 H100 V100 H0 Z') as PolygonPath;
@@ -18,6 +18,8 @@ function dragAnchor2To(
   to: { x: number; y: number },
   opts: {
     others?: string[]; snap?: boolean; sources?: SnapSource[]; shift?: boolean; ctrl?: boolean; via?: { x: number; y: number };
+    /** Extensions on the drag, and a wheel turned after `via` for one to claim. */
+    extensions?: PathEditExtension[]; wheel?: boolean;
   } = {},
 ): PolygonPath | null {
   const scene = sceneOfPaths([square, ...(opts.others ?? []).map((d) => pathFromD(d) as PolygonPath)]);
@@ -30,6 +32,7 @@ function dragAnchor2To(
     editingId: editingId!,
     getEditablePath: () => square,
     applyEdit: (_id, path) => { committed = path as PolygonPath; },
+    ...(opts.extensions ? { extensions: opts.extensions } : {}),
   });
   const at = (x: number, y: number): InvocationCtx => ({
     world: { x, y },
@@ -40,6 +43,7 @@ function dragAnchor2To(
   });
   const handle = (editAnchorsAction.invoker as OngoingInvoker).start(at(100, 100), undefined);
   if (opts.via) handle.onMove!(at(opts.via.x, opts.via.y));
+  if (opts.wheel) handle.onWheel!({ ...at(opts.via?.x ?? 100, opts.via?.y ?? 100), wheel: { deltaX: 0, deltaY: -1, deltaZ: 0 } });
   handle.onMove!(at(to.x, to.y));
   handle.onEnd!(at(to.x, to.y), 'commit');
   return committed;
@@ -67,6 +71,19 @@ describe('an anchor drag snapping', () => {
   it('is not snapped while Ctrl is held', () => {
     expect(anchor2(dragAnchor2To({ x: 113, y: 103 }, { sources: [gridSource(30)] })!)).toEqual([120, 90]);
     expect(anchor2(dragAnchor2To({ x: 113, y: 103 }, { sources: [gridSource(30)], ctrl: true })!)).toEqual([113, 103]);
+  });
+
+  it('offers no target at an anchor an extension starts moving mid-drag', () => {
+    let follow = false;
+    const drape: PathEditExtension = {
+      id: 'drape',
+      drag: () => ({
+        weights: () => new Map<number, number>(follow ? [[1, 1]] : []),
+        wheel: () => { follow = true; return true; },
+      }),
+    };
+    expect(anchor2(dragAnchor2To({ x: 101, y: 1 }, { via: { x: 100, y: 103 }, wheel: true, extensions: [drape] })!))
+      .toEqual([101, 1]);
   });
 
   it('holds to the axes through its press while Shift is held, with or without a snap dep', () => {

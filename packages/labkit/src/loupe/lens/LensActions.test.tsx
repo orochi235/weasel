@@ -13,6 +13,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineInstrument } from '../../instrument/defineInstrument';
 import { Lab } from '../../lab/Lab';
+import { requireValue } from '../../testing/require';
 import { LensActions } from './LensActions';
 import { LENS_ACTION_IDS } from './lensActionDefs';
 import { lensApiFixture } from './lensApi.fixture';
@@ -106,15 +107,20 @@ describe('<LensActions>', () => {
       fireEvent.pointerMove(body, { clientX: 70, clientY: 80 });
     });
     expect(api.scene.history.undoDepth()).toBe(lengthBefore + 1);
-    expect(centerOf(api.scene.overrides.read('l0:reticle' as never)!.pose as RectPose)).toEqual({
+    expect(
+      centerOf(requireValue(api.scene.overrides.read('l0:reticle' as never)).pose as RectPose),
+    ).toEqual({
       x: 70,
       y: 80,
     });
     act(() => void registry.trigger(LENS_ACTION_IDS.pinned));
-    expect(centerOf(api.scene.get('l0:reticle' as never)!.pose)).toEqual({ x: 70, y: 80 });
+    expect(centerOf(requireValue(api.scene.get('l0:reticle' as never)).pose)).toEqual({
+      x: 70,
+      y: 80,
+    });
     expect(api.scene.history.undoDepth()).toBe(lengthBefore + 2);
     expect(api.scene.overrides.has('l0:reticle' as never)).toBe(false);
-    expect(settingsOf(api.scene, 'l0')!.aim).toBe('pinned');
+    expect(requireValue(settingsOf(api.scene, 'l0')).aim).toBe('pinned');
   });
 
   it('lets go of only its own hold on the reticle on Pinned', async () => {
@@ -130,7 +136,7 @@ describe('<LensActions>', () => {
     });
     act(() => void registry.trigger(LENS_ACTION_IDS.pinned));
     expect(api.scene.overrides.has('l0:reticle' as never, faded)).toBe(true);
-    expect(api.scene.overrides.read('l0:reticle' as never)!.pose).toBeUndefined();
+    expect(requireValue(api.scene.overrides.read('l0:reticle' as never)).pose).toBeUndefined();
   });
 
   it('drops a Follow reticle’s held pose when its lens closes', async () => {

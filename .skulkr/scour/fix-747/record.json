@@ -1,0 +1,161 @@
+{
+ "run": 747,
+ "areas": [
+  {
+   "area": "d3",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 9,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8138122140a9986d06ec8dc87c5d9ca0aae5a7c3",
+     "defects": [
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/d3/src/selection.ts",
+        "packages/d3/src/transition.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/d3/src/transition.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/d3/src/transition.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/d3/src/bind.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/d3/src/bind.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/d3/src/types.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/d3/src/transitionTweens.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/d3/src/transitionRemoval.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/d3/src/transitionRuns.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed 278fccc474 (guided)",
+       "sha": "278fccc474"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed 0cbe5fbe78 (guided)",
+       "sha": "0cbe5fbe78"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed d457ee253f (guided)",
+       "sha": "d457ee253f"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 18b037538a (guided)",
+       "sha": "18b037538a"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed 18b037538a (guided)",
+       "sha": "18b037538a"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed c3b802da40 (guided)",
+       "sha": "c3b802da40"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed 18e970ec77 (guided)",
+       "sha": "18e970ec77"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed 81df37dd2c (guided)",
+       "sha": "81df37dd2c"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed 0b7345d4ae (guided)",
+       "sha": "0b7345d4ae"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour747-d3-b1",
+     "verify": {
+      "ok": true,
+      "files": 20,
+      "testFiles": {
+       "failed": 0,
+       "passed": 25,
+       "total": 25
+      },
+      "tip": "35395f3be01cf060d6462dac1c33ce33c2b7988a"
+     },
+     "repairs": 0,
+     "costUsd": 3.6938463999999995,
+     "minutes": 10.920216666666667,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "8138122140a9986d06ec8dc87c5d9ca0aae5a7c3",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T23:33:53.121Z"
+}

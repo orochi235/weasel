@@ -20,11 +20,12 @@ export function ganttTimeScale(domain: readonly [number, number], range: readonl
 interface Tick { value: number; along: number; width: number }
 
 /** Where the timeline runs and the scale its axis is drawn with. `from` and `to` bound the timeline; `min` and `max`
- *  bound every label. The axis scale's ticks are the ones that fit, whatever count it is asked for. */
+ *  bound every label. The axis scale's ticks are the ones that fit, whatever count it is asked for; `tickGap` is the
+ *  step of the tick count chosen, before any were dropped to part their labels (0 for fewer than two). */
 export function fitGanttAxis(
   domain: readonly [number, number], axisFormat: string | undefined,
   bounds: { from: number; to: number; min: number; max: number }, theme: PlotTheme, measure: PlotMeasure,
-): { left: number; right: number; axis: TimeScale } {
+): { left: number; right: number; axis: TimeScale; tickGap: number } {
   const unit = ganttTimeScale(domain, [0, 1], axisFormat);
   const tried = COUNTS.map((count) => {
     const write = unit.tickFormat?.(count) ?? unit.format;
@@ -43,7 +44,8 @@ export function fitGanttAxis(
   const { left, right } = fit;
   const values = fit.ticks.map((t) => t.value);
   const axis = ganttTimeScale(domain, [left, right], axisFormat);
-  return { left, right, axis: { ...axis, ticks: () => values, tickFormat: () => write } };
+  const gaps = all.slice(1).map((t, i) => Math.abs(t.value - all[i]!.value));
+  return { left, right, axis: { ...axis, ticks: () => values, tickFormat: () => write }, tickGap: gaps.length > 0 ? Math.min(...gaps) : 0 };
 }
 
 /** The timeline inside `bounds`, inset so the first and last labels, centered on their ticks, stay within `min` and

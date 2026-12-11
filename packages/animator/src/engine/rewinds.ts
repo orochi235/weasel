@@ -36,9 +36,41 @@ export interface Rewinds<V extends Rewindable> {
 
 const firstOf = (v: Rewindable): number[] => v.spring?.from ?? v.from;
 
-export function createRewinds<V extends Rewindable>(): Rewinds<V> {
+/** What {@link createRewinds} asks of the codec about a rewound voice's neighbors. */
+export interface RewindPeers<V> {
+  /** The voices on `v`'s slot, `v` among them. */
+  on(v: V): Iterable<V>;
+  /** What a voice still in blits' mix last showed; undefined where it shows nothing yet. */
+  shows(v: V): readonly number[] | undefined;
+}
+
+const cueOf = (v: Rewindable): number => v.handle?.id ?? Number.POSITIVE_INFINITY;
+const IDENTITY = [0, 0, 0, 1];
+
+export function createRewinds<V extends Rewindable>(peers?: RewindPeers<V>): Rewinds<V> {
   const backward = new Set<V>();
   const back = new Set<V>();
+  /** Rotation block `i` of what `v`'s slot shows from the voices cued after `v`, composed in cue order. */
+  const after = (v: V, i: number): number[] => {
+    const q = IDENTITY.slice();
+    if (!peers) return q;
+    const later = [...peers.on(v)].filter((u) => cueOf(u) > cueOf(v)).sort((a, b) => cueOf(a) - cueOf(b));
+    for (const u of later) {
+      const shown = back.has(u) ? firstOf(u) : u.handle?.state === 'done' ? undefined : peers.shows(u);
+      if (shown) mul(q, 0, shown, i, q, 0);
+    }
+    return q;
+  };
+  /** Puts `v`'s first rotation at block `i` of its slot back in its place among the voices cued after it. */
+  const restoreRotation = (v: V, i: number): void => {
+    const { cols, at } = v.slot;
+    const later = after(v, i);
+    const undo = [-later[0]!, -later[1]!, -later[2]!, later[3]!];
+    // What the slot shows is what came before `v` then `later`: take `later` off, put `v` back, then `later`.
+    mul(cols, at + i, undo, 0, cols, at + i);
+    mul(cols, at + i, firstOf(v), i, cols, at + i);
+    mul(cols, at + i, later, 0, cols, at + i);
+  };
   return {
     rate(v, rate) {
       // One back at its start has left blits' mix; forward, the codec cues it again at its start.
@@ -47,13 +79,13 @@ export function createRewinds<V extends Rewindable>(): Rewinds<V> {
     },
     frame() {
       for (const v of backward) if (v.handle?.state === 'done') back.add(v);
-      for (const v of back) {
+      // Latest cued first, so each rotation goes back among the ones cued after it, restored or not.
+      for (const v of [...back].sort((a, b) => cueOf(b) - cueOf(a))) {
         const { cols, at, lane } = v.slot;
         const first = firstOf(v);
         for (let i = 0; i < first.length; i++) {
-          // A rotation composes as blits' `quat()` folds a voice in: after what the mix holds.
           if (lane.rotations.includes(i)) {
-            mul(cols, at + i, first, i, cols, at + i);
+            restoreRotation(v, i);
             i += 3;
           } else cols[at + i] = cols[at + i]! + first[i]!;
         }

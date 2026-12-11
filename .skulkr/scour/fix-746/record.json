@@ -1,0 +1,173 @@
+{
+ "run": 746,
+ "areas": [
+  {
+   "area": "text-dom.runs",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 9,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e956ee56696ca2b64b9745fbef92a7621df65bef",
+     "defects": [
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/runs/effectiveRangeStyle.ts",
+        "packages/text/src/runs/rangeStyle.ts",
+        "packages/text-dom/src/selectionStyling.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/useTextEdit.ts",
+        "packages/text-dom/src/textEditTypes.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/useTextEdit.ts",
+        "packages/text-dom/src/selectionStyling.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/runs/rangeStyle.ts",
+        "packages/text/src/runs/effectiveRangeStyle.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/runSplice.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/runSplice.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/domRuns.ts",
+        "packages/text-dom/src/overlayPlace.ts",
+        "packages/text-dom/src/overlayBaseline.ts",
+        "packages/text-dom/src/overlaySmallCaps.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/domRuns.ts",
+        "packages/text-dom/src/overlayPlace.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/pbt.fixture.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D9",
+       "verdict": "not fixed",
+       "line": "[D9] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed f4ce4491ff (guided)",
+       "sha": "f4ce4491ff"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 487e1ad5b8 (guided)",
+       "sha": "487e1ad5b8"
+      },
+      {
+       "id": "D12",
+       "verdict": "not fixed",
+       "line": "[D12] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 14d398df9e (guided)",
+       "sha": "14d398df9e"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed dd9c869663 (guided)",
+       "sha": "dd9c869663"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 440026a81b (guided)",
+       "sha": "440026a81b"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 440026a81b (guided)",
+       "sha": "440026a81b"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed 4c28f00d90 (guided)",
+       "sha": "4c28f00d90"
+      }
+     ],
+     "commits": 6,
+     "branch": "scour746-text-dom.runs-b1",
+     "verify": {
+      "ok": true,
+      "files": 16,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1202,
+       "total": 1202
+      },
+      "gui": true,
+      "tip": "4c28f00d901f6e71bff6257c801cdc5158129b08",
+      "round": 2
+     },
+     "repairs": 0,
+     "costUsd": 4.273046800000001,
+     "minutes": 30.41335,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "e956ee56696ca2b64b9745fbef92a7621df65bef",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T23:18:27.427Z",
+ "verifyRefused": "2026-12-10T23:48:30.693Z",
+ "relanded": "2026-12-10T23:48:53.028Z"
+}

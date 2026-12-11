@@ -1,0 +1,270 @@
+{
+ "run": 750,
+ "areas": [
+  {
+   "area": "font.atlas",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fbf0c4b7c2d429cba791d62e5c4f7d0a52f8a762",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/domFace.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed 879cd9e277 (guided)",
+       "sha": "879cd9e277"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour750-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3970,
+       "total": 3970
+      },
+      "gui": true,
+      "tip": "fe1158cf833638fd43e0439a0489ae81d5307817"
+     },
+     "repairs": 0,
+     "costUsd": 0.74276224,
+     "minutes": 16.252816666666668,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "font.glyphs",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fbf0c4b7c2d429cba791d62e5c4f7d0a52f8a762",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/machineFonts.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed 4400749bb7 (guided)",
+       "sha": "4400749bb7"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour750-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3970,
+       "total": 3970
+      },
+      "gui": true,
+      "tip": "fe1158cf833638fd43e0439a0489ae81d5307817"
+     },
+     "repairs": 0,
+     "costUsd": 0.74276224,
+     "minutes": 16.25411666666667,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "font.outline.sfnt",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 4,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fbf0c4b7c2d429cba791d62e5c4f7d0a52f8a762",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/outlineRegistry.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/outlineRegistry.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/sfnt.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/woff.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed 80c94913bb (guided)",
+       "sha": "80c94913bb"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed d0611f4141 (guided)",
+       "sha": "d0611f4141"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed aad3042307 (guided)",
+       "sha": "aad3042307"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 69c479cfdf (guided)",
+       "sha": "69c479cfdf"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour750-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3970,
+       "total": 3970
+      },
+      "gui": true,
+      "tip": "fe1158cf833638fd43e0439a0489ae81d5307817"
+     },
+     "repairs": 0,
+     "costUsd": 2.97104896,
+     "minutes": 16.255316666666666,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "font.outline.tables",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 4,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fbf0c4b7c2d429cba791d62e5c4f7d0a52f8a762",
+     "defects": [
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/gposKerning.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/gposKerning.ts"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/cffCheck.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/closeContours.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 1017c168c2 (guided)",
+       "sha": "1017c168c2"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed 03c775eb03 (guided)",
+       "sha": "03c775eb03"
+      },
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed 0abc62756c (guided)",
+       "sha": "0abc62756c"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 0a1ec83dfe (guided)",
+       "sha": "0a1ec83dfe"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour750-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3970,
+       "total": 3970
+      },
+      "gui": true,
+      "tip": "fe1158cf833638fd43e0439a0489ae81d5307817"
+     },
+     "repairs": 0,
+     "costUsd": 2.97104896,
+     "minutes": 16.256433333333334,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "fbf0c4b7c2d429cba791d62e5c4f7d0a52f8a762",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-11T00:44:30.727Z"
+}

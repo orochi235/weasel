@@ -1,0 +1,95 @@
+{
+ "area": "editor.hooks",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/editor/src/snapshot.ts",
+  "packages/editor/src/useAutosave.ts",
+  "packages/editor/src/useDocClipboard.ts",
+  "packages/editor/src/useEditorRulers.ts",
+  "packages/editor/src/usePageFit.ts",
+  "packages/editor/src/usePageGrid.ts",
+  "packages/editor/src/usePageSettle.ts",
+  "packages/editor/src/usePages.ts",
+  "packages/editor/src/useSessionPersistence.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.141994,
+   "minutes": 0.13871666666666665,
+   "at": "2026-12-05T03:04:33.645Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Switching documents or storage cancels the pending debounced autosave, dropping the previous document's unsaved edits",
+   "where": "packages/editor/src/useAutosave.ts:91",
+   "severity": "medium",
+   "scenario": "A mounted editor switches documents or storage before the debounce elapses; saves read the latest serializer and storage through refs, so the old document's recent edits never save",
+   "fix": [
+    "packages/editor/src/useAutosave.ts"
+   ],
+   "size": "function",
+   "cause": "pending save not flushed or captured on identity change",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A stale font-permission refusal reaches the latest refusal callback and switches off a newer preference",
+   "where": "packages/editor/src/useMachineFontOutlines.ts:29",
+   "severity": "low",
+   "scenario": "Preference changes while an enable request is pending; the earlier request's refusal reaches the replacement callback and turns the newer preference off",
+   "fix": [
+    "packages/editor/src/useMachineFontOutlines.ts"
+   ],
+   "size": "function",
+   "cause": "async result not tied to its originating request",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "editor",
+ "carried": {
+  "area": "editor",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.16454839999999998,
+    "minutes": 0.12596666666666667,
+    "at": "2026-11-25T21:17:39.068Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 843,
+ "firstArea": "editor_2"
+}

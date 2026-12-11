@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import type { Action, ActionDeps, InvocationCtx } from '@weasel-js/routing';
 import { jointPositions, type Skeleton } from '@weasel-js/animator';
+import { polygonFromPoints, type Path } from '@weasel-js/geom';
 import { AUTO_POSE_DESCRIPTOR, createScene, placeSkeleton, toolIdsOf, type PoseDescriptor } from '@weasel-js/core';
 import { RIG_TOOLS } from './toolSets';
 import type { NodeId, RectPose, RenderLayer, Tool } from '@weasel-js/core';
 import { createRigEditState } from './bone/rigEditState';
 import { rigOfSelection, useRigTools, type UseRigToolsOptions } from './useRigTools';
 
-type Data = { skeleton?: Skeleton; label?: string };
+type Data = { skeleton?: Skeleton; label?: string; path?: Path };
 
 const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 const MODS = { alt: false, ctrl: false, meta: false, shift: false };
@@ -53,6 +54,15 @@ describe('rigOfSelection', () => {
   it('falls back to the selected node itself when nothing above it has a skeleton', () => {
     const { scene, loose } = sceneWithRig();
     expect(rigOfSelection(scene, [loose])).toBe(loose);
+  });
+
+  it('makes no rig of a selected path with no skeleton above it', () => {
+    const { scene } = sceneWithRig();
+    const path = scene.add({
+      kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 10, height: 10 },
+      data: { path: polygonFromPoints([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 0, y: 10 }]) },
+    });
+    expect(rigOfSelection(scene, [path])).toBeNull();
   });
 
   it('is null with nothing or several selected', () => {

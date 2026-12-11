@@ -88,6 +88,16 @@ describe('rovingGridTarget', () => {
     expect(rovingGridTarget(0, 'ArrowLeft', all, rows)).toBe(6);
   });
 
+  it('reads the supplied rows for Left, Right, Home, and End, not index order', () => {
+    const mixed = [[2, 0], [1, 3]];
+    const four = [true, true, true, true];
+    expect(rovingGridTarget(2, 'ArrowRight', four, mixed)).toBe(0);
+    expect(rovingGridTarget(0, 'ArrowRight', four, mixed)).toBe(1);
+    expect(rovingGridTarget(3, 'ArrowRight', four, mixed)).toBe(2);
+    expect(rovingGridTarget(0, 'Home', four, mixed)).toBe(2);
+    expect(rovingGridTarget(0, 'End', four, mixed)).toBe(3);
+  });
+
   it('passes over a row whose item in that column is disabled', () => {
     const enabled = all.map((_, i) => i !== 4);
     expect(rovingGridTarget(1, 'ArrowDown', enabled, rows)).toBe(6);

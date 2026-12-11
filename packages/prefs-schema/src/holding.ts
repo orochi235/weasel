@@ -84,7 +84,9 @@ function insideLeaf(leaf: PrefLeaf, rest: string, at: string): PrefLeavesFound {
   }
   if (leaf.kind === 'list' || leaf.kind === 'map') {
     // An entry is described by the item, as the reader reads through it; a path the item does not describe stays unseen.
-    const { item } = leaf as PrefList | PrefMap;
+    // An app-defined renderer's list or map may declare no item; then nothing describes its entries.
+    const { item } = leaf as Partial<PrefList | PrefMap>;
+    if (item === undefined) return UNSEEN;
     const [step, inner] = prefEntrySplit(leaf, rest);
     if (leaf.kind === 'map' || /^\d+$/.test(step)) {
       const found: PrefLeavesFound = inner === undefined ? [{ leaf: item }] : insideLeaf(item, inner, under(at, step));
@@ -140,13 +142,20 @@ export function prefLeavesHoldingIn(item: PrefLeaf, path: string): PrefLeavesFou
  * The schema that answers for the value at `path`: `schema` where a leaf of
  * it describes that value, else `over`, the schema `schema` is drawn over. A
  * leaf holding no value, a label's text, describes none.
- * So a path both hold is `schema`'s. Every reader of a condition's paths
- * that takes a second schema asks here which one to read.
+ * So a path both hold is `schema`'s. One `schema` reaches only as
+ * {@link UNSEEN}, inside an entry or an app-defined kind it says nothing more
+ * about, is `over`'s where a leaf of `over` describes it, and else `schema`'s.
+ * Every reader of a condition's paths that takes a second schema asks here
+ * which one to read.
  */
 export function prefSchemaHolding(
   schema: PrefGroup | PrefSection, path: string, over?: PrefGroup | PrefSection,
 ): PrefGroup | PrefSection {
   if (over === undefined) return schema;
   const found = prefLeavesHolding(schema, path);
-  return found === UNSEEN || (found !== undefined && found.some(({ leaf }) => prefHoldsValue(leaf))) ? schema : over;
+  if (found === UNSEEN) return describes(prefLeavesHolding(over, path)) ? over : schema;
+  return describes(found) ? schema : over;
 }
+
+const describes = (found: PrefLeavesFound): boolean =>
+  Array.isArray(found) && found.some(({ leaf }) => prefHoldsValue(leaf));

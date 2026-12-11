@@ -62,6 +62,18 @@
    "at": "2026-11-30T03:14:55.162Z",
    "matcher": "claude-opus-5-5",
    "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.14809460000000002,
+   "minutes": 0.16258333333333333,
+   "at": "2026-12-04T23:52:57.997Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
+   "findings": 1
   }
  ],
  "defects": [
@@ -308,8 +320,49 @@
      5
     ]
    }
+  },
+  {
+   "id": "D11",
+   "claim": "A throw while constructing ELK after a successful import leaves a rejected promise cached, so later layouts never retry",
+   "where": "packages/diagram-elk/src/elkPlan.ts:108 (default runner cache)",
+   "severity": "p3",
+   "scenario": "ELK import resolves but its constructor throws; every later layout gets the same cached rejection",
+   "fix": [
+    "packages/diagram-elk/src/elkPlan.ts"
+   ],
+   "size": "line",
+   "cause": "cache cleared only on import rejection",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "target": 2600,
- "lines": 608
+ "lines": 608,
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "e3c37ef2c96e2ad4cdaa5ee1257f366e704f8c98",
+   "to": "a254a566143356220823a18baeb4fe84125e793b"
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "a254a566143356220823a18baeb4fe84125e793b",
+   "to": "a254a566143356220823a18baeb4fe84125e793b"
+  }
+ ],
+ "reviewAt": "a254a566143356220823a18baeb4fe84125e793b"
 }

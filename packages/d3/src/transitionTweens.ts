@@ -81,14 +81,15 @@ export function customTweenJob<TData>(
   });
 }
 
-/** The job that only lasts the transition's duration: for an item with nothing to tween. */
-export function holdJob(animator: Animator, timing: TweenTiming, cancelKey: string): TweenJob {
+/** The job that only lasts the transition's duration, for an item with nothing to tween,
+ *  calling `onTick` each frame. */
+export function holdJob(animator: Animator, timing: TweenTiming, cancelKey: string, onTick: () => void): TweenJob {
   return (done, canceled) => animator.tween({
     from: 0,
     to: 1,
     ms: timing.duration,
     cancelKey,
-    onTick: () => {},
+    onTick,
     onDone: done,
     onCancel: canceled,
   });

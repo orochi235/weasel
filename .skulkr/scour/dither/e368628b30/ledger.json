@@ -28,6 +28,73 @@
    "minutes": 0.0947,
    "at": "2026-11-25T21:16:52.326Z",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.9989825999999999,
+   "minutes": 1.7755666666666665,
+   "at": "2026-11-29T07:49:00.145Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.6815398,
+   "minutes": 2.0480333333333336,
+   "at": "2026-11-29T07:51:03.262Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.5696818,
+   "minutes": 1.4880333333333333,
+   "at": "2026-11-29T07:52:32.701Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.6409348,
+   "minutes": 1.98085,
+   "at": "2026-11-29T07:54:31.682Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.7483924,
+   "minutes": 2.32685,
+   "at": "2026-11-29T07:56:51.436Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.133384,
+   "minutes": 0.12845,
+   "at": "2026-12-05T02:58:33.228Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 1
   }
  ],
  "defects": [
@@ -38,13 +105,75 @@
    "severity": "low",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    7
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     7
+    ]
+   },
+   "scenario": "Mask of width 0 and large positive height (or the reverse) passes length validation; upload allocates a 1×height bitmap despite having no dots",
+   "fix": [
+    "packages/dither/src/gpu/createProtectTexture.ts"
+   ],
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "deviceGrid's documented node-draw dpr (ctx.pixelScale / view.scale.x) gives the wrong grid for a flipped-x or unevenly scaled view",
+   "where": "packages/dither/src/gpu/deviceGrid.ts:10 (deviceGrid doc comment)",
+   "severity": "medium",
+   "scenario": "core's `pixelScaleAt` (packages/core/src/canvas/pixelScale.ts:7) is `max(|scale.x|, |scale.y|) * dpr`. Following the doc in a node's draw: (a) a view with `scale.x = -2, scale.y = 2` at DPR 2 gives pixelScale 4, so `dpr = 4 / -2 = -2`. `sx = -2 * -2 = +4` and `sy = 2 * -2 = -4`, which flips both pitch signs: the x flip is lost and y is flipped when it shouldn't be, so every dot index, and with it every protect lookup and Bayer cell, is mirrored. (b) A chart view with `scale = {x: 1, y: 3}` at DPR 2 gives pixelScale 6, so `dpr = 6`, three times the true device ratio, and the pitch and origin come out 3× too large. The doc should point at the real density, `ctx.pixelScale / max(|view.scale.x|, |view.scale.y|)`, or `deviceGrid` should take the paint ctx.",
+   "fix": [
+    "packages/dither/src/gpu/deviceGrid.ts"
+   ],
+   "size": "line",
+   "cause": "doc divides a max-of-abs scale by a signed single axis",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A NaN threshold is accepted without validation and silently produces an all-blank mask on both the CPU and GPU paths",
+   "where": "packages/dither/src/ditherPixels.ts:8 (ditherPixels); packages/dither/src/gpu/dither.ts:72 (dither)",
+   "severity": "low",
+   "scenario": "a caller passes `threshold: Number(input.value)` from an empty or unparsable field, so `NaN`. `ditherPixels` checks the method, the size, the data length and the protect length, but not the threshold. Every `gray < NaN` is false, so the mask comes back all zeros (nothing inked) with no error. Error diffusion with a NaN threshold also sends `old - 255` error everywhere. The GPU `dither` uploads `u_threshold = NaN` and every pixel draws `blank`. Expected: a RangeError like the ones the other options raise, or a documented fallback.",
+   "fix": [
+    "packages/dither/src/shared.ts",
+    "packages/dither/src/ditherPixels.ts",
+    "packages/dither/src/gpu/dither.ts"
+   ],
+   "size": "line",
+   "cause": "threshold option unvalidated",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "claude": [
+     4,
+     6
     ]
    }
   }
- ]
+ ],
+ "lines": 597
 }

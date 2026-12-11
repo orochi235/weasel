@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { requireValue } from '../../testing/require';
 import { copyFrameDocument, framedRootAt, stillLoads } from './frameCopy';
 
 /** An iframe under `parent` drawn at its own size from (0, 0), whose document's hit test answers `inner`. */
@@ -85,7 +86,7 @@ describe('copyFrameDocument', () => {
       '<head><script>1</script><title>t</title></head><body><ul class="list"><li>a</li></ul><script src="b.js"></script><p>end</p></body>',
     );
     const box = document.body.appendChild(document.createElement('div'));
-    const copy = copyFrameDocument(box, doc.documentElement)!;
+    const copy = requireValue(copyFrameDocument(box, doc.documentElement));
     const names = (el: Element) => [...el.querySelectorAll('*')].map((e) => e.localName);
     const source = names(doc.documentElement);
     expect(names(copy).slice(0, source.length)).toEqual(source);

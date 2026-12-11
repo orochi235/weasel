@@ -184,6 +184,30 @@
    "at": "2026-12-01T17:55:49.330Z",
    "matcher": "claude-opus-5-5",
    "findings": 4
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.23817180000000002,
+   "minutes": 0.13748333333333335,
+   "at": "2026-12-04T04:21:54.318Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 1
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.23755400000000002,
+   "minutes": 0.11871666666666666,
+   "at": "2026-12-04T13:55:32.252Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+   "findings": 1
   }
  ],
  "defects": [
@@ -1016,6 +1040,50 @@
    "sources": {
     "claude": [
      15
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Exclusive-to-inclusive window conversion subtracts too large an epsilon, so an event at the last representable time before a nested window's out point is skipped",
+   "where": "packages/animator/src/timeline/booking.ts:29",
+   "severity": "low",
+   "scenario": "nested window with out point 200 ms and an event at 199.99999999999997 ms; the event is not fired or booked though it lies inside the window",
+   "fix": [
+    "packages/animator/src/timeline/booking.ts"
+   ],
+   "size": "line",
+   "cause": "relative epsilon overshoots one ulp",
+   "confidence": "likely",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A throwing target setter during hold release skips the remaining holds, stranding sampled values on later targets after teardown",
+   "where": "packages/animator/src/timeline/trackHolds.ts:205 (hold release loop)",
+   "severity": "medium",
+   "scenario": "During timeline teardown, one target's setter throws while its hold is released; the loop exits, the timeline entry is already retired, and later targets keep sampled values with no frame left to release them",
+   "fix": [
+    "packages/animator/src/timeline/trackHolds.ts"
+   ],
+   "size": "line",
+   "cause": "release loop not guarded against a throwing setter",
+   "confidence": "likely",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
     ]
    }
   }

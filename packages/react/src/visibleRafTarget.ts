@@ -13,6 +13,11 @@ const resolveTarget = (target: VisibleRafTarget | undefined): Element | null => 
   return el?.isConnected ? el : null;
 };
 
+/** The document a loop's visibility and default clock come from: its target's, which may be a popout's, else this
+ *  window's. */
+export const documentFor = (opts: VisibleRafOptions): Document | null =>
+  resolveTarget(opts.target)?.ownerDocument ?? (typeof document === 'undefined' ? null : document);
+
 /** Whether `el` lies wholly outside its window's viewport: the answer its first intersection report will give,
  *  short of an ancestor's clipping, which only that report can tell. */
 const outsideViewport = (el: Element): boolean => {
@@ -31,12 +36,13 @@ const rootsOf = (el: Element): Node[] => {
   }
 };
 
-/** Calls `onGone` once `el` has left its document: an element already out of view gets no intersection report
- *  for that. Each shadow root it sits in is watched too, since the document's observer sees nothing inside one.
- *  Returns the function that stops watching. */
-function watchRemoval(el: Element, onGone: () => void): () => void {
+/** Calls `onGone` once a DOM change leaves `current()` no longer naming `el`: it left its document, or the target
+ *  was pointed at another element. An element already out of view gets no intersection report for either. Each
+ *  shadow root it sits in is watched too, since the document's observer sees nothing inside one. Returns the
+ *  function that stops watching. */
+function watchRemoval(el: Element, current: () => Element | null, onGone: () => void): () => void {
   if (typeof MutationObserver === 'undefined') return () => {};
-  const mo = new MutationObserver(() => { if (!el.isConnected) onGone(); });
+  const mo = new MutationObserver(() => { if (current() !== el) onGone(); });
   for (const root of rootsOf(el)) mo.observe(root, { childList: true, subtree: true });
   return () => mo.disconnect();
 }
@@ -47,7 +53,7 @@ export interface RafTarget {
   readonly intersectingRef: { readonly current: boolean };
   /** Observes the element the target names now, once it exists. */
   syncObserver(): void;
-  /** Watches the observed element for removal only while `suspended` and it is out of view. */
+  /** Watches the observed element for removal or a retarget only while `suspended` and it is out of view. */
   syncRemoval(suspended: boolean): void;
   /** Starts the intersection observer, calling `onReport` after each report; returns its teardown. */
   attach(onReport: () => void): () => void;
@@ -82,8 +88,9 @@ export function useRafTarget(
     const el = suspended && !intersectingRef.current ? observedRef.current : null;
     if (el === (removalRef.current?.el ?? null)) return;
     removalRef.current?.stop();
-    removalRef.current = el ? { el, stop: watchRemoval(el, () => gateRef.current()) } : null;
-  }, [gateRef]);
+    const current = (): Element | null => resolveTarget(optsRef.current.target);
+    removalRef.current = el ? { el, stop: watchRemoval(el, current, () => gateRef.current()) } : null;
+  }, [gateRef, optsRef]);
 
   const attach = useCallback((onReport: () => void) => {
     if (typeof IntersectionObserver !== 'undefined') {

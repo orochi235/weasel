@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { createClock } from '@weasel-js/clock';
 import { useSimulation } from './useSimulation';
+import { MAX_STEPS_PER_FRAME } from './useSteps';
 import type { SimulationNode } from './types';
 
 /** A simulation on a clock synced by hand, ten clock ms to a step. */
@@ -58,6 +59,14 @@ describe('useSimulation on a clock', () => {
     expect(onTick).toHaveBeenCalledTimes(10);
     step(20);
     expect(onTick).toHaveBeenCalledTimes(12);
+  });
+
+  it('runs a bounded number of steps in a frame that owes many, and forgives the rest', () => {
+    const { step, onTick } = setup();
+    step(60_000);
+    expect(onTick).toHaveBeenCalledTimes(MAX_STEPS_PER_FRAME);
+    step(20);
+    expect(onTick).toHaveBeenCalledTimes(MAX_STEPS_PER_FRAME + 2);
   });
 
   it('owes no steps for time spent stopped', () => {

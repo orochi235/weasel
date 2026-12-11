@@ -723,5 +723,16 @@
   ]
  },
  "firstArea": "react_2",
- "lines": 931
+ "lines": 931,
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "changed": false
+  }
+ ]
 }

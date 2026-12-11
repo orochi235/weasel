@@ -39,9 +39,9 @@ export function ReadoutsAlong({ readouts, place }: {
   const ref = useRef<HTMLDivElement | null>(null);
 
   // Rows depend on where the readouts render and how big they are, so they are measured at the first row and written
-  // after layout, every render, and again whenever a readout's size changes without one.
+  // after layout, every render, and again whenever a readout's size or the track's metrics change without one.
   const restack = useLatest(() => {
-    const items = [...(ref.current?.children ?? [])] as HTMLElement[];
+    const items = [...(ref.current?.querySelectorAll<HTMLElement>(':scope > [data-readout]') ?? [])];
     for (const el of items) el.style.setProperty('--drop', '0px');
     // A readout with nothing to measure (empty, or no layout at all) has nothing to avoid; the rest stack without it.
     const placed = items.flatMap((el) => {
@@ -55,11 +55,13 @@ export function ReadoutsAlong({ readouts, place }: {
   useLayoutEffect(() => restack.current());
   // biome-ignore lint/correctness/useExhaustiveDependencies: a readout added or removed is a child to watch or drop
   useEffect(() => {
+    // Among the children, the reach probe resizes with the track's metrics, which move every readout without resizing one.
     return watchResize(ref.current?.children, () => restack.current());
   }, [readouts.length, restack]);
 
   return (
     <div ref={ref} className={s.readoutsAlong}>
+      <span className={s.readoutsReach} aria-hidden="true" />
       {readouts.map((r, i) => (
         <span key={i} data-readout="below" className={`${s.readoutAlong} ${on.onRun}`} style={place(r.g)}>
           {r.content}

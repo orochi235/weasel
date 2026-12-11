@@ -6,6 +6,7 @@ import {
   type InvocationCtx,
 } from '@weasel-js/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { requireValue } from '../../testing/require';
 import {
   createLensActions,
   createLoupeKeymap,
@@ -48,7 +49,7 @@ function press(id: string): (reason?: 'commit' | 'cancel') => void {
 
 /** The center a node is drawn at. */
 function centerOf(id: string) {
-  const p = effectivePose(api.scene, api.scene.get(id as never)!);
+  const p = effectivePose(api.scene, requireValue(api.scene.get(id as never)));
   return { x: p.x + p.width / 2, y: p.y + p.height / 2 };
 }
 
@@ -66,12 +67,12 @@ describe('lens actions', () => {
   it('declines the ninth lens with a reason', () => {
     for (let i = 0; i < 9; i++) trigger(LENS_ACTION_IDS.add);
     expect(lensesOf(api.scene)).toHaveLength(MAX_LENSES);
-    expect(actionOf(LENS_ACTION_IDS.add).enabled!(deps)).toMatch(/8 lenses/);
+    expect(requireValue(actionOf(LENS_ACTION_IDS.add).enabled)(deps)).toMatch(/8 lenses/);
   });
 
   it('cycles DPR 1×, 2×, 1×|2×', () => {
     trigger(LENS_ACTION_IDS.add);
-    const dprs = () => settingsOf(api.scene, api.current()!)!.dprs;
+    const dprs = () => requireValue(settingsOf(api.scene, requireValue(api.current()))).dprs;
     expect(dprs()).toEqual([1]);
     trigger(LENS_ACTION_IDS.dpr);
     expect(dprs()).toEqual([2]);
@@ -83,15 +84,15 @@ describe('lens actions', () => {
 
   it('declines every lens key but add while no lens is up', () => {
     for (const a of actions) {
-      if (a.id === LENS_ACTION_IDS.add) expect(a.enabled!(deps)).toBe(true);
+      if (a.id === LENS_ACTION_IDS.add) expect(requireValue(a.enabled)(deps)).toBe(true);
       else if (a.id === LENS_ACTION_IDS.quick) expect(a.enabled).toBeUndefined();
-      else expect(a.enabled!(deps), a.id).toBe(ActionDisabledReason.NotApplicable);
+      else expect(requireValue(a.enabled)(deps), a.id).toBe(ActionDisabledReason.NotApplicable);
     }
   });
 
   it('steps the factor by ×2 within 1 and 64', () => {
     trigger(LENS_ACTION_IDS.add);
-    const factor = () => settingsOf(api.scene, api.current()!)!.factor;
+    const factor = () => requireValue(settingsOf(api.scene, requireValue(api.current()))).factor;
     for (let i = 0; i < 8; i++) trigger(LENS_ACTION_IDS.zoomIn);
     expect(factor()).toBe(64);
     for (let i = 0; i < 8; i++) trigger(LENS_ACTION_IDS.zoomOut);
@@ -101,7 +102,7 @@ describe('lens actions', () => {
   it('steps a factor between stops to the stop beside it', () => {
     trigger(LENS_ACTION_IDS.add);
     api.apply(setLensOps(api.scene, 'l0', { factor: 3 }));
-    const factor = () => settingsOf(api.scene, 'l0')!.factor;
+    const factor = () => requireValue(settingsOf(api.scene, 'l0')).factor;
     trigger(LENS_ACTION_IDS.zoomIn);
     expect(factor()).toBe(4);
     api.apply(setLensOps(api.scene, 'l0', { factor: 3 }));
@@ -111,17 +112,19 @@ describe('lens actions', () => {
 
   it('offers Pixels only while the source is available, giving its reason', () => {
     trigger(LENS_ACTION_IDS.add);
-    expect(actionOf(LENS_ACTION_IDS.pixels).enabled!(deps)).toBe(PIXELS_MISSING);
+    expect(requireValue(actionOf(LENS_ACTION_IDS.pixels).enabled)(deps)).toBe(PIXELS_MISSING);
     // Live is the source already shown, which the action would not change.
-    expect(actionOf(LENS_ACTION_IDS.live).enabled!(deps)).toBe(ActionDisabledReason.NotApplicable);
+    expect(requireValue(actionOf(LENS_ACTION_IDS.live).enabled)(deps)).toBe(
+      ActionDisabledReason.NotApplicable,
+    );
   });
 
   it('declines turning on a readout the host cannot draw, giving its reason, but always turns one off', () => {
     api.readoutAvailable = (r) => (r === 'grid' ? true : 'not drawn here');
     trigger(LENS_ACTION_IDS.add);
-    const lensId = api.current()!;
-    expect(actionOf(LENS_ACTION_IDS.token).enabled!(deps)).toBe('not drawn here');
-    expect(actionOf(LENS_ACTION_IDS.grid).enabled!(deps)).toBe(true);
+    const lensId = requireValue(api.current());
+    expect(requireValue(actionOf(LENS_ACTION_IDS.token).enabled)(deps)).toBe('not drawn here');
+    expect(requireValue(actionOf(LENS_ACTION_IDS.grid).enabled)(deps)).toBe(true);
     api.apply(setLensOps(api.scene, lensId, { readouts: ['token'] }));
     expect(trigger(LENS_ACTION_IDS.token)).toBe(true);
     expect(settingsOf(api.scene, lensId)?.readouts).toEqual([]);
@@ -131,7 +134,7 @@ describe('lens actions', () => {
     trigger(LENS_ACTION_IDS.add);
     const aims = () =>
       [LENS_ACTION_IDS.pinned, LENS_ACTION_IDS.follow, LENS_ACTION_IDS.glass].map((id) =>
-        actionOf(id).enabled!(deps),
+        requireValue(actionOf(id).enabled)(deps),
       );
     const no = ActionDisabledReason.NotApplicable;
     expect(aims()).toEqual([no, true, true]);
@@ -145,10 +148,10 @@ describe('lens actions', () => {
     trigger(LENS_ACTION_IDS.add);
     for (let i = 0; i < 8; i++) trigger(LENS_ACTION_IDS.zoomIn);
     const steps = api.scene.history.undoDepth();
-    expect(actionOf(LENS_ACTION_IDS.zoomIn).enabled!(deps)).toBe(
+    expect(requireValue(actionOf(LENS_ACTION_IDS.zoomIn).enabled)(deps)).toBe(
       ActionDisabledReason.NotApplicable,
     );
-    expect(actionOf(LENS_ACTION_IDS.clearCompare).enabled!(deps)).toBe(
+    expect(requireValue(actionOf(LENS_ACTION_IDS.clearCompare).enabled)(deps)).toBe(
       ActionDisabledReason.NotApplicable,
     );
     for (const id of [LENS_ACTION_IDS.zoomIn, LENS_ACTION_IDS.clearCompare, LENS_ACTION_IDS.live]) {
@@ -156,7 +159,7 @@ describe('lens actions', () => {
       invoker.run(deps);
     }
     expect(api.scene.history.undoDepth()).toBe(steps);
-    expect(actionOf(LENS_ACTION_IDS.zoomOut).enabled!(deps)).toBe(true);
+    expect(requireValue(actionOf(LENS_ACTION_IDS.zoomOut).enabled)(deps)).toBe(true);
   });
 
   it('closes the current lens whole, and undo brings it back', () => {
@@ -172,7 +175,7 @@ describe('lens actions', () => {
 
   it('toggles a readout, sets the comparison to the opposite and clears it', () => {
     trigger(LENS_ACTION_IDS.add);
-    const s = () => settingsOf(api.scene, api.current()!)!;
+    const s = () => requireValue(settingsOf(api.scene, requireValue(api.current())));
     trigger(LENS_ACTION_IDS.token);
     expect(s().readouts).toEqual(['token']);
     trigger(LENS_ACTION_IDS.token);
@@ -186,8 +189,8 @@ describe('lens actions', () => {
   it('switches the current lens to Glass, its reticle set by the body', () => {
     trigger(LENS_ACTION_IDS.add);
     trigger(LENS_ACTION_IDS.glass);
-    expect(settingsOf(api.scene, 'l0')!.aim).toBe('glass');
-    expect(api.scene.get('l0:reticle' as never)!.dependsOn).toEqual(['l0:body']);
+    expect(requireValue(settingsOf(api.scene, 'l0')).aim).toBe('glass');
+    expect(requireValue(api.scene.get('l0:reticle' as never)).dependsOn).toEqual(['l0:body']);
   });
 
   it('lets go of a Follow reticle on the switch to Glass', () => {
@@ -196,14 +199,14 @@ describe('lens actions', () => {
     trigger(LENS_ACTION_IDS.followMove, { clientX: 500, clientY: 500 });
     expect(api.scene.overrides.read('l0:reticle' as never)).toBeDefined();
     trigger(LENS_ACTION_IDS.glass);
-    expect(settingsOf(api.scene, 'l0')!.aim).toBe('glass');
+    expect(requireValue(settingsOf(api.scene, 'l0')).aim).toBe('glass');
     expect(api.scene.overrides.read('l0:reticle' as never)).toBeUndefined();
   });
 
   it('opens a Glass lens on the quick key, centered where its reticle lands, and keeps it when let go', () => {
     const release = press(LENS_ACTION_IDS.quick);
-    const lensId = api.current()!;
-    expect(settingsOf(api.scene, lensId)!.aim).toBe('glass');
+    const lensId = requireValue(api.current());
+    expect(requireValue(settingsOf(api.scene, lensId)).aim).toBe('glass');
     expect(centerOf(`${lensId}:body`)).toEqual({ x: 100, y: 100 });
     release();
     expect(lensesOf(api.scene)).toHaveLength(1);
@@ -260,7 +263,7 @@ describe('lens actions', () => {
   it('carries the quick lens with the pointer while its key is held, and leaves it where it was let go', () => {
     trigger(LENS_ACTION_IDS.add);
     const release = press(LENS_ACTION_IDS.quick);
-    const lensId = api.current()!;
+    const lensId = requireValue(api.current());
     api.focus('l0');
     expect(trigger(LENS_ACTION_IDS.followMove, { clientX: 400, clientY: 250 })).toBe(true);
     // The body moves, and the reticle Glass derives from it with it: no source circle apart from the lens.
@@ -286,7 +289,7 @@ describe('lens actions', () => {
 
   it('drops the hold a tap takes on the quick lens it closes', () => {
     press(LENS_ACTION_IDS.quick)();
-    const lensId = api.current()!;
+    const lensId = requireValue(api.current());
     const release = press(LENS_ACTION_IDS.quick);
     trigger(LENS_ACTION_IDS.followMove, { clientX: 300, clientY: 300 });
     const unfollow = vi.spyOn(api, 'unfollow');
@@ -297,7 +300,7 @@ describe('lens actions', () => {
 
   it('keeps the open quick lens when a quick press of its key is canceled', () => {
     press(LENS_ACTION_IDS.quick)();
-    const lensId = api.current()!;
+    const lensId = requireValue(api.current());
     press(LENS_ACTION_IDS.quick)('cancel');
     expect(lensesOf(api.scene)).toHaveLength(1);
     expect(settingsOf(api.scene, lensId)).not.toBeNull();
@@ -305,7 +308,7 @@ describe('lens actions', () => {
 
   it('leaves an open quick lens where it was when its carry is canceled', () => {
     press(LENS_ACTION_IDS.quick)();
-    const lensId = api.current()!;
+    const lensId = requireValue(api.current());
     const steps = api.scene.history.undoDepth();
     const release = press(LENS_ACTION_IDS.quick);
     trigger(LENS_ACTION_IDS.followMove, { clientX: 300, clientY: 300 });
@@ -318,28 +321,28 @@ describe('lens actions', () => {
 
   it("commits none of another writer's preview when the quick key is let go", () => {
     press(LENS_ACTION_IDS.quick)();
-    const lensId = api.current()!;
+    const lensId = requireValue(api.current());
     const bodyId = `${lensId}:body` as never;
-    const stored = api.scene.get(bodyId)!.pose;
+    const stored = requireValue(api.scene.get(bodyId)).pose;
     const drag = api.scene.overrides.hold();
     drag.set([[bodyId, { ...stored, x: stored.x + 50 }]]);
     const release = press(LENS_ACTION_IDS.quick);
     vi.advanceTimersByTime(QUICK_TAP_MS);
     release();
     drag.drop();
-    expect(api.scene.get(bodyId)!.pose).toEqual(stored);
+    expect(requireValue(api.scene.get(bodyId)).pose).toEqual(stored);
   });
 
   it("pins a Follow lens without committing another writer's pose on its reticle", () => {
     trigger(LENS_ACTION_IDS.add);
     trigger(LENS_ACTION_IDS.follow);
     const reticleId = 'l0:reticle' as never;
-    const stored = api.scene.get(reticleId)!.pose;
+    const stored = requireValue(api.scene.get(reticleId)).pose;
     const other = api.scene.overrides.hold();
     other.set([[reticleId, { ...stored, x: stored.x + 50 }]]);
     trigger(LENS_ACTION_IDS.pinned);
     other.drop();
-    expect(api.scene.get(reticleId)!.pose).toEqual(stored);
+    expect(requireValue(api.scene.get(reticleId)).pose).toEqual(stored);
   });
 
   it('pins a Follow lens where it follows the pointer', () => {
@@ -353,7 +356,7 @@ describe('lens actions', () => {
 
   it('picks the open quick lens up on a long press instead of closing it', () => {
     press(LENS_ACTION_IDS.quick)();
-    const lensId = api.current()!;
+    const lensId = requireValue(api.current());
     const release = press(LENS_ACTION_IDS.quick);
     trigger(LENS_ACTION_IDS.followMove, { clientX: 300, clientY: 300 });
     vi.advanceTimersByTime(QUICK_TAP_MS);
@@ -380,29 +383,42 @@ describe('lens actions', () => {
 
 describe('createLoupeKeymap', () => {
   it('binds each key under the Alt+L leader with the action id as its binding id', () => {
-    const [keymap, leader] = createLoupeKeymap(actions);
-    expect(keymap!.id).toBe('loupe');
-    expect(keymap!.presentation?.label).toBe('Loupe');
-    const add = keymap!.bindings!.find((b) => b.actionId === LENS_ACTION_IDS.add)!;
+    const [maybeKeymap, maybeLeader] = createLoupeKeymap(actions);
+    const keymap = requireValue(maybeKeymap, 'the keymap');
+    const bindings = requireValue(keymap.bindings, "the keymap's bindings");
+    const leaderActions = requireValue(requireValue(maybeLeader, 'the leader').actions);
+    const bindingFor = (id: string) =>
+      requireValue(
+        bindings.find((b) => b.actionId === id),
+        id,
+      );
+    const leaderAction = (id: string) =>
+      requireValue(
+        leaderActions.find((a) => a.id === id),
+        id,
+      );
+    expect(keymap.id).toBe('loupe');
+    expect(keymap.presentation?.label).toBe('Loupe');
+    const add = bindingFor(LENS_ACTION_IDS.add);
     expect(add.spec).toEqual({ kind: 'key', key: 'l' });
     expect(add.opts?.id).toBe(LENS_ACTION_IDS.add);
-    const close = keymap!.bindings!.find((b) => b.actionId === LENS_ACTION_IDS.close)!;
-    expect(close.spec).toEqual({ kind: 'key', key: 'L', mods: { shift: true } });
-    const open = leader!.actions!.find((a) => a.id === 'keymap.loupe')!;
-    expect(open.defaultBinding).toEqual([
+    expect(bindingFor(LENS_ACTION_IDS.close).spec).toEqual({
+      kind: 'key',
+      key: 'L',
+      mods: { shift: true },
+    });
+    expect(leaderAction('keymap.loupe').defaultBinding).toEqual([
       expect.objectContaining({
         spec: { kind: 'key', key: 'L', mods: { alt: true }, code: 'KeyL' },
       }),
     ]);
-    const glass = keymap!.bindings!.find((b) => b.actionId === LENS_ACTION_IDS.glass)!;
-    expect(glass.spec).toEqual({ kind: 'key', key: 'b' });
+    expect(bindingFor(LENS_ACTION_IDS.glass).spec).toEqual({ kind: 'key', key: 'b' });
     // The follow hover is no key: it binds outside the keymap.
-    expect(keymap!.bindings!.some((b) => b.actionId === LENS_ACTION_IDS.followMove)).toBe(false);
+    expect(bindings.some((b) => b.actionId === LENS_ACTION_IDS.followMove)).toBe(false);
     // The quick key binds outside it too, with no leader before it.
-    const quick = leader!.actions!.find((a) => a.id === LENS_ACTION_IDS.quick)!;
-    expect(quick.defaultBinding).toEqual([
+    expect(leaderAction(LENS_ACTION_IDS.quick).defaultBinding).toEqual([
       expect.objectContaining({ spec: { kind: 'keyHeld', key: 'F2' } }),
     ]);
-    expect(keymap!.bindings!.some((b) => b.actionId === LENS_ACTION_IDS.quick)).toBe(false);
+    expect(bindings.some((b) => b.actionId === LENS_ACTION_IDS.quick)).toBe(false);
   });
 });

@@ -1,5 +1,6 @@
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
 import { describe, expect, it } from 'vitest';
+import { requireValue } from '../testing/require';
 import { f } from './builder';
 import { resolveConfigSchema } from './resolve';
 import { isConfigNodeShown, isRowEnabled, isRowVisible } from './visible';
@@ -36,7 +37,7 @@ describe('visibility over another schema', () => {
     const resolved = resolveConfigSchema(schema);
     const config = { angle: 0 };
     expect(isRowVisible(resolved, 'angle', config, false, over)).toBe(true);
-    const entry = schema.nodes.angle!;
+    const entry = requireValue(schema.nodes.angle);
     expect(isConfigNodeShown(entry, config, resolved.group, over)).toBe(true);
   });
 

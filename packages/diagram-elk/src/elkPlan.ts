@@ -102,16 +102,15 @@ function shortIds(options: Readonly<Record<string, string>>, known: readonly str
 
 let bundled: Promise<ElkRunner> | undefined;
 
-/** elkjs's bundled build, imported the first time a layout needs it. A failed import is not kept, so the next layout
- *  tries again: a chunk that failed to load while offline loads once the network is back. */
+/** elkjs's bundled build, imported the first time a layout needs it. A failed import or construction is not kept, so
+ *  the next layout tries again: a chunk that failed to load while offline loads once the network is back. */
 function defaultElk(): Promise<ElkRunner> {
-  bundled ??= import('elkjs/lib/elk.bundled.js').then(
-    ({ default: ELKConstructor }) => new ELKConstructor(),
-    (error: unknown) => {
+  bundled ??= import('elkjs/lib/elk.bundled.js')
+    .then(({ default: ELKConstructor }): ElkRunner => new ELKConstructor())
+    .catch((error: unknown) => {
       bundled = undefined;
       throw error;
-    },
-  );
+    });
   return bundled;
 }
 

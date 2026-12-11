@@ -6,6 +6,9 @@ import type { TileBox } from '@weasel-js/tiles';
 export interface TileDamage {
   /** The boxes changed since the last call, `'all'` when anything may have, or `[]` for nothing. */
   since(): 'all' | readonly TileBox[];
+  /** How far, in screen pixels, paint sized on screen reaches past `box`, one `since` answered: a tile is
+   *  staled where `box` grown by that many texels at the tile's own level meets it. Absent, it is 0. */
+  reachPx?(box: TileBox): number;
 }
 
 /**

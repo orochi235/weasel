@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { equalGaps, matchSpacing, measureGaps } from './spacing';
+import { equalGaps, matchSpacing, measureGapSpans, measureGaps } from './spacing';
 import type { Bounds } from '@weasel-js/core';
 
 const tol = (n: number) => ({ x: n, y: n });
@@ -124,6 +124,15 @@ describe('matchSpacing', () => {
     expect(m.gapsX.map((g) => [g.min, g.max])).toEqual([[10, 30], [50, 70]]);
   });
 
+  it('a resize matches the gap to its fixed side\'s neighbor past a sibling it overlaps', () => {
+    // b 100..200 overlaps C (80..120, lower half); its left neighbor is A, 50 away. D at 300: 300 - 50 = 250.
+    const b = bx(100, 100, 0, 100);
+    const targets = [bx(0, 50, 0, 30), bx(80, 40, 60, 40), bx(300, 50, 0, 100)];
+    const m = matchSpacing(b, targets, tol(60), { x: 'max', y: null });
+    expect(m.dx).toBe(50);
+    expect(m.gapsX.map((g) => [g.min, g.max])).toEqual([[50, 100], [250, 300]]);
+  });
+
   it('spaces a flat line in the row, the gap marker on its own height', () => {
     // A horizontal line at y = 5, between the row's boxes.
     const m = matchSpacing(bx(58, 10, 5, 0), row, tol(5));
@@ -190,5 +199,19 @@ describe('identical targets stacked in place', () => {
 
   it('give the box one own gap, which spaces nothing equally', () => {
     expect(equalGaps(a, 'x', 30, [b, copy], [])).toEqual([]);
+  });
+});
+
+describe('a box sitting on a target', () => {
+  const targets = [bx(0, 10), bx(30, 10)];
+
+  it('has that target\'s gap, which spaces nothing equally', () => {
+    expect(equalGaps(bx(30, 10), 'x', 20, targets, measureGapSpans(targets, 'x'))).toEqual([]);
+  });
+
+  it('is not snapped onto it', () => {
+    const m = matchSpacing(bx(32, 10), targets, tol(5));
+    expect(m.dx).toBe(0);
+    expect(m.gapsX).toEqual([]);
   });
 });

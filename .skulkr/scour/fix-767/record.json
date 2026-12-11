@@ -1,0 +1,377 @@
+{
+ "run": 767,
+ "areas": [
+  {
+   "area": "registry",
+   "ledgerCommit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+   "size": 5,
+   "batches": [
+    {
+     "n": 1,
+     "on": "03208554bee381c18a4640aa20db387bdee88568",
+     "defects": [
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/extensionRegistry.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/extensionRegistry.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/extensionRegistry.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/extensionRegistry.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/getOwn.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 864aa4cf40 (guided)",
+       "sha": "864aa4cf40"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 864aa4cf40 (guided)",
+       "sha": "864aa4cf40"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 558723099f (guided)",
+       "sha": "558723099f"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 558723099f (guided)",
+       "sha": "558723099f"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed 76886ea6df (guided)",
+       "sha": "76886ea6df"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour767-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 27,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5912,
+       "total": 5912
+      },
+      "gui": true,
+      "tip": "9dcc9dde478f1a6da289c3385ecfca962199195c"
+     },
+     "repairs": 0,
+     "costUsd": 2.9038281818181817,
+     "minutes": 21.5331,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "simulation",
+   "ledgerCommit": "ae5848da645aa15409fd84a308a31561f3076584",
+   "size": 4,
+   "batches": [
+    {
+     "n": 1,
+     "on": "03208554bee381c18a4640aa20db387bdee88568",
+     "defects": [
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/simulation/src/clockSteps.ts"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/simulation/src/useSteps.ts",
+        "packages/simulation/src/clockSteps.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/simulation/src/createSimulation.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/simulation/src/createSimulation.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed bd6a6c5bcf (guided)",
+       "sha": "bd6a6c5bcf"
+      },
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed 797882c8d7 (guided)",
+       "sha": "797882c8d7"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed c6fdb8b864 (guided)",
+       "sha": "c6fdb8b864"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed ad754d1651 (guided)",
+       "sha": "ad754d1651"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour767-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 27,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5912,
+       "total": 5912
+      },
+      "gui": true,
+      "tip": "9dcc9dde478f1a6da289c3385ecfca962199195c"
+     },
+     "repairs": 0,
+     "costUsd": 2.3230625454545457,
+     "minutes": 21.534483333333334,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "react.testing",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "03208554bee381c18a4640aa20db387bdee88568",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/scheduledFrame.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed 3a64b0882d (guided)",
+       "sha": "3a64b0882d"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour767-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 27,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5912,
+       "total": 5912
+      },
+      "gui": true,
+      "tip": "9dcc9dde478f1a6da289c3385ecfca962199195c"
+     },
+     "repairs": 0,
+     "costUsd": 0.5807656363636364,
+     "minutes": 21.5359,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "apps.draw.src.dev.toolkit",
+   "ledgerCommit": "ae5848da645aa15409fd84a308a31561f3076584",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "03208554bee381c18a4640aa20db387bdee88568",
+     "defects": [
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/dev/toolkit/ResolutionWidget.tsx",
+        "apps/draw/src/dev/toolkit/useToolReflection.ts",
+        "apps/draw/src/dev/ToolkitBuilder.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D15",
+       "verdict": "question",
+       "line": "[D15] (scour): question (The ruling says the widget resolves through the canvas's own resolver, but no public surface exposes it: the entry map (registry, then contributions, then ambient) and the ctx live inside core's useSceneGestureDispatcher. Following it adds published API in two packages, which the fixer brief makes a question. Proposed shape: core's SceneCanvas handle gains resolveAll(input, { evaluateShadowed }) returning ResolvedCandidate[] from the live dispatcher ctx (its entriesById, dep registry, active tool, hotkey stack, overrides); devtools' ResolutionView takes an optional resolve(input) prop it calls in place of building its own map from tools; draw's ToolkitBuilder passes the canvas handle's. Is that the surface wanted (name and where it hangs), or should the canvas instead publish its entriesById?)",
+       "sha": null
+      }
+     ],
+     "commits": 12,
+     "branch": "scour767-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 27,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5912,
+       "total": 5912
+      },
+      "gui": true,
+      "tip": "9dcc9dde478f1a6da289c3385ecfca962199195c"
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 21.53785,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "apps.draw.src.document",
+   "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "03208554bee381c18a4640aa20db387bdee88568",
+     "defects": [
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/fonts.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed caef83f6ee (guided)",
+       "sha": "caef83f6ee"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour767-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 27,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5912,
+       "total": 5912
+      },
+      "gui": true,
+      "tip": "9dcc9dde478f1a6da289c3385ecfca962199195c"
+     },
+     "repairs": 0,
+     "costUsd": 0.5807656363636364,
+     "minutes": 21.539483333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "animator.engine.codec",
+   "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "03208554bee381c18a4640aa20db387bdee88568",
+     "defects": [
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/engine/codecVoice.ts",
+        "packages/animator/src/engine/codec.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D5",
+       "verdict": "question",
+       "line": "[D5] (scour): question (The velocity a spring inherits under a key comes from blits' mix.velocity (velocityUnder, via lanes.velocity), which sums each voice's read in its own voice time, unscaled by the voice's handle.rate. So paused, sped-up, and backward voices lend the wrong velocity for tweens and springs too, not only paths, and weasel cannot rescale after blits sums them. Fix it in blits (velocityUnder scales each voice's lent velocity by its rate, a blits release), per 'a gap found here gets fixed at the source', and carry codecVoice's ownOf for paths along? Or is a weasel-only patch on the path's fn-patch velocity wanted meanwhile?)",
+       "sha": null
+      }
+     ],
+     "commits": 12,
+     "branch": "scour767-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 27,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5912,
+       "total": 5912
+      },
+      "gui": true,
+      "tip": "9dcc9dde478f1a6da289c3385ecfca962199195c"
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 21.541183333333333,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "03208554bee381c18a4640aa20db387bdee88568",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-11T04:15:44.716Z"
+}

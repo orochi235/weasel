@@ -1,0 +1,336 @@
+{
+ "run": 752,
+ "areas": [
+  {
+   "area": "audio.engine",
+   "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "df9a4d704ff9c7b9ec8f894d1269819eb70fb790",
+     "defects": [
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/createAudioEngine.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 5c0ae79473 (guided)",
+       "sha": "5c0ae79473"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour752-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 125,
+       "total": 125
+      },
+      "gui": true,
+      "tip": "3470881c0c47d7f35d7d43e7b09b2b6ee87bd087"
+     },
+     "repairs": 0,
+     "costUsd": 0.6569603999999999,
+     "minutes": 15.5604,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "audio.graph",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "df9a4d704ff9c7b9ec8f894d1269819eb70fb790",
+     "defects": [
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/graph/edits.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed a4cf05ae8f (guided)",
+       "sha": "a4cf05ae8f"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour752-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 125,
+       "total": 125
+      },
+      "gui": true,
+      "tip": "3470881c0c47d7f35d7d43e7b09b2b6ee87bd087"
+     },
+     "repairs": 0,
+     "costUsd": 0.6569603999999999,
+     "minutes": 15.561316666666666,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "audio.inserts",
+   "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "df9a4d704ff9c7b9ec8f894d1269819eb70fb790",
+     "defects": [
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/insertPump.ts",
+        "packages/audio/src/insertRoute.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 94e0d6d2af (guided)",
+       "sha": "94e0d6d2af"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour752-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 125,
+       "total": 125
+      },
+      "gui": true,
+      "tip": "3470881c0c47d7f35d7d43e7b09b2b6ee87bd087"
+     },
+     "repairs": 0,
+     "costUsd": 0.6569603999999999,
+     "minutes": 15.562333333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "audio.score",
+   "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "size": 3,
+   "batches": [
+    {
+     "n": 1,
+     "on": "df9a4d704ff9c7b9ec8f894d1269819eb70fb790",
+     "defects": [
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/soundCache.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": true,
+       "files": [
+        "packages/audio/src/spatialize.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/streamStarter.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D17",
+       "verdict": "not fixed",
+       "line": "[D17] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 5db925c8fd (guided)",
+       "sha": "5db925c8fd"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed d74dbaa863 (guided)",
+       "sha": "d74dbaa863"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour752-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 125,
+       "total": 125
+      },
+      "gui": true,
+      "tip": "3470881c0c47d7f35d7d43e7b09b2b6ee87bd087"
+     },
+     "repairs": 0,
+     "costUsd": 1.3139207999999998,
+     "minutes": 15.563333333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "audio.testing",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 3,
+   "batches": [
+    {
+     "n": 1,
+     "on": "df9a4d704ff9c7b9ec8f894d1269819eb70fb790",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/testing/fakeAudioContext.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/testing/renderEngine.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/testing/spectrum.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed 4adb207db1 (guided)",
+       "sha": "4adb207db1"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 1656c2e5cf (guided)",
+       "sha": "1656c2e5cf"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed 08aee6d1da (guided)",
+       "sha": "08aee6d1da"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour752-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 125,
+       "total": 125
+      },
+      "gui": true,
+      "tip": "3470881c0c47d7f35d7d43e7b09b2b6ee87bd087"
+     },
+     "repairs": 0,
+     "costUsd": 1.9708811999999996,
+     "minutes": 15.5644,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "audio.voices",
+   "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "df9a4d704ff9c7b9ec8f894d1269819eb70fb790",
+     "defects": [
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/voices.ts",
+        "packages/audio/src/voiceChains.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D9",
+       "verdict": "not fixed",
+       "line": "[D9] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      }
+     ],
+     "commits": 12,
+     "branch": "scour752-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 125,
+       "total": 125
+      },
+      "gui": true,
+      "tip": "3470881c0c47d7f35d7d43e7b09b2b6ee87bd087"
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 15.565683333333334,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "df9a4d704ff9c7b9ec8f894d1269819eb70fb790",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-11T00:56:06.395Z"
+}

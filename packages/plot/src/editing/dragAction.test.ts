@@ -1,6 +1,6 @@
 import { createScene, type InvocationCtx, type NodeId, type OngoingHandle, type RectPose } from '@weasel-js/core';
 import { describe, expect, it } from 'vitest';
-import { plotRootOf, plotSpecs, type PlotSceneData, type PlotSpec } from '../plotScene';
+import { plotRootOf, plotSpecs, replacePlotData, type PlotSceneData, type PlotSpec } from '../plotScene';
 import type { XyChartData } from '../xychart/types';
 import { createPlotDragAction } from './dragAction';
 import { plotHandles } from './handleLayer';
@@ -51,6 +51,18 @@ describe('plot.editValue', () => {
     expect(scene.historyEntries().at(-1)!.label).toBe('Edit value');
     scene.history.undo();
     expect(plotRootOf(scene.get('p' as NodeId))!.data).toBe(DATA);
+  });
+
+  it('commits nothing once the root holds a spec put there since the press, and stops previewing', () => {
+    const { scene, handle, unit, ctx, start } = setup();
+    const drag = start();
+    const at = { x: handle.at.x, y: handle.at.y + 2 - 3 * unit };
+    drag.onMove!(ctx(at));
+    const fresh: XyChartData = { ...DATA, series: [{ kind: 'bar', values: [7, 6] }] };
+    replacePlotData(scene, 'p', fresh, { measure });
+    expect(drag.previewIds?.()).toBeNull();
+    drag.onEnd!(ctx(at), 'commit');
+    expect(plotRootOf(scene.get('p' as NodeId))!.data).toBe(fresh);
   });
 
   it('commits nothing on a cancel or a still click', () => {

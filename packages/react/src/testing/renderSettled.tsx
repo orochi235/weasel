@@ -5,7 +5,7 @@ import { act, type RenderOptions, type RenderResult, render } from '@testing-lib
  * `render`, inside an async `act` that also covers the microtasks the mount queued. A
  * component reading an external store that publishes on a microtask — every windease
  * container does — re-renders there, after a plain `render` has already left `act`.
- * Animation frames wait until it returns, as in {@link actSettled}.
+ * Animation frames requested meanwhile wait until it returns, as in {@link actSettled}.
  */
 export async function renderSettled(ui: ReactElement, options?: RenderOptions): Promise<RenderResult> {
   let result!: RenderResult;
@@ -16,11 +16,12 @@ export async function renderSettled(ui: ReactElement, options?: RenderOptions): 
 }
 
 /**
- * An async `act` that holds every animation frame due while it runs, then runs them in a
- * sync `act` once it is done. React's async `act` returns only after a turn of the event
- * loop finds no update queued, and a tree that re-renders on every frame — a playing
- * clock's transport — leaves none whenever a render takes longer than a frame, as it
- * does on a loaded machine; the `act` then never returns.
+ * An async `act` that holds every animation frame requested while it runs, then runs them
+ * in a sync `act` once it is done. A frame already requested when it starts may still run
+ * once during it; whatever that frame requests next is held. React's async `act` returns
+ * only after a turn of the event loop finds no update queued, and a tree that re-renders on
+ * every frame — a playing clock's transport — leaves none whenever a render takes longer
+ * than a frame, as it does on a loaded machine; the `act` then never returns.
  */
 export async function actSettled(fn: () => Promise<unknown> | void): Promise<void> {
   const release = holdFrames();

@@ -37,8 +37,9 @@ export const isPlotText = (data: unknown): boolean => isTextData(data) && plotTe
  * text, so the change is one entry on the spec, not a mark the next compile
  * would overwrite. Does nothing for any other node, or text left as the chart
  * showed it. Text that changes nothing in the spec, or does not read (a value
- * that is not a number), is undone, so the mark shows the spec again. `measure` is the one the chart was
- * compiled with, {@link textMeasure} by default.
+ * that is not a number), is undone with nothing left to redo, so the mark
+ * shows the spec again. `measure` is the one the chart was compiled with,
+ * {@link textMeasure} by default.
  */
 export function foldPlotText(
   scene: AnyScene, textId: string, commit: (edit: PlotEdit & { label: string }) => void, measure: PlotMeasure = textMeasure,
@@ -54,6 +55,7 @@ export function foldPlotText(
   if (text === compiledText(scene, rootId as string, textId, measure)) return;
   const next = editor.text(trait.data, datum, text);
   scene.undo();
+  scene.history.dropRedo();
   if (next === trait.data) return;
   commit({ rootId: rootId as string, data: next, label: 'Edit text' });
 }

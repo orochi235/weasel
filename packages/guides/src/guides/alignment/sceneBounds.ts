@@ -67,8 +67,9 @@ export function worldUnionOf(
   return boxes.length === 0 ? null : unionAabb(boxes);
 }
 
-/** Every node sharing a parent with one of `ids`, outside the set and the
- *  subtrees it moves, and not hidden (`nodeGates`). */
+/** Every node sharing a parent with one of `ids`, outside the set, the
+ *  subtrees it moves, and the containers holding any of it, and not hidden
+ *  (`nodeGates`). */
 export function siblingIds(scene: AnyScene, ids: readonly NodeId[]): NodeId[] {
   const moving = withDescendants(scene, ids);
   const gates = nodeGates(scene);
@@ -76,6 +77,10 @@ export function siblingIds(scene: AnyScene, ids: readonly NodeId[]): NodeId[] {
   for (const id of ids) {
     const node = scene.get(id);
     if (node !== undefined) parents.add(node.parent);
+  }
+  // A selection spanning nesting levels has a member inside another's sibling, whose box moves with it.
+  for (const parent of parents) {
+    for (let at = parent; at !== null && !moving.has(at); at = scene.get(at)?.parent ?? null) moving.add(at);
   }
   const siblings: NodeId[] = [];
   for (const parent of parents) {

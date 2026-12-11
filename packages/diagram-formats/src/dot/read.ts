@@ -8,7 +8,7 @@ import type { MarkerRef } from '@weasel-js/core';
 import { outlineRegistry, type DataContainer, type DataEdge, type DataNode, type EdgeStyle, type LayoutDirection, type NodeStyle, type Outline } from '@weasel-js/diagram';
 import { compositeKey, freshId, getOwn } from '@weasel-js/registry';
 import { checkedColor } from '../colorCheck';
-import type { ImportResult } from '../document';
+import type { ImportResult, ReadOptions } from '../document';
 import { graphPage } from '../graphRead';
 import { COMPASS_POINTS, parseDot, type DotNodeRef, type DotValue } from './parse';
 import { clusterName, DotReader, type RawEdge } from './scopes';
@@ -277,7 +277,7 @@ function strictEdges(edges: readonly RawEdge[], directed: boolean): RawEdge[] {
 }
 
 /** Reads DOT source into a one-page document. Throws, naming the line, on text that is not a DOT graph. */
-export function readDot(text: string): ImportResult {
+export function readDot(text: string, opts: ReadOptions = {}): ImportResult {
   const graph = parseDot(text);
   const r = new DotReader(graph);
   const root = r.root;
@@ -286,7 +286,7 @@ export function readDot(text: string): ImportResult {
   const unseen = new Set([...r.nodes].filter(([, attrs]) => isInvisible(attrs)).map(([id]) => id));
   for (const id of unseen) r.warnings.list('DOT invisible nodes and edges were left out', id);
   let nodes = [...r.nodes].filter(([id]) => !unseen.has(id)).map(([id, attrs]) => readNode(r, id, attrs));
-  const placed = positions(nodes, r.nodes, keyword(root.graph, 'bb'));
+  const placed = positions(nodes, r.nodes, keyword(root.graph, 'bb'), opts.measure);
   if (placed !== null) nodes = placed.nodes;
   else if (nodes.some((n) => r.nodes.get(n.id)!.has('pos'))) r.warnings.list('DOT attributes a diagram does not hold were dropped', 'pos');
   const seen = (graph.strict ? strictEdges(r.edges, graph.directed) : r.edges).filter((e) => {

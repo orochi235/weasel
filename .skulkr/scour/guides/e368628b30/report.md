@@ -4,7 +4,7 @@ Repeated blind reviews of the area `guides` (23 files) at the frozen commit
 `e368628b30`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than one defect is estimated unseen, the chance that the next occasion
-finds something new falls under 15%, the next defect would cost over $1.96, or 40 occasions have run.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
 Not stopped yet. `skulkr scour report guides` rewrites this file from the ledger.
 
 ## Yield by occasion
@@ -25,7 +25,7 @@ the same things every time. Chapman between two sources is better while they fin
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
 | codex       | Chao2     |         1 |        1 |          – |      – |        – |       – |
-| all sources | Chao2     |         1 |        1 |          – |      – |        – |       – |
+| all sources | Chao2     |         1 |        1 |        1.0 |      – |        – |       – |
 
 ## Defects
 

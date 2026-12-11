@@ -27,7 +27,9 @@ export interface PlotViewProps {
 }
 
 const ROOT = 'plot';
-const FEATURES = [presets.pick, presets.edit] as const;
+// The chart's nodes are drawn from its spec, so the general edits (delete, nudge, group, paste) stay off: they would
+// change nodes the spec owns.
+const FEATURES = [presets.pick, presets.escape] as const;
 
 /**
  * A chart on its own canvas, edited by dragging its marks (a bar's end, a

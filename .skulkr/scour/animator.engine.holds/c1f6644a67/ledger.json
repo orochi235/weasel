@@ -163,6 +163,30 @@
    "at": "2026-12-02T21:17:37.523Z",
    "matcher": "claude-opus-5-5",
    "findings": 3
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.21876379999999998,
+   "minutes": 0.09545,
+   "at": "2026-12-04T04:21:10.716Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 0
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.2436508,
+   "minutes": 0.16838333333333333,
+   "at": "2026-12-04T13:55:12.077Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+   "findings": 1
   }
  ],
  "defects": [
@@ -494,6 +518,77 @@
    "sources": {
     "claude": [
      14
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A reverse take-back less than 1 ms from the run's start samples at the 1 ms duration floor, so the animation jumps forward briefly before it reverses",
+   "where": "packages/animator/src/engine/handoff/takeBack.ts:62 (continueOnMainThread)",
+   "severity": "low",
+   "scenario": "A compositor run playing in reverse is taken back to the main thread less than 1 ms from its start; the continuation first samples at 1 ms and jumps forward, which shows most on a short animation",
+   "fix": [
+    "packages/animator/src/engine/handoff/takeBack.ts"
+   ],
+   "size": "line",
+   "cause": "the 1 ms minimum duration is also used as the sample endpoint",
+   "confidence": "likely",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A setter that throws in holdRows' leave stops the loop early, so the rows after it stay held forever",
+   "where": "packages/animator/src/engine/holdRows.ts:51 (startHoldRows → leave)",
+   "severity": "medium",
+   "scenario": "a rows hold over rows 0..9 is released or canceled with commit, and committing row 3 throws inside `leaveHold` → `absorb` → `s.set`. The `for` loop aborts, so rows 4..9 are never let go and `store.drop(layer)` never runs. Those rows keep `s.held > 0`, the animator still owns them (`owner` token, `live`), and their `parts` entries stay. `retire` swallows the throw and takes the row off the table, so nothing ever releases those holds again, and another animator's `check` on those targets keeps refusing. `leaveHold` says outright that a throwing setter \"still takes the hold off the target\", and core's own target `stop` uses `each` for this reason. `leave` should let go of every row through `each` and then drop the layer.",
+   "fix": [
+    "packages/animator/src/engine/holdRows.ts"
+   ],
+   "size": "function",
+   "cause": "loop not guarded per item (no `each`)",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "animator.engine",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D12",
+    "sightings": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A release that throws leaves the hold registered on the animator's table",
+   "where": "packages/animator/src/engine/holdAnimation.ts:45, packages/animator/src/engine/holdRows.ts:86 (release)",
+   "severity": "low",
+   "scenario": "`handle.release()` on a hold whose target setter throws while committing. `held.leave(...)` (or `leave(...)`) throws before `ctx.finish(id)`, so the row stays on the table with its hold already gone. `isActive(key)` still answers true, the `cancelKey` stays claimed (a `keepExisting` start then shares it), and `live()` keeps listing it until someone cancels it explicitly. `ctx.finish(id)` belongs in a `finally`.",
+   "size": "line",
+   "cause": "finish not reached on throw",
+   "confidence": "sure",
+   "fix": [
+    "packages/animator/src/engine/holdAnimation.ts",
+    "packages/animator/src/engine/holdRows.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "animator.engine",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D13",
+    "sightings": [
+     7,
+     10
     ]
    }
   }

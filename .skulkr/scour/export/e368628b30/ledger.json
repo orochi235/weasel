@@ -68,6 +68,18 @@
    "minutes": 1.0173666666666668,
    "at": "2026-11-26T23:11:57.128Z",
    "findings": 0
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.148964,
+   "minutes": 0.20218333333333333,
+   "at": "2026-12-05T03:04:55.231Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 2
   }
  ],
  "defects": [
@@ -212,6 +224,50 @@
    "sources": {
     "claude": [
      4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Copy expansion walks only from the selected node upward, so copies drawn by a nested group inside the selected subtree are cropped out of the export",
+   "where": "packages/export/src/selectionRegion.ts:36 (selectionRegion)",
+   "severity": "medium",
+   "scenario": "A selected outer group holds a nested group whose copiesFromPose draws a translated copy beyond the outer group's ordinary bounds; that copy is clipped out of the export",
+   "fix": [
+    "packages/export/src/selectionRegion.ts"
+   ],
+   "size": "function",
+   "cause": "copy expansion walks ancestors only, not descendants",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Function-backed region is resolved separately for warm and capture, so after a pan the capture reads a region that attempt never warmed",
+   "where": "packages/export/src/captureExport.ts:61",
+   "severity": "low",
+   "scenario": "A resolver follows mutable viewport bounds and the view pans during the warm while the scene content version stays the same; capture uses the new region with unwarmed resources",
+   "fix": [
+    "packages/export/src/captureExport.ts"
+   ],
+   "size": "line",
+   "cause": "region resolved twice per attempt",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
     ]
    }
   }
