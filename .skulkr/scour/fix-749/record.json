@@ -1,0 +1,136 @@
+{
+ "run": 749,
+ "areas": [
+  {
+   "area": "measure",
+   "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+   "size": 7,
+   "batches": [
+    {
+     "n": 1,
+     "on": "bdab476575f8f116c4e4e45c7d8eb4bf8e7c0e63",
+     "defects": [
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/measure/src/measureActions.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/measure/src/measureActions.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/measure/src/measureActions.ts",
+        "packages/measure/src/measureEdits.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/measure/src/measureCommands.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/measure/src/measureLayer.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/measure/src/measurements.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/measure/src/MeasureReadout/MeasureReadout.stories.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 4ee608ea2a (guided)",
+       "sha": "4ee608ea2a"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 27642d9d1e (guided)",
+       "sha": "27642d9d1e"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed aa787d8d0c (guided)",
+       "sha": "aa787d8d0c"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 839c7b17f9 (guided)",
+       "sha": "839c7b17f9"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 7b3913477f (guided)",
+       "sha": "7b3913477f"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed 8bdcd9753c (guided)",
+       "sha": "8bdcd9753c"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 5d6d01736c (guided)",
+       "sha": "5d6d01736c"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour749-measure-b1",
+     "verify": {
+      "ok": true,
+      "files": 19,
+      "testFiles": {
+       "failed": 0,
+       "passed": 56,
+       "total": 56
+      },
+      "gui": true,
+      "tip": "6a7653a161ca218c423676b95fb078908b0ba125"
+     },
+     "repairs": 0,
+     "costUsd": 4.031989800000001,
+     "minutes": 10.4495,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "bdab476575f8f116c4e4e45c7d8eb4bf8e7c0e63",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T23:44:55.216Z"
+}
