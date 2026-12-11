@@ -69,6 +69,7 @@ export function EffectCard({
           badge={index + 1}
           pressed={open}
           onPointerDown={onGripDown}
+          ancestorNudges={onGripDown !== undefined}
           onClick={onToggleOpen}
         />
         <Switch className={s.switch} isSelected={item.on} onChange={(on) => {

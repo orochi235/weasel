@@ -68,3 +68,15 @@ it('hands onClick a press from the keyboard and not one from a pointer, which re
   fireEvent.click(handle, { detail: 0 });
   expect(onClick).toHaveBeenCalledTimes(1);
 });
+
+it('advertises Alt+Up and Alt+Down only where something moves the item on them', () => {
+  const { rerender } = render(<ReorderHandle label="Row" />);
+  const handle = screen.getByRole('button');
+  expect(handle).not.toHaveAttribute('aria-keyshortcuts');
+  rerender(<ReorderHandle label="Row" onNudge={() => true} />);
+  expect(handle).toHaveAttribute('aria-keyshortcuts', 'Alt+ArrowUp Alt+ArrowDown');
+  rerender(<ReorderHandle label="Row" ancestorNudges />);
+  expect(handle).toHaveAttribute('aria-keyshortcuts', 'Alt+ArrowUp Alt+ArrowDown');
+  rerender(<ReorderHandle label="Row" onNudge={() => true} disabled />);
+  expect(handle).not.toHaveAttribute('aria-keyshortcuts');
+});

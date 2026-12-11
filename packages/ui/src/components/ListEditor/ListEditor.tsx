@@ -147,6 +147,7 @@ export function ListEditor<T>({
                   label={name(i)}
                   disabled={disabled}
                   disabledReason={access.reason}
+                  ancestorNudges
                   ref={(el) => {
                     focus.handles.current[i] = el;
                   }}

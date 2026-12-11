@@ -17,6 +17,8 @@ export interface ReorderHandleProps extends DisableableProps {
   pressed?: boolean | undefined;
   /** Alt+Up (`-1`) or Alt+Down (`1`) on the handle. Return `true` when the item moved, and focus follows the handle. Unset, the keys are left to an ancestor. */
   onNudge?: ((delta: -1 | 1) => boolean | void) | undefined;
+  /** An ancestor moves the item on Alt+Up and Alt+Down, so the handle advertises those keys without `onNudge`. Default false. */
+  ancestorNudges?: boolean | undefined;
   /** Drawn in place of the grip. */
   badge?: ReactNode | undefined;
   /** The grip's height in px. Default 13. */
@@ -32,7 +34,7 @@ export const ReorderHandle = forwardRef(function ReorderHandle(
   props: ReorderHandleProps,
   ref: Ref<HTMLButtonElement>,
 ) {
-  const { label, onPointerDown, onClick, pressed, onNudge, badge, size = 13, className } = props;
+  const { label, onPointerDown, onClick, pressed, onNudge, ancestorNudges = false, badge, size = 13, className } = props;
   const { disabled, reason } = useDisabled(props);
   const why = useHoldReason(reason);
   const button = useRef<HTMLButtonElement | null>(null);
@@ -71,7 +73,7 @@ export const ReorderHandle = forwardRef(function ReorderHandle(
       type="button"
       className={[s.handle, className].filter(Boolean).join(' ')}
       aria-label={`Drag to reorder ${label}`}
-      aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+      aria-keyshortcuts={!disabled && (onNudge || ancestorNudges) ? 'Alt+ArrowUp Alt+ArrowDown' : undefined}
       aria-pressed={pressed}
       disabled={disabled && reason === undefined}
       aria-disabled={(disabled && reason !== undefined) || undefined}
