@@ -41,6 +41,20 @@ describe('the settings of a layout\'s dialog', () => {
     expect(within(settings()).getByText('snap')).toBeInTheDocument();
   });
 
+  it('opens a group the reader folded while the filter finds a setting in it, and starts a group added since open', () => {
+    const props = { layout: CODE, onDrag: () => {}, onDrop: () => {} };
+    const { rerender } = renderWithIcons(<SettingsTree over={SETTINGS} sought="" {...props} />);
+    const group = (key: string) => within(settings()).getByText(key).closest('[role="treeitem"]')!;
+    fireEvent.click(group('view').querySelector('[data-tree-twisty]')!);
+    expect(group('view')).toHaveAttribute('aria-expanded', 'false');
+    rerender(<SettingsTree over={SETTINGS} sought="grid" {...props} />);
+    expect(group('view')).toHaveAttribute('aria-expanded', 'true');
+    const more = { ...SETTINGS, children: { ...SETTINGS.children, look: { name: 'Look', children: { glow: SETTINGS.children.view!.children!.grid! } } } } as typeof SETTINGS;
+    rerender(<SettingsTree over={more} sought="" {...props} />);
+    expect(group('view')).toHaveAttribute('aria-expanded', 'false');
+    expect(group('look')).toHaveAttribute('aria-expanded', 'true');
+  });
+
   it('lists a setting a tag of its own finds', () => {
     const over = { name: '', children: { look: { name: 'Look', children: { glow: { kind: 'boolean', name: 'Glow', description: '', default: false, tags: ['halo'] } } } } } as const;
     renderWithIcons(<SettingsTree over={over as never} layout={{ name: '', children: {} }} sought="halo" onDrag={() => {}} onDrop={() => {}} />);

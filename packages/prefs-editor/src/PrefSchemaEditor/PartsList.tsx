@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { isPrefLeaf, type PrefGroup } from '@weasel-js/prefs';
-import { Badge, Icon, PrefKindBadge, Tree, treeBranchIds, type TreeNode } from '@weasel-js/ui';
-import { seekRows, soughtRow } from './rowSearch';
+import { Badge, Icon, PrefKindBadge, Tree, type TreeNode } from '@weasel-js/ui';
+import { seekRows, soughtRow, useListFolds } from './rowSearch';
 import { GROUP_ICON, type PaletteDrag } from './Palette';
 import { childrenOf, joinPath, keyOf, nodeAt, type SchemaNode } from '@weasel-js/prefs/edit';
 import { leafLabel, nodeLabel } from './structureRows';
@@ -55,7 +55,7 @@ export function PartsList({ parts, sought, ghost, onDrag, onDrop }: {
   const { root, where } = parts;
   const all = useMemo(() => toRows(root, null, where), [root, where]);
   const rows = useMemo(() => seekRows(all, sought), [all, sought]);
-  const open = useMemo(() => treeBranchIds(all), [all]);
+  const folds = useListFolds(all, rows, sought);
   const dragOf = (ids: readonly string[], point: { x: number; y: number }): PaletteDrag | null => {
     const id = ids.find((at) => isPrefLeaf(nodeAt(root, at) ?? root));
     if (id === undefined) return null;
@@ -70,7 +70,7 @@ export function PartsList({ parts, sought, ghost, onDrag, onDrop }: {
       empty={<p className={s.storedEmpty}>{all.length === 0 ? 'There are no parts.' : 'Nothing matches.'}</p>}
       foldBy="leading"
       guides
-      defaultExpandedIds={open}
+      {...folds}
       // Rows leave this tree and never move within it.
       onMove={() => {}}
       canDrop={() => false}
