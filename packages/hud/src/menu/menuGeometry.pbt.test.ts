@@ -114,7 +114,9 @@ describe('typed text', () => {
         const measure = measureWith(ws);
         const x = w - m.padX + f * Math.max(40, measure(draft) * 1.5);
         const right = w - m.padX - 3;
-        const xAt = (i: number) => right - measure(Array.from(draft).slice(i).join(''));
+        // Trailing spaces hang past `right`, as the renderer hangs them.
+        const hung = measure(draft.slice(draft.trimEnd().length));
+        const xAt = (i: number) => right + hung - measure(Array.from(draft).slice(i).join(''));
         const at = caretAt(draft, w, m, x, measure);
         if (x < xAt(0) - m.padX) { expect(at).toBeUndefined(); seen.hit('left'); return; }
         const stops = clusterStops(draft);

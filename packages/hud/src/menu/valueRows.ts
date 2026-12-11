@@ -51,9 +51,15 @@ export function valueRowWidth(e: MenuEntry, m: MenuPanelMetrics, measure: (text:
   if (e.kind === 'number') return numberChips(0, m, numberCell(e, m, measure)).width;
   if (e.kind === 'color') return measure(e.value ?? '—');
   // Room to type into, as the DOM menu's 12ch field gives.
-  if (e.kind === 'text') return Math.max(measure(e.value ?? '—'), m.font.size * 7);
+  if (e.kind === 'text') return Math.max(measure(e.value ?? '—') + CARET_ROOM, m.font.size * 7);
   return undefined;
 }
+
+/** Room left after a text row's value for a caret at its end. */
+const CARET_ROOM = 3;
+
+/** The right edge a text row's value is set against in a row of panel width `w`, resting or typed into. */
+const typedRight = (w: number, m: MenuPanelMetrics) => w - m.padX - CARET_ROOM;
 
 const mark = (d: string, color: string): DrawCommand => ({
   kind: 'path', path: pathFromD(d), stroke: { paint: { kind: 'solid', color }, width: 1.5, cap: 'round' },
@@ -86,7 +92,7 @@ export function numberCommands(
   ];
 }
 
-/** A text row's value at the row's end, muted while disabled, and clipped, as typing is, to the value column that
+/** A text row's value at the row's end, set where typing into it sets it, muted while disabled, and clipped, as typing is, to the value column that
  *  starts at panel-local `left`. */
 export function textCommands(
   b: WidgetBounds, r: { y: number; height: number }, value: string | undefined, m: MenuPanelMetrics, ink: ValueInk,
@@ -94,15 +100,13 @@ export function textCommands(
 ): DrawCommand[] {
   const text = textCommandFromRuns(
     b.x + m.padX, b.y + r.y, [{ text: value ?? '—', fill: solidFill(mode === 'off' ? ink.muted : ink.fg) }],
-    { ...ink.font, align: 'right' }, undefined, r.height, 'center', undefined, b.width - m.padX * 2,
+    { ...ink.font, align: 'right' }, undefined, r.height, 'center', undefined, typedRight(b.width, m) - m.padX,
   );
   if (left === undefined) return [text];
   const x0 = b.x + left;
   return [{ kind: 'group', clip: { kind: 'rect', x: x0, y: b.y + r.y, width: b.x + b.width - x0, height: r.height }, children: [text] }];
 }
 
-/** The right edge typed text is set against in a row of panel width `w`, leaving room for a caret after it. */
-const typedRight = (w: number, m: MenuPanelMetrics) => w - m.padX - 3;
 
 /** Where a text row's value column starts, panel-local, and the caret typed text is scrolled to keep in it. */
 export interface TypedField { left: number; caret: number }

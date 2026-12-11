@@ -47,11 +47,18 @@ export function zoneAt(
   if (west) return 'w';
   if (east) return 'e';
 
-  if (y < b.y + m.titleH) {
-    const cx = b.x + b.width - m.edge - m.closeSize;
-    return x >= cx ? 'close' : 'title';
-  }
+  if (y < b.y + m.titleH) return rectContainsPointHalfOpen(closeBoxOf(b, m), x, y) ? 'close' : 'title';
   return 'content';
+}
+
+/** The close box of a window at `b`: square, centered in the titlebar, one edge in from the right. */
+export function closeBoxOf(b: WidgetBounds, m: WindowMetrics): WidgetBounds {
+  return {
+    x: b.x + b.width - m.edge - m.closeSize,
+    y: b.y + (m.titleH - m.closeSize) / 2,
+    width: m.closeSize,
+    height: m.closeSize,
+  };
 }
 
 /** Interior rect: below the titlebar, inside the frame on the other three sides. */

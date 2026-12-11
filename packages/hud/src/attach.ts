@@ -1,7 +1,7 @@
 import type { Hud } from './hud';
 import type { HudHost } from './host';
 import { recordHudOn } from './loupe/loupeRoutes';
-import type { CanvasExtensionApi, RenderLayer, LayerHit, View } from '@weasel-js/core';
+import type { CanvasExtensionApi, ClaimableGesture, RenderLayer, LayerHit, View } from '@weasel-js/core';
 import { viewToTransform } from '@weasel-js/core';
 import { worldToScreen } from '@weasel-js/core';
 import {
@@ -95,19 +95,32 @@ function loadDefaultFont(api: CanvasExtensionApi, urls: FontAtlasUrls | undefine
     });
 }
 
-/** The topmost widget that takes a press at `(sx, sy)`, or null where none does or one lets it pass. */
-function widgetAt(hud: Hud, sx: number, sy: number): Widget | null {
+/** What lies under a point: the topmost widget that takes any gesture there, and for each gesture, the topmost
+ *  widget that claims it. */
+interface HudHits {
+  top: Widget;
+  claimants: Partial<Record<ClaimableGesture, Widget>>;
+}
+
+/** The widgets under `(sx, sy)`, walking down from the top: a gesture one widget declines goes on to the widgets
+ *  beneath it. Null where none takes a gesture there, or where a widget lets the point pass before one does. */
+function hitsAt(hud: Hud, sx: number, sy: number): HudHits | null {
   const list = hud.widgets();
+  let top: Widget | null = null;
+  const claimants: Partial<Record<ClaimableGesture, Widget>> = {};
   for (let i = list.length - 1; i >= 0; i--) {
     const w = list[i];
-    if (!w.hidden && w.passes?.(sx, sy)) return null;
+    if (w.hidden) continue;
+    if (w.passes?.(sx, sy)) break;
     // Decoration is skipped rather than downgraded: a hit at all would let
     // `hud.press` consume the press, and the walk has to keep descending to
     // whatever is beneath — another widget, or the scene.
-    if (claimsOf(w).length === 0) continue;
-    if (!w.hidden && w.hitTest(sx, sy)) return w;
+    const claims = claimsOf(w);
+    if (claims.length === 0 || !w.hitTest(sx, sy)) continue;
+    top ??= w;
+    for (const kind of claims) claimants[kind] ??= w;
   }
-  return null;
+  return top && { top, claimants };
 }
 
 function bindHud(api: CanvasExtensionApi, hud: Hud, font: AttachHudOptions['font'], style: ValueStore<HudStyle>): () => void {
@@ -122,7 +135,7 @@ function bindHud(api: CanvasExtensionApi, hud: Hud, font: AttachHudOptions['font
   let attached = true;
   if (typeof font !== 'string') loadDefaultFont(api, font, () => attached);
 
-  const hitAt = (sx: number, sy: number): Widget | null => widgetAt(hud, sx, sy);
+  const hitAt = (sx: number, sy: number): Widget | null => hitsAt(hud, sx, sy)?.top ?? null;
   const hover = createHover(() => api.requestRedraw(), (w) => onHud(hud, w));
 
   const layerDeps = createLayerDeps(hud);
@@ -144,19 +157,19 @@ function bindHud(api: CanvasExtensionApi, hud: Hud, font: AttachHudOptions['font
       // Convert world to screen so we can hit-test widget bounds.
       const t = viewToTransform(view);
       const [sx, sy] = worldToScreen(worldX, worldY, t);
-      const hit = hitAt(sx, sy);
-      if (!hit) return null;
-      const cursor = cursorOf(hit, sx, sy);
-      // Report WHICH widget was hit and stop there. `<SceneCanvas>` folds this
+      const hits = hitsAt(hud, sx, sy);
+      if (!hits) return null;
+      const cursor = cursorOf(hits.top, sx, sy);
+      // Report which widget each gesture goes to. `<SceneCanvas>` folds this
       // into its `affordanceAt` thunk, so the hit reaches actions as an
       // `AffordanceHit` of kind `layer:weasel-hud` carrying this payload.
       // Exclusive and floating: hud chrome floats over the scene, so a press on it is not a press on whatever sits
       // underneath, even for a tool that reaches through the document's chrome.
       return {
-        initialScratch: { widget: hit, hud },
+        initialScratch: { widget: hits.top, claimants: hits.claimants, hud },
         strength: 'exclusive',
         floats: true,
-        claimedKinds: claimsOf(hit),
+        claimedKinds: Object.keys(hits.claimants) as ClaimableGesture[],
         ...(cursor !== undefined ? { cursor } : {}),
       } satisfies LayerHit<HudHitPayload>;
     },
@@ -169,7 +182,8 @@ function bindHud(api: CanvasExtensionApi, hud: Hud, font: AttachHudOptions['font
   };
 
   const detachLayer = api.registerLayer(layer);
-  const detachFocus = api.element ? wireFocus(api.element, hud, (cx, cy) => hitAt(...clientToHud(api, cx, cy))) : () => {};
+  const pressedAt = (cx: number, cy: number) => hitsAt(hud, ...clientToHud(api, cx, cy))?.claimants.pointer ?? null;
+  const detachFocus = api.element ? wireFocus(api.element, hud, pressedAt) : () => {};
 
   hud.bind(canvasHost(api));
   const unstyle = style.subscribe(() => { api.requestRedraw(); });
