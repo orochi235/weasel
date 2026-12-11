@@ -1,4 +1,4 @@
-import { menuNumberText, type MenuController, type MenuEntry, type MenuRowEntry } from '@weasel-js/menu';
+import { isChoosable, menuNumberText, type MenuController, type MenuEntry, type MenuRowEntry } from '@weasel-js/menu';
 import type { HudAccessibleNode } from '../widget';
 import { shortcutOf } from './panelCommands';
 
@@ -36,7 +36,7 @@ function level(c: MenuController, at: number, swatchOf?: (e: MenuEntry) => strin
       ...(deepest && stack[at] === i ? { active: true } : {}),
       ...(e.kind === 'item' && e.checked !== undefined ? { checked: e.checked } : {}),
       ...(e.kind === 'item' && e.current ? { current: 'page' as const } : {}),
-      ...(e.disabled || e.kind === 'color' ? { disabled: true } : {}),
+      ...(!isChoosable(e) ? { disabled: true } : {}),
       ...(e.kind === 'submenu' ? { expanded: open } : {}),
       ...(open ? { children: [{ role: 'menu', key: 'menu', label: e.label, children: level(c, at + 1, swatchOf, locale) }] } : {}),
     };

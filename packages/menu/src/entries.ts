@@ -138,6 +138,11 @@ export function isRow(e: MenuEntry): e is MenuRowEntry {
   return e.kind !== 'separator';
 }
 
+/** True for a row a click acts on: one not disabled, and for a color row, one with a `set` to write to. */
+export function isChoosable(e: MenuEntry): e is MenuRowEntry {
+  return e.kind !== 'separator' && !e.disabled && !(e.kind === 'color' && !e.set);
+}
+
 /**
  * The entries shown at `level`, following `stack` (the highlighted index at
  * each open level) down from `root`. Empty when the path does not lead to a

@@ -1,4 +1,4 @@
-import { createMenuController, withLinks, type MenuController, type MenuEntry, type MenuRect } from '@weasel-js/menu';
+import { createMenuController, isChoosable, withLinks, type MenuController, type MenuEntry, type MenuRect } from '@weasel-js/menu';
 import { faceGeneration } from '@weasel-js/font';
 import type { ClaimableGesture, OpenMenu } from '@weasel-js/core';
 import { createEmitter, createPart } from '@weasel-js/registry';
@@ -275,7 +275,14 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
         panelCommands(ctx, rect, c.entriesAt(level), c.stack()[level] ?? null, opts.icons, values, layout));
     },
     hitTest: (x, y) => levelAt(panels, x, y) >= 0,
-    cursorAt: () => 'default',
+    cursorAt: (x, y) => {
+      const level = levelAt(panels, x, y);
+      if (level < 0) return 'default';
+      const entries = c.entriesAt(level);
+      const index = rowAt(entries, metricsIn(tokens), y - panels[level]!.y);
+      const entry = index === null ? undefined : entries[index];
+      return entry && isChoosable(entry) ? 'pointer' : 'default';
+    },
     onPointer: pointer,
     onKey: (evt) => menuKey(c, typing, evt),
     dispose() {

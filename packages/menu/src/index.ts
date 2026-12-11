@@ -3,7 +3,7 @@
  *
  * @packageDocumentation
  */
-export { entriesAt, isRow } from './entries';
+export { entriesAt, isChoosable, isRow } from './entries';
 export type {
   MenuEntry, MenuItemEntry, MenuSeparatorEntry, MenuSubmenuEntry, MenuNumberEntry, MenuColorEntry, MenuTextEntry, MenuRowEntry,
 } from './entries';

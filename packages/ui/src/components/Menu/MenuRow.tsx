@@ -1,5 +1,5 @@
 import { useRef, type MouseEvent, type PointerEvent } from 'react';
-import type { MenuController, MenuEntry } from '@weasel-js/menu';
+import { isChoosable, type MenuController, type MenuEntry } from '@weasel-js/menu';
 import { formatShortcut } from '@weasel-js/gestures';
 import { Caret } from '../Caret';
 import { resolveIcon } from '../Icon/resolveIcon';
@@ -68,7 +68,7 @@ export function MenuRow(props: {
     className: current ? `${s.row} ${s.current}` : s.row,
     'data-highlighted': highlighted || undefined,
     ...appearance,
-    'aria-disabled': e.disabled || (e.kind === 'color' && !e.set) || undefined,
+    'aria-disabled': !isChoosable(e) || undefined,
     'aria-description': why,
     'aria-checked': checkable ? e.checked : undefined,
     'aria-current': current ? ('page' as const) : undefined,

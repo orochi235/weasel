@@ -28,6 +28,10 @@
   cursor: default;
 }
 
+.row:not([aria-disabled='true']) {
+  cursor: pointer;
+}
+
 a.row {
   text-decoration: none;
 }
