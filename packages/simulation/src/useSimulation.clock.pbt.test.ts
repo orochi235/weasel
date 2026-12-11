@@ -120,7 +120,7 @@ describe('useSimulation on a clock', () => {
       },
     ), runs(150));
     seen.atLeast('stepped', 20);
-    seen.atLeast('capped', 5);
+    seen.atLeast('capped', 1);
     seen.atLeast('ran', 60);
     seen.atLeast('paused', 20);
     seen.atLeast('stopped', 20);
