@@ -47,10 +47,11 @@ export function renderLabel(
     const h = contentH + padY * 2;
     const rx = align === 'center' ? x - w / 2 : x - padX;
 
+    // A Path2D, since save/restore does not cover the current path the caller may be building.
+    const pill = new Path2D();
+    pill.roundRect(rx, y - padY, w, h, cornerRadius);
     ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
-    ctx.beginPath();
-    ctx.roundRect(rx, y - padY, w, h, cornerRadius);
-    ctx.fill();
+    ctx.fill(pill);
 
     ctx.textAlign = align === 'center' ? 'center' : 'left';
     (renderText ?? defaultLabelTextRenderer)(ctx, text, x, y);

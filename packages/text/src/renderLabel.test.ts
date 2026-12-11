@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultLabelTextRenderer, renderLabel } from './renderLabel';
 
 interface Call {
@@ -10,8 +10,23 @@ interface Call {
   textBaseline?: string;
 }
 
+const calls: Call[] = [];
+
+class FakePath2D {
+  roundRect(...args: unknown[]) {
+    calls.push({ fn: 'roundRect', args });
+  }
+}
+
+beforeEach(() => {
+  calls.length = 0;
+  vi.stubGlobal('Path2D', FakePath2D);
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 function makeCtx() {
-  const calls: Call[] = [];
   const state = { fillStyle: '', font: '', textAlign: '', textBaseline: '' };
   const rec = (fn: string) =>
     vi.fn((...args: unknown[]) => {
@@ -30,7 +45,6 @@ function makeCtx() {
     restore: rec('restore'),
     beginPath: rec('beginPath'),
     fill: rec('fill'),
-    roundRect: rec('roundRect'),
     fillText: rec('fillText'),
     measureText: vi.fn((t: string) => ({ width: t.length * 7 })),
   } as unknown as CanvasRenderingContext2D;
@@ -105,6 +119,16 @@ describe('renderLabel', () => {
     defaultLabelTextRenderer(ctx, 'hi', 5, 6);
     expect(calls[0].fillStyle).toBe('#FFFFFF');
     expect(calls[0].args).toEqual(['hi', 5, 6]);
+  });
+});
+
+describe('renderLabel and the caller\'s path', () => {
+  it('fills its pill without touching the current path', () => {
+    const { ctx, calls: seen } = makeCtx();
+    renderLabel(ctx, 'hi', 0, 0);
+    expect(seen.some((c) => c.fn === 'beginPath')).toBe(false);
+    const fill = seen.find((c) => c.fn === 'fill')!;
+    expect(fill.args[0]).toBeInstanceOf(FakePath2D);
   });
 });
 

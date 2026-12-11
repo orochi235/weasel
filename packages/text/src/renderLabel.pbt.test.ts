@@ -1,6 +1,6 @@
 /** `renderLabel`'s pill holds its text: padded around the content, centered on the anchor or opening padX
  *  before it, with the context restored after. */
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import fc from 'fast-check';
 import { renderLabel } from './renderLabel';
 import { runs } from './pbt.fixture';
@@ -8,13 +8,14 @@ import { runs } from './pbt.fixture';
 function recorder() {
   const calls: { op: string; args: number[] }[] = [];
   let depth = 0;
+  vi.stubGlobal('Path2D', class {
+    roundRect(...args: number[]) { calls.push({ op: 'rect', args }); }
+  });
   const ctx = {
     font: '', textBaseline: 'alphabetic', textAlign: 'start', fillStyle: '',
     save: () => { depth++; },
     restore: () => { depth--; },
     measureText: (t: string) => ({ width: [...t].length * 7 }),
-    beginPath: () => {},
-    roundRect: (...args: number[]) => { calls.push({ op: 'rect', args }); },
     fill: () => {},
     fillText: (_t: string, ...args: number[]) => { calls.push({ op: 'text', args }); },
   };
@@ -22,6 +23,10 @@ function recorder() {
 }
 
 const num = fc.double({ min: -1e4, max: 1e4, noNaN: true });
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe('renderLabel, property', () => {
   it('pads the pill around its content and anchors it as aligned', () => {
