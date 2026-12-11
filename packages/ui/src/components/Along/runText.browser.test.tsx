@@ -4,7 +4,8 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { useRef, type ReactNode } from 'react';
 import { afterEach, expect, test } from 'vitest';
 import { lineShape, trackRun } from '@weasel-js/geom';
-import { SEGMENTS_ARC_DEFAULTS, SegmentsArcView } from '../Segmented/lab/SegmentsArcView';
+import { SegmentedBar } from '../Segmented';
+import { Along } from './Along';
 import row from './runRow.module.css';
 import { useRunText } from './runText';
 
@@ -28,13 +29,28 @@ function glyphs(text: SVGTextElement): DOMPoint[] {
   return Array.from({ length: text.getNumberOfChars() }, (_, i) => text.getStartPositionOfChar(i).matrixTransform(m));
 }
 
+/** Two segmented bars on opposite arcs of one 320 px circle. */
+function ArcBars() {
+  const bar = (label: string, at: number, words: string[]) => (
+    <Along arc={{ at, span: '120deg', direction: 'cw', inset: 24 }}>
+      <SegmentedBar aria-label={label} items={words.map((w) => ({ value: w, label: w }))} value={words[0]!} onChange={() => {}} />
+    </Along>
+  );
+  return (
+    <div style={{ position: 'relative', width: 320, height: 320 }}>
+      {bar('Tool', 0, ['Move', 'Scale', 'Rotate', 'Skew'])}
+      {bar('Style', 180, ['Bold', 'Italic', 'Under'])}
+    </div>
+  );
+}
+
 function circle() {
   const box = screen.getByRole('radiogroup', { name: 'Tool' }).parentElement!.parentElement!.getBoundingClientRect();
   return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
 }
 
 test('every label on an arc is drawn along a circle concentric with it, where its own text sits', async () => {
-  render(<SegmentsArcView config={SEGMENTS_ARC_DEFAULTS} />);
+  render(<ArcBars />);
   await settle();
   const c = circle();
   const bends = [...document.querySelectorAll<HTMLElement>('[data-run-text-bend]')];

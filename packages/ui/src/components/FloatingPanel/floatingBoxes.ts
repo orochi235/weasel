@@ -1,6 +1,5 @@
-import { watchResize } from '@weasel-js/react';
+import { cssPx, watchResize } from '@weasel-js/react';
 import { type RefObject, useLayoutEffect, useState } from 'react';
-import { cssPx } from '../../cssPx';
 
 /** A width and a height. */
 export interface Size {

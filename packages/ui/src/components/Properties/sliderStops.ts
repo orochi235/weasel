@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { openPointerSession, type PointerSession } from '@weasel-js/routing';
 import { attract, usableStops } from '@weasel-js/ui-input';
-import { useKitSetting } from '@weasel-js/react';
+import { cssPx, useKitSetting } from '@weasel-js/react';
 import { STOP_SNAP_PX } from '../Slider/stops';
-import { cssPx } from '../../cssPx';
 import type {} from '../../kitSettings';
 
 /** The first stop a move from `from` to `to` crosses, or `to` where it crosses none. */

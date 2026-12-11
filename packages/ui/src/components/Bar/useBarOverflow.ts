@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { useLatest, watchResize } from '@weasel-js/react';
-import { cssPx } from '../../cssPx';
+import { cssPx, useLatest, watchResize } from '@weasel-js/react';
 import { compositeKey } from '@weasel-js/registry';
 
 /** Marks a bar's child as one of its items, by key, for {@link useBarOverflow} to measure. */

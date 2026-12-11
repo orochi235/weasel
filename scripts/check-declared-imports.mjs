@@ -26,7 +26,7 @@ import { SOURCE, importSpecifiers, isBare, namedSpecifiers, packageOf } from './
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PACKAGES = join(ROOT, 'packages');
 
-const NOT_SHIPPED = /(\.(test|stories|story|fixtures?|bench)\.|\.d\.ts$|\/__tests__\/|\/testing\/|\/test\/|\/test-utils\/|\/fixtures\/|test-setup\.|\/components\/[^/]+\/lab\/)/;
+const NOT_SHIPPED = /(\.(test|stories|story|fixtures?|bench)\.|\.d\.ts$|\/__tests__\/|\/testing\/|\/test\/|\/test-utils\/|\/fixtures\/|test-setup\.)/;
 // Helpers only test files import, whose names do not say so. Each must exist.
 const TEST_HELPERS = [
   'packages/editing/src/actions/edit/paintActionTestUtils.ts',

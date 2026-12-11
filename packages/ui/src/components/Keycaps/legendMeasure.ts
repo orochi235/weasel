@@ -1,7 +1,7 @@
 import { minOf } from '@weasel-js/geom';
 import type { ScaleFit } from '../FitLabel/fitScale';
 import { pickSpelling, spellingsOf, type KeySpellings, type LegendFit } from './legendFit';
-import { cssPx } from '../../cssPx';
+import { cssPx } from '@weasel-js/react';
 import { getOwn } from '@weasel-js/registry';
 import { LEGEND_ICONS } from './legendIcons';
 

@@ -14,3 +14,4 @@ export { BarMenu, useBarMenuResolver, type BarMenuProps, type BarMenuSources } f
 export { BarPopover, type BarPopoverProps } from './BarPopover';
 export { renderBarLeaf, type BarLeaf } from './renderBarLeaf';
 export { runPlaces, type RunSpot } from '@weasel-js/geom';
+export { sideOf, type BarSide } from './barSide';

@@ -8,8 +8,7 @@ import { RunBand, RunEnds, useRunRow } from '../Along/useRunRow';
 import type { SegmentedRowProps, SegmentPlace, SegmentState } from './segmentedRow';
 import seg from './segmentedControl.module.css';
 import s from './segmentsAlong.module.css';
-import { cssPx } from '../../cssPx';
-import { watchResize } from '@weasel-js/react';
+import { cssPx, watchResize } from '@weasel-js/react';
 
 const SEGMENT = 'data-segment';
 const segmentKeyOf = (child: Element): string | null => child.getAttribute(SEGMENT);

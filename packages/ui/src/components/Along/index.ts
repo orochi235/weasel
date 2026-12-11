@@ -6,3 +6,4 @@ export type { AlongArc, AlongArcPlace, ArcAround, ArcEnds, ArcSpan, RunAlign } f
 export type { BoxShape } from './useBoxShape';
 export type { BoxSize } from '../Slider/useBoxes';
 export { arcInBox, spanDegrees } from './arcInBox';
+export { rowRun, screenDirection, type RowRunOptions } from './rowRun';

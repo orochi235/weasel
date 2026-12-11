@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { cssPx } from '../../cssPx';
+import { cssPx } from '@weasel-js/react';
 import { swatchesIn } from './SwatchButton';
 
 /** What the rings are spaced by: a swatch's size across and the gap between two along a ring, read off the first

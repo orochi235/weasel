@@ -50,6 +50,10 @@
       "types": "./dist/useRovingTabIndex.d.ts",
       "import": "./dist/useRovingTabIndex.js"
     },
+    "./focus-scope": {
+      "types": "./dist/createDomFocusScope.d.ts",
+      "import": "./dist/createDomFocusScope.js"
+    },
     "./style.css": "./dist/style.css",
     "./package.json": "./package.json"
   },

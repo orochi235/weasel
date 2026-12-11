@@ -3,10 +3,9 @@ import { openPointerSession, type PointerSession, type PointerSessionCancelReaso
 import { isPrimaryPress, modHeld, DRAG_THRESHOLD_PX } from '@weasel-js/gestures';
 import { clamp, lerp, type RunSpot, type TrackRun } from '@weasel-js/geom';
 import { wheelPixels } from '@weasel-js/ui-input';
-import { useKitSetting, useLatest, usePrefersReducedMotion, useVisibleRaf } from '@weasel-js/react';
+import { useKitSetting, useLatest, useListenOn, usePrefersReducedMotion, useVisibleRaf } from '@weasel-js/react';
 import { boxPoint } from './boxPoint';
 import { screenDirection } from './rowRun';
-import { useListenOn } from './useListenOn';
 import type { RunItemsOf, RunKeyOf } from './useItemLengths';
 
 /** Ms over which a glide closes all but 1/e of the way to its target. */

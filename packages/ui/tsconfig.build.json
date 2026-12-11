@@ -56,7 +56,6 @@
     "**/*.fixtures.ts",
     "**/*.fixtures.tsx",
     "**/__tests__/**",
-    "**/testing/**",
-    "**/lab/**"
+    "**/testing/**"
   ]
 }

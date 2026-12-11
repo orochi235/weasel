@@ -1100,14 +1100,6 @@ only story runner in the repo.
   `apps/site/icons/packages.mjs` and need the maintainer's sketch first. `releaseIcons.test.ts` holds the list
   and fails on a new package without one. Closes when every one has one.
 
-- **(P3) [waiting] `SegmentsArcView`'s arc test missed by 3.5 px in one full fleet run.** "segments sit on the
-  arc, edge to edge, and the well runs one rim past the first and last"
-  (`packages/ui/src/components/Segmented/lab/SegmentsArcView.browser.test.tsx`) read 54.49 against 51
-  ± 0.5 in a full run on teitou on 2026-10-24 (at the features-to-domains rename, which touches no segmented-bar code),
-  then passed 3 of 3 alone on the same node and tree (job e82589ab). Seen once; a measurement taken
-  before a face or a layout settles is the first thing to look for.
-  Closes when it fails again, which makes it a fix, or on 2026-11-30 with no second sighting, delete it.
-
 - **(P3) [waiting] `offsetPath`'s round-join property timed out in one full fleet run.** "grows a convex polygon
   with round joins by its perimeter times the distance and the disc, everywhere at the distance"
   (`packages/stroke/src/offsetPath.pbt.test.ts`) hit vitest's 6,000 ms timeout twice, after 13.1 s on its retry, in

@@ -4,8 +4,7 @@ import type { BaseModule, BaseSampler } from './bases/types';
 import { fitInsets, outlinePoints } from './bases/inscribedRect';
 import { inwardReach } from './composeOutline';
 import type { BadgeEffectSpec } from './effects';
-import { cssPx } from '../../cssPx';
-import { watchResize } from '@weasel-js/react';
+import { cssPx, watchResize } from '@weasel-js/react';
 
 const NONE: ShapeInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 const SIDES = ['top', 'right', 'bottom', 'left'] as const;

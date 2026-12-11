@@ -1582,8 +1582,7 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - Open (2026-11-11, audit round 15, leftovers lane): how close together two edits must be to undo as one step,
   and who sets it. labkit merges a trial's config writes to one path within a hardcoded 500 ms (`GESTURE_MS`,
   `packages/labkit/src/trial/useTrialWrites.ts`); ui exposes the same idea as the kit setting `history.coalesceMs`,
-  default 800 (`packages/ui/src/kitSettings.ts`), read by `PrefSchemaEditor`; ui's Badge lab uses its own 300
-  (`packages/ui/src/components/Badge/lab/useLabState.ts`). Left as they are: folding them means picking one default
+  default 800 (`packages/ui/src/kitSettings.ts`), read by `PrefSchemaEditor`. Left as they are: folding them means picking one default
   and whether labkit reads the kit setting.
 - Ruled 2026-11-10 (my call, overnight sweep): the avoid router reroutes a connector its last commit
   found no path for only when something it depends on changes (its ends or stops, an attached shape, an

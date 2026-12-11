@@ -31,6 +31,7 @@ const entries: Record<string, string> = {
   'components/Slider/paintGradientTrack': resolve(import.meta.dirname, 'src/components/Slider/paintGradientTrack.tsx'),
   kitSettings: resolve(import.meta.dirname, 'src/kitSettings.ts'),
   useRovingTabIndex: resolve(import.meta.dirname, 'src/useRovingTabIndex.ts'),
+  createDomFocusScope: resolve(import.meta.dirname, 'src/createDomFocusScope.ts'),
   ...componentEntries(import.meta.dirname),
 };
 

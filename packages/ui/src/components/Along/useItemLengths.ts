@@ -1,8 +1,7 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { cssPx } from '../../cssPx';
 import { layoutWidth } from './layoutWidth';
 import { compositeKey } from '@weasel-js/registry';
-import { useLatest, watchResize } from '@weasel-js/react';
+import { cssPx, useLatest, watchResize } from '@weasel-js/react';
 
 const same = (a: ReadonlyMap<string, number>, b: ReadonlyMap<string, number>): boolean =>
   a.size === b.size && [...a].every(([key, length]) => b.get(key) === length);

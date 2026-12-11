@@ -18,6 +18,8 @@ export type { MediaQueryOptions } from './media';
 export { watchDevicePixelRatio } from './watchDevicePixelRatio';
 export { prefersReducedMotion, usePrefersReducedMotion } from './reducedMotion';
 export { useWindowEvent } from './useWindowEvent';
+export { useListenOn } from './useListenOn';
+export { cssPx } from './cssPx';
 export type { WindowEventOptions } from './useWindowEvent';
 export { DEFAULT_COLOR_SCHEME, systemColorScheme, useSystemColorScheme, watchColorScheme } from './colorScheme';
 export type { ColorScheme } from './colorScheme';
