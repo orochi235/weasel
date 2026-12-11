@@ -22,6 +22,123 @@
    "minutes": 0.13023333333333334,
    "at": "2026-11-26T05:14:35.026Z",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.1113558,
+   "minutes": 1.8267166666666668,
+   "at": "2026-11-29T07:36:05.489Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.7135124,
+   "minutes": 1.4774,
+   "at": "2026-11-29T07:37:34.371Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.36812079999999997,
+   "minutes": 1.0582166666666666,
+   "at": "2026-11-29T07:38:39.458Z",
+   "findings": 0
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.7777337999999999,
+   "minutes": 1.6451166666666668,
+   "at": "2026-11-29T07:40:18.413Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.59789,
+   "minutes": 1.57875,
+   "at": "2026-11-29T07:41:53.329Z",
+   "findings": 0
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.1990078,
+   "minutes": 0.7172,
+   "at": "2026-11-29T07:42:36.581Z",
+   "findings": 0
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 0.48386400000000007,
+   "minutes": 0.9340499999999999,
+   "at": "2026-11-29T07:43:32.834Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 0.35533060000000005,
+   "minutes": 1.06075,
+   "at": "2026-11-29T07:44:36.687Z",
+   "findings": 0
+  },
+  {
+   "n": 10,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/10-claude.md",
+   "costUsd": 0.6813282,
+   "minutes": 1.5209166666666667,
+   "at": "2026-11-29T07:46:08.187Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 11,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/11-claude.md",
+   "costUsd": 0.5228728,
+   "minutes": 1.01,
+   "at": "2026-11-29T07:47:08.920Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 12,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/12-claude.md",
+   "costUsd": 0.9816278,
+   "minutes": 1.9113833333333332,
+   "at": "2026-12-04T14:32:48.907Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
   }
  ],
  "defects": [
@@ -41,6 +158,103 @@
    "sources": {
     "codex": [
      1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "IMPLICIT_TAGS and SHIPPED_TAGS are shared module-level arrays left mutable, unlike the frozen presets, so a caller can alter them for everyone",
+   "where": "packages/modes/src/capabilities.ts:4 (SHIPPED_TAGS), packages/modes/src/capabilities.ts:25 (IMPLICIT_TAGS)",
+   "severity": "low",
+   "scenario": "the presets were deeply frozen (2026-11-20 ruling) because every registry on the page shares them, but the two tag lists every registry also shares are plain arrays: `readonly`/`as const` is type-only. A JS caller (or a TS one casting) doing `(IMPLICIT_TAGS as string[]).push('creates-paths')` widens every mode in every registry at once. It is also answered two ways afterward: `eligibleForMode`/`isToolEligible` rebuild the allowed set per call and see the new tag immediately, while `createActiveModeReader` (what `<SceneCanvas modes>` gates on) keeps serving the cached `allowedCapabilities` until the next `setMode`, so the palette and the canvas disagree about the same tool. Should be `Object.freeze`d like `DEFAULT_MODES`, so the push throws.",
+   "fix": [
+    "packages/modes/src/capabilities.ts"
+   ],
+   "size": "line",
+   "cause": "unfrozen shared constants",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Shipped preset modes are deep-frozen but typed as mutable ModeDefinition, so an in-place edit of allows compiles and then throws at runtime",
+   "where": "packages/modes/src/presets/default.ts:4, packages/modes/src/modeDefinition.ts:58 (ModeDefinition.allows)",
+   "severity": "low",
+   "scenario": "an app adds its own capability tag to the normal mode with `NORMAL.allows.push('app:stamp')`, or sets `PATH_EDIT.defaultTool = 'my-anchors'`. `frozen<T>` returns `T`, and `ModeDefinition.allows` is a mutable `CapabilityTag[]`, so this typechecks. At runtime the object is frozen, so in an ES module (strict mode) `push` throws `TypeError: Cannot add property 8, object is not extensible`. The comment on `frozen` says to copy rather than edit in place, but the type should enforce it: `frozen` should return a readonly type, or the presets should be typed `Readonly<ModeDefinition>` with `allows: readonly CapabilityTag[]`.",
+   "fix": [
+    "packages/modes/src/presets/default.ts",
+    "packages/modes/src/modeDefinition.ts"
+   ],
+   "size": "function",
+   "cause": "freeze not reflected in the type",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    8,
+    12
+   ],
+   "sources": {
+    "claude": [
+     3,
+     8,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "CROP preset allows the edits-page tag, so content-editing actions and tools (delete, paste, group, slice, rig) stay live during the crop transaction",
+   "where": "packages/modes/src/presets/default.ts:89 (CROP)",
+   "severity": "medium",
+   "scenario": "In the default preset, a user enters Crop (`C`), then presses Delete, pastes, groups (Cmd+G), reorders, or switches to slice, shape builder, girth, bone or weight. All of these gate on `{ capability: 'edits-page' }` (packages/editing/src/actions/delete/delete.ts:137, clipboard/action.ts:51, edit/group.ts:76, reorder/reorder.ts:136, path-tools slice/slice.ts:26, rig bone/useBoneTool.ts:80, and others), and CROP's `allows: ['edits-page']` admits every one of them. So content edits run inside a strict mode described as \"Change the page extents as one undoable step\": they fold into the crop's single undo step, and Cancel (Escape) discards them along with the crop. The mode should admit only page-extent editing, the way FREE_TRANSFORM admits only `transforms-selection`. Across the codebase `edits-page` means \"edits the document's content\", and NORMAL lists it for exactly that reason. CROP needs a tag of its own (for example `edits-extents`) in `SHIPPED_TAGS`, carried by the crop tool or action.",
+   "fix": [
+    "packages/modes/src/presets/default.ts",
+    "packages/modes/src/capabilities.ts"
+   ],
+   "size": "function",
+   "cause": "one tag doing two jobs, document content and page extents",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "DEFAULT_MODES entry shortcuts collide with strict modes' commit key (Enter), and path-edit's entry wins the tie over the commit binding",
+   "where": "packages/modes/src/presets/default.ts:45 (PATH_EDIT.entry.shortcut; also CROP.entry at :98)",
+   "severity": "medium",
+   "scenario": "a canvas installs `createModeShortcutsContribution(createModeRegistry({ modes: DEFAULT_MODES, … }), { enter, canEnter })` with a `canEnter` that only checks for a target (a path is selected), as its doc invites (\"A mode that needs a target it doesn't have answers no\"). The user selects a path, presses Mod+Alt+T, transforms, and presses Enter to commit. Path-edit's entry binding (`mode: { not: 'path-edit' }`) and free-transform's commit binding (`mode: 'free-transform'`) both hold, so they tie through taxonomy step 4 and fall to registration order. `DEFAULT_MODES` lists PATH_EDIT ahead of FREE_TRANSFORM, so the entry action is pushed first and Enter enters path-edit instead of committing the transaction. With `canEnter` given, the pair is marked `yields` and `reportRouteConflicts` never reports it. CROP's bare `C` entry is live in the same way inside free-transform, so pressing C leaves the transaction for crop without a commit or cancel. Without `canEnter` the collision is only reported as a route conflict. apps/draw avoids it only because its own `canEnter` refuses any mode but `normal` (apps/draw/src/modality/shortcuts.ts:33). The shipped preset should not need every consumer to add that guard: entry keys should be gated off inside a strict mode, or the strict modes' leaving keys should outrank them.",
+   "fix": [
+    "packages/modes/src/presets/default.ts",
+    "packages/routing/src/contributions/modeShortcuts.ts"
+   ],
+   "size": "function",
+   "cause": "entry rule `{ not: mode.id }` stays live inside a strict mode; the tie is broken by preset order",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "claude": [
+     10,
+     11
     ]
    }
   }

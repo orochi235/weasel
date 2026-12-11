@@ -1,0 +1,77 @@
+{
+ "area": "devtools.views.dispatch",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/devtools/src/views/Bindings.tsx",
+  "packages/devtools/src/views/CoordTable.tsx",
+  "packages/devtools/src/views/DecisionPath.tsx",
+  "packages/devtools/src/views/DispatchView.module.css",
+  "packages/devtools/src/views/DispatchView.tsx",
+  "packages/devtools/src/views/FallthroughDiagram.fixtures.ts",
+  "packages/devtools/src/views/FallthroughDiagram.module.css",
+  "packages/devtools/src/views/FallthroughDiagram.stories.tsx",
+  "packages/devtools/src/views/FallthroughDiagram.tsx",
+  "packages/devtools/src/views/FrameView.module.css",
+  "packages/devtools/src/views/FrameView.tsx",
+  "packages/devtools/src/views/GestureRoute.module.css",
+  "packages/devtools/src/views/GestureRoute.stories.module.css"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.136349,
+   "minutes": 0.12626666666666667,
+   "at": "2026-12-05T00:27:52.969Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A pending trace read that resolves after Clear appends its rows, so records from before Clear reappear in the trace log with no new canvas input",
+   "where": "packages/devtools/src/views/DispatchView.tsx:104 (Clear handler), append at lines 58–64",
+   "severity": "low",
+   "scenario": "On a delayed transport, Clear is pressed while a read is in flight; the response holds records from before Clear and puts them back on screen",
+   "fix": [
+    "packages/devtools/src/views/DispatchView.tsx"
+   ],
+   "size": "function",
+   "cause": "Clear does not invalidate the in-flight read",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "devtools.views",
+ "carried": {
+  "area": "devtools.views",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.16740339999999998,
+    "minutes": 0.16058333333333333,
+    "at": "2026-11-25T21:15:31.974Z",
+    "findings": 3
+   }
+  ]
+ },
+ "lines": 901,
+ "firstArea": "devtools.views_1"
+}

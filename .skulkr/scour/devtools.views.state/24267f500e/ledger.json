@@ -1,0 +1,120 @@
+{
+ "area": "devtools.views.state",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/devtools/src/views/RegistryView.module.css",
+  "packages/devtools/src/views/RegistryView.tsx",
+  "packages/devtools/src/views/SceneView.module.css",
+  "packages/devtools/src/views/SceneView.tsx",
+  "packages/devtools/src/views/StateView.module.css",
+  "packages/devtools/src/views/StateView.tsx",
+  "packages/devtools/src/views/TraceTable.module.css",
+  "packages/devtools/src/views/TraceTable.tsx",
+  "packages/devtools/src/views/ValueView.module.css",
+  "packages/devtools/src/views/ValueView.tsx",
+  "packages/devtools/src/views/coalesced.ts",
+  "packages/devtools/src/views/formatAge.ts",
+  "packages/devtools/src/views/keyName.ts",
+  "packages/devtools/src/views/modLegends.ts",
+  "packages/devtools/src/views/note.module.css",
+  "packages/devtools/src/views/sequenced.ts",
+  "packages/devtools/src/views/useSceneTree.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.13523400000000002,
+   "minutes": 0.12443333333333334,
+   "at": "2026-12-05T00:28:32.368Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "An older scene-tree response can overwrite the latest level; no per-parent request generation, so a delayed success replaces newer rows and a delayed child error collapses the branch",
+   "where": "packages/devtools/src/views/useSceneTree.ts:33",
+   "severity": "medium",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "devtools.views",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1,
+   "scenario": "Scene change notices re-request the top level and open branches; overlapping reads for the same parent resolve out of order, and the older result lands last and shows stale children until another refresh",
+   "cause": "no per-request generation check",
+   "fix": [
+    "packages/devtools/src/views/useSceneTree.ts"
+   ],
+   "size": "function"
+  },
+  {
+   "id": "D2",
+   "claim": "A truncated array is labeled with its preview length (Array(101)) instead of the real length from the truncation marker",
+   "where": "packages/devtools/src/views/ValueView.tsx:40",
+   "severity": "low",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "devtools.views",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A synchronous throw from a query callback leaves busy set and done never called, so coalesced reads are permanently wedged",
+   "where": "packages/devtools/src/views/coalesced.ts:15 (go)",
+   "severity": "low",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "devtools.views",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D3",
+    "sightings": [
+     1
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "devtools.views",
+ "carried": {
+  "area": "devtools.views",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.16740339999999998,
+    "minutes": 0.16058333333333333,
+    "at": "2026-11-25T21:15:31.974Z",
+    "findings": 3
+   }
+  ]
+ },
+ "lines": 912,
+ "firstArea": "devtools.views_3"
+}
