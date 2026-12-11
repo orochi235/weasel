@@ -78,7 +78,7 @@ export function useBoneTool(options: UseBoneToolOptions): Tool {
       const at = env.placed();
       return activeJointIn(state, at?.id, env.shown() ?? at?.skeleton);
     },
-    subscribe: env.listen,
+    subscribe: listenAll(env.listen, (fn) => kitSettings.subscribe(fn)),
     jointRadiusPx: () => kitSettings.get('targets.boneJointRadiusPx'),
   }), [env, state, kitSettings]);
 

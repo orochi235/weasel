@@ -163,6 +163,23 @@ describe('useWeightTool', () => {
     expect(new Set(widths(set.painted(1)))).toEqual(new Set([18]));
   });
 
+  it('repaints both its overlays when a dot radius kit setting changes', () => {
+    const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const rig = scene.add({ kind: 'group', layer: 'main', pose: { x: 0, y: 0, width: 10, height: 10 }, data: { skeleton: ARM } });
+    let radius = 4;
+    const { result, rerender } = renderHook(() => useWeightTool({ scene: scene as never, rig: () => rig }), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <KitSettingsProvider value={{ targets: { weightPointRadiusPx: radius } }}>{children}</KitSettingsProvider>
+      ),
+    });
+    const repaints = [0, 0];
+    const offs = (result.current.overlay as RenderLayer<unknown>[]).map((layer, i) => layer.subscribe!(() => { repaints[i]++; }));
+    radius = 9;
+    rerender();
+    expect(repaints.every((n) => n > 0)).toBe(true);
+    for (const off of offs) off();
+  });
+
   it('draws a dot on every point and the skeleton over them', () => {
     const t = setup();
     expect(t.painted(0)).toHaveLength(4);

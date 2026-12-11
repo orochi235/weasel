@@ -64,7 +64,7 @@ export function useWeightTool(options: UseWeightToolOptions): Tool {
   const actions = useMemo(() => createWeightActions(env), [env]);
   const kitSettings = useKitSettings();
   const overlay = useMemo(() => {
-    const listen = listenAll((fn) => state.listen(fn), subscribe);
+    const listen = listenAll((fn) => state.listen(fn), subscribe, (fn) => kitSettings.subscribe(fn));
     const active = () => {
       const at = env.placed();
       return activeJointIn(state, at?.id, at?.skeleton);

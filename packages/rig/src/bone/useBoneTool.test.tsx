@@ -83,6 +83,23 @@ describe('useBoneTool', () => {
     expect(new Set(jointWidths(set))).toEqual(new Set([14]));
   });
 
+  it('repaints its overlay when the joint radius kit setting changes', () => {
+    const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const rig = scene.add({ kind: 'group', layer: 'main', pose: { x: 0, y: 0, width: 10, height: 10 }, data: {} });
+    let radius = 4;
+    const { result, rerender } = renderHook(() => useBoneTool({ scene: scene as never, rig: () => rig }), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <KitSettingsProvider value={{ targets: { boneJointRadiusPx: radius } }}>{children}</KitSettingsProvider>
+      ),
+    });
+    let repaints = 0;
+    const off = (result.current.overlay as RenderLayer<unknown>).subscribe!(() => { repaints++; });
+    radius = 9;
+    rerender();
+    expect(repaints).toBeGreaterThan(0);
+    off();
+  });
+
   it('draws a first bone from the press to the release, kept relative to the node\'s box', () => {
     const t = setup();
     t.drag([120, 150], [200, 150]);
