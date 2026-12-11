@@ -17,7 +17,7 @@ import {
   type Dims,
   type View,
 } from '@weasel-js/core';
-import { transformPoint, invert, mat3, PATH_L, PATH_M, PATH_Z, type PolygonPath, type Point, type Rect } from '@weasel-js/geom';
+import { transformPoint, invert, mat3, polygonContainsPoint, PATH_L, PATH_M, PATH_Z, type PolygonPath, type Point, type Rect } from '@weasel-js/geom';
 import { mapLines, type GridLines, type GridSpacing } from './axes';
 import { hasArea, intersect, lattice, outlineBox, type LatticeStyles } from './lattice';
 import type { GridRegion } from './regions';
@@ -99,13 +99,13 @@ export function createGridLayer(opts: GridLayerOptions): RenderLayer<unknown> {
       const regions = opts.regions?.() ?? [];
       if (regions.length === 0) return root;
 
-      const children: DrawCommand[] = [withHoles(rectOutline(b), regions, root)];
+      const children: DrawCommand[] = [withHoles(rectOutline(b), holesIn(regions), root)];
       const visit = (r: GridRegion): void => {
         const own = containerLines(r.spacing, opts.spacing, opts.unitSystem, opts.scopes, r.chain);
         const lines = own
           ? regionLattice(r, b, (box, frame) => lattice(box, placed(own, frame ? { x: 0, y: 0 } : anchor), opts, view, styles, frame))
           : [];
-        if (lines.length) children.push(withHoles(r.outline, r.regions ?? [], lines));
+        if (lines.length) children.push(withHoles(r.outline, holesIn(r.regions ?? []), lines));
         for (const inner of r.regions ?? []) visit(inner);
       };
       for (const r of regions) visit(r);
@@ -147,6 +147,21 @@ function withHoles(outline: readonly Point[], holes: readonly GridRegion[], chil
   let inner: DrawCommand[] = [{ kind: 'group', clip: clipOf([outline]), children }];
   for (const h of rest) inner = [{ kind: 'group', clip: clipOf([outline, h.outline]), children: inner }];
   return { kind: 'group', clip: clipOf([outline, first.outline]), children: inner };
+}
+
+/** What a lattice is cut around: `regions`, and every region deeper in them that pokes out of its parent, since
+ *  its lattice draws in that overhang too. */
+function holesIn(regions: readonly GridRegion[]): GridRegion[] {
+  const out = [...regions];
+  const walk = (parent: GridRegion): void => {
+    const flat = parent.outline.flatMap((p) => [p.x, p.y]);
+    for (const r of parent.regions ?? []) {
+      if (r.outline.some((p) => !polygonContainsPoint(flat, p.x, p.y))) out.push(r);
+      walk(r);
+    }
+  };
+  for (const r of regions) walk(r);
+  return out;
 }
 
 /** `contours` as one even-odd clip. */

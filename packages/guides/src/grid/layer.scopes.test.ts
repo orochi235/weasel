@@ -89,6 +89,21 @@ describe('createGridLayer — unit scopes', () => {
     expect(regionAt([region, later], { x: 25, y: 25 })).toBe(region);
   });
 
+  it('cuts a nested region where it overhangs its parent out of the lattice around the parent, and hits it there', () => {
+    const child: GridRegion = { outline: square(50, 30, 20), chain: [ROOT, HALF, TENTH] };
+    const layer = createGridLayer({
+      spacing: 10,
+      scopes: { root: ROOT },
+      regions: () => [{ ...region, regions: [child] }],
+      bounds: () => ({ x: 0, y: 0, width: 100, height: 100 }),
+    });
+    const [root] = layer.draw(undefined, VIEW, DIMS);
+    const clips: number[] = [];
+    for (let g: DrawCommand | undefined = root; g?.kind === 'group'; g = (g as GroupDrawCommand).children[0]) clips.push(contours(g));
+    expect(clips).toEqual([2, 2, 1]);
+    expect(regionAt([{ ...region, regions: [child] }], { x: 65, y: 35 })).toBe(child);
+  });
+
   it('cuts a nested region out of the one around it', () => {
     const nested: GridRegion = { ...region, regions: [{ outline: square(30, 30, 10), chain: [ROOT, HALF, TENTH] }] };
     const layer = createGridLayer({
