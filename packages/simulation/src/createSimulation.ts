@@ -33,6 +33,24 @@ function isUnset(value: number | null | undefined): boolean {
   return value == null || Number.isNaN(value);
 }
 
+const INITIAL_RADIUS = 10;
+const INITIAL_ROLL = Math.PI * (3 - Math.sqrt(5));
+const INITIAL_YAW = (Math.PI * 20) / (9 + Math.sqrt(221));
+
+/** Where d3-force (d3-force-3d in three dimensions) places the `i`th node given no position: a phyllotaxis
+ *  spiral, so unplaced nodes start apart and in the same places d3 puts them. */
+function placementAt(i: number, dimensions: SimulationDimensions): readonly [number, number, number] {
+  if (dimensions === 1) return [INITIAL_RADIUS * i, 0, 0];
+  const roll = i * INITIAL_ROLL;
+  if (dimensions === 2) {
+    const radius = INITIAL_RADIUS * Math.sqrt(0.5 + i);
+    return [radius * Math.cos(roll), radius * Math.sin(roll), 0];
+  }
+  const radius = INITIAL_RADIUS * Math.cbrt(0.5 + i);
+  const yaw = i * INITIAL_YAW;
+  return [radius * Math.sin(roll) * Math.cos(yaw), radius * Math.cos(roll), radius * Math.sin(roll) * Math.sin(yaw)];
+}
+
 /** `value`, or a `RangeError` naming `what` when it is not a finite number. */
 function finite(what: string, value: number): number {
   if (!Number.isFinite(value)) throw new RangeError(`a simulation's ${what} is a finite number, not ${value}`);
@@ -100,15 +118,19 @@ export function createSimulation<TNode extends SimulationNode>(
   /** `index` is what `forceLink` and friends address nodes by, and a d3 force
    *  does `n.vx += …` without checking, so both must exist before the first
    *  tick or the first tick produces NaN. A NaN field counts as missing, as in d3.
-   *  A pinned node stands at its pin before any force reads it, as d3's `initializeNodes` puts it. */
+   *  A pinned node stands at its pin before any force reads it, and an axis with no position takes d3's
+   *  placement, as d3's `initializeNodes` does. */
   function prime(list: TNode[]): void {
     list.forEach((n, i) => {
       n.index = i;
       const fields = n as Fields;
-      for (const a of axes) {
+      let placed: readonly number[] | undefined;
+      axes.forEach((a, k) => {
         const pin = fields[a.pin];
         if (pin != null && Number.isFinite(pin)) fields[a.position] = pin;
-        if (isUnset(fields[a.position])) fields[a.position] = 0;
+        if (isUnset(fields[a.position])) fields[a.position] = (placed ??= placementAt(i, dimensions))[k]!;
+      });
+      for (const a of axes) {
         if (isUnset(fields[a.velocity])) fields[a.velocity] = 0;
       }
     });
