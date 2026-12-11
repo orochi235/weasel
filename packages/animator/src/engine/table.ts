@@ -10,7 +10,7 @@ import type { Schedule } from './schedule';
 
 /** What {@link createTable} needs of the animator around it. */
 export interface TableHost {
-  codec: Pick<Codec, 'stop' | 'rate' | 'clockOf' | 'seat' | 'ahead' | 'release'>;
+  codec: Pick<Codec, 'abandon' | 'rate' | 'clockOf' | 'seat' | 'ahead' | 'release'>;
   hub: AnimatorEventHub;
   /** The animator's clock: the virtual ms its frames have advanced it by. */
   elapsed(): number;
@@ -95,14 +95,14 @@ export function each<A>(all: Iterable<A>, run: (a: A) => void): void {
 }
 
 /** Interrupts whoever holds `key` for `by`. Where that throws, `by` never starts, so nothing else
- *  stops the voice it cued ahead of its registration. */
+ *  stops the voices it cued ahead of its registration, or forgets their clock. */
 function claim(
-  cancel: (key: string, by: ActiveAnimation) => void, codec: { stop(id: number): void }, key: string, by: ActiveAnimation,
+  cancel: (key: string, by: ActiveAnimation) => void, codec: { abandon(id: number): void }, key: string, by: ActiveAnimation,
 ): void {
   try {
     cancel(key, by);
   } catch (error) {
-    codec.stop(by.id);
+    codec.abandon(by.id);
     throw error;
   }
 }

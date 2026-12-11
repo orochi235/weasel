@@ -3,10 +3,10 @@ import { AnimatorEventHub } from '../observe';
 import { createTable } from './table';
 
 describe('a registration whose interrupt throws', () => {
-  it('stops the voice the new animation cued and throws to the caller', () => {
-    const stopped: number[] = [];
+  it('stops the voices the new animation cued, forgets their clock, and throws to the caller', () => {
+    const abandoned: number[] = [];
     const table = createTable({
-      codec: { stop(id) { stopped.push(id); }, rate() {}, clockOf: () => undefined, seat() {}, ahead() {}, release() {} },
+      codec: { abandon(id) { abandoned.push(id); }, rate() {}, clockOf: () => undefined, seat() {}, ahead() {}, release() {} },
       hub: new AnimatorEventHub(),
       elapsed: () => 0,
       direction: () => 1,
@@ -19,7 +19,7 @@ describe('a registration whose interrupt throws', () => {
     });
     table.register({ id: 1, kind: 'tween', cancelKey: 'k', tick: () => false, onCancel: () => { throw new Error('bad cancel'); } });
     expect(() => table.register({ id: 2, kind: 'tween', cancelKey: 'k', tick: () => false })).toThrow('bad cancel');
-    expect(stopped).toContain(2);
+    expect(abandoned).toEqual([2]);
     expect(table.animations.has(2)).toBe(false);
   });
 });

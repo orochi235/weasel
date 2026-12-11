@@ -106,6 +106,9 @@ export interface Codec {
    *  frame from then until it stops. */
   rewound(id: number): boolean;
   stop(id: number): void;
+  /** Stops every voice keeping clock `id`'s time, and forgets the clock: an animation that cued
+   *  voices and then never started. */
+  abandon(id: number): void;
   /** Holds back what each `stop` from here does to blits until `flush(by)`: an interrupt by `by`
    *  leaves the voices it stops playing, so `by` can take them over as it cues its own. */
   park(by: number): void;
@@ -277,6 +280,10 @@ export function createCodec(
     release: (id) => clocks.release(id),
     rewound: (id) => { const v = voices.get(id); return v !== undefined && rewinds.has(v); },
     stop,
+    abandon(id) {
+      for (const [vid, v] of [...voices]) if ((v.clock ?? vid) === id) stop(vid);
+      clocks.release(id);
+    },
     park: parks.park,
     flush: parks.flush,
     velocity: (on, tag) => lanes.velocity(on, tag),
