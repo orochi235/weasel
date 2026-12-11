@@ -49,17 +49,54 @@ function clipRootOf(element: Element): Element | null {
 
 /**
  * The root margin that shrinks `root`'s frame to `box`: the viewport's, or a clipping element's padding box. Floored,
- * so the frame holds the box whole.
+ * so the frame holds the box whole; or, `inside`, a pixel inside the box on every side, rounded inward.
  */
-function marginAround(box: DOMRectReadOnly, root: Element | null, doc: HTMLElement): string {
+function marginAround(box: DOMRectReadOnly, root: Element | null, doc: HTMLElement, inside = false): string {
   const r = root?.getBoundingClientRect();
   const left = r && root ? r.left + root.clientLeft : 0;
   const top = r && root ? r.top + root.clientTop : 0;
   const right = root ? left + root.clientWidth : doc.clientWidth;
   const bottom = root ? top + root.clientHeight : doc.clientHeight;
   return [box.top - top, right - box.right, bottom - box.bottom, box.left - left]
-    .map((inset) => `${-Math.floor(inset)}px`)
+    .map((inset) => `${inside ? -(Math.ceil(inset) + 1) : -Math.floor(inset)}px`)
     .join(' ');
+}
+
+/**
+ * Calls `onChange` once how much of `element` a root (`root` widened by `rootMargin`) holds moves off `ratio`, by
+ * thresholds either side of it, or its first report finds the box moved off `box`. Rounding can put that first report
+ * a hair off `ratio`, so the thresholds are centered on its own reading. Returns the function that stops watching.
+ */
+function watchRatio(
+  element: Element, box: DOMRectReadOnly, root: Element | Document, rootMargin: string, ratio: number,
+  onChange: () => void,
+): () => void {
+  const slack = 0.5 / Math.max(box.width, box.height);
+  let io: IntersectionObserver | null = null;
+  const stop = (): void => {
+    io?.disconnect();
+    io = null;
+  };
+  const watch = (at: number): void => {
+    stop();
+    let first = true;
+    const own: IntersectionObserver = new IntersectionObserver((entries) => {
+      // An observer still delivers entries queued before it disconnected.
+      if (io !== own) return;
+      const entry = entries[0];
+      if (!first || entries.length > 1 || movedTo(box, entry.boundingClientRect)) {
+        stop();
+        onChange();
+        return;
+      }
+      first = false;
+      if (Math.abs(entry.intersectionRatio - at) > slack) watch(entry.intersectionRatio);
+    }, { root, rootMargin, threshold: [Math.max(0, at - slack), Math.min(1, at + slack)] });
+    io = own;
+    own.observe(element);
+  };
+  watch(ratio);
+  return stop;
 }
 
 /**
@@ -97,8 +134,8 @@ function awaitArea(element: Element, onArea: () => void): () => void {
  * with an `IntersectionObserver` whose root margin is that box exactly. Any move
  * changes how much of the element the frame holds, which the observer reports,
  * and the frame is then rebuilt around the new box. A resize that keeps the box
- * inside its frame changes nothing the frame holds, so the element's size is
- * watched as well.
+ * inside its frame changes nothing the frame holds, so a second frame a pixel
+ * inside the box is watched as well.
  *
  * A frame only watches from its first report on, so that report is checked
  * against the box the frame was built around: a move in between is reported too.
@@ -113,10 +150,9 @@ export function watchElementMove(element: Element, onMove: () => void): () => vo
   const doc = element.ownerDocument.documentElement;
   const clipRoot = clipRootOf(element);
   let observer: IntersectionObserver | null = null;
-  let shown: IntersectionObserver | null = null;
+  let unwatchShown: (() => void) | undefined;
   let unwatchSize: (() => void) | undefined;
-  /** The box the installed frame was built around. */
-  let framed: DOMRectReadOnly | null = null;
+  let unwatchInner: (() => void) | undefined;
   let retry: ReturnType<typeof setTimeout> | undefined;
   // An observer still delivers entries queued before it disconnected, so each answers only while it is the one
   // installed; and `onMove` may stop the watch itself.
@@ -131,9 +167,10 @@ export function watchElementMove(element: Element, onMove: () => void): () => vo
     clearTimeout(retry);
     observer?.disconnect();
     observer = null;
-    framed = null;
-    shown?.disconnect();
-    shown = null;
+    unwatchInner?.();
+    unwatchInner = undefined;
+    unwatchShown?.();
+    unwatchShown = undefined;
     unwatchSize?.();
     unwatchSize = undefined;
   };
@@ -142,36 +179,29 @@ export function watchElementMove(element: Element, onMove: () => void): () => vo
     unwatchSize = awaitArea(element, () => { if (report()) frame(1); });
   };
 
+  const reframe = (): void => { if (report()) frame(1); };
+
   /**
    * A box an ancestor clips can move without its overlap with the frame changing: the part it hid comes into view
    * as fast as the part leaving the frame goes. How much of it shows does change, so that is watched too, against
-   * a root too large to clip it, by thresholds either side of the `ratio` it shows now.
+   * a root too large to clip it.
    */
   const watchShown = (box: DOMRectReadOnly, ratio: number): void => {
-    shown?.disconnect();
+    unwatchShown?.();
     if (stopped) return;
-    const slack = 0.5 / Math.max(box.width, box.height);
-    let first = true;
-    const io: IntersectionObserver = new IntersectionObserver(
-      (entries) => {
-        if (stopped || shown !== io) return;
-        const entry = entries[0];
-        if (!first || entries.length > 1 || movedTo(box, entry.boundingClientRect)) {
-          if (report()) frame(1);
-          return;
-        }
-        first = false;
-        // Rounding can put what it reports a hair off what the frame did; centre on its own reading.
-        if (Math.abs(entry.intersectionRatio - ratio) > slack) watchShown(box, entry.intersectionRatio);
-      },
-      {
-        root: element.ownerDocument,
-        rootMargin: `${FAR}px`,
-        threshold: [Math.max(0, ratio - slack), Math.min(1, ratio + slack)],
-      },
-    );
-    shown = io;
-    io.observe(element);
+    unwatchShown = watchRatio(element, box, element.ownerDocument, `${FAR}px`, ratio, reframe);
+  };
+
+  /**
+   * A box resized inside a frame that holds it whole changes nothing the frame holds, but it changes how much of it
+   * a frame a pixel inside the box holds, so that is watched too.
+   */
+  const watchInner = (box: DOMRectReadOnly): void => {
+    unwatchInner?.();
+    unwatchInner = undefined;
+    if (stopped || box.width < 4 || box.height < 4) return;
+    const inner = ((box.width - 2) * (box.height - 2)) / (box.width * box.height);
+    unwatchInner = watchRatio(element, box, clipRoot ?? element.ownerDocument, marginAround(box, clipRoot, doc, true), inner, reframe);
   };
 
   // Around `at`, a box a report already checked, so a move made since it was measured shows in the next first report.
@@ -196,6 +226,7 @@ export function watchElementMove(element: Element, onMove: () => void): () => vo
           return;
         }
         first = false;
+        if (ratio === 1) watchInner(box);
         if (ratio === threshold) return;
         // A box partly off the root never reaches the threshold asked for, so
         // ask for what it does reach. One wholly off it reports zero for
@@ -218,23 +249,14 @@ export function watchElementMove(element: Element, onMove: () => void): () => vo
       },
     );
     observer = io;
-    framed = box;
     io.observe(element);
   };
 
   const unwatchClip = clipRoot ? watchElementMove(clipRoot, () => void report()) : undefined;
-  // A box resized inside its frame changes no ratio, so the frame is rebuilt around the old box and its first report
-  // finds the move: `onMove` run inside a resize report is a resize loop. A box losing its area is the frame's to see.
-  const unwatchFramedSize = watchResize(element, () => {
-    if (stopped || !framed) return;
-    const now = element.getBoundingClientRect();
-    if (now.width > 0 && now.height > 0 && movedTo(framed, now)) frame(1, framed);
-  });
   frame(1);
   return () => {
     stopped = true;
     unwatchClip?.();
-    unwatchFramedSize();
     disconnect();
   };
 }
