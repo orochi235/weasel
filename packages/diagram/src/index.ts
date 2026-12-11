@@ -232,11 +232,10 @@ export { dataNodeSize } from './dataNodeSize';
 export { DEFAULT_DATA_ROUTER } from './dataEdges';
 export { DEFAULT_LANE_SIZE, DEFAULT_POOL_ACROSS, EDGE_STROKE_WIDTH, LANE_STROKE_WIDTH, NODE_STROKE_WIDTH } from './dataTypes';
 export { DEFAULT_EDGE_STYLE, dataEdgeStyle, dataNodeStyle, dataRegionStyle, type StyledRegion } from './dataStyles';
-export type { DataContainer, DataLane } from './dataTypes';
+export type { ClusterRow, DataContainer, DataLane } from './dataTypes';
 export { rowTextStyle } from './rowStyle';
 export type {
   DataEdge,
-  ClusterRow,
   DataCluster,
   DataNode,
   DiagramData,
