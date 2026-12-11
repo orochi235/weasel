@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import type { JourneyData } from '@weasel-js/plot';
 import type { PlotPage } from '../../document';
 import { DIAGRAM_MERMAID } from '../format';
 import { readMermaidJourney } from './read';
@@ -103,8 +104,8 @@ describe('writing a Mermaid journey', () => {
       data: { kind: 'journey', sections: [{ tasks: [{ name: 'Plan', score: 3, actors: ['Design, QA'] }, { name: 'Test', score: 4, actors: ['Design QA'] }] }] },
     };
     const { text, warnings } = writeMermaidJourney(page);
-    expect((plotOf(text).data as { sections: { tasks: { actors: string[] }[] }[] }).sections[0]!.tasks.map((t) => t.actors))
-      .toEqual([['Design QA 2'], ['Design QA']]);
+    const back = plotOf(text).data as JourneyData;
+    expect(back.sections[0]!.tasks.map((t) => t.actors)).toEqual([['Design QA 2'], ['Design QA']]);
     expect(warnings).toContain('Mermaid would read some actors as one once written; they were numbered to stay apart.');
   });
 
