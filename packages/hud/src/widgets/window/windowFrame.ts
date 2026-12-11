@@ -6,7 +6,7 @@ import { TINT_REF, type Emphasis, type Grade, type Stance } from '@weasel-js/the
 import type { HudDrawCtx, WidgetBounds } from '../../widget';
 import { windowLook } from './windowLook';
 import { ellipsize } from '../../menu/textWidth';
-import type { WindowMetrics } from './zones';
+import { closeBoxOf, type WindowMetrics } from './zones';
 import { roundInset } from './roundZones';
 
 /** A window's fixed layout: its metrics, whether it has a titlebar, and whether it grows a grip strip. */
@@ -56,16 +56,6 @@ function gripDots(cx: number, cy: number, color: string): PathDrawCommand {
 
 const insetBox = (b: WidgetBounds, d: number): WidgetBounds =>
   ({ x: b.x + d, y: b.y + d, width: b.width - d * 2, height: b.height - d * 2 });
-
-/** The close box of a window at `bounds`. */
-function closeBoxOf(bounds: WidgetBounds, m: WindowMetrics): WidgetBounds {
-  return {
-    x: bounds.x + bounds.width - m.edge - m.closeSize,
-    y: bounds.y + (m.titleH - m.closeSize) / 2,
-    width: m.closeSize,
-    height: m.closeSize,
-  };
-}
 
 /** The frame of a window at `bounds`: its grab bands, border, grip and titlebar. The interior is
  *  left a hole for the content painter drawn beneath it. */

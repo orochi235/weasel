@@ -220,6 +220,15 @@ describe('list widget', () => {
       expect(hovered.draw(ctx)).toEqual(fresh.draw(ctx));
     });
 
+    it('scrolls a focused list to its keyboard row when setRows moves that row out of view', () => {
+      const l = make();
+      l.onFocusChange!(true);
+      expect(l.active).toBe(0);
+      l.setRows([...eight.slice(1), eight[0]!]);
+      expect(l.active).toBe(7);
+      expect(l.scrollTop).toBe(pitch * 8 - 1 - pitch * 2);
+    });
+
     it('scrolls by the wheel, within its rows, and claims the wheel only while it can scroll', () => {
       const l = make();
       expect(l.claims).toContain('wheel');

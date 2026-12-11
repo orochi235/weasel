@@ -86,7 +86,7 @@ describe('window widget', () => {
       expect(title(cmds)).toContain(ctx.tokens['--wzl-danger']);
       // Chrome's color-mix(in oklab, #d94a3f 14%, #25272c).
       expect(ctx.tokens['--wzl-surface-raised']).toBe('#25272c');
-      rgb(bandColor(cmds)).forEach((v, i) => expect(Math.abs(v - [61, 46, 48][i])).toBeLessThanOrEqual(1));
+      rgb(bandColor(cmds)).forEach((v, i) => { expect(Math.abs(v - [61, 46, 48][i])).toBeLessThanOrEqual(1); });
     });
 
     it('draws a title that follows the text color as a concrete color, since a canvas has no currentColor', () => {
@@ -298,6 +298,14 @@ describe('window widget', () => {
     win.onPointer({ type: 'up', x: 240, y: 175, native: null });
     expect(onContentClick).not.toHaveBeenCalled();
     expect(win.bounds).toMatchObject({ x: 140 });
+  });
+
+  it('a press in the interior released on the frame does not fire onContentClick', () => {
+    const onContentClick = vi.fn();
+    const win = createWindow({ ...opts, onContentClick });
+    win.onPointer({ type: 'down', x: 300 - M.edge - 1, y: 175, native: null });
+    win.onPointer({ type: 'up', x: 300 - M.edge + 1, y: 175, native: null });
+    expect(onContentClick).not.toHaveBeenCalled();
   });
 
   it('any move ends the click: the dispatcher sends one only past the drag threshold', () => {

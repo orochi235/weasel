@@ -12,8 +12,12 @@ import type {} from './actionParamSchema';
 
 /** What the HUD layer's `hitTest` resolves and hands to the actions below. */
 export interface HudHitPayload {
+  /** The topmost widget hit, which hover and the cursor follow. */
   widget: Widget;
-  /** The HUD `widget` is on. */
+  /** For each gesture a widget at the point claims, the topmost widget claiming it: the one that gesture goes to.
+   *  A gesture the top widget declines goes to a widget beneath that claims it, or to the scene where none does. */
+  claimants: Readonly<Partial<Record<ClaimableGesture, Widget>>>;
+  /** The HUD the widgets are on. */
   hud?: Hud;
 }
 
@@ -29,8 +33,9 @@ function isObject(v: unknown): v is object {
   return typeof v === 'object' && v !== null;
 }
 
-function widgetIn(affordance: unknown): Widget | null {
-  return (affordance as { payload?: HudHitPayload } | null | undefined)?.payload?.widget ?? null;
+/** The widget `gesture` goes to on the HUD hit `affordance`. */
+function widgetIn(affordance: unknown, gesture: ClaimableGesture): Widget | null {
+  return (affordance as { payload?: HudHitPayload } | null | undefined)?.payload?.claimants[gesture] ?? null;
 }
 
 function hudIn(affordance: unknown): Hud | undefined {
@@ -56,10 +61,10 @@ function endPress(widget: Widget, hud: Hud | undefined, x: number, y: number): v
     : { type: 'up', x, y, native: null } satisfies HudPointerEvent);
 }
 
-/** The affordance's widget when it can still hear the pointer; the
+/** The affordance's widget for `gesture` when it can still hear the pointer; the
  *  affordance may have been resolved before the widget left its HUD. */
-function liveWidgetIn(affordance: unknown): Widget | null {
-  const widget = widgetIn(affordance);
+function liveWidgetIn(affordance: unknown, gesture: ClaimableGesture): Widget | null {
+  const widget = widgetIn(affordance, gesture);
   return widget && live(widget, hudIn(affordance)) ? widget : null;
 }
 
@@ -70,7 +75,7 @@ function liveWidgetIn(affordance: unknown): Widget | null {
 function hudHitClaiming(gesture: ClaimableGesture): TargetPredicate {
   return hitPredicate((hit) => {
       if (!isHudHit(hit)) return false;
-      const widget = liveWidgetIn(hit);
+      const widget = liveWidgetIn(hit, gesture);
       return widget !== null && claimsOf(widget).includes(gesture);
   });
 }
@@ -97,7 +102,7 @@ function pressAction(presses: OpenPresses): Action {
       timing: 'immediate' as const,
       run: (deps, params) => {
         const by = params?.affordance;
-        const widget = liveWidgetIn(by);
+        const widget = liveWidgetIn(by, 'pointer');
         if (!widget || !isObject(by) || !params?.world) return;
         if (!presses.opened(widget, hudIn(by), by)) return;
         const [x, y] = toScreen(deps, params.world.x, params.world.y);
@@ -116,7 +121,7 @@ function releaseAction(presses: OpenPresses): Action {
       timing: 'immediate' as const,
       run: (deps, params) => {
         const by = params?.affordance;
-        const widget = widgetIn(by);
+        const widget = widgetIn(by, 'pointer');
         if (!widget || !isObject(by) || !params?.world) return;
         if (!presses.closed(widget, by)) return;
         const [x, y] = toScreen(deps, params.world.x, params.world.y);
@@ -135,7 +140,7 @@ function dragAction(presses: OpenPresses): Action {
       timing: 'ongoing' as const,
       start: (ctx: InvocationCtx) => {
         const by = ctx.drag?.affordance;
-        const widget = widgetIn(by);
+        const widget = widgetIn(by, 'pointer');
         // A gesture whose press `hud.press` turned away, another pointer's press being open there, drives nothing.
         if (!widget || !by || !presses.drives(widget, by)) return {};
         const hud = hudIn(by);
@@ -172,6 +177,7 @@ function pointAction(
   id: 'hud.doubleClick' | 'hud.contextMenu' | 'hud.longPress',
   label: string,
   type: 'doubleclick' | 'contextmenu' | 'longpress',
+  gesture: 'doubleClick' | 'contextMenu' | 'longPress',
 ): Action {
   return defineAction({
     id,
@@ -180,7 +186,7 @@ function pointAction(
     invoker: {
       timing: 'immediate' as const,
       run: (deps, params) => {
-        const widget = liveWidgetIn(params?.affordance);
+        const widget = liveWidgetIn(params?.affordance, gesture);
         if (!widget || !params?.world) return;
         const [x, y] = toScreen(deps, params.world.x, params.world.y);
         widget.onPointer({ type, x, y, native: null } satisfies HudPointerEvent);
@@ -196,7 +202,7 @@ function wheelAction(): Action {
     invoker: {
       timing: 'immediate' as const,
       run: (_deps, params) => {
-        const widget = liveWidgetIn(params?.affordance);
+        const widget = liveWidgetIn(params?.affordance, 'wheel');
         if (!widget || params?.clientX === undefined || params.clientY === undefined) return;
         // A wheel's client coords are already canvas-local, the space widgets
         // lay out in — no view conversion, unlike the point gestures.
@@ -272,9 +278,9 @@ export function createStyledHudContribution(
     actions: [
       ...loupeAimActions(hud, surfaces),
       pressAction(presses), releaseAction(presses), dragAction(presses),
-      pointAction('hud.doubleClick', 'HUD — double-click widget', 'doubleclick'),
-      pointAction('hud.contextMenu', 'HUD — right-click widget', 'contextmenu'),
-      pointAction('hud.longPress', 'HUD — long-press widget', 'longpress'),
+      pointAction('hud.doubleClick', 'HUD — double-click widget', 'doubleclick', 'doubleClick'),
+      pointAction('hud.contextMenu', 'HUD — right-click widget', 'contextmenu', 'contextMenu'),
+      pointAction('hud.longPress', 'HUD — long-press widget', 'longpress', 'longPress'),
       wheelAction(),
     ],
     bindings: [

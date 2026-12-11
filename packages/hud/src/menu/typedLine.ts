@@ -1,4 +1,4 @@
-import { registeredBidi } from '@weasel-js/text';
+import { hangs, registeredBidi } from '@weasel-js/text';
 
 /** One stretch of a typed line that reads one way: code points `[lo, hi)`, starting at `x`. */
 interface Run { lo: number; hi: number; rtl: boolean; x: number; width: number }
@@ -55,20 +55,26 @@ function lastAtMost(stops: readonly number[], lo: number, hi: number, x: number,
   return b;
 }
 
-/** `text` laid out ending at `right`, each stretch `measure`d as a whole. */
+/** `text` laid out with its ink ending at `right`, as the renderer right-aligns it, each stretch `measure`d as a whole. */
 export function typedLine(text: string, right: number, measure: (text: string) => number): TypedLine {
   const chars = Array.from(text);
   const engine = registeredBidi();
   const slice = (lo: number, hi: number) => chars.slice(lo, hi).join('');
   let visual: Array<Omit<Run, 'x' | 'width'>>;
+  let ltr = true;
   if (engine === null || chars.length === 0) {
     visual = [{ lo: 0, hi: chars.length, rtl: false }];
   } else {
     const { order, levels } = engine.reorder(engine.analyze(chars.map((c) => c.codePointAt(0)!), 'auto'), 0, chars.length);
     visual = runsOf(order, levels);
+    ltr = levels[chars.length - 1]! % 2 === 0;
   }
   const widths = visual.map((r) => measure(slice(r.lo, r.hi)));
-  const left = right - widths.reduce((a, b) => a + b, 0);
+  // The renderer aligns a line on its ink: in a left-to-right paragraph its trailing white space hangs past `right`.
+  let tail = chars.length;
+  while (ltr && tail > 0 && hangs(chars[tail - 1]!.codePointAt(0)!)) tail--;
+  const hung = tail < chars.length ? measure(slice(tail, chars.length)) : 0;
+  const left = right - widths.reduce((a, b) => a + b, 0) + hung;
   const runs: Run[] = [];
   let x = left;
   visual.forEach((r, i) => { runs.push({ ...r, x, width: widths[i]! }); x += widths[i]!; });
