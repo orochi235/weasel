@@ -5,14 +5,14 @@ import { TOKEN_MANIFEST } from '@weasel-js/theme';
 import { BUTTON_LAB_DEFAULTS as D, buttonVarsOf, type ButtonLabConfig } from './buttonLabConfig';
 import { exportDeltas, MD_SIZES_SHIPS, WEIGHT_SHIPS } from './buttonLabExport';
 
-const css = readFileSync(resolve(__dirname, '../Button.module.css'), 'utf8');
+const css = readFileSync(resolve(__dirname, '../../../../packages/ui/src/components/Button/Button.module.css'), 'utf8');
 /** Each literal `--btn-*` value the stylesheet's `.button` rule ships. */
 const shipped = new Map(
   [...css.slice(0, css.indexOf('}')).matchAll(/(--btn-[a-z-]+):\s*([^;]+);/g)]
     .filter(([, , v]) => !v!.includes('var('))
     .map(([, k, v]) => [k!, v!.trim()]),
 );
-const logic = readFileSync(resolve(__dirname, '../../../../../ui-logic/src/button.ts'), 'utf8');
+const logic = readFileSync(resolve(__dirname, '../../../../packages/ui-logic/src/button.ts'), 'utf8');
 const token = (name: string) => TOKEN_MANIFEST.find((t) => t.name === name)!.defaultValue;
 const tuned = (patch: (c: ButtonLabConfig) => void): ButtonLabConfig => {
   const c = structuredClone(D);
