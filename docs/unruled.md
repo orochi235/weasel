@@ -5711,3 +5711,10 @@ Calls the lanes made without a ruling:
   controls, the page, the OS's media keys), as it ends when the element ends: `onDone` fires and its slot frees, and
   playing the element again plays nothing through the engine until another `stream` call. Holding the voice through
   the pause, so a resume plays on through it, was the alternative (audio.score D12).
+
+## Audit scour fix 758 (2026-12-10): diagram effect runs and formats
+
+- 2026-12-10 (the fixer's call): an effect stage whose value kind's `show` or `preview` throws still feeds what it
+  made to the stages after it, its run entry keeping its cost and `taken` beside the `error`, so a run's results no
+  longer depend on whether previews are on (diagram.effect.runner D3). Failing the stage and leaving what it feeds
+  unreached, as an evaluator that throws does, was the alternative.

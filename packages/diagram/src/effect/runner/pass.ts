@@ -94,8 +94,8 @@ export function createPass(pipeline: EffectPipeline, opts: RunPipelineOptions): 
     };
   };
 
-  // A stage's outputs are owned (and disposed) from the moment it hands them
-  // back; they feed the stages after it only once it has shown them.
+  // A stage's outputs are owned (and disposed), and feed the stages after it, from the moment it hands them back; a
+  // show or preview that fails marks the stage's entry but takes nothing from what it made.
   const evaluate = async (stage: EffectStage, inputs: Record<string, unknown>) => {
     const start = performance.now();
     try {
@@ -110,13 +110,19 @@ export function createPass(pipeline: EffectPipeline, opts: RunPipelineOptions): 
         entry = { cost: performance.now() - start, ...(result.taken !== undefined ? { taken: result.taken } : {}) };
       }
       owned.push([stage, outputs]);
-      const full: EffectStageRun = { ...entry, ...(await shown(stage, inputs, outputs)) };
       made.set(stage.id, outputs);
+      let full: EffectStageRun;
+      try {
+        full = { ...entry, ...(await shown(stage, inputs, outputs)) };
+      } catch (err) {
+        signal.throwIfAborted();
+        full = { ...entry, cost: entry.cost ?? performance.now() - start, error: messageOf(err) };
+      }
       run = { stages: { ...run.stages, [stage.id]: full } };
     } catch (err) {
       signal.throwIfAborted();
       const cost = performance.now() - start;
-      run = { stages: { ...run.stages, [stage.id]: { cost, error: err instanceof Error ? err.message : String(err) } } };
+      run = { stages: { ...run.stages, [stage.id]: { cost, error: messageOf(err) } } };
     }
   };
 
@@ -169,6 +175,10 @@ function passThrough(stage: EffectStage, inputs: Readonly<Record<string, unknown
     if (value !== undefined) out.set(port.id, value);
   }
   return Object.fromEntries(out);
+}
+
+function messageOf(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
 }
 
 function plainText(value: unknown): string | undefined {
