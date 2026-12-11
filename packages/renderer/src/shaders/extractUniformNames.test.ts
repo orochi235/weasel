@@ -105,6 +105,18 @@ describe('extractUniformNames', () => {
     expect(extract(src)).toEqual(['u_w[0]', 'u_w[1]', 'u_w[2]', 'u_w[3]']);
   });
 
+  it('keeps every slot a later branch gives a struct member', () => {
+    const src = `
+      #ifdef HQ
+      struct Light { vec3 taps[2]; };
+      #else
+      struct Light { vec3 taps[4]; };
+      #endif
+      uniform Light u_light;
+    `;
+    expect(extract(src)).toEqual(['u_light.taps[0]', 'u_light.taps[1]', 'u_light.taps[2]', 'u_light.taps[3]']);
+  });
+
   it('reads an array size written on the type', () => {
     expect(extract('uniform float[2] u_t;')).toEqual(['u_t[0]', 'u_t[1]']);
   });
