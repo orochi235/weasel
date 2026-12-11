@@ -1045,6 +1045,11 @@ renders in an iframe ("frame") instead; that path is frozen, kept for as long
 as any story needs it, and `check:forge-isolate` holds the count. It is the
 only story runner in the repo.
 
+- **(P2) [agent] forge: `vite/gitRefs.test.ts` misses a burst of git writes under load** (2026-12-10). "reports a
+  new tag and a moved HEAD, a burst of writes once" failed in a whole-suite fleet run of `smil-parity` at
+  95e44d44c6 on teitou (`expected "vi.fn()" to be called 1 times, but got 0 times`), on a branch that touches no
+  forge code, then passed 3 of 3 alone. The watcher saw neither write within `waitFor`'s default 1 s. Closes when
+  the test passes 20 whole-suite runs in a row, or the watch is shown to drop the event rather than report it late.
 - **(P3) [agent] forge story capture: carry web components' open shadow content into the exported picture**
   (2026-12-05). Scour forge.shell.part2_2 D37, ruled filed: Real: `cloneNode` and `XMLSerializer` carry no shadow
   root, and the SVG base is parsed as XML, where declarative shadow DOM does not exist, so no serialization of the
