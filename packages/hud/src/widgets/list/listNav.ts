@@ -11,6 +11,8 @@ import type { HudListRow } from './drawList';
 export interface ListNav {
   readonly active: number | null;
   readonly hover: number | null;
+  /** Whether the list holds focus. */
+  readonly focused: boolean;
   /** Whether the active row shows its ring: the list holds focus, and the HUD shows focus or the keyboard moved last. */
   ring(focusVisible: boolean): boolean;
   pointer(evt: HudPointerEvent, rowAt: (x: number, y: number) => number | null): boolean;
@@ -44,6 +46,7 @@ export function createListNav(
   return {
     get active() { return active; },
     get hover() { return hover; },
+    get focused() { return focused; },
     ring(focusVisible) { return focused && (keyed || focusVisible); },
     pointer(evt, rowAt) {
       switch (evt.type) {

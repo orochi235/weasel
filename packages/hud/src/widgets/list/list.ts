@@ -129,10 +129,13 @@ export function createList(opts: ListOptions): ListWidget {
   };
   const setRowsInner = (next: readonly HudListRow[]) => {
     const prev = rows;
+    const was = nav.active;
     rows = next.map((r) => (r.swatch !== undefined ? { ...r, leadingWidth: SWATCH_SIZE } : r));
     nav.rebase(prev);
     fit();
     holdScroll(scrollTop);
+    // A focused list keeps the row Enter acts on in view when the update moves it.
+    if (nav.focused && nav.active !== was) reveal();
   };
   setRowsInner(opts.rows);
   // Only a row drawn in the bounds is under a point: a scrolled-out one is clipped away.
