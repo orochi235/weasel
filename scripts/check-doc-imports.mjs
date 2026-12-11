@@ -5,7 +5,7 @@
  * A README or guide is what a consumer copies first, and nothing else compiles its examples: an
  * export that moves to another package or entry leaves the snippet naming it broken in silence.
  * Reads `packages/*\/README.md`, `packages/*\/docs/**\/*.md` and `docs/*.md`; resolves each
- * specifier through the generated `paths` in core's tsconfig, so an entry a package does not
+ * specifier through the generated `paths` in core's tsconfig.paths.json, so an entry a package does not
  * export fails too.
  *
  * A block preceded by `<!-- snippet: <file>#<region> -->` must be the lines between `// #region <region>`
@@ -93,8 +93,9 @@ function main() {
   });
   const ts = createRequire(join(ROOT, 'package.json'))('typescript');
   const coreDir = join(ROOT, 'packages/core');
-  const config = ts.parseConfigFileTextToJson('tsconfig.json', readFileSync(join(coreDir, 'tsconfig.json'), 'utf8')).config;
-  const paths = config.compilerOptions.paths;
+  const read = (name) => ts.parseConfigFileTextToJson(name, readFileSync(join(coreDir, name), 'utf8')).config;
+  const config = read('tsconfig.json');
+  const paths = read('tsconfig.paths.json').compilerOptions.paths;
   const entryOf = (spec) => {
     if (paths[spec]) return resolve(coreDir, paths[spec][0]);
     // A wildcard subpath (`@weasel-js/ui/components/*`) stands for one entry per name.
