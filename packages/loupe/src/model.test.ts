@@ -260,7 +260,6 @@ describe('loupe model: picking', () => {
   it('maps a lens point back through the magnification before sampling', () => {
     const seen: { x: number; y: number }[] = [];
     const { surface } = stubSurface({
-      covers: (p) => p.x < 100 && p.y < 100,
       sample: (p) => { seen.push(p); return '#010203'; },
     });
     const loupe = createLoupeModel({ surface, factor: 4 });
@@ -287,27 +286,27 @@ describe('loupe model: picking', () => {
     const onPick = vi.fn();
     const { surface } = stubSurface({ covers: (p) => p.x > 190, sample: () => '#010203' });
     const loupe = createLoupeModel({ surface, factor: 4, onPick });
-    loupe.aimAt({ x: 100, y: 100 });
-    expect(loupe.pick({ x: 500, y: 50 })).toBeNull();
+    loupe.aimAt({ x: 180, y: 100 });
+    // 50px right of the lens center at 4× is 12.5px right of the aim, under the lens.
+    expect(loupe.pick({ x: 100, y: 50 })).toBeNull();
     expect(onPick).not.toHaveBeenCalled();
   });
 
-  it('picks nothing at a point the lens does not cover, where sourceAt answers the point itself', () => {
+  it('picks nothing at a point outside the lens, rather than extrapolating what it shows', () => {
     const onPick = vi.fn();
     const sample = vi.fn(() => '#010203');
-    const { surface } = stubSurface({ covers: (p) => p.x < 100 && p.y < 100, sample });
+    const { surface } = stubSurface({ sample });
     const loupe = createLoupeModel({ surface, factor: 4, onPick });
     loupe.aimAt({ x: 200, y: 200 });
     sample.mockClear();
     expect(loupe.pick({ x: 300, y: 50 })).toBeNull();
     expect(sample).not.toHaveBeenCalled();
     expect(onPick).not.toHaveBeenCalled();
-    expect(loupe.sourceAt({ x: 300, y: 50 })).toEqual({ x: 300, y: 50 });
   });
 
   it('leaves the aim and the reported color alone', () => {
     const onColorChange = vi.fn();
-    const { surface } = stubSurface({ covers: (p) => p.x < 20, sample: (p) => (p.x === 50 ? '#aaaaaa' : '#bbbbbb') });
+    const { surface } = stubSurface({ sample: (p) => (p.x === 50 ? '#aaaaaa' : '#bbbbbb') });
     const loupe = createLoupeModel({ surface, onColorChange });
     loupe.aimAt({ x: 50, y: 50 });
     onColorChange.mockClear();

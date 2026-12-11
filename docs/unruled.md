@@ -5749,9 +5749,10 @@ Calls the lanes made without a ruling:
 
 ## Audit scour fix 766 (2026-12-10): loupe
 
-- 2026-12-10 (the fixer's call): `LoupeModel.pick(p)` answers `null` for a `p` the lens does not cover, as for one
-  whose source stands under the lens, rather than extrapolating the lens mapping to it (loupe D11). Sampling `p`
-  itself, as `sourceAt(p)` answers there, was the alternative; a caller that wants that picks at `sourceAt(p)`.
+- 2026-12-10 (the fixer's call): `LoupeModel.pick(p)` answers `null` for a `p` outside the box `surface.lens()` gives,
+  as for one whose source stands under the lens, rather than extrapolating the lens mapping to it (loupe D11). Sampling
+  `p` itself was the alternative; `covers` cannot tell the two apart, since a surface whose lens is painted over the
+  picture (labkit's) answers `false` everywhere.
 
 ## Audit scour fix 766 (2026-12-10): editing's active paints
 

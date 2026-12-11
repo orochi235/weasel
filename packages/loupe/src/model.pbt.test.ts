@@ -33,6 +33,8 @@ function colorAt(w: World, p: LoupePoint): string | null {
   const h = (Math.abs(i * 73 + j * 19 + w.palette * 7) % 0xffffff).toString(16).padStart(6, '0');
   return `#${h}`;
 }
+const inBox = (r: { x: number; y: number; width: number; height: number }, p: LoupePoint) =>
+  p.x >= r.x && p.x <= r.x + r.width && p.y >= r.y && p.y <= r.y + r.height;
 const coversAt = (w: World, p: LoupePoint) => w.covered !== null && p.x >= w.covered[0] && p.x <= w.covered[1];
 
 type Op =
@@ -136,7 +138,7 @@ describe('createLoupeModel', () => {
               if (!m.disposed && world.gone) teardown();
               if (m.disposed || world.hidden) want = null;
               else if (!o.p) want = coversAt(world, m.aim) ? null : colorAt(world, m.aim);
-              else if (!world.lens || !coversAt(world, o.p)) want = null;
+              else if (!world.lens || !inBox(world.lens, o.p)) want = null;
               else {
                 const at = loupeSourcePoint(o.p, world.lens, world.lens.shows ?? m.aim, world.lens.factor ?? m.factor);
                 want = coversAt(world, at) ? null : colorAt(world, at);
