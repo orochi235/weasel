@@ -68,7 +68,10 @@ function setup(settings?: KitSettingsOverrides, pose: RectPose = { x: 100, y: 10
     return [...jointPositions(placeSkeleton(skeleton, node.pose))].map(([n, p]) => [n, Math.round(p.x), Math.round(p.y)]);
   };
   const painted = () => (result.current.overlay as RenderLayer<unknown>).draw(undefined, VIEW, { width: 400, height: 400, dpr: 1 });
-  return { scene, rig, sleeve, state, drag, fire, joints, painted, setView, setTarget: (id: NodeId | null) => { target = id; } };
+  return {
+    scene, rig, sleeve, state, drag, fire, joints, painted, setView, setTarget: (id: NodeId | null) => { target = id; },
+    tool: () => result.current,
+  };
 }
 
 describe('useBoneTool', () => {
@@ -81,6 +84,23 @@ describe('useBoneTool', () => {
     const set = setup({ targets: { boneJointRadiusPx: 7 } });
     set.drag([120, 150], [200, 150]);
     expect(new Set(jointWidths(set))).toEqual(new Set([14]));
+  });
+
+  it('repaints its overlay when the joint radius kit setting changes', () => {
+    const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const rig = scene.add({ kind: 'group', layer: 'main', pose: { x: 0, y: 0, width: 10, height: 10 }, data: {} });
+    let radius = 4;
+    const { result, rerender } = renderHook(() => useBoneTool({ scene: scene as never, rig: () => rig }), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <KitSettingsProvider value={{ targets: { boneJointRadiusPx: radius } }}>{children}</KitSettingsProvider>
+      ),
+    });
+    let repaints = 0;
+    const off = (result.current.overlay as RenderLayer<unknown>).subscribe!(() => { repaints++; });
+    radius = 9;
+    rerender();
+    expect(repaints).toBeGreaterThan(0);
+    off();
   });
 
   it('draws a first bone from the press to the release, kept relative to the node\'s box', () => {
@@ -108,6 +128,22 @@ describe('useBoneTool', () => {
     expect(t.state.active()).toBe('joint');
     t.scene.undo();
     expect(t.joints()).toEqual([['joint', 120, 150], ['joint2', 200, 150]]);
+  });
+
+  it('commits a drag whose tool was deactivated before its release', () => {
+    const t = setup();
+    t.drag([120, 150], [200, 150], 'commit', () => t.tool().onDeactivate?.());
+    expect(t.joints()).toEqual([['joint', 120, 150], ['joint2', 200, 150]]);
+  });
+
+  it('adds no bone for a drag from empty canvas that ends back at its press', () => {
+    const t = setup();
+    t.drag([120, 150], [120, 150]);
+    expect(t.joints()).toEqual([]);
+    t.drag([120, 150], [200, 150]);
+    t.drag([300, 300], [300, 300]);
+    expect(t.joints()).toEqual([['joint', 120, 150], ['joint2', 200, 150]]);
+    expect(t.state.active()).toBe('joint2');
   });
 
   it('writes no undo entry for a joint dragged back to where it started', () => {
