@@ -4,6 +4,28 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## In flight: SMIL animateMotion landing, worktree `.worktrees/smil-parity` (2026-12-11)
+
+Mike's words (2026-12-11): "where are we on smil parity? blits was released" / "ok" (to building and landing
+it) / "yes" (to pushing blits and releasing 1.11.0) / "ok" (to opening the forge watcher bug) / "make sure this
+branch isn't duplicating work" (checked: it isn't; nothing else in flight touches SMIL, curve keys or forge's
+watch). Kouhai task: t-1132 #land-smil-motion.
+
+- **Done:** blits 1.11.0 released (curve keys: stop `handles`, `pace`; `layered`); blits' own branch is merged
+  and deleted. Branch `smil-parity` here pins blits 1.11.0 (no alpo link), imports `<animateMotion>`, and fixes
+  forge's watch recovery for `@import`ed stylesheets (`c496409424`), the cause of `replacedFile.test.ts` failing
+  on loaded nodes. `batch/2026-12-11-smil` points at the branch tip.
+- **Next, the blocker:** the last batch run (log in the job's tmp dir, `batch-2026-12-11-smil-4.log`) put the
+  rest-of-suite job on studio's `weasel-wt1`, which ran against an **old blits**: every core and forge-stories
+  file failed with `Cannot read properties of undefined (reading 'mix')` (`LAYER.mix`, new in 1.11.0). onto's
+  setup printed `onto: fleet-Zumadg is already set up` and did not reinstall after the lockfile changed. A probe
+  of `weasel-wt1` on studio (`onto do --node studio --in weasel-wt1 -- node -p ...`) exited 1 with a bare Node
+  error. Find why onto's setup key didn't change with the lockfile (or repair that tree; `onto test --setup`
+  reruns setup), then rerun `npm run test:batch -- batch/2026-12-11-smil`. Green: fast-forward `main` to it,
+  delete `smil-parity`, its worktree and the batch branch, settle t-1132.
+- `npm run test:fleet` on the branch at a91ad6fac9 (msb-uai) passed everything but forge watcher flakes, so the
+  SMIL work itself is seen green; only the batch's environment is in question.
+
 ## Landed, calls not yet acknowledged: scour's runtime checks against the types (2026-12-08)
 
 Mike's words (2026-12-08): "i'm reviewing the results of all of these skulkr fixes, and at least in the other repo, it
