@@ -15,7 +15,13 @@ export const selectPreset: FeaturePreset = {
   includes: [selectionPreset, selectToolsPreset],
   build: (ctx) => ({
     contributions: [createGroupEntryContribution({
-      pickHit: (world, viewId) => (viewId == null ? ctx.pick.bestIn(world) : ctx.pick.bestIn(world, viewId)),
+      // The select tool's own picker, so a double-click enters the group its press selected.
+      pickHit: (world, viewId) => {
+        const { pickBest } = ctx.selectTool();
+        if (!pickBest) return viewId == null ? ctx.pick.bestIn(world) : ctx.pick.bestIn(world, viewId);
+        const selection = ctx.selection().get();
+        return viewId == null ? pickBest(world, false, selection) : pickBest(world, false, selection, viewId);
+      },
       tree: { getParent: (id) => ctx.adapter().getParent(id), getNode: (id) => ctx.adapter().getNode(id) },
       boxOf: (id) => ctx.pick.boundsOf(id),
     })],
