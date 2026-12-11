@@ -6,7 +6,8 @@ import {
   writtenBy,
 } from '@weasel-js/core';
 import * as coreOps from '@weasel-js/core/ops';
-import { lensesOf, lensIdsOf, patchAt, settingsOf } from './lensScene';
+import { patchAt } from '@weasel-js/loupe';
+import { lensesOf, lensIdsOf, settingsOf } from './lensScene';
 import type { LensScene } from './lensTypes';
 
 const centerOf = (p: RectPose) => ({ x: p.x + p.width / 2, y: p.y + p.height / 2 });

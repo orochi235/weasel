@@ -2,6 +2,7 @@ import type { DrawCommand, PathDrawCommand } from '@weasel-js/core/renderer';
 import { ellipsePath, polylineFromPoints } from '@weasel-js/geom';
 import { solidFill } from '@weasel-js/paint';
 import type { IconSpec } from '@weasel-js/icons';
+import { boxAround, leaderBetween, type LoupeOutline } from '@weasel-js/loupe';
 import type { ResolvedTheme } from '@weasel-js/theme';
 import { iconCommands, type GlyphSource } from '../glyph';
 import { lensTone } from './lensTone';
@@ -40,20 +41,20 @@ function dashedPath(t: ResolvedTheme, path: PathDrawCommand['path']): DrawComman
   ];
 }
 
+/** The pin's target: an open circle at `target`, in the shape a reticle is drawn in. */
+export function pinTarget(target: Point): LoupeOutline {
+  return { box: boxAround(target, PIN_TARGET_R * 2, PIN_TARGET_R * 2), shape: 'circle' };
+}
+
 /** A pin's target, an open dashed circle at `target`, and a dashed leader to it from the dock at `from`. */
 export function pinLeader(t: ResolvedTheme, from: Point, target: Point): DrawCommand[] {
-  const r = PIN_TARGET_R;
-  const out: DrawCommand[] = [];
-  const d = Math.hypot(target.x - from.x, target.y - from.y);
-  if (d > PIN_DOCK_REACH + r) {
-    const u = { x: (target.x - from.x) / d, y: (target.y - from.y) / d };
-    out.push(...dashedPath(t, polylineFromPoints([
-      { x: from.x + u.x * PIN_DOCK_REACH, y: from.y + u.y * PIN_DOCK_REACH },
-      { x: target.x - u.x * r, y: target.y - u.y * r },
-    ])));
-  }
-  out.push(...dashedPath(t, ellipsePath({ x: target.x - r, y: target.y - r, width: r * 2, height: r * 2 })));
-  return out;
+  const reticle = pinTarget(target);
+  const dock: LoupeOutline = { box: boxAround(from, PIN_DOCK_REACH * 2, PIN_DOCK_REACH * 2), shape: 'circle' };
+  const leader = leaderBetween(dock, reticle);
+  return [
+    ...(leader ? dashedPath(t, polylineFromPoints([leader.from, leader.to])) : []),
+    ...dashedPath(t, ellipsePath(reticle.box)),
+  ];
 }
 
 /** The dock on the ring at `c`: a disc, pressed while `on`, holding the pin unless it is carried off, lit while

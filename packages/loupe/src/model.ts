@@ -1,15 +1,13 @@
 import { clamp as clampTo, normalizeZoom } from '@weasel-js/geom';
 import { type LoupePoint, type LoupeRect, loupeSourcePoint } from './geometry';
-import { createLoupeAim } from './aim';
+import { createLoupeAim, type LoupeAimMode } from './aim';
+
+export type { LoupeAimMode };
 
 /** How a loupe magnifies. `'vector'` re-renders the source through a zoomed-in
  *  view, so content stays sharp at any factor; `'pixel'` blows up the actual
  *  pixels the surface presented. */
 export type LoupeMode = 'vector' | 'pixel';
-
-/** What a loupe's aim follows. `'follow'` takes every aim it is given, the pointer's; `'pinned'` holds a point of the
- *  content still, ignoring aims, until it is pinned elsewhere or set to follow again. */
-export type LoupeAimMode = 'follow' | 'pinned';
 
 /**
  * What a loupe needs from the surface it magnifies. A painter implements it,
@@ -93,10 +91,10 @@ export interface LoupeModel {
   readonly color: string | null;
   setMode(mode: LoupeMode): void;
   setFactor(factor: number): void;
-  /** Aim at a surface point. Ignored while pinned, while the lens covers it or is hidden, and once the model is
+  /** Aim at a surface point. Ignored unless following, while the lens covers it or is hidden, and once the model is
    *  disposed. */
   aimAt(p: LoupePoint): void;
-  /** Pin the aim at the content under the aim now, or let it follow aims again from where it stands. */
+  /** Switch what the aim follows, the aim standing where it stands now (see {@link LoupeAimMode}). */
   setAimMode(mode: LoupeAimMode): void;
   /** Pin the aim at the content under surface point `p`. Ignored where `aimAt` would ignore it, the pin aside. */
   pinAt(p: LoupePoint): void;
@@ -246,7 +244,7 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
     },
 
     aimAt(p) {
-      if (ended() || blind(surface, p) || aim.mode === 'pinned') return;
+      if (ended() || blind(surface, p) || aim.mode !== 'follow') return;
       aim.follow(p);
       aimed();
     },

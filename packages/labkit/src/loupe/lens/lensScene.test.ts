@@ -5,6 +5,7 @@ import {
   type RectPose,
   sceneToAdapter,
 } from '@weasel-js/core';
+import { patchAt } from '@weasel-js/loupe';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { requireValue } from '../../testing/require';
 import {
@@ -13,7 +14,6 @@ import {
   LENS_REGISTRY,
   lensClosure,
   lensesOf,
-  patchAt,
   reticleAt,
   setAimOps,
   setLensOps,
