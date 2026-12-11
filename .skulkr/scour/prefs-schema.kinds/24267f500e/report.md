@@ -4,8 +4,8 @@ Repeated blind reviews of the area `prefs-schema.kinds` (12 files, 902 lines) at
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Stopped: D2 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.07. `skulkr scour report prefs-schema.kinds` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.08. `skulkr scour report prefs-schema.kinds` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -15,7 +15,7 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
-|   1 | codex  |        2 |   2 |        2 |   2 |   0 |          – |      – |        – | $0.01 |    $0.00 |     0.2 |
+|   1 | codex  |        2 |   0 |        2 |   2 |   0 |          – |      – |        – | $0.01 |    $0.00 |     0.2 |
 |   2 | codex  |       11 |  10 |       12 |  11 |   1 |       25.8 |   13.8 |    71.6% | $0.25 |    $0.02 |     1.8 |
 |   3 | codex  |       12 |   6 |       18 |  12 |   5 |       27.6 |    9.6 |    33.9% | $0.23 |    $0.03 |     2.4 |
 |   4 | codex  |       13 |   4 |       22 |  10 |   9 |       26.2 |    4.2 |    16.4% | $0.29 |    $0.04 |     2.3 |
@@ -28,9 +28,7 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |       26 |       40.1 |   14.1 |    22.5% |       – |
-| claude      | Chao2     |         5 |        2 |        2.8 |    0.8 |    66.7% |       – |
-| all sources | Chao2     |        11 |       26 |        5.0 |   10.9 |    21.0% |       – |
+| all sources | Chao2     |        11 |       27 |        5.0 |   10.9 |    19.1% |       – |
 
 ## Defects
 
@@ -64,3 +62,4 @@ Each source's column counts the occasions that found the defect.
 | D24 | A form reader ignores the selected branch of a stored scope after the preference is redeclared. | packages/prefs-schema/src/judge.ts:158 (shownValue)          |     5 |     1 | medium   |
 | D25 | An object literal's default becomes the type of the entire preference.                          | packages/prefs-schema/src/paths.ts:64 (PrefValueOf)          |     5 |     1 | medium   |
 | D26 | An inherited field's encoder receives the overlay object's defaults.                            | packages/prefs-schema/src/judge.ts:56 (prefJudge)            |     5 |     1 | medium   |
+| D27 | A root-path condition into a list or map entry compares the stored form, not the shown one      | packages/prefs-schema/src/holding.ts:68 (insideLeaf)         |     – |     0 | low      |
