@@ -219,8 +219,18 @@ describe('CSS animation import', () => {
     expect((a!.keys.at(-1)!.value as number[])[2]).toBe(120);
   });
 
-  it('warns where an animation composites onto another on the same property', () => {
+  it('adds an animation onto another on the same property where its composition says to', () => {
     const parsed = parseSvg(doc('@keyframes a { to { opacity: 0 } } @keyframes b { to { opacity: 1 } } #r { animation: a 1s, b 1s; animation-composition: replace, add }',
+      '<rect id="r" width="10" height="10"/>'));
+    expect(parsed.warnings.filter((w) => w.includes('stack'))).toEqual([]);
+    const tracks = parsed.clip!.tracks as ClipSampledTrack[];
+    expect(tracks.map((t) => [t.target, t.composite])).toEqual([['r.opacity', undefined], ['r.opacity', 'add']]);
+    // Its first keyframe gives no value, so it adds nothing there.
+    expect(tracks[1].keys[0].value).toBe(0);
+  });
+
+  it('warns where an animation composites a transform onto another, which a clip cannot stack', () => {
+    const parsed = parseSvg(doc('@keyframes a { to { transform: rotate(10deg) } } @keyframes b { to { transform: scale(2) } } #r { animation: a 1s, b 1s; animation-composition: replace, add }',
       '<rect id="r" width="10" height="10"/>'));
     expect(parsed.warnings.some((w) => w.includes('cannot stack'))).toBe(true);
   });

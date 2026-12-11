@@ -3,6 +3,7 @@ import { axisIndexes } from '../axisNames';
 import { committedInto, type TargetState } from '../target';
 import type { AnimationContext } from './context';
 import { createHoldStore, type HoldLayer, type HoldSources, type HoldStore } from './holdStore';
+import type { HoldComposite } from '../targetTypes';
 import { absorb, axesFor, setBeside } from './offsets';
 import { applyOffset, invertOffset, offsetBetween, rotationBlocks, zeroOffset } from './offsetMath';
 
@@ -18,6 +19,8 @@ export interface HoldSource<T> {
   /** True where `value` and `weight` answer the same until `touch` says otherwise. A target
    *  whose holds are all so is read again only when touched, or when its committed value moves. */
   fixed?: boolean;
+  /** How it lays over the target's holds before it. Default: mixed with them by weight. */
+  composite?: HoldComposite;
   /** Hears the first throw from `value` or `weight` as the hold is read; from then the hold
    *  weighs nothing. Without it the throw goes on to whoever read the target. */
   onError?(error: unknown): void;
@@ -58,12 +61,14 @@ const NEARLY_COVERED = 0.01;
 
 /** How far the committed value moves as `leaving` goes, so the target shows what it did. */
 function settle(
-  s: TargetState, f: ReturnType<typeof both>, covers: Uint8Array | null, committed: readonly number[],
+  s: TargetState, f: ReturnType<typeof both>, covers: Uint8Array | null, committed: readonly number[], adds: boolean,
 ): number[] {
   const { all, rest, own, weighs } = f;
   const angles = s.axes.angles ?? [];
   const d = committed.map((c, a) => {
     if (covers && !covers[a]) return 0;
+    // An added hold's share moves the committed value by what it added, whatever covers it.
+    if (adds) return all.delta[a]! - rest.delta[a]!;
     // Holds that cover the committed value outright leave it nothing to show: it takes this one's,
     // unless this one weighs nothing, and so showed nothing and was never asked its value.
     const takes = !weighs ? 0 : angles.includes(a) ? wrapAngle(own[a]! - c) : own[a]! - c;
@@ -159,7 +164,9 @@ export function enterHold(
 
 /** Takes `s`'s hold in `layer` off it. With `commit`, the committed value moves so that what
  *  `s` shows stays where it was. The caller shows what is left. */
-export function leaveHold(ctx: AnimationContext, s: TargetState, layer: HoldLayer, covers: Uint8Array | null, commit: boolean): void {
+export function leaveHold(
+  ctx: AnimationContext, s: TargetState, layer: HoldLayer, covers: Uint8Array | null, commit: boolean, adds = false,
+): void {
   const { store, row } = s.holds!;
   // A setter that throws as it commits still takes the hold off the target.
   try {
@@ -168,7 +175,7 @@ export function leaveHold(ctx: AnimationContext, s: TargetState, layer: HoldLaye
         store.refold(row);
         const committed = s.axes.to(s.get());
         const f = both(s, layer, committed);
-        absorb(s, settle(s, f, covers, committed));
+        absorb(s, settle(s, f, covers, committed, adds));
         dim(s, f.all.total, f.rest.total);
       }
     } finally {
@@ -204,6 +211,7 @@ export function openHold<T>(ctx: AnimationContext, o: HoldSource<T>): OpenHold {
   const ax = s.axes;
   const state = s as unknown as TargetState;
   const covers = checkHold(ctx, state, o.value(), o.axes);
+  const adds = o.composite === 'add';
   // Read as `value` is, so a weight that throws as the hold opens goes to whoever opened it.
   o.weight();
   state.handoff?.release();
@@ -228,11 +236,12 @@ export function openHold<T>(ctx: AnimationContext, o: HoldSource<T>): OpenHold {
     },
     covers,
     fixed: o.fixed === true,
+    composite: o.composite,
   });
   try {
     ctx.touch(state, true);
   } catch (error) {
-    leaveHold(ctx, state, layer, covers, false);
+    leaveHold(ctx, state, layer, covers, false, adds);
     throw error;
   }
 
@@ -241,7 +250,7 @@ export function openHold<T>(ctx: AnimationContext, o: HoldSource<T>): OpenHold {
     gone = true;
     state.parts.delete(stop);
     try {
-      leaveHold(ctx, state, layer, covers, commit);
+      leaveHold(ctx, state, layer, covers, commit, adds);
     } finally {
       ctx.touch(state, true);
     }

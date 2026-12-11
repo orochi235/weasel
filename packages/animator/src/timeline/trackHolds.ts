@@ -1,4 +1,5 @@
 import type { Target } from '../target';
+import type { HoldComposite } from '../targetTypes';
 import { nestedTime } from './nestedClock';
 import { sampleTrack } from './sampleTrack';
 import type { SampledTrack, TimelineTrack, Track } from './types';
@@ -19,6 +20,7 @@ export type OpenTrackHold = (
   axes?: readonly (number | string)[],
   /** True where `weight` answers the same throughout: the hold is then read only when touched. */
   fixed?: boolean,
+  composite?: HoldComposite,
 ) => TrackHold;
 
 /** A timeline's sampled tracks: sampled at the playhead, and held on the targets they name. */
@@ -36,6 +38,7 @@ interface Opened {
   target: Target<unknown>;
   weight: SampledTrack<unknown>['weight'];
   axes: readonly (number | string)[] | undefined;
+  composite: HoldComposite | undefined;
 }
 
 interface Held {
@@ -78,15 +81,15 @@ function createNestedPaths(): (tracks: Track[], k: number, path: string) => stri
 
 function openHold(open: OpenTrackHold | undefined, st: SampledTrack<unknown>, h: Held): TrackHold {
   if (!open) throw new Error('timeline: a track with a `target` needs a timeline made by an animator');
-  h.opened = { target: st.target!, weight: st.weight, axes: st.axes && [...st.axes] };
+  h.opened = { target: st.target!, weight: st.weight, axes: st.axes && [...st.axes], composite: st.composite };
   const w = st.weight ?? 1;
   return typeof w === 'function'
-    ? open(st.target!, () => h.value, w, st.axes)
-    : open(st.target!, () => h.value, () => w, st.axes, true);
+    ? open(st.target!, () => h.value, w, st.axes, false, st.composite)
+    : open(st.target!, () => h.value, () => w, st.axes, true, st.composite);
 }
 
 const stale = (st: SampledTrack<unknown>, o: Opened): boolean =>
-  o.target !== st.target || o.weight !== st.weight || !sameAxes(o.axes, st.axes);
+  o.target !== st.target || o.weight !== st.weight || !sameAxes(o.axes, st.axes) || o.composite !== st.composite;
 
 /** A window's `shown` as a track keyed throughout, so it is held, let go and swept as a track is;
  *  the same track for a nested timeline until its `shown` changes. */

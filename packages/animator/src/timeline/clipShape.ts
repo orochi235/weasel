@@ -75,6 +75,7 @@ function sampled(track: Raw, where: string): void {
   optionalString(track.target, `${where}'s target`);
   optionalString(track.interpolate, `${where}'s interpolate`);
   need(track.weight === undefined || typeof track.weight === 'number' || typeof track.weight === 'string', `${where}'s weight`, 'is neither a number nor a name');
+  need(track.composite === undefined || track.composite === 'replace' || track.composite === 'add', `${where}'s composite`, 'is neither "replace" nor "add"');
   const { axes, keys } = track;
   need(axes === undefined || (Array.isArray(axes) && axes.every((a) => typeof a === 'number' || typeof a === 'string')), `${where}'s axes`, 'is not a list of axes');
   need(Array.isArray(keys), where, 'has no keys list');

@@ -51,7 +51,7 @@ function timeRef(s: string): TimeRef {
 }
 
 /** Where an animation is active on the document's clock, and how long one pass of it is: `Infinity` for an
- *  indefinite one. */
+ *  indefinite one. An animation whose begin list names several times has one a time. */
 export interface Interval { begin: number; end: number; pass: number }
 
 type Warn = (message: string) => void;
@@ -76,8 +76,8 @@ function limited(el: Element, active: number, warn: Warn): number {
  * The interval of each animation element, resolved through the others' begins and ends. One resolved while a
  * chain of them that comes back to it was cut is not kept, nor are its warnings, since a later call can resolve it.
  */
-export function createTimes(doc: Document, emit: Warn): (el: Element) => Interval | null {
-  const known = new Map<Element, Interval | null>();
+export function createTimes(doc: Document, emit: Warn): (el: Element) => Interval[] | null {
+  const known = new Map<Element, Interval[] | null>();
   /** Each element being resolved, outermost first, with the warnings its resolution gave so far. */
   const frames: { el: Element; said: string[] }[] = [];
   /** The outermost frame a cut chain came back to, under the frame being resolved. */
@@ -99,11 +99,13 @@ export function createTimes(doc: Document, emit: Warn): (el: Element) => Interva
       warn(`${nameOf(of)} times itself by #${ref.id}, which is no animation`);
       return null;
     }
-    const at = intervalOf(other);
-    if (!at) {
+    const all = intervalOf(other);
+    if (!all) {
       warn(`${nameOf(of)} ${which} by #${ref.id}, which has no time the import knows`);
       return null;
     }
+    if (all.length > 1) warn(`${nameOf(of)} ${which} by #${ref.id}, which begins more than once; it is timed by its first begin`);
+    const [at] = all;
     if (ref.kind === 'sync') {
       const edge = ref.edge === 'begin' ? at.begin : at.end;
       if (Number.isFinite(edge)) return edge + ref.ms;
@@ -117,19 +119,22 @@ export function createTimes(doc: Document, emit: Warn): (el: Element) => Interva
     return null;
   };
 
-  /** The earliest of `raw`'s times at or after `floor`, or `fallback` where there is no `raw`; null where none resolves.
-   *  Where some resolve but every one falls before `floor`, `floor` itself. */
-  const earliest = (raw: string | null, of: Element, which: 'begins' | 'ends', fallback: number | null, floor = -Infinity): number | null => {
-    if (raw === null) return fallback;
+  /** `raw`'s times, resolved, in order; `fallback` alone where there is no `raw`. */
+  const timesOf = (raw: string | null, of: Element, which: 'begins' | 'ends', fallback: number | null): number[] => {
+    if (raw === null) return fallback === null ? [] : [fallback];
     const resolved = timeList(raw).map((r) => resolve(r, of, which)).filter((t): t is number => t !== null);
-    const times = resolved.filter((t) => t >= floor);
-    if (resolved.length > 0 && times.length === 0) return floor;
-    if (times.length > 1) warn(`${nameOf(of)} lists several times; it is imported at the earliest, once`);
-    if (times.length === 0 && which === 'begins') warn(`${nameOf(of)} has no begin the import can place; it is not imported`);
-    return times.length ? times.reduce((a, b) => Math.min(a, b)) : null;
+    return [...new Set(resolved)].sort((a, b) => a - b);
   };
 
-  function intervalOf(el: Element): Interval | null {
+  /** The earliest of `ends` at or after `floor`, or null where there is none; where some resolve but every one falls
+   *  before `floor`, `floor` itself. */
+  const endFrom = (ends: readonly number[] | null, floor: number): number | null => {
+    if (ends === null) return null;
+    const after = ends.find((t) => t >= floor);
+    return after ?? (ends.length > 0 ? floor : null);
+  };
+
+  function intervalOf(el: Element): Interval[] | null {
     if (known.has(el)) return known.get(el)!;
     const open = frames.findIndex((f) => f.el === el);
     if (open >= 0) {
@@ -151,27 +156,51 @@ export function createTimes(doc: Document, emit: Warn): (el: Element) => Interva
     return out;
   }
 
-  /** `el`'s interval, worked out afresh. */
-  function freshIntervalOf(el: Element): Interval | null {
-    const begin = earliest(el.getAttribute('begin'), el, 'begins', 0);
+  /** `el`'s intervals, one a begin, worked out afresh. A begin cuts short the interval before it, unless `restart`
+   *  says otherwise: `whenNotActive` drops a begin that falls within one, and `never` keeps only the first. */
+  function freshIntervalOf(el: Element): Interval[] | null {
+    const begins = timesOf(el.getAttribute('begin'), el, 'begins', 0);
+    if (begins.length === 0) {
+      warn(`${nameOf(el)} has no begin the import can place; it is not imported`);
+      return null;
+    }
+    const endRaw = el.getAttribute('end');
+    const ends = endRaw === null ? null : timesOf(endRaw, el, 'ends', null);
+    const restart = el.getAttribute('restart')?.trim();
+    const out: Interval[] = [];
+    for (const begin of restart === 'never' ? begins.slice(0, 1) : begins) {
+      const last = out.at(-1);
+      if (last && begin < last.end) {
+        if (restart === 'whenNotActive') continue;
+        last.end = begin;
+      }
+      const at = intervalFrom(el, begin, endFrom(ends, begin));
+      if (at === undefined) return null;
+      if (at) out.push(at);
+    }
+    // A begin that restarts one before it can cut it to nothing.
+    const kept = out.filter((at) => at.end > at.begin);
+    return kept.length > 0 ? kept : null;
+  }
+
+  /** `el`'s interval from `begin` to `end` at most: null where it plays nothing, and undefined where its `dur` plays
+   *  nothing at any begin. */
+  function intervalFrom(el: Element, begin: number, end: number | null): Interval | null | undefined {
     const durRaw = el.getAttribute('dur');
     const dur = durRaw === null || durRaw.trim() === 'indefinite' ? Infinity : clockValue(durRaw);
-    let out: Interval | null = null;
-    if (begin === null) out = null;
-    else if (dur === null || dur <= 0) warn(`${nameOf(el)} has a dur of "${durRaw}", which plays nothing`);
-    else {
-      const repeat = el.getAttribute('repeatCount')?.trim();
-      const repeatDur = el.getAttribute('repeatDur')?.trim();
-      const byCount = repeat === undefined ? undefined : repeat === 'indefinite' ? Infinity : Number(repeat) * dur;
-      const byDur = repeatDur === undefined ? undefined : repeatDur === 'indefinite' ? Infinity : clockValue(repeatDur) ?? undefined;
-      let active = byCount === undefined && byDur === undefined ? dur : Math.min(byCount ?? Infinity, byDur ?? Infinity);
-      const end = earliest(el.getAttribute('end'), el, 'ends', null, begin);
-      if (end !== null) active = Math.min(active, end - begin);
-      if (end === begin) warn(`${nameOf(el)} ends where it begins; it plays nothing`);
-      active = limited(el, active, warn);
-      out = Number.isNaN(active) || active <= 0 ? null : { begin, end: begin + active, pass: dur };
+    if (dur === null || dur <= 0) {
+      warn(`${nameOf(el)} has a dur of "${durRaw}", which plays nothing`);
+      return undefined;
     }
-    return out;
+    const repeat = el.getAttribute('repeatCount')?.trim();
+    const repeatDur = el.getAttribute('repeatDur')?.trim();
+    const byCount = repeat === undefined ? undefined : repeat === 'indefinite' ? Infinity : Number(repeat) * dur;
+    const byDur = repeatDur === undefined ? undefined : repeatDur === 'indefinite' ? Infinity : clockValue(repeatDur) ?? undefined;
+    let active = byCount === undefined && byDur === undefined ? dur : Math.min(byCount ?? Infinity, byDur ?? Infinity);
+    if (end !== null) active = Math.min(active, end - begin);
+    if (end === begin) warn(`${nameOf(el)} ends where it begins; it plays nothing`);
+    active = limited(el, active, warn);
+    return Number.isNaN(active) || active <= 0 ? null : { begin, end: begin + active, pass: dur };
   }
   return intervalOf;
 }

@@ -180,36 +180,99 @@ describe('imported SMIL against Chromium', () => {
     expect(read('r.y') as number).toBeGreaterThan(2);
   });
 
+  it('lays a later animation of an attribute over an earlier one, frozen or not, and lets go back to it', () => {
+    compare(doc(`
+      <rect id="r" x="7" y="3" width="10" height="10">
+        <animate attributeName="x" values="0;100" dur="4s" fill="freeze"/>
+        <animate attributeName="x" values="200;300" dur="1s" begin="1s"/>
+        <animate attributeName="y" values="0;100" dur="1s" begin="2s" fill="freeze"/>
+        <animate attributeName="y" values="50;60" dur="4s"/>
+      </rect>`), [
+      { name: 'r.x', base: 7, browser: attr('r', 'x') },
+      { name: 'r.y', base: 3, browser: attr('r', 'y') },
+    ], [500, 1500, 2500, 3500, 5000]);
+  });
+
+  it('adds an additive animation onto another animation of the attribute', () => {
+    compare(doc(`
+      <rect id="r" x="7" width="10" height="10">
+        <animate attributeName="x" values="0;100" dur="2s" fill="freeze"/>
+        <animate attributeName="x" values="0;10" dur="1s" begin="0.5s" additive="sum" fill="freeze"/>
+        <animate attributeName="width" from="10" to="20" dur="2s"/>
+        <animate attributeName="width" by="5" dur="1s" begin="0.5s"/>
+      </rect>`), [
+      { name: 'r.x', base: 7, browser: attr('r', 'x') },
+      { name: 'r.width', base: 10, browser: attr('r', 'width') },
+    ], [250, 1000, 1700, 3000]);
+  });
+
+  it('accumulates over a repeat that never ends', () => {
+    compare(doc(`
+      <rect id="r" x="7" y="2" width="10" height="10">
+        <animate attributeName="x" values="0;20" dur="1s" repeatCount="indefinite" accumulate="sum"/>
+        <animate attributeName="y" by="5" dur="1s" begin="0.5s" repeatCount="indefinite" accumulate="sum"/>
+      </rect>`), [
+      { name: 'r.x', base: 7, browser: attr('r', 'x') },
+      { name: 'r.y', base: 2, browser: attr('r', 'y') },
+    ], [250, 1250, 3700, 10_400]);
+  });
+
+  it('restarts at each later begin in its list', () => {
+    compare(doc(`
+      <rect id="r" x="7" y="3" width="10" height="10">
+        <animate attributeName="x" values="0;100" dur="2s" begin="0s; 1s; 5s" fill="freeze"/>
+        <animate attributeName="y" values="10;20" dur="1s" begin="0.5s; 2s"/>
+      </rect>`), [
+      { name: 'r.x', base: 7, browser: attr('r', 'x') },
+      { name: 'r.y', base: 3, browser: attr('r', 'y') },
+    ], [500, 1000, 1500, 1700, 2500, 4000, 5500, 8000]);
+  });
+
   it('composes an additive animateTransform onto the element\'s own transform, and a replacing one alone', () => {
-    const svg = doc(`
+    compareCenters(`
       <rect id="a" x="0" y="0" width="10" height="10" transform="translate(30 40)">
         <animateTransform attributeName="transform" type="rotate" from="0 5 5" to="90 5 5" dur="1s" additive="sum" fill="freeze"/>
       </rect>
       <rect id="b" x="0" y="0" width="10" height="10" transform="translate(30 40)">
         <animateTransform attributeName="transform" type="translate" from="0 0" to="20 0" dur="1s" additive="sum" fill="freeze"/>
         <animateTransform attributeName="transform" type="scale" from="1" to="2" dur="1s" fill="freeze"/>
-      </rect>`);
-    const parsed = parseSvg(svg);
-    const scene = createScene<Record<string, unknown>, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
-    let n = 0;
-    const drafts = svgNodesToKitDrafts(parsed, () => `n${++n}`);
-    for (const spec of svgDraftSpecs(drafts, { layer: 'main', composition: scene.composition as PoseComposition<SvgDraftPose> })) scene.add(spec as never);
-    const imported = importedPlayback(parsed.clip!, svgClipBinder(scene, parsed, drafts));
-    const browser = browserPlayback(svg);
-    cleanups.push(imported.dispose, browser.remove);
-    const idOf = (source: string) => drafts.find((d) => d.source === source)!.id as NodeId;
-    const rows: string[] = [];
-    for (const ms of [250, 500, 1000, 2000]) {
-      imported.at(ms);
-      browser.at(ms);
-      for (const id of ['a', 'b']) {
-        const pose = (scene.overrides.read(idOf(id))?.pose ?? scene.get(idOf(id))!.pose) as RectPose;
-        const m = browser.el(id).getCTM()!;
-        const want = [m.a * 5 + m.c * 5 + m.e, m.b * 5 + m.d * 5 + m.f];
-        const got = [pose.x + pose.width / 2, pose.y + pose.height / 2];
-        if (Math.hypot(want[0] - got[0], want[1] - got[1]) > 1e-3) rows.push(`#${id} center at ${ms} ms: browser ${want.join(', ')}, import ${got.join(', ')}`);
-      }
-    }
-    expect(rows).toEqual([]);
+      </rect>`, ['a', 'b'], [250, 500, 1000, 2000]);
+  });
+
+  it('lets an animateTransform go at its end, back to the element\'s own transform', () => {
+    compareCenters(`
+      <rect id="a" x="0" y="0" width="10" height="10" transform="translate(30 40)">
+        <animateTransform attributeName="transform" type="rotate" from="0 5 5" to="90 5 5" dur="1s" additive="sum"/>
+      </rect>
+      <rect id="b" x="0" y="0" width="10" height="10" transform="translate(30 40)">
+        <animateTransform attributeName="transform" type="scale" from="1" to="2" dur="1s" begin="0.5s" repeatCount="1.5"/>
+      </rect>`, ['a', 'b'], [250, 750, 1500, 2500]);
   });
 });
+
+/** Each of `ids`' centers, imported into a scene, against Chromium's at every time. */
+function compareCenters(body: string, ids: string[], times: number[]) {
+  const svg = doc(body);
+  const parsed = parseSvg(svg);
+  const scene = createScene<Record<string, unknown>, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+  let n = 0;
+  const drafts = svgNodesToKitDrafts(parsed, () => `n${++n}`);
+  for (const spec of svgDraftSpecs(drafts, { layer: 'main', composition: scene.composition as PoseComposition<SvgDraftPose> })) scene.add(spec as never);
+  const imported = importedPlayback(parsed.clip!, svgClipBinder(scene, parsed, drafts));
+  const browser = browserPlayback(svg);
+  cleanups.push(imported.dispose, browser.remove);
+  const idOf = (source: string) => drafts.find((d) => d.source === source)!.id as NodeId;
+  const rows: string[] = [];
+  for (const ms of times) {
+    imported.at(ms);
+    browser.at(ms);
+    for (const id of ids) {
+      const pose = (scene.overrides.read(idOf(id))?.pose ?? scene.get(idOf(id))!.pose) as RectPose;
+      const m = browser.el(id).getCTM()!;
+      const want = [m.a * 5 + m.c * 5 + m.e, m.b * 5 + m.d * 5 + m.f];
+      const got = [pose.x + pose.width / 2, pose.y + pose.height / 2];
+      if (Math.hypot(want[0] - got[0], want[1] - got[1]) > 1e-3) rows.push(`#${id} center at ${ms} ms: browser ${want.join(', ')}, import ${got.join(', ')}`);
+    }
+  }
+  expect(rows).toEqual([]);
+}

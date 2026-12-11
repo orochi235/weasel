@@ -29,6 +29,7 @@ export function startHold<T>(ctx: AnimationContext, o: HoldOptions<T>): HoldHand
     value: isFn(value) ? (value as () => T) : () => value,
     weight: isFn(weight) ? weight : () => weight,
     axes: o.axes,
+    composite: o.composite,
     fixed,
     onError: (error) => ctx.fail(id, error),
   });

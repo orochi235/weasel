@@ -4,7 +4,7 @@
  * CTM, its opacity) is compared with the imported track sampled at the same time.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { sampleTrack, type ClipSampledTrack } from '@weasel-js/animator';
+import { bindClip, createHostedAnimator, createTarget, sampleTrack, type ClipSampledTrack } from '@weasel-js/animator';
 import { parseSvg } from './index';
 import { cssTransformMatrix } from './cssTransformTrack';
 
@@ -64,6 +64,28 @@ function compareOpacity(css: string, body: string, times: number[]): void {
   times.forEach((t, i) => near([Math.min(1, Math.max(0, imported.at(t) as number))], [browser[i]], `t=${t}`));
 }
 
+/** Compare `#r`'s opacity through `times` with the whole clip played on an animator, so animations stacked on it fold. */
+function compareStackedOpacity(css: string, body: string, times: number[]): void {
+  const svg = SVG(css, body);
+  const browser = browserAt(svg, times, (el) => Number(getComputedStyle(el).opacity));
+  const parsed = parseSvg(svg);
+  expect(parsed.warnings).toEqual([]);
+  let committed = Number(new DOMParser().parseFromString(svg, 'image/svg+xml').getElementById('r')!.getAttribute('opacity') ?? 1);
+  const target = createTarget<number>({ get: () => committed, set: (v) => { committed = v; } });
+  let clock = 0;
+  const hosted = createHostedAnimator({ now: () => clock, requestFrame: () => {} });
+  const timeline = hosted.animator.timeline({ ...bindClip(parsed.clip!, { target: () => target }), autoplay: false });
+  try {
+    times.forEach((t, i) => {
+      timeline.seek(t);
+      hosted.tick(clock += 16);
+      near([Math.min(1, Math.max(0, target.read()))], [browser[i]], `t=${t}`);
+    });
+  } finally {
+    hosted.dispose();
+  }
+}
+
 const RECT = '<rect id="r" x="10" y="10" width="20" height="10" stroke="#000" stroke-width="4"/>';
 const TIMES = [0, 90, 250, 400, 500, 610, 750, 930, 999, 1000, 1200];
 
@@ -118,6 +140,15 @@ describe('CSS animation import against Chromium', () => {
   it('adds an opacity onto the element\'s own', () => {
     compareOpacity('@keyframes f { from { opacity: 0 } to { opacity: 0.5 } } #r { animation: f 1s linear both; animation-composition: add }',
       '<rect id="r" width="10" height="10" opacity="0.25"/>', TIMES);
+  });
+
+  it('adds an animation onto another of the same property where its composition says to', () => {
+    compareStackedOpacity('@keyframes a { from { opacity: 0.2 } to { opacity: 0.6 } } @keyframes b { from { opacity: 0 } to { opacity: 0.3 } } '
+      + '#r { animation: a 1s linear both, b 500ms linear 200ms forwards; animation-composition: replace, add }',
+    '<rect id="r" width="10" height="10" opacity="0.5"/>', [0, 100, 300, 500, 700, 900, 1200]);
+    compareStackedOpacity('@keyframes a { from { opacity: 0.1 } to { opacity: 0.5 } } @keyframes b { 50% { opacity: 0.4 } } '
+      + '#r { animation: a 2s linear both, b 1s linear; animation-composition: replace, accumulate }',
+    '<rect id="r" width="10" height="10"/>', [0, 250, 500, 750, 1500, 2500]);
   });
 
   it('lets the later of the shorthand and a longhand win', () => {
