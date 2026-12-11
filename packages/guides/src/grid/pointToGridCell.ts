@@ -1,15 +1,16 @@
 import type { PlaneUnits } from '@weasel-js/core';
 import { transformPoint, invert, type Affine, type Rect } from '@weasel-js/geom';
 import { cellOf, type GridLines, type GridSpacing } from './axes';
-import { outlineBox } from './lattice';
+import { intersect, outlineBox } from './lattice';
 import { containerLines, gridLines, type GridScopes } from './reading';
 import { regionAt, type GridRegion } from './regions';
 
 /** A cell of a grid: the gap between two adjacent lines on each axis,
  *  numbered from the line through each axis's offset (or its first explicit
  *  line). `box` is the cell in the grid's space: world, or `frame`'s, the
- *  frame of the region whose lattice it is on. An axis with no lines is one
- *  cell, `0`, spanning the region, or without end at the root. */
+ *  frame of the region whose lattice it is on, cut to the region's box. An
+ *  axis with no lines is one cell, `0`, spanning the region, or without end
+ *  at the root. */
 export interface GridCell {
   col: number;
   row: number;
@@ -62,7 +63,6 @@ function cellIn(lines: GridLines, x: number, y: number, within?: Rect): Omit<Gri
   const cx = cellOf(lines.x, x);
   const cy = cellOf(lines.y, y);
   if (!cx || !cy) return null;
-  const [x0, x1] = within && !lines.x ? [within.x, within.x + within.width] : [cx.lo, cx.hi];
-  const [y0, y1] = within && !lines.y ? [within.y, within.y + within.height] : [cy.lo, cy.hi];
-  return { col: cx.index, row: cy.index, box: { x: x0, y: y0, width: x1 - x0, height: y1 - y0 } };
+  const box = { x: cx.lo, y: cy.lo, width: cx.hi - cx.lo, height: cy.hi - cy.lo };
+  return { col: cx.index, row: cy.index, box: within ? intersect(box, within) : box };
 }

@@ -29,6 +29,14 @@ describe('pointToGridCell', () => {
     expect(pointToGridCell({ x: 7, y: 7 }, 10, undefined, { x: 5, y: 5 }, { regions })).toEqual(cell(0, 0, 5, 5, 20, 20));
   });
 
+  it('cuts a region\'s cell to the region where the region ends between lines', () => {
+    const outline = [{ x: 5, y: 0 }, { x: 37, y: 0 }, { x: 37, y: 100 }, { x: 5, y: 100 }];
+    expect(pointToGridCell({ x: 36, y: 15 }, 10, undefined, undefined, { regions: [{ outline }] }))
+      .toEqual(cell(3, 1, 30, 10, 7, 10));
+    expect(pointToGridCell({ x: 6, y: 15 }, 10, undefined, undefined, { regions: [{ outline }] }))
+      .toEqual(cell(0, 1, 5, 10, 5, 10));
+  });
+
   it('throws when a tagged spacing is given without a unit system', () => {
     expect(() => pointToGridCell({ x: 0, y: 0 }, { value: 1, unit: 'ft' })).toThrow(/UnitSystem/);
   });
