@@ -39,9 +39,16 @@ export async function sfntFromWoff(bytes: ArrayBuffer): Promise<ArrayBuffer> {
     throw damaged('a table records a length its compressed data cannot hold');
   }
 
+  // Inflated before the sfnt is sized, so a recorded length its stream does not reach never claims memory.
+  const tables: Uint8Array[][] = [];
+  for (const r of records) {
+    const raw = new Uint8Array(bytes, r.offset, r.stored);
+    tables.push(r.compLength < r.origLength ? await inflate(raw, r.origLength) : [raw]);
+  }
   let size = 12 + numTables * 16;
   for (const r of records) size += (r.origLength + 3) & ~3;
   const out = new ArrayBuffer(size);
+  const outBytes = new Uint8Array(out);
   const o = new DataView(out);
   const entrySelector = numTables > 0 ? Math.floor(Math.log2(numTables)) : 0;
   const searchRange = numTables > 0 ? 16 * 2 ** entrySelector : 0;
@@ -57,10 +64,11 @@ export async function sfntFromWoff(bytes: ArrayBuffer): Promise<ArrayBuffer> {
     o.setUint32(rec + 4, r.checksum);
     o.setUint32(rec + 8, at);
     o.setUint32(rec + 12, r.origLength);
-    const raw = new Uint8Array(bytes, r.offset, r.stored);
-    const slot = new Uint8Array(out, at, r.origLength);
-    if (r.compLength < r.origLength) await inflateInto(raw, slot);
-    else slot.set(raw);
+    let to = at;
+    for (const chunk of tables[i]!) {
+      outBytes.set(chunk, to);
+      to += chunk.byteLength;
+    }
     at += (r.origLength + 3) & ~3;
   }
   return out;
@@ -79,8 +87,9 @@ function checkDistinct(records: readonly { tag: number; offset: number; stored: 
   }
 }
 
-/** Inflate `data` into `slot`, refusing a stream that inflates to any length but the slot's. */
-async function inflateInto(data: Uint8Array, slot: Uint8Array): Promise<void> {
+/** Inflate `data` into the chunks its stream yields, refusing a stream that inflates to any length but `expected`. */
+async function inflate(data: Uint8Array, expected: number): Promise<Uint8Array[]> {
+  const chunks: Uint8Array[] = [];
   let length = 0;
   try {
     const inflater = new DecompressionStream('deflate');
@@ -88,16 +97,17 @@ async function inflateInto(data: Uint8Array, slot: Uint8Array): Promise<void> {
     void writer.write(data as Uint8Array<ArrayBuffer>).then(() => writer.close()).catch(() => {});
     const reader = inflater.readable.getReader();
     for (let r = await reader.read(); !r.done; r = await reader.read()) {
-      if (length + r.value.byteLength > slot.byteLength) {
+      if (length + r.value.byteLength > expected) {
         void reader.cancel().catch(() => {});
         length = Infinity;
         break;
       }
-      slot.set(r.value, length);
+      chunks.push(r.value);
       length += r.value.byteLength;
     }
   } catch (err) {
     throw damaged(`a table does not decompress (${err instanceof Error ? err.message : String(err)})`);
   }
-  if (length !== slot.byteLength) throw wrongLength();
+  if (length !== expected) throw wrongLength();
+  return chunks;
 }
