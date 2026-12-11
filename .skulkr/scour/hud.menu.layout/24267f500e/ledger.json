@@ -608,6 +608,36 @@
      5
     ]
    }
+  },
+  {
+   "id": "D22",
+   "claim": "A text row's resting value is drawn unclipped and overruns its label once a longer value is committed",
+   "where": "packages/hud/src/menu/valueRows.ts:76 (textCommands)",
+   "severity": "medium",
+   "scenario": "a text row opens holding \"ab\". The panel's trailing column is sized from `e.value` at open (`valueRowWidth`, `Math.max(measure('ab'), 7em)`), and the placer keeps that rect for as long as the level's entries are the same objects, so the panel never re-measures. The user types a 40-character value and presses Enter. Once the edit ends, `textCommands` draws `values.text(e)` right-aligned in a box spanning `padX … width - padX`, with no clip. The text runs left across the row's label and icon. While typing, `typingCommands` clips to the value column (`box.trailing.x`). At rest nothing does, so the overlap appears as soon as the edit ends. The DOM menu's 12ch field scrolls inside its own box.",
+   "fix": [
+    "packages/hud/src/menu/valueRows.ts",
+    "packages/hud/src/menu/panelCommands.ts"
+   ],
+   "size": "function",
+   "cause": "resting text row not clipped or ellipsized to its value column",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud.menu",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D4",
+    "sightings": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -706,5 +736,17 @@
   ]
  },
  "lines": 651,
- "firstArea": "hud.menu_2"
+ "firstArea": "hud.menu_2",
+ "spotFixes": [
+  {
+   "id": "D9",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "4825e274d8aa497278cb2751457a25b23d93cdd8",
+   "changed": true
+  }
+ ],
+ "reviewAt": "4825e274d8aa497278cb2751457a25b23d93cdd8"
 }

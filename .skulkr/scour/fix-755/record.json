@@ -1,0 +1,290 @@
+{
+ "run": 755,
+ "areas": [
+  {
+   "area": "hud.host",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "24de4f0eb78cea4ff961fba8632f13d5edba1a50",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/attach.ts",
+        "packages/hud/src/domFocus.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed 2d11ec3ebf (guided)",
+       "sha": "2d11ec3ebf"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour755-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 32,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3859,
+       "total": 3859
+      },
+      "gui": true,
+      "tip": "96dd1870ac761ab1977b4c7ea89908f6b9a013b1"
+     },
+     "repairs": 0,
+     "costUsd": 1.1023170000000002,
+     "minutes": 22.34861666666667,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "hud.loupe",
+   "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+   "size": 2,
+   "batches": [
+    {
+     "n": 1,
+     "on": "24de4f0eb78cea4ff961fba8632f13d5edba1a50",
+     "defects": [
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/loupeRoutes.ts"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/pixelReadback.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D2",
+       "verdict": "not fixed",
+       "line": "[D2] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      },
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed df8a7cf1a2 (guided)",
+       "sha": "df8a7cf1a2"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour755-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 32,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3859,
+       "total": 3859
+      },
+      "gui": true,
+      "tip": "96dd1870ac761ab1977b4c7ea89908f6b9a013b1"
+     },
+     "repairs": 0,
+     "costUsd": 1.1023170000000002,
+     "minutes": 22.34995,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "hud.menu.layout",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 3,
+   "batches": [
+    {
+     "n": 1,
+     "on": "24de4f0eb78cea4ff961fba8632f13d5edba1a50",
+     "defects": [
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/menu/valueRows.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/menu/valueRows.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/menu/valueRows.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 25a46dcae0 (guided)",
+       "sha": "25a46dcae0"
+      },
+      {
+       "id": "D2",
+       "verdict": "not fixed",
+       "line": "[D2] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 1d04b51188 (guided)",
+       "sha": "1d04b51188"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour755-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 32,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3859,
+       "total": 3859
+      },
+      "gui": true,
+      "tip": "96dd1870ac761ab1977b4c7ea89908f6b9a013b1"
+     },
+     "repairs": 0,
+     "costUsd": 2.2046340000000004,
+     "minutes": 22.351316666666666,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "hud.widgets.list",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "24de4f0eb78cea4ff961fba8632f13d5edba1a50",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/widgets/list/list.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed 23abfd9b97 (guided)",
+       "sha": "23abfd9b97"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour755-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 32,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3859,
+       "total": 3859
+      },
+      "gui": true,
+      "tip": "96dd1870ac761ab1977b4c7ea89908f6b9a013b1"
+     },
+     "repairs": 0,
+     "costUsd": 1.1023170000000002,
+     "minutes": 22.352933333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "hud.widgets.window",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 2,
+   "batches": [
+    {
+     "n": 1,
+     "on": "24de4f0eb78cea4ff961fba8632f13d5edba1a50",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/widgets/window/windowDrag.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/widgets/window/zones.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed 90b57e3246 (guided)",
+       "sha": "90b57e3246"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed 033785b8b1 (guided)",
+       "sha": "033785b8b1"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour755-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 32,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3859,
+       "total": 3859
+      },
+      "gui": true,
+      "tip": "96dd1870ac761ab1977b4c7ea89908f6b9a013b1"
+     },
+     "repairs": 0,
+     "costUsd": 2.2046340000000004,
+     "minutes": 22.354783333333334,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "24de4f0eb78cea4ff961fba8632f13d5edba1a50",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-11T01:18:13.233Z"
+}

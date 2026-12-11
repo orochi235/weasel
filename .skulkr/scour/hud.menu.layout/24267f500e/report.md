@@ -4,8 +4,8 @@ Repeated blind reviews of the area `hud.menu.layout` (5 files, 651 lines) at the
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Stopped: D9 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.29. `skulkr scour report hud.menu.layout` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.31. `skulkr scour report hud.menu.layout` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -16,10 +16,10 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
 |   1 | codex  |        1 |   1 |        1 |   1 |   0 |          – |      – |        – | $0.01 |    $0.01 |     0.2 |
-|   2 | codex  |        9 |   8 |        9 |   8 |   1 |       16.0 |    7.0 |    64.0% | $0.24 |    $0.03 |     1.6 |
+|   2 | codex  |        9 |   6 |        9 |   8 |   1 |       16.0 |    7.0 |    64.0% | $0.24 |    $0.03 |     1.6 |
 |   3 | codex  |       11 |   3 |       12 |   4 |   7 |       12.8 |    0.8 |     6.9% | $0.24 |    $0.04 |     1.9 |
 |   4 | codex  |       10 |   2 |       14 |   4 |   4 |       15.5 |    1.5 |     7.7% | $0.30 |    $0.06 |     2.1 |
-|   5 | codex  |       11 |   2 |       16 |   3 |   6 |       16.6 |    0.6 |     3.6% | $0.33 |    $0.07 |     2.3 |
+|   5 | codex  |       11 |   1 |       16 |   3 |   6 |       16.6 |    0.6 |     3.6% | $0.33 |    $0.07 |     2.3 |
 
 ## Estimates
 
@@ -28,9 +28,7 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |       16 |       16.2 |    0.2 |     1.9% |       – |
-| claude      | Chao2     |         7 |        7 |        8.9 |    1.9 |    16.4% |       – |
-| all sources | Chao2     |        13 |       21 |        5.0 |    1.3 |     6.6% |       – |
+| all sources | Chao2     |        13 |       22 |        5.0 |    1.3 |     5.9% |       – |
 
 ## Defects
 
@@ -59,3 +57,4 @@ Each source's column counts the occasions that found the defect.
 | D19 | A single word-delete keystroke can erase an entire Chinese phrase.                                                             | packages/hud/src/menu/textEdit.ts:43 (wordStop)                                                                |     4 |     2 | medium   |
 | D20 | Kerning can cause ellipsis truncation to skip the longest prefix that fits.                                                    | packages/hud/src/menu/textWidth.ts:36 (ellipsize)                                                              |     4 |     2 | low      |
 | D21 | Bidi caret geometry loses kerning across an unbroken soft hyphen.                                                              | packages/hud/src/menu/typedLine.ts:23 (runsOf)                                                                 |     5 |     1 | low      |
+| D22 | A text row's resting value is drawn unclipped and overruns its label once a longer value is committed                          | packages/hud/src/menu/valueRows.ts:76 (textCommands)                                                           |     – |     0 | medium   |
