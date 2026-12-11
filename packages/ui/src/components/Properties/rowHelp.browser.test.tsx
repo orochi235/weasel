@@ -1,20 +1,21 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, render, screen } from '@testing-library/react';
 import { KitSettingsProvider } from '@weasel-js/react';
-import { afterEach, expect, test } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { afterEach, beforeEach, expect, test } from 'vitest';
+import { commands, userEvent } from 'vitest/browser';
 import { PropertyField } from '@weasel-js/ui/components/Properties';
 
 // Which element Tab lands on, and whether a focus came from the keyboard, are the browser's to say:
 // jsdom has no tab order and reads every focus as one a key made.
 
 afterEach(cleanup);
+// The real pointer starts wherever an earlier file left it. Resting on a row's label, it opens that row's help again
+// when a tooltip over the label leaves, after an Escape, and the tooltip under the label takes a click meant for the
+// control. It waits in the frame's far corner instead, before anything renders.
+beforeEach(() => commands.pointer([{ to: [innerWidth - 1, innerHeight - 1] }]));
 
 const tip = (): HTMLElement | null => screen.queryByRole('tooltip');
 const settle = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
-// The pointer starts wherever an earlier file left it. Resting on a label, it opens that row's help by hover: the
-// tooltip outlives an Escape and, placed under the label, takes a click meant for the control.
-const park = (): Promise<void> => userEvent.hover(screen.getByRole('button', { name: 'Before' }));
 
 function Rows() {
   return (
@@ -29,7 +30,6 @@ function Rows() {
 
 test('Tab crosses a described row in one stop, and the help opens for the control it lands on', async () => {
   render(<Rows />);
-  await park();
   screen.getByRole('button', { name: 'Before' }).focus();
   await userEvent.tab();
   expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Author' }));
@@ -50,7 +50,6 @@ test('Tab crosses a described row in one stop, and the help opens for the contro
 
 test('a click on a described row\'s control opens no help', async () => {
   render(<Rows />);
-  await park();
   await userEvent.click(screen.getByRole('textbox', { name: 'Author' }));
   expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Author' }));
   await settle(900);
