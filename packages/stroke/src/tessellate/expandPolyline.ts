@@ -102,7 +102,7 @@ export function expandPolyline(
   // Joins between consecutive segments.
   const joinCount = pl.closed ? segs.length : segs.length - 1;
   const inner = style.meet === false ? new Array<number>(joinCount).fill(-1) : meetInnerEdges(segs, segBaseIdx, pl.closed, verts);
-  if (at) projectQuads(segs, segBaseIdx, segSrcIdx, at, verts, out.lengths);
+  if (at && out.lengths) projectQuads(segs, segBaseIdx, segSrcIdx, at, verts, out.lengths);
   const joins: (JoinRim | null)[] = [];
   for (let j = 0; j < joinCount; j++) {
     const mark = markOf(out);
