@@ -23,7 +23,11 @@ type Warn = (message: string) => void;
 export interface CssLoop { begin: number; period: number }
 
 /** What a property's stops come to: the values at each, the stops themselves, and the value shown where the animation is not. */
-interface Moved { target: string; values: SmilValue[]; stops: Stop[]; rest: SmilValue | null; lerps: boolean }
+interface Moved {
+  target: string; values: SmilValue[]; stops: Stop[]; rest: SmilValue | null; lerps: boolean;
+  /** Whether it adds onto another animation of its property. */
+  adds?: boolean;
+}
 
 const STEP: ClipKey['easing'] = { steps: 1 };
 
@@ -59,8 +63,18 @@ function withEnds(stops: Stop[], under: string | null): Stop[] {
   return out;
 }
 
-/** A property other than `transform`: its values read as SMIL's are, added onto the element's own where `a` composites. */
-function valuesMoved(el: Element, id: string, a: CssAnimation, prop: string, given: Stop[], warn: Warn): Moved | null {
+/** The kinds an animation adds onto another animation of, its sum a value the target holds as it is. */
+const STACKS = new Set(['number', 'opacity', 'list']);
+
+/** `v` with every number 0. */
+const zeroOf = (v: SmilValue): SmilValue => (typeof v === 'number' ? 0 : Array.isArray(v) ? v.map(() => 0) : v);
+
+/**
+ * A property other than `transform`: its values read as SMIL's are, added onto the element's own where `a`
+ * composites. `over` says another animation in the list before it moves the property: one that composites then adds
+ * onto what that shows, its values what it adds and a keyframe it gives no value at adding nothing.
+ */
+function valuesMoved(el: Element, id: string, a: CssAnimation, prop: string, given: Stop[], over: boolean, warn: Warn): Moved | null {
   const kind = smilKind(prop);
   const value = attributeReader(el, prop);
   const computed = underlyingValueOf(el, prop);
@@ -72,6 +86,11 @@ function valuesMoved(el: Element, id: string, a: CssAnimation, prop: string, giv
     return null;
   }
   let values = read as SmilValue[];
+  if (over && a.composition !== 'replace' && STACKS.has(kind)) {
+    values = values.map((v, i) => (stops[i].under ? zeroOf(v) : v));
+    return { target: `${id}.${prop}`, values, stops, rest: zeroOf(values[0]), lerps: sameShape(values), adds: true };
+  }
+  if (over && a.composition !== 'replace') warn(`#${id}'s "${a.name}" composites ${prop} by ${a.composition} onto another animation of it, which the import sums for numbers alone; it replaces it`);
   if (a.composition !== 'replace') {
     const sum = (v: SmilValue): SmilValue | null => {
       if (typeof v === 'number' && typeof under === 'number') return v + under;
@@ -122,8 +141,9 @@ function transformMoved(el: Element, id: string, a: CssAnimation, given: Stop[],
   };
 }
 
-/** The track `moved` makes under `a`: its passes, then what shows before its delay and after its end. */
-function trackOf(a: CssAnimation, id: string, moved: Moved): ClipSampledTrack {
+/** The track `moved` makes under `a`, and where its passes end: its passes, then what shows before its delay and
+ *  after its end. */
+function trackOf(a: CssAnimation, id: string, moved: Moved): { track: ClipSampledTrack; end: number } {
   const { keys, end } = keysOf(moved.values, moved.stops, a, moved.lerps);
   const first = keys[0];
   if (a.delay > 0) {
@@ -138,30 +158,39 @@ function trackOf(a: CssAnimation, id: string, moved: Moved): ClipSampledTrack {
   if (Number.isFinite(end) && (a.fill === 'none' || a.fill === 'backwards') && moved.rest !== null) {
     keys.push({ t: end, value: moved.rest, easing: STEP });
   }
-  return { kind: 'sampled', label: `#${id} ${a.name}`, target: moved.target, keys };
+  const track: ClipSampledTrack = { kind: 'sampled', label: `#${id} ${a.name}`, target: moved.target, keys };
+  if (moved.adds) track.composite = 'add';
+  return { track, end };
 }
 
-/** The tracks `a` makes on `el`, whose id is `id`, by the property each moves. */
-function tracksOf(el: Element, id: string, a: CssAnimation, warn: Warn): { tracks: Map<string, ClipSampledTrack>; loop?: CssLoop } {
-  const tracks = new Map<string, ClipSampledTrack>();
+/** One animation's track on one property, where its passes end, and whether it holds its last value past there. */
+interface Made { track: ClipSampledTrack; end: number; holds: boolean; name: string; loop?: CssLoop }
+
+/** The tracks `a` makes on `el`, whose id is `id`, by the property each moves; `moved` names the properties an
+ *  animation before it in the list moves. */
+function tracksOf(el: Element, id: string, a: CssAnimation, moved: ReadonlySet<string>, warn: Warn): { tracks: Map<string, Made>; loop?: CssLoop } {
+  const tracks = new Map<string, Made>();
   const body = keyframesOf(el.ownerDocument, a.name);
   if (body === undefined) {
     warn(`#${id} runs the animation "${a.name}", which no @keyframes defines`);
     return { tracks };
   }
   if (!(a.duration > 0)) return { tracks };
-  for (const [prop, given] of stopsOf(body)) {
-    const moved = prop === 'transform' ? transformMoved(el, id, a, given, warn) : valuesMoved(el, id, a, prop, given, warn);
-    if (moved) tracks.set(prop, trackOf(a, id, moved));
-  }
   const loop = Number.isFinite(a.iterations) ? undefined : { begin: Math.max(0, a.delay), period: periodOf(a) };
+  for (const [prop, given] of stopsOf(body)) {
+    const m = prop === 'transform' ? transformMoved(el, id, a, given, warn) : valuesMoved(el, id, a, prop, given, moved.has(prop), warn);
+    if (!m) continue;
+    const { track, end } = trackOf(a, id, m);
+    tracks.set(prop, { track, end: loop ? Infinity : end, holds: a.fill === 'forwards' || a.fill === 'both', name: a.name, ...(loop ? { loop } : {}) });
+  }
   return { tracks, ...(loop ? { loop } : {}) };
 }
 
 /**
  * The CSS animations of every element under `root`, as tracks, with the loop of each track that runs
  * forever. An animated element without an `id` is given one, `css-1` and on; each is entered in
- * `targets` with what it moves. Of two animations on one property, the later in the list stands.
+ * `targets` with what it moves. Of two animations on one property, the later in the list stands, or adds onto the
+ * earlier where it composites.
  */
 export function readCssAnimations(root: Element, warn: Warn, targets?: Map<Element, Set<string>>): { tracks: ClipSampledTrack[]; loops: CssLoop[] } {
   const out: ClipSampledTrack[] = [];
@@ -174,20 +203,27 @@ export function readCssAnimations(root: Element, warn: Warn, targets?: Map<Eleme
     if (!el.id) {
       do el.id = `css-${++minted}`; while (el.ownerDocument.querySelectorAll(`[id="${el.id}"]`).length > 1);
     }
-    const byProperty = new Map<string, { t: ClipSampledTrack; loop?: CssLoop; name: string }>();
+    // Each property's animations from the bottom up: one that replaces it drops those before it.
+    const byProperty = new Map<string, Made[]>();
     for (const a of animations) {
-      const { tracks, loop } = tracksOf(el, el.id, a, warn);
-      for (const [prop, t] of tracks) {
+      const { tracks } = tracksOf(el, el.id, a, new Set(byProperty.keys()), warn);
+      for (const [prop, made] of tracks) {
         const beneath = byProperty.get(prop);
-        if (beneath && a.composition !== 'replace') {
-          warn(`#${el.id}'s "${a.name}" composites ${prop} by ${a.composition} onto "${beneath.name}", which a clip cannot stack; it replaces it`);
+        if (beneath && made.track.composite !== 'add' && a.composition !== 'replace') {
+          warn(`#${el.id}'s "${a.name}" composites ${prop} by ${a.composition} onto "${beneath.at(-1)!.name}", which a clip cannot stack; it replaces it`);
         }
-        byProperty.set(prop, { t, loop, name: a.name });
+        byProperty.set(prop, made.track.composite === 'add' && beneath ? [...beneath, made] : [made]);
       }
     }
-    for (const [prop, { t, loop }] of byProperty) {
-      out.push(t);
-      if (loop) loops.push(loop);
+    for (const [prop, stack] of byProperty) {
+      const last = Math.max(...stack.map((m) => m.end));
+      for (const { track, end, holds, loop } of stack) {
+        // One filling forwards holds what it adds while another goes on under it, rather than giving it to the element.
+        // Under one that runs forever it is imported as one period, as that one is (`readAnimations`).
+        if (track.composite === 'add' && holds && end < last && Number.isFinite(last)) track.keys.push({ t: last, value: track.keys.at(-1)!.value, easing: STEP });
+        out.push(track);
+        if (loop) loops.push(loop);
+      }
       if (targets) targets.set(el, (targets.get(el) ?? new Set<string>()).add(prop));
     }
   }
