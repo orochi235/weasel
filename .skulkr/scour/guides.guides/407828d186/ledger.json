@@ -103,6 +103,93 @@
    "at": "2026-12-04T18:44:01.106Z",
    "matcher": "claude-opus-5-5",
    "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 1.0356908,
+   "minutes": 2.7108833333333333,
+   "at": "2026-12-04T23:24:11.127Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 10,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/10-claude.md",
+   "costUsd": 0.4823430000000001,
+   "minutes": 2.1869833333333335,
+   "at": "2026-12-04T23:26:23.499Z",
+   "findings": 0
+  },
+  {
+   "n": 11,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/11-claude.md",
+   "costUsd": 0.5950554,
+   "minutes": 2.646933333333333,
+   "at": "2026-12-04T23:29:07.324Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 12,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/12-claude.md",
+   "costUsd": 0.6156676,
+   "minutes": 2.39995,
+   "at": "2026-12-04T23:31:48.563Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 13,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/13-claude.md",
+   "costUsd": 0.9013871999999999,
+   "minutes": 1.83215,
+   "at": "2026-12-04T23:33:39.351Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 14,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/14-claude.md",
+   "costUsd": 0.515217,
+   "minutes": 1.5378333333333332,
+   "at": "2026-12-04T23:35:12.613Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 15,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/15-claude.md",
+   "costUsd": 0.4203366,
+   "minutes": 1.4038,
+   "at": "2026-12-04T23:36:37.419Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 16,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/16-claude.md",
+   "costUsd": 0.4790578,
+   "minutes": 1.6259333333333332,
+   "at": "2026-12-04T23:38:17.228Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
   }
  ],
  "defects": [
@@ -263,20 +350,25 @@
    "id": "D7",
    "claim": "Identical stacked targets produce duplicate gaps, and a duplicated own gap slips past the 'only gap of that size' guard",
    "where": "packages/guides/src/guides/alignment/spacing.ts:166 (equalGaps), :190 (ownGaps), :70 (measureGapSpans)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "two siblings with identical bounds (a shape and a copy pasted in place). Both tie as the nearest neighbor and neither blocks the other's strip. measureGapSpans emits each gap twice, and ownGaps returns the box's single real gap twice. `all.length < 2` is meant to reject a gap that is the only one of its size. With one real gap counted as two, `hasGap` holds, so in matchSpacing's re-check loop a snap whose spacing the other axis's move has broken is kept, and the markers draw twice.",
    "size": "function",
    "cause": "gaps not deduplicated by geometry",
    "confidence": "likely",
    "firstOccasion": 4,
    "sightings": [
-    4
+    4,
+    9
    ],
    "sources": {
     "claude": [
-     4
+     4,
+     9
     ]
-   }
+   },
+   "fix": [
+    "packages/guides/src/guides/alignment/spacing.ts"
+   ]
   },
   {
    "id": "D8",
@@ -342,7 +434,136 @@
      8
     ]
    }
+  },
+  {
+   "id": "D11",
+   "claim": "A resize's 'equal to my other gap' offer picks a different neighbor than the gap check does, so it misses the offer when the box overlaps a sibling",
+   "where": "packages/guides/src/guides/alignment/spacing.ts:118 (spacingOffers)",
+   "severity": "medium",
+   "scenario": "Resize b's right edge (`moving.x = 'max'`). b is x 100..200, y 0..100. A is x 0..50, y 0..30. C is x 80..120, y 60..100, so C overlaps b's left part. D is x 300..350, y 0..100. `spacingOffers` picks its left neighbor by b's center (`hi(t) <= center`), which gives C, with L = 120. The own-gap size is then `bLo - L = -20` and never gets offered. But `ownGaps` takes the left neighbor as the nearest box fully before `lo(b)`. That is A, with a gap of 50, and C does not block that strip. So placing b's right edge at 250 (gap 50 to D, equal to the gap to A) is a valid equal spacing that `hasGap` would accept, yet it is never offered. The same split affects `'min'` through `own = [R - bHi]`. Two definitions of \"neighbor\" answer the same question in two places.",
+   "fix": [
+    "packages/guides/src/guides/alignment/spacing.ts"
+   ],
+   "size": "function",
+   "cause": "neighbor picked by center in spacingOffers vs. strictly beside in ownGaps",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    14
+   ],
+   "sources": {
+    "claude": [
+     11,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "siblingIds treats a moving node's own ancestor as a sibling when the selection spans nesting levels",
+   "where": "packages/guides/src/guides/alignment/sceneBounds.ts:73 (siblingIds)",
+   "severity": "medium",
+   "scenario": "Select child c inside group G, plus a root node X. `parents` = {G, null}. `moving` holds c, X and their descendants, but not c's ancestors. So G, a root, comes back as a \"sibling\" of X. G's drawn box contains c. The alignment and equal-spacing snaps then target the edges of a box that holds part of the selection and lags behind it during the drag, so the selection snaps against itself. Ancestors of moving ids should be excluded the same way descendants are.",
+   "fix": [
+    "packages/guides/src/guides/alignment/sceneBounds.ts"
+   ],
+   "size": "function",
+   "cause": "only descendants excluded, ancestors of the moving set not",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    16
+   ],
+   "sources": {
+    "claude": [
+     11,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The doc for `color` says it fills the gap labels, but the labels use `gapColor`",
+   "where": "packages/guides/src/guides/layer.ts:118 (createGuidesLayer draw)",
+   "severity": "low",
+   "scenario": "`createGuidesLayer({ color: 'red', gapColor: 'green' })`. The `color` option is documented as \"Stroke color, and the gap labels' fill\". But `measuredSegmentCommands(..., gapColor)` passes `gapColor` as the pill color, so the labels draw green, not red. The doc and the code disagree on which option colors the label.",
+   "fix": [
+    "packages/guides/src/guides/layer.ts"
+   ],
+   "size": "line",
+   "cause": "option doc out of step with draw call",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    16
+   ],
+   "sources": {
+    "claude": [
+     11,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "When the moving box sits exactly on a sibling, equalGaps offers that sibling's gap as an equal spacing and the box snaps onto it",
+   "where": "packages/guides/src/guides/alignment/spacing.ts:195 (equalGaps)",
+   "severity": "medium",
+   "scenario": "targets A at x 0..10 and C at x 30..40 (same row); the moving box `b` is a copy of C sitting exactly on it, which is where an alt-drag duplicate starts and where any drag passing over C lands. `measureGapSpans` gives the gap A–C (10..30). `referenceGaps(b)` keeps it: `hitsStrip` tests `lo(b) < g.max - EPS`, and `lo(b) = 30 = g.max`, so b does not count as inside it. `ownGaps(b)` gives the gap A–b (10..30) as well: C does not block it for the same strict-edge reason. `equalGaps` then has two gaps of size 20, which are the same gap measured twice, so `all.length >= 2` holds. `spacingOffers` offers `L + g - bLo = 0` (and from nearby, the move back onto C), and `matchSpacing` returns a spacing snap that pulls the copy onto its original, with `gapsX` holding two identical markers drawn on top of each other. It should offer nothing: only one gap exists, and the rule is that a gap alone \"spaces nothing equally\".",
+   "fix": [
+    "packages/guides/src/guides/alignment/spacing.ts"
+   ],
+   "size": "function",
+   "cause": "own gaps not deduplicated against coincident reference gaps",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    15
+   ],
+   "sources": {
+    "claude": [
+     12,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "matchSpacing re-measures every sibling gap on each call, though its own helper says a per-frame caller should keep them",
+   "where": "packages/guides/src/guides/alignment/spacing.ts:233 (matchSpacing)",
+   "severity": "low",
+   "scenario": "a drag calls `matchSpacing(bounds, siblings, …)` on every pointer move while the siblings stand still. Each call runs `measureGapSpans` on both axes (quadratic in siblings: per box an `ahead` scan, plus a `hitsStrip` scan over every target per tied neighbor), and then `hasGap` → `ownGaps` (another O(n) scan with O(n) strip checks) for every distinct reference size offered. `measureGapSpans`' doc says \"a caller matching every frame keeps the result while the targets stand still\", but `matchSpacing`, the public per-frame entry point, takes no measured gaps and caches nothing, so no caller can keep them. With a few hundred siblings this is about n² work per pointer move.",
+   "size": "function",
+   "cause": "measured gaps not accepted or cached across calls",
+   "confidence": "likely",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "claude": [
+     14
+    ]
+   }
   }
  ],
- "lines": 815
+ "lines": 815,
+ "spotFixes": [
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "407828d186fd5a27bcfa1e5b041eb375ef5eb864",
+   "to": "9896c00726ac95df7ef97ee54ea7b2a3647e2b04",
+   "changed": true
+  }
+ ],
+ "reviewAt": "9896c00726ac95df7ef97ee54ea7b2a3647e2b04"
 }
