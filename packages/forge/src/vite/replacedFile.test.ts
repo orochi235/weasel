@@ -13,6 +13,9 @@ const FOLLOWS = { timeout: 15_000, interval: 250 };
 /** The probe and the first scan wait up to 3 s each, and a loaded node takes seconds to start vite between them. */
 const SETUP_MS = 30_000;
 
+/** Each test polls three replacements, each allowed `FOLLOWS.timeout`. */
+const TEST_MS = 3 * FOLLOWS.timeout + 5_000;
+
 /** A real watcher serves nothing in this state, so a failure would say nothing about forge. */
 const NO_EVENTS = 'the OS is reporting no file changes, so no watcher can follow a replaced file';
 
@@ -78,5 +81,5 @@ describe('a forge dev server, when an editor replaces a file whole', () => {
     skip(!events, NO_EVENTS);
     expect(await served('/part.ts')).toContain('part = 0');
     await follows(join(root, 'part.ts'), '/part.ts', ['export const part = 1;\n', 'export const part = 2;\n', 'export const part = 3;\n']);
-  });
+  }, TEST_MS);
 });
