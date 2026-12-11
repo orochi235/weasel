@@ -6,7 +6,7 @@ import { isPrefLeaf, isPrefSection, prefHoldsValue, prefSectionLeaves, prefValue
 import { fieldHolding, prefSchemaHolding } from './holding';
 import { prefObjectField, prefObjectOf } from './object';
 import { prefIsClearable, prefValueAbsent } from './leafValue';
-import type { PrefList } from './list';
+import { prefListHeld, type PrefList } from './list';
 import type { PrefMap } from './map';
 import { isBuiltinPref, type PrefLeaf, type PrefObject } from './schema';
 import { isPrefScope, PREF_NO_MEMBER, prefScopeMember } from './scope';
@@ -175,11 +175,12 @@ function entryAt({ item }: Partial<PrefList | PrefMap>, value: unknown, rest: st
 
 /**
  * What `leaf`, holding `held`, reads as: with nothing held, what it holds unset; a split value, the option `read`
- * selects; a union's value whose tag names no variant, the union's default.
+ * selects; a list, held to its length limits; a union's value whose tag names no variant, the union's default.
  */
 function shownValue(leaf: PrefLeaf, held: unknown, read: Read): unknown {
   const unset = STORED_FORM.has(read) && isEncoded(leaf) ? undefined : unsetValue(leaf);
-  const value = scopedValue(leaf, prefValueAbsent(leaf, held) ? unset : held, read);
+  const scoped = scopedValue(leaf, prefValueAbsent(leaf, held) ? unset : held, read);
+  const value = leaf.kind === 'list' && Array.isArray(scoped) ? prefListHeld(leaf as PrefList, scoped) : scoped;
   const stale = leaf.kind === 'union' && value !== undefined && prefVariantOf(leaf as PrefUnion, value) === undefined;
   return stale ? leaf.default : value;
 }

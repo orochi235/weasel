@@ -5,7 +5,7 @@ import { prefClampNumber } from './bounds';
 import { prefSectionLeaves } from './helpers';
 import { prefIsClearable, prefValueAbsent } from './leafValue';
 import { prefLiftScalar, prefObjectField, prefObjectWithField } from './object';
-import type { PrefList } from './list';
+import { prefListHeld, type PrefList } from './list';
 import type { PrefMap } from './map';
 import { prefTaggedAs, prefVariantOf, type PrefUnion } from './union';
 import type { PrefBoolean, PrefEnum, PrefLeaf, PrefNumber, PrefObject, PrefString } from './schema';
@@ -132,8 +132,8 @@ function repairList(
   validators?: Readonly<Record<string, PrefValidator>>,
 ): unknown {
   if (!Array.isArray(stored)) return leaf.default;
-  if (leaf.minItems !== undefined && stored.length < leaf.minItems) return leaf.default;
-  const kept = leaf.maxItems !== undefined && stored.length > leaf.maxItems ? stored.slice(0, leaf.maxItems) : stored;
+  const kept = prefListHeld(leaf, stored);
+  if (kept === leaf.default) return leaf.default;
   const read = Array.from(kept, (entry) => repairPrefValue(leaf.item, entry, validators));
   const same = kept === stored && read.every((entry, i) => Object.hasOwn(stored, i) && Object.is(entry, stored[i]));
   return same ? stored : read;

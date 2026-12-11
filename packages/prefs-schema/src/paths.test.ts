@@ -1,5 +1,5 @@
 import { describe, expectTypeOf, it } from 'vitest';
-import type { PrefAtPath, PrefPath, PrefValueAt, PrefValueOf, PrefValuesOf } from './paths';
+import type { PrefAtPath, PrefFieldsOf, PrefGroupAt, PrefGroupPath, PrefPath, PrefValueAt, PrefValueOf, PrefValuesOf } from './paths';
 import type { PrefUnion, PrefGroup } from './index';
 import { pref } from './build';
 
@@ -116,6 +116,33 @@ describe('PrefPath', () => {
   });
 });
 
+describe('numeric keys', () => {
+  const _levels = pref.group('Levels', {
+    1: pref.number('Level 1', 5),
+    2: pref.group('Level 2', { 3: pref.boolean('Deep', true) }),
+  });
+  type Levels = typeof _levels;
+
+  it('names a numeric key by the string it is at run time', () => {
+    expectTypeOf<PrefPath<Levels>>().toEqualTypeOf<'1' | '2.3'>();
+    expectTypeOf<PrefGroupPath<Levels>>().toEqualTypeOf<'2'>();
+  });
+
+  it('finds the leaf and the group a numeric segment names', () => {
+    expectTypeOf<PrefValueAt<Levels, '1'>>().toEqualTypeOf<number>();
+    expectTypeOf<PrefValueAt<Levels, '2.3'>>().toEqualTypeOf<boolean>();
+    expectTypeOf<PrefGroupAt<Levels, '2'>['name']>().toEqualTypeOf<string>();
+  });
+
+  it('tags a union variant with a numeric key by its string', () => {
+    type Union = {
+      kind: 'union'; name: ''; description: ''; tag: 'v'; default: unknown;
+      variants: { 1: { kind: 'object'; name: ''; description: ''; default: unknown; children: Record<never, never> } };
+    };
+    expectTypeOf<PrefValueOf<Union>['v']>().toEqualTypeOf<'1'>();
+  });
+});
+
 describe('PrefAtPath', () => {
   it('finds the leaf at a nested path', () => {
     expectTypeOf<PrefAtPath<Schema, 'view.grid.color'>['kind']>().toEqualTypeOf<'color'>();
@@ -155,6 +182,65 @@ describe('PrefValueAt', () => {
     expectTypeOf<PrefValueOf<{ kind: 'number'; clearable: true; default: undefined }>>().toEqualTypeOf<number | undefined>();
     expectTypeOf<PrefValueOf<ReturnType<typeof pref.number>>>().toEqualTypeOf<number>();
     expectTypeOf<PrefValueAt<Schema, 'paint'>>().toEqualTypeOf<unknown>();
+  });
+});
+
+describe('PrefFieldsOf', () => {
+  it('nests a dotted field key as object editing stores it, merging keys that share a head', () => {
+    const _fields = {
+      'nib.angle': pref.number('Angle', 45),
+      'nib.round': pref.boolean('Round', false),
+      width: pref.number('Width', 1),
+    };
+    type Fields = PrefFieldsOf<typeof _fields>;
+    expectTypeOf<NonNullable<Fields['nib']>['angle']>().toEqualTypeOf<number | undefined>();
+    expectTypeOf<NonNullable<Fields['nib']>['round']>().toEqualTypeOf<boolean | undefined>();
+    expectTypeOf<Fields['width']>().toEqualTypeOf<number | undefined>();
+    expectTypeOf<{ nib: { angle: 30 } }>().toMatchTypeOf<Fields>();
+    expectTypeOf<Fields>().not.toHaveProperty('nib.angle');
+  });
+});
+
+describe('an object leaf', () => {
+  it('holds its fields, each optional, whatever its default', () => {
+    const _stroke = {
+      kind: 'object', name: 'Stroke', description: '', default: { width: 1 },
+      children: { width: pref.number('Width', 1) },
+    } as const;
+    expectTypeOf<PrefValueOf<typeof _stroke>>().toEqualTypeOf<PrefFieldsOf<typeof _stroke.children>>();
+    expectTypeOf<{ width: 2 }>().toMatchTypeOf<PrefValueOf<typeof _stroke>>();
+    expectTypeOf<Record<never, never>>().toMatchTypeOf<PrefValueOf<typeof _stroke>>();
+  });
+
+  it('holds the scalar its fromScalar takes', () => {
+    type Lifted = { kind: 'object'; children: Record<never, never>; fromScalar: (value: string) => Record<string, unknown> };
+    expectTypeOf<string>().toMatchTypeOf<PrefValueOf<Lifted>>();
+  });
+});
+
+describe('a leaf that reads undefined unset', () => {
+  it('adds undefined for an auto leaf with no auto value and an enum defaulting to undefined', () => {
+    type Auto = { kind: 'number'; default: number; auto: { on: true } };
+    type AutoValued = { kind: 'number'; default: number; auto: { on: true; value: 3 } };
+    type Unset = { kind: 'enum'; default: undefined; options: readonly [{ value: 'a' }] };
+    expectTypeOf<PrefValueOf<Auto>>().toEqualTypeOf<number | undefined>();
+    expectTypeOf<PrefValueOf<AutoValued>>().toEqualTypeOf<number>();
+    expectTypeOf<PrefValueOf<Unset>>().toEqualTypeOf<'a' | undefined>();
+  });
+});
+
+describe('an encoded leaf', () => {
+  it('holds what its encoding writes, not the choice its control shows', () => {
+    type Italic = {
+      kind: 'boolean'; default: boolean;
+      encoding: { read: (stored: unknown) => boolean; write: (on: boolean) => 'italic' | 'normal' };
+    };
+    type Dash = {
+      kind: 'enum'; default: 'solid'; options: readonly [{ value: 'solid' }, { value: 'dashed' }];
+      encoding: { read: (stored: unknown) => 'solid' | 'dashed' | undefined; write: (option: 'solid' | 'dashed') => unknown };
+    };
+    expectTypeOf<PrefValueOf<Italic>>().toEqualTypeOf<'italic' | 'normal'>();
+    expectTypeOf<PrefValueOf<Dash>>().toEqualTypeOf<unknown>();
   });
 });
 
