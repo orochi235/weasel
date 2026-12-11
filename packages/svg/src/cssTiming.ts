@@ -183,14 +183,14 @@ export function splitList(raw: string): string[] {
 /** `e` run backward, for an alternate pass: the segment it shapes is traveled the other way. */
 export function reversedEasing(e: CssEasing | undefined): CssEasing | undefined {
   if (!e) return e;
-  if ('bezier' in e) {
+  if ('bezier' in e && e.bezier !== undefined) {
     const [x1, y1, x2, y2] = e.bezier;
     return { bezier: [1 - x2, 1 - y2, 1 - x1, 1 - y1] };
   }
-  if ('steps' in e) {
+  if ('steps' in e && e.steps !== undefined) {
     const jump = e.jump ?? 'end';
     return { steps: e.steps, jump: jump === 'start' ? 'end' : jump === 'end' ? 'start' : jump };
   }
-  if ('linear' in e) return { linear: breakpointsOf(e.linear).reverse().map(({ t, v }): LinearPoint => [1 - v, 1 - t]) };
+  if ('linear' in e && e.linear !== undefined) return { linear: breakpointsOf(e.linear).reverse().map(({ t, v }): LinearPoint => [1 - v, 1 - t]) };
   return e;
 }
