@@ -36,10 +36,11 @@ export function checkCff(cff: DataView): void {
   if (major === 2) return checkCff2(cff);
   // opentype.js reads every major version below 2 as CFF 1, so a 0 would pass unchecked.
   if (major !== 1) throw bad(`its header names version ${major}`);
-  const names = readIndex(cff, cff.getUint8(2), 'Name INDEX');
-  const tops = readIndex(cff, names.end, 'Top DICT INDEX');
-  const strings = readIndex(cff, tops.end, 'String INDEX');
-  readIndex(cff, strings.end, 'Global Subr INDEX');
+  const reads = createReads(cff);
+  const names = readIndex(cff, cff.getUint8(2), 'Name INDEX', reads);
+  const tops = readIndex(cff, names.end, 'Top DICT INDEX', reads);
+  const strings = readIndex(cff, tops.end, 'String INDEX', reads);
+  readIndex(cff, strings.end, 'Global Subr INDEX', reads);
   if (tops.items.length !== 1) throw bad(`it holds ${tops.items.length} fonts`);
   const top = readDict(cff, tops.items[0]!, 'Top DICT');
   for (const [op, count] of TOP_OFFSETS) {
@@ -47,11 +48,13 @@ export function checkCff(cff: DataView): void {
     if (operands === undefined) continue;
     if (operands.length !== count || !operands.every(Number.isInteger)) throw bad(`Top DICT operator ${op} holds ${operands.join(' ')}`);
     if (Object.hasOwn(PREDEFINED, op) && operands[0]! < PREDEFINED[op]!) continue;
-    if (op === 18) checkPrivate(cff, operands[1]!, operands[0]!);
+    if (op === 18) checkPrivate(cff, operands[1]!, operands[0]!, reads);
     else if (operands[0]! < 0 || operands[0]! >= cff.byteLength) throw bad(`Top DICT operator ${op} points past the table`);
-    if (op === 17) readIndex(cff, operands[0]!, 'CharStrings INDEX');
+    if (op === 17) readIndex(cff, operands[0]!, 'CharStrings INDEX', reads);
     // opentype.js reads each FDArray item as it reads the Top DICT, following its Private and Subrs.
-    if (op === 1236) for (const item of readIndex(cff, operands[0]!, 'FDArray INDEX').items) checkFontDict(cff, item);
+    if (op === 1236) {
+      for (const item of readIndex(cff, operands[0]!, 'FDArray INDEX', reads).items) checkFontDict(cff, item, reads);
+    }
   }
   if (!top.has(17)) throw bad('it has no CharStrings');
 }
@@ -62,37 +65,56 @@ function checkCff2(cff: DataView): void {
   const headerSize = cff.getUint8(2);
   const topEnd = headerSize + cff.getUint16(3);
   if (headerSize < 5 || topEnd > cff.byteLength) throw bad('its Top DICT runs past the table');
-  readIndex(cff, topEnd, 'Global Subr INDEX', 2);
+  const reads = createReads(cff);
+  readIndex(cff, topEnd, 'Global Subr INDEX', reads, 2);
   const top = readDict(cff, [headerSize, topEnd], 'Top DICT', 2);
   for (const op of CFF2_TOP_OFFSETS) {
     const operands = top.get(op);
     if (operands === undefined) continue;
     if (operands.length !== 1 || !Number.isInteger(operands[0])) throw bad(`Top DICT operator ${op} holds ${operands.join(' ')}`);
     if (operands[0]! < 0 || operands[0]! >= cff.byteLength) throw bad(`Top DICT operator ${op} points past the table`);
-    if (op === 17) readIndex(cff, operands[0]!, 'CharStrings INDEX', 2);
-    if (op === 1236) for (const item of readIndex(cff, operands[0]!, 'FDArray INDEX', 2).items) checkFontDict(cff, item, 2);
+    if (op === 17) readIndex(cff, operands[0]!, 'CharStrings INDEX', reads, 2);
+    if (op === 1236) {
+      for (const item of readIndex(cff, operands[0]!, 'FDArray INDEX', reads, 2).items) checkFontDict(cff, item, reads, 2);
+    }
   }
   if (!top.has(17)) throw bad('it has no CharStrings');
   if (!top.has(1236)) throw bad('it has no FDArray');
 }
 
-function checkFontDict(cff: DataView, item: [number, number], version: 1 | 2 = 1): void {
+/**
+ * What one check has read. A Private DICT or Local Subr INDEX that several Font DICTs name is read once, and the items
+ * of every INDEX read are counted against the table's size: each takes an offset of at least a byte, so INDEXes that
+ * name more items than the table has bytes lie over one another, and reading them would cost its size squared.
+ */
+interface Reads { left: number; privates: Set<string>; subrs: Set<number> }
+
+const createReads = (cff: DataView): Reads => ({ left: cff.byteLength, privates: new Set(), subrs: new Set() });
+
+function checkFontDict(cff: DataView, item: [number, number], reads: Reads, version: 1 | 2 = 1): void {
   const operands = readDict(cff, item, 'FDArray Font DICT', version).get(18);
   if (operands === undefined) return;
   if (operands.length !== 2 || !operands.every(Number.isInteger)) throw bad(`Font DICT operator 18 holds ${operands.join(' ')}`);
-  checkPrivate(cff, operands[1]!, operands[0]!, version);
+  checkPrivate(cff, operands[1]!, operands[0]!, reads, version);
 }
 
-function checkPrivate(cff: DataView, at: number, size: number, version: 1 | 2 = 1): void {
+function checkPrivate(cff: DataView, at: number, size: number, reads: Reads, version: 1 | 2 = 1): void {
   if (at < 0 || size < 0 || at + size > cff.byteLength) throw bad('its Private DICT runs past the table');
+  const key = `${at}:${size}`;
+  if (reads.privates.has(key)) return;
+  reads.privates.add(key);
   const subrs = readDict(cff, [at, at + size], 'Private DICT', version).get(SUBRS);
   if (subrs === undefined) return;
   if (subrs.length !== 1 || !Number.isInteger(subrs[0])) throw bad(`Private DICT Subrs holds ${subrs.join(' ')}`);
-  readIndex(cff, at + subrs[0]!, 'Local Subr INDEX', version);
+  if (reads.subrs.has(at + subrs[0]!)) return;
+  reads.subrs.add(at + subrs[0]!);
+  readIndex(cff, at + subrs[0]!, 'Local Subr INDEX', reads, version);
 }
 
 /** An INDEX at `at`: each item's `[start, end)`, and where the INDEX ends. A CFF2 INDEX counts in four bytes. */
-function readIndex(cff: DataView, at: number, what: string, version: 1 | 2 = 1): { items: [number, number][]; end: number } {
+function readIndex(
+  cff: DataView, at: number, what: string, reads: Reads, version: 1 | 2 = 1,
+): { items: [number, number][]; end: number } {
   const past = () => bad(`its ${what} runs past the table`);
   const countBytes = version === 2 ? 4 : 2;
   if (at < 0 || at + countBytes > cff.byteLength) throw past();
@@ -104,6 +126,8 @@ function readIndex(cff: DataView, at: number, what: string, version: 1 | 2 = 1):
   const offsetsAt = at + countBytes + 1;
   const base = offsetsAt + (count + 1) * size - 1;
   if (base + 1 > cff.byteLength) throw past();
+  reads.left -= count;
+  if (reads.left < 0) throw bad('its INDEXes name more items than the table has bytes');
   const offset = (i: number): number => {
     let v = 0;
     for (let b = 0; b < size; b++) v = v * 256 + cff.getUint8(offsetsAt + i * size + b);
