@@ -44,7 +44,7 @@ export interface TileBakes {
   prune(frame: number): void;
   /** Throw away a tile part-baked under any of `boxes`, in world units, or under anything for `'all'`:
    *  the key of the tile thrown away, whose next bake starts over from the edited content, or null. */
-  damaged(boxes: 'all' | readonly TileBox[]): PlaneTileKey | null;
+  damaged(boxes: 'all' | readonly TileBox[], reachPx?: (box: TileBox) => number): PlaneTileKey | null;
   /** A tile is part-baked: another frame is owed. */
   readonly inFlight: boolean;
   dispose(): void;
@@ -151,13 +151,17 @@ export function createTileBakes(
       part = null;
       return p.bake.finish();
     },
-    damaged(boxes) {
+    damaged(boxes, reachPx) {
       if (!part) return null;
       const { key } = part;
       // The bake covers the tile's gutter too, so damage there reaches it.
       const b = scheme.boundsOf(key);
-      const g = GUTTER / scheme.texelsPerUnit(key);
-      if (boxes !== 'all' && !boxes.some((d) => d[0]! < b[2]! + g && d[2]! > b[0]! - g && d[1]! < b[3]! + g && d[3]! > b[1]! - g)) return null;
+      const unit = 1 / scheme.texelsPerUnit(key);
+      const meets = (d: TileBox): boolean => {
+        const g = (GUTTER + (reachPx?.(d) ?? 0)) * unit;
+        return d[0]! < b[2]! + g && d[2]! > b[0]! - g && d[1]! < b[3]! + g && d[3]! > b[1]! - g;
+      };
+      if (boxes !== 'all' && !boxes.some(meets)) return null;
       cancel();
       return key;
     },

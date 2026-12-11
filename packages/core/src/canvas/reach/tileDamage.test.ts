@@ -40,6 +40,21 @@ describe('a tiled scene layer\'s damage', () => {
     }
   });
 
+  it('says how far a stroke sized in screen pixels reaches past each box, and nothing for a fill', () => {
+    const stroked = { ...fill, stroke: { paint: { kind: 'solid' as const, color: 'blue' }, width: { px: 8 } } };
+    const scene = createScene<typeof stroked | typeof fill, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const a = scene.add({ kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 20, height: 20 }, data: stroked });
+    const b = scene.add({ kind: 'mark', layer: 'main', pose: { x: 100, y: 0, width: 20, height: 20 }, data: fill });
+    const { damage } = createSceneTileSources(scene, defaultPaintBounds as never)('main');
+    expect(damage.since()).toEqual([]);
+    scene.setPose(a, { x: 0, y: 40, width: 20, height: 20 });
+    const strokedBoxes = damage.since() as Float64Array[];
+    expect(strokedBoxes).toHaveLength(2);
+    for (const box of strokedBoxes) expect(damage.reachPx!(box)).toBeGreaterThanOrEqual(4);
+    scene.setPose(b, { x: 100, y: 40, width: 20, height: 20 });
+    for (const box of damage.since() as Float64Array[]) expect(damage.reachPx!(box)).toBe(0);
+  });
+
   it('stales the old layer where a node moved to another layer was, and the new layer where it is', () => {
     const scene = createScene<typeof fill, 'back' | 'front', RectPose>({ systemLayers: [{ id: 'back' }, { id: 'front' }] });
     const a = scene.add({ kind: 'mark', layer: 'back', pose: { x: 10, y: 10, width: 20, height: 20 }, data: fill });
