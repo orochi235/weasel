@@ -68,7 +68,10 @@ function setup(settings?: KitSettingsOverrides, pose: RectPose = { x: 100, y: 10
     return [...jointPositions(placeSkeleton(skeleton, node.pose))].map(([n, p]) => [n, Math.round(p.x), Math.round(p.y)]);
   };
   const painted = () => (result.current.overlay as RenderLayer<unknown>).draw(undefined, VIEW, { width: 400, height: 400, dpr: 1 });
-  return { scene, rig, sleeve, state, drag, fire, joints, painted, setView, setTarget: (id: NodeId | null) => { target = id; } };
+  return {
+    scene, rig, sleeve, state, drag, fire, joints, painted, setView, setTarget: (id: NodeId | null) => { target = id; },
+    tool: () => result.current,
+  };
 }
 
 describe('useBoneTool', () => {
@@ -124,6 +127,12 @@ describe('useBoneTool', () => {
     expect(t.joints()).toEqual([['joint', 130, 170], ['joint2', 210, 170]]);
     expect(t.state.active()).toBe('joint');
     t.scene.undo();
+    expect(t.joints()).toEqual([['joint', 120, 150], ['joint2', 200, 150]]);
+  });
+
+  it('commits a drag whose tool was deactivated before its release', () => {
+    const t = setup();
+    t.drag([120, 150], [200, 150], 'commit', () => t.tool().onDeactivate?.());
     expect(t.joints()).toEqual([['joint', 120, 150], ['joint2', 200, 150]]);
   });
 

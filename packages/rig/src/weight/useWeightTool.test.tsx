@@ -310,6 +310,17 @@ describe('useWeightTool', () => {
     off();
   });
 
+  it('commits a whole stroke whose tool was deactivated partway through', () => {
+    const plain = setup();
+    plain.state.setActive('a');
+    plain.stroke([[110, 120]]);
+    const t = setup();
+    t.state.setActive('a');
+    t.stroke([[110, 120]], { turn: () => t.tool.onDeactivate?.() });
+    expect(t.skin()).toBeDefined();
+    expect(t.skin()).toEqual(plain.skin());
+  });
+
   it('declines to paint with no joint active', () => {
     const t = setup();
     expect(t.stroke([[110, 120]])).toBe(false);
