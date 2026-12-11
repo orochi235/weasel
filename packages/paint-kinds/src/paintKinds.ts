@@ -9,13 +9,15 @@
  */
 
 import type {
-  ColorSpace, Paint, GradientPaint, GradientKind, GradStop, TileKind, TilePaint,
+  ColorSpace, Paint, GradientPaint, GradientKind, GradStop, ImagePatternPaint, TexturePaint, TileKind, TilePaint,
 } from '@weasel-js/paint';
 import {
   gradientForBounds, isGradientPaint, isTilePaint, relativeLuminance, tryParseColor, withGradientKind,
 } from '@weasel-js/paint';
 import { createReflectable, createValuesReader, type PushOptions, type Reflection } from '@weasel-js/registry';
-import { registerPaintDrawKind, registerPaintDrawKindLoader, warmPaintKinds } from '@weasel-js/renderer';
+import {
+  registerPaintDrawKind, registerPaintDrawKindLoader, resolvePaintPattern, warmPaintKinds,
+} from '@weasel-js/renderer';
 import type { PaintKind, PaintKindEntry, PaintKindFamily } from './paintKindEntry';
 import type { IconRef } from '@weasel-js/icons';
 import { icon } from './icons.gen';
@@ -45,16 +47,15 @@ const BUILTINS: readonly PaintKindEntry[] = [
     id: 'image',
     label: 'Image',
     family: patternFamily,
-    // An image is chosen by the user and cannot be made from a color.
-    seed: (color) => seedTile('hatch', color),
+    seed: seedImage,
     colorOf: () => undefined,
   },
   {
     id: 'texture',
     label: 'Texture',
     family: patternFamily,
-    // A texture is built by the consumer and cannot be made from a color.
-    seed: (color) => seedTile('hatch', color),
+    // The texture that draws the seeded image: a handle derived from its source, so it persists no state here.
+    seed: (color) => resolvePaintPattern(seedImage(color)) as TexturePaint,
     colorOf: () => undefined,
   },
 ];
@@ -79,6 +80,14 @@ export function seedTile(kind: TileKind, color: string): TilePaint {
   return kind === 'chunks'
     ? { kind, color, bg: contrastingEnd(color), units: 'bounds' }
     : { kind, color, units: 'bounds' };
+}
+
+/** An image paint of a single pixel of `color`, repeated over the node's box: a picture to replace, made from the
+ *  color it was switched from. */
+function seedImage(color: string): ImagePatternPaint {
+  const fill = color.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1" fill="${fill}"/></svg>`;
+  return { kind: 'image', src: `data:image/svg+xml,${encodeURIComponent(svg)}`, units: 'bounds' };
 }
 
 function gradientKind(id: GradientKind, label: string, icon: IconRef): PaintKindEntry {

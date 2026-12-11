@@ -1,7 +1,9 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import type { GradientPaint, Paint } from '@weasel-js/paint';
 import { getPaintDrawKind, registerPaintDrawKind, registerPaintDrawKindLoader, warmPaintKinds } from '@weasel-js/renderer';
-import { getPaintKind, paintKindRegistry, registerPaintKind, registerPaintKindLoader, seedTile, withPaintKind } from './paintKinds';
+import {
+  getPaintKind, paintKindOf, paintKindRegistry, registerPaintKind, registerPaintKindLoader, seedTile, withPaintKind,
+} from './paintKinds';
 import type { PaintKindEntry } from './paintKindEntry';
 import { _resetPaintKindsForTests } from './test-seams';
 
@@ -34,6 +36,19 @@ describe('tile seeds', () => {
   it('lays chunks over a ground that contrasts with their color', () => {
     expect(seedTile('chunks', '#ff0000ff')).toMatchObject({ bg: '#ffffffff' });
     expect(seedTile('chunks', '#fafafaff')).toMatchObject({ bg: '#000000ff' });
+  });
+});
+
+describe('image and texture seeds', () => {
+  it.each(['image', 'texture'])('seed a paint of their own kind', (kind) => {
+    const seeded = getPaintKind(kind)!.seed('#ff0000ff');
+    expect(seeded.kind).toBe(kind);
+    expect(paintKindOf(seeded)?.id).toBe(kind);
+  });
+
+  it('seeds an image of the color', () => {
+    const seeded = getPaintKind('image')!.seed('#ff0000ff') as { src: string };
+    expect(decodeURIComponent(seeded.src)).toContain('fill="#ff0000ff"');
   });
 });
 
