@@ -1,4 +1,4 @@
-import type { Remap } from '@msb235/blits';
+import type { KeyHandles, KeyPace, Remap } from '@msb235/blits';
 import { getOwn, isFiniteNumber } from '@weasel-js/registry';
 import {
   EASINGS, reviveTypedArrays, tagTypedArray, tagTypedArrays, type BezierEasing, type EasingName,
@@ -25,6 +25,8 @@ export interface ClipKey {
    *  from `@weasel-js/geom`: `{ __ta: 'f32', data: [...] }`. `bindClip` makes it the array again. */
   value: ClipValue;
   easing?: EasingName | BezierEasing | BlitsEasing;
+  /** `Keyframe.handles`. */
+  handles?: KeyHandles;
 }
 
 /** A `SampledTrack` as data: what it moves and how it interpolates are names. */
@@ -45,6 +47,8 @@ export interface ClipSampledTrack {
   axes?: number[] | string[];
   /** `SampledTrack.composite`. */
   composite?: HoldComposite;
+  /** `SampledTrack.pace`. */
+  pace?: KeyPace;
 }
 
 /** An `EventTrack` as data: each event is a name and what to carry with it. */
@@ -177,6 +181,7 @@ function bindTrack(track: ClipTrack, binder: ClipBinder): Track {
     ...bindWeight(track, binder),
     axes: bindAxes(track, target),
     composite: track.composite,
+    pace: track.pace,
   });
 }
 
@@ -299,14 +304,26 @@ function sampledToClip(track: SampledTrack<any>, where: string): ClipSampledTrac
     target: track.targetName,
     keys: track.keys.map((k) => {
       if (!isClipValue(k.value, true)) throw new Error(`toClip: ${where} holds a value JSON cannot round-trip, at t = ${k.t}.`);
-      return defined<ClipKey>({ t: finiteOr(k.t, `${where} has a key at t = #`), value: tagTypedArrays(k.value) as ClipValue, easing: easingOf(k.easing, where) });
+      return defined<ClipKey>({ t: finiteOr(k.t, `${where} has a key at t = #`), value: tagTypedArrays(k.value) as ClipValue, easing: easingOf(k.easing, where), handles: handlesOf(k.handles, where, k.t) });
     }),
     interpolate: track.interpolateName,
     weight: typeof track.weight === 'function' ? track.weightName
       : track.weight === undefined ? undefined : finiteOr(track.weight, `${where} has a weight of #`),
     axes: track.axes && ([...track.axes] as ClipSampledTrack['axes']),
     composite: track.composite,
+    pace: track.pace,
   });
+}
+
+/** A key's handles as data, refused where a number is not finite. */
+function handlesOf(h: KeyHandles | undefined, where: string, t: number): KeyHandles | undefined {
+  if (h === undefined) return undefined;
+  const side = (v: readonly number[] | undefined): number[] | undefined => {
+    if (v === undefined) return undefined;
+    if (!v.every(Number.isFinite)) throw new Error(`toClip: ${where} has a key at t = ${t} with a handle JSON cannot hold.`);
+    return [...v];
+  };
+  return defined<KeyHandles>({ in: side(h.in), out: side(h.out) });
 }
 
 /** A nested track's rate, loop and remap as data, refused where JSON cannot hold them. */

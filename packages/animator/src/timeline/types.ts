@@ -1,4 +1,4 @@
-import type { Remap } from '@msb235/blits';
+import type { KeyHandles, KeyPace, Remap } from '@msb235/blits';
 import type { AxisRef } from '../axisNames';
 import type { Target } from '../target';
 import type { HoldComposite } from '../targetTypes';
@@ -14,6 +14,10 @@ export interface Keyframe<T> {
   /** A function, the name of a built-in, cubic-bezier control points, or blits' `steps` or
    *  `linear` (CSS's `steps()` and `linear()`). */
   easing?: KeyEasing;
+  /** Where a track of number lists travels a curve through this key: offsets, in the axes the
+   *  track lerps in, of the control points it arrives by (`in`) and leaves by (`out`), as blits'
+   *  `Keyframe.handles` takes them. A segment with neither end's handle runs straight. */
+  handles?: KeyHandles;
 }
 
 /** A track sampled as a pure function of the playhead. Scrubbing one is free
@@ -58,6 +62,10 @@ export interface SampledTrack<T> {
   /** How the track's hold lays over the holds on its target before it, as `HoldOptions.composite`.
    *  Default: mixed with them by weight. A clip carries it as it is. */
   composite?: HoldComposite;
+  /** How a track of number lists keeps its speed along its keys, as blits' `KeysOptions.pace`:
+   *  `'stop'` covers equal distance in equal time within each segment, `'path'` travels the whole
+   *  path at one speed. Default: a curved segment moves by its curve's own parameter. */
+  pace?: KeyPace;
 }
 
 /** A clock that events are booked against, reading in ms. An `AudioEngine`

@@ -68,6 +68,9 @@ function build<T>(track: SampledTrack<T>, cache: Map<number, (u: number) => T> |
   if (span <= 0) return out;
 
   const ease = (k: (typeof keys)[number]) => (k.easing ? resolveKeyEasing(k.easing) : undefined);
+  /** A key's handles as blits takes them, on the one channel the patch moves. */
+  const handles = (k: (typeof keys)[number]) => (k.handles ? { handles: { v: k.handles } } : {});
+  const pace = track.pace === undefined ? {} : { pace: track.pace };
   if (onTarget) {
     const { axes, stops } = onTarget;
     // A rotation turns along the arc between keys; blits' own lerp would cut across the sphere.
@@ -76,8 +79,8 @@ function build<T>(track: SampledTrack<T>, cache: Map<number, (u: number) => T> |
       : undefined;
     out.patch = keysPatch<number, Out>(
       1,
-      keys.map((k, i) => ({ at: (k.t - t0) / span, delta: { v: stops[i] }, ease: ease(k) })),
-      turns,
+      keys.map((k, i) => ({ at: (k.t - t0) / span, delta: { v: stops[i] }, ease: ease(k), ...handles(k) })),
+      { ...turns, ...pace },
     );
     out.read = (v) => axes.from(v as number[]);
     return out;
@@ -119,7 +122,8 @@ function build<T>(track: SampledTrack<T>, cache: Map<number, (u: number) => T> |
   const scalar = axes.shape === 'number';
   out.patch = keysPatch<number, Out>(
     1,
-    keys.map((k) => ({ at: (k.t - t0) / span, delta: { v: scalar ? k.value : axes.to(k.value) }, ease: ease(k) })),
+    keys.map((k) => ({ at: (k.t - t0) / span, delta: { v: scalar ? k.value : axes.to(k.value) }, ease: ease(k), ...handles(k) })),
+    pace,
   );
   if (!scalar) out.read = (v) => axes.from(v as number[]);
   return out;
