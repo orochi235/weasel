@@ -10,6 +10,7 @@
 
 import { faceMetricsOf, cachedFontVariant, type FaceMetrics, type FontStyle } from '@weasel-js/font';
 import { shapesWithFeature } from '../layout/shaperRegistry';
+import { graphemeEnds } from '../measure/graphemes';
 import { caseLocale, type RunSourceMap } from './textTransform';
 
 /** The CSS `font-variant-caps` keywords the run model carries. `normal` is an
@@ -75,21 +76,26 @@ export function smallCapsText(text: string, srcMap?: RunSourceMap, lang?: string
   let resized = false;
   let anySmall = false;
   let at = 0;
-  for (const ch of text) {
-    const capital = ch.toLocaleUpperCase(locale);
-    const shrink = capital !== ch;
-    const piece = shrink ? capital : ch;
-    if (piece.length !== ch.length) resized = true;
+  let clusterStart = 0;
+  // A grapheme cluster shrinks whole, so a combining mark stays with the letter it sits on.
+  for (const clusterEnd of graphemeEnds(text)) {
+    const cluster = text.slice(clusterStart, clusterEnd);
+    const shrink = cluster.toLocaleUpperCase(locale) !== cluster;
     anySmall ||= shrink;
-    const start = srcMap ? srcMap.starts[at] : at;
-    const end = srcMap ? srcMap.ends[at] : at + ch.length;
-    for (let k = 0; k < piece.length; k++) {
-      small.push(shrink);
-      starts.push(start);
-      ends.push(end);
+    for (const ch of cluster) {
+      const piece = shrink ? ch.toLocaleUpperCase(locale) : ch;
+      if (piece.length !== ch.length) resized = true;
+      const start = srcMap ? srcMap.starts[at] : at;
+      const end = srcMap ? srcMap.ends[at] : at + ch.length;
+      for (let k = 0; k < piece.length; k++) {
+        small.push(shrink);
+        starts.push(start);
+        ends.push(end);
+      }
+      out += piece;
+      at += ch.length;
     }
-    out += piece;
-    at += ch.length;
+    clusterStart = clusterEnd;
   }
   if (!anySmall) return srcMap ? { text, srcMap } : { text };
   const map = resized
