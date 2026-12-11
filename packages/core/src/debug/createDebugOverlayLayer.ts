@@ -4,7 +4,7 @@ import type { View } from 'core/viewport/view';
 import { viewToTransform } from 'core/viewport/view';
 import { worldToScreen } from 'core/viewport/viewTransform';
 import { rotatePoint } from 'core/geometry/rotatedRect';
-import { PATH_L, PATH_M, PATH_Z, type PolygonPath } from '@weasel-js/geom';
+import { PATH_L, PATH_M, PATH_Z, transformPath, type PolygonPath } from '@weasel-js/geom';
 import { textCommandFromRuns } from '@weasel-js/renderer';
 import type {
   DebugFlags,
@@ -183,8 +183,10 @@ function emitHitboxes(
       commands[0] = PATH_M;
       commands[pts.length] = PATH_Z;
       out.push({ kind: 'path', path: { kind: 'polygon', commands, coords, fillRule: 'nonzero' }, fill: { paint: fill }, stroke });
+    } else if (h.shape.kind === 'path') {
+      const path = transformPath(h.shape.path, [t.zoom.x, 0, 0, t.zoom.y, t.panX, t.panY]);
+      out.push({ kind: 'path', path, fill: { paint: fill }, stroke });
     }
-    // 'path' kind: v1 punt — matches 2D behavior.
   }
 }
 

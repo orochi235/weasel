@@ -43,7 +43,7 @@ export interface ModeEntry {
  *
  * The shortcut fields (`entry`, `exit`, `discard`, `commit`, `cancel`) are {@link ModeShortcut}s that
  * `createModeShortcutsContribution` in `@weasel-js/routing` turns into dispatcher bindings,
- * each live only while the mode it acts on is (or, for `entry`, is not).
+ * each live only while the mode it acts on is (or, for `entry`, while another soft mode is).
  */
 export interface ModeDefinition {
   id: string;

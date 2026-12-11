@@ -129,11 +129,12 @@ export function RegistryBrowser(props: RegistryBrowserProps): ReactElement {
     setOpenIds((cur) => (ids.every((id) => cur.has(id)) ? cur : new Set([...cur, ...ids])));
   }
 
-  // Open the selection's category when the selection moves into it, and only then, so it can still be closed.
+  // Open the selection's category when the selection moves, and only then, so it can still be closed.
   const selectedCategory = selected ? categories.find((c) => c.id === selected.category) ?? null : null;
+  const selectedKey = selected && selectedCategory ? leafKey(selected.category, selected.id) : null;
   const [openedFor, setOpenedFor] = useState<string | null>(null);
-  if ((selectedCategory?.id ?? null) !== openedFor) {
-    setOpenedFor(selectedCategory?.id ?? null);
+  if (selectedKey !== openedFor) {
+    setOpenedFor(selectedKey);
     if (selectedCategory) {
       const ids = openKeys(selectedCategory);
       setOpenIds((cur) => (ids.every((id) => cur.has(id)) ? cur : new Set([...cur, ...ids])));

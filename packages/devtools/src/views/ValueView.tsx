@@ -37,7 +37,11 @@ function entriesOf(v: SerializedValue): Row[] | null {
 
 /** What a container is called on its own row: `Array(3)`, `Map(2)`, `Path {…}`. */
 function summaryOf(v: SerializedValue): string {
-  if (Array.isArray(v)) return `Array(${v.length})`;
+  if (Array.isArray(v)) {
+    const last = v.at(-1);
+    const cut = last !== undefined && isObj(last) && tagOf(last) === 'more' ? Number(last.count) : 0;
+    return `Array(${cut > 0 ? v.length - 1 + cut : v.length})`;
+  }
   if (!isObj(v)) return '';
   if (v.$type === 'Map' || v.$type === 'Set') return `${v.$type}(${String(v.size)})`;
   const name = typeof v.$class === 'string' ? v.$class : '';

@@ -74,3 +74,16 @@ it('stops reloading a branch once its node is gone, and shows a node reusing its
   await act(async () => { page.changed(); await new Promise((r) => setTimeout(r, 0)); });
   expect(row('G')).toHaveAttribute('aria-expanded', 'false');
 });
+
+it('keeps the newest read of a level when an older one settles after it', async () => {
+  const page = fakePage({});
+  const replies: ((rows: DevtoolsNodeSummary[]) => void)[] = [];
+  page.client.request = (() => new Promise<DevtoolsNodeSummary[]>((resolve) => { replies.push(resolve); })) as typeof page.client.request;
+  renderWithIcons(<SceneView client={page.client} rootId="r" />);
+  await act(async () => { page.changed(); await Promise.resolve(); });
+  expect(replies).toHaveLength(2);
+  await act(async () => { replies[1]!([group('New', 0)]); await new Promise((r) => setTimeout(r, 0)); });
+  await act(async () => { replies[0]!([group('Old', 0)]); await new Promise((r) => setTimeout(r, 0)); });
+  expect(row('New')).toBeTruthy();
+  expect(screen.queryByRole('treeitem', { name: /^Old\b/ })).toBeNull();
+});

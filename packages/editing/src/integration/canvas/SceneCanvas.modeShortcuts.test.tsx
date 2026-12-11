@@ -117,6 +117,16 @@ describe('mode shortcuts', () => {
     expect(cancel).toHaveBeenCalledOnce();
   });
 
+  it('commit a strict mode on Enter, and enter no mode from inside one', () => {
+    const commit = vi.fn();
+    const enter = vi.fn();
+    const t = setup('free-transform', { commit, enter, canEnter: () => true });
+    t.key('Enter');
+    t.key('c');
+    expect(commit).toHaveBeenCalledOnce();
+    expect(enter).not.toHaveBeenCalled();
+  });
+
   it('discard a soft mode on Cmd+Escape on a Mac, and only discard', () => {
     vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel');
     const exit = vi.fn();

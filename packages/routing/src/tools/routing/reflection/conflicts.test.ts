@@ -541,10 +541,11 @@ describe('findConflicts — a binding that yields', () => {
   });
 });
 
-describe('findScopedConflicts — a mode entry key another mode commits on', () => {
+describe('findScopedConflicts — a mode entry key another mode leaves on', () => {
   const modes: ModeDefinition[] = [
     { id: 'draw', kind: 'soft', allows: [], scoping: false },
     { id: 'edit', kind: 'soft', allows: [], scoping: false, entry: { shortcut: 'Enter' } },
+    { id: 'notes', kind: 'soft', allows: [], scoping: false, exit: { shortcut: 'Enter' } },
     { id: 'crop', kind: 'strict', allows: [], scoping: false, commit: { shortcut: 'Enter' } },
   ];
   const registry = () => createModeRegistry({ modes, initial: 'draw' });
@@ -555,8 +556,13 @@ describe('findScopedConflicts — a mode entry key another mode commits on', () 
     expect(findScopedConflicts({ registry: [], actions, modes: active })).toEqual([]);
   });
 
-  it('is flagged when nothing keeps the entry key out of the other mode', () => {
+  it('is not flagged against a strict mode, which no entry key is live in', () => {
     const { actions } = createModeShortcutsContribution(registry(), { enter: () => {}, commit: () => {} });
+    expect(findScopedConflicts({ registry: [], actions, modes: active })).toEqual([]);
+  });
+
+  it('is flagged when nothing keeps the entry key out of the other soft mode', () => {
+    const { actions } = createModeShortcutsContribution(registry(), { enter: () => {}, exit: () => {}, commit: () => {} });
     expect(findScopedConflicts({ registry: [], actions, modes: active })).toHaveLength(1);
   });
 });
