@@ -5723,3 +5723,9 @@ Calls the lanes made without a ruling:
   listener to it and repainting the overlays, so an inline arrow repaints them on each render (rig D6). Forwarding
   through a ref, so only the first function's identity counts, was the alternative; it would stop following a
   `subscribe` given or changed after mount, which a test pins.
+- 2026-12-10 (the fixer's call): `rigOfSelection` makes no rig of a selected path (a node whose `data.path` exists)
+  with no skeleton above it, and answers `null`, so the rig tools have nothing to edit until the path is grouped: a rig
+  weighs only the nodes under it, so a skeleton on the path itself could never weigh that path (rig D7). Falling back
+  to the path's parent, which would put the skeleton on a group the user did not select and weigh its siblings too,
+  or counting a rig's own path among its members, which `rigMembersOf` in core would have to change for, were the
+  alternatives.

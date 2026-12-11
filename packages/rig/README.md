@@ -40,7 +40,8 @@ useRigNode({ scene, node: arm, painting: state });
 
 Both tools act on the rig the selection names: with one node selected, the
 nearest of it and its ancestors that holds a skeleton, else that node itself,
-so a first bone can be drawn onto it. `rig` fixes one instead. The two share a
+so a first bone can be drawn onto it; a path is never made a rig, since a rig
+weighs only the paths under it, so group it first. `rig` fixes one instead. The two share a
 `RigEditState`, so a joint picked in one is the active joint in the other; give
 the same state to `useRigNode` as `painting` and a weight stroke bends the path
 as it is painted. `useBoneTool` and `useWeightTool` build either tool alone.
