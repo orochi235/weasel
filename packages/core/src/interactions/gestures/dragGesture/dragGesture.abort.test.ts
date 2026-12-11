@@ -22,6 +22,18 @@ describe('useDragGesture ended from inside or outside', () => {
     expect(result.current.phase).toBe('idle');
   });
 
+  it('an onGestureStart that cancels gets no onStart', () => {
+    const ref: { c: DragGestureController | null } = { c: null };
+    const onStart = vi.fn((ctx: { scratch: unknown }) => ctx.scratch);
+    const onGestureEnd = vi.fn();
+    const { result } = renderHook(() => useDragGesture({ onGestureStart: () => ref.c!.cancel(), onStart, onGestureEnd }));
+    ref.c = result.current;
+    expect(() => act(() => result.current.start(P(0, 0), NO_MODS))).not.toThrow();
+    expect(onStart).not.toHaveBeenCalled();
+    expect(onGestureEnd).toHaveBeenCalledExactlyOnceWith(false);
+    expect(result.current.phase).toBe('idle');
+  });
+
   it('an onActivate that restarts gives the old gesture no onMove', () => {
     const ref: { c: DragGestureController | null } = { c: null };
     const seen: unknown[] = [];
