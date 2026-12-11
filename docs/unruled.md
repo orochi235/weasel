@@ -5704,3 +5704,10 @@ Calls the lanes made without a ruling:
 - 2026-12-10 (the fixer's call): `scheduledFrame` runs a target's frames on that target's own window, so a popout's
   frames come from the popout's `requestAnimationFrame` (react.hooks D19); `useTiledSurface`'s popout test now fakes
   that window's frames too (bff599c8a6).
+
+## Audit scour fix 752 (2026-12-10): audio
+
+- 2026-12-10 (the fixer's call): a stream voice ends when its element is paused from outside the engine (its own
+  controls, the page, the OS's media keys), as it ends when the element ends: `onDone` fires and its slot frees, and
+  playing the element again plays nothing through the engine until another `stream` call. Holding the voice through
+  the pause, so a resume plays on through it, was the alternative (audio.score D12).

@@ -230,6 +230,33 @@ describe('engine.stream', () => {
     expect(engine.activeVoices()).toBe(0);
   });
 
+  it('ends when the element is paused outside the engine, freeing its slot', async () => {
+    const { engine, tick } = await harness();
+    const el = createFakeMediaElement();
+    const onDone = vi.fn();
+    const voice = engine.stream(el as never, { onDone });
+    tick();
+    el.pause();
+    el._fire('pause');
+    await flush();
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(voice.isPlaying()).toBe(false);
+    expect(el._listenerCount()).toBe(0);
+    expect(engine.activeVoices()).toBe(0);
+  });
+
+  it('keeps a restream playing through the pause event its earlier voice left queued', async () => {
+    const { engine, tick } = await harness();
+    const el = createFakeMediaElement();
+    engine.stream(el as never);
+    tick();
+    const second = engine.stream(el as never);
+    tick();
+    el._fire('pause');
+    await flush();
+    expect(second.isPlaying()).toBe(true);
+  });
+
   it('stops with its cancelKey', async () => {
     const { engine, tick } = await harness();
     const el = createFakeMediaElement();
