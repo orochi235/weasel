@@ -138,7 +138,7 @@ function textRow(data: Data, ownSize: boolean): Row {
 function headerRow(data: Data, band: HeaderBand, aside: string | undefined, ownSize: boolean): Row {
   const pad = (band.height - band.text.height) / 2;
   return {
-    kind: 'header', text: data.text as string, ...(pad !== HEADER_PAD ? { pad } : {}), ...(aside !== undefined ? { aside } : {}),
+    kind: 'header', text: typeof data.text === 'string' ? data.text : '', ...(pad !== HEADER_PAD ? { pad } : {}), ...(aside !== undefined ? { aside } : {}),
     ...(ownSize ? { style: { fontSize: data.style?.fontSize as number } } : {}),
   };
 }
@@ -169,17 +169,22 @@ export function readShape(scene: ReadScene, node: ReadNode, page: Vec2, theme: D
   const body = trait.body as BodyLayout | undefined;
   const dividers = body?.dividers ?? [];
   const fields = rows.some((r) => typeof dataOf(r).bodyField === 'string');
-  const slots = slotRows(scene, node, body, texts, band !== undefined && rows.some(isHeader));
+  const slots = slotRows(scene, node, body, texts, band !== undefined);
+  // A header with no title has no text child, but its band still says it is there.
+  const header = band === undefined ? undefined : rows.find(isHeader);
   const hidden = Array.isArray(trait.folded) ? (trait.folded as Row[]) : null;
   const marks = readMarks(scene, node, { stroke: colorOf(data.stroke), text: colors?.text ?? themed.text }, theme);
   return {
     id: node.id,
     outline: trait.outline as DataNode['outline'],
     ...(ownSize || fields || dividers.length > 0 || band !== undefined || slots.length > 0
-      ? { rows: withDividers([...rows.map((r) => ({
-          index: dataOf(r).bodyRow as number,
-          row: isHeader(r) ? headerRow(dataOf(r), band!, aside === undefined ? undefined : textOf(scene, aside.id), ownSize) : textRow(dataOf(r), ownSize),
-        })), ...slots], dividers).concat(hidden ?? []) }
+      ? { rows: withDividers([
+          ...(band !== undefined
+            ? [{ index: 0, row: headerRow(dataOf(header), band, aside === undefined ? undefined : textOf(scene, aside.id), ownSize && header !== undefined) }]
+            : []),
+          ...rows.filter((r) => r !== header).map((r) => ({ index: dataOf(r).bodyRow as number, row: textRow(dataOf(r), ownSize) })),
+          ...slots,
+        ], dividers).concat(hidden ?? []) }
       : { lines: rows.map((r) => dataOf(r).text as string) }),
     ...(hidden !== null ? { collapsed: true } : {}),
     at: moved(pose, page),

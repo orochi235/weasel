@@ -98,6 +98,8 @@ describe('DIAGRAM_JSON', () => {
       seq({ participants: [], steps: [], boxes: [{ id: 'b', members: [] }] }),
       plot({ kind: 'pie', slices: [] }),
       plot({ kind: 'radar', axes: [], curves: [] }),
+      plot({ kind: 'gantt', sections: [{ tasks: [{ name: 't', start: { kind: 'previous' }, end: { kind: 'duration', amount: 2, unit: 'd' } }] }] }),
+      plot({ kind: 'gitgraph', commands: [{ kind: 'commit' }, { kind: 'branch', name: 'dev' }] }),
     ]) expect(() => DIAGRAM_JSON.read!(file(page))).not.toThrow();
     for (const [page, says] of [
       [seq({}), /"s" whose sequence data has no participants and steps lists/],
@@ -109,6 +111,9 @@ describe('DIAGRAM_JSON', () => {
       [plot({ kind: 'bubble' }), /"c" whose plot data has no chart kind this reader knows/],
       [plot({ kind: 'pie' }), /"c" whose pie data has no slices list/],
       [plot({ kind: 'radar', axes: [], curves: {} }), /"c" whose radar data has no curves list/],
+      [plot({ kind: 'pie', slices: [{ label: 'a' }] }), /"c" whose pie data has a slices entry missing a field it is drawn from/],
+      [plot({ kind: 'gantt', sections: [{ tasks: [{ name: 't', start: { kind: 'after' }, end: { kind: 'until', ids: [] } }] }] }), /gantt data has a sections entry/],
+      [plot({ kind: 'gitgraph', commands: [{ kind: 'merge' }] }), /gitgraph data has a commands entry/],
     ] as const) {
       expect(() => DIAGRAM_JSON.read!(file(page))).toThrow(says);
     }

@@ -83,6 +83,14 @@ describe('writing a Mermaid sankey', () => {
   });
 });
 
+describe('writing sankey node names', () => {
+  it('keeps apart two names that would read as one once written, numbering the one that changed', () => {
+    const { text, warnings } = writeMermaidSankey(pageOf({ kind: 'sankey', links: [{ source: 'a\nb', target: 'c', value: 1 }, { source: 'a b', target: 'c', value: 2 }] }));
+    expect(plotOf(text).data).toEqual({ kind: 'sankey', links: [{ source: 'a b 2', target: 'c', value: 1 }, { source: 'a b', target: 'c', value: 2 }] });
+    expect(warnings).toContain('Mermaid would read some node names as one once written; they were numbered to stay apart.');
+  });
+});
+
 describe('the Mermaid format', () => {
   it('reads a sankey by its header and writes a plot page as one', async () => {
     const { document } = await DIAGRAM_MERMAID.read!(fixture('energy.mmd'));

@@ -53,6 +53,12 @@ describe('reading Mermaid', () => {
     expect(p.data.edges[7]!.colors).toEqual({ markerEnd: null });
   });
 
+  it('keeps the line breaks in an edge or subgraph label, blank lines among them', () => {
+    const p = page('flowchart TD\n  subgraph g ["Floor<br>one"]\n    A -->|"one<br><br>two"| B\n  end');
+    expect(p.data.edges[0]!.label).toBe('one\n\ntwo');
+    expect(p.data.containers![0]!.label).toBe('Floor\none');
+  });
+
   it('reads an edge id as the edge\'s id, and drops an edge\'s metadata with a warning', () => {
     const { document, warnings } = readFlowchart('flowchart TD\nA e1@--> B --> C\nA & B e2@-.- C\ne1@{ animate: true }');
     const p = asGraph(document.pages[0]!);

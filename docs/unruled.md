@@ -5740,3 +5740,9 @@ Calls the lanes made without a ruling:
   to the path's parent, which would put the skeleton on a group the user did not select and weigh its siblings too,
   or counting a rig's own path among its members, which `rigMembersOf` in core would have to change for, were the
   alternatives.
+## Audit scour fix 758 (2026-12-10): diagram effect runs and formats
+
+- 2026-12-10 (the fixer's call): an effect stage whose value kind's `show` or `preview` throws still feeds what it
+  made to the stages after it, its run entry keeping its cost and `taken` beside the `error`, so a run's results no
+  longer depend on whether previews are on (diagram.effect.runner D3). Failing the stage and leaving what it feeds
+  unreached, as an evaluator that throws does, was the alternative.
