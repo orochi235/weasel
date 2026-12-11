@@ -34,10 +34,6 @@ Owner tags, after the priority (2026-10-26):
   reasoned from the code, not run). kernel3d's `session3d` shifted probes by the raw `delta0` and was fixed in
   46315a57f3; `packages/core`'s `session2d.ts` `collectAll` does the same. Closes when a test shows 2D probes follow the
   constrained delta, or that the raw one is right there.
-- **(P2) [agent] routing: a menu's settings submenu does nothing for an ongoing action** (2026-12-08, from guided fix
-  397's D17). `packages/routing/src/menus/resolveMenu.ts` still opens it with `trigger`; guided fix 397 fixed the
-  same fault in `ui.components.actions` by using `begin`. Fixing it here needs a `begin` on `MenuSources`. Closes when
-  an ongoing action's settings submenu begins it, with a test.
 - **(P3) [agent] guides: a zero-height shelf's children can reorder on reflow** (2026-12-08, from guided fix 395's
   D15/D18, reasoned from the code, not run). The tie-break covers children sharing a top-left exactly; with gap 0, a
   zero-height shelf shares its y with the next one. Closes when a test pins the order or shows it holds.

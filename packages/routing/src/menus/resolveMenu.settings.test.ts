@@ -104,5 +104,19 @@ describe('resolveSchemaMenu: an action carrying settings', () => {
     y!.set(7);
     expect(store.pos).toEqual({ x: 5, y: 7 });
   });
-});
 
+  it('opens an ongoing action with begin and commits it, one run per change', () => {
+    const runs: string[] = [];
+    const action: Action = { ...resize(true), invoker: { timing: 'ongoing', start: () => ({}) } };
+    const trigger = vi.fn(() => true);
+    const begin = vi.fn((id: string, params?: Record<string, unknown>) => {
+      runs.push(`begin ${id} ${JSON.stringify(params)}`);
+      return { gestureId: 'g', active: true, update: () => {}, end: (reason: 'commit' | 'cancel') => { runs.push(reason); } };
+    });
+    const src: MenuSources = { actions: () => [action], depsFor: () => ({}), trigger, begin };
+    const [entry] = resolveSchemaMenu({ name: '', children: { resize: pref.action('resize') } }, src);
+    (rows(entry)[0] as MenuNumberEntry).set(9);
+    expect(runs).toEqual(['begin resize {"field":"box.width","value":9}', 'commit']);
+    expect(trigger).not.toHaveBeenCalled();
+  });
+});

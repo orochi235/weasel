@@ -35,6 +35,16 @@ describe('actionItems', () => {
     expect(actionItems(drag)).toEqual([]);
     expect(actionItems({ id: 'bare', label: 'Bare' })).toEqual([]);
   });
+
+  it('is the action for an ongoing one carrying settings, whose form opens it', () => {
+    const width = {
+      id: 'width',
+      label: 'Width',
+      invoker: { timing: 'ongoing', start: () => ({}) },
+      settings: { schema: { name: 'Width', children: {} }, read: () => ({ values: {} }) },
+    } as unknown as Action;
+    expect(actionItems(width).map((i) => i.key)).toEqual(['width']);
+  });
 });
 
 describe('actionItemTitle', () => {

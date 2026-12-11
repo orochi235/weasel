@@ -191,6 +191,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
       depsFor: (a: Action) => this.depsOf(a),
       eligible: (a: Action) => this.eligibleNow(a),
       trigger: (id: string, params?: Record<string, unknown>) => this.registry.trigger(dynamicActionId(id), params),
+      begin: (id: string, params?: Record<string, unknown>) => this.registry.begin(dynamicActionId(id), params),
       activeTool: () => this.start().deps()?.get('activeTool')?.active ?? null,
     };
     const root = [...this.chain()].at(-1)!;

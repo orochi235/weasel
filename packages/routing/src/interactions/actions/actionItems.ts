@@ -29,11 +29,13 @@ export interface ActionItem {
   params?: Readonly<Record<string, unknown>>;
 }
 
-/** Expand `action` into the entries a surface renders. An
- *  action without an immediate invoker has none: `trigger` cannot start a
- *  drag, so a button for one would do nothing. */
+/** Expand `action` into the entries a surface renders. An ongoing action has
+ *  none unless it carries settings: `trigger` cannot start a drag, so a button
+ *  for one would do nothing, but its settings form opens it with `begin`. An
+ *  action with no invoker has none. */
 export function actionItems(action: Action): ActionItem[] {
-  if (action.invoker?.timing !== 'immediate') return [];
+  const timing = action.invoker?.timing;
+  if (timing !== 'immediate' && !(timing === 'ongoing' && action.settings)) return [];
   if (!action.variants?.length) {
     return [{ key: action.id, action, label: action.label, icon: action.icon, tags: action.tags ?? NO_TAGS, ...shown(action) }];
   }
