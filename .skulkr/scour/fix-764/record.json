@@ -1,0 +1,512 @@
+{
+ "run": 764,
+ "areas": [
+  {
+   "area": "devtools.views.dispatch",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0502c4b5473739a8c89383cafeee27793a04aae7",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/DispatchView.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed f2568904fb (guided)",
+       "sha": "f2568904fb"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour764-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 41,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3831,
+       "total": 3831
+      },
+      "gui": true,
+      "tip": "a216d4015782e0d3f1698a3f8f0f90837450ffab"
+     },
+     "repairs": 0,
+     "costUsd": 0.6225487999999997,
+     "minutes": 17.06586666666667,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "devtools.views.registry",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0502c4b5473739a8c89383cafeee27793a04aae7",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/RegistryBrowser.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed 8a5b3f942c (guided)",
+       "sha": "8a5b3f942c"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour764-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 41,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3831,
+       "total": 3831
+      },
+      "gui": true,
+      "tip": "a216d4015782e0d3f1698a3f8f0f90837450ffab"
+     },
+     "repairs": 0,
+     "costUsd": 0.6225487999999997,
+     "minutes": 17.0675,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "devtools.views.state",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 3,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0502c4b5473739a8c89383cafeee27793a04aae7",
+     "defects": [
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/coalesced.ts"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/useSceneTree.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/ValueView.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D3",
+       "verdict": "not fixed",
+       "line": "[D3] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      },
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed 546d3c0821 (guided)",
+       "sha": "546d3c0821"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed 8e973e3432 (guided)",
+       "sha": "8e973e3432"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour764-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 41,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3831,
+       "total": 3831
+      },
+      "gui": true,
+      "tip": "a216d4015782e0d3f1698a3f8f0f90837450ffab"
+     },
+     "repairs": 0,
+     "costUsd": 1.2450975999999994,
+     "minutes": 17.07058333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.reach",
+   "ledgerCommit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0502c4b5473739a8c89383cafeee27793a04aae7",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/reach/tileDamage.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed 2545710ed0 (guided)",
+       "sha": "2545710ed0"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour764-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 41,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3831,
+       "total": 3831
+      },
+      "gui": true,
+      "tip": "a216d4015782e0d3f1698a3f8f0f90837450ffab"
+     },
+     "repairs": 0,
+     "costUsd": 0.6225487999999997,
+     "minutes": 17.07255,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "core.debug",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0502c4b5473739a8c89383cafeee27793a04aae7",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/debug/createDebugOverlayLayer.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed c576765ad2 (guided)",
+       "sha": "c576765ad2"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour764-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 41,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3831,
+       "total": 3831
+      },
+      "gui": true,
+      "tip": "a216d4015782e0d3f1698a3f8f0f90837450ffab"
+     },
+     "repairs": 0,
+     "costUsd": 0.6225487999999997,
+     "minutes": 17.074116666666665,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "routing",
+   "ledgerCommit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0502c4b5473739a8c89383cafeee27793a04aae7",
+     "defects": [
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/menus/resolveMenu.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] (scour): fixed c337e600a6 (guided)",
+       "sha": "c337e600a6"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour764-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 41,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3831,
+       "total": 3831
+      },
+      "gui": true,
+      "tip": "a216d4015782e0d3f1698a3f8f0f90837450ffab"
+     },
+     "repairs": 0,
+     "costUsd": 0.6225487999999997,
+     "minutes": 17.07575,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "routing.interactions.dispatcher.gestures",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0502c4b5473739a8c89383cafeee27793a04aae7",
+     "defects": [
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/predict.ts",
+        "packages/routing/src/interactions/dispatcher/walk.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] (scour): fixed 9f7c1e95f0 (guided)",
+       "sha": "9f7c1e95f0"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour764-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 41,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3831,
+       "total": 3831
+      },
+      "gui": true,
+      "tip": "a216d4015782e0d3f1698a3f8f0f90837450ffab"
+     },
+     "repairs": 0,
+     "costUsd": 0.6225487999999997,
+     "minutes": 17.077716666666667,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "modes",
+   "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+   "size": 5,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0502c4b5473739a8c89383cafeee27793a04aae7",
+     "defects": [
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/capabilities.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/presets/default.ts",
+        "packages/modes/src/modeDefinition.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/presets/default.ts",
+        "packages/routing/src/contributions/modeShortcuts.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/presets/default.ts",
+        "packages/modes/src/capabilities.ts"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/registry.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed eefea04a88 (guided)",
+       "sha": "eefea04a88"
+      },
+      {
+       "id": "D3",
+       "verdict": "question",
+       "line": "[D3] (scour): question (With D1 every registered definition is now frozen, so the types should say so: ModeDefinition.allows becomes readonly CapabilityTag[] (and the presets typed Readonly<ModeDefinition>, or every field readonly). That changes a published type and breaks code that builds a definition and then pushes into its allows before registering. Make the change (minor changeset)?)",
+       "sha": null
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed eccecda748 (guided)",
+       "sha": "eccecda748"
+      },
+      {
+       "id": "D4",
+       "verdict": "question",
+       "line": "[D4] (scour): question (Giving CROP its own tag (say 'edits-extents' in SHIPPED_TAGS) changes the published ShippedTag type, and no crop tool or action exists to carry it, so Crop would admit only navigation. apps/draw's shortcuts.test.tsx also pins the slice tool working inside crop ('leaves Enter to a tool with a cut in progress inside crop'). Narrow CROP to a new tag and rewrite that test, or keep edits-page in CROP?)",
+       "sha": null
+      },
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed c50caf3ddc (guided)",
+       "sha": "c50caf3ddc"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour764-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 41,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3831,
+       "total": 3831
+      },
+      "gui": true,
+      "tip": "a216d4015782e0d3f1698a3f8f0f90837450ffab"
+     },
+     "repairs": 0,
+     "costUsd": 1.867646399999999,
+     "minutes": 17.081133333333334,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "editor.hooks",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 2,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0502c4b5473739a8c89383cafeee27793a04aae7",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/useAutosave.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/useMachineFontOutlines.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "question",
+       "line": "[D1] (scour): question (useAutosave cannot tell a document switch from an edit: write is a fresh closure every render and revision moves on every edit, so the only fix that does not call write on every edit is a new published option, such as AutosaveOptions.target (any value naming the document and store); when it changes, the pending save is written at once with the write and records captured when it was scheduled. Add that option (minor changeset)?)",
+       "sha": null
+      },
+      {
+       "id": "D2",
+       "verdict": "not fixed",
+       "line": "[D2] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      }
+     ],
+     "commits": 12,
+     "branch": "scour764-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 41,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3831,
+       "total": 3831
+      },
+      "gui": true,
+      "tip": "a216d4015782e0d3f1698a3f8f0f90837450ffab"
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 17.082816666666666,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "0502c4b5473739a8c89383cafeee27793a04aae7",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-11T03:58:24.419Z"
+}

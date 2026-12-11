@@ -33,6 +33,11 @@ describe('ValueView', () => {
     expect(rowOf('s')).toContain('"NaN"');
   });
 
+  it('names a cut array by its full length', () => {
+    render(<ValueView value={serialize({ list: Array.from({ length: 5 }, (_, i) => i) }, { items: 2 })} label="Data" />);
+    expect(rowOf('list')).toContain('Array(5)');
+  });
+
   it('notes how many entries were cut', () => {
     render(<ValueView value={serialize({ a: 1, b: 2, c: 3 }, { items: 1 })} label="Data" />);
     expect(screen.getByRole('group', { name: 'Data' }).textContent).toContain('… 2 more');

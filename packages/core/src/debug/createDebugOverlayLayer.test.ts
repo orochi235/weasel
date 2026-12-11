@@ -29,6 +29,14 @@ describe('createDebugOverlayLayer', () => {
     expect(cmd.stroke?.dash).toEqual([2, 2]);
   });
 
+  it('draws a recorded path hitbox mapped to the screen', () => {
+    const sink = createDebugSink({ hitboxes: true });
+    sink.recordHitbox('a', 'body', { kind: 'path', path: { kind: 'rect', x: 10, y: 20, width: 30, height: 40 } });
+    const tree = createDebugOverlayLayer({ sink, config: { hitboxes: true } })
+      .draw(null, { x: 5, y: 10, scale: { x: 2, y: 2 } }, DIMS);
+    expect((tree[0] as PathDrawCommand).path).toEqual({ kind: 'rect', x: 10, y: 20, width: 60, height: 80 });
+  });
+
   it('anchors layer panel to canvas right edge using dims.width', () => {
     const sink = createDebugSink({ layers: true });
     sink.recordLayer('grid', 'Grid', 'world', 0);

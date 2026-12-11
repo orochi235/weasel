@@ -1,10 +1,5 @@
+import { frozen } from '../frozen';
 import type { ModeDefinition } from '../modeDefinition';
-
-/** Every registry on the page shares these objects, so one is changed by copying it, never in place. */
-function frozen<T extends object>(value: T): T {
-  for (const v of Object.values(value)) if (typeof v === 'object' && v !== null) frozen(v);
-  return Object.freeze(value);
-}
 
 /** The default mode: everything except anchor and text editing, no scoping,
  *  no workspace tint. */

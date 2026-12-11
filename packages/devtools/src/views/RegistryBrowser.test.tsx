@@ -158,6 +158,14 @@ describe('RegistryBrowser', () => {
     expect(item(/^Icons/)).toHaveAttribute('aria-expanded', 'true');
   });
 
+  it('reopens a collapsed category when the selection moves to another of its entries', () => {
+    const { rerender } = renderWithIcons(browser({ selected: RECT }));
+    fireEvent.click(screen.getByText('Ops'));
+    expect(item(/^Ops/)).toHaveAttribute('aria-expanded', 'false');
+    rerender(browser({ selected: { category: 'ops', id: 'ellipse' } }));
+    expect(item(/^Ops/)).toHaveAttribute('aria-expanded', 'true');
+  });
+
   it('shows an entry’s trailing content in its row', () => {
     renderWithIcons(browser({
       categories: [{ id: 'ops', label: 'Ops', entries: [{ id: 'rect', label: 'useRectTool', trailing: <span>9</span> }, { id: 'ellipse', label: 'useEllipseTool' }] }],

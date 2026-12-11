@@ -35,26 +35,19 @@ describe('mergeMenuDefs', () => {
     expect(merged[0]!.when).toEqual(sel.when);
     expect(labels(merged[0]!)).toEqual(['cut', 'separator', 'toolA', 'toolB']);
   });
-  it('keeps a key two contributions share, under a new one, without touching the originals', () => {
-    const again: MenuDef = { id: 'sel', menu: one('cut') };
-    const merged = mergeMenuDefs([{ def: sel, owner: null }, { def: again, owner: null }], null);
-    expect(labels(merged[0]!)).toEqual(['cut', 'separator', 'cut']);
-    expect(new Set(resolveMenu(merged[0]!, src).map((e) => e.key)).size).toBe(3);
-    expect(Object.keys(sel.menu.children)).toEqual(['cut']);
+  it('throws on a key two contributions to one menu both declare, naming both', () => {
+    const snap = pref.group('', { snap: pref.boolean('Snap', false) });
+    const tool: MenuDef = { id: 'sel', menu: snap };
+    expect(() => mergeMenuDefs([{ def: { id: 'sel', menu: snap }, owner: null }, { def: tool, owner: 'pen' }], 'pen'))
+      .toThrow(/menu "sel" has key "snap" from both an ambient contribution and tool "pen"/);
   });
-  it('renames a shared key past a key already spelled as its renamed form', () => {
-    const first: MenuDef = { id: 'sel', menu: pref.group('', { cut: pref.action('cut'), 'cut~1': pref.action('toolA') }) };
-    const again: MenuDef = { id: 'sel', menu: pref.group('', { cut: pref.action('toolB') }) };
-    const merged = mergeMenuDefs([{ def: first, owner: null }, { def: again, owner: null }], null);
-    expect(labels(merged[0]!)).toEqual(['cut', 'toolA', 'separator', 'toolB']);
-  });
-  it("keeps a contribution's own keys where it put them, out of reach of a separator or a renamed key", () => {
-    const again: MenuDef = { id: 'sel', menu: pref.group('', { cut: pref.action('toolA'), '~sep1': pref.action('toolB'), 'cut~1': pref.action('cut') }) };
+  it("puts a separator past every key the menu's contributions author, leaving each child where it was put", () => {
+    const again: MenuDef = { id: 'sel', menu: pref.group('', { '~sep1': pref.action('toolB'), toolA: pref.action('toolA') }) };
     const merged = mergeMenuDefs([{ def: sel, owner: null }, { def: again, owner: null }], null);
     const children = merged[0]!.menu.children;
+    expect(Object.keys(children)).toEqual(['cut', '~sep2', '~sep1', 'toolA']);
     expect(children['~sep1']).toBe(again.menu.children['~sep1']);
-    expect(children['cut~1']).toBe(again.menu.children['cut~1']);
-    expect(Object.keys(children)).toHaveLength(5);
+    expect(Object.keys(sel.menu.children)).toEqual(['cut']);
   });
 
   it("takes the first `when` among an id's defs, even from a later def", () => {

@@ -1,4 +1,5 @@
 import { createReflectable, type Reflection } from '@weasel-js/registry';
+import { frozen } from './frozen';
 import { allowedCapabilitiesOf, type ModeDefinition } from './modeDefinition';
 
 /** Options for `createModeRegistry`: the modes to register and which one is
@@ -26,10 +27,12 @@ export interface ModeRegistry {
 }
 
 /** Build a mode registry. Throws if two of `modes` share an id, or if
- *  `initial` does not name one of them. */
+ *  `initial` does not name one of them. Each definition is frozen, deeply and
+ *  in place, as it is registered: what a mode allows changes only by
+ *  registering a changed copy. */
 export function createModeRegistry(opts: CreateModeRegistryOptions): ModeRegistry {
   const modes = createReflectable<ModeDefinition>({ name: 'modes' });
-  const list: readonly ModeDefinition[] = Object.freeze([...opts.modes]);
+  const list: readonly ModeDefinition[] = Object.freeze(opts.modes.map(frozen));
   for (const m of list) {
     if (modes.get(m.id)) throw new Error(`createModeRegistry: duplicate mode id "${m.id}"`);
     modes.set(m.id, m);

@@ -1,7 +1,7 @@
 /** The full vocabulary of capability tags shipped in the default preset.
  *  Apps and other consumers can add their own tags; this list is what
  *  `weasel-modes` itself uses. */
-export const SHIPPED_TAGS = [
+export const SHIPPED_TAGS = Object.freeze([
   'navigation',
   'creates-selection',
   'creates-paths',
@@ -13,7 +13,7 @@ export const SHIPPED_TAGS = [
   'samples-color',
   'applies-fill',
   'edits-page',
-] as const;
+] as const);
 
 /** One capability a tool or contribution declares, and a mode allows. Any
  *  string is accepted so apps can add tags of their own; `SHIPPED_TAGS` is the
@@ -21,8 +21,9 @@ export const SHIPPED_TAGS = [
 export type CapabilityTag = ShippedTag | (string & {});
 
 /** Tags that are implicitly allowed in every mode — never listed per-mode.
- *  A tool carrying only these is eligible everywhere. */
-export const IMPLICIT_TAGS: readonly CapabilityTag[] = ['navigation'];
+ *  A tool carrying only these is eligible everywhere. Frozen, like
+ *  `SHIPPED_TAGS`, since every registry on the page shares it. */
+export const IMPLICIT_TAGS: readonly CapabilityTag[] = Object.freeze(['navigation']);
 
 /**
  * Whether a tool or contribution carrying `tags` may be used while `allowed`

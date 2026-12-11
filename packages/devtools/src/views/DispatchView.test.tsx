@@ -81,6 +81,22 @@ describe('<DispatchView>', () => {
     await act(async () => { release(); await new Promise((r) => setTimeout(r, 0)); });
     expect(asked).toBe(2);
   });
+  it('drops the records a read in flight brings back once Clear is pressed', async () => {
+    let release!: () => void;
+    const held = new Promise<void>((r) => { release = r; });
+    const ring: unknown[] = [{ ...bareDragSelect, fired: 'first-action' }, { ...bareDragSelect, fired: 'stale-action' }];
+    const page = fakePage((async (_root: string, m: { cursor: number }) => {
+      if (m.cursor > 0) await held;
+      return { entries: ring.slice(m.cursor, m.cursor + 1), cursor: m.cursor + 1, live: null };
+    }) as () => Promise<unknown>);
+    renderWithIcons(<DispatchView client={page.client} rootId="r" />);
+    expect(await screen.findByText('first-action')).toBeTruthy();
+    await act(async () => { for (const l of page.listeners) l('r', ['trace']); await new Promise((r) => setTimeout(r, 0)); });
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    await act(async () => { release(); await new Promise((r) => setTimeout(r, 0)); });
+    expect(screen.queryByText('stale-action')).toBeNull();
+    expect(screen.queryByText('first-action')).toBeNull();
+  });
   it('keeps a handled record that more hidden unhandled ones arrive after than the panel keeps', async () => {
     const ring: unknown[] = [{ ...bareDragSelect, fired: 'kept-action' }];
     for (let i = 0; i < 250; i++) ring.push(nothingMatched);
