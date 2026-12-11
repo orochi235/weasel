@@ -663,6 +663,151 @@
      5
     ]
    }
+  },
+  {
+   "id": "D26",
+   "claim": "A paste whose preserved white space ends a block with a line feed gains an extra blank line",
+   "where": "packages/text-dom/src/pasteRuns.ts:83 (htmlToRuns, write)",
+   "severity": "medium",
+   "scenario": "paste HTML `<pre>a\\n</pre><p>b</p>` (a code block copied with its trailing newline, which is how most copied `<pre>` blocks end). The `keep` text `\"a\\n\"` goes through `write`, which sets `onLine = true` though the text ended its line. The closing `boundary(pre)` then sets `gap.line`, and `b` is written with a leading `\\n`, giving `\"a\\n\\nb\"`. A browser draws `a` then `b` with no empty line between them, because a line feed at the end of a block opens no line box. The `<br>` path gets this right: `lineBreak` resets `onLine = false` after its `\\n`, so `<p>a<br></p><p>b</p>` reads `\"a\\nb\"`. The `keep`/`spaces` text path does not, so the same visual break comes out two ways. A paste that ends there (`<pre>a\\n</pre>` alone) keeps a trailing `\\n`, which the canvas shows as an extra break.",
+   "fix": [
+    "packages/text-dom/src/pasteRuns.ts"
+   ],
+   "size": "line",
+   "cause": "onLine set true for text ending in a line feed",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text-dom",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D5",
+    "sightings": [
+     3,
+     8,
+     11,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Arming a style at a collapsed caret does not seal the undo step, so the next typed character merges into the preceding typing step",
+   "where": "packages/text-dom/src/selectionStyling.ts:139 (applyStyle, collapsed-caret arm path)",
+   "severity": "low",
+   "scenario": "type `abc`. The history opens a `type` step with its caret at 3. Press Cmd+B: `applyStyleToSelection` runs `before('other')`, then `applyStyle` only arms `{bold: true}`. Nothing changed, so `after()` returns early and leaves `open` as it was. Type `d`: `before('type')` sees caret 3, which equals `open.caret`, so the bold `d` joins the `abc` step. One Undo then removes `abcd` together and the armed bold with it, though the restyle sat between them. The history's own rule (overlayHistory.ts:18–19: \"anything else is a step alone\") counts a restyle as a boundary. Arming should `seal()` the history the way `onCompositionStart` does.",
+   "fix": [
+    "packages/text-dom/src/selectionStyling.ts",
+    "packages/text-dom/src/overlayHistory.ts"
+   ],
+   "size": "line",
+   "cause": "a no-content `other` change leaves the open step unsealed",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text-dom",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D6",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A `<br>` that closes the last line of pasted markup pastes as an extra trailing newline",
+   "where": "packages/text-dom/src/pasteRuns.ts:146 (htmlToRuns, visit BR branch / lineBreak)",
+   "severity": "low",
+   "scenario": "clipboard `text/html` of `<p>a<br></p>` (or `<div>a<br></div>` last in the fragment) → `lineBreak` writes `'\\n'` unconditionally, so `htmlToRuns` returns `[{ text: 'a\\n' }]`, and the paste leaves a newline the source never showed. A browser draws no line for a `<br>` that ends a block. The same `<br>` in the middle of the fragment comes out right, because `onLine = false` stops the next block's boundary from adding a second newline. Only the last one survives, since nothing later absorbs it.",
+   "fix": [
+    "packages/text-dom/src/pasteRuns.ts"
+   ],
+   "size": "function",
+   "cause": "a block-final break is written eagerly rather than held as a pending gap",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text-dom",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D7",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Pasting through the HTML path keeps U+00A0 characters, while the plain-text path turns the same copied text into ordinary spaces",
+   "where": "packages/text-dom/src/pasteRuns.ts:127 (htmlToRuns `collapsed`, keep branch at :146)",
+   "severity": "low",
+   "scenario": "copying `a  b` (two spaces) or text ending in a space next to an element in Chrome puts `a&nbsp; b` in `text/html` and `a  b` in `text/plain`. `clipboardRuns` prefers the HTML, and nothing there maps U+00A0 back to a space: `collapsed` splits only on `[ \\t\\n\\f]`, so the run holds `a  b`. The pasted text then wraps differently (no break opportunity at the NBSP), and it differs from what the same copy pastes when the HTML is absent. The answer to \"what do the clipboard's spaces become\" depends on which flavor was present.",
+   "fix": [
+    "packages/text-dom/src/pasteRuns.ts"
+   ],
+   "size": "line",
+   "cause": "NBSP from markup serialization not normalized",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text-dom",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D17",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Pasted markup keeps text that is hidden with display: none",
+   "where": "packages/text-dom/src/pasteRuns.ts:133 (htmlToRuns visit)",
+   "severity": "low",
+   "scenario": "clipboard HTML holding `<span style=\"display:none\">x</span>` (or `visibility:hidden`), which office-suite markup and some copy handlers emit. `UNSEEN` filters only by tag name and the inline style is never consulted, so the hidden text lands in the node, though the module promises only \"text a reader sees\".",
+   "size": "line",
+   "cause": "hidden content filtered by tag only",
+   "confidence": "likely",
+   "fix": [
+    "packages/text-dom/src/pasteRuns.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text-dom",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D24",
+    "sightings": [
+     10,
+     11,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Turning off a node-level underline when no style writer is set still rewrites the runs",
+   "where": "packages/text-dom/src/selectionStyling.ts:93 (useSelectionStyling applyStyle)",
+   "severity": "low",
+   "scenario": "the host passes neither `setStyle` nor `onChange`. The node's style sets `underline: true`, and its runs carry `underline: true` too (as runs pasted or copied from elsewhere can). Cmd+U over the range gives `{ underline: false }`. Without a writer `unsetFlag` is `undefined`, so the patch falls through to `applyStyleToRange`, which strips the runs' own underline. The text still draws underlined, but the runs changed: a draft goes out, an undo step is recorded, and commit writes the stripped runs. `UseTextEditOptions.setStyle` documents that \"without this or `onChange`, such a toggle is declined and nothing changes\".",
+   "fix": [
+    "packages/text-dom/src/selectionStyling.ts",
+    "packages/text-dom/src/textEditTypes.ts"
+   ],
+   "size": "function",
+   "cause": "a declined unset still runs the additive path",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text-dom",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D26",
+    "sightings": [
+     11
+    ]
+   }
   }
  ],
  "target": 1000,
