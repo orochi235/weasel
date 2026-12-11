@@ -616,8 +616,9 @@ directly against the adapter.
 Selection-only changes (e.g. marquee result) are transient by default.
 
 A **scene edit pass** (`scene.addEditPass(pass, { order })`) hears what each
-live edit did — the ids it added, removed, posed, re-parented, and changed the
-data of, and the document-value keys it set — once the edit's own mutations and
+live edit did — the ids it added, removed, posed, re-parented, reordered among
+their siblings, changed the data of, and changed another field of (a layer, a
+flag, a declared field), and the document-value keys it set — once the edit's own mutations and
 the arrival handler have run, and answers with ops that join the same undo
 entry. Passes run by ascending `order` (default 0), ties in the order they were
 added, and each hears what the passes before it wrote. A pass runs once per
@@ -1117,7 +1118,7 @@ the view each `update(view, dims)` names, usually from `<SceneCanvas onViewChang
 - it adds a cell's nodes as it lands and removes them once the cell is dropped, at most `maxCells` (64)
   being held past what the view wants, the longest unwanted first.
 
-A streamed node a recorded edit touches (moved, restyled, reparented or deleted) is the document's from
+A streamed node a recorded edit touches (moved, restyled, reparented, reordered, put on another layer, or deleted) is the document's from
 then on: no drop removes it and no reload adds it again, so undo always finds it. Writing it back to the
 source is its owner's business.
 
