@@ -588,5 +588,26 @@
   ]
  },
  "lines": 841,
- "firstArea": "text_2"
+ "firstArea": "text_2",
+ "reviewAt": "5b5f2ee0badc43306cf9c80f25d51c98abb96076",
+ "fixMoves": [
+  {
+   "run": 759,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "9d73d01a88e0d397777d74011712d7ed72b6130d",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "9d73d01a88e0d397777d74011712d7ed72b6130d",
+   "to": "5b5f2ee0badc43306cf9c80f25d51c98abb96076",
+   "changed": false
+  }
+ ]
 }
