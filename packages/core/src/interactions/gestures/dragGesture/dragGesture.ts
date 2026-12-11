@@ -128,8 +128,10 @@ export function useDragGesture<TScratch = unknown>(
     s.modifiers = modifiers;
     const opts = optsRef.current;
     if (s.phase === 'pending' && opts.thresholdReached) {
-      const ctx = buildCtx();
-      if (opts.thresholdReached(ctx)) {
+      const reached = opts.thresholdReached(buildCtx());
+      // A thresholdReached that cancels or restarts has closed this gesture, reached or not.
+      if (stateRef.current !== s) return true;
+      if (reached) {
         s.phase = 'active';
         bumpPhase('active');
         opts.onActivate?.(buildCtx());

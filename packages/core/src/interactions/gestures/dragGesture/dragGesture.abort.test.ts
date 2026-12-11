@@ -34,6 +34,23 @@ describe('useDragGesture ended from inside or outside', () => {
     expect(result.current.phase).toBe('idle');
   });
 
+  it('a thresholdReached that cancels leaves the gesture closed, with no onActivate or onMove', () => {
+    const ref: { c: DragGestureController | null } = { c: null };
+    const onActivate = vi.fn();
+    const onMove = vi.fn();
+    const { result } = renderHook(() => useDragGesture({
+      thresholdReached: () => { ref.c!.cancel(); return true; },
+      onActivate,
+      onMove,
+    }));
+    ref.c = result.current;
+    act(() => result.current.start(P(0, 0), NO_MODS));
+    act(() => { result.current.move(P(10, 0), NO_MODS); });
+    expect(onActivate).not.toHaveBeenCalled();
+    expect(onMove).not.toHaveBeenCalled();
+    expect(result.current.phase).toBe('idle');
+  });
+
   it('an onActivate that restarts gives the old gesture no onMove', () => {
     const ref: { c: DragGestureController | null } = { c: null };
     const seen: unknown[] = [];
