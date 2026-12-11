@@ -5692,3 +5692,14 @@ Calls the lanes made without a ruling:
 - 2026-12-10 (the fixer's call): prefs-schema's entry exports its recursive helper types, as `PrefPathKey`,
   `PrefPathJoined`, `PrefKeyNamed`, `PrefFlatFieldsOf`, `PrefNestedFields`, `PrefDottedHead`, `PrefHeldValueOf`, and
   `PrefUnsetValueOf`, so its public declarations name nothing unexported; a `minor` changeset (80fcc869df).
+
+## Audit scour fix 748 (2026-12-10): react hooks
+
+- 2026-12-10 (the fixer's call, against the ruling's direction): react.hooks D11's ruling said to watch the element's
+  own size with `watchResize`, but a ResizeObserver on every watched element raised "ResizeObserver loop completed
+  with undelivered notifications" in labkit's panes and failed 62 browser tests. `watchElementMove` instead watches a
+  second intersection frame one pixel inside the box once the move frame holds it whole, so a box shrinking inside
+  the outer frame changes how much the inner one holds and is reported (689debfde9).
+- 2026-12-10 (the fixer's call): `scheduledFrame` runs a target's frames on that target's own window, so a popout's
+  frames come from the popout's `requestAnimationFrame` (react.hooks D19); `useTiledSurface`'s popout test now fakes
+  that window's frames too (bff599c8a6).
