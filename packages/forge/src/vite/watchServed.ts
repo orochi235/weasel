@@ -32,10 +32,11 @@ export function pendingReads() {
       read.delete(key);
       if (typeof mtime === 'number') read.set(key, { mtime, at });
     },
-    take(key: string): number | undefined {
-      const mtime = read.get(key)?.mtime;
+    /** The read of module `key`, once: its file's modification time then, and when it was read. */
+    take(key: string): { mtime: number; at: number } | undefined {
+      const entry = read.get(key);
       read.delete(key);
-      return mtime;
+      return entry;
     },
     clear: () => read.clear(),
   };
@@ -50,6 +51,10 @@ export type Missed = { event: 'change'; mtime: number } | { event: 'unlink' };
 export function servedFiles() {
   const stamps = new Map<string, Map<string, number>>();
   const fileOfUrl = new Map<string, string>();
+  /** When each file's module was last read, which dates a dependency found only after the read. */
+  const readAt = new Map<string, number>();
+  /** The files each served file pulled in that vite never loaded on their own, as a stylesheet's `@import`s. */
+  const deps = new Map<string, Set<string>>();
   /** Each file a quiet check found changed, and when it first did; it is replayed once the watcher is past due. */
   const suspects = new Map<string, number>();
 
@@ -67,8 +72,12 @@ export function servedFiles() {
   return {
     missed,
     fileAt: (url: string) => fileOfUrl.get(url),
-    /** Stamps module `key` of `file`; `url` is how a request names it, for a module the client is served. */
-    stamp(file: string, key: string, mtime: number, url?: string) {
+    /**
+     * Stamps module `key` of `file`, read at `at`; `url` is how a request names it, for a module the client is
+     * served.
+     */
+    stamp(file: string, key: string, mtime: number, at: number, url?: string) {
+      readAt.set(file, at);
       let modules = stamps.get(file);
       if (!modules) {
         modules = new Map();
@@ -77,6 +86,26 @@ export function servedFiles() {
       modules.set(key, mtime);
       if (url !== undefined) fileOfUrl.set(url, file);
     },
+    /**
+     * Records `dep` as pulled in by `importer`, and stamps it the first time: as changed when it was modified after
+     * `importer` was read, since vite read it then, unseen, and names it only once every transform has run.
+     */
+    stampDep(importer: string, dep: string) {
+      let pulled = deps.get(importer);
+      if (!pulled) {
+        pulled = new Set();
+        deps.set(importer, pulled);
+      }
+      pulled.add(dep);
+      const at = readAt.get(importer);
+      const now = fileTimeOf(dep);
+      if (stamps.has(dep) || at === undefined || typeof now !== 'number') return;
+      stamps.set(dep, new Map([['dep', now > at ? at : now]]));
+    },
+    /** The files `importer` pulled in that vite never loaded on their own. */
+    depsOf: (importer: string): ReadonlySet<string> => deps.get(importer) ?? new Set(),
+    /** Every file stamped, whether served or pulled in by one that was. */
+    files: () => [...stamps.keys()],
     /** Names `file` by another URL a request used for it, as an extensionless entry script's is. */
     alias(url: string, file: string) {
       if (stamps.has(file)) fileOfUrl.set(url, file);
@@ -91,6 +120,8 @@ export function servedFiles() {
     forget(file: string) {
       suspects.delete(file);
       stamps.delete(file);
+      readAt.delete(file);
+      deps.delete(file);
       for (const [url, served] of fileOfUrl) if (served === file) fileOfUrl.delete(url);
     },
     /**
@@ -115,6 +146,8 @@ export function servedFiles() {
     clear() {
       stamps.clear();
       fileOfUrl.clear();
+      readAt.clear();
+      deps.clear();
       suspects.clear();
     },
   };
