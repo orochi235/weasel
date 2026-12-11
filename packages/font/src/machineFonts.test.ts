@@ -32,11 +32,22 @@ const GENERIC_WIDTH: Record<string, number> = { monospace: 600, serif: 500, 'san
  * and anything else at its generic's width, as a browser does for an absent family. `document.fonts.check` answers
  * true for every family, as the real API does for one the FontFaceSet does not hold.
  */
-function withInstalled(installed: string[] | Error, widthOf: (family: string) => number = () => 777): void {
+function withInstalled(
+  installed: string[] | Error, widthOf: (family: string) => number = () => 777, drawsAs: Record<string, string> = {},
+): void {
   Object.defineProperty(document, 'fonts', { configurable: true, value: { check: () => true } });
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => {
+    let drawn = '';
     const ctx = {
       font: '10px sans-serif',
+      clearRect(): void { drawn = ''; },
+      fillText(): void {
+        const first = /"([^"]+)"/.exec(ctx.font)?.[1] ?? '';
+        drawn = drawsAs[first] ?? first;
+      },
+      getImageData(): { data: Uint8ClampedArray } {
+        return { data: Uint8ClampedArray.from([...drawn].flatMap((c) => [0, 0, 0, c.charCodeAt(0)])) };
+      },
       measureText(): { width: number } {
         if (installed instanceof Error) throw installed;
         const list = ctx.font.replace(/^\d+px /, '');
@@ -102,6 +113,11 @@ describe('registerAvailableFonts', () => {
     // Helvetica is macOS's default sans-serif, so it differs only from serif and monospace.
     withInstalled(['Helvetica'], () => GENERIC_WIDTH['sans-serif']!);
     expect(registerAvailableFonts().families).toEqual(['Helvetica']);
+  });
+
+  it('leaves out a family the browser draws as another candidate, keeping the one it is drawn as', () => {
+    withInstalled(['Helvetica', 'Arial', 'Georgia'], undefined, { Helvetica: 'Arial' });
+    expect(registerAvailableFonts().families).toEqual(['Arial', 'Georgia']);
   });
 
   it('looks for the candidates it is given instead of the default list', () => {

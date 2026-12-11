@@ -5751,3 +5751,10 @@ Calls the lanes made without a ruling:
   (`MAX_STEPS_PER_FRAME`) and forgives the rest, after a seek or a stalled main thread alike, rather than catching up
   every owed step at once. A small `step` at a high rate can owe more than that each frame, and then runs slower than
   its clock.
+
+## Audit scour fix 767 (2026-12-10): machine fonts
+
+- 2026-12-10 (my call, scour fix 767): `installedFamiliesIn` (and so `registerAvailableFonts`) leaves out a family that
+  draws the same pixels as a family listed after it, taking it for that family's alias (Chromium on Windows draws
+  Helvetica as Arial). Which of the two is real cannot be measured, so the later one is kept, and
+  `MACHINE_FONT_CANDIDATES` lists Helvetica before Arial. A machine where both alias a third face keeps the later.
