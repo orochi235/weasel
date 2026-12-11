@@ -35,13 +35,14 @@ describe('createGridPreset', () => {
   });
 
   it('draws its lines where it snaps, whatever corner its bounds start at', () => {
-    const preset = createGridPreset({ spacing: 10, bounds: () => ({ x: 5, y: 5, width: 100, height: 100 }) });
+    const preset = createGridPreset({ spacing: 10, bounds: () => ({ x: 3, y: 3, width: 100, height: 100 }) });
     const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
     const paths = preset.layers!.grid!.layer.draw(undefined, view, { width: 200, height: 200, dpr: 1 }) as PathDrawCommand[];
     const xs = paths.map(lineXs).filter((x): x is number => x !== null);
     expect(xs.length).toBeGreaterThan(0);
     expect(xs.every((x) => x % 10 === 0)).toBe(true);
-    expectNear(moved(preset, 23, 38).point, { x: -3, y: 2 });
+    // From the bounds' corner, (3, 3), it would snap by (1, 0).
+    expectNear(moved(preset, 22, 38).point, { x: -2, y: 2 });
   });
 
   it('draws without snapping when snap is off', () => {
