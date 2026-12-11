@@ -149,10 +149,8 @@ describe('minimap mapping and indicator, property', () => {
     fc.assert(fc.property(view, measured, view, fc.double({ min: 0.5, max: 8, noNaN: true }), (main, d, fit, px) => {
       const cmd = computeIndicatorCommand(main, d, { width: px, dash: [2, 3] }, fit);
       expect(cmd.path).toEqual({ kind: 'rect', ...viewportWorldRect(main, d) });
-      expect((cmd.stroke!.width as number) * fit.scale.x).toBeCloseTo(px, 9);
-      const dash = cmd.stroke!.dash!;
-      expect(dash[0]! * fit.scale.x).toBeCloseTo(2, 9);
-      expect(dash.every(Number.isFinite)).toBe(true);
+      expect(cmd.stroke!.width).toEqual({ px });
+      expect(cmd.stroke!.dash).toEqual([2, 3]);
     }), runs(300));
   }, timeoutFor(300, 1));
 });

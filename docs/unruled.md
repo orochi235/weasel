@@ -5753,3 +5753,18 @@ Calls the lanes made without a ruling:
   there and passes on, as it does over a trial with no camera (labkit.lab.page D14). Keeping the keys handled at the
   limit as a step the camera clamps back, with only the menu row disabled, was the alternative; it gives the menu and
   the action two rules.
+
+## Audit scour fix 766 (2026-12-10): loupe
+
+- 2026-12-10 (the fixer's call): `LoupeModel.pick(p)` answers `null` for a `p` outside the box `surface.lens()` gives,
+  as for one whose source stands under the lens, rather than extrapolating the lens mapping to it (loupe D11). Sampling
+  `p` itself was the alternative; `covers` cannot tell the two apart, since a surface whose lens is painted over the
+  picture (labkit's) answers `false` everywhere.
+
+## Audit scour fix 766 (2026-12-10): editing's active paints
+
+- 2026-12-10 (the fixer's call): `createActivePaints` writes its initial fill and stroke into the shared `fill` and
+  `stroke` tool options that `values` holds none of when it is made, so the first shape drawn takes what the swatches
+  show (editing.booleans D2). With no `initial`, that is `DEFAULT_ACTIVE_PAINTS` (a white fill and a black stroke) in
+  place of each shape tool's own default. Leaving `values` alone and giving the shape tools a default to read from
+  the active paints was the alternative; nothing in routing's tool options offers such a hook.

@@ -110,6 +110,15 @@ describe('lbxConfig', () => {
     expect(skipped).toEqual([{ kind: 'path', detail: 'no rasterize hook for what .lbx cannot draw' }]);
   });
 
+  it('reports a group composite over objects drawn before it, which the file cannot composite onto', async () => {
+    const rasterize = vi.fn(async () => ({ width: 1, height: 1, data: new Uint8ClampedArray(4) }));
+    const black = rect(0, 0, 40, 20, { fill: { paint: { color: '#000' } } });
+    const erase: DrawCommand = { kind: 'group', composite: 'destination-out', children: [rect(10, 5, 10, 10, { fill: { paint: { color: '#000' } } })] };
+    const detail = 'group composite over .lbx objects drawn before it, which an image cannot composite onto';
+    expect((await lbxConfig(page([black, erase]), { rasterize })).skipped).toEqual([{ kind: 'group', detail }]);
+    expect((await lbxConfig(page([erase, black]), { rasterize })).skipped).toEqual([]);
+  });
+
   it('reports a skipped group by its own kind, not its only child\'s', async () => {
     const blurred: DrawCommand = { kind: 'group', isolate: true, children: [rect(0, 0, 5, 5, { fill: { paint: { color: '#000' } } })] };
     expect((await lbxConfig(page([blurred]))).skipped).toEqual([{ kind: 'group', detail: 'no rasterize hook for what .lbx cannot draw' }]);

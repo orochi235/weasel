@@ -108,6 +108,7 @@ export interface LoupeModel {
   holdPin(c: LoupePoint): void;
   /** Sample what the lens shows at `p`, a point inside it, and report that to
    *  `onPick`. Omit `p` to pick at the aim point. `null` while the lens is hidden,
+   *  for a `p` outside the lens's box,
    *  and where the point sampled stands under the lens. Leaves the aim alone. */
   pick(p?: LoupePoint): string | null;
   /** The surface point whose color the surface presents at `p`: `p` itself where the lens does not cover it, the
@@ -137,6 +138,12 @@ function sampleNow(surface: LoupeSurface, p: LoupePoint): string | null {
 
 /** Is `p` out of sight: the lens hidden, or standing over it? */
 const blind = (surface: LoupeSurface, p: LoupePoint) => surface.hidden() || surface.covers(p);
+
+/** Whether `p` lies in the lens's box, where the lens shows something. */
+function inLens(surface: LoupeSurface, p: LoupePoint): boolean {
+  const r = surface.lens();
+  return !!r && p.x >= r.x && p.x <= r.x + r.width && p.y >= r.y && p.y <= r.y + r.height;
+}
 
 /** The surface point the lens shows at `p`, a point inside it, or `null` where that is under the lens itself. */
 function throughLens(surface: LoupeSurface, p: LoupePoint, aim: LoupePoint, factor: number): LoupePoint | null {
@@ -206,6 +213,8 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
 
   const framed = !!surface.subscribeFrame;
   const life = createLoupeLife(surface, settle, opts.onDispose);
+  // A model made pinned is aimed at its pin from the start, with no aimAt or pinAt to sample it.
+  if (aim.mode === 'pinned' && !life.ended()) aimUnsampled = framed || !sampleColor();
 
   /** The aim moved: sample it, now or on the frame that shows it. */
   const aimed = () => {
@@ -269,7 +278,7 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
     pick(p) {
       if (ended() || surface.hidden()) return null;
       let at: LoupePoint | null = aim.now();
-      if (p) at = throughLens(surface, p, at, factor);
+      if (p) at = inLens(surface, p) ? throughLens(surface, p, at, factor) : null;
       else if (surface.covers(at)) at = null;
       if (!at) return null;
       const hex = sampleNow(surface, at);

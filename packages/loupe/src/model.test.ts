@@ -286,8 +286,21 @@ describe('loupe model: picking', () => {
     const onPick = vi.fn();
     const { surface } = stubSurface({ covers: (p) => p.x > 190, sample: () => '#010203' });
     const loupe = createLoupeModel({ surface, factor: 4, onPick });
-    loupe.aimAt({ x: 100, y: 100 });
-    expect(loupe.pick({ x: 500, y: 50 })).toBeNull();
+    loupe.aimAt({ x: 180, y: 100 });
+    // 50px right of the lens center at 4× is 12.5px right of the aim, under the lens.
+    expect(loupe.pick({ x: 100, y: 50 })).toBeNull();
+    expect(onPick).not.toHaveBeenCalled();
+  });
+
+  it('picks nothing at a point outside the lens, rather than extrapolating what it shows', () => {
+    const onPick = vi.fn();
+    const sample = vi.fn(() => '#010203');
+    const { surface } = stubSurface({ sample });
+    const loupe = createLoupeModel({ surface, factor: 4, onPick });
+    loupe.aimAt({ x: 200, y: 200 });
+    sample.mockClear();
+    expect(loupe.pick({ x: 300, y: 50 })).toBeNull();
+    expect(sample).not.toHaveBeenCalled();
     expect(onPick).not.toHaveBeenCalled();
   });
 

@@ -70,6 +70,21 @@ describe('loupe model: a pinned aim', () => {
     expect(loupe.pick()).toBe('#000020');
   });
 
+  it('samples the pin a model is made with, at once without frames and on the next frame with them', () => {
+    const onColorChange = vi.fn();
+    const { surface } = pannedSurface();
+    const loupe = createLoupeModel({ surface, aimMode: 'pinned', onColorChange });
+    expect(loupe.color).toBe('#000000');
+    expect(onColorChange).toHaveBeenCalledWith('#000000');
+
+    let frame: (() => void) | undefined;
+    const framed = pannedSurface({ subscribeFrame: (cb) => { frame = cb; return () => {}; } });
+    const later = createLoupeModel({ surface: framed.surface, aimMode: 'pinned' });
+    expect(later.color).toBeNull();
+    frame!();
+    expect(later.color).toBe('#000000');
+  });
+
   it('holds its surface point on a surface that cannot say where content is', () => {
     const { surface, camera } = pannedSurface({ worldAt: undefined, pointFor: undefined });
     const loupe = createLoupeModel({ surface, aimMode: 'pinned' });

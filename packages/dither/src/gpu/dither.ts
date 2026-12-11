@@ -1,5 +1,5 @@
 import { registerEffect, type Effect, type TextureHandle } from '@weasel-js/renderer';
-import { DEFAULT_THRESHOLD, DITHER_METHODS, WHITE, checkMethod } from '../shared';
+import { DEFAULT_THRESHOLD, DITHER_METHODS, WHITE, checkMethod, checkThreshold } from '../shared';
 import type { Rgb, Rgba } from '../types';
 import { DITHER_FRAG, DITHER_WGSL } from './frag';
 import type { DeviceGrid } from './deviceGrid';
@@ -57,6 +57,8 @@ export function dither(options: DitherOptions = {}): Effect[] {
     }
     checkMethod('dither', method, ['threshold', 'bayer']);
   }
+  const threshold = options.threshold ?? DEFAULT_THRESHOLD;
+  checkThreshold('dither', threshold);
   const grid = options.grid === undefined || options.grid === 'screen' ? SCREEN : options.grid;
   if (options.protect && grid === SCREEN) {
     throw new Error('dither: a protect mask is in dots, so it needs an output grid, not the screen');
@@ -71,7 +73,7 @@ export function dither(options: DitherOptions = {}): Effect[] {
     screenAnchored: method === 'bayer' || grid !== SCREEN,
     uniforms: {
       u_method: method === 'bayer' ? 1 : 0,
-      u_threshold: options.threshold ?? DEFAULT_THRESHOLD,
+      u_threshold: threshold,
       u_background: [background[0] / 255, background[1] / 255, background[2] / 255],
       u_ink: premultiplied(options.ink ?? INK),
       u_blank: premultiplied(options.blank ?? BLANK),
