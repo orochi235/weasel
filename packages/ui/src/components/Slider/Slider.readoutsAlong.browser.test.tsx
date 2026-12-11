@@ -1,6 +1,6 @@
 import '@weasel-js/theme/tokens.css';
 import '@weasel-js/theme/fonts.css';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
 import { Along, type AlongArc } from '@weasel-js/ui/components/Along';
@@ -56,4 +56,29 @@ test('a readout below a dot thumb larger than the band clears the thumb', async 
   const thumb = container.querySelector('[role="slider"]')!.getBoundingClientRect();
   const readout = container.querySelector('[data-readout="below"]')!.getBoundingClientRect();
   expect(readout.top).toBeGreaterThanOrEqual(thumb.bottom - 0.5);
+});
+
+test('readouts restack when a track metric set through a custom property shrinks', async () => {
+  const { container } = render(
+    <div style={{ position: 'relative', width: 240, height: 240, margin: 60, '--band': '80px' } as CSSProperties}>
+      <Along arc={{ start: 240, end: 120, direction: 'ccw', inset: 16 }}>
+        <Slider
+          min={0}
+          max={100}
+          trackHeight="var(--band)"
+          readoutPlacement="below-thumb"
+          thumbs={[{ value: 48, shape: 'dot' }, { value: 52, shape: 'dot' }]}
+          renderReadout={() => <span style={{ display: 'inline-block', width: 20, height: 10 }} />}
+          onInput={() => {}}
+        />
+      </Along>
+    </div>,
+  );
+  await document.fonts.ready;
+  await frame();
+  (container.firstElementChild as HTMLElement).style.setProperty('--band', '4px');
+  await frame();
+  await frame();
+  const [a, b] = [...container.querySelectorAll('[data-readout="below"]')].map((el) => el.getBoundingClientRect());
+  expect(overlap(a!, b!)).toBe(false);
 });
