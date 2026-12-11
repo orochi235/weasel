@@ -157,10 +157,12 @@ export function inDialog(body: LeafRenderer, opts: InDialogOptions = {}): LeafRe
           value={value}
           setValue={ctx.setValue}
           commit={opts.commit}
+          auto={auto}
+          setAuto={pinned ? undefined : setAuto}
         >
-          {(draft, setDraft, update) => {
+          {(draft, setDraft, update, drafted) => {
             // Every way the body writes goes to the draft, from the draft: a write past it would land at once
-            // and survive Cancel. Its drafts are the draft too, which Done alone writes.
+            // and survive Cancel. Its drafts are the draft too, and so is its auto choice, which Done alone writes.
             return body({
               ...ctx,
               value: draft,
@@ -168,6 +170,8 @@ export function inDialog(body: LeafRenderer, opts: InDialogOptions = {}): LeafRe
               setValue: setDraft,
               update,
               drafts: { setValue: setDraft, update },
+              auto: drafted.auto,
+              setAuto: pinned ? () => {} : drafted.setAuto,
             });
           }}
         </DraftDialogRow>
