@@ -209,7 +209,7 @@ export function strokedPoseBox(
     held.scale = scale;
     held.screen = screen;
     held.stroke = stroke;
-    held.box = strokedBounds(pathAt(at), stroke, scale, screen);
+    held.box = drawnStrokeBounds(pathAt(at), stroke, scale, screen);
   }
   if (held.box === null) return box;
   const x0 = Math.min(box.x, pose.x + held.box.x);
@@ -217,6 +217,17 @@ export function strokedPoseBox(
   const x1 = Math.max(box.x + box.width, pose.x + held.box.x + held.box.width);
   const y1 = Math.max(box.y + box.height, pose.y + held.box.y + held.box.height);
   return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
+}
+
+/**
+ * The box `stroke` can cover along `path` under any trim, the animated one drawn bounds never see included: the
+ * whole ribbon, and where the cap is square, the corners of a cap a trim opens anywhere along it.
+ */
+function drawnStrokeBounds(path: Path, stroke: Stroke, scale: number, screen: ScreenMap | undefined): Bounds | null {
+  const { trim: _trim, ...whole } = stroke;
+  const box = strokedBounds(path, whole, scale, screen);
+  if (box === null || stroke.cap !== 'square' || stroke.paint == null || stroke.align === 'inner') return box;
+  return union(box, squareCapReach(path, stroke, { scale, ...(screen ? { screen } : {}) }));
 }
 
 interface PathStrokedRecord {
@@ -229,13 +240,14 @@ interface PathStrokedRecord {
 const PATH_STROKED = new WeakMap<Path, PathStrokedRecord>();
 
 /**
- * {@link strokedBounds}, kept per path, which is immutable, on the stroke, the scale and the screen map: a
- * snap reads the drawn box of every candidate on each pointer move, and a node that stays put keeps its path.
+ * The box `stroke` can cover along `path` under any trim, kept per path, which is immutable, on the stroke, the
+ * scale and the screen map: a snap reads the drawn box of every candidate on each pointer move, and a node that
+ * stays put keeps its path.
  */
 export function strokedPathBounds(path: Path, stroke: Stroke, scale: number, screen?: ScreenMap): Bounds | null {
   const held = PATH_STROKED.get(path);
   if (held && held.stroke === stroke && held.scale === scale && sameMap(held.screen, screen)) return held.box;
-  const box = strokedBounds(path, stroke, scale, screen);
+  const box = drawnStrokeBounds(path, stroke, scale, screen);
   PATH_STROKED.set(path, { stroke, scale, screen, box });
   return box;
 }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { polygonFromPoints, type Path } from '@weasel-js/geom';
+import { linePath, polygonFromPoints, type Path } from '@weasel-js/geom';
 import {
   findNodeShape, findShapeBounds, findShapeSilhouette, registerNodeShape, shapeCoversPoint,
   _resetShapePaintersForTests, type NodeShapeEntry,
@@ -42,6 +42,15 @@ describe('kit:path-pose', () => {
     expect(b.y).toBeLessThanOrEqual(0);
     expect(b.x + b.width).toBeGreaterThanOrEqual(100);
     expect(b.y + b.height).toBeGreaterThanOrEqual(80);
+  });
+
+  it('holds the caps an animated trim can open past the authored one in its drawn box', () => {
+    const line: Path = linePath({ x: 0, y: 0 }, { x: 100, y: 0 });
+    const stroke = { ...solidStroke('#000', 10), cap: 'square' as const, trim: { start: 0, end: 0.5 } };
+    const n = { ...node({ stroke }), pose: line } as Node<unknown, 'main', Path>;
+    const b = findNodeShape(n)!.drawnBounds!(n, line, { scale: 1 })!;
+    expect(b.x).toBeLessThanOrEqual(-5);
+    expect(b.x + b.width).toBeGreaterThanOrEqual(105);
   });
 
   it('paints nothing for a node with no data, and leaves groups alone', () => {

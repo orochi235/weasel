@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { INHERIT, type PaintedFill, type PaintedStroke } from '@weasel-js/paint';
+import { describe, expect, expectTypeOf, it } from 'vitest';
+import { INHERIT, type DrawnStroke, type Inherit, type PaintedFill, type PaintedStroke } from '@weasel-js/paint';
 import { inheritedPaintOf, inheritsPaint } from './inheritedPaint';
 
 const RED: PaintedFill = { paint: { kind: 'solid', color: '#f00' } };
@@ -74,5 +74,14 @@ describe('withInheritedPaint', () => {
     expect(withInheritedPaint({ fill: INHERIT, stroke: LINE }, { fill: BLUE, stroke: null }))
       .toEqual({ fill: BLUE, stroke: LINE });
     expect(withInheritedPaint({ stroke: INHERIT }, undefined)).toEqual({ stroke: null });
+  });
+
+  it('types a field that inherits as what it can resolve to', async () => {
+    const { withInheritedPaint } = await import('./inheritedPaint');
+    const shown = withInheritedPaint({ fill: INHERIT, stroke: LINE } as { fill: Inherit; stroke: PaintedStroke }, undefined);
+    expectTypeOf(shown.fill).toEqualTypeOf<PaintedFill | null | undefined>();
+    expectTypeOf(shown.stroke).toEqualTypeOf<PaintedStroke | undefined>();
+    const either = withInheritedPaint({} as { stroke?: PaintedStroke | Inherit }, undefined);
+    expectTypeOf(either.stroke).toEqualTypeOf<PaintedStroke | DrawnStroke | null | undefined>();
   });
 });

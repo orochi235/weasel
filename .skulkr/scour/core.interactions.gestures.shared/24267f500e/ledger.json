@@ -1,0 +1,104 @@
+{
+ "area": "core.interactions.gestures.shared",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/core/src/interactions/gestures/resizeHandles.ts",
+  "packages/core/src/interactions/gestures/shared/index.ts",
+  "packages/core/src/interactions/gestures/shared/originProjection.ts",
+  "packages/core/src/interactions/gestures/shared/screenTolerance.ts",
+  "packages/core/src/interactions/gestures/spec.ts",
+  "packages/core/src/interactions/gestures/types.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.21839399999999998,
+   "minutes": 0.12668333333333334,
+   "at": "2026-12-04T13:58:53.548Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.137249,
+   "minutes": 0.18175,
+   "at": "2026-12-05T00:24:51.290Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "4be5d81b83a65064c415547a4b0bf3416d9990a8",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "screenTolerance applies the parallax plane factor on top of an already plane-derived view scale, so tolerances under inPlane are scaled twice",
+   "where": "packages/core/src/interactions/gestures/shared/screenTolerance.ts:16 (screenTolerance)",
+   "severity": "medium",
+   "scenario": "a move wrapped by inPlane uses the exported screenTolerance helper; its view is already the plane view and the readers also pass the plane map, so the tolerance is multiplied by the plane factor again and grows or shrinks as parallax zoom changes",
+   "fix": [
+    "packages/core/src/interactions/gestures/shared/screenTolerance.ts"
+   ],
+   "size": "line",
+   "cause": "plane factor applied on top of an already plane-derived view scale",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Returned resize handles share the canonical table's mutable anchor object, so editing one corrupts later resize anchors globally",
+   "where": "packages/core/src/interactions/gestures/resizeHandles.ts:143",
+   "severity": "p3",
+   "scenario": "A caller sets anchor.x = 'free' on its returned top-left handle; later calls on any canvas report the edited anchor, and a resize leaves the horizontal extent untouched instead of holding the opposite edge",
+   "fix": [
+    "packages/core/src/interactions/gestures/resizeHandles.ts"
+   ],
+   "size": "line",
+   "cause": "shared mutable anchor object",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "core.interactions.gestures",
+ "carried": {
+  "area": "core.interactions.gestures",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1638184,
+    "minutes": 0.1151,
+    "at": "2026-11-25T21:15:07.327Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 691,
+ "firstArea": "core.interactions.gestures_2"
+}
