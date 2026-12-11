@@ -1,5 +1,5 @@
 ---
-'@weasel-js/guides': patch
+'@weasel-js/guides': minor
 ---
 
 A grid preset with `bounds` draws its lines where it snaps, from one `origin` (world zero by default), rather than from the bounds' corner.

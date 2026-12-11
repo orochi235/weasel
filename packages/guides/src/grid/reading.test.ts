@@ -34,7 +34,8 @@ describe('containerLines', () => {
   });
 
   it('reads a bare spacing in the container\'s own units', () => {
-    expect((containerLines(undefined, 10, undefined, { root }, [root, mm])?.x as { pitch: number }).pitch).toBeCloseTo(10 / 25.4);
+    const lines = containerLines(undefined, 10, undefined, { root }, [root, mm]);
+    expect((lines?.x as { pitch: number } | undefined)?.pitch).toBeCloseTo(10 / 25.4);
   });
 
   it('still refuses a container\'s own grid in a unit its system does not name', () => {
