@@ -30,7 +30,8 @@ export interface ShapeBuilderPlan {
    * Replace the selection with its faces, the `picked` ones united into one
    * path standing in for the source of the first one picked (`'merge'`) or
    * left out (`'delete'`). Every other face becomes a path of its own. One
-   * undo step, and what it made is selected. Commits nothing for an empty pick.
+   * undo step, and what it made is selected. An index naming no face is left
+   * out of the pick; commits nothing for a pick left empty.
    */
   commit(picked: readonly number[], mode: ShapeBuilderMode): BooleanOpResult;
 }
@@ -63,7 +64,7 @@ export function planShapeBuilder(
     faces,
     faceAt: (x, y) => faces.findIndex((f) => pathContainsPoint(f.path, x, y)),
     commit(picked, mode) {
-      const chosen = [...new Set(picked)].filter((i) => i >= 0 && i < cut.length);
+      const chosen = [...new Set(picked)].filter((i) => Number.isInteger(i) && i >= 0 && i < cut.length);
       if (chosen.length === 0) return { kind: 'noop', reason: 'empty-result' };
       const taken = new Set(chosen);
       const pieces: BooleanCommitPiece[] = cut.flatMap((c, i) => (taken.has(i) ? [] : [{ ...c, producedBy: 'divide' as const }]));
