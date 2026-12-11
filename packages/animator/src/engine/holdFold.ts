@@ -1,13 +1,13 @@
-import { add, angle as angleChannel, quat, role, sum, vec, type Channel, type RoleFold } from '@msb235/blits';
+import { angle as angleChannel, LAYER, layered, quat, role, sum, vec, type Channel, type RoleFold } from '@msb235/blits';
 
 import type { HoldComposite } from '../targetTypes';
 
 export type { HoldComposite };
 
 /** A hold's {@link HoldComposite} as a layer keeps it per row. */
-export const MIX = 0;
-export const REPLACE = 1;
-export const ADD = 2;
+export const MIX = LAYER.mix;
+export const REPLACE = LAYER.replace;
+export const ADD = LAYER.add;
 
 /** What a fold reads of a layer. */
 export interface FoldLayer {
@@ -34,9 +34,14 @@ const share = (w: number): number => (w > 0 ? Math.min(w, 1) : 0);
  *  committed value, and an angle meets the others at the direction they average to, the short
  *  way round. */
 function holdRole(n: number, angle: Uint8Array): RoleFold {
+  return role(holdChannel(n, angle));
+}
+
+/** A row's axes as one channel: a sum per axis, or an angle where `angle` marks one. */
+function holdChannel(n: number, angle: Uint8Array): Channel<number[]> {
   const turn = angle.some((a) => a) ? angleChannel({ turn: 2 * Math.PI }) : null;
   const each: Channel<number>[] = Array.from({ length: n }, (_, a) => (angle[a] ? turn! : sum()));
-  return role(vec(each) as unknown as Channel<number[]>);
+  return vec(each) as unknown as Channel<number[]>;
 }
 
 /** The turn from the rotation from `ct` in `c` to the one from `vt` in `v`, `v ⊗ c⁻¹`, written into
@@ -53,24 +58,22 @@ function heldTurn(v: ArrayLike<number>, vt: number, c: ArrayLike<number>, ct: nu
 /** Folds a row's holds against a committed value: the row's layers among `layersOf()`, `countOf(row)`
  *  of them, and each rotation in `blocks` through `role(quat())`, every hold an alternative there. A row
  *  with no hold that composites (`stackedOf(row)` 0) folds through one role over its axes; one with any
- *  folds its holds in the order they joined, each run of mixing holds through that role and each adding
- *  hold through blits' `add`, onto what the holds before it show. */
+ *  folds its holds in the order they joined, through blits' `layered` over the same axes. */
 export function createFold(
   n: number, angle: Uint8Array, blocks: Int32Array | null, layersOf: () => readonly FoldLayer[],
   countOf: (row: number) => number, stackedOf: (row: number) => number,
 ): Fold {
   const turnFold = blocks ? role(quat()) : null;
   const holdFold = holdRole(n, angle);
-  const addFold = role(vec(Array.from({ length: n }, () => add())) as unknown as Channel<number[]>);
+  const stackFold = layered(holdChannel(n, angle));
   /** One row's holds as `holdFold` reads them, axis by axis: grown to the most a row has had. */
   let values = new Float64Array(n);
   let weights = new Float64Array(n);
   const out = new Float64Array(n);
   const taken = new Float64Array(n);
-  /** A row's layers in the order they joined it, for a row whose holds composite. */
+  /** A row's layers in the order they joined it, and their modes, for a row whose holds composite. */
   let ordered: FoldLayer[] = [];
-  const shown = new Float64Array(n);
-  const open = new Float64Array(n);
+  let modes = new Uint8Array(0);
 
   const grow = (k: number): void => {
     if (values.length >= k * n) return;
@@ -112,32 +115,19 @@ export function createFold(
     ordered.length = 0;
     for (const l of layersOf()) if (l.has[row]) ordered.push(l);
     ordered = ordered.sort((x, y) => x.order[row]! - y.order[row]!);
+    const m = ordered.length;
+    if (modes.length < m) modes = new Uint8Array(k);
+    // A mixing or replacing hold is its distance from the committed value; an adding hold its own value.
+    for (let x = 0; x < m; x++) {
+      const l = ordered[x]!;
+      modes[x] = l.modes[row]!;
+      member(l, row * n, l === skip ? 0 : share(l.weights[row]!), modes[x] === ADD ? null : committed, at, m, x);
+    }
+    stackFold(values, weights, modes, m, out, 0, taken, 0);
     for (let a = 0; a < n; a++) {
-      delta[a] = 0;
-      open[a] = 1;
+      delta[a] = out[a]!;
+      total[a] = taken[a]!;
     }
-    let i = 0;
-    while (i < ordered.length) {
-      const mode = ordered[i]!.modes[row]!;
-      // A run of mixing holds folds as one role; a replacing or adding hold is a run of its own.
-      let j = i + 1;
-      if (mode === MIX) while (j < ordered.length && ordered[j]!.modes[row] === MIX) j++;
-      for (let a = 0; a < n; a++) shown[a] = committed[at + a]! + delta[a]!;
-      const m = j - i;
-      for (let x = 0; x < m; x++) {
-        const l = ordered[i + x]!;
-        member(l, row * n, l === skip ? 0 : share(l.weights[row]!), mode === ADD ? null : shown, 0, m, x);
-      }
-      (mode === ADD ? addFold : holdFold)(values, weights, m, out, 0, taken, 0);
-      for (let a = 0; a < n; a++) {
-        if (!(taken[a]! > 0)) continue;
-        delta[a] += out[a]!;
-        // What an added hold adds leaves what is under it showing.
-        if (mode !== ADD) open[a] *= 1 - Math.min(taken[a]!, 1);
-      }
-      i = j;
-    }
-    for (let a = 0; a < n; a++) total[a] = 1 - open[a]!;
     turns(row, committed, at, skip, k, delta);
   };
 
