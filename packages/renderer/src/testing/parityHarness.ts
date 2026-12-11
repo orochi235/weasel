@@ -217,6 +217,9 @@ function interior(a: Uint8Array, p: number, width: number, height: number): bool
 
 /** Compare every pixel, or with `interiorOnly` those whose WebGL neighbors all match them. */
 export function diff(a: Uint8Array, b: Uint8Array, width: number, interiorOnly = false): Diff {
+  if (a.length !== b.length) {
+    throw new Error(`parity: the readbacks differ in size (${a.length} and ${b.length} bytes)`);
+  }
   let max = 0;
   let over = 0;
   const first: string[] = [];

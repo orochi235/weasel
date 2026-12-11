@@ -12,7 +12,7 @@ vi.mock('../gpu/webgpu/requestRendererDevice', () => ({
   },
 }));
 
-const { openBackends, parityDevice, releaseDevice, renderEach, scoped } = await import('./parityHarness');
+const { diff, openBackends, parityDevice, releaseDevice, renderEach, scoped } = await import('./parityHarness');
 
 afterEach(() => {
   releaseDevice();
@@ -94,5 +94,12 @@ describe('openBackends, when its build scope cannot be popped', () => {
     await expect(openBackends({ width: 4, height: 4, dpr: 1 })).rejects.toThrow('lost');
     expect(dispose).toHaveBeenCalledTimes(2);
     expect(unconfigure).toHaveBeenCalled();
+  });
+});
+
+describe('diff', () => {
+  it('refuses readbacks of different sizes', () => {
+    expect(() => diff(new Uint8Array(8), new Uint8Array(4), 2)).toThrow(/differ in size/);
+    expect(() => diff(new Uint8Array(4), new Uint8Array(8), 1)).toThrow(/differ in size/);
   });
 });
