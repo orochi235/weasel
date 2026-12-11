@@ -7,7 +7,7 @@
  * extensions unwrapped.
  *
  * Scope: horizontal pair adjustment (PairPos formats 1 and 2), first glyph's
- * XAdvance, the `kern` lookups of one LangSys in LookupList order (see
+ * XAdvance, the `kern` lookups of one default LangSys in LookupList order (see
  * `lookupIndexSets`). Contextual and mark positioning are out of scope — they don't
  * change a Latin run's width.
  *
@@ -97,15 +97,72 @@ function readPairKerning(bytes: ArrayBuffer): PairKerning | null {
 }
 
 /**
- * The `kern` lookups each LangSys applies, one sorted set per distinct LangSys, `latn`'s first and then `DFLT`'s: a
- * shaper applies one script's lookups, so the sets are alternatives rather than a sum. A font whose ScriptList names
- * no `kern` feature has every `kern` feature's lookups taken as one set.
+ * The `kern` lookups each script's default LangSys applies, one sorted set per distinct LangSys, `latn`'s first and
+ * then `DFLT`'s: a shaper applies one script's lookups, so the sets are alternatives rather than a sum. Text here
+ * carries no language, so a language's LangSys, which a shaper applies only to text in that language, adds no set; a
+ * script with no default LangSys takes one tagged `dflt`, as HarfBuzz does. A font whose ScriptList names no `kern`
+ * feature in any LangSys has every `kern` feature's lookups taken as one set; one whose languages alone name one has
+ * none.
  */
 function lookupIndexSets(
   v: DataView, gpos: number, kernLookups: Map<number, number[]>, spend: (steps: number) => void,
 ): number[][] {
-  const scripts: { tag: string; langSysAt: number[] }[] = [];
-  const langSysesOf = new Map<number, number[]>();
+  const scripts = scriptsOf(v, gpos, spend);
+  const featuresAt = (at: number): number[] => inRange(() => {
+    const features: number[] = [];
+    const required = v.getUint16(at + 2);
+    if (required !== 0xffff) features.push(required);
+    const featureCount = v.getUint16(at + 4);
+    for (let k = 0; k < featureCount; k++) features.push(v.getUint16(at + 6 + k * 2));
+    spend(featureCount);
+    return features;
+  }) ?? [];
+
+  const sets: number[][] = [];
+  const seen = new Set<string>();
+  const langSysSeen = new Set<number>();
+  for (const { defaultAt } of scripts) {
+    if (defaultAt === null || langSysSeen.has(defaultAt)) continue;
+    langSysSeen.add(defaultAt);
+    const lookups = new Set<number>();
+    for (const indexes of new Set(featuresAt(defaultAt).map((f) => kernLookups.get(f) ?? []))) {
+      spend(indexes.length);
+      for (const l of indexes) lookups.add(l);
+    }
+    if (lookups.size === 0) continue;
+    const set = [...lookups].sort((a, b) => a - b);
+    const key = set.join(',');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    sets.push(set);
+  }
+  if (sets.length > 0) return sets;
+  for (const { languagesAt } of scripts) {
+    for (const at of languagesAt) {
+      if (langSysSeen.has(at)) continue;
+      langSysSeen.add(at);
+      if (featuresAt(at).some((f) => kernLookups.has(f))) return [];
+    }
+  }
+  const all = new Set<number>();
+  for (const indexes of new Set(kernLookups.values())) for (const l of indexes) all.add(l);
+  return [[...all].sort((a, b) => a - b)];
+}
+
+interface ScriptEntry {
+  rank: number;
+  /** The LangSys text in no particular language takes, or `null` when the script has none. */
+  defaultAt: number | null;
+  languagesAt: number[];
+}
+
+/**
+ * The ScriptList's Script tables, `latn` first and then `DFLT`, one entry per table however many records name it,
+ * ranked by the best tag among them.
+ */
+function scriptsOf(v: DataView, gpos: number, spend: (steps: number) => void): ScriptEntry[] {
+  const scripts = new Map<number, ScriptEntry>();
+  const rankOf = (t: string): number => (t === 'latn' ? 0 : t === 'DFLT' ? 1 : 2);
   inRange(() => {
     const scriptOffset = v.getUint16(gpos + 4);
     if (scriptOffset === 0) return;
@@ -115,56 +172,28 @@ function lookupIndexSets(
       inRange(() => {
         const rec = scriptList + 2 + i * 6;
         const script = scriptList + v.getUint16(rec + 4);
-        let langSysAt = langSysesOf.get(script);
-        if (!langSysAt) {
-          langSysAt = [];
-          const defaultOffset = v.getUint16(script);
-          if (defaultOffset !== 0) langSysAt.push(script + defaultOffset);
-          const langSysCount = v.getUint16(script + 2);
-          for (let j = 0; j < langSysCount; j++) langSysAt.push(script + v.getUint16(script + 4 + j * 6 + 4));
-          spend(langSysCount);
-          langSysesOf.set(script, langSysAt);
+        const rank = rankOf(tag(v, rec));
+        const known = scripts.get(script);
+        if (known) {
+          known.rank = Math.min(known.rank, rank);
+          return;
         }
-        scripts.push({ tag: tag(v, rec), langSysAt });
+        const defaultOffset = v.getUint16(script);
+        let defaultAt = defaultOffset !== 0 ? script + defaultOffset : null;
+        const languagesAt: number[] = [];
+        const langSysCount = v.getUint16(script + 2);
+        for (let j = 0; j < langSysCount; j++) {
+          const langSysRec = script + 4 + j * 6;
+          const at = script + v.getUint16(langSysRec + 4);
+          if (defaultAt === null && tag(v, langSysRec) === 'dflt') defaultAt = at;
+          else languagesAt.push(at);
+        }
+        spend(langSysCount);
+        scripts.set(script, { rank, defaultAt, languagesAt });
       });
     }
   });
-  const rank = (t: string): number => (t === 'latn' ? 0 : t === 'DFLT' ? 1 : 2);
-  scripts.sort((a, b) => rank(a.tag) - rank(b.tag));
-
-  const sets: number[][] = [];
-  const seen = new Set<string>();
-  const langSysSeen = new Set<number>();
-  for (const { langSysAt } of scripts) {
-    for (const at of langSysAt) {
-      if (langSysSeen.has(at)) continue;
-      langSysSeen.add(at);
-      const features = inRange(() => {
-        const features: number[] = [];
-        const required = v.getUint16(at + 2);
-        if (required !== 0xffff) features.push(required);
-        const featureCount = v.getUint16(at + 4);
-        for (let k = 0; k < featureCount; k++) features.push(v.getUint16(at + 6 + k * 2));
-        spend(featureCount);
-        return features;
-      }) ?? [];
-      const lookups = new Set<number>();
-      for (const indexes of new Set(features.map((f) => kernLookups.get(f) ?? []))) {
-        spend(indexes.length);
-        for (const l of indexes) lookups.add(l);
-      }
-      if (lookups.size === 0) continue;
-      const set = [...lookups].sort((a, b) => a - b);
-      const key = set.join(',');
-      if (seen.has(key)) continue;
-      seen.add(key);
-      sets.push(set);
-    }
-  }
-  if (sets.length > 0) return sets;
-  const all = new Set<number>();
-  for (const indexes of new Set(kernLookups.values())) for (const l of indexes) all.add(l);
-  return [[...all].sort((a, b) => a - b)];
+  return [...scripts.values()].sort((a, b) => a.rank - b.rank);
 }
 
 class OverBudget extends Error {}

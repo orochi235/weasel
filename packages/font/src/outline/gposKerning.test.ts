@@ -65,6 +65,28 @@ function perScriptKern(dflt: number[], latn: number[]): number[] {
   ];
 }
 
+/**
+ * A GPOS whose one `latn` script has a default LangSys naming a `kern` feature with a lookup holding `dflt`, and an
+ * `NLD ` LangSys naming one with a lookup holding `language`.
+ */
+function latnWithLanguage(dflt: number[], language: number[]): number[] {
+  const langSys = (feature: number) => [...u16(0), ...u16(0xffff), ...u16(1), ...u16(feature)];
+  return [
+    ...u32(0x00010000), ...u16(10), ...u16(44), ...u16(70),
+    // ScriptList at 10: latn 8 on; its Script table's default LangSys 10 on, NLD's 18 on.
+    ...u16(1), 0x6c, 0x61, 0x74, 0x6e, ...u16(8),
+    ...u16(10), ...u16(1), 0x4e, 0x4c, 0x44, 0x20, ...u16(18), ...langSys(0), ...langSys(1),
+    // FeatureList at 44: two `kern` features, 14 and 20 on, naming lookups 0 and 1.
+    ...u16(2), 0x6b, 0x65, 0x72, 0x6e, ...u16(14), 0x6b, 0x65, 0x72, 0x6e, ...u16(20),
+    ...u16(0), ...u16(1), ...u16(0), ...u16(0), ...u16(1), ...u16(1),
+    // LookupList at 70: lookups 6 and 14 on, their subtables at 92 and 116.
+    ...u16(2), ...u16(6), ...u16(14),
+    ...u16(2), ...u16(0), ...u16(1), ...u16(16),
+    ...u16(2), ...u16(0), ...u16(1), ...u16(32),
+    ...dflt, ...language,
+  ];
+}
+
 /** A GPOS whose `kern` feature names lookup `index` of a LookupList holding one, behind which `stray` sits where a
  *  second offset would be; both offsets point at a lookup of `type` holding `subtable`. */
 function oneLookup(index: number, subtable: number[], type = 2): number[] {
@@ -109,6 +131,12 @@ describe('gposPairKerning', () => {
   it('kerns a pair only another script\'s lookup covers', () => {
     const kern = gposPairKerning(sfntWithGpos(perScriptKern(pairPos(3, -40), pairPos(2, -50))))!;
     expect(kern(1, 2)).toBe(-50);
+    expect(kern(1, 3)).toBe(-40);
+  });
+
+  it('kerns text in no language by its script\'s default LangSys, not by a language\'s', () => {
+    const kern = gposPairKerning(sfntWithGpos(latnWithLanguage(pairPos(3, -40), pairPos(2, -50))))!;
+    expect(kern(1, 2)).toBe(0);
     expect(kern(1, 3)).toBe(-40);
   });
 
@@ -201,19 +229,19 @@ describe('a GPOS whose tables share one long list', () => {
   });
 
   it('gives up on a ScriptList whose LangSys tables name long features more times than the font holds', () => {
-    const langSyses = 2000;
+    const scripts = 2000;
     const lookups = 2000;
     const scriptList = 10;
-    const script = 2 + 6;
-    const langSysAt = (i: number) => 4 + langSyses * 6 + i * 10;
-    const featureList = scriptList + script + langSysAt(langSyses);
+    // Each Script table is its own default LangSys's header: default 4 on, no languages.
+    const scriptAt = (i: number) => 2 + scripts * 6 + i * 14;
+    const featureList = scriptList + scriptAt(scripts);
     const lookupList = featureList + 2 + 12 + 2 * (4 + lookups * 2);
     const gpos = [
       ...u32(0x00010000), ...u16(scriptList), ...u16(featureList), ...u16(lookupList),
-      ...u16(1), 0x6c, 0x61, 0x74, 0x6e, ...u16(script),
-      ...u16(0), ...u16(langSyses),
-      ...Array.from({ length: langSyses }, (_, i) => [0x6c, 0x61, 0x6e, 0x67, ...u16(langSysAt(i))]).flat(),
-      ...Array.from({ length: langSyses }, () => [...u16(0), ...u16(0xffff), ...u16(2), ...u16(0), ...u16(1)]).flat(),
+      ...u16(scripts), ...Array.from({ length: scripts }, (_, i) => [0x6c, 0x61, 0x74, 0x6e, ...u16(scriptAt(i))]).flat(),
+      ...Array.from({ length: scripts }, () => [
+        ...u16(4), ...u16(0), ...u16(0), ...u16(0xffff), ...u16(2), ...u16(0), ...u16(1),
+      ]).flat(),
       ...u16(2), ...kern, ...u16(14), ...kern, ...u16(14 + 4 + lookups * 2),
       ...lookupIndexes(lookups), ...lookupIndexes(lookups),
       // Every lookup the one pair lookup, which kerns glyphs 1 and 2.

@@ -106,6 +106,43 @@ function memberName(view: DataView, dirOffset: number): string | null {
 }
 
 /**
+ * {@link memberName} for each member of a collection, reading a directory or `name` table that several members
+ * share once. Throws once the members' directories and `name` tables, laid over one another, list more records than
+ * the file has bytes: the same bytes read once per member would otherwise cost the square of the file's size.
+ */
+function createMemberNamer(view: DataView): (dirOffset: number) => string | null {
+  let left = view.byteLength;
+  const spend = (records: number): void => {
+    left -= records;
+    if (left < 0) {
+      throw new Error('font collection is damaged: its members\' directories and name tables list more records than '
+        + 'the file holds');
+    }
+  };
+  const byDir = new Map<number, string | null>();
+  const byTable = new Map<string, string | null>();
+  return (dirOffset) => {
+    if (byDir.has(dirOffset)) return byDir.get(dirOffset)!;
+    let records: TableRecord[] = [];
+    try {
+      records = readTableDirectory(view, dirOffset);
+    } catch { /* a member that cannot be read leaves the rest selectable */ }
+    spend(records.length);
+    const table = records.find((r) => r.tag === 'name');
+    const key = table ? `${table.offset}:${table.length}` : '';
+    if (table && !byTable.has(key)) {
+      if (table.length >= 6 && table.offset + table.length <= view.byteLength) {
+        spend(Math.min(view.getUint16(table.offset + 2), Math.floor((table.length - 6) / 12)));
+      }
+      byTable.set(key, postScriptNameAt(view, records));
+    }
+    const name = table ? byTable.get(key)! : null;
+    byDir.set(dirOffset, name);
+    return name;
+  };
+}
+
+/**
  * PostScript name (`name` table, nameID 6) of a sub-font, or `null` when it carries none: the first such record that
  * lies inside the `name` table and is not empty. Unicode and Windows records are UTF-16BE; any other is read a byte
  * a character, which is right for the ASCII the specification asks of a PostScript name.
@@ -245,10 +282,11 @@ function membersOf(bytes: ArrayBuffer): Member[] | null {
   }
 
   const members: Member[] = [];
+  const nameOf = createMemberNamer(view);
   for (let i = 0; i < numFonts; i++) {
     const dirOffset = view.getUint32(12 + i * 4);
     members.push({
-      name: memberName(view, dirOffset),
+      name: nameOf(dirOffset),
       bytes: () => extractFont(bytes, view, dirOffset),
     });
   }

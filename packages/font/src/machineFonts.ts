@@ -5,8 +5,7 @@
  */
 
 import { listCanvasFonts, registerCanvasFont } from './dynamic/dynamicAtlas';
-import { enableLocalFontOutlines } from './outline/localFonts';
-import { listFontOutlines, unregisterFontOutlines } from './outline/outlineRegistry';
+import { registerLocalFontOutlines } from './outline/localFonts';
 
 /** A family worth looking for on a machine, and the kind of face it is, for grouping in a menu. */
 export interface FontCandidate {
@@ -105,9 +104,13 @@ export function registerAvailableFonts(
  * Resolves the families that gained outlines; rejects where the API is absent or the user refuses.
  */
 export async function enableMachineFontOutlines(): Promise<readonly string[]> {
-  const { families: enabled } = await enableLocalFontOutlines({ families: explicitFamilies() });
-  return enabled;
+  const held = await registerLocalFontOutlines({ families: explicitFamilies() });
+  machineOutlineReleases.push(held.release);
+  return held.result.families;
 }
+
+/** The releases of the faces each {@link enableMachineFontOutlines} call registered. */
+const machineOutlineReleases: (() => void)[] = [];
 
 /** The families a `registerCanvasFont` call enrolled, leaving out those the `'canvas'` fallback policy enrolled on a
  *  miss, whose enrollment can lapse. */
@@ -115,11 +118,8 @@ function explicitFamilies(): string[] {
   return listCanvasFonts().flatMap((f) => (f.enrollment === 'explicit' ? [f.family] : []));
 }
 
-/** Return the families enrolled with `registerCanvasFont` to distance fields: every outline face registered for
- *  one, at whatever weight the local-font indexer filed it (a Semilight face at 350, say). */
+/** Return the families {@link enableMachineFontOutlines} upgraded to distance fields: every outline face it
+ *  registered that nothing has registered over since. A face the app registered itself stays. */
 export function disableMachineFontOutlines(): void {
-  const enrolled = new Set(explicitFamilies());
-  for (const { family, weight, style } of listFontOutlines()) {
-    if (enrolled.has(family)) unregisterFontOutlines(family, { weight, style });
-  }
+  for (const release of machineOutlineReleases.splice(0)) release();
 }
