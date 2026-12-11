@@ -109,4 +109,15 @@ describe('editAnchors path-edit extension drags', () => {
     expect(overlaysOf(drag.handle)).toEqual([expect.objectContaining({ role: 'lock' }), mark]);
     expect(overlays.mock.calls[0]![0].anchors[0]![0]!.outHandle).toEqual({ x: 30, y: 0 });
   });
+
+  it('tells every extension the drag ended when one before it throws', () => {
+    const later = vi.fn();
+    const drag = start(line(), 'anchor:0', { x: 0, y: 0 }, [
+      ext('throws', () => ({ end: () => { throw new Error('teardown'); } })),
+      ext('later', () => ({ end: later })),
+    ]);
+    drag.move({ x: 0, y: 5 });
+    expect(() => drag.end()).toThrow('teardown');
+    expect(later).toHaveBeenCalledTimes(1);
+  });
 });

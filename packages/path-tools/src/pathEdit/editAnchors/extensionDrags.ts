@@ -61,7 +61,15 @@ export function extensionOverlays(drags: readonly PathEditDrag[], current: Ancho
   return drags.flatMap((drag) => drag.overlays?.(current) ?? []);
 }
 
-/** Tell every extension the drag is over. */
+/** Tell every extension the drag is over, each even when one before it throws; the first throw is rethrown after. */
 export function endExtensionDrags(drags: readonly PathEditDrag[]): void {
-  for (const drag of drags) drag.end?.();
+  let failure: { error: unknown } | undefined;
+  for (const drag of drags) {
+    try {
+      drag.end?.();
+    } catch (error) {
+      failure ??= { error };
+    }
+  }
+  if (failure) throw failure.error;
 }
