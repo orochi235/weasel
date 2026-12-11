@@ -73,7 +73,7 @@ class MermaidWriter {
   }
 
   cluster(c: Cluster, indent: string): void {
-    this.lines.push(`${indent}subgraph ${this.id(c.id)}${c.label !== undefined ? ` [${mermaidText(c.label.split('\n'))}]` : ''}`);
+    this.lines.push(`${indent}subgraph ${this.id(c.id)}${c.label !== undefined ? ` [${mermaidText([c.label])}]` : ''}`);
     for (const id of c.nodes) this.node(this.out.byId.get(id)!, `${indent}  `);
     for (const child of c.clusters) this.cluster(child, `${indent}  `);
     this.lines.push(`${indent}end`);
@@ -103,7 +103,7 @@ class MermaidWriter {
     dropEndLabels(this.out.edges, 'flowcharts', (m) => this.out.warnings.add(m));
     for (const e of this.out.edges) {
       dropPorts(e, (m) => this.out.warnings.add(m));
-      const label = e.label !== undefined && e.label !== '' ? `|${mermaidText(e.label.split('\n'))}|` : '';
+      const label = e.label !== undefined && e.label !== '' ? `|${mermaidText([e.label])}|` : '';
       const id = this.named.has(e) ? `${e.id!}@` : '';
       this.lines.push(`  ${this.id(e.from)} ${id}${this.link(e)}${label} ${this.id(e.to)}`);
     }
