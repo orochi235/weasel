@@ -15,7 +15,7 @@ import type { FontStyle } from './fontStyle';
 import { cssFamilyName, cssString } from './cssFamily';
 import { resolveFontVariant } from './resolveFontVariant';
 import {
-  hasFontOutlines, listFontOutlines, outlineCssSource, onOutlineBytes, type OutlineFaceInfo,
+  listFontOutlines, outlineCssSource, outlineStatus, onOutlineBytes, type OutlineFaceInfo,
 } from './outline/outlineRegistry';
 
 interface Loaded {
@@ -131,12 +131,15 @@ export function cssFontFamilyLoading(
   return pending.length === 0 ? null : Promise.all(pending).then(() => {});
 }
 
-/** Take `family`'s faces whose outline registration is gone out of `document.fonts`, so the
- *  browser stops matching a weight or style the canvas no longer draws from that file. */
+/** Take `family`'s faces whose variant the canvas no longer draws from outlines (its registration gone, or
+ *  failed, the one the face was built from or its replacement) out of `document.fonts`, so the browser stops
+ *  matching them. */
 function dropUnregistered(family: string): void {
   for (const [key, loaded] of faces) {
     const { from } = loaded;
-    if (from.family !== family || hasFontOutlines(from.family, from.weight, from.style)) continue;
+    if (from.family !== family) continue;
+    const status = outlineStatus(from.family, from.weight, from.style);
+    if (status !== null && status !== 'failed') continue;
     if (loaded.face) document.fonts.delete(loaded.face);
     faces.delete(key);
   }

@@ -1,0 +1,211 @@
+{
+ "area": "font.outline.tables",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/font/src/outline/OutlineFace.ts",
+  "packages/font/src/outline/cffCheck.ts",
+  "packages/font/src/outline/closeContours.ts",
+  "packages/font/src/outline/cmapCheck.ts",
+  "packages/font/src/outline/dataFork.ts",
+  "packages/font/src/outline/fontEmbedding.ts",
+  "packages/font/src/outline/fontFiles.fixture.ts",
+  "packages/font/src/outline/gposKerning.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.136609,
+   "minutes": 0.15818333333333334,
+   "at": "2026-12-05T03:05:13.926Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "checkCff does quadratic work when many FDArray Font DICTs share one Private DICT's Subrs INDEX, rereading it each time",
+   "where": "packages/font/src/outline/cffCheck.ts:52 (checkCff)",
+   "severity": "low",
+   "scenario": "An FDArray INDEX holds 65535 small Font DICTs (~5 bytes each), each with a `Private` operator naming the same Private DICT, whose `Subrs` names one 65535-item INDEX (offSize 1 with zero-length items, ~64 KB). `readIndex` re-walks and re-allocates the 65535 items for every Font DICT: ~4.3e9 iterations from a CFF table of under 0.5 MB. The structural check meant to keep a damaged face from holding the thread becomes the hang. Checking each distinct `(at, size)` Private and each Subrs offset only once bounds it by the table size.",
+   "fix": [
+    "packages/font/src/outline/cffCheck.ts"
+   ],
+   "size": "function",
+   "cause": "shared Private/Subrs re-read per Font DICT",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "font.outline",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D5",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Pairs kerned only under a language-specific LangSys get kerned in default text",
+   "where": "packages/font/src/outline/gposKerning.ts:286 (pairKerning), packages/font/src/outline/gposKerning.ts:116 (lookupIndexSets)",
+   "severity": "low",
+   "scenario": "`lookupIndexSets` emits one set per LangSys: `latn` default, then each `latn` language system (e.g. `NLD `, `TRK `), then `DFLT`. `pairKerning` returns the first set that kerns the pair. A pair that `latn` default leaves unkerned but a language-specific LangSys kerns gets that language's adjustment in ordinary Latin text, which no shaper does. The doc comment calls the sets alternatives, but they are applied as a fallback chain. Language systems should come after every script's default LangSys, or be left out.",
+   "size": "function",
+   "cause": "language systems used as fallback",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "font.outline",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D7",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "GPOS ScriptList records sharing one Script table multiply LangSys iteration past the work budget",
+   "where": "packages/font/src/outline/gposKerning.ts:124 (lookupIndexSets)",
+   "severity": "medium",
+   "scenario": "a GPOS whose ScriptList holds 65,535 records all pointing at one Script table with 65,535 LangSys records (~800 KB of tables). `langSysesOf` memoizes the Script table, so `spend(langSysCount)` is charged once, but `scripts` gets one entry per record sharing the same `langSysAt`, and the loop at line 149 walks all 65,535 × 65,535 ≈ 4.3e9 entries doing a `langSysSeen.has` each. The budget (4 per byte, ~3.2M here) never trips, and the face's load hangs for minutes. Dedupe `scripts` by Script table offset, or spend per record walked.",
+   "size": "line",
+   "cause": "memoized table shared by records, iteration not budgeted",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "font.outline",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D8",
+    "sightings": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Unclosed contour before a relative move is left open, so stroked glyphs lose their closing edge",
+   "where": "packages/font/src/outline/closeContours.ts:19",
+   "severity": "low",
+   "scenario": "A custom outline parser emits an unclosed contour followed by a relative move into another contour; the fill closes it implicitly but the stroke is missing the closing edge",
+   "fix": [
+    "packages/font/src/outline/closeContours.ts"
+   ],
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "GPOS reader's work budget never counts subtables, so a small GPOS can still hang or exhaust memory in pairSubtables",
+   "where": "packages/font/src/outline/gposKerning.ts:191 (pairSubtables)",
+   "severity": "high",
+   "scenario": "The kern feature lists 65535 lookup indices (a 131 KB list). The LookupList has 65535 offsets, all pointing at one type-2 lookup whose subTableCount is 65535. `subtablesOf` is memoized by *index*, not by lookup offset, so every index walks and pushes all 65535 subtable offsets. That is ~4.3e9 reads and an array of ~4.3e9 numbers from a font of a few hundred KB, which is an OOM or hang during registration. After that, every `kernOf` call walks them all again. `workBudget` exists to stop exactly this case (\"tables share one long list\"), but `pairSubtables` never calls `spend`. It should charge `count` per lookup, or memoize by lookup offset so a shared lookup is walked once.",
+   "fix": [
+    "packages/font/src/outline/gposKerning.ts"
+   ],
+   "size": "function",
+   "cause": "subtable walk outside the work budget",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "font.outline",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D3",
+    "sightings": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "font.outline",
+ "carried": {
+  "area": "font.outline",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1655634,
+    "minutes": 0.15428333333333333,
+    "at": "2026-11-25T21:17:48.092Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 0.993646,
+    "minutes": 2.868333333333333,
+    "at": "2026-11-26T14:51:01.432Z",
+    "findings": 3
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.6762152,
+    "minutes": 3.1264166666666666,
+    "at": "2026-11-26T14:54:09.188Z",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.7561924000000001,
+    "minutes": 3.175783333333333,
+    "at": "2026-11-26T14:57:19.886Z",
+    "findings": 4
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.7927011999999999,
+    "minutes": 3.423983333333333,
+    "at": "2026-11-26T15:00:45.497Z",
+    "findings": 2
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.7159244000000001,
+    "minutes": 3.149366666666667,
+    "at": "2026-11-26T15:03:54.607Z",
+    "findings": 3
+   }
+  ]
+ },
+ "lines": 927,
+ "firstArea": "font.outline_1"
+}

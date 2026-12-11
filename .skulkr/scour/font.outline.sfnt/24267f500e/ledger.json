@@ -1,0 +1,179 @@
+{
+ "area": "font.outline.sfnt",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/font/src/outline/outlineRegistry.ts",
+  "packages/font/src/outline/sfnt.ts",
+  "packages/font/src/outline/tag.ts",
+  "packages/font/src/outline/woff.ts",
+  "packages/font/src/outline/writtenFont.fixture.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.13767400000000002,
+   "minutes": 0.10553333333333334,
+   "at": "2026-12-05T03:05:45.092Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A subscriber reacting to the synchronous loading update reenters beginLoad before slot.load is set, which parses the source twice and publishes readiness twice",
+   "where": "packages/font/src/outline/outlineRegistry.ts:277 (beginLoad)",
+   "severity": "medium",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "font.outline",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A .ttc whose member offsets all name one huge directory makes membersOf reread it per member, quadratic work on a damaged file",
+   "where": "packages/font/src/outline/sfnt.ts:212 (membersOf)",
+   "severity": "medium",
+   "scenario": "A ttcf header has numFonts = 250 000 (1 MB of member offsets), and every offset names the same directory with numTables = 65535 (1 MB of records). `membersOf` calls `memberName` for every member, and each call builds the full 65535-record array just to find `name`. That is ~1.6e10 record objects from a 2 MB file, a hang inside `sfntFromCollection` before any parser runs. The `.dfont` path refuses a resource named twice for this reason (\"cannot copy more than the file\"), but the ttcf path does not dedupe directory offsets, and does not bound records × members. It could memoize by `dirOffset`, or refuse two members sharing a directory.",
+   "fix": [
+    "packages/font/src/outline/sfnt.ts"
+   ],
+   "size": "function",
+   "cause": "no dedupe of member directory offsets",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "font.outline",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D4",
+    "sightings": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A WOFF's output buffer is sized from recorded table lengths, up to 1032× the file size, before any table is inflated",
+   "where": "packages/font/src/outline/woff.ts:43 (sfntFromWoff)",
+   "severity": "low",
+   "scenario": "a 2 MB WOFF whose compressed tables each record `origLength = 1032 × compLength`. The ratio check passes, and `new ArrayBuffer(size)` asks for ~2 GB before `inflateInto` can find that the streams decompress to far less. The allocation either fails (the face fails to load, which is fine) or succeeds and holds 2 GB through every `await` of the inflate loop in a tab. The header's `totalSfntSize` (offset 16) states the real size and is never compared, nor is the buffer grown as tables actually inflate.",
+   "size": "function",
+   "cause": "allocation trusts recorded lengths",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "font.outline",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D9",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Waiters on a replaced registration stay blocked on the obsolete slow load instead of moving to the ready replacement, so export can hang",
+   "where": "packages/font/src/outline/outlineRegistry.ts:281",
+   "severity": "medium",
+   "scenario": "A slow source is replaced by a ready registration while calls are waiting; those waiters still wait on the old source and stay pending forever if it never settles",
+   "fix": [
+    "packages/font/src/outline/outlineRegistry.ts"
+   ],
+   "size": "function",
+   "cause": "replacement checked only after the old load settles",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "font.outline",
+ "carried": {
+  "area": "font.outline",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1655634,
+    "minutes": 0.15428333333333333,
+    "at": "2026-11-25T21:17:48.092Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 0.993646,
+    "minutes": 2.868333333333333,
+    "at": "2026-11-26T14:51:01.432Z",
+    "findings": 3
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.6762152,
+    "minutes": 3.1264166666666666,
+    "at": "2026-11-26T14:54:09.188Z",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.7561924000000001,
+    "minutes": 3.175783333333333,
+    "at": "2026-11-26T14:57:19.886Z",
+    "findings": 4
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.7927011999999999,
+    "minutes": 3.423983333333333,
+    "at": "2026-11-26T15:00:45.497Z",
+    "findings": 2
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.7159244000000001,
+    "minutes": 3.149366666666667,
+    "at": "2026-11-26T15:03:54.607Z",
+    "findings": 3
+   }
+  ]
+ },
+ "lines": 876,
+ "firstArea": "font.outline_3"
+}

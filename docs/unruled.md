@@ -875,6 +875,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   a table twice or whose tables share bytes, and a `.dfont` whose map names one `sfnt` resource twice or two that
   overlap, rather than copying each repeat; fonts with legitimately overlapping tables, if any exist, are refused too.
   A CFF2 table now gets the CFF 1 check's bounds and operand rules, and is refused without CharStrings or an FDArray.
+- 2026-12-10 (font, my call, scour fix 750): `gposPairKerning` kerns from each script's default LangSys alone, since
+  text carries no language; a language's LangSys (`NLD `, `TRK `) no longer kerns a pair the default leaves unkerned.
+  A script with no default LangSys takes one tagged `dflt`, as HarfBuzz does, and a GPOS whose languages alone name a
+  `kern` feature kerns nothing from GPOS, so the legacy `kern` table is read.
 - 2026-11-23 (font, audit round 80, the fixer's call): `gposPairKerning` stops reading a GPOS table once its
   `kern` features and LangSys tables have named more lookup and feature indexes than four per byte of the font, and
   answers `null`, so the face kerns from its legacy `kern` table, rather than refusing the face; a damaged GPOS
