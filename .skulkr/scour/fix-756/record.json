@@ -1,0 +1,230 @@
+{
+ "run": 756,
+ "areas": [
+  {
+   "area": "plot.editing",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 5,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f5852f323bace2174e4a908c43131b1fb495f80f",
+     "defects": [
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/chartTitle.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/editing/dragAction.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/editing/handleLayer.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/text-tools/src/editor/useSceneTextEdit.ts",
+        "packages/text-tools/src/editor/sceneTextDrafts.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/PlotView.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed dd6b47d816 (guided)",
+       "sha": "dd6b47d816"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 2dab0d49bc (guided)",
+       "sha": "2dab0d49bc"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed 8610db1e63 (guided)",
+       "sha": "8610db1e63"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed aa7b7a49e5 (guided)",
+       "sha": "aa7b7a49e5"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed 87120d9cd4 (guided)",
+       "sha": "87120d9cd4"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour756-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 33,
+      "testFiles": {
+       "failed": 0,
+       "passed": 216,
+       "total": 216
+      },
+      "gui": true,
+      "tip": "203b7ddd30311c7970b1fe3040437fc94046b6e4"
+     },
+     "repairs": 0,
+     "costUsd": 4.394849333333335,
+     "minutes": 33.1637,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "plot.gantt",
+   "ledgerCommit": "7a0954af86f0ae5ff120075ebd7bdd37cb2b7275",
+   "size": 2,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f5852f323bace2174e4a908c43131b1fb495f80f",
+     "defects": [
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/gantt/compile.ts",
+        "packages/plot/src/gantt/dates.ts"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/gantt/structure.ts",
+        "packages/plot/src/gantt/schema.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed 31f6776b81 (guided)",
+       "sha": "31f6776b81"
+      },
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed 27b18e2b08 (guided)",
+       "sha": "27b18e2b08"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour756-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 33,
+      "testFiles": {
+       "failed": 0,
+       "passed": 216,
+       "total": 216
+      },
+      "gui": true,
+      "tip": "203b7ddd30311c7970b1fe3040437fc94046b6e4"
+     },
+     "repairs": 0,
+     "costUsd": 1.757939733333334,
+     "minutes": 33.16505,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "plot.pie",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 2,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f5852f323bace2174e4a908c43131b1fb495f80f",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/plotScene.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/radar/edit.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed 4e9f70ac09 (guided)",
+       "sha": "4e9f70ac09"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed 6b9899c656 (guided)",
+       "sha": "6b9899c656"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour756-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 33,
+      "testFiles": {
+       "failed": 0,
+       "passed": 216,
+       "total": 216
+      },
+      "gui": true,
+      "tip": "203b7ddd30311c7970b1fe3040437fc94046b6e4"
+     },
+     "repairs": 0,
+     "costUsd": 1.757939733333334,
+     "minutes": 33.1666,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "f5852f323bace2174e4a908c43131b1fb495f80f",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-11T01:24:11.935Z",
+ "verifyRefused": "2026-12-11T01:51:04.200Z",
+ "relanded": "2026-12-11T01:57:22.408Z"
+}

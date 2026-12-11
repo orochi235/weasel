@@ -92,6 +92,29 @@
    "at": "2026-12-04T18:12:13.613Z",
    "matcher": "claude-opus-5-5",
    "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.0157036,
+   "minutes": 0.14121666666666666,
+   "at": "2026-12-05T17:39:02.178Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.296862,
+   "minutes": 1.8741833333333333,
+   "at": "2026-12-05T17:40:56.434Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
   }
  ],
  "defects": [
@@ -128,8 +151,14 @@
    ],
    "size": "line",
    "cause": "visibility checked on the root only, not on each child",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   },
    "carried": {
     "area": "plot.part1",
     "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
@@ -137,7 +166,9 @@
     "sightings": [
      1
     ]
-   }
+   },
+   "firstOccasion": 9,
+   "confidence": "sure"
   },
   {
    "id": "D3",
@@ -173,17 +204,18 @@
    "id": "D4",
    "claim": "Drag preview never shows marks the proposed spec adds, and keeps showing marks it drops",
    "where": "packages/plot/src/editing/dragAction.ts:96 (previewIds)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "a drag whose proposed spec changes the set of mark keys (a gantt task label switching side, a value crossing a threshold that adds or removes a label/tick) — `previewIds` keeps only ids already in the scene, so new marks are missing from the preview, and marks absent from `shown` keep drawing at their pre-drag pose until commit. Preview should hide dropped ids (or the commit visibly jumps).",
-   "size": "function",
+   "size": "design",
    "cause": "preview limited to existing ids, no hide for removed ones",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
     1,
     3,
     5,
-    6
+    6,
+    9
    ],
    "sources": {
     "claude": [
@@ -191,6 +223,9 @@
      3,
      5,
      6
+    ],
+    "codex": [
+     9
     ]
    },
    "fix": [
@@ -283,11 +318,15 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    9
    ],
    "sources": {
     "claude": [
      1
+    ],
+    "codex": [
+     9
     ]
    }
   },
@@ -329,7 +368,8 @@
     2,
     3,
     4,
-    5
+    5,
+    9
    ],
    "sources": {
     "claude": [
@@ -337,6 +377,9 @@
      3,
      4,
      5
+    ],
+    "codex": [
+     9
     ]
    }
   },
@@ -368,23 +411,27 @@
    "id": "D12",
    "claim": "Handles are placed from the document pose, but presses arrive in the shown world, so a plot inside a scrolled container gets offset handles",
    "where": "packages/plot/src/editing/handleLayer.ts:44 (plotOrigin)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "a plot root inside a container node whose content is scrolled. `worldPoses(scene, 'document')` ignores the scroll offset (poseFrame.ts:105-107 — \"shown\" moves scrolled content by its offsets), but hit-testing and `ctx.world` are in the shown world, so every handle sits the scroll offset away from its mark, and the drag's `toPlot` is off by the same amount. Expected: read `'shown'` for placing handles and reading the pointer.",
    "fix": [
     "packages/plot/src/editing/handleLayer.ts"
    ],
    "size": "function",
    "cause": "wrong pose reading",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
     2,
-    7
+    7,
+    9
    ],
    "sources": {
     "claude": [
      2,
      7
+    ],
+    "codex": [
+     9
     ]
    }
   },
@@ -414,22 +461,128 @@
    "id": "D14",
    "claim": "The bold chart title is measured at regular weight, so the space reserved for it is the wrong size",
    "where": "packages/plot/src/chartTitle.ts:17 (chartTitle)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "any titled chart → `textMark` measures `title` with `theme.font` (no weight; `PlotMeasure` has no weight input) but paints it with `fontWeight: 700`; the bold glyphs are wider than the mark's pose width, so the box (used for hit-testing the double-click text edit and for centering) is narrower than the drawn text, and a renderer laying out to the box width can wrap or clip a long title. Should measure with the weight it paints.",
    "fix": [
     "packages/plot/src/marks/text.ts",
-    "packages/plot/src/measure.ts"
+    "packages/plot/src/measure.ts",
+    "packages/plot/src/theme.ts"
    ],
-   "size": "function",
+   "size": "design",
    "cause": "measure ignores bold",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    9
    ],
    "sources": {
     "claude": [
      5
+    ],
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The axis-aligned hit region for a rotated box handle can start a bar drag outside the visible handle.",
+   "where": "packages/plot/src/editing/handleLayer.ts:115, :135",
+   "severity": "medium",
+   "scenario": "For a rotated bar, a press in an empty corner of the hit rectangle or on an adjacent mark can start editing the bar.",
+   "cause": "The exclusive hit region uses the transformed handle's entire axis-aligned bounding box.",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   },
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D16",
+   "claim": "Completing an in-progress drag overwrites a live plot data refresh.",
+   "where": "packages/plot/src/editing/dragAction.ts:112 (createPlotDragAction)",
+   "severity": "medium",
+   "scenario": "Start dragging the first bar in PlotView, then have the parent supply new data updating a second bar before release. The drag proposal holds the press-time spec and writes it back on release, reverting the second bar. The newer update should survive, or the stale drag should be canceled.",
+   "size": "function",
+   "cause": "stale proposal committed without checking the root revision",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Redo restores text that the chart editor rejected.",
+   "where": "packages/plot/src/editing/textEdit.ts:52 (foldPlotText)",
+   "severity": "medium",
+   "scenario": "In a pie chart with `showData`, replace a numeric legend value with `oops` and close the editor. The numeric setter rejects it and the fold undoes the raw text write, but Redo brings `oops` back into the legend while the slice's value and root spec stay unchanged. Rejected input should leave no history entry that can replay it.",
+   "fix": [
+    "packages/text-tools/src/editor/useSceneTextEdit.ts",
+    "packages/text-tools/src/editor/sceneTextDrafts.ts"
+   ],
+   "size": "design",
+   "cause": "validation follows a recorded scene write",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "After its chart is deleted, PlotView ignores subsequent data props.",
+   "where": "packages/plot/src/PlotView.tsx:30 (FEATURES)",
+   "severity": "medium",
+   "scenario": "Focus an editable PlotView, select all and press Delete. The general editing preset deletes the plot root. The view neither reports a new spec nor redraws when its parent supplies fresh data, because the prop synchronizer returns early without a root. Chart edits exposed by the view should preserve its ability to display the supplied chart.",
+   "size": "line",
+   "cause": "general scene mutation shortcuts enabled for a derived chart scene",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Clearing a required title returns an object that violates the caller's type.",
+   "where": "packages/plot/src/chartTitle.ts:29 (withTitle)",
+   "severity": "low",
+   "scenario": "Call the exported helper as `withTitle({ title: 'Sales', id: 1 }, '').title.toUpperCase()`. TypeScript accepts the call because the generic promises the same required-title type, but the helper removes the field and the call throws. The return type should reflect that clearing may remove the title.",
+   "size": "design",
+   "cause": "assertion narrows a modified object back to its input type",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
     ]
    }
   }
@@ -462,8 +615,26 @@
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "22fc6185a91c2e2f8a6a223de6050a419530a68e",
    "changed": true
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "22fc6185a91c2e2f8a6a223de6050a419530a68e",
+   "to": "d7242f6e0a939cab0666a98b32bb28fd5934d408",
+   "changed": true
+  },
+  {
+   "id": "D10",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "d7242f6e0a939cab0666a98b32bb28fd5934d408",
+   "to": "d7242f6e0a939cab0666a98b32bb28fd5934d408",
+   "changed": false
   }
  ],
- "reviewAt": "22fc6185a91c2e2f8a6a223de6050a419530a68e",
+ "reviewAt": "d7242f6e0a939cab0666a98b32bb28fd5934d408",
  "firstArea": "plot.part1_1"
 }

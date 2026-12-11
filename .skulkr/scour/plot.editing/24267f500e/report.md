@@ -1,11 +1,11 @@
-# plot.part1_1: saturation
+# plot.editing: saturation
 
-Repeated blind reviews of the area `plot.part1_1` (12 files, 825 lines) at the frozen commit
-`24267f500e`, with no fixes between them, from `claude`.
+Repeated blind reviews of the area `plot.editing` (12 files, 825 lines) at the frozen commit
+`24267f500e`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.74, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.75. `skulkr scour report plot.part1_1` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.41. `skulkr scour report plot.editing` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -22,33 +22,41 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   5 | claude |        5 |   1 |       12 |   8 |   1 |       23.2 |   11.2 |    35.9% | $0.55 |    $0.32 |     1.2 |
 |   6 | claude |        3 |   0 |       12 |   6 |   3 |       17.0 |    5.0 |    20.8% | $0.55 |    $0.37 |     1.1 |
 |   7 | claude |        2 |   0 |       12 |   5 |   3 |       15.6 |    3.6 |    15.4% | $0.83 |    $0.44 |     1.3 |
+|   8 | codex  |        1 |   1 |       13 |   6 |   3 |       18.3 |    5.3 |    18.8% | $0.02 |    $0.41 |     0.1 |
+|   9 | codex  |       11 |   4 |       18 |   8 |   5 |       23.7 |    5.7 |    17.7% | $0.30 |    $0.31 |     1.9 |
 
 ## Estimates
 
 Chao2 over one source is a floor for what that reviewer can find: its reviews resemble each other, so it misses
 the same things every time. Chapman between two sources is better while they find different kinds of defect.
 
-| over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
-|-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |         8 |       14 |        7.0 |    7.1 |    21.5% |       – |
+| over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
+|----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
+| all sources    | Chao2     |        10 |       19 |        9.0 |    6.0 |    24.0% |       – |
+| claude × codex | Chapman   |         – |       18 |       25.0 |    7.0 |        – |       5 |
 
 ## Defects
 
 Each source's column counts the occasions that found the defect.
 
-| id  | defect                                                                                                                                                    | where                                                                                                                          | first | claude | severity |
-|-----|-----------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------|------:|-------:|----------|
-| D1  | Dismissing an unchanged plot text editor calls scene.undo on a trimmed-tag spec diff, undoing an unrelated edit                                           | packages/plot/src/editing/textEdit.ts:55 (foldPlotText)                                                                        |     – |      0 | medium   |
-| D2  | Hidden plot marks still emit drag handles because only the root's visibility and locking are checked                                                      | packages/plot/src/editing/handleLayer.ts:91 (plotHandles)                                                                      |     – |      0 | medium   |
-| D3  | Default plot frame ignores the root's rotation and scale, so handles and drags land wrong on a rotated or scaled plot                                     | packages/plot/src/editing/handleLayer.ts:42 (plotOrigin), :55 (createPlotFrame)                                                |     1 |      5 | medium   |
-| D4  | Drag preview never shows marks the proposed spec adds, and keeps showing marks it drops                                                                   | packages/plot/src/editing/dragAction.ts:96 (previewIds)                                                                        |     1 |      4 | low      |
-| D5  | A whitespace-only title is drawn and given room, though every edit path treats it as no title                                                             | packages/plot/src/chartTitle.ts:16 (chartTitle)                                                                                |     1 |      2 | low      |
-| D6  | foldPlotText compares typed text against a compile at the default measure instead of the view's measure                                                   | packages/plot/src/editing/textEdit.ts:28 (compiledText)                                                                        |     1 |      3 | low      |
-| D7  | PlotView rebuilds its editing contribution on every render when `measure` is passed inline                                                                | packages/plot/src/PlotView.tsx:54 (Inner)                                                                                      |     1 |      2 | low      |
-| D8  | plotHandleScratchOf throws on a null payload                                                                                                              | packages/plot/src/editing/handleLayer.ts:38 (plotHandleScratchOf)                                                              |     1 |      1 | low      |
-| D9  | Handle regions recompute world poses for every handle and corner on every hit query, whatever the point                                                   | packages/plot/src/editing/handleLayer.ts:107 (handleAffordance), :42 (plotOrigin)                                              |     1 |      1 | low      |
-| D10 | A drag that ends on its starting value still commits an empty "Edit value" undo entry                                                                     | packages/plot/src/editing/dragAction.ts:111 (createPlotDragAction → onEnd)                                                     |     2 |      4 | medium   |
-| D11 | Box handles take the pointer over editable text, so double-clicking a gantt task name or timeline period label inside its bar never opens the text editor | packages/plot/src/editing/handleLayer.ts:108 (handleAffordance), packages/plot/src/editing/createPlotEditingContribution.ts:29 |     2 |      1 | medium   |
-| D12 | Handles are placed from the document pose, but presses arrive in the shown world, so a plot inside a scrolled container gets offset handles               | packages/plot/src/editing/handleLayer.ts:44 (plotOrigin)                                                                       |     2 |      2 | low      |
-| D13 | A press inside a short box handle near its point handle hits the box handle instead of the point handle that is meant to win                              | packages/plot/src/editing/handleLayer.ts:107 (handleAffordance)                                                                |     3 |      1 | low      |
-| D14 | The bold chart title is measured at regular weight, so the space reserved for it is the wrong size                                                        | packages/plot/src/chartTitle.ts:17 (chartTitle)                                                                                |     5 |      1 | low      |
+| id  | defect                                                                                                                                                    | where                                                                                                                          | first | claude | codex | severity |
+|-----|-----------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------|------:|-------:|------:|----------|
+| D1  | Dismissing an unchanged plot text editor calls scene.undo on a trimmed-tag spec diff, undoing an unrelated edit                                           | packages/plot/src/editing/textEdit.ts:55 (foldPlotText)                                                                        |     – |      0 |     0 | medium   |
+| D2  | Hidden plot marks still emit drag handles because only the root's visibility and locking are checked                                                      | packages/plot/src/editing/handleLayer.ts:91 (plotHandles)                                                                      |     9 |      0 |     1 | medium   |
+| D3  | Default plot frame ignores the root's rotation and scale, so handles and drags land wrong on a rotated or scaled plot                                     | packages/plot/src/editing/handleLayer.ts:42 (plotOrigin), :55 (createPlotFrame)                                                |     1 |      5 |     0 | medium   |
+| D4  | Drag preview never shows marks the proposed spec adds, and keeps showing marks it drops                                                                   | packages/plot/src/editing/dragAction.ts:96 (previewIds)                                                                        |     1 |      4 |     1 | medium   |
+| D5  | A whitespace-only title is drawn and given room, though every edit path treats it as no title                                                             | packages/plot/src/chartTitle.ts:16 (chartTitle)                                                                                |     1 |      2 |     0 | low      |
+| D6  | foldPlotText compares typed text against a compile at the default measure instead of the view's measure                                                   | packages/plot/src/editing/textEdit.ts:28 (compiledText)                                                                        |     1 |      3 |     0 | low      |
+| D7  | PlotView rebuilds its editing contribution on every render when `measure` is passed inline                                                                | packages/plot/src/PlotView.tsx:54 (Inner)                                                                                      |     1 |      2 |     0 | low      |
+| D8  | plotHandleScratchOf throws on a null payload                                                                                                              | packages/plot/src/editing/handleLayer.ts:38 (plotHandleScratchOf)                                                              |     1 |      1 |     1 | low      |
+| D9  | Handle regions recompute world poses for every handle and corner on every hit query, whatever the point                                                   | packages/plot/src/editing/handleLayer.ts:107 (handleAffordance), :42 (plotOrigin)                                              |     1 |      1 |     0 | low      |
+| D10 | A drag that ends on its starting value still commits an empty "Edit value" undo entry                                                                     | packages/plot/src/editing/dragAction.ts:111 (createPlotDragAction → onEnd)                                                     |     2 |      4 |     1 | medium   |
+| D11 | Box handles take the pointer over editable text, so double-clicking a gantt task name or timeline period label inside its bar never opens the text editor | packages/plot/src/editing/handleLayer.ts:108 (handleAffordance), packages/plot/src/editing/createPlotEditingContribution.ts:29 |     2 |      1 |     0 | medium   |
+| D12 | Handles are placed from the document pose, but presses arrive in the shown world, so a plot inside a scrolled container gets offset handles               | packages/plot/src/editing/handleLayer.ts:44 (plotOrigin)                                                                       |     2 |      2 |     1 | medium   |
+| D13 | A press inside a short box handle near its point handle hits the box handle instead of the point handle that is meant to win                              | packages/plot/src/editing/handleLayer.ts:107 (handleAffordance)                                                                |     3 |      1 |     0 | low      |
+| D14 | The bold chart title is measured at regular weight, so the space reserved for it is the wrong size                                                        | packages/plot/src/chartTitle.ts:17 (chartTitle)                                                                                |     5 |      1 |     1 | medium   |
+| D15 | The axis-aligned hit region for a rotated box handle can start a bar drag outside the visible handle.                                                     | packages/plot/src/editing/handleLayer.ts:115, :135                                                                             |     8 |      0 |     2 | medium   |
+| D16 | Completing an in-progress drag overwrites a live plot data refresh.                                                                                       | packages/plot/src/editing/dragAction.ts:112 (createPlotDragAction)                                                             |     9 |      0 |     1 | medium   |
+| D17 | Redo restores text that the chart editor rejected.                                                                                                        | packages/plot/src/editing/textEdit.ts:52 (foldPlotText)                                                                        |     9 |      0 |     1 | medium   |
+| D18 | After its chart is deleted, PlotView ignores subsequent data props.                                                                                       | packages/plot/src/PlotView.tsx:30 (FEATURES)                                                                                   |     9 |      0 |     1 | medium   |
+| D19 | Clearing a required title returns an object that violates the caller's type.                                                                              | packages/plot/src/chartTitle.ts:29 (withTitle)                                                                                 |     9 |      0 |     1 | low      |
