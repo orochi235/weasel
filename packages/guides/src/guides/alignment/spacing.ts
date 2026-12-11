@@ -249,8 +249,7 @@ export function matchSpacing(
   moving: { x: SpacingEdge | null; y: SpacingEdge | null } = { x: 'both', y: 'both' },
 ): SpacingMatchResult {
   const finite = targets.filter(isFiniteBox);
-  const gapsOnX = measureGapSpans(finite, 'x');
-  const gapsOnY = measureGapSpans(finite, 'y');
+  const { x: gapsOnX, y: gapsOnY } = measureBothAxes(finite);
   let x = moving.x === null ? null : bestAxis(bounds, 'x', moving.x, finite, gapsOnX, worldTolerance.x);
   let y = moving.y === null ? null : bestAxis(bounds, 'y', moving.y, finite, gapsOnY, worldTolerance.y);
   // Each axis placed the box from where it started; a snap the other axis's move undoes is dropped,
@@ -272,6 +271,19 @@ export function matchSpacing(
     gapsX: x === null ? [] : equalGaps(final, 'x', x.size, finite, gapsOnX),
     gapsY: y === null ? [] : equalGaps(final, 'y', y.size, finite, gapsOnY),
   };
+}
+
+/** The targets `matchSpacing` last measured, by their coordinates, and their gaps. */
+let lastMeasured: { coords: number[]; x: MeasuredGap[]; y: MeasuredGap[] } | null = null;
+
+/** `targets`' gaps on both axes, measured again only when the targets differ from the last call's: a drag matches
+ *  every frame while the targets stand still, and measuring is quadratic in them. */
+function measureBothAxes(targets: readonly Bounds[]): { x: readonly MeasuredGap[]; y: readonly MeasuredGap[] } {
+  const coords = targets.flatMap((b) => [b.x, b.y, b.width, b.height]);
+  const last = lastMeasured;
+  if (last && last.coords.length === coords.length && last.coords.every((v, i) => v === coords[i])) return last;
+  lastMeasured = { coords, x: measureGapSpans(targets, 'x'), y: measureGapSpans(targets, 'y') };
+  return lastMeasured;
 }
 
 /** Move the box's moving edges by the snap deltas. */
