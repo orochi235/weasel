@@ -5752,3 +5752,11 @@ Calls the lanes made without a ruling:
 - 2026-12-10 (the fixer's call): `LoupeModel.pick(p)` answers `null` for a `p` the lens does not cover, as for one
   whose source stands under the lens, rather than extrapolating the lens mapping to it (loupe D11). Sampling `p`
   itself, as `sourceAt(p)` answers there, was the alternative; a caller that wants that picks at `sourceAt(p)`.
+
+## Audit scour fix 766 (2026-12-10): editing's active paints
+
+- 2026-12-10 (the fixer's call): `createActivePaints` writes its initial fill and stroke into the shared `fill` and
+  `stroke` tool options that `values` holds none of when it is made, so the first shape drawn takes what the swatches
+  show (editing.booleans D2). With no `initial`, that is `DEFAULT_ACTIVE_PAINTS` (a white fill and a black stroke) in
+  place of each shape tool's own default. Leaving `values` alone and giving the shape tools a default to read from
+  the active paints was the alternative; nothing in routing's tool options offers such a hook.
