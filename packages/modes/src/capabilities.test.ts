@@ -25,6 +25,11 @@ describe('capabilities', () => {
     expect(isShippedTag('not-a-tag')).toBe(false);
   });
 
+  it('keeps the tag lists every registry shares frozen', () => {
+    expect(Object.isFrozen(SHIPPED_TAGS)).toBe(true);
+    expect(Object.isFrozen(IMPLICIT_TAGS)).toBe(true);
+  });
+
   it('isShippedTag narrows to the shipped literals and leaves other strings as strings', () => {
     const seen: number[] = [];
     for (const tag of ['edits-text', 'app-tag'] as string[]) {
