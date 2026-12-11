@@ -37,28 +37,51 @@ export function sequenceDataProblem(d: Record<string, unknown>, label: string): 
   return null;
 }
 
-/** The lists each kind of chart is compiled from. */
-const PLOT_LISTS: { readonly [K in PlotKind]: readonly (keyof Extract<PlotData, { kind: K }>)[] } = {
-  xychart: ['series'],
-  gantt: ['sections'],
-  timeline: ['sections'],
-  pie: ['slices'],
-  quadrant: ['points'],
-  journey: ['sections'],
-  gitgraph: ['commands'],
-  sankey: ['links'],
-  packet: ['fields'],
-  radar: ['axes', 'curves'],
+type Check = (value: unknown) => boolean;
+
+const str: Check = (v) => typeof v === 'string';
+const num: Check = (v) => typeof v === 'number';
+const nums: Check = (v) => Array.isArray(v) && v.every(num);
+const fields = (shape: Readonly<Record<string, Check>>): Check => (v) =>
+  isRecord(v) && Object.entries(shape).every(([key, check]) => check(getOwn(v, key)));
+const listOf = (item: Check): Check => (v) => Array.isArray(v) && v.every(item);
+/** A record whose `kind` names one of `kinds`, with that kind's fields. */
+const byKind = (kinds: Readonly<Record<string, Readonly<Record<string, Check>>>>): Check => (v) => {
+  const shape = isRecord(v) && typeof v.kind === 'string' ? getOwn(kinds, v.kind) : undefined;
+  return shape !== undefined && fields(shape)(v);
+};
+
+const ganttTask = fields({
+  name: str,
+  start: byKind({ date: { date: str }, after: { ids: isStringList }, previous: {} }),
+  end: byKind({ date: { date: str }, duration: { amount: num, unit: str }, until: { ids: isStringList } }),
+});
+
+/** The lists each kind of chart is compiled from, and what each entry needs to be drawn. */
+const PLOT_LISTS: { readonly [K in PlotKind]: Readonly<Partial<Record<keyof Extract<PlotData, { kind: K }>, Check>>> } = {
+  xychart: { series: fields({ kind: (v) => v === 'bar' || v === 'line', values: nums }) },
+  gantt: { sections: fields({ tasks: listOf(ganttTask) }) },
+  timeline: { sections: fields({ periods: listOf(fields({ label: str, events: isStringList })) }) },
+  pie: { slices: fields({ label: str, value: num }) },
+  quadrant: { points: fields({ name: str, x: num, y: num }) },
+  journey: { sections: fields({ tasks: listOf(fields({ name: str, score: num, actors: isStringList })) }) },
+  gitgraph: {
+    commands: byKind({ commit: {}, branch: { name: str }, checkout: { name: str }, merge: { branch: str }, 'cherry-pick': { id: str } }),
+  },
+  sankey: { links: fields({ source: str, target: str, value: num }) },
+  packet: { fields: fields({ start: num, end: num, label: str }) },
+  radar: { axes: fields({ id: str }), curves: fields({ id: str, values: nums }) },
 };
 
 /** What keeps plot `data` from being drawn, as the end of a sentence after the page's `label`, or `null` for none. */
 export function plotDataProblem(d: Record<string, unknown>, label: string): string | null {
   const kind = d.kind;
-  const lists = typeof kind === 'string' ? getOwn(PLOT_LISTS, kind as PlotKind) as readonly string[] | undefined : undefined;
+  const lists = typeof kind === 'string' ? getOwn(PLOT_LISTS, kind as PlotKind) as Readonly<Record<string, Check>> | undefined : undefined;
   if (lists === undefined) return `${label}whose plot data has no chart kind this reader knows`;
-  for (const key of lists) {
+  for (const [key, entry] of Object.entries(lists)) {
     const list = getOwn(d, key);
     if (!Array.isArray(list) || !list.every(isRecord)) return `${label}whose ${kind} data has no ${key} list`;
+    if (!list.every(entry)) return `${label}whose ${kind} data has a ${key} entry missing a field it is drawn from`;
   }
   return null;
 }
