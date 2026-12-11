@@ -136,6 +136,16 @@ describe('useBoneTool', () => {
     expect(t.joints()).toEqual([['joint', 120, 150], ['joint2', 200, 150]]);
   });
 
+  it('adds no bone for a drag from empty canvas that ends back at its press', () => {
+    const t = setup();
+    t.drag([120, 150], [120, 150]);
+    expect(t.joints()).toEqual([]);
+    t.drag([120, 150], [200, 150]);
+    t.drag([300, 300], [300, 300]);
+    expect(t.joints()).toEqual([['joint', 120, 150], ['joint2', 200, 150]]);
+    expect(t.state.active()).toBe('joint2');
+  });
+
   it('writes no undo entry for a joint dragged back to where it started', () => {
     const t = setup(undefined, { x: 100, y: 100, width: 200, height: 100, rotation: 0.3 });
     t.drag([120, 150], [200, 150]);

@@ -102,11 +102,12 @@ function shapeAction(env: BoneEnv, editing: () => true | ActionDisabledReason): 
           // The dispatcher hands `onEnd` a context with empty deps.
           onEnd: (_end: InvocationCtx, reason: 'commit' | 'cancel') => {
             env.show(null);
-            if (reason === 'cancel') {
+            // A drag that ends where it pressed adds no bone and moves no joint.
+            if (reason === 'cancel' || (hit === null && !moved)) {
               env.state.setActive(before, beforeRig);
               return;
             }
-            if (hit !== null && !moved) return;
+            if (!moved) return;
             commitSkeleton(env, deps, at, next, hit === null ? 'Add bone' : 'Move joint');
           },
         };
