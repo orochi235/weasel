@@ -4,7 +4,8 @@
  */
 import { deepEqual } from '@weasel-js/registry';
 import { freshName, insertAt, moveAt, removeAt, updateAt, withOptional } from '../editing/lists';
-import { ganttTasks } from './schedule';
+import { formatGanttDate, parseGanttDate } from './dates';
+import { dateFormatOf, excludesWeekdays, ganttTasks } from './schedule';
 import type { GanttData, GanttEnd, GanttSection, GanttStart, GanttTag, GanttTask } from './types';
 
 const TAG_ORDER: readonly GanttTag[] = ['done', 'active', 'crit', 'milestone'];
@@ -151,4 +152,22 @@ export function setGanttExcludes(data: GanttData, excludes: readonly string[]): 
   const kept = excludes.map((e) => e.trim()).filter((e) => e !== '');
   const next = kept.length > 0 ? kept : undefined;
   return deepEqual(data.excludes, next) ? data : withOptional(data, 'excludes', next);
+}
+
+/** `data` writing its dates in `format`, trimmed; an empty one drops it, for the default. Every task's date and excluded
+ *  date that reads in the old format is written again in the new one, so the tasks stay put; one that did not read stays
+ *  as written. */
+export function setGanttDateFormat(data: GanttData, format: string | undefined): GanttData {
+  const next = setGanttSetting(data, 'dateFormat', format);
+  const [from, to] = [dateFormatOf(data), dateFormatOf(next)];
+  if (from === to) return next;
+  const rewrite = (date: string) => {
+    const t = parseGanttDate(date, from);
+    return t === null ? date : formatGanttDate(t, to);
+  };
+  const start = (s: GanttStart): GanttStart => (s.kind === 'date' ? { kind: 'date', date: rewrite(s.date) } : s);
+  const end = (e: GanttEnd): GanttEnd => (e.kind === 'date' ? { kind: 'date', date: rewrite(e.date) } : e);
+  const sections = next.sections.map((sec) => ({ ...sec, tasks: sec.tasks.map((t) => ({ ...t, start: start(t.start), end: end(t.end) })) }));
+  const excludes = next.excludes?.map((e) => (excludesWeekdays(e) ? e : rewrite(e)));
+  return { ...next, sections, ...(excludes !== undefined ? { excludes } : {}) };
 }

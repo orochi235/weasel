@@ -16,9 +16,6 @@ function withTask(data: GanttData, section: number, task: number, next: GanttTas
   };
 }
 
-/** `t` rounded to the nearest whole `step`. */
-export const snapGantt = (t: number, step: number): number => Math.round(t / step) * step;
-
 /**
  * `data` with a task starting at `start`, written in the chart's `dateFormat`. A task that started after others, or
  * after the task before it, leaves that dependency: it starts on the date from then on. Its end is kept as written,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHART_PAD, chartTitle } from './chartTitle';
+import { CHART_PAD, chartTitle, withTitle } from './chartTitle';
 import { PLOT_THEME, type PlotFont } from './theme';
 
 const measure = (text: string) => ({ width: text.length * 7, height: 14 });
@@ -20,5 +20,13 @@ describe('chartTitle', () => {
     const [mark] = chartTitle('Sales', 400, PLOT_THEME, weighted).marks;
     expect(mark!.data.style?.fontWeight).toBe(700);
     expect(mark!.pose.width).toBe(45);
+  });
+});
+
+describe('withTitle', () => {
+  it('takes only data whose title may be left out, since clearing it drops the title', () => {
+    expect(withTitle({ kind: 'pie', title: 'Sales' } as { kind: string; title?: string }, ' ')).toEqual({ kind: 'pie' });
+    // @ts-expect-error a required title would be removed by clearing it
+    withTitle({ title: 'Sales', id: 1 }, '');
   });
 });

@@ -6,7 +6,7 @@ import { setGanttSectionName, setGanttTaskName } from './edit';
 import { dateFormatOf } from './schedule';
 import {
   insertGanttSection, insertGanttTask, moveGanttSection, moveGanttTaskToSection, removeGanttSection, removeGanttTask, reorderGanttTask,
-  setGanttExcludes, setGanttSetting, setGanttTaskEnd, setGanttTaskId, setGanttTaskStart, setGanttTaskTags,
+  setGanttDateFormat, setGanttExcludes, setGanttSetting, setGanttTaskEnd, setGanttTaskId, setGanttTaskStart, setGanttTaskTags,
 } from './structure';
 import { formatGanttEnd, formatGanttStart, parseGanttEnd, parseGanttStart } from './text';
 import type { GanttData, GanttTag, GanttTask } from './types';
@@ -89,7 +89,10 @@ const TASK_COLUMNS: readonly PlotColumn<GanttData>[] = [
 export const ganttSchema: PlotSchema<GanttData> = {
   fields: [
     titleField(),
-    setting('dateFormat', 'Date format', 'YYYY-MM-DD'),
+    {
+      ...setting('dateFormat', 'Date format', 'YYYY-MM-DD'),
+      set: (d, v) => (v === undefined || typeof v === 'string' ? setGanttDateFormat(d, v) : d),
+    },
     setting('axisFormat', 'Axis format', '%Y-%m-%d'),
     {
       key: 'excludes', label: 'Excludes', type: { kind: 'string', placeholder: 'weekends, 2024-01-01' }, optional: true,

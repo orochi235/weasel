@@ -6,6 +6,7 @@ import {
   insertGanttSection, insertGanttTask, moveGanttSection, moveGanttTaskToSection, removeGanttSection, removeGanttTask, reorderGanttTask,
   setGanttExcludes, setGanttSetting, setGanttTaskEnd, setGanttTaskId, setGanttTaskStart, setGanttTaskTags,
 } from './structure';
+import { scheduleGantt } from './schedule';
 import { formatGanttEnd, formatGanttStart, parseGanttEnd, parseGanttStart } from './text';
 import type { GanttData } from './types';
 
@@ -139,5 +140,25 @@ describe('gantt structure', () => {
     const d: GanttData = { ...CHAIN, dateFormat: 'YYYY[d]' };
     const end = ganttSchema.tables[0]!.children![0]!.columns(d, [0]).find((c) => c.key === 'end')!;
     expect(end.set(d, [0], 0, '2027d').sections[0]!.tasks[0]!.end).toEqual({ kind: 'date', date: '2027d' });
+  });
+
+  it('rewrites the dates in a new date format, so the tasks stay put, and leaves a date that did not read as typed', () => {
+    const d: GanttData = {
+      kind: 'gantt', excludes: ['weekends', '2024-01-03'],
+      sections: [{ tasks: [
+        { name: 'one', start: { kind: 'date', date: '2024-01-01' }, end: { kind: 'date', date: '2024-01-09' } },
+        { name: 'two', start: { kind: 'date', date: 'soon' }, end: { kind: 'duration', amount: 2, unit: 'd' } },
+      ] }],
+    };
+    const field = ganttSchema.fields.find((f) => f.key === 'dateFormat')!;
+    const next = field.set(d, 'DD/MM/YYYY');
+    expect(next.dateFormat).toBe('DD/MM/YYYY');
+    expect(next.sections[0]!.tasks.map((t) => [t.start, t.end])).toEqual([
+      [{ kind: 'date', date: '01/01/2024' }, { kind: 'date', date: '09/01/2024' }],
+      [{ kind: 'date', date: 'soon' }, { kind: 'duration', amount: 2, unit: 'd' }],
+    ]);
+    expect(next.excludes).toEqual(['weekends', '03/01/2024']);
+    expect(scheduleGantt(next).spans).toEqual(scheduleGantt(d).spans);
+    expect(field.set(next, undefined)).toEqual(d);
   });
 });

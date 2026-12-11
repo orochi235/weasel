@@ -3,7 +3,8 @@ import { withTitle } from '../chartTitle';
 import type { PlotEditor } from '../editing/editors';
 import type { PlotDatum } from '../marks/types';
 import { compileGantt } from './compile';
-import { setGanttStartDay, setGanttEndDay, setGanttSectionName, setGanttTaskName, snapGantt } from './edit';
+import { snapGantt } from './dates';
+import { setGanttStartDay, setGanttEndDay, setGanttSectionName, setGanttTaskName } from './edit';
 import type { GanttData } from './types';
 
 /** The task a mark stands for, or `null` for a mark that stands for none the chart holds. */
