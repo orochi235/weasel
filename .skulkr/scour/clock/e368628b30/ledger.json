@@ -147,6 +147,30 @@
    "at": "2026-11-28T18:01:28.716Z",
    "matcher": "claude-opus-5-5",
    "findings": 3
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.2332198,
+   "minutes": 0.22023333333333334,
+   "at": "2026-12-04T04:41:16.622Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 1
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.140674,
+   "minutes": 0.21211666666666668,
+   "at": "2026-12-05T00:21:43.414Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "de0cefd2b21863013c47074631217af414c4082a",
+   "findings": 1
   }
  ],
  "defects": [
@@ -556,6 +580,30 @@
    "sources": {
     "claude": [
      11
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A sleeping clock loop never wakes when its offscreen target is cleared to null, so the playing clock stays frozen",
+   "where": "packages/clock/src/useClockLoop.ts:123 (sleeping loop's target check)",
+   "severity": "medium",
+   "scenario": "A playing, non-shared clock has one offscreen target and no other clock is requesting frames. Its target callback changes to null without a registry change (for example, a ref is cleared). No frame is requested, so the clock stays frozen until some other event wakes the loop",
+   "fix": [
+    "packages/clock/src/useClockLoop.ts"
+   ],
+   "size": "line",
+   "cause": "the timer's wake condition skips a target that resolves to nothing",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
     ]
    }
   }
