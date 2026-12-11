@@ -141,6 +141,7 @@ describe('createFakeAudioContext', () => {
 
   it('fires onended when the clock passes the buffer duration', () => {
     const ctx = createFakeAudioContext();
+    ctx.state = 'running';
     const s = ctx.createBufferSource();
     const done = vi.fn();
     s.buffer = { duration: 0.5 };
@@ -154,6 +155,7 @@ describe('createFakeAudioContext', () => {
 
   it('ends a buffer started at an offset when what is left of it has played', () => {
     const ctx = createFakeAudioContext();
+    ctx.state = 'running';
     const s = ctx.createBufferSource();
     const done = vi.fn();
     s.buffer = { duration: 1 };
@@ -167,6 +169,7 @@ describe('createFakeAudioContext', () => {
 
   it('ends a buffer sooner at a faster playback rate or a higher detune', () => {
     const ctx = createFakeAudioContext();
+    ctx.state = 'running';
     const fast = ctx.createBufferSource();
     const sharp = ctx.createBufferSource();
     for (const s of [fast, sharp]) s.buffer = { duration: 1 };
@@ -204,6 +207,7 @@ describe('createFakeAudioContext', () => {
 
   it('fires onended at a scheduled stop time, before the buffer runs out', () => {
     const ctx = createFakeAudioContext();
+    ctx.state = 'running';
     const s = ctx.createBufferSource();
     const done = vi.fn();
     s.buffer = { duration: 10 };
@@ -292,6 +296,7 @@ describe('createFakeAudioContext', () => {
 
   it('records an oscillator and ends it only at its scheduled stop', () => {
     const ctx = createFakeAudioContext();
+    ctx.state = 'running';
     const o = ctx.createOscillator();
     const done = vi.fn();
     o.onended = done;
@@ -308,6 +313,7 @@ describe('createFakeAudioContext', () => {
 
   it('applies the last stop when a source is stopped twice, as the specification says', () => {
     const ctx = createFakeAudioContext();
+    ctx.state = 'running';
     const o = ctx.createOscillator();
     const done = vi.fn();
     o.onended = done;
