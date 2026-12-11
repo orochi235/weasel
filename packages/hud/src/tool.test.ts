@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { Action, ClaimableGesture, InvocationCtx, View } from '@weasel-js/core';
 import { createHudContribution, HUD_AFFORDANCE_KIND } from './tool';
 import { scopeBindings } from '@weasel-js/core';
-import type { HudPointerEvent, Widget } from './widget';
+import { claimsOf, type HudPointerEvent, type Widget } from './widget';
 import type { Hud } from './hud';
 
 function stubWidget(seen: HudPointerEvent[]): Widget {
@@ -16,6 +16,11 @@ function stubWidget(seen: HudPointerEvent[]): Widget {
     dispose: () => {},
   };
 }
+
+/** The layer's payload for a hit on `widget` alone: each gesture it claims goes to it. */
+const hitOn = (widget: Widget, hud?: Hud) => ({
+  widget, claimants: Object.fromEntries(claimsOf(widget).map((k) => [k, widget])), ...(hud ? { hud } : {}),
+});
 
 const VIEW: View = { x: -100, y: -50, scale: { x: 2, y: 2 } };
 
@@ -54,7 +59,7 @@ describe('hud.drag', () => {
         start: { x: 0, y: 0 },
         current: { x: 0, y: 0 },
         delta: { x: 0, y: 0 },
-        affordance: { kind: HUD_AFFORDANCE_KIND, payload: { widget } },
+        affordance: { kind: HUD_AFFORDANCE_KIND, payload: hitOn(widget) },
       },
     } as Partial<InvocationCtx>));
 
@@ -76,7 +81,7 @@ describe('hud.drag on a widget taken away mid-drag', () => {
       deps: { view: { get: () => VIEW } },
       drag: {
         start: { x: 0, y: 0 }, current: { x: 0, y: 0 }, delta: { x: 0, y: 0 },
-        affordance: { kind: HUD_AFFORDANCE_KIND, payload: { widget, hud } },
+        affordance: { kind: HUD_AFFORDANCE_KIND, payload: hitOn(widget, hud) },
       },
     } as Partial<InvocationCtx>));
 
@@ -119,7 +124,7 @@ describe('createHudContribution eligibility', () => {
 
 describe('the non-pointer gestures', () => {
   const deps = { view: { get: () => VIEW } };
-  const affordanceFor = (widget: Widget) => ({ kind: HUD_AFFORDANCE_KIND, payload: { widget } });
+  const affordanceFor = (widget: Widget) => ({ kind: HUD_AFFORDANCE_KIND, payload: hitOn(widget) });
 
   /** World (0,0) under VIEW (x: -100, y: -50, scale 2) lands at screen (200, 100). */
   const SCREEN_OF_ORIGIN = { x: 200, y: 100 };
@@ -167,7 +172,7 @@ describe('binding targets gate on the widget claim set', () => {
 
   function hitFor(claims?: readonly ClaimableGesture[]): unknown {
     const widget = { ...stubWidget([]), ...(claims !== undefined ? { claims } : {}) };
-    return { kind: HUD_AFFORDANCE_KIND, payload: { widget } };
+    return { kind: HUD_AFFORDANCE_KIND, payload: hitOn(widget) };
   }
 
   it('binds all seven kinds', () => {
@@ -202,8 +207,8 @@ describe('binding targets gate on the widget claim set', () => {
   it('declines a hit on a widget disposed or taken off its HUD since the press', () => {
     const widget = stubWidget([]);
     const hud = { widgets: () => [] as Widget[] } as unknown as Hud;
-    expect(kindOfFor('drag')({ kind: HUD_AFFORDANCE_KIND, payload: { widget, hud } })).toBe(false);
-    expect(kindOfFor('click')({ kind: HUD_AFFORDANCE_KIND, payload: { widget: { ...widget, disposed: true } } })).toBe(false);
+    expect(kindOfFor('drag')({ kind: HUD_AFFORDANCE_KIND, payload: hitOn(widget, hud) })).toBe(false);
+    expect(kindOfFor('click')({ kind: HUD_AFFORDANCE_KIND, payload: hitOn({ ...widget, disposed: true }) })).toBe(false);
   });
 
   it('every target declares that it reads the affordance', () => {
@@ -219,7 +224,7 @@ describe('the immediate actions on a widget taken away since the press', () => {
   const run = (id: string, widget: Widget, hud?: Hud): void =>
     (actionById(id).invoker as { run(d: unknown, p: unknown): void }).run(deps, {
       world: { x: 0, y: 0 }, clientX: 0, clientY: 0, deltaY: 1,
-      affordance: { kind: HUD_AFFORDANCE_KIND, payload: { widget, hud } },
+      affordance: { kind: HUD_AFFORDANCE_KIND, payload: hitOn(widget, hud) },
     });
   const IDS = ['hud.press', 'hud.release', 'hud.doubleClick', 'hud.contextMenu', 'hud.longPress', 'hud.wheel'];
 
@@ -242,7 +247,7 @@ describe('the immediate actions on a widget taken away since the press', () => {
 describe('a press on a widget hidden before its release', () => {
   const deps = { view: { get: () => VIEW } };
   const hidden = (seen: HudPointerEvent[]): Widget => ({ ...stubWidget(seen), hidden: true });
-  const affordance = (widget: Widget) => ({ kind: HUD_AFFORDANCE_KIND, payload: { widget } });
+  const affordance = (widget: Widget) => ({ kind: HUD_AFFORDANCE_KIND, payload: hitOn(widget) });
 
   it('a click ends it with cancel, not up', () => {
     const seen: HudPointerEvent[] = [];

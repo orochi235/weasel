@@ -12,6 +12,7 @@ import { resolveTheme, weaselTheme } from '@weasel-js/theme';
 import { attachHud } from './attach';
 import { hudColor } from './colors';
 import { createHud, type Hud } from './hud';
+import type { HudHitPayload } from './tool';
 import type { HudPointerEvent, Widget, WidgetBounds } from './widget';
 import { DEFAULT_WINDOW_METRICS as M } from './widgets/window/zones';
 import { runs, tally, timeoutFor } from './pbt.fixture';
@@ -75,22 +76,29 @@ function build(hud: Hud, s: Spec, i: number): Widget {
 
 const inRect = (b: WidgetBounds, x: number, y: number) => x >= b.x && x < b.x + b.width && y >= b.y && y < b.y + b.height;
 
+const DEFAULT_CLAIMS: readonly ClaimableGesture[] = ['pointer', 'doubleClick', 'contextMenu', 'longPress'];
+
 /** What the point `(x, y)` lands on, from each widget's geometry: the topmost showing widget it is inside that
- *  takes a press, unless a passing interior above lets it through to nothing at all. */
-function modelHit(specs: readonly Spec[], x: number, y: number): number | null {
+ *  takes any gesture, and for each gesture the topmost one claiming it, down to a passing interior, which lets the
+ *  point through to nothing beneath. */
+function modelHit(specs: readonly Spec[], x: number, y: number): { top: number; claimants: Map<ClaimableGesture, number> } | null {
+  let top: number | null = null;
+  const claimants = new Map<ClaimableGesture, number>();
   for (let i = specs.length - 1; i >= 0; i--) {
     const s = specs[i]!;
     if (s.hidden || !inRect(s.b, x, y)) continue;
     if (s.kind === 'window') {
-      const top = s.titlebar ? M.titleH : s.pass ? M.grip : M.edge;
-      const interior = x >= s.b.x + M.edge && x < s.b.x + s.b.width - M.edge && y >= s.b.y + top && y < s.b.y + s.b.height - M.edge;
-      if (s.pass && interior) return null;
-      return i;
+      const head = s.titlebar ? M.titleH : s.pass ? M.grip : M.edge;
+      const interior = x >= s.b.x + M.edge && x < s.b.x + s.b.width - M.edge && y >= s.b.y + head && y < s.b.y + s.b.height - M.edge;
+      if (s.pass && interior) break;
     }
     // Buttons and windows take the default claims; rects and images are decoration unless they claim.
-    if (s.kind === 'button' || s.claims.length > 0) return i;
+    const claims = s.kind === 'button' || s.kind === 'window' ? DEFAULT_CLAIMS : s.claims;
+    if (claims.length === 0) continue;
+    top ??= i;
+    for (const k of claims) if (!claimants.has(k)) claimants.set(k, i);
   }
-  return null;
+  return top === null ? null : { top, claimants };
 }
 
 const point = fc.record({ x: fc.integer({ min: -5, max: 405 }), y: fc.integer({ min: -5, max: 305 }) });
@@ -102,17 +110,19 @@ describe('attachHud layer', () => {
       const { hud, layer } = attached();
       const ws = specs.map((s, i) => build(hud, s, i));
       for (const p of pts) {
-        const hit = layer.hitTest!(p.x, p.y, null, VIEW, { width: 400, height: 300 }) as LayerHit<{ widget: Widget }> | null;
+        const hit = layer.hitTest!(p.x, p.y, null, VIEW, { width: 400, height: 300 }) as LayerHit<HudHitPayload> | null;
         const want = modelHit(specs, p.x, p.y);
-        expect(hit === null ? null : ws.indexOf(hit.initialScratch!.widget)).toBe(want);
-        if (hit) {
-          const w = hit.initialScratch!.widget;
-          expect(hit.claimedKinds).toEqual(w.claims ?? ['pointer', 'doubleClick', 'contextMenu', 'longPress']);
-          seen.hit(specs[want!]!.kind);
+        expect(hit === null ? null : ws.indexOf(hit.initialScratch!.widget)).toBe(want?.top ?? null);
+        if (hit && want) {
+          const claimants = Object.entries(hit.initialScratch!.claimants).map(([k, w]) => [k, ws.indexOf(w)]);
+          expect(new Map(claimants)).toEqual(want.claimants);
+          expect([...hit.claimedKinds!].sort()).toEqual([...want.claimants.keys()].sort());
+          seen.hit(specs[want.top]!.kind);
+          if (want.claimants.get('pointer') !== undefined && want.claimants.get('pointer') !== want.top) seen.hit('beneath');
         } else if (specs.some((s) => !s.hidden && inRect(s.b, p.x, p.y))) seen.hit('through');
       }
     }), runs(RUNS));
-    for (const k of ['rect', 'image', 'button', 'window', 'through']) seen.atLeast(k, 10);
+    for (const k of ['rect', 'image', 'button', 'window', 'through', 'beneath']) seen.atLeast(k, 10);
   }, timeoutFor(RUNS, 20));
 
   type Step =

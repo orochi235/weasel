@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
 import { attachHud } from './attach';
 import { createHud } from './hud';
+import type { HudHitPayload } from './tool';
 import type {
   CanvasExtensionApi,
   ClaimableGesture,
@@ -342,6 +343,19 @@ describe('attachHud claims', () => {
     hud.add(widgetAt('under'));
     hud.add(widgetAt('decoration', []));
     expect(hitAt(api)?.initialScratch?.widget.id).toBe('under');
+  });
+
+  it('sends a gesture the top widget declines to the widget beneath that claims it', () => {
+    const hud = createHud();
+    const api = makeApi();
+    attachHud(api, hud);
+    hud.add(widgetAt('under', ['pointer']));
+    hud.add(widgetAt('over', ['wheel']));
+    const hit = hitAt(api) as (LayerHit<HudHitPayload> & { claimedKinds?: readonly ClaimableGesture[] }) | null;
+    expect(hit?.initialScratch?.widget.id).toBe('over');
+    expect(hit?.initialScratch?.claimants.pointer?.id).toBe('under');
+    expect(hit?.initialScratch?.claimants.wheel?.id).toBe('over');
+    expect(hit?.claimedKinds).toEqual(['wheel', 'pointer']);
   });
 
   it('reads a widget’s claims at each hit-test, so a getter can change them', () => {
