@@ -86,7 +86,7 @@ describe('window widget', () => {
       expect(title(cmds)).toContain(ctx.tokens['--wzl-danger']);
       // Chrome's color-mix(in oklab, #d94a3f 14%, #25272c).
       expect(ctx.tokens['--wzl-surface-raised']).toBe('#25272c');
-      rgb(bandColor(cmds)).forEach((v, i) => expect(Math.abs(v - [61, 46, 48][i])).toBeLessThanOrEqual(1));
+      rgb(bandColor(cmds)).forEach((v, i) => { expect(Math.abs(v - [61, 46, 48][i])).toBeLessThanOrEqual(1); });
     });
 
     it('draws a title that follows the text color as a concrete color, since a canvas has no currentColor', () => {

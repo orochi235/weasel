@@ -135,7 +135,7 @@ describe('caretAt', () => {
     expect(caretAt(draft, 200, m, between, measure)).toBe(1);
   });
 
-  it('hangs a draft's trailing space past the row's edge, as the renderer does, so the caret after `A` is at the edge', () => {
+  it('hangs a draft\'s trailing space past the row\'s edge, as the renderer does, so the caret after `A` is at the edge', () => {
     const edit = startEdit(text, 'A ');
     const right = 200 - m.padX - 3;
     expect(caretX({ ...edit, caret: 1, anchor: 1 }, 200, m, measure)).toBe(right + 1);
@@ -302,7 +302,7 @@ describe('createMenuWidget: value rows', () => {
     expect(other.set).toHaveBeenCalledExactlyOnceWith('Layer 1?');
   });
 
-  it('draws a text row's value at the same place resting and once a press starts typing into it', () => {
+  it('draws a text row\'s value at the same place resting and once a press starts typing into it', () => {
     const row = textRow();
     const { w, click } = widget([row]);
     const p = w.bounds;

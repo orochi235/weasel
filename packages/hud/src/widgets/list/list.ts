@@ -56,6 +56,13 @@ export interface ListWidget extends Widget {
 }
 
 let builtIn: ResolvedTheme | null = null;
+
+/** The built-in theme, resolved once. */
+function builtInTokens(): ResolvedTheme {
+  if (builtIn === null) builtIn = resolveTheme(weaselTheme);
+  return builtIn;
+}
+
 const SCROLLING_CLAIMS: readonly ClaimableGesture[] = [...DEFAULT_WIDGET_CLAIMS, 'wheel'];
 
 /** A list's rows as its assistive tech tree: the container and row roles its mode gives, the keyboard's row active. */
@@ -79,7 +86,7 @@ function listTree(
 function measureList(
   rows: readonly HudListRow[], opts: ListOptions, width: number, drawn: Pick<HudDrawCtx, 'tokens' | 'defaultFont'> | null,
 ): RowListLayout & { height: number } {
-  const ctx = drawn ?? { tokens: (builtIn ??= resolveTheme(weaselTheme)), defaultFont: DEFAULT_FONT_FAMILY };
+  const ctx = drawn ?? { tokens: builtInTokens(), defaultFont: DEFAULT_FONT_FAMILY };
   const m = measureRowList({ rows, empty: opts.empty }, fixedWidth(width), hudMeasureEnv(ctx, opts.fontFamily));
   return { ...m.layout, height: m.height };
 }
