@@ -57,6 +57,8 @@ beforeEach(() => {
   listCanvasFonts.mockReturnValue([]);
   enableLocalFontOutlines.mockReset();
   enableLocalFontOutlines.mockResolvedValue({ families: [], faces: 0 });
+  // Releases an earlier test's enable left with the module.
+  disableMachineFontOutlines();
   release.mockReset();
 });
 
