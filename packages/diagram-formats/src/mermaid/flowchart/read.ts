@@ -263,6 +263,8 @@ export function readFlowchart(text: string): ImportResult {
 /** A label's lines with the blank ones at its ends dropped and those between its text kept, as breaks it was given. */
 function labelLines(text: string): string[] {
   const lines = textLines(text);
-  const first = lines.findIndex((l) => l !== '');
-  return first < 0 ? [] : lines.slice(first, lines.findLastIndex((l) => l !== '') + 1);
+  let [first, last] = [0, lines.length];
+  while (first < last && lines[first] === '') first++;
+  while (last > first && lines[last - 1] === '') last--;
+  return lines.slice(first, last);
 }
