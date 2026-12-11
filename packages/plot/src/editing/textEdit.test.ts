@@ -40,6 +40,15 @@ describe('editing a chart\'s text in place', () => {
     expect(plotRootOf(scene.get('p' as NodeId))!.data).toBe(DATA);
   });
 
+  it('leaves nothing to redo when the typed text changes nothing in the spec', () => {
+    const { scene, type, edits, fold } = setup();
+    type('  Sales  ');
+    fold();
+    expect(edits).toEqual([]);
+    expect(scene.get('p/title' as NodeId)!.data).toMatchObject({ text: 'Sales' });
+    expect(scene.history.canRedo()).toBe(false);
+  });
+
   it('commits nothing for text left as it was', () => {
     const { scene, edits, fold } = setup();
     fold();
