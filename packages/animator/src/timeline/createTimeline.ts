@@ -117,8 +117,11 @@ export function createTimeline(
     canceled = true;
     entry.retire();
     crossings.retract();
-    sampler.release();
-    if (first) playbackChanged();
+    try {
+      sampler.release();
+    } finally {
+      if (first) playbackChanged();
+    }
   };
 
   const seed = { id, cancelKey: opts.cancelKey, tick, onCancel, kind: 'timeline' as const, label: opts.label, progress: () => (pos.duration() > 0 ? pos.time() / pos.duration() : 1) };

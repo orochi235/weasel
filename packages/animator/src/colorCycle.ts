@@ -84,6 +84,7 @@ export function cycleVertexColors(
   // SceneCanvas's onTick redraw subscription would never fire. Keep the
   // loop running until cancel().
   let canceled = false;
+  let releaseKeepAlive: (() => void) | undefined;
   const end = (): void => {
     if (canceled) return;
     canceled = true;
@@ -91,15 +92,17 @@ export function cycleVertexColors(
     // An override set over the cycle since is someone else's to clear.
     if (animator.colorOverrides.get(id, channel) === override) animator.colorOverrides.clear(id, channel);
   };
-  // `cancelAll` ends the entry from outside, and the cycle with it: left painted, it would freeze.
-  const releaseKeepAlive = animator.keepAlive(end);
   const cancel = (): void => {
     end();
-    releaseKeepAlive();
+    releaseKeepAlive?.();
   };
   const unsubscribe = animator.colorOverrides.subscribe(() => {
     if (animator.colorOverrides.get(id, channel) !== override) cancel();
   });
+  // `cancelAll` ends the entry from outside, and the cycle with it: left painted, it would freeze.
+  // A `start` listener can end it before `keepAlive` returns, so everything `end` needs is set up first.
+  releaseKeepAlive = animator.keepAlive(end);
+  if (canceled) releaseKeepAlive();
 
   return { cancel };
 }

@@ -51,3 +51,16 @@ describe('cycleVertexColors replaced through the registry', () => {
     expect(animator.colorOverrides.get('n', 'fill')).toEqual(after);
   });
 });
+
+describe('cycleVertexColors canceled as it starts', () => {
+  it('clears its override when a start listener cancels everything', () => {
+    const animator = setup();
+    const stop = animator.watch((e) => {
+      if (e.type === 'start' && e.animation.kind === 'keepAlive') animator.cancelAll();
+    });
+    act(() => { cycleVertexColors(animator, { id: 'n', channel: 'fill', msPerCycle: 1000 }); });
+    stop();
+    expect(animator.colorOverrides.get('n', 'fill')).toBeUndefined();
+    expect(animator.isActive()).toBe(false);
+  });
+});

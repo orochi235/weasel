@@ -4,6 +4,7 @@ import type { Clock } from '@weasel-js/clock';
 import { type ColorOverrideRegistry, createColorOverrideRegistry } from './colorRegistry';
 import { type TrimOverrideRegistry, createTrimOverrideRegistry } from './trimRegistry';
 import { createAnimatorCore, type AnimatorCore } from './engine/core';
+import { tearDown } from './teardown';
 import type { Animator } from './types';
 import type { UseAnimatorOptions } from './useAnimatorOptions';
 
@@ -112,9 +113,7 @@ export function useAnimator(opts: UseAnimatorOptions = {}): Animator {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      api.cancelAll();
-      colorOverrides.clearAll();
-      trimOverrides.clearAll();
+      tearDown(api, colorOverrides, trimOverrides);
     };
   }, [api, colorOverrides, trimOverrides]);
 

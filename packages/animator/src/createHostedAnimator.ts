@@ -4,6 +4,7 @@
  */
 import { createColorOverrideRegistry } from './colorRegistry';
 import { createAnimatorCore } from './engine/core';
+import { tearDown } from './teardown';
 import { createTrimOverrideRegistry } from './trimRegistry';
 import type { Animator } from './types';
 
@@ -72,12 +73,7 @@ export function createHostedAnimator(host: AnimatorHost): HostedAnimator {
     dispose() {
       if (disposed) return;
       disposed = true;
-      try {
-        core.api.cancelAll();
-      } finally {
-        colorOverrides.clearAll();
-        trimOverrides.clearAll();
-      }
+      tearDown(core.api, colorOverrides, trimOverrides);
     },
   };
 }
