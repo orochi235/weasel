@@ -416,6 +416,12 @@ describe('PrefConditionEditor inside an entry', () => {
     expect(within(row(1)).getByRole('button', { name: /pref/ })).toHaveTextContent('Mode this Phase: mode');
   });
 
+  it('offers every field of the entry where the excluded path runs through another list\'s entry', () => {
+    renderWithIcons(<PrefConditionEditor aria-label="Enabled if" schema={schema} entryOf={phases}
+      exclude={['steps.*.mode', 'phases.*.steps.*.mode']} value={undefined} onChange={() => {}} />);
+    expect(offered(group(), /Add a condition/)).toEqual(['Mode this Phase: mode', 'Length this Phase: length', 'Mode mode', 'Phases phases']);
+  });
+
   it('offers no field of the entry when the excluded path is the entry itself', () => {
     renderWithIcons(<PrefConditionEditor aria-label="Enabled if" schema={schema} entryOf={phases} exclude={['phases.*']} value={undefined} onChange={() => {}} />);
     expect(offered(group(), /Add a condition/)).toEqual(['Mode mode', 'Phases phases']);

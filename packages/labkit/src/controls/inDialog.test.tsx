@@ -283,3 +283,36 @@ describe('an auto .dialog row', () => {
     expect(screen.getByText('auto')).toBeInTheDocument();
   });
 });
+
+describe('a .dialog body that unpins its leaf', () => {
+  const draw = () => {
+    const leaf = f
+      .number(12)
+      .auto(() => 18)
+      .dialog(({ auto, setAuto }) => (
+        <button type="button" onClick={() => setAuto(!auto)}>
+          {auto ? 'pin' : 'unpin'}
+        </button>
+      ));
+    return renderWithIcons(
+      <ControlPanel
+        schema={resolveConfigSchema(f.schema({ gap: leaf }))}
+        config={{ gap: 12 }}
+        setConfig={() => {}}
+      />,
+    );
+  };
+
+  it('drafts the choice: Cancel drops it, and Done makes it', () => {
+    const { container } = draw();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Gap' }));
+    fireEvent.click(screen.getByRole('button', { name: 'unpin' }));
+    expect(screen.getByRole('button', { name: 'pin' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(container.textContent).not.toContain('auto');
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Gap' }));
+    fireEvent.click(screen.getByRole('button', { name: 'unpin' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(container.textContent).toContain('auto');
+  });
+});

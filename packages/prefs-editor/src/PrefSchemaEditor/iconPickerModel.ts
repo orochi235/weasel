@@ -54,3 +54,9 @@ export function pageIndex(boxes: readonly Box[], from: number, key: string, heig
   }
   return at === from ? null : at;
 }
+
+/** The element id of the option for icon `ref` under `base`, distinct for every distinct `ref`: each character but an
+ *  ASCII letter or digit is written as `_`, its code in hex, and `_`. */
+export function optionIdFor(base: string, ref: string): string {
+  return `${base}-${ref.replace(/[^a-zA-Z0-9]/g, (c) => `_${c.charCodeAt(0).toString(16)}_`)}`;
+}
