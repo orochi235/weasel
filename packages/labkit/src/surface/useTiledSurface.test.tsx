@@ -287,6 +287,9 @@ describe('useTiledSurface', () => {
     const frame = document.createElement('iframe');
     document.body.append(frame);
     const view = frame.contentWindow as Window;
+    // The surface's frames run on its container's window, so that window's clock runs on the fake timers too.
+    view.requestAnimationFrame = (cb) => setTimeout(() => cb(0), 16) as unknown as number;
+    view.cancelAnimationFrame = (id) => clearTimeout(id);
     let dpr = 1;
     Object.defineProperty(view, 'devicePixelRatio', { configurable: true, get: () => dpr });
     const listeners = new Set<() => void>();

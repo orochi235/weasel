@@ -64,11 +64,42 @@ export function createKitSettingsStore<T = KitSettings>(
   overrides: KitSettingsOverrides<T> = {},
   parent: KitSettingsStore<T> | null = null,
 ): WritableKitSettingsStore<T> {
+  const { get, subscribe, set } = createStagedKitSettingsStore(overrides, parent);
+  return { get, subscribe, set };
+}
+
+/** A writable store whose writes can be split: `stage` changes what `get` reads, `flush` tells listeners. */
+export interface StagedKitSettingsStore<T = KitSettings> extends WritableKitSettingsStore<T> {
+  /** Replace this store's own overrides without notifying; the next `flush` does. */
+  stage(overrides: KitSettingsOverrides<T>): void;
+  /** Notify listeners if a staged write changed some leaf's value since the last notice. */
+  flush(): void;
+}
+
+/** {@link createKitSettingsStore}, with `set` split into `stage` and `flush`. Not exported from the package. */
+export function createStagedKitSettingsStore<T = KitSettings>(
+  overrides: KitSettingsOverrides<T> = {},
+  parent: KitSettingsStore<T> | null = null,
+): StagedKitSettingsStore<T> {
   let own: unknown = overrides;
   let leaves = flatten(own, '', new Map());
+  let pending = false;
   const listeners = createEmitter();
   const notify = (): void => listeners.emit();
   let unhookParent: (() => void) | null = null;
+
+  const stage = (next: KitSettingsOverrides<T>): void => {
+    const nextLeaves = flatten(next, '', new Map());
+    own = next;
+    if (sameLeaves(leaves, nextLeaves)) return;
+    leaves = nextLeaves;
+    pending = true;
+  };
+  const flush = (): void => {
+    if (!pending) return;
+    pending = false;
+    notify();
+  };
 
   return {
     get(path) {
@@ -87,12 +118,11 @@ export function createKitSettingsStore<T = KitSettings>(
       };
     },
     set(next) {
-      const nextLeaves = flatten(next, '', new Map());
-      own = next;
-      if (sameLeaves(leaves, nextLeaves)) return;
-      leaves = nextLeaves;
-      notify();
+      stage(next);
+      flush();
     },
+    stage,
+    flush,
   };
 }
 

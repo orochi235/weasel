@@ -1,6 +1,16 @@
-import { createContext, createElement, useCallback, useContext, useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import {
-  createKitSettingsStore,
+  createContext,
+  createElement,
+  useCallback,
+  useContext,
+  useInsertionEffect,
+  useLayoutEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
+import {
+  createStagedKitSettingsStore,
   NO_KIT_SETTINGS,
   type KitSettingAt,
   type KitSettingPath,
@@ -16,11 +26,16 @@ const KitSettingsContext = createContext<KitSettingsStore>(NO_KIT_SETTINGS);
  */
 export function KitSettingsProvider({ value, children }: { value: KitSettingsOverrides; children?: ReactNode }): ReactNode {
   const parent = useContext(KitSettingsContext);
-  const [store, setStore] = useState(() => ({ parent, store: createKitSettingsStore(value, parent) }));
-  if (store.parent !== parent) setStore({ parent, store: createKitSettingsStore(value, parent) });
-  useLayoutEffect(() => {
-    store.store.set(value);
+  const [store, setStore] = useState(() => ({ parent, store: createStagedKitSettingsStore(value, parent) }));
+  if (store.parent !== parent) setStore({ parent, store: createStagedKitSettingsStore(value, parent) });
+  // Insertion effects run before every layout effect of the commit, descendants' included, but may not
+  // schedule updates; so the value is written here and listeners hear of it in the layout effect.
+  useInsertionEffect(() => {
+    store.store.stage(value);
   }, [store, value]);
+  useLayoutEffect(() => {
+    store.store.flush();
+  });
   return createElement(KitSettingsContext.Provider, { value: store.store }, children);
 }
 
