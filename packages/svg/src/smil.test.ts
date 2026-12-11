@@ -125,7 +125,9 @@ describe('SMIL as a clip', () => {
       + '<animate href="#r" attributeName="x" values="0;10" dur="1s"/>'
       + '<animate id="b" href="#r" attributeName="x" values="0;10" dur="1s" additive="sum"/>',
     );
-    expect(about(stacked.warnings)).toEqual([expect.stringContaining('#b adds to another animation of x under it')]);
+    expect(about(stacked.warnings)).toEqual([]);
+    // Over another animation of x, it adds what it adds onto whatever that shows.
+    expect(stacked.tracks.map((t) => [t.composite, keys(t)])).toEqual([['replace', [[0, 0], [1000, 10], [1000, 3]]], ['add', [[0, 0], [1000, 10], [1000, 0]]]]);
   });
 
   it('accumulates each repeat onto the end of the one before', () => {
@@ -137,7 +139,9 @@ describe('SMIL as a clip', () => {
     );
     expect(keys(tracks[0])).toEqual([[0, 0], [1000, 10], [1000, 10], [2000, 20], [2000, 20], [2500, 25]]);
     expect(keys(tracks[1])).toEqual([[0, 0], [1000, 5], [1000, 5], [2000, 10]]);
-    expect(about(warnings)).toEqual([expect.stringContaining('accumulates over a repeat that never ends')]);
+    // Repeating for good, each pass adds its end onto the next, a step a pass.
+    expect(tracks[3]).toMatchObject({ target: 'r.width', composite: 'add', keys: [{ t: 0, value: 0 }, { t: 1e12, value: 2e9, easing: { steps: 1e9 } }] });
+    expect(about(warnings)).toEqual([]);
   });
 
   it('times one animation by another\'s end', () => {

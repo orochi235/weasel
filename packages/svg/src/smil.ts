@@ -6,7 +6,7 @@
 type Warn = (message: string) => void;
 import type { Clip, ClipKey, ClipSampledTrack, ClipTimelineTrack, ClipTrack } from '@weasel-js/animator';
 import { createTimes, type Interval } from './smilTime';
-import { placed } from './smilLayout';
+import { FOREVER, placed } from './smilLayout';
 import {
   addScaled, addValues, distance, neutralOf, ownTransformValue, sameShape, smilKind, transformKeyOf, transformValue, dashesAlike,
   type SmilKind, type SmilValue,
@@ -101,11 +101,31 @@ function baseOf(target: Element, attribute: string, read: (raw: string) => SmilV
   return own === null ? null : read(own);
 }
 
+/** How one interval of an animation lays over the others of its target's attribute. */
+interface Stack {
+  /** Whether others animate the attribute, or this one more than once: it is then composited onto them. */
+  shared: boolean;
+  /** When the last of them ends, which a frozen one holds its value until. */
+  hold: number;
+  /** When this one begins again, where it does. */
+  next: number | null;
+}
+
+/** `v` with every number 0. */
+const zeroOf = (v: SmilValue): SmilValue => (typeof v === 'number' ? 0 : Array.isArray(v) ? v.map(() => 0) : v);
+
+/** `a` less `b`, for values that add; `a` where they do not. Not held to a color's range. */
+const less = (a: SmilValue, b: SmilValue): SmilValue => addValues(a, typeof b === 'number' ? -b : Array.isArray(b) ? b.map((x) => -x) : b) ?? a;
+
+/** The kinds whose sum a target holds as it is: a color's is held to its range, which an added hold does not do. */
+const STACKS: readonly SmilKind[] = ['number', 'opacity', 'list'];
+
 /**
- * The tracks one animation element makes, or null, warned, where it makes none. `under` says
- * whether another animation of the same attribute of the target comes before it.
+ * The tracks one interval of an animation element makes, or null, warned, where it makes none. Where `stack` says
+ * others animate the same attribute, it replaces them or adds onto them, frozen holds its value as long as they play,
+ * and lets go where it begins again.
  */
-function trackOf(el: Element, target: Element, at: Interval, under: boolean, key: string, warn: Warn): ClipTrack[] | null {
+function trackOf(el: Element, target: Element, at: Interval, stack: Stack, key: string, warn: Warn): ClipTrack[] | null {
   const transform = tagOf(el) === 'animatetransform';
   const attribute = el.getAttribute('attributeName') ?? '';
   const type = el.getAttribute('type') ?? 'translate';
@@ -125,21 +145,38 @@ function trackOf(el: Element, target: Element, at: Interval, under: boolean, key
   const steps = kind === 'string' || kind === 'display' || !sameShape(values);
   const sums = adds.sum && !steps && kind !== 'path';
   if (adds.sum && !sums) warn(`${nameOf(el)} adds to the value under it, which ${attribute} cannot be added to; it is imported replacing it`);
-  if (sums && under && !transform) warn(`${nameOf(el)} adds to another animation of ${attribute || 'transform'} under it, which a clip cannot compose; it is imported adding to the attribute`);
+  // An added transform is composed onto the element's own by the binder, and the binder stacks an element's transforms.
+  const composite = stack.shared && !transform ? (sums && STACKS.includes(kind) ? 'add' : 'replace') : undefined;
+  if (stack.shared && sums && composite === 'replace') warn(`${nameOf(el)} adds a ${attribute} onto another animation of it, which the import cannot sum for a ${kind}; it is imported replacing it`);
+  const toOnly = tagOf(el) !== 'set' && el.hasAttribute('to') && !el.hasAttribute('from') && !el.hasAttribute('values');
+  if (composite && toOnly) warn(`${nameOf(el)} animates to a value from what another animation of ${attribute} shows, which the import does not read; it is imported from the attribute's own`);
   // The step a repeat adds: the value a pass ends on, or for a `by` animation, the `by` (its `from` is the attribute).
   const last = values[values.length - 1];
   const stride = adds.accumulate && !steps && kind !== 'path' ? (adds.byOnly ? addScaled(kind, last, values[0], -1) : last) : null;
-  if (stride !== null && !Number.isFinite(at.end)) warn(`${nameOf(el)} accumulates over a repeat that never ends; each repeat is imported from its first value`);
-  if (sums && !transform && !adds.byOnly) {
-    // Added onto the attribute here (a by animation's values start there already); an added transform is composed onto the element's own by the binder.
-    if (base === null) warn(`${nameOf(el)} adds to a ${attribute} the import cannot read; it is imported replacing it`);
-    else values = values.map((v) => addScaled(kind, base, v) ?? v);
+  const stair = stride !== null && !Number.isFinite(at.end) && !transform && STACKS.includes(kind)
+    ? (n: number): SmilValue => addScaled(kind, zeroOf(stride), stride, n) ?? stride
+    : undefined;
+  if (stride !== null && !Number.isFinite(at.end) && !stair) warn(`${nameOf(el)} accumulates over a repeat that never ends, which the import carries for numbers and lists alone; each repeat is imported from its first value`);
+  if (sums && !transform) {
+    if (composite === 'add') {
+      // Added onto whatever the animations under it show, it holds what it adds: a by animation's values start at the attribute.
+      if (adds.byOnly && base !== null) values = values.map((v) => less(v, base));
+    } else if (base === null) warn(`${nameOf(el)} adds to a ${attribute} the import cannot read; it is imported replacing it`);
+    // Added onto the attribute here (a by animation's values start there already).
+    else if (!adds.byOnly) values = values.map((v) => addScaled(kind, base, v) ?? v);
   }
   let rest: SmilValue | null = null;
-  if (el.getAttribute('fill') !== 'freeze' && Number.isFinite(at.end)) {
+  let restAt: number | undefined;
+  let hold: number | undefined;
+  if (Number.isFinite(at.end)) {
+    const freeze = el.getAttribute('fill') === 'freeze';
     // A transform lets go to the element's own: an added one adds nothing, and an empty list unsets a replacing one.
-    rest = !transform ? base : sums ? neutralOf(type) : [];
-    if (rest === null) warn(`${nameOf(el)} lets go at its end, and its target has no ${attribute} of its own to go back to; it holds its last value`);
+    const letGo = transform ? (sums ? neutralOf(type) : []) : composite === 'add' ? zeroOf(values[0]) : base;
+    if (!freeze || stack.next !== null) {
+      rest = letGo;
+      restAt = freeze ? stack.next! : at.end;
+      if (rest === null) warn(`${nameOf(el)} lets go at its end, and its target has no ${attribute} of its own to go back to; it holds its last value`);
+    } else if (composite) hold = Number.isFinite(stack.hold) ? stack.hold : FOREVER;
   }
   if (kind === 'dashes') ({ values, rest } = dashesAlike(values, rest));
   const keys = passKeys(el, values, at.pass, steps, warn);
@@ -147,7 +184,8 @@ function trackOf(el: Element, target: Element, at: Interval, under: boolean, key
   const step = stride === null || !Number.isFinite(at.end) ? undefined : (v: SmilValue, n: number) => addScaled(kind, v, stride, n) ?? v;
   const track: Omit<ClipSampledTrack, 'keys'> = { kind: 'sampled', label: nameOf(el), target: `${target.id}.${transform ? `transform.${key}` : attribute}` };
   if (kind === 'path' && !steps) track.interpolate = 'svg-path';
-  return placed(track, { keys, lerps: !steps, interpolate: kind === 'path' ? lerpPathData : undefined, step, rest }, at, nameOf(el), warn);
+  if (composite) track.composite = composite;
+  return placed(track, { keys, lerps: !steps, interpolate: kind === 'path' ? lerpPathData : undefined, step, rest, restAt, hold, stair }, at, nameOf(el), warn);
 }
 
 /** One `<animateTransform>` the clip took: its type, whether it adds, the key its tracks move, and when it begins. */
@@ -197,9 +235,7 @@ export function readSmil(
   if (elements.length === 0) return undefined;
   const times = createTimes(doc, warn);
   let minted = 0;
-  const made: { tracks: ClipTrack[]; at: Interval }[] = [];
-  const animated = new Set<string>();
-  const taken = new Map<Element, Taken[]>();
+  const entries: { el: Element; target: Element; all: Interval[]; moves: string }[] = [];
   for (const el of elements) {
     if (tagOf(el) === 'animatemotion') {
       warn(`${nameOf(el)} moves along a path, which the import does not carry yet`);
@@ -213,25 +249,44 @@ export function readSmil(
     if (!target.id) {
       do target.id = `smil-${++minted}`; while (doc.querySelectorAll(`[id="${target.id}"]`).length > 1);
     }
-    const at = times(el);
-    if (!at) continue;
+    const all = times(el);
+    if (!all) continue;
+    entries.push({ el, target, all, moves: `${target.id}\u0000${tagOf(el) === 'animatetransform' ? 'transform' : el.getAttribute('attributeName')}` });
+  }
+  /** How many intervals animate each attribute, and when the last of them ends. */
+  const intervals = new Map<string, { count: number; end: number }>();
+  for (const { all, moves } of entries) {
+    const seen = intervals.get(moves) ?? { count: 0, end: -Infinity };
+    intervals.set(moves, { count: seen.count + all.length, end: Math.max(seen.end, ...all.map((at) => at.end)) });
+  }
+  const made: { tracks: ClipTrack[]; at: Interval; shared: boolean }[] = [];
+  const taken = new Map<Element, Taken[]>();
+  for (const { el, target, all, moves } of entries) {
     const transform = tagOf(el) === 'animatetransform';
-    const moves = `${target.id}\u0000${transform ? 'transform' : el.getAttribute('attributeName')}`;
     const type = el.getAttribute('type') ?? 'translate';
-    const stack = taken.get(target) ?? [];
-    const key = transformKeyOf(type, stack.filter((e) => e.type === type).length + 1);
-    const tracks = trackOf(el, target, at, animated.has(moves), key, warn);
-    animated.add(moves);
-    if (!tracks) continue;
-    made.push({ tracks, at });
-    if (transform) taken.set(target, [...stack, { type, sum: addsOf(el).sum, key, begin: at.begin }]);
-    if (targets) targets.set(target, (targets.get(target) ?? new Set<string>()).add(tagOf(el) === 'animatetransform' ? 'transform' : el.getAttribute('attributeName') ?? ''));
+    const { count, end } = intervals.get(moves)!;
+    let took = false;
+    all.forEach((at, i) => {
+      const stack = taken.get(target) ?? [];
+      const key = transformKeyOf(type, stack.filter((e) => e.type === type).length + 1);
+      const tracks = trackOf(el, target, at, { shared: count > 1, hold: end, next: all[i + 1]?.begin ?? null }, key, warn);
+      if (!tracks) return;
+      took = true;
+      made.push({ tracks, at, shared: count > 1 && !transform });
+      if (transform) taken.set(target, [...stack, { type, sum: addsOf(el).sum, key, begin: at.begin }]);
+    });
+    if (took && targets) targets.set(target, (targets.get(target) ?? new Set<string>()).add(transform ? 'transform' : el.getAttribute('attributeName') ?? ''));
   }
   if (made.length === 0) return undefined;
   stackByBegin(taken, stacks, made.flatMap(({ tracks }) => tracks));
+  // SMIL lays a later begin over an earlier one, and a clip a track that comes onto its target later: those that
+  // composite are put in order of begin, in the places they take.
+  const places = made.flatMap((m, i) => (m.shared ? [i] : []));
+  const byBegin = places.map((i) => made[i]).sort((a, b) => a.at.begin - b.at.begin);
+  places.forEach((i, k) => { made[i] = byBegin[k]; });
   const [first] = made;
   const endless = ({ at }: (typeof made)[number]): boolean => !Number.isFinite(at.end) && Number.isFinite(at.pass);
-  if (made.every((m) => endless(m) && m.at.begin === 0 && m.at.pass === first.at.pass)) {
+  if (made.every((m) => endless(m) && m.tracks.length === 1 && m.at.begin === 0 && m.at.pass === first.at.pass)) {
     // Each is one looping nested timeline; the clip loops their one pass itself.
     return { version: 1, tracks: made.flatMap(({ tracks }) => (tracks[0] as ClipTimelineTrack).timeline.tracks), loop: true, duration: first.at.pass };
   }
