@@ -99,3 +99,14 @@ describe('layoutCanvasRuns with no bidi engine', () => {
     }
   });
 });
+
+describe('layoutCanvasRuns wrapping cost', () => {
+  it('measures only the grown piece at each wrap opportunity, not the line so far', () => {
+    const words = 400;
+    const runs = Array.from({ length: words }, (_, i) => ({ text: 'word ', ...(i % 2 ? { bold: true } : {}) }));
+    const measure = vi.fn(tenEach);
+    const result = layoutCanvasRuns(runs, words * 50 - 60, 10, measure);
+    expect(result.lines).toHaveLength(2);
+    expect(measure.mock.calls.length).toBeLessThan(words * 6);
+  });
+});

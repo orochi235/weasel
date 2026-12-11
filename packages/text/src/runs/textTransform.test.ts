@@ -91,6 +91,12 @@ describe('transformRunTexts', () => {
     expect(sharp.srcMap).toEqual({ length: 3, starts: [0, 1, 1, 2], ends: [1, 2, 2, 3] });
   });
 
+  it('lowercases a Turkish I and the dot after it to i when styling splits them', () => {
+    const out = transformRunTexts(['I', '\u0307x'], ['lowercase', 'lowercase'], ['tr', 'tr']);
+    expect(out.map((o) => o.text)).toEqual(['i', 'x']);
+    expect(out[1].srcMap).toEqual({ length: 2, starts: [1], ends: [2] });
+  });
+
   it('maps a tag Intl rejects as no language', () => {
     expect(transformRunTexts(['i'], ['uppercase'], ['not a tag!'])[0].text).toBe('I');
   });

@@ -5,7 +5,7 @@
 import type { FaceMetrics } from '@weasel-js/font';
 import type { StyledRun } from './runs';
 import type { CanvasMeasureFn, CanvasPositionedRun, CanvasRunsLine, MarkdownFont } from './markdownText';
-import { clustersIn, piecesOf, type Piece, type RunSequence } from './markdownSequence';
+import { clustersIn, continuesPiece, type Piece, type RunSequence } from './markdownSequence';
 import { hangs, type HyphenWidth } from './layout/lineBreak/wrapLines';
 import { NO_BREAK } from './layout/lineBreak/lineBreaks';
 import { wrapOpportunities } from './layout/lineBreak/wordBreaks';
@@ -58,12 +58,15 @@ export function createLineSetter(
   };
   const tabs: number[] = [];
   seq.cps.forEach((cp, k) => { if (cp === 9) tabs.push(k); });
-  const flatWidth = (start: number, end: number): number =>
-    piecesOf(seq, start, end).reduce((w, p) => w + pieceWidth(p), 0);
-  const widthOf = (start: number, end: number): number =>
-    widthWithTabs(start, end, tabs, (k) => stopOf(seq.runOf[k]), flatWidth);
+  const spans = createSpanWidths(seq, pieceWidth);
+  const widthOf = (start: number, end: number): number => {
+    spans.openLine(start);
+    return widthWithTabs(start, end, tabs, (k) => stopOf(seq.runOf[k]), spans.widthOf);
+  };
   const hyphenOf: HyphenWidth = (start, k) => {
-    const last = piecesOf(seq, start, k + 1).pop()!;
+    let from = k;
+    while (from > start && continuesPiece(seq, from)) from--;
+    const last: Piece = { run: seq.runOf[k], start: seq.startOf[from], end: seq.endOf[k] };
     return pieceWidth({ ...last, hyphen: true }) - pieceWidth(last);
   };
 
@@ -107,4 +110,46 @@ export function createLineSetter(
   }
 
   return { widthOf, hyphenOf, setLine };
+}
+
+/** A span's pieces as far as it was last measured, with their widths; `settled` sums
+ *  all but the last, in order, so the total matches summing every piece afresh. */
+interface MeasuredSpan { end: number; pieces: Piece[]; widths: number[]; settled: number; settledCount: number }
+
+/**
+ * Widths of spans of `seq` without tabs, kept per span start while one line is
+ * wrapped: the wrapper asks again at each opportunity with a later end, so only
+ * the piece that grew and the pieces after it are measured, not the line's
+ * whole prefix. `openLine` drops what an earlier line kept.
+ */
+function createSpanWidths(seq: RunSequence, pieceWidth: (p: Piece) => number) {
+  const spans = new Map<number, MeasuredSpan>();
+  let line = -1;
+  const openLine = (start: number): void => {
+    if (start === line) return;
+    spans.clear();
+    line = start;
+  };
+  const widthOf = (start: number, end: number): number => {
+    let span = spans.get(start);
+    if (span === undefined || end < span.end) {
+      span = { end: start, pieces: [], widths: [], settled: 0, settledCount: 0 };
+      spans.set(start, span);
+    }
+    const { pieces, widths } = span;
+    let first = pieces.length;
+    for (let k = span.end; k < end; k++) {
+      if (k > start && continuesPiece(seq, k)) {
+        pieces[pieces.length - 1].end = seq.endOf[k];
+        first = Math.min(first, pieces.length - 1);
+      } else {
+        pieces.push({ run: seq.runOf[k], start: seq.startOf[k], end: seq.endOf[k] });
+      }
+    }
+    span.end = end;
+    for (let i = first; i < pieces.length; i++) widths[i] = pieceWidth(pieces[i]);
+    while (span.settledCount < widths.length - 1) span.settled += widths[span.settledCount++];
+    return widths.length === 0 ? 0 : span.settled + widths[widths.length - 1];
+  };
+  return { openLine, widthOf };
 }

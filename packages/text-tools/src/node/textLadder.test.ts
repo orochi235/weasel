@@ -26,8 +26,8 @@ function drawnAt(scale: number) {
 }
 
 describe('kit:text ladder', () => {
-  it('draws nothing below 3 px of font size, bars to 6, and glyphs from there', () => {
-    expect(drawnAt(0.1)).toEqual({ rung: 'none', kinds: [] });
+  it('draws no lines below 3 px of font size, bars to 6, and glyphs from there', () => {
+    expect(drawnAt(0.1)).toEqual({ rung: 'backdrop', kinds: [] });
     const greek = drawnAt(0.2);
     expect(greek.rung).toBe('greek');
     expect(greek.kinds).not.toContain('"kind":"text"');
@@ -35,6 +35,15 @@ describe('kit:text ladder', () => {
     const full = drawnAt(1);
     expect(full.rung).toBe('full');
     expect(full.kinds).toContain('"kind":"text"');
+  });
+
+  it('keeps a sticky note\'s background below 3 px of font size, without its lines', () => {
+    const note = { ...node, data: { ...node.data, background: { paint: { kind: 'solid', color: '#ffe680' } } } } as typeof node;
+    const walk = createLodWalk<typeof note, RectPose>({ dpr: 1 });
+    const pick = walk.pick(note, note.pose, view(0.1));
+    expect(pick?.rung).toBe('backdrop');
+    const cmds = defaultDrawOne(note, note.pose, view(0.1), { rung: pick?.rung, pixelScale: 0.1 });
+    expect(JSON.stringify(cmds).match(/"kind":"(text|path|group)"/g)).toEqual(['"kind":"path"']);
   });
 
   it('keeps its rung through a zoom parked on a threshold', () => {

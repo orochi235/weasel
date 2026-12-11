@@ -18,8 +18,9 @@ export type TextTransform = 'none' | 'uppercase' | 'lowercase' | 'capitalize';
  * as run-relative offsets. `starts[i]` / `ends[i]` bound the source code point
  * that produced output unit `i`, so the two units `ß` uppercases to share one
  * span. A code point the mapping drops joins the span before it: under `tr`,
- * the `i` that `I` and a combining dot lowercase to spans both. `length` is
- * the source run's own length.
+ * the `i` that `I` and a combining dot lowercase to spans both. One that opens
+ * the run has no span before it there, so no unit spans it. `length` is the
+ * source run's own length.
  */
 export interface RunSourceMap {
   length: number;
@@ -97,22 +98,14 @@ function wordStarts(text: string): Set<number> {
  * code point's length (final sigma keeps it, but `tr` drops the dot after an
  * `I` and `el` an uppercased accent), so where the code points mapped alone
  * miss `whole`'s length each one's share is read off the mapped prefixes.
- * Null when a dropped code point opens a run, which has no piece before it
- * to join.
+ * A dropped code point that opens a run draws nothing in it.
  */
 function piecesOf(texts: readonly string[], whole: string, map: (s: string) => string): string[] | null {
   // Code points as each run reads them: a surrogate pair split by a run
   // boundary is two.
   const cps: string[] = [];
-  const opens = new Set<number>();
-  for (const t of texts) {
-    opens.add(cps.length);
-    for (const ch of t) cps.push(ch);
-  }
-  const pieces = mappedPieces(cps, whole, map);
-  if (!pieces) return null;
-  for (const k of opens) if (k < cps.length && pieces[k] === '') return null;
-  return pieces;
+  for (const t of texts) for (const ch of t) cps.push(ch);
+  return mappedPieces(cps, whole, map);
 }
 
 const SPACE = /\s/u;
