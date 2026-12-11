@@ -211,7 +211,9 @@ function structSpecifier(
   if (name) {
     // A struct redefined in another preprocessor branch keeps both members lists.
     const prior = structs.get(name) ?? [];
-    for (const m of members) if (!prior.some((p) => p.name === m.name)) prior.push(m);
+    for (const m of members) {
+      if (!prior.some((p) => p.name === m.name && p.size === m.size && p.type === m.type)) prior.push(m);
+    }
     structs.set(name, prior);
   }
   return [members, end + 1];

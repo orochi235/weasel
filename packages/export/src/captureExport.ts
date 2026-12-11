@@ -58,9 +58,10 @@ export async function captureExport<T>(
     const revision = scene.getContentVersion();
     const heard: RenderDiagnostic[] = [];
     const hear = (d: RenderDiagnostic) => { heard.push(d); };
-    await steps.warm(doc, exportRegionsOf(source, doc), hear);
+    const list = exportRegionsOf(source, doc);
+    await steps.warm(doc, list, hear);
     if (scene.getContentVersion() === revision) {
-      const read = steps.read(doc, exportRegionsOf(source, doc), hear);
+      const read = steps.read(doc, list, hear);
       heard.forEach(report);
       return read;
     }

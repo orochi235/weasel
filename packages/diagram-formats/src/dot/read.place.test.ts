@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { dataNodeSize, type MeasureRowText } from '@weasel-js/diagram';
 import type { DiagramDocument, GraphPage } from '../document';
 import { readDot } from './read';
 import { writeDot } from './write';
@@ -17,6 +18,15 @@ describe('reading DOT places and sizes', () => {
     const node = page(writeDot(doc).text).data.nodes[0]!;
     expect(node.at).toEqual({ x: 10.004, y: 20.0071 });
     expect([node.width, node.height]).toEqual([50.0022, 30.004]);
+  });
+
+  it('centers a node its label grows on its pos, given a measure', () => {
+    const measure: MeasureRowText = (text) => ({ width: text.length * 10, height: 12 });
+    const { document } = readDot('digraph { a [pos="1,1", label="a fairly long label"]; b [pos="4,1"] }', { measure });
+    const [a, b] = (document.pages[0] as GraphPage).data.nodes;
+    const centerOf = (n: typeof a) => n!.at!.x + dataNodeSize(n!, { measure }).width / 2;
+    expect(dataNodeSize(a!, { measure }).width).toBeGreaterThan(a!.width!);
+    expect(centerOf(b) - centerOf(a)).toBeCloseTo(3 * 72, 3);
   });
 
   it('refuses a pos with an empty coordinate and lays the page out', () => {

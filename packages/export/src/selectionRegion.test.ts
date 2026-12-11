@@ -52,6 +52,14 @@ describe('selectionRegion frames what the selection draws, and only that', () =>
     expect(selectionRegion(scene, ['c'])).toEqual(rect(10, 10, 120, 20));
   });
 
+  it('takes in the copies a container nested in the selection draws', () => {
+    const scene = layered();
+    scene.add({ id: 'g', kind: 'group', layer: 'main', parent: null, pose: rect(10, 10, 20, 20), data: {} } as never);
+    scene.add({ id: 's', kind: 'group', layer: 'main', parent: 'g', pose: rect(0, 0, 20, 20), data: {}, copiesFromPose: () => [[1, 0, 0, 1, 100, 0]] } as never);
+    scene.add({ id: 'c', kind: 'mark', layer: 'main', parent: 's', pose: rect(0, 0, 20, 20), data: red } as never);
+    expect(selectionRegion(scene, ['g'])).toEqual(rect(10, 10, 120, 20));
+  });
+
   it('answers null for an operand, which only its consuming node draws', () => {
     const scene = layered();
     scene.add({ id: 'b', kind: 'mark', layer: 'main', parent: null, pose: rect(0, 0, 10, 10), data: red, consumesChildren: true } as never);

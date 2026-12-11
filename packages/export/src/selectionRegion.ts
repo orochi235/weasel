@@ -15,7 +15,7 @@ export interface SelectionRegionOptions {
 
 /**
  * The world box `ids` cover as the document draws them, strokes and every
- * copy a container above draws included: the region that exports a
+ * copy a container above or within draws included: the region that exports a
  * selection. Pages and the page run are left out of `ids`, and so is what no
  * export draws: a hidden node, an operand drawn only as part of the node
  * consuming it, and a node on a hidden or annotation layer (what its children
@@ -29,11 +29,19 @@ export function selectionRegion(
   const doc = documentOf(scene);
   const world = worldPoseLookup(scenePoseAdapter(doc), doc.composition.compose as (p: unknown, c: unknown) => unknown);
   const drawn = exportedLayers(drawnBoundsScene(doc), doc);
-  const boxesOf = (id: NodeId) => {
+  const copiesOf = (id: NodeId) => copiesWithin(doc, id, (n) => (world(n.id) ?? n.pose) as typeof n.pose);
+  const boxOf = (id: NodeId) => {
     const pose = world(id);
-    if (pose === null) return [];
-    const box = drawnAabbOf(drawn, id, pose, { worldPoseOf: (m) => world(m), ...(scale !== undefined ? { scale } : {}) });
-    return [box, ...copiesWithin(doc, id, (n) => (world(n.id) ?? n.pose) as typeof n.pose).map((m) => carriedBounds(box, m))];
+    return pose === null ? null : drawnAabbOf(drawn, id, pose, { worldPoseOf: (m) => world(m), ...(scale !== undefined ? { scale } : {}) });
+  };
+  const boxesOf = (id: NodeId) => {
+    const box = boxOf(id);
+    if (box === null) return [];
+    const nested = nestedCopyContainers(doc, id).flatMap((c) => {
+      const own = unionAabb(shownIds(doc, drawn, doc.childrenOf(c)).map(boxOf));
+      return own === null ? [] : copiesOf(c).map((m) => carriedBounds(own, m));
+    });
+    return [box, ...copiesOf(id).map((m) => carriedBounds(box, m)), ...nested];
   };
   const box = unionAabb(shownIds(doc, drawn, withoutPageStructure(doc, ids)).flatMap(boxesOf));
   if (box === null || !(box.width > 0 && box.height > 0)) return null;
@@ -45,6 +53,23 @@ function exportedLayers(drawn: DrawnBoundsScene, doc: ExportScene): DrawnBoundsS
   const annotations = annotationLayerIds(doc.layers);
   if (annotations.size === 0) return drawn;
   return { ...drawn, layers: doc.layers.map((l) => (annotations.has(l.id) ? { ...l, visible: false } : l)) };
+}
+
+/** The containers under `id` that draw copies of their children: each one not hidden, and not
+ *  inside a node that consumes its children, which draws no children of its own. */
+function nestedCopyContainers(doc: ExportScene, id: NodeId): NodeId[] {
+  const flags = nodeGates({ get: (n) => doc.get(n) });
+  const found: NodeId[] = [];
+  const visit = (parent: NodeId) => {
+    for (const c of doc.childrenOf(parent)) {
+      const node = doc.get(c);
+      if (node === undefined || flags.hidden(node) || node.consumesChildren === true) continue;
+      if (node.copiesFromPose) found.push(c);
+      visit(c);
+    }
+  };
+  if (doc.get(id)?.consumesChildren !== true) visit(id);
+  return found;
 }
 
 /** `ids` as an export draws them: a hidden node and its subtree dropped, an operand of a consuming node dropped,

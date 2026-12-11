@@ -8,6 +8,9 @@ import { scaleRuns, shrinkScale } from '../layout/textFit';
 export interface MeasureTextBoundsOptions {
   /** Wrap width; words exceeding it start a new line. Default `Infinity` (no wrap). */
   maxWidth?: number;
+  /** Width of the box alignment and justification run across, when the text is drawn in a box
+   *  wider or narrower than it wraps at. Default `maxWidth`. */
+  alignWidth?: number;
   /** Overrides `style`'s `lineHeight` multiplier for this measurement. */
   lineHeight?: number;
   /** View scale any `{ px }` size in `style` resolves against. Default 1,
@@ -37,6 +40,7 @@ export function measureTextBounds(
   const authored = resolveRuns([{ text }], resolved, opts?.scale);
   const layout = {
     maxWidth: opts?.maxWidth ?? Infinity,
+    alignWidth: opts?.alignWidth ?? opts?.maxWidth ?? Infinity,
     lineHeight: opts?.lineHeight ?? resolved.lineHeight,
     align: resolved.align,
     direction: resolved.direction,

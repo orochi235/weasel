@@ -66,6 +66,7 @@ export function createUploadTracker(recorder: GLRecorder): UploadTracker {
           continue;
         }
         if (call.name !== 'bufferData' && call.name !== 'bufferSubData') continue;
+        if (call.args[0] !== ARRAY_BUFFER) continue;
         const data = payload(call);
         if (data) pending.push({ buffer: bound, data });
       }
