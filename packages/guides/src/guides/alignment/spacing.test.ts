@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { equalGaps, matchSpacing, measureGaps } from './spacing';
+import { equalGaps, matchSpacing, measureGapSpans, measureGaps } from './spacing';
 import type { Bounds } from '@weasel-js/core';
 
 const tol = (n: number) => ({ x: n, y: n });
@@ -202,3 +202,16 @@ describe('identical targets stacked in place', () => {
   });
 });
 
+describe('a box sitting on a target', () => {
+  const targets = [bx(0, 10), bx(30, 10)];
+
+  it('has that target\'s gap, which spaces nothing equally', () => {
+    expect(equalGaps(bx(30, 10), 'x', 20, targets, measureGapSpans(targets, 'x'))).toEqual([]);
+  });
+
+  it('is not snapped onto it', () => {
+    const m = matchSpacing(bx(32, 10), targets, tol(5));
+    expect(m.dx).toBe(0);
+    expect(m.gapsX).toEqual([]);
+  });
+});

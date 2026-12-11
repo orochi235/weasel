@@ -183,7 +183,11 @@ export function equalGaps(
 ): SpacingGap[] {
   const eq = (g: SpacingGap) => Math.abs(g.max - g.min - size) < 1e-3;
   const own = ownGaps(b, axis, targets).filter(eq);
-  const all = [...referenceGaps(b, measured).filter(eq), ...own];
+  // A box sitting exactly on a target has that target's gaps as its own: one gap, not two.
+  const all = distinctGaps(
+    [...referenceGaps(b, measured).filter(eq), ...own].sort((g, h) => g.min - h.min || g.at - h.at),
+    (g) => g,
+  );
   // Equal to nothing the box has, the reference gaps would mark a spacing it does not keep.
   return own.length === 0 || all.length < 2 ? [] : all;
 }
