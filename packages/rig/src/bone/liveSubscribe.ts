@@ -25,8 +25,8 @@ export function createLiveSubscribe(source: Subscribe | undefined): {
         entry.off?.();
         entry.off = next?.(entry.fn);
       }
-      // What the old source answered may differ from the new one's.
-      for (const { fn } of [...live]) fn();
+      // What the old source answered may differ from the new one's. A listener an earlier one let go of hears nothing.
+      for (const entry of [...live]) if (live.has(entry)) entry.fn();
     },
   };
 }
