@@ -87,3 +87,23 @@ describe('after resolving into a mipmapped target', () => {
     }
   });
 });
+
+describe('after a pass drawn into a mipmapped target', () => {
+  it('both backends sample its color\'s level 0 alone until mipmaps are generated again', () => {
+    const rec = createGLRecorder();
+    const gl = new WebGLDevice(rec.gl);
+    gl.beginFrame();
+    const fake = fakeGpuDevice();
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    for (const device of [gl, gpu] as GpuDevice[]) {
+      const target = device.createTarget({ width: 8, height: 8 });
+      const color = target.color as GlTexture | WgpuTexture;
+      device.generateMipmaps(color);
+      device.beginPass({ target, viewport: { x: 0, y: 0, width: 8, height: 8 } });
+      device.endPass();
+      expect(color.mipmapped).toBe(false);
+      device.generateMipmaps(color);
+      expect(color.mipmapped).toBe(true);
+    }
+  });
+});

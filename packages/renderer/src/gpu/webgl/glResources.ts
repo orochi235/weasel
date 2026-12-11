@@ -210,7 +210,7 @@ function dropMips(gl: WebGL2RenderingContext, texture: GlTexture): void {
   texture.mipmapped = false;
 }
 
-/** Sample `texture`'s level 0 alone, after something other than these functions wrote it (a blit into a target). */
+/** Sample `texture`'s level 0 alone, after something other than these functions wrote it: a blit into a target, or a pass drawing into one. */
 export function dropTextureMips(gl: WebGL2RenderingContext, cache: GlCache, texture: GlTexture): void {
   if (texture.mipmapped) cache.withTexture(texture.handle, () => dropMips(gl, texture));
 }

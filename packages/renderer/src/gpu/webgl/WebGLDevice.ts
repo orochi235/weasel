@@ -167,7 +167,10 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     this.target = target;
     this.drawnInto = target ? [target.color, target.ids] : [];
     cache.bindFramebuffer(target ? target.fbo : null);
-    if (target?.color) cache.unbindTexture(target.color.handle);
+    if (target?.color) {
+      res.dropTextureMips(this.gl, cache, target.color);
+      cache.unbindTexture(target.color.handle);
+    }
     cache.setViewport(desc.viewport);
     cache.setScissor(desc.scissor ?? null);
     const clear = desc.clear;

@@ -153,7 +153,9 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
   }
 
   beginPass(desc: GpuPassDesc): void {
-    this.frame.begin(desc, desc.target ? (desc.target as WgpuTarget) : this.canvas);
+    const target = desc.target as WgpuTarget | null;
+    if (target?.color) res.dropMips(target.color);
+    this.frame.begin(desc, target ?? this.canvas);
   }
 
   endPass(): void {
