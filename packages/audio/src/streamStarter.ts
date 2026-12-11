@@ -17,12 +17,15 @@ export interface StreamStarters {
 }
 
 /** A media element's playback as a voice source: `stop(when)` pauses once
- *  the audio clock reaches `when`, and the element ending ends the voice. */
+ *  the audio clock reaches `when`, and the element ending or pausing ends the voice. */
 function mediaSource(
   ctx: BaseAudioContext, timers: Timers, el: HTMLMediaElement, node: AudioNode, into: AudioNode,
 ): SourceLike {
   let ended = false;
   let cancelWait: (() => void) | null = null;
+  // A pause from the page, its controls, or the OS. The event is queued, so one left over from the voice
+  // this element played for before finds it playing again and is ignored.
+  const onPause = (): void => { if (el.paused) finish(); };
   const finish = (): void => {
     if (ended) return;
     ended = true;
@@ -30,6 +33,7 @@ function mediaSource(
     el.pause();
     el.removeEventListener('ended', finish);
     el.removeEventListener('error', finish);
+    el.removeEventListener('pause', onPause);
     // Queued, as a source node's `onended` is: the engine may be inside the
     // teardown that called `stop()`.
     queueMicrotask(() => (shim.onended as (() => void) | null)?.());
@@ -50,6 +54,7 @@ function mediaSource(
   };
   el.addEventListener('ended', finish);
   el.addEventListener('error', finish);
+  el.addEventListener('pause', onPause);
   el.play().catch((err: unknown) => {
     if (ended) return;
     console.warn(`@weasel-js/audio: a stream would not start — ${String(err)}`);

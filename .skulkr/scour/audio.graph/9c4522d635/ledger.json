@@ -70,6 +70,30 @@
    "at": "2026-11-29T01:45:03.283Z",
    "matcher": "claude-opus-5-5",
    "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2132398,
+   "minutes": 0.18445,
+   "at": "2026-12-04T04:40:23.113Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.135769,
+   "minutes": 0.1361,
+   "at": "2026-12-05T00:18:18.319Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "de0cefd2b21863013c47074631217af414c4082a",
+   "findings": 1
   }
  ],
  "defects": [
@@ -80,13 +104,19 @@
    "severity": "medium",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    6
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     6
     ]
-   }
+   },
+   "scenario": "a source throws during Start; the caller retries Start once the source is ready, and it returns at once because playing is still set",
+   "cause": "playing set before startAll and never reset on failure",
+   "size": "line",
+   "confidence": "sure"
   },
   {
    "id": "D2",
@@ -261,6 +291,25 @@
    "sources": {
     "claude": [
      5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A throw while creating an edge's fader leaves the edge in the graph marked open with no fader, so later settlement and disconnect throw",
+   "where": "packages/audio/src/graph/edits.ts:154 / :77 (wire)",
+   "severity": "low",
+   "scenario": "creating the fader throws while connecting an edge; the edge remains open without a fader, and a later settlement check or disconnect throws during recovery",
+   "size": "function",
+   "cause": "edge marked open before fader creation and connect succeed",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
     ]
    }
   }

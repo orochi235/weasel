@@ -176,8 +176,8 @@ describe('a voice that never played', () => {
     const sound = await engine.load('/a.wav');
     const cb = callbacks();
     engine.play(sound, { ...cb, when: 500 });
-    ctx._setState('suspended');
     ctx._advance(1000);
+    ctx._setState('suspended');
     ctx._setState('running');
     tick();
     await endOfTask();

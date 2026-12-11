@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createAudioEngine } from './createAudioEngine';
 import { createFakeAudioContext, type FakeNode } from './testing/fakeAudioContext';
+import { testNode } from './testing/graphHarness';
 
 function engineHarness(over: Record<string, unknown> = {}) {
   const ctx = createFakeAudioContext();
@@ -83,6 +84,17 @@ describe('createAudioEngine disposal', () => {
     expect(ctx.destination.connectedFrom).toHaveLength(1);
     engine.dispose();
     engine.dispose();
+    expect(ctx.destination.connectedFrom).toEqual([]);
+  });
+
+  it("finishes tearing down when a graph def's dispose hook throws, then rethrows", () => {
+    const { ctx, engine } = engineHarness();
+    const [bad, good] = [testNode(ctx, [], true), testNode(ctx, [], true)];
+    bad.dispose.mockImplementation(() => { throw new Error('hook'); });
+    engine.graph().add('bad', bad.def);
+    engine.graph().add('good', good.def);
+    expect(() => engine.dispose()).toThrow('hook');
+    expect(good.dispose).toHaveBeenCalledTimes(1);
     expect(ctx.destination.connectedFrom).toEqual([]);
   });
 
