@@ -203,4 +203,12 @@ describe('strokeToPath', () => {
     const filled = strokeToPath(tri, { paint: PAINT, width: 10, align: 'inner', vertexWidths: [4, 10, 6] });
     expect(area(holed)).toBeCloseTo(area(filled), 3);
   });
+
+  it('keeps a rect\'s aligned stroke of per-vertex or nib widths on its side, flush with the edge', () => {
+    const rect: Path = { kind: 'rect', x: 0, y: 0, width: 100, height: 50 };
+    const widths = strokeToPath(rect, { paint: PAINT, width: 4, align: 'inner', vertexWidths: [2, 20, 2, 20] });
+    expect(boundsOfPath(widths)).toMatchObject({ x: 0, y: 0, width: 100, height: 50 });
+    const nib = strokeToPath(rect, { paint: PAINT, width: 4, align: 'inner', nib: { angle: 0, ratio: 0.2 } });
+    expect(boundsOfPath(nib)).toMatchObject({ x: 0, y: 0, width: 100, height: 50 });
+  });
 });
