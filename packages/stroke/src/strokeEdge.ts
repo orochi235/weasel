@@ -5,11 +5,12 @@
 import { pathContainsPoint, segmentT, lerp, type Path } from '@weasel-js/geom';
 import { resolveScreenLength } from '@weasel-js/paint';
 import { extractPolylines, type Polyline } from '@weasel-js/geom/tessellate';
-import type { Stroke } from '@weasel-js/paint';
+import type { Stroke, VertexWidth } from '@weasel-js/paint';
 import { strokeFlattening } from './tessellate/flattening';
 import { nibWidthScale } from './tessellate/nib';
 import { cornerResolved, widthHasInk } from './tessellate/stroke';
 import { populateWidths } from './tessellate/vertexWidths';
+import { windowTrim } from './trim/windowPolylines';
 
 /** One side of a stroke's ribbon, as `VertexWidth` names them. */
 export type StrokeSide = 'left' | 'right';
@@ -74,8 +75,7 @@ export function nearestStrokeEdge(
   const align = stroke.align ?? 'center';
   const cap = stroke.cap ?? 'butt';
   let best: StrokeEdgeHit | null = null;
-  for (const pl of extractPolylines(outline, strokeFlattening(opts.flattenTolerance, width, vw ?? undefined))) {
-    populateWidths(pl, vw, stroke.nib, width);
+  for (const pl of drawnRuns(path, outline, stroke, vw, width, opts.flattenTolerance)) {
     const P = pl.points, W = pl.widths, O = pl.offsets;
     const n = P.length / 2;
     const segCount = pl.closed ? n : n - 1;
@@ -113,6 +113,18 @@ export function nearestStrokeEdge(
     }
   }
   return best;
+}
+
+/** The runs of `outline`, `path` with its corners cut, that `stroke` draws: flattened, widths populated, and
+ *  windowed by its trim, so a trimmed-away stretch has no edge and a cut end takes the cap. */
+function drawnRuns(
+  path: Path, outline: Path, stroke: Stroke, vw: readonly VertexWidth[] | null, width: number,
+  flattenTolerance: number | undefined,
+): Polyline[] {
+  const polylines = extractPolylines(outline, strokeFlattening(flattenTolerance, width, vw ?? undefined));
+  for (const pl of polylines) populateWidths(pl, vw, stroke.nib, width);
+  if (stroke.trim === undefined) return polylines;
+  return windowTrim(polylines, path, stroke.trim)?.windowed.map((run) => run.polyline) ?? [];
 }
 
 /** The source anchor whose cut corner the flattened segment from point `i` to point `j` of `pl` lies on: the one

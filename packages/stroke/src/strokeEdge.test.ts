@@ -104,4 +104,12 @@ describe('nearestStrokeEdge on a path with cut corners', () => {
     expect(hit.y).toBeCloseTo(100, 6);
     expect(hit.right + hit.left).toBeCloseTo(10, 5);
   });
+
+  it('finds no edge where a trim leaves the line undrawn', () => {
+    const trimmed: Stroke = { ...stroke, trim: { start: 0.5 } };
+    const hit = nearestStrokeEdge(LINE, trimmed, 20, 1)!;
+    expect(hit.x).toBeCloseTo(50, 6);
+    expect(hit.gap).toBeCloseTo(Math.hypot(30, 1), 6);
+    expect(nearestStrokeEdge(LINE, { ...stroke, trim: { start: 0.6, end: 0.4 } }, 50, 1)).toBeNull();
+  });
 });
