@@ -37,16 +37,10 @@ import { normalizeVariant, type FontStyle, type FontVariant } from '../fontStyle
 import { cssString } from '../cssFamily';
 import { createOpenTypeParser, openTypeParser } from './opentypeParser';
 import { closeContours } from './closeContours';
+import { isArrayBuffer, readSource, type OutlineSource } from './readOutlineSource';
 
-/**
- * Where a face's bytes come from. A URL is fetched; a buffer or blob is used
- * as-is; a thunk is called at first use.
- */
-export type OutlineSource =
-  | string
-  | ArrayBuffer
-  | Blob
-  | (() => ArrayBuffer | Blob | Promise<ArrayBuffer | Blob>);
+export type { OutlineSource } from './readOutlineSource';
+
 
 /** Options for registering an outline font. */
 export interface RegisterFontOutlinesOptions {
@@ -98,6 +92,9 @@ interface FaceSlot extends OutlineFaceInfo {
   readTaken: boolean;
   /** Whether a glyph this face failed to produce has been reported: glyph lookup runs every frame. */
   glyphWarned: boolean;
+  /** Settles once a registration replaces or drops this one, so a wait on its load moves on. */
+  retired: Promise<void>;
+  retire: () => void;
 }
 
 /** How many glyphs a face remembers before it forgets its oldest: a CJK face's paths run to kilobytes each. */
@@ -153,14 +150,18 @@ export function registerFontOutlines(
     read: null,
     readTaken: false,
     glyphWarned: false,
+    retired: Promise.resolve(),
+    retire: () => {},
   };
+  slot.retired = new Promise<void>((r) => { slot.retire = r; });
+  slots.get(key)?.retire();
   slots.set(key, slot);
   // Layouts cache which tier each run resolved to and poll `glyphGeneration()`
   // to know when to drop it; a registration that leaves it still is invisible.
   notifyGlyphReady();
   if (isArrayBuffer(source)) announceBytes(slot, source);
   return () => {
-    if (slots.get(key) === slot && slots.delete(key)) notifyGlyphReady();
+    if (slots.get(key) === slot && dropSlot(key)) notifyGlyphReady();
   };
 }
 
@@ -169,7 +170,14 @@ export function registerFontOutlines(
 export function unregisterFontOutlines(family: string, variant: FontVariant = {}): void {
   const { weight, style } = normalizeVariant(variant);
   // Only when something was actually dropped: a miss must not invalidate any layout.
-  if (slots.delete(slotKey(family, weight, style))) notifyGlyphReady();
+  if (dropSlot(slotKey(family, weight, style))) notifyGlyphReady();
+}
+
+function dropSlot(key: string): boolean {
+  const slot = slots.get(key);
+  if (!slot || !slots.delete(key)) return false;
+  slot.retire();
+  return true;
 }
 
 /**
@@ -278,7 +286,7 @@ export async function loadFontOutlines(
   const key = slotKey(family, weight, style);
   // A registration replaced while it loaded answers for nothing: wait on whatever holds the variant now.
   for (let slot = slots.get(key); slot; slot = slots.get(key)) {
-    await beginLoad(slot);
+    await Promise.race([beginLoad(slot), slot.retired]);
     if (slots.get(key) === slot) return slot.status;
   }
   return null;
@@ -378,20 +386,6 @@ function readSlot(slot: FaceSlot): Promise<ArrayBuffer> {
   slot.read = read;
   return read;
 }
-
-async function readSource(source: OutlineSource): Promise<ArrayBuffer> {
-  const resolved = typeof source === 'function' ? await source() : source;
-  if (typeof resolved === 'string') {
-    const res = await fetch(resolved);
-    if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${resolved}`);
-    return res.arrayBuffer();
-  }
-  if (isArrayBuffer(resolved)) return resolved;
-  return resolved.arrayBuffer();
-}
-
-/** Bytes from any realm: an iframe's, or Node's beside jsdom's, fail `instanceof ArrayBuffer`. */
-const isArrayBuffer = (x: unknown): x is ArrayBuffer => Object.prototype.toString.call(x) === '[object ArrayBuffer]';
 
 /** @internal Test seam — the registry is module state. */
 export function _resetFontOutlinesForTests(): void {

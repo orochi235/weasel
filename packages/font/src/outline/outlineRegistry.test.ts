@@ -372,6 +372,14 @@ describe('outline registry', () => {
       expect(outlineStatus('Fake', 400, 'normal')).toBe('failed');
     });
 
+    it('moves to a ready replacement without waiting for the load it replaced', async () => {
+      registerFontOutlines('Fake', {}, () => new Promise<ArrayBuffer>(() => {}), { parser: stubParser });
+      const pending = loadFontOutlines('Fake');
+      await settle();
+      registerFontOutlines('Fake', {}, new ArrayBuffer(4), { parser: stubParser });
+      await expect(pending).resolves.toBe('ready');
+    });
+
     it('reads a thunk source once when DOM text asks for the bytes before the canvas does', async () => {
       const source = vi.fn(() => new ArrayBuffer(4));
       registerFontOutlines('Fake', {}, source, { parser: stubParser });
