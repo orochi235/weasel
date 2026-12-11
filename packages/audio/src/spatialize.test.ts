@@ -37,11 +37,12 @@ describe('spatialize', () => {
     expect(fast).toBeLessThan(slow);
   });
 
-  it('scales linear rolloff by rolloffFactor too', () => {
+  it('scales linear rolloff by rolloffFactor too, read as at most 1 as a PannerNode does', () => {
     const opts = { rolloff: 'linear' as const, refDistance: 10, maxDistance: 110 };
     expect(spatialize({ x: 0, y: 35 }, L, opts).gain).toBeCloseTo(1 - 25 / 100, 12);
-    expect(spatialize({ x: 0, y: 35 }, L, { ...opts, rolloffFactor: 2 }).gain)
-      .toBeCloseTo(1 - 2 * (25 / 100), 12);
+    expect(spatialize({ x: 0, y: 35 }, L, { ...opts, rolloffFactor: 0.5 }).gain)
+      .toBeCloseTo(1 - 0.5 * (25 / 100), 12);
+    expect(spatialize({ x: 0, y: 60 }, L, { ...opts, rolloffFactor: 2 }).gain).toBeCloseTo(0.5, 12);
   });
 
   it('pans right for a source to the right', () => {

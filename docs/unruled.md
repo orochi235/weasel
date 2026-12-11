@@ -4385,7 +4385,8 @@ Calls the lanes made without a ruling:
   than `'oldest'` or `'quietest'`, and `setListener` on a `rolloff` other than `'inverse'` or `'linear'`, as every
   other engine option throws. There is no override. Running an unknown value as the default was the alternative.
 - 2026-11-23 (the fixer's call): `spatialize`'s linear rolloff stops falling at `maxDistance`, as a `PannerNode`'s
-  does, so a `rolloffFactor` below 1 holds `1 − rolloffFactor` there and beyond. Stretching the slope to reach 0 at
+  does, so a `rolloffFactor` below 1 holds `1 − rolloffFactor` there and beyond (one above 1 is read as 1, as the
+  node clamps it, from 2026-12-10). Stretching the slope to reach 0 at
   `maxDistance` for any factor was the alternative, and would part from the Web Audio model.
 - 2026-11-23 (the fixer's call): a node-built synth voice that starts after its `when` plays its whole envelope and
   gate from when it starts, as a worklet or buffer voice does. Keeping it on the original clock, so a late note
