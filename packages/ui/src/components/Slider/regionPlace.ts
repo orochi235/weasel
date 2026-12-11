@@ -26,11 +26,15 @@ export function regionReach(limits: readonly (readonly [number, number])[], f: r
   return [Math.max(limits[0]![0] - f[0], limits[1]![0] - f[1]), Math.min(limits[0]![1] - f[0], limits[1]![1] - f[1])];
 }
 
-/** Each of thumbs `pair`'s bounds, as track fractions, with the pair at values `vs`: read as a thumb drag reads them,
- *  with the whole list and the thumb's own index. */
+/** Each of thumbs `pair`'s bounds, as track fractions, with the pair moving to values `vs`: read as a thumb drag reads
+ *  them, with the whole list, the thumb's own index, and its own value where the drag found it (a bound may key off
+ *  that), its partner at its value in `vs`. */
 export function pairBounds<T extends Thumb>(thumbs: readonly T[], pair: readonly [number, number], vs: readonly number[], span: PairSpan): [number, number][] {
-  const list = thumbs.map((t, i) => (i === pair[0] ? { ...t, value: vs[0]! } : i === pair[1] ? { ...t, value: vs[1]! } : t));
-  return pair.map((i) => resolveBounds(list[i]!, { thumbs: list, index: i }, span.min, span.max).map(span.toFraction) as [number, number]);
+  return pair.map((i, j) => {
+    const partner = pair[1 - j]!;
+    const list = thumbs.map((t, k) => (k === partner ? { ...t, value: vs[1 - j]! } : t));
+    return resolveBounds(list[i]!, { thumbs: list, index: i }, span.min, span.max).map(span.toFraction) as [number, number];
+  });
 }
 
 /** The value span a region's thumbs move over, and the map between values and track fractions. */
