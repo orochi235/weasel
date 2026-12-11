@@ -78,7 +78,7 @@ it('stops reloading a branch once its node is gone, and shows a node reusing its
 it('keeps the newest read of a level when an older one settles after it', async () => {
   const page = fakePage({});
   const replies: ((rows: DevtoolsNodeSummary[]) => void)[] = [];
-  page.client.request = (() => new Promise((resolve) => { replies.push(resolve); })) as typeof page.client.request;
+  page.client.request = (() => new Promise<DevtoolsNodeSummary[]>((resolve) => { replies.push(resolve); })) as typeof page.client.request;
   renderWithIcons(<SceneView client={page.client} rootId="r" />);
   await act(async () => { page.changed(); await Promise.resolve(); });
   expect(replies).toHaveLength(2);
