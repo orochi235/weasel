@@ -96,6 +96,12 @@ export interface DataEdge {
   colors?: Partial<EdgeStyle>;
 }
 
+/** A text row of a cluster's heading: a node's `label` or `field` row, without the parts that
+ *  only a node's body reads. */
+export type ClusterRow =
+  | Omit<Extract<Row, { kind: 'label' }>, 'id'>
+  | Omit<Extract<Row, { kind: 'field' }>, 'id' | 'room'>;
+
 /** A box drawn around some nodes, which layout keeps together. */
 export interface DataCluster {
   /** Shares one namespace with node ids. */
@@ -106,6 +112,9 @@ export interface DataCluster {
   members: readonly string[];
   /** Drawn inside the box, above its members. */
   label?: string;
+  /** Lines under the label, above the members, in the label's face unless a row sets its own: a
+   *  group's parameters as `field` rows, say. Each is drawn as `<cluster id>/row:<i>`. */
+  rows?: readonly ClusterRow[];
   /** Between the box and its members, and around the label. Default
    *  `DiagramSceneOptions.clusterPadding`. */
   padding?: number;

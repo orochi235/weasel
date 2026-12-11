@@ -119,7 +119,7 @@ export function buildBody<TData, TLayer extends string, TPose extends Bounds>(
 }
 
 /** A row's content as one string: empty for a row that carries no text. */
-function rowText(row: Row): string {
+export function rowText(row: Row): string {
   if (row.kind === 'label' || row.kind === 'header') return row.text;
   if (row.kind === 'field') return `${row.label}: ${row.value}`;
   return '';

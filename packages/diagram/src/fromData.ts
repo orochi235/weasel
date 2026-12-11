@@ -12,7 +12,7 @@ import { placeContainers, containerSpecs } from './dataContainerPlace';
 import { containerLayoutNodes, resolveContainers, type ContainerLayout } from './dataContainers';
 import { clusterSpecs, resolveClusters, type ResolvedCluster } from './dataClusters';
 import { bodyLayoutOf } from './bodyRelayout';
-import { bodyTrait, type BodySpec, type MeasureRowText, type Row, type RowTextStyle } from './body';
+import { DEFAULT_GAP, bodyTrait, type BodySpec, type MeasureRowText, type Row, type RowTextStyle } from './body';
 import { buildBody } from './buildBody';
 import { dataBodyOf, folded, grownDataNode, sceneMeasureOf } from './dataNodeSize';
 import { edgeIdOf } from './edgeId';
@@ -119,7 +119,7 @@ function nodeSpecs(
 
 /** Every spec carries an id — a node's own, `<id>/<k>` for its text,
  *  `<id>/mark:<i>` for its marks, `<edge id>/label`, a cluster's own and
- *  `<cluster id>/label`, a region's own and `<region id>/title` — so a later call's
+ *  `<cluster id>/label` and `<cluster id>/row:<i>`, a region's own and `<region id>/title` — so a later call's
  *  specs can be reconciled against this one's. Throws on a repeated id among
  *  nodes, clusters, containers and lanes, which names two things as one, and on any
  *  other id two specs would share: an edge's `id` given to a different edge, or an
@@ -165,7 +165,8 @@ function mainSpecs(data: DiagramData, opts: DiagramSceneOptions): DiagramSpec[] 
   const titleStyle = { ...font, fontSize: font.fontSize - 1 };
   const clusters = resolveClusters(data.clusters ?? [], ids, new Set([...nodeIds].filter((id) => !boxes.hidden.has(id))), {
     padding: pad,
-    title: (text) => measure(text, titleStyle),
+    gap: opts.gap ?? DEFAULT_GAP,
+    measure: (text, style) => measure(text, { ...titleStyle, ...style }),
   });
   warnUnknownRefs(data, ids);
   const seen = new Map<string, string>();
@@ -200,7 +201,7 @@ function mainSpecs(data: DiagramData, opts: DiagramSceneOptions): DiagramSpec[] 
   const routes = laid.plan === null ? null
     : authoredOver(edges.filter((e) => !laid.remapped.has(e)).map((e) => ({ ...e, id: edgeIdOf(e) })), laid.plan);
   const edgeCtx = { idOf: edgeIdOf, font, labelFont, measure, labelPlacement: LABEL_PLACEMENT, routes, opts, ...(theme ? { theme } : {}) };
-  const clusterLook = (g: DataCluster) => ({ style: opts.clusterStyle?.(g) ?? theme?.container ?? DEFAULT_CLUSTER_STYLE, text: styleOf(titleStyle) });
+  const clusterLook = (g: DataCluster) => ({ style: opts.clusterStyle?.(g) ?? theme?.container ?? DEFAULT_CLUSTER_STYLE, text: (s?: RowTextStyle) => styleOf({ ...titleStyle, ...s }) });
   const footprints = new Map([...placedAt, ...seeds.map((s) => [s.id, grownBy(placedAt.get(s.id)!, s.margin)] as const)]);
   // Regions and cluster boxes first, so a box never paints over what it holds.
   specs.push(...containerSpecs(regions, placedAt, theme, { fontFamily: font.fontFamily, pad }));
