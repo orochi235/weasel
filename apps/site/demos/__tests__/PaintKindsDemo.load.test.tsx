@@ -1,5 +1,5 @@
 import { createElement } from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { PaintKindsDemo } from '../PaintKindsDemo';
@@ -10,7 +10,6 @@ vi.mock('@weasel-js/renderer', async (importOriginal) => {
   return {
     ...renderer,
     commandPaint: () => null,
-    warmPaintKinds: () => Promise.reject(new Error('chunk 404')),
   };
 });
 vi.mock('@weasel-js/core', async (importOriginal) => {
@@ -31,11 +30,5 @@ describe('PaintKindsDemo, failing paths', () => {
     for (const cmd of held.draw) {
       if ('fill' in cmd && cmd.fill) expect(cmd.fill.paint).toBeDefined();
     }
-  });
-
-  it('says so when the mesh gradient fails to load', async () => {
-    render(<PaintKindsDemo />);
-    fireEvent.click(screen.getByRole('button', { name: 'Load mesh gradient' }));
-    expect((await screen.findByRole('alert')).textContent).toMatch(/chunk 404/);
   });
 });

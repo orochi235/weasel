@@ -192,8 +192,9 @@ export function registerPaintKind(entry: PaintKindEntry, options?: Pick<PushOpti
 }
 
 /**
- * Declare a paint kind that is loaded the first time something looks it up,
- * so its code stays out of the bundle until a paint of it appears — typically
+ * Declare a paint kind that is loaded the first time something looks it up
+ * or lists the kinds, so its code stays out of the bundle until a paint of it
+ * appears or an editor offers it — typically
  * `() => import('./myKind').then((m) => m.myKindEntry)`. It takes its place in
  * {@link listPaintKinds} here, where it is declared, not where it lands.
  *
@@ -240,9 +241,11 @@ export function getPaintKind(kind: string | undefined): PaintKindEntry | undefin
   return entry;
 }
 
-/** Every registered kind, built-ins first, each where it was first registered or declared with a loader. The same
- *  array until the registry changes. */
+/** Every registered kind, built-ins first, each where it was first registered or declared with a loader. Listing
+ *  starts the load of every kind declared with one, which joins the list when it lands. The same array until the
+ *  registry changes. */
 export function listPaintKinds(): readonly PaintKindEntry[] {
+  for (const id of LOADERS_HERE.keys()) if (!KINDS.has(id)) void warmPaintKinds([id]).catch(() => {});
   const all = allKinds();
   if (all !== orderedFrom) {
     orderedFrom = all;

@@ -165,4 +165,9 @@ describe('the kind order', () => {
     const ids = listPaintKinds().map((entry) => entry.id);
     expect(ids.indexOf('mesh-gradient')).toBeLessThan(ids.indexOf('test-wash'));
   });
+
+  it('starts loading a kind declared with a loader when the kinds are listed', async () => {
+    expect(listPaintKinds().map((entry) => entry.id)).not.toContain('mesh-gradient');
+    await vi.waitFor(() => { expect(listPaintKinds().map((entry) => entry.id)).toContain('mesh-gradient'); });
+  });
 });

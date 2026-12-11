@@ -146,6 +146,10 @@ interface Loader {
 /** Each id's loaders, newest live, as the kinds themselves stack. */
 const LOADERS = createReflectable<Loader>();
 
+/** Moves on each test reset: a load started before one settles into nothing, rather than loading the kind again into
+ *  the registry the reset made. */
+let generation = 0;
+
 /**
  * Declare a paint kind that is loaded the first time something looks it up,
  * so its code stays out of the bundle until a paint of it appears — typically
@@ -194,9 +198,16 @@ function startLoad(id: string): Promise<void> {
   } catch (err) {
     pending = Promise.reject(err);
   }
+  const from = generation;
   const done = pending.then(
-    (entry) => (LOADERS.get(id) === loader ? land(id, loader, entry) : handOn(id, loader)),
-    (err: unknown) => (LOADERS.get(id) === loader ? failed(id, err) : handOn(id, loader)),
+    (entry) => {
+      if (from !== generation) return;
+      return LOADERS.get(id) === loader ? land(id, loader, entry) : handOn(id, loader);
+    },
+    (err: unknown) => {
+      if (from !== generation) return;
+      return LOADERS.get(id) === loader ? failed(id, err) : handOn(id, loader);
+    },
   );
   loader.started = done;
   return done;
@@ -263,4 +274,5 @@ export function _resetPaintDrawKindsForTests(): void {
   for (const releases of PROGRAMS_HELD.values()) for (const release of releases.values()) release();
   PROGRAMS_HELD.clear();
   LOADERS.clear();
+  generation++;
 }
