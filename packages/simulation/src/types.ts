@@ -65,7 +65,8 @@ export interface UseSimulationOptions<TNode extends SimulationNode>
    *  of its time (the clock's `step`, else 1000/60), so the clock's pause, rate and visibility
    *  gating govern it, and a host's `useClockLoop` syncs it. A run is built up by stepping and
    *  cannot be unwound, so declare the clock `seekable: false`; time it goes back, as on a
-   *  `reset`, steps nothing, and the nodes stay where they are. */
+   *  `reset`, steps nothing, and the nodes stay where they are. A frame runs at most 64 steps and forgives the rest
+   *  of what it owes. */
   clock?: ClockHandle;
 
   // Test injection (mirrors useAnimator):

@@ -2079,9 +2079,7 @@ Calls the round made:
 - `move`, `reorder` and `moveLayer` with a NaN index still put the node or layer at the front. Left as is.
 - `cycleVertexColors` refuses a negative `msPerCycle`, which used to run the cycle backward (`direction: -1` does
   that). A bus or voice `setGain` throws on a non-finite gain or ramp; a NaN `rampMs` used to mean no ramp.
-- A simulation on a clock declared seekable catches up every owed step in one frame after a long seek. Left as is; the
-  docs say to declare such a clock `seekable: false`. kernel3d's `groundHit` accepts points past the far plane, which
-  panning near the horizon needs.
+- kernel3d's `groundHit` accepts points past the far plane, which panning near the horizon needs.
 - A `miterLimit` of NaN or 0 bevels every join, where canvas ignores the value. Left as is.
 - An empty protect mask in dither makes an inert 1-pixel texture rather than an error.
 - A self-loop naming at most one port leaves ELK's route out of `ElkPlan.routes` and is drawn by the diagram's own
@@ -5746,3 +5744,10 @@ Calls the lanes made without a ruling:
   made to the stages after it, its run entry keeping its cost and `taken` beside the `error`, so a run's results no
   longer depend on whether previews are on (diagram.effect.runner D3). Failing the stage and leaving what it feeds
   unreached, as an evaluator that throws does, was the alternative.
+
+## Audit scour fix 767 (2026-12-10): simulation
+
+- 2026-12-10 (my call, scour fix 767): a simulation on a clock runs at most 64 steps in one clock frame
+  (`MAX_STEPS_PER_FRAME`) and forgives the rest, after a seek or a stalled main thread alike, rather than catching up
+  every owed step at once. A small `step` at a high rate can owe more than that each frame, and then runs slower than
+  its clock.

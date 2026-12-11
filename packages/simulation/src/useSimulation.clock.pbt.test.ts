@@ -1,25 +1,27 @@
 /**
  * Stateful test of a simulation stepping on a clock: frames of any length, rate changes (a rate of 0 is a pause),
- * stops, and restarts, against a model that owes one step per `step` ms of clock time spent running. Rates, frame
- * lengths, and steps are dyadic, so the model's sums are exact.
+ * stops, and restarts, against a model that owes one step per `step` ms of clock time spent running, up to
+ * `MAX_STEPS_PER_FRAME` a frame. Rates, frame lengths, and steps are dyadic, so the model's sums are exact.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { createClock, type ClockHandle } from '@weasel-js/clock';
 import { useSimulation } from './useSimulation';
+import { MAX_STEPS_PER_FRAME } from './useSteps';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 import type { RunningSimulation, SimulationNode } from './types';
 
-interface Model { elapsed: number; rate: number; slept: boolean; running: boolean; anchor: number; atAnchor: number; step: number }
+interface Model { elapsed: number; rate: number; slept: boolean; running: boolean; anchor: number; ticks: number; step: number }
 interface Real { handle: ClockHandle; sim: RunningSimulation<SimulationNode>; ticks: number; wall: number; node: SimulationNode }
 
 const seen = tally();
-const owed = (m: Model): number => m.atAnchor + (m.running ? Math.floor((m.elapsed - m.anchor) / m.step) : 0);
+/** Steps the time since the run's anchor owes. */
+const due = (m: Model): number => (m.running ? Math.floor((m.elapsed - m.anchor) / m.step) : 0);
 
 function check(m: Model, r: Real): void {
   expect(r.handle.clock.elapsed).toBe(m.elapsed);
-  expect(r.ticks).toBe(owed(m));
+  expect(r.ticks).toBe(m.ticks);
   expect(Number.isFinite(r.node.x) && Number.isFinite(r.node.y)).toBe(true);
 }
 
@@ -30,7 +32,11 @@ class Advance implements fc.Command<Model, Real> {
     r.wall += this.dt;
     act(() => { r.handle.clock.sync(r.wall); });
     // A clock that synced while paused only records the time on its next sync, rate change or not.
+    const before = due(m);
     if (!m.slept) m.elapsed += m.rate * this.dt;
+    const owed = due(m) - before;
+    if (owed > MAX_STEPS_PER_FRAME) seen.count('capped');
+    m.ticks += Math.min(owed, MAX_STEPS_PER_FRAME);
     m.slept = m.rate === 0;
     if (m.running && m.rate > 0 && this.dt > 0) seen.count('ran');
     if (m.rate === 0 && this.dt > 0) seen.count('paused');
@@ -55,7 +61,6 @@ class Stop implements fc.Command<Model, Real> {
   run(m: Model, r: Real): void {
     act(() => { r.sim.stop(); });
     if (m.running) {
-      m.atAnchor = owed(m);
       m.running = false;
       seen.count('stopped');
     }
@@ -105,7 +110,7 @@ describe('useSimulation on a clock', () => {
         }));
         real.sim = result.current;
         act(() => { handle.clock.sync(0); });
-        const m: Model = { elapsed: 0, rate, slept: rate === 0, running: true, anchor: 0, atAnchor: 0, step: step ?? 1000 / 60 };
+        const m: Model = { elapsed: 0, rate, slept: rate === 0, running: true, anchor: 0, ticks: 0, step: step ?? 1000 / 60 };
         try {
           fc.modelRun(() => ({ model: m, real }), cmds);
           if (real.ticks > 0) seen.count('stepped');
@@ -115,6 +120,7 @@ describe('useSimulation on a clock', () => {
       },
     ), runs(150));
     seen.atLeast('stepped', 20);
+    seen.atLeast('capped', 5);
     seen.atLeast('ran', 60);
     seen.atLeast('paused', 20);
     seen.atLeast('stopped', 20);
