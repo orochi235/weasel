@@ -245,9 +245,9 @@ describe('outline registry', () => {
         .toBe('M0 0L1 0L1-1ZM0.2-0.2L0.8-0.2L0.8-0.8Z');
     });
 
-    // A `Z` moves the pen back to its contour's start, so one written before a
-    // relative `m` would move every contour after it.
-    it('leaves open a contour a relative move continues from', async () => {
+    // A `Z` moves the pen back to its contour's start, so the relative `m` after
+    // it grows by the way back, keeping every contour after it in place.
+    it('closes a contour a relative move continues from, keeping the next one in place', async () => {
       const relative: OutlineParser = () => ({
         unitsPerEm: 1000,
         ascender: 0.8,
@@ -258,7 +258,7 @@ describe('outline registry', () => {
       registerFontOutlines('Rel', {}, new ArrayBuffer(4), { parser: relative });
       glyphOutline('Rel', 400, 'normal', 65);
       await settle();
-      expect(glyphOutline('Rel', 400, 'normal', 65)).toBe('M0 0L1 0L1-1m-0.8 0.8l0.6 0l0-0.6Z');
+      expect(glyphOutline('Rel', 400, 'normal', 65)).toBe('M0 0L1 0L1-1Zm0.2 -0.2l0.6 0l0-0.6Z');
     });
   });
 
