@@ -614,6 +614,27 @@
      8
     ]
    }
+  },
+  {
+   "id": "D20",
+   "claim": "Shape Builder commit accepts fractional face indices and throws in merge mode on the undefined cut lookup",
+   "where": "packages/path-tools/src/shapeBuilder/shapeBuilder.ts:66",
+   "severity": "low",
+   "scenario": "Plan with at least one face; commit([0.5], merge) passes the range filter, then the lookup yields undefined and throws",
+   "fix": [
+    "packages/path-tools/src/shapeBuilder/shapeBuilder.ts"
+   ],
+   "size": "line",
+   "cause": "range filter does not require integer indices",
+   "confidence": "sure",
+   "carried": {
+    "area": "path-tools.part2_2",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D1",
+    "sightings": []
+   },
+   "sightings": [],
+   "sources": {}
   }
  ],
  "lines": 3597,

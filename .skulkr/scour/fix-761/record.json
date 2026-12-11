@@ -1,0 +1,351 @@
+{
+ "run": 761,
+ "areas": [
+  {
+   "area": "paint-kinds",
+   "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+   "size": 6,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2b3e7f2ccc50d1ad5a0ae3bbcb079240b367f81a",
+     "defects": [
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/paint-kinds/src/paintKindEntry.ts",
+        "packages/paint-kinds/src/paintKinds.ts",
+        "packages/ui/src/components/PaintInput/PaintInput.tsx"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/paint-kinds/src/paintKinds.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/paint-kinds/src/paintKinds.ts",
+        "packages/paint-kinds/src/usePaintKinds.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/paint-kinds/src/paintKinds.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/paint-kinds/src/paintKinds.ts",
+        "packages/paint-kinds/src/usePaintKinds.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/paint-kinds/src/meshKind.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 156b598641 (guided)",
+       "sha": "156b598641"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed 03f96a0cfd (guided)",
+       "sha": "03f96a0cfd"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 0af29a15af (guided)",
+       "sha": "0af29a15af"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed e8c620e054 (guided)",
+       "sha": "e8c620e054"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed 92c3a062d9 (guided)",
+       "sha": "92c3a062d9"
+      },
+      {
+       "id": "D16",
+       "verdict": "not fixed",
+       "line": "[D16] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      }
+     ],
+     "commits": 11,
+     "branch": "scour761-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 28,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4842,
+       "total": 4842
+      },
+      "gui": true,
+      "tip": "4514daa313598aae14da5c8f9b50f8d5660fa943"
+     },
+     "repairs": 0,
+     "costUsd": 3.506596900000001,
+     "minutes": 18.272183333333334,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "paint.patterns",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2b3e7f2ccc50d1ad5a0ae3bbcb079240b367f81a",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/paint/src/paintPreview.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed 9e75cd041e (guided)",
+       "sha": "9e75cd041e"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour761-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 28,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4842,
+       "total": 4842
+      },
+      "gui": true,
+      "tip": "4514daa313598aae14da5c8f9b50f8d5660fa943"
+     },
+     "repairs": 0,
+     "costUsd": 0.7013193800000003,
+     "minutes": 18.273433333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "path-tools.pathEdit.anchors",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2b3e7f2ccc50d1ad5a0ae3bbcb079240b367f81a",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathEdit/editAnchors/dragSnap.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed cb83026233 (guided)",
+       "sha": "cb83026233"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour761-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 28,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4842,
+       "total": 4842
+      },
+      "gui": true,
+      "tip": "4514daa313598aae14da5c8f9b50f8d5660fa943"
+     },
+     "repairs": 0,
+     "costUsd": 0.7013193800000003,
+     "minutes": 18.27475,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "path-tools.pathEdit.handles",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2b3e7f2ccc50d1ad5a0ae3bbcb079240b367f81a",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathEdit/editAnchors/extensionDrags.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed e91663a3c8 (guided)",
+       "sha": "e91663a3c8"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour761-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 28,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4842,
+       "total": 4842
+      },
+      "gui": true,
+      "tip": "4514daa313598aae14da5c8f9b50f8d5660fa943"
+     },
+     "repairs": 0,
+     "costUsd": 0.7013193800000003,
+     "minutes": 18.275766666666666,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "path-tools.outlines",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2b3e7f2ccc50d1ad5a0ae3bbcb079240b367f81a",
+     "defects": [
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/outlines/createOutlines.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 9c9760d885 (guided)",
+       "sha": "9c9760d885"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour761-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 28,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4842,
+       "total": 4842
+      },
+      "gui": true,
+      "tip": "4514daa313598aae14da5c8f9b50f8d5660fa943"
+     },
+     "repairs": 0,
+     "costUsd": 0.7013193800000003,
+     "minutes": 18.2767,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "path-tools.part3",
+   "ledgerCommit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2b3e7f2ccc50d1ad5a0ae3bbcb079240b367f81a",
+     "defects": [
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/shapeBuilder/shapeBuilder.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed 4b88158685 (guided)",
+       "sha": "4b88158685"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour761-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 28,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4842,
+       "total": 4842
+      },
+      "gui": true,
+      "tip": "4514daa313598aae14da5c8f9b50f8d5660fa943"
+     },
+     "repairs": 0,
+     "costUsd": 0.7013193800000003,
+     "minutes": 18.27776666666667,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "2b3e7f2ccc50d1ad5a0ae3bbcb079240b367f81a",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-11T02:05:54.050Z"
+}
