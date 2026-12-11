@@ -57,7 +57,8 @@ export interface FakeAudioContext {
   createMediaElementSource(element: FakeMediaElement): FakeMediaSource;
   createBuffer(channels: number, length: number, sampleRate: number): FakeBuffer;
   decodeAudioData(bytes: ArrayBuffer): Promise<unknown>;
-  /** Test hook: advance the audio clock, ending any source that comes due. */
+  /** Test hook: advance the audio clock, ending any source that comes due. A context that is not
+   *  running holds its clock, as a real one does, so this does nothing then. */
   _advance(ms: number): void;
   /** Test hook: end a source now, firing `onended` once. */
   _end(source: FakeSource | FakeOscillator): void;
@@ -169,6 +170,7 @@ export function createFakeAudioContext(): FakeAudioContext {
     // implementation queues it as a task, and firing it synchronously would
     // re-enter whatever called `stop`.
     _advance(ms) {
+      if (ctx.state !== 'running') return;
       ctx.currentTime += ms / 1000;
       for (const s of [...sources, ...oscillators]) {
         if (dueToEnd(s, ctx.currentTime)) ctx._end(s);

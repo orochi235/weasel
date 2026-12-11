@@ -21,10 +21,25 @@ describe('createFakeAudioContext', () => {
     expect(seen).not.toHaveBeenCalled();
   });
 
-  it('advances the clock in seconds when told milliseconds', () => {
+  it('advances the clock in seconds when told milliseconds', async () => {
     const ctx = createFakeAudioContext();
+    await ctx.resume();
     ctx._advance(500);
     expect(ctx.currentTime).toBe(0.5);
+  });
+
+  it('holds the clock, and ends no source, while not running', async () => {
+    const ctx = createFakeAudioContext();
+    const s = ctx.createBufferSource();
+    const done = vi.fn();
+    s.buffer = { duration: 0.5 };
+    s.onended = done;
+    s.start(0);
+    ctx._advance(1000);
+    await ctx.resume();
+    await ctx.suspend();
+    ctx._advance(1000);
+    expect([ctx.currentTime, done.mock.calls.length]).toEqual([0, 0]);
   });
 
   it('notifies statechange listeners, and stops once removed', async () => {
