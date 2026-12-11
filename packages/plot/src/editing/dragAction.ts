@@ -109,7 +109,9 @@ export function createPlotDragAction(opts: PlotDragOptions = {}): Action {
         let dropped = new Map<string, PlotSceneData>();
         let open = true;
         const scene = ctx.deps.scene as AnyScene;
-        const previewing = () => (open && next !== null ? shown : null);
+        // A spec put in the root since the press (new data from the host) outdates the drag, which then commits nothing.
+        const current = () => plotRootOf(scene.get(p.rootId as NodeId))?.data === p.data;
+        const previewing = () => (open && next !== null && current() ? shown : null);
         return {
           kind: 'plot-drag-value',
           onMove(moveCtx: InvocationCtx): void {
@@ -125,7 +127,7 @@ export function createPlotDragAction(opts: PlotDragOptions = {}): Action {
           previewData: (id) => (previewing() === null ? null : shown.get(id)?.data ?? dropped.get(id) ?? null),
           onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
             open = false;
-            if (reason !== 'commit' || next === null) return;
+            if (reason !== 'commit' || next === null || !current()) return;
             const data = p.propose(p.toPlot(endCtx.world));
             if (data !== p.data) commit({ rootId: p.rootId, data }, { ...endCtx, deps: p.deps });
           },
