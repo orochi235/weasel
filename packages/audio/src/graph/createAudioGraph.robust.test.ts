@@ -154,3 +154,22 @@ describe('createAudioGraph check on a set patch', () => {
     }
   });
 });
+
+describe('createAudioGraph connections that cannot be wired', () => {
+  it('leave no edge behind, so settling, disconnect, and a later connect still work', async () => {
+    const { ctx, graph, settle } = harness();
+    const src = testNode(ctx, [], true);
+    const connect = src.output.connect;
+    src.output.connect = () => { throw new Error('wire'); };
+    graph.add('src', src.def);
+    expect(() => graph.connect('src', { output: true })).toThrow('wire');
+    const settled = graph.settled();
+    settle();
+    await expect(settled).resolves.toBeUndefined();
+    expect(() => graph.disconnect('src', { output: true })).not.toThrow();
+    src.output.connect = connect;
+    graph.connect('src', { output: true });
+    expect(src.output.connectedTo).toHaveLength(1);
+    expect(() => graph.dispose()).not.toThrow();
+  });
+});
