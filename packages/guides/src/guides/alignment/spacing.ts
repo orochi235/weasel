@@ -136,13 +136,21 @@ export function spacingOffers(
       offer(L + g - bLo, g);
     }
   } else if (edge === 'max' && R !== null) {
-    const own = L !== null ? [bLo - L] : [];
-    for (const g of [...sizes, ...own]) if (R - g > bLo + EPS) offer(R - g - bHi, g);
+    const own = fixedSideGaps(b, axis, targets, 'before');
+    for (const g of new Set([...sizes, ...own])) if (R - g > bLo + EPS) offer(R - g - bHi, g);
   } else if (edge === 'min' && L !== null) {
-    const own = R !== null ? [R - bHi] : [];
-    for (const g of [...sizes, ...own]) if (L + g < bHi - EPS) offer(L + g - bLo, g);
+    const own = fixedSideGaps(b, axis, targets, 'after');
+    for (const g of new Set([...sizes, ...own])) if (L + g < bHi - EPS) offer(L + g - bLo, g);
   }
   return out;
+}
+
+/** The sizes of a resized box's own gaps on the side that stays put, to the neighbors `ownGaps` finds there: what
+ *  the moving side can match. */
+function fixedSideGaps(b: Bounds, axis: Axis, targets: readonly Bounds[], side: 'before' | 'after'): number[] {
+  return ownGaps(b, axis, targets)
+    .filter((g) => (side === 'before' ? g.max <= lo(b, axis) + EPS : g.min >= hi(b, axis) - EPS))
+    .map((g) => g.max - g.min);
 }
 
 /** The nearest equal-spacing placement on one axis within `tol`, or null; none within a `tol` that is not a length. */
