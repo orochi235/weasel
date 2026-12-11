@@ -1,11 +1,11 @@
-# text_2: saturation
+# text.measure: saturation
 
-Repeated blind reviews of the area `text_2` (9 files, 841 lines) at the frozen commit
+Repeated blind reviews of the area `text.measure` (9 files, 841 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.91, or 40 occasions have run.
-Stopped: D1 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.08. `skulkr scour report text_2` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Stopped: D1 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.07. `skulkr scour report text.measure` rewrites this file from the ledger.
 
 ## Yield by occasion
 
