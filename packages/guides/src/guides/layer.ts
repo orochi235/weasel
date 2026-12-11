@@ -37,9 +37,10 @@ export interface GuidesLayerOptions {
   gapLabels?: boolean | ((size: number) => string);
   /** Stroke width in CSS pixels. Default 1. */
   lineWidth?: number;
-  /** Stroke color, and the gap labels' fill. Default a subtle blue. */
+  /** The guide lines' color, and the gaps' without a `gapColor`. Default a
+   *  subtle blue. */
   color?: string;
-  /** Gap marker color. Default `color`. */
+  /** The gap markers' color, their labels' fill included. Default `color`. */
   gapColor?: string;
   /** Dash pattern for the guide lines, in CSS px. Default solid. Gap
    *  markers stay solid. */
