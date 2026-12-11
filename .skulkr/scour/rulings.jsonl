@@ -1738,3 +1738,4 @@
 {"area":"svg.paintServers","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D2","ruling":"fixed","why":"already fixed: the ordered content list the ruling asked for","in":"4fde1b47d7","date":"2026-12-11T04:11:22.051Z"}
 {"area":"renderer.text","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D6","ruling":"fixed","why":"already fixed: boxTree and contentBox take a per-axis DeviceScale","in":"d7f4ebd424","date":"2026-12-11T04:11:36.722Z"}
 {"area":"devtools.views.state","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D3","ruling":"fixed","why":"already fixed: a coalesced read whose run throws synchronously releases busy","in":"79072c052c","date":"2026-12-11T04:14:57.858Z"}
+{"area":"editor.hooks","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D2","ruling":"fixed","why":"already fixed: a machine-font refusal is reported only for the latest switch-on","in":"32a0289731","date":"2026-12-11T04:15:11.870Z"}
