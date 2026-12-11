@@ -99,12 +99,15 @@ export function createSimulation<TNode extends SimulationNode>(
 
   /** `index` is what `forceLink` and friends address nodes by, and a d3 force
    *  does `n.vx += …` without checking, so both must exist before the first
-   *  tick or the first tick produces NaN. A NaN field counts as missing, as in d3. */
+   *  tick or the first tick produces NaN. A NaN field counts as missing, as in d3.
+   *  A pinned node stands at its pin before any force reads it, as d3's `initializeNodes` puts it. */
   function prime(list: TNode[]): void {
     list.forEach((n, i) => {
       n.index = i;
       const fields = n as Fields;
       for (const a of axes) {
+        const pin = fields[a.pin];
+        if (pin != null && Number.isFinite(pin)) fields[a.position] = pin;
         if (isUnset(fields[a.position])) fields[a.position] = 0;
         if (isUnset(fields[a.velocity])) fields[a.velocity] = 0;
       }

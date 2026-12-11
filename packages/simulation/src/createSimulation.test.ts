@@ -46,6 +46,13 @@ describe('createSimulation', () => {
     expect(seen).toEqual([0, 5, 0, 0]);
   });
 
+  it('stands a pinned node at its pin before the first force reads it', () => {
+    const a: TestNode = { id: 'a', x: 0, y: 0, fx: 200, fy: 100 };
+    let seen: number[] = [];
+    createSimulation<TestNode>({ nodes: [a], forces: [() => { seen = [a.x, a.y]; }] }).tick();
+    expect(seen).toEqual([200, 100]);
+  });
+
   it('initializes a force pushed into the array it was created with, when that array is handed back', () => {
     const forces: SimulationForce<TestNode>[] = [inert];
     const sim = createSimulation<TestNode>({ nodes: [node('a')], forces });
