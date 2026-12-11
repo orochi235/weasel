@@ -153,6 +153,17 @@ describe('documentFromScene', () => {
     expect(back.rows?.slice(1)).toEqual(rows.slice(1));
   });
 
+  it('reads a node whose header has no title back with that header, collapsed or not', () => {
+    const rows: Row[] = [{ kind: 'header', text: '' }, { kind: 'label', text: 'save()' }];
+    for (const collapsed of [true, false]) {
+      const doc: DiagramDocument = { pages: [{ kind: 'graph', id: 'p', width: 300, height: 200,
+        data: { nodes: [{ id: 'u', rows, ...(collapsed ? { collapsed } : {}), at: { x: 10, y: 10 } }], edges: [] } }] };
+      const back = asGraph(documentFromScene(drawnScene(documentSpecs(doc, { measure: MEASURE, theme: THEME }))).pages[0]!).data.nodes[0]!;
+      expect(back.collapsed).toBe(collapsed ? true : undefined);
+      expect(back.rows).toEqual(rows);
+    }
+  });
+
   it("reads a container's and a pool's own stroke width, and no lane's", () => {
     const doc: DiagramDocument = { pages: [{ kind: 'graph', id: 'p', width: 300, height: 200, data: {
       nodes: [{ id: 'a', lines: ['A'], at: { x: 20, y: 40 } }], edges: [],
