@@ -643,8 +643,9 @@ else, and on a font property beside the helper.
 ### Highlighted items
 
 A row or item marked for attention — live, current — rather than picked is drawn as a highlight: filled in the
-secondary color, in inverse ink, and set one step of 100 over the theme's normal weight, since a light face reads thin
-on a fill. `.highlight` in `@weasel-js/theme/highlight.module.css` is that definition; compose it
+secondary color, in inverse ink, and set one step of 100 over the text's own weight, since a light face reads thin
+on a fill. CSS cannot add to an inherited weight: an app that sets its text off the theme's normal weight sets
+`--wzl-highlight-from` to that weight beside it. `.highlight` in `@weasel-js/theme/highlight.module.css` is that definition; compose it
 (`composes: highlight from '@weasel-js/theme/highlight.module.css';`). Where the element's children paint the fill, as
 table cells that round their row's ends do, compose `.highlightWeight` on the element and fill the children in
 `--wzl-secondary`. A selection keeps its own look.

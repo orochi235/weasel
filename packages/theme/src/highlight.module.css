@@ -2,8 +2,9 @@
  * one definition: compose it rather than restating the fill or the weight. `.highlightWeight` alone is for an element
  * whose children paint the fill, such as a table row whose cells round their own ends. */
 .highlightWeight {
-  /* One step of 100 over the theme's normal weight: a light face on a filled ground reads thin. */
-  font-weight: calc(var(--wzl-font-weight-normal) + 100);
+  /* One step of 100 over the text's own weight, a light face on a filled ground reading thin. CSS cannot add to an
+   * inherited weight, so an app that sets its text off the theme's normal sets `--wzl-highlight-from` beside it. */
+  font-weight: calc(var(--wzl-highlight-from, var(--wzl-font-weight-normal)) + 100);
 }
 
 .highlight {
