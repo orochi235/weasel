@@ -10,7 +10,7 @@ describe('createProtectTexture', () => {
     vi.unstubAllGlobals();
   });
 
-  it('makes a texture for a grid of no dots, as ImageData refuses a zero size', async () => {
+  it('makes a 1×1 texture for a grid of no dots, however long its other side, as ImageData refuses a zero size', async () => {
     const sizes: string[] = [];
     vi.stubGlobal('ImageData', class {
       constructor(data: Uint8ClampedArray, w: number, h: number) {
@@ -19,9 +19,9 @@ describe('createProtectTexture', () => {
       }
     });
     vi.stubGlobal('createImageBitmap', async () => ({ close() {} }));
-    const t = await createProtectTexture(new Uint8Array(0), 0, 4);
-    expect(sizes).toEqual(['1x4']);
-    expect([t.width, t.height]).toEqual([0, 4]);
+    const t = await createProtectTexture(new Uint8Array(0), 0, 100_000);
+    expect(sizes).toEqual(['1x1']);
+    expect([t.width, t.height]).toEqual([0, 100_000]);
     t.dispose();
   });
 });
