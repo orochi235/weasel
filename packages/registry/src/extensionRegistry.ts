@@ -242,12 +242,16 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
   const { notify, subscribe } = createChanges(store, parent, () => { leans?.settle(); }, () => getVersion());
   const leans = parent ? createLeans(parent, same, {
     take(id, lean) {
+      cached = null;
       held.set(id, lean.holding);
       since.set(id, lean.order);
       store.set(id, lean.value, lean.source !== undefined ? { source: lean.source } : undefined);
     },
     holds: (id, lean) => held.get(id) === lean.holding,
-    untake: (id, lean) => { untake(store, held, since, id, lean.holding); },
+    untake: (id, lean) => {
+      cached = null;
+      untake(store, held, since, id, lean.holding);
+    },
   }) : null;
 
   const get = (id: string): V | undefined => (store.has(id) ? store.get(id) : parent?.get(id));
@@ -271,6 +275,7 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
       if (leaning && leans?.get(id)?.holding !== holding) return;
       if (--holding.count > 0) return;
       if (leaning) return keepingOrder(id, () => { leans!.drop(id); });
+      cached = null;
       held.delete(id);
       const live = store.stack(id).at(-1);
       if (live) store.release(id, live);
@@ -313,6 +318,7 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
       }
       if (have !== undefined && !same(have, value) && !opts.replace) throw new ExtensionConflictError(kind, id);
       if (foreignParent) seeParent();
+      cached = null;
       // An id already resolved keeps the place it has, so the parent dropping it later moves nothing.
       const place = orderOf(id);
       const next: Holding = { token: {}, count: 1 };
@@ -323,6 +329,7 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
       return createRelease(id, next);
     },
     clear() {
+      cached = null;
       held.clear();
       freeing.clear();
       const leaned = leans?.clear() ?? false;
