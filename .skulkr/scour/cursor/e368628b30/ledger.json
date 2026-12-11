@@ -135,6 +135,18 @@
    "minutes": 2.5924,
    "at": "2026-11-26T13:31:44.316Z",
    "findings": 5
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.140384,
+   "minutes": 0.15411666666666668,
+   "at": "2026-12-05T00:25:36.398Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "de0cefd2b21863013c47074631217af414c4082a",
+   "findings": 1
   }
  ],
  "defects": [
@@ -476,6 +488,29 @@
    "sources": {
     "claude": [
      11
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A finite cursor size past Float32 range reaches the painted tier, its Float32Array transform goes infinite, and the cursor vanishes with the native cursor hidden instead of showing its fallback",
+   "where": "packages/cursor/src/resolve.ts:94 / packages/core/src/canvas/paintedCursorLayer.ts:106",
+   "severity": "low",
+   "scenario": "A size finite as a JS number but past Float32 range is routed to the painted tier; its transform becomes Infinity in the Float32Array, nothing draws, and the sink has hidden the native cursor",
+   "fix": [
+    "packages/cursor/src/resolve.ts",
+    "packages/core/src/canvas/paintedCursorLayer.ts"
+   ],
+   "size": "line",
+   "cause": "finiteness checked in float64, not float32",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
     ]
    }
   }
