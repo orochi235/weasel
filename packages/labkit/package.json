@@ -177,7 +177,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.4",
-    "@msb235/blits": "1.9.1",
+    "@msb235/blits": "1.11.0",
     "@testing-library/jest-dom": "^8.0.0",
     "@types/three": "^0.187.0",
     "@weasel-js/animator": "2.0.0",
