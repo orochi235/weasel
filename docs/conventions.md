@@ -640,6 +640,15 @@ hold a number stays proportional, and code or hex stays in the mono face.
 `npm run check:numeric` fails on `tabular-nums` or a read of the token anywhere
 else, and on a font property beside the helper.
 
+### Highlighted items
+
+A row or item marked for attention — live, current — rather than picked is drawn as a highlight: filled in the
+secondary color, in inverse ink, and set one step of 100 over the theme's normal weight, since a light face reads thin
+on a fill. `.highlight` in `@weasel-js/theme/highlight.module.css` is that definition; compose it
+(`composes: highlight from '@weasel-js/theme/highlight.module.css';`). Where the element's children paint the fill, as
+table cells that round their row's ends do, compose `.highlightWeight` on the element and fill the children in
+`--wzl-secondary`. A selection keeps its own look.
+
 ### Font families
 
 A component takes its font family from its container. One that sets the UI or body face on

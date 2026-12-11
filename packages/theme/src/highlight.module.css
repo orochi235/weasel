@@ -1,0 +1,13 @@
+/* A highlighted item: one a list or table marks for attention (live, current), not one the user picked. This is the
+ * one definition: compose it rather than restating the fill or the weight. `.highlightWeight` alone is for an element
+ * whose children paint the fill, such as a table row whose cells round their own ends. */
+.highlightWeight {
+  /* One step of 100 over the theme's normal weight: a light face on a filled ground reads thin. */
+  font-weight: calc(var(--wzl-font-weight-normal) + 100);
+}
+
+.highlight {
+  composes: highlightWeight;
+  background-color: var(--wzl-secondary);
+  color: var(--wzl-fg-inverse);
+}
