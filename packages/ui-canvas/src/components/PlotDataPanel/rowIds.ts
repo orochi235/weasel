@@ -22,13 +22,14 @@ export function useRowIds(data: PlotData, count: number): {
   ids: readonly string[];
   track: (change: (d: PlotData) => PlotData, shift: RowShift) => (d: PlotData) => PlotData;
 } {
-  const state = useRef({ ids: [] as string[], made: 0, seen: undefined as PlotData | undefined, pending: [] as { made: PlotData; shift: RowShift }[] });
+  // Keyed weakly by what each edit made, so an edit the host declines holds nothing once the host lets go of it.
+  const state = useRef({ ids: [] as string[], made: 0, seen: undefined as PlotData | undefined, pending: new WeakMap<PlotData, RowShift>() });
   const s = state.current;
   const fresh = (): string => `row-${s.made++}`;
   if (s.seen !== data) {
-    const mine = s.pending.find((p) => p.made === data);
-    if (mine) s.ids = mine.shift(s.ids, fresh);
-    s.pending = [];
+    const shift = s.pending.get(data);
+    if (shift) s.ids = shift(s.ids, fresh);
+    s.pending = new WeakMap();
     s.seen = data;
   }
   if (s.ids.length !== count) s.ids = Array.from({ length: count }, (_, i) => s.ids[i] ?? fresh());
@@ -36,7 +37,7 @@ export function useRowIds(data: PlotData, count: number): {
     ids: s.ids,
     track: (change, shift) => (d) => {
       const made = change(d);
-      s.pending.push({ made, shift });
+      s.pending.set(made, shift);
       return made;
     },
   };

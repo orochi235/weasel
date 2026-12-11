@@ -13,6 +13,7 @@ export interface CursorGlyph {
   /**
    * The glyph-unit radius a `worldRadius` spec means, for glyphs that measure
    * something, such as a brush ring. Defaults to the box's inscribed radius.
+   * A glyph that sets it keeps chrome line weight at any size, on every tier.
    */
   readonly radius?: number;
   /** Where a mark goes, for a glyph that can carry one. */

@@ -88,6 +88,21 @@ describe('Slider regions', () => {
     expect(values(onChange)).toEqual([90, 100]);
   });
 
+  it('reads each thumb\'s bounds with the whole list and its own index, the pair at its moved values', () => {
+    const seen: [number, number][] = [];
+    const capped = ({ thumbs, index }: BoundsCtx): [number, number] => {
+      seen.push([thumbs.length, index]);
+      return index === 1 ? [0, 70] : [0, 100];
+    };
+    const { region, onChange } = setup({ thumbs: [{ value: 20, bounds: capped }, { value: 60, bounds: capped }] });
+    fireEvent.pointerDown(region(1), { clientX: 160, clientY: 12, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 400, clientY: 12 });
+    fireEvent.pointerUp(document, { clientX: 400, clientY: 12 });
+    expect(values(onChange)).toEqual([30, 70]);
+    expect(new Set(seen.map(([n]) => n))).toEqual(new Set([2]));
+    expect(new Set(seen.map(([, i]) => i))).toEqual(new Set([0, 1]));
+  });
+
   it('stops a region a step short of its outer neighbors under ordered, as a thumb drag would', () => {
     const { region, onChange } = setup({ constraint: 'ordered', step: 1, thumbs: [{ value: 10 }, { value: 30 }, { value: 60 }, { value: 80 }] });
     fireEvent.pointerDown(region(2), { clientX: 180, clientY: 12, button: 0 });

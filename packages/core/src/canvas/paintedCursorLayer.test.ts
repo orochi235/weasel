@@ -125,6 +125,17 @@ describe('createPaintedCursorLayer', () => {
     expect(widthAt(300)).toBeCloseTo(1.6);
   });
 
+  it('holds a fixed-size brush ring at chrome weight, as a world-sized one', () => {
+    const state = createPaintedCursorState();
+    const layer = createPaintedCursorLayer(state);
+    state.setPointer(0, 0);
+    state.setBase({ kind: 'painted', glyph: 'brush', angle: 0, size: 145 });
+    const g = group(layer.draw(null, VIEW(), DIMS));
+    const s = Math.hypot(g.transform![0], g.transform![1]);
+    const ink = g.children[g.children.length - 1] as PathDrawCommand;
+    expect((ink.stroke!.width as number) * s).toBeCloseTo(1.6);
+  });
+
   it('scales a fixed-size glyph line weight, matching what a bake would show', () => {
     // The other half of the rule: where both tiers can draw a glyph they must
     // draw the same one, so a fixed size keeps weight proportional.

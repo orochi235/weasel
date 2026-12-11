@@ -270,6 +270,10 @@
   transform: translateX(min(-50%, var(--rp-thumb-inset) - 100%));
 }
 
+.stopLabel[data-crowded] {
+  visibility: hidden;
+}
+
 .stopLabel[data-selected] {
   color: var(--wzl-fg);
   font-weight: var(--wzl-font-weight-medium);
@@ -383,6 +387,15 @@
 /* Below the stop labels' line, its near edge `--drop` further: the rows above it, as `ReadoutsAlong` measures them. */
 .readoutsAlong > .readoutAlong {
   transform: var(--on-run) translateY(calc(var(--rp-band-clear) / 2 + var(--wzl-space-xs) + var(--rp-stop-labels-h, 1lh) + var(--drop, 0px))) translateY(50%) var(--upright);
+}
+
+/* Never seen: as tall as the readouts' offset off the run, so a change to the track's metrics resizes it and
+ * `ReadoutsAlong` restacks them. */
+.readoutsReach {
+  position: absolute;
+  visibility: hidden;
+  width: 1px;
+  height: calc(var(--rp-band-clear) / 2 + var(--wzl-space-xs) + var(--rp-stop-labels-h, 0px));
 }
 
 /* One stretch of track between neighboring thumbs, under the thumbs either side of it. */
