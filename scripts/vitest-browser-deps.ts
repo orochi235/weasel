@@ -9,6 +9,7 @@
 import { existsSync, globSync, readFileSync, statSync } from 'node:fs';
 import { builtinModules } from 'node:module';
 import { dirname, join, matchesGlob, relative, resolve, sep } from 'node:path';
+import { activeLinks } from '@msb235/alpo/vite';
 import { SOURCE, isBare, packageOf, scanImports } from './lib/imports.mjs';
 import { workspaceEntries } from './lib/packageEntries.mjs';
 import { type ViteAlias, weaselAliases } from './vite-aliases.ts';
@@ -82,7 +83,8 @@ export interface BrowserDepsOptions {
 
 /**
  * Every bare specifier reachable from the entries and setup files, sorted. A workspace package is
- * followed into its source and never listed; vitest's own modules are left to vitest. Throws on an
+ * followed into its source and never listed; vitest's own modules are left to vitest, and a package
+ * alpo serves from a linked checkout to alpo, which a bundle of npm's copy would shadow. Throws on an
  * `import()` or `import.meta.glob` it cannot read, which could reach a dependency it would not list.
  */
 export function browserDeps(repoRoot: string, { entries, setupFiles = [] }: BrowserDepsOptions): string[] {
@@ -97,8 +99,9 @@ export function browserDeps(repoRoot: string, { entries, setupFiles = [] }: Brow
     const nested = pkg && existsSync(join(pkg.dir, 'node_modules', packageOf(specifier), 'package.json'));
     return nested ? `${pkg.name} > ${specifier}` : specifier;
   };
+  const linked = new Set(activeLinks(repoRoot).flatMap((a) => [...a.packages.keys()]));
   const ownedElsewhere = (pkg: string) =>
-    workspace.has(pkg) || BUILTINS.has(pkg) || pkg === 'vitest' || pkg.startsWith('@vitest/');
+    workspace.has(pkg) || linked.has(pkg) || BUILTINS.has(pkg) || pkg === 'vitest' || pkg.startsWith('@vitest/');
 
   const found = new Set<string>();
   const seen = new Set<string>();
