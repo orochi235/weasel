@@ -1,3 +1,5 @@
+import { getOwn } from '@weasel-js/registry';
+
 /**
  * Close every contour of a glyph's path data.
  *
@@ -90,7 +92,7 @@ function movesIn(d: string): Move[] | null {
   for (skip(); i < d.length; skip()) {
     const letter = d[i]!;
     const op = letter.toUpperCase();
-    const arity = ARITY[op];
+    const arity = getOwn(ARITY, op);
     if (arity === undefined) return null;
     const at = i++;
     const relative = letter !== op;
