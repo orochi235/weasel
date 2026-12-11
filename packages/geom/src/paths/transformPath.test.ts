@@ -1,9 +1,32 @@
 import { describe, it, expect } from 'vitest';
 import { rectToRect, rotateAboutPoint } from '../affine';
-import { rectPath, PathBuilder } from './builder';
+import { polygonFromPoints, rectPath, PathBuilder } from './builder';
 import { boundsOfPath } from './bounds';
 import { transformPath } from './transformPath';
 import type { PolygonPath } from '../path';
+
+describe('transformPath: corners', () => {
+  const square = (): PolygonPath => ({
+    ...polygonFromPoints([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }]),
+    corners: [{ shape: 'round', radius: 10 }],
+  });
+  const hasPoint = (p: PolygonPath, x: number, y: number) => {
+    for (let i = 0; i < p.coords.length; i += 2) if (Math.abs(p.coords[i]! - x) < 1e-4 && Math.abs(p.coords[i + 1]! - y) < 1e-4) return true;
+    return false;
+  };
+
+  it('draws a round corner under a nonuniform scale as the curve the scale makes of it', () => {
+    const out = transformPath(square(), [4, 0, 0, 1, 0, 0]) as PolygonPath;
+    expect(out.corners).toBeUndefined();
+    expect(hasPoint(out, 40, 0)).toBe(true);
+    expect(hasPoint(out, 0, 10)).toBe(true);
+  });
+
+  it('keeps a corner as a scaled radius under a uniform scale and a rotation', () => {
+    const out = transformPath(square(), [0, 2, -2, 0, 5, 5]) as PolygonPath;
+    expect(out.corners).toEqual([{ shape: 'round', radius: 20 }]);
+  });
+});
 
 describe('transformPath', () => {
   it('keeps a rect a rect under an axis-aligned box→box map', () => {

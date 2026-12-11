@@ -2,7 +2,8 @@ import type { Affine } from '../affine';
 import { transformCoords } from '../affine';
 import { PATH_L, PATH_M, PATH_Z } from '../commands';
 import type { Path, PolygonPath } from '../path';
-import { scaleCorners } from './cornerSpec';
+import { resolveCorners } from './corners';
+import { hasCorners, scaleCorners } from './cornerSpec';
 import { coordsFrom, originFor } from './pathOrigin';
 
 /** A rotation or shear term moving a rect's edge by less than this fraction of
@@ -74,15 +75,25 @@ export interface TransformPathOptions {
   autoOrigin?: boolean;
 }
 
+/** Whether `m` scales every direction alike: a rotation, mirror, and uniform scale, which keep a corner's shape. */
+function conformal(m: Affine): boolean {
+  const [a, b, c, d] = m;
+  const p = a * a + b * b, q = c * c + d * d;
+  const tolerance = AXIS_ALIGNED_EPSILON * Math.max(p, q);
+  return Math.abs(a * c + b * d) <= tolerance && Math.abs(p - q) <= tolerance;
+}
+
 function transformPolygon(path: PolygonPath, m: Affine, opts: TransformPathOptions): PolygonPath {
-  // A corner radius scales as a length does: by the map's mean scale.
-  const scaled = scaleCorners(path, Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])));
-  const o = path.origin;
+  // A corner radius scales as a length does, by the map's mean scale, only where the map scales every direction
+  // alike; under any other a corner is drawn as the curves the map makes of it.
+  const source = hasCorners(path) && !conformal(m) ? resolveCorners(path) : path;
+  const scaled = scaleCorners(source, Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])));
+  const o = source.origin;
   if (o === undefined) {
-    const mapped = transformCoords(m, path.coords);
+    const mapped = transformCoords(m, source.coords);
     // A path that draws before its first `M` starts at its origin, (0, 0) here: measure
     // the result from where that start lands, or the start would stay behind.
-    const start = drawsBeforeMove(path.commands) && (m[4] !== 0 || m[5] !== 0) ? { x: m[4], y: m[5] } : undefined;
+    const start = drawsBeforeMove(source.commands) && (m[4] !== 0 || m[5] !== 0) ? { x: m[4], y: m[5] } : undefined;
     const picked = start ?? (opts.autoOrigin !== false ? originFor(mapped) : undefined);
     return picked
       ? { ...scaled, coords: coordsFrom(picked, mapped), origin: picked }
@@ -93,7 +104,7 @@ function transformPolygon(path: PolygonPath, m: Affine, opts: TransformPathOptio
   const [a, b, c, d, e, f] = m;
   return {
     ...scaled,
-    coords: Float32Array.from(transformCoords([a, b, c, d, 0, 0], path.coords)),
+    coords: Float32Array.from(transformCoords([a, b, c, d, 0, 0], source.coords)),
     origin: { x: a * o.x + c * o.y + e, y: b * o.x + d * o.y + f },
   };
 }
