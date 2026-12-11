@@ -68,6 +68,17 @@ describe('images', () => {
     expect(content).toContain('60 0 0 -40 -20 60 cm');
   });
 
+  it('fills the part of a source past the bitmap with its edge texels, as the renderer clamps', async () => {
+    const { content } = await render([image(fakeImage(2, 2), { x: 0, y: 0, width: 20, height: 20, source: { x: -1, y: 0, width: 2, height: 2 } })]);
+    expect(content.match(/\/Im1 Do/g)).toHaveLength(2);
+    // The left half wears column 0's outer half: half a pixel stretched over 10 points.
+    expect(content).toContain('0 0 10 20 re');
+    expect(content).toContain('40 0 0 -20 0 20 cm');
+    // The right half draws column 0 itself.
+    expect(content).toContain('10 0 10 20 re');
+    expect(content).toContain('20 0 0 -20 10 20 cm');
+  });
+
   it('honors flipX and flipY and nearest sampling', async () => {
     const flipped = await render([image(fakeImage(2, 1), { flipX: true, flipY: true, sampling: 'nearest' })]);
     expect(flipped.content).toContain('-30 0 0 40 40 20 cm');
