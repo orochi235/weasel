@@ -5746,3 +5746,9 @@ Calls the lanes made without a ruling:
   made to the stages after it, its run entry keeping its cost and `taken` beside the `error`, so a run's results no
   longer depend on whether previews are on (diagram.effect.runner D3). Failing the stage and leaving what it feeds
   unreached, as an evaluator that throws does, was the alternative.
+
+## Audit scour fix 766 (2026-12-10): loupe
+
+- 2026-12-10 (the fixer's call): `LoupeModel.pick(p)` answers `null` for a `p` the lens does not cover, as for one
+  whose source stands under the lens, rather than extrapolating the lens mapping to it (loupe D11). Sampling `p`
+  itself, as `sourceAt(p)` answers there, was the alternative; a caller that wants that picks at `sourceAt(p)`.
