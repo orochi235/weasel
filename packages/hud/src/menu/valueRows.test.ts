@@ -8,7 +8,7 @@ import type { HudDrawCtx, HudKeyEvent } from '../widget';
 import { panelCommands, OPENED_VALUES, measurePanel } from './panelCommands';
 import { charEnv, menuTokens, THEME_METRICS as m } from './menu.fixture';
 import { createMenuWidget } from './menuWidget';
-import { caretAt, numberChips } from './valueRows';
+import { caretAt, caretX, numberChips } from './valueRows';
 import { clusterStops as clusterStopsOf } from './segments';
 import { startEdit } from './textEdit';
 
@@ -135,7 +135,14 @@ describe('caretAt', () => {
     expect(caretAt(draft, 200, m, between, measure)).toBe(1);
   });
 
-  it('finds the nearest boundary in a long draft with a few dozen measures, as a search of every boundary would', () => {
+  it('hangs a draft's trailing space past the row's edge, as the renderer does, so the caret after `A` is at the edge', () => {
+    const edit = startEdit(text, 'A ');
+    const right = 200 - m.padX - 3;
+    expect(caretX({ ...edit, caret: 1, anchor: 1 }, 200, m, measure)).toBe(right + 1);
+    expect(caretAt('A ', 200, m, right - 1, measure)).toBe(1);
+  });
+
+    it('finds the nearest boundary in a long draft with a few dozen measures, as a search of every boundary would', () => {
     const measure = vi.fn((text: string) => Array.from(text).length * 7);
     caretAt('x'.repeat(10_000), 400, m, 300, measure);
     expect(measure.mock.calls.length).toBeLessThan(60);

@@ -44,6 +44,7 @@ export { layoutRuns } from './layout/layoutRuns';
 export {
   lineBreakOpportunities, isHardLineBreak, NO_BREAK, BREAK_ALLOWED, BREAK_MANDATORY,
 } from './layout/lineBreak/lineBreaks';
+export { hangs } from './layout/lineBreak/wrapLines';
 export {
   cachedLayoutRuns,
   evictRuns,
