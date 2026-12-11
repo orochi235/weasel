@@ -147,8 +147,8 @@ export function computeFitView<TData, TLayer extends string, TPose>(
  * Build the visible-window indicator `DrawCommand` for the minimap: the main
  * canvas's visible world rect as a dashed-stroke `path` rect with no fill, in
  * world coordinates. Pass the `minimapView` it will be drawn through, so the
- * stroke width and dash come out in CSS px at any fit scale; without it they
- * are in world units. `themeStroke` is the stroke when `style` names none: the
+ * stroke width and dash come out as `{ px }` CSS pixels on both axes at any fit
+ * scale, a stretched one included; without it they are in world units. `themeStroke` is the stroke when `style` names none: the
  * theme's accent as read off the minimap's element (`accentColorOf`).
  */
 export function computeIndicatorCommand(
@@ -162,14 +162,15 @@ export function computeIndicatorCommand(
   // group transformed by the minimap's view, and screen coords here would get
   // that transform applied a second time.
   const { x, y, width, height } = viewportWorldRect(mainView, mainViewDims);
-  const px = minimapView ? 1 / Math.abs(minimapView.scale.x) : 1;
+  const strokeWidth = style.width ?? DEFAULT_INDICATOR_WIDTH;
   return {
     kind: 'path',
     path: { kind: 'rect', x, y, width, height },
     stroke: {
       paint: { kind: 'solid', color: style.stroke ?? themeStroke },
-      width: (style.width ?? DEFAULT_INDICATOR_WIDTH) * px,
-      dash: (style.dash ?? DEFAULT_INDICATOR_DASH).map((d) => d * px),
+      // A `{ px }` stroke resolves against the transform it is drawn under, on each axis.
+      width: minimapView ? { px: strokeWidth } : strokeWidth,
+      dash: [...(style.dash ?? DEFAULT_INDICATOR_DASH)],
     },
   };
 }

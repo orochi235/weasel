@@ -202,8 +202,7 @@ describe('minimap chrome', () => {
     expect(layer.draw({ viewId: null }, FIT, { width: 400, height: 300, dpr: 1 })).toEqual([]);
     const [cmd] = layer.draw({ viewId: 'minimap' }, FIT, { width: 100, height: 80, dpr: 1 });
     expect(cmd).toMatchObject({ kind: 'path', path: { kind: 'rect', x: 100, y: 50, width: 200, height: 150 } });
-    // One screen pixel at the minimap's 0.08 scale.
-    expect((cmd as { stroke: { width: number } }).stroke.width).toBeCloseTo(12.5);
+    expect((cmd as { stroke: { width: unknown } }).stroke.width).toEqual({ px: 1 });
   });
 
   it('draws the same command computeIndicatorCommand builds, in a mirrored minimap too', () => {
@@ -211,7 +210,7 @@ describe('minimap chrome', () => {
     const mirrored = { x: 0, y: 0, scale: { x: -0.08, y: 0.08 } };
     const [cmd] = layer.draw({ viewId: 'minimap' }, mirrored, { width: 100, height: 80, dpr: 1 });
     expect(cmd).toEqual(computeIndicatorCommand(root.get(), { width: 400, height: 300 }, { width: 2 }, mirrored));
-    expect((cmd as { stroke: { width: number } }).stroke.width).toBeCloseTo(25);
+    expect((cmd as { stroke: { width: unknown } }).stroke.width).toEqual({ px: 2 });
   });
 
   it('strokes the indicator in the theme\'s accent, following a theme change, unless its style names a stroke', async () => {
