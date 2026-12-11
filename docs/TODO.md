@@ -1126,7 +1126,8 @@ only story runner in the repo.
   read already retries for 5 s, so the margin stays `67,56,202` for 5 s under load: a stale frame, not a read
   that comes early. It failed again on teitou in guided fix 406's verify (2026-12-08, no labkit code touched)
   and passed three times running on studio at that commit: something accent-colored (a seam's hover bar, a focus
-  ring) sometimes lies 2px inside the expanded pane's edge. Closes when the cause is found and the test passes repeatedly under load.
+  ring) sometimes lies 2px inside the expanded pane's edge. It failed twice more, the same pixel, in guided fixes 746
+  and 744's verifies (2026-12-10, neither touching labkit), each passing on a fresh run. Closes when the cause is found and the test passes repeatedly under load.
 
 - **(P3) [maintainer] Ten published packages have no badge on the site's Releases chips:** `export`, `lottie`,
   `paint-kinds`, `prefs-editor`, `prefs-schema`, `replay`, `scale`, `text-tools`, `tiles`, and `ui-canvas`. `PACKAGE_ICONS`
