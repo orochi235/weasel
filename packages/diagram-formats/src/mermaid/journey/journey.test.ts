@@ -90,11 +90,22 @@ describe('writing a Mermaid journey', () => {
     const { text, warnings } = writeMermaidJourney(page);
     expect(text).toBe('journey\n  section A\n    x y: 5: ab\n');
     expect(warnings).toEqual([
+      'Mermaid journey text holds no "#", ";" or ":" (nor "," in an actor); they were dropped.',
       'Mermaid holds a section with no name only first; its steps were written under the section before.',
       'Mermaid scores are whole numbers from 1 to 5; others were rounded into that range.',
-      'Mermaid journey text holds no "#", ";" or ":" (nor "," in an actor); they were dropped.',
     ]);
     expect(() => writeMermaidJourney({ ...page, data: { kind: 'pie', slices: [] } })).toThrow(/as a journey only; the page holds a pie/);
+  });
+
+  it('keeps apart two actors that would read as one once written, numbering the later', () => {
+    const page: PlotPage = {
+      kind: 'plot', id: 'p', width: 1, height: 1,
+      data: { kind: 'journey', sections: [{ tasks: [{ name: 'Plan', score: 3, actors: ['Design, QA'] }, { name: 'Test', score: 4, actors: ['Design QA'] }] }] },
+    };
+    const { text, warnings } = writeMermaidJourney(page);
+    expect((plotOf(text).data as { sections: { tasks: { actors: string[] }[] }[] }).sections[0]!.tasks.map((t) => t.actors))
+      .toEqual([['Design QA 2'], ['Design QA']]);
+    expect(warnings).toContain('Mermaid would read some actors as one once written; they were numbered to stay apart.');
   });
 
   it('warns that an accessible title was dropped where a title statement names the chart', () => {
