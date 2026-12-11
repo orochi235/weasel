@@ -5711,3 +5711,15 @@ Calls the lanes made without a ruling:
   controls, the page, the OS's media keys), as it ends when the element ends: `onDone` fires and its slot frees, and
   playing the element again plays nothing through the engine until another `stream` call. Holding the voice through
   the pause, so a resume plays on through it, was the alternative (audio.score D12).
+
+## Audit scour fix 757 (2026-12-10): stroke
+
+- 2026-12-10 (the fixer's call): a join is forced to bevel by a segment meeting it whose width tapers along it past
+  `varyingWidthJoinThreshold`, as the tessellator has always decided; two segments of even but different widths keep
+  their join. The `Stroke` docs said the opposite and now follow the code (stroke.ribbon D6).
+- 2026-12-10 (the fixer's call): a miter's limit is measured as SVG measures it, from where the inner edges meet to
+  the tip, against the wider of the two widths at the corner, so a corner between a nib's thin and thick sides joins
+  the same drawn either way; with a `{ left, right }` pair, the taper that forces a bevel is the outer edge's movement
+  against the stroke's half-width (stroke.ribbon D5, D8).
+- 2026-12-10 (the fixer's call): a nib whose `ratio` is NaN draws round, as 1, and one whose `angle` is not finite
+  reads it as 0, rather than drawing nothing (stroke.ribbon D7).

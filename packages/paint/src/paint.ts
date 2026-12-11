@@ -223,17 +223,20 @@ export interface Stroke {
    * draws nothing, whatever these say. Pair with `pressureToWidth` to
    * derive widths from stylus input.
    *
-   * Joins between adjacent segments whose widths differ by more than
-   * `varyingWidthJoinThreshold` (default 1.5×) are forced to bevel
-   * regardless of the `join` setting — miter math is unstable when widths
-   * vary across the corner.
+   * The joins at either end of a segment whose width tapers along it by
+   * more than `varyingWidthJoinThreshold` (default 1.5×) are forced to bevel
+   * regardless of the `join` setting: a miter or round join is drawn from
+   * edges running parallel to their segments, which a tapered segment's are
+   * not. Two segments of even but different widths meeting at a corner keep
+   * their join.
    */
   vertexWidths?: VertexWidth[];
   /**
-   * Max width ratio (greater / lesser) at which a non-bevel join is
-   * preserved when `vertexWidths` causes adjacent segments to differ.
-   * Beyond this ratio the join falls back to bevel. Default 1.5. Ignored
-   * when `vertexWidths` is absent.
+   * The most a segment's width may taper along it, its wider end over its
+   * narrower, for the joins at its ends to keep their `join` style; beyond
+   * it they bevel. With a `{ left, right }` pair, the taper is the outer
+   * edge's, against the stroke's half-width. Default 1.5. Ignored when
+   * `vertexWidths` is absent.
    */
   varyingWidthJoinThreshold?: number;
   /**
