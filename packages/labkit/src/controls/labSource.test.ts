@@ -48,6 +48,14 @@ describe('createLabConfigSource', () => {
     }).reset(['g']);
     expect(setConfig.mock.calls).toEqual([['g', { readout: AUTO, size: 10 }]]);
   });
+
+  it('resets the root as one write of the whole config', () => {
+    const resolved = resolvedOf({ a: { kind: 'number', default: 1 }, b: { kind: 'number', default: 2 } });
+    const config = { a: 5, b: 6 };
+    const setConfig = vi.fn();
+    createLabConfigSource({ resolved, config, shown: config, setConfig }).reset(['']);
+    expect(setConfig.mock.calls).toEqual([['', { a: 1, b: 2 }]]);
+  });
 });
 
 describe('labRowContext', () => {

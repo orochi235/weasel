@@ -18,14 +18,24 @@ export const ownAt = getOwn;
 
 export { setOwn };
 
+/** The steps of a dotted path: none for `''`, which names the whole config. */
+export const configSegments = (path: string): string[] => (path === '' ? [] : path.split('.'));
+
+/** Whether `path` is `at` or lies under it; every path lies under `''`, the whole config. */
+export const isConfigPathUnder = (path: string, at: string): boolean =>
+  at === '' || path === at || path.startsWith(`${at}.`);
+
+/** `key` under the dotted path `at`, which is `''` at the root. */
+export const configPathJoin = (at: string, key: string): string => (at === '' ? key : `${at}.${key}`);
+
 /** Whether `segment` names an entry of a list: a whole number written as `String` writes it. */
 const isIndex = (segment: string): boolean => /^(0|[1-9]\d*)$/.test(segment);
 
-/** The value at a dotted path, a list's entry by its index as prefs reads one. `undefined` when a segment is
- *  missing or the walk hits something that is neither a record nor a list. */
+/** The value at a dotted path, a list's entry by its index as prefs reads one, and the whole config at `''`.
+ *  `undefined` when a segment is missing or the walk hits something that is neither a record nor a list. */
 export function configValueAt(config: unknown, path: string): unknown {
   let cur = config;
-  for (const segment of path.split('.')) {
+  for (const segment of configSegments(path)) {
     if (Array.isArray(cur) && isIndex(segment)) cur = cur[Number(segment)];
     else if (isRecord(cur)) cur = ownAt(cur, segment);
     else return undefined;
@@ -37,7 +47,7 @@ export function configValueAt(config: unknown, path: string): unknown {
  *  not enough to tell you. */
 export function hasConfigPath(config: unknown, path: string): boolean {
   let cur = config;
-  for (const segment of path.split('.')) {
+  for (const segment of configSegments(path)) {
     if (Array.isArray(cur) && isIndex(segment)) {
       if (!Object.hasOwn(cur, segment)) return false;
       cur = cur[Number(segment)];
@@ -83,12 +93,12 @@ function writeIn(node: unknown, segments: readonly string[], value: unknown): un
   };
 }
 
-/** A copy of `config` with `value` written at a dotted path. Every record and
+/** A copy of `config` with `value` written at a dotted path, or `value` itself at `''`. Every record and
  *  list on the way down is copied and the input is left alone, a list's entry
  *  written by its index; a missing — or other — intermediate is replaced with
  *  the branch the path implies. */
 export function withConfigValueAt<T>(config: T, path: string, value: unknown): T {
-  return writeIn(config, path.split('.'), value) as T;
+  return writeIn(config, configSegments(path), value) as T;
 }
 
 /**
@@ -149,7 +159,7 @@ function fillsWithin(node: FillNode, stored: unknown): boolean {
  *  `isPrefLeaf` so this stays free of a runtime import. */
 export function schemaNodeAt(group: PrefGroup, path: string): PrefLeaf | PrefGroup | undefined {
   let node: PrefLeaf | PrefGroup | undefined = group;
-  for (const segment of path.split('.')) {
+  for (const segment of configSegments(path)) {
     if (node === undefined || !('children' in node)) return undefined;
     node = childAt(node.children, segment);
   }

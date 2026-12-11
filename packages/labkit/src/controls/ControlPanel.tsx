@@ -34,7 +34,8 @@ export interface ControlPanelProps<TC extends Record<string, unknown>>
   config: TC;
   /** Writes one value. The path is dotted for a leaf inside an `f.group`, and
    *  the bare key for one at the root. A `.resettable()` group's reset is one
-   *  write too, of the group's whole value at the group's own path. */
+   *  write too, of the group's whole value at the group's own path, and a reset
+   *  of the whole panel writes the whole config at `''`, as `withConfigValueAt` takes it. */
   setConfig: (path: string, value: unknown) => void;
   /**
    * Writes a value an edit is passing through: each keystroke of a typed

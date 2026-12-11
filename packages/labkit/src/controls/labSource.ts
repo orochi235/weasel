@@ -18,7 +18,7 @@ import { type LeafContext, sourceLeafContext } from '@weasel-js/ui/components/Pr
 import type { ReactNode } from 'react';
 import { useMemo } from 'react';
 import { applyConfigWrite, resolveAutoConfig } from '../config/autoConfig';
-import { configValueAt, withConfigValueAt } from '../config/path';
+import { configValueAt, isConfigPathUnder, withConfigValueAt } from '../config/path';
 import { isEncodedLeaf } from '../config/storedDefault';
 import type { ResolvedConfig } from '../config/types';
 import { isRowActive, isRowEnabled, isRowVisible } from '../config/visible';
@@ -59,7 +59,7 @@ export interface LabConfigInput {
 }
 
 /** A source over a lab's config. A reset of several leaves under one path is one write of that path's value, so
- *  it is one undo step. */
+ *  it is one undo step: the whole config's, at `''`, for a reset of the root. */
 export function createLabConfigSource(input: LabConfigInput): PrefsSource {
   const { resolved, config, shown, setConfig, draftConfig, auto, setRowAuto, over } = input;
   // A path the panel's own schema holds nothing at is an alias's target, which lives in `over`.
@@ -109,17 +109,13 @@ export function createLabConfigSource(input: LabConfigInput): PrefsSource {
       for (const path of paths) {
         const root = rootOf(path);
         const plan = sourceResetPlan({ ...source, schema: root }, [path]);
-        if (path === '') {
-          for (const w of plan) setConfig(w.path, w.value);
-          continue;
-        }
-        const under = plan.filter((w) => w.path === path || w.path.startsWith(`${path}.`));
+        const under = plan.filter((w) => isConfigPathUnder(w.path, path));
         if (under.length === 0) continue;
         const planned = new Set(under.map((w) => w.path));
-        // A group's value is written whole, and the write pins every leaf in it holding no sentinel: one the reset
-        // leaves unpinned keeps it, a readout no reset reaches included.
+        // A group's value, the whole config's at the root, is written whole, and the write pins every leaf in it
+        // holding no sentinel: one the reset leaves unpinned keeps it, a readout no reset reaches included.
         const kept = [...(auto ?? [])].filter(
-          (p) => (p === path || p.startsWith(`${path}.`)) && !planned.has(p) && autoAt(p) === true,
+          (p) => isConfigPathUnder(p, path) && !planned.has(p) && autoAt(p) === true,
         );
         const next = [...under, ...kept.map((p) => ({ path: p, value: AUTO }))].reduce(
           (at, w) => withConfigValueAt(at, w.path, w.value),

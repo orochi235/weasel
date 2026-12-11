@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { AUTO, isAuto } from '../config/auto';
 import { applyConfigWrite, startAutoPathsOf } from '../config/autoConfig';
 import { configLeaves } from '../config/leaves';
-import { configValueAt } from '../config/path';
+import { configValueAt, isConfigPathUnder } from '../config/path';
 import type { ResolvedConfig } from '../config/types';
 
 type Write = (path: string, value: unknown) => void;
@@ -83,7 +83,7 @@ export function usePanelWrites(
   const setConfig: Write = (path, value) => {
     // A group's write settles every leaf under it, so it ends their drafts too.
     for (const at of [...drafted().keys()])
-      if (at === path || at.startsWith(`${path}.`)) drafted().delete(at);
+      if (isConfigPathUnder(at, path)) drafted().delete(at);
     settle(path, value);
   };
   const draftConfig = writes.draftConfig && draftPinning(writes.draftConfig);
