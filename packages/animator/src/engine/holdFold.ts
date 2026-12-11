@@ -106,23 +106,6 @@ export function createFold(
     }
   };
 
-  const mixed: Fold = (row, committed, at, skip, delta, total) => {
-    const k = countOf(row);
-    grow(k);
-    let m = 0;
-    for (const l of layersOf()) {
-      if (!l.has[row]) continue;
-      member(l, row * n, l === skip ? 0 : share(l.weights[row]!), committed, at, k, m);
-      m++;
-    }
-    holdFold(values, weights, m, out, 0, taken, 0);
-    for (let a = 0; a < n; a++) {
-      total[a] = taken[a]!;
-      delta[a] = taken[a]! > 0 ? out[a]! : 0;
-    }
-    turns(row, committed, at, skip, k, delta);
-  };
-
   const stacked: Fold = (row, committed, at, skip, delta, total) => {
     const k = countOf(row);
     grow(k);
@@ -158,5 +141,37 @@ export function createFold(
     turns(row, committed, at, skip, k, delta);
   };
 
-  return (row, committed, at, skip, delta, total) => (stackedOf(row) > 0 ? stacked : mixed)(row, committed, at, skip, delta, total);
+  // Written out apart from `stacked`, through no helper: the fold every hold takes, and a frame's hottest loop.
+  return (row, committed, at, skip, delta, total) => {
+    if (stackedOf(row) > 0) {
+      stacked(row, committed, at, skip, delta, total);
+      return;
+    }
+    const k = countOf(row);
+    if (values.length < k * n) {
+      values = new Float64Array(k * n);
+      weights = new Float64Array(k * n);
+    }
+    let m = 0;
+    for (const l of layersOf()) {
+      if (!l.has[row]) continue;
+      const from = row * n;
+      const w = l === skip ? 0 : share(l.weights[row]!);
+      for (let a = 0; a < n; a++) {
+        values[a * k + m] = l.values[from + a]! - committed[at + a]!;
+        weights[a * k + m] = l.covers && !l.covers[from + a] ? 0 : w;
+      }
+      // A rotation's distance is the turn from the committed value to the held one: v ⊗ c⁻¹.
+      if (blocks) for (const b of blocks) heldTurn(l.values, from + b, committed, at + b, values, b * k + m, k);
+      m++;
+    }
+    holdFold(values, weights, m, out, 0, taken, 0);
+    // Laid out axis by axis, a block's members are role(quat())'s own layout from `b * k`.
+    if (blocks) for (const b of blocks) turnFold!(values.subarray(b * k), weights.subarray(b * k), m, out, b, taken, b);
+    for (let a = 0; a < n; a++) {
+      total[a] = taken[a]!;
+      delta[a] = taken[a]! > 0 ? out[a]! : 0;
+    }
+    if (blocks) for (const b of blocks) if (!(taken[b]! > 0)) delta[b + 3] = 1;
+  };
 }
