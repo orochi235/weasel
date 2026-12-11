@@ -149,7 +149,7 @@ describe('the non-pointer gestures', () => {
     const seen: HudPointerEvent[] = [];
     const widget = stubWidget(seen);
     runImmediate('hud.wheel', {
-      clientX: 12, clientY: 34, deltaX: 0, deltaY: 10, affordance: affordanceFor(widget),
+      clientX: 12, clientY: 34, deltaX: 0, deltaY: 10, affordance: affordanceFor({ ...widget, claims: ['wheel'] }),
     });
     expect(seen).toEqual([
       { type: 'wheel', x: 12, y: 34, deltaX: 0, deltaY: 10, native: null },

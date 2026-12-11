@@ -371,7 +371,8 @@ describe('attachHud claims', () => {
     expect(hitAt(api)?.initialScratch?.widget.id).toBe('under');
     interactive = true;
     expect(hitAt(api)?.initialScratch?.widget.id).toBe('modal');
-    expect(hitAt(api)?.claimedKinds).toEqual(['pointer']);
+    // `modal` takes the press; the gestures it declines go on to `under`.
+    expect(hitAt(api)?.claimedKinds).toEqual(['pointer', 'doubleClick', 'contextMenu', 'longPress']);
   });
 
   it('a kit rect stops the walk once setClaims gives it something to consume', () => {
@@ -383,7 +384,7 @@ describe('attachHud claims', () => {
     expect(hitAt(api)?.initialScratch?.widget.id).toBe('under');
     scrim.setClaims(['pointer', 'wheel']);
     expect(hitAt(api)?.initialScratch?.widget.id).toBe('scrim');
-    expect(hitAt(api)?.claimedKinds).toEqual(['pointer', 'wheel']);
+    expect(hitAt(api)?.claimedKinds).toEqual(['pointer', 'wheel', 'doubleClick', 'contextMenu', 'longPress']);
     scrim.setClaims([]);
     expect(hitAt(api)?.initialScratch?.widget.id).toBe('under');
   });
@@ -402,7 +403,7 @@ describe('attachHud claims', () => {
     const api = makeApi();
     attachHud(api, hud);
     hud.add(widgetAt('scroller', ['pointer', 'wheel']));
-    expect(hitAt(api)?.claimedKinds).toEqual(['pointer', 'wheel']);
+    expect(hitAt(api)?.claimedKinds).toEqual(['pointer', 'wheel', 'doubleClick', 'contextMenu', 'longPress']);
   });
 
   it('a widget declaring nothing carries the default claim set', () => {

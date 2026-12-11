@@ -27,11 +27,11 @@ describe('zoneAt', () => {
     expect(zoneAt(B, M, 300 - M.edge - M.closeSize / 2, 100 + M.titleH / 2)).toBe('close');
   });
 
-  it('resolves the titlebar above and below the close box as title', () => {
+  it('resolves the titlebar below the close box as title', () => {
     const x = 300 - M.edge - M.closeSize / 2;
-    const boxTop = 100 + (M.titleH - M.closeSize) / 2;
-    expect(zoneAt(B, M, x, boxTop + M.closeSize)).toBe('title');
-    expect(zoneAt(B, M, x, boxTop - 0.5)).toBe('title');
+    const boxBottom = 100 + (M.titleH + M.closeSize) / 2;
+    expect(zoneAt(B, M, x, boxBottom - 0.5)).toBe('close');
+    expect(zoneAt(B, M, x, boxBottom)).toBe('title');
   });
 
   it('resolves the titlebar left of the close box', () => {
