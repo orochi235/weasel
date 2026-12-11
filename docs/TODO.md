@@ -1360,12 +1360,17 @@ these entries are what is left of them.
   whether to build it and how each package is classed. Closes when the check runs in the gate, or the maintainer
   rules it out.
 
-- **(P2) [agent] The non-browser fleet run needs over 4 GB of heap** (2026-11-25): with every project but `browser` in
-  one vitest process, `main` at `73ca57f759` fits under node's default 4 GB heap and either of audit round 86's routing
-  branches (`audit86-routing.interactions.dispatcher`, `audit86-routing.interactions.actions`) pushes it over
-  (`JavaScript heap out of memory` 2–6 minutes in), while every project run alone passes. `scripts/vitest-overlap.mjs`
-  now gives its vitest processes 8 GB. Closes when a heap snapshot (`scripts/heap-retainers.mjs`) shows what the
-  process holds that grows with the run, and that is let go.
+- **(P2) [agent] The non-browser fleet run needs over 4 GB of heap** (2026-11-25; measured 2026-12-10). With every
+  project but `browser` in one vitest process, the main process's heap after GC was 476 MB at 500 files, 1,421 MB at
+  2,500 and 1,572 MB at 4,500, of 6,116 (studio and teitou, 8 GB cap, branch `agent-p2-pass`): about 470 KB a file
+  early and 75 KB a file late. Strings are 1,218 MB of the 1,683 MB at 4,500, and the biggest are vite's
+  `EnvironmentModuleNode.transformResult.code` in each project's `urlToModuleMap`: the transformed source of every
+  module any file has imported, kept for the run (and, inferred, once per project, each having a module graph of its own). That cache is vite's own and
+  serves each vm worker's imports, so letting it go means re-transforming. Separately, `apps/draw/src/dev/AssetsPage.test.tsx`
+  takes heapUsed from 908 MB to 3,966 MB in its 18 s, all garbage (668 MB after GC), which under a 4 GB cap is the
+  likeliest moment to run out. `scripts/vitest-overlap.mjs` gives the processes 8 GB. Measured with `scripts/heap-probe-reporter.mjs`
+  and read with `scripts/heap-retainers.mjs --top --base --largest`. Closes when such a run fits node's default heap with the
+  8 GB flag gone, or the maintainer rules the 8 GB cap the fix.
 
 - **(P3) [maintainer] Without rolldown's native binding, vite 8.3.8 writes a lazy import's preload list as `[]`
   and a stray hash, and the bundle does not parse** (2026-11-21). Not weasel's: nothing here installs without
