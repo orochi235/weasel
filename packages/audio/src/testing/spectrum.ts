@@ -39,7 +39,7 @@ export interface Spectrum {
   binHz: number;
 }
 
-/** Welch's method: Hann-windowed frames of `size`, half overlapped, averaged.
+/** Welch's method: frames of `size` under a periodic Hann window, half overlapped, averaged.
  *  `size` is a power of two, at least 2: the transform is radix-2. */
 export function powerSpectrum(x: ArrayLike<number>, rate: number, size = 2048): Spectrum {
   if (!Number.isInteger(size) || size < 2 || (size & (size - 1)) !== 0) {
@@ -51,7 +51,7 @@ export function powerSpectrum(x: ArrayLike<number>, rate: number, size = 2048): 
   let frames = 0;
   for (let start = 0; start + size <= x.length; start += size / 2) {
     for (let i = 0; i < size; i += 1) {
-      re[i] = x[start + i] * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (size - 1)));
+      re[i] = x[start + i] * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / size));
       im[i] = 0;
     }
     fft(re, im);
