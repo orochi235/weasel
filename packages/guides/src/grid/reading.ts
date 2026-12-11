@@ -1,7 +1,7 @@
 import {
   axisUnits, resolveUnit, type PlaneUnits, type UnitScope,
 } from '@weasel-js/core';
-import { lengthInRoot } from '@weasel-js/quantity';
+import { lengthInRoot, unitScale, type UnitSystem } from '@weasel-js/quantity';
 import { resolveGridLines, type GridLength, type GridLines, type GridSpacing } from './axes';
 
 /** How a grid reads the unit scopes a scene's containers declare
@@ -36,24 +36,40 @@ export function gridLines(
   chain?: readonly UnitScope[],
 ): GridLines {
   if (!scopes) return resolveGridLines(spacing, (v, axis) => span(v, (u) => resolveUnit(u, axisUnits(unitSystem, axis))));
-  const at = chain ?? [scopes.root];
-  // A spacing is a length: read in the innermost scope's system, then scaled out with no scope's offset.
-  const inner = at[at.length - 1]!.system;
-  const k = lengthInRoot(at);
-  return resolveGridLines(spacing, (v) => span(v, (u) => resolveUnit(u, inner)) * k);
+  return linesInChain(spacing, chain ?? [scopes.root], false);
 }
 
-/** The grid a container whose scopes are `chain` runs when nothing gives it
- *  one of its own: `scopes.spacing` of its innermost scope, else `spacing`. */
-function scopeSpacing(
-  spacing: GridSpacing, scopes: GridScopes | undefined, chain: readonly UnitScope[] | undefined,
-): GridSpacing {
-  const inner = chain && chain.length > 1 ? chain[chain.length - 1]! : null;
-  return inner && scopes?.spacing ? scopes.spacing(inner) : spacing;
+/** `spacing`'s lines read in `chain`'s innermost scope, then scaled out with no scope's offset, as a spacing is a
+ *  length. `outward` reads a tag the innermost system does not name in the innermost scope that does. */
+function linesInChain(spacing: GridSpacing, chain: readonly UnitScope[], outward: boolean): GridLines {
+  return resolveGridLines(spacing, (v) => {
+    const at = outward && typeof v !== 'number' && v.unit !== undefined ? namingScope(chain, v.unit) : chain.length;
+    const scopes = chain.slice(0, at);
+    return span(v, (u) => resolveUnit(u, scopes[scopes.length - 1]!.system)) * lengthInRoot(scopes);
+  });
+}
+
+/** How many of `chain`'s scopes, outermost first, reach the innermost whose system names `unit`; all of them
+ *  where none does, so the read fails naming the innermost system. */
+function namingScope(chain: readonly UnitScope[], unit: string): number {
+  for (let i = chain.length; i > 0; i--) if (names(chain[i - 1]!.system, unit)) return i;
+  return chain.length;
+}
+
+function names(system: UnitSystem, unit: string): boolean {
+  try {
+    unitScale(system, unit);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** A container's lattice in its own coordinates: its `own` grid (`gridOf`;
- *  `null` for none), else the one its scope gives, read in `chain`. */
+ *  `null` for none), else the one its scope gives (`scopes.spacing`), else
+ *  the grid's `spacing`, read in `chain`. A tag in that last the container's
+ *  system does not name is read in the scope around it that does, as the
+ *  root's spacing was written there. */
 export function containerLines(
   own: GridSpacing | null | undefined,
   spacing: GridSpacing,
@@ -62,5 +78,8 @@ export function containerLines(
   chain: readonly UnitScope[] | undefined,
 ): GridLines | null {
   if (own === null) return null;
-  return gridLines(own ?? scopeSpacing(spacing, scopes, chain), unitSystem, scopes, chain);
+  if (own !== undefined) return gridLines(own, unitSystem, scopes, chain);
+  const inner = chain && chain.length > 1 ? chain[chain.length - 1]! : null;
+  if (inner && scopes?.spacing) return gridLines(scopes.spacing(inner), unitSystem, scopes, chain);
+  return scopes ? linesInChain(spacing, chain ?? [scopes.root], true) : gridLines(spacing, unitSystem, undefined);
 }

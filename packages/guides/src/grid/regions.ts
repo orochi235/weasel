@@ -105,12 +105,14 @@ export function gridOwner(scene: ScopedScene, id: NodeId, owners: GridOwners, in
   return null;
 }
 
-/** The innermost region holding `point`, or `null` outside them all. Of overlapping siblings, the later one,
- *  whose lattice paints on top. */
+/** The region whose lattice paints on top at `point`, or `null` outside them all: the innermost holding it, the
+ *  later of overlapping siblings, and a region where it overhangs its parent. */
 export function regionAt(regions: readonly GridRegion[] | undefined, point: Point): GridRegion | null {
   for (const r of [...(regions ?? [])].reverse()) {
+    const inner = regionAt(r.regions, point);
+    if (inner) return inner;
     const flat = r.outline.flatMap((p) => [p.x, p.y]);
-    if (polygonContainsPoint(flat, point.x, point.y)) return regionAt(r.regions, point) ?? r;
+    if (polygonContainsPoint(flat, point.x, point.y)) return r;
   }
   return null;
 }

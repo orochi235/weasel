@@ -136,13 +136,21 @@ export function spacingOffers(
       offer(L + g - bLo, g);
     }
   } else if (edge === 'max' && R !== null) {
-    const own = L !== null ? [bLo - L] : [];
-    for (const g of [...sizes, ...own]) if (R - g > bLo + EPS) offer(R - g - bHi, g);
+    const own = fixedSideGaps(b, axis, targets, 'before');
+    for (const g of new Set([...sizes, ...own])) if (R - g > bLo + EPS) offer(R - g - bHi, g);
   } else if (edge === 'min' && L !== null) {
-    const own = R !== null ? [R - bHi] : [];
-    for (const g of [...sizes, ...own]) if (L + g < bHi - EPS) offer(L + g - bLo, g);
+    const own = fixedSideGaps(b, axis, targets, 'after');
+    for (const g of new Set([...sizes, ...own])) if (L + g < bHi - EPS) offer(L + g - bLo, g);
   }
   return out;
+}
+
+/** The sizes of a resized box's own gaps on the side that stays put, to the neighbors `ownGaps` finds there: what
+ *  the moving side can match. */
+function fixedSideGaps(b: Bounds, axis: Axis, targets: readonly Bounds[], side: 'before' | 'after'): number[] {
+  return ownGaps(b, axis, targets)
+    .filter((g) => (side === 'before' ? g.max <= lo(b, axis) + EPS : g.min >= hi(b, axis) - EPS))
+    .map((g) => g.max - g.min);
 }
 
 /** The nearest equal-spacing placement on one axis within `tol`, or null; none within a `tol` that is not a length. */
@@ -175,7 +183,11 @@ export function equalGaps(
 ): SpacingGap[] {
   const eq = (g: SpacingGap) => Math.abs(g.max - g.min - size) < 1e-3;
   const own = ownGaps(b, axis, targets).filter(eq);
-  const all = [...referenceGaps(b, measured).filter(eq), ...own];
+  // A box sitting exactly on a target has that target's gaps as its own: one gap, not two.
+  const all = distinctGaps(
+    [...referenceGaps(b, measured).filter(eq), ...own].sort((g, h) => g.min - h.min || g.at - h.at),
+    (g) => g,
+  );
   // Equal to nothing the box has, the reference gaps would mark a spacing it does not keep.
   return own.length === 0 || all.length < 2 ? [] : all;
 }
@@ -237,8 +249,7 @@ export function matchSpacing(
   moving: { x: SpacingEdge | null; y: SpacingEdge | null } = { x: 'both', y: 'both' },
 ): SpacingMatchResult {
   const finite = targets.filter(isFiniteBox);
-  const gapsOnX = measureGapSpans(finite, 'x');
-  const gapsOnY = measureGapSpans(finite, 'y');
+  const { x: gapsOnX, y: gapsOnY } = measureBothAxes(finite);
   let x = moving.x === null ? null : bestAxis(bounds, 'x', moving.x, finite, gapsOnX, worldTolerance.x);
   let y = moving.y === null ? null : bestAxis(bounds, 'y', moving.y, finite, gapsOnY, worldTolerance.y);
   // Each axis placed the box from where it started; a snap the other axis's move undoes is dropped,
@@ -260,6 +271,19 @@ export function matchSpacing(
     gapsX: x === null ? [] : equalGaps(final, 'x', x.size, finite, gapsOnX),
     gapsY: y === null ? [] : equalGaps(final, 'y', y.size, finite, gapsOnY),
   };
+}
+
+/** The targets `matchSpacing` last measured, by their coordinates, and their gaps. */
+let lastMeasured: { coords: number[]; x: MeasuredGap[]; y: MeasuredGap[] } | null = null;
+
+/** `targets`' gaps on both axes, measured again only when the targets differ from the last call's: a drag matches
+ *  every frame while the targets stand still, and measuring is quadratic in them. */
+function measureBothAxes(targets: readonly Bounds[]): { x: readonly MeasuredGap[]; y: readonly MeasuredGap[] } {
+  const coords = targets.flatMap((b) => [b.x, b.y, b.width, b.height]);
+  const last = lastMeasured;
+  if (last && last.coords.length === coords.length && last.coords.every((v, i) => v === coords[i])) return last;
+  lastMeasured = { coords, x: measureGapSpans(targets, 'x'), y: measureGapSpans(targets, 'y') };
+  return lastMeasured;
 }
 
 /** Move the box's moving edges by the snap deltas. */

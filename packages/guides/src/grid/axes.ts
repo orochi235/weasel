@@ -134,8 +134,9 @@ export function linesIn(a: AxisLines, lo: number, hi: number): number[] {
 
 /** The cell holding `v`: the gap between two adjacent lines, numbered from
  *  the line through the offset (or the first explicit line). An axis with
- *  no lines is one cell, `0`, without end. `null` outside the lines, and for
- *  a value that is not finite. */
+ *  no lines is one cell, `0`, without end. `null` outside the lines, for
+ *  a value that is not finite, and where a pitch is too fine to count its
+ *  cells out to `v`. */
 export function cellOf(a: AxisLines | null, v: number): { index: number; lo: number; hi: number } | null {
   if (!Number.isFinite(v)) return null;
   if (!a) return { index: 0, lo: -Infinity, hi: Infinity };
@@ -146,8 +147,9 @@ export function cellOf(a: AxisLines | null, v: number): { index: number; lo: num
   const [lo, hi] = indexRange(a);
   // The tolerance explicit lines get from `lastAtOrBefore`: 0.3 / 0.1 floors to 2.
   const k = Math.floor((v - a.offset) / a.pitch + EPS);
-  if (k < lo || k >= hi) return null;
-  return { index: k, lo: a.offset + k * a.pitch, hi: a.offset + (k + 1) * a.pitch };
+  if (k < lo || k >= hi || !Number.isSafeInteger(k)) return null;
+  const cell = { index: k, lo: a.offset + k * a.pitch, hi: a.offset + (k + 1) * a.pitch };
+  return cell.hi > cell.lo ? cell : null;
 }
 
 /** `a` with every position `p` moved to `p * scale + shift`. */
