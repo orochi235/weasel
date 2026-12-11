@@ -73,4 +73,12 @@ describe('a plot in a scene', () => {
     expect(scene.childrenOf('p' as NodeId).every((id) => id.startsWith('p/'))).toBe(true);
     expect(() => replacePlotData(scene, 'p/bar:0:0', DATA)).toThrow(/not a plot root/);
   });
+
+  it('keeps a child of the root that is no mark, above the rebuilt marks as it was', () => {
+    const scene = sceneOf();
+    const note = scene.add({ kind: 'mark', layer: 'main', parent: 'p' as NodeId, data: {} as PlotSceneData, pose: { x: 0, y: 0, width: 5, height: 5 } });
+    replacePlotData(scene, 'p', setXyValue(DATA, 0, 1, 9), { measure });
+    expect(scene.get(note)).toBeDefined();
+    expect(scene.childrenOf('p' as NodeId).at(-1)).toBe(note);
+  });
 });

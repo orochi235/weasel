@@ -100,8 +100,9 @@ export function plotSizeOf(root: { pose: unknown }): { width: number; height: nu
   return { width, height };
 }
 
-/** Replaces the spec of the plot rooted at `rootId` with `data` and rebuilds its marks, as one undo entry. A plot root is
- *  rect-posed, as {@link plotSpecs} makes it, so `scene` is one of rect poses. */
+/** Replaces the spec of the plot rooted at `rootId` with `data` and rebuilds its marks, as one undo entry; the root's
+ *  other children stay, where they were above or below the marks. A plot root is rect-posed, as {@link plotSpecs} makes
+ *  it, so `scene` is one of rect poses. */
 export function replacePlotData<TData, TLayer extends string>(
   scene: Scene<TData, TLayer, RectPose>, rootId: string, data: PlotData, opts: ReplacePlotOptions = {},
 ): void {
@@ -112,8 +113,12 @@ export function replacePlotData<TData, TLayer extends string>(
   s.batch(opts.label ?? 'Edit chart', () => {
     s.update(node.id, { data: { ...(node.data as object), plot: { data, theme } } });
     const children = s.childrenOf(node.id);
-    if (children.length > 0) s.removeMany(children);
-    for (const spec of markSpecs(rootId, node.layer, marks)) s.add(spec as never);
+    const old = children.filter((id) => plotMarkOf(s.get(id)) !== null);
+    // The new marks take the old ones' place among the root's other children, below them all when there were none.
+    const first = old[0];
+    const at = first === undefined ? 0 : children.indexOf(first);
+    if (old.length > 0) s.removeMany(old);
+    markSpecs(rootId, node.layer, marks).forEach((spec, i) => s.add({ ...spec, index: at + i } as never));
   });
 }
 
