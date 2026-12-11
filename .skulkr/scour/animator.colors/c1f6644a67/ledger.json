@@ -99,6 +99,18 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
    "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2395668,
+   "minutes": 0.14668333333333333,
+   "at": "2026-12-04T22:10:52.023Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "effc2d7db0de8bd74b3e54c13aa3274d998afb6f",
+   "findings": 1
   }
  ],
  "defects": [
@@ -386,6 +398,27 @@
    "sources": {
     "codex": [
      7
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "cycleVertexColors canceled by a start observer during its own registration calls an uninitialized unsubscribe, aborting cleanup and leaving the color override installed",
+   "where": "packages/animator/src/colorCycle.ts:80 (cycleVertexColors), colorCycle.ts:86 (end)",
+   "severity": "",
+   "scenario": "A start observer calls cancelAll during the cycle's synchronous start event; end marks the cycle canceled and calls the uninitialized unsubscribe, so cleanup aborts and the override stays installed after the animation is canceled",
+   "fix": [
+    "packages/animator/src/colorCycle.ts"
+   ],
+   "size": "line",
+   "cause": "end runs before unsubscribe is initialized",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
     ]
    }
   }

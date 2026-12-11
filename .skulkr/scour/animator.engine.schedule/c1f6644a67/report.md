@@ -1,11 +1,11 @@
-# animator.engine_5: saturation
+# animator.engine.schedule: saturation
 
-Repeated blind reviews of the area `animator.engine_5` (7 files, 865 lines) at the frozen commit
+Repeated blind reviews of the area `animator.engine.schedule` (7 files, 865 lines) at the frozen commit
 `c1f6644a67`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.23, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.87. `skulkr scour report animator.engine_5` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.64. `skulkr scour report animator.engine.schedule` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -31,6 +31,7 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  14 | codex  |        1 |   1 |       10 |   6 |   2 |       18.4 |    8.4 |    27.2% | $0.22 |    $1.15 |     0.1 |
 |  15 | codex  |        1 |   1 |       11 |   7 |   2 |       22.4 |   11.4 |    30.6% | $0.23 |    $1.07 |     0.1 |
 |  16 | codex  |        1 |   1 |       12 |   8 |   2 |       27.0 |   15.0 |    33.7% | $0.14 |    $0.99 |     0.1 |
+|  17 | codex  |        1 |   1 |       13 |   9 |   2 |       32.1 |   19.1 |    36.5% | $0.14 |    $0.92 |     0.1 |
 
 ## Estimates
 
@@ -40,9 +41,9 @@ the same things every time. Chapman between two sources is better while they fin
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
 | claude         | Chao2     |         1 |        2 |          – |      – |        – |       – |
-| codex          | Chao2     |         4 |        3 |        5.3 |    2.3 |    75.0% |       – |
-| all sources    | Chao2     |        26 |       12 |       16.0 |   15.4 |    34.1% |       – |
-| claude × codex | Chapman   |         – |       12 |       39.0 |   27.0 |        – |       0 |
+| codex          | Chao2     |         5 |        4 |        8.8 |    4.8 |    85.7% |       – |
+| all sources    | Chao2     |        27 |       14 |       17.0 |   35.0 |    71.4% |       – |
+| claude × codex | Chapman   |         – |       13 |       49.0 |   36.0 |        – |       0 |
 
 ## Defects
 
@@ -62,3 +63,5 @@ Each source's column counts the occasions that found the defect.
 | D10 | A rewind restores rotation offsets by component-wise addition instead of quaternion multiplication, which can show a non-unit quaternion to a frame callback                                              | packages/animator/src/engine/rewinds.ts:50                                                                              |    14 |      0 |     1 | low      |
 | D11 | A rewind restores a voice's rotation after rotations it originally preceded, so composition order changes and the orientation jumps at the rewind boundary                                                | packages/animator/src/engine/rewinds.ts:46                                                                              |    15 |      0 |     1 | –        |
 | D12 | A throw from the initial target read during registration leaves the animation registered with no handle returned and no frame requested                                                                   | packages/animator/src/engine/table.ts:237 (registration → showNow/readTarget)                                           |    16 |      0 |     1 | low      |
+| D13 | A registration that fails while interrupting the prior animation stops the new voice but never releases its clock, leaking one clock per failure                                                          | packages/animator/src/engine/table.ts:105 (registration)                                                                |    17 |      0 |     1 | –        |
+| D14 | An animation paused at its end while playing backward is treated as playing forward and finishes at `to`                                                                                                  | packages/animator/src/engine/tweenAnimation.ts:69 (startTween tick); also offsetTween.ts:106, handoff/run.ts:139        |     – |      0 |     0 | medium   |

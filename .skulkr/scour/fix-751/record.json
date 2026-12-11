@@ -1,0 +1,322 @@
+{
+ "run": 751,
+ "areas": [
+  {
+   "area": "animator.colors",
+   "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fbf0c4b7c2d429cba791d62e5c4f7d0a52f8a762",
+     "defects": [
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/colorCycle.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 2932bdf019 (guided)",
+       "sha": "2932bdf019"
+      }
+     ],
+     "commits": 6,
+     "branch": "scour751-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 25,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2949,
+       "total": 2949
+      },
+      "gui": true,
+      "tip": "c075a3d8a48b82f4b7f0df91f9c463d587ef26d2"
+     },
+     "repairs": 0,
+     "costUsd": 0.8976145333333334,
+     "minutes": 11.362366666666667,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "animator.engine.codec",
+   "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fbf0c4b7c2d429cba791d62e5c4f7d0a52f8a762",
+     "defects": [
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/engine/codecVoice.ts",
+        "packages/animator/src/engine/codec.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D5",
+       "verdict": "not fixed",
+       "line": "[D5] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      }
+     ],
+     "commits": 6,
+     "branch": "scour751-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 25,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2949,
+       "total": 2949
+      },
+      "gui": true,
+      "tip": "c075a3d8a48b82f4b7f0df91f9c463d587ef26d2"
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 11.363966666666666,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "animator.engine.holds",
+   "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fbf0c4b7c2d429cba791d62e5c4f7d0a52f8a762",
+     "defects": [
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/engine/handoff/takeBack.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed d22f042dba (guided)",
+       "sha": "d22f042dba"
+      }
+     ],
+     "commits": 6,
+     "branch": "scour751-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 25,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2949,
+       "total": 2949
+      },
+      "gui": true,
+      "tip": "c075a3d8a48b82f4b7f0df91f9c463d587ef26d2"
+     },
+     "repairs": 0,
+     "costUsd": 0.8976145333333334,
+     "minutes": 11.365533333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "animator.engine.schedule",
+   "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "size": 3,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fbf0c4b7c2d429cba791d62e5c4f7d0a52f8a762",
+     "defects": [
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/engine/table.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/engine/table.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/engine/rewinds.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed c0455a4db2 (guided)",
+       "sha": "c0455a4db2"
+      },
+      {
+       "id": "D12",
+       "verdict": "not fixed",
+       "line": "[D12] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 3ab703be47 (guided)",
+       "sha": "3ab703be47"
+      }
+     ],
+     "commits": 6,
+     "branch": "scour751-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 25,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2949,
+       "total": 2949
+      },
+      "gui": true,
+      "tip": "c075a3d8a48b82f4b7f0df91f9c463d587ef26d2"
+     },
+     "repairs": 0,
+     "costUsd": 1.7952290666666668,
+     "minutes": 11.368283333333334,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "animator.targets",
+   "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fbf0c4b7c2d429cba791d62e5c4f7d0a52f8a762",
+     "defects": [
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/useAnimator.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 9c75e72030 (guided)",
+       "sha": "9c75e72030"
+      }
+     ],
+     "commits": 6,
+     "branch": "scour751-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 25,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2949,
+       "total": 2949
+      },
+      "gui": true,
+      "tip": "c075a3d8a48b82f4b7f0df91f9c463d587ef26d2"
+     },
+     "repairs": 0,
+     "costUsd": 0.8976145333333334,
+     "minutes": 11.370033333333334,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "animator.timeline",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 2,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fbf0c4b7c2d429cba791d62e5c4f7d0a52f8a762",
+     "defects": [
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/timeline/booking.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/timeline/trackHolds.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D36",
+       "verdict": "not fixed",
+       "line": "[D36] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed c075a3d8a4 (guided)",
+       "sha": "c075a3d8a4"
+      }
+     ],
+     "commits": 6,
+     "branch": "scour751-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 25,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2949,
+       "total": 2949
+      },
+      "gui": true,
+      "tip": "c075a3d8a48b82f4b7f0df91f9c463d587ef26d2"
+     },
+     "repairs": 0,
+     "costUsd": 0.8976145333333334,
+     "minutes": 11.37155,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "fbf0c4b7c2d429cba791d62e5c4f7d0a52f8a762",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-11T00:44:36.569Z"
+}
