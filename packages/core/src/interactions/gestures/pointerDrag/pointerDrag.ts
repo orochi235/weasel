@@ -63,7 +63,6 @@ function defaultGhost(source: HTMLElement, payload: DragPayload, seat: FixedSeat
   clone.style.width = `${rect.width / seat.scale.x}px`;
   clone.style.height = `${rect.height / seat.scale.y}px`;
   clone.style.margin = '0';
-  clone.style.pointerEvents = 'none';
   clone.style.opacity = '0.85';
   clone.style.zIndex = 'var(--wzl-z-drag, 10000)';
   clone.style.transition = 'none';
@@ -121,6 +120,8 @@ function beginPointerDrag(
   const doc = source.ownerDocument;
   const seat = fixedSeat(source);
   const ghost = createGhost ? createGhost(source, payload) : defaultGhost(source, payload, seat);
+  // Under the pointer, a ghost would be what `findZone` hits.
+  ghost.style.pointerEvents = 'none';
   seat.host.appendChild(ghost);
   positionGhost(ghost, seat, startX, startY);
   activeDrag = { payload, ghost, seat, lastZone: null };
@@ -175,7 +176,8 @@ function afterRelease(target: Element, pointerId: number, guard: () => void): vo
   for (const type of ['pointerup', 'pointercancel', 'pointerdown'] as const) doc.addEventListener(type, on, true);
 }
 
-/** Options for `useDragHandle`; supply `createGhost` to override the default DOM-clone ghost. */
+/** Options for `useDragHandle`; supply `createGhost` to override the default DOM-clone ghost. The ghost is given
+ *  `pointer-events: none`, so the drop zone under it is found. */
 export interface DragHandleOptions {
   createGhost?: (source: HTMLElement, payload: DragPayload) => HTMLElement;
 }

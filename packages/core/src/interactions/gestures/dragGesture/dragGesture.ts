@@ -112,15 +112,12 @@ export function useDragGesture<TScratch = unknown>(
     const scratch = opts.initScratch ? opts.initScratch() : ({} as TScratch);
     const initialPhase: 'pending' | 'active' = opts.thresholdReached ? 'pending' : 'active';
     const restart = stateRef.current !== null;
-    stateRef.current = {
-      phase: initialPhase,
-      start: point,
-      current: point,
-      modifiers,
-      scratch,
-    };
+    const s: InternalState<TScratch> = { phase: initialPhase, start: point, current: point, modifiers, scratch };
+    stateRef.current = s;
     bumpPhase(initialPhase);
     if (!restart) opts.onGestureStart?.();
+    // An onGestureStart that cancels or restarts has closed this gesture.
+    if (stateRef.current !== s) return;
     opts.onStart?.(buildCtx());
   }, [buildCtx, bumpPhase, optsRef]);
 
@@ -131,8 +128,10 @@ export function useDragGesture<TScratch = unknown>(
     s.modifiers = modifiers;
     const opts = optsRef.current;
     if (s.phase === 'pending' && opts.thresholdReached) {
-      const ctx = buildCtx();
-      if (opts.thresholdReached(ctx)) {
+      const reached = opts.thresholdReached(buildCtx());
+      // A thresholdReached that cancels or restarts has closed this gesture, reached or not.
+      if (stateRef.current !== s) return true;
+      if (reached) {
         s.phase = 'active';
         bumpPhase('active');
         opts.onActivate?.(buildCtx());

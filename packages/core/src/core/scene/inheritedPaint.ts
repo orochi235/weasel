@@ -108,10 +108,11 @@ export function* sceneAncestors<TNode extends { parent?: string | null }>(
   }
 }
 
-/** The fields {@link withInheritedPaint} resolves. */
+/** The fields {@link withInheritedPaint} resolves: a field that may be `'inherit'` holds whatever else it may,
+ *  or what it inherits, `null` for none. */
 export type ResolvedPaintFields<T> = Omit<T, 'fill' | 'stroke'> & {
-  fill?: Exclude<T extends { fill?: infer F } ? F : never, Inherit>;
-  stroke?: Exclude<T extends { stroke?: infer S } ? S : never, Inherit>;
+  fill?: T extends { fill?: infer F } ? (Inherit extends F ? Exclude<F, Inherit> | PaintedFill | null : F) : never;
+  stroke?: T extends { stroke?: infer S } ? (Inherit extends S ? Exclude<S, Inherit> | DrawnStroke | null : S) : never;
 };
 
 /**

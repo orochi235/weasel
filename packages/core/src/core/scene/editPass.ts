@@ -11,6 +11,8 @@
 import { appendAll } from '@weasel-js/registry';
 import type { Op } from 'core/ops/types';
 import { unwind } from './boundOps';
+import { DECLARED_FIELD_KINDS } from './declaredFieldSetters';
+import { NODE_FLAG_KINDS } from './nodeFlags';
 import type { NodeId } from './types';
 
 /** What one live edit did to the scene's nodes, by id. */
@@ -20,7 +22,12 @@ export interface SceneEditSummary {
   posed: ReadonlySet<NodeId>;
   /** Nodes that changed parent. A reorder among siblings is not here. */
   reparented: ReadonlySet<NodeId>;
+  /** Nodes moved among their siblings, keeping their parent. */
+  reordered: ReadonlySet<NodeId>;
   dataChanged: ReadonlySet<NodeId>;
+  /** Nodes with a field of their own other than pose and data changed: layer, `dependsOn`, layout, a flag such as
+   *  `hidden`, or a declared field such as `clip`. */
+  fieldsChanged: ReadonlySet<NodeId>;
   /** The document-value keys (`scene.doc`) set. */
   docChanged: ReadonlySet<string>;
 }
@@ -94,12 +101,15 @@ interface Collecting {
   removed: Set<NodeId>;
   posed: Set<NodeId>;
   reparented: Set<NodeId>;
+  reordered: Set<NodeId>;
   dataChanged: Set<NodeId>;
+  fieldsChanged: Set<NodeId>;
   docChanged: Set<string>;
 }
 
 const emptyCollecting = (): Collecting => ({
-  born: new Set(), added: new Set(), removed: new Set(), posed: new Set(), reparented: new Set(), dataChanged: new Set(), docChanged: new Set(),
+  born: new Set(), added: new Set(), removed: new Set(), posed: new Set(), reparented: new Set(), reordered: new Set(),
+  dataChanged: new Set(), fieldsChanged: new Set(), docChanged: new Set(),
 });
 
 /** What a pass hears: `c` as of now, apart from the bookkeeping it is kept by. */
@@ -108,7 +118,9 @@ const summaryOf = (c: Collecting): SceneEditSummary => ({
   removed: new Set(c.removed),
   posed: new Set(c.posed),
   reparented: new Set(c.reparented),
+  reordered: new Set(c.reordered),
   dataChanged: new Set(c.dataChanged),
+  fieldsChanged: new Set(c.fieldsChanged),
   docChanged: new Set(c.docChanged),
 });
 
@@ -118,11 +130,18 @@ const copyOf = (c: Collecting): Collecting => ({
   removed: new Set(c.removed),
   posed: new Set(c.posed),
   reparented: new Set(c.reparented),
+  reordered: new Set(c.reordered),
   dataChanged: new Set(c.dataChanged),
+  fieldsChanged: new Set(c.fieldsChanged),
   docChanged: new Set(c.docChanged),
 });
 
 const NOOP: Op = { name: 'editPass', args: {}, elideNoop: true, apply: () => 'noop', invert: () => NOOP };
+
+/** Ops that set one field of the node named by `id`, other than its pose and data. */
+const FIELD_KINDS: ReadonlySet<string> = new Set([
+  'kit:setLayer', 'kit:setDependsOn', 'kit:setLayout', ...DECLARED_FIELD_KINDS, ...NODE_FLAG_KINDS,
+]);
 
 /** Note one kit op's ids into `into`. */
 function noteInto(into: Collecting, kind: string, payload: unknown): void {
@@ -133,8 +152,8 @@ function noteInto(into: Collecting, kind: string, payload: unknown): void {
     case 'kit:setPose': into.posed.add(p.id!); break;
     case 'kit:setData': into.dataChanged.add(p.id!); break;
     case 'kit:setDoc': into.docChanged.add(p.key!); break;
-    case 'kit:move': if (p.fromParent !== p.toParent) into.reparented.add(p.id!); break;
-    default: break;
+    case 'kit:move': (p.fromParent === p.toParent ? into.reordered : into.reparented).add(p.id!); break;
+    default: if (FIELD_KINDS.has(kind)) into.fieldsChanged.add(p.id!); break;
   }
 }
 
@@ -148,7 +167,9 @@ function noteRemoved(into: Collecting, id: NodeId): void {
   into.added.delete(id);
   into.posed.delete(id);
   into.reparented.delete(id);
+  into.reordered.delete(id);
   into.dataChanged.delete(id);
+  into.fieldsChanged.delete(id);
   if (!into.born.delete(id)) into.removed.add(id);
 }
 

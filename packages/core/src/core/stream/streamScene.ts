@@ -95,7 +95,9 @@ export function streamScene<TData, TLayer extends string, TPose>(
     for (const h of up ?? []) adopt(h);
   };
   const removePass = scene.addEditPass((edit) => {
-    for (const set of [edit.posed, edit.dataChanged, edit.reparented, edit.removed]) for (const id of set) adopt(id);
+    for (const set of [edit.posed, edit.dataChanged, edit.fieldsChanged, edit.reparented, edit.reordered, edit.removed]) {
+      for (const id of set) adopt(id);
+    }
     return null;
   });
   const stream = new TileStream<PlaneTileKey, PlaneTileView, NodeId[]>({

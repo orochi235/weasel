@@ -101,6 +101,30 @@ describe('a streamed scene', () => {
     stream.dispose();
   });
 
+  it('keeps a node past its cell\'s drop after a recorded layer change or reorder, so undo finds it', async () => {
+    const scene = createScene<Data, 'main' | 'top', RectPose>({ systemLayers: [{ id: 'main' }, { id: 'top' }] });
+    const source = endless() as unknown as SceneSource<Data, 'main' | 'top', RectPose>;
+    const stream = streamScene(scene, source, { maxConcurrent: 4, maxCells: 4, margin: 0 });
+    const goTo = async (x: number) => {
+      for (let k = 0; k < 20; k++) {
+        stream.update({ x, y: x, scale: { x: 1, y: 1 } }, DIMS);
+        await flush();
+      }
+    };
+    await goTo(0);
+    const layered = asNodeId('c0_0_0'), reordered = asNodeId('c0_0_1');
+    scene.setLayer(layered, 'top');
+    scene.reorder(reordered, 0);
+    await goTo(50_000);
+    expect(scene.get(asNodeId('c0_0_2'))).toBeUndefined();
+    expect(scene.get(layered)?.layer).toBe('top');
+    expect(scene.get(reordered)).toBeDefined();
+    expect(() => scene.undo()).not.toThrow();
+    expect(() => scene.undo()).not.toThrow();
+    expect(scene.get(layered)?.layer).toBe('main');
+    stream.dispose();
+  });
+
   /** A source whose cell 0/0 answers `specs`, and every other cell nothing. */
   const oneCell = (specs: () => AddNodeSpec<Data, 'main', RectPose>[]): SceneSource<Data, 'main', RectPose> => ({
     cellSize: CELL,
