@@ -103,4 +103,11 @@ describe('the action catalog in an asset editor', () => {
     expect(name().value).toBe('Save');
     expect(name().closest('fieldset:disabled')).not.toBeNull();
   });
+
+  it('keeps an editable catalog that holds nothing listed, to add its first group', () => {
+    let latest: AssetSet = { assets: [...ASSET_SET.assets, { id: 'actions', label: 'Actions', kind: 'actions', root: actionCatalog([]) }] };
+    renderWithIcons(<Live start={latest} actions={[]} onChange={(next) => { latest = next; }} />);
+    fireEvent.click(tool('Add action group'));
+    expect(Object.keys((catalogOf(latest)!.root as PrefGroup).children)).toEqual(['group']);
+  });
 });

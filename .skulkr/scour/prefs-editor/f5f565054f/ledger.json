@@ -1,0 +1,422 @@
+{
+ "area": "prefs-editor",
+ "commit": "f5f565054f8b9c8ec08e602d602b433cd64b3f56",
+ "files": [
+  "packages/prefs-editor/src/PrefConditionEditor/ConditionClipboard.tsx",
+  "packages/prefs-editor/src/PrefConditionEditor/ConditionGroupRows.tsx",
+  "packages/prefs-editor/src/PrefConditionEditor/ConditionRow.tsx",
+  "packages/prefs-editor/src/PrefConditionEditor/PrefConditionEditor.module.css",
+  "packages/prefs-editor/src/PrefConditionEditor/PrefConditionEditor.stories.module.css",
+  "packages/prefs-editor/src/PrefConditionEditor/PrefConditionEditor.stories.tsx",
+  "packages/prefs-editor/src/PrefConditionEditor/PrefConditionEditor.tsx",
+  "packages/prefs-editor/src/PrefConditionEditor/prefOption.tsx",
+  "packages/prefs-editor/src/icons.gen.ts",
+  "packages/prefs-editor/src/index.ts",
+  "packages/prefs-editor/src/testing/prefSchemaEditor.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.0546772,
+   "minutes": 2.935983333333333,
+   "at": "2026-11-30T03:40:39.124Z",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.6243396,
+   "minutes": 1.6436,
+   "at": "2026-11-30T03:42:17.978Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 1.2336806000000002,
+   "minutes": 4.009616666666666,
+   "at": "2026-11-30T03:46:18.878Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.7705998000000001,
+   "minutes": 2.4669666666666665,
+   "at": "2026-11-30T03:48:47.277Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 1.2031346,
+   "minutes": 4.354516666666666,
+   "at": "2026-11-30T03:53:08.900Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.8231186,
+   "minutes": 2.54075,
+   "at": "2026-11-30T03:55:41.637Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.9742644000000001,
+   "minutes": 3.3139166666666666,
+   "at": "2026-11-30T03:59:00.972Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 1.1495908,
+   "minutes": 3.121766666666667,
+   "at": "2026-11-30T04:02:08.624Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 1.042129,
+   "minutes": 2.9837166666666666,
+   "at": "2026-11-30T04:05:07.959Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Repointing an \"is not set\" row to another pref flips it to \"is set\"",
+   "where": "packages/prefs-editor/src/PrefConditionEditor/ConditionRow.tsx:107 (ConditionRow, pref picker `onSelectionChange` → `rowAt(next, row)`)",
+   "severity": "medium",
+   "scenario": "row `{ not: { path: 'canvas.author' } }` draws as \"Author / is not set\". Pick another string (or any non-boolean/enum/number) pref, say `title`, in the row's pref picker. `rowAt` only keeps the old comparison when the moved test holds an operator (`operatorsOf(moved.test).length > 0`); an unset row holds none, so it falls through to `withComparison(..., comparisonsFor(leaf)[0])` = `'set'` with `negated: false`. The row becomes `{ path: 'title' }`, \"is set\": the condition now means the opposite, with nothing said. Should keep `unset` (negated) when the new leaf offers it, as it keeps `off`/`notIn` etc.",
+   "fix": [
+    "packages/prefs/src/edit/conditionRows.ts"
+   ],
+   "size": "line",
+   "cause": "rowAt requires an operator to keep the old comparison, but set/unset hold none",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A slow Paste failing after a later Copy overwrites the Copy's status",
+   "where": "packages/prefs-editor/src/PrefConditionEditor/ConditionClipboard.tsx:44 (ConditionClipboard, paste `say`)",
+   "severity": "low",
+   "scenario": "press Paste (the read waits on the browser's clipboard permission prompt), then press Copy; Copy resolves and says \"Copied.\". The user then denies the read: `say(UNREAD)` checks only `press === pastes.current`, which Copy never bumps, so \"The clipboard could not be read.\" replaces \"Copied.\" — the status reports the earlier press as the last one. Copy should invalidate an in-flight paste's status (bump `pastes`, or share one press counter).",
+   "size": "function",
+   "cause": "press counter covers pastes only, not copies",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2
+    ]
+   },
+   "fix": [
+    "packages/prefs-editor/src/PrefConditionEditor/ConditionClipboard.tsx"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "A slow Copy's late status overwrites the status of a later press",
+   "where": "packages/prefs-editor/src/PrefConditionEditor/ConditionClipboard.tsx:38 (ConditionClipboard, copy)",
+   "severity": "low",
+   "scenario": "press Paste, whose `clipboard.readText()` waits on the browser's permission prompt, then press Copy, which resolves first and says \"Copied.\"; when the paste's read then fails, `say` checks only `press === pastes.current` (true, since no paste followed) and replaces \"Copied.\" with \"The clipboard could not be read.\" The reverse happens too: a slow `copyText` that resolves after a later Paste's failure message overwrites it with \"Copied.\", because `copy` checks nothing at all. The status shown then describes the older press, not the last one.",
+   "fix": [
+    "packages/prefs-editor/src/PrefConditionEditor/ConditionClipboard.tsx"
+   ],
+   "size": "function",
+   "cause": "copy and paste keep separate (or no) press counters",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "claude": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "When the parent does not apply a remove, every later row's key still shifts, so rows take the wrong identity",
+   "where": "packages/prefs-editor/src/PrefConditionEditor/ConditionGroupRows.tsx:19 (useRowKeys), :55 (remove)",
+   "severity": "low",
+   "scenario": "`remove(i)` calls `drop(i)`, which drops key `i` from state, then `onChange`. A controlled parent that turns the edit down (keeps `value` as it was) re-renders with the old count; `useRowKeys` sees `keys.length < count` and appends a fresh key at the end. Rows `i..n-2` now carry the keys of the rows after them, so each remounts under its neighbor's key, and the drafts and focus the keys exist to hold move to the wrong condition.",
+   "fix": [
+    "packages/prefs-editor/src/PrefConditionEditor/ConditionGroupRows.tsx",
+    "ConditionGroupRows.tsx"
+   ],
+   "size": "function",
+   "cause": "key drop committed before the parent accepts the change",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    6,
+    7,
+    9
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     6,
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A clipboard status that was cleared shows again when the condition changes back to the one it was said against",
+   "where": "packages/prefs-editor/src/PrefConditionEditor/ConditionClipboard.tsx:69 (ConditionClipboard)",
+   "severity": "low",
+   "scenario": "press Copy (\"Copied.\" shows, `said.of` = key K). Edit a value (key K2, status hides), then edit it back, or Undo, so the key is K again → \"Copied.\" shows again though no press happened. The same goes for \"The clipboard could not be read.\" and the other failure texts, and for a Copy whose `copyText` settles after the condition changed. The docstring says a status is said \"until the condition changes\". Instead the status is only hidden while the key differs, and `said` is never cleared.",
+   "size": "function",
+   "cause": "status hidden by key comparison, never cleared on change",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    7,
+    9
+   ],
+   "sources": {
+    "claude": [
+     3,
+     7,
+     9
+    ]
+   },
+   "fix": [
+    "packages/prefs-editor/src/PrefConditionEditor/ConditionClipboard.tsx",
+    "ConditionClipboard.tsx"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "A compared number can be set to ±Infinity, which the condition then cannot be written with",
+   "where": "packages/prefs-editor/src/PrefConditionEditor/ConditionRow.tsx:63 (ValueControl)",
+   "severity": "low",
+   "scenario": "a number pref with an `infinity` end (e.g. `max` standing for ∞). `numberFieldProps` lets that end be typed or dragged to (`±Infinity is a value only where an end of the leaf stands for it`), and ValueControl's `setValue` only rejects `NaN`, so the test becomes `{ path, atMost: Infinity }`. JSON writes that as `null`: Copy then refuses with \"holds a number JSON cannot write\", and the schema it is saved into exports `atMost: null`, which is no longer a valid test. The value a person types should be refused unless it is finite, the way the clipboard already refuses it.",
+   "fix": [
+    "packages/prefs-editor/src/PrefConditionEditor/ConditionRow.tsx"
+   ],
+   "size": "line",
+   "cause": "guard checks NaN, not finiteness",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A number comparison's value is clamped to the leaf's own bounds, so a strict comparison typed at or past a bound changes meaning",
+   "where": "packages/prefs-editor/src/PrefConditionEditor/ConditionRow.tsx:60 (ValueControl)",
+   "severity": "low",
+   "scenario": "the stories' `canvas.gridSize` has `min: 1`. A user writes \"Grid size is above 0\", meaning any size. `prefFieldProps` builds the leaf's own number field, whose `onChange` runs `clampToBounds` from `prefDisplayBounds(leaf)` (packages/ui/src/components/Prefs/prefField.tsx:102-104), so 0 is stored as `above: 1`. The condition then fails at grid size 1, which the user meant to include. `below max+1` and `atMost`/`isNot` past a bound are rewritten the same way. A threshold is a comparison operand, not a value of the pref, so the leaf's bounds should not clamp it. Its unit conversion should still apply.",
+   "fix": [
+    "packages/prefs-editor/src/PrefConditionEditor/ConditionRow.tsx",
+    "min/max"
+   ],
+   "size": "function",
+   "cause": "the pref's value bounds are reused as bounds on the comparison operand",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The clipboard status's role=\"status\" region mounts along with its text, so screen readers often never announce \"Copied.\" or a paste failure",
+   "where": "packages/prefs-editor/src/PrefConditionEditor/ConditionClipboard.tsx:63 (ConditionClipboard)",
+   "severity": "low",
+   "scenario": "a screen-reader user presses Copy or Paste. `<span role=\"status\">` is inserted into the DOM already holding its text, and is removed whenever `said` is null or stale. Live regions announce changes to a region that already exists, and NVDA and JAWS commonly skip a region that arrives with its content, so the only feedback for a failed paste (\"The clipboard holds no condition.\") can go unheard. A second identical message (Copy pressed twice) leaves the text unchanged, so nothing is announced either. The region should always be mounted, and only its text should change.",
+   "size": "line",
+   "cause": "live region mounted conditionally instead of kept and updated",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "claude": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Changing a clause's comparison remounts its controls, so the picker just used loses focus",
+   "where": "packages/prefs-editor/src/PrefConditionEditor/ConditionRow.tsx:117 (ConditionRow, `<Fragment key={comparison}>`)",
+   "severity": "medium",
+   "scenario": "a keyboard user opens \"Condition 1 comparison\" on a number row reading `atLeast 4` and picks \"is above\". The row becomes `{above: 4}`, the clause's Fragment key goes from `atLeast` to `above`, and React unmounts the comparison Select and value input and mounts new ones. Focus drops to `<body>`, so the user has to Tab back from the top of the page. The same happens on every comparison change in every row (enum `is` to `isNot`, `in` to `notIn`, and so on). The Fragment should be keyed by clause position, which stays put when the comparison changes.",
+   "fix": [
+    "packages/prefs-editor/src/PrefConditionEditor/ConditionRow.tsx"
+   ],
+   "size": "line",
+   "cause": "key derived from the value being edited",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The invalid-condition row puts its JSON in the comparison columns, leaving the wide first column empty",
+   "where": "packages/prefs-editor/src/PrefConditionEditor/PrefConditionEditor.tsx:105 (PrefConditionEditor, malformed branch)",
+   "severity": "low",
+   "scenario": "when `value` is not a PrefCondition (for example `{ path: 5 }`, or `null` read from a schema file), the editor draws a `.row` whose first child is `<Code className={s.text}>`. In `.row`'s grid, `.text` sits at `grid-column: 2 / 4`, the 7.5rem + 8rem comparison and value columns, so the `minmax(0, 1fr)` pref column is left empty on the left. The JSON wraps into about 15rem beside a blank area, and the clipboard tools drop to an auto-placed cell on the next line. `.text` places itself as the text after a pref picker, which this row doesn't have.",
+   "fix": [
+    "packages/prefs-editor/src/PrefConditionEditor/PrefConditionEditor.module.css",
+    "packages/prefs-editor/src/PrefConditionEditor/PrefConditionEditor.tsx"
+   ],
+   "size": "line",
+   "cause": "row grid reused without its first column",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "An entry exclusion leaves out the entry's field whichever list it names",
+   "where": "packages/prefs-editor/src/PrefConditionEditor/PrefConditionEditor.tsx:24 (excluded, `from === 'item'` branch)",
+   "severity": "low",
+   "scenario": "with `entryOf` set to the list at `phases`, `exclude: ['steps.*.mode']` (or `phases.*.steps.*.mode`, naming the inner list's field) still drops the `phases` entry's own `mode` field from the pickers. Only what follows the last `.*.` is compared, and nothing checks that the list before it is `entryOf`. The docs say an excluded path leaves out the pref at that path, so a path through a different list, or through a nested list, should not remove a field of this entry.",
+   "size": "design",
+   "cause": "entry path prefix ignored",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "claude": [
+     6,
+     9
+    ]
+   },
+   "fix": [
+    "PrefConditionEditor.tsx"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "The editor for a list's or map's item showIf never tells the user that the condition is never applied",
+   "where": "packages/prefs-editor/src/PrefConditionEditor/PrefConditionEditor.tsx:95 (PrefConditionEditor, `site` memo)",
+   "severity": "medium",
+   "scenario": "the schema editor draws an entry's `showIf` (`*.showIf`, attributeRenderers.tsx:21-25) through this editor with `entryOf` set. `checkPrefCondition` reports `item-show` (\"a list's item is drawn with each entry and is never hidden…\") only when `site.itemShowIf` is true (packages/prefs/src/conditionCheck.ts:134), and the editor builds `site` from `entryOf` and `group` alone and has no prop to set `itemShowIf`. So a user writes a `showIf` on the item, every row reads clean, and the condition hides nothing. The schema-wide check does pass `itemShowIf` (packages/prefs/src/edit/conditionMarks.ts:26), so the two surfaces answer whether this condition has a problem in two different ways. The editor should take the site's `itemShowIf` and say the problem once, at the top, since it belongs to no single row.",
+   "fix": [
+    "packages/prefs-editor/src/PrefConditionEditor/PrefConditionEditor.tsx",
+    "packages/prefs-editor/src/PrefSchemaEditor/attributeRenderers.tsx",
+    "PrefConditionEditor.tsx",
+    "PrefSchemaEditor/attributeRenderers.tsx"
+   ],
+   "size": "function",
+   "cause": "site built without itemShowIf",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "claude": [
+     8,
+     9
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "lines": 719,
+ "spotFixes": [
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "f5f565054f8b9c8ec08e602d602b433cd64b3f56",
+   "to": "d5375f39558f825a9e6c93f09f067bcdad9d8a76"
+  }
+ ],
+ "reviewAt": "d5375f39558f825a9e6c93f09f067bcdad9d8a76"
+}

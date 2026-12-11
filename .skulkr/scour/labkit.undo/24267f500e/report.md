@@ -5,7 +5,7 @@ Repeated blind reviews of the area `labkit.undo` (23 files, 1245 lines) at the f
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Stopped: D4 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $1.45. `skulkr scour report labkit.undo` rewrites this file from the ledger.
+Not stopped yet. The next defect should cost about $1.45. `skulkr scour report labkit.undo` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -31,7 +31,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| claude      | Chao2     |         3 |        1 |        1.0 |    0.0 |     0.0% |       – |
 | all sources | Chao2     |         9 |        6 |        8.0 |    5.3 |    26.4% |       – |
 
 ## Defects

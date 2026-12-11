@@ -288,8 +288,26 @@
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "8f9ea73ebb69aa55be649ff732ed9fc43b5d9ec5",
    "changed": true
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "92de14332088b03b97437ee38cc2de5f27dda9d8",
+   "to": "8d2ec1e73c1f704d682904712dfbab0f88f4da2f",
+   "changed": false
   }
  ],
- "reviewAt": "8f9ea73ebb69aa55be649ff732ed9fc43b5d9ec5",
- "firstArea": "labkit.part2_2"
+ "reviewAt": "8d2ec1e73c1f704d682904712dfbab0f88f4da2f",
+ "firstArea": "labkit.part2_2",
+ "fixMoves": [
+  {
+   "run": 703,
+   "after": 8,
+   "from": "8f9ea73ebb69aa55be649ff732ed9fc43b5d9ec5",
+   "to": "92de14332088b03b97437ee38cc2de5f27dda9d8",
+   "changed": true
+  }
+ ]
 }

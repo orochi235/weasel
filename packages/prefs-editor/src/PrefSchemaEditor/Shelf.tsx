@@ -66,7 +66,7 @@ export function ShelfLists({ slot, over, layout, actions, parts, ...drag }: List
       {over !== undefined && <ShelfList title="Settings" size="shelfSettingsWidth"><SettingsTree over={over} layout={layout} {...drag} /></ShelfList>}
       {/* A tree with parts points into no dialog, so the two lists share a width. */}
       {parts !== undefined && <ShelfList title="Parts" size="shelfSettingsWidth"><PartsList parts={parts} {...drag} /></ShelfList>}
-      {actions !== undefined && Object.keys(actions.root.children).length > 0 && (
+      {actions !== undefined && (actions.editable || Object.keys(actions.root.children).length > 0) && (
         <ShelfList title="Actions" size="shelfActionsWidth" tools={tools || undefined}><ActionList catalog={actions} {...drag} /></ShelfList>
       )}
     </>,

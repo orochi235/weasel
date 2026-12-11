@@ -1,7 +1,7 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef } from 'react';
 import { isPrefLeaf } from '@weasel-js/prefs';
-import { Badge, ShortcutKeys, Tree, treeBranchIds, type TreeNode } from '@weasel-js/ui';
-import { seekRows, soughtRow } from './rowSearch';
+import { Badge, ShortcutKeys, Tree, type TreeNode } from '@weasel-js/ui';
+import { seekRows, soughtRow, useListFolds } from './rowSearch';
 import { childrenOf, firedBy, joinPath, keyOf, keyTails, nodeAt, type SchemaNode } from '@weasel-js/prefs/edit';
 import type { EditorAction } from './editorActions';
 import type { PaletteDrag } from './Palette';
@@ -52,9 +52,7 @@ export function ActionList({ catalog, sought, ghost, onDrag, onDrop }: {
     () => seekRows(all, sought),
     [all, sought],
   );
-  // What is folded, so that a group made or moved since starts open.
-  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
-  const branches = useMemo(() => treeBranchIds(all), [all]);
+  const folds = useListFolds(all, rows, sought);
   // One node per drag, so it is seen as holding the same thing from one pointer move to the next.
   const held = useRef<{ id: string; node: SchemaNode } | null>(null);
   const dragOf = (ids: readonly string[], point: { x: number; y: number }): PaletteDrag | null => {
@@ -72,10 +70,7 @@ export function ActionList({ catalog, sought, ghost, onDrag, onDrop }: {
       ghost={ghost}
       nodes={rows}
       empty={<p className={s.storedEmpty}>{all.length === 0 ? 'No actions are registered.' : 'Nothing matches.'}</p>}
-      expandedIds={sought !== '' ? treeBranchIds(rows) : [...branches].filter((id) => !folded.has(id))}
-      onExpandedChange={(open) => {
-        if (sought === '') setFolded(new Set([...branches].filter((id) => !open.has(id))));
-      }}
+      {...folds}
       selectionMode="multiple" pressFolds={false}
       selectionFollowsFocus
       selectedIds={catalog.selected}

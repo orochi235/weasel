@@ -4,8 +4,9 @@ import { DEMOS } from '../registry';
 import { WeaselDemos } from '../WeaselDemos';
 import { renderWithIcons } from '../testIcons';
 
-// The panel is a lazy chunk whose first load transforms core and ui; loading it first leaves the test timing the toggle.
-beforeAll(() => import('../DemoDevtools'), 60_000);
+// The panel and the demo beside it are lazy chunks whose first load transforms core and ui; loading both first leaves
+// the test timing the toggle, not a demo chunk still loading under a busy run.
+beforeAll(() => Promise.all([import('../DemoDevtools'), DEMOS[0].load()]), 60_000);
 beforeAll(() => {
   vi.stubGlobal(
     'IntersectionObserver',

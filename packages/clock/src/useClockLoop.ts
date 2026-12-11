@@ -32,15 +32,11 @@ function outOfSight(entry: Entry, seen: ReadonlyMap<Element, boolean>): boolean 
 /** How often a sleeping loop looks for a new element under a target whose clock it skipped while playing. */
 const TARGET_WATCH_MS = 250;
 
-/** Whether a target of a playing clock out of sight names an element not yet observed, as one replaced resolves. */
-function retargeted(entries: readonly Entry[], seen: ReadonlyMap<Element, boolean>): boolean {
+/** Whether a playing clock the sleeping loop skipped is out of sight no longer, as when a target is replaced by an
+ *  element not yet observed or comes to resolve to nothing. */
+function surfaced(entries: readonly Entry[], seen: ReadonlyMap<Element, boolean>): boolean {
   return entries.some(
-    (entry) =>
-      !entry.handle.clock.inert &&
-      entry.targets.some((target) => {
-        const el = target();
-        return el instanceof Element && !seen.has(el);
-      }),
+    (entry) => !entry.handle.clock.inert && !entry.shared && entry.targets.length > 0 && !outOfSight(entry, seen),
   );
 }
 
@@ -116,11 +112,11 @@ export function useClockLoop(
         if (!clock.inert) live = true;
       }
       if (live) loop.request();
-      // An element swapped in under a target while the loop sleeps is reported by nothing, so it is looked for.
+      // A target swapped or cleared while the loop sleeps is reported by nothing, so it is looked for.
       else if (skipped && watch.current === null) {
         const check = (): void => {
           watch.current = null;
-          if (retargeted(entries.current, seen.current)) loop.request();
+          if (surfaced(entries.current, seen.current)) loop.request();
           else if (entries.current.some((e) => !e.handle.clock.inert && outOfSight(e, seen.current)))
             watch.current = setTimeout(check, TARGET_WATCH_MS);
         };
