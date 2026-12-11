@@ -284,7 +284,10 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
     for (const [key, lean] of leans.all()) {
       if (listed.has(key) || store.has(key)) continue;
       let live = liveOfLean.get(lean);
-      if (!live) liveOfLean.set(lean, live = Object.freeze({ value: lean.value, source: lean.source }));
+      if (!live) {
+        live = Object.freeze({ value: lean.value, source: lean.source });
+        liveOfLean.set(lean, live);
+      }
       out.push(Object.freeze({ key, live, value: live.value, source: live.source, shadowed: Object.freeze([]) }));
     }
     return out;

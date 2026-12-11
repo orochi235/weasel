@@ -128,7 +128,9 @@ export function createSimulation<TNode extends SimulationNode>(
       axes.forEach((a, k) => {
         const pin = fields[a.pin];
         if (pin != null && Number.isFinite(pin)) fields[a.position] = pin;
-        if (isUnset(fields[a.position])) fields[a.position] = (placed ??= placementAt(i, dimensions))[k]!;
+        if (!isUnset(fields[a.position])) return;
+        placed ??= placementAt(i, dimensions);
+        fields[a.position] = placed[k]!;
       });
       for (const a of axes) {
         if (isUnset(fields[a.velocity])) fields[a.velocity] = 0;
