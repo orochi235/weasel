@@ -241,7 +241,11 @@ export interface UseRigNodeOptions<TPose>
 export function useRigNode<TPose>(options: UseRigNodeOptions<TPose>): Rig {
   const { scene, node, apply, descriptor, restPath, painting } = options;
   const version = useSyncExternalStore(scene.subscribe, scene.getVersion);
-  const painted = useSyncExternalStore(painting?.listen ?? noWord, painting?.painted ?? unpainted);
+  // Called through `painting`, so a class implementing `PaintedSkins` keeps its `this`.
+  const [listenPainted, readPainted] = useMemo(() => (painting
+    ? [(fn: () => void) => painting.listen(fn), () => painting.painted()] as const
+    : [noWord, unpainted] as const), [painting]);
+  const painted = useSyncExternalStore(listenPainted, readPainted);
   const readNow = (): Reading =>
     read(scene, node, descriptor ?? (AUTO_POSE_DESCRIPTOR as PoseDescriptor<TPose>), painted, restPath ?? dataRestPath);
   const next = useMemo(

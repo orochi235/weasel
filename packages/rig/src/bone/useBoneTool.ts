@@ -64,7 +64,7 @@ export function useBoneTool(options: UseBoneToolOptions): Tool {
         liveRef.current = skeleton;
         changed.emit();
       },
-      listen: (fn) => listenAll(changed.subscribe, state.listen, subscribe)(fn),
+      listen: (fn) => listenAll(changed.subscribe, (f) => state.listen(f), subscribe)(fn),
     };
     return tool;
   }, [opts, state, subscribe]);

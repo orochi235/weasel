@@ -8,7 +8,7 @@ import { createScene } from '@weasel-js/core';
 import type { NodeId, RectPose } from '@weasel-js/core';
 import type { Skin } from '@weasel-js/animator';
 import { IDENTITY_JOINT, type Skeleton } from '@weasel-js/animator';
-import { createRigEditState } from '../bone/rigEditState';
+import { createRigEditState, type RigEditState } from '../bone/rigEditState';
 import { useWeightTool } from './useWeightTool';
 import { POINT_RADIUS_PX } from './weightOverlay';
 import { JOINT_RADIUS_PX } from '../bone/boneOverlay';
@@ -29,14 +29,13 @@ const ARM: Skeleton = {
   ],
 };
 
-function setup(settings?: KitSettingsOverrides, initialSkin?: Skin) {
+function setup(settings?: KitSettingsOverrides, initialSkin?: Skin, state: RigEditState = createRigEditState()) {
   const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
   const rig = scene.add({ kind: 'group', layer: 'main', pose: { x: 100, y: 100, width: 200, height: 100 }, data: { skeleton: ARM } });
   const sleeve = scene.add({
     kind: 'mark', layer: 'main', parent: rig, pose: { x: 110, y: 120, width: 180, height: 20 },
     data: { path: polygonFromPoints([{ x: 110, y: 120 }, { x: 190, y: 120 }, { x: 290, y: 120 }, { x: 200, y: 140 }]), ...(initialSkin ? { skin: initialSkin } : {}) },
   });
-  const state = createRigEditState();
   let target = rig;
   const { result } = renderHook(() => useWeightTool({ scene: scene as never, rig: () => target, state }), {
     ...(settings ? { wrapper: ({ children }: { children: ReactNode }) => <KitSettingsProvider value={settings}>{children}</KitSettingsProvider> } : {}),
@@ -274,6 +273,24 @@ describe('useWeightTool', () => {
     t.state.setActive('gone', t.rig);
     const fills = t.painted(0).map((c) => (c as { fill?: { paint: { color: string } } }).fill?.paint.color);
     expect(new Set(fills)).toEqual(new Set(['#8a94a3']));
+  });
+
+  it('works with a state whose methods read `this`', () => {
+    class ClassState implements RigEditState {
+      private readonly inner = createRigEditState();
+      active() { return this.inner.active(); }
+      setActive(joint: string | null, rig?: NodeId | null) { this.inner.setActive(joint, rig); }
+      painted() { return this.inner.painted(); }
+      paint(next: ReadonlyMap<NodeId, Skin> | null) { this.inner.paint(next); }
+      listen(fn: () => void) { return this.inner.listen(fn); }
+    }
+    const t = setup(undefined, undefined, new ClassState());
+    const layers = t.tool.overlay as RenderLayer<unknown>[];
+    const off = layers[0].subscribe!(() => {});
+    t.state.setActive('a');
+    t.stroke([[110, 120], [190, 132]]);
+    expect(t.skin()).toEqual({ a: [1, 1, 0, 1] });
+    off();
   });
 
   it('declines to paint with no joint active', () => {

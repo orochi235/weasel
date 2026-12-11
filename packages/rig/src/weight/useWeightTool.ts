@@ -57,14 +57,14 @@ export function useWeightTool(options: UseWeightToolOptions): Tool {
     scene: () => opts.current.scene,
     placed: () => placedRig(opts.current.scene, opts.current.rig(), opts.current.descriptor),
     reachPx: () => opts.current.reachPx,
-    painted: state.painted,
-    paint: state.paint,
+    painted: () => state.painted(),
+    paint: (next) => state.paint(next),
   }), [opts, state]);
 
   const actions = useMemo(() => createWeightActions(env), [env]);
   const kitSettings = useKitSettings();
   const overlay = useMemo(() => {
-    const listen = listenAll(state.listen, subscribe);
+    const listen = listenAll((fn) => state.listen(fn), subscribe);
     const active = () => {
       const at = env.placed();
       return activeJointIn(state, at?.id, at?.skeleton);
