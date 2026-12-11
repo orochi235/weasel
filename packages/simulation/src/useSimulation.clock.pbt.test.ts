@@ -87,6 +87,8 @@ const commands = [
   fc.integer({ min: 0, max: 80 }).map((k) => new Advance(k / 2)),
   fc.integer({ min: 0, max: 80 }).map((k) => new Advance(k / 2)),
   fc.integer({ min: 0, max: 80 }).map((k) => new Advance(k / 2)),
+  // A long frame, a stall's or a seek's, which owes more steps than one frame runs.
+  fc.integer({ min: 0, max: 80 }).map((k) => new Advance(k * 4)),
   fc.constantFrom(0, 0.25, 0.5, 1, 2, 4).map((v) => new Rate(v)),
   fc.constant(new Stop()),
   fc.constant(new Restart()),
@@ -120,7 +122,7 @@ describe('useSimulation on a clock', () => {
       },
     ), runs(150));
     seen.atLeast('stepped', 20);
-    seen.atLeast('capped', 1);
+    seen.atLeast('capped', 10);
     seen.atLeast('ran', 60);
     seen.atLeast('paused', 20);
     seen.atLeast('stopped', 20);
