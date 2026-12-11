@@ -21,8 +21,13 @@ export function chartTitle(
   return { marks: [mark], top: CHART_PAD + mark.pose.height + GAP };
 }
 
-/** `data` with its title set to `text`, trimmed; an empty one drops it. `data` itself when that changes nothing. */
-export function withTitle<D extends { title?: string }>(data: D, text: string): D {
+/** A type whose `title` may be left out: `unknown` when `D`'s is optional, `never` when it is required, which an empty
+ *  title would remove. */
+type TitleOptional<D extends { title?: string }> = Partial<Pick<D, 'title'>> extends Pick<D, 'title'> ? unknown : never;
+
+/** `data` with its title set to `text`, trimmed; an empty one drops it. `data` itself when that changes nothing. Only a
+ *  `data` whose `title` is optional is taken, since clearing the title removes it. */
+export function withTitle<D extends { title?: string }>(data: D & TitleOptional<D>, text: string): D {
   const title = text.trim();
   if ((data.title ?? '') === title) return data;
   const { title: _, ...rest } = data;
