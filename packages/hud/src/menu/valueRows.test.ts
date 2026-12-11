@@ -295,6 +295,20 @@ describe('createMenuWidget: value rows', () => {
     expect(other.set).toHaveBeenCalledExactlyOnceWith('Layer 1?');
   });
 
+  it('draws a text row's value at the same place resting and once a press starts typing into it', () => {
+    const row = textRow();
+    const { w, click } = widget([row]);
+    const p = w.bounds;
+    const y = p.y + m.padY + m.rowHeight / 2;
+    const value = (cmds: readonly DrawCommand[]) =>
+      flat(cmds).find((c) => c.kind === 'text' && c.runs.map((r) => r.text).join('') === 'Layer 1');
+    const resting = value(w.draw(ctx) as DrawCommand[]);
+    click(p.x + p.width - m.padX - 10, y);
+    const typing = value(w.draw(ctx) as DrawCommand[]);
+    expect(typing).toBeDefined();
+    expect(resting).toMatchObject({ x: typing!.x, width: (typing as { width?: number }).width });
+  });
+
   it('puts the caret where the typed text is pressed, starting the edit or during it', () => {
     const row = textRow();
     const { w, click } = widget([row]);
