@@ -103,10 +103,8 @@ export function applyCreateOutlines(adapter: CreateOutlinesAdapter, ids?: readon
   const converted: { id: NodeId; paths: PaintedPath[] }[] = [];
   try {
     for (const id of ids ?? sel) {
-      const outline = adapter.getOutline(id);
-      if (!outline) continue;
-      const paths = outline.parts();
-      if (paths.length > 0) converted.push({ id, paths: [...paths] });
+      const paths = inkedPartsOf(adapter, id);
+      if (paths) converted.push({ id, paths: [...paths] });
     }
   } catch (err) {
     if (err instanceof NodeOutlineError) return { kind: 'failed', reason: 'outlines', error: err };
@@ -116,4 +114,22 @@ export function applyCreateOutlines(adapter: CreateOutlinesAdapter, ids?: readon
 
   const replaced = replaceWithPaths(adapter, sel, converted, 'Create Outlines');
   return { kind: 'applied', resultIds: converted.flatMap((c) => replaced.get(c.id)!) };
+}
+
+/** The parts of node `id`'s outline that ink, or `undefined` when it has none: no outline, or one that inks nothing,
+ *  such as an empty text's. Throws as `NodeOutline.parts` does. */
+function inkedPartsOf(adapter: Pick<CreateOutlinesAdapter, 'getOutline'>, id: NodeId): readonly PaintedPath[] | undefined {
+  const parts = adapter.getOutline(id)?.parts();
+  return parts && parts.length > 0 ? parts : undefined;
+}
+
+/** Whether {@link applyCreateOutlines} has anything to convert at `id`: an outline that inks, or one that cannot be
+ *  built yet, which a run waits for or reports. */
+export function hasOutlineToConvert(adapter: Pick<CreateOutlinesAdapter, 'getOutline'>, id: NodeId): boolean {
+  try {
+    return inkedPartsOf(adapter, id) !== undefined;
+  } catch (err) {
+    if (err instanceof NodeOutlineError) return true;
+    throw err;
+  }
 }

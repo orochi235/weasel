@@ -1,7 +1,9 @@
 import type { Action, ImmediateInvoker } from '@weasel-js/routing';
 import { ActionDisabledReason, BETWEEN_GESTURES } from '@weasel-js/routing';
 import { type NodeId, type NodeOutline, type NodeOutlineError, type NoticesDep, type OperandsDep, warnOutlines, warnUser } from '@weasel-js/core';
-import { applyCreateOutlines, type CreateOutlinesAdapter, type CreateOutlinesResult } from './createOutlines';
+import {
+  applyCreateOutlines, hasOutlineToConvert, type CreateOutlinesAdapter, type CreateOutlinesResult,
+} from './createOutlines';
 import { icon } from '../icons.gen';
 import { handBackOperands } from '../shared/handBackOperands';
 
@@ -90,7 +92,7 @@ export const createOutlinesAction: Action = {
     const ids = deps?.operands?.get() ?? [];
     if (ids.length === 0) return ActionDisabledReason.SelectionRequired;
     const adapter = deps?.createOutlinesAdapter;
-    return adapter && ids.some((id) => adapter.getOutline(id) !== undefined)
+    return adapter && ids.some((id) => hasOutlineToConvert(adapter, id))
       ? true
       : ActionDisabledReason.NotApplicable;
   },
