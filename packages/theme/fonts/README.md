@@ -6,7 +6,7 @@ third-party host at runtime.
 | file | token | role |
 |---|---|---|
 | `oswald-latin-variable.woff2` | `--wzl-font-ui`, `--wzl-font-display` | condensed UI/display face, variable `wght 200–700` |
-| `oswald-tabular-digits.woff2` | `--wzl-font-numeric` | Oswald's digits 0–9, plus (U+002B) and minus (U+2212), both an en dash long, and dollar sign (U+0024), each centered in the widest digit's advance at every weight, a figure space (U+2007) that wide, and Oswald's comma and period, drawn closer after a narrow digit, as family `Oswald Tabular` |
+| `oswald-tabular-digits.woff2` | `--wzl-font-numeric` | Oswald's digits 0–9, plus (U+002B) and minus (U+2212), both an en dash long, and dollar sign (U+0024), each in one advance at every weight, the widest digit's at the default 400 (heavier weights narrowed to fit it, lighter ones centered in it), a figure space (U+2007) that wide, and Oswald's comma and period, drawn closer after a narrow digit, as family `Oswald Tabular` |
 | `inter-latin.woff2` | `--wzl-font-body` | body/prose face, weight 400 |
 
 Loading them is opt-in: `import '@weasel-js/theme/fonts.css'`, or

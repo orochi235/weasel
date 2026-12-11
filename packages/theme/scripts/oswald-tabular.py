@@ -1,5 +1,6 @@
 """Build Oswald Tabular: Oswald's ten digits, its plus and minus signs (both
-redrawn an en dash long, oswald_plus.py) and its dollar sign, each centered in one shared advance at every weight, its comma and
+redrawn an en dash long, oswald_plus.py) and its dollar sign, in one advance at every weight (the default weight's,
+heavier masters narrowed to fit it), its comma and
 period tucked in after a narrow digit (oswald_punct.py), plus a figure space that wide,
 renamed so it can sit in front of Oswald in a font stack.
 
@@ -87,28 +88,32 @@ def minus_from_plus(font: TTFont) -> None:
 
 
 def tabulate(font: TTFont) -> None:
-    """Give every digit and sign the widest digit's advance, at the default weight
-    and at each master, shifting each outline by half the difference so it stays centered."""
+    """Give every digit and sign one advance at every weight: the widest digit's at the
+    default weight, which sits mid-axis. At a master whose widest digit is wider than that,
+    every outline is narrowed about its center by one factor so the widest fits; at one
+    whose digits are narrower, each is centered with more room either side. So a figure
+    never widens with its weight, heavy figures set a little compressed and light ones a
+    little spread out."""
     cmap = font.getBestCmap()
     digits = [cmap[ord(c)] for c in DIGITS]
     names = digits + [cmap[ord(c)] for c in SIGNS + CURRENCY]
     glyf, hmtx, gvar = font["glyf"], font["hmtx"], font["gvar"].variations
 
     target = max(hmtx[g][0] for g in digits)
-    # Widest digit advance at each master, as a delta from `target`.
-    regions: dict[tuple, int] = {}
+    # Widest digit advance at each master.
+    widest: dict[tuple, int] = {}
     for g in digits:
         for t in gvar[g]:
             key = tuple(sorted(t.axes.items()))
             n = len(t.coordinates)
             at_master = hmtx[g][0] + t.coordinates[n - 3][0] - t.coordinates[n - 4][0]
-            regions[key] = max(regions.get(key, at_master), at_master)
-    regions = {k: v - target for k, v in regions.items()}
+            widest[key] = max(widest.get(key, at_master), at_master)
 
     for g in names:
         glyph = glyf[g]
         adv, lsb = hmtx[g]
         dx = (target - adv) // 2
+        before = list(glyph.coordinates)
         glyph.coordinates.translate((dx, 0))
         glyph.recalcBounds(glyf)
         hmtx[g] = (target, lsb + dx)
@@ -116,14 +121,18 @@ def tabulate(font: TTFont) -> None:
             coords = t.coordinates
             n = len(coords)
             left, right = coords[n - 4][0], coords[n - 3][0]
-            want = regions[tuple(sorted(t.axes.items()))]
-            shift = round((want - (right - left)) / 2)
-            t.coordinates = [
-                (x + shift, y) for x, y in coords[: n - 4]
-            ] + [coords[n - 4], (left + want, coords[n - 3][1])] + coords[n - 2 :]
+            # The glyph's box at this master, and the factor that fits the widest digit's in the target.
+            box_left, box_right = left, adv + right
+            center = (box_left + box_right) / 2
+            scale = min(1.0, target / widest[tuple(sorted(t.axes.items()))])
+            moved = []
+            for (x0, _), (ddx, ddy) in zip(before, coords[: n - 4]):
+                at = target / 2 + (x0 + ddx - center) * scale
+                moved.append((at - (x0 + dx), ddy))
+            t.coordinates = moved + [(0, coords[n - 4][1]), (0, coords[n - 3][1])] + coords[n - 2 :]
             t.roundDeltas()
 
-    add_figure_space(font, target, regions)
+    add_figure_space(font, target, {key: 0 for key in widest})
 
 
 def add_figure_space(font: TTFont, target: int, regions: dict[tuple, int]) -> None:
