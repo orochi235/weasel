@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { canQueryLocalFonts, enableLocalFontOutlines, parseFontStyle } from './localFonts';
+import { canQueryLocalFonts, enableLocalFontOutlines, parseFontStyle, registerLocalFontOutlines } from './localFonts';
 import { glyphOutline, listFontOutlines, loadFontOutlines, outlineCssSource, registerFontOutlines, _resetFontOutlinesForTests } from './outlineRegistry';
 import { synthesizeCollection } from './fontFiles.fixture';
 import { writeFont } from './writtenFont.fixture';
@@ -202,6 +202,18 @@ describe('enableLocalFontOutlines', () => {
     expect(await enableLocalFontOutlines()).toMatchObject({ faces: 1, kept: 1 });
     expect(await enableLocalFontOutlines({ replace: true })).toMatchObject({ faces: 2, kept: 0 });
     expect(outlineCssSource('Inter', 400, 'normal')).toMatchObject({ src: 'local("Inter-Regular")' });
+  });
+
+  it('releases only the faces it registered, not ones the app registered before or over them', async () => {
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [
+      fontData('Inter', 'Regular'), fontData('Inter', 'Bold'), fontData('Inter', 'Italic'),
+    ]));
+    registerFontOutlines('Inter', {}, 'https://example.com/inter.ttf');
+    registerFontOutlines('Inter', { weight: 300 }, 'https://example.com/inter-light.ttf');
+    const held = await registerLocalFontOutlines();
+    registerFontOutlines('Inter', { style: 'italic' }, 'https://example.com/inter-italic.ttf');
+    held.release();
+    expect(listFontOutlines().map((f) => [f.weight, f.style])).toEqual([[300, 'normal'], [400, 'italic'], [400, 'normal']]);
   });
 
   it('honors a family filter', async () => {

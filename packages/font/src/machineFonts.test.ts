@@ -6,20 +6,16 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 
 const registerCanvasFont = vi.fn((_family: string) => () => {});
 const listCanvasFonts = vi.fn(() => [] as { family: string; enrollment: string }[]);
+const release = vi.fn();
 const enableLocalFontOutlines = vi.fn(async (_opts?: { families?: readonly string[] }) =>
   ({ families: [] as string[], faces: 0 }));
-const unregisterFontOutlines = vi.fn();
-const listFontOutlines = vi.fn(() => [] as { family: string; weight: number; style: string; status: string }[]);
 vi.mock('./dynamic/dynamicAtlas', () => ({
   registerCanvasFont: (family: string) => registerCanvasFont(family),
   listCanvasFonts: () => listCanvasFonts(),
 }));
 vi.mock('./outline/localFonts', () => ({
-  enableLocalFontOutlines: (opts?: { families?: readonly string[] }) => enableLocalFontOutlines(opts),
-}));
-vi.mock('./outline/outlineRegistry', () => ({
-  unregisterFontOutlines: (family: string, variant: unknown) => unregisterFontOutlines(family, variant),
-  listFontOutlines: () => listFontOutlines(),
+  registerLocalFontOutlines: async (opts?: { families?: readonly string[] }) =>
+    ({ result: await enableLocalFontOutlines(opts), release }),
 }));
 
 const {
@@ -61,7 +57,7 @@ beforeEach(() => {
   listCanvasFonts.mockReturnValue([]);
   enableLocalFontOutlines.mockReset();
   enableLocalFontOutlines.mockResolvedValue({ families: [], faces: 0 });
-  unregisterFontOutlines.mockReset();
+  release.mockReset();
 });
 
 describe('registerAvailableFonts', () => {
@@ -166,20 +162,11 @@ describe('machine-font outlines', () => {
     await expect(enableMachineFontOutlines()).rejects.toThrow('denied');
   });
 
-  it('returns the enrolled families to the SDF tier when switched off, every face they registered', () => {
-    unregisterFontOutlines.mockClear();
+  it('drops the faces it registered when switched off, once', async () => {
     listCanvasFonts.mockReturnValue([{ family: 'Impact', enrollment: 'explicit' }]);
-    // The local-font indexer files a Semilight face at 350 and an Extra Black one at 950.
-    listFontOutlines.mockReturnValue([
-      { family: 'Impact', weight: 350, style: 'normal', status: 'ready' },
-      { family: 'Impact', weight: 950, style: 'italic', status: 'ready' },
-      { family: 'Georgia', weight: 400, style: 'normal', status: 'ready' },
-    ]);
+    await enableMachineFontOutlines();
     disableMachineFontOutlines();
-
-    expect(unregisterFontOutlines.mock.calls).toEqual([
-      ['Impact', { weight: 350, style: 'normal' }],
-      ['Impact', { weight: 950, style: 'italic' }],
-    ]);
+    disableMachineFontOutlines();
+    expect(release).toHaveBeenCalledTimes(1);
   });
 });
