@@ -4,8 +4,8 @@ Repeated blind reviews of the area `audio.voices` (12 files, 1398 lines) at the 
 `c1f6644a67`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Stopped: D8 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $1.15. `skulkr scour report audio.voices` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $1.15. `skulkr scour report audio.voices` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -15,9 +15,9 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
-|   1 | claude |        3 |   3 |        3 |   3 |   0 |          – |      – |        – | $1.32 |    $0.44 |     3.2 |
-|   2 | claude |        3 |   1 |        4 |   2 |   2 |        4.5 |    0.5 |    11.1% | $0.94 |    $0.57 |     3.9 |
-|   3 | claude |        3 |   2 |        6 |   4 |   1 |        8.0 |    2.0 |    35.6% | $0.99 |    $0.54 |     3.6 |
+|   1 | claude |        3 |   1 |        3 |   3 |   0 |          – |      – |        – | $1.32 |    $0.44 |     3.2 |
+|   2 | claude |        3 |   0 |        4 |   2 |   2 |        4.5 |    0.5 |    11.1% | $0.94 |    $0.57 |     3.9 |
+|   3 | claude |        3 |   0 |        6 |   4 |   1 |        8.0 |    2.0 |    35.6% | $0.99 |    $0.54 |     3.6 |
 |   4 | claude |        2 |   0 |        6 |   3 |   2 |        7.7 |    1.7 |    18.9% | $0.82 |    $0.68 |     3.1 |
 |   5 | claude |        4 |   1 |        7 |   3 |   2 |        8.8 |    1.8 |    15.0% | $1.20 |    $0.75 |     4.6 |
 |   6 | codex  |        0 |   0 |        7 |   3 |   2 |        8.9 |    1.9 |    15.8% | $0.00 |    $0.75 |     0.0 |
@@ -32,7 +32,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         4 |       16 |       18.3 |    2.3 |    15.3% |       – |
 | all sources    | Chao2     |        20 |       20 |        9.0 |    7.7 |    13.9% |       – |
 | claude × codex | Chapman   |         – |       18 |       21.7 |    3.7 |        – |       5 |
 
