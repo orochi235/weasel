@@ -79,7 +79,7 @@ export function createWindowDrag(host: WindowDragHost): WindowDrag {
         case 'up': {
           if (dragZone === 'close' && host.zoneAt(evt.x, evt.y) === 'close') {
             host.close();
-          } else if (pressZone === 'content' && !pressMoved && Number.isFinite(evt.x) && Number.isFinite(evt.y)) {
+          } else if (pressZone === 'content' && !pressMoved && host.zoneAt(evt.x, evt.y) === 'content') {
             host.click({ x: evt.x, y: evt.y });
           }
           dragZone = null;

@@ -300,6 +300,14 @@ describe('window widget', () => {
     expect(win.bounds).toMatchObject({ x: 140 });
   });
 
+  it('a press in the interior released on the frame does not fire onContentClick', () => {
+    const onContentClick = vi.fn();
+    const win = createWindow({ ...opts, onContentClick });
+    win.onPointer({ type: 'down', x: 300 - M.edge - 1, y: 175, native: null });
+    win.onPointer({ type: 'up', x: 300 - M.edge + 1, y: 175, native: null });
+    expect(onContentClick).not.toHaveBeenCalled();
+  });
+
   it('any move ends the click: the dispatcher sends one only past the drag threshold', () => {
     const onContentClick = vi.fn();
     const win = createWindow({ ...opts, titlebar: false as const, onContentClick });
