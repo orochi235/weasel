@@ -83,6 +83,6 @@ test('readouts restack when a track metric set through a custom property shrinks
   await frame();
   await frame();
   const [a, b] = [...container.querySelectorAll('[data-readout="below"]')].map((el) => el.getBoundingClientRect());
-  expect(overlap(a!, b!)).toBe(false);
+  // Tipped boxes' bounding rects overlap at any row; a readout stepped down a row sits lower than its partner.
   expect(Math.abs(a!.top - b!.top)).toBeGreaterThan(5);
 });
