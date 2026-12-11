@@ -4,8 +4,8 @@ Repeated blind reviews of the area `geom.paths.transform` (12 files, 1651 lines)
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Stopped: D12 has been found 9 times, so it goes to a spot fix first. The next defect should cost about $0.32. `skulkr scour report geom.paths.transform` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.32. `skulkr scour report geom.paths.transform` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -16,13 +16,13 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
 |   1 | codex  |        2 |   2 |        2 |   2 |   0 |          – |      – |        – | $0.25 |    $0.12 |     0.3 |
-|   2 | codex  |       18 |  16 |       18 |  16 |   2 |       50.0 |   32.0 |    64.0% | $0.59 |    $0.05 |     2.9 |
-|   3 | codex  |       13 |   3 |       21 |   9 |  12 |       23.3 |    2.3 |    11.7% | $0.56 |    $0.07 |     2.7 |
+|   2 | codex  |       18 |  14 |       18 |  16 |   2 |       50.0 |   32.0 |    64.0% | $0.59 |    $0.05 |     2.9 |
+|   3 | codex  |       13 |   2 |       21 |   9 |  12 |       23.3 |    2.3 |    11.7% | $0.56 |    $0.07 |     2.7 |
 |   4 | codex  |       16 |   1 |       22 |   6 |   5 |       24.7 |    2.7 |     7.9% | $0.61 |    $0.09 |     2.4 |
 |   5 | codex  |       17 |   3 |       25 |   6 |   6 |       27.4 |    2.4 |     6.2% | $0.59 |    $0.10 |     2.6 |
 |   6 | codex  |       16 |   2 |       27 |   6 |   6 |       29.5 |    2.5 |     5.3% | $0.60 |    $0.12 |     2.6 |
 |   7 | codex  |       17 |   0 |       27 |   5 |   3 |       30.6 |    3.6 |     4.3% | $0.52 |    $0.14 |     2.3 |
-|   8 | codex  |       10 |   8 |       35 |  13 |   3 |       59.6 |   24.6 |    11.3% | $0.56 |    $0.12 |     2.3 |
+|   8 | codex  |       10 |   6 |       35 |  13 |   3 |       59.6 |   24.6 |    11.3% | $0.56 |    $0.12 |     2.3 |
 |   9 | codex  |       13 |   6 |       41 |  16 |   6 |       60.0 |   19.0 |    12.0% | $0.61 |    $0.12 |     2.8 |
 |  10 | codex  |       15 |   3 |       44 |  13 |  10 |       51.6 |    7.6 |     8.1% | $0.65 |    $0.13 |     3.0 |
 
@@ -33,8 +33,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |        11 |       45 |       53.9 |    8.9 |     8.8% |       – |
-| claude      | Chao2     |        19 |        5 |       14.5 |    9.5 |    97.3% |       – |
 | all sources | Chao2     |        30 |       46 |       10.0 |    8.6 |     9.2% |       – |
 
 ## Defects
