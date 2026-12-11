@@ -146,3 +146,13 @@ describe('registerPaintKind', () => {
     expect(seen).toEqual([[false, false]]);
   });
 });
+
+describe('a loader disposer held across a reset', () => {
+  it('leaves the built-in loader the reset declared starting its load', async () => {
+    const drop = registerPaintKindLoader('mesh-gradient', () => new Promise<never>(() => {}));
+    _resetPaintKindsForTests();
+    drop();
+    getPaintKind('mesh-gradient');
+    await vi.waitFor(() => { expect(getPaintKind('mesh-gradient')).toBeDefined(); });
+  });
+});

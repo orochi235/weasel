@@ -133,9 +133,10 @@ const NEAR_WHITE = 0.79;
 
 const KINDS = createReflectable<PaintKindEntry>({ name: 'paint kinds' });
 
-/** How many live loaders each id has here. A kind whose draw half alone is registered, or that only a renderer loader
- *  declares, has nothing to load into this registry. */
-const LOADER_COUNTS = new Map<string, number>();
+/** The live loaders each id has here, one token per declaration. A kind whose draw half alone is registered, or that
+ *  only a renderer loader declares, has nothing to load into this registry. A reset replaces the sets, so a disposer
+ *  held from before it removes its token from a set nothing reads. */
+const LOADERS_HERE = new Map<string, Set<object>>();
 
 /** Resolves with the entry for a kind that is loaded on first use. */
 export type PaintKindLoader = () => Promise<PaintKindEntry>;
@@ -196,7 +197,10 @@ export function registerPaintKind(entry: PaintKindEntry, options?: Pick<PushOpti
  * whatever it displaced, and the kind it registered.
  */
 export function registerPaintKindLoader(id: string, load: PaintKindLoader, options?: Pick<PushOptions, 'fallback'>): () => void {
-  LOADER_COUNTS.set(id, (LOADER_COUNTS.get(id) ?? 0) + 1);
+  const token = {};
+  let live = LOADERS_HERE.get(id);
+  if (!live) LOADERS_HERE.set(id, live = new Set());
+  live.add(token);
   const drop = registerPaintDrawKindLoader(id, load, {
     fallback: options?.fallback,
     register: (entry: PaintKindEntry) => registerPaintKind(entry, options),
@@ -208,9 +212,8 @@ export function registerPaintKindLoader(id: string, load: PaintKindLoader, optio
   return () => {
     if (done) return;
     done = true;
-    const left = LOADER_COUNTS.get(id)! - 1;
-    if (left > 0) LOADER_COUNTS.set(id, left);
-    else LOADER_COUNTS.delete(id);
+    live.delete(token);
+    if (live.size === 0 && LOADERS_HERE.get(id) === live) LOADERS_HERE.delete(id);
     drop();
     KINDS.bump();
   };
@@ -221,7 +224,7 @@ export function registerPaintKindLoader(id: string, load: PaintKindLoader, optio
 export function getPaintKind(kind: string | undefined): PaintKindEntry | undefined {
   const id = kind ?? 'solid';
   const entry = KINDS.get(id);
-  if (!entry && LOADER_COUNTS.has(id)) void warmPaintKinds([id]).catch(() => {});
+  if (!entry && LOADERS_HERE.has(id)) void warmPaintKinds([id]).catch(() => {});
   return entry;
 }
 
@@ -281,6 +284,6 @@ export function paintKindOf(paint: Paint): PaintKindEntry | undefined {
  *  through `_resetPaintKindsForTests` in `@weasel-js/paint-kinds/test-seams`. */
 export function _reseedPaintKinds(): void {
   KINDS.clear();
-  LOADER_COUNTS.clear();
+  LOADERS_HERE.clear();
   seed();
 }
