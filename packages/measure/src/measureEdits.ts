@@ -2,7 +2,7 @@ import {
   type AnyNode, type AnyScene, type NodeId, type Op,
 } from '@weasel-js/core';
 import {
-  measureEndsOf, measureNode, measurePose, withMeasureEnd,
+  measureEndsOf, measureNode, measurePose, sameMeasure, samePoint, withMeasureEnd,
   type MeasureData, type MeasureEnd, type MeasureFrameAt, type MeasureFrames, type MeasurePoint,
 } from './measurement';
 import * as coreOps from '@weasel-js/core/ops';
@@ -29,18 +29,22 @@ export function addMeasureOp(
   return { id, op: coreOps.insertNode(measureNode(id, layer, start, end, frames), -1, MEASURE_LABELS.add) };
 }
 
-/** `node` as it reads after `next`: what an edit writes and its preview shows. */
+/** `node` as it reads after `next`: what an edit writes and its preview shows. None when `next` leaves its ends
+ *  where they are. */
 function changeOps(node: AnyNode, next: { data: MeasureData; pose: unknown }, label: string): Op[] {
+  const was = measureEndsOf(node);
+  if (was && sameMeasure(was, next.data.measure)) return [];
   return [
     coreOps.setPose({ id: node.id, from: node.pose, to: next.pose, label }),
     coreOps.setData({ id: node.id, from: node.data, to: next.data, label }),
   ];
 }
 
-/** The ops moving `node`'s `which` end to `to`, landed in `frame`. */
+/** The ops moving `node`'s `which` end to `to`, landed in `frame`; none when that puts it on the other end. */
 export function moveEndOps(node: AnyNode, which: MeasureEnd, to: MeasurePoint, frame?: NodeId | null): Op[] {
   const next = withMeasureEnd(node, which, to, frame);
-  return next ? changeOps(node, next, MEASURE_LABELS.moveEnd) : [];
+  if (!next || samePoint(next.data.measure.start, next.data.measure.end)) return [];
+  return changeOps(node, next, MEASURE_LABELS.moveEnd);
 }
 
 /** `node` carried by `(dx, dy)`, both ends together, each landing where

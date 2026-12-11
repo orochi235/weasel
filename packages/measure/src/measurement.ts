@@ -76,6 +76,18 @@ export type MeasureFrameAt = (p: MeasurePoint) => NodeId | null;
 export type MeasureEnd = 'start' | 'end';
 
 
+/** Whether `a` and `b` are the same point: two ends there make a measurement with no length, which is never kept. */
+export function samePoint(a: MeasurePoint, b: MeasurePoint): boolean {
+  return a.x === b.x && a.y === b.y;
+}
+
+/** Whether two measurements' ends sit at the same points, landed in the same frames. */
+export function sameMeasure(a: MeasureData['measure'], b: MeasureData['measure']): boolean {
+  return samePoint(a.start, b.start) && samePoint(a.end, b.end)
+    && (a.frames?.start ?? null) === (b.frames?.start ?? null)
+    && (a.frames?.end ?? null) === (b.frames?.end ?? null);
+}
+
 /** The ends `node` measures between, or null when it is not a measurement. */
 export function measureEndsOf(node: Pick<SceneNode<unknown, string, unknown>, 'data'> | undefined): MeasureData['measure'] | null {
   const m = (node?.data as Partial<MeasureData> | null | undefined)?.measure;
