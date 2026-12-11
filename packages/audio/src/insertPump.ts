@@ -1,4 +1,5 @@
 import { afterRamp, type Timers } from './audioTime';
+import { runEach } from './graph/wrapper';
 import type { Step } from './insertPlan';
 
 /** Runs an insert chain's steps one crossfade at a time. */
@@ -31,17 +32,20 @@ export function createInsertPump(
     for (const w of done) w();
   };
 
+  // A step's finish can run an effect's dispose hook, the caller's code: one that throws must
+  // not strand the steps queued behind it, so the first error is rethrown once they have run.
   const pump = (): void => {
+    let failed: { error: unknown } | null = null;
     while (!busy && !stopped) {
       const step = next();
       if (!step) {
         release();
-        return;
+        break;
       }
       const ms = fade();
       const finish = begin(step, ms);
       if (ms === 0) {
-        finish();
+        try { finish(); } catch (error) { failed ??= { error }; }
         continue;
       }
       busy = true;
@@ -50,13 +54,13 @@ export function createInsertPump(
         ended = true;
         cancel = null;
         busy = false;
-        finish();
-        pump();
+        runEach([finish, pump], (f) => f());
       });
       // A ramp too short to wait for, or on a closed context, ended inside `afterRamp`, and the
       // `pump` it ran may have stored the next step's cancel.
       if (!ended) cancel = stopRamp;
     }
+    if (failed) throw failed.error;
   };
 
   return {

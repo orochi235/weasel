@@ -3,6 +3,7 @@ import { defaultTimers, type Timers } from './audioTime';
 import { checkBusNames, createBusGraph, type BusHandle } from './buses';
 import { createAudioGraph, disposeNow } from './graph/createAudioGraph';
 import type { AudioGraph, AudioGraphOptions } from './graph/types';
+import { runEach } from './graph/wrapper';
 import type { Slots, Starter } from './liveVoice';
 import { checkSpan } from './param';
 import { createResumeWatch } from './resumeWatch';
@@ -175,8 +176,9 @@ function patchGraphs(ctx: BaseAudioContext, busInput: (bus: string) => AudioNode
     },
     /** Tear every graph down now: the engine is closing, so nothing fades. */
     dispose() {
-      for (const g of live) disposeNow(g);
+      const all = [...live];
       live.clear();
+      runEach(all, disposeNow);
     },
   };
 }
@@ -320,20 +322,20 @@ export function createAudioEngine(opts: AudioEngineOptions = {}): AudioEngine {
     dispose() {
       if (disposed) return;
       disposed = true;
-      voices.stopAll('disposed');
-      chains.clear();
-      scheduler.stop();
-      scheduler.clear();
-      tickTimer?.dispose();
-      for (const tap of [...taps]) tap.dispose();
-      taps.clear();
-      watch.dispose();
-      synth.dispose();
-      patches.dispose();
-      sounds.clear();
-      graph.dispose();
-      graph.master.disconnect();
-      if (ownsContext) void ctx.close().catch(() => undefined);
+      runEach([
+        () => voices.stopAll('disposed'),
+        () => chains.clear(),
+        () => { scheduler.stop(); scheduler.clear(); },
+        () => tickTimer?.dispose(),
+        () => { for (const tap of [...taps]) tap.dispose(); taps.clear(); },
+        () => watch.dispose(),
+        () => synth.dispose(),
+        () => patches.dispose(),
+        () => sounds.clear(),
+        () => graph.dispose(),
+        () => graph.master.disconnect(),
+        () => { if (ownsContext) void ctx.close().catch(() => undefined); },
+      ], (step) => step());
     },
   };
 

@@ -69,6 +69,7 @@ describe('createBusGraph', () => {
 
   it('ramps a bus gain instead of jumping to it', () => {
     const ctx = createFakeAudioContext();
+    ctx.state = 'running';
     const graph = createBusGraph(ctx as never, ['sfx']);
     const gain = (graph.node('sfx') as never as { gain: FakeParam }).gain;
     ctx._advance(1000);
@@ -80,6 +81,7 @@ describe('createBusGraph', () => {
 
   it('anchors every ramp at the current value and time', () => {
     const ctx = createFakeAudioContext();
+    ctx.state = 'running';
     const graph = createBusGraph(ctx as never, ['sfx']);
     const gain = (graph.node('sfx') as never as { gain: FakeParam }).gain;
     graph.bus('sfx').setGain(0.25, 200);
@@ -174,6 +176,7 @@ describe('createBusGraph', () => {
 describe('createBusGraph bus names', () => {
   it('steps a bus to the value a ramp in flight is heading for', () => {
     const ctx = createFakeAudioContext();
+    ctx.state = 'running';
     const graph = createBusGraph(ctx as never, ['sfx']);
     const gain = (graph.node('sfx') as never as { gain: FakeParam }).gain;
     graph.bus('sfx').setGain(0, 2000);
@@ -186,6 +189,7 @@ describe('createBusGraph bus names', () => {
 
   it('resumes a bus ramp to its own end when a mute or solo lets it be heard again', () => {
     const ctx = createFakeAudioContext();
+    ctx.state = 'running';
     const graph = createBusGraph(ctx as never, ['sfx', 'music']);
     const sfx = (graph.node('sfx') as never as { gain: FakeParam }).gain;
     graph.bus('sfx').setGain(0.2, 3000);

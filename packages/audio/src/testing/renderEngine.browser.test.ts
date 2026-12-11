@@ -1,3 +1,4 @@
+import type { AudioEngine } from '@weasel-js/audio';
 import { describe, expect, it } from 'vitest';
 import { renderEngineStereo } from './renderEngine';
 import { rms } from './spectrum';
@@ -27,5 +28,15 @@ describe('renderEngineStereo', () => {
     const boom = new Error('boom');
     await expect(renderEngineStereo(0.1, silent, RATE, {}, { at: 0.05, run: () => { throw boom; } }))
       .rejects.toBe(boom);
+  });
+
+  it('finishes the render and disposes the engine when a later.run in the worklet hold throws', async () => {
+    const boom = new Error('boom');
+    const seen: AudioEngine[] = [];
+    await expect(renderEngineStereo(0.1, silent, RATE, { synthVoices: 'worklet' }, {
+      at: 0,
+      run: (e) => { seen.push(e); throw boom; },
+    })).rejects.toBe(boom);
+    expect(seen.map((e) => e.disposed())).toEqual([true]);
   });
 });

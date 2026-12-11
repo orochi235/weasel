@@ -50,7 +50,23 @@ export async function renderEngineStereo(
     setTimer: (cb, ms) => setTimeout(cb, ms),
     clearTimer: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
   });
-  const worklet = opts.synthVoices === 'worklet';
+  try {
+    return await render(ctx, engine, play, later, opts.synthVoices === 'worklet');
+  } finally {
+    engine.dispose();
+  }
+}
+
+/** Book `play` on `engine`, render `ctx`, and return both channels; rejects with `later.run`'s error, if it threw,
+ *  once the render has finished. */
+async function render(
+  ctx: OfflineAudioContext,
+  engine: AudioEngine,
+  play: (engine: AudioEngine) => void,
+  later: { at: number; run: (engine: AudioEngine) => void } | undefined,
+  worklet: boolean,
+): Promise<[Float32Array, Float32Array]> {
+  const rate = ctx.sampleRate;
   if (worklet) await engine.unlock();
   play(engine);
   await new Promise((r) => setTimeout(r, 0));
@@ -68,18 +84,22 @@ export async function renderEngineStereo(
       .then(() => null, (error: unknown) => ({ error }))
     : null;
   let out: AudioBuffer;
+  let failed: { error: unknown } | null = null;
   if (worklet) {
     const held = ctx.suspend(0);
     const rendering = ctx.startRendering();
     await held;
-    if (atHold) later.run(engine);
+    try {
+      if (atHold) later.run(engine);
+    } catch (error) {
+      failed = { error };
+    }
     await pause();
     out = await rendering;
   } else {
     out = await ctx.startRendering();
   }
-  const failed = await laterDone;
-  engine.dispose();
+  failed ??= await laterDone;
   if (failed) throw failed.error;
   return [out.getChannelData(0), out.getChannelData(1)];
 }

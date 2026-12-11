@@ -29,4 +29,30 @@ describe('createInsertPump', () => {
     timers.fire();
     expect(finished).toEqual([1]);
   });
+
+  it('runs the steps behind a finish that throws, and settles', async () => {
+    const ctx = createFakeAudioContext();
+    await ctx.resume();
+    const timers = fakeTimers();
+    let taken = 0;
+    const begun: number[] = [];
+    const pump = createInsertPump(
+      ctx as never, timers, () => 100,
+      () => (taken < 2 ? ({ kind: 'out', slot: {} as Slot } as Step) : null),
+      () => {
+        taken += 1;
+        begun.push(taken);
+        const n = taken;
+        return () => { if (n === 1) throw new Error('dispose'); };
+      },
+    );
+    pump.pump();
+    const settled = pump.settled();
+    ctx._advance(100);
+    expect(() => timers.fire()).toThrow('dispose');
+    expect(begun).toEqual([1, 2]);
+    ctx._advance(100);
+    timers.fire();
+    await expect(settled).resolves.toBeUndefined();
+  });
 });
