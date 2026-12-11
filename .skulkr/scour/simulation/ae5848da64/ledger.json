@@ -1,0 +1,165 @@
+{
+ "area": "simulation",
+ "commit": "ae5848da645aa15409fd84a308a31561f3076584",
+ "files": [
+  "packages/simulation/src/clockSteps.ts",
+  "packages/simulation/src/createSimulation.ts",
+  "packages/simulation/src/index.ts",
+  "packages/simulation/src/pbt.fixture.ts",
+  "packages/simulation/src/react.ts",
+  "packages/simulation/src/types.ts",
+  "packages/simulation/src/useSimulation.ts",
+  "packages/simulation/src/useSteps.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 0.7945763999999998,
+   "minutes": 2.17945,
+   "at": "2026-11-30T03:27:22.307Z",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.6943851999999999,
+   "minutes": 2.0950333333333333,
+   "at": "2026-11-30T03:29:29.944Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.8303345999999999,
+   "minutes": 2.8073333333333332,
+   "at": "2026-11-30T03:32:18.613Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.5135132,
+   "minutes": 2.50835,
+   "at": "2026-11-30T03:34:49.382Z",
+   "findings": 0
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.5744688,
+   "minutes": 2.7392666666666665,
+   "at": "2026-11-30T03:37:33.939Z",
+   "findings": 0
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A clock-driven simulation runs every owed step in one frame, with no cap, so a clock that jumps forward hangs the page",
+   "where": "packages/simulation/src/useSteps.ts:52 (useSteps, the `clock.onFrame` handler)",
+   "severity": "medium",
+   "scenario": "a simulation on `opts.clock` is kept warm (`alphaTarget(0.3)` during a drag, so it never settles). One of these then lands in a single frame: a seekable clock is `seek`ed forward by a minute, or the main thread stalls for a few seconds while the tab stays visible (clock.ts:106 syncs to the full timestamp and caps nothing). `owed.owed(elapsed, step)` then returns elapsed/stepMs steps: 3,600 for one minute at 1000/60, and each one is a full force pass over every node, all inside one `onFrame` callback. That frame takes longer still, the next frame owes more steps, and the page locks up. What should happen: a frame runs a bounded number of steps and forgives the rest, the way the visibility gate forgives time spent hidden. The docs ask callers to declare the clock `seekable: false`, but nothing enforces that, and the stall case happens on a non-seekable clock too.",
+   "fix": [
+    "packages/simulation/src/useSteps.ts",
+    "packages/simulation/src/clockSteps.ts"
+   ],
+   "size": "function",
+   "cause": "unbounded catch-up on owed steps",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A node with no position is primed to (0, 0) instead of d3's phyllotaxis placement, so every unplaced node starts at the same point",
+   "where": "packages/simulation/src/createSimulation.ts:103 (prime)",
+   "severity": "medium",
+   "scenario": "nodes passed without `x`/`y` (JS callers, nodes built from data with `x: NaN`, the usual d3 idiom of handing over bare `{ id }` objects). d3-force's `initializeNodes` lays such nodes out on a phyllotaxis spiral (radius `10·√(0.5+i)`); here every one is set to 0 on each axis. All nodes then start at the same point, so the layout depends entirely on the forces' random jiggle to separate them: the result differs from d3's for the same input, isn't reproducible without a seeded `random`, and forces that do not jiggle (`forceX`/`forceY`/`forceCenter`, a custom force) never separate them. The types claim d3 contract compatibility (\"Matches d3-force's node shape exactly\").",
+   "size": "function",
+   "cause": "missing d3 initial placement",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/simulation/src/createSimulation.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "A pinned node is not moved to its pin position before the first tick",
+   "where": "packages/simulation/src/createSimulation.ts:96 (prime)",
+   "severity": "low",
+   "scenario": "a node is created with `fx: 200, fy: 100` and no position (or a stale one). d3-force's `initializeNodes` sets `x = fx`, `y = fy` before any force runs, so forces' `initialize` and the first tick read the pinned position. Here `prime` leaves `x`/`y` at 0 (or wherever they were) and only `integrate` moves the node to its pin, after the first tick's forces have already acted on every neighbor as if the pinned node sat at the origin: links and many-body forces give the other nodes a one-tick kick toward the wrong place.",
+   "fix": [
+    "packages/simulation/src/createSimulation.ts"
+   ],
+   "size": "line",
+   "cause": "pins not applied in prime, as d3's initializeNodes does",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "When no valid step exists, a clock that moved backward still yields one owed step",
+   "where": "packages/simulation/src/clockSteps.ts:22 (createClockSteps / owed)",
+   "severity": "low",
+   "scenario": "a clock with `step: 16` has paid 3 steps from base 0 (last step boundary 48) and last reported elapsed 50; the clock's step then becomes 0 (or another non-positive span) and the next frame reports elapsed 49, i.e. time went back. `moved` compares 49 against the last step boundary 48, not the last elapsed seen (50), so it answers true and one step is taken for a backward move, contrary to \"time the clock goes back owes no steps\".",
+   "fix": [
+    "packages/simulation/src/clockSteps.ts"
+   ],
+   "size": "function",
+   "cause": "compares against last step boundary rather than last observed elapsed",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "lines": 696
+}
