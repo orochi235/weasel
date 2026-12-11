@@ -127,8 +127,9 @@ export function useScheduledFrame(args: ScheduledFrameArgs): ScheduledFrame {
     const fire = (time: number, early: boolean): void => {
       // An update runs once an animation frame, however many loops would run it.
       if (early && update && ranAtRef.current === time) return;
-      // A frame run early, or canceled, whose callback a clock still calls.
-      if (!early && handle !== null && rafRef.current !== handle) return;
+      // A frame run early, or canceled, whose callback a clock still calls, or whose entry another loop's frame
+      // still runs from a list it took before the cancel: its loop may have scheduled a new frame since.
+      if (handle !== null && rafRef.current !== handle) return;
       if (!early) fired = true;
       leaveDue();
       // Run early, its own frame is dropped; the handle stays held below so requests still coalesce.
