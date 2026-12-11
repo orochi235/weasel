@@ -1,0 +1,380 @@
+{
+ "run": 753,
+ "areas": [
+  {
+   "area": "core.canvas.nodeShapes.outlines",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "df9a4d704ff9c7b9ec8f894d1269819eb70fb790",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/pathPosePainter.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed 4a3f65d5db (guided)",
+       "sha": "4a3f65d5db"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour753-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 27,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2994,
+       "total": 2994
+      },
+      "gui": true,
+      "tip": "b422c04f44f012f578e1b70e86f9d690ca3b241f"
+     },
+     "repairs": 0,
+     "costUsd": 0.8325131555555554,
+     "minutes": 17.096016666666667,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.reach",
+   "ledgerCommit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "df9a4d704ff9c7b9ec8f894d1269819eb70fb790",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/reach/tileDamage.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "question",
+       "line": "[D1] (scour): question (A px stroke boxed at 1/16 still leaks at tile levels down to -64; the fix reports a screen-pixel reach beside each damage box, which changes the published TileDamage and createSceneTileSources. Change them?)",
+       "sha": null
+      }
+     ],
+     "commits": 9,
+     "branch": "scour753-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 27,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2994,
+       "total": 2994
+      },
+      "gui": true,
+      "tip": "b422c04f44f012f578e1b70e86f9d690ca3b241f"
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 17.0976,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "core.core",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 2,
+   "batches": [
+    {
+     "n": 1,
+     "on": "df9a4d704ff9c7b9ec8f894d1269819eb70fb790",
+     "defects": [
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/stream/streamScene.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/stream/streamScene.ts",
+        "packages/core/src/core/scene/editPass.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed c0691a37d5 (guided)",
+       "sha": "c0691a37d5"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed c0691a37d5 (guided)",
+       "sha": "c0691a37d5"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour753-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 27,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2994,
+       "total": 2994
+      },
+      "gui": true,
+      "tip": "b422c04f44f012f578e1b70e86f9d690ca3b241f"
+     },
+     "repairs": 0,
+     "costUsd": 1.6650263111111108,
+     "minutes": 17.099083333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "core.core.scene.history",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "df9a4d704ff9c7b9ec8f894d1269819eb70fb790",
+     "defects": [
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/inheritedPaint.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed fafaa8080b (guided)",
+       "sha": "fafaa8080b"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour753-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 27,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2994,
+       "total": 2994
+      },
+      "gui": true,
+      "tip": "b422c04f44f012f578e1b70e86f9d690ca3b241f"
+     },
+     "repairs": 0,
+     "costUsd": 0.8325131555555554,
+     "minutes": 17.1015,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "core.debug",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "df9a4d704ff9c7b9ec8f894d1269819eb70fb790",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/debug/createDebugOverlayLayer.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "question",
+       "line": "[D1] (scour): question (HitShape's path variant holds an opaque Path2D the overlay cannot draw, and no caller records one: change it in routing's published HitShape to a world-space geom Path, or remove it?)",
+       "sha": null
+      }
+     ],
+     "commits": 9,
+     "branch": "scour753-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 27,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2994,
+       "total": 2994
+      },
+      "gui": true,
+      "tip": "b422c04f44f012f578e1b70e86f9d690ca3b241f"
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 17.103833333333334,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "core.interactions.gestures.drags",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 3,
+   "batches": [
+    {
+     "n": 1,
+     "on": "df9a4d704ff9c7b9ec8f894d1269819eb70fb790",
+     "defects": [
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/dragGesture/dragGesture.ts"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/dragGesture/dragGesture.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed b0dfead265 (guided)",
+       "sha": "b0dfead265"
+      },
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed 715fd54eaf (guided)",
+       "sha": "715fd54eaf"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed eb3852ef3d (guided)",
+       "sha": "eb3852ef3d"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour753-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 27,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2994,
+       "total": 2994
+      },
+      "gui": true,
+      "tip": "b422c04f44f012f578e1b70e86f9d690ca3b241f"
+     },
+     "repairs": 0,
+     "costUsd": 2.4975394666666664,
+     "minutes": 17.105533333333334,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "core.interactions.gestures.shared",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 2,
+   "batches": [
+    {
+     "n": 1,
+     "on": "df9a4d704ff9c7b9ec8f894d1269819eb70fb790",
+     "defects": [
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/resizeHandles.ts"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/shared/screenTolerance.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed 9d6c510931 (guided)",
+       "sha": "9d6c510931"
+      },
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed 1a2af10795 (guided)",
+       "sha": "1a2af10795"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour753-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 27,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2994,
+       "total": 2994
+      },
+      "gui": true,
+      "tip": "b422c04f44f012f578e1b70e86f9d690ca3b241f"
+     },
+     "repairs": 0,
+     "costUsd": 1.6650263111111108,
+     "minutes": 17.107133333333334,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "df9a4d704ff9c7b9ec8f894d1269819eb70fb790",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-11T01:00:51.331Z"
+}
