@@ -285,13 +285,15 @@ export async function loadFontOutlines(
 }
 
 function beginLoad(slot: FaceSlot): Promise<void> {
-  slot.load ??= runLoad(slot);
+  if (slot.load) return slot.load;
+  slot.status = 'loading';
+  // Held before anyone hears of it, so a subscriber that asks for the face joins this load.
+  slot.load = runLoad(slot);
+  slots.bump();
   return slot.load;
 }
 
 async function runLoad(slot: FaceSlot): Promise<void> {
-  slot.status = 'loading';
-  slots.bump();
   try {
     const bytes = await readSlot(slot);
     announceBytes(slot, bytes);

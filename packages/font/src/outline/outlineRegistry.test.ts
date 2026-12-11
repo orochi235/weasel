@@ -331,6 +331,20 @@ describe('outline registry', () => {
       expect(parser).toHaveBeenCalledTimes(1);
     });
 
+    it('parses once when a subscriber asks for the face as it starts loading', async () => {
+      const parser = vi.fn(stubParser);
+      registerFontOutlines('Fake', {}, new ArrayBuffer(4), { parser });
+      const loads: Promise<unknown>[] = [];
+      let asked = 0;
+      const off = fontOutlineRegistry.subscribe(() => {
+        if (outlineStatus('Fake', 400, 'normal') === 'loading' && asked++ === 0) loads.push(loadFontOutlines('Fake'));
+      });
+      loads.push(loadFontOutlines('Fake'));
+      await Promise.all(loads);
+      off();
+      expect(parser).toHaveBeenCalledTimes(1);
+    });
+
     it('resolves to failed rather than rejecting when the bytes do not parse', async () => {
       vi.spyOn(console, 'warn').mockImplementation(() => {});
       registerFontOutlines('Fake', {}, new ArrayBuffer(4), {
