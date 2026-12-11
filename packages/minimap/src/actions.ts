@@ -70,8 +70,8 @@ export function createMinimapCenterAction(): Action {
 
 /** Keep the main camera centered on the pointer's world point while dragging.
  *  Pair it with `minimap.center` on `pointerDown`, which handles the press.
- *  A recenter lands the moment it is computed, so there is nothing to commit
- *  and a cancel ends where a release does. */
+ *  A recenter lands the moment it is computed; a release recenters on its own
+ *  point, and a cancel leaves the view where the last move put it. */
 export function createMinimapPanAction(): Action {
   return {
     id: MINIMAP_PAN_ACTION_ID,
@@ -87,23 +87,27 @@ export function createMinimapPanAction(): Action {
         let offset = { x: 0, y: 0 };
         let last = ctx.drag?.current ?? ctx.world;
         let rebase = false;
-        return {
-          onMove: (m) => {
-            const p = m.drag?.current ?? m.world;
-            if (pinching.has(root)) {
-              rebase = true;
-              last = p;
-              return;
-            }
-            if (rebase) {
-              const c = centerOf(root);
-              if (c) offset = { x: c.x - last.x, y: c.y - last.y };
-              rebase = false;
-            }
+        const follow = (m: InvocationCtx): void => {
+          const p = m.drag?.current ?? m.world;
+          if (pinching.has(root)) {
+            rebase = true;
             last = p;
-            centerRootOn(root, p.x + offset.x, p.y + offset.y);
+            return;
+          }
+          if (rebase) {
+            const c = centerOf(root);
+            if (c) offset = { x: c.x - last.x, y: c.y - last.y };
+            rebase = false;
+          }
+          last = p;
+          centerRootOn(root, p.x + offset.x, p.y + offset.y);
+        };
+        return {
+          onMove: follow,
+          // A release can land past the last move delivered.
+          onEnd: (e, reason) => {
+            if (reason === 'commit') follow(e);
           },
-          onEnd: () => {},
         };
       },
     },
