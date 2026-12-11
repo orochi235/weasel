@@ -38,23 +38,25 @@ export function renderLabel(
   } = options;
 
   ctx.save();
-  ctx.font = `${fontSize}px sans-serif`;
-  ctx.textBaseline = 'top';
-  const contentW = width ?? ctx.measureText(text).width;
-  const contentH = height ?? fontSize;
-  const w = contentW + padX * 2;
-  const h = contentH + padY * 2;
-  const rx = align === 'center' ? x - w / 2 : x - padX;
+  try {
+    ctx.font = `${fontSize}px sans-serif`;
+    ctx.textBaseline = 'top';
+    const contentW = width ?? ctx.measureText(text).width;
+    const contentH = height ?? fontSize;
+    const w = contentW + padX * 2;
+    const h = contentH + padY * 2;
+    const rx = align === 'center' ? x - w / 2 : x - padX;
 
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
-  ctx.beginPath();
-  ctx.roundRect(rx, y - padY, w, h, cornerRadius);
-  ctx.fill();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
+    ctx.beginPath();
+    ctx.roundRect(rx, y - padY, w, h, cornerRadius);
+    ctx.fill();
 
-  ctx.textAlign = align === 'center' ? 'center' : 'left';
-  const tx = align === 'center' ? x : x;
-  (renderText ?? defaultLabelTextRenderer)(ctx, text, tx, y);
-  ctx.restore();
+    ctx.textAlign = align === 'center' ? 'center' : 'left';
+    (renderText ?? defaultLabelTextRenderer)(ctx, text, x, y);
+  } finally {
+    ctx.restore();
+  }
 }
 
 /** Default `TextRenderer` used by `renderLabel`: white fill, no styling. */

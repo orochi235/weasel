@@ -107,3 +107,12 @@ describe('renderLabel', () => {
     expect(calls[0].args).toEqual(['hi', 5, 6]);
   });
 });
+
+describe('renderLabel when the text renderer throws', () => {
+  it('restores the context before the error leaves', () => {
+    const { ctx, calls } = makeCtx();
+    const renderText = () => { throw new Error('boom'); };
+    expect(() => renderLabel(ctx, 'hi', 0, 0, { renderText })).toThrow('boom');
+    expect(calls[calls.length - 1].fn).toBe('restore');
+  });
+});
