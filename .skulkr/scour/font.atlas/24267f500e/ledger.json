@@ -1,0 +1,74 @@
+{
+ "area": "font.atlas",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/font/src/FontAtlas.ts",
+  "packages/font/src/atlasResult.ts",
+  "packages/font/src/canvasFallback.ts",
+  "packages/font/src/cssFamily.ts",
+  "packages/font/src/defaultIgnorable.ts",
+  "packages/font/src/domFace.ts",
+  "packages/font/src/dynamic/bakeQueue.ts",
+  "packages/font/src/dynamic/distanceTransform.ts",
+  "packages/font/src/dynamic/dynamicAtlas.ts",
+  "packages/font/src/dynamic/dynamicPages.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.13767400000000002,
+   "minutes": 0.11265,
+   "at": "2026-12-05T03:06:00.932Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A failed outline replacement leaves the obsolete DOM face loaded, so DOM editing renders with it while the canvas falls back",
+   "where": "packages/font/src/domFace.ts:139",
+   "severity": "low",
+   "scenario": "Family has loaded regular and bold private DOM faces; regular outline registration is replaced and its source fails before returning bytes; the failed replacement is filtered out before face loading, the private family stays in the CSS stack because bold is available, so regular DOM text uses the obsolete face while canvas falls back",
+   "fix": [
+    "packages/font/src/domFace.ts"
+   ],
+   "size": "line",
+   "cause": "cleanup checks variant registration, not the loaded registration's identity",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "font",
+ "carried": {
+  "area": "font",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1678734,
+    "minutes": 0.1591,
+    "at": "2026-11-25T21:17:42.536Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 1460,
+ "firstArea": "font_1"
+}
