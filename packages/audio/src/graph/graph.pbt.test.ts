@@ -196,7 +196,9 @@ const step = (r: Real): void => {
   r.timers.clear();
   for (const f of due) f();
 };
+/** Let every fade finish: a suspended context holds its clock, so it resumes first. */
 const settle = (r: Real): void => {
+  r.ctx._setState('running');
   for (let i = 0; i < 200 && r.timers.size > 0; i += 1) step(r);
   expect(r.timers.size).toBe(0);
 };
