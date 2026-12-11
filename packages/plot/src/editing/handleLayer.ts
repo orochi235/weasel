@@ -94,8 +94,13 @@ function worldBox(box: PlotBox, fromPlot: (p: PlotPoint) => PlotPoint): PlotBox 
   return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
 }
 
-/** Every handle in `scene` an edit may take, in world coordinates as `frame` places them, in render order. */
-export function* plotHandles(scene: AnyScene, frame: PlotFrame = {}): Iterable<PlotHandleScratch & PlotHandle> {
+/** A handle, and its box as the editor named it in the plot's own coordinates, where it is a true rectangle. */
+interface PlacedHandle {
+  handle: PlotHandleScratch & PlotHandle;
+  plotBox?: PlotBox;
+}
+
+function* placedHandles(scene: AnyScene, frame: PlotFrame): Iterable<PlacedHandle> {
   const toWorld = plotToWorld(scene, frame);
   for (const rootId of plotRootsIn(scene)) {
     const root = scene.get(rootId);
@@ -110,13 +115,22 @@ export function* plotHandles(scene: AnyScene, frame: PlotFrame = {}): Iterable<P
       for (const handle of handlesOf(editor.handle(trait.data, { trait: mark, pose: node.pose as RectPose }))) {
         const { box, part } = handle;
         yield {
-          rootId, markId: id, cursor: handle.cursor, at: out(handle.at),
-          ...(part !== undefined ? { part } : {}),
-          ...(box !== undefined ? { box: worldBox(box, out) } : {}),
+          handle: {
+            rootId, markId: id, cursor: handle.cursor, at: out(handle.at),
+            ...(part !== undefined ? { part } : {}),
+            ...(box !== undefined ? { box: worldBox(box, out) } : {}),
+          },
+          ...(box !== undefined ? { plotBox: box } : {}),
         };
       }
     }
   }
+}
+
+/** Every handle in `scene` an edit may take, in world coordinates as `frame` places them, in render order. A box handle's
+ *  `box` is the world box holding it, which is larger than the handle itself where the plot is turned. */
+export function* plotHandles(scene: AnyScene, frame: PlotFrame = {}): Iterable<PlotHandleScratch & PlotHandle> {
+  for (const { handle } of placedHandles(scene, frame)) yield handle;
 }
 
 const HIT_RADIUS_PX = 6;
@@ -126,10 +140,14 @@ const regionHolds = (wx: number, wy: number, view: View) => ({ shape: s }: Affor
   ? wx >= s.x && wx <= s.x + s.width && wy >= s.y && wy <= s.y + s.height
   : s.kind === 'point' && Math.abs((wx - s.x) * view.scale.x) <= s.hitRadiusPx && Math.abs((wy - s.y) * view.scale.y) <= s.hitRadiusPx;
 
+const inBox = (b: PlotBox, p: PlotPoint): boolean => p.x >= b.x && p.x <= b.x + b.width && p.y >= b.y && p.y <= b.y + b.height;
+
 /** The affordance the handle layer composes: a region per handle. A press is handed only the regions it lands in, and
- *  only the point handles among them when there are any, so a point handle inside a box handle wins wherever it reaches. */
+ *  only the point handles among them when there are any, so a point handle inside a box handle wins wherever it reaches.
+ *  A box handle takes a press inside the box as the plot draws it, read in the plot's own coordinates, not anywhere in
+ *  the world box holding it. */
 export function createPlotHandleAffordance(scene: AnyScene, frame: PlotFrame = {}): Affordance {
-  const regions = (): AffordanceRegion[] => [...plotHandles(scene, frame)].map(({ rootId, markId, at, cursor, part, box }) => ({
+  const regionOf = ({ rootId, markId, at, cursor, part, box }: PlotHandleScratch & PlotHandle): AffordanceRegion => ({
     id: part === undefined ? markId : `${markId}#${part}`,
     targetId: null,
     shape: box !== undefined ? { kind: 'rect', ...box } : { kind: 'point', x: at.x, y: at.y, hitRadiusPx: HIT_RADIUS_PX },
@@ -137,9 +155,22 @@ export function createPlotHandleAffordance(scene: AnyScene, frame: PlotFrame = {
     strength: 'exclusive',
     claimedKinds: ['pointer'],
     bind: () => ({ initialScratch: { rootId, markId, at, ...(part !== undefined ? { part } : {}) } satisfies PlotHandleScratch }),
-  }));
+  });
+  const regions = (): AffordanceRegion[] => [...plotHandles(scene, frame)].map(regionOf);
   const regionsAt = (wx: number, wy: number, view: View): AffordanceRegion[] => {
-    const under = regions().filter(regionHolds(wx, wy, view));
+    const { toPlot } = createPlotFrame(scene, frame);
+    const pressIn = new Map<string, PlotPoint>();
+    const pressInPlot = (rootId: string) => {
+      let p = pressIn.get(rootId);
+      if (p === undefined) pressIn.set(rootId, p = toPlot({ x: wx, y: wy }, rootId));
+      return p;
+    };
+    const holds = regionHolds(wx, wy, view);
+    const under: AffordanceRegion[] = [];
+    for (const { handle, plotBox } of placedHandles(scene, frame)) {
+      const region = regionOf(handle);
+      if (plotBox !== undefined ? holds(region) && inBox(plotBox, pressInPlot(handle.rootId)) : holds(region)) under.push(region);
+    }
     const points = under.filter((r) => r.shape.kind === 'point');
     return points.length > 0 ? points : under;
   };
