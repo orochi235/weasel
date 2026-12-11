@@ -151,7 +151,10 @@ export function createCodec(
   // Tweens are cued together at the next frame, not one by one as they start: a burst of starts then
   // keeps the caller's objects together rather than each a voice apart, which the frame loop reads.
   const queue = new Set<Voice>();
-  const rewinds = createRewinds<Voice>();
+  const rewinds = createRewinds<Voice>({
+    on: (v) => [...voices.values()].filter((u) => u.slot === v.slot),
+    shows: (u) => (u.queued ? undefined : u.kind === 'path' ? u.last : motionOf(u)?.value),
+  });
   const clocks = createVoiceClocks();
   let time = 0;
 
