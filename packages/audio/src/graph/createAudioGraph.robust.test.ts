@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createFakeAudioContext } from '../testing/fakeAudioContext';
 import { harness, testNode } from '../testing/graphHarness';
+import { allPaths } from '../testing/graphWalk';
 import { createAudioGraph } from './createAudioGraph';
 import { createOscillatorNode } from './sources';
 
@@ -157,19 +158,19 @@ describe('createAudioGraph check on a set patch', () => {
 
 describe('createAudioGraph connections that cannot be wired', () => {
   it('leave no edge behind, so settling, disconnect, and a later connect still work', async () => {
-    const { ctx, graph, settle } = harness();
+    const { ctx, graph, settle, dest } = harness();
     const src = testNode(ctx, [], true);
-    const connect = src.output.connect;
-    src.output.connect = () => { throw new Error('wire'); };
     graph.add('src', src.def);
+    const createGain = ctx.createGain;
+    ctx.createGain = () => { throw new Error('wire'); };
     expect(() => graph.connect('src', { output: true })).toThrow('wire');
+    ctx.createGain = createGain;
     const settled = graph.settled();
     settle();
     await expect(settled).resolves.toBeUndefined();
     expect(() => graph.disconnect('src', { output: true })).not.toThrow();
-    src.output.connect = connect;
     graph.connect('src', { output: true });
-    expect(src.output.connectedTo).toHaveLength(1);
+    expect(allPaths(src.output, dest)).toHaveLength(1);
     expect(() => graph.dispose()).not.toThrow();
   });
 });
