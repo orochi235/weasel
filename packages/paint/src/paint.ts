@@ -248,10 +248,10 @@ export interface Stroke {
  *  pen's does. */
 export interface StrokeNib {
   /** The nib's edge, in radians counterclockwise from the +x axis on screen
-   *  (y down), as the measure readout reads angles. */
+   *  (y down), as the measure readout reads angles. One that is not finite reads as 0. */
   angle: number;
   /** Thinnest over widest, 0..1: the width moving along the nib, as a
-   *  fraction of the width moving across it. */
+   *  fraction of the width moving across it. Clamped to 0..1; NaN reads as 1, a round nib. */
   ratio: number;
 }
 

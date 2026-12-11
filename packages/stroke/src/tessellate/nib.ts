@@ -7,11 +7,13 @@ import type { WidthScale } from './vertexWidths';
  * What a nib does to a stroke's width moving along the unit direction
  * `(tx, ty)`: an elliptical pen whose long axis is the nib's edge, `1` moving
  * across it and `nib.ratio` moving along it. `angle` is counterclockwise on a
- * y-down screen, so the edge points along `(cos, -sin)`.
+ * y-down screen, so the edge points along `(cos, -sin)`. A ratio that is NaN
+ * draws a round nib, and an angle that is not finite reads as 0.
  */
 export function nibWidthScale(nib: StrokeNib): WidthScale {
-  const ex = Math.cos(nib.angle), ey = -Math.sin(nib.angle);
-  const r = Math.min(1, Math.max(0, nib.ratio));
+  const angle = Number.isFinite(nib.angle) ? nib.angle : 0;
+  const ex = Math.cos(angle), ey = -Math.sin(angle);
+  const r = Number.isNaN(nib.ratio) ? 1 : Math.min(1, Math.max(0, nib.ratio));
   return (tx, ty) => {
     const across = ex * ty - ey * tx;
     const along = ex * tx + ey * ty;
