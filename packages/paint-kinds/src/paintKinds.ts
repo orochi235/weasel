@@ -94,11 +94,14 @@ function gradientKind(id: GradientKind, label: string, icon: IconRef): PaintKind
   };
 }
 
-/** The stop at the gradient's start: stop lists are drawn sorted, but need not be written so. Of
- *  several at the lowest offset, the sort is stable, so the last written is the one painted. */
+/** The stop at the gradient's start: stop lists are drawn sorted, and stably, but need not be written so. Of
+ *  several at the lowest offset, the first written pads the ramp before them, so it is the one at 0 unless they
+ *  sit at 0 or below, where the last written is the one painted from there on. */
 function firstStop(stops: readonly GradStop[] | undefined): GradStop | undefined {
   let first: GradStop | undefined;
-  for (const stop of stops ?? []) if (!first || stop.offset <= first.offset) first = stop;
+  for (const stop of stops ?? []) {
+    if (!first || stop.offset < first.offset || (stop.offset === first.offset && stop.offset <= 0)) first = stop;
+  }
   return first;
 }
 
