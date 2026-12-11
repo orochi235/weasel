@@ -260,6 +260,7 @@ describe('loupe model: picking', () => {
   it('maps a lens point back through the magnification before sampling', () => {
     const seen: { x: number; y: number }[] = [];
     const { surface } = stubSurface({
+      covers: (p) => p.x < 100 && p.y < 100,
       sample: (p) => { seen.push(p); return '#010203'; },
     });
     const loupe = createLoupeModel({ surface, factor: 4 });
@@ -291,9 +292,22 @@ describe('loupe model: picking', () => {
     expect(onPick).not.toHaveBeenCalled();
   });
 
+  it('picks nothing at a point the lens does not cover, where sourceAt answers the point itself', () => {
+    const onPick = vi.fn();
+    const sample = vi.fn(() => '#010203');
+    const { surface } = stubSurface({ covers: (p) => p.x < 100 && p.y < 100, sample });
+    const loupe = createLoupeModel({ surface, factor: 4, onPick });
+    loupe.aimAt({ x: 200, y: 200 });
+    sample.mockClear();
+    expect(loupe.pick({ x: 300, y: 50 })).toBeNull();
+    expect(sample).not.toHaveBeenCalled();
+    expect(onPick).not.toHaveBeenCalled();
+    expect(loupe.sourceAt({ x: 300, y: 50 })).toEqual({ x: 300, y: 50 });
+  });
+
   it('leaves the aim and the reported color alone', () => {
     const onColorChange = vi.fn();
-    const { surface } = stubSurface({ sample: (p) => (p.x === 50 ? '#aaaaaa' : '#bbbbbb') });
+    const { surface } = stubSurface({ covers: (p) => p.x < 20, sample: (p) => (p.x === 50 ? '#aaaaaa' : '#bbbbbb') });
     const loupe = createLoupeModel({ surface, onColorChange });
     loupe.aimAt({ x: 50, y: 50 });
     onColorChange.mockClear();

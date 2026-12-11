@@ -108,6 +108,7 @@ export interface LoupeModel {
   holdPin(c: LoupePoint): void;
   /** Sample what the lens shows at `p`, a point inside it, and report that to
    *  `onPick`. Omit `p` to pick at the aim point. `null` while the lens is hidden,
+   *  for a `p` the lens does not cover (pick there with {@link sourceAt}'s answer),
    *  and where the point sampled stands under the lens. Leaves the aim alone. */
   pick(p?: LoupePoint): string | null;
   /** The surface point whose color the surface presents at `p`: `p` itself where the lens does not cover it, the
@@ -269,7 +270,7 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
     pick(p) {
       if (ended() || surface.hidden()) return null;
       let at: LoupePoint | null = aim.now();
-      if (p) at = throughLens(surface, p, at, factor);
+      if (p) at = surface.covers(p) ? throughLens(surface, p, at, factor) : null;
       else if (surface.covers(at)) at = null;
       if (!at) return null;
       const hex = sampleNow(surface, at);
