@@ -27,6 +27,7 @@ import { Lab } from '../lab/Lab';
 import { LabStoreContext } from '../state/context';
 import type { LabStore } from '../state/store';
 import { as3DView } from '../state/view';
+import { requireValue } from '../testing/require';
 import { useTrialOrbit } from './useTrialOrbit';
 
 beforeAll(() => {
@@ -126,22 +127,22 @@ describe('an orbit-only trial', () => {
   it('reports no route conflict, orbits on a drag, and dollies on the wheel', async () => {
     const { view, orbitHost } = await mount(false);
     expect(conflicts()).toEqual([]);
-    const before = view()!;
+    const before = requireValue(view());
     act(() => drag(orbitHost));
-    expect(view()!.yaw).not.toBe(before.yaw);
+    expect(requireValue(view()).yaw).not.toBe(before.yaw);
     await act(async () => {
       orbitHost.dispatchEvent(
         new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 200 }),
       );
     });
-    expect(view()!.distance).toBeGreaterThan(before.distance);
+    expect(requireValue(view()).distance).toBeGreaterThan(before.distance);
   });
 
   it('keeps a scene canvas inside it out of the camera’s gestures', async () => {
     const { view, orbitHost, container } = await mount(true);
     expect(conflicts()).toEqual([]);
     const canvas = container.querySelector('.lk-test-diagram canvas') as HTMLElement;
-    const before = view()!;
+    const before = requireValue(view());
     act(() => drag(canvas));
     await act(async () => {
       canvas.dispatchEvent(
@@ -150,6 +151,6 @@ describe('an orbit-only trial', () => {
     });
     expect(view()).toEqual(before);
     act(() => drag(orbitHost));
-    expect(view()!.yaw).not.toBe(before.yaw);
+    expect(requireValue(view()).yaw).not.toBe(before.yaw);
   });
 });

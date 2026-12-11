@@ -14,6 +14,7 @@ import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { useContext } from 'react';
 import { afterEach, expect, test } from 'vitest';
 import type { Instrument } from '../instrument/types';
+import { requireValue } from '../testing/require';
 
 // What presenting hides and what it fills is layout, and what it hands the page
 // is a computed color-scheme: a browser's to answer.
@@ -213,7 +214,7 @@ const Centered: Instrument = {
 test('a new trial places its view once, in the room its status strip leaves', async () => {
   const views: unknown[] = [];
   function Views() {
-    const { trials, focusedTrialId } = useContext(LabContext)!;
+    const { trials, focusedTrialId } = requireValue(useContext(LabContext));
     const view = trials.find((t) => t.id === focusedTrialId)?.view;
     if (view != null && view !== views.at(-1)) views.push(view);
     return null;

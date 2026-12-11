@@ -784,12 +784,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   back, so a caller that opened an action on the first preview (`useActionEdit`) never closes it. InlineRange had the
   same gap (scour fix 237 D1, `f8a3b150e3`: preview the start and call cancel). Closes with the same, and a test.
 
-- **(P1.5) [agent] Two lens implementations each aim their own way** (2026-11-22). labkit's lab lens
-  (`packages/labkit/src/loupe/lens/`) is a scene of nodes, a body, a reticle and a leader, with `LensAim` `pinned |
-  follow | glass`; hud's `createLoupe` is a HUD window whose aim, follow or pinned, lives in `@weasel-js/loupe`'s
-  model. The reticle, the leader and the aim modes are written twice. Closes when both lenses take their aim, its
-  modes and its reticle from one implementation.
-
 - **(P3) [maintainer] The loupe can magnify only the canvas, not the window around it** (2026-11-22). Wanted: a
   ring toggle, `Canvas | Window`, where Window magnifies everything in the tab, toolbars, panels and the lens itself
   included. A page can read those pixels only through `getDisplayMedia`; in Chromium, `preferCurrentTab` makes that a
@@ -1118,17 +1112,6 @@ only story runner in the repo.
   `Dialog.module.css`): after Escape on the Title row, the Author row's tooltip ("Who made it.") was still in the
   document where the test expects none. The same commit passed it three times running on the fleet. The tooltip for
   a row Tab has left sometimes outlives the move, under load.
-- **(P2) [agent] labkit: `LabLightbox.browser.test.tsx` reads a mark's pixel color flakily** (2026-12-06). "an
-  expanded trial keeps its marks over it and takes new ones" failed once in guided fix 294's gate (`expected
-  '67,56,202' to be '0,0,255'`), then passed on the same tree in the capstone retest and on `main`; the batch
-  touched no labkit code. It failed the same way, same pixel, in audit round 331's `ui.overlays-b1` check (342
-  browser files at once, 2026-12-07), again touching no labkit code, and passed alone on the fleet at 851 ms. Its
-  read already retries for 5 s, so the margin stays `67,56,202` for 5 s under load: a stale frame, not a read
-  that comes early. It failed again on teitou in guided fix 406's verify (2026-12-08, no labkit code touched)
-  and passed three times running on studio at that commit: something accent-colored (a seam's hover bar, a focus
-  ring) sometimes lies 2px inside the expanded pane's edge. It failed twice more, the same pixel, in guided fixes 746
-  and 744's verifies (2026-12-10, neither touching labkit), each passing on a fresh run. Closes when the cause is found and the test passes repeatedly under load.
-
 - **(P3) [maintainer] Ten published packages have no badge on the site's Releases chips:** `export`, `lottie`,
   `paint-kinds`, `prefs-editor`, `prefs-schema`, `replay`, `scale`, `text-tools`, `tiles`, and `ui-canvas`. `PACKAGE_ICONS`
   (`apps/site/releaseIcons.ts`) has no entry for them, so their chips draw no glyph; the badges are drawn in
@@ -1337,12 +1320,6 @@ these entries are what is left of them.
 
 ## Release-gate & build hygiene
 
-- **(P2) [agent] labkit: clear `npm run lint -w @weasel-js/labkit`, red on `main`** (2026-12-10).
-  `biome check .` in `packages/labkit` reports 187 errors (biome 2.6.8), 181 of them `noNonNullAssertion`, mostly in
-  tests (`src/clock/TrialTransport.test.tsx`, `src/config/over.test.tsx`, `src/controls/DraftDialogRow.test.tsx`, …)
-  and a few in source (`src/config/fromPrefs.ts:99`). The gate's `scripts/ci-checks.gate.ts` runs it, so every landing
-  sets it aside as a failure `main` already has. 28fb174999 cleared `src/clock/snapshotClock.test.tsx` with a throwing
-  helper. Closes when that lint exits 0.
 - **(P3) [agent] svg, paint: take only a whole positive `WEASEL_PBT_RUNS` in their property tests** (2026-12-08).
   An overflowed count such as `1e309` reads as Infinity, making the run count and its timeout infinite. Guided fix 416
   fixed it in quantity (b7680f8eac, `packages/quantity/src/pbt.fixture.ts`); the same read is in

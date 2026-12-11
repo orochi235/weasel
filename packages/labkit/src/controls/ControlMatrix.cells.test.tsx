@@ -239,9 +239,9 @@ describe('<ControlMatrix> cells', () => {
     // On where the stored value matches the sibling `want`.
     const encoding = {
       read: (stored: unknown, siblings: Record<string, unknown> | undefined) =>
-        stored === siblings?.['want'],
+        stored === siblings?.want,
       write: (on: boolean, siblings: Record<string, unknown> | undefined) =>
-        on ? siblings?.['want'] : 'off',
+        on ? siblings?.want : 'off',
     };
     const schema = rawSchema({
       on: { kind: 'boolean', name: 'On', description: '', default: false, encoding } as PrefLeaf,

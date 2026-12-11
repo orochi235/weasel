@@ -28,6 +28,7 @@ import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { useEffect } from 'react';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
+import { requireValue } from '../../testing/require';
 import type { LensSource } from '../sources/lensSource';
 
 // The lens canvas covers the whole lab body, but takes input only on its hit
@@ -397,7 +398,7 @@ test('resizes a body from a bottom corner with its chrome strip drawn, and the r
     { up: true },
   ]);
   await waitFor(() => expect(pose('a:body').height).toBeGreaterThan(BODY_SIZE + 30));
-  const { factor } = settingsOf(scene, 'a')!;
+  const { factor } = requireValue(settingsOf(scene, 'a'));
   const body = pose('a:body');
   expect(pose('a:reticle')).toMatchObject({
     width: body.width / factor,

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } fr
 import { f } from '../config/builder';
 import { resolveConfigSchema } from '../config/resolve';
 import type { InDialogOptions, LeafRenderer } from '../config/types';
+import { requireAt } from '../testing/require';
 import { ControlPanel } from './ControlPanel';
 
 type LeafContext = Parameters<LeafRenderer>[0];
@@ -53,7 +54,7 @@ describe('a write from a .dialog body after its dialog closed', () => {
     press(button);
     expect(setConfig).not.toHaveBeenCalled();
     expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn.mock.calls[0]![0]).toMatch(/"Note".*closed.*dropped/);
+    expect(requireAt(warn.mock.calls, 0)[0]).toMatch(/"Note".*closed.*dropped/);
   });
 
   it('does not warn for writes while the dialog is open, nor for Done writing them', () => {

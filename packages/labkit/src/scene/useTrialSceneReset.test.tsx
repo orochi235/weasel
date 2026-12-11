@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { defineInstrument } from '../instrument/defineInstrument';
 import type { RenderContext } from '../instrument/types';
 import { Lab } from '../lab/Lab';
+import { requireValue } from '../testing/require';
 import { type SceneTrialState, useTrialScene } from './useTrialScene';
 import { useTrialSceneReset } from './useTrialSceneReset';
 
@@ -33,7 +34,7 @@ describe('useTrialSceneReset', () => {
     });
     await renderSettled(<Lab instruments={[instrument]} />, { wrapper: withIcons });
     act(() => {
-      live!.add({
+      requireValue(live).add({
         kind: 'mark',
         layer: 'main',
         data: {},

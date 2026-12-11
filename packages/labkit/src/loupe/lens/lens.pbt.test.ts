@@ -2,13 +2,14 @@
  * Properties of a lens's pure geometry and pixels: the patch a body magnifies, a split body's two halves, a selected
  * body's interior, and the Difference view's pixels against a brute-force reading of the two captures.
  */
+
+import { patchAt } from '@weasel-js/loupe';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { runs, tally, timeoutFor } from '../../pbt.fixture';
 import { splitRects } from './compare';
 import { diffPixels } from './difference';
 import { HANDLE_SLOP, interiorOf } from './lensHitBoxes';
-import { patchAt } from './lensScene';
 
 const RUNS = 200;
 

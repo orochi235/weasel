@@ -3,7 +3,7 @@ import { getOwn } from '@weasel-js/registry';
 import { useEffect, useRef, useState } from 'react';
 
 interface Closable {
-  close(): Promise<unknown> | void;
+  close(): unknown;
 }
 
 interface Entry<T> {

@@ -1,5 +1,6 @@
 import { paintDifference } from '@weasel-js/labkit/testing/lens';
 import { expect, test } from 'vitest';
+import { requireValue } from '../../testing/require';
 import type { LensCapture } from '../sources/lensSource';
 
 // What `paintDifference` puts on a canvas — the crop about the reticle, the
@@ -11,7 +12,7 @@ async function capture(last: readonly [number, number, number]): Promise<LensCap
   const c = document.createElement('canvas');
   c.width = 2;
   c.height = 2;
-  const ctx = c.getContext('2d')!;
+  const ctx = requireValue(c.getContext('2d'));
   const data = new Uint8ClampedArray(16);
   for (let i = 0; i < 4; i += 1) data.set([100, 100, 100, 255], i * 4);
   data.set([...last, 255], 12);
@@ -33,7 +34,7 @@ test('lights the pixel that differs and dims the rest, enlarged about the reticl
     factor: 10,
   });
   expect(changed).toBe(1);
-  const ctx = canvas.getContext('2d')!;
+  const ctx = requireValue(canvas.getContext('2d'));
   const sd = canvas.width / 40;
   // The reticle, at the capture's center, lands on the canvas's center; each
   // capture pixel is 10 CSS px wide either side of it.

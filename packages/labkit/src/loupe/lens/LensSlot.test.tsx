@@ -3,6 +3,7 @@ import { type Action, ActionsProvider, useActionsRegistry } from '@weasel-js/cor
 import { makeMatchMedia } from '@weasel-js/core/testing/matchMedia';
 import { StrictMode, useEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { requireValue } from '../../testing/require';
 import type {
   LensSource,
   LensSourceRequest,
@@ -426,7 +427,9 @@ describe('LensSlot comparisons', () => {
       />,
     );
     expect(conditionsOf(live.attach)).toEqual([null, 'b']);
-    const slot = screen.getByTestId('slot').querySelector<HTMLElement>('.lk-lens-slot')!;
+    const slot = requireValue(
+      screen.getByTestId('slot').querySelector<HTMLElement>('.lk-lens-slot'),
+    );
     expect(slot.dataset.view).toBe('split');
     expect(slot.style.getPropertyValue('--lk-lens-seam')).toBe(`${SIZE.width * 0.25}px`);
     const sides = [...slot.querySelectorAll<HTMLElement>('.lk-lens-side')].map(

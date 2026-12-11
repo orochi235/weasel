@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { asNodeId, sceneToAdapter } from '@weasel-js/core';
 import { expect, it } from 'vitest';
+import { requireValue } from '../../testing/require';
 import { addLensOps, createLensScene } from './lensScene';
 import { useFocusReports } from './useFocusReports';
 
@@ -54,7 +55,7 @@ it('focuses the lens pressed in a portal in another window', () => {
   const { scene, focused, press } = setup();
   const frame = document.body.appendChild(document.createElement('iframe'));
   try {
-    const doc = frame.contentDocument!;
+    const doc = requireValue(frame.contentDocument);
     act(() => scene.setSelection([asNodeId('a:body'), asNodeId('b:body')]));
     focused.length = 0;
     press('b:body', () => {}, doc);

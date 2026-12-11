@@ -41,7 +41,8 @@ const isMenu = (node: PrefLeaf | PrefGroup | undefined): node is PrefGroup =>
   node !== undefined && !isPrefLeaf(node) && node.as === 'menu';
 
 function addRows(instruments: InstrumentList): PrefLeaf | PrefGroup {
-  if (instruments.length === 1) return pref.action(`lab.add.${instruments[0]!.name}`);
+  const [only] = instruments;
+  if (only && instruments.length === 1) return pref.action(`lab.add.${only.name}`);
   const rows: Children = {};
   instruments.forEach((i, n) => {
     rows[`t${n}`] = pref.action(`lab.add.${i.name}`);
@@ -152,7 +153,9 @@ function merged(
     def: { id, menu },
     owner: null,
   }));
-  return mergeMenuDefs(defs, null)[0]!.menu;
+  const [one] = mergeMenuDefs(defs, null);
+  if (!one) throw new Error(`[labkit] merging the '${id}' menu left no menu`);
+  return one.menu;
 }
 
 /**

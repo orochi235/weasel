@@ -1,4 +1,4 @@
-import type { LoupeMode, LoupePoint } from '@weasel-js/loupe';
+import type { LoupeMode, LoupePoint, LoupeShape } from '@weasel-js/loupe';
 import type { ViewportSize } from '../../canvas/worldSpec';
 import type { ViewTransform2D } from '../../instrument/types';
 
@@ -16,8 +16,7 @@ export interface LoupeRenderArgs {
   size: ViewportSize;
 }
 
-/** The outline of a lens. On a box that is not square, `'circle'` is an ellipse. */
-export type LoupeShape = 'circle' | 'square';
+export type { LoupeShape };
 
 /** Where a host puts the lens for one aim, in the host's own CSS px. */
 export interface LoupePlacement {

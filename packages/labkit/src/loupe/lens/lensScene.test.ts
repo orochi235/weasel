@@ -5,14 +5,15 @@ import {
   type RectPose,
   sceneToAdapter,
 } from '@weasel-js/core';
+import { patchAt } from '@weasel-js/loupe';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { requireValue } from '../../testing/require';
 import {
   addLensOps,
   createLensScene,
   LENS_REGISTRY,
   lensClosure,
   lensesOf,
-  patchAt,
   reticleAt,
   setAimOps,
   setLensOps,
@@ -25,7 +26,7 @@ const centerOf = (p: RectPose) => ({ x: p.x + p.width / 2, y: p.y + p.height / 2
 
 let scene: LensScene<string>;
 const apply = (ops: Op[]) => sceneToAdapter(scene).applyOps(ops, 'test');
-const poseOf = (id: string) => effectivePose(scene, scene.get(id as never)!);
+const poseOf = (id: string) => effectivePose(scene, requireValue(scene.get(id as never)));
 /** Drags `id` 10 px right the way a move commits, and says where the body and the reticle end up. */
 const dragRight = (id: string) => {
   apply(moveNodesOps(scene, [id], { dx: 10, dy: 0 }));
@@ -42,8 +43,8 @@ describe('lens scene', () => {
     expect(lensesOf(scene)).toEqual([
       { lensId: 'a', body: 'a:body', reticle: 'a:reticle', leader: 'a:leader' },
     ]);
-    expect(scene.get('a:reticle' as never)!.dependsOn).toBeUndefined();
-    expect(scene.get('a:leader' as never)!.dependsOn).toEqual(['a:body', 'a:reticle']);
+    expect(requireValue(scene.get('a:reticle' as never)).dependsOn).toBeUndefined();
+    expect(requireValue(scene.get('a:leader' as never)).dependsOn).toEqual(['a:body', 'a:reticle']);
     expect(settingsOf(scene, 'a')).toMatchObject({ aim: 'pinned', source: 'live', factor: 4 });
   });
 
@@ -67,22 +68,25 @@ describe('lens scene', () => {
       reticle: { x: 310, y: 200 },
     });
     scene.history.undo();
-    expect(settingsOf(scene, 'a')!.aim).toBe('glass');
+    expect(requireValue(settingsOf(scene, 'a')).aim).toBe('glass');
     scene.history.undo();
-    expect(scene.get('a:reticle' as never)!.dependsOn).toBeUndefined();
-    expect(settingsOf(scene, 'a')!.aim).toBe('pinned');
+    expect(requireValue(scene.get('a:reticle' as never)).dependsOn).toBeUndefined();
+    expect(requireValue(settingsOf(scene, 'a')).aim).toBe('pinned');
     expect(centerOf(poseOf('a:reticle'))).toEqual({ x: 100, y: 100 });
   });
 
   it('leaves Glass with the reticle where it was drawn', () => {
     apply(setAimOps(scene, 'a', 'glass'));
     apply(setAimOps(scene, 'a', 'pinned'));
-    expect(scene.get('a:reticle' as never)!.dependsOn).toBeUndefined();
+    expect(requireValue(scene.get('a:reticle' as never)).dependsOn).toBeUndefined();
     expect(centerOf(poseOf('a:reticle'))).toEqual({ x: 300, y: 200 });
   });
 
   it('undoes each aim change as its own step, restoring the previous aim and reticle pose', () => {
-    const state = () => ({ aim: settingsOf(scene, 'a')!.aim, reticle: poseOf('a:reticle') });
+    const state = () => ({
+      aim: requireValue(settingsOf(scene, 'a')).aim,
+      reticle: poseOf('a:reticle'),
+    });
     const pinned = state();
     apply(setAimOps(scene, 'a', 'glass'));
     const glass = state();
@@ -147,7 +151,7 @@ describe('lens scene', () => {
   it('sizes a held Follow reticle to the patch a new factor shows, not the size it was held at', () => {
     apply(setAimOps(scene, 'a', 'follow'));
     const hold = scene.overrides.hold();
-    hold.set([['a:reticle' as never, reticleAt(scene, 'a', { x: 50, y: 60 })!]]);
+    hold.set([['a:reticle' as never, requireValue(reticleAt(scene, 'a', { x: 50, y: 60 }))]]);
     apply(setLensOps(scene, 'a', { factor: 8 }));
     expect(reticleAt(scene, 'a', { x: 50, y: 60 })).toEqual({
       x: 40,
@@ -159,15 +163,19 @@ describe('lens scene', () => {
   });
 
   it('draws the leader from the body’s rim to the reticle’s, and not at all while they overlap', () => {
-    const leader = () => scene.get('a:leader' as never)!;
+    const leader = () => requireValue(scene.get('a:leader' as never));
     const bounds = () => {
       const path = (leader() as { derivePath?: unknown }).derivePath as
         | ((n: unknown, d: unknown[]) => { coords: Float32Array } | null)
         | undefined;
-      const dep = (id: string) => ({ node: scene.get(id as never)!, pose: poseOf(id), path: null });
-      return path!(leader(), [dep('a:body'), dep('a:reticle')]);
+      const dep = (id: string) => ({
+        node: requireValue(scene.get(id as never)),
+        pose: poseOf(id),
+        path: null,
+      });
+      return requireValue(path)(leader(), [dep('a:body'), dep('a:reticle')]);
     };
-    const outside = bounds()!;
+    const outside = requireValue(bounds());
     // Body center (300,200), reticle center (100,100): the body's rim is 80 along that line, the
     // reticle's 20 (its 160 px body over factor 4, halved) back from the reticle's center.
     const d = Math.hypot(200, 100);
@@ -184,7 +192,7 @@ describe('lens scene', () => {
     // its height from its center, not half its width.
     scene.setPose('a:body' as never, { x: 140, y: 160, width: 320, height: 80 });
     scene.setPose('a:reticle' as never, { x: 260, y: 0, width: 80, height: 20 });
-    const above = bounds()!;
+    const above = requireValue(bounds());
     expect([...above.coords.slice(0, 4)].map((v) => Math.round(v * 1000) / 1000)).toEqual([
       300, 160, 300, 20,
     ]);
@@ -192,19 +200,23 @@ describe('lens scene', () => {
     // A square body of the same box meets a reticle out to its right on its side, half its width out.
     apply(setLensOps(scene, 'a', { shape: 'square' }));
     scene.setPose('a:reticle' as never, { x: 600, y: 190, width: 80, height: 20 });
-    const right = bounds()!;
+    const right = requireValue(bounds());
     expect([...right.coords.slice(0, 4)].map((v) => Math.round(v * 1000) / 1000)).toEqual([
       460, 200, 600, 200,
     ]);
   });
 
   it('draws no leader between stretched lenses whose boxes overlap off the line joining their centers', () => {
-    const leader = scene.get('a:leader' as never)!;
+    const leader = requireValue(scene.get('a:leader' as never));
     const path = (leader as { derivePath?: unknown }).derivePath as (
       n: unknown,
       d: unknown[],
     ) => unknown;
-    const dep = (id: string) => ({ node: scene.get(id as never)!, pose: poseOf(id), path: null });
+    const dep = (id: string) => ({
+      node: requireValue(scene.get(id as never)),
+      pose: poseOf(id),
+      path: null,
+    });
     const bounds = () => path(leader, [dep('a:body'), dep('a:reticle')]);
     // A 160 × 40 body about (0, 0) and a 20 × 80 reticle about (70, 50) share the box from (60, 10) to (80, 20).
     apply(setLensOps(scene, 'a', { shape: 'square' }));
@@ -239,7 +251,7 @@ describe('lens scene', () => {
     expect(Object.keys(LENS_REGISTRY.derivePose)).toEqual([GLASS_POSE_KEY]);
     expect(Object.keys(LENS_REGISTRY.derivePath)).toEqual([LEADER_PATH_KEY]);
     for (const id of ['a:body', 'a:reticle'] as const) {
-      expect(effectivePose(restored, restored.get(id as never)!)).toEqual(poseOf(id));
+      expect(effectivePose(restored, requireValue(restored.get(id as never)))).toEqual(poseOf(id));
     }
     expect(restored.toJSON().nodes.find((n) => n.id === 'a:reticle')).toMatchObject({
       derivePoseKey: GLASS_POSE_KEY,
@@ -249,13 +261,15 @@ describe('lens scene', () => {
     });
 
     restored.history.undo();
-    expect(restored.get('a:reticle' as never)!.dependsOn).toBeUndefined();
+    expect(requireValue(restored.get('a:reticle' as never)).dependsOn).toBeUndefined();
     restored.history.undo();
     expect(restored.get('a:body' as never)).toBeUndefined();
     restored.history.redo();
     restored.history.redo();
-    expect(restored.get('a:reticle' as never)!.dependsOn).toEqual(['a:body']);
-    expect(centerOf(effectivePose(restored, restored.get('a:reticle' as never)!))).toEqual({
+    expect(requireValue(restored.get('a:reticle' as never)).dependsOn).toEqual(['a:body']);
+    expect(
+      centerOf(effectivePose(restored, requireValue(restored.get('a:reticle' as never)))),
+    ).toEqual({
       x: 300,
       y: 200,
     });

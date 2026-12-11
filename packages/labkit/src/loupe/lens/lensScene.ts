@@ -10,6 +10,7 @@ import {
 } from '@weasel-js/core';
 import * as coreOps from '@weasel-js/core/ops';
 import { linePath } from '@weasel-js/geom';
+import { centerOf as center, leaderBetween, patchAt } from '@weasel-js/loupe';
 import {
   BODY_SIZE,
   GLASS_POSE_KEY,
@@ -24,18 +25,6 @@ import {
   type LoupePoint,
 } from './lensTypes';
 
-const center = (p: RectPose): LoupePoint => ({ x: p.x + p.width / 2, y: p.y + p.height / 2 });
-
-/**
- * The patch a lens shows: the body's box divided by the factor, centered on `at`. It is the reticle's pose, so the
- * reticle marks exactly what the body magnifies, and it is drawn and picked in the body's shape.
- */
-export function patchAt(body: RectPose, factor: number, at: LoupePoint): RectPose {
-  const width = body.width / factor;
-  const height = body.height / factor;
-  return { x: at.x - width / 2, y: at.y - height / 2, width, height };
-}
-
 const factorOf = (node: { data: unknown }): number => {
   const data = node.data as LensNodeData<unknown> | undefined;
   return data?.role === 'lens-body' ? data.factor : LENS_DEFAULTS.factor;
@@ -46,64 +35,14 @@ const glassPose: DerivePoseFn<RectPose, unknown, string> = (_node, deps) => {
   return body === undefined ? null : patchAt(body.pose, factorOf(body.node), center(body.pose));
 };
 
-/** How far from its center `pose`'s rim lies along the unit direction `(ux, uy)`: on the ellipse or the rect its
- *  box holds, so a resized body and its patch are met where they are drawn. */
-function rimReach(square: boolean, pose: RectPose, ux: number, uy: number): number {
-  const a = Math.abs(ux) / (pose.width / 2);
-  const b = Math.abs(uy) / (pose.height / 2);
-  return 1 / (square ? Math.max(a, b) : Math.hypot(a, b));
-}
-
-/** Whether a point lies in `pose`'s ellipse, edge included. */
-function inEllipse(pose: RectPose, p: LoupePoint): boolean {
-  const c = center(pose);
-  return ((p.x - c.x) / (pose.width / 2)) ** 2 + ((p.y - c.y) / (pose.height / 2)) ** 2 <= 1;
-}
-
-/** Points around `pose`'s ellipse: enough that two ellipses crossing by more than a sliver meet at one of them. */
-const RIM_SAMPLES = 64;
-
-/** Whether some point of `a`'s ellipse lies in `b`'s: its center or a sample of its rim. */
-function ellipseReaches(a: RectPose, b: RectPose): boolean {
-  if (inEllipse(b, center(a))) return true;
-  const c = center(a);
-  for (let i = 0; i < RIM_SAMPLES; i++) {
-    const t = (2 * Math.PI * i) / RIM_SAMPLES;
-    const p = { x: c.x + (Math.cos(t) * a.width) / 2, y: c.y + (Math.sin(t) * a.height) / 2 };
-    if (inEllipse(b, p)) return true;
-  }
-  return false;
-}
-
-/** Whether a body and its reticle, both drawn in the body's shape, overlap, edges touching included. */
-function shapesOverlap(square: boolean, a: RectPose, b: RectPose): boolean {
-  if (square)
-    return (
-      a.x <= b.x + b.width && b.x <= a.x + a.width && a.y <= b.y + b.height && b.y <= a.y + a.height
-    );
-  return ellipseReaches(a, b) || ellipseReaches(b, a);
-}
-
 /** Joins the body's rim to the reticle's, or nothing while they overlap. */
 const leaderPath: DerivePathFn<RectPose, unknown, string> = (_node, deps) => {
   const [body, reticle] = deps;
   if (body === undefined || reticle === undefined) return null;
-  const from = center(body.pose);
-  const to = center(reticle.pose);
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  const distance = Math.hypot(dx, dy);
-  if (distance === 0) return null;
-  const [ux, uy] = [dx / distance, dy / distance];
   const data = body.node.data as LensNodeData<unknown> | undefined;
-  const square = data?.role === 'lens-body' && data.shape === 'square';
-  const k = rimReach(square, body.pose, ux, uy);
-  const j = rimReach(square, reticle.pose, ux, uy);
-  if (distance <= k + j || shapesOverlap(square, body.pose, reticle.pose)) return null;
-  return linePath(
-    { x: from.x + ux * k, y: from.y + uy * k },
-    { x: to.x - ux * j, y: to.y - uy * j },
-  );
+  const shape = data?.role === 'lens-body' ? data.shape : 'circle';
+  const leader = leaderBetween({ box: body.pose, shape }, { box: reticle.pose, shape });
+  return leader && linePath(leader.from, leader.to);
 };
 
 /** The functions a lens scene's nodes carry, by key: what a restored history resolves them against. */

@@ -5,6 +5,7 @@ import { useWheelPassThrough } from '@weasel-js/labkit/testing/lens';
 import { useState } from 'react';
 import { afterEach, expect, test } from 'vitest';
 import { commands, page } from 'vitest/browser';
+import { requireValue } from '../../testing/require';
 
 // The wheel handed on is a dispatched copy, and a browser scrolls an element only for a trusted wheel. Whether the
 // scroller under a lens moves is a real browser's scrolling, with a real wheel.
@@ -121,7 +122,7 @@ async function mountFrame(): Promise<{
   render(<FrameHarness />);
   const frame = document.querySelector('.lk-wheel-test-frame') as HTMLIFrameElement;
   await expect.poll(() => frame.contentDocument?.querySelector('.scroller') ?? null).not.toBeNull();
-  const scroller = frame.contentDocument!.querySelector('.scroller') as HTMLElement;
+  const scroller = requireValue(frame.contentDocument).querySelector('.scroller') as HTMLElement;
   const hit = document.querySelector('.lk-wheel-test-hit') as HTMLElement;
   const box = hit.getBoundingClientRect();
   const at: [number, number] = [box.left + box.width / 2, box.top + box.height / 2];

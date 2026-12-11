@@ -8,6 +8,7 @@ import { defineInstrument } from '../instrument/defineInstrument';
 import { Lab } from '../lab/Lab';
 import { LabContext, type LabContextValue } from '../lab/LabContext';
 import { LabStoreContext } from '../state/context';
+import { requireAt } from '../testing/require';
 
 interface DropState {
   items: { id: string; x: number; y: number }[];
@@ -151,7 +152,7 @@ describe('DragDrop integration', () => {
         trials: { id: string }[];
         updateTrialState: (id: string, next: (prev: DropState) => DropState) => void;
       };
-      s.updateTrialState(s.trials[0]!.id, (prev) => ({
+      s.updateTrialState(requireAt(s.trials, 0).id, (prev) => ({
         items: [...prev.items, { id: 'queued', x: 0, y: 0 }],
       }));
       document.dispatchEvent(

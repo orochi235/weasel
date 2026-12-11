@@ -7,6 +7,7 @@ import { QUICK_TAP_MS } from '@weasel-js/labkit/loupe';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
+import { requireValue } from '../../testing/require';
 
 // Whether a lens finds the trial under its reticle and copies it in is hit testing and layout: a browser's to answer.
 
@@ -85,7 +86,7 @@ test('F2 opens a lens over the pointer, carries it while held, and a tap closes 
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   };
   await waitFor(() => expect(lens()).not.toBeNull());
-  const opened = centerOf(lens()!);
+  const opened = centerOf(requireValue(lens()));
   expect(opened.x).toBeCloseTo(at.left + at.width / 2, -1);
   expect(opened.y).toBeCloseTo(at.top + at.height / 2, -1);
   // Held, it follows the pointer; let go, it stays.
@@ -96,7 +97,7 @@ test('F2 opens a lens over the pointer, carries it while held, and a tap closes 
   await userEvent.hover(hit, { position: { x: box.width / 2 + 40, y: box.height / 2 } });
   await new Promise((r) => setTimeout(r, QUICK_TAP_MS));
   await userEvent.keyboard('{/F2}');
-  await waitFor(() => expect(centerOf(lens()!).x).toBeCloseTo(opened.x + 40, -1));
+  await waitFor(() => expect(centerOf(requireValue(lens())).x).toBeCloseTo(opened.x + 40, -1));
   // On a loaded node the tap's keydown and keyup can land QUICK_TAP_MS apart and read as a hold, so stop the clock
   // the press is timed by until the lens has closed.
   const still = performance.now();
