@@ -118,6 +118,7 @@ export function useBarMenuResolver(): (schema: PrefGroup, sources: BarMenuSource
     actions: () => registry?.list() ?? [],
     depsFor: (action) => (depReg ? createActionDeps(action, depReg) : undefined),
     trigger: (id, params) => registry?.trigger(dynamicActionId(id), params) ?? false,
+    begin: (id, params) => registry?.begin(dynamicActionId(id), params) ?? null,
     values,
     ...(onChange ? { onChange } : {}),
     ...(over ? { over } : {}),

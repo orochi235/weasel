@@ -34,10 +34,6 @@ Owner tags, after the priority (2026-10-26):
   reasoned from the code, not run). kernel3d's `session3d` shifted probes by the raw `delta0` and was fixed in
   46315a57f3; `packages/core`'s `session2d.ts` `collectAll` does the same. Closes when a test shows 2D probes follow the
   constrained delta, or that the raw one is right there.
-- **(P2) [agent] routing: a menu's settings submenu does nothing for an ongoing action** (2026-12-08, from guided fix
-  397's D17). `packages/routing/src/menus/resolveMenu.ts` still opens it with `trigger`; guided fix 397 fixed the
-  same fault in `ui.components.actions` by using `begin`. Fixing it here needs a `begin` on `MenuSources`. Closes when
-  an ongoing action's settings submenu begins it, with a test.
 - **(P3) [agent] guides: a zero-height shelf's children can reorder on reflow** (2026-12-08, from guided fix 395's
   D15/D18, reasoned from the code, not run). The tie-break covers children sharing a top-left exactly; with gap 0, a
   zero-height shelf shares its y with the next one. Closes when a test pins the order or shows it holds.
@@ -1094,11 +1090,6 @@ only story runner in the repo.
 
 ## Demos & visual regression
 
-- **(P2) [agent] ui: `Properties/rowHelp.browser.test.tsx` flakes on a tooltip left open** (2026-12-09). "Tab
-  crosses a described row in one stop…" failed guided fix 538's verify (commit 987954447e, which touched only
-  `Dialog.module.css`): after Escape on the Title row, the Author row's tooltip ("Who made it.") was still in the
-  document where the test expects none. The same commit passed it three times running on the fleet. The tooltip for
-  a row Tab has left sometimes outlives the move, under load.
 - **(P3) [maintainer] Ten published packages have no badge on the site's Releases chips:** `export`, `lottie`,
   `paint-kinds`, `prefs-editor`, `prefs-schema`, `replay`, `scale`, `text-tools`, `tiles`, and `ui-canvas`. `PACKAGE_ICONS`
   (`apps/site/releaseIcons.ts`) has no entry for them, so their chips draw no glyph; the badges are drawn in
@@ -1259,12 +1250,6 @@ these entries are what is left of them.
   straight into the preview's `width`, where the renderer's tile now guards it. Closes when the preview clamps or
   refuses a non-finite or non-positive size the way the renderer does, with a test.
 
-- **(P2) [agent] A pass drawn into a mipmapped color target leaves its levels past 0 stale** (2026-12-07). Found
-  by guided fix 376 on renderer.gpu.webgpu.resources: on both backends only a resolve (that run's D5) drops the
-  stale levels; drawing a pass into a target whose color is mipmapped does not, so sampling it minified reads the
-  previous frame. Closes when a draw into a mipmapped target marks its upper levels stale on WebGPU and WebGL, with a
-  browser test sampling a minified level after a second draw.
-
 - **(P3) [agent] WebGL's render target `bytes` ignores mip levels** (2026-12-07). Found by guided fix 376: WebGPU's
   counts them since that run's D16, so the two backends' memory figures differ for a mipmapped target. Closes when
   WebGL's `bytes` counts every level and a test pins both backends equal.
@@ -1339,12 +1324,17 @@ these entries are what is left of them.
   whether to build it and how each package is classed. Closes when the check runs in the gate, or the maintainer
   rules it out.
 
-- **(P2) [agent] The non-browser fleet run needs over 4 GB of heap** (2026-11-25): with every project but `browser` in
-  one vitest process, `main` at `73ca57f759` fits under node's default 4 GB heap and either of audit round 86's routing
-  branches (`audit86-routing.interactions.dispatcher`, `audit86-routing.interactions.actions`) pushes it over
-  (`JavaScript heap out of memory` 2–6 minutes in), while every project run alone passes. `scripts/vitest-overlap.mjs`
-  now gives its vitest processes 8 GB. Closes when a heap snapshot (`scripts/heap-retainers.mjs`) shows what the
-  process holds that grows with the run, and that is let go.
+- **(P2) [agent] The non-browser fleet run needs over 4 GB of heap** (2026-11-25; measured 2026-12-10). With every
+  project but `browser` in one vitest process, the main process's heap after GC was 476 MB at 500 files, 1,421 MB at
+  2,500 and 1,572 MB at 4,500, of 6,116 (studio and teitou, 8 GB cap, branch `agent-p2-pass`): about 470 KB a file
+  early and 75 KB a file late. Strings are 1,218 MB of the 1,683 MB at 4,500, and the biggest are vite's
+  `EnvironmentModuleNode.transformResult.code` in each project's `urlToModuleMap`: the transformed source of every
+  module any file has imported, kept for the run (and, inferred, once per project, each having a module graph of its own). That cache is vite's own and
+  serves each vm worker's imports, so letting it go means re-transforming. Separately, `apps/draw/src/dev/AssetsPage.test.tsx`
+  takes heapUsed from 908 MB to 3,966 MB in its 18 s, all garbage (668 MB after GC), which under a 4 GB cap is the
+  likeliest moment to run out. `scripts/vitest-overlap.mjs` gives the processes 8 GB. Measured with `scripts/heap-probe-reporter.mjs`
+  and read with `scripts/heap-retainers.mjs --top --base --largest`. Closes when such a run fits node's default heap with the
+  8 GB flag gone, or the maintainer rules the 8 GB cap the fix.
 
 - **(P3) [maintainer] Without rolldown's native binding, vite 8.3.8 writes a lazy import's preload list as `[]`
   and a stray hash, and the bundle does not parse** (2026-11-21). Not weasel's: nothing here installs without
