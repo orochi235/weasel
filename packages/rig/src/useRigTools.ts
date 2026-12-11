@@ -41,7 +41,8 @@ export interface UseRigToolsOptions {
   /** Screen px around a joint within which a press takes it. */
   reachPx?: number;
   /** Notified when what `selection` or `rig` answers changes other than through the scene,
-   *  so the tools' overlays repaint. Not needed when both read only the scene. */
+   *  so the tools' overlays repaint. Not needed when both read only the scene.
+   *  Keep it stable across renders: a new function is taken for a new source, and repaints the overlays. */
   subscribe?: (listener: () => void) => () => void;
   /** The descriptor the rig's pose is read through, to place its skeleton. Give the one handed to
    *  `useRigNode`. Default `AUTO_POSE_DESCRIPTOR`. */

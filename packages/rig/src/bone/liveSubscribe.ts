@@ -31,7 +31,8 @@ export function createLiveSubscribe(source: Subscribe | undefined): {
   };
 }
 
-/** A stable subscription that follows `source` across renders: one given or changed after mount is listened to. */
+/** A stable subscription that follows `source` across renders: one given or changed after mount is listened to, and
+ *  every listener called, so a caller keeps `source` stable. */
 export function useLiveSubscribe(source: Subscribe | undefined): Subscribe {
   const [live] = useState(() => createLiveSubscribe(source));
   useLayoutEffect(() => live.setSource(source), [live, source]);

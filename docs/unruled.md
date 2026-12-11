@@ -5715,3 +5715,11 @@ Calls the lanes made without a ruling:
   controls, the page, the OS's media keys), as it ends when the element ends: `onDone` fires and its slot frees, and
   playing the element again plays nothing through the engine until another `stream` call. Holding the voice through
   the pause, so a resume plays on through it, was the alternative (audio.score D12).
+
+## Audit scour fix 760 (2026-12-10): rig
+
+- 2026-12-10 (the fixer's call): the rig tools' `subscribe` option (`useRigTools`, `useBoneTool`, `useWeightTool`) is
+  to be kept stable across renders, as their docs now say: a new function is taken for a new source, moving every
+  listener to it and repainting the overlays, so an inline arrow repaints them on each render (rig D6). Forwarding
+  through a ref, so only the first function's identity counts, was the alternative; it would stop following a
+  `subscribe` given or changed after mount, which a test pins.

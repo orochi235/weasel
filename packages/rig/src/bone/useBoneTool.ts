@@ -27,7 +27,8 @@ export interface UseBoneToolOptions {
   /** Screen px around a joint within which a press takes it. Default 10. */
   reachPx?: number;
   /** Notified when what `rig` answers changes other than through the scene, so the tool's
-   *  overlay repaints. Not needed when `rig` reads only the scene. */
+   *  overlay repaints. Not needed when `rig` reads only the scene.
+   *  Keep it stable across renders: a new function is taken for a new source, and repaints the overlay. */
   subscribe?: (listener: () => void) => () => void;
   /** The descriptor the rig's pose is read through, to place its skeleton. Give the one handed to
    *  `useRigNode`. Default `AUTO_POSE_DESCRIPTOR`. */
