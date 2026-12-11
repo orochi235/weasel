@@ -162,7 +162,10 @@ export function createPlotHandleAffordance(scene: AnyScene, frame: PlotFrame = {
     const pressIn = new Map<string, PlotPoint>();
     const pressInPlot = (rootId: string) => {
       let p = pressIn.get(rootId);
-      if (p === undefined) pressIn.set(rootId, p = toPlot({ x: wx, y: wy }, rootId));
+      if (p === undefined) {
+        p = toPlot({ x: wx, y: wy }, rootId);
+        pressIn.set(rootId, p);
+      }
       return p;
     };
     const holds = regionHolds(wx, wy, view);

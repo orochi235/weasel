@@ -118,7 +118,9 @@ export function replacePlotData<TData, TLayer extends string>(
     const first = old[0];
     const at = first === undefined ? 0 : children.indexOf(first);
     if (old.length > 0) s.removeMany(old);
-    markSpecs(rootId, node.layer, marks).forEach((spec, i) => s.add({ ...spec, index: at + i } as never));
+    markSpecs(rootId, node.layer, marks).forEach((spec, i) => {
+      s.add({ ...spec, index: at + i } as never);
+    });
   });
 }
 
