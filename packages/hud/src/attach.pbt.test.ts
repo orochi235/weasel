@@ -114,7 +114,7 @@ describe('attachHud layer', () => {
         const want = modelHit(specs, p.x, p.y);
         expect(hit === null ? null : ws.indexOf(hit.initialScratch!.widget)).toBe(want?.top ?? null);
         if (hit && want) {
-          const claimants = Object.entries(hit.initialScratch!.claimants).map(([k, w]) => [k, ws.indexOf(w)]);
+          const claimants = Object.entries(hit.initialScratch!.claimants).map(([k, w]): [string, number] => [k, ws.indexOf(w)]);
           expect(new Map(claimants)).toEqual(want.claimants);
           expect([...hit.claimedKinds!].sort()).toEqual([...want.claimants.keys()].sort());
           seen.hit(specs[want.top]!.kind);
@@ -155,7 +155,7 @@ describe('attachHud layer', () => {
       for (const s of steps) {
         if (s.t === 'move') {
           const hit = modelHit(order.map((i) => live[i]!), s.x, s.y);
-          const at = hit === null ? null : order[hit]!;
+          const at = hit === null ? null : order[hit.top]!;
           if (at !== over) { leave(); over = at; }
           if (at !== null) { want.push(`move ${at}`); seen.hit('over'); }
           layer.onUncapturedMove!(s.x, s.y, null as never, VIEW, { width: 400, height: 300 });

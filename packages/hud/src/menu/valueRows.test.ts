@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { OpenMenu } from '@weasel-js/core';
 import { percent } from '@weasel-js/quantity';
 import { REPEAT_DELAY_MS, REPEAT_EVERY_MS } from '@weasel-js/ui-input';
-import type { DrawCommand } from '@weasel-js/core/renderer';
+import type { DrawCommand, TextDrawCommand } from '@weasel-js/core/renderer';
 import type { MenuEntry, MenuNumberEntry, MenuTextEntry } from '@weasel-js/menu';
 import type { HudDrawCtx, HudKeyEvent } from '../widget';
 import { panelCommands, OPENED_VALUES, measurePanel } from './panelCommands';
@@ -308,12 +308,12 @@ describe('createMenuWidget: value rows', () => {
     const p = w.bounds;
     const y = p.y + m.padY + m.rowHeight / 2;
     const value = (cmds: readonly DrawCommand[]) =>
-      flat(cmds).find((c) => c.kind === 'text' && c.runs.map((r) => r.text).join('') === 'Layer 1');
+      flat(cmds).find((c): c is TextDrawCommand => c.kind === 'text' && c.runs.map((r) => r.text).join('') === 'Layer 1');
     const resting = value(w.draw(ctx) as DrawCommand[]);
     click(p.x + p.width - m.padX - 10, y);
     const typing = value(w.draw(ctx) as DrawCommand[]);
     expect(typing).toBeDefined();
-    expect(resting).toMatchObject({ x: typing!.x, width: (typing as { width?: number }).width });
+    expect(resting).toMatchObject({ x: typing!.x, width: typing!.width });
   });
 
   it('puts the caret where the typed text is pressed, starting the edit or during it', () => {
