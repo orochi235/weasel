@@ -57,13 +57,20 @@ export function clustersIn(seq: RunSequence, p: Piece): number {
   return seq.closed[base + p.end] - seq.closed[base + p.start] + (p.hyphen ? 1 : 0);
 }
 
+/** Whether code point `k` continues the span code point `k - 1` is set in: the same run, side by side in
+ *  its text, and neither a tab, which is always a span of its own. */
+export function continuesPiece(seq: RunSequence, k: number): boolean {
+  const { cps, runOf, startOf, endOf } = seq;
+  return k > 0 && runOf[k - 1] === runOf[k] && endOf[k - 1] === startOf[k] && cps[k] !== 9 && cps[k - 1] !== 9;
+}
+
 /** Code points `[from, to)` as spans of their runs' texts, a tab always a span of its own. */
 export function piecesOf(seq: RunSequence, from: number, to: number): Piece[] {
-  const { cps, runOf, startOf, endOf } = seq;
+  const { runOf, startOf, endOf } = seq;
   const out: Piece[] = [];
   for (let k = from; k < to; k++) {
-    const last = out[out.length - 1];
-    if (last && last.run === runOf[k] && last.end === startOf[k] && cps[k] !== 9 && cps[k - 1] !== 9) {
+    if (k > from && continuesPiece(seq, k)) {
+      const last = out[out.length - 1];
       out[out.length - 1] = { ...last, end: endOf[k] };
     } else {
       out.push({ run: runOf[k], start: startOf[k], end: endOf[k] });
