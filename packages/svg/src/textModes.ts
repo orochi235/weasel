@@ -149,6 +149,7 @@ export function fontFacesXml(faces: readonly EmbeddedFace[]): string {
 }
 
 /** What XML character data cannot hold as it stands: markup, and the characters XML 1.0 has no place for. */
+// biome-ignore lint/suspicious/noControlCharactersInRegex: matching the control characters XML forbids is the point
 const NOT_XML_DATA = /[<&>\u0000-\u0008\u000B\u000E-\u001F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
 
 /** `s` as a CSS string, safe inside XML character data: each character XML cannot hold written as a CSS escape. */

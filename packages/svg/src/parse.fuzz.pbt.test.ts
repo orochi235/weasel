@@ -8,8 +8,9 @@ import fc from 'fast-check';
 import { parseSvg } from './parse';
 import { serializeSvg } from './serialize';
 import { escapeAttr, escapeText } from '@weasel-js/registry';
+import { runs } from './pbt.fixture';
 
-const RUNS = Number(globalThis.process?.env?.WEASEL_PBT_RUNS) || 150;
+const RUNS = runs(150).numRuns;
 const TIMEOUT = Math.max(5_000, RUNS * 10);
 
 /** Every number reachable in `value`, with where it was found. */

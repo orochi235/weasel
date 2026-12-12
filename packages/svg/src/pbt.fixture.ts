@@ -6,10 +6,10 @@ import { PATH_Z, PathBuilder, multiply, rotate, scale, translate, type Affine, t
 import type { Paint } from '@weasel-js/core';
 import type { SvgGroupNode, SvgNode, SvgPaint, SvgPathNode, SvgStroke } from './types';
 
-/** `{ numRuns: n }`, or the count in `WEASEL_PBT_RUNS` when set: a deep run on the fleet raises every property's at once. */
+/** `{ numRuns: n }`, or the count in `WEASEL_PBT_RUNS` when it is a positive whole number: a deep run on the fleet raises every property's at once. */
 export function runs(n: number): { numRuns: number } {
   const deep = Number(globalThis.process?.env?.WEASEL_PBT_RUNS);
-  return { numRuns: deep > 0 ? deep : n };
+  return { numRuns: Number.isSafeInteger(deep) && deep > 0 ? deep : n };
 }
 
 /** A test timeout for a property costing about `msPerRun` a run, at the count {@link runs} settles on. */

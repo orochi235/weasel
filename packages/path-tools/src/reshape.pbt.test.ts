@@ -19,9 +19,9 @@ import {
 } from './index';
 import { ANCHOR_SELECTION_GROUP } from './anchorSelect/anchorSelect';
 import { editHarness as harness, type EditHarness } from './shared/testing/editHarness';
-import { checkPath, penPath as path, snap } from './pbt.fixture';
+import { checkPath, penPath as path, snap, runs } from './pbt.fixture';
 
-const RUNS = Number(globalThis.process?.env?.WEASEL_PBT_RUNS) || 60;
+const RUNS = runs(60).numRuns;
 const TIMEOUT = Math.max(10_000, RUNS * 60);
 
 /** Actions that may join or remove anchors, and so open or close a subpath. */

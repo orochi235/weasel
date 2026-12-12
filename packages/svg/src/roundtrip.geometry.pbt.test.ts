@@ -15,8 +15,9 @@ import { serializeSvg } from './serialize';
 import { svgNodesToKitDrafts } from './unpack';
 import { svgNodesFromKit, type SvgKitTree, type SvgKitTreeNode } from './fromKit';
 import { IDENTITY_MATRIX, type SvgNode, type SvgPathNode } from './types';
+import { runs } from './pbt.fixture';
 
-const RUNS = { numRuns: Number(globalThis.process?.env?.WEASEL_PBT_RUNS) || 80 };
+const RUNS = runs(80);
 const TIMEOUT = Math.max(5_000, RUNS.numRuns * 40);
 const COLORS = ['#000000', '#ff0000', '#3366cc', '#ffffff', '#11aa22'];
 

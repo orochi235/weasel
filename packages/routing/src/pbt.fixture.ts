@@ -8,7 +8,7 @@ import type { ModSpec } from '@weasel-js/gestures';
 /** `numRuns` for a property: `n` locally, `WEASEL_PBT_RUNS` on a deep run. */
 export function runs(n: number): { numRuns: number } {
   const deep = Number(globalThis.process?.env?.WEASEL_PBT_RUNS);
-  return { numRuns: deep > 0 ? deep : n };
+  return { numRuns: Number.isSafeInteger(deep) && deep > 0 ? deep : n };
 }
 
 /** A test timeout for a property costing about `msPerRun` a run, at the count {@link runs} settles on. */

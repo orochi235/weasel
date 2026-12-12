@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { LONG, longText, quick } from '@weasel-js/registry/testing/hostile.fixture';
 import { parseSeconds } from './playheadUrl';
+import { runs } from '../pbt.fixture';
 
-const RUNS = Number(globalThis.process?.env?.WEASEL_PBT_RUNS) || 40;
+const RUNS = runs(40).numRuns;
 const TIMEOUT = Math.max(5_000, RUNS * 300);
 
 describe('parseSeconds on very long text, property', () => {

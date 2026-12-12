@@ -192,7 +192,7 @@ describe('svg export bakes a stroke trim', () => {
         const [fill] = paths(box, { paint: INK, width: 1, ...(trim ? { trim } : {}) }, RED, pose);
         const nums = dOf(fill).match(/-?[\d.]+(?:e-?\d+)?/g)!.map(Number);
         expect(nums.length, `${transform} ${trim ? 'trimmed' : 'untrimmed'}`).toBe(canvas.coords.length);
-        nums.forEach((v, i) => expect(Math.abs(v - canvas.coords[i])).toBeLessThan(1e-3));
+        nums.forEach((v, i) => { expect(Math.abs(v - canvas.coords[i])).toBeLessThan(1e-3); });
       }
     }
   });

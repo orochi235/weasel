@@ -13,7 +13,7 @@ import { MAX_RESULT_BYTES, readPageRequest, sceneFromWire, sceneToWire } from '.
 
 function runs(n: number): { numRuns: number } {
   const deep = Number(globalThis.process?.env?.WEASEL_PBT_RUNS);
-  return { numRuns: deep > 0 ? deep : n };
+  return { numRuns: Number.isSafeInteger(deep) && deep > 0 ? deep : n };
 }
 const timeoutFor = (n: number, msPerRun: number): number => Math.max(5_000, runs(n).numRuns * msPerRun);
 

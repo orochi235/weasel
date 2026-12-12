@@ -3,8 +3,9 @@ import fc from 'fast-check';
 import { multiply, rotate, rotateAboutPoint, scale, translate, type Affine, DEG_TO_RAD } from '@weasel-js/geom';
 import { formatMatrix, parseTransform } from './transform';
 import { IDENTITY_MATRIX } from './types';
+import { runs } from './pbt.fixture';
 
-const RUNS = { numRuns: Number(globalThis.process?.env?.WEASEL_PBT_RUNS) || 300 };
+const RUNS = runs(300);
 
 const num = fc.double({ min: -1000, max: 1000, noNaN: true, noDefaultInfinity: true });
 const angle = fc.double({ min: -360, max: 360, noNaN: true });

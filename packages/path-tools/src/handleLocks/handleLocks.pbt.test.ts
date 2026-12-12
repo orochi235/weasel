@@ -9,8 +9,9 @@ import type { ImmediateInvoker, InvocationCtx, OngoingInvoker } from '@weasel-js
 import { editAnchorsAction } from '../pathEdit/editAnchors/editAnchors';
 import { handleLockAngleAction, handleLockLengthAction } from './handleLocks';
 import { editHarness, type EditHarness } from '../shared/testing/editHarness';
+import { runs } from '../pbt.fixture';
 
-const RUNS = { numRuns: Number(globalThis.process?.env?.WEASEL_PBT_RUNS) || 150 };
+const RUNS = runs(150);
 const at = fc.integer({ min: -200, max: 200 });
 const offset = fc.tuple(fc.integer({ min: -80, max: 80 }), fc.integer({ min: -80, max: 80 }))
   .filter(([x, y]) => Math.hypot(x, y) >= 5);

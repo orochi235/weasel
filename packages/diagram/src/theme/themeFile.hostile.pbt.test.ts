@@ -8,8 +8,9 @@ import fc from 'fast-check';
 import { junk, prototypePolluted } from '@weasel-js/registry/testing/hostile.fixture';
 import { parseDiagramTheme } from './themeFile';
 import { readEffectDoc } from '../effect/docShape';
+import { runs } from '../pbt.fixture';
 
-const RUNS = Number(globalThis.process?.env?.WEASEL_PBT_RUNS) || 300;
+const RUNS = runs(300).numRuns;
 const TIMEOUT = Math.max(5_000, RUNS * 10);
 const ENGINE_ERRORS = [TypeError, RangeError, ReferenceError];
 

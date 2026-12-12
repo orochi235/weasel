@@ -15,7 +15,8 @@ type Store = Map<string, number>;
 type State = Record<string, number>;
 
 const KEYS = ['a', 'b', 'c'];
-const RUNS = { numRuns: Number(globalThis.process?.env?.WEASEL_PBT_RUNS) || 150 };
+const DEEP = Number(globalThis.process?.env?.WEASEL_PBT_RUNS);
+const RUNS = { numRuns: Number.isSafeInteger(DEEP) && DEEP > 0 ? DEEP : 150 };
 
 /** Set `key` to `to`, inverting to `from`. Reports a no-op when the store already holds `to`. */
 function setOp(key: string, from: number, to: number, keyed: boolean): Op {

@@ -1299,15 +1299,6 @@ these entries are what is left of them.
   `flow-box-rows` lists a flow box's parameters as cluster rows (9b5d23cc23) and can't merge on 2.0.0. Pending since
   2.0.0: about 7,550 changesets, 26 marked breaking, so the bump level is the maintainer's call. Closes when a
   published release carries `rows`.
-- **(P3) [agent] svg, paint: take only a whole positive `WEASEL_PBT_RUNS` in their property tests** (2026-12-08).
-  An overflowed count such as `1e309` reads as Infinity, making the run count and its timeout infinite. Guided fix 416
-  fixed it in quantity (b7680f8eac, `packages/quantity/src/pbt.fixture.ts`); the same read is in
-  `packages/svg/src/pbt.fixture.ts`, `packages/paint/src/pbt.fixture.ts`, and their `*.pbt.test.ts` files. Closes when
-  `grep -rn WEASEL_PBT_RUNS packages` finds no read that takes a non-integer or non-finite count.
-- **(P3) [agent] svg: clear biome's errors in textModes and fromKit.trim's test** (2026-12-07).
-  `npx biome lint` reports errors predating guided fix 328: `noControlCharactersInRegex` five times at
-  `packages/svg/src/textModes.ts:152` (6606d909f3), and `useIterableCallbackReturn` at
-  `packages/svg/src/fromKit.trim.test.ts:195` (860223b209). Closes when biome lints both files clean.
 - **(P3) [design] Split `@weasel-js/plot`'s authoring half (`PlotView`, editing integrations, structure setters) from
   its compiler entry, so a player installs neither editing nor text-tools** (2026-12-05). Scour plot.part1_3 D13, ruled
   filed: CLAUDE.md ("What gets its own package") puts a feature's runtime and authoring halves in separate packages or

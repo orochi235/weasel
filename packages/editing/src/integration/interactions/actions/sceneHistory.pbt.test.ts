@@ -19,7 +19,8 @@ interface Real { scene: S; adapter: ReturnType<typeof defaultCommitAdapter<RectP
 interface Entry { state: unknown; before: readonly NodeId[]; after: readonly NodeId[] }
 interface Model { entries: Entry[]; cursor: number }
 
-const RUNS = { numRuns: Number(globalThis.process?.env?.WEASEL_PBT_RUNS) || 100 };
+const DEEP = Number(globalThis.process?.env?.WEASEL_PBT_RUNS);
+const RUNS = { numRuns: Number.isSafeInteger(DEEP) && DEEP > 0 ? DEEP : 100 };
 /** A deep run's time grows with its runs: about 2 ms each on the slowest node seen. */
 const TIMEOUT = Math.max(5_000, RUNS.numRuns * 5);
 
