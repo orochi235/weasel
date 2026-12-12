@@ -229,4 +229,11 @@ export const CONTROL_HOOKS: readonly TokenHook[] = [
     value: 'inherit',
     description: 'Font weight of an ItemList cut’s label. Unset, the list’s own.',
   },
+  {
+    name: 'highlight-from',
+    type: 'fontWeight',
+    value: 'var(--wzl-font-weight-normal)',
+    description:
+      'The weight a highlighted row or item steps 100 up from (`highlight.module.css`). An app that sets its text off the theme’s normal weight sets this beside it.',
+  },
 ];
