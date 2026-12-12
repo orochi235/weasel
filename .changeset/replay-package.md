@@ -8,4 +8,4 @@ New package `@weasel-js/replay` records the pointer, wheel and key input a surfa
 
 `@weasel-js/replay/canvas` has `createRecordingContribution(session, { id, group })`, a `<SceneCanvas ambient>` entry that sources the `recording` dep and registers the `replay.record` and `replay.play` actions, Record bound to the session's `recordKey`.
 
-<!-- entry: rank=10 new api -->
+<!-- entry: rank=10 api new pick -->

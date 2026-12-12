@@ -12,4 +12,4 @@ const copied = await exportDocumentSvg(scene, { roots: selection.current });
 
 `documentSvgNodes` is the node tree it writes, for a caller serializing on its own. `namespaces` and `documentMeta` add an app's own vocabulary beside the scene's.
 
-<!-- entry: rank=20 new api data -->
+<!-- entry: rank=20 api new data pick -->
