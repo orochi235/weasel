@@ -1,10 +1,9 @@
 import { useMemo, type ReactElement, type ReactNode } from 'react';
 import { ActionsProvider, useAction } from '@weasel-js/routing/react';
 import type { Action } from '@weasel-js/routing';
-import { scopedIcon, type IconRef } from '@weasel-js/icons';
+import type { IconRef } from '@weasel-js/icons';
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
-
-const icon = scopedIcon<never>('ui-lab');
+import { icon } from '../icons.gen';
 
 /** Registers `action` with the enclosing `<ActionsProvider>` while mounted. */
 function RegisterAction({ action }: { action: Action }): null {
