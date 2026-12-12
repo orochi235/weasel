@@ -1,5 +1,1208 @@
 # @weasel-js/animator
 
+## 2.1.0
+
+### Major Changes
+
+- 9f88bd7: `spring`, `decay` and `physics` no longer take `add`, `subtract`, `scale` or `magnitude`.
+  
+  This is a breaking change. Each moves a number, an array of numbers or a plain object of numeric fields itself, and throws for any other value; drop the four helpers from each call. A `to` or `velocity` shaped unlike `from` now throws as well. Coming to rest is measured as a length across the value's numbers, as `Math.hypot` would. A value that is not numbers, such as a color string, needs to be animated as numbers and converted in `onTick`. The animator now needs `@msb235/blits` 1.5.3 or later.
+  
+  ```ts
+  // before
+  animator.decay<Pt>({
+    from, velocity,
+    add: (a, b) => ({ x: a.x + b.x, y: a.y + b.y }),
+    scale: (v, k) => ({ x: v.x * k, y: v.y * k }),
+    magnitude: (v) => Math.hypot(v.x, v.y),
+    onTick,
+  });
+  // after
+  animator.decay<Pt>({ from, velocity, onTick });
+  ```
+  
+  <!-- entry: rank=10 breaking api -->
+
+### Minor Changes
+
+- f1956d2: A clip can play for good: `duration: null` never ends it, and a nested track's window `[in, null]` never closes.
+  
+  `null` is what JSON writes for `Infinity`, so `toClip` writes an endless timeline's duration and a window closing at `Infinity` as `null`, and `bindClip` reads them back as `Infinity`. A clip whose nested track loops for good needs this to keep looping past its other tracks' end.
+  
+  <!-- entry: api -->
+- 1e6aa72: A timeline track of number lists can travel a curve: a key's `handles` give the offsets of the control points
+  it arrives and leaves by, so the segment between two keys runs as a cubic Bézier, and the track's `pace` keeps
+  its speed even along it (`'stop'` within each segment, `'path'` over all of them). A clip carries both.
+  
+  <!-- entry: new api -->
+- 69785dc: An animation can interrupt only what holds its `cancelKey` on its own target, with `interrupt: 'target'`.
+  
+  Targets that share one key no longer cut each other short: a spring started with `interrupt: 'target'` takes over the key's animations on its target, at their velocity, and leaves the rest running. `cancelKey`, `pauseKey`, and `isActive` still reach every holder. Tweens, springs, coasts, and holds on a target take it.
+  
+  ```ts
+  animator.spring({ target, to, cancelKey: `slot:${id}`, interrupt: 'target' });
+  ```
+  
+  <!-- entry: rank=0 api -->
+- 12b9443: A target can turn as a quaternion: `rotations` on its axes names blocks that every animation, hold and timeline turns along the short arc.
+  
+  `TargetAxes.rotations` lists the first axis of each block of four that holds a unit quaternion `[x, y, z, w]`. An animation's offset on one turns the committed value (offset ⊗ committed) instead of adding to it, offsets compose by the Hamilton product, holds meet along the arcs between them, and a key track slerps.
+  
+  ```ts
+  const pose = createTarget({
+    get: () => node.pose,
+    set: (p) => { node.pose = p; },
+    // [x, y, z, qx, qy, qz, qw]
+    axes: { count: 7, rotations: [3], to: (p) => [...p.position, ...p.rotation], from: (a) => toPose(a) },
+  });
+  ```
+  
+  A value or destination whose block is not unit length throws, and so does a hold whose `axes` name part of a block. A target with rotations never goes to the compositor.
+  
+  <!-- entry: rank=10 new api -->
+- 0760628: `checkTargetTween` and `checkTargetSpring` throw where a tween or spring on a target would be refused, without starting it.
+  
+  Call one ahead of anything that must be written only once the move can run, such as a history entry recorded before the move commits its destination.
+  
+  <!-- entry: api -->
+- eb728a6: `timelineEnd(timeline)` gives where a timeline ends, its `duration` or else its last track's end, the same answer the animator plays to; the `Timeline` ruler now draws nested timelines' runs from it.
+  
+  An optional second argument, a `LengthReader`, reads a stated duration in place of the default, which refuses `NaN`:
+  
+  ```ts
+  timelineEnd(timeline, (d) => Math.max(0, d) || 0);
+  ```
+  
+  <!-- entry: api -->
+- 8f59182: A clip carries its timeline's loop: `toClip` writes `loop` and `bindClip` gives it back beside the tracks.
+  
+  ```ts
+  const clip = toClip({ tracks: handle.tracks(), loop: handle.loop() });
+  animator.timeline({ ...bindClip(clip, binder) }); // loops as it did
+  ```
+  
+  <!-- entry: new api data -->
+- a85ad72: A clip carries named `ranges`, and `rangeTimeline` plays or loops one by name.
+  
+  ```ts
+  const clip = bindClip({ version: 1, tracks, ranges: { intro: [0, 1200], idle: [1200, 2400] } }, binder);
+  animator.timeline(rangeTimeline(clip, 'idle', { loop: true }));
+  ```
+  
+  <!-- entry: new api -->
+- 2e833ea: Tweens, color animations, handoffs and core's rewind take an easing as a timeline key does, blits' `steps` and `linear` included.
+  
+  Each resolves its easing through `resolveKeyEasing`, so a curve given as blits data plays wherever a name, a bezier or a function already did.
+  
+  <!-- entry: api -->
+- e47c86c: A hold or a timeline track can lay over the holds on its target before it, replacing them or adding onto them, instead of mixing with them by weight.
+  
+  `HoldOptions.composite`, `SampledTrack.composite` and `ClipSampledTrack.composite` take `'replace'` or `'add'`, named as Web Animations names them. A replacing hold shows over every hold that came onto the target before it, a weight under 1 letting them show through; an adding hold adds its value onto what they show, scaled by its weight, and its release commits what it added. Unset, holds mix by weight as before. Quaternion rotation blocks still mix every hold.
+  
+  ```ts
+  animator.hold({ target: x, value: 10, composite: 'add' }); // x shows whatever is under it, plus 10
+  ```
+  
+  <!-- entry: rank=5 new api -->
+- a85ad72: A nested timeline can play faster, backward, looped, sliced, frozen or scrubbed in its parent, by a `rate`, `loop` and blits `remap`.
+  
+  Each means what it does on a blits voice, and a clip carries all three:
+  
+  ```ts
+  { kind: 'timeline', at: 500, timeline: walk, rate: 2, loop: 3, remap: { window: [200, 800], curve: 'ease-in' } }
+  ```
+  
+  The track is sampled as a pure function of the parent's playhead, so it scrubs in any order. Its events fire where its clock runs forward and are not booked ahead.
+  
+  <!-- entry: new api -->
+- 851cea6: `setJointWeights` takes an `heir`, which takes what a point's only joint gives up as it is lowered. The point then follows the heir rather than snapping back to the joint.
+  
+  ```ts
+  setJointWeights(skin, count, 'forearm', brushed, { heir: 'upperArm' });
+  ```
+  
+  <!-- entry: fix api -->
+- 989359c: `SpringOptions.interpolate` is marked `@deprecated`: no spring ever read it, so setting it had no effect. It goes at the next major.
+  
+  <!-- entry: fix api -->
+- 6500d7b: A timeline handle says whether its playhead is moving on its own, with `advancing()`.
+  
+  It reads false while the timeline is paused, canceled, held at a zero rate, or stopped at the end it plays toward, including after a loop is turned on once the last pass ended. Code that implements `TimelineHandle` itself needs to add it.
+  
+  <!-- entry: api -->
+- 698f11a: A timeline handle's new `isCanceled()` says whether it was canceled, by `cancel`, its `cancelKey`, or `cancelAll`.
+  
+  <!-- entry: api -->
+- 8f59182: A timeline key can ease by blits' `steps` and `linear` easings, CSS's `steps()` and `linear()`, and a clip carries them.
+  
+  `Keyframe.easing` takes `{ steps, jump? }` and `{ linear: points }` as `@msb235/blits` defines them, beside a name, a bezier or a function; `resolveKeyEasing` gives the curve any of them stands for, and the curve editor draws them, and the timeline's easing picker shows one as a custom curve. `linear` needs a blits release that has it.
+  
+  <!-- entry: rank=5 new api -->
+- d742cf3: `TimelineHandle.playsBackward()` says whether a timeline plays toward 0, its own time scale's sign taken with the animator's direction.
+  
+  <!-- entry: api -->
+- 372a210: A nested timeline track takes a `window`, `[in, out)` in its parent's time, outside which none of its tracks is sampled and a `shown` target is held at 0 (1 inside), as a Lottie layer's in and out points do; a `Clip` carries both.
+  
+  ```ts
+  { kind: 'timeline', at: 0, timeline, window: [500, 2000], shown: layerShown }
+  // in a Clip: { kind: 'timeline', at: 0, timeline, window: [500, 2000], shown: 'layer.shown' }
+  ```
+  
+  <!-- entry: new api -->
+
+### Patch Changes
+
+- 1dc354d: A spring at rest whose target or velocity is set from a loop's or stagger's frame callback, or while holds refold, gets the frame that checks where it lands, though nothing else is running.
+  
+  <!-- entry: rank=-5 fix -->
+- f497833: A target or spring over an array keeps the axis count it started with when the caller later resizes the array it was read from, rather than emitting values of the new length or writing past its axes.
+  
+  <!-- entry: rank=-5 fix -->
+- 73ac02e: `target.axisIndexes` and `jointAxes` now answer each axis once, where it is first named, so naming a joint and one of its own axes (`['knee', 'knee.rotation']`), or a joint twice, no longer lists an axis twice.
+  
+  <!-- entry: rank=-5 fix -->
+- fdad37d: A tween started at its end to play backward, as a loop's pass run back is, plays back to its start rather than ending at `to`.
+  
+  <!-- entry: fix -->
+- 90e58b3: A spring or coast on a target with `restThreshold: 0` and no `onTick` ends at its start when played backward, rather than never ending.
+  
+  <!-- entry: rank=-5 fix -->
+- 033e4d8: `bindClip` refuses a clip whose `loop` is a count that is not whole, naming the field, rather than binding a clip that `animator.timeline` then throws on.
+  
+  <!-- entry: fix -->
+- 53d057e: An animation started from a `cancel` report, a completion watcher, or a target's `show` during `cancelAll` gets its frames and plays.
+  
+  <!-- entry: fix -->
+- 53d057e: `cancelAll` and a hosted animator's `dispose` stop the frame loop and clear overrides even when a target's setter throws.
+  
+  <!-- entry: fix -->
+- c99c4ba: `animator.cancel(handle)` cancels the handle's own animation, never another of this animator's with the same id.
+  
+  <!-- entry: fix -->
+- a68be5a: Dropping `useAnimator`'s `clock` option while animations run hands them to its own frame loop, rather than leaving them standing still until another animation starts.
+  
+  <!-- entry: rank=-5 fix -->
+- 4d5a28f: Starting an animation between frames while only compositor runs play no longer pushes every animation ahead by up to a frame.
+  
+  <!-- entry: fix -->
+- 389a9a4: A decay started with `from` on a held target starts at `from`, as a spring does, even with a stopped offset beside the hold.
+  
+  <!-- entry: fix -->
+- 2932bdf: A `cycleVertexColors` cycle that an `animator.watch` listener cancels as it starts now removes its color override, rather than throwing and leaving the override painted.
+  
+  <!-- entry: rank=-5 fix -->
+- e00e444: `cycleVertexColors` now paints a base whose length is not a whole number of RGBA anchors as it is, instead of painting NaN colors.
+  
+  <!-- entry: rank=-5 fix -->
+- 04bee87: `tweenVertexColors` and `staggerVertexColors` now paint their path between the colors they were given, so a caller who edits its `from` or `to` array mid-tween no longer sees frames that disagree with where the tween ends.
+  
+  <!-- entry: rank=-5 fix -->
+- 7446396: A color override target moved by a decay, a physics coast or a hold paints from its first frame, as a trim target already did, rather than showing the base colors until the animation ends.
+  
+  <!-- entry: rank=-5 fix -->
+- df7beed: A compositor run on an animator whose `now` and frames keep their own clock plays in step with the animator.
+  
+  <!-- entry: fix -->
+- 5f25115: `createElementTarget` now throws a `RangeError` for a `sampleRate` that is not a positive finite number, instead of handing the compositor a run of no keyframes.
+  
+  <!-- entry: rank=-5 fix -->
+- 7dc66ab: `axesOf([])` returns null, as `axesOf({})` does, so `createTarget`, `spring`, and `decay` refuse an empty array as they refuse an empty object.
+  
+  <!-- entry: rank=-5 fix -->
+- 813df82: `animator.isActive` answers false, and `animator.live()` leaves it out, for an animation that has ended, including from inside its own `onDone`.
+  
+  <!-- entry: rank=5 fix -->
+- f2fdf4e: A tween with `ms: Infinity` started at its end, as a loop or stagger played backward starts its passes, starts at its start instead: one with a callback no longer sticks with NaN progress, and one on a target no longer throws.
+  
+  <!-- entry: rank=-5 fix -->
+- c0455a4: An animation whose start throws because canceling the one it interrupts threw now leaves none of its voices or its clock running, rather than one of each per failed start.
+  
+  <!-- entry: rank=-5 fix -->
+- 6ba706a: A tween or spring whose start throws because canceling what held its `cancelKey` threw no longer leaves its voice computed every frame.
+  
+  <!-- entry: fix -->
+- 7b43f65: A hosted animator driven by `follow` starts an animation from idle where the followed clock stands, rather than playing it backward.
+  
+  The first frame after switching between `tick` and `follow` moves nothing.
+  
+  <!-- entry: fix -->
+- f9261df: Taking a compositor run back to the main thread while it plays backward, by a commit, a hold, or a new tween on its target, keeps showing where it stands rather than flashing its destination for a frame.
+  
+  <!-- entry: rank=-5 fix visual -->
+- 5a77631: A compositor spring taken back while playing backward throws on `setTarget` and `setVelocity`. Until it reaches its start they throw rather than doing nothing.
+  
+  <!-- entry: fix behavior -->
+- 878966d: A compositor run whose target setter throws as it is canceled or ends still stops its browser animation and lets go of the target.
+  
+  <!-- entry: fix -->
+- 107b6d8: A target whose animation another animator handed to the compositor refuses a new tween, spring, or hold without disturbing it.
+  
+  <!-- entry: fix -->
+- 73d0ad5: A compositor run taken back to the main thread ends when its continuation there is canceled or throws, rather than staying active.
+  
+  <!-- entry: fix -->
+- 87acc49: A compositor run started before the animator's first frame, on a host whose clock is not the document timeline, is placed at its start rather than at its end.
+  
+  <!-- entry: rank=-5 fix -->
+- e557fee: A compositor run taken back from inside a loop playing backward carries on from where it stood. It no longer jumps to its destination.
+  
+  <!-- entry: fix -->
+- 20ff5cd: A spring or coast handed to the compositor that is still moving after 60 s carries on on the main thread and stops where the same animation on the main thread would, rather than stopping short at 60 s.
+  
+  <!-- entry: rank=5 fix -->
+- 698f298: A compositor run taken back to the main thread leaves the animator when its `onDone` throws, rather than staying active.
+  
+  <!-- entry: fix -->
+- cb51e5d: A paused compositor run playing backward that is taken back to the main thread carries on backward to its start once resumed.
+  
+  <!-- entry: fix -->
+- ee04d3b: A spring or coast handed to the compositor is sampled from blits' `solveSpring` and ends where the main thread's voice would land.
+  
+  <!-- entry: internal -->
+- 224a2bd: A compositor tween or spring whose `style`, `interpolator`, or `easing` throws as its keyframes are made puts back the committed value it found.
+  
+  This holds for a spring's `setTarget` too, which keeps running toward its old destination.
+  
+  <!-- entry: fix -->
+- ca5df16: A compositor spring ignores `setTarget` from its own `onDone`, as a main-thread spring does. The target no longer jumps to the new destination.
+  
+  <!-- entry: fix -->
+- d8d1e38: A compositor run whose element target's `style` throws as it ends or is canceled still cancels its browser animation and frees the target, and the throw goes on to the caller.
+  
+  <!-- entry: rank=-5 fix -->
+- db69730: A compositor run whose target setter throws as it is taken back ends there. It no longer stays active and reports a completion at its old end time.
+  
+  <!-- entry: fix -->
+- 6de1f32: A run handed to the compositor stays in step with the animator when an outside clock driving it turns back at the same speed, rather than staying one frame out of place.
+  
+  <!-- entry: rank=-5 fix -->
+- 7c07f44: A `hold` or `holdRows` call refused for its `axes` or `value` now leaves whatever holds its `cancelKey` running.
+  
+  <!-- entry: fix -->
+- 98fcbb2: A `holdRows` hold ends once every row it held has been stopped or removed, and leaves `animator.live()` and its `cancelKey`.
+  
+  <!-- entry: fix -->
+- 15a1a3b: A row held by two holds shows only the one left once the other is released with `commit: false`.
+  
+  <!-- entry: fix -->
+- 48aaa89: A rows hold lets go of every row it holds when one row's setter throws as it commits, rather than keeping the rows after it held.
+  
+  <!-- entry: fix -->
+- 1848ed4: A `holdRows` call that throws as it first shows its rows lets every row go rather than leaving them held with no handle to release.
+  
+  <!-- entry: fix -->
+- 8d8edee: A disposed `createHostedAnimator` now cancels an animation started after `dispose()`, or by an observer of the cancels `dispose()` reports, instead of leaving it active with no frame to run it.
+  
+  <!-- entry: rank=-5 fix -->
+- 8138b6f: `createHostedAnimator` now calls its host's `now` on the host, so a host written as a class whose `now()` reads `this` no longer throws or gives NaN frame times.
+  
+  <!-- entry: rank=-5 fix -->
+- bb79bcc: No two animators on a page give an animation the same `id`, so a loop pass or stagger item that returns another animator's animation is always refused, never watched as an unrelated animation of its own.
+  
+  <!-- entry: rank=-5 fix -->
+- 84c1001: A spring that interrupts its `cancelKey` takes over that key's voices through blits' `replaces`, at their velocity.
+  
+  <!-- entry: internal -->
+- 4ce27ec: `setJointWeights` takes a NaN weight as 0, so the point keeps following its other joints instead of losing every weight.
+  
+  <!-- entry: fix -->
+- fe91b3b: Time read off the animator while only compositor runs play is counted once, however many earlier-stamped frames arrive after the read.
+  
+  <!-- entry: rank=-5 fix -->
+- 1f42131: An animation whose `onCancel` calls `cancelAll`, or that an `end` listener cancels as it finishes, no longer leaves the animator miscounting what runs, which froze later animations after their first frame.
+  
+  <!-- entry: rank=-5 fix -->
+- c21af55: A target whose axes are one rotation reads and mixes its springs faster.
+  
+  <!-- entry: rank=0 perf -->
+- 042605e: Canceling or pausing a loop reaches the pass in flight even when its factory called `next` before returning.
+  
+  <!-- entry: rank=-5 fix -->
+- f3e770d: An `animator.loop` or `tweenLoop` whose pass is canceled, or retired because its `onTick` threw, is now canceled on the next frame, instead of staying active for good with no pass to advance it.
+  
+  <!-- entry: rank=-5 fix -->
+- a91ad6f: `@weasel-js/animator` now needs `@msb235/blits` 1.11.0 or later, for `layered`, which folds a node's composited holds, and for keys that travel a curve.
+  
+  Upgrade blits beside it: `npm install @msb235/blits@^1.11.0`.
+  
+  <!-- entry: rank=5 behavior -->
+- de066c2: `@weasel-js/animator` now needs `@msb235/blits` 1.8.2 or later, for `solveSpring`, the landing bound on a rotation, and rotations solved in blits' batched path.
+  
+  Upgrade blits beside it: `npm install @msb235/blits@^1.8.2`.
+  
+  <!-- entry: rank=5 behavior -->
+- 16cde31: A tween playing backward that is paused at its end, or held at a time scale of 0, stays there rather than finishing at its destination.
+  
+  <!-- entry: fix -->
+- 00e4a90: A target whose `publish` throws now has what moves it stopped, with the throw logged, rather than freezing every other animation.
+  
+  <!-- entry: fix -->
+- 0ab644c: A tween, spring, or hold refused for another animator's target now leaves that target and the call's `cancelKey` alone.
+  
+  A target setter that throws as a tween or a spring starts no longer drops the offset a hold kept beside the committed value.
+  
+  <!-- entry: fix -->
+- 39657ef: `useAnimator` makes its color and trim override registries once per mount, rather than building two it throws away on every render.
+  
+  <!-- entry: rank=-5 fix -->
+- d8be1f3: A hold released while its target's setter throws still leaves the animator, so its `cancelKey` and `isActive` are free again.
+  
+  <!-- entry: fix -->
+- 15be3a4: A trim override target that `release` or `clear` dropped throws when read, as its doc says and a dropped color target does, rather than returning the value it held.
+  
+  <!-- entry: rank=-5 fix -->
+- 16188b6: A spring played back past its start and then forward again starts partway through the frame whose clock passes the point it was cued, so what that frame shows no longer depends on where frames fall.
+  
+  <!-- entry: rank=-5 fix -->
+- 4266c99: A spring with `compositor: 'require'` refused for starting at rest now leaves whatever holds its `cancelKey` running.
+  
+  <!-- entry: fix -->
+- 73112fc: A spring or a coast ends when blits says its voices have landed, under the same `restThreshold`. A coast stops at the point where it slowed under it.
+  
+  A spring on a target that runs as two voices, a move and a push or a `from` away from the committed value, now ends once each has settled within `restThreshold` rather than once their sum has, which can be a few frames apart.
+  
+  <!-- entry: rank=-5 behavior -->
+- 4c8e068: A throw from the `publish` of a target that has just come to rest is logged rather than silently dropped.
+  
+  <!-- entry: fix -->
+- 3ab703b: A rotation played backward to its start now holds its place among the other rotations on its target, so the orientation no longer jumps there when a rotation started after it is still running.
+  
+  <!-- entry: rank=-5 fix -->
+- 90e9caf: A rotation played backward to its start shows its first frame as a unit quaternion, composed with the target's other rotations, rather than added to them component by component.
+  
+  <!-- entry: rank=-5 fix -->
+- 25b98ca: A target whose `show` throws, and whose animations throw as they stop, no longer freezes every other animation.
+  
+  <!-- entry: fix -->
+- b922d0c: `resolveSkeleton` and `toMat3` now build double-precision matrices, so a joint far from the origin keeps a small move instead of snapping to the float32 grid.
+  
+  <!-- entry: fix -->
+- f67161e: `skinPath` measures a result with no origin that lands far from the origin from an origin of its own, so a skinned shape there keeps its fractional positions.
+  
+  <!-- entry: fix -->
+- 59bd31d: `solveIk` without a `pole` keeps the bend direction a two-joint chain's input pose has, even when the target jumps to the other side of the elbow.
+  
+  <!-- entry: fix -->
+- 4c65703: `solveIk` throws a `RangeError` on an `iterations` or `tolerance` that is NaN or negative, or an infinite `iterations`, rather than returning an unsolved pose.
+  
+  <!-- entry: fix -->
+- f70b5cd: `axesOf` returns null for a sparse array such as `[1, , 2]`, so a target or spring over one is refused rather than moving `NaN` on the hole's axis.
+  
+  <!-- entry: rank=-5 fix -->
+- e5ec8fb: A frame of `animator.spring` and `animator.decay` calls with `onTick` costs about a fifth of what it did.
+  
+  Each reads its value from blits' lane, and its motion only once it could be at rest.
+  
+  <!-- entry: perf -->
+- 593853e: A target spring redirected with `setTarget` under a hold comes to rest at its new destination, as a fresh spring does.
+  
+  <!-- entry: fix -->
+- 3615e43: A stagger whose factory returns a handle that has already ended counts that item done once, drops it, and still starts and runs its other items, played backward too.
+  
+  <!-- entry: fix -->
+- 7736050: A stagger started at its end, as a loop played backward starts an earlier pass, starts every item at its end and runs them back, rather than ending at once having shown nothing.
+  
+  <!-- entry: fix -->
+- 11c604c: A stagger canceled while its first items start, as by an item taking the stagger's own `cancelKey`, no longer calls its factory for the items after.
+  
+  <!-- entry: fix -->
+- d22f042: A compositor run playing backward that is taken back to the main thread less than 1 ms from its start now runs back from where it stands, rather than jumping forward first.
+  
+  <!-- entry: rank=-5 fix -->
+- d217f63: A compositor run taken back to the main thread now leaves `live()` once its host has unmounted, as every other animation does.
+  
+  <!-- entry: fix -->
+- bb020df: A target animation or hold given an infinite value is refused as it starts, rather than showing NaN on its target.
+  
+  <!-- entry: fix -->
+- 0af8cd5: A target tween whose `interpolator`, `interpolate`, or `easing` throws as it starts now leaves its target uncommitted and at rest.
+  
+  <!-- entry: fix -->
+- f0df3ca: A target tween, spring, or hold canceled while the target's setter throws still lets go of the target, which comes to rest.
+  
+  <!-- entry: fix -->
+- 71a3462: An animator back on its own frames after following an outside clock backward plays forward again.
+  
+  <!-- entry: fix -->
+- 7148d06: An `edit` that changes where a nested timeline stops no longer books its standing events a second time on a timeline with `booking`.
+  
+  <!-- entry: fix -->
+- 1cd18a9: An `edit` that shortens a timeline past its playhead brings its event firing back with the playhead, so events a later edit restores fire when playback crosses them, as their bookings already did.
+  
+  <!-- entry: fix -->
+- 927cc1e: A timeline track lets go of its target when the target is stopped, its table row is removed, or its `show` throws.
+  
+  <!-- entry: fix -->
+- 8f60875: A `seek` from a sampled track's `onTick` leaves every track showing the time it sought to; the tracks after the seeking one are no longer sampled again at the old time.
+  
+  <!-- entry: fix -->
+- 1c29a81: A `seek` from a sampled track's `onTick` ends that frame's event firing as one from an event handler does: an event where it lands fires when playback next advances, and a frame that reached the end does not call `onDone` once the seek sends the playhead back.
+  
+  <!-- entry: fix -->
+- 135885b: An event handler that pauses a timeline with `booking` stops it booking anything more that frame, so a cue just past the pause no longer sounds while it is paused.
+  
+  <!-- entry: fix -->
+- c075a3d: A timeline that ends or is canceled lets go of every target it holds, and tells its playback listeners, even when one target's setter throws as it lets go; the throw still reaches whoever canceled.
+  
+  <!-- entry: rank=-5 fix -->
+- 48c5b03: An event with `book` inside a nested timeline with a `rate`, `loop` or `remap` is booked for the clock's present as the playhead crosses it, on a timeline with `booking`, where before it never sounded.
+  
+  <!-- entry: fix -->
+- 2f7053c: A finished timeline seeked back onto its end at a negative time scale plays backward from there, instead of finishing again on the next frame.
+  
+  <!-- entry: fix -->
+- 2fd23a4: `setTimeScale` and `resume` on a finished timeline turned back toward the end it stands away from play it again: `setTimeScale(-1)` at its end plays it backward with no seek needed.
+  
+  <!-- entry: fix -->
+- b6f9118: A nested timeline's `shown` target reads 0 while an enclosing timeline's window is closed, and keeps 0 when the timeline ends or is canceled there, as it does when its own window closes.
+  
+  <!-- entry: fix -->
+- 5325f1f: A nested timeline track object listed twice in one `tracks` array holds its targets once for each listing, as two track objects sharing a timeline do.
+  
+  <!-- entry: fix -->
+- 593ac2a: A sampled track of objects or number arrays hands `onTick` a value of its own at a key and outside its keys, so changing the sample no longer rewrites the keyframe.
+  
+  <!-- entry: fix -->
+- b3f18d6: A finished timeline turned backward and forward again before a frame no longer calls `onDone` twice.
+  
+  <!-- entry: fix -->
+- 4d24fc6: A tween whose `onDone` starts another tween under its `cancelKey`, or calls `cancelAll`, no longer has its `onCancel` called after its `onDone`.
+  
+  <!-- entry: rank=-5 fix -->
+- 9c75e72: `useAnimator` clears its color and trim overrides on unmount even when canceling an animation throws, so a consumer holding either registry no longer reads stale overrides.
+  
+  <!-- entry: rank=-5 fix -->
+- 44729bb: A tween, spring, coast or path keeps time on its blits voices, which its pause, time scale and direction pace at one rate.
+  
+  <!-- entry: internal -->
+- 2db45af: A nested timeline seeked back to before its window lets go of what its tracks moved without committing it.
+  
+  <!-- entry: fix -->
+- 59b317d: Starting an animation on a target and calling `cancelAll` before a frame no longer grows an internal queue by one entry, holding the target, each time.
+  
+  <!-- entry: fix perf -->
+- 6af1787: `cancelAll` lets go of the targets its cancels took voices off, rather than keeping each one until a frame that never comes.
+  
+  <!-- entry: fix perf -->
+- 8b96cb7: `toClip` refuses a key value or event data that contains itself with an error naming the track, rather than overflowing the stack.
+  
+  <!-- entry: fix -->
+- 2802a12: `bindClip` refuses a clip whose keys or events on a track go back in time, naming the first one out of order.
+  
+  <!-- entry: fix -->
+- dccd3ed: A stagger or loop canceled by a `watch` listener on its own `start` event starts none of its items or passes.
+  
+  <!-- entry: fix -->
+- dccd3ed: A stagger or loop paused or rescaled by a `watch` listener on its own `start` event passes that on to the items it starts.
+  
+  <!-- entry: fix -->
+- 653f1e0: A stagger item or loop pass that returns another animator's animation throws, naming the item or pass, and ends the composite.
+  
+  <!-- entry: fix -->
+- 49a3761: A target tween of infinite duration with no `onTick`, played backward, completes at its start.
+  
+  <!-- entry: fix -->
+- f4c4937: A tween with an infinite `ms` played backward completes at its start under `@msb235/blits` 1.9, which refuses an infinite tween length.
+  
+  <!-- entry: fix -->
+- 2f57773: A `Float32Array` target table shows a row several animations move at once as their sum rounded once, as its target reads it.
+  
+  <!-- entry: fix -->
+- 2037678: Releasing a hold with a commit, under holds that cover its target almost fully, moves the committed value a bounded, smooth distance.
+  
+  <!-- entry: fix -->
+- 026fcf0: Releasing a target's last hold commits what a stopped animation left beside it, even when the setter throws on the release's own commit.
+  
+  <!-- entry: fix -->
+- 430691a: A hold whose first read of its target throws lets go of the target, rather than freezing it under a hold nothing can release.
+  
+  <!-- entry: fix -->
+- 16c72b9: A hold whose value throws as it is read weighs nothing from that read on, rather than showing its last value until the next frame.
+  
+  <!-- entry: fix -->
+- 5083e48: `animator.hold` throws to its caller when its `weight` function throws as the hold starts, as it does for a throwing `value`, and starts no hold.
+  
+  <!-- entry: fix -->
+- db5da03: `jointAxes` reads each name as a whole joint name, so a joint named `arm.rotation` beside `arm` answers its own five axes rather than throwing.
+  
+  <!-- entry: fix -->
+- 103ba16: A stagger or loop that an outer stagger starts late keeps that lateness. Its first items start as far in as the outer item came due, and its delays count from then.
+  
+  <!-- entry: fix -->
+- 1275adb: A spring or coast that hands values to `onTick` throws on a `NaN` or infinite `from`, `to`, or `velocity`, as one on a target does.
+  
+  The same holds for `setTarget` and `setVelocity`.
+  
+  <!-- entry: fix -->
+- 96c1cfd: A spring or coast on a target with no `onTick`, landing after a `setTarget` or `setVelocity`, calls an `onDone` that throws once, rather than again at each later frame.
+  
+  <!-- entry: fix -->
+- c00325a: A spring on a target whose hold was released mid-flight animates to a destination set after the release, rather than jumping there.
+  
+  <!-- entry: fix -->
+- ead7dcf: Retargeting a spring on a held target keeps showing an offset a canceled animation left on top of the hold, rather than hiding it behind the hold.
+  
+  <!-- entry: fix -->
+- 0a97f50: `setJointWeights` leaves out a point index that is not a whole number, as it does one past the path's end.
+  
+  <!-- entry: fix -->
+- e0f3706: Skin weights near the largest a number holds skin, share, and edit as ordinary weights do, and stay finite.
+  
+  <!-- entry: fix -->
+- bbc2170: Skinning and the weight edits read only a skin's own joints, never inherited ones. `skinPath`, `jointShares`, `setJointWeights`, and `dropSkinJoints` now agree on which joints a skin weighs.
+  
+  <!-- entry: fix -->
+- c95fc3e: `skinPath` needs no motion for a joint whose weights are empty or all zero, such as one since removed, and leaves its points alone.
+  
+  <!-- entry: fix -->
+- 7ffc9b1: `slewToward` and `createSlew` step through blits' `slewStep`.
+  
+  <!-- entry: internal -->
+- 9571a47: `solveIk`'s documentation shows holding the result's `pose`, not the result itself, when weighting IK against an animated pose.
+  
+  <!-- entry: rank=-10 fix -->
+- 4536309: `solveIk` folds a straight chain to reach a target that lies on the chain's own line, rather than leaving it straight.
+  
+  <!-- entry: fix -->
+- a15b69e: `solveIk` turns a limit-bent chain as near to an out-of-reach target as the limit allows.
+  
+  <!-- entry: fix -->
+- 3bb44c5: `solveIk` reaches a reachable target under a parent or chain joint scaled unevenly or sheared, rather than straightening the chain past it.
+  
+  <!-- entry: fix -->
+- 31cb21b: `solveIk` throws a `RangeError` on an `iterations` that is not a whole number, rather than running more sweeps than it names.
+  
+  <!-- entry: fix -->
+- b85e6b1: A spring hands `onTick` one value on the frame it lands, its destination, rather than that frame's sample and then the destination.
+  
+  <!-- entry: fix -->
+- edbbbbf: A spring or coast given a `preset` that is not one of `SPRING_PRESETS`' names throws, rather than running on the default tuning.
+  
+  <!-- entry: fix behavior -->
+- 035e6d5: A spring whose `onTick` calls `setTarget` or `setVelocity` on the frame it lands runs on to where it was sent, rather than completing at its old destination.
+  
+  <!-- entry: fix -->
+- 2f5a302: An offset spring played backward past the start of one of its voices, then forward again, plays that voice's part again once the playhead gets back to where it was cued, instead of holding its first frame for the rest of the run.
+  
+  <!-- entry: fix behavior -->
+- 1da247a: Canceling a stagger cancels every item it started even when one item's cancel throws; the throw still reaches the caller.
+  
+  <!-- entry: fix -->
+- e2a8132: The stagger builder types a function option as the per-item form, as it runs it. Give a function-valued endpoint as `(item, i) => fn`.
+  
+  <!-- entry: fix -->
+- ea4a67d: A stagger's items that come due between frames start as far in as they are late, so each keeps its own offset from the others.
+  
+  <!-- entry: fix -->
+- 4c5ddf4: A stagger reads its items once as it starts. Over a sparse array it runs the items present and ends with them, and an item that changes the array no longer leaves it waiting forever.
+  
+  <!-- entry: fix -->
+- a319aaf: The stagger builder's `onTick` form no longer type-checks over items that are targets. Those items are moved by their animations, so the options take the items' value type.
+  
+  <!-- entry: fix -->
+- 15d356f: A stagger paused by one of its items as that item starts holds the other items due in the same frame until it resumes.
+  
+  <!-- entry: fix -->
+- c41bd75: A target table gives back the memory and per-frame work a burst of overlapping holds on one row took, once those holds are released.
+  
+  <!-- entry: fix perf -->
+- f82ab6c: A coast on a target whose first frame comes after it has settled hands `onTick` where it stopped before it completes.
+  
+  <!-- entry: fix -->
+- f90e523: A target whose `get` or `axes.add` throws while a frame shows it has what moves it stopped, as one whose `show` throws does, and the frame carries on with every other animation.
+  
+  <!-- entry: fix -->
+- 42ca4a5: An animation on a target refuses a sparse array, such as `new Array(2)`, as a `from`, `to`, or `velocity`, as it does any value that is not finite numbers.
+  
+  <!-- entry: fix -->
+- 37a9aa7: A spring or coast whose target's setter cancels it during `setTarget` stays canceled, rather than leaving a voice running that no handle can stop.
+  
+  <!-- entry: fix -->
+- c84ada6: A spring on a target settles only once its whole distance and speed are under `restThreshold`, rather than possibly up to twice it away.
+  
+  <!-- entry: fix -->
+- eebdae7: A target table that has run past 2^31 frames still adds up every animation moving one row, rather than showing only the last.
+  
+  <!-- entry: rank=-5 fix -->
+- 163d03e: A target tween given a `from` whose `interpolator` factory throws leaves the animation under its `cancelKey` running, as a plain tween does.
+  
+  <!-- entry: fix -->
+- 76f96ed: A target tween under a hold whose `from` equals its `to` shows its `from` offset on top of the hold, decaying to nothing, rather than nothing at all.
+  
+  <!-- entry: fix -->
+- 728b9da: A target tween reads its path's start, and its end when it starts there, once, before it takes the target, so a path that throws on a later read is retired without leaving the target owned.
+  
+  <!-- entry: fix -->
+- a6c79ff: A target tween whose `interpolate` or `interpolator` returns a value with the wrong count of numbers, or one that is not finite, is retired with an error, rather than showing `NaN` on the target.
+  
+  <!-- entry: fix -->
+- 802cc4e: A booked timeline whose `edit` replaces its options' `tracks` array books the new tracks' events and stops booking the old.
+  
+  <!-- entry: fix -->
+- 0dbf5a4: A booked timeline played backward, then forward again, books the events it played back over, as it fires them.
+  
+  <!-- entry: fix -->
+- 4370c50: An event track nested twice at the same time in a booked timeline books each placement's events, as it fires each.
+  
+  <!-- entry: fix -->
+- 2de431e: Editing a track's last key once the playhead has passed it commits the new value to the track's target.
+  
+  <!-- entry: fix -->
+- b83bcd6: An endless timeline stays endless when one frame advances it more laps than a number can count.
+  
+  <!-- entry: fix -->
+- 290c0a7: `edit` and `seek` on a finished timeline sample its tracks where the playhead stands, calling `onTick` and committing the value to each target.
+  
+  <!-- entry: fix -->
+- 880d21b: A timeline counts the passes its `loop` allows with blits' `passesOf`.
+  
+  <!-- entry: internal -->
+- d9f8d96: A timeline's `loop`, and `setLoop`, throw a `RangeError` for a count of passes that is not a whole number.
+  
+  <!-- entry: fix -->
+- 4f4f629: An event in a nested timeline reports `lateBy` in root ms behind the frame, including at a nested end and under `rate` or `loop`.
+  
+  <!-- entry: fix -->
+- 62b3d80: An event with `book` inside a nested timeline with a `rate`, `loop` or `remap` is booked ahead, for each pass, where that pass crosses it, rather than a frame late as it is crossed.
+  
+  <!-- entry: rank=0 fix -->
+- e670604: A seek that lands short of an event booked with no stop handle no longer books that event a second time.
+  
+  <!-- entry: fix -->
+- 36ef796: A finished timeline given laps with `setLoop` and then seeked to its end plays on into its next lap, as a playing one does.
+  
+  <!-- entry: fix -->
+- 3e1930a: A handler at the end of a looping timeline's lap reads the values of the frame that crossed it, not the frame before.
+  
+  <!-- entry: fix -->
+- 36b1e3e: A sampled track on a target whose custom `axes.to` returns the value it is given no longer rewrites a key's angle while sampling it.
+  
+  <!-- entry: fix -->
+- 9f180b5: A nested timeline fires an event at the last representable time before its window's out point.
+  
+  <!-- entry: rank=-10 fix -->
+- 4e75e67: A nested timeline leaving its window lets go of its targets where it stands among the tracks, so a later track moving the same target in that frame keeps its value.
+  
+  <!-- entry: fix -->
+- fdb3c3e: `toClip` writes a timeline or nested track with `loop: Infinity` as `loop: true` instead of throwing.
+  
+  <!-- entry: fix data -->
+- f4b8dbd: `toClip` throws, naming the track, on a nested track's remap curve holding a point that is not finite, instead of writing it as `null`.
+  
+  <!-- entry: fix data -->
+- f49bc07: A timeline's sampled track on a trim edge paints the edge while it holds it, before anything commits.
+  
+  <!-- entry: fix -->
+- 9f88bd7: An undamped spring, a spring of stiffness 0 and a `decay` with friction 1 land where their motion puts them at any frame rate.
+  
+  These used to take an inexact Euler step. They now take blits' closed form, the path a damped spring already took, so an undamped spring costs what a damped one does: about 0.36 ms a frame at 1,000 springs, up from 0.05 (measured on teitou, 2026-11-26). The overhead above blits' own per-voice cost is filed in `docs/PERF.md`.
+  
+  <!-- entry: behavior -->
+- Updated dependencies [235725e]
+- Updated dependencies [6a0b9fb]
+- Updated dependencies [9e13b92]
+- Updated dependencies [dea21a1]
+- Updated dependencies [c553274]
+- Updated dependencies [b4fe694]
+- Updated dependencies [8223ddb]
+- Updated dependencies [c0e1cfd]
+- Updated dependencies [003e22f]
+- Updated dependencies [c0e1cfd]
+- Updated dependencies [052fab1]
+- Updated dependencies [46da93d]
+- Updated dependencies [4ccd4a5]
+- Updated dependencies [44d50d2]
+- Updated dependencies [ec9c64d]
+- Updated dependencies [45213e3]
+- Updated dependencies [5b150cd]
+- Updated dependencies [5afa705]
+- Updated dependencies [d7c52a8]
+- Updated dependencies [a30751b]
+- Updated dependencies [c1d60f2]
+- Updated dependencies [b5ba2e2]
+- Updated dependencies [bd76124]
+- Updated dependencies [9d8269b]
+- Updated dependencies [4917835]
+- Updated dependencies [e059bbf]
+- Updated dependencies [4a7fc10]
+- Updated dependencies [1c51903]
+- Updated dependencies [1c51903]
+- Updated dependencies [3efeb7f]
+- Updated dependencies [6b5abc0]
+- Updated dependencies [9ff3a3e]
+- Updated dependencies [43d0401]
+- Updated dependencies [65e2b59]
+- Updated dependencies [d71e4d5]
+- Updated dependencies [2470854]
+- Updated dependencies [16858a5]
+- Updated dependencies [bb6b3be]
+- Updated dependencies [4a6cc81]
+- Updated dependencies [0740007]
+- Updated dependencies [972cf2f]
+- Updated dependencies [a0e4a91]
+- Updated dependencies [b8190a9]
+- Updated dependencies [c82c5d1]
+- Updated dependencies [c50e961]
+- Updated dependencies [65067e1]
+- Updated dependencies [519f4ef]
+- Updated dependencies [1191132]
+- Updated dependencies [9f56580]
+- Updated dependencies [a0e4a91]
+- Updated dependencies [f63b68f]
+- Updated dependencies [5c19268]
+- Updated dependencies [83f93c2]
+- Updated dependencies [c75f303]
+- Updated dependencies [13c71d8]
+- Updated dependencies [b4999ad]
+- Updated dependencies [f5b9e7c]
+- Updated dependencies [08efae5]
+- Updated dependencies [f76fb30]
+- Updated dependencies [53e2f67]
+- Updated dependencies [19b3165]
+- Updated dependencies [56203c4]
+- Updated dependencies [ba42c92]
+- Updated dependencies [7ed67ce]
+- Updated dependencies [4b5e5f8]
+- Updated dependencies [130cf9f]
+- Updated dependencies [a5daff9]
+- Updated dependencies [5fedfa6]
+- Updated dependencies [28d1e48]
+- Updated dependencies [b4b8a8c]
+- Updated dependencies [b6bfd02]
+- Updated dependencies [bee2a8d]
+- Updated dependencies [1764394]
+- Updated dependencies [3e8ec2e]
+- Updated dependencies [d8b07af]
+- Updated dependencies [da389a7]
+- Updated dependencies [461c521]
+- Updated dependencies [c6fba43]
+- Updated dependencies [f06144c]
+- Updated dependencies [b1929ae]
+- Updated dependencies [35b6e32]
+- Updated dependencies [6fa569f]
+- Updated dependencies [9396678]
+- Updated dependencies [9be7c08]
+- Updated dependencies [ae3be06]
+- Updated dependencies [5b98948]
+- Updated dependencies [be089d3]
+- Updated dependencies [e9d713f]
+- Updated dependencies [de074ec]
+- Updated dependencies [33a1476]
+- Updated dependencies [b01dabf]
+- Updated dependencies [5829b22]
+- Updated dependencies [9a35b0f]
+- Updated dependencies [0ac2d74]
+- Updated dependencies [ea41cab]
+- Updated dependencies [a109a56]
+- Updated dependencies [3a680c5]
+- Updated dependencies [a2ba849]
+- Updated dependencies [62f9a26]
+- Updated dependencies [71d675e]
+- Updated dependencies [9c9a951]
+- Updated dependencies [36733f3]
+- Updated dependencies [157f8a1]
+- Updated dependencies [c161f4a]
+- Updated dependencies [c03815c]
+- Updated dependencies [0bbc3ab]
+- Updated dependencies [2b489d7]
+- Updated dependencies [91f9faf]
+- Updated dependencies [071ee87]
+- Updated dependencies [796cb56]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [c2badc3]
+- Updated dependencies [235ff32]
+- Updated dependencies [a587725]
+- Updated dependencies [c01741c]
+- Updated dependencies [f70f267]
+- Updated dependencies [e03b4a1]
+- Updated dependencies [cb6d84c]
+- Updated dependencies [cb6d84c]
+- Updated dependencies [cb6d84c]
+- Updated dependencies [b373545]
+- Updated dependencies [75756cb]
+- Updated dependencies [d5ec4f4]
+- Updated dependencies [4ea0095]
+- Updated dependencies [36cf150]
+- Updated dependencies [6a2f6a7]
+- Updated dependencies [a00865d]
+- Updated dependencies [f5e8d80]
+- Updated dependencies [cc788d9]
+- Updated dependencies [22ee757]
+- Updated dependencies [16c4db0]
+- Updated dependencies [9a50754]
+- Updated dependencies [0df3c3e]
+- Updated dependencies [c70de5b]
+- Updated dependencies [630b687]
+- Updated dependencies [4190321]
+- Updated dependencies [d75322b]
+- Updated dependencies [365bd98]
+- Updated dependencies [132d279]
+- Updated dependencies [cb9e363]
+- Updated dependencies [12edc09]
+- Updated dependencies [0c6c5eb]
+- Updated dependencies [593bcce]
+- Updated dependencies [4ff3e21]
+- Updated dependencies [6e58790]
+- Updated dependencies [9151c78]
+- Updated dependencies [ce220be]
+- Updated dependencies [f11afe8]
+- Updated dependencies [0330c79]
+- Updated dependencies [89bd000]
+- Updated dependencies [a422b8c]
+- Updated dependencies [80cb16d]
+- Updated dependencies [d269522]
+- Updated dependencies [d742380]
+- Updated dependencies [3419d10]
+- Updated dependencies [9122e16]
+- Updated dependencies [20fae43]
+- Updated dependencies [d9f7690]
+- Updated dependencies [90ae00b]
+- Updated dependencies [d9b49c7]
+- Updated dependencies [97009f1]
+- Updated dependencies [97009f1]
+- Updated dependencies [e20575a]
+- Updated dependencies [3a2f55b]
+- Updated dependencies [dd5cc9b]
+- Updated dependencies [48c7907]
+- Updated dependencies [fb2ce02]
+- Updated dependencies [17af6d8]
+- Updated dependencies [62c9b15]
+- Updated dependencies [b3167a4]
+- Updated dependencies [c6fd713]
+- Updated dependencies [f2cc6e3]
+- Updated dependencies [ea9cd5c]
+- Updated dependencies [2e79549]
+- Updated dependencies [8ccfc20]
+- Updated dependencies [40548d2]
+- Updated dependencies [d3d177e]
+- Updated dependencies [47c7e5f]
+- Updated dependencies [7951359]
+- Updated dependencies [98b9e27]
+- Updated dependencies [abd6b63]
+- Updated dependencies [6ffedb8]
+- Updated dependencies [7a13a3c]
+- Updated dependencies [9aa5310]
+- Updated dependencies [874ca3e]
+- Updated dependencies [97009f1]
+- Updated dependencies [4ddd970]
+- Updated dependencies [2cbe717]
+- Updated dependencies [6007b07]
+- Updated dependencies [0a81c70]
+- Updated dependencies [ef76a81]
+- Updated dependencies [6a0e8ae]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [80aa39b]
+- Updated dependencies [585e046]
+- Updated dependencies [1b31300]
+- Updated dependencies [893ce2b]
+- Updated dependencies [5b1e243]
+- Updated dependencies [17af6d8]
+- Updated dependencies [5f4e454]
+- Updated dependencies [788050d]
+- Updated dependencies [f91fb61]
+- Updated dependencies [90080b7]
+- Updated dependencies [df40058]
+- Updated dependencies [9599b26]
+- Updated dependencies [7ee1344]
+- Updated dependencies [60c9b36]
+- Updated dependencies [60c9b36]
+- Updated dependencies [60c9b36]
+- Updated dependencies [8987fc4]
+- Updated dependencies [08971c3]
+- Updated dependencies [6dec085]
+- Updated dependencies [ce220be]
+- Updated dependencies [93015b5]
+- Updated dependencies [4d7167b]
+- Updated dependencies [c2a38a8]
+- Updated dependencies [37770de]
+- Updated dependencies [abf0f92]
+- Updated dependencies [9dc487b]
+- Updated dependencies [b6faff4]
+- Updated dependencies [5bbf9d0]
+- Updated dependencies [946756f]
+- Updated dependencies [a3d393a]
+- Updated dependencies [8dd4da4]
+- Updated dependencies [41914d5]
+- Updated dependencies [7af0a0c]
+- Updated dependencies [d269522]
+- Updated dependencies [0639dd6]
+- Updated dependencies [b15ae98]
+- Updated dependencies [c424a2e]
+- Updated dependencies [159efeb]
+- Updated dependencies [0fc8159]
+- Updated dependencies [839e36d]
+- Updated dependencies [998a73a]
+- Updated dependencies [575592b]
+- Updated dependencies [579d213]
+- Updated dependencies [19e93ae]
+- Updated dependencies [f6f77a9]
+- Updated dependencies [8daff61]
+- Updated dependencies [a336b58]
+- Updated dependencies [4b13bb9]
+- Updated dependencies [395d783]
+- Updated dependencies [bbb5adc]
+- Updated dependencies [393cc0e]
+- Updated dependencies [9684040]
+- Updated dependencies [78da1db]
+- Updated dependencies [e31536e]
+- Updated dependencies [78da1db]
+- Updated dependencies [5ada1f9]
+- Updated dependencies [6dcdc06]
+- Updated dependencies [8d428b1]
+- Updated dependencies [92912e1]
+- Updated dependencies [d16ac70]
+- Updated dependencies [9e75cd0]
+- Updated dependencies [f25cff4]
+- Updated dependencies [3a7f4bf]
+- Updated dependencies [aad3f67]
+- Updated dependencies [c5ee7ad]
+- Updated dependencies [80b332b]
+- Updated dependencies [6e76552]
+- Updated dependencies [167360d]
+- Updated dependencies [c492462]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [290a71a]
+- Updated dependencies [76886ea]
+- Updated dependencies [35a4a6b]
+- Updated dependencies [c0d1f3c]
+- Updated dependencies [65d59fa]
+- Updated dependencies [20eb327]
+- Updated dependencies [69ce603]
+- Updated dependencies [86f1d48]
+- Updated dependencies [dc3859d]
+- Updated dependencies [f949136]
+- Updated dependencies [3da9177]
+- Updated dependencies [5d224da]
+- Updated dependencies [00c4092]
+- Updated dependencies [97bb952]
+- Updated dependencies [d29661c]
+- Updated dependencies [15acb02]
+- Updated dependencies [29c5220]
+- Updated dependencies [47d6c8d]
+- Updated dependencies [7efe4b8]
+- Updated dependencies [083a89c]
+- Updated dependencies [1f3a9b7]
+- Updated dependencies [083a89c]
+- Updated dependencies [6314f2e]
+- Updated dependencies [6259627]
+- Updated dependencies [7f91ea7]
+- Updated dependencies [cfe0930]
+- Updated dependencies [18ad12d]
+- Updated dependencies [4531393]
+- Updated dependencies [91f5e5f]
+- Updated dependencies [b1ecf8f]
+- Updated dependencies [e05aee4]
+- Updated dependencies [c15e413]
+- Updated dependencies [1a44c2c]
+- Updated dependencies [8e2970c]
+- Updated dependencies [b3b10f0]
+- Updated dependencies [d813eee]
+- Updated dependencies [fe38ed1]
+- Updated dependencies [5bbf26c]
+- Updated dependencies [5cbbf01]
+- Updated dependencies [46a1b48]
+- Updated dependencies [968e030]
+- Updated dependencies [9d6399f]
+- Updated dependencies [d1dc4fb]
+- Updated dependencies [3cc8485]
+- Updated dependencies [f13efec]
+- Updated dependencies [97eb15e]
+- Updated dependencies [24f2bc1]
+- Updated dependencies [e41bac6]
+- Updated dependencies [78fc979]
+- Updated dependencies [25cf048]
+- Updated dependencies [324c853]
+- Updated dependencies [a4bb652]
+- Updated dependencies [1a6730a]
+- Updated dependencies [64fc9f3]
+- Updated dependencies [764ae04]
+- Updated dependencies [554d124]
+- Updated dependencies [13b7e27]
+- Updated dependencies [b80dc7e]
+- Updated dependencies [fbd6490]
+- Updated dependencies [19d9dc3]
+- Updated dependencies [bf54bff]
+- Updated dependencies [925e9ec]
+- Updated dependencies [4103d3b]
+- Updated dependencies [7765377]
+- Updated dependencies [e4e101c]
+- Updated dependencies [fec3874]
+- Updated dependencies [504790e]
+- Updated dependencies [7ff4a16]
+- Updated dependencies [6a15034]
+- Updated dependencies [4117acf]
+- Updated dependencies [6f16a8e]
+- Updated dependencies [66f9cf3]
+- Updated dependencies [66f9cf3]
+- Updated dependencies [39e4911]
+- Updated dependencies [2219e4c]
+- Updated dependencies [963f80a]
+- Updated dependencies [4e54d9f]
+- Updated dependencies [a463da7]
+- Updated dependencies [94cee00]
+- Updated dependencies [e83a409]
+- Updated dependencies [9a44acc]
+- Updated dependencies [ada8e30]
+- Updated dependencies [b488045]
+- Updated dependencies [675ad6e]
+- Updated dependencies [33cce02]
+- Updated dependencies [6ba27c8]
+- Updated dependencies [398c296]
+- Updated dependencies [4655dce]
+- Updated dependencies [9a44acc]
+- Updated dependencies [ada8e30]
+- Updated dependencies [6f778ef]
+- Updated dependencies [c92a311]
+- Updated dependencies [1d920bc]
+- Updated dependencies [de3542d]
+- Updated dependencies [ca5c93a]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [d6d27f0]
+- Updated dependencies [9aeda6d]
+- Updated dependencies [247b809]
+- Updated dependencies [864aa4c]
+- Updated dependencies [3e5c8b8]
+- Updated dependencies [2793449]
+- Updated dependencies [537cbea]
+- Updated dependencies [1638775]
+- Updated dependencies [5587230]
+- Updated dependencies [9dae067]
+- Updated dependencies [10fcf1f]
+- Updated dependencies [989d863]
+- Updated dependencies [b35b43b]
+- Updated dependencies [7d85f6f]
+- Updated dependencies [5138c12]
+- Updated dependencies [47a2b8e]
+- Updated dependencies [51936dd]
+- Updated dependencies [313bad9]
+- Updated dependencies [bc6125c]
+- Updated dependencies [b9beb68]
+- Updated dependencies [f1a31e9]
+- Updated dependencies [115e03f]
+- Updated dependencies [63de226]
+- Updated dependencies [d602000]
+- Updated dependencies [d602000]
+- Updated dependencies [37a38cf]
+- Updated dependencies [caeb61c]
+- Updated dependencies [5df1c40]
+- Updated dependencies [786cd8f]
+- Updated dependencies [c2ec8fd]
+- Updated dependencies [733c24a]
+- Updated dependencies [1ad64bc]
+- Updated dependencies [018275c]
+- Updated dependencies [ddbbc6c]
+- Updated dependencies [63622eb]
+- Updated dependencies [e9af366]
+- Updated dependencies [daa6512]
+- Updated dependencies [25af366]
+- Updated dependencies [541416e]
+- Updated dependencies [dc5b60e]
+- Updated dependencies [a313f54]
+- Updated dependencies [61145eb]
+- Updated dependencies [9d874bd]
+- Updated dependencies [d30e065]
+- Updated dependencies [a77fd24]
+- Updated dependencies [cb66fe9]
+- Updated dependencies [e516fc9]
+- Updated dependencies [391c11a]
+- Updated dependencies [391c11a]
+- Updated dependencies [56f739d]
+- Updated dependencies [2794d43]
+- Updated dependencies [f6c97c9]
+- Updated dependencies [54d4d2c]
+- Updated dependencies [0b941b2]
+- Updated dependencies [753effe]
+- Updated dependencies [753effe]
+- Updated dependencies [008fc88]
+- Updated dependencies [dcc91d2]
+- Updated dependencies [3adb100]
+- Updated dependencies [e8ae8fa]
+- Updated dependencies [c7d012f]
+- Updated dependencies [94f83ea]
+- Updated dependencies [2ef66a2]
+- Updated dependencies [6332b27]
+- Updated dependencies [104c24c]
+- Updated dependencies [4db8edd]
+- Updated dependencies [76b3a72]
+- Updated dependencies [eb775f3]
+- Updated dependencies [33c9250]
+- Updated dependencies [99707ce]
+- Updated dependencies [53c7ecf]
+- Updated dependencies [40166c6]
+- Updated dependencies [78f7748]
+- Updated dependencies [429d8d3]
+- Updated dependencies [c4d08dc]
+- Updated dependencies [210db8e]
+- Updated dependencies [1e86629]
+- Updated dependencies [1138cd0]
+- Updated dependencies [8d4393f]
+- Updated dependencies [eae1ab6]
+- Updated dependencies [715a221]
+- Updated dependencies [8cf3980]
+- Updated dependencies [2fb28c4]
+- Updated dependencies [8d21ba8]
+- Updated dependencies [cbfa354]
+- Updated dependencies [38ce06e]
+- Updated dependencies [97715e0]
+- Updated dependencies [65b4f74]
+- Updated dependencies [d12d728]
+- Updated dependencies [7fc071c]
+- Updated dependencies [e71c820]
+- Updated dependencies [e71c820]
+- Updated dependencies [78b7bc7]
+- Updated dependencies [2fb5067]
+- Updated dependencies [cbec47a]
+- Updated dependencies [365c2b0]
+- Updated dependencies [3fa1856]
+- Updated dependencies [9d99f84]
+- Updated dependencies [acd8114]
+- Updated dependencies [cb1d041]
+- Updated dependencies [2d1822f]
+- Updated dependencies [1f7336d]
+- Updated dependencies [f64200b]
+- Updated dependencies [d52f8e7]
+- Updated dependencies [77da655]
+- Updated dependencies [568f98b]
+- Updated dependencies [55e4d4e]
+- Updated dependencies [9314f28]
+- Updated dependencies [3a64b08]
+- Updated dependencies [e0b1fcb]
+- Updated dependencies [d892ef9]
+- Updated dependencies [bdd0fd3]
+- Updated dependencies [1321cd4]
+- Updated dependencies [a588ad5]
+- Updated dependencies [a26a66b]
+  - @weasel-js/geom@2.1.0
+  - @weasel-js/react@2.1.0
+  - @weasel-js/clock@2.1.0
+  - @weasel-js/paint@2.1.0
+  - @weasel-js/registry@2.1.0
+
 ## 2.0.0
 
 ### Major Changes

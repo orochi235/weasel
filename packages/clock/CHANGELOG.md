@@ -1,5 +1,255 @@
 # @weasel-js/clock
 
+## 2.1.0
+
+### Major Changes
+
+- a0e4a91: `ClockSpec.mix` is handed the clock's blits transport and makes its mix on it.
+  
+  The mix's time is then the clock's `elapsed`, and seeks, rate and reverse play reach it directly. It takes no `history` of its own: the transport keeps it. `ClockedMix` now asks only for `now`, and `createClock` throws when the mix made is not on the transport it was given.
+  
+  ```ts
+  // before
+  clock: { mix: () => mix(K, { history: { ms: 10_000, tape: createHistory } }) }
+  // after
+  clock: { mix: (transport) => mix(K, { transport }) }
+  ```
+  
+  <!-- entry: rank=10 breaking api -->
+
+### Minor Changes
+
+- 4a6cc81: A clock with a `mix` keeps a bounded history, set by the new `ClockSpec.keep`.
+  
+  `keep` is the ms back from `elapsed` a seek can reach. It defaults to the run's length when the run ends, else two passes, else one minute; `Infinity` keeps everything, as before. A seek further back lands on the earliest time kept. A clock with no `mix` still seeks anywhere.
+  
+  ```ts
+  createClock({ duration: 2000, loop: true, keep: 10_000, mix: (transport) => mix(K, { transport }) });
+  ```
+  
+  <!-- entry: api behavior -->
+- c82c5d1: A clock reopened from `clockPosition` keeps a loop set since its declaration, such as a transport's loop toggle.
+  
+  It opens in the pass it stood in.
+  
+  `ClockPosition` gains `loop`, present when the clock's loop differs from the declared one, and `clockPosition` takes the declared loop as a fourth argument (default `false`):
+  
+  ```ts
+  clockPosition(clock, spec.duration, spec.origin, spec.loop);
+  ```
+  
+  <!-- entry: fix api data -->
+- c50e961: A clock recorded partway through a `ramp` reopens with the ramp still carrying its rate to the target.
+  
+  `ClockPosition` gains `ramp`, and `Clock` gains `heading`, the ramp in flight: the rate it heads to and the real ms left, or null.
+  
+  <!-- entry: fix api data -->
+- 65067e1: `holdPosition` keeps the pass of a position recorded at the declared duration after that duration changes.
+  
+  `clockPosition` now records `measured`, the duration its `elapsed` was counted in (null for a run that never ends), in every position. A record without it reads as before.
+  
+  <!-- entry: fix api data -->
+- 1191132: A `Reading` is a measurement that runs on between updates, `{ value, at, rate }`, read at any host time with `readingAt`.
+  
+  `nextReading(shown, next)` re-anchors on each update. Where an update lands behind what is already shown, it holds the shown value until its own line catches up, so a count never runs backward. One further behind than `maxHold` (default 2000 ms of host time), or one that has stopped, snaps instead. `holdEndOf` says when a hold lets go.
+  
+  <!-- entry: rank=5 new api -->
+- f63b68f: `seekInPass(clock, ms)` moves a clock to a shown time within the pass it stands in, the inverse of `shownInPass`.
+  
+  It clamps to that pass, stands the pass's end as its end, and reads NaN as the pass's start.
+  
+  <!-- entry: api -->
+
+### Patch Changes
+
+- 65e2b59: `declare` or `override` giving a looping clock with no duration one keeps its `elapsed`, as assigning `clock.duration` does.
+  
+  <!-- entry: fix -->
+- d71e4d5: A clock's `reset` opens at the `rate` its last declaration gives, so a trial whose config changes its opening rate resets to the new one.
+  
+  <!-- entry: fix -->
+- 2470854: `createClock` refuses a `start: 'end'` clock whose run never ends when reopening a saved position too.
+  
+  <!-- entry: fix -->
+- 16858a5: `holdPosition` stands a far-out position that rounds onto its pass's end at that end, not at the next pass's start.
+  
+  <!-- entry: fix -->
+- bb6b3be: A clock hold lets go when another seek moves the clock across the pass line it holds at.
+  
+  A later span change no longer pulls the clock back.
+  
+  <!-- entry: fix -->
+- 0740007: A playing clock skipped while out of view runs again when its target element is replaced by one in view.
+  
+  <!-- entry: fix -->
+- 972cf2f: A clock whose sync throws no longer stops `useClockLoop` for the other clocks in its registry.
+  
+  The others keep running, and the error is rethrown after them.
+  
+  <!-- entry: fix -->
+- b8190a9: A clock with a mix plays its rate changes at the times they were made, after a seek back across a jump ahead.
+  
+  <!-- entry: fix -->
+- 519f4ef: A clock whose ramp turns it back within one frame stops at the end of the run it reached first.
+  
+  <!-- entry: fix -->
+- 9f56580: `reset()` opens a clock whose `start` lies past its declared run where it first opened, even after the run was made longer or endless.
+  
+  <!-- entry: fix -->
+- a0e4a91: A clock keeps its time on a blits `Transport`, and `@msb235/blits` and `@weasel-js/history` are now dependencies of `@weasel-js/clock`.
+  
+  <!-- entry: internal -->
+- 5c19268: `shownInPass` keeps a fractional `origin` on a clock that has played far enough for `elapsed` to lose it.
+  
+  <!-- entry: fix -->
+- 83f93c2: A `ClockSpec` carrying the 1.x `rates` fails to typecheck, including a spec returned from a function, where it was silently dropped.
+  
+  Rename it `speeds`.
+  
+  <!-- entry: fix -->
+- c75f303: A change a clock's `subscribe` listener makes when the run ends or a ramp settles now stands, `seek(…, 'end')` included.
+  
+  <!-- entry: fix -->
+- 13c71d8: An endless clock with a pass too short to count, such as a `duration` of `Number.MIN_VALUE`, reads a finite `pass`.
+  
+  Its `phase` stays between 0 and 1.
+  
+  <!-- entry: fix -->
+- b4999ad: A clock declared `seekable: false` keeps its `elapsed` through `declare`, `override`, and `duration` or `loop` writes.
+  
+  Its mix is never seeked by them; only a run that now ends before `elapsed` moves it back, to that end.
+  
+  <!-- entry: fix behavior -->
+- f5b9e7c: A playing clock frozen while its only target was offscreen runs again once that target resolves to nothing, as when its ref is cleared.
+  
+  <!-- entry: fix -->
+- Updated dependencies [a30751b]
+- Updated dependencies [9ff3a3e]
+- Updated dependencies [bee2a8d]
+- Updated dependencies [3e8ec2e]
+- Updated dependencies [d8b07af]
+- Updated dependencies [da389a7]
+- Updated dependencies [461c521]
+- Updated dependencies [c6fba43]
+- Updated dependencies [b1929ae]
+- Updated dependencies [35b6e32]
+- Updated dependencies [be089d3]
+- Updated dependencies [e9d713f]
+- Updated dependencies [de074ec]
+- Updated dependencies [33a1476]
+- Updated dependencies [b01dabf]
+- Updated dependencies [5829b22]
+- Updated dependencies [9a35b0f]
+- Updated dependencies [0ac2d74]
+- Updated dependencies [76886ea]
+- Updated dependencies [476c54b]
+- Updated dependencies [97b9a4a]
+- Updated dependencies [f75e50b]
+- Updated dependencies [36d90dc]
+- Updated dependencies [401adfc]
+- Updated dependencies [d9ec1e1]
+- Updated dependencies [9590d4f]
+- Updated dependencies [a236133]
+- Updated dependencies [91e83b7]
+- Updated dependencies [68bfe52]
+- Updated dependencies [7eeb8a7]
+- Updated dependencies [d00660f]
+- Updated dependencies [6b38162]
+- Updated dependencies [a2d6162]
+- Updated dependencies [700ab8e]
+- Updated dependencies [ad00b08]
+- Updated dependencies [48b0e97]
+- Updated dependencies [4e8f765]
+- Updated dependencies [ebe4344]
+- Updated dependencies [5181c6a]
+- Updated dependencies [0e01499]
+- Updated dependencies [ba830cf]
+- Updated dependencies [b7e677f]
+- Updated dependencies [16fcd20]
+- Updated dependencies [c7d2b8b]
+- Updated dependencies [d19284b]
+- Updated dependencies [639d917]
+- Updated dependencies [8fd367a]
+- Updated dependencies [9919504]
+- Updated dependencies [5944f1c]
+- Updated dependencies [dfa7e42]
+- Updated dependencies [7b32ec5]
+- Updated dependencies [3f14e05]
+- Updated dependencies [f02578d]
+- Updated dependencies [531347a]
+- Updated dependencies [abbefbe]
+- Updated dependencies [cc953a6]
+- Updated dependencies [6ae8077]
+- Updated dependencies [52fadaa]
+- Updated dependencies [8069d26]
+- Updated dependencies [33500c1]
+- Updated dependencies [1304878]
+- Updated dependencies [0783b76]
+- Updated dependencies [c5b62dd]
+- Updated dependencies [044daae]
+- Updated dependencies [a246d5f]
+- Updated dependencies [e9dfb37]
+- Updated dependencies [ae113b2]
+- Updated dependencies [a54d1a2]
+- Updated dependencies [86f1d48]
+- Updated dependencies [dc3859d]
+- Updated dependencies [94cee00]
+- Updated dependencies [e83a409]
+- Updated dependencies [9a44acc]
+- Updated dependencies [ada8e30]
+- Updated dependencies [b488045]
+- Updated dependencies [675ad6e]
+- Updated dependencies [33cce02]
+- Updated dependencies [6ba27c8]
+- Updated dependencies [398c296]
+- Updated dependencies [4655dce]
+- Updated dependencies [9a44acc]
+- Updated dependencies [ada8e30]
+- Updated dependencies [6f778ef]
+- Updated dependencies [c92a311]
+- Updated dependencies [1d920bc]
+- Updated dependencies [de3542d]
+- Updated dependencies [ca5c93a]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [d6d27f0]
+- Updated dependencies [9aeda6d]
+- Updated dependencies [247b809]
+- Updated dependencies [864aa4c]
+- Updated dependencies [3e5c8b8]
+- Updated dependencies [2793449]
+- Updated dependencies [537cbea]
+- Updated dependencies [1638775]
+- Updated dependencies [5587230]
+- Updated dependencies [9dae067]
+- Updated dependencies [10fcf1f]
+- Updated dependencies [989d863]
+- Updated dependencies [b35b43b]
+- Updated dependencies [7d85f6f]
+- Updated dependencies [5138c12]
+- Updated dependencies [47a2b8e]
+- Updated dependencies [51936dd]
+- Updated dependencies [313bad9]
+- Updated dependencies [bc6125c]
+- Updated dependencies [b9beb68]
+- Updated dependencies [f1a31e9]
+- Updated dependencies [115e03f]
+- Updated dependencies [1ad64bc]
+- Updated dependencies [ddbbc6c]
+- Updated dependencies [77da655]
+- Updated dependencies [568f98b]
+- Updated dependencies [55e4d4e]
+- Updated dependencies [3a64b08]
+- Updated dependencies [e0b1fcb]
+- Updated dependencies [d892ef9]
+- Updated dependencies [bdd0fd3]
+- Updated dependencies [1321cd4]
+- Updated dependencies [a588ad5]
+  - @weasel-js/react@2.1.0
+  - @weasel-js/registry@2.1.0
+  - @weasel-js/history@2.1.0
+
 ## 2.0.0
 
 ### Major Changes

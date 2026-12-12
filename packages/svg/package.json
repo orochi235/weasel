@@ -1,6 +1,6 @@
 {
   "name": "@weasel-js/svg",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "SVG import/export for @weasel-js/core: parse SVG strings into weasel-native shapes and serialize them back.",
   "weasel": {
     "tier": "other"
@@ -53,20 +53,20 @@
     "provenance": true
   },
   "dependencies": {
-    "@weasel-js/font": "2.0.0",
-    "@weasel-js/geom": "2.0.0",
-    "@weasel-js/paint": "2.0.0",
-    "@weasel-js/paint-kinds": "2.0.0",
-    "@weasel-js/quantity": "2.0.0",
-    "@weasel-js/registry": "2.0.0",
-    "@weasel-js/stroke": "2.0.0",
-    "@weasel-js/text": "2.0.0",
+    "@weasel-js/font": "2.1.0",
+    "@weasel-js/geom": "2.1.0",
+    "@weasel-js/paint": "2.1.0",
+    "@weasel-js/paint-kinds": "2.1.0",
+    "@weasel-js/quantity": "2.1.0",
+    "@weasel-js/registry": "2.1.0",
+    "@weasel-js/stroke": "2.1.0",
+    "@weasel-js/text": "2.1.0",
     "polygon-clipping": "^0.15.7"
   },
   "peerDependencies": {
-    "@weasel-js/animator": "2.0.0",
-    "@weasel-js/core": "2.0.0",
-    "@weasel-js/export": "2.0.0",
-    "@weasel-js/text-tools": "2.0.0"
+    "@weasel-js/animator": "2.1.0",
+    "@weasel-js/core": "2.1.0",
+    "@weasel-js/export": "2.1.0",
+    "@weasel-js/text-tools": "2.1.0"
   }
 }

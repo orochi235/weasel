@@ -1,6 +1,6 @@
 {
   "name": "@weasel-js/lottie",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Reads a Lottie animation into SVG nodes and a @weasel-js/animator clip, and writes a clip with the SVG shapes it moves as one.",
   "weasel": {
     "tier": "other"
@@ -41,13 +41,13 @@
     "test": "node ../../scripts/package-test.mjs"
   },
   "dependencies": {
-    "@weasel-js/geom": "2.0.0",
-    "@weasel-js/paint": "2.0.0",
-    "@weasel-js/registry": "2.0.0"
+    "@weasel-js/geom": "2.1.0",
+    "@weasel-js/paint": "2.1.0",
+    "@weasel-js/registry": "2.1.0"
   },
   "peerDependencies": {
-    "@weasel-js/animator": "2.0.0",
-    "@weasel-js/svg": "2.0.0"
+    "@weasel-js/animator": "2.1.0",
+    "@weasel-js/svg": "2.1.0"
   },
   "publishConfig": {
     "access": "public",

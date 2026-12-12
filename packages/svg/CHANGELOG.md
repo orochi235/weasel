@@ -1,5 +1,2742 @@
 # @weasel-js/svg
 
+## 2.1.0
+
+### Minor Changes
+
+- 3e993a6: `parseSvg` carries `animation-composition: add` and `accumulate` onto an element's own value, for numeric properties and `transform`.
+  
+  An animation that composites onto another animation of the same property still replaces it, with a warning: a clip cannot stack two tracks on one target by addition.
+  
+  <!-- entry: new -->
+- 3e993a6: `parseSvg` imports a CSS `transform` animation of several functions, interpolated as a browser interpolates it.
+  
+  Neighboring keyframes that list the same primitives go function by function; others go through a decomposed matrix. The track names `<id>.transform.css:<schema>` and moves the element's whole transform, and `svgClipBinder` binds it. A CSS transform animation no longer imports as `<id>.transform.rotate` and the other SMIL-type names, and it starts or ends at the element's own `transform` where its keyframes give none.
+  
+  <!-- entry: rank=10 new data -->
+- 3e993a6: `parseSvg` places a CSS animation's `transform-origin` in the box its `transform-box` names, percentages and keywords included.
+  
+  `fill-box`, `stroke-box` and `view-box` are read, and `content-box` and `border-box` as an SVG element reads them. Scales and skews turn about the origin as rotations do.
+  
+  <!-- entry: new -->
+- bb7282a: An imported CSS animation whose `animation-composition` is `add` or `accumulate` adds onto an earlier animation of the same number, opacity or list property, rather than replacing it.
+  
+  <!-- entry: new fix -->
+- 251e205: Imported SMIL `<animateMotion>` moves its element along its `path`, `<mpath>` or `values` at one speed, as a
+  browser plays it, where it used to be dropped with a warning. The move applies in the element's parent's space,
+  outside its own `transform`, through the binder's `<id>.transform.motion` track. `rotate` and `keyPoints` are
+  still warned and left out.
+  
+  <!-- entry: new fix -->
+- 91409bd: An imported SMIL animation with several times in its `begin` list plays again at each, restarting as `restart` says, rather than once at the earliest.
+  
+  <!-- entry: new fix -->
+- 91409bd: An imported SMIL animation of a number or a list that repeats for good with `accumulate="sum"` adds each pass onto the one before, as a browser plays it.
+  
+  <!-- entry: new fix -->
+- be5c669: `svgClipBinder` scales a group's animated stroke lengths on an unanimated child by the transform baked into it.
+  
+  `SvgAnimatedFrom`'s `stroke` and stroke-length entries carry `scale`, how much the parse scaled the node's lengths.
+  
+  <!-- entry: fix visual api -->
+- 91409bd: Imported SMIL plays two animations of one attribute as a browser does: the later begin stands over the earlier, frozen or not, and an additive one adds onto what the other shows.
+  
+  <!-- entry: new fix -->
+- 63ae732: `addSvgDrafts` opens a file's drafts into a scene, each root on its saved page, locks restored, and path effects live.
+  
+  ```ts
+  const drafts = svgNodesToKitDrafts(parseSvg(text), () => scene.mintId());
+  scene.batch('Open', () => addSvgDrafts(scene, drafts, { layer: 'main', pages: true }));
+  ```
+  
+  `svgDraftSpecs` takes `pathEffects` (a scene's `registeredPathEffects`) to do the same for a caller adding specs itself; an effect whose sources the file does not hold opens as the paths it shows. Its specs' type is exported as `SvgDraftSpec`.
+  
+  <!-- entry: rank=10 new api -->
+- bb8edda: `@weasel-js/svg/animate` writes a clip out as an SVG animated by CSS keyframes or by SMIL.
+  
+  `serializeCssAnimatedSvg(nodes, clip)` and `serializeSmilAnimatedSvg(nodes, clip)` take the same arguments. Each sampled track named `<id>.<property>`, as the SVG import names them, runs on the node with that id: as one `@keyframes`, or as one `<animate>` inside the node's element; a property the element cannot take is skipped with a warning. Either file parses back to a clip that plays the same, with a trim read back as the dash it is drawn with. A trim is drawn as one dash on `pathLength="1"` across every subpath, hidden while the trimmed span is empty; an edge with no track rests at the node's own trim. `dashTracksOf(clip)` gives that lowering on its own.
+  
+  `serializeCssAnimatedSvg(nodes, clip, { reducedMotion: 'end' })` shows a viewer who asks for reduced motion the clip's last frame, with no animation; the default, `'animate'`, plays it for everyone.
+  
+  <!-- entry: rank=10 new api -->
+- f49bc07: `svgClipBinder` resolves `<id>.display`, which shows an element at 1 and hides it at 0, as a nested timeline's `shown` needs.
+  
+  `SvgClipScene` now asks for `isHidden` and `setHidden`, which a core `Scene` has: a committed 0 hides the element's node, and a shown one hides each leaf under it for that frame.
+  
+  <!-- entry: api new -->
+- f49bc07: `svgClipBinder` binds `<id>.trim.start` and `<id>.trim.end` to the stroke of element `id` when given `trims`.
+  
+  ```ts
+  const binder = svgClipBinder(scene, parsed, drafts, { trims: animator.trimOverrides });
+  ```
+  
+  <!-- entry: api -->
+- fb4ded0: `svgClipBinder` plays an imported SVG's SMIL on the scene nodes it was unpacked into.
+  
+  It binds `ParseResult.clip`'s tracks to the nodes `svgNodesToKitDrafts` drafted from the same parse: an element's `opacity` fades every leaf under it, `fill`, `stroke` and their opacities repaint the element and every node taking that paint from it, `stroke-width` and the dash attributes move a shape's stroke, geometry attributes (`r`, `cx`, `width`, `points`, `d`, …) are lowered again each frame, and `<animateTransform>` moves the pose of every leaf the element reaches, nested animated transforms composing. Drafts now carry `source`, the id of the element each came from, a leaf an animated opacity reaches carries `fade`, and a node whose paint an animated element moves carries `animatedFrom`, which `parseSvg` also sets on its nodes.
+  
+  ```ts
+  const parsed = parseSvg(text);
+  const drafts = svgNodesToKitDrafts(parsed, () => scene.mintId());
+  for (const spec of svgDraftSpecs(drafts, { layer, composition: scene.composition })) scene.add(spec);
+  animator.timeline(bindClip(parsed.clip!, svgClipBinder(scene, parsed, drafts)));
+  ```
+  
+  <!-- entry: rank=10 new api -->
+- 63ae732: `exportDocumentSvg` writes a whole document as an SVG file weasel reopens as the scene it was, every page clipped to itself.
+  
+  ```ts
+  const svg = await exportDocumentSvg(scene, { title: 'Poster', background: '#ffffcc' });
+  // A selection, fitted to its ink, read when called so a Cut right after does not empty it:
+  const copied = await exportDocumentSvg(scene, { roots: selection.current });
+  ```
+  
+  `documentSvgNodes` is the node tree it writes, for a caller serializing on its own. `namespaces` and `documentMeta` add an app's own vocabulary beside the scene's.
+  
+  <!-- entry: rank=20 api new data pick -->
+- de0d29a: A SMIL `fill-opacity` or `stroke-opacity` animation that starts at 0 keeps a translucent color's own alpha, rather than ending fully opaque.
+  
+  `SvgAnimatedFrom`'s `fill-opacity` and `stroke-opacity` entries carry `alpha`, the color's own, and a draft's `fade.unfaded` paints are without the animated opacity.
+  
+  <!-- entry: fix visual api -->
+- 63ae732: `svgNodesFromKit` takes `stamp(id, written)` to decorate the element a node writes as itself, apart from its children's group.
+  
+  <!-- entry: api -->
+- dc0642f: `parseSvg` carries a CSS animation's `linear()` timing function into the clip, where it used to warn and play the span straight.
+  
+  <!-- entry: new data -->
+- dc0642f: `parseSvg` carries a CSS animation's `steps(n, jump-both)` and `steps(n, jump-none)` into the clip, and runs them backward on an alternate pass, where it used to read them as `steps(n, end)`.
+  
+  <!-- entry: new data -->
+- e305a48: `parseSvg` keeps each element's `id` on its node, and `serializeSvg` writes it back, so an animation or a stylesheet can name the node.
+  
+  A copy a `<use>` draws takes the `<use>`'s own `id`, never the copied element's.
+  
+  <!-- entry: new api data -->
+- 4fde1b4: Declared namespace metadata keeps text between child elements, and the order of sibling elements, through `parseSvg` and `serializeSvg`.
+  
+  `NamespacedElement` and each `NamespaceMeta` bucket gain an optional `content`, the element's text pieces and child references (`{ text }` or `{ child, index }`, exported as `NamespacedContent`) in document order. `parseSvg` sets it only where grouping by name would lose the order, and `serializeSvg` follows it when present; readers by tag keep working.
+  
+  <!-- entry: fix api data -->
+- dacede5: `parseSvg` reads an SVG's CSS animations (`@keyframes` and `animation`) into `ParseResult.clip`, beside its SMIL.
+  
+  Each property an animation moves becomes a track named as SMIL's are, `<id>.<property>` or `<id>.transform.<type>`, so `svgClipBinder` plays them the same way. Iteration count, direction, delay, fill mode and timing functions are laid out as keys. A transform of one function throughout imports, with a `transform-origin` in px. `linear()` easing, `steps()` that jump at both ends or neither, a percentage origin, and a transform of several functions are each reported in `warnings` rather than carried.
+  
+  <!-- entry: rank=5 new -->
+- a485517: `parseSvg` reads a document's SMIL animation into `clip`, an animator clip naming each node and attribute it moves.
+  
+  `<animate>`, `<set>` and `<animateTransform>` become sampled tracks named `<node id>.<attribute>` or `<node id>.transform.<type>`, with `begin` (offsets and other animations' begins and ends), `dur`, `repeatCount`, `repeatDur`, `end`, `fill`, `values`, `from`/`to`/`by`, `keyTimes`, `keySplines` and every `calcMode` mapped. What the clip cannot carry, such as an event-timed begin, `animateMotion` or an additive animation, is listed in `warnings`. `@weasel-js/animator` is now a peer dependency.
+  
+  <!-- entry: rank=5 new api -->
+- 63ae732: An SVG file keeps names, locks, generators, corners, text frames, pages, and backgrounds under the `wzs:` namespace, read back by default.
+  
+  `parseSvg` always collects `wzs:`; `svgDocumentPages(parsed)` and `svgDocumentBackground(parsed)` read a file's page list and background color. `SCENE_META_NAMESPACES`, `sceneMetaOf`, `withSceneMeta`, and `generatorAttrs` read and write the vocabulary on a node.
+  
+  <!-- entry: rank=10 new api data -->
+- bb8edda: `serializeSvg` takes `decorate`, which adds a `<style>` to the document and, per node id, attributes and children to that node's element.
+  
+  ```ts
+  serializeSvg(nodes, {
+    decorate: {
+      style: '#a { opacity: 0.5 }',
+      attrsOf: (id) => (id === 'a' ? { pathLength: '1' } : undefined),
+      childrenOf: (id) => (id === 'a' ? '<animate attributeName="opacity" values="0;1" dur="1s"/>' : undefined),
+    },
+  });
+  ```
+  
+  `style` and `childrenOf` are written as given; attribute values are escaped, and replace an attribute of the same name the element already has.
+  
+  <!-- entry: api -->
+- 70d85c6: An imported SMIL animation with `accumulate="sum"` starts each repeat where the one before it ended.
+  
+  One that repeats forever still plays each repeat from its first value, with a warning.
+  
+  <!-- entry: new data -->
+- 70d85c6: An imported SMIL animation with `additive="sum"` adds to the attribute, and an `<animateTransform>` with it composes onto the element's own transform.
+  
+  A later `<animateTransform>` that does not add replaces what comes before it, as a browser shows it. An additive animation of an attribute another animation already moves is still warned: it is imported adding to the attribute, not to that animation's value.
+  
+  <!-- entry: new data -->
+- 1728567: An imported SMIL animation repeating forever on its own period keeps repeating, as a nested timeline looping its pass, and the clip plays for good.
+  
+  Where every animation repeats forever from 0 on one period the clip still loops on it, as before. A SMIL loop beside CSS animations that do not share its period now nests the same way rather than playing once.
+  
+  <!-- entry: new data -->
+- d838011: An imported SMIL animation can begin or end on another's repeat, `begin="a.repeat(2)+100ms"`.
+  
+  <!-- entry: new data -->
+- 4cca181: `@weasel-js/svg` exports `TextLayoutOf`, the type of `svgBoundsOf`'s `layoutOf` argument: the lines a text node lays out into, as `SerializeOptions.textLayout` gives them.
+  
+  <!-- entry: api -->
+
+### Patch Changes
+
+- 803aeac: The CSS, SMIL and Lottie writers write `easeInBounce`, `easeOutBounce` and `easeInOutBounce` exactly, as a key at each contact and peak eased by a quadratic bezier, rather than as `linear()` points within 0.001.
+  
+  <!-- entry: behavior data -->
+- 3e993a6: `parseSvg` lets the later of the `animation` shorthand and an `animation-*` longhand win, by the cascade's order, as a browser does.
+  
+  <!-- entry: fix -->
+- 94f4a56: A mesh gradient fixed to the screen, or to its node, stays that way through an SVG export and import.
+  
+  <!-- entry: fix data -->
+- 13eac61: `parseSvg` adds a SMIL `by` animation with `additive="sum"` onto the element's own value once, so it moves from that value by `by`.
+  
+  <!-- entry: fix -->
+- 4ecedc4: A SMIL path morph reads an arc's flags written together with its next number, as in `A10 10 0 0120 0`.
+  
+  <!-- entry: fix visual -->
+- 2616acb: A SMIL path morph between arcs whose flags differ writes each flag as 0 or 1, never a fraction.
+  
+  <!-- entry: fix visual -->
+- 50c4cb0: `svgClipBinder` moves a clipped group's clip with its artwork when the group's transform animates.
+  
+  <!-- entry: fix visual -->
+- ba58272: `svgClipBinder` paints an animated `fill` or `stroke` at each sampled color's own alpha, not the first color's as well.
+  
+  An animation from `rgba(255,0,0,0.5)` to blue ends opaque.
+  
+  `SvgAnimatedFrom`'s `fill` and `stroke` entries now carry `alpha`, their color's own.
+  
+  <!-- entry: fix visual -->
+- 13f3f9c: A SMIL spline animation that ends partway through a pass eases into the value it ends on along its own curve, rather than straight.
+  
+  <!-- entry: fix visual -->
+- 40d0ebd: `parseSvg` places a SMIL animation timed through a chain that comes back to another, once that other has a time.
+  
+  <!-- entry: fix -->
+- 864167a: A SMIL or CSS `stroke-dasharray` animation between patterns of different lengths interpolates, as browsers animate one.
+  
+  Each pattern is repeated out to a common length, which draws the same dashes.
+  
+  <!-- entry: fix visual -->
+- 4322e6c: `parseSvg` reads a SMIL `display` animation as 1 or 0, so `svgClipBinder` plays it rather than throwing between keys.
+  
+  <!-- entry: fix -->
+- d39d617: `parseSvg` orders SMIL animations as the document does, so the later of an overlapping `<set>` and `<animate>` wins.
+  
+  <!-- entry: fix -->
+- 494d0a2: `parseSvg` imports nothing for a SMIL animation whose `end` is at or before its `begin`.
+  
+  Of several ends, it takes the first at or after the begin.
+  
+  <!-- entry: fix -->
+- 6187028: `parseSvg` loops a finitely repeated SMIL pass in a nested timeline, so a short cycle repeated for hours makes few keys.
+  
+  An animation that accumulates is still laid out pass by pass, up to 10,000 keys; past that it is imported without accumulating, with a warning.
+  
+  <!-- entry: fix perf data -->
+- e828934: `parseSvg` warns and leaves out a SMIL animation whose `href` names another document, rather than animating its parent.
+  
+  <!-- entry: fix -->
+- 019b15e: A SMIL animation with no `dur`, such as a `<set>`, holds its value from its begin until its end, or for good where it has none.
+  
+  <!-- entry: fix visual -->
+- 1f440d2: `parseSvg` leaves out, warned, a SMIL animation that begins at the end of one that never ends, rather than scheduling it at infinity.
+  
+  <!-- entry: fix -->
+- a0e849c: `parseSvg` warns and leaves out SMIL `keyTimes` that do not start at 0, rise, and end at 1 where the values interpolate.
+  
+  <!-- entry: fix -->
+- c4a846d: `parseSvg` ends a SMIL animation's active duration at its `max`, and warns of a `min` it would need to lengthen one.
+  
+  <!-- entry: fix -->
+- cfbbca2: A looping SMIL path morph whose shapes differ in commands from the path's own `d` no longer keeps every frame's path.
+  
+  <!-- entry: fix perf -->
+- 0b922eb: `svgClipBinder` keeps a non-scaling stroke's animated dashes and dash offset in the stroke's own units.
+  
+  <!-- entry: fix visual -->
+- 639c264: `parseSvg` times a SMIL animation with `calcMode="paced"` by the distances between its values, ignoring any `keyTimes`, as SMIL does.
+  
+  <!-- entry: fix -->
+- 1fd92b6: A SMIL path morph interpolates two paths when one repeats a command implicitly and the other writes it out.
+  
+  <!-- entry: fix visual -->
+- f3deaeb: A SMIL path morph that ends partway through a pass ends on the shape it has reached there, rather than on the last key before it.
+  
+  <!-- entry: fix visual -->
+- 370c0ec: A SMIL path morph keeps coordinates smaller than a millionth, which a small viewBox magnifies, rather than rounding them to zero.
+  
+  <!-- entry: fix visual -->
+- 7825a1d: `svgClipBinder` shows a SMIL `points` value with another count of points than the shape started with.
+  
+  <!-- entry: fix visual -->
+- dc5be33: svg's Chromium comparison of a repeat-timed SMIL begin allows for Chromium handling the repeat event a frame late.
+  
+  <!-- entry: internal -->
+- e109ea4: `parseSvg` leaves out, warned, a SMIL animation that begins at another's `repeat(0)`, an event that never fires.
+  
+  <!-- entry: fix -->
+- ff48790: An `evenodd` shape whose own transform starts singular, such as `scale(0)`, keeps its fill rule as it grows.
+  
+  <!-- entry: fix visual -->
+- a438f71: `parseSvg` imports an `<animateTransform>` given only `by`, moving the element by `by` from its own transform.
+  
+  <!-- entry: fix -->
+- bc449f7: `svgClipBinder`'s transform targets keep an edit made to a node after binding, such as a resize, when they commit.
+  
+  <!-- entry: fix -->
+- 754f36b: An `<animateTransform>` without `fill="freeze"` returns the element to its own transform at its end.
+  
+  <!-- entry: fix visual -->
+- e5078bb: Of two `animateTransform`s on one element, the import gives the later-beginning one priority, as SMIL does.
+  
+  <!-- entry: fix visual -->
+- a438f71: `parseSvg` starts an `<animateTransform>` given only `to` from the element's own transform of that type.
+  
+  <!-- entry: fix -->
+- eb8c46b: `parseSvg` leaves out, with a warning, a SMIL animation whose `from` it cannot read, rather than starting it from the element's own value.
+  
+  <!-- entry: fix -->
+- 7ed4203: `svgClipBinder` moves every shape a `<use>` of a group draws with an animated paint the `<use>` inherits.
+  
+  <!-- entry: fix visual -->
+- 7ed4203: `svgClipBinder` leaves a `<use>`'s referenced shape's own paint alone when a paint around the `<use>` animates.
+  
+  <!-- entry: fix visual -->
+- 462c916: `svgClipBinder` scales a shape with no size when bound, such as an `r="0"` circle, as the import scaled the rest.
+  
+  <!-- entry: fix visual -->
+- 50ec7ed: A saved path stroke aligned inside or outside its edge with a `{ px }` width keeps that screen width at any display size. One with per-vertex widths, a nib, a trim, or a marker is still written as its outline, with a warning that its width scales with the SVG.
+  
+  <!-- entry: fix visual -->
+- defe8ae: An imported SMIL or CSS animation of `stroke-dasharray` reads `none` in any case, as a static `stroke-dasharray` does.
+  
+  <!-- entry: fix -->
+- 7b37ddc: An imported SMIL or CSS animation that sets `display` to `NONE`, in any case, hides the element.
+  
+  <!-- entry: fix -->
+- defe8ae: An imported dash animation from an odd to an even dash list, such as `4` to `8 8`, interpolates, the odd list repeated as SVG draws it.
+  
+  <!-- entry: fix visual -->
+- defe8ae: Imported stroke width, dash, and dash offset animations read every length a static stroke takes, `em` included.
+  
+  <!-- entry: fix -->
+- f7748c1: A CSS or SMIL animation of a paint set to `currentColor` starts and rests at the color it computes to.
+  
+  <!-- entry: fix -->
+- f7748c1: A CSS or SMIL animation of a stroke length set in `em` or `ex`, on the element or a group above it, starts and rests at the length it computes to.
+  
+  <!-- entry: fix -->
+- f7748c1: A CSS animation imported by `parseSvg` starts from a property's initial value where author CSS sets it to `revert`, not from the presentation attribute it reverts.
+  
+  <!-- entry: fix -->
+- b0a0685: An invalid `animation-*` longhand, such as `animation-iteration-count: auto`, is ignored on import and the `animation` shorthand's value kept, rather than importing an endless loop or a default.
+  
+  <!-- entry: fix data -->
+- 349c005: An `animation` shorthand such as `spin 1s none` imports the `spin` animation, reading `none` as its fill mode, as a browser does.
+  
+  <!-- entry: fix data -->
+- fc53c44: `parseSvg` imports a SMIL or CSS animation of a shape's length written in percentages or units, such as a `to` animation of a `width="50%"` rect, reading each value as the shape reads it.
+  
+  <!-- entry: fix -->
+- 24a3fc7: SVG export without a text layout anchors each paragraph of auto-direction text at the edge its own direction gives it, so a right-to-left paragraph after a left-to-right one lands on the right as on the canvas.
+  
+  <!-- entry: fix -->
+- 4bbe6c5: `svgDocumentBackground` folds the background path's own `opacity` into the color it reads, beside its fill's opacity.
+  
+  <!-- entry: fix -->
+- 19865a1: `parseSvg` mirrors and turns a box-relative gradient or pattern with the shape a group's transform is baked into.
+  
+  <!-- entry: fix visual -->
+- 0254bb5: A stroke with different widths on each side keeps its broad side where it was drawn when an SVG import bakes a mirror into its shape.
+  
+  <!-- entry: fix visual -->
+- b0d38c2: A broad-nib stroke turns its nib with its shape when a rotation is baked into the shape's geometry.
+  
+  <!-- entry: fix visual -->
+- fdd8207: A stroke trimmed to a length keeps ending at the same point along its path when an SVG import scales the path.
+  
+  <!-- entry: fix visual -->
+- a7aceb1: SVG export writes a run of more than 10,000 blank lines as several tspans each stating at most 10,000, so weasel reads every one back.
+  
+  <!-- entry: fix -->
+- 91408b1: An exported document with no `viewBox` given frames only what each group's clip leaves visible.
+  
+  <!-- entry: fix data -->
+- 91408b1: An exported document with no `viewBox` given takes in a non-scaling stroke at its full width under a group that scales its path down.
+  
+  <!-- entry: fix data -->
+- 26d0789: `parseSvg` reads a `<tspan>`'s `data-weasel-lines` count above 10,000 as one line, with a warning.
+  
+  <!-- entry: fix behavior -->
+- d4ae333: SVG import leaves a `<clipPath>` shape with `display: none`, or hidden by an inherited `visibility`, out of the clip, as SVG does.
+  
+  <!-- entry: fix visual -->
+- 77da6ae: SVG import cuts a `<clipPath>` to the clip named by a `clip-path` set on it or on its shape, as SVG does, and gives clips that name each other no clip area.
+  
+  <!-- entry: fix visual -->
+- 5ad6cc9: SVG import honors `clip-path: inherit`, clipping the element by its parent's clip reference in its own user space, and `@supports (clip-path: inherit)` holds.
+  
+  <!-- entry: fix visual -->
+- 7b57dc7: SVG import no longer warns when `clip-path` is set to `initial` or `unset`, which clear the clip.
+  
+  <!-- entry: fix -->
+- bdb8f1a: SVG import warns and leaves an element unclipped when its `<clipPath>` holds a `<use>` or `<text>`, rather than clipping to part of the outline.
+  
+  <!-- entry: fix -->
+- e94b7ea: A clipped shape keeps its own `id` inside its clip group, so a SMIL animation of its geometry or color moves the shape, not the clip.
+  
+  <!-- entry: fix -->
+- b58787a: A `container` shorthand that names no type resets an earlier `container-type` on the root `<svg>`. `@container` rules then no longer apply to a root that is not a size container, as in CSS.
+  
+  <!-- entry: fix data -->
+- 5d9c3e3: A rectangle with corners that cut nothing reopens with its corners still editable, rather than as a plain rect. A `corners` entry naming no anchor of its path, or with no index, leaves the path as drawn, rather than filling a list as long as the index says.
+  
+  <!-- entry: fix -->
+- 7ad6e11: `parseSvg` keeps a `clip-path` on the group around a cropped image weasel wrote, which it used to drop.
+  
+  <!-- entry: fix visual -->
+- 271537e: SVG import keeps artwork added beside a cropped image's viewport, reading the edited group as an ordinary group rather than as one image.
+  
+  <!-- entry: fix -->
+- 876e661: SVG import reads a cropped-image group as an ordinary group when its inner viewport or image is hidden, faded, clipped, or moved, so that content draws as SVG draws it.
+  
+  <!-- entry: fix visual -->
+- 282086a: An imported selector with an escaped semicolon or comma, such as `.a\;b` or `.icon\,large`, selects its element.
+  
+  <!-- entry: fix -->
+- c59b798: An escaped pseudo-class name in an imported stylesheet, such as `:w\68 ere()`, weighs as the name it spells.
+  
+  <!-- entry: fix -->
+- 90a8d34: A branch of an imported `:is()` selector that the parser drops adds nothing to the rule's specificity.
+  
+  <!-- entry: fix visual -->
+- 90a8d34: An imported style rule whose selector list holds an invalid selector, such as `rect, :unknown-pseudo`, is dropped whole.
+  
+  <!-- entry: fix visual -->
+- 1afe6fe: An imported CSS animation eases a segment linearly where its keyframe asks for `linear`, not by the animation's easing.
+  
+  <!-- entry: fix data -->
+- 7e571f4: An imported `@layer` takes any CSS identifier as a name, `--theme` and escaped spellings included.
+  
+  <!-- entry: fix -->
+- 1afe6fe: An infinite CSS animation that moves several properties imports as a looping clip.
+  
+  <!-- entry: fix data -->
+- 282086a: An imported stylesheet keeps `<!--`, `-->`, `<![CDATA[`, and `]]>` inside a quoted string, so an attribute selector matches that text.
+  
+  <!-- entry: fix -->
+- 1afe6fe: An imported CSS or SMIL animation with no start or end value starts or ends at the element's computed value. That is its own value, its parent's for an inherited property, or the property's initial value.
+  
+  <!-- entry: fix data -->
+- 1afe6fe: An imported CSS animation with a negative delay starts partway into its first pass at 0, and one that runs forever loops from 0.
+  
+  <!-- entry: fix data -->
+- 1afe6fe: An imported CSS rotation whose `transform-origin` has a component the import cannot read turns about 0 0, as its warning says.
+  
+  <!-- entry: fix data -->
+- bd4ebde: `parseSvg` honors `revert` and `revert-layer`. `revert` drops every author declaration of the property, so an inherited one such as `fill` takes the parent's value, and `revert-layer` takes the value the layers below it give.
+  
+  <!-- entry: fix data -->
+- 7dd820e: The CSS animation writer keeps two keys apart whose offsets differ only below the four decimals it writes, so neither is lost.
+  
+  <!-- entry: fix data -->
+- 1afe6fe: Importing a CSS animation of zero iterations after a delay no longer throws.
+  
+  <!-- entry: fix data -->
+- 001536d: A child that sets its own `color` under a group's `fill="currentColor"` or `stroke="currentColor"` now imports with that paint resolved against its own color, rather than inheriting the group's.
+  
+  <!-- entry: fix -->
+- aa3ee0d: SVG import drops a `stroke-dasharray` with an empty entry, such as `8,,3`, so a lower-ranked dash pattern stands.
+  
+  <!-- entry: fix -->
+- 867a4e1: SVG export keeps or drops a very fine dash by the length of line its arrowheads leave, as the canvas does.
+  
+  <!-- entry: fix visual -->
+- dca765d: A `stroke-dasharray` length in a unit the SVG reader does not convert is read as its number, as `stroke-width` reads it. It warns, as before, and no longer drops the whole declaration.
+  
+  <!-- entry: fix -->
+- 663d69e: A saved stroke with a dash offset and no dash writes `stroke-dashoffset`, so a dash pattern an animation supplies starts at that offset.
+  
+  <!-- entry: fix data -->
+- 21d674e: `serializeSvg` writes a hidden node whose `decorate.attrsOf` sets `display` with that one `display`, so the document parses.
+  
+  <!-- entry: fix data -->
+- a94bc48: `serializeSvg` keeps a node's own id when `decorate.attrsOf` returns another, and warns, so references to the node still resolve.
+  
+  <!-- entry: fix data behavior -->
+- 617369b: SVG import drops a `text-decoration` that puts `none` beside another line or repeats one, such as `none underline`, so a lower-ranked decoration stands.
+  
+  <!-- entry: fix -->
+- 3025bda: `parseSvg` keeps declared metadata only to 512 levels deep and warns about what is deeper, as it does for drawn elements, rather than throwing on a stack overflow.
+  
+  <!-- entry: fix -->
+- d5a89ac: Export no longer gives a gradient, pattern, clip path, text stroke cut, or marker def an id one of the nodes already carries; it takes the next free id instead.
+  
+  <!-- entry: fix -->
+- 37393ad: The automatic `viewBox` of SVG export takes in live text lines that run past a narrow box even without a `textLayout`, measuring them with whatever faces have loaded.
+  
+  <!-- entry: fix -->
+- c180f30: Parsing an SVG no longer warns of a `<title>`, `<desc>`, or `<metadata>` inside `<defs>` as an unsupported child.
+  
+  <!-- entry: fix -->
+- 1383cff: SVG import paints a linear gradient of zero length, or a radial one of zero radius, in its last stop's color, as SVG does.
+  
+  <!-- entry: fix visual -->
+- c8c597c: An SVG scene export turns a connector or other derived mark by its own rotation and transform, as the canvas draws it.
+  
+  <!-- entry: fix visual -->
+- 3378847: An SVG scene export reports a derived mark's vertex colors it cannot write, so a strict export fails rather than writing the wrong paint.
+  
+  <!-- entry: fix -->
+- 85ee9b4: SVG import drops an unknown `display` value, so an element a lower-ranked `display: none` hides stays hidden.
+  
+  <!-- entry: fix -->
+- 1b07feb: `exportDocumentSvg` frames a selection with no pages by what it draws: a trimmed stroke by the span it strokes, and live text by the lines it lays out into.
+  
+  <!-- entry: fix data -->
+- a4b7dcd: `parseSvg` warns of a `dominant-baseline` it places as `alphabetic`, such as `mathematical`, and `@supports` answers false for one.
+  
+  <!-- entry: fix -->
+- 334d602: A dropped SVG file is decoded in the encoding its XML declaration or byte-order mark names, so an ISO-8859-1 file's accented text arrives intact.
+  
+  <!-- entry: fix -->
+- 334d602: A dropped SVG whose drafts make no node, such as a path effect with nothing to derive from, is skipped with a warning and takes no place in the drop cascade.
+  
+  <!-- entry: fix -->
+- 334d602: Fitting a dropped SVG to the viewport scales a text frame's edge width, shadow offset and blur, and minimum size with the rest of it.
+  
+  <!-- entry: fix visual -->
+- 334d602: Fitting and centering a dropped SVG measures everything it draws, including a mark's children outside the mark's own shape.
+  
+  <!-- entry: fix visual -->
+- bb0beb4: Dropping an SVG onto the canvas keeps the locks it saved: a node written locked arrives locked, in the same undo step as the insert.
+  
+  <!-- entry: fix -->
+- b24776f: `parseSvg` keeps the first `dx` value on text whose white space collapses. A pretty-printed `<text dx="10">` keeps its shift, as `dy` already did.
+  
+  <!-- entry: fix data -->
+- b1de0c2: A saved path effect whose source is another live effect, such as a zigzag over a roughened shape, reopens live rather than as flat paths.
+  
+  <!-- entry: fix data -->
+- d3e9169: A saved path effect naming the wrong number of sources for its kind reopens as the paths it was written as.
+  
+  <!-- entry: fix data -->
+- c78c5b4: SVG export with `text: 'embed'` declares an embedded face under a name the text's `font-family` reaches: a list's first family, or for a generic such as `sans-serif` the drawn face's own family, written at the head of the list.
+  
+  <!-- entry: fix -->
+- bb7d849: SVG export with `text: 'embed'` declares a face standing in for a missing bold or italic at its own weight and style, so readers synthesize the bold or slant the canvas draws.
+  
+  <!-- entry: fix -->
+- dd34f9e: SVG import hides an element whose `<clipPath>` has no geometry, such as an empty path or no shape at all, rather than showing it unclipped.
+  
+  <!-- entry: fix visual -->
+- ec021c8: SVG import no longer breaks a line at an empty `<tspan>` with its own position: it positions no character, so the text after it stays on the same line.
+  
+  <!-- entry: fix -->
+- a870030: SVG export without a text layout breaks lines at CR LF, CR, and the Unicode line and paragraph separators, as text layout does, not only at LF.
+  
+  <!-- entry: fix -->
+- a55abd6: SVG export writes an override of a built-in paint kind that has its own `toSvg` through that def and fallback color, as the renderer draws it.
+  
+  <!-- entry: fix data -->
+- 8402171: `svgNodesFromKit` gives a root below the scene's top the fill and stroke its ancestors hand it. A node whose paint is `'inherit'` is written as the canvas draws it, rather than unpainted.
+  
+  <!-- entry: fix data -->
+- 8db4899: An imported opacity fade shows its last value after a seek past its last key, rather than the value shown before the seek.
+  
+  <!-- entry: fix -->
+- 0289f35: `parseSvg` starts a `<text>` where its first `<tspan>` places it with an `x` of its own, rather than at the text's `x`.
+  
+  <!-- entry: fix visual -->
+- 24fadfe: SVG export seats a fixed-angle arrowhead on the line where the canvas draws it, and reads it back with its tip in place.
+  
+  <!-- entry: fix visual data -->
+- a78ae15: SVG import drops an unknown `font-style`, such as `itallic`, so a lower-ranked style stands, and reads `oblique` with an angle as italic.
+  
+  <!-- entry: fix -->
+- a4b7dcd: `parseSvg` drops a `font-variant` shorthand CSS rejects, such as `small-caps normal`, so a lower-ranked `small-caps` still applies.
+  
+  <!-- entry: fix -->
+- c6fdbf9: `parseSvg` estimates a fontless `<text>` width at each tspan's own size, so its box and anchor fit the text.
+  
+  <!-- entry: fix visual -->
+- 961a9cb: `parseSvg` reads a bounding-box gradient coordinate with trailing junk, such as `50oops`, as its default.
+  
+  <!-- entry: fix visual -->
+- 961a9cb: `parseSvg` follows a gradient template chain of any length rather than throwing `RangeError` on one longer than the call stack.
+  
+  <!-- entry: fix -->
+- 961a9cb: `parseSvg` resolves a `userSpaceOnUse` gradient's percentages in the viewport of the element it paints, a nested `<svg>`'s included.
+  
+  <!-- entry: fix visual -->
+- 5af12c4: SVG export draws only the heads of a line too short for its arrowheads' insets, as the canvas does, rather than the whole line under them.
+  
+  <!-- entry: fix visual -->
+- 6155320: An imported text hidden by `visibility` keeps a run turned back on in a tspan nested inside another tspan, rather than being dropped whole.
+  
+  <!-- entry: fix data -->
+- 961a9cb: `parseSvg` resolves a gradient template, `<use>`, or animation `href` with white space around its `#id`.
+  
+  <!-- entry: fix -->
+- 226279e: Parsing an `<image>` whose `width` or `height` is absent or `auto` warns that it reads as 0. The reader does not decode the bitmap for its own size.
+  
+  <!-- entry: fix -->
+- edb498e: SVG import warns that an `<image>` with no `preserveAspectRatio` is stretched to its box, since SVG's default fits it inside instead; a cropped image warns likewise.
+  
+  <!-- entry: fix -->
+- 83b11f5: `parseSvg` warns that an image pattern's picture reads stretched when its `<image>` leaves `preserveAspectRatio` at the default.
+  
+  <!-- entry: fix -->
+- 3ecd8db: `parseSvg` reads an image pattern's tile and picture sizes as SVG lengths, so a tile written in `in`, `mm`, or `px` imports at its true size.
+  
+  <!-- entry: fix -->
+- 99a4b8e: `parseSvg` keeps an image pattern's picture opacity, and reads a picture not displayed or hidden as a tile painting nothing.
+  
+  <!-- entry: fix visual -->
+- d52f8e7: SVG import keeps the marker heads of a path whose `stroke` is `none`, and SVG export writes them back under `stroke="none"`.
+  
+  <!-- entry: fix data -->
+- c87a712: SVG import reads a `<tspan>` nested in another with its own fill, weight, size, position, and rotation over its parent's.
+  
+  <!-- entry: fix data -->
+- 65ddd95: SVG import reads a gradient's interpolation space under any prefix bound to weasel's namespace, on the gradient itself before the one it references.
+  
+  <!-- entry: fix -->
+- 00613cd: Text exported to SVG reads back with the line break characters it was written with: a carriage return, CR LF, vertical tab, form feed, or Unicode line or paragraph separator no longer comes back as a plain newline.
+  
+  <!-- entry: fix -->
+- bc00d7d: `parseSvg` with `keepHidden` keeps a `<use>` instance of a `display="none"` `<symbol>`, marked hidden, as it does one of a hidden group.
+  
+  <!-- entry: fix -->
+- adc6753: `parseSvg` keeps a shape's own paint where it differs from its group's: a scaled or non-scaling stroke, or a moved user-space gradient.
+  
+  <!-- entry: fix visual -->
+- 93d72fd: An imported `<line>` carries `openFill: 'close'` like an imported open `<path>` or `<polyline>`, so a line reads back the same after a round trip through SVG export.
+  
+  <!-- entry: fix -->
+- f3bc700: The SVG import ignores and warns of a length attribute with text after its number, such as `width="10px garbage"`.
+  
+  <!-- entry: fix data -->
+- e021b50: `parseSvg` reads a nested `<svg>` or a stylesheet holding hundreds of thousands of elements or rules, which it refused as nesting too deeply.
+  
+  <!-- entry: fix -->
+- 963d4bd: SVG export with an automatic `viewBox` no longer throws for live text holding hundreds of thousands of styled runs.
+  
+  <!-- entry: fix -->
+- 8965818: `parseSvg` reads a marker's `context-stroke` or `context-fill` drawn at 0 opacity as no paint, and warns of a partial one.
+  
+  <!-- entry: fix visual -->
+- 8965818: `parseSvg` keeps a marker part's `fill-rule`, so an `evenodd` head keeps its hole.
+  
+  <!-- entry: fix visual -->
+- b87755b: A marker keyed like a generated def id, such as `grad0`, keeps its arrowhead in an exported SVG. Its def no longer shares an id with the document's gradient, pattern, clip, or aligned text stroke.
+  
+  <!-- entry: fix data -->
+- 8965818: `parseSvg` reads a marker `orient` with a plus sign, such as `+45`, rather than pointing it at 0 degrees.
+  
+  <!-- entry: fix visual -->
+- 8965818: `parseSvg` scales a marker part's outline width by the part's own transforms, as it scales its shape.
+  
+  <!-- entry: fix visual -->
+- 8965818: `parseSvg` fades a marker's paint by the `opacity` of its part and the groups around it.
+  
+  <!-- entry: fix visual -->
+- 8965818: `parseSvg` places a marker's percentage `refX` or `refY` across its viewBox, rather than reading the number as a coordinate.
+  
+  <!-- entry: fix visual -->
+- 8965818: `parseSvg` converts a marker's `markerWidth` and `markerHeight` units, so `6pt` sizes it at 8 user units.
+  
+  <!-- entry: fix visual -->
+- 8965818: `parseSvg` drops a marker whose `markerWidth` or `markerHeight` is 0, which SVG draws nothing for.
+  
+  <!-- entry: fix visual -->
+- 235dfc2: SVG import keeps a `calc()` opacity, miter limit, or font weight in its place in the cascade, rather than letting a lower-ranked value win.
+  
+  <!-- entry: fix -->
+- d91667e: SVG export keeps a small scale in a written `matrix(...)` to six significant digits, so artwork drawn in huge coordinates under a tiny scale no longer collapses to nothing.
+  
+  <!-- entry: fix data -->
+- b0f0a1c: Media queries now answer `forced-colors`, `prefers-contrast`, `prefers-reduced-transparency`, `inverted-colors`, `color-gamut`, `dynamic-range`, `video-dynamic-range`, and `scripting`, from new optional `SvgMediaEnvironment` fields that default to no forced colors, no preference, sRGB, standard range, and no scripting.
+  
+  <!-- entry: fix -->
+- 461b7d4: The media environment now sizes an `em` root by a `font-size` in the root's `style` attribute, so `@media` width queries match the size the document renders at.
+  
+  <!-- entry: fix -->
+- 99ceee7: SVG import reads a declared namespace metadata element's text from that element alone, keeping text that is only whitespace and taking none from a child in an undeclared namespace.
+  
+  <!-- entry: fix data -->
+- e7fc246: SVG import keeps an attribute of declared namespace metadata whose name begins with `xmlns`, such as `xmlnsVersion`, and leaves out only namespace declarations.
+  
+  <!-- entry: fix data -->
+- fd619af: SVG export keeps a mid marker on a corner that an end arrowhead's inset cuts away, drawing it where the canvas does.
+  
+  <!-- entry: fix visual -->
+- 1fefad4: A stylesheet selector's namespace prefix (`svg|rect`) adds no specificity, as Selectors 4 says.
+  
+  <!-- entry: fix -->
+- 0dac90f: `parseSvg` keeps a text's slightly uneven scale, such as `scale(2 2.0002)`, as the node's transform, so its glyphs stretch with its box.
+  
+  <!-- entry: fix visual -->
+- f4a6c72: SVG import keeps a scale near 1 on a wide shape, such as `scale(1.00004)` on a 100,000-unit rect, rather than reading it as a rotation and dropping it.
+  
+  <!-- entry: fix -->
+- 660ffa9: SVG import drops an `<image>` with a negative width or height, as SVG renders none, rather than drawing it once a transform applies.
+  
+  <!-- entry: fix -->
+- 4bad33f: An SVG `viewBox` with a negative width or height is ignored, as SVG says.
+  
+  <!-- entry: fix -->
+- f49bc07: An opacity track inside a clip's nested timeline fades what it names, as one at the clip's top level does.
+  
+  <!-- entry: fix -->
+- 933c052: `serializeSvg` leaves out an attribute or element nested in metadata whose namespace it was not given, which it wrote with an unbound prefix that made the whole document unreadable.
+  
+  <!-- entry: fix data -->
+- d1b1d63: `parseSvg` reads a nested `<svg>` sized `auto` as 100% of its viewport. Percentage lengths inside it resolve rather than warn.
+  
+  <!-- entry: fix data -->
+- bbd50d3: An SVG `<tspan>` with a baseline shift inside a sized `<tspan>` imports raised or lowered by the distance it states.
+  
+  <!-- entry: fix visual -->
+- bbd50d3: An SVG `<tspan>` with a relative font size inside a sized `<tspan>` imports at that size of the tspan around it, not of the text.
+  
+  <!-- entry: fix visual -->
+- 0a575d3: `parseSvg` gives white space SVG collapses no place in a nested `<tspan>`'s position and rotate lists.
+  
+  <!-- entry: fix visual -->
+- 419e42c: `svgClipBinder` binds a SMIL `<animateTransform>` on a nested `<svg>`, moving the shapes inside it.
+  
+  <!-- entry: fix -->
+- 0426686: `parseSvg` reads a nested `<svg>` with an `id` as a group carrying that id, rather than putting it on its one child or dropping it.
+  
+  <!-- entry: fix data -->
+- e60fbdb: An open path left unfilled exports with `fill="none"` even when its group sets a fill, so SVG no longer fills it.
+  
+  <!-- entry: fix visual -->
+- 90d57f4: A saved variable-width or aligned stroke paints each marker head registered with its own paint in that paint, not the shaft's.
+  
+  <!-- entry: fix visual -->
+- 0c75e57: A marker drawn into a saved stroke's outline is handed the stroke's paint in its `path` callback's `ctx.stroke`, as on the canvas.
+  
+  <!-- entry: fix -->
+- 9d2e3de: A saved stroke whose dash draws no line, such as `[Infinity, 4]`, reopens drawing only its marker heads rather than a solid line.
+  
+  <!-- entry: fix data -->
+- 06677cc: A saved aligned or variable-width stroke that paints no line but draws a marker reopens with its marker, rather than losing the stroke.
+  
+  <!-- entry: fix data -->
+- 0c75e57: A saved stroke whose per-vertex widths leave an entry unset reopens with each later width on its own anchor.
+  
+  <!-- entry: fix data -->
+- 0c75e57: A trimmed variable-width or aligned stroke keeps its trim when the saved SVG is reopened.
+  
+  <!-- entry: fix data -->
+- 86acbf1: `serializeSvg` paints a stroke written as an outline with its box-relative gradient placed on the path's box, so the gradient lines up as the canvas draws it.
+  
+  <!-- entry: fix visual data -->
+- 6869ea1: A trimmed stroke SVG export writes as its outline, such as a variable-width one, reads back with its trim, rather than showing the whole stroke again.
+  
+  <!-- entry: fix -->
+- bca0aa5: SVG export that writes text as outlines, or falls back to them under `text: 'embed'`, keeps the text's `id` on the outline group, so animations and `decorate` entries naming it still apply.
+  
+  <!-- entry: fix -->
+- 26e3176: A trimmed variable-width or aligned stroke with markers, on a path of several subpaths, exports trimmed across the whole path as the canvas draws it, rather than each subpath trimmed afresh.
+  
+  <!-- entry: fix -->
+- 54ff8d0: `svgNodesToKitDrafts` leaves out a page background inside a page's group, as it does one at the top of the document, rather than drafting it as a shape.
+  
+  <!-- entry: fix -->
+- cea020f: A document saved to SVG keeps each page's `meta`, what other packages store on the page, and reads it back on open.
+  
+  <!-- entry: fix data -->
+- 3672a7c: SVG import drops a paint reference whose fallback is not a color or `none`, such as `url(#g) bogus`, so a lower-ranked paint stands.
+  
+  <!-- entry: fix -->
+- 47503e7: An SVG scene export draws a derived node with an app painter that claims it, handing it the derived path, as the canvas does.
+  
+  <!-- entry: fix visual -->
+- 08d6e80: A custom painter's group that fades its draws without isolating them exports with each path faded on its own, so overlaps match the canvas.
+  
+  <!-- entry: fix visual -->
+- e0dd7ab: `parseSvg` reads a document holding its own element named `parsererror` in a metadata namespace, rather than refusing it as malformed.
+  
+  <!-- entry: fix -->
+- b942c0c: `svgNodesFromKit` with `roots` below the top writes an `'inherit'` paint on the first node it walks. The shape takes its ancestors' paint, not black.
+  
+  <!-- entry: fix data -->
+- 9d89f10: A `<pattern>`'s `x` and `y` are read as SVG lengths, so a unit or percentage resolves. An empty or unreadable one reads as 0 instead of a `NaN` origin.
+  
+  <!-- entry: fix -->
+- 017135f: SVG import draws a `<polygon>` or `<polyline>` whose `points` list goes wrong only up to the error, as SVG does, and warns.
+  
+  <!-- entry: fix visual -->
+- 3a4584a: `parseSvg` reads SVG elements written with a prefix bound to the SVG namespace (`<s:svg xmlns:s="http://www.w3.org/2000/svg">`), which it refused at the root and dropped below it.
+  
+  <!-- entry: fix -->
+- cbafd3c: `serializeSvg` with `pretty` keeps CDATA, comments, and `xml:space="preserve"` content as the compact output writes them.
+  
+  <!-- entry: fix data -->
+- 5f4dd43: Pretty SVG export preserves empty metadata elements.
+  
+  <!-- entry: fix -->
+- 5f4dd43: Pretty SVG export preserves mixed text and element content.
+  
+  <!-- entry: fix -->
+- 6721789: An imported SVG reads weasel's private elements, such as a conic gradient, under whatever prefix binds their namespace, not only `wzl`.
+  
+  <!-- entry: fix -->
+- b4efd05: A trimmed, dashed pixel-width stroke under a scaled group exports with its dashes starting where the canvas starts them, measuring the trim's dash phase in the document's units.
+  
+  <!-- entry: fix -->
+- 63ae732: An SVG export of a page writes a boolean group as its result alone, with the shapes it combines hidden under it.
+  
+  <!-- entry: fix visual -->
+- 23a32fb: `exportRegionSvg` keeps a node whose copy, drawn by a container above it, lands in the region though the node does not.
+  
+  <!-- entry: fix visual -->
+- 195e11b: An SVG scene export hands a `copiesFromPose` callback the scene node, with its id and layer, as the canvas does.
+  
+  <!-- entry: fix -->
+- e3d68dd: A region export draws nothing for a derived mark that currently derives no path, as the canvas does, rather than its stored path.
+  
+  <!-- entry: fix visual -->
+- 63ae732: An SVG export draws a path effect inside a group that is a frame where the canvas draws it.
+  
+  <!-- entry: fix visual -->
+- 3f830d2: `exportRegionSvg` keeps a node that a painter passed in `painters` draws into the region, measuring it by that painter's bounds.
+  
+  <!-- entry: fix visual -->
+- f3bc700: The SVG import reads `rem` in a font size or a length as 16 px each, rather than as a bare number of user units.
+  
+  <!-- entry: fix data visual -->
+- db577a2: `parseSvg` clips a document's content by a `clip-path` on its outermost `<svg>`, as it does one on a `<g>`.
+  
+  <!-- entry: fix visual -->
+- 09686d2: `parseSvg` draws nothing from a document whose outermost `<svg>` has `display: none`, and marks its content hidden under `keepHidden`.
+  
+  <!-- entry: fix -->
+- 3b5e02c: The SVG import applies an `opacity` on the root `<svg>` to its content as one group, as it does for a nested `<svg>`.
+  
+  <!-- entry: fix data visual -->
+- 78ed1b4: `parseSvg` applies a `transform` on the outermost `<svg>` to everything it draws, as it does one on a nested `<svg>`.
+  
+  <!-- entry: fix -->
+- aeeb1bc: `parseSvg` sizes a root `<svg>` one way for percentages and `@media` queries. An `em` size and a root giving one side are read alike by both.
+  
+  <!-- entry: fix data -->
+- b900739: A `<use>`, nested `<svg>`, or `<g>` whose transform scales a stroke it takes from the group around it keeps the scaled width through export and import.
+  
+  <!-- entry: fix visual data -->
+- d509d20: SVG export keeps a box-relative stroke gradient on the whole line when arrowheads cut the line back, as the canvas draws it.
+  
+  <!-- entry: fix visual -->
+- 8531f31: Exporting a selection writes a selected node with the fill or stroke it inherits from the group it sits in.
+  
+  <!-- entry: fix visual -->
+- 2a54cad: SVG export scales a shrink-to-fit text's own stroke with its fitted glyphs, in live text and in outlines, as the canvas draws it.
+  
+  <!-- entry: fix -->
+- 0dac90f: `parseSvg` keeps a slight shear on a large image, text, or path, where it used to drop one that moved the far edge visibly.
+  
+  <!-- entry: fix visual -->
+- 3ab9bc1: SVG import keeps a small skew on a wide image or text box as its transform, rather than flattening the box to zero height.
+  
+  <!-- entry: fix -->
+- ef70cd7: An imported SMIL animation reads a compact number list like `10-5` as two numbers. This covers `points`, `stroke-dasharray`, and transforms, as the static import reads points.
+  
+  <!-- entry: fix -->
+- 1b2b6bf: A solid stroke whose dash an imported SVG animation moves plays dashed and is drawn solid again once the animation lets go.
+  
+  <!-- entry: fix visual -->
+- 75cc096: `svgClipBinder` finds an element whose id holds `.transform.`, such as `logo.transform.highlight`. Its opacity, paint, and geometry tracks no longer read as a transform of `logo`.
+  
+  <!-- entry: fix -->
+- 087cb6e: An imported SMIL animation that sets a path's `d` to empty draws nothing there. A `d` with other commands than the first is stepped to rather than throwing.
+  
+  <!-- entry: fix visual -->
+- 1224d11: An imported SMIL animation of an `evenodd` path's `d` keeps its fill rule, so a hole cut by a same-winding contour stays open as it moves.
+  
+  <!-- entry: fix visual -->
+- d838011: A SMIL animation timed by an event, an access key, a wall clock or `indefinite` is warned naming the element and the time, and so is one timed by an animation that has no time.
+  
+  <!-- entry: fix -->
+- 06afbfe: A SMIL animation of `opacity` on an element whose `opacity` is `inherit` starts from its parent's opacity, as a browser starts it.
+  
+  <!-- entry: fix data -->
+- 4e0d6f1: An imported opacity animation over a text keeps edits made to its runs, fading the runs the text holds now.
+  
+  <!-- entry: fix -->
+- 4e0d6f1: An imported animation of a group's `fill-opacity` or `stroke-opacity` leaves the images in it at full strength, as a browser does.
+  
+  <!-- entry: fix visual -->
+- cb9d444: An imported SMIL animation of a group's stroke width or dashes reaches every child that takes them. A translucent child holding its own copy of the stroke moves with the rest.
+  
+  <!-- entry: fix visual -->
+- 96b4fc4: A SMIL animation of an inherited `fill-opacity` or `stroke-opacity` plays at the opacities it names, not scaled by the group's.
+  
+  <!-- entry: fix visual -->
+- 93c92cc: Importing a SMIL animation with very long number lists, such as a generated polygon's points, no longer throws a range error.
+  
+  <!-- entry: fix -->
+- 1afe6fe: A looping SMIL animation beside CSS animations keeps its loop when they share its period, and warns when they do not.
+  
+  <!-- entry: fix data -->
+- 9e7d0bd: An imported SMIL `stroke-width` animation keeps a non-scaling stroke in screen pixels. It no longer changes size with zoom.
+  
+  <!-- entry: fix visual -->
+- 222758e: An imported SMIL `by` animation whose sum overflows to infinity is dropped with a warning rather than imported with an infinite key.
+  
+  <!-- entry: fix -->
+- 772ed50: An imported SMIL animation of `fill` or `stroke` paints a shape whose own is `none`, a new stroke taking SVG's initial width of 1.
+  
+  <!-- entry: fix visual -->
+- d4a2877: An imported SMIL path morph interpolates `d` values written with different separators. Compact coordinates like `M1.0.2` stay apart as it moves them.
+  
+  <!-- entry: fix visual -->
+- e6bf9ec: `parseSvg` imports a SMIL or CSS animation of an opacity written in percentages, such as `values="0%;100%"`, which it dropped as unreadable.
+  
+  <!-- entry: fix -->
+- 9b17633: `parseSvg` drops a SMIL animation with a value past the finite range, such as `1e999`, with a warning, rather than animating to infinity.
+  
+  <!-- entry: fix -->
+- 21f416e: An imported SMIL `animateTransform` draws a shape whose own transform is singular, such as `scale(0)`. It still draws nothing at rest.
+  
+  <!-- entry: fix visual -->
+- 6fdafd6: An imported SMIL animation of a gradient stop's `offset` reads percentage values, so `values="0%;100%"` moves the stop from 0 to 1.
+  
+  <!-- entry: fix -->
+- 57ef1cc: An imported SVG transform animation keeps moving the nodes still in the scene after one it reaches is deleted, rather than throwing.
+  
+  <!-- entry: fix -->
+- 7cf3943: An `<animateTransform>` the SVG import leaves out, such as one that begins on a click, no longer changes how the element's imported transform animations stack.
+  
+  <!-- entry: fix -->
+- 7cf3943: Each `<animateTransform>` of an imported SVG stacks on its own: a replacing animation replaces and a later additive one of the same type adds onto it. An element's second and later animation of one type moves under `<id>.transform.<type>.<n>`.
+  
+  <!-- entry: fix data -->
+- 11d3bba: A warning about a SMIL animation with no `id` names what it animates and on which element, `<animate attributeName="x"> on #r`, rather than only its tag.
+  
+  <!-- entry: fix -->
+- 4be94fe: The SMIL writer writes a bezier easing that overshoots, such as `easeOutBack`, as points. SMIL refuses a `keySplines` value outside 0..1.
+  
+  <!-- entry: fix data -->
+- 470b594: The SMIL writer warns when it writes steps or a sampled easing between values it cannot blend, such as two strings, as a linear tween.
+  
+  <!-- entry: fix data -->
+- bdc1b60: An imported SMIL animation of a shape's size to zero or below draws nothing there, as SVG does. This covers a `<rect>`'s width or height and a `<circle>`'s or `<ellipse>`'s radius.
+  
+  <!-- entry: fix visual -->
+- 3b8900a: An attribute selector holding an escaped bracket, such as `[data-name=a\]b]`, ranks as one attribute on import.
+  
+  <!-- entry: fix data -->
+- 3b8900a: A selector with a hexadecimal escape, such as `.\31 foo`, ranks as one class on import, as a browser ranks it.
+  
+  <!-- entry: fix data -->
+- 8d76ed0: A box-relative gradient or pattern on a path that SVG export splits into parts keeps spanning the whole path's box.
+  
+  <!-- entry: fix visual -->
+- 10ecf8a: A path SVG export splits into parts keeps its subpaths' strokes and markers overlapping in the order the path draws them.
+  
+  <!-- entry: fix visual -->
+- 67243b7: A variable-width stroke on a path that SVG export splits into parts keeps each anchor's width on that anchor.
+  
+  <!-- entry: fix visual -->
+- 7683307: A shaft exported with its path as authored (`wzl:d`) now also carries a `wzl:cut` stamp of the `d` it wrote, and import takes `wzl:d` only while `d` still matches, so another editor's change to `d` is no longer lost.
+  
+  <!-- entry: fix -->
+- aa2e60d: Blank lines in exported SVG text survive re-import when their pitch writes as 0, and so do the line breaks ending text exported with a layout.
+  
+  <!-- entry: fix -->
+- 2d72bd0: `serializeSvg` escapes `]]>` in `decorate.style`, so a stylesheet holding it no longer makes the document malformed.
+  
+  <!-- entry: fix data -->
+- 9d9ef6c: `@supports` in an SVG stylesheet answers true for `initial` and `unset` on every property, and for `vector-effect: inherit`, which `parseSvg` applies.
+  
+  <!-- entry: fix -->
+- 6f54ed4: An imported `@supports` test of a CSS-wide keyword, such as `(fill: initial)`, holds, as the cascade applies that keyword.
+  
+  <!-- entry: fix -->
+- 0c3f418: `@supports (stop-color: currentColor)` holds in SVG import, which resolves a gradient stop's `currentColor` against its `color`.
+  
+  <!-- entry: fix -->
+- 5ff3774: An imported `@supports` or `@media` condition with an unclosed parenthesis is false, so its rules do not apply.
+  
+  <!-- entry: fix -->
+- b900739: `parseSvg` leaves out a `<symbol>` drawn by `<use>` whose `systemLanguage` or `requiredExtensions` fails, as it does any other element.
+  
+  <!-- entry: fix visual -->
+- 7b8e67b: A percentage length inside a `<symbol>` or `<marker>` now resolves against that element's own viewBox, or a marker's `markerWidth` and `markerHeight`, rather than the outer `<svg>`'s viewport.
+  
+  <!-- entry: fix -->
+- b900739: `parseSvg` draws a `<symbol>` instanced by `<use>` under the symbol's own `opacity`, as one group.
+  
+  <!-- entry: fix visual -->
+- b900739: A `<symbol>` that sets its own `fill` or `stroke` keeps it on its children through export and import, rather than taking the paint of the group around its `<use>`.
+  
+  <!-- entry: fix visual data -->
+- b900739: `parseSvg` draws a `<symbol>` instanced by `<use>` through the symbol's own `transform`.
+  
+  <!-- entry: fix visual -->
+- 23bc236: `parseSvg` reads CDATA inside a `<text>` or a `<tspan>` holding other tspans as text, where it used to drop it.
+  
+  <!-- entry: fix -->
+- a4b7dcd: `parseSvg` drops a `text-decoration` with a word CSS does not have, so a lower-ranked `underline` still applies.
+  
+  <!-- entry: fix -->
+- 7688300: Exported text that sets no font family states the canvas's `sans-serif`, so a viewer no longer draws it in its own default face.
+  
+  <!-- entry: fix visual data -->
+- 132708a: `parseSvg` leaves a `<tspan>` under `display: none` out of its text, and its characters take no place in the positions around it.
+  
+  <!-- entry: fix visual -->
+- 008ad6c: With a `textLayout`, the automatic `viewBox` of SVG export takes in glyph ink past the line box, such as a slanted glyph's overhang, wherever the face's outlines are loaded.
+  
+  <!-- entry: fix -->
+- 1baa3d1: Exported text that opens with blank lines keeps its font's half-leading above its first painted line, where it lays out on the canvas.
+  
+  <!-- entry: fix visual -->
+- c6fdbf9: `parseSvg` measures an imported `<text>` in the direction and tab size it is drawn with, so a centered or end-anchored box stays on its anchor.
+  
+  <!-- entry: fix visual -->
+- 30a825b: SVG export writes a text run whose dash has a non-finite entry unstroked, as the canvas draws it. The same goes for a text inheriting such a stroke from its group.
+  
+  <!-- entry: fix visual -->
+- 5779d01: The automatic `viewBox` of SVG export allows a live text's pixel-width outline its full reach under a scaled group, rather than scaling the allowance down with the text.
+  
+  <!-- entry: fix -->
+- 90e3b36: The automatic `viewBox` of SVG export takes in the corners of square dash caps on a live text's outline, which a tight box used to crop.
+  
+  <!-- entry: fix -->
+- 0427ced: A saved text stroke with a calligraphic nib keeps the nib when the SVG is reopened. The export warns that viewers other than weasel draw that stroke uniform.
+  
+  <!-- entry: fix data -->
+- 529abe3: SVG import drops an unknown `text-transform`, such as `upper-case`, so a lower-ranked transform stands, and reads the case out of `full-width uppercase`.
+  
+  <!-- entry: fix -->
+- 1c64418: SVG import breaks a line at a `<tspan>` that moves to a new baseline where the `<text>`'s own `x` list places its first glyph, as it does for a tspan with its own `x`.
+  
+  <!-- entry: fix -->
+- 6032728: `parseSvg` drops a `data-weasel-tile` pattern whose optional fields have the wrong types, so exporting it no longer throws.
+  
+  <!-- entry: fix -->
+- 2434aa8: SVG export warns and leaves out a tile pattern whose size holds no whole pixel or is infinite.
+  
+  <!-- entry: fix data -->
+- 52fb32a: SVG import ignores a `transform` whose function name is miscapitalized (`Scale(2)`), with a warning, as browsers do.
+  
+  <!-- entry: fix -->
+- 264ab72: SVG import ignores a `transform` list whose functions compose into a matrix that is not finite, with a warning, rather than placing geometry at infinity.
+  
+  <!-- entry: fix -->
+- bca0eec: A `transform` list that starts or ends with a comma, such as `scale(2),`, is ignored on import with a warning, as a browser ignores it.
+  
+  <!-- entry: fix data -->
+- 3c046b1: A shape with a trimmed stroke keeps its `id` in SVG export, on the group its fill and stroke are written as.
+  
+  <!-- entry: fix -->
+- 1fd44c0: `parseSvg` adds a nested `<tspan>`'s baseline shift to the shifts of the tspans around it, as a browser draws it: a `sub` inside a `super` sits back near the baseline, and a `baseline` (or `0`) inside a `super` stays raised at full size, where the inner shift used to replace the outer one.
+  
+  <!-- entry: fix visual -->
+- f6f7e9a: An SVG `<tspan baseline-shift="inherit">` imports with its `<text>`'s baseline shift.
+  
+  <!-- entry: fix visual -->
+- fc4a553: An SVG `<tspan>` setting its own `color` under a `currentColor` fill or stroke imports painted in that color.
+  
+  <!-- entry: fix visual -->
+- 669cccd: `parseSvg` reads an `em` or `ex` in a `<tspan>`'s own `x`, `y`, `dx` or `dy` at that tspan's font size, including one a `<use>` gives it, and keeps each nested tspan's own size when their lists merge.
+  
+  <!-- entry: fix visual -->
+- 591d191: An SVG `<tspan>` setting `font-weight`, `font-style`, `font-size`, `letter-spacing`, `text-transform`, or `font-variant` to `initial` imports at that property's initial value rather than the text's.
+  
+  <!-- entry: fix visual -->
+- 0959f13: An SVG `<tspan letter-spacing="normal">` imports with no tracking, inside text or a tspan that sets some.
+  
+  <!-- entry: fix visual -->
+- 3f6ab6a: An SVG `<tspan vector-effect="non-scaling-stroke">` under a stroked `<text>` imports with that stroke at a width in pixels.
+  
+  <!-- entry: fix visual -->
+- 00df5de: An SVG `<tspan>` with an `opacity` imports painted at that opacity, times any around it, keeping its place on the line.
+  
+  <!-- entry: fix visual -->
+- e42ff0f: `parseSvg` counts the glyphs an `x`, `y`, `dx`, `dy` or `rotate` list reaches in each nested `<tspan>`'s own `xml:space`, so a list over a tspan whose white space mode differs from its text's lands on the glyphs a browser places.
+  
+  <!-- entry: fix visual -->
+- 8b8ee18: An SVG `<tspan>` with its own `xml:space` imports with its white space kept or collapsed as that attribute says, whatever the `<text>` around it says.
+  
+  <!-- entry: fix -->
+- dbc7641: SVG import reads unevenly pitched lines at the line height that keeps the span from the first baseline to the last, counting a step over several lines once per line.
+  
+  <!-- entry: fix -->
+- dad49e8: SVG import ignores a length with a unit CSS does not have, such as `20xp`, so a lower-ranked value stands.
+  
+  <!-- entry: fix -->
+- 1028bd2: Unpacking an SVG keeps the markers of a `stroke="none"` path, on a stroke with no paint, so its arrowheads arrive in the scene.
+  
+  <!-- entry: fix data -->
+- ca179fb: An SVG fill or stroke the reader cannot read takes the parent's paint instead of painting black. A `fill`, `stroke`, or `color` written as an unknown function (`var()`, `color-mix()`, a malformed `rgb(`) reads as `unset`, with a warning.
+  
+  <!-- entry: fix visual -->
+- 3f0e074: A filled, unstroked path's unfilled open subpaths are left out of SVG export. The path is written, and reads back, as one `<path>` of its closed subpaths rather than a group with an extra path.
+  
+  <!-- entry: fix data -->
+- b900739: Once `parseSvg` has refused a `<use>` for drawing more than `USE_ELEMENT_BUDGET` elements, it refuses the rest without counting what their targets hold.
+  
+  <!-- entry: fix perf -->
+- db632fb: A SMIL animation of a shape that a `<use>` also draws moves the shape in its own place, not in the copy's.
+  
+  <!-- entry: fix -->
+- a4e8d0b: Under `keepHidden`, a `<use>` of a `display="none"` element arrives as a hidden node, as the element itself does, instead of being left out.
+  
+  <!-- entry: fix data -->
+- b900739: `parseSvg` resolves a percentage length in a `<use>`'s target against the viewport the `<use>` sits in, not the one the target is defined in.
+  
+  <!-- entry: fix visual -->
+- 2977302: `parseSvg` keeps declared namespace metadata on a `<use>` and a nested `<svg>`, on a group holding what they draw, so it is written back out.
+  
+  <!-- entry: fix data -->
+- 8860105: An SVG `<text>` drawn by a `<use>` that sets its font size imports with the `em` lengths of its `x`, `y`, `dx`, and `dy` taken of that size.
+  
+  <!-- entry: fix visual -->
+- 7b7bdbf: A variable-width stroke keeps its `varyingWidthJoinThreshold` through SVG export and import. Its outline in the SVG is drawn with it, so its joins match the canvas.
+  
+  <!-- entry: fix data visual -->
+- 76b8830: An SVG element with `vector-effect="inherit"` imports with its parent's non-scaling stroke.
+  
+  <!-- entry: fix visual -->
+- 7b7bdbf: `svgNodesFromKit` warns when it leaves out a path's per-anchor `vertexColors`. It reports through `onWarn` for a fill's or a stroke's, rather than dropping them silently.
+  
+  <!-- entry: fix -->
+- 24ebe7b: `serializeSvg`'s automatic `viewBox` frames what the document draws: a trimmed stroke by the span it strokes, and text written as outlines by its glyphs.
+  
+  <!-- entry: fix data -->
+- b5201ba: `serializeSvg`'s automatic `viewBox` takes in each line `textLayout` lays live text out into, so an unwrapped line running past its box is no longer cropped.
+  
+  <!-- entry: fix data -->
+- 81f0977: `serializeSvg`'s automatic `viewBox` takes in the outline of live text that reaches past its box.
+  
+  <!-- entry: fix data -->
+- 296c3cd: A geometry length in `vw`, `vh`, `vmin`, or `vmax` now resolves against the viewport the document's media queries read, rather than being read as its bare number; on the root's own `width` or `height` it gives no viewport, as a percentage does.
+  
+  <!-- entry: fix -->
+- 1181ebf: `svgNeeds` and `warmSvg` include each text node's own face, unless it is a generic family such as `sans-serif`, so live text exported after warming sits on the same first baseline every time.
+  
+  <!-- entry: fix -->
+- 1181ebf: `svgNeeds` and `warmSvg` skip the paint of a stroke the export drops, such as one whose dash has a non-finite entry, so its loader cannot fail the warm.
+  
+  <!-- entry: fix -->
+- 1181ebf: `warmSvg` outlining text reports a registered outline face that fails to load as a font diagnostic, and without `report` rejects, as it does for any other failed load.
+  
+  <!-- entry: fix -->
+- 961a9cb: `parseSvg` reads weasel's conic and mesh gradients under any prefix bound to weasel's namespace, not only `wzl`.
+  
+  <!-- entry: fix -->
+- 415e67a: A `'world'` or `'screen'` gradient or pattern on a turned or skewed shape or text exports where the canvas draws it. It no longer turns with the node.
+  
+  <!-- entry: fix data visual -->
+- 4db95ae: The CSS and SMIL writers skip, with a warning, a fill or stroke track on text with an inner or outer stroke. Opacity still animates.
+  
+  <!-- entry: fix data -->
+- 97009f1: A key eased by a named curve writes out in CSS, SMIL and Lottie as the curve's cubic-bezier or `linear()` points, not 25 samples.
+  
+  <!-- entry: behavior data -->
+- a45d7eb: SVG import keeps a `<tspan>` that only resets its `x` after a raised or lowered one on the same line, rather than breaking a line before it.
+  
+  <!-- entry: fix -->
+- adf2a92: A `<rect>`, `<circle>`, or `<ellipse>` whose width, height, or radius is zero or negative now imports as nothing, as SVG draws it, unless SMIL animates that size.
+  
+  <!-- entry: fix -->
+- 1fd44c0: `parseSvg` reads a `<text font-size="0">` holding sized tspans at a finite size, where a px shift imported as Infinity.
+  
+  <!-- entry: fix -->
+- 80c8768: On export, a child inheriting a container's zero-width stroke now writes `stroke="none"` instead of being left to inherit, in SVG, a stroke from a group further up.
+  
+  <!-- entry: fix -->
+- Updated dependencies [438a8c1]
+- Updated dependencies [a1d98a0]
+- Updated dependencies [3e8fc21]
+- Updated dependencies [e523976]
+- Updated dependencies [3e8fc21]
+- Updated dependencies [b7f7302]
+- Updated dependencies [a7e7688]
+- Updated dependencies [3e8fc21]
+- Updated dependencies [f4282a3]
+- Updated dependencies [1efdcd2]
+- Updated dependencies [42c7ed4]
+- Updated dependencies [6d16142]
+- Updated dependencies [0878cc2]
+- Updated dependencies [31a6ec9]
+- Updated dependencies [0b72737]
+- Updated dependencies [5070bce]
+- Updated dependencies [d7e6ec9]
+- Updated dependencies [1a3ff23]
+- Updated dependencies [9465e57]
+- Updated dependencies [cc6dfac]
+- Updated dependencies [9ae01f9]
+- Updated dependencies [c7a2957]
+- Updated dependencies [d8c1fed]
+- Updated dependencies [235725e]
+- Updated dependencies [6a0b9fb]
+- Updated dependencies [9e13b92]
+- Updated dependencies [dea21a1]
+- Updated dependencies [c553274]
+- Updated dependencies [849b1bb]
+- Updated dependencies [b4fe694]
+- Updated dependencies [fc04068]
+- Updated dependencies [8223ddb]
+- Updated dependencies [c0e1cfd]
+- Updated dependencies [003e22f]
+- Updated dependencies [c0e1cfd]
+- Updated dependencies [052fab1]
+- Updated dependencies [bef097d]
+- Updated dependencies [4a2ed88]
+- Updated dependencies [666d237]
+- Updated dependencies [a590073]
+- Updated dependencies [1dc354d]
+- Updated dependencies [f497833]
+- Updated dependencies [73ac02e]
+- Updated dependencies [fdad37d]
+- Updated dependencies [90e58b3]
+- Updated dependencies [033e4d8]
+- Updated dependencies [53d057e]
+- Updated dependencies [53d057e]
+- Updated dependencies [c99c4ba]
+- Updated dependencies [f1956d2]
+- Updated dependencies [a68be5a]
+- Updated dependencies [4d5a28f]
+- Updated dependencies [389a9a4]
+- Updated dependencies [2932bdf]
+- Updated dependencies [e00e444]
+- Updated dependencies [04bee87]
+- Updated dependencies [7446396]
+- Updated dependencies [df7beed]
+- Updated dependencies [1e6aa72]
+- Updated dependencies [5f25115]
+- Updated dependencies [7dc66ab]
+- Updated dependencies [813df82]
+- Updated dependencies [f2fdf4e]
+- Updated dependencies [c0455a4]
+- Updated dependencies [6ba706a]
+- Updated dependencies [7b43f65]
+- Updated dependencies [f9261df]
+- Updated dependencies [5a77631]
+- Updated dependencies [878966d]
+- Updated dependencies [107b6d8]
+- Updated dependencies [73d0ad5]
+- Updated dependencies [87acc49]
+- Updated dependencies [e557fee]
+- Updated dependencies [20ff5cd]
+- Updated dependencies [698f298]
+- Updated dependencies [cb51e5d]
+- Updated dependencies [ee04d3b]
+- Updated dependencies [224a2bd]
+- Updated dependencies [ca5df16]
+- Updated dependencies [d8d1e38]
+- Updated dependencies [db69730]
+- Updated dependencies [6de1f32]
+- Updated dependencies [7c07f44]
+- Updated dependencies [98fcbb2]
+- Updated dependencies [15a1a3b]
+- Updated dependencies [48aaa89]
+- Updated dependencies [1848ed4]
+- Updated dependencies [8d8edee]
+- Updated dependencies [8138b6f]
+- Updated dependencies [bb79bcc]
+- Updated dependencies [69785dc]
+- Updated dependencies [84c1001]
+- Updated dependencies [4ce27ec]
+- Updated dependencies [fe91b3b]
+- Updated dependencies [1f42131]
+- Updated dependencies [c21af55]
+- Updated dependencies [042605e]
+- Updated dependencies [f3e770d]
+- Updated dependencies [a91ad6f]
+- Updated dependencies [de066c2]
+- Updated dependencies [16cde31]
+- Updated dependencies [00e4a90]
+- Updated dependencies [12b9443]
+- Updated dependencies [0ab644c]
+- Updated dependencies [39657ef]
+- Updated dependencies [d8be1f3]
+- Updated dependencies [15be3a4]
+- Updated dependencies [16188b6]
+- Updated dependencies [4266c99]
+- Updated dependencies [73112fc]
+- Updated dependencies [4c8e068]
+- Updated dependencies [3ab703b]
+- Updated dependencies [90e9caf]
+- Updated dependencies [25b98ca]
+- Updated dependencies [b922d0c]
+- Updated dependencies [f67161e]
+- Updated dependencies [59bd31d]
+- Updated dependencies [4c65703]
+- Updated dependencies [f70b5cd]
+- Updated dependencies [e5ec8fb]
+- Updated dependencies [593853e]
+- Updated dependencies [3615e43]
+- Updated dependencies [7736050]
+- Updated dependencies [11c604c]
+- Updated dependencies [d22f042]
+- Updated dependencies [d217f63]
+- Updated dependencies [0760628]
+- Updated dependencies [bb020df]
+- Updated dependencies [0af8cd5]
+- Updated dependencies [f0df3ca]
+- Updated dependencies [71a3462]
+- Updated dependencies [7148d06]
+- Updated dependencies [1cd18a9]
+- Updated dependencies [eb728a6]
+- Updated dependencies [927cc1e]
+- Updated dependencies [8f60875]
+- Updated dependencies [1c29a81]
+- Updated dependencies [135885b]
+- Updated dependencies [c075a3d]
+- Updated dependencies [48c5b03]
+- Updated dependencies [2f7053c]
+- Updated dependencies [2fd23a4]
+- Updated dependencies [b6f9118]
+- Updated dependencies [5325f1f]
+- Updated dependencies [593ac2a]
+- Updated dependencies [b3f18d6]
+- Updated dependencies [4d24fc6]
+- Updated dependencies [9c75e72]
+- Updated dependencies [44729bb]
+- Updated dependencies [2db45af]
+- Updated dependencies [46da93d]
+- Updated dependencies [4ccd4a5]
+- Updated dependencies [44d50d2]
+- Updated dependencies [ec9c64d]
+- Updated dependencies [0b2ffb4]
+- Updated dependencies [151f135]
+- Updated dependencies [1037ed5]
+- Updated dependencies [87c726d]
+- Updated dependencies [c41cea8]
+- Updated dependencies [2fd4ab0]
+- Updated dependencies [fedb4f9]
+- Updated dependencies [308279c]
+- Updated dependencies [c548ce2]
+- Updated dependencies [0d047f2]
+- Updated dependencies [31a3d8b]
+- Updated dependencies [290f25d]
+- Updated dependencies [6452970]
+- Updated dependencies [4220ba5]
+- Updated dependencies [45213e3]
+- Updated dependencies [5b150cd]
+- Updated dependencies [5afa705]
+- Updated dependencies [d7c52a8]
+- Updated dependencies [27761ce]
+- Updated dependencies [a30751b]
+- Updated dependencies [c1d60f2]
+- Updated dependencies [b5ba2e2]
+- Updated dependencies [6676d49]
+- Updated dependencies [b805f82]
+- Updated dependencies [ee8db5c]
+- Updated dependencies [48f7804]
+- Updated dependencies [bd76124]
+- Updated dependencies [baa213e]
+- Updated dependencies [69eb32b]
+- Updated dependencies [9d8269b]
+- Updated dependencies [4917835]
+- Updated dependencies [302faa9]
+- Updated dependencies [e059bbf]
+- Updated dependencies [4a7fc10]
+- Updated dependencies [6db7ed9]
+- Updated dependencies [1c51903]
+- Updated dependencies [1c51903]
+- Updated dependencies [3efeb7f]
+- Updated dependencies [6b5abc0]
+- Updated dependencies [59b317d]
+- Updated dependencies [4ca5c5f]
+- Updated dependencies [6af1787]
+- Updated dependencies [ca37798]
+- Updated dependencies [4d10546]
+- Updated dependencies [4d86107]
+- Updated dependencies [928bd5d]
+- Updated dependencies [3f83ef0]
+- Updated dependencies [e740fa6]
+- Updated dependencies [e7e3ca5]
+- Updated dependencies [f20d270]
+- Updated dependencies [335a399]
+- Updated dependencies [5aba3e7]
+- Updated dependencies [10bd659]
+- Updated dependencies [fe1bbf6]
+- Updated dependencies [5c2ce58]
+- Updated dependencies [621d6c9]
+- Updated dependencies [38be96f]
+- Updated dependencies [38be96f]
+- Updated dependencies [68a3993]
+- Updated dependencies [0abc627]
+- Updated dependencies [eb84643]
+- Updated dependencies [9f4df09]
+- Updated dependencies [9f4df09]
+- Updated dependencies [ee83f5d]
+- Updated dependencies [a91bb6d]
+- Updated dependencies [d6aaf2e]
+- Updated dependencies [1b473de]
+- Updated dependencies [3eb5dc0]
+- Updated dependencies [fedb4f9]
+- Updated dependencies [a5bc9d3]
+- Updated dependencies [9ee4d27]
+- Updated dependencies [8f59182]
+- Updated dependencies [8b96cb7]
+- Updated dependencies [2802a12]
+- Updated dependencies [a85ad72]
+- Updated dependencies [65b1f63]
+- Updated dependencies [defb1e8]
+- Updated dependencies [bfccc24]
+- Updated dependencies [7933981]
+- Updated dependencies [735787e]
+- Updated dependencies [041ce18]
+- Updated dependencies [8bdd6f8]
+- Updated dependencies [fd3ae6d]
+- Updated dependencies [430b1bc]
+- Updated dependencies [a23fdb3]
+- Updated dependencies [43d0401]
+- Updated dependencies [b29f53b]
+- Updated dependencies [067d3d0]
+- Updated dependencies [08efae5]
+- Updated dependencies [04f12a4]
+- Updated dependencies [7b08c24]
+- Updated dependencies [7b08c24]
+- Updated dependencies [28ea14a]
+- Updated dependencies [af5107d]
+- Updated dependencies [483e992]
+- Updated dependencies [00efc8b]
+- Updated dependencies [2aa343e]
+- Updated dependencies [f76fb30]
+- Updated dependencies [53e2f67]
+- Updated dependencies [336ce67]
+- Updated dependencies [46c1467]
+- Updated dependencies [3c4bc97]
+- Updated dependencies [dccd3ed]
+- Updated dependencies [dccd3ed]
+- Updated dependencies [653f1e0]
+- Updated dependencies [d0c5a1a]
+- Updated dependencies [285a0ac]
+- Updated dependencies [19b3165]
+- Updated dependencies [56203c4]
+- Updated dependencies [ba42c92]
+- Updated dependencies [7ed67ce]
+- Updated dependencies [4b5e5f8]
+- Updated dependencies [130cf9f]
+- Updated dependencies [a5daff9]
+- Updated dependencies [5fedfa6]
+- Updated dependencies [28d1e48]
+- Updated dependencies [b4b8a8c]
+- Updated dependencies [6906ac1]
+- Updated dependencies [231b4d1]
+- Updated dependencies [dd9d327]
+- Updated dependencies [e6c6dbe]
+- Updated dependencies [8076873]
+- Updated dependencies [5de4459]
+- Updated dependencies [40dcf8a]
+- Updated dependencies [baa213e]
+- Updated dependencies [ad4d6b7]
+- Updated dependencies [f998f22]
+- Updated dependencies [8bec8e8]
+- Updated dependencies [398c051]
+- Updated dependencies [b6bfd02]
+- Updated dependencies [5a05dc6]
+- Updated dependencies [d79661e]
+- Updated dependencies [b5984cb]
+- Updated dependencies [b5984cb]
+- Updated dependencies [e1b402f]
+- Updated dependencies [79a0d80]
+- Updated dependencies [52b21c2]
+- Updated dependencies [6b9b809]
+- Updated dependencies [686dc45]
+- Updated dependencies [9bd340e]
+- Updated dependencies [4b276ee]
+- Updated dependencies [8614bae]
+- Updated dependencies [ecfb9ef]
+- Updated dependencies [cedc7f4]
+- Updated dependencies [52a2e7a]
+- Updated dependencies [bbc0e03]
+- Updated dependencies [4d5e307]
+- Updated dependencies [6e1eabc]
+- Updated dependencies [6095ff4]
+- Updated dependencies [7c53362]
+- Updated dependencies [cf99830]
+- Updated dependencies [6469cf7]
+- Updated dependencies [3a913ab]
+- Updated dependencies [a330f21]
+- Updated dependencies [7985c0e]
+- Updated dependencies [690051a]
+- Updated dependencies [b29c1b5]
+- Updated dependencies [71c9ea8]
+- Updated dependencies [a0cfddf]
+- Updated dependencies [6e1eabc]
+- Updated dependencies [6e1eabc]
+- Updated dependencies [97abf23]
+- Updated dependencies [06adf72]
+- Updated dependencies [c9e1e27]
+- Updated dependencies [3baffa4]
+- Updated dependencies [bee2a8d]
+- Updated dependencies [ac0af96]
+- Updated dependencies [e517eed]
+- Updated dependencies [f1aa9e1]
+- Updated dependencies [1764394]
+- Updated dependencies [ed1c6ab]
+- Updated dependencies [f3f5de7]
+- Updated dependencies [7e351d6]
+- Updated dependencies [4fb2c3f]
+- Updated dependencies [4ddd970]
+- Updated dependencies [bdfce39]
+- Updated dependencies [b259cf4]
+- Updated dependencies [69ebdf4]
+- Updated dependencies [34ed71f]
+- Updated dependencies [06e9b38]
+- Updated dependencies [3e8ec2e]
+- Updated dependencies [d8b07af]
+- Updated dependencies [da389a7]
+- Updated dependencies [461c521]
+- Updated dependencies [c6fba43]
+- Updated dependencies [3c63025]
+- Updated dependencies [2071ff7]
+- Updated dependencies [f06144c]
+- Updated dependencies [ad83ec8]
+- Updated dependencies [87648e4]
+- Updated dependencies [ae0146a]
+- Updated dependencies [9259e31]
+- Updated dependencies [e2d3cda]
+- Updated dependencies [51e28af]
+- Updated dependencies [a107245]
+- Updated dependencies [7f08c95]
+- Updated dependencies [257c586]
+- Updated dependencies [f3e546f]
+- Updated dependencies [7340865]
+- Updated dependencies [03ca649]
+- Updated dependencies [986d80f]
+- Updated dependencies [439c435]
+- Updated dependencies [afd054a]
+- Updated dependencies [9258526]
+- Updated dependencies [06772ad]
+- Updated dependencies [06772ad]
+- Updated dependencies [63397f2]
+- Updated dependencies [19592d9]
+- Updated dependencies [db89f15]
+- Updated dependencies [e3170b6]
+- Updated dependencies [711cc95]
+- Updated dependencies [bef3d75]
+- Updated dependencies [3f63990]
+- Updated dependencies [6a25861]
+- Updated dependencies [31a2a2f]
+- Updated dependencies [0fe4bda]
+- Updated dependencies [cba4607]
+- Updated dependencies [fedb4f9]
+- Updated dependencies [d58ee06]
+- Updated dependencies [522edd7]
+- Updated dependencies [879cd9e]
+- Updated dependencies [a2e9909]
+- Updated dependencies [5f748e0]
+- Updated dependencies [03d5beb]
+- Updated dependencies [d16ef7f]
+- Updated dependencies [715fd54]
+- Updated dependencies [b0dfead]
+- Updated dependencies [f3b2880]
+- Updated dependencies [eb3852e]
+- Updated dependencies [ba05ebc]
+- Updated dependencies [430ffc6]
+- Updated dependencies [8a87d65]
+- Updated dependencies [c75b9b3]
+- Updated dependencies [dba851b]
+- Updated dependencies [7183b23]
+- Updated dependencies [59dc058]
+- Updated dependencies [e1c0732]
+- Updated dependencies [2d9b391]
+- Updated dependencies [66671b3]
+- Updated dependencies [cc1b667]
+- Updated dependencies [6c82a4f]
+- Updated dependencies [6c82a4f]
+- Updated dependencies [6c82a4f]
+- Updated dependencies [6c82a4f]
+- Updated dependencies [6c82a4f]
+- Updated dependencies [6c82a4f]
+- Updated dependencies [6c82a4f]
+- Updated dependencies [c7f65f8]
+- Updated dependencies [c7f65f8]
+- Updated dependencies [c7f65f8]
+- Updated dependencies [c7f65f8]
+- Updated dependencies [c7f65f8]
+- Updated dependencies [c7f65f8]
+- Updated dependencies [c7f65f8]
+- Updated dependencies [c7f65f8]
+- Updated dependencies [c7f65f8]
+- Updated dependencies [c7f65f8]
+- Updated dependencies [c7f65f8]
+- Updated dependencies [c7f65f8]
+- Updated dependencies [c7f65f8]
+- Updated dependencies [c7f65f8]
+- Updated dependencies [bbf3c4f]
+- Updated dependencies [2e833ea]
+- Updated dependencies [4aec249]
+- Updated dependencies [1edba2b]
+- Updated dependencies [c0691a3]
+- Updated dependencies [ccd69c6]
+- Updated dependencies [4776375]
+- Updated dependencies [c4a6968]
+- Updated dependencies [6fa569f]
+- Updated dependencies [452d863]
+- Updated dependencies [49a3761]
+- Updated dependencies [e5d583a]
+- Updated dependencies [f4c4937]
+- Updated dependencies [af6af1d]
+- Updated dependencies [e16feba]
+- Updated dependencies [1c0f492]
+- Updated dependencies [9396678]
+- Updated dependencies [9be7c08]
+- Updated dependencies [ae3be06]
+- Updated dependencies [279f6ab]
+- Updated dependencies [cf99830]
+- Updated dependencies [0a7ac87]
+- Updated dependencies [72a45ff]
+- Updated dependencies [52b21c2]
+- Updated dependencies [52b21c2]
+- Updated dependencies [52b21c2]
+- Updated dependencies [c666cc5]
+- Updated dependencies [52b21c2]
+- Updated dependencies [52b21c2]
+- Updated dependencies [6c97221]
+- Updated dependencies [5b98948]
+- Updated dependencies [be089d3]
+- Updated dependencies [e9d713f]
+- Updated dependencies [de074ec]
+- Updated dependencies [33a1476]
+- Updated dependencies [b01dabf]
+- Updated dependencies [5829b22]
+- Updated dependencies [9a35b0f]
+- Updated dependencies [0ac2d74]
+- Updated dependencies [352bf28]
+- Updated dependencies [ea41cab]
+- Updated dependencies [a109a56]
+- Updated dependencies [3a680c5]
+- Updated dependencies [a2ba849]
+- Updated dependencies [62f9a26]
+- Updated dependencies [71d675e]
+- Updated dependencies [64b1eff]
+- Updated dependencies [e306828]
+- Updated dependencies [42bfd37]
+- Updated dependencies [fc57a09]
+- Updated dependencies [9c9a951]
+- Updated dependencies [a9cb52f]
+- Updated dependencies [36733f3]
+- Updated dependencies [157f8a1]
+- Updated dependencies [c161f4a]
+- Updated dependencies [c03815c]
+- Updated dependencies [7aaecfc]
+- Updated dependencies [09c5357]
+- Updated dependencies [d921b66]
+- Updated dependencies [15b61ea]
+- Updated dependencies [6ac470b]
+- Updated dependencies [888d68b]
+- Updated dependencies [ea5fb2c]
+- Updated dependencies [0bbc3ab]
+- Updated dependencies [5c8e300]
+- Updated dependencies [2f57773]
+- Updated dependencies [73a3d73]
+- Updated dependencies [192c8d4]
+- Updated dependencies [174d2dc]
+- Updated dependencies [553dc09]
+- Updated dependencies [b606900]
+- Updated dependencies [eac918b]
+- Updated dependencies [60a2a3b]
+- Updated dependencies [3d830ce]
+- Updated dependencies [622ce5c]
+- Updated dependencies [904c681]
+- Updated dependencies [a29c207]
+- Updated dependencies [53906fd]
+- Updated dependencies [b33bfce]
+- Updated dependencies [bff6820]
+- Updated dependencies [1926a01]
+- Updated dependencies [d1a0a9b]
+- Updated dependencies [9a846f9]
+- Updated dependencies [b8656b2]
+- Updated dependencies [df8f65d]
+- Updated dependencies [bf97886]
+- Updated dependencies [4c16afa]
+- Updated dependencies [c5016f3]
+- Updated dependencies [5dddcab]
+- Updated dependencies [2e22b60]
+- Updated dependencies [1711772]
+- Updated dependencies [5f185cf]
+- Updated dependencies [6c0ffad]
+- Updated dependencies [be2bdfe]
+- Updated dependencies [910e48c]
+- Updated dependencies [5a3c617]
+- Updated dependencies [ab725ed]
+- Updated dependencies [1566eb9]
+- Updated dependencies [e2a9fc9]
+- Updated dependencies [622ce5c]
+- Updated dependencies [6b0fa8a]
+- Updated dependencies [aca6464]
+- Updated dependencies [2f325a7]
+- Updated dependencies [2ec9936]
+- Updated dependencies [1596deb]
+- Updated dependencies [4852863]
+- Updated dependencies [48b15e2]
+- Updated dependencies [19af685]
+- Updated dependencies [ca5003a]
+- Updated dependencies [36e9728]
+- Updated dependencies [74097b7]
+- Updated dependencies [e348298]
+- Updated dependencies [fca1ef6]
+- Updated dependencies [807627b]
+- Updated dependencies [9fc597e]
+- Updated dependencies [94aa219]
+- Updated dependencies [95793e7]
+- Updated dependencies [be6893a]
+- Updated dependencies [ba1cf99]
+- Updated dependencies [2b489d7]
+- Updated dependencies [91f9faf]
+- Updated dependencies [071ee87]
+- Updated dependencies [796cb56]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [c2badc3]
+- Updated dependencies [235ff32]
+- Updated dependencies [a587725]
+- Updated dependencies [c01741c]
+- Updated dependencies [f70f267]
+- Updated dependencies [e03b4a1]
+- Updated dependencies [cb6d84c]
+- Updated dependencies [cb6d84c]
+- Updated dependencies [cb6d84c]
+- Updated dependencies [b373545]
+- Updated dependencies [75756cb]
+- Updated dependencies [d5ec4f4]
+- Updated dependencies [4ea0095]
+- Updated dependencies [36cf150]
+- Updated dependencies [6a2f6a7]
+- Updated dependencies [a00865d]
+- Updated dependencies [f5e8d80]
+- Updated dependencies [cc788d9]
+- Updated dependencies [22ee757]
+- Updated dependencies [16c4db0]
+- Updated dependencies [9a50754]
+- Updated dependencies [0df3c3e]
+- Updated dependencies [c70de5b]
+- Updated dependencies [630b687]
+- Updated dependencies [4190321]
+- Updated dependencies [d75322b]
+- Updated dependencies [365bd98]
+- Updated dependencies [132d279]
+- Updated dependencies [cb9e363]
+- Updated dependencies [12edc09]
+- Updated dependencies [0c6c5eb]
+- Updated dependencies [593bcce]
+- Updated dependencies [4ff3e21]
+- Updated dependencies [6e58790]
+- Updated dependencies [9151c78]
+- Updated dependencies [ce220be]
+- Updated dependencies [f11afe8]
+- Updated dependencies [0330c79]
+- Updated dependencies [89bd000]
+- Updated dependencies [a422b8c]
+- Updated dependencies [80cb16d]
+- Updated dependencies [d269522]
+- Updated dependencies [d742380]
+- Updated dependencies [3419d10]
+- Updated dependencies [9122e16]
+- Updated dependencies [20fae43]
+- Updated dependencies [d9f7690]
+- Updated dependencies [90ae00b]
+- Updated dependencies [d9b49c7]
+- Updated dependencies [97009f1]
+- Updated dependencies [97009f1]
+- Updated dependencies [e20575a]
+- Updated dependencies [3a2f55b]
+- Updated dependencies [dd5cc9b]
+- Updated dependencies [48c7907]
+- Updated dependencies [fb2ce02]
+- Updated dependencies [17af6d8]
+- Updated dependencies [62c9b15]
+- Updated dependencies [b3167a4]
+- Updated dependencies [c6fd713]
+- Updated dependencies [f2cc6e3]
+- Updated dependencies [ea9cd5c]
+- Updated dependencies [2e79549]
+- Updated dependencies [8ccfc20]
+- Updated dependencies [40548d2]
+- Updated dependencies [d3d177e]
+- Updated dependencies [47c7e5f]
+- Updated dependencies [7951359]
+- Updated dependencies [98b9e27]
+- Updated dependencies [abd6b63]
+- Updated dependencies [6ffedb8]
+- Updated dependencies [7a13a3c]
+- Updated dependencies [9aa5310]
+- Updated dependencies [874ca3e]
+- Updated dependencies [97009f1]
+- Updated dependencies [4ddd970]
+- Updated dependencies [2cbe717]
+- Updated dependencies [6007b07]
+- Updated dependencies [0a81c70]
+- Updated dependencies [ef76a81]
+- Updated dependencies [6a0e8ae]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [80aa39b]
+- Updated dependencies [585e046]
+- Updated dependencies [1b31300]
+- Updated dependencies [893ce2b]
+- Updated dependencies [5b1e243]
+- Updated dependencies [17af6d8]
+- Updated dependencies [5f4e454]
+- Updated dependencies [788050d]
+- Updated dependencies [f91fb61]
+- Updated dependencies [90080b7]
+- Updated dependencies [df40058]
+- Updated dependencies [9599b26]
+- Updated dependencies [7ee1344]
+- Updated dependencies [60c9b36]
+- Updated dependencies [60c9b36]
+- Updated dependencies [60c9b36]
+- Updated dependencies [8987fc4]
+- Updated dependencies [08971c3]
+- Updated dependencies [6dec085]
+- Updated dependencies [ce220be]
+- Updated dependencies [93015b5]
+- Updated dependencies [4d7167b]
+- Updated dependencies [c2a38a8]
+- Updated dependencies [37770de]
+- Updated dependencies [abf0f92]
+- Updated dependencies [9dc487b]
+- Updated dependencies [b6faff4]
+- Updated dependencies [5bbf9d0]
+- Updated dependencies [946756f]
+- Updated dependencies [a3d393a]
+- Updated dependencies [8dd4da4]
+- Updated dependencies [41914d5]
+- Updated dependencies [7af0a0c]
+- Updated dependencies [d269522]
+- Updated dependencies [0639dd6]
+- Updated dependencies [b15ae98]
+- Updated dependencies [c424a2e]
+- Updated dependencies [159efeb]
+- Updated dependencies [0fc8159]
+- Updated dependencies [839e36d]
+- Updated dependencies [998a73a]
+- Updated dependencies [575592b]
+- Updated dependencies [579d213]
+- Updated dependencies [19e93ae]
+- Updated dependencies [f6f77a9]
+- Updated dependencies [8daff61]
+- Updated dependencies [a336b58]
+- Updated dependencies [4b13bb9]
+- Updated dependencies [395d783]
+- Updated dependencies [bbb5adc]
+- Updated dependencies [393cc0e]
+- Updated dependencies [9684040]
+- Updated dependencies [78da1db]
+- Updated dependencies [e31536e]
+- Updated dependencies [78da1db]
+- Updated dependencies [5ada1f9]
+- Updated dependencies [6dcdc06]
+- Updated dependencies [8d428b1]
+- Updated dependencies [92912e1]
+- Updated dependencies [d16ac70]
+- Updated dependencies [243a007]
+- Updated dependencies [3973fd7]
+- Updated dependencies [c5c76dd]
+- Updated dependencies [2cb98b8]
+- Updated dependencies [b1129b8]
+- Updated dependencies [aeebe62]
+- Updated dependencies [138828c]
+- Updated dependencies [b0bf962]
+- Updated dependencies [1d47ef7]
+- Updated dependencies [03c775e]
+- Updated dependencies [4c54a3b]
+- Updated dependencies [8ecc416]
+- Updated dependencies [77c9f68]
+- Updated dependencies [1017c16]
+- Updated dependencies [03f96a0]
+- Updated dependencies [9e75cd0]
+- Updated dependencies [f25cff4]
+- Updated dependencies [4c36e2c]
+- Updated dependencies [3a7f4bf]
+- Updated dependencies [aad3f67]
+- Updated dependencies [c5ee7ad]
+- Updated dependencies [80b332b]
+- Updated dependencies [6e76552]
+- Updated dependencies [167360d]
+- Updated dependencies [c492462]
+- Updated dependencies [ab4415d]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [f41abaa]
+- Updated dependencies [290a71a]
+- Updated dependencies [76886ea]
+- Updated dependencies [b9c3143]
+- Updated dependencies [5442e80]
+- Updated dependencies [c576765]
+- Updated dependencies [e47c86c]
+- Updated dependencies [2037678]
+- Updated dependencies [026fcf0]
+- Updated dependencies [430691a]
+- Updated dependencies [16c72b9]
+- Updated dependencies [5083e48]
+- Updated dependencies [1405335]
+- Updated dependencies [e28d547]
+- Updated dependencies [e28d547]
+- Updated dependencies [4a25339]
+- Updated dependencies [3b20bd6]
+- Updated dependencies [709cb48]
+- Updated dependencies [2746743]
+- Updated dependencies [156b598]
+- Updated dependencies [704c0c8]
+- Updated dependencies [0afaadf]
+- Updated dependencies [0ecdd5b]
+- Updated dependencies [fafaa80]
+- Updated dependencies [32311f6]
+- Updated dependencies [1a4ceaf]
+- Updated dependencies [a10bdb9]
+- Updated dependencies [fafe457]
+- Updated dependencies [865e971]
+- Updated dependencies [44f995d]
+- Updated dependencies [816388d]
+- Updated dependencies [57af500]
+- Updated dependencies [9f2af3d]
+- Updated dependencies [f7788ac]
+- Updated dependencies [18d337f]
+- Updated dependencies [8b3fb93]
+- Updated dependencies [f7416f9]
+- Updated dependencies [616974e]
+- Updated dependencies [be21bde]
+- Updated dependencies [d225f9f]
+- Updated dependencies [e55fc41]
+- Updated dependencies [4bddb6a]
+- Updated dependencies [8074684]
+- Updated dependencies [2709c5b]
+- Updated dependencies [7abc027]
+- Updated dependencies [35a4a6b]
+- Updated dependencies [c0d1f3c]
+- Updated dependencies [65d59fa]
+- Updated dependencies [20eb327]
+- Updated dependencies [69ce603]
+- Updated dependencies [db5da03]
+- Updated dependencies [ab9eae6]
+- Updated dependencies [c135dc7]
+- Updated dependencies [dcbb85b]
+- Updated dependencies [86f1d48]
+- Updated dependencies [13673c3]
+- Updated dependencies [aab42f7]
+- Updated dependencies [f949136]
+- Updated dependencies [3da9177]
+- Updated dependencies [5d224da]
+- Updated dependencies [00c4092]
+- Updated dependencies [97bb952]
+- Updated dependencies [8c0bde8]
+- Updated dependencies [de642c9]
+- Updated dependencies [a34b020]
+- Updated dependencies [d978050]
+- Updated dependencies [c31eb8e]
+- Updated dependencies [0af29a1]
+- Updated dependencies [c7bc205]
+- Updated dependencies [94ae89b]
+- Updated dependencies [d29661c]
+- Updated dependencies [053cdee]
+- Updated dependencies [15acb02]
+- Updated dependencies [a6fed08]
+- Updated dependencies [9137c07]
+- Updated dependencies [42ae311]
+- Updated dependencies [92c3a06]
+- Updated dependencies [e963b0c]
+- Updated dependencies [e963b0c]
+- Updated dependencies [a785cf3]
+- Updated dependencies [446e7e6]
+- Updated dependencies [1df1630]
+- Updated dependencies [f899a26]
+- Updated dependencies [6911948]
+- Updated dependencies [17bbaae]
+- Updated dependencies [099ab7e]
+- Updated dependencies [469e3a3]
+- Updated dependencies [c198fa3]
+- Updated dependencies [f4d11b1]
+- Updated dependencies [afcf645]
+- Updated dependencies [9aaf6f1]
+- Updated dependencies [9084747]
+- Updated dependencies [124b74f]
+- Updated dependencies [ec06b8f]
+- Updated dependencies [95f2eb3]
+- Updated dependencies [caef83f]
+- Updated dependencies [4400749]
+- Updated dependencies [2c91d39]
+- Updated dependencies [9913899]
+- Updated dependencies [8530e0c]
+- Updated dependencies [f6cae4a]
+- Updated dependencies [c5c9bdc]
+- Updated dependencies [afda321]
+- Updated dependencies [82ba60f]
+- Updated dependencies [2b3f812]
+- Updated dependencies [29c5220]
+- Updated dependencies [e524a09]
+- Updated dependencies [34be5e9]
+- Updated dependencies [5dd4229]
+- Updated dependencies [a340f60]
+- Updated dependencies [e4485a2]
+- Updated dependencies [0eeb9b0]
+- Updated dependencies [e181664]
+- Updated dependencies [47d6c8d]
+- Updated dependencies [7efe4b8]
+- Updated dependencies [84d0a31]
+- Updated dependencies [083a89c]
+- Updated dependencies [1f3a9b7]
+- Updated dependencies [083a89c]
+- Updated dependencies [a821104]
+- Updated dependencies [d0468a5]
+- Updated dependencies [914c624]
+- Updated dependencies [bd3d0c5]
+- Updated dependencies [ec78172]
+- Updated dependencies [e1de3bb]
+- Updated dependencies [373be76]
+- Updated dependencies [ed6db69]
+- Updated dependencies [04493d2]
+- Updated dependencies [6314f2e]
+- Updated dependencies [103ba16]
+- Updated dependencies [196a677]
+- Updated dependencies [196a677]
+- Updated dependencies [6415095]
+- Updated dependencies [0de5903]
+- Updated dependencies [a85ad72]
+- Updated dependencies [81a83a1]
+- Updated dependencies [04f12a4]
+- Updated dependencies [fb38dfd]
+- Updated dependencies [52c02bc]
+- Updated dependencies [28e3e6b]
+- Updated dependencies [c230d03]
+- Updated dependencies [6259627]
+- Updated dependencies [b2da06e]
+- Updated dependencies [1a8174d]
+- Updated dependencies [65cc38f]
+- Updated dependencies [e60bdc2]
+- Updated dependencies [7f91ea7]
+- Updated dependencies [cfe0930]
+- Updated dependencies [db569e8]
+- Updated dependencies [18ad12d]
+- Updated dependencies [58be1d6]
+- Updated dependencies [7e97135]
+- Updated dependencies [0a1ec83]
+- Updated dependencies [1200ec0]
+- Updated dependencies [d0611f4]
+- Updated dependencies [80c9491]
+- Updated dependencies [96c2df2]
+- Updated dependencies [2d9b391]
+- Updated dependencies [51b313b]
+- Updated dependencies [3de6d45]
+- Updated dependencies [cf9af86]
+- Updated dependencies [4531393]
+- Updated dependencies [3d1009d]
+- Updated dependencies [60baef2]
+- Updated dependencies [f5de4b6]
+- Updated dependencies [468da7c]
+- Updated dependencies [aeff3af]
+- Updated dependencies [19c6df6]
+- Updated dependencies [f1362e2]
+- Updated dependencies [12579ce]
+- Updated dependencies [889ebc8]
+- Updated dependencies [f1362e2]
+- Updated dependencies [91f5e5f]
+- Updated dependencies [b1ecf8f]
+- Updated dependencies [e05aee4]
+- Updated dependencies [c15e413]
+- Updated dependencies [1a44c2c]
+- Updated dependencies [e8c620e]
+- Updated dependencies [5710e91]
+- Updated dependencies [83c70ab]
+- Updated dependencies [d92d978]
+- Updated dependencies [1438143]
+- Updated dependencies [83dd37b]
+- Updated dependencies [15ac7f1]
+- Updated dependencies [cd90d02]
+- Updated dependencies [8e2970c]
+- Updated dependencies [b3b10f0]
+- Updated dependencies [d813eee]
+- Updated dependencies [fe38ed1]
+- Updated dependencies [5bbf26c]
+- Updated dependencies [5cbbf01]
+- Updated dependencies [46a1b48]
+- Updated dependencies [968e030]
+- Updated dependencies [9d6399f]
+- Updated dependencies [d1dc4fb]
+- Updated dependencies [3cc8485]
+- Updated dependencies [f13efec]
+- Updated dependencies [97eb15e]
+- Updated dependencies [24f2bc1]
+- Updated dependencies [e41bac6]
+- Updated dependencies [78fc979]
+- Updated dependencies [25cf048]
+- Updated dependencies [5b9392c]
+- Updated dependencies [83c3026]
+- Updated dependencies [22807a1]
+- Updated dependencies [5b5bb70]
+- Updated dependencies [2b71b1a]
+- Updated dependencies [b97f636]
+- Updated dependencies [476e28f]
+- Updated dependencies [2bdceae]
+- Updated dependencies [5ba1220]
+- Updated dependencies [595b4b3]
+- Updated dependencies [7fa88c9]
+- Updated dependencies [8e274b8]
+- Updated dependencies [01ab777]
+- Updated dependencies [e7bde2f]
+- Updated dependencies [d35ead7]
+- Updated dependencies [324c853]
+- Updated dependencies [4a3f65d]
+- Updated dependencies [c179bb1]
+- Updated dependencies [18b4be3]
+- Updated dependencies [f54d558]
+- Updated dependencies [1d6346d]
+- Updated dependencies [a4bb652]
+- Updated dependencies [1a6730a]
+- Updated dependencies [64fc9f3]
+- Updated dependencies [36d71f0]
+- Updated dependencies [764ae04]
+- Updated dependencies [554d124]
+- Updated dependencies [50fa287]
+- Updated dependencies [c2ec2a0]
+- Updated dependencies [13b7e27]
+- Updated dependencies [b80dc7e]
+- Updated dependencies [fbd6490]
+- Updated dependencies [19d9dc3]
+- Updated dependencies [bf54bff]
+- Updated dependencies [925e9ec]
+- Updated dependencies [4103d3b]
+- Updated dependencies [9f88bd7]
+- Updated dependencies [8c17d53]
+- Updated dependencies [36d62f8]
+- Updated dependencies [7765377]
+- Updated dependencies [e4e101c]
+- Updated dependencies [c8cc1da]
+- Updated dependencies [5db16af]
+- Updated dependencies [ef771f1]
+- Updated dependencies [e8d03ed]
+- Updated dependencies [91ed314]
+- Updated dependencies [1275adb]
+- Updated dependencies [ec36391]
+- Updated dependencies [100f041]
+- Updated dependencies [3fefd5a]
+- Updated dependencies [100f041]
+- Updated dependencies [ec36391]
+- Updated dependencies [b9b9dfb]
+- Updated dependencies [60e0445]
+- Updated dependencies [2de1f8c]
+- Updated dependencies [a2a53ee]
+- Updated dependencies [43aa673]
+- Updated dependencies [d037e05]
+- Updated dependencies [0472055]
+- Updated dependencies [fec3874]
+- Updated dependencies [504790e]
+- Updated dependencies [7ff4a16]
+- Updated dependencies [6a15034]
+- Updated dependencies [4117acf]
+- Updated dependencies [6f16a8e]
+- Updated dependencies [55a7833]
+- Updated dependencies [5403fec]
+- Updated dependencies [aaeefb2]
+- Updated dependencies [0760628]
+- Updated dependencies [7e6c9d3]
+- Updated dependencies [3276981]
+- Updated dependencies [4a7de56]
+- Updated dependencies [d385601]
+- Updated dependencies [9eb82d9]
+- Updated dependencies [b7d8fc7]
+- Updated dependencies [0f21cb0]
+- Updated dependencies [9115d35]
+- Updated dependencies [6e1ed1e]
+- Updated dependencies [12602ac]
+- Updated dependencies [99e248e]
+- Updated dependencies [25a9317]
+- Updated dependencies [47357a4]
+- Updated dependencies [084e5d4]
+- Updated dependencies [66f9cf3]
+- Updated dependencies [66f9cf3]
+- Updated dependencies [6c93143]
+- Updated dependencies [b779df7]
+- Updated dependencies [1191132]
+- Updated dependencies [cc32dcd]
+- Updated dependencies [7d31830]
+- Updated dependencies [f16d8f5]
+- Updated dependencies [cdc4940]
+- Updated dependencies [1191132]
+- Updated dependencies [910e1df]
+- Updated dependencies [1191132]
+- Updated dependencies [6c93143]
+- Updated dependencies [1191132]
+- Updated dependencies [8e20368]
+- Updated dependencies [a341702]
+- Updated dependencies [4e31b07]
+- Updated dependencies [db7d8b3]
+- Updated dependencies [e2e1f08]
+- Updated dependencies [b3ea49b]
+- Updated dependencies [7b1cc95]
+- Updated dependencies [da80f9c]
+- Updated dependencies [1202cc6]
+- Updated dependencies [81cd8a4]
+- Updated dependencies [cc40cf2]
+- Updated dependencies [6c93143]
+- Updated dependencies [e542335]
+- Updated dependencies [2bae56a]
+- Updated dependencies [f36b246]
+- Updated dependencies [6c93143]
+- Updated dependencies [9447ff0]
+- Updated dependencies [83f84a2]
+- Updated dependencies [78abb06]
+- Updated dependencies [9917583]
+- Updated dependencies [ff28f05]
+- Updated dependencies [e337b45]
+- Updated dependencies [58028ea]
+- Updated dependencies [96829bd]
+- Updated dependencies [956f3fa]
+- Updated dependencies [d5336a6]
+- Updated dependencies [c8e6c24]
+- Updated dependencies [4fb88ff]
+- Updated dependencies [e744e61]
+- Updated dependencies [baeddbd]
+- Updated dependencies [f2b7a6a]
+- Updated dependencies [96c1cfd]
+- Updated dependencies [4be4131]
+- Updated dependencies [3079ea4]
+- Updated dependencies [8a58dcd]
+- Updated dependencies [75cb1f5]
+- Updated dependencies [21ec5dc]
+- Updated dependencies [39e4911]
+- Updated dependencies [2219e4c]
+- Updated dependencies [963f80a]
+- Updated dependencies [4e54d9f]
+- Updated dependencies [fead99f]
+- Updated dependencies [a463da7]
+- Updated dependencies [e212dfd]
+- Updated dependencies [c165f68]
+- Updated dependencies [de3542d]
+- Updated dependencies [f4f4040]
+- Updated dependencies [1eae5ad]
+- Updated dependencies [9813e6b]
+- Updated dependencies [5bd5b97]
+- Updated dependencies [2a1082d]
+- Updated dependencies [e9d6588]
+- Updated dependencies [92dcc39]
+- Updated dependencies [3b0f654]
+- Updated dependencies [b37ce1a]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [d6d27f0]
+- Updated dependencies [1ae6367]
+- Updated dependencies [fae727c]
+- Updated dependencies [69785dc]
+- Updated dependencies [a29c207]
+- Updated dependencies [7a1afa6]
+- Updated dependencies [4ba7425]
+- Updated dependencies [690cade]
+- Updated dependencies [9aeda6d]
+- Updated dependencies [247b809]
+- Updated dependencies [864aa4c]
+- Updated dependencies [3e5c8b8]
+- Updated dependencies [2793449]
+- Updated dependencies [537cbea]
+- Updated dependencies [1638775]
+- Updated dependencies [5587230]
+- Updated dependencies [9dae067]
+- Updated dependencies [10fcf1f]
+- Updated dependencies [989d863]
+- Updated dependencies [b35b43b]
+- Updated dependencies [7d85f6f]
+- Updated dependencies [5138c12]
+- Updated dependencies [47a2b8e]
+- Updated dependencies [51936dd]
+- Updated dependencies [313bad9]
+- Updated dependencies [bc6125c]
+- Updated dependencies [b9beb68]
+- Updated dependencies [f1a31e9]
+- Updated dependencies [115e03f]
+- Updated dependencies [b09b4ad]
+- Updated dependencies [0ae884f]
+- Updated dependencies [fedd01b]
+- Updated dependencies [5fbb30f]
+- Updated dependencies [c00325a]
+- Updated dependencies [1d250da]
+- Updated dependencies [1a5f5de]
+- Updated dependencies [63de226]
+- Updated dependencies [cf09749]
+- Updated dependencies [9d6c510]
+- Updated dependencies [32fa845]
+- Updated dependencies [b0312b4]
+- Updated dependencies [487eea7]
+- Updated dependencies [3bb708c]
+- Updated dependencies [e0c9d1d]
+- Updated dependencies [d602000]
+- Updated dependencies [d602000]
+- Updated dependencies [37a38cf]
+- Updated dependencies [caeb61c]
+- Updated dependencies [93288d6]
+- Updated dependencies [6e41119]
+- Updated dependencies [ead7dcf]
+- Updated dependencies [5df1c40]
+- Updated dependencies [03ee301]
+- Updated dependencies [d275861]
+- Updated dependencies [2650658]
+- Updated dependencies [188ddea]
+- Updated dependencies [e9cc383]
+- Updated dependencies [54619ab]
+- Updated dependencies [9cdfd0b]
+- Updated dependencies [22eea53]
+- Updated dependencies [51c4e41]
+- Updated dependencies [5b1150d]
+- Updated dependencies [4e03d7c]
+- Updated dependencies [2663bcf]
+- Updated dependencies [786cd8f]
+- Updated dependencies [9934102]
+- Updated dependencies [c2ec8fd]
+- Updated dependencies [2ec7846]
+- Updated dependencies [90cce4a]
+- Updated dependencies [c78ef51]
+- Updated dependencies [733c24a]
+- Updated dependencies [1ad64bc]
+- Updated dependencies [8b78157]
+- Updated dependencies [018275c]
+- Updated dependencies [29ef58f]
+- Updated dependencies [7117895]
+- Updated dependencies [0ad94fe]
+- Updated dependencies [23a3383]
+- Updated dependencies [e2c6710]
+- Updated dependencies [9aeda6d]
+- Updated dependencies [552796b]
+- Updated dependencies [95700c5]
+- Updated dependencies [82e446b]
+- Updated dependencies [0975428]
+- Updated dependencies [2d9b391]
+- Updated dependencies [08d52d7]
+- Updated dependencies [00f104d]
+- Updated dependencies [2258027]
+- Updated dependencies [c9d70b1]
+- Updated dependencies [8294bbe]
+- Updated dependencies [c904e59]
+- Updated dependencies [cdff2ea]
+- Updated dependencies [1cd384a]
+- Updated dependencies [ebee34a]
+- Updated dependencies [19d68d6]
+- Updated dependencies [5e4004f]
+- Updated dependencies [bdba010]
+- Updated dependencies [bdba010]
+- Updated dependencies [bdba010]
+- Updated dependencies [53380f1]
+- Updated dependencies [75fc08a]
+- Updated dependencies [6cdac59]
+- Updated dependencies [f7cd8c2]
+- Updated dependencies [7d3da7f]
+- Updated dependencies [2275081]
+- Updated dependencies [5dfb000]
+- Updated dependencies [3948fd9]
+- Updated dependencies [e9f920e]
+- Updated dependencies [242d89d]
+- Updated dependencies [25dedaf]
+- Updated dependencies [3de55fc]
+- Updated dependencies [1a2af10]
+- Updated dependencies [b39769d]
+- Updated dependencies [b39769d]
+- Updated dependencies [ddbbc6c]
+- Updated dependencies [5a449cb]
+- Updated dependencies [cc9177b]
+- Updated dependencies [1496de1]
+- Updated dependencies [63622eb]
+- Updated dependencies [e9af366]
+- Updated dependencies [daa6512]
+- Updated dependencies [25af366]
+- Updated dependencies [541416e]
+- Updated dependencies [aa97377]
+- Updated dependencies [15abc73]
+- Updated dependencies [a36eacb]
+- Updated dependencies [f3580d5]
+- Updated dependencies [29a43e4]
+- Updated dependencies [f3580d5]
+- Updated dependencies [6315c8e]
+- Updated dependencies [db8719d]
+- Updated dependencies [851cea6]
+- Updated dependencies [0a97f50]
+- Updated dependencies [316d2db]
+- Updated dependencies [316d2db]
+- Updated dependencies [6386aa4]
+- Updated dependencies [7f54f70]
+- Updated dependencies [dc5b60e]
+- Updated dependencies [2b3945f]
+- Updated dependencies [b3ef6e6]
+- Updated dependencies [c89cf17]
+- Updated dependencies [a313f54]
+- Updated dependencies [61145eb]
+- Updated dependencies [fb4ded0]
+- Updated dependencies [9d874bd]
+- Updated dependencies [d30e065]
+- Updated dependencies [a77fd24]
+- Updated dependencies [e0f3706]
+- Updated dependencies [bbc2170]
+- Updated dependencies [c95fc3e]
+- Updated dependencies [7ffc9b1]
+- Updated dependencies [1a16594]
+- Updated dependencies [cdfa316]
+- Updated dependencies [a12cd65]
+- Updated dependencies [cb66fe9]
+- Updated dependencies [e516fc9]
+- Updated dependencies [391c11a]
+- Updated dependencies [391c11a]
+- Updated dependencies [594d3ea]
+- Updated dependencies [56f739d]
+- Updated dependencies [2794d43]
+- Updated dependencies [f6c97c9]
+- Updated dependencies [4ea81e1]
+- Updated dependencies [54d4d2c]
+- Updated dependencies [8d37c7e]
+- Updated dependencies [e83408c]
+- Updated dependencies [3dfd686]
+- Updated dependencies [b97115d]
+- Updated dependencies [3d12306]
+- Updated dependencies [0b941b2]
+- Updated dependencies [753effe]
+- Updated dependencies [753effe]
+- Updated dependencies [008fc88]
+- Updated dependencies [dcc91d2]
+- Updated dependencies [3adb100]
+- Updated dependencies [e8ae8fa]
+- Updated dependencies [52c1d0b]
+- Updated dependencies [c7d012f]
+- Updated dependencies [94f83ea]
+- Updated dependencies [9571a47]
+- Updated dependencies [4536309]
+- Updated dependencies [a15b69e]
+- Updated dependencies [3bb44c5]
+- Updated dependencies [31cb21b]
+- Updated dependencies [2ef66a2]
+- Updated dependencies [6332b27]
+- Updated dependencies [104c24c]
+- Updated dependencies [4db8edd]
+- Updated dependencies [76b3a72]
+- Updated dependencies [eb775f3]
+- Updated dependencies [9c47bb6]
+- Updated dependencies [1e8ec00]
+- Updated dependencies [723caa5]
+- Updated dependencies [1e8ec00]
+- Updated dependencies [33c9250]
+- Updated dependencies [99707ce]
+- Updated dependencies [53c7ecf]
+- Updated dependencies [40166c6]
+- Updated dependencies [78f7748]
+- Updated dependencies [d4df8c5]
+- Updated dependencies [989359c]
+- Updated dependencies [b85e6b1]
+- Updated dependencies [af5107d]
+- Updated dependencies [edbbbbf]
+- Updated dependencies [035e6d5]
+- Updated dependencies [2f5a302]
+- Updated dependencies [cb82759]
+- Updated dependencies [cb8e106]
+- Updated dependencies [e8c3fb6]
+- Updated dependencies [bdb82d1]
+- Updated dependencies [c776ca6]
+- Updated dependencies [1da247a]
+- Updated dependencies [e2a8132]
+- Updated dependencies [ea4a67d]
+- Updated dependencies [4c5ddf4]
+- Updated dependencies [a319aaf]
+- Updated dependencies [15d356f]
+- Updated dependencies [ff76640]
+- Updated dependencies [0fa9e19]
+- Updated dependencies [3c23ded]
+- Updated dependencies [23f84e7]
+- Updated dependencies [f8ddac2]
+- Updated dependencies [c0691a3]
+- Updated dependencies [f8aacd4]
+- Updated dependencies [4deaaa5]
+- Updated dependencies [b892588]
+- Updated dependencies [86f1474]
+- Updated dependencies [4744b67]
+- Updated dependencies [251a3d6]
+- Updated dependencies [168689e]
+- Updated dependencies [027523f]
+- Updated dependencies [429d8d3]
+- Updated dependencies [c4d08dc]
+- Updated dependencies [ce220be]
+- Updated dependencies [210db8e]
+- Updated dependencies [eaca6c2]
+- Updated dependencies [8b50e76]
+- Updated dependencies [f5e2b00]
+- Updated dependencies [6c7fb1c]
+- Updated dependencies [346fd10]
+- Updated dependencies [1e86629]
+- Updated dependencies [1138cd0]
+- Updated dependencies [cf4e445]
+- Updated dependencies [b16a0cd]
+- Updated dependencies [a55abd6]
+- Updated dependencies [c41bd75]
+- Updated dependencies [8d4393f]
+- Updated dependencies [f82ab6c]
+- Updated dependencies [f90e523]
+- Updated dependencies [42ca4a5]
+- Updated dependencies [37a9aa7]
+- Updated dependencies [c84ada6]
+- Updated dependencies [eebdae7]
+- Updated dependencies [163d03e]
+- Updated dependencies [76f96ed]
+- Updated dependencies [728b9da]
+- Updated dependencies [a6c79ff]
+- Updated dependencies [eae1ab6]
+- Updated dependencies [715a221]
+- Updated dependencies [8cf3980]
+- Updated dependencies [2fb28c4]
+- Updated dependencies [8d21ba8]
+- Updated dependencies [cbfa354]
+- Updated dependencies [38ce06e]
+- Updated dependencies [313f45a]
+- Updated dependencies [b2ba0ee]
+- Updated dependencies [1e51dbb]
+- Updated dependencies [7ae21b5]
+- Updated dependencies [16e3812]
+- Updated dependencies [59120df]
+- Updated dependencies [2dba446]
+- Updated dependencies [cfa025c]
+- Updated dependencies [d5643e3]
+- Updated dependencies [1c66079]
+- Updated dependencies [7d3a7bf]
+- Updated dependencies [57244e6]
+- Updated dependencies [6a8bf22]
+- Updated dependencies [1923001]
+- Updated dependencies [1923001]
+- Updated dependencies [2f81750]
+- Updated dependencies [3359e58]
+- Updated dependencies [249a148]
+- Updated dependencies [93e4539]
+- Updated dependencies [06897e5]
+- Updated dependencies [08af9c8]
+- Updated dependencies [072f983]
+- Updated dependencies [00bf9b5]
+- Updated dependencies [dd3303c]
+- Updated dependencies [25a46dc]
+- Updated dependencies [df04456]
+- Updated dependencies [eae7b12]
+- Updated dependencies [2ccfd32]
+- Updated dependencies [2f325a7]
+- Updated dependencies [ed88b25]
+- Updated dependencies [5cac98d]
+- Updated dependencies [c099842]
+- Updated dependencies [a886338]
+- Updated dependencies [bd9031a]
+- Updated dependencies [16aac98]
+- Updated dependencies [51883bb]
+- Updated dependencies [0964a9a]
+- Updated dependencies [a7c6a16]
+- Updated dependencies [cbf2cea]
+- Updated dependencies [ca70627]
+- Updated dependencies [d13346b]
+- Updated dependencies [ca1cbbe]
+- Updated dependencies [49c1546]
+- Updated dependencies [8998d27]
+- Updated dependencies [9d5e972]
+- Updated dependencies [97b653e]
+- Updated dependencies [74ae825]
+- Updated dependencies [e5b3269]
+- Updated dependencies [7048ab1]
+- Updated dependencies [a25a05a]
+- Updated dependencies [8ca2291]
+- Updated dependencies [f1f004f]
+- Updated dependencies [ca1cbbe]
+- Updated dependencies [d577463]
+- Updated dependencies [b498f1f]
+- Updated dependencies [6a3ea1c]
+- Updated dependencies [dac6e04]
+- Updated dependencies [e3e09aa]
+- Updated dependencies [ede6784]
+- Updated dependencies [487c7ae]
+- Updated dependencies [6af78f6]
+- Updated dependencies [f8b1d7b]
+- Updated dependencies [e235c84]
+- Updated dependencies [b06fdfc]
+- Updated dependencies [d076d54]
+- Updated dependencies [d076d54]
+- Updated dependencies [de981cb]
+- Updated dependencies [d076d54]
+- Updated dependencies [d41c4c1]
+- Updated dependencies [2f5bc56]
+- Updated dependencies [de981cb]
+- Updated dependencies [08dd3f3]
+- Updated dependencies [f34752c]
+- Updated dependencies [f7848eb]
+- Updated dependencies [9672d52]
+- Updated dependencies [5a3e6ef]
+- Updated dependencies [6322a0c]
+- Updated dependencies [c2dc6d4]
+- Updated dependencies [2545710]
+- Updated dependencies [4a6b3b4]
+- Updated dependencies [e5f2a45]
+- Updated dependencies [5efd718]
+- Updated dependencies [19bb9c4]
+- Updated dependencies [1c35337]
+- Updated dependencies [0a25ca3]
+- Updated dependencies [0147fce]
+- Updated dependencies [713195b]
+- Updated dependencies [e0468ef]
+- Updated dependencies [f45b6f9]
+- Updated dependencies [97715e0]
+- Updated dependencies [185de64]
+- Updated dependencies [c4f4109]
+- Updated dependencies [fead99f]
+- Updated dependencies [46b4145]
+- Updated dependencies [bd2dfdf]
+- Updated dependencies [d855ae4]
+- Updated dependencies [56938f0]
+- Updated dependencies [c07152d]
+- Updated dependencies [ad9fca4]
+- Updated dependencies [e635102]
+- Updated dependencies [802cc4e]
+- Updated dependencies [0dbf5a4]
+- Updated dependencies [4370c50]
+- Updated dependencies [2de431e]
+- Updated dependencies [b83bcd6]
+- Updated dependencies [290c0a7]
+- Updated dependencies [464df0c]
+- Updated dependencies [6500d7b]
+- Updated dependencies [698f11a]
+- Updated dependencies [8f59182]
+- Updated dependencies [880d21b]
+- Updated dependencies [d9f8d96]
+- Updated dependencies [4f4f629]
+- Updated dependencies [d742cf3]
+- Updated dependencies [62b3d80]
+- Updated dependencies [e670604]
+- Updated dependencies [36ef796]
+- Updated dependencies [3e1930a]
+- Updated dependencies [36b1e3e]
+- Updated dependencies [372a210]
+- Updated dependencies [9f180b5]
+- Updated dependencies [4e75e67]
+- Updated dependencies [fdb3c3e]
+- Updated dependencies [f4b8dbd]
+- Updated dependencies [d1a1db8]
+- Updated dependencies [d79ba2f]
+- Updated dependencies [32918d6]
+- Updated dependencies [b82ed10]
+- Updated dependencies [77b1cb6]
+- Updated dependencies [c50e6dd]
+- Updated dependencies [fd6d58a]
+- Updated dependencies [65b4f74]
+- Updated dependencies [d12d728]
+- Updated dependencies [7fc071c]
+- Updated dependencies [e71c820]
+- Updated dependencies [e71c820]
+- Updated dependencies [78b7bc7]
+- Updated dependencies [2fb5067]
+- Updated dependencies [cbec47a]
+- Updated dependencies [365c2b0]
+- Updated dependencies [f5039b4]
+- Updated dependencies [a41cc5d]
+- Updated dependencies [f49bc07]
+- Updated dependencies [3fa1856]
+- Updated dependencies [9d99f84]
+- Updated dependencies [acd8114]
+- Updated dependencies [e2eb688]
+- Updated dependencies [aad3042]
+- Updated dependencies [cb1d041]
+- Updated dependencies [994cefd]
+- Updated dependencies [2d1822f]
+- Updated dependencies [1f7336d]
+- Updated dependencies [f64200b]
+- Updated dependencies [ed8a80e]
+- Updated dependencies [9f88bd7]
+- Updated dependencies [7db275f]
+- Updated dependencies [25c65f0]
+- Updated dependencies [93fcc94]
+- Updated dependencies [357e8d7]
+- Updated dependencies [69b57c0]
+- Updated dependencies [a60d266]
+- Updated dependencies [47d5cd8]
+- Updated dependencies [c3f4933]
+- Updated dependencies [6fd967f]
+- Updated dependencies [dd7e02e]
+- Updated dependencies [5b28246]
+- Updated dependencies [d52f8e7]
+- Updated dependencies [33fe189]
+- Updated dependencies [58a6562]
+- Updated dependencies [b88ba60]
+- Updated dependencies [9314f28]
+- Updated dependencies [1f03ca0]
+- Updated dependencies [3bace4d]
+- Updated dependencies [ae38258]
+- Updated dependencies [4223ad5]
+- Updated dependencies [cab96c3]
+- Updated dependencies [319e930]
+- Updated dependencies [5d46712]
+- Updated dependencies [ba7b0c8]
+- Updated dependencies [690cade]
+- Updated dependencies [690cade]
+- Updated dependencies [15ff04b]
+- Updated dependencies [15ff04b]
+- Updated dependencies [16e2ddb]
+- Updated dependencies [1b0cc27]
+- Updated dependencies [4558e76]
+- Updated dependencies [13884fb]
+- Updated dependencies [b39769d]
+- Updated dependencies [6c76314]
+- Updated dependencies [05e1e7d]
+- Updated dependencies [126eaa7]
+- Updated dependencies [d41d15d]
+- Updated dependencies [5d13b9f]
+- Updated dependencies [fe10851]
+- Updated dependencies [1325949]
+- Updated dependencies [f96575a]
+- Updated dependencies [5a7a956]
+- Updated dependencies [9c67a73]
+- Updated dependencies [7d2972b]
+- Updated dependencies [c5acac9]
+- Updated dependencies [8ad14c1]
+- Updated dependencies [30447b6]
+- Updated dependencies [9b8a8ac]
+- Updated dependencies [2c0c1b7]
+- Updated dependencies [30b0171]
+- Updated dependencies [69c479c]
+- Updated dependencies [adc3189]
+- Updated dependencies [f654d63]
+- Updated dependencies [77b8ee3]
+- Updated dependencies [eef5bee]
+- Updated dependencies [055c845]
+- Updated dependencies [373745e]
+- Updated dependencies [be37ffd]
+- Updated dependencies [a818957]
+- Updated dependencies [8c08954]
+- Updated dependencies [d04e3aa]
+- Updated dependencies [78093bb]
+- Updated dependencies [cd46f1d]
+- Updated dependencies [48d8bd1]
+- Updated dependencies [c9950db]
+- Updated dependencies [53f0517]
+- Updated dependencies [990d972]
+- Updated dependencies [53f0517]
+- Updated dependencies [d8bff94]
+- Updated dependencies [a26a66b]
+- Updated dependencies [84010df]
+- Updated dependencies [1a0fcb9]
+  - @weasel-js/core@2.1.0
+  - @weasel-js/stroke@2.1.0
+  - @weasel-js/geom@2.1.0
+  - @weasel-js/animator@2.1.0
+  - @weasel-js/font@2.1.0
+  - @weasel-js/quantity@2.1.0
+  - @weasel-js/text-tools@2.1.0
+  - @weasel-js/text@2.1.0
+  - @weasel-js/paint@2.1.0
+  - @weasel-js/registry@2.1.0
+  - @weasel-js/export@2.1.0
+  - @weasel-js/paint-kinds@2.1.0
+
 ## 2.0.0
 
 ### Major Changes

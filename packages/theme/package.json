@@ -1,6 +1,6 @@
 {
   "name": "@weasel-js/theme",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Design tokens shared by weasel-ui and weasel-hud — CSS variables + a parallel TS export.",
   "weasel": {
     "tier": "other"
@@ -49,11 +49,11 @@
     "./package.json": "./package.json"
   },
   "dependencies": {
-    "@weasel-js/geom": "2.0.0",
-    "@weasel-js/paint": "2.0.0",
-    "@weasel-js/prefs": "2.0.0",
-    "@weasel-js/react": "2.0.0",
-    "@weasel-js/registry": "2.0.0"
+    "@weasel-js/geom": "2.1.0",
+    "@weasel-js/paint": "2.1.0",
+    "@weasel-js/prefs": "2.1.0",
+    "@weasel-js/react": "2.1.0",
+    "@weasel-js/registry": "2.1.0"
   },
   "peerDependencies": {
     "react": ">=18"

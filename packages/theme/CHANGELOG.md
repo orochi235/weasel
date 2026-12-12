@@ -1,5 +1,1023 @@
 # @weasel-js/theme
 
+## 2.1.0
+
+### Minor Changes
+
+- ec7e787: `@weasel-js/theme/highlight.module.css` draws a highlighted row or item, one marked for attention rather than picked: `.highlight` fills it in the secondary color with inverse ink, one weight step of 100 over the text's own (`--wzl-highlight-from`, the theme's normal unless set), and `.highlightWeight` gives the weight alone for an element whose children paint the fill.
+  
+  <!-- entry: new api -->
+- 3dd7277: Adds API: `ItemList`'s `cutBusy`, a `Spinner` component, and override hooks for a cut's color, thickness and weight.
+  
+  `cutBusy(group)` marks the cut above a group as waiting on a change: a spinner beside its label, and `aria-busy`. `Spinner` is the turning arc a loading `Button` shows. The hooks are `--wzl-cut-color` (line and label), `--wzl-cut-thickness` (line) and `--wzl-cut-weight` (label).
+  
+  <!-- entry: new api -->
+- ae5848d: The rail-layout preferences dialog stays where it opened when the reader moves to a taller or shorter page.
+  
+  Its top edge sits 10% down the window and its left edge where its settled width centers. Any modal `Dialog` can be pinned the same way with two new hooks, `--wzl-dialog-top` and `--wzl-dialog-left`, each a length or a percentage of the overlay; unset, a dialog is centered as before.
+  
+  ```css
+  .my-dialog {
+    --wzl-dialog-top: 80px;
+    --wzl-dialog-left: 10%;
+  }
+  ```
+  
+  <!-- entry: rank=5 behavior api visual -->
+- cab569a: Themes gain a heavier font weight, `--wzl-font-weight-heavy`: 600 in weasel's theme, 700 in Platinum and Windows 9x.
+  
+  <!-- entry: api -->
+- 4ebdd0d: `colorAt` throws on a generated color list's gate it does not know or one that varies by an axis, rather than silently dropping it.
+  
+  `GeneratedColors.generate.gates` is now typed `ColorGates`, a new export: the generator's constraints other than `count` and `anchors`, each a plain number or string. A list that wrote `{ by: 'mode', … }` there never had it applied; pick the value for the mode before building the list.
+  
+  <!-- entry: fix api -->
+- f14878b: Scrollbars are quiet by default: a faint thin thumb on no track, set by two new theme tokens.
+  
+  `--wzl-scrollbar-color` and `--wzl-scrollbar-width` drive every scroller, and both are prefs; pin them to `auto` for the platform's own scrollbars. `tokens.css` applies them at no specificity, so a class setting `scrollbar-color` or `scrollbar-width` on a scroller still wins. A theme defining neither token leaves scrollbars alone.
+  
+  ```ts
+  defineTheme({
+    name: 'mine',
+    extends: weaselTheme,
+    pins: { 'scrollbar-color': { value: 'auto', type: 'string' }, 'scrollbar-width': { value: 'auto', type: 'string' } },
+  });
+  ```
+  
+  <!-- entry: rank=10 new visual api -->
+- b23f478: A generated palette's anchored `Swatch` names which of the constraints' `anchors` it came from, in its new `anchor` field.
+  
+  <!-- entry: api -->
+- 9bd4e3d: `derive` reports a semantic or component with no type as a new `untyped` issue naming its layer.
+  
+  Pins keep `untyped-pin`. A `switch` over `Issue['kind']` that must be exhaustive needs a case for `'untyped'`.
+  
+  <!-- entry: fix api -->
+- e548826: `tintListCss` and `useTintCss` read a color from the tint list by index, which a palette entry named `tint` does not stand in for.
+  
+  <!-- entry: api -->
+
+### Patch Changes
+
+- d5dedd5: `useColorModePreference` reads the choice from the new store when its `storage` option changes under the same `storageKey`.
+  
+  <!-- entry: fix -->
+- fb28526: A modal `Dialog` whose `--wzl-dialog-top` or `--wzl-dialog-left` is set to `auto` stays centered and keeps its size caps, so a long dialog scrolls inside its overlay rather than running past it.
+  
+  <!-- entry: fix visual -->
+- 32fc756: `fromDtcg` throws naming a nested group or any other entry that is not a token, instead of silently dropping its tokens.
+  
+  Tokens sit directly under their type group (`color.gray-100`); a nested group such as `color.gray.100` is refused.
+  
+  <!-- entry: fix data -->
+- 409e686: `fromDtcg` throws on a document whose `modes` include one named `by`, as it already did for an axis value named `by` in the axes extension.
+  
+  <!-- entry: fix data -->
+- 78020c6: `Oswald Tabular` centers a comma or period in the gap a narrow digit leaves
+  
+  `--wzl-font-numeric` now takes `,` and `.` from `Oswald Tabular`. After a `1`, `4` or `7`, which a tabular face centers in a `0`'s width, the mark is drawn left by half the space that digit leaves beside it, so `1,250` no longer reads as `1 ,250`. No width changes, so a column of figures stays aligned.
+  
+  <!-- entry: visual -->
+- 62aa163: `Oswald Tabular` sets the dollar sign one digit wide, with a heavier stroke
+  
+  `--wzl-font-numeric` now takes `$` from `Oswald Tabular` rather than Oswald, centered in a digit's width at every weight, so a column of prices lines up on its digits. Oswald draws the dollar with a thin stub above and below its S. Here, up to weight 400, a stroke twice as wide runs the full height, through the S, and from 500, where the S has no room for a bar, it ends in a stub above and below as thick as the S's stroke.
+  
+  <!-- entry: visual behavior -->
+- b680c01: Oswald Tabular's plus is a square cross as wide as Oswald's en dash at every weight, and its minus matches the plus's crossbar, so `+25` no longer sets a plus smaller than the figures beside it.
+  
+  <!-- entry: fix -->
+- df35735: Oswald Tabular, the numeric face, keeps one advance at every weight: a figure no longer widens as its weight rises past 400. Heavier weights are narrowed to fit the default weight's advance, about 6% at 700, so a column of figures in mixed weights stays aligned.
+  
+  <!-- entry: fix visual -->
+- b9cbcfa: Theme preferences show a boxed Select's real unset border, a field's border, for `--wzl-select-border`.
+  
+  <!-- entry: fix -->
+- c1cbb7b: A stanced panel, dialog, frame, callout or sidebar recolors the controls inside it when its theme declares `--wzl-stance-<stance>-accent`; a named tint still wins.
+  
+  A stance with no accent of its own leaves its controls as they were. The accent tokens (`--wzl-accent` and its `-base`, `-strong`, `-soft`, `-hover` and `-fg` steps, and `--wzl-focus-ring`) are now registered as `<color>` custom properties, so a `var(--wzl-accent, …)` fallback no longer fires once these stylesheets load.
+  
+  <!-- entry: new behavior -->
+- 17eda31: `resolveStanceSlots` substitutes a stance slot's `var()` references, so a HUD window draws the color its DOM twin shows.
+  
+  <!-- entry: fix visual -->
+- 00fbf22: A categorical ramp's anchor naming a step the ramp lacks is reported as naming no step, even when an earlier anchor gave the same name.
+  
+  <!-- entry: fix -->
+- ea6f336: `applyTheme` warns instead of throwing when the theme has an axis loaded as something other than an axis. It applies the rest of the theme, as the other axis helpers do.
+  
+  <!-- entry: fix -->
+- 9a45efd: An axis value named `by` is refused: `derive` reports it, and `defineTheme` and `fromDtcg` throw, since no `by` branch can select it.
+  
+  <!-- entry: fix -->
+- 9a45efd: An axis value that is not an object, or whose `scheme` is neither `dark` nor `light`, is refused. `derive` reports it, and `defineTheme` and `emitCss` throw rather than write the scheme into the stylesheet.
+  
+  <!-- entry: fix -->
+- 285a442: `derive` reports malformed `steps` even when another parameter of the same ramp or scale also fails.
+  
+  <!-- entry: fix -->
+- 843bb4b: `bake` keeps the tokens that do not vary on an axis whose default is missing or names none of its values.
+  
+  <!-- entry: fix -->
+- ff7b223: `rampSteps` answers a child theme's own steps for an inherited ramp whose steps the child's seeds or axes change.
+  
+  <!-- entry: fix data -->
+- 3dea34a: A baked theme's `ramps` leaves out a ramp whose name cannot name a token, as its tokens already did.
+  
+  <!-- entry: fix -->
+- 0d2269e: The `--wzl-bevel-pressed` hook's description names the inset a Button that stays down draws unset, which differs from a held-down Button's.
+  
+  <!-- entry: fix -->
+- 9e0b94f: `parseTokenValue` keeps a cubic bezier with a blank part as text
+  
+  A `cubicBezier` value with an empty part, such as `0.32, 0, 0.67, ` or `cubic-bezier(,,,)`, used to come back as four numbers with each blank read as `0`, so a field showing the parsed value filled in an easing the user was still typing. It now comes back as the text, like any other value that does not parse.
+  
+  <!-- entry: fix -->
+- f21dbe6: `blendTheme`, and `applyTheme` with `weights`, give a `z-` token the heaviest selection's value instead of a fractional mix that `z-index` rejects.
+  
+  <!-- entry: fix -->
+- 2b78a4b: `applyTheme` with `weights` sets `color-scheme` from the value each axis weighs most. Native controls and scrollbars turn light partway through a dark-to-light transition rather than when the selection changes.
+  
+  <!-- entry: fix visual -->
+- 5c1c3f4: `parseBoxShadow` reads `None` or `NONE` as no shadow, as a browser does, instead of throwing.
+  
+  <!-- entry: fix -->
+- 4433e94: The `--wzl-button-gloss` hook's description says it scales the theme's `--wzl-gloss`, so it shows no sheen under a theme whose gloss is 0.
+  
+  <!-- entry: fix -->
+- bd59dbb: A child theme's token replaces the parent's token of the same name, whichever layer each is in.
+  
+  <!-- entry: fix -->
+- d42e9f0: A child theme's ramp or scale step replaces an inherited step of the same name from another entry of its layer.
+  
+  <!-- entry: fix -->
+- bc64106: `colorAt` and `colorCssAt` throw on an index that is `NaN` or infinite, rather than answering `undefined` or a custom property named `undefined`.
+  
+  <!-- entry: fix -->
+- 4abc936: `colorAt` on a ramp list throws when the resolved theme lacks the step's token, rather than returning `undefined`.
+  
+  <!-- entry: fix -->
+- f13efec: `colorSourceCss` with a negative or fractional index into an endless palette sequence answers `null` instead of never returning.
+  
+  <!-- entry: fix -->
+- 0b702b8: A contrast rule on a ramp with no steps is reported once, as an empty ramp, not as an unmet contrast.
+  
+  <!-- entry: fix -->
+- 86414ed: A contrast rule on a one-step ramp, or one whose steps share a lightness, picks a step rather than failing on the ramp's direction.
+  
+  <!-- entry: fix -->
+- 4f89023: In `tokens.css`, an element stamping an axis inside a non-default theme shows that theme's values.
+  
+  <!-- entry: fix -->
+- db2adbc: At an axis value only a non-default theme declares, the stylesheet gives an inherited token the value `resolveTheme` gives.
+  
+  <!-- entry: fix -->
+- 4f89023: In `tokens.css`, an element stamping only some axes keeps the values its ancestors stamped on the rest.
+  
+  The stylesheet gains a `--wzl\.<axis>\=<value>` property per axis value and a `--wzl\.theme\=<name>` per theme, which it uses to read what ancestors stamped.
+  
+  <!-- entry: fix behavior -->
+- bc06e45: The `--wzl-cut-color` hook's description says an ItemList cut's line takes the accent in a drag, whether the hook is set or not.
+  
+  <!-- entry: fix -->
+- ea11f0b: The stylesheet varies a component wherever a same-named by-axis semantic has no value.
+  
+  <!-- entry: fix -->
+- 70a1ae2: A child theme's step that replaces an inherited one at only some axis values now varies with that axis in the emitted CSS.
+  
+  <!-- entry: fix -->
+- 28b6eb5: `axisDependencies` counts what a pin covers wherever the pin gives no value, including where a seed inside its value list has none.
+  
+  <!-- entry: fix -->
+- a1eac9f: `derive` reads an inherited entry at a value only a child theme adds to an axis as the parent's default.
+  
+  That is what the runtime shows there, so `generateTokens` no longer refuses such a child, and the child's own rules over inherited colors keep their values.
+  
+  <!-- entry: fix -->
+- 694ac17: `axisDependencies` no longer reads a `var(--wzl-…)` or `{name}` inside a description as a reference.
+  
+  <!-- entry: fix -->
+- d9af553: `toDtcg` points an alias into the type group its target has in each mode.
+  
+  <!-- entry: fix data -->
+- e940c02: `toDtcg` writes a token that is the same in every mode once, in the plain groups, when each mode holds its own equal copy of it.
+  
+  <!-- entry: fix data -->
+- b23f478: A categorical ramp's anchor that repeats an earlier anchor's name no longer takes the step a later anchor names.
+  
+  <!-- entry: fix visual -->
+- 43629cb: Of two categorical anchors sharing a name, the first listed fills that step, whatever the palette order.
+  
+  <!-- entry: fix -->
+- db97309: `generateTokens` refuses two themes with the same name and names it, where it emitted both and let one silently override the other.
+  
+  <!-- entry: fix -->
+- cbba529: A token pinned at a bare `0` takes its unit from its other values, a duration defaulting to `ms`, so editing it writes valid CSS.
+  
+  <!-- entry: rank=-5 fix -->
+- 2174c29: An empty generated palette reports finite stats: no spread, and each minimum at the best it can be.
+  
+  <!-- entry: fix -->
+- 225cfbf: `colorAt` and `colorCssAt` throw on a ramp with no steps, as on an empty color list. They named `--wzl-<ramp>-undefined`.
+  
+  <!-- entry: fix -->
+- ee076bd: A categorical ramp given more anchors than steps still places its other colors by the gates, using the anchors it keeps.
+  
+  <!-- entry: fix visual -->
+- 0432a52: `parseTokenValue` reads a font family's hex escape that names no character, such as `\ffffff` or `\0`, as U+FFFD the way CSS does, instead of throwing.
+  
+  <!-- entry: fix -->
+- 850ce49: A `fontFamily` token item written with its own quotes, such as `"'Helvetica Neue'"`, is emitted as it is rather than quoted a second time.
+  
+  <!-- entry: fix -->
+- 673dcae: A `fontFamily` token keeps a `var()` or `env()` in its stack bare and whole, rather than quoting it as a family or splitting it at its commas.
+  
+  <!-- entry: fix -->
+- af90ba5: `fromDtcg` throws on a `com.weasel.tints` extension that is not a color list. It accepts items that are CSS strings, refs, or literals; a `{ ramp }`; or a `{ generate: { count } }`.
+  
+  <!-- entry: fix -->
+- ff00315: A theme loaded by `fromDtcg` keeps the base theme's `color-scheme` for each mode its axes extension leaves out. `applyTheme` then still sets `color-scheme` for its light and dark modes.
+  
+  <!-- entry: fix -->
+- ff00315: `fromDtcg` defaults to one of the document's own modes when the base theme's default mode is not among them. A `Light`/`Dark` export with no `defaultMode` shows its own colors at the default selection.
+  
+  <!-- entry: fix -->
+- 7a6b3ce: `fromDtcg` throws, naming the entry, on a token outside any type group. It loaded the theme without that token.
+  
+  <!-- entry: fix -->
+- f5254e5: `generateTokens` returns a reference cycle or a dangling reference as a problem instead of throwing.
+  
+  <!-- entry: fix -->
+- 528524c: `generateTokens` returns a set with no default theme, two defaults, a missing parent or an `extends` cycle as `problems` rather than throwing
+  
+  `gen:tokens` now prints these alongside every other problem in the set instead of a stack trace.
+  
+  <!-- entry: fix -->
+- 4c02675: A categorical palette's gray anchor no longer holds other hues away from it.
+  
+  `minHueGap` and `hueFloorShare` measure only the colors that have a hue.
+  
+  <!-- entry: fix visual -->
+- 633c77e: The token manifest groups `--wzl-info` and `--wzl-info-base` under `status` with the other grade colors.
+  
+  <!-- entry: fix -->
+- dcc9250: A field focused in an inherited (auto) row rings in the secondary accent, as the row's fills do.
+  
+  Its accent-tinted glass and curve stroke follow the secondary accent too.
+  
+  <!-- entry: fix visual -->
+- c9d5f5e: The slider's track and thumb mix tokens are typed `number` in the token manifest, like the other color-mix percentages.
+  
+  <!-- entry: fix -->
+- 9e88eaa: A lightness ramp anchored only on white, black, or a gray keeps its declared `chroma.peak` instead of turning gray.
+  
+  <!-- entry: fix visual -->
+- a772949: An offset rule's `from` can name a ramp step, or a pin or component referring to one. A `from` naming nothing throws, as a dangling `ref` does.
+  
+  <!-- entry: fix -->
+- cc04449: The `--wzl-params-label-tracking` description says a stanced PropertyPanel title falls back to the rows' tracking.
+  
+  <!-- entry: fix -->
+- dd212d4: A child theme's ramp or scale step that only some axis values declare replaces the parent's token of that name at those values alone.
+  
+  <!-- entry: fix -->
+- 533a900: A child theme's by-axis pin takes the axis values it leaves out from the parent's pin at every level of nesting, not only the outermost one.
+  
+  <!-- entry: fix -->
+- 722ff42: Pinning an override hook in theme preferences at the value it reads now leaves it unset for kit CSS to resolve per element.
+  
+  So `--wzl-button-h` keeps small Buttons small, and `--wzl-input-surface` keeps a tinted panel's fields tinted.
+  
+  <!-- entry: fix visual -->
+- 7d1f53f: Theme preferences show four hooks whose fallback cannot be pinned as unset, and a pin of one starts from an empty field.
+  
+  They are `--wzl-button-radius`, `--wzl-tree-leading-size`, `--wzl-dialog-top`, and `--wzl-dialog-left`.
+  
+  <!-- entry: fix -->
+- 3696304: `themePrefsValues` reads a split token with nothing at the current selection from the pinned theme, as the preview draws it.
+  
+  <!-- entry: fix -->
+- b06956f: Theme preferences link a value written as `VAR(--wzl-…)`, or with comments inside its `var()`, to the token it refers to, as CSS reads it.
+  
+  <!-- entry: fix -->
+- b4c048d: Theme prefs edit a color token as CSS text when a hex cannot hold its value, such as a wide-gamut `oklch()`.
+  
+  Taking such a token off auto no longer pins a clipped hex.
+  
+  <!-- entry: fix -->
+- ce51647: The token manifest gives `--wzl-prop-row-h`'s unset height as `control-h-sm`, 24px at the default density, where it said 20px.
+  
+  <!-- entry: fix -->
+- 3fb14d0: A lightness ramp with `lightness` or `curve` outside 0 to 1 is reported as invalid, rather than clipping its end steps to white or black.
+  
+  <!-- entry: fix -->
+- 83f4c5f: `resolveStanceSlots` falls a stance's `accent` back to its resolved tint, as the generated CSS does, not to the base look's accent.
+  
+  <!-- entry: fix -->
+- e61ff3b: A non-default theme stamped on the root with no axis attribute shows its own axis-varying tokens and `color-scheme`, not the default theme's.
+  
+  <!-- entry: fix visual -->
+- 6875aca: Axis selections whose values contain `,` or `=` no longer share a key. Baking, token prefs, and a DTCG export's override layers keep each selection's tokens apart. Such values are written with a backslash before each `\`, `,`, and `=`; every other key reads as before.
+  
+  <!-- entry: fix data -->
+- 53b1980: Theme contrast rules, checks, ramp anchors, and the `surface` gate accept `#rgb` and `#rrggbbaa` colors, not only `#rrggbb`.
+  
+  A translucent hex is still refused there, since its contrast depends on what lies under it.
+  
+  <!-- entry: fix -->
+- 4242966: An element stamping only `data-wzl-theme` reads that theme's tokens at the default axis values, not an outer element's.
+  
+  <!-- entry: fix -->
+- 62245d1: `generateTokens` writes `TokenName` as `never` in `themes.ts` when no theme has a token, where it wrote a type that did not parse.
+  
+  <!-- entry: fix -->
+- d82f505: A `data-wzl-theme="weasel"` subtree inside another applied theme takes weasel's grays, fonts, radii, and swatches. `tokens.css` declares every token of a theme under `:where([data-wzl-theme='<name>'])`, with no specificity, so a consumer's own token rules still win.
+  
+  <!-- entry: fix visual -->
+- 512efbc: The `--wzl-tree-indent` hook lists the indent a Tree draws unset, so theme prefs show and pin the indent trees really have.
+  
+  Its description also names the indent a Tree folded by leading glyphs, or drawn with guides, takes.
+  
+  <!-- entry: fix -->
+- de5271d: `generateTokens` reports a second axis carrying a color scheme as a problem instead of throwing.
+  
+  `derive` reports it as `invalid` at `axes`, and `defineTheme` and `fromDtcg` refuse it, counting inherited axes.
+  
+  <!-- entry: fix -->
+- 8b1ee82: Theme preferences edit a dimension written with an uppercase unit, such as `8PX`, as a number, and blend it with lowercase ones.
+  
+  <!-- entry: fix -->
+- 1a612ae: A theme redeclares a token written as `var(--wzl-name, fallback)` when it changes the token that reads.
+  
+  <!-- entry: fix -->
+- b40c307: With `fonts.css`, a subtree under `data-wzl-theme` sets its text at its own theme's normal weight, not the page's.
+  
+  <!-- entry: fix visual -->
+- 895c6dd: With `@weasel-js/theme/fonts.css` imported, a subtree given a theme of its own sets its text in that theme's UI face, not the page's.
+  
+  <!-- entry: fix visual -->
+- 38ce07b: The `--wzl-titlebar-align` hook is documented as the `justify-content` value that places a titlebar's title and the controls beside it.
+  
+  <!-- entry: fix -->
+- 988954a: Theme preferences edit `--wzl-titlebar-surface` as CSS text, so a theme that sets a color can change it to a gradient.
+  
+  <!-- entry: fix -->
+- 88864a2: Under `foldBy="leading"`, a `Tree` branch's label lines up with its leaves' when only `--wzl-tree-leading-size` is set.
+  
+  <!-- entry: fix visual -->
+- Updated dependencies [336ca67]
+- Updated dependencies [e0f1e2d]
+- Updated dependencies [e9107b3]
+- Updated dependencies [f4b30ca]
+- Updated dependencies [235725e]
+- Updated dependencies [6a0b9fb]
+- Updated dependencies [9e13b92]
+- Updated dependencies [dea21a1]
+- Updated dependencies [c553274]
+- Updated dependencies [b4fe694]
+- Updated dependencies [8223ddb]
+- Updated dependencies [c0e1cfd]
+- Updated dependencies [003e22f]
+- Updated dependencies [c0e1cfd]
+- Updated dependencies [052fab1]
+- Updated dependencies [46da93d]
+- Updated dependencies [4ccd4a5]
+- Updated dependencies [44d50d2]
+- Updated dependencies [ec9c64d]
+- Updated dependencies [45213e3]
+- Updated dependencies [5b150cd]
+- Updated dependencies [5afa705]
+- Updated dependencies [d7c52a8]
+- Updated dependencies [a30751b]
+- Updated dependencies [c1d60f2]
+- Updated dependencies [b5ba2e2]
+- Updated dependencies [bd76124]
+- Updated dependencies [9d8269b]
+- Updated dependencies [4917835]
+- Updated dependencies [e059bbf]
+- Updated dependencies [4a7fc10]
+- Updated dependencies [1c51903]
+- Updated dependencies [1c51903]
+- Updated dependencies [acbeed6]
+- Updated dependencies [f22e195]
+- Updated dependencies [99e34be]
+- Updated dependencies [c193546]
+- Updated dependencies [d49ae0e]
+- Updated dependencies [582684a]
+- Updated dependencies [79d794e]
+- Updated dependencies [0069d06]
+- Updated dependencies [cb039e4]
+- Updated dependencies [18beffa]
+- Updated dependencies [3efeb7f]
+- Updated dependencies [6b5abc0]
+- Updated dependencies [9ff3a3e]
+- Updated dependencies [5c2ce58]
+- Updated dependencies [43d0401]
+- Updated dependencies [08efae5]
+- Updated dependencies [f76fb30]
+- Updated dependencies [53e2f67]
+- Updated dependencies [aa72563]
+- Updated dependencies [5c0d3ec]
+- Updated dependencies [44497fa]
+- Updated dependencies [d8aa140]
+- Updated dependencies [19b3165]
+- Updated dependencies [56203c4]
+- Updated dependencies [ba42c92]
+- Updated dependencies [7ed67ce]
+- Updated dependencies [4b5e5f8]
+- Updated dependencies [130cf9f]
+- Updated dependencies [a5daff9]
+- Updated dependencies [5fedfa6]
+- Updated dependencies [28d1e48]
+- Updated dependencies [b4b8a8c]
+- Updated dependencies [b6bfd02]
+- Updated dependencies [bee2a8d]
+- Updated dependencies [1764394]
+- Updated dependencies [3e8ec2e]
+- Updated dependencies [d8b07af]
+- Updated dependencies [da389a7]
+- Updated dependencies [461c521]
+- Updated dependencies [c6fba43]
+- Updated dependencies [f06144c]
+- Updated dependencies [b1929ae]
+- Updated dependencies [bbc5ea1]
+- Updated dependencies [35b6e32]
+- Updated dependencies [fe7bbd5]
+- Updated dependencies [6fa569f]
+- Updated dependencies [fac8426]
+- Updated dependencies [9396678]
+- Updated dependencies [9be7c08]
+- Updated dependencies [ae3be06]
+- Updated dependencies [5b98948]
+- Updated dependencies [be089d3]
+- Updated dependencies [e9d713f]
+- Updated dependencies [de074ec]
+- Updated dependencies [33a1476]
+- Updated dependencies [b01dabf]
+- Updated dependencies [5829b22]
+- Updated dependencies [9a35b0f]
+- Updated dependencies [0ac2d74]
+- Updated dependencies [ea41cab]
+- Updated dependencies [a109a56]
+- Updated dependencies [3a680c5]
+- Updated dependencies [a2ba849]
+- Updated dependencies [62f9a26]
+- Updated dependencies [72f2b19]
+- Updated dependencies [71d675e]
+- Updated dependencies [9c9a951]
+- Updated dependencies [36733f3]
+- Updated dependencies [157f8a1]
+- Updated dependencies [c161f4a]
+- Updated dependencies [c03815c]
+- Updated dependencies [0bbc3ab]
+- Updated dependencies [8e17160]
+- Updated dependencies [2b489d7]
+- Updated dependencies [91f9faf]
+- Updated dependencies [071ee87]
+- Updated dependencies [796cb56]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [c2badc3]
+- Updated dependencies [235ff32]
+- Updated dependencies [a587725]
+- Updated dependencies [c01741c]
+- Updated dependencies [f70f267]
+- Updated dependencies [e03b4a1]
+- Updated dependencies [cb6d84c]
+- Updated dependencies [cb6d84c]
+- Updated dependencies [cb6d84c]
+- Updated dependencies [b373545]
+- Updated dependencies [75756cb]
+- Updated dependencies [d5ec4f4]
+- Updated dependencies [4ea0095]
+- Updated dependencies [36cf150]
+- Updated dependencies [6a2f6a7]
+- Updated dependencies [a00865d]
+- Updated dependencies [f5e8d80]
+- Updated dependencies [cc788d9]
+- Updated dependencies [22ee757]
+- Updated dependencies [16c4db0]
+- Updated dependencies [9a50754]
+- Updated dependencies [0df3c3e]
+- Updated dependencies [c70de5b]
+- Updated dependencies [630b687]
+- Updated dependencies [4190321]
+- Updated dependencies [d75322b]
+- Updated dependencies [365bd98]
+- Updated dependencies [132d279]
+- Updated dependencies [cb9e363]
+- Updated dependencies [12edc09]
+- Updated dependencies [0c6c5eb]
+- Updated dependencies [593bcce]
+- Updated dependencies [4ff3e21]
+- Updated dependencies [6e58790]
+- Updated dependencies [9151c78]
+- Updated dependencies [ce220be]
+- Updated dependencies [f11afe8]
+- Updated dependencies [0330c79]
+- Updated dependencies [89bd000]
+- Updated dependencies [a422b8c]
+- Updated dependencies [80cb16d]
+- Updated dependencies [d269522]
+- Updated dependencies [d742380]
+- Updated dependencies [3419d10]
+- Updated dependencies [9122e16]
+- Updated dependencies [20fae43]
+- Updated dependencies [d9f7690]
+- Updated dependencies [90ae00b]
+- Updated dependencies [d9b49c7]
+- Updated dependencies [97009f1]
+- Updated dependencies [97009f1]
+- Updated dependencies [e20575a]
+- Updated dependencies [3a2f55b]
+- Updated dependencies [dd5cc9b]
+- Updated dependencies [48c7907]
+- Updated dependencies [fb2ce02]
+- Updated dependencies [17af6d8]
+- Updated dependencies [62c9b15]
+- Updated dependencies [b3167a4]
+- Updated dependencies [c6fd713]
+- Updated dependencies [f2cc6e3]
+- Updated dependencies [ea9cd5c]
+- Updated dependencies [2e79549]
+- Updated dependencies [8ccfc20]
+- Updated dependencies [40548d2]
+- Updated dependencies [d3d177e]
+- Updated dependencies [47c7e5f]
+- Updated dependencies [7951359]
+- Updated dependencies [98b9e27]
+- Updated dependencies [abd6b63]
+- Updated dependencies [6ffedb8]
+- Updated dependencies [7a13a3c]
+- Updated dependencies [9aa5310]
+- Updated dependencies [874ca3e]
+- Updated dependencies [97009f1]
+- Updated dependencies [4ddd970]
+- Updated dependencies [2cbe717]
+- Updated dependencies [6007b07]
+- Updated dependencies [0a81c70]
+- Updated dependencies [ef76a81]
+- Updated dependencies [6a0e8ae]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [80aa39b]
+- Updated dependencies [585e046]
+- Updated dependencies [1b31300]
+- Updated dependencies [893ce2b]
+- Updated dependencies [5b1e243]
+- Updated dependencies [17af6d8]
+- Updated dependencies [5f4e454]
+- Updated dependencies [788050d]
+- Updated dependencies [f91fb61]
+- Updated dependencies [90080b7]
+- Updated dependencies [df40058]
+- Updated dependencies [9599b26]
+- Updated dependencies [7ee1344]
+- Updated dependencies [60c9b36]
+- Updated dependencies [60c9b36]
+- Updated dependencies [60c9b36]
+- Updated dependencies [8987fc4]
+- Updated dependencies [08971c3]
+- Updated dependencies [6dec085]
+- Updated dependencies [ce220be]
+- Updated dependencies [93015b5]
+- Updated dependencies [4d7167b]
+- Updated dependencies [c2a38a8]
+- Updated dependencies [37770de]
+- Updated dependencies [abf0f92]
+- Updated dependencies [9dc487b]
+- Updated dependencies [b6faff4]
+- Updated dependencies [5bbf9d0]
+- Updated dependencies [946756f]
+- Updated dependencies [a3d393a]
+- Updated dependencies [8dd4da4]
+- Updated dependencies [41914d5]
+- Updated dependencies [7af0a0c]
+- Updated dependencies [d269522]
+- Updated dependencies [0639dd6]
+- Updated dependencies [b15ae98]
+- Updated dependencies [c424a2e]
+- Updated dependencies [159efeb]
+- Updated dependencies [0fc8159]
+- Updated dependencies [839e36d]
+- Updated dependencies [998a73a]
+- Updated dependencies [575592b]
+- Updated dependencies [579d213]
+- Updated dependencies [19e93ae]
+- Updated dependencies [f6f77a9]
+- Updated dependencies [8daff61]
+- Updated dependencies [a336b58]
+- Updated dependencies [4b13bb9]
+- Updated dependencies [395d783]
+- Updated dependencies [bbb5adc]
+- Updated dependencies [393cc0e]
+- Updated dependencies [9684040]
+- Updated dependencies [78da1db]
+- Updated dependencies [e31536e]
+- Updated dependencies [78da1db]
+- Updated dependencies [5ada1f9]
+- Updated dependencies [6dcdc06]
+- Updated dependencies [8d428b1]
+- Updated dependencies [92912e1]
+- Updated dependencies [d16ac70]
+- Updated dependencies [9e75cd0]
+- Updated dependencies [f25cff4]
+- Updated dependencies [3a7f4bf]
+- Updated dependencies [aad3f67]
+- Updated dependencies [c5ee7ad]
+- Updated dependencies [80b332b]
+- Updated dependencies [6e76552]
+- Updated dependencies [167360d]
+- Updated dependencies [c492462]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [290a71a]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [76886ea]
+- Updated dependencies [de2cdaa]
+- Updated dependencies [4e2af98]
+- Updated dependencies [475f423]
+- Updated dependencies [35a4a6b]
+- Updated dependencies [c0d1f3c]
+- Updated dependencies [65d59fa]
+- Updated dependencies [20eb327]
+- Updated dependencies [69ce603]
+- Updated dependencies [86f1d48]
+- Updated dependencies [11521c1]
+- Updated dependencies [dc3859d]
+- Updated dependencies [f949136]
+- Updated dependencies [3da9177]
+- Updated dependencies [5d224da]
+- Updated dependencies [00c4092]
+- Updated dependencies [97bb952]
+- Updated dependencies [d29661c]
+- Updated dependencies [053cdee]
+- Updated dependencies [15acb02]
+- Updated dependencies [238413b]
+- Updated dependencies [29c5220]
+- Updated dependencies [47d6c8d]
+- Updated dependencies [7efe4b8]
+- Updated dependencies [083a89c]
+- Updated dependencies [1f3a9b7]
+- Updated dependencies [083a89c]
+- Updated dependencies [6314f2e]
+- Updated dependencies [6259627]
+- Updated dependencies [af13bec]
+- Updated dependencies [7f91ea7]
+- Updated dependencies [cfe0930]
+- Updated dependencies [18ad12d]
+- Updated dependencies [4c62af4]
+- Updated dependencies [4531393]
+- Updated dependencies [91f5e5f]
+- Updated dependencies [b1ecf8f]
+- Updated dependencies [e05aee4]
+- Updated dependencies [c15e413]
+- Updated dependencies [1a44c2c]
+- Updated dependencies [8e2970c]
+- Updated dependencies [b3b10f0]
+- Updated dependencies [d813eee]
+- Updated dependencies [fe38ed1]
+- Updated dependencies [5bbf26c]
+- Updated dependencies [5cbbf01]
+- Updated dependencies [46a1b48]
+- Updated dependencies [968e030]
+- Updated dependencies [9d6399f]
+- Updated dependencies [d1dc4fb]
+- Updated dependencies [3cc8485]
+- Updated dependencies [f13efec]
+- Updated dependencies [97eb15e]
+- Updated dependencies [24f2bc1]
+- Updated dependencies [e41bac6]
+- Updated dependencies [78fc979]
+- Updated dependencies [25cf048]
+- Updated dependencies [324c853]
+- Updated dependencies [a4bb652]
+- Updated dependencies [1a6730a]
+- Updated dependencies [64fc9f3]
+- Updated dependencies [764ae04]
+- Updated dependencies [554d124]
+- Updated dependencies [13b7e27]
+- Updated dependencies [b80dc7e]
+- Updated dependencies [fbd6490]
+- Updated dependencies [19d9dc3]
+- Updated dependencies [bf54bff]
+- Updated dependencies [925e9ec]
+- Updated dependencies [4103d3b]
+- Updated dependencies [809da76]
+- Updated dependencies [7765377]
+- Updated dependencies [e4e101c]
+- Updated dependencies [fec3874]
+- Updated dependencies [504790e]
+- Updated dependencies [7ff4a16]
+- Updated dependencies [6a15034]
+- Updated dependencies [4117acf]
+- Updated dependencies [6f16a8e]
+- Updated dependencies [ee87bc7]
+- Updated dependencies [a48caeb]
+- Updated dependencies [7ee3c3c]
+- Updated dependencies [1af45a0]
+- Updated dependencies [2388fd5]
+- Updated dependencies [072693e]
+- Updated dependencies [8a406d8]
+- Updated dependencies [80560c9]
+- Updated dependencies [1f413e5]
+- Updated dependencies [d079df0]
+- Updated dependencies [81f53bc]
+- Updated dependencies [5cb0c37]
+- Updated dependencies [816f139]
+- Updated dependencies [292016c]
+- Updated dependencies [17e0b56]
+- Updated dependencies [b8fb95f]
+- Updated dependencies [bd82af3]
+- Updated dependencies [8a8c02a]
+- Updated dependencies [d964c23]
+- Updated dependencies [5fc12ae]
+- Updated dependencies [de4ab32]
+- Updated dependencies [850fd3d]
+- Updated dependencies [4e50669]
+- Updated dependencies [252b790]
+- Updated dependencies [1a38230]
+- Updated dependencies [4a448ae]
+- Updated dependencies [488f788]
+- Updated dependencies [8d02950]
+- Updated dependencies [f846eb2]
+- Updated dependencies [3a76a45]
+- Updated dependencies [adfff89]
+- Updated dependencies [26c83bf]
+- Updated dependencies [cef1caa]
+- Updated dependencies [22ae261]
+- Updated dependencies [21bb300]
+- Updated dependencies [8199441]
+- Updated dependencies [d0a9f79]
+- Updated dependencies [9dcca4a]
+- Updated dependencies [dcc3e3d]
+- Updated dependencies [325c546]
+- Updated dependencies [7a2a6f3]
+- Updated dependencies [5259c60]
+- Updated dependencies [c646fe9]
+- Updated dependencies [cd25fc4]
+- Updated dependencies [c06bd84]
+- Updated dependencies [f08e3e0]
+- Updated dependencies [285ea09]
+- Updated dependencies [43f7fb3]
+- Updated dependencies [f7f83ed]
+- Updated dependencies [db3e1e6]
+- Updated dependencies [72e159d]
+- Updated dependencies [db3e1e6]
+- Updated dependencies [4fd86ae]
+- Updated dependencies [97db006]
+- Updated dependencies [db3e1e6]
+- Updated dependencies [10942d0]
+- Updated dependencies [cc8c793]
+- Updated dependencies [30a00b6]
+- Updated dependencies [3e7ee6c]
+- Updated dependencies [5b37029]
+- Updated dependencies [8963472]
+- Updated dependencies [a03794c]
+- Updated dependencies [59d65b8]
+- Updated dependencies [b7aa568]
+- Updated dependencies [5e9dec1]
+- Updated dependencies [66170a1]
+- Updated dependencies [4bac8ab]
+- Updated dependencies [7a21f0d]
+- Updated dependencies [358c059]
+- Updated dependencies [e759ae3]
+- Updated dependencies [c309fcb]
+- Updated dependencies [319dfd3]
+- Updated dependencies [e6e188e]
+- Updated dependencies [35b3cb3]
+- Updated dependencies [77e6e6a]
+- Updated dependencies [8850e07]
+- Updated dependencies [5aa97c0]
+- Updated dependencies [9a6bcdb]
+- Updated dependencies [71093ff]
+- Updated dependencies [5938f03]
+- Updated dependencies [c67921a]
+- Updated dependencies [125ef55]
+- Updated dependencies [818c5c9]
+- Updated dependencies [c2244dc]
+- Updated dependencies [2f41a72]
+- Updated dependencies [5482044]
+- Updated dependencies [d7c9dcd]
+- Updated dependencies [02a2376]
+- Updated dependencies [104d5e9]
+- Updated dependencies [dbc4b2e]
+- Updated dependencies [7d963c4]
+- Updated dependencies [65fc89e]
+- Updated dependencies [17c8422]
+- Updated dependencies [212837c]
+- Updated dependencies [2e54911]
+- Updated dependencies [42781b6]
+- Updated dependencies [5fc12ae]
+- Updated dependencies [bad773c]
+- Updated dependencies [8df914e]
+- Updated dependencies [724529e]
+- Updated dependencies [71aab26]
+- Updated dependencies [cf037cc]
+- Updated dependencies [65fc89e]
+- Updated dependencies [26c83bf]
+- Updated dependencies [2c9430d]
+- Updated dependencies [5c4e3ac]
+- Updated dependencies [0795595]
+- Updated dependencies [aee5801]
+- Updated dependencies [24c5451]
+- Updated dependencies [06b36db]
+- Updated dependencies [782f053]
+- Updated dependencies [de707ae]
+- Updated dependencies [fd4ce6d]
+- Updated dependencies [58f6986]
+- Updated dependencies [c2e0b43]
+- Updated dependencies [2ba159a]
+- Updated dependencies [66f9cf3]
+- Updated dependencies [66f9cf3]
+- Updated dependencies [39e4911]
+- Updated dependencies [2219e4c]
+- Updated dependencies [963f80a]
+- Updated dependencies [4e54d9f]
+- Updated dependencies [a463da7]
+- Updated dependencies [94cee00]
+- Updated dependencies [e83a409]
+- Updated dependencies [9a44acc]
+- Updated dependencies [ada8e30]
+- Updated dependencies [b488045]
+- Updated dependencies [675ad6e]
+- Updated dependencies [33cce02]
+- Updated dependencies [6ba27c8]
+- Updated dependencies [398c296]
+- Updated dependencies [4655dce]
+- Updated dependencies [9a44acc]
+- Updated dependencies [ada8e30]
+- Updated dependencies [6f778ef]
+- Updated dependencies [c92a311]
+- Updated dependencies [1d920bc]
+- Updated dependencies [de3542d]
+- Updated dependencies [ca5c93a]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [d6d27f0]
+- Updated dependencies [9aeda6d]
+- Updated dependencies [247b809]
+- Updated dependencies [864aa4c]
+- Updated dependencies [3e5c8b8]
+- Updated dependencies [2793449]
+- Updated dependencies [537cbea]
+- Updated dependencies [1638775]
+- Updated dependencies [5587230]
+- Updated dependencies [9dae067]
+- Updated dependencies [10fcf1f]
+- Updated dependencies [989d863]
+- Updated dependencies [b35b43b]
+- Updated dependencies [7d85f6f]
+- Updated dependencies [5138c12]
+- Updated dependencies [47a2b8e]
+- Updated dependencies [51936dd]
+- Updated dependencies [313bad9]
+- Updated dependencies [bc6125c]
+- Updated dependencies [b9beb68]
+- Updated dependencies [f1a31e9]
+- Updated dependencies [115e03f]
+- Updated dependencies [63de226]
+- Updated dependencies [85abf5d]
+- Updated dependencies [08d1f3b]
+- Updated dependencies [d602000]
+- Updated dependencies [d602000]
+- Updated dependencies [37a38cf]
+- Updated dependencies [caeb61c]
+- Updated dependencies [5df1c40]
+- Updated dependencies [786cd8f]
+- Updated dependencies [c2ec8fd]
+- Updated dependencies [733c24a]
+- Updated dependencies [1ad64bc]
+- Updated dependencies [018275c]
+- Updated dependencies [e42f8c9]
+- Updated dependencies [28d6608]
+- Updated dependencies [ddbbc6c]
+- Updated dependencies [63622eb]
+- Updated dependencies [e9af366]
+- Updated dependencies [daa6512]
+- Updated dependencies [25af366]
+- Updated dependencies [541416e]
+- Updated dependencies [251221a]
+- Updated dependencies [dc5b60e]
+- Updated dependencies [a313f54]
+- Updated dependencies [61145eb]
+- Updated dependencies [9d874bd]
+- Updated dependencies [d30e065]
+- Updated dependencies [a77fd24]
+- Updated dependencies [cb66fe9]
+- Updated dependencies [e516fc9]
+- Updated dependencies [391c11a]
+- Updated dependencies [391c11a]
+- Updated dependencies [56f739d]
+- Updated dependencies [2794d43]
+- Updated dependencies [f6c97c9]
+- Updated dependencies [54d4d2c]
+- Updated dependencies [0b941b2]
+- Updated dependencies [753effe]
+- Updated dependencies [753effe]
+- Updated dependencies [008fc88]
+- Updated dependencies [dcc91d2]
+- Updated dependencies [3adb100]
+- Updated dependencies [e8ae8fa]
+- Updated dependencies [c7d012f]
+- Updated dependencies [94f83ea]
+- Updated dependencies [2ef66a2]
+- Updated dependencies [6332b27]
+- Updated dependencies [104c24c]
+- Updated dependencies [4db8edd]
+- Updated dependencies [76b3a72]
+- Updated dependencies [eb775f3]
+- Updated dependencies [33c9250]
+- Updated dependencies [99707ce]
+- Updated dependencies [53c7ecf]
+- Updated dependencies [40166c6]
+- Updated dependencies [78f7748]
+- Updated dependencies [a1d4bc8]
+- Updated dependencies [429d8d3]
+- Updated dependencies [c4d08dc]
+- Updated dependencies [210db8e]
+- Updated dependencies [1e86629]
+- Updated dependencies [1138cd0]
+- Updated dependencies [8d4393f]
+- Updated dependencies [eae1ab6]
+- Updated dependencies [715a221]
+- Updated dependencies [8cf3980]
+- Updated dependencies [2fb28c4]
+- Updated dependencies [8d21ba8]
+- Updated dependencies [cbfa354]
+- Updated dependencies [38ce06e]
+- Updated dependencies [97715e0]
+- Updated dependencies [65b4f74]
+- Updated dependencies [d12d728]
+- Updated dependencies [7fc071c]
+- Updated dependencies [e71c820]
+- Updated dependencies [e71c820]
+- Updated dependencies [78b7bc7]
+- Updated dependencies [2fb5067]
+- Updated dependencies [cbec47a]
+- Updated dependencies [365c2b0]
+- Updated dependencies [3fa1856]
+- Updated dependencies [9d99f84]
+- Updated dependencies [acd8114]
+- Updated dependencies [cb1d041]
+- Updated dependencies [2d1822f]
+- Updated dependencies [1f7336d]
+- Updated dependencies [f64200b]
+- Updated dependencies [d52f8e7]
+- Updated dependencies [77da655]
+- Updated dependencies [568f98b]
+- Updated dependencies [55e4d4e]
+- Updated dependencies [a15e8e3]
+- Updated dependencies [f740217]
+- Updated dependencies [9314f28]
+- Updated dependencies [3a64b08]
+- Updated dependencies [e0b1fcb]
+- Updated dependencies [d892ef9]
+- Updated dependencies [bdd0fd3]
+- Updated dependencies [1321cd4]
+- Updated dependencies [a588ad5]
+- Updated dependencies [39bc798]
+- Updated dependencies [7a163de]
+- Updated dependencies [a26a66b]
+  - @weasel-js/prefs@2.1.0
+  - @weasel-js/geom@2.1.0
+  - @weasel-js/react@2.1.0
+  - @weasel-js/paint@2.1.0
+  - @weasel-js/registry@2.1.0
+
 ## 2.0.0
 
 ### Major Changes

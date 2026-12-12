@@ -1,5 +1,4191 @@
 # Changelog
 
+## 2.1.0
+
+### Major Changes
+
+- a23fdb3: A clipboard dep's `copy` returns whether it copied anything, and Cut deletes only when it returns `true`.
+  
+  A clipboard written by hand rather than through `useClipboard` or `useClipboardOps` returns the answer:
+  
+  ```ts
+  const clipboard: ClipboardDep = {
+    copy: (ids) => { const items = take(ids ?? selected()); held = items; return items.length > 0; },
+    paste, isEmpty,
+  };
+  ```
+  
+  <!-- entry: breaking api -->
+- 9bd340e: `ROTATED_POSE_DESCRIPTOR` is gone: the default descriptor and `RECT_POSE_DESCRIPTOR` already read and write a pose's `rotation`.
+  
+  A canvas whose rect poses carry `rotation` needs no `poseDescriptor`. Code that named the descriptor directly uses `RECT_POSE_DESCRIPTOR`, whose `fromBounds` leaves `rotation` unset where the removed one wrote `0`.
+  
+  ```tsx
+  // before
+  <SceneCanvas scene={scene} poseDescriptor={ROTATED_POSE_DESCRIPTOR} />
+  // after
+  <SceneCanvas scene={scene} />
+  ```
+  
+  <!-- entry: breaking -->
+- cedc7f4: `@weasel-js/core` needs `@msb235/blits` 1.5.3 or later.
+  
+  Its named easings and rewinds resolve through blits' `curve()` and the Penner curves blits 1.5.3 publishes. An app that pins an older blits raises it:
+  
+  ```sh
+  npm install @msb235/blits@^1.5.3
+  ```
+  
+  <!-- entry: breaking -->
+- 6469cf7: `<SceneCanvas>` takes its selection options as `selection`, the prop that already took a `SelectionApi`; `selectionOptions` is gone.
+  
+  `selection` reads as an api when it has methods, and as the options a preset builds the canvas's own selection with otherwise. A canvas handed an api no longer seeds the scene from options passed beside it: seed the api instead.
+  
+  ```tsx
+  // before
+  <SceneCanvas scene={scene} selectionOptions={{ mode: 'multiple' }} />
+  // after
+  <SceneCanvas scene={scene} selection={{ mode: 'multiple' }} />
+  ```
+  
+  <!-- entry: breaking api -->
+- 97009f1: `cubicBezierEasing` is gone from geom and core: control points resolve through `resolveEasing`, which runs blits' cubic-bezier.
+  
+  `resolveEasing` caches one curve per set of control points. Code that builds a curve per pointer move, where that cache would fill, calls blits' `curve` directly; it throws on an `x1` or `x2` outside 0..1, which `resolveEasing` clamps.
+  
+  ```ts
+  // before
+  const ease = cubicBezierEasing(0.4, 0, 0.2, 1);
+  // after
+  const ease = resolveEasing({ bezier: [0.4, 0, 0.2, 1] });
+  // or, uncached
+  import { curve } from '@msb235/blits';
+  const live = curve({ bezier: [0.4, 0, 0.2, 1] });
+  ```
+  
+  <!-- entry: breaking api -->
+- c31eb8e: A `LayoutStrategy` sees a drag of several children as one drop, in one call to `getDropTargets`, `reflowPoses`, `commitDrop` and `acceptsDrop`.
+  
+  Breaking for anyone implementing `LayoutStrategy`: those hooks take a `LayoutDrop` (`{ members }`, every dragged child in drag order, each with a `probe`) in place of one `LayoutDragged`, and `children` is the container without any member. A drop target says where the first member lands, and the snap picks one at its probe; `reflowPoses` returns every member's landing beside the children it moves. `dropOpsFor` turns those poses into a drop's ops.
+  
+  ```ts
+  // before
+  getDropTargets(container, children, dragged) { /* one child */ },
+  commitDrop(container, children, dragged, target) { return [ops.setPose({ id: dragged.id, from: dragged.originPose, to: target.pose })]; },
+  // after
+  getDropTargets(container, children, drop) { const lead = drop.members[0]; /* … */ },
+  reflowPoses: landed,
+  commitDrop: (container, children, drop, target) =>
+    dropOpsFor(children, drop, landed(container, children, drop, target), { drop: 'Drop', shift: 'Shift' }),
+  ```
+  
+  <!-- entry: rank=10 breaking api -->
+- a12cd65: `SnapCollect.include` is removed: no snap session ever set it, and only the path snap source read it.
+  
+  A host that sets `include` when building its own collect request should drop it and filter which nodes a source sees itself, for instance by adding the rest to `exclude`.
+  
+  <!-- entry: breaking api -->
+- f45b6f9: `createTilePattern`'s `draw` callback is typed as getting the `OffscreenCanvasRenderingContext2D` it always got.
+  
+  This is breaking for code that annotates the callback or its parameter with the old `CanvasRenderingContext2D` type. `drawTileShapes` now takes either context.
+  
+  ```ts
+  // before
+  const draw = (oc: CanvasRenderingContext2D, size: number) => { /* … */ };
+  // after
+  const draw = (oc: OffscreenCanvasRenderingContext2D, size: number) => { /* … */ };
+  createTilePattern({ size: 8, draw });
+  ```
+  
+  <!-- entry: breaking fix api -->
+
+### Minor Changes
+
+- 31a6ec9: Picking over a bare adapter passes over a node on a layer its `getLayers` reports `visible: false`, which the canvas does not paint. `PickAdapter` takes an optional `getLayers`; a view's own `layerIsPainted` gate still wins.
+  
+  <!-- entry: fix api -->
+- 151f135: A container arrangement undone or redone after a history restore writes its poses the way it did before the reload.
+  
+  The arrange op writes through an adapter's new optional `setLayoutPose(id, pose)`, else its `setPose`. Every scene-built adapter (`sceneMutators`, and so the canvas and commit adapters) has `setLayoutPose`; an adapter of your own that edits containers with layouts needs one of the two.
+  
+  <!-- entry: fix api -->
+- c41cea8: `SceneArrivalRefused` names the containers a refused edit changed, in its message and its new `containers` field, when the edit only removed, reordered, or resized and brought no node in.
+  
+  <!-- entry: fix api -->
+- 4220ba5: When a behavior's `onStart` throws, the gesture cancels and settles the behaviors that already started. This holds for move, resize, rotate, clone, lasso, and insert, before the error propagates; `runBehaviorStart` runs starts this way.
+  
+  <!-- entry: fix api -->
+- 4ca5c5f: `CancelAllOptions`, the options `Dispatcher.cancelAll` takes, is exported by name.
+  
+  <!-- entry: api -->
+- 430b1bc: The clipboard's `copy` takes the ids to copy, and copies the selection when given none.
+  
+  ```ts
+  clipboard.copy(['a', 'b']);
+  ```
+  
+  <!-- entry: api -->
+- 28ea14a: A flung pan coasts for as long on screen at any zoom: `inertia.minSpeed` is measured in screen pixels per ms.
+  
+  `useDecayLoop`'s `start` takes a `speedScale` that turns its velocity into the units `minSpeed` is in.
+  
+  <!-- entry: fix api -->
+- 231b4d1: A wheel over a node painted on top of a scroll container no longer scrolls the container beneath it.
+  
+  Only the scroll containers holding that node take the wheel, and with none it pans the view. `scrollableAt` takes an optional fourth argument, the id of the node topmost at the point, to answer the same way.
+  
+  <!-- entry: fix api -->
+- baa213e: `contentBoxOf(el)` measures the box inside an element's border and padding, where a canvas's buffer is stretched and an `<svg>` draws.
+  
+  It returns a `LayoutBox` like `layoutBoxOf`, which still measures the border box; map points on a canvas through `contentBoxOf`.
+  
+  <!-- entry: api -->
+- 5a05dc6: `ContributionDepReader` has an optional `subscribe`, so a contribution's `attach` can hear its surface's deps change.
+  
+  <!-- entry: api -->
+- e1b402f: `AmbientContributionsBoundary` keeps the ambient contributions of every provider above it from reaching the canvases below it.
+  
+  <!-- entry: new api -->
+- 52b21c2: `carriedBounds(box, m)` answers the axis-aligned box a copy drawn under the affine `m` covers, as `sceneContentBounds` frames copies.
+  
+  <!-- entry: api -->
+- 8614bae: `layerAffordance` is exported, so a host hit-testing a contribution's layers on its own dispatcher routes their claims as `<SceneCanvas>` does.
+  
+  <!-- entry: api -->
+- 4d5e307: `createPointerSnapSession` snaps a pointer for a host with no scene, such as a bare camera, honoring a request's `omit`, `sources`, `constrain`, and `plane` as a canvas does.
+  
+  <!-- entry: api -->
+- 7c53362: `replacePages(scene, pages)` empties a scene and gives it a new page run, for a New or an Open; `onePage(size, id?)` is a one-page `PagesDoc`.
+  
+  `replacePages` removes every root, locked content included, then lays out `pages.pages` by `pages.layout`, and returns the run's id. Its options take `pasteboard` and `layer` as `createPageRun`'s do. Call it inside the batch that replaces the document, so the replacement is one undo entry.
+  
+  <!-- entry: api -->
+- cf99830: `reportCommandLosses` is exported, so a caller that plans a render itself can report what that plan's commands will draw without.
+  
+  ```ts
+  const plan = planPixelRender(args);
+  reportCommandLosses(plan.commands, [], report);
+  ```
+  
+  <!-- entry: api -->
+- 3a913ab: A selection's `initial` takes plain strings as node ids, so `selection={{ initial: ['a'] }}` needs no `asNodeId`.
+  
+  This holds for `<SceneCanvas selection>` and editing's `useSelection`.
+  
+  <!-- entry: api -->
+- 71c9ea8: `SnapBegin` takes an optional `viewId`: the view whose camera a host with several casts the gesture through, in place of the one its snap dep was built for.
+  
+  <!-- entry: api -->
+- 06adf72: A canvas starts compiling its shaders as it first renders, before its element exists, so its first frame waits on them less.
+  
+  `warmPrograms` is exported from `@weasel-js/core` too, to start them sooner still.
+  
+  <!-- entry: perf api -->
+- f1aa9e1: A canvas that unmounts gives its input element back the cursor it had before the tool cursor was written, and clears its painted base.
+  
+  `CursorSink` gains an optional `release()`, which `createCursorSink` implements: it gives up the base, and an override still set keeps showing until it clears.
+  
+  <!-- entry: fix api -->
+- 34ed71f: `useDecayLoop` calls a coast's `onEnd` when `cancel`, a new `start`, or an unmount cuts it short, passing `'cancel'`; a coast that comes to rest passes `'end'`.
+  
+  <!-- entry: fix api -->
+- 06e9b38: A coasting pan with `bounds` checks them against where the view really is, so a view moved by something else mid-coast still stops, bounces, or springs at its bounds.
+  
+  `useDecayLoop`'s `start` takes a `position` reader for this; without one it tracks its own sum of steps from `initialPosition`, as before.
+  
+  <!-- entry: fix api -->
+- a107245: The departure ghosts of a scrolled container's children draw at the scroll it had when removed; a removal reports it as `scroll`.
+  
+  <!-- entry: fix visual api -->
+- 7340865: A derivation that reads a derived node from another scene gets its pose and path even when that node shares an id with one being derived. `resolveDerivedPath` takes the scene or lookup the node is read from as an optional fifth argument for this.
+  
+  <!-- entry: fix api -->
+- d58ee06: `<SceneCanvas layers>` takes a `dispatcherOverlay` slot to style, replace or turn off the marquee, lasso and polyline overlays.
+  
+  ```tsx
+  <SceneCanvas layers={{ dispatcherOverlay: { style: { stroke: '#0a84ff', roles: { cut: { paint: { color: '#ff3b30' }, width: 2 } } } } }} />
+  ```
+  
+  `DispatcherOverlaySlotConfig` and `DispatcherOverlayStyle` are exported.
+  
+  <!-- entry: new api -->
+- a2e9909: A double-click carries its press point, as a click does: `pressX` and `pressY` on the event, and `press` in an immediate action's params.
+  
+  <!-- entry: api -->
+- 2d9b391: `DrawnBoundsScene` can carry its paint order, version and overrides.
+  
+  The new members are optional: `renderOrderNodes()`, `getVersion()` and `overrides`. `drawnBoundsScene(scene)` fills them from the scene.
+  
+  <!-- entry: api -->
+- 2e833ea: Tweens, color animations, handoffs and core's rewind take an easing as a timeline key does, blits' `steps` and `linear` included.
+  
+  Each resolves its easing through `resolveKeyEasing`, so a curve given as blits data plays wherever a name, a bezier or a function already did.
+  
+  <!-- entry: api -->
+- c0691a3: A scene edit pass hears which nodes an edit reordered among their siblings, in `reordered`, and which had another field of their own changed, such as their layer, `hidden`, or `clip`, in `fieldsChanged`.
+  
+  <!-- entry: api -->
+- 279f6ab: Export `AnchorStateBase`, the fields every `AnchorState` carries.
+  
+  `AnchorState` names it, so a declaration that spells out an `AnchorState` can now name it too.
+  
+  <!-- entry: api -->
+- 42bfd37: The fillet panel shows the corners of the path being anchor-edited where a path-edit representation makes it differ from the drawn one.
+  
+  A `PathEditHost` may take `setEditablePath`, which the canvas hands its reader of that path; `createPathEditHost`'s store takes it and answers `editablePath(id)`, and `FilletControlsSelection` reads an optional `editablePath`.
+  
+  <!-- entry: fix api -->
+- 6f83f7b: `PathMeasure` lists the arc length at each vertex of the measured path (`vertices`) and where the path jumps (`breaks`): each pen lift between subpaths and, with `keepCorners`, each corner kept, with the station on either side.
+  
+  <!-- entry: new api -->
+- f41abaa: A dragged child reaches a layout strategy with its scene node, so a sequence layout that sizes children from node data previews a drag at the size it lands.
+  
+  `LayoutDragged` has an optional `node`, filled by editing's move action as `LayoutChild.node` is.
+  
+  <!-- entry: fix api -->
+- c576765: The debug overlay draws a hitbox recorded as a path. `HitShape`'s path variant now holds a world-space geom `Path`, `{ kind: 'path', path }`, in place of a `Path2D`, so the overlay can map it to the screen and a hit test can read it with `pathContainsPoint`.
+  
+  <!-- entry: fix api -->
+- 3b20bd6: The HUD, the loupe and its ring take their clicks and drags under any tool, the eyedropper and the hand included.
+  
+  A layer hit can say it floats over the canvas with `LayerHit.floats` (carried to `AffordanceHit.floats`), and
+  `THROUGH_CHROME` no longer reaches through such a hit; the HUD's hits float.
+  
+  <!-- entry: fix api -->
+- 1a4ceaf: The `insert` dep's `build` hands back a node factory's `batch` options and `inserted` hook, and the pen's join honors both.
+  
+  `build` now returns `{ id, ops, batch?, inserted? }`. A caller applying the ops runs them inside `scene.batch(label, apply, batch)` when `batch` is set, and calls `inserted()` once they have applied.
+  
+  <!-- entry: api fix -->
+- 18d337f: A canvas's `inspection` dep reports `'label'` to its subscribers when the `<DevtoolsLabel>` above the canvas changes its value.
+  
+  <!-- entry: api -->
+- 8074684: `bindAction`, `trigger`, `preview`, and `begin` given one of several known action ids require params that every one of those ids takes. `EveryActionParams<Id>` names those params.
+  
+  <!-- entry: fix api -->
+- c135dc7: A 3D click and marquee pass over a hidden, locked, or unpickable solid, as a 2D one does, so a click on a hidden solid reaches the one behind it.
+  
+  core exports `passesPickGates`, the gates its pick walk applies to each node before its shape test.
+  
+  <!-- entry: fix api -->
+- 13673c3: `keymapActionShortcuts` gives the keys a keymap binds to one action or variant, so a variant's menu row shows only its own key.
+  
+  `keymapShortcuts` lists every variant's keys under the action's id; a menu row for one variant reads this instead:
+  
+  ```ts
+  keymapActionShortcuts(loupe, flip, { axis: 'x' }); // [Loupe ▸ H]
+  ```
+  
+  <!-- entry: api -->
+- 9084747: A node can draw differently by its size on screen, through rungs the render walk picks each frame, and a collapsed group skips its children.
+  
+  A painter declares `ladder: { rungs: [{ id, fromPx, paint?, children? }], sizeOf? }`, coarse to fine; the render walk hands the chosen rung to `paint` as `ctx.rung`, moving up at 1.5× a threshold and down at 0.67×. Every node also has the built-in rungs `full`, `box` (its pose box, filled, in place of its children) and `none`. A node saves its own thresholds as `lod: [{ as: 'none', fromPx: 0 }, { as: 'full', fromPx: 40 }]`, written with `scene.setLod`. `layers={{ scene: { lod: { collapseBelowPx: 24 } } }}` draws every group smaller than that as its box, without visiting its subtree, and a click on that box picks the group. `createLodState`, `createLodWalk` and `rungIndexAt` are the parts, for a host that walks a scene itself.
+  
+  <!-- entry: rank=10 new api data -->
+- ec06b8f: A canvas drops the level-of-detail record of a scene layer it stops painting, so picking no longer reads that layer's last rungs. `LodState.keep(keys)` drops every walk key not named.
+  
+  <!-- entry: fix api -->
+- 96c2df2: A masked selection outline can show through what covers it: `outline: { follow: 'shape', mask: { hidden: 0.35 } }` draws the covered part at that opacity instead of hiding it.
+  
+  `mask: true` still hides the covered part. Use `hidden` when the nodes in front are translucent, such as raised cells in a 3D treemap, so a selection behind them still reads.
+  
+  <!-- entry: rank=20 new api -->
+- 2d9b391: A shape-following selection outline can hide under the nodes painted in front of the selected one: `outline: { follow: 'shape', mask: true }`.
+  
+  Each node after the outlined one in paint order covers the outline with the region its ink reaches, filled or not; nodes painted before it, its own children, hidden nodes and layers the view does not paint cover nothing. The mask is rebuilt when the scene's version or override generation moves, so an edit or a drag costs one rebuild per frame: about 3 ms for an outline under 200 overlapping rects and 15 ms under 200 ellipses, measured on an M5 Max. `mask` needs `follow: 'shape'` and a shapes scene that answers `renderOrderNodes()` and `getVersion()`, as a `Scene` and the canvas's own do; the layer throws without them.
+  
+  ```tsx
+  <SceneCanvas layers={{ selectionOverlay: { outline: { follow: 'shape', width: 2, mask: true } } }} />
+  ```
+  
+  <!-- entry: rank=5 new api visual -->
+- 83c3026: A painter can name the data fields it draws its content from, and a path made from its outline leaves them behind.
+  
+  `NodeShapeEntry.contentKeys` lists them, `contentKeysOf(scene, id)` reads them for a node, and `pieceData(data, content)` drops them along with the geometry-bound fields it already dropped. The text painter names its string, runs, style, and box (a note's paper, padding, edge, shadow, and `minSize`), so a path made from text keeps its label and paint and none of its text.
+  
+  ```ts
+  registerNodeShape({ id: 'app:badge', /* … */ outline: badgeOutline, contentKeys: ['caption', 'badgeStyle'] });
+  ```
+  
+  <!-- entry: rank=5 new api -->
+- c179bb1: `PathEditExtension.deleteMark` takes an optional fourth argument, a `PathEditCommit`, that commits a path as an edit every extension finishes, other nodes it moves included.
+  
+  Path edit passes it when deleting the selected mark; an extension whose deletion changes more than its own node commits through it rather than through `store`.
+  
+  <!-- entry: api -->
+- f54d558: `PathEditTarget` carries the view's `scale` where a press knows it, so `parts` can place or leave out parts by screen distance.
+  
+  <!-- entry: api -->
+- 8c17d53: `SceneCanvas`'s pick HUD updates when the scene changes under a still pointer. `<PickHud>` takes a `version` prop, such as the scene's `getVersion`, to do the same.
+  
+  <!-- entry: fix api -->
+- 43aa673: `usePointerStylus` listens on any `Element`, an SVG one or one from a popout window among them, or a ref to one.
+  
+  <!-- entry: fix api -->
+- 6e1ed1e: A press on a control inside an open shadow root is left to the control, not taken by the row or canvas around it.
+  
+  The canvas, tree and list rows, reorder lists, floating panels and the pref schema preview read the press through `pressedElementOf(e)`, since `e.target` names the shadow host, and `isInControlWithin` walks across open shadow roots.
+  
+  <!-- entry: rank=-5 fix -->
+- fead99f: A `ReachDamage` callback receives the source's tags for each node's box as a third argument, as they were when that box was read.
+  
+  A box reported as it was before a change carries the tags it had then, so a consumer can route it by the layer the node was on rather than the one it moved to.
+  
+  <!-- entry: api -->
+- 487eea7: Resize and rotate on a canvas with a parallax layer measure boxes with the canvas's own `boundsIncludeStroke` and `drawnBoxes`. `drawnBoxesIn(scene, deps)` builds those boxes from an action's deps.
+  
+  <!-- entry: fix api -->
+- 3bb708c: `ResizeProposed` carries `aspect`, true while the resize drag holds the box to its starting aspect (Shift), so a resize constraint can keep the aspect when it reshapes the box.
+  
+  <!-- entry: rank=-5 api -->
+- 22eea53: A rig leaves the nodes under a nested rig node, one with a `skeleton` of its own, to that rig. `rigFromNode` and `useRigNode` no longer bind them, removing a joint no longer strips their weights or bindings, and the weight brush no longer paints them. `rigMembersOf(scene, id)` lists the nodes a rig binds.
+  
+  <!-- entry: fix api -->
+- c78ef51: `createModeMachineShortcuts(machine, { target })` binds a mode machine's declared mode keys as a contribution.
+  
+  It binds every key that leaves a mode, and each entry key on the target `target(id)` names: a node id, `null` to enter with no target, or `undefined` to let the key fall through. Entry keys work from normal mode only. Core re-exports it beside `createModeShortcutsContribution`.
+  
+  <!-- entry: api -->
+- 7117895: `<SceneCanvas testHook={false}>` never answers `window.__weaselTest`, so a chrome canvas leaves the hook to the document's canvas.
+  
+  Default `true`. The prop sits on `SceneCanvasDevProps`, beside the dev HUDs and `debug`, which `SceneCanvasProps` now extends.
+  
+  <!-- entry: api -->
+- 0ad94fe: `sceneDataTarget` animates one field of a scene node's data, and a clip names it `data:<node id>.<field>` through `sceneClipTargets`' new `lenses`.
+  
+  A `DataLens` says how to read the field and how to write it into a copy of the data. Animations of a node's fields show through one data override per node, which painting and picking read, and commit to the stored data unrecorded, as the pose target commits poses.
+  
+  ```ts
+  const opacity: DataLens<MyData, number> = { key: 'opacity', get: (d) => d.opacity, with: (d, v) => ({ ...d, opacity: v }) };
+  animator.tween({ target: sceneDataTarget(scene, id, opacity)!, to: 0, ms: 300 });
+  bindClip(clip, { target: sceneClipTargets(scene, { lenses: { opacity } }) });
+  ```
+  
+  <!-- entry: rank=5 new api -->
+- 82e446b: A scene slot can keep each scene layer's paint while nothing on it changes, so a still layer beside an animating one is neither walked nor drawn again.
+  
+  Set `cache: true` on the `scene` slot of `<SceneCanvas layers>` when its painters, `alphaFor` and `postProcess` read only their arguments and the nodes. A layer is then walked again only when a node on it changes, a container's children change, the zoom or density moves, or a gesture's ghosting does, and the canvas can keep a still layer's pixels between frames (`retain`).
+  
+  ```tsx
+  <SceneCanvas scene={scene} layers={{ scene: { cache: true } }} />
+  ```
+  
+  <!-- entry: rank=5 api perf -->
+- 2d9b391: `sceneLayerPaintedFrom(data, layers)` is exported from core.
+  
+  It answers whether the view drawing a render layer's `data` paints a scene layer, the view's own `layerVisibility` and `layerOrder` included.
+  
+  <!-- entry: api -->
+- 242d89d: `<SceneViewCanvas>` takes `camera`: `null` draws every layer, parallax planes included, at its world pose, for an overview of the whole scene.
+  
+  <!-- entry: new -->
+- 25dedaf: `<SceneViewCanvas>` takes `input`, which keeps a finger's drag or pinch on the canvas from panning or zooming the page.
+  
+  Set it when you attach pointer handlers through `canvasRef`.
+  
+  <!-- entry: new -->
+- f3580d5: The selection overlay takes `shapes`, the nodes `outline.follow: 'shape'` traces, apart from `scene`, so silhouettes can be traced while boxes and handles stay on the pose.
+  
+  <!-- entry: api -->
+- fb4ded0: `showDataField` and `restDataField` show a field of a node's data on screen without a target, for one value spread over many nodes.
+  
+  They are what `sceneDataTarget` shows its field with, so fields shown either way on one node share its one data override.
+  
+  <!-- entry: api -->
+- 4ea81e1: `createSnapSession2dForTests` takes `along` and `omit`, as `SnapBegin` does. A move is held to one direction, and the listed sources are left out.
+  
+  <!-- entry: api -->
+- f8aacd4: A scene can stream from a source around the view, each cell's nodes added as it loads and dropped as the view leaves, outside undo history.
+  
+  A `SceneSource` names a `cellSize` and answers `load(cell, signal)` with the cell's nodes. `useSceneStream(scene, source, { maxConcurrent, maxCells, margin, lead })` gives a stream whose `update(view, dims)` goes in `<SceneCanvas onViewChange>`; it loads on-screen cells first, then the margin, then where a fling lands. A pan writes no undo entries, and the visibility index updates node by node.
+  
+  <!-- entry: rank=10 new api -->
+- 2545710: Editing a stroke sized in screen pixels on a tiled scene layer no longer leaves its old ink in neighboring tiles baked far zoomed out. `TileDamage` takes an optional `reachPx(box)`, how many screen pixels paint reaches past a box it reported, and the tile host grows each box by that much at each tile's level.
+  
+  <!-- entry: fix api -->
+- 56938f0: A canvas layer can be kept as a tile pyramid, so a zoom over a heavy, mostly still layer draws tiles instead of drawing the layer again.
+  
+  `<SceneCanvas tiles={{ backdrop: {} }}>` tiles a scene layer, whose tiles go stale only where an edit moved something; `tiles: TileOptions` on a `RenderLayer` tiles a consumer layer, staled when its `deps` move. Options are `tilePx` (512), `maxLevel`, `floorTiles` (2), `fadeMs` (160), `bounds` and `damage`. A frame bakes under a shared budget, a coarser tile standing in for one not yet baked.
+  
+  <!-- entry: rank=10 new api perf -->
+- f5039b4: Transform Again repeats a Shift resize with its aspect held, so a minimum size it meets keeps the proportions. `RepeatableTransform`'s `scale` carries `aspect: true` for one.
+  
+  <!-- entry: fix api -->
+- d52f8e7: A stroke with no paint that carries a marker draws its marker heads, as SVG does under `stroke="none"`, on the canvas and in PDF export.
+  
+  A head painted in its own color is drawn; one painted the line's color (`'line'`) draws nothing. `resolveStroke` now keeps such a stroke rather than reading it as none, and its return type is the new `DrawnStroke`, whose `paint` may be absent. `hasMarker(stroke)` answers whether a stroke carries a marker at any of its places.
+  
+  <!-- entry: fix visual api behavior -->
+
+### Patch Changes
+
+- 438a8c1: A canvas registers an action rebuilt under an id it already holds in place of the old one. A surface contribution remade for a new scene then drags the current scene.
+  
+  <!-- entry: fix -->
+- a1d98a0: A partial `<SceneCanvas actions>` entry stops carrying a sibling canvas's fields once that canvas, sharing its actions registry, unmounts.
+  
+  <!-- entry: fix -->
+- 3e8fc21: `<SceneCanvas actions={null}>` mutes the kit's standard and viewport actions, whenever they register, and nothing else.
+  
+  <!-- entry: fix -->
+- e523976: A partial `actions` entry naming an action that a contribution registers a few commits after the canvas mounts no longer warns that no default with that id exists.
+  
+  <!-- entry: fix -->
+- 3e8fc21: A complete descriptor in `<SceneCanvas actions>` registers under its key, warning when its own `id` differs.
+  
+  <!-- entry: fix -->
+- b7f7302: A new action in `<SceneCanvas actions>` with a `label` and an `invoker` but no `id` registers under its key.
+  
+  <!-- entry: fix -->
+- a7e7688: A partial entry in `<SceneCanvas actions>` follows an outer scope's action when that scope registers it again.
+  
+  <!-- entry: fix -->
+- 3e8fc21: `<SceneCanvas actions>` warnings print once per canvas, even when `actions` is an inline object.
+  
+  <!-- entry: fix -->
+- f4282a3: Two canvases sharing one actions registry whose `actions` props both merge onto the same id settle with one merge laid over the other, instead of re-applying their merges without end.
+  
+  <!-- entry: fix -->
+- 1efdcd2: A derived node over a bare composing adapter reads a framed dependency where the canvas draws it. This holds when its nodes carry no `parent` and it has no `getParent`.
+  
+  <!-- entry: fix -->
+- 42c7ed4: A boolean group drawn through a bare adapter, with no scene, counts a structural group among its children as an operand, as it does with a scene.
+  
+  <!-- entry: fix visual -->
+- 6d16142: Picking over a bare adapter with `composePose` and no `getWorldPose` hits a framed child where the canvas draws it. A derived node's dependencies are read there too.
+  
+  <!-- entry: fix -->
+- 0878cc2: Picking over a bare adapter whose `getChildren` reports a cycle takes each node once instead of overflowing the stack.
+  
+  <!-- entry: fix -->
+- 0b72737: Picking over a bare adapter treats a node on a `locked` layer as locked, with its subtree, as a scene does. A page on one keeps its own lock only.
+  
+  <!-- entry: fix -->
+- 5070bce: Picking over a bare adapter takes the node on the higher scene layer where two overlap, as the canvas paints it on top.
+  
+  <!-- entry: fix -->
+- d7e6ec9: Picking over a bare adapter reads `hidden` and `locked` through a node class's own getters. It also keeps each node's memoized shape between picks.
+  
+  <!-- entry: fix -->
+- 1a3ff23: Picking over a bare adapter skips a child id the adapter has no node for, and that id's subtree, as painting does.
+  
+  <!-- entry: fix -->
+- 9465e57: Picking over a bare adapter never reaches a node on a layer the adapter reports hidden. A view's own layer visibility or order is asked after it, not instead of it.
+  
+  <!-- entry: fix -->
+- cc6dfac: A handle from `SceneCanvasApi.addView` draws nothing once another `addView` with the same id has replaced its view.
+  
+  <!-- entry: fix -->
+- 849b1bb: A selected path offers its anchors to the canvas's hit-test while no path is open for editing.
+  
+  <!-- entry: fix -->
+- fc04068: An `AnchorState` that passes `extensions` must also pass `getNode`, as its type now says.
+  
+  One without it warns once, rather than silently offering none of the extensions' parts.
+  
+  <!-- entry: fix -->
+- bef097d: Inserting a node again while its `animateLifecycle` exit runs replaces the leaving node instead of throwing on the repeated id.
+  
+  <!-- entry: fix -->
+- 4a2ed88: An `animateOnSetPose` write passed straight through now ends the node's running glide, so the pose it wrote stands.
+  
+  This holds over an adapter with no pose target, for a node under a gesture or one `shouldAnimate` refuses.
+  
+  <!-- entry: fix -->
+- 666d237: `animateToBounds` into a viewport with no area, such as a canvas not yet measured, calls its `onDone` at once, since nothing moves.
+  
+  <!-- entry: fix -->
+- a590073: `animateOnSetPose` and `animateLifecycle` keep every method of a class-based adapter, each still called on that adapter.
+  
+  <!-- entry: fix -->
+- 0b2ffb4: `AreaSelectAdapter`'s docs say the marquee reads the `areaSelect` dep, so implementing its methods does not turn the marquee on.
+  
+  <!-- entry: fix -->
+- 1037ed5: Removing an arrival handler with the remover from an earlier `setArrivalHandler` call leaves a later installation of the same function in place.
+  
+  <!-- entry: fix -->
+- 87c726d: `applyBatch` places the children an arrival handler or a declared layout arranges even when the adapter it was handed has no pose setter.
+  
+  <!-- entry: fix -->
+- 2fd4ab0: A child that leaves a container and joins it again in one edit reaches the arrival handler in the order it rejoined, after the children that arrived meanwhile.
+  
+  <!-- entry: fix -->
+- 27761ce: `bindRig` throws on a node its `bindings` name twice, under one joint or two.
+  
+  <!-- entry: fix -->
+- a30751b: These packages now need `@msb235/blits` 1.7.0 or later, for its landing bound, speed settle and clock remap.
+  
+  Upgrade blits beside them: `npm install @msb235/blits@^1.7.0`.
+  
+  <!-- entry: rank=5 behavior -->
+- 6676d49: A clipped group used as an operand of a boolean group contributes only what its clip shows.
+  
+  <!-- entry: fix visual -->
+- b805f82: A boolean group with one shown child whose derived path paints in parts draws in the group's own fill and stroke, not the child's part colors.
+  
+  <!-- entry: fix visual -->
+- ee8db5c: A Pathfinder result on a canvas is plain geometry, with no star or polygon generator and no per-vertex colors or widths. It also drops the source's skin, constraints, warp, and the form it was drawn from.
+  
+  <!-- entry: fix -->
+- 48f7804: `booleanOfPaths('subtract', …)` gives back a lone operand, and the empty result for none, rather than throwing on an empty list.
+  
+  <!-- entry: fix -->
+- baa213e: A pointer on a canvas with a border or padding lands on the pixel under it, in every client-to-canvas mapping and readback.
+  
+  `clientToCanvas`, `canvasToClient`, `dragPointOf`, `<SceneCanvas>`'s `clientToWorld`, `useHandleDrag` and `useElementSize` now measure an element's content box, inside its border and padding, where they measured its border box. Code that offset these results by a border or padding of its own should drop that offset.
+  
+  <!-- entry: rank=5 fix behavior -->
+- 69eb32b: An external op passed to `scene.applyBatch` that settles its `args` or `label` as it applies is saved with what it settled on, so its entry replays after a reload.
+  
+  <!-- entry: fix data -->
+- 302faa9: Selection chrome on a parallax-layer node lands where the node is drawn when the canvas passes `geometry.boundsOf`.
+  
+  `geometry.boundsOf` answers the box in the node's own layer's world, as its pose is stored; the canvas maps it through the layer's plane.
+  
+  <!-- entry: fix -->
+- 6db7ed9: A brush ring sized in screen px, such as `brushRing(60, 'px')`, draws its ring at chrome line weight at any size, baked or painted, as the same ring in world units does.
+  
+  <!-- entry: fix visual -->
+- 4d10546: `Canvas` sets the `helpersRef` and `debugSinkRef` you pass it back to `null` when it unmounts.
+  
+  <!-- entry: fix -->
+- 928bd5d: `createCanvasReader` reads the right rows on WebGL when the drawing buffer is shorter than the canvas.
+  
+  <!-- entry: fix -->
+- 3f83ef0: On WebGPU, a canvas reader answers pixels from the latest region it read, even when an earlier read finishes after it.
+  
+  <!-- entry: fix -->
+- e740fa6: A canvas that could not be painted with the backend it asked for paints when it asks for another one, rather than staying blank.
+  
+  <!-- entry: fix -->
+- e7e3ca5: A `<CanvasView>`'s resize handles, rotate band and path anchors are grabbed at the sizes the `targets.*Px` kit settings give, as on the surface.
+  
+  <!-- entry: fix -->
+- f20d270: Inside a `<CanvasView>`, Fit Content fits the scene's content, a flung pan coasts, and animated zoom animates, as they do on the canvas.
+  
+  <!-- entry: fix -->
+- 335a399: A `<CanvasView>` whose props change keeps its id when a second view with the same id is waiting behind it.
+  
+  <!-- entry: fix -->
+- 5aba3e7: Two derived nodes in different containers that read one node's derived path no longer re-derive on every frame.
+  
+  <!-- entry: perf fix -->
+- 10bd659: In a scene using `IDENTITY_POSE_COMPOSITION`, a layout, drop, or other move that carries a container's descendants writes every one of them, so a nested container's children move with it.
+  
+  <!-- entry: fix -->
+- 38be96f: A layout handler no longer hears about a container that only an inner `applyBatch`, thrown and caught inside a `scene.batch`, touched.
+  
+  <!-- entry: fix -->
+- 38be96f: An edit pass no longer hears the writes of an inner `applyBatch` that threw and was caught inside a `scene.batch`; they were rolled back.
+  
+  <!-- entry: fix -->
+- 68a3993: `centersBetween` leaves out a node its ancestors' clips hide entirely, which no click could select.
+  
+  <!-- entry: fix -->
+- 9f4df09: `scene.changesSince` visits each node of a long chain of dependents once, rather than once for every node ahead of it in the chain.
+  
+  <!-- entry: perf -->
+- 9f4df09: `scene.changesSince` names the nodes that depend on a group whose child list changed, so an index over the scene updates them.
+  
+  <!-- entry: fix -->
+- ee83f5d: `scene.changesSince` names the container a node really leaves on undo or redo, even after an untracked move.
+  
+  <!-- entry: fix -->
+- a91bb6d: `scene.changesSince` names the nodes that derive from a node that left the scene.
+  
+  <!-- entry: fix -->
+- d6aaf2e: weaselchart's File › Open restores locked groups with their children and preserves their locks.
+  
+  <!-- entry: fix data -->
+- 1b473de: `composeChildFrame` answers an envelope with the frame of the nearest frame above it, where its children are composed, and a node inserted into an envelope lands where it was dropped.
+  
+  <!-- entry: fix -->
+- 3eb5dc0: The `Scene.childrenOf` reference no longer says a mark has no children: a mark can hold children, and `childrenOf` returns them.
+  
+  <!-- entry: fix -->
+- a5bc9d3: A clamped view zoomed out so far that its visible span overflows keeps its position on that axis, instead of taking an infinite or `NaN` one.
+  
+  <!-- entry: fix -->
+- b29f53b: An Alt-drag clone dropped into a container on another layer puts the copies on the container's layer, rather than failing the drop.
+  
+  <!-- entry: fix -->
+- 067d3d0: A move, resize, or rotate still fires `onRunEnd` and settles its behaviors when dropping its preview poses throws.
+  
+  <!-- entry: fix -->
+- 7b08c24: A flung pan coasts and bounces along the same path at any frame rate, now that `useDecayLoop` runs on a blits `glide`.
+  
+  A `'bounce'` or `'spring'` edge met partway through a frame turns the view back for the rest of that frame instead of holding it on the edge, a long frame is no longer cut to 64 ms, and the frame the speed drops below `minSpeed` still moves the view before the coast ends.
+  
+  <!-- entry: behavior -->
+- 7b08c24: A pan flung while the view is already past a `boundary` edge springs back to the edge instead of jumping there on the first frame.
+  
+  <!-- entry: behavior -->
+- af5107d: A `momentum` coast over pose targets runs under each node's `pose:<id>` key, so `cancelKey`, `pauseKey`, and `isActive` on that key reach it.
+  
+  <!-- entry: fix -->
+- 483e992: A `momentum` coast stops where another writer only turns or reshapes a node it carries, keeping that write, rather than writing over it.
+  
+  <!-- entry: fix -->
+- 00efc8b: A sheared or scaled shape in a group resized to zero width or height draws on the collapsed line, keeping the stretch along the axis that remains.
+  
+  <!-- entry: fix visual -->
+- 336ce67: `commandRasterizer` rasterizes a flipped, rotated, or skewed page view correctly, through the whole view matrix.
+  
+  <!-- entry: fix visual -->
+- 6906ac1: A scroll container whose content shrank under its offset scrolls back by the wheel's step instead of jumping, and never against the wheel.
+  
+  <!-- entry: fix -->
+- dd9d327: `viewBounds: 'content'` and edge-pan limits on `<SceneCanvas>` measure the content again when the scene's adapter changes the poses a group's copies are drawn from.
+  
+  <!-- entry: fix -->
+- e6c6dbe: Zoom to fit and the minimap no longer frame copies of what a copying node that consumes its children holds. A boolean result on a hidden layer, say, draws none of its operands, under a copy or not.
+  
+  <!-- entry: fix -->
+- 8076873: Zoom to fit and the minimap no longer frame copies of a copying group's own paint. Only its children are drawn in each copy; a symmetry group's background box is drawn once.
+  
+  <!-- entry: fix -->
+- 5de4459: `viewBounds: 'content'` and edge-pan limits track content on a parallax layer and strokes boxed at the zoom as the view pans and zooms.
+  
+  <!-- entry: fix -->
+- 40dcf8a: Zoom to fit and the minimap frame leave out what a boolean consumes as operands. That includes the copies of a repeat group among them.
+  
+  <!-- entry: fix -->
+- ad4d6b7: A context menu on the selection gets the same `bodyKind` by right-click or Shift+F10. It is the kind every selected shape shares, or none for a mixed selection.
+  
+  <!-- entry: fix -->
+- f998f22: Shift+F10, the ContextMenu key, or a right-click that opens no context menu goes on to whatever else is bound to it.
+  
+  <!-- entry: fix -->
+- 8bec8e8: A right-click on an unselected shape leaves the selection as it was when no context menu opens.
+  
+  <!-- entry: fix -->
+- 398c051: A right-click on a shape `hitAt` reports as unselected without an id opens the menu for an unselected body.
+  
+  <!-- entry: fix -->
+- d79661e: A view animation on a controlled `<SceneCanvas>` stops when the consumer writes `view` themselves, even after they dropped a frame the animation handed them.
+  
+  <!-- entry: fix -->
+- b5984cb: A press near a stretched copy that a container draws picks it within `pickTolerancePx` of its drawn edge on every axis.
+  
+  <!-- entry: fix -->
+- b5984cb: A copy a container draws collapsed to a line or a point is never picked.
+  
+  <!-- entry: fix -->
+- 79a0d80: Two scene arrangements of different node sets no longer merge into one undo step when a node id contains a comma.
+  
+  <!-- entry: fix -->
+- 6b9b809: Dragging a node and one that depends on it off the canvas deletes both, and undo brings both back, rather than the batch failing.
+  
+  <!-- entry: fix -->
+- 686dc45: Undoing a delete restores the subtree in order through an adapter whose nodes store no `parent`.
+  
+  <!-- entry: fix -->
+- 4b276ee: A canvas's gesture-reason label takes its container's font family, and its HUD reads its mono face from `--wzl-font-mono`.
+  
+  <!-- entry: fix visual -->
+- ecfb9ef: Renaming a layer, or adding or removing an empty one, no longer makes `changesSince` answer `'unknown'` and send every index back over the whole scene.
+  
+  <!-- entry: perf -->
+- 52a2e7a: Value ops through an adapter with no `getNode` report a no-op when `from` equals `to`, so history records no empty step.
+  
+  <!-- entry: fix -->
+- bbc0e03: `toJSON` no longer writes `pickable: true` on a pickable node: like every other flag, `pickable` is written only off its default, as `SerializedNode` documents.
+  
+  <!-- entry: fix data -->
+- 6e1eabc: Redo skips removing a node that an untracked edit gave a dependent since, rather than leaving the dependent pointing at nothing.
+  
+  <!-- entry: fix -->
+- 6095ff4: A `reparent` op that leaves a node under the parent it had, in the order it had there, reports a no-op, so history records no empty undo step.
+  
+  <!-- entry: fix -->
+- a330f21: A `setChildOrder` op over several parents writes all of them or none when the adapter refuses one.
+  
+  <!-- entry: fix -->
+- 7985c0e: A `setLayout` op that names by registry key the layout a container already has records no undo entry when applied through a scene's adapter.
+  
+  <!-- entry: fix -->
+- 690051a: A `setPath` op reports a no-op when the node's `params` equal `to`'s structurally, nested arrays and objects included.
+  
+  <!-- entry: fix -->
+- b29c1b5: A `setPose` op whose nested pose (such as kernel3d's `Pose3`) equals `from` reports a no-op through any adapter, not only one with `getNode`.
+  
+  <!-- entry: fix -->
+- a0cfddf: `<SceneCanvas>` keeps its overlays and their traced outlines when handed a new `layers` object equal to the last.
+  
+  <!-- entry: fix perf -->
+- 6e1eabc: Undoing or redoing `moveLayer` is skipped when it would put a child on a layer below its parent's, as `moveLayer` itself refuses.
+  
+  <!-- entry: fix -->
+- 6e1eabc: Undoing a removal is skipped when an untracked layer move has since put a restored child's layer below its parent's.
+  
+  <!-- entry: fix -->
+- 97abf23: Undoing a value op such as `setPose` through your own adapter restores a value that overtook the op's `from`.
+  
+  <!-- entry: fix -->
+- c9e1e27: A scene adapter's world poses follow a pose override changed in place once `overrides.commit()` runs, for the overridden node and its children, rather than keeping the place the override had before.
+  
+  <!-- entry: fix -->
+- 3baffa4: `writtenBy` reports the pose or data a batch writes to a node the same batch inserts.
+  
+  <!-- entry: fix -->
+- ed1c6ab: The debug overlay shows the committed `highlight`, not one from a render React threw away, such as an interrupted transition.
+  
+  <!-- entry: fix -->
+- f3f5de7: The debug overlay's `ids` labels sit at the top-left of their node's box on a view with a flipped axis.
+  
+  <!-- entry: fix visual -->
+- 7e351d6: A canvas debugging through `?debug=` keeps its frame-rate history and recorded viewport when an inspector's hover highlight comes and goes.
+  
+  <!-- entry: fix -->
+- 4fb2c3f: With the debug overlay on, a node whose pose is missing no longer throws out of the scene layer's draw.
+  
+  <!-- entry: fix -->
+- 4ddd970: The debug overlay's `snap` feature draws a segment's or a bounded face's candidate within its bounds, where the snap could put the point.
+  
+  <!-- entry: fix -->
+- bdfce39: `renderDebugSnapshot` draws the scene's annotation layers when `annotations` is passed as `undefined`, as it does when the option is left out.
+  
+  <!-- entry: fix visual -->
+- b259cf4: `useDecayLoop`'s `start` throws a `TypeError` when given `viewBounds` and a `boundary` without a `position` or an `initialPosition` to check them from.
+  
+  <!-- entry: fix -->
+- 69ebdf4: A pan coast started with a `NaN` or infinite velocity ends at once and calls `onEnd`, rather than writing a non-finite pan every frame.
+  
+  <!-- entry: fix -->
+- 3c63025: A `defaultActiveTool` naming a preset tool the canvas left out no longer throws; the canvas starts with its default tool. It is left out when nothing on the canvas builds what it inserts, and development warns.
+  
+  <!-- entry: fix -->
+- 2071ff7: `defaultActiveTool` is ignored on a `<SceneCanvas>` handed a whole `ToolsApi`, rather than throwing on an id the canvas's own tools lack.
+  
+  <!-- entry: fix -->
+- ad83ec8: A removed container that clips its children (`clip: 'outline'` or `clipFromPose`) keeps clipping them while `poseTransition` exit fades it out.
+  
+  <!-- entry: fix -->
+- 87648e4: A node removed from inside a hidden group no longer appears and fades out under `poseTransition` exit.
+  
+  <!-- entry: fix -->
+- ae0146a: A node removed from inside a container that draws copies leaves a departure ghost in every copy.
+  
+  A departing container's ghost also draws its copies of its children.
+  
+  <!-- entry: fix visual -->
+- 9259e31: Departure ghosts under an envelope group, and a departing envelope's children, draw where the scene drew them.
+  
+  <!-- entry: fix visual -->
+- e2d3cda: A child leaving with its removed group under `poseTransition` exit keeps the fill and stroke it inherits from that group.
+  
+  <!-- entry: fix visual -->
+- 51e28af: A deleted node gliding out stays in place when its parent is deleted before the glide ends.
+  
+  <!-- entry: fix visual -->
+- 7f08c95: A node removed under a pose transition keeps fading out when the canvas's transition object changes mid-fade, instead of vanishing.
+  
+  <!-- entry: fix visual -->
+- 257c586: The drawn box of a node showing a derived path reaches as far as the children it paints, as any other node's does.
+  
+  <!-- entry: fix -->
+- f3e546f: Selection chrome and alignment box a turned node that shows a derived path where its path is painted, turned with it.
+  
+  <!-- entry: fix visual -->
+- 03ca649: A part of a derived path that draws only an arrowhead is picked at the arrowhead, not along its invisible line.
+  
+  <!-- entry: fix -->
+- 986d80f: A derivation that read a dependency's children while it had none re-derives once children appear, rather than serving the result built on their absence.
+  
+  <!-- entry: fix -->
+- 439c435: A derivation that reads a dependency's children more than once re-derives when a child's path it read changes, rather than serving the old result.
+  
+  <!-- entry: fix -->
+- afd054a: A derived node, such as a path effect, updates when the paint its source inherits from a container changes.
+  
+  <!-- entry: fix -->
+- 9258526: A derived path drawn in parts is picked and area-selected by each part's own fill and stroke. A click on a wide part's stroke, or a marquee inside a filled part, now takes the node.
+  
+  <!-- entry: fix -->
+- 06772ad: A multipart derived path keeps an open line among its parts in the outline later derivations read, beside a part that fills `evenodd`.
+  
+  <!-- entry: fix -->
+- 06772ad: A derived path made of several parts, such as a mirrored repeat or a tween between shapes drawn in opposite directions, is picked and read as filled where its parts overlap.
+  
+  <!-- entry: fix -->
+- 63397f2: A rotated or transformed derived path drawn in parts is picked where it is drawn when a per-frame pose override rewrites its pose in place.
+  
+  <!-- entry: fix -->
+- 19592d9: A derived path drawn through a composing adapter with no `getParent` meets dependencies inside a moved container, reading each node's `parent`.
+  
+  <!-- entry: fix visual -->
+- db89f15: A derived path read from a dependency in another container lands where the dependency draws it when the dependency is scaled flat along one axis, rather than scaled a second time.
+  
+  <!-- entry: fix visual -->
+- e3170b6: Resolving a pose that derives from its children calls a custom `PoseSource`'s `childrenOf` as a method of that source, so one that reads `this` works.
+  
+  <!-- entry: fix -->
+- 711cc95: A `derivePose` that asks for its own node's `documentPose` gets the pose the document derives, not the authored pose a false cycle fell back to.
+  
+  <!-- entry: fix -->
+- bef3d75: `describePresets` throws for two different presets sharing an id, as `<SceneCanvas features>` does, rather than leaving the second out.
+  
+  <!-- entry: fix -->
+- 3f63990: `describePresets` gives an included preset the package that lists it, not the package of the first preset including it.
+  
+  <!-- entry: fix -->
+- 6a25861: In development, a write into a node's pose or `data` throws even when you froze only its top level.
+  
+  <!-- entry: fix -->
+- 31a2a2f: `<CursorCoordsHud>` and `<PickHud>` update their world point and picks when the view pans, zooms or animates under a still pointer.
+  
+  <!-- entry: fix -->
+- 0fe4bda: The `debug.pick` HUD picks in the canvas's own view for a point it reads before the canvas has mounted, not in the view of the last point it read.
+  
+  <!-- entry: fix -->
+- 522edd7: A dependency from `documentDepOf` hands on its scene as `documentOf(scene)`, so a pose resolved through `dep.scene` reads the document, as one from `derivedDepOf(documentOf(scene), …)` does.
+  
+  <!-- entry: fix -->
+- 5f748e0: A double-click on a grouped member names its outermost group under any `routing`, including `routing={[]}` and a list that routes no node as `'group'`.
+  
+  <!-- entry: fix -->
+- 03d5beb: Each double-click on a `<SceneCanvas>` drills one group further in, from the group entered at that moment.
+  
+  <!-- entry: fix -->
+- d16ef7f: A drag gesture that `onEnd` or `onCancel` starts stays live, and a `cancel()` from inside `onEnd` no longer fires `onGestureEnd` twice.
+  
+  `useDragGesture`, `useDragRect`, and `useDragRadial` close a gesture before its `onEnd` or `onCancel` runs, so `cancel()` from inside either is a no-op and `start()` opens a new gesture with its own `onGestureStart`.
+  
+  <!-- entry: fix -->
+- 715fd54: A drag canceled from its `onGestureStart` no longer calls `onStart`, which used to throw on reading `ctx.scratch`.
+  
+  <!-- entry: fix -->
+- b0dfead: A drag canceled from its `thresholdReached` stays closed: it no longer reports itself active or calls `onActivate`.
+  
+  <!-- entry: fix -->
+- f3b2880: Dragging a `useDragHandle` row that holds a checked radio button leaves that radio checked.
+  
+  <!-- entry: fix -->
+- eb3852e: A drag ghost made by `createGhost` lets the pointer through, so dropping lands on the zone under it rather than on nothing.
+  
+  <!-- entry: fix -->
+- ba05ebc: A press on a form control in a `useDragHandle` row rendered into another window goes to the control instead of starting a drag.
+  
+  <!-- entry: fix -->
+- 430ffc6: `useDragHandle` finds drop zones in the document its source is rendered in, so a drag inside a pop-out window or an iframe portal drops there.
+  
+  <!-- entry: fix -->
+- 8a87d65: A touch drag made with `useDragHandle` no longer clicks the element it began on when it is released.
+  
+  <!-- entry: fix -->
+- c75b9b3: `createDragPanContribution` pans a drag with a modifier held, as the hand tool does.
+  
+  Shift, Alt, or any other modifier pans when nothing else claims that drag.
+  
+  <!-- entry: fix -->
+- dba851b: `useDragRect`'s `onEnd` reads `isSubThreshold` for the box it currently has, after any `setStart` or `setCurrent` it made.
+  
+  <!-- entry: fix -->
+- 7183b23: The drawn box of a stroked path far from the origin stays tight to its stroke instead of growing with the path's distance from the origin, so selection chrome no longer stands off it when zoomed in.
+  
+  <!-- entry: fix -->
+- 59dc058: A group's selection box leaves out a member on a hidden layer. It still covers what that member's children draw.
+  
+  <!-- entry: fix visual -->
+- e1c0732: A node whose stroke width is infinite has no stroke in its drawn box, marker heads included, matching what the renderer draws.
+  
+  <!-- entry: fix -->
+- 66671b3: A stroke with no paint that only draws marker heads adds just the heads to a node's drawn box, so selection, alignment, and fit-to-content no longer reserve room for a line that is not drawn.
+  
+  <!-- entry: fix -->
+- cc1b667: A node the output grid moves takes its clip and its level-of-detail rung from where it is drawn.
+  
+  <!-- entry: fix visual -->
+- 6c82a4f: Corner affordances draw their square in the region that can be clicked.
+  
+  <!-- entry: fix -->
+- 6c82a4f: Flicks keep moving on adapters that write poses directly.
+  
+  <!-- entry: fix -->
+- 6c82a4f: Looking up a removed node returns no animation target.
+  
+  <!-- entry: fix -->
+- 6c82a4f: A canceled reflow glide can resume while an unrelated animation uses its key.
+  
+  <!-- entry: fix -->
+- 6c82a4f: Animation wrappers forward adapter methods installed later.
+  
+  <!-- entry: fix -->
+- 6c82a4f: Canvas theme updates follow ancestors of its assigned shadow DOM slot.
+  
+  <!-- entry: fix -->
+- 6c82a4f: Viewport debug output shows both axes of nonuniform zoom.
+  
+  <!-- entry: fix -->
+- c7f65f8: Canvas ingestion recognizes files from another window.
+  
+  <!-- entry: fix -->
+- c7f65f8: Committed path lookups ignore ancestor pose previews.
+  
+  <!-- entry: fix -->
+- c7f65f8: Path snapping follows geometry when a container scrolls.
+  
+  <!-- entry: fix -->
+- c7f65f8: Path snapping uses geometry shown by data previews.
+  
+  <!-- entry: fix -->
+- c7f65f8: Snapping keeps distinct origin neighbors at large coordinates.
+  
+  <!-- entry: fix -->
+- c7f65f8: Rotation snapping follows pose previews.
+  
+  <!-- entry: fix -->
+- c7f65f8: Stopping a pose run after a scene switch leaves the new scene untouched.
+  
+  <!-- entry: fix -->
+- c7f65f8: Pointer tracking clears a released outside pointer even during other touches.
+  
+  <!-- entry: fix -->
+- c7f65f8: Wheel scrolling follows rotated container axes.
+  
+  <!-- entry: fix -->
+- c7f65f8: Wheel scrolling targets containers at their preview positions.
+  
+  <!-- entry: fix -->
+- c7f65f8: Viewport inertia uses the zoom at release.
+  
+  <!-- entry: fix -->
+- c7f65f8: Actions can validate cyclic custom poses.
+  
+  <!-- entry: fix -->
+- c7f65f8: Hidden frames do not supply units for visible content.
+  
+  <!-- entry: fix -->
+- c7f65f8: Source selection includes an explicit node regardless of selection order.
+  
+  <!-- entry: fix -->
+- bbf3c4f: Chrome hover rules follow the current node under a stationary pointer when the scene changes.
+  
+  <!-- entry: fix -->
+- 4aec249: Edge panning on a `<SceneCanvas>` inside a CSS-transformed ancestor stops at its `limit` where it should, rather than letting the view scroll past it.
+  
+  <!-- entry: fix -->
+- 1edba2b: An edit pass's op that writes outside the scene is undone with the edit it joined, and taken back when a later pass refuses that edit.
+  
+  <!-- entry: fix -->
+- ccd69c6: An edit pass no longer hears a node in `added`, `posed`, `reparented`, or `dataChanged` once the same edit removed it, and a node the edit both added and removed is in none of its lists.
+  
+  <!-- entry: fix -->
+- 4776375: A journal opened through an editing session's `history`, and any journal opened inside it, records and restores that session's selection, as an edit or undo made through the session does.
+  
+  <!-- entry: fix -->
+- c4a6968: An editing session's subscribers no longer hear the scene's own selection change; they hear document edits and the session's own selection, as its `getVersion` counts them.
+  
+  <!-- entry: fix -->
+- 452d863: A move, resize, or rotate whose behavior claims the commit with no ops commits nothing, transform followers included.
+  
+  <!-- entry: fix -->
+- af6af1d: The dashed frame around an entered group lands on the group's box on a view with a flipped axis, such as a y-up canvas.
+  
+  <!-- entry: fix visual -->
+- e16feba: Deleting an entered group that was moved into another group leaves you inside the group it was moved into, not the one it came from.
+  
+  <!-- entry: fix -->
+- 1c0f492: On a canvas handed its `tools` after mounting, Escape returns to the tool that was active when the takeover arrived, rather than doing nothing or picking the canvas's own initial tool.
+  
+  <!-- entry: fix -->
+- 352bf28: The eyedropper at a canvas's right or bottom edge samples the last visible pixel, under a fractional device pixel ratio too.
+  
+  <!-- entry: fix -->
+- 64b1eff: `<SceneCanvas>` draws selection chrome for a node whose bounds sit near the edge of the number range, where it used to report no bounds.
+  
+  <!-- entry: fix -->
+- fc57a09: `DrawCanvas` and `SceneViewCanvas` hold their first paint while off screen, as they do every later one, and retry it on the next frame if it throws.
+  
+  <!-- entry: fix -->
+- a9cb52f: `animateToBounds` into a viewport with no area stops the camera move in flight. The view `onDone` reads is where the camera stays.
+  
+  <!-- entry: fix -->
+- 7aaecfc: `fitSize` throws a `RangeError` for a `fill` outside (0, 1], instead of quietly returning the minimum zoom.
+  
+  <!-- entry: fix -->
+- 09c5357: `fitSize` and `fitZoom` throw a `RangeError` for a viewport with no area, instead of fitting into a 1-pixel box at the minimum zoom.
+  
+  <!-- entry: fix -->
+- d921b66: `fitViewToBounds` fits bounds carrying a `rotation` or `transform` by the box they are drawn in.
+  
+  <!-- entry: fix -->
+- 15b61ea: `fitViewToBounds` returns the current view for a viewport whose width or height is `NaN` or infinite, rather than a `NaN` view.
+  
+  <!-- entry: fix -->
+- 6ac470b: `fitViewToBounds` returns the current view when the fitted position would fall past the double range, rather than an infinite camera position.
+  
+  <!-- entry: fix -->
+- 888d68b: `fitViewToBounds` warns about a viewport it cannot fit into once per viewport size, and only in development.
+  
+  <!-- entry: fix -->
+- ea5fb2c: An insert fitted to a landing box reports no size on an axis its shape has none on, so a horizontal line fitted to a box keeps a height of zero.
+  
+  <!-- entry: fix -->
+- 5c8e300: A rect flipped by a resize and drawn with a trimmed stroke is picked along the stretch the canvas draws, whether or not it is turned.
+  
+  <!-- entry: fix -->
+- 74097b7: A contribution whose `beforePaint` or `afterPaint` throws on every frame is reported once for that contribution and phase, even when its hook is a new function on each render.
+  
+  <!-- entry: fix -->
+- e348298: A contribution that adds to `afterPaint` the function it already runs as `beforePaint`, or the reverse, has it run on an idle canvas at once rather than at the next unrelated redraw.
+  
+  <!-- entry: fix -->
+- fca1ef6: A `beforePaint` or `afterPaint` hook that two contributions share and that throws is reported for each of them, not only the first.
+  
+  <!-- entry: fix -->
+- 807627b: A canvas whose paint throws again, after a paint that returned without landing, retries it on the next frame instead of staying unpainted until something else asks for a redraw.
+  
+  <!-- entry: fix -->
+- 9fc597e: `framedBounds` and `visualBoundsViaDescriptor` turn a box by the descriptor's `getRotation`, not a `rotation` field on its `getBounds`.
+  
+  <!-- entry: fix -->
+- 95793e7: `gateLayer` wraps a class-based layer whose `deps`, `hitTest`, or pointer callbacks read `this`, calling each on the layer itself.
+  
+  <!-- entry: fix -->
+- be6893a: A tiled layer wrapped in `gateLayer` disappears while `visible()` is false, instead of going on painting the tiles it already held.
+  
+  <!-- entry: fix visual -->
+- ba1cf99: A counting `generateId` mints a fresh id after a reload of more than a thousand nodes it numbered, instead of failing the insert.
+  
+  <!-- entry: fix -->
+- 8ccfc20: An enclosing lasso takes an unfilled open path whose drawn line it encloses, even where the edge a fill would close it with runs outside.
+  
+  `polygonContainsPath` takes `filled`, as `polygonIntersectsPath` does: with `filled: false` an open subpath is only its drawn line. It defaults to true.
+  
+  <!-- entry: fix api -->
+- 97009f1: The named easings (`easeInQuad` … `easeInOutBounce`, `EASINGS`) are the curves `@msb235/blits` runs under those names.
+  
+  A named curve plays the same in weasel as on blits' GPU path. blits stores each as a CSS cubic-bezier within 0.003 of Penner's function, or as `linear()` points within 0.001 where no cubic fits, so values move by up to that much: easeInOutCubic by 0.0026 at most, every other curve by under 0.001. Each still starts at exactly 0 and ends at exactly 1. geom now depends on `@msb235/blits`.
+  
+  <!-- entry: behavior -->
+- 243a007: Moving a group puts its `geometry` snap probe on its members' outline nearest the press, as a single shape's is.
+  
+  <!-- entry: fix -->
+- 3973fd7: A move in a parallax plane finds its own outline under the press within the canvas's snap reach on screen, at any plane scale.
+  
+  <!-- entry: fix -->
+- c5c76dd: `GestureContext.origin` and `RotateBehavior` now say which frame each action's start poses are in: as stored for a move, which a behavior reads through `frames.toWorld`, and already in world for a clone or a rotate, which it reads as they are.
+  
+  <!-- entry: fix -->
+- 2cb98b8: On a canvas with its own `clientToWorld`, a gesture's reason tag shows at the press that started it, before the pointer moves.
+  
+  <!-- entry: fix -->
+- b1129b8: On a `<SceneCanvas>` given a `clientToWorld` prop, the reason a gesture is refused shows beside the pointer.
+  
+  <!-- entry: fix visual -->
+- aeebe62: A gesture's reason tag near the window's right or bottom edge moves to the pointer's other side instead of running off screen.
+  
+  <!-- entry: fix -->
+- 138828c: A refused drag's reason tag stays on its point when the camera moves on its own. That covers a view animation and a `<CanvasView>` following its outer view.
+  
+  <!-- entry: fix -->
+- b0bf962: On a canvas with its own `clientToWorld`, a gesture's reason inside a `<CanvasView>` shows beside the pointer too.
+  
+  <!-- entry: fix -->
+- 1d47ef7: Preview and departure ghosts no longer paint nodes on a layer the view's `layerVisibility` or `layerOrder` leaves out.
+  
+  <!-- entry: fix visual -->
+- 4c36e2c: A group's border with marker heads reports the same drawn bounds as the same stroke on a rect shape.
+  
+  <!-- entry: fix -->
+- b9c3143: `hasStroke` reports no stroke for an infinite width, which the renderer draws nothing for, so Outline Stroke no longer offers to outline it.
+  
+  <!-- entry: fix -->
+- 5442e80: `hasStroke` reports no stroke for one whose dash is non-finite, which draws no line, so Outline Stroke is no longer offered for it.
+  
+  <!-- entry: fix -->
+- 1405335: A panel placed with `useHostAnchor` is positioned against its host on the first frame it paints.
+  
+  <!-- entry: fix visual -->
+- e28d547: A panel placed with `useHostAnchor` moves to a new host as soon as `resolveHost` names one, rather than at the next scroll or resize.
+  
+  <!-- entry: fix -->
+- e28d547: `useHostAnchor` waiting for its host to mount no longer asks for a frame on every change elsewhere in the document.
+  
+  <!-- entry: perf -->
+- 4a25339: Hover in a `<CanvasView>` judges the view's layers exactly as a press there does, so it highlights the node a click at that point would pick.
+  
+  <!-- entry: fix -->
+- 709cb48: A group that hugs its contents refits when a member whose pose derives from other nodes, such as an edge, moves because one of those nodes moved.
+  
+  <!-- entry: fix visual -->
+- 2746743: Importing a glyph table alone, such as `@weasel-js/ui/icons`, makes its qualified names, such as `'ui:close'`, known to TypeScript.
+  
+  <!-- entry: fix -->
+- fafaa80: `withInheritedPaint` types a fill or stroke that inherits as the paint it resolves to, or `null` for none, rather than as absent.
+  
+  <!-- entry: fix -->
+- 32311f6: An inline `<SceneCanvas tiles>` literal no longer rebuilds the scene layers on every render, so tiled layers keep the tiles they have baked.
+  
+  <!-- entry: fix perf -->
+- a10bdb9: A canvas's gesture bounds during a drag-to-insert cover each copy the preview paints, as well as the shape itself.
+  
+  <!-- entry: fix -->
+- fafe457: An insert preview's mirrored and repeated copies sit exactly where the inserted copies will, however far from the origin the view is.
+  
+  <!-- entry: fix visual -->
+- 865e971: A rect, ellipse, or other box insert dragged straight along one axis shows no preview, matching the insert, which commits nothing for it.
+  
+  <!-- entry: fix visual -->
+- 44f995d: The outline and press dot an insert drag previews stay on their pixel far from the origin at deep zoom, rather than jittering by whole pixels.
+  
+  <!-- entry: fix visual -->
+- 816388d: An image's insert preview is mirrored under a flipped view, as the image it inserts is drawn.
+  
+  <!-- entry: fix visual -->
+- 57af500: An image's insert preview shows the picture in each mirrored or repeated copy, not only its outline.
+  
+  <!-- entry: fix visual -->
+- 9f2af3d: An insert preview whose `extras` carry a non-finite center, radius, rotation, ratio, line end, or pencil sample draws at that field's default instead of collapsing to NaN bounds.
+  
+  <!-- entry: fix visual -->
+- f7788ac: Shift+wheel turns a polygon or star being drawn on browsers that deliver the wheel as horizontal scroll.
+  
+  <!-- entry: fix -->
+- d225f9f: A view animation that zooms ends exactly on its target scale.
+  
+  <!-- entry: fix -->
+- e55fc41: A view animation between two very different zooms, such as from 1e9 to 1e-9, moves smoothly instead of producing a `NaN` view.
+  
+  <!-- entry: fix -->
+- 2709c5b: `isAtom` and `describePresets` count a preset whose `selectionChrome` (or another role) is a class instance as an atom.
+  
+  <!-- entry: fix -->
+- ab9eae6: A journal opened on `scene.history` inside one an active-journal accessor supplies closes when that outer journal does, so `scene.loadState` no longer refuses afterward.
+  
+  <!-- entry: fix -->
+- dcbb85b: `KeyState` releases the keys Cmd swallowed only on Apple platforms and only once the last Meta key is up, by its keyup or by the next event's flags, so a Windows-key tap no longer drops a held W. Keys that report no `code` (virtual and IME keyboards) are told apart by the key each produced.
+  
+  <!-- entry: rank=-5 fix -->
+- aab42f7: A contribution requirement with a number after a wildcard, such as `core: '1.x.7'`, is reported as an invalid range, as npm reads it, rather than passing as `1.x`.
+  
+  <!-- entry: fix -->
+- a34b020: A custom layer with an empty `after` or `before` beside the other anchor is placed by the other one, rather than throwing for setting both.
+  
+  <!-- entry: fix -->
+- d978050: A `<SceneCanvas layers>` slot given as `undefined` keeps the layer a preset puts there; `null` still removes it.
+  
+  <!-- entry: fix -->
+- c7bc205: `legalSelection` returns one stable view for each rule over a selection api, even when two rules share the api.
+  
+  <!-- entry: fix -->
+- 94ae89b: A `legalSelection` view never writes a locked, hidden, or missing node to the store when one is added, toggled, or clicked.
+  
+  <!-- entry: fix -->
+- a6fed08: `animateLifecycle` removes a node whose exit tween a start listener cancels before the tween call returns.
+  
+  <!-- entry: fix -->
+- e963b0c: A scene with no composition reloads its own save when a group made with Cmd+G holds nodes whose poses are not rects.
+  
+  <!-- entry: fix data -->
+- e963b0c: Loading a save whose node names a parent missing from it no longer fails asking for a composition.
+  
+  <!-- entry: fix data -->
+- a785cf3: Loading a version 1 or 2 save refuses a nested pose the default composition cannot fold, rather than loading `NaN`.
+  
+  <!-- entry: fix data -->
+- 446e7e6: `scene.loadState` reads an old save under the scene's own composition even when its options object also carries one, so nodes land where the save put them.
+  
+  <!-- entry: fix data -->
+- 6911948: A node drawn as a level-of-detail `box` with an inherited fill repaints when the fill it inherits changes.
+  
+  <!-- entry: fix visual -->
+- 17bbaae: A view whose `lod.collapseBelowPx` changes over time no longer keeps memory for every value it has used.
+  
+  <!-- entry: fix perf -->
+- 099ab7e: A group drawn by a painter with a level-of-detail ladder shows that ladder's rungs, rather than only the `collapseBelowPx` box.
+  
+  <!-- entry: fix visual -->
+- 469e3a3: Children on a visible layer stay drawn when their group, on a hidden layer, is small enough for its `box` or `none` rung.
+  
+  <!-- entry: fix visual -->
+- c198fa3: A ladder whose `sizeOf` answers `Infinity` keeps its finest rung under a view scaled to zero.
+  
+  <!-- entry: fix visual -->
+- f4d11b1: A node whose `lod` names a single rung, such as `[{ as: 'box', fromPx: 0 }]`, draws as that rung at every size.
+  
+  <!-- entry: fix visual -->
+- afcf645: A node whose `lod` names one rung twice keeps the hysteresis band of the occurrence it is showing, so a zoom parked near the upper threshold no longer flickers.
+  
+  <!-- entry: fix visual -->
+- 9aaf6f1: A node drawn at a coarser level-of-detail rung paints whenever that rung's ink is on screen.
+  
+  <!-- entry: fix visual -->
+- 124b74f: A group that draws copies shows its level-of-detail stand-in under every copy, as well as where it is authored.
+  
+  <!-- entry: fix visual -->
+- 2c91d39: The development warning about an undeclared magnification no longer grows its memory as a container is resized. A container that stops offending and offends again is warned about again.
+  
+  <!-- entry: fix -->
+- e524a09: Choosing another marker for a stroke end in the properties panel keeps the `size` the marker held.
+  
+  <!-- entry: fix -->
+- 34be5e9: A marquee no longer selects a clipped node when the only part of it inside the marquee is clipped away.
+  
+  <!-- entry: fix -->
+- 5dd4229: A marquee or lasso takes a node nothing paints only where it meets the node's turned box, for a rotation only its descriptor reads.
+  
+  <!-- entry: fix -->
+- a821104: A carry or a `useDragHandle` drag whose release the page never saw drops nothing, and a `startThresholdDrag` press below its threshold no longer reports it as a click; each cancels instead.
+  
+  `openPointerSession` takes `missedRelease: 'cancel'` (or a function answering at that moment) to make the same choice, reported as the cancel reason `'missedrelease'`; the default, `'end'`, is unchanged.
+  
+  <!-- entry: fix api behavior -->
+- 914c624: A mode whose `defaultTool` names an ambient tool no longer throws from its Escape or exit key; the key leaves the active tool alone, as entering the mode does.
+  
+  <!-- entry: fix -->
+- bd3d0c5: A `momentum` flick with no dragged node to carry leaves the move to commit as usual and keeps no coast running.
+  
+  <!-- entry: fix -->
+- ec78172: A `momentum` flick that the animator cancels is recorded where it stopped. This covers an adapter without pose targets, whose preview is now withdrawn too.
+  
+  <!-- entry: fix -->
+- e1de3bb: A `momentum` flick with no `poseDescriptor` asks for pose targets with the descriptor it coasts with. A canvas with a custom descriptor no longer coasts a node on axes read one way and moved another.
+  
+  <!-- entry: fix -->
+- 373be76: Dragging a node that has dropped out of a `momentum` flick leaves the rest of the flick coasting.
+  
+  <!-- entry: fix -->
+- ed6db69: A `momentum` flick with `boundary: 'stop'` ends once every node it moves has met an edge. A dragged node it never moved no longer holds it open.
+  
+  <!-- entry: fix -->
+- 04493d2: A press on a view marker falls through to the canvas when `actions={{ 'view-marker.drag': null }}` mutes the marker drag.
+  
+  <!-- entry: fix -->
+- 196a677: `createNestedHitTester` no longer picks a hidden or locked node, or one inside a hidden or locked group, and picks what lies behind it instead.
+  
+  <!-- entry: fix -->
+- 196a677: A plain click through `createNestedHitTester` on content placed on a page selects that content's outermost group rather than the page or the page run.
+  
+  <!-- entry: fix -->
+- 6415095: `createNestedHitTester` no longer hangs when the adapter's parents form a cycle; the ancestor climb stops at the first repeat.
+  
+  <!-- entry: fix -->
+- 0de5903: `createNestedHitTester` passes over a node marked `pickable: false`, so a click on a box's label selects the box.
+  
+  <!-- entry: fix -->
+- fb38dfd: `defaultNodeRouting` and `defaultNodeProperties` now cover the `image`, `pen` and `pencil` node kinds, and no longer list `lasso`, a selection tool that makes no node.
+  
+  <!-- entry: fix -->
+- 52c02bc: A `useNodeOverlayFrame` frame's `toScreen` and `toLocal` keep their own node's last mapping once that node is removed, even after the hook has moved on to another node.
+  
+  <!-- entry: fix -->
+- 28e3e6b: `registerNodeShape` throws for a painter under the id of a kit built-in (`kit:path`, `kit:rect-fallback`, …) unless `replace` is set, as it already did for an id another registration holds.
+  
+  <!-- entry: fix -->
+- c230d03: The `nodeShapeEntries` docs list painters in the order they are really tried.
+  
+  High painters come first, then the kit built-ins, normal painters, and the path-pose and rect fallbacks.
+  
+  <!-- entry: rank=-5 fix -->
+- 1a8174d: An `objects` scene slot paints a node at a coarser level-of-detail rung though its full paint lies outside the view.
+  
+  <!-- entry: fix -->
+- 65cc38f: An `objects` scene slot picks each node's level-of-detail rung at the pose it draws the node at, as the scene tree does.
+  
+  <!-- entry: fix -->
+- e60bdc2: An `objects` scene slot no longer paints a node flagged `hidden`.
+  
+  <!-- entry: fix -->
+- db569e8: `onResize` fires when a canvas's `width` or `height` prop is set to 0, and again when it is set back.
+  
+  <!-- entry: fix -->
+- 58be1d6: Custom layers anchored to a layer whose own anchor names no layer stay on their declared side of it at the end of the stack.
+  
+  <!-- entry: fix visual -->
+- cf9af86: Setting the output grid no longer throws over a locked node off the new grid.
+  
+  Locked nodes keep their stored pose and data, and every other node snaps.
+  
+  <!-- entry: fix behavior -->
+- 3d1009d: `useNodeOverlayFrame` places an overlay on a node inside a container that derives its pose from its children where the renderer draws the node, rather than offset by the container's bounds.
+  
+  <!-- entry: fix -->
+- 60baef2: `useNodeOverlayFrame` re-renders when the scene or a pose override changes. An overlay follows its node through an edit, a drag preview, or its removal even when nothing else re-renders its component.
+  
+  <!-- entry: fix -->
+- f5de4b6: `useNodeOverlayFrame` has no frame under a view scaled to infinity. While a live view is, `toScreen` and `toLocal` keep the last finite mapping rather than mapping every point to infinity.
+  
+  <!-- entry: fix -->
+- 468da7c: A `<SceneCanvas>` gesture-overlay style field or role set to `undefined` paints with the kit's default for it rather than with none.
+  
+  <!-- entry: fix visual -->
+- aeff3af: In a scene of container-local poses, a path dragged inside a moved container paints, culls, and picks where it is shown.
+  
+  <!-- entry: fix visual -->
+- 19c6df6: A shape on the pasteboard flush against a page's edge, as snapping to the edge leaves it, stays on the pasteboard rather than moving onto the page and being clipped out of sight.
+  
+  <!-- entry: fix -->
+- f1362e2: Page edits (`setPages`, `resizePage`, `addPage`, and the rest) and `createPageRun` throw on a page whose size is not a finite number of 0 or more, writing nothing.
+  
+  <!-- entry: fix -->
+- 12579ce: After the last page of a document is deleted, a page added again takes in what was added meanwhile, as a document's first pages do.
+  
+  <!-- entry: fix -->
+- 889ebc8: A shape that overlaps two pages by the same area belongs to the earlier page, as `pageOfBounds` documents, whatever the shapes of the two overlaps.
+  
+  <!-- entry: fix -->
+- f1362e2: A saved `core:pages` value with a page whose name is not a string, whose meta is not an object, or whose id another page has is refused on load by `pagesDocFault` and `adoptLegacyPages`, naming what is wrong.
+  
+  <!-- entry: fix data -->
+- 5b9392c: A world-sized painted cursor keeps its size under a mirrored view (a negative scale on one axis), rather than shrinking or vanishing.
+  
+  <!-- entry: fix visual -->
+- 22807a1: A node whose `kind` changes while its `data` stays the same object is painted and picked by the painter for its new kind.
+  
+  <!-- entry: fix -->
+- 5b5bb70: A copy drawn by a container on a parallax layer paints, and is picked, where it belongs for children on other layers.
+  
+  <!-- entry: fix visual -->
+- 2b71b1a: A parallax plane with `zoom` above 1 keeps zooming out with the camera instead of collapsing to the zoom floor. A plane's `zoom` is now an exponent on the camera's zoom.
+  
+  A plane with `zoom: 0.5` under a camera at 4 now draws at 2 (it drew at 2.5), and one with `zoom: 2` under a camera at 0.5 draws at 0.25 (it drew at the floor).
+  
+  <!-- entry: fix behavior visual -->
+- 7fa88c9: Pasting a group with nested members into a container on a higher layer moves every member to that layer, where the paste used to fail.
+  
+  <!-- entry: fix -->
+- 8e274b8: A refused paste whose clipboard holds a parent loop names an item on the loop, not one whose parent chain only leads into it.
+  
+  <!-- entry: fix -->
+- 01ab777: Pasting a group in a scene that does not compose poses moves its members with it, by the paste's offset or to its drop point.
+  
+  <!-- entry: fix -->
+- e7bde2f: Cmd+V pastes once when the canvas registers `ingest` and the host's `useStandardActions` registers `clipboard.pasteEvent`.
+  
+  `clipboard.pasteEvent` stays unregistered while `ingest` is registered in its scope, whoever registered it.
+  
+  <!-- entry: fix -->
+- d35ead7: A `tools` patch replacing a preset's own tool mounts in that tool's place, even when the preset's tool inserts nothing.
+  
+  <!-- entry: fix -->
+- 4a3f65d: A path's selection box holds the whole stroke, square caps included, while an animation trims it past its authored trim.
+  
+  <!-- entry: fix -->
+- 18b4be3: Shift-click on a `<SceneCanvas>` stays with the anchor selection while a path is anchor-edited, whatever extra fields the `selectTool` object carries.
+  
+  <!-- entry: fix -->
+- 1d6346d: A path effect redraws from its sources' new outlines when a painter for their kind is registered, replaced, or released.
+  
+  <!-- entry: fix visual -->
+- 36d71f0: A polygon path animated or moved far from where it started keeps its precision: `pathPoseDescriptor`'s `lerp` and axes measure the result from an origin near its new coordinates, so its vertices no longer snap mid-flight.
+  
+  <!-- entry: fix visual -->
+- 50fa287: `pathMotion` keeps an off-center `anchor` on the path for a pose whose `transform` skews or stretches it.
+  
+  <!-- entry: fix visual -->
+- c2ec2a0: A moved stroked path-posed node keeps its measured drawn box, shifted, rather than measuring its stroke again.
+  
+  <!-- entry: perf -->
+- 36d62f8: A pick routed to a view id on a canvas with no view registry reads the canvas's pixel id frame and level of detail.
+  
+  <!-- entry: fix -->
+- c8cc1da: A two-finger pinch stops a flung pan's coast, so the content stays under the fingers.
+  
+  <!-- entry: fix -->
+- 5db16af: A `<SceneCanvas viewport={{ touchZoom: … }}>` pinch zoom keeps its clamp and axis after the canvas's standard actions are rebuilt under the same ids.
+  
+  <!-- entry: fix -->
+- ef771f1: Under `geometry.picking: 'pixels'`, a node `alphaFor` fades to nothing, or one on an unpainted layer, can no longer be clicked.
+  
+  <!-- entry: fix -->
+- e8d03ed: `renderSceneToPixels` and `checkPixelRenderRect` throw for a source rect and scale whose output would be wider or taller than a canvas can be sized to, naming the axis.
+  
+  <!-- entry: fix -->
+- 91ed314: `placeOnPages` skips an id the scene no longer holds, as it skips one that is not a root, rather than throwing while measuring it.
+  
+  <!-- entry: fix -->
+- ec36391: Resizing or rotating a node on a parallax layer keeps its pinned corner or pivot in place while the camera pans or zooms mid-drag.
+  
+  <!-- entry: fix -->
+- 100f041: A consumer-defined insert kind on a parallax layer gets its preview `extras` back unchanged.
+  
+  Only the kit's line, polygon, star, and pencil geometry is carried into the camera's world.
+  
+  <!-- entry: fix -->
+- 3fefd5a: A line insert preview on a parallax layer draws a lone given end where it lies.
+  
+  <!-- entry: fix visual -->
+- 100f041: A polygon or star dragged out on a parallax layer whose zoom differs by axis previews stretched, as it lands, instead of as a regular shape.
+  
+  <!-- entry: fix visual -->
+- ec36391: A lasso or brush trail on a parallax layer stays where it was drawn when the camera pans or zooms mid-drag.
+  
+  <!-- entry: fix -->
+- 60e0445: Clearing a pose override from a node it is not on no longer moves that override above the writers it sat under once it is set again on its own node.
+  
+  <!-- entry: fix -->
+- 2de1f8c: Escape cancels a `useDragHandle` drag and its ghost, so the payload drops nowhere.
+  
+  <!-- entry: fix -->
+- a2a53ee: A drag from `useHandleDrag`, `startThresholdDrag` or `openPointerSession` cancels when the window loses focus, as a carry and the dispatcher's drags already did, instead of committing wherever the pointer comes back.
+  
+  The session reports it as the new cancel reason `'blur'`; `openPointerSession(…, { blur: false })` keeps a session open across a blur.
+  
+  <!-- entry: fix api behavior -->
+- d037e05: `usePointerStylus` handed a `null` element listens to nothing until it is given one; only an omitted target listens on `window`.
+  
+  <!-- entry: fix -->
+- 0472055: `usePointerStylus` reports `hovering` false when it moves to another element, until that element is entered.
+  
+  <!-- entry: fix -->
+- 55a7833: `scenePoseAdapter(scene).getPose` asked for a node the scene no longer holds throws a `SceneMembershipError` naming it, rather than a `TypeError` from inside the pose fold.
+  
+  <!-- entry: fix -->
+- 5403fec: A pose feed reports a node whose override's pose is mutated in place and committed. A renderer driven by the feed now follows such an animation.
+  
+  <!-- entry: fix visual -->
+- aaeefb2: `createPoseFeed` reports a node replaced under the same id as changed, so a renderer draws its new kind even when its pose, data, and layer are the same objects.
+  
+  <!-- entry: fix visual -->
+- 0760628: A `tweenPose` or `springPose` the animator refuses, such as `ms: NaN`, throws without writing the pose or adding a history entry.
+  
+  <!-- entry: fix -->
+- 7e6c9d3: `onPoseWrite` leaves out a node removed and put back unchanged within one change, even while it shows a pose override.
+  
+  A node that did move is reported from the pose it stored before the change.
+  
+  <!-- entry: fix -->
+- 3276981: A presentation's step keys pass through to the next binding on them when there is no page to step to, at either end without `wrap`.
+  
+  `present.step` and `present.go` now report disabled for any request naming no page, including a `present.go` to an id or index the deck lacks.
+  
+  <!-- entry: fix -->
+- 4a7de56: Turning a preset on or off runs only that preset's `build`; the others keep the tools and contributions they already built.
+  
+  <!-- entry: fix -->
+- d385601: Two unrelated presets giving one layer slot, tool, chrome rule, selection or selection chrome different values now always throw, whatever order the presets come in.
+  
+  A third preset that agrees with one of them and refines the other no longer hides the conflict. Have one of the two name the other in `refines` to settle it.
+  
+  <!-- entry: fix behavior -->
+- 9eb82d9: A preset whose `build` offers a tool id that its own `tools` also lists, as a different tool, now throws an error naming that preset and the id, instead of one asking the preset to refine itself.
+  
+  <!-- entry: fix -->
+- b7d8fc7: A canvas whose presets refine each other in a cycle throws an error naming them, rather than crashing while it merges their layers.
+  
+  <!-- entry: fix -->
+- 0f21cb0: A preset that refines a preset it also includes, directly or through the presets between them, now registers its actions ahead of that preset, as `refines` promises.
+  
+  <!-- entry: fix -->
+- 9115d35: A preset's own tool that could insert nothing on the canvas stays out of the tool registry when `defaultTools` also names it.
+  
+  <!-- entry: fix -->
+- 12602ac: Dragging or resizing a container that draws copies of its children keeps those copies on screen for the length of the gesture.
+  
+  <!-- entry: fix visual -->
+- 99e248e: `<SceneCanvas>` draws no drag preview of a node inside a hidden group, matching the scene, which doesn't draw it either.
+  
+  <!-- entry: fix visual -->
+- 25a9317: An action's preview draws on the canvas it currently belongs to after that canvas is replaced, rather than staying on the old one.
+  
+  <!-- entry: fix -->
+- 47357a4: A view's pointer position no longer lingers in `usePointerPosition` after the surface it was over unmounts or is swapped for another element.
+  
+  <!-- entry: fix -->
+- 084e5d4: `HeldPointers` answers `has(pointerId)`. A surface publishing the pointer now publishes only its held pointer's moves outside it, not every other pointer's while one is held, and its teardown clears the pointer store only when the point there is still its own, so two surfaces with no view ids no longer clear each other's.
+  
+  <!-- entry: rank=-5 fix -->
+- 8a58dcd: A shift-click range in the select tool takes in nodes on a parallax layer, placed where they are painted.
+  
+  <!-- entry: fix -->
+- 21ec5dc: `renderSceneToPixels` and raster sessions draw text from registered font outlines at every size, not only from 48 px.
+  
+  <!-- entry: fix visual -->
+- e212dfd: `ReachTree.childrenMeeting` answers only from the children it is given, in their order, for a container with many children too.
+  
+  <!-- entry: fix -->
+- c165f68: A reach tree recomputes a node moved to a shallower parent once per update, after its children, rather than also at the depth it left.
+  
+  <!-- entry: fix perf -->
+- de3542d: `@weasel-js/react` exports `watchDevicePixelRatio`, so code that must not load `@weasel-js/core` can follow a change of display density.
+  
+  `@weasel-js/core` re-exports the same function from its root and `@weasel-js/core/engine`, so imports from core keep working.
+  
+  <!-- entry: api -->
+- f4f4040: `regionAround` and `regionOnCanvas` return a region no larger than the target they read from, so a loupe over a pane smaller than its sample reads only that pane's pixels.
+  
+  <!-- entry: fix -->
+- 1eae5ad: A snap or spacing readout's distance sits centered in its pill, where it used to sit a pixel low and drift sideways with its digits.
+  
+  <!-- entry: fix visual -->
+- 9813e6b: `reconcileSpecs` keeps what the scene did to the nodes a replaced node takes with it, such as a dragged child, wherever the specs leave that field unchanged.
+  
+  <!-- entry: fix -->
+- 5bd5b97: `reconcileSpecs` keeps a path effect's stated `foundHidden` when the same spec reorders its sources. The right sources stay hidden when the effect goes.
+  
+  <!-- entry: fix -->
+- e9d6588: An animated rect pose eases its skew or flip `transform` from start to end, rather than jumping to the end's on the first frame.
+  
+  The descriptor's `axes` now has nine: `x`, `y`, `width`, `height`, `rotation`, and the four `transform` entries (identity when a pose has none).
+  
+  <!-- entry: fix visual -->
+- 92dcc39: A rect or ellipse shape's drawn bounds follow its stroke's per-vertex widths at each side, not the widest one everywhere.
+  
+  <!-- entry: fix -->
+- 3b0f654: Redoing a removal is skipped when an untracked edit has moved a removed container's child elsewhere.
+  
+  <!-- entry: fix -->
+- b37ce1a: `subscribeToSources` cleans up every source when one throws. A throw on subscribe undoes the sources subscribed before it, and a throw on unsubscribe still lets the rest unsubscribe.
+  
+  <!-- entry: fix -->
+- 1ae6367: Disposing or stopping one animated reflow no longer cancels another reflow's glide of a node with the same id on a shared animator.
+  
+  <!-- entry: fix -->
+- fae727c: `onReflow` hears an edit's arranged moves even when a scene subscriber makes another edit before the first one reports; the nested edit reports first.
+  
+  <!-- entry: fix -->
+- 69785dc: A spring retarget in one reflow transition leaves another reflow's glide of the same node id running on the same animator.
+  
+  <!-- entry: rank=0 fix -->
+- 4ba7425: A layer registered again through `registerLayer` goes back to its earlier place in draw and hit order when that second registration is released.
+  
+  <!-- entry: fix -->
+- 690cade: A press over registered and slot layers goes to the one `layerOrder` paints on top, rather than the last one registered.
+  
+  <!-- entry: fix -->
+- 1d250da: A render worker sees a layer added, renamed, or removed with no nodes on it, so a node later added to that layer draws there.
+  
+  <!-- entry: fix -->
+- 1a5f5de: Undo and redo skip a layer change that an untracked edit has made break the layer floor.
+  
+  <!-- entry: fix -->
+- cf09749: A selection whose transform collapses it flat shows only its corner resize handles, not edge handles stacked on them.
+  
+  <!-- entry: fix -->
+- 9d6c510: `cornerResizeHandles` gives each call its own anchor objects, so editing one no longer changes where every later resize anchors.
+  
+  <!-- entry: fix -->
+- 32fa845: A canvas resized while its paint cannot land yet paints the new size on the next frame instead of staying blank until something else asks for a redraw.
+  
+  <!-- entry: fix visual -->
+- b0312b4: A canvas with `viewBounds` paints a resize with its view already held inside the bounds, instead of showing one frame of the view outside them.
+  
+  <!-- entry: fix visual -->
+- e0c9d1d: `resolvePreviews` lists a node once when a previewed frame above its parent carries it. Its ghost is painted once, not twice.
+  
+  <!-- entry: fix visual -->
+- 93288d6: Undoing a removal from a saved and restored history brings a container back without a layout the registry did not hold, with a warning, rather than with a broken one that throws on the next layout pass.
+  
+  <!-- entry: fix -->
+- 03ee301: Baking a `useRigNode` rig leaves it at the bind pose and unplaced, so the bake is not applied a second time.
+  
+  <!-- entry: fix -->
+- d275861: `useRigNode` places the skeleton by a new `descriptor` when it is given one.
+  
+  <!-- entry: fix -->
+- 2650658: `useRigNode` leaves out a node with a skin and no path to bend, with a warning, in place of throwing during render.
+  
+  <!-- entry: fix -->
+- 188ddea: `useRigNode` keeps its rig while its node is deleted or has no skeleton, and reads it again when an undo brings it back.
+  
+  <!-- entry: fix -->
+- e9cc383: A `Rig` that `useRigNode` has since bound again poses, places, and releases through the current binding, leaving no stray override.
+  
+  <!-- entry: fix -->
+- 54619ab: A rig node mirrored or skewed by its `transform` points its limbs the way it is drawn.
+  
+  `placeSkeleton` and `unplaceSkeleton` turn, scale, and mirror root joints by the frame the node is drawn in.
+  
+  <!-- entry: fix -->
+- 9cdfd0b: The bone and weight tools, and `useRigNode`'s `painting`, accept a `RigEditState` whose methods read `this`, such as an instance of a class implementing it.
+  
+  <!-- entry: fix -->
+- 51c4e41: A rig `useRigNode` binds again answers `world()` with the pose and placement it took over, until it next shows one.
+  
+  <!-- entry: fix -->
+- 5b1150d: An edit that removes a node and then throws gives the node back selected in every editing session that had it selected, not only the session the edit ran through.
+  
+  <!-- entry: fix -->
+- 4e03d7c: An angle held with `SnapMods.hold` stays at `theta0` when Shift's steps or a source's required angle are nearer the pointer.
+  
+  <!-- entry: fix -->
+- 2663bcf: A rotate's `constrain` step is checked as a point gesture's is: zero or non-finite throws under Shift, and a negative step still steps. `stepAngles` throws on such a step too.
+  
+  <!-- entry: fix -->
+- 2ec7846: A press routed to a view id no `<CanvasView>` holds picks as a surface press does, pixel picking and detail levels included.
+  
+  <!-- entry: fix -->
+- 90cce4a: The `<SceneCanvas routing>` docs say text nodes are classified by `@weasel-js/text-tools`' preset, not by the default `inferredNodeRouting`.
+  
+  <!-- entry: fix -->
+- 29ef58f: A scene subscriber told of an added node sees the inline functions it was added with, such as its `derivePose` or `clipFromPose`.
+  
+  <!-- entry: fix -->
+- 23a3383: A path edit extension's `dependents(id)` lists only the nodes whose `dependsOn` leads back to `id`, no longer their children or what derives from `id`'s own children.
+  
+  <!-- entry: fix -->
+- e2c6710: An id a restored history reserved is minted again once `prune`, `dropRedo`, `dropBranch`, or `switchBranch` leaves no entry naming it.
+  
+  <!-- entry: fix -->
+- 9aeda6d: A scene edit that applies several hundred thousand ops inside another, such as a large `scene.untracked` import inside `scene.batch`, completes instead of failing with a `RangeError` and rolling back.
+  
+  <!-- entry: fix -->
+- 552796b: `buildSceneLayer` over a bare adapter draws a derived path inside a rotated container where `<SceneCanvas>` does.
+  
+  <!-- entry: fix visual -->
+- 95700c5: `buildSceneLayer` derives paths from where operands are painted, over an adapter that composes poses but has no `getWorldPose`.
+  
+  <!-- entry: fix visual -->
+- 0975428: `buildSceneLayer` given a `toPose` paints a class-based adapter, whose methods live on its prototype, as it does without one.
+  
+  <!-- entry: fix -->
+- 08d52d7: `sceneNodeClientRect` keeps a node's width and height when the node sits far from the world origin.
+  
+  <!-- entry: fix -->
+- 00f104d: `sceneNodeClientRect` anchors to the box a rotated or transformed rect pose is drawn in, so a `Callout` points at where the node is on screen.
+  
+  <!-- entry: fix -->
+- 2258027: `scenePoseTarget` hands back a node's existing target when a later call names another descriptor, or none, rather than making a second one.
+  
+  <!-- entry: fix -->
+- c9d70b1: A JSON `scene` passed to `<SceneCanvas>` without `systemLayers` is now a type error, as loading it already failed at runtime.
+  
+  <!-- entry: fix -->
+- 8294bbe: A `kit:add`, `kit:move`, or `kit:remove` replayed onto a scene that lacks a parent or node it names now throws before changing anything, so `scene.replay` rolls back cleanly instead of leaving a node outside the tree.
+  
+  <!-- entry: fix -->
+- c904e59: Replaying a layer move, or its undo, that would put a child's layer below its parent's throws, and `scene.replay` rolls back, as `scene.moveLayer` does.
+  
+  <!-- entry: fix -->
+- cdff2ea: Replaying a layer removal's undo onto a scene that already holds a layer with that id throws, and `scene.replay` rolls back, as replaying an `addLayer` does, instead of adding a second layer with the same id.
+  
+  <!-- entry: fix -->
+- 1cd384a: Replaying a layer removal onto a scene where a node still sits on that layer throws, and `scene.replay` rolls back, instead of leaving the node on a layer the scene no longer draws.
+  
+  <!-- entry: fix -->
+- ebee34a: Replaying a removal's undo onto a scene that already holds a node under a restored id throws, and `scene.replay` rolls back, instead of overwriting that node.
+  
+  <!-- entry: fix -->
+- 19d68d6: Replaying the undo of a `setLayer` onto a scene without the layer it restores throws, and `scene.replay` rolls back, instead of leaving the node on a layer the scene does not hold.
+  
+  <!-- entry: fix -->
+- 5e4004f: A scene change notice that throws while an edit settles is logged, and the notices queued after it in that edit still run.
+  
+  <!-- entry: fix -->
+- bdba010: The debug overlay over a `cfg.objects` scene slot boxes only the nodes it painted, with each origin where the node is drawn.
+  
+  <!-- entry: fix -->
+- bdba010: A scene slot painting a `cfg.objects` list switches level-of-detail rungs by size on screen, as the scene tree does.
+  
+  <!-- entry: fix visual -->
+- bdba010: A scene slot's `shapes` reach `drawOne` on its paint ctx, so a bare `buildSceneLayer` paints each node with the painter its own registry names.
+  
+  <!-- entry: fix visual -->
+- 53380f1: A class adapter painted with a `toPose` has its methods called on itself, so its private fields and its own caches work.
+  
+  <!-- entry: fix -->
+- 75fc08a: A streamed scene loads and drops cells under a lock instead of throwing from `update` and keeping their nodes.
+  
+  <!-- entry: fix -->
+- 6cdac59: A streamed scene keeps a node that a node of a cell still in view sits under or depends on, and drops it with that cell.
+  
+  <!-- entry: fix -->
+- f7cd8c2: `useSceneStream` given a new source loads it around the current view at once, rather than waiting for the view to move.
+  
+  <!-- entry: fix -->
+- 7d3da7f: A streamed scene loads a cell afresh when the view leaves it and comes back before its load ends, rather than holding it empty.
+  
+  <!-- entry: fix -->
+- 2275081: `createSceneTileSources` answers the same source each time a layer is asked for. Rebuilding a canvas's layers no longer leaves behind a damage queue that still collects every change.
+  
+  <!-- entry: fix perf -->
+- 5dfb000: A tiled scene layer whose tile source is a class instance reads its `bounds()` with the source as `this`.
+  
+  <!-- entry: fix -->
+- 3948fd9: A `<SceneCanvas>` with tiled layers no longer reindexes the whole scene when `alphaFor`, a paint override, or the level of detail changes.
+  
+  <!-- entry: perf -->
+- e9f920e: `scene.undo()` and `scene.redo()` step a journal installed through `setActiveJournalAccessor` without recording the replayed edits again, and tell the scene's subscribers.
+  
+  <!-- entry: fix -->
+- 3de55fc: A screen-space layer that sets `tiles` draws live, with one development warning. It no longer paints nothing and reports an error every frame on a canvas with a tile host.
+  
+  <!-- entry: fix behavior -->
+- 1a2af10: `screenTolerance` measures a pixel on a parallax plane once, so a lasso's vertex spacing and a move behavior's reach stay the same on screen as the plane's zoom changes.
+  
+  <!-- entry: fix -->
+- b39769d: `scene.scroll.set` keeps the coordinates of an offset that carries them on getters, such as a `DOMPointReadOnly`.
+  
+  <!-- entry: fix -->
+- b39769d: The children of a scrolled container follow its preview pose when that pose is edited in place and the overrides are committed.
+  
+  <!-- entry: fix -->
+- aa97377: The select tool's `pickBest` docs say it chooses only among the nodes the hit test puts under the pointer, and to widen the hit test for bigger targets.
+  
+  <!-- entry: fix -->
+- 15abc73: A `layers.selectionOverlay.handles` that sets only a fill or an outline keeps the default handle size, scaled for the device.
+  
+  <!-- entry: fix -->
+- a36eacb: Switching a canvas back to a scene it has shown before no longer selects `selection.initial` again after the user cleared the selection there.
+  
+  <!-- entry: fix -->
+- 29a43e4: A `<SceneCanvas>` handed a new `scene` seeds it from the `selection.initial` passed with it, not the one it mounted with.
+  
+  <!-- entry: fix -->
+- f3580d5: A `selectionOverlay` slot with `outline.follow: 'shape'` and `poseById` keeps its handles and boxes on the pose when `geometry.boundsIncludeStroke` is `false`.
+  
+  <!-- entry: fix -->
+- 6315c8e: A scene no longer keeps a small record of every editing session ever opened over it once those sessions are discarded.
+  
+  <!-- entry: fix perf -->
+- db8719d: A scene adapter's `setChildOrder` throws on an id the parent does not hold, or one named twice. It no longer reorders another container.
+  
+  <!-- entry: fix -->
+- 316d2db: `setPathEdit` opening a different path drops the previous path's selected mark and anchor marquee, as a double-click on the new path does.
+  
+  <!-- entry: fix -->
+- 316d2db: `setPathEdit(null)` closes a path whose anchor edit is hidden by deselection or the mode, so it no longer reopens later.
+  
+  <!-- entry: fix -->
+- 6386aa4: Align, distribute, and layout no longer leave a small real offset between nodes far from the world origin.
+  
+  <!-- entry: fix -->
+- 7f54f70: A canvas repaints when a custom shader program whose id contains `|` is registered again with new source.
+  
+  <!-- entry: fix -->
+- 2b3945f: A built-in polygon's `sides` and a star's `points` are rounded and held to 3–32, as the shape generator holds them.
+  
+  A fractional, zero, huge or infinite count no longer draws a lopsided outline or an empty path, or stalls the frame.
+  
+  <!-- entry: fix visual -->
+- b3ef6e6: A built-in polygon or star on a pose with a negative width or height is drawn mirrored, as a rect and its fill's gradient already are.
+  
+  <!-- entry: fix visual -->
+- c89cf17: A press near a slanted edge of a sheared copy is hit within the configured pick tolerance on screen, neither missed inside it nor caught beyond it.
+  
+  <!-- entry: fix -->
+- 1a16594: The pieces a slice cuts from one shape stack in the order the cut returns them, the first lowest, as the selection lists them.
+  
+  <!-- entry: fix -->
+- 594d3ea: The snap readout and the slops debug halos paint above the selection chrome on a canvas whose path-editing overlay is off.
+  
+  <!-- entry: fix visual -->
+- 8d37c7e: `loadScene` reopens a snapshot whose level of detail starts a rung at an infinite size, which the scene accepts and writes.
+  
+  <!-- entry: fix -->
+- e83408c: Loading a snapshot whose layer has a field of the wrong type, such as a `name` that is a number or a `visible` that is a string, throws `SnapshotShapeError` naming the layer and field.
+  
+  <!-- entry: fix data -->
+- 3dfd686: A snapshot's node `page`, `clip`, `units` and `lod` are checked on load, and a null pose is accepted.
+  
+  A scroll offset that is not finite throws a `RangeError`, and a registry's upgrades run in key order however the registries were merged.
+  
+  <!-- entry: fix -->
+- b97115d: `loadScene` refuses a page run whose `pasteboard` is not a boolean with a `SnapshotShapeError`, rather than loading it as off.
+  
+  <!-- entry: fix -->
+- 3d12306: `loadScene` refuses a snapshot whose layer, node, `dependsOn`, or `lod` list has a hole with a `SnapshotShapeError` naming the entry, rather than a `TypeError` partway through building the scene.
+  
+  <!-- entry: fix -->
+- 9c47bb6: `SpanSnap.startHeld()` reports `false` after `anchor` places a start of its own, rather than the hold of the start it replaced.
+  
+  <!-- entry: fix -->
+- 1e8ec00: A reference rect with a negative `width` or `height` names the box it spans, so align and flip line up against its real edges.
+  
+  <!-- entry: fix -->
+- 723caa5: Align and flip ignore a reference point or rect with a `NaN` or infinite coordinate instead of writing non-finite poses.
+  
+  <!-- entry: fix -->
+- 1e8ec00: Align and flip ignore a reference rect whose `width` or `height` is set to something other than a number, where they took it as a point.
+  
+  <!-- entry: fix -->
+- af5107d: A `springPose` of a node mid-`momentum` coast takes over from where the node is on screen, at its speed, and the coast records no flick for it.
+  
+  <!-- entry: fix -->
+- cb82759: A built-in ellipse, polygon or star with a square-capped stroke reports drawn bounds that hold the cap corners an animated trim opens.
+  
+  <!-- entry: fix -->
+- cb8e106: `stableStringify` writes an array's hole as it writes an `undefined` element, so a sparse array no longer reads the same as one holding `null`.
+  
+  <!-- entry: fix -->
+- e8c3fb6: `stableStringify` writes `undefined`, a function, or a symbol in an array as `{"$type":"undefined"}`, apart from `null`.
+  
+  <!-- entry: fix -->
+- bdb82d1: `stableStringify` writes `NaN`, `Infinity`, and `-Infinity` as tags of their own, so none of them reads as `null` or as each other.
+  
+  <!-- entry: fix -->
+- c776ca6: `stableStringify` writes a `Map` or `Set` by its contents, so two with different contents no longer give one string.
+  
+  <!-- entry: fix -->
+- ff76640: Undo and redo walk past a level-of-detail edit of a node an untracked edit removed, instead of throwing.
+  
+  <!-- entry: fix -->
+- 0fa9e19: Undo and redo skip a move or add an untracked edit made illegal, instead of losing the subtree from the document. That is a move under the node's own descendant, or under a parent now on a higher layer.
+  
+  <!-- entry: fix -->
+- 23f84e7: A streamed node a recorded edit touched stays in the scene after its cell is dropped, so undoing that edit finds it.
+  
+  <!-- entry: fix -->
+- f8ddac2: Dropping a streamed cell keeps any of its nodes holding an edited or document node, rather than removing that node outside undo.
+  
+  <!-- entry: fix -->
+- c0691a3: A streamed node moved to another layer, reordered, hidden, locked, or given another field of its own by a recorded edit stays in the scene when its cell drops, so undo finds it and a reload no longer brings back the old one.
+  
+  <!-- entry: fix -->
+- 429d8d3: `strokeHasInk` and `hasStroke` report no ink for a stroke of infinite width, which draws nothing, so Outline Stroke is no longer offered for it.
+  
+  <!-- entry: fix -->
+- 6c7fb1c: Changing a dashed or dotted stroke's width in the properties panel rescales its dashes, so its Style stays Dashed or Dotted rather than turning Custom.
+  
+  <!-- entry: fix -->
+- 346fd10: Snapping no longer re-tessellates the stroke of a path-posed or derived node that has not changed. The drawn box is kept until its path, stroke, or view changes.
+  
+  <!-- entry: perf -->
+- cf4e445: A subtract boolean group with one shown child draws that child's outline, an open stroked path included, as the other boolean operations do.
+  
+  <!-- entry: fix visual -->
+- b16a0cd: Two contributions declaring a view or marker with one id no longer share a React key, so the second takes over cleanly when the first goes away.
+  
+  <!-- entry: fix -->
+- d076d54: Canvas chrome colors follow a theme switched by any attribute above the canvas, such as `data-theme` or `data-mode`, not only `class` and `data-wzl-*`.
+  
+  <!-- entry: fix behavior -->
+- d076d54: Canvas chrome colors follow an inline `color-scheme` change above the canvas, so tokens written with `light-dark()` update.
+  
+  <!-- entry: fix -->
+- de981cb: `watchThemeOf`, and the canvas chrome colors it drives, follow the element when it is replaced or moved under other ancestors, such as when `SceneCanvas` toggles `worker`.
+  
+  <!-- entry: fix -->
+- d076d54: Resizing a `SceneCanvas` through its `width` and `height` props no longer rereads its theme colors on every step.
+  
+  <!-- entry: fix perf -->
+- d41c4c1: `watchThemeOf` started before its element mounts hears theme changes above the element once it does.
+  
+  <!-- entry: fix -->
+- 2f5bc56: `watchThemeOf`, and the canvas chrome colors it keeps current, hear a theme or mode change above a shadow root the canvas sits in.
+  
+  <!-- entry: fix -->
+- de981cb: `watchThemeOf` hears a `<style>` or `<link>` added, rewritten or removed inside a shadow root the element sits in, so a web component's own stylesheet retheming the canvas is heard.
+  
+  <!-- entry: fix -->
+- 08dd3f3: A tile bake prunes its walk by the visibility index's tree at a coarser zoom when one is kept, instead of building one for its own zoom.
+  
+  That build walked every node: on `tile-zoom.spec.ts` (100k nodes) each level new to a zoom cost its frame 100–118 ms. A coarser tree's boxes are wider, so it prunes a little less but never wrongly. `WiredSceneSlot.subtreeCull` takes `{ coarser }` for this.
+  
+  <!-- entry: fix perf -->
+- f34752c: A tiled layer bakes a tile too costly for one frame in parts over several, its stand-in showing until the tile is whole.
+  
+  Each part is a square of the tile, culled and clipped to it, sized from what that level's bakes have cost. With the coarser-tree pruning, the slowest frame of `tile-zoom.spec.ts` after the first went from 117.665 ms to 18.190.
+  
+  <!-- entry: fix perf -->
+- f7848eb: `TileBudgetOptions.bytes` documents its bound as soft: each tiled layer keeps its floor tiles and those on screen past its part, so a budget too small for them is exceeded rather than leaving the screen blank.
+  
+  <!-- entry: fix -->
+- 9672d52: A tile budget of `tiles: 0` or `ms: 0` pauses a canvas's tile bakes, where it baked one tile a frame anyway; what is held still draws, and a tile still wanted owes no frame while bakes are paused.
+  
+  <!-- entry: fix -->
+- 5a3e6ef: A tiled scene layer redraws every copy a container paints of a changed child, and the old and new places of copies that move.
+  
+  <!-- entry: fix visual -->
+- 6322a0c: A canvas reads each tiled layer's `damage` feed once a frame and hands its boxes to every tiled layer given that feed, so a feed shared by two layers no longer gives every edit to whichever draws first. Two canvases need a feed each.
+  
+  <!-- entry: fix -->
+- c2dc6d4: A tiled scene layer that stops reading its damage holds a bounded queue, and redraws in full when it reads again.
+  
+  <!-- entry: fix perf -->
+- 4a6b3b4: A tiled layer whose `damage` source is another object than the last frame's, as when a canvas switches to another scene with the same layers, stales every tile it holds, so the previous scene's pixels no longer stay on screen.
+  
+  <!-- entry: fix -->
+- e5f2a45: A tiled layer drawn live through its stale tiles while an edit goes on draws over the tile spots on screen those tiles show in, and leaves out every quad in those spots, where it drew over each stale tile's whole box and left out only that tile's quads. A coarse stand-in no longer spills the live draw onto clean finer tiles inside it, a finer tile fading in over it no longer paints translucent content twice, and the quarter-of-the-screen cap counts spots, so a stand-in filling most of the screen no longer draws the layer live.
+  
+  <!-- entry: fix -->
+- 5efd718: A tiled layer bakes a tile once, not twice, when the view returns to it after an edit dropped its part bake.
+  
+  <!-- entry: fix perf -->
+- 19bb9c4: An edit that ends right at a tiled layer's tile edge restarts a part-baked tile there, so the seam no longer samples the old content.
+  
+  <!-- entry: fix visual -->
+- 1c35337: `TileHostStats.baked` counts tiles finished, a tile baked in parts once in the frame it is whole, where it counted every bake asked for; `bakeMs` times the bakes alone, not the pyramid's planning around them; and `bytes` is read after a frame that finished no tile frees the scratch buffer, so it no longer reports that buffer once it is gone. `TileFrame.baked` is documented as the bakes asked for.
+  
+  <!-- entry: fix -->
+- 0a25ca3: A tiled layer whose `draw` throws while a tile bakes in parts starts that tile over. It no longer finishes it with an empty square.
+  
+  <!-- entry: fix visual -->
+- 0147fce: A dense tiled layer whose tiles take several frames each finishes baking them. Another wanted tile no longer restarts the one in progress.
+  
+  <!-- entry: fix perf -->
+- 713195b: A tile baked in parts keeps its progress while it was asked for in the last frame, so a costly tile finishes during a steady pan rather than starting over whenever another tile is asked for first; a tile asked for first meanwhile bakes only whole. A part bake that goes a whole frame unasked, as once the view zooms past `maxLevel`, is thrown away, so the canvas stops drawing frames for it.
+  
+  <!-- entry: fix -->
+- e0468ef: A tile baked in parts is never cut below a texel a side, so a tiled layer with a small `tilePx` no longer hands its draw a part with no width or height, which also threw off the cost it measures for the next part.
+  
+  <!-- entry: fix -->
+- 185de64: A tile whose part-baked bake an edit throws away arrives fresh once its restarted bake finishes, rather than marked stale by the edit it already holds and baked a second time. `TilePyramid.restartBake(key)` tells a pyramid that a bake it is waiting on started over.
+  
+  <!-- entry: fix -->
+- c4f4109: A shape moved or deleted inside a stale tile of a tiled layer no longer stays visible at its old place while the edit goes on.
+  
+  <!-- entry: fix visual -->
+- fead99f: A tiled scene layer redraws the tiles a node leaves when the node moves to another layer, so it no longer stays painted on its old layer.
+  
+  <!-- entry: fix visual -->
+- 46b4145: A tiled layer uses the `maxLevel`, `fadeMs`, `floorTiles`, and `bounds` it passes on each frame, not those of its first frame.
+  
+  <!-- entry: fix -->
+- bd2dfdf: A canvas's tiled layers share `TileBudgetOptions.bytes` in equal parts, rather than each holding the whole budget.
+  
+  <!-- entry: rank=40 fix -->
+- d855ae4: A canvas's tiled layers keep within the frame's bake budget together. Once it is spent, later layers draw from the tiles they hold.
+  
+  <!-- entry: fix perf -->
+- c07152d: A tiled layer zoomed in past its stand-in search draws the floor's coarse tiles under spots not yet baked, not empty spots.
+  
+  <!-- entry: fix visual -->
+- ad9fca4: `planeFloor`, and a tiled layer's `floorTiles`, throw a `RangeError` for fewer than 2 tiles a side, which no level could keep to.
+  
+  <!-- entry: fix behavior -->
+- e635102: A tiled layer rebakes tiles an edit or a deps change made stale once it holds still, even when nothing else asks for another frame.
+  
+  A pyramid frame's `pending` now counts stale tiles still waiting out the frame they hold before rebaking.
+  
+  <!-- entry: fix visual -->
+- 464df0c: `renderTimelineFrames` leaves a looping timeline with the laps it had left, even when the span it renders runs past the timeline's duration.
+  
+  <!-- entry: fix -->
+- d1a1db8: A tool whose `cursor` cannot be shown, such as one of size `Infinity`, logs an error once and shows no cursor of its own, instead of throwing out of the canvas's render.
+  
+  <!-- entry: fix -->
+- d79ba2f: Escape and tool keys go on to other bindings on a surface with no `activeTool` dep. `tool.resetToDefault` and `tool.activate` no longer take them and do nothing.
+  
+  <!-- entry: fix -->
+- 32918d6: A tool held on its key in a mode that leaves it out no longer takes over the options panel, the `[` and `]` size steps, or the tuning of the active tool's action: options follow the tool input routes to.
+  
+  `tuneToolOptions` and `useToolOptionTunings` take that tool as a new optional last argument (`ToolsApi.routed`).
+  
+  <!-- entry: fix api -->
+- b82ed10: A `<SceneCanvas toolOptions>` change between strings that contain commas or colons rebuilds the canvas's tools.
+  
+  <!-- entry: fix -->
+- 77b1cb6: `<SceneCanvas tools>` warns about a patch entry once per canvas rather than on every render.
+  
+  <!-- entry: fix -->
+- c50e6dd: A tool passed in `<SceneCanvas tools>` under the id of a preset's own tool is mounted as given, even when it inserts a kind no factory on the canvas builds, as a tool under any other id already was.
+  
+  <!-- entry: fix -->
+- fd6d58a: `<SceneCanvas tools={{ id: true }}>` naming a tool a preset brings no longer warns in development that the canvas offers no such tool.
+  
+  <!-- entry: fix -->
+- ed8a80e: A zoom past the double range under an unbounded clamp stays zoomed in at the largest double. `zoomAt`, `fitZoom`, `fitSize`, and `fitViewToBounds` had dropped it to `ZOOM_FLOOR`.
+  
+  <!-- entry: fix -->
+- 7db275f: Undo leaves a node in place when an untracked edit has since made another node depend on it, as redoing its removal already did, rather than taking it out from under that node.
+  
+  <!-- entry: fix -->
+- 25c65f0: Undoing a node's add drops it from every editing session's selection, not only the one that undid it.
+  
+  <!-- entry: fix -->
+- 93fcc94: Undoing a `setHidden` or `setLocked` that cleared the flag drops the node from every editing session's selection, as setting the flag does.
+  
+  <!-- entry: fix -->
+- 357e8d7: Undoing a layer shown or unlocked drops its nodes from every editing session's selection, as hiding or locking it does.
+  
+  <!-- entry: fix -->
+- 69b57c0: During undo, redo, or another history step, overrides listeners hear of a change after the scene's own subscribers.
+  
+  <!-- entry: fix -->
+- a60d266: Undoing a layer change that puts a node back on a hidden or locked layer drops it from every editing session's selection.
+  
+  <!-- entry: fix -->
+- 47d5cd8: `unionOfChildrenVia` measures each child through the descriptor its descriptor's `forNode` picks for that child's node, so a group sized around specialized shapes takes their real extent.
+  
+  <!-- entry: fix -->
+- 33fe189: `useNotices` does nothing outside a `<DepRegistryProvider>`, as documented, instead of throwing.
+  
+  <!-- entry: fix -->
+- 58a6562: A `useRig` rebound for new `skins` or `bindings` keeps its `target`, its pose, and the animations running on it.
+  
+  It keeps them while the skeleton's joints keep their names and order.
+  
+  <!-- entry: fix -->
+- b88ba60: `useSceneStream` keeps streaming after React reruns its effects, as StrictMode and a reshown `<Activity>` do. A render React throws away no longer leaves an edit pass on the scene.
+  
+  <!-- entry: fix -->
+- 1f03ca0: A throw with only one move in its last 100ms coasts instead of stopping dead. That covers a pointer reporting moves less often than every 100ms.
+  
+  <!-- entry: fix -->
+- ae38258: A camera runner handed a new animator mid-move can still stop the move it started. `isAnimating`, `stop`, and the next `animate` reach the old animator's move.
+  
+  <!-- entry: fix -->
+- 4223ad5: A camera move on a shared animator stops when the component that started it unmounts. This covers `useViewAnimationOn` and `useViewAnimation` given an animator.
+  
+  <!-- entry: fix behavior -->
+- cab96c3: A nested `<CanvasView>` that also `follows` another view paints and picks only the layers its `parent` paints.
+  
+  <!-- entry: fix -->
+- 319e930: Hover in a `<CanvasView>` finds a node on a parallax layer where that view draws it.
+  
+  <!-- entry: fix -->
+- 5d46712: Two `<CanvasView>`s that rebuild in the same commit each keep their id when other views wait on those ids, rather than one losing its id to its waiter.
+  
+  <!-- entry: fix -->
+- ba7b0c8: A view given a `-Infinity` scale axis stays flipped, at `-ZOOM_FLOOR`, rather than turning that axis the right way up.
+  
+  <!-- entry: fix -->
+- 690cade: A layer's `hitTest` in a `<CanvasView>` gets that view's chrome-caps predicate, the one it painted with, so it hits the chrome the view shows.
+  
+  <!-- entry: fix -->
+- 690cade: A `<CanvasView>` takes presses on every registered or slot layer it paints, even one the canvas's own `layerVisibility` or `layerOrder` hides.
+  
+  <!-- entry: fix -->
+- 15ff04b: A `<ViewMarker>` skipped because another marker on the surface holds its id now takes over when that marker unmounts, as a duplicate `<CanvasView>` does.
+  
+  <!-- entry: fix -->
+- 15ff04b: A view marker whose props change to an id another marker on the surface already holds is skipped, with an error, instead of drawing and taking presses beside it.
+  
+  <!-- entry: fix -->
+- 16e2ddb: A `<ViewMarker>` whose `target` changes to or from the root view is drawn in one frame at a time, never in both or neither while it moves.
+  
+  <!-- entry: fix visual -->
+- 1b0cc27: A `<CanvasView>` whose `parent` is not mounted derives its `view` or `aim` thunk against its empty rect, not the whole surface.
+  
+  <!-- entry: fix -->
+- 4558e76: A `<CanvasView>` whose `parent` chain loops back to itself paints nothing and picks nothing, instead of overflowing the stack.
+  
+  <!-- entry: fix -->
+- 13884fb: A press in a `<CanvasView>` picks what that view draws, not the surface's id frame or level-of-detail rungs.
+  
+  <!-- entry: fix -->
+- b39769d: The view-side pose adapter keeps the methods of an adapter written as a class, so composing a world pose through one no longer throws on a scene that can scroll.
+  
+  <!-- entry: fix -->
+- 6c76314: A press in a `<CanvasView>` skips layers that view hides and picks parallax layers through its camera, as hover does.
+  
+  <!-- entry: fix -->
+- 05e1e7d: A drag whose view unmounts mid-gesture sends the rest of its input, its release included, to the root view rather than to whatever view lies under the pointer.
+  
+  <!-- entry: fix behavior -->
+- 126eaa7: The invalid-view dev warning no longer says a zoom must be positive, since a negative axis is a flipped one.
+  
+  <!-- entry: fix -->
+- d41d15d: `<SceneCanvas>`'s wheel and pinch actions follow the actions registry in scope when it changes, as under an `<InputScope>` handed a new `yoke`.
+  
+  <!-- entry: fix -->
+- 5d13b9f: `<SceneCanvas viewport={{ inertia }}>` no longer warns without the `view` preset, since the hand tool still glides with it.
+  
+  <!-- entry: fix -->
+- fe10851: A `<SceneCanvas viewport>` that only switches navigation off (`pan: false`, `zoom: false`) no longer warns in development when the view preset is not in `features`.
+  
+  <!-- entry: rank=-5 fix -->
+- 1325949: The wheel and zoom keys go on to other bindings on a surface with no `view` dep. `viewport.wheelPan` and `viewport.zoom` report themselves disabled there.
+  
+  <!-- entry: fix -->
+- f96575a: A control driving an ongoing action on a view's dispatcher, or a swapped-in `dispatcher`, repaints from its first step.
+  
+  <!-- entry: fix -->
+- 5a7a956: A weasel copy whose paste makes nothing, being unreadable or wholly left out, no longer pastes its SVG flavor as an image.
+  
+  <!-- entry: fix -->
+- 9c67a73: A canvas whose WebGPU device is lost rebuilds on a new device, never on the lost one.
+  
+  <!-- entry: fix -->
+- 7d2972b: A page that found no WebGPU device asks again a second later, so a canvas built after a GPU restart can paint with WebGPU.
+  
+  <!-- entry: fix -->
+- c5acac9: Wheel panning, wheel and trackpad zoom, and the zoom keys stop a flung pan's coast instead of letting it keep sliding the view.
+  
+  <!-- entry: fix -->
+- 8ad14c1: A node moved into a container with many children is no longer culled from view by a query that skips it.
+  
+  <!-- entry: fix visual -->
+- 30447b6: Picking near a stroke's ink edge reaches as far on a flipped (y-up) view as on an unflipped one. `widenSlop` reads a negative scale by its magnitude.
+  
+  <!-- entry: fix -->
+- 9b8a8ac: `withPath` and `reshapeOps` store a path in the parent's current frame after the parent moves.
+  
+  <!-- entry: fix -->
+- f654d63: A worker-rendered canvas plays animator calls made before the worker has loaded its scene, once it has, instead of dropping them.
+  
+  <!-- entry: fix -->
+- 77b8ee3: A worker canvas's animator calls made while the canvas is hidden fold together: a run cancelled before it was sent never starts, and only the last pause, resume, or time scale of each kind is sent.
+  
+  <!-- entry: fix perf -->
+- eef5bee: A worker-rendered canvas keeps painting when a node's data or an extra command holds a value a worker cannot receive, such as a function: that value is left out of what the worker gets, with a warning naming it once.
+  
+  <!-- entry: fix -->
+- 055c845: A worker-rendered canvas catches up on scene edits made in a frame where a pose override's `data` function or `alphaFor` threw, by sending the scene whole next frame.
+  
+  <!-- entry: fix -->
+- 373745e: Each `<SceneCanvas worker>` warns about its own layer groups that name a worker-painted layer, even when another canvas already warned about a group with the same id.
+  
+  <!-- entry: fix -->
+- be37ffd: An SVG or `bitmapSrc` image in a worker render loads from the next page when the page it would have asked has closed, instead of staying pending.
+  
+  <!-- entry: fix -->
+- a818957: A page no longer sends a worker an image copy that finished after the worker was released, and closes that copy instead of leaking it.
+  
+  <!-- entry: fix -->
+- 8c08954: A render worker keeps loading through a loader its module set with `setImageLoader`, and puts it back once its last host closes.
+  
+  <!-- entry: fix -->
+- d04e3aa: A render worker that answers a frame late, after it timed out, no longer makes the page resend the whole scene a second time.
+  
+  <!-- entry: fix perf -->
+- 78093bb: A render worker's snapshot that arrives after its request timed out, or after the worker stopped, has its bitmap closed rather than left holding memory.
+  
+  <!-- entry: fix -->
+- cd46f1d: A render worker's pending snapshots and id reads still resolve when a frame-loop listener throws as the worker's requests are answered.
+  
+  <!-- entry: fix -->
+- 48d8bd1: `<SceneCanvas worker>` paints with the scene slot's `lod` options, collapsing small groups as the same canvas does without `worker`.
+  
+  <!-- entry: fix visual -->
+- c9950db: A worker canvas whose start failed after its canvas was handed over mounts a fresh canvas on the next try, instead of throwing again.
+  
+  <!-- entry: fix -->
+- 53f0517: An id read across a `<SceneCanvas worker>` stack answers `null` when one canvas last painted at another size.
+  
+  <!-- entry: fix -->
+- 990d972: A `<SceneCanvas worker>` whose layer order leaves out every worker-painted layer reports its status as `running` rather than `starting` forever.
+  
+  <!-- entry: fix -->
+- 53f0517: A `<SceneCanvas worker>` handle's `snapshot()` answers `null` when a worker gives no snapshot, instead of an image missing that worker's layers.
+  
+  <!-- entry: fix -->
+- 84010df: Cmd++ zooms the canvas in, whether typed as Cmd+Shift+=, on a layout's own + key, or on the numpad, rather than zooming the page.
+  
+  <!-- entry: fix -->
+- 1a0fcb9: `registry.trigger('viewport.zoom')` with no params zooms in the way Zoom In does. It zooms about the view's center, glides when `animate` is on, and is recorded in the debug log.
+  
+  <!-- entry: fix -->
+- Updated dependencies [bc35378]
+- Updated dependencies [8397c59]
+- Updated dependencies [a7e7688]
+- Updated dependencies [046ad24]
+- Updated dependencies [88c228a]
+- Updated dependencies [ffa1c8f]
+- Updated dependencies [72a19a3]
+- Updated dependencies [cf95c74]
+- Updated dependencies [9ae01f9]
+- Updated dependencies [9ae01f9]
+- Updated dependencies [5e8f382]
+- Updated dependencies [c7a2957]
+- Updated dependencies [d8c1fed]
+- Updated dependencies [dce572c]
+- Updated dependencies [811538f]
+- Updated dependencies [c485cfe]
+- Updated dependencies [86209b8]
+- Updated dependencies [235725e]
+- Updated dependencies [6a0b9fb]
+- Updated dependencies [9e13b92]
+- Updated dependencies [dea21a1]
+- Updated dependencies [c553274]
+- Updated dependencies [b4fe694]
+- Updated dependencies [8223ddb]
+- Updated dependencies [c0e1cfd]
+- Updated dependencies [003e22f]
+- Updated dependencies [c0e1cfd]
+- Updated dependencies [052fab1]
+- Updated dependencies [1dc354d]
+- Updated dependencies [f497833]
+- Updated dependencies [73ac02e]
+- Updated dependencies [fdad37d]
+- Updated dependencies [90e58b3]
+- Updated dependencies [033e4d8]
+- Updated dependencies [53d057e]
+- Updated dependencies [53d057e]
+- Updated dependencies [c99c4ba]
+- Updated dependencies [f1956d2]
+- Updated dependencies [a68be5a]
+- Updated dependencies [4d5a28f]
+- Updated dependencies [389a9a4]
+- Updated dependencies [2932bdf]
+- Updated dependencies [e00e444]
+- Updated dependencies [04bee87]
+- Updated dependencies [7446396]
+- Updated dependencies [df7beed]
+- Updated dependencies [1e6aa72]
+- Updated dependencies [5f25115]
+- Updated dependencies [7dc66ab]
+- Updated dependencies [813df82]
+- Updated dependencies [f2fdf4e]
+- Updated dependencies [c0455a4]
+- Updated dependencies [6ba706a]
+- Updated dependencies [7b43f65]
+- Updated dependencies [f9261df]
+- Updated dependencies [5a77631]
+- Updated dependencies [878966d]
+- Updated dependencies [107b6d8]
+- Updated dependencies [73d0ad5]
+- Updated dependencies [87acc49]
+- Updated dependencies [e557fee]
+- Updated dependencies [20ff5cd]
+- Updated dependencies [698f298]
+- Updated dependencies [cb51e5d]
+- Updated dependencies [ee04d3b]
+- Updated dependencies [224a2bd]
+- Updated dependencies [ca5df16]
+- Updated dependencies [d8d1e38]
+- Updated dependencies [db69730]
+- Updated dependencies [6de1f32]
+- Updated dependencies [7c07f44]
+- Updated dependencies [98fcbb2]
+- Updated dependencies [15a1a3b]
+- Updated dependencies [48aaa89]
+- Updated dependencies [1848ed4]
+- Updated dependencies [8d8edee]
+- Updated dependencies [8138b6f]
+- Updated dependencies [bb79bcc]
+- Updated dependencies [69785dc]
+- Updated dependencies [84c1001]
+- Updated dependencies [4ce27ec]
+- Updated dependencies [fe91b3b]
+- Updated dependencies [1f42131]
+- Updated dependencies [c21af55]
+- Updated dependencies [042605e]
+- Updated dependencies [f3e770d]
+- Updated dependencies [a91ad6f]
+- Updated dependencies [de066c2]
+- Updated dependencies [16cde31]
+- Updated dependencies [00e4a90]
+- Updated dependencies [12b9443]
+- Updated dependencies [0ab644c]
+- Updated dependencies [39657ef]
+- Updated dependencies [d8be1f3]
+- Updated dependencies [15be3a4]
+- Updated dependencies [16188b6]
+- Updated dependencies [4266c99]
+- Updated dependencies [73112fc]
+- Updated dependencies [4c8e068]
+- Updated dependencies [3ab703b]
+- Updated dependencies [90e9caf]
+- Updated dependencies [25b98ca]
+- Updated dependencies [b922d0c]
+- Updated dependencies [f67161e]
+- Updated dependencies [59bd31d]
+- Updated dependencies [4c65703]
+- Updated dependencies [f70b5cd]
+- Updated dependencies [e5ec8fb]
+- Updated dependencies [593853e]
+- Updated dependencies [3615e43]
+- Updated dependencies [7736050]
+- Updated dependencies [11c604c]
+- Updated dependencies [d22f042]
+- Updated dependencies [d217f63]
+- Updated dependencies [0760628]
+- Updated dependencies [bb020df]
+- Updated dependencies [0af8cd5]
+- Updated dependencies [f0df3ca]
+- Updated dependencies [71a3462]
+- Updated dependencies [7148d06]
+- Updated dependencies [1cd18a9]
+- Updated dependencies [eb728a6]
+- Updated dependencies [927cc1e]
+- Updated dependencies [8f60875]
+- Updated dependencies [1c29a81]
+- Updated dependencies [135885b]
+- Updated dependencies [c075a3d]
+- Updated dependencies [48c5b03]
+- Updated dependencies [2f7053c]
+- Updated dependencies [2fd23a4]
+- Updated dependencies [b6f9118]
+- Updated dependencies [5325f1f]
+- Updated dependencies [593ac2a]
+- Updated dependencies [b3f18d6]
+- Updated dependencies [4d24fc6]
+- Updated dependencies [9c75e72]
+- Updated dependencies [44729bb]
+- Updated dependencies [2db45af]
+- Updated dependencies [46da93d]
+- Updated dependencies [4ccd4a5]
+- Updated dependencies [44d50d2]
+- Updated dependencies [ec9c64d]
+- Updated dependencies [8d63757]
+- Updated dependencies [fedb4f9]
+- Updated dependencies [308279c]
+- Updated dependencies [c548ce2]
+- Updated dependencies [0d047f2]
+- Updated dependencies [31a3d8b]
+- Updated dependencies [290f25d]
+- Updated dependencies [6452970]
+- Updated dependencies [00532a8]
+- Updated dependencies [411d777]
+- Updated dependencies [3ee2605]
+- Updated dependencies [3dc80cc]
+- Updated dependencies [45213e3]
+- Updated dependencies [5b150cd]
+- Updated dependencies [5afa705]
+- Updated dependencies [d7c52a8]
+- Updated dependencies [9115654]
+- Updated dependencies [d1649b8]
+- Updated dependencies [aff6e6d]
+- Updated dependencies [a30751b]
+- Updated dependencies [6b596e9]
+- Updated dependencies [6b596e9]
+- Updated dependencies [c1d60f2]
+- Updated dependencies [b5ba2e2]
+- Updated dependencies [bd76124]
+- Updated dependencies [baa213e]
+- Updated dependencies [9d8269b]
+- Updated dependencies [4917835]
+- Updated dependencies [e059bbf]
+- Updated dependencies [4a7fc10]
+- Updated dependencies [4409b34]
+- Updated dependencies [6db7ed9]
+- Updated dependencies [4e3210b]
+- Updated dependencies [1c51903]
+- Updated dependencies [1c51903]
+- Updated dependencies [3efeb7f]
+- Updated dependencies [6b5abc0]
+- Updated dependencies [59b317d]
+- Updated dependencies [ba8d7c3]
+- Updated dependencies [4ca5c5f]
+- Updated dependencies [6af1787]
+- Updated dependencies [d5cb06c]
+- Updated dependencies [ca37798]
+- Updated dependencies [4d86107]
+- Updated dependencies [9ff3a3e]
+- Updated dependencies [5fd2d09]
+- Updated dependencies [93eccb6]
+- Updated dependencies [4624ff8]
+- Updated dependencies [f79f779]
+- Updated dependencies [f858800]
+- Updated dependencies [b0c456e]
+- Updated dependencies [6233580]
+- Updated dependencies [2325859]
+- Updated dependencies [bb7f5c5]
+- Updated dependencies [95f36a7]
+- Updated dependencies [26174dc]
+- Updated dependencies [bf7a63d]
+- Updated dependencies [dab0c2f]
+- Updated dependencies [5a9f38a]
+- Updated dependencies [168b9ca]
+- Updated dependencies [d8a8c4c]
+- Updated dependencies [4624ff8]
+- Updated dependencies [40de5b4]
+- Updated dependencies [e3725d2]
+- Updated dependencies [3ee731c]
+- Updated dependencies [abfb703]
+- Updated dependencies [da33fbb]
+- Updated dependencies [b26dcba]
+- Updated dependencies [3b3f702]
+- Updated dependencies [fe1bbf6]
+- Updated dependencies [5c2ce58]
+- Updated dependencies [621d6c9]
+- Updated dependencies [0abc627]
+- Updated dependencies [eb84643]
+- Updated dependencies [aa5cb94]
+- Updated dependencies [3fb8e95]
+- Updated dependencies [e32081e]
+- Updated dependencies [fedb4f9]
+- Updated dependencies [df11d3a]
+- Updated dependencies [9eab198]
+- Updated dependencies [59e4f64]
+- Updated dependencies [b3ee98e]
+- Updated dependencies [29dbc06]
+- Updated dependencies [8f59182]
+- Updated dependencies [8b96cb7]
+- Updated dependencies [2802a12]
+- Updated dependencies [a85ad72]
+- Updated dependencies [65b1f63]
+- Updated dependencies [defb1e8]
+- Updated dependencies [bfccc24]
+- Updated dependencies [7933981]
+- Updated dependencies [735787e]
+- Updated dependencies [041ce18]
+- Updated dependencies [8bdd6f8]
+- Updated dependencies [fd3ae6d]
+- Updated dependencies [43d0401]
+- Updated dependencies [08efae5]
+- Updated dependencies [a3f33dd]
+- Updated dependencies [04f12a4]
+- Updated dependencies [2c35445]
+- Updated dependencies [e9d6d17]
+- Updated dependencies [4908451]
+- Updated dependencies [2aa343e]
+- Updated dependencies [f76fb30]
+- Updated dependencies [53e2f67]
+- Updated dependencies [e656855]
+- Updated dependencies [46c1467]
+- Updated dependencies [3c4bc97]
+- Updated dependencies [dccd3ed]
+- Updated dependencies [f9410cb]
+- Updated dependencies [dccd3ed]
+- Updated dependencies [653f1e0]
+- Updated dependencies [d0c5a1a]
+- Updated dependencies [285a0ac]
+- Updated dependencies [aa72563]
+- Updated dependencies [610ea19]
+- Updated dependencies [5c0d3ec]
+- Updated dependencies [d8aa140]
+- Updated dependencies [0201499]
+- Updated dependencies [0201499]
+- Updated dependencies [f31c2f6]
+- Updated dependencies [ede6285]
+- Updated dependencies [6476bac]
+- Updated dependencies [3c8bd0a]
+- Updated dependencies [c1c5b39]
+- Updated dependencies [6568d5f]
+- Updated dependencies [ff1e0a6]
+- Updated dependencies [c3d6d7a]
+- Updated dependencies [eedb0a1]
+- Updated dependencies [87895ba]
+- Updated dependencies [ecd2f96]
+- Updated dependencies [e4e6b02]
+- Updated dependencies [19b3165]
+- Updated dependencies [56203c4]
+- Updated dependencies [ba42c92]
+- Updated dependencies [7ed67ce]
+- Updated dependencies [4b5e5f8]
+- Updated dependencies [130cf9f]
+- Updated dependencies [a5daff9]
+- Updated dependencies [5fedfa6]
+- Updated dependencies [28d1e48]
+- Updated dependencies [b4b8a8c]
+- Updated dependencies [72f85e3]
+- Updated dependencies [baa213e]
+- Updated dependencies [cbef73d]
+- Updated dependencies [b6bfd02]
+- Updated dependencies [ff26c2b]
+- Updated dependencies [7abad11]
+- Updated dependencies [8824371]
+- Updated dependencies [c6d5510]
+- Updated dependencies [bee2a8d]
+- Updated dependencies [691626e]
+- Updated dependencies [f0236d6]
+- Updated dependencies [4de1754]
+- Updated dependencies [356ee6b]
+- Updated dependencies [ac0af96]
+- Updated dependencies [e517eed]
+- Updated dependencies [5e5440a]
+- Updated dependencies [833ede6]
+- Updated dependencies [2b80b1c]
+- Updated dependencies [f3328b8]
+- Updated dependencies [abf3eaf]
+- Updated dependencies [b346254]
+- Updated dependencies [30b40b5]
+- Updated dependencies [df82527]
+- Updated dependencies [26d9acd]
+- Updated dependencies [346835b]
+- Updated dependencies [cdda202]
+- Updated dependencies [c193288]
+- Updated dependencies [f94e33b]
+- Updated dependencies [1b087cb]
+- Updated dependencies [13e9c2e]
+- Updated dependencies [484efdc]
+- Updated dependencies [09fbbb4]
+- Updated dependencies [9cd7fb4]
+- Updated dependencies [373d169]
+- Updated dependencies [aba901e]
+- Updated dependencies [cca4e1b]
+- Updated dependencies [6d46564]
+- Updated dependencies [48ec7b7]
+- Updated dependencies [04a8af5]
+- Updated dependencies [4f3bad3]
+- Updated dependencies [36c02f3]
+- Updated dependencies [4bfbd4f]
+- Updated dependencies [fe8fa63]
+- Updated dependencies [f1aa9e1]
+- Updated dependencies [39d2790]
+- Updated dependencies [76e2c16]
+- Updated dependencies [9d0c3b1]
+- Updated dependencies [05aaf5b]
+- Updated dependencies [49651db]
+- Updated dependencies [9f118e3]
+- Updated dependencies [1764394]
+- Updated dependencies [9ccf207]
+- Updated dependencies [47813e7]
+- Updated dependencies [3e8ec2e]
+- Updated dependencies [d8b07af]
+- Updated dependencies [da389a7]
+- Updated dependencies [461c521]
+- Updated dependencies [c6fba43]
+- Updated dependencies [f06144c]
+- Updated dependencies [7677c3d]
+- Updated dependencies [ed5a9d9]
+- Updated dependencies [e56adaa]
+- Updated dependencies [76131cb]
+- Updated dependencies [84f7050]
+- Updated dependencies [1769baa]
+- Updated dependencies [8109259]
+- Updated dependencies [dbd2a72]
+- Updated dependencies [b1929ae]
+- Updated dependencies [cba4607]
+- Updated dependencies [fedb4f9]
+- Updated dependencies [36b2761]
+- Updated dependencies [e1bf87d]
+- Updated dependencies [3bcef0c]
+- Updated dependencies [faa0284]
+- Updated dependencies [2de1f8c]
+- Updated dependencies [3a4da7f]
+- Updated dependencies [bd9aef0]
+- Updated dependencies [660a027]
+- Updated dependencies [94d162d]
+- Updated dependencies [2664f99]
+- Updated dependencies [879cd9e]
+- Updated dependencies [bf0e6c7]
+- Updated dependencies [a2e9909]
+- Updated dependencies [dd90579]
+- Updated dependencies [42d6f6c]
+- Updated dependencies [12715e0]
+- Updated dependencies [2f47363]
+- Updated dependencies [12715e0]
+- Updated dependencies [12715e0]
+- Updated dependencies [12715e0]
+- Updated dependencies [12715e0]
+- Updated dependencies [5855bcb]
+- Updated dependencies [f64af0e]
+- Updated dependencies [5855bcb]
+- Updated dependencies [fc36f80]
+- Updated dependencies [ea4a417]
+- Updated dependencies [116dc39]
+- Updated dependencies [89c2a72]
+- Updated dependencies [dd17172]
+- Updated dependencies [5a6ed70]
+- Updated dependencies [3a7a107]
+- Updated dependencies [2e833ea]
+- Updated dependencies [4e6783a]
+- Updated dependencies [35b6e32]
+- Updated dependencies [150c07a]
+- Updated dependencies [150c07a]
+- Updated dependencies [9eeda8b]
+- Updated dependencies [fe7bbd5]
+- Updated dependencies [91a7794]
+- Updated dependencies [ba260f9]
+- Updated dependencies [6fa569f]
+- Updated dependencies [1f12425]
+- Updated dependencies [fac8426]
+- Updated dependencies [49a3761]
+- Updated dependencies [e5d583a]
+- Updated dependencies [f4c4937]
+- Updated dependencies [e1fec2f]
+- Updated dependencies [280658c]
+- Updated dependencies [a356a62]
+- Updated dependencies [9396678]
+- Updated dependencies [9be7c08]
+- Updated dependencies [ae3be06]
+- Updated dependencies [72a45ff]
+- Updated dependencies [5b98948]
+- Updated dependencies [be089d3]
+- Updated dependencies [e9d713f]
+- Updated dependencies [de074ec]
+- Updated dependencies [33a1476]
+- Updated dependencies [b01dabf]
+- Updated dependencies [5829b22]
+- Updated dependencies [9a35b0f]
+- Updated dependencies [0ac2d74]
+- Updated dependencies [ea41cab]
+- Updated dependencies [a109a56]
+- Updated dependencies [3a680c5]
+- Updated dependencies [a2ba849]
+- Updated dependencies [62f9a26]
+- Updated dependencies [71d675e]
+- Updated dependencies [e306828]
+- Updated dependencies [8e28a3d]
+- Updated dependencies [9c9a951]
+- Updated dependencies [36733f3]
+- Updated dependencies [157f8a1]
+- Updated dependencies [c161f4a]
+- Updated dependencies [c03815c]
+- Updated dependencies [2e1bdf4]
+- Updated dependencies [34c975f]
+- Updated dependencies [20ad0f4]
+- Updated dependencies [2e1bdf4]
+- Updated dependencies [20ad0f4]
+- Updated dependencies [7890516]
+- Updated dependencies [2e1bdf4]
+- Updated dependencies [b736596]
+- Updated dependencies [2e1bdf4]
+- Updated dependencies [0bbc3ab]
+- Updated dependencies [2f57773]
+- Updated dependencies [73a3d73]
+- Updated dependencies [192c8d4]
+- Updated dependencies [174d2dc]
+- Updated dependencies [553dc09]
+- Updated dependencies [b606900]
+- Updated dependencies [eac918b]
+- Updated dependencies [60a2a3b]
+- Updated dependencies [3d830ce]
+- Updated dependencies [622ce5c]
+- Updated dependencies [904c681]
+- Updated dependencies [a29c207]
+- Updated dependencies [53906fd]
+- Updated dependencies [b33bfce]
+- Updated dependencies [bff6820]
+- Updated dependencies [1926a01]
+- Updated dependencies [d1a0a9b]
+- Updated dependencies [9a846f9]
+- Updated dependencies [b8656b2]
+- Updated dependencies [df8f65d]
+- Updated dependencies [bf97886]
+- Updated dependencies [4c16afa]
+- Updated dependencies [c5016f3]
+- Updated dependencies [5dddcab]
+- Updated dependencies [2e22b60]
+- Updated dependencies [1711772]
+- Updated dependencies [5f185cf]
+- Updated dependencies [6c0ffad]
+- Updated dependencies [be2bdfe]
+- Updated dependencies [910e48c]
+- Updated dependencies [5a3c617]
+- Updated dependencies [ab725ed]
+- Updated dependencies [1566eb9]
+- Updated dependencies [e2a9fc9]
+- Updated dependencies [622ce5c]
+- Updated dependencies [6b0fa8a]
+- Updated dependencies [aca6464]
+- Updated dependencies [2f325a7]
+- Updated dependencies [2ec9936]
+- Updated dependencies [1596deb]
+- Updated dependencies [4852863]
+- Updated dependencies [48b15e2]
+- Updated dependencies [19af685]
+- Updated dependencies [ca5003a]
+- Updated dependencies [36e9728]
+- Updated dependencies [e9b419a]
+- Updated dependencies [8cdf53b]
+- Updated dependencies [94aa219]
+- Updated dependencies [2b489d7]
+- Updated dependencies [91f9faf]
+- Updated dependencies [071ee87]
+- Updated dependencies [796cb56]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [c2badc3]
+- Updated dependencies [235ff32]
+- Updated dependencies [a587725]
+- Updated dependencies [c01741c]
+- Updated dependencies [f70f267]
+- Updated dependencies [e03b4a1]
+- Updated dependencies [cb6d84c]
+- Updated dependencies [cb6d84c]
+- Updated dependencies [cb6d84c]
+- Updated dependencies [b373545]
+- Updated dependencies [75756cb]
+- Updated dependencies [d5ec4f4]
+- Updated dependencies [4ea0095]
+- Updated dependencies [36cf150]
+- Updated dependencies [6a2f6a7]
+- Updated dependencies [a00865d]
+- Updated dependencies [f5e8d80]
+- Updated dependencies [cc788d9]
+- Updated dependencies [22ee757]
+- Updated dependencies [16c4db0]
+- Updated dependencies [9a50754]
+- Updated dependencies [0df3c3e]
+- Updated dependencies [c70de5b]
+- Updated dependencies [630b687]
+- Updated dependencies [4190321]
+- Updated dependencies [d75322b]
+- Updated dependencies [365bd98]
+- Updated dependencies [132d279]
+- Updated dependencies [cb9e363]
+- Updated dependencies [12edc09]
+- Updated dependencies [0c6c5eb]
+- Updated dependencies [593bcce]
+- Updated dependencies [4ff3e21]
+- Updated dependencies [6e58790]
+- Updated dependencies [9151c78]
+- Updated dependencies [ce220be]
+- Updated dependencies [f11afe8]
+- Updated dependencies [0330c79]
+- Updated dependencies [89bd000]
+- Updated dependencies [a422b8c]
+- Updated dependencies [80cb16d]
+- Updated dependencies [d269522]
+- Updated dependencies [d742380]
+- Updated dependencies [3419d10]
+- Updated dependencies [9122e16]
+- Updated dependencies [20fae43]
+- Updated dependencies [d9f7690]
+- Updated dependencies [90ae00b]
+- Updated dependencies [d9b49c7]
+- Updated dependencies [97009f1]
+- Updated dependencies [97009f1]
+- Updated dependencies [e20575a]
+- Updated dependencies [3a2f55b]
+- Updated dependencies [dd5cc9b]
+- Updated dependencies [48c7907]
+- Updated dependencies [fb2ce02]
+- Updated dependencies [17af6d8]
+- Updated dependencies [62c9b15]
+- Updated dependencies [b3167a4]
+- Updated dependencies [c6fd713]
+- Updated dependencies [f2cc6e3]
+- Updated dependencies [ea9cd5c]
+- Updated dependencies [2e79549]
+- Updated dependencies [8ccfc20]
+- Updated dependencies [40548d2]
+- Updated dependencies [d3d177e]
+- Updated dependencies [47c7e5f]
+- Updated dependencies [7951359]
+- Updated dependencies [98b9e27]
+- Updated dependencies [abd6b63]
+- Updated dependencies [6ffedb8]
+- Updated dependencies [7a13a3c]
+- Updated dependencies [9aa5310]
+- Updated dependencies [874ca3e]
+- Updated dependencies [97009f1]
+- Updated dependencies [4ddd970]
+- Updated dependencies [2cbe717]
+- Updated dependencies [6007b07]
+- Updated dependencies [0a81c70]
+- Updated dependencies [ef76a81]
+- Updated dependencies [6a0e8ae]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [80aa39b]
+- Updated dependencies [585e046]
+- Updated dependencies [1b31300]
+- Updated dependencies [893ce2b]
+- Updated dependencies [5b1e243]
+- Updated dependencies [17af6d8]
+- Updated dependencies [5f4e454]
+- Updated dependencies [788050d]
+- Updated dependencies [f91fb61]
+- Updated dependencies [90080b7]
+- Updated dependencies [df40058]
+- Updated dependencies [9599b26]
+- Updated dependencies [7ee1344]
+- Updated dependencies [60c9b36]
+- Updated dependencies [60c9b36]
+- Updated dependencies [60c9b36]
+- Updated dependencies [8987fc4]
+- Updated dependencies [08971c3]
+- Updated dependencies [6dec085]
+- Updated dependencies [ce220be]
+- Updated dependencies [93015b5]
+- Updated dependencies [4d7167b]
+- Updated dependencies [c2a38a8]
+- Updated dependencies [37770de]
+- Updated dependencies [abf0f92]
+- Updated dependencies [9dc487b]
+- Updated dependencies [b6faff4]
+- Updated dependencies [5bbf9d0]
+- Updated dependencies [946756f]
+- Updated dependencies [a3d393a]
+- Updated dependencies [8dd4da4]
+- Updated dependencies [41914d5]
+- Updated dependencies [7af0a0c]
+- Updated dependencies [d269522]
+- Updated dependencies [0639dd6]
+- Updated dependencies [b15ae98]
+- Updated dependencies [c424a2e]
+- Updated dependencies [159efeb]
+- Updated dependencies [0fc8159]
+- Updated dependencies [839e36d]
+- Updated dependencies [998a73a]
+- Updated dependencies [575592b]
+- Updated dependencies [579d213]
+- Updated dependencies [19e93ae]
+- Updated dependencies [f6f77a9]
+- Updated dependencies [8daff61]
+- Updated dependencies [a336b58]
+- Updated dependencies [4b13bb9]
+- Updated dependencies [395d783]
+- Updated dependencies [bbb5adc]
+- Updated dependencies [393cc0e]
+- Updated dependencies [9684040]
+- Updated dependencies [78da1db]
+- Updated dependencies [e31536e]
+- Updated dependencies [78da1db]
+- Updated dependencies [5ada1f9]
+- Updated dependencies [6dcdc06]
+- Updated dependencies [8d428b1]
+- Updated dependencies [92912e1]
+- Updated dependencies [d16ac70]
+- Updated dependencies [093b3c0]
+- Updated dependencies [2a8d1e7]
+- Updated dependencies [0caef9f]
+- Updated dependencies [0e5217a]
+- Updated dependencies [566c85d]
+- Updated dependencies [150089a]
+- Updated dependencies [7615d58]
+- Updated dependencies [b6a597a]
+- Updated dependencies [3999f17]
+- Updated dependencies [e883100]
+- Updated dependencies [f2adf53]
+- Updated dependencies [fe2bdbc]
+- Updated dependencies [8e99083]
+- Updated dependencies [d8c7eaf]
+- Updated dependencies [fe1d140]
+- Updated dependencies [07d7525]
+- Updated dependencies [36139b4]
+- Updated dependencies [03c775e]
+- Updated dependencies [4c54a3b]
+- Updated dependencies [8ecc416]
+- Updated dependencies [77c9f68]
+- Updated dependencies [1017c16]
+- Updated dependencies [83e2f66]
+- Updated dependencies [c2bdd08]
+- Updated dependencies [03f96a0]
+- Updated dependencies [9f09179]
+- Updated dependencies [9e75cd0]
+- Updated dependencies [63e9b90]
+- Updated dependencies [63d92a9]
+- Updated dependencies [f25cff4]
+- Updated dependencies [7e019d2]
+- Updated dependencies [3a7f4bf]
+- Updated dependencies [aad3f67]
+- Updated dependencies [c5ee7ad]
+- Updated dependencies [80b332b]
+- Updated dependencies [6e76552]
+- Updated dependencies [167360d]
+- Updated dependencies [c492462]
+- Updated dependencies [ab4415d]
+- Updated dependencies [ab4415d]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [290a71a]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [1c7c242]
+- Updated dependencies [36e6a79]
+- Updated dependencies [eca0ef3]
+- Updated dependencies [32db8cc]
+- Updated dependencies [eca0ef3]
+- Updated dependencies [6ed87e1]
+- Updated dependencies [4ca3c1d]
+- Updated dependencies [a848396]
+- Updated dependencies [7aa7bf3]
+- Updated dependencies [5f4f934]
+- Updated dependencies [31fc236]
+- Updated dependencies [00556e4]
+- Updated dependencies [45edc9c]
+- Updated dependencies [6ed87e1]
+- Updated dependencies [64141b1]
+- Updated dependencies [31ba52e]
+- Updated dependencies [da59512]
+- Updated dependencies [3da3bea]
+- Updated dependencies [198ebe0]
+- Updated dependencies [fe83c8b]
+- Updated dependencies [3091697]
+- Updated dependencies [3beaf1a]
+- Updated dependencies [76886ea]
+- Updated dependencies [7b4dd58]
+- Updated dependencies [46dfacc]
+- Updated dependencies [f904ab1]
+- Updated dependencies [be88ae0]
+- Updated dependencies [5702f86]
+- Updated dependencies [6c51d35]
+- Updated dependencies [e691582]
+- Updated dependencies [57edf5b]
+- Updated dependencies [3d212e7]
+- Updated dependencies [db18382]
+- Updated dependencies [f15ef23]
+- Updated dependencies [4cfe641]
+- Updated dependencies [2f2dfef]
+- Updated dependencies [317c5a3]
+- Updated dependencies [81851f3]
+- Updated dependencies [476c54b]
+- Updated dependencies [97b9a4a]
+- Updated dependencies [f75e50b]
+- Updated dependencies [36d90dc]
+- Updated dependencies [401adfc]
+- Updated dependencies [d9ec1e1]
+- Updated dependencies [9590d4f]
+- Updated dependencies [a236133]
+- Updated dependencies [91e83b7]
+- Updated dependencies [68bfe52]
+- Updated dependencies [7eeb8a7]
+- Updated dependencies [d00660f]
+- Updated dependencies [6b38162]
+- Updated dependencies [a2d6162]
+- Updated dependencies [700ab8e]
+- Updated dependencies [ad00b08]
+- Updated dependencies [48b0e97]
+- Updated dependencies [4e8f765]
+- Updated dependencies [ebe4344]
+- Updated dependencies [5181c6a]
+- Updated dependencies [0e01499]
+- Updated dependencies [ba830cf]
+- Updated dependencies [b7e677f]
+- Updated dependencies [16fcd20]
+- Updated dependencies [c7d2b8b]
+- Updated dependencies [d19284b]
+- Updated dependencies [639d917]
+- Updated dependencies [8fd367a]
+- Updated dependencies [9919504]
+- Updated dependencies [5944f1c]
+- Updated dependencies [dfa7e42]
+- Updated dependencies [7b32ec5]
+- Updated dependencies [3f14e05]
+- Updated dependencies [f02578d]
+- Updated dependencies [531347a]
+- Updated dependencies [abbefbe]
+- Updated dependencies [cc953a6]
+- Updated dependencies [6ae8077]
+- Updated dependencies [52fadaa]
+- Updated dependencies [8069d26]
+- Updated dependencies [33500c1]
+- Updated dependencies [1304878]
+- Updated dependencies [0783b76]
+- Updated dependencies [c5b62dd]
+- Updated dependencies [044daae]
+- Updated dependencies [a246d5f]
+- Updated dependencies [e9dfb37]
+- Updated dependencies [ae113b2]
+- Updated dependencies [c576765]
+- Updated dependencies [d569941]
+- Updated dependencies [e47c86c]
+- Updated dependencies [2d08c65]
+- Updated dependencies [d472122]
+- Updated dependencies [34d2ed3]
+- Updated dependencies [fea6083]
+- Updated dependencies [2037678]
+- Updated dependencies [026fcf0]
+- Updated dependencies [f06631c]
+- Updated dependencies [430691a]
+- Updated dependencies [16c72b9]
+- Updated dependencies [5083e48]
+- Updated dependencies [8fc6ed9]
+- Updated dependencies [8d803e8]
+- Updated dependencies [eb77a8e]
+- Updated dependencies [aebfad7]
+- Updated dependencies [1d86910]
+- Updated dependencies [8d803e8]
+- Updated dependencies [aacc0b5]
+- Updated dependencies [8d803e8]
+- Updated dependencies [34a3d4f]
+- Updated dependencies [8d803e8]
+- Updated dependencies [1d070db]
+- Updated dependencies [919ef35]
+- Updated dependencies [998efdf]
+- Updated dependencies [311eef2]
+- Updated dependencies [3b20bd6]
+- Updated dependencies [59d2a1d]
+- Updated dependencies [2746743]
+- Updated dependencies [91055b6]
+- Updated dependencies [26341fa]
+- Updated dependencies [cad98c3]
+- Updated dependencies [cb7ad80]
+- Updated dependencies [801204f]
+- Updated dependencies [48ccdb1]
+- Updated dependencies [e285ec7]
+- Updated dependencies [61f2528]
+- Updated dependencies [b7ea457]
+- Updated dependencies [8b6bba6]
+- Updated dependencies [8e3527b]
+- Updated dependencies [a76c483]
+- Updated dependencies [18b1cb6]
+- Updated dependencies [8098bd1]
+- Updated dependencies [23c85f6]
+- Updated dependencies [68701aa]
+- Updated dependencies [577704c]
+- Updated dependencies [85891f4]
+- Updated dependencies [9fa3600]
+- Updated dependencies [70b51b4]
+- Updated dependencies [79a0def]
+- Updated dependencies [241cbf4]
+- Updated dependencies [b22955a]
+- Updated dependencies [8387b47]
+- Updated dependencies [b2333f8]
+- Updated dependencies [1d267a8]
+- Updated dependencies [6415227]
+- Updated dependencies [156b598]
+- Updated dependencies [f3369ab]
+- Updated dependencies [8d7f1f8]
+- Updated dependencies [3452541]
+- Updated dependencies [f3369ab]
+- Updated dependencies [a741c01]
+- Updated dependencies [704c0c8]
+- Updated dependencies [0afaadf]
+- Updated dependencies [0ecdd5b]
+- Updated dependencies [1cd9e8e]
+- Updated dependencies [8b3fb93]
+- Updated dependencies [f7416f9]
+- Updated dependencies [616974e]
+- Updated dependencies [be21bde]
+- Updated dependencies [475f423]
+- Updated dependencies [4bddb6a]
+- Updated dependencies [8074684]
+- Updated dependencies [a2f3c59]
+- Updated dependencies [a1462fc]
+- Updated dependencies [34f0286]
+- Updated dependencies [35a4a6b]
+- Updated dependencies [c0d1f3c]
+- Updated dependencies [65d59fa]
+- Updated dependencies [20eb327]
+- Updated dependencies [69ce603]
+- Updated dependencies [db5da03]
+- Updated dependencies [a54d1a2]
+- Updated dependencies [3b0d769]
+- Updated dependencies [b940cc7]
+- Updated dependencies [3d3edb8]
+- Updated dependencies [7744250]
+- Updated dependencies [d89a3d1]
+- Updated dependencies [f7accd2]
+- Updated dependencies [3d3edb8]
+- Updated dependencies [a30fffd]
+- Updated dependencies [e886470]
+- Updated dependencies [e886470]
+- Updated dependencies [d12920d]
+- Updated dependencies [ec933af]
+- Updated dependencies [b65b4ac]
+- Updated dependencies [90a0780]
+- Updated dependencies [ad5473e]
+- Updated dependencies [fb4091b]
+- Updated dependencies [fcdb1fd]
+- Updated dependencies [91016ed]
+- Updated dependencies [32f8ebb]
+- Updated dependencies [86f1d48]
+- Updated dependencies [13673c3]
+- Updated dependencies [b51140d]
+- Updated dependencies [67e79b1]
+- Updated dependencies [f99789c]
+- Updated dependencies [1ddac59]
+- Updated dependencies [ec6e979]
+- Updated dependencies [37e0fec]
+- Updated dependencies [b0115cb]
+- Updated dependencies [d4a7cf3]
+- Updated dependencies [13cd957]
+- Updated dependencies [0c0ed8e]
+- Updated dependencies [fb843a6]
+- Updated dependencies [77d3208]
+- Updated dependencies [7d1e130]
+- Updated dependencies [583ef61]
+- Updated dependencies [dc3859d]
+- Updated dependencies [f949136]
+- Updated dependencies [3da9177]
+- Updated dependencies [5d224da]
+- Updated dependencies [00c4092]
+- Updated dependencies [97bb952]
+- Updated dependencies [68bfe52]
+- Updated dependencies [0e44845]
+- Updated dependencies [9d663b9]
+- Updated dependencies [26f8259]
+- Updated dependencies [68efa74]
+- Updated dependencies [f7e1f23]
+- Updated dependencies [6286a4b]
+- Updated dependencies [e96fec8]
+- Updated dependencies [c1ae300]
+- Updated dependencies [b9108ff]
+- Updated dependencies [ee8b84b]
+- Updated dependencies [d0d0d60]
+- Updated dependencies [a54d1a2]
+- Updated dependencies [4d7bb30]
+- Updated dependencies [d0d0d60]
+- Updated dependencies [d0d0d60]
+- Updated dependencies [4e22380]
+- Updated dependencies [b609d5d]
+- Updated dependencies [0af29a1]
+- Updated dependencies [e4dd209]
+- Updated dependencies [d29661c]
+- Updated dependencies [053cdee]
+- Updated dependencies [15acb02]
+- Updated dependencies [92c3a06]
+- Updated dependencies [1df1630]
+- Updated dependencies [f899a26]
+- Updated dependencies [23c8ec1]
+- Updated dependencies [bb4ac34]
+- Updated dependencies [9c1e57d]
+- Updated dependencies [5397eed]
+- Updated dependencies [95f2eb3]
+- Updated dependencies [caef83f]
+- Updated dependencies [4400749]
+- Updated dependencies [711a3dd]
+- Updated dependencies [3539c28]
+- Updated dependencies [29c5220]
+- Updated dependencies [378db2d]
+- Updated dependencies [82c4a6e]
+- Updated dependencies [ac85b8a]
+- Updated dependencies [a54361b]
+- Updated dependencies [e76b71b]
+- Updated dependencies [0a4a1a1]
+- Updated dependencies [8322259]
+- Updated dependencies [d118a8a]
+- Updated dependencies [673a617]
+- Updated dependencies [c337e60]
+- Updated dependencies [8c917fd]
+- Updated dependencies [8466b4a]
+- Updated dependencies [67ef941]
+- Updated dependencies [c429751]
+- Updated dependencies [2024225]
+- Updated dependencies [9df77fc]
+- Updated dependencies [c51f7f7]
+- Updated dependencies [6797283]
+- Updated dependencies [b44d7f2]
+- Updated dependencies [7dfbc56]
+- Updated dependencies [3687f34]
+- Updated dependencies [9324515]
+- Updated dependencies [8ddae34]
+- Updated dependencies [4526714]
+- Updated dependencies [47d6c8d]
+- Updated dependencies [762e90f]
+- Updated dependencies [b332bc0]
+- Updated dependencies [7e2a7c9]
+- Updated dependencies [27ca0cf]
+- Updated dependencies [7efe4b8]
+- Updated dependencies [84d0a31]
+- Updated dependencies [84d0a31]
+- Updated dependencies [3201910]
+- Updated dependencies [a0c6c51]
+- Updated dependencies [083a89c]
+- Updated dependencies [f7ecbdc]
+- Updated dependencies [1f3a9b7]
+- Updated dependencies [f7ecbdc]
+- Updated dependencies [6e7d7c7]
+- Updated dependencies [8210d1c]
+- Updated dependencies [e87ba13]
+- Updated dependencies [662ccea]
+- Updated dependencies [9172db6]
+- Updated dependencies [f0e0c67]
+- Updated dependencies [a0c6c51]
+- Updated dependencies [c0b2599]
+- Updated dependencies [87e3f78]
+- Updated dependencies [94f4a56]
+- Updated dependencies [083a89c]
+- Updated dependencies [3201910]
+- Updated dependencies [8e2970c]
+- Updated dependencies [65656fe]
+- Updated dependencies [65656fe]
+- Updated dependencies [bfa4453]
+- Updated dependencies [a821104]
+- Updated dependencies [d0468a5]
+- Updated dependencies [d52f2a3]
+- Updated dependencies [eff7169]
+- Updated dependencies [1ca7274]
+- Updated dependencies [eff7169]
+- Updated dependencies [eccecda]
+- Updated dependencies [c50caf3]
+- Updated dependencies [eefea04]
+- Updated dependencies [c78ef51]
+- Updated dependencies [c78ef51]
+- Updated dependencies [7a2a159]
+- Updated dependencies [7d7a4c0]
+- Updated dependencies [2d1d69c]
+- Updated dependencies [34034be]
+- Updated dependencies [0732adb]
+- Updated dependencies [7636f69]
+- Updated dependencies [fdf9bf0]
+- Updated dependencies [8c64aa9]
+- Updated dependencies [6314f2e]
+- Updated dependencies [2afbe49]
+- Updated dependencies [103ba16]
+- Updated dependencies [d94359d]
+- Updated dependencies [d653ba1]
+- Updated dependencies [e1ae5cc]
+- Updated dependencies [451ae80]
+- Updated dependencies [68af064]
+- Updated dependencies [a85ad72]
+- Updated dependencies [81a83a1]
+- Updated dependencies [04f12a4]
+- Updated dependencies [6259627]
+- Updated dependencies [b2da06e]
+- Updated dependencies [ca583f3]
+- Updated dependencies [7f91ea7]
+- Updated dependencies [cfe0930]
+- Updated dependencies [67428c7]
+- Updated dependencies [a2205cb]
+- Updated dependencies [2869b03]
+- Updated dependencies [9c7cbf0]
+- Updated dependencies [498a0aa]
+- Updated dependencies [3687f34]
+- Updated dependencies [efb56ef]
+- Updated dependencies [18ad12d]
+- Updated dependencies [215a7b5]
+- Updated dependencies [7e97135]
+- Updated dependencies [0a1ec83]
+- Updated dependencies [1200ec0]
+- Updated dependencies [d0611f4]
+- Updated dependencies [80c9491]
+- Updated dependencies [f6184e0]
+- Updated dependencies [1712039]
+- Updated dependencies [b403047]
+- Updated dependencies [51b313b]
+- Updated dependencies [3de6d45]
+- Updated dependencies [2a184a7]
+- Updated dependencies [4531393]
+- Updated dependencies [2c15b71]
+- Updated dependencies [65e2fd0]
+- Updated dependencies [02614ac]
+- Updated dependencies [48a52dd]
+- Updated dependencies [fba4895]
+- Updated dependencies [f9d1cf2]
+- Updated dependencies [4d081c6]
+- Updated dependencies [0e88d3b]
+- Updated dependencies [91f5e5f]
+- Updated dependencies [b1ecf8f]
+- Updated dependencies [e05aee4]
+- Updated dependencies [c15e413]
+- Updated dependencies [1a44c2c]
+- Updated dependencies [115db86]
+- Updated dependencies [e8c620e]
+- Updated dependencies [115db86]
+- Updated dependencies [115db86]
+- Updated dependencies [d1274f2]
+- Updated dependencies [115db86]
+- Updated dependencies [2eac252]
+- Updated dependencies [7d42728]
+- Updated dependencies [115db86]
+- Updated dependencies [5710e91]
+- Updated dependencies [83c70ab]
+- Updated dependencies [d92d978]
+- Updated dependencies [1438143]
+- Updated dependencies [83dd37b]
+- Updated dependencies [15ac7f1]
+- Updated dependencies [cd90d02]
+- Updated dependencies [8e2970c]
+- Updated dependencies [b3b10f0]
+- Updated dependencies [d813eee]
+- Updated dependencies [fe38ed1]
+- Updated dependencies [5bbf26c]
+- Updated dependencies [5cbbf01]
+- Updated dependencies [46a1b48]
+- Updated dependencies [968e030]
+- Updated dependencies [9d6399f]
+- Updated dependencies [d1dc4fb]
+- Updated dependencies [3cc8485]
+- Updated dependencies [fec2de5]
+- Updated dependencies [f13efec]
+- Updated dependencies [97eb15e]
+- Updated dependencies [24f2bc1]
+- Updated dependencies [e41bac6]
+- Updated dependencies [78fc979]
+- Updated dependencies [25cf048]
+- Updated dependencies [e7ed81c]
+- Updated dependencies [884adb4]
+- Updated dependencies [7413d5a]
+- Updated dependencies [af3ffbc]
+- Updated dependencies [eeaebeb]
+- Updated dependencies [b841367]
+- Updated dependencies [b97f636]
+- Updated dependencies [476e28f]
+- Updated dependencies [2bdceae]
+- Updated dependencies [5ba1220]
+- Updated dependencies [595b4b3]
+- Updated dependencies [9c8b2c8]
+- Updated dependencies [a5bff4a]
+- Updated dependencies [cd96528]
+- Updated dependencies [300a74a]
+- Updated dependencies [52b5884]
+- Updated dependencies [300a74a]
+- Updated dependencies [324c853]
+- Updated dependencies [a4bb652]
+- Updated dependencies [1a6730a]
+- Updated dependencies [64fc9f3]
+- Updated dependencies [764ae04]
+- Updated dependencies [554d124]
+- Updated dependencies [13b7e27]
+- Updated dependencies [b80dc7e]
+- Updated dependencies [fbd6490]
+- Updated dependencies [19d9dc3]
+- Updated dependencies [bf54bff]
+- Updated dependencies [925e9ec]
+- Updated dependencies [4103d3b]
+- Updated dependencies [d819693]
+- Updated dependencies [97eb15e]
+- Updated dependencies [a7b61a2]
+- Updated dependencies [a7b61a2]
+- Updated dependencies [413aef2]
+- Updated dependencies [028928e]
+- Updated dependencies [9f88bd7]
+- Updated dependencies [7765377]
+- Updated dependencies [e4e101c]
+- Updated dependencies [8224a4a]
+- Updated dependencies [c9842f1]
+- Updated dependencies [39f28e8]
+- Updated dependencies [1275adb]
+- Updated dependencies [b9b9dfb]
+- Updated dependencies [68af064]
+- Updated dependencies [69ce6a3]
+- Updated dependencies [a2a53ee]
+- Updated dependencies [9ce386e]
+- Updated dependencies [28c0879]
+- Updated dependencies [2de1f8c]
+- Updated dependencies [a6b68f2]
+- Updated dependencies [a50281b]
+- Updated dependencies [5a55c53]
+- Updated dependencies [b45faba]
+- Updated dependencies [fec3874]
+- Updated dependencies [504790e]
+- Updated dependencies [7ff4a16]
+- Updated dependencies [6a15034]
+- Updated dependencies [4117acf]
+- Updated dependencies [6f16a8e]
+- Updated dependencies [0750caf]
+- Updated dependencies [b2ac409]
+- Updated dependencies [423212d]
+- Updated dependencies [9907122]
+- Updated dependencies [eba19a9]
+- Updated dependencies [7a89e7c]
+- Updated dependencies [8466b4a]
+- Updated dependencies [ec447bb]
+- Updated dependencies [c91fc30]
+- Updated dependencies [72f5778]
+- Updated dependencies [d0e93de]
+- Updated dependencies [5cb0c37]
+- Updated dependencies [bc2c543]
+- Updated dependencies [816f139]
+- Updated dependencies [c38fe9f]
+- Updated dependencies [b3a99c5]
+- Updated dependencies [d8b9fbd]
+- Updated dependencies [93e54b8]
+- Updated dependencies [31cc3ed]
+- Updated dependencies [559832b]
+- Updated dependencies [7a89d33]
+- Updated dependencies [9a0f9f5]
+- Updated dependencies [f00693b]
+- Updated dependencies [7032e87]
+- Updated dependencies [da7f28d]
+- Updated dependencies [5fe275b]
+- Updated dependencies [b6f79b9]
+- Updated dependencies [448936c]
+- Updated dependencies [a7138a3]
+- Updated dependencies [9c64ba1]
+- Updated dependencies [6a16ff7]
+- Updated dependencies [28cf904]
+- Updated dependencies [6f60f27]
+- Updated dependencies [ceafadf]
+- Updated dependencies [b859989]
+- Updated dependencies [1d4c591]
+- Updated dependencies [22ae261]
+- Updated dependencies [e0442f9]
+- Updated dependencies [8199441]
+- Updated dependencies [7043d95]
+- Updated dependencies [dcb8e73]
+- Updated dependencies [f7f83ed]
+- Updated dependencies [83c813c]
+- Updated dependencies [2047256]
+- Updated dependencies [e315ad7]
+- Updated dependencies [d05fc2e]
+- Updated dependencies [6cc9adf]
+- Updated dependencies [5b37029]
+- Updated dependencies [59d65b8]
+- Updated dependencies [6b22a97]
+- Updated dependencies [e7c1475]
+- Updated dependencies [4020ef0]
+- Updated dependencies [98f566f]
+- Updated dependencies [e78bc09]
+- Updated dependencies [2f41a72]
+- Updated dependencies [e245e8c]
+- Updated dependencies [d7c9dcd]
+- Updated dependencies [88f93fa]
+- Updated dependencies [69c09b7]
+- Updated dependencies [02a2376]
+- Updated dependencies [104d5e9]
+- Updated dependencies [5b1f4b4]
+- Updated dependencies [dbc4b2e]
+- Updated dependencies [80fcc86]
+- Updated dependencies [b5c0034]
+- Updated dependencies [78f5094]
+- Updated dependencies [4767214]
+- Updated dependencies [2e40a39]
+- Updated dependencies [42781b6]
+- Updated dependencies [5fc12ae]
+- Updated dependencies [bad773c]
+- Updated dependencies [0dbfda2]
+- Updated dependencies [1bee2a8]
+- Updated dependencies [e74e060]
+- Updated dependencies [ebff051]
+- Updated dependencies [724529e]
+- Updated dependencies [ee76792]
+- Updated dependencies [528eb65]
+- Updated dependencies [459917e]
+- Updated dependencies [fcdd932]
+- Updated dependencies [133c8ae]
+- Updated dependencies [a6f504a]
+- Updated dependencies [f75201f]
+- Updated dependencies [b13b028]
+- Updated dependencies [4b6cde3]
+- Updated dependencies [24c5451]
+- Updated dependencies [2ed7a07]
+- Updated dependencies [cc51145]
+- Updated dependencies [6e1ed1e]
+- Updated dependencies [084e5d4]
+- Updated dependencies [b5d0371]
+- Updated dependencies [aa991ac]
+- Updated dependencies [66f9cf3]
+- Updated dependencies [66f9cf3]
+- Updated dependencies [6c93143]
+- Updated dependencies [b779df7]
+- Updated dependencies [1191132]
+- Updated dependencies [cc32dcd]
+- Updated dependencies [7d31830]
+- Updated dependencies [f16d8f5]
+- Updated dependencies [cdc4940]
+- Updated dependencies [1191132]
+- Updated dependencies [910e1df]
+- Updated dependencies [1191132]
+- Updated dependencies [6c93143]
+- Updated dependencies [1191132]
+- Updated dependencies [8e20368]
+- Updated dependencies [a341702]
+- Updated dependencies [4e31b07]
+- Updated dependencies [db7d8b3]
+- Updated dependencies [e2e1f08]
+- Updated dependencies [b3ea49b]
+- Updated dependencies [7b1cc95]
+- Updated dependencies [da80f9c]
+- Updated dependencies [1202cc6]
+- Updated dependencies [81cd8a4]
+- Updated dependencies [cc40cf2]
+- Updated dependencies [6c93143]
+- Updated dependencies [e542335]
+- Updated dependencies [2bae56a]
+- Updated dependencies [f36b246]
+- Updated dependencies [6c93143]
+- Updated dependencies [9447ff0]
+- Updated dependencies [83f84a2]
+- Updated dependencies [78abb06]
+- Updated dependencies [9917583]
+- Updated dependencies [ff28f05]
+- Updated dependencies [e337b45]
+- Updated dependencies [58028ea]
+- Updated dependencies [96829bd]
+- Updated dependencies [956f3fa]
+- Updated dependencies [d5336a6]
+- Updated dependencies [c8e6c24]
+- Updated dependencies [4fb88ff]
+- Updated dependencies [e744e61]
+- Updated dependencies [baeddbd]
+- Updated dependencies [f2b7a6a]
+- Updated dependencies [96c1cfd]
+- Updated dependencies [e20af40]
+- Updated dependencies [4be4131]
+- Updated dependencies [3079ea4]
+- Updated dependencies [75cb1f5]
+- Updated dependencies [e47d83a]
+- Updated dependencies [39e4911]
+- Updated dependencies [2219e4c]
+- Updated dependencies [963f80a]
+- Updated dependencies [4e54d9f]
+- Updated dependencies [a463da7]
+- Updated dependencies [94cee00]
+- Updated dependencies [e83a409]
+- Updated dependencies [9a44acc]
+- Updated dependencies [ada8e30]
+- Updated dependencies [b488045]
+- Updated dependencies [675ad6e]
+- Updated dependencies [33cce02]
+- Updated dependencies [6ba27c8]
+- Updated dependencies [398c296]
+- Updated dependencies [4655dce]
+- Updated dependencies [9a44acc]
+- Updated dependencies [ada8e30]
+- Updated dependencies [6f778ef]
+- Updated dependencies [c92a311]
+- Updated dependencies [1d920bc]
+- Updated dependencies [de3542d]
+- Updated dependencies [ca5c93a]
+- Updated dependencies [73c0571]
+- Updated dependencies [a7d6443]
+- Updated dependencies [8c64aa9]
+- Updated dependencies [2a1082d]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [d6d27f0]
+- Updated dependencies [a29c207]
+- Updated dependencies [b8a10b7]
+- Updated dependencies [a49dc43]
+- Updated dependencies [7a1afa6]
+- Updated dependencies [e65570e]
+- Updated dependencies [9aeda6d]
+- Updated dependencies [247b809]
+- Updated dependencies [864aa4c]
+- Updated dependencies [3e5c8b8]
+- Updated dependencies [2793449]
+- Updated dependencies [537cbea]
+- Updated dependencies [1638775]
+- Updated dependencies [5587230]
+- Updated dependencies [9dae067]
+- Updated dependencies [10fcf1f]
+- Updated dependencies [989d863]
+- Updated dependencies [b35b43b]
+- Updated dependencies [7d85f6f]
+- Updated dependencies [5138c12]
+- Updated dependencies [47a2b8e]
+- Updated dependencies [51936dd]
+- Updated dependencies [313bad9]
+- Updated dependencies [bc6125c]
+- Updated dependencies [b9beb68]
+- Updated dependencies [f1a31e9]
+- Updated dependencies [115e03f]
+- Updated dependencies [b09b4ad]
+- Updated dependencies [0ae884f]
+- Updated dependencies [fedd01b]
+- Updated dependencies [5fbb30f]
+- Updated dependencies [c00325a]
+- Updated dependencies [68fc045]
+- Updated dependencies [2826a9e]
+- Updated dependencies [2826a9e]
+- Updated dependencies [b16c3e1]
+- Updated dependencies [9d33d66]
+- Updated dependencies [4af8a41]
+- Updated dependencies [67f039f]
+- Updated dependencies [9dcf36f]
+- Updated dependencies [638dcb0]
+- Updated dependencies [4af8a41]
+- Updated dependencies [375e578]
+- Updated dependencies [c6605d7]
+- Updated dependencies [4e631e7]
+- Updated dependencies [f01809e]
+- Updated dependencies [638dcb0]
+- Updated dependencies [f771b37]
+- Updated dependencies [4afc556]
+- Updated dependencies [681d7b2]
+- Updated dependencies [ad496e5]
+- Updated dependencies [0bf436f]
+- Updated dependencies [912003a]
+- Updated dependencies [eed4fe7]
+- Updated dependencies [6926c49]
+- Updated dependencies [8c08954]
+- Updated dependencies [b200219]
+- Updated dependencies [94bed61]
+- Updated dependencies [0b4b704]
+- Updated dependencies [4af8a41]
+- Updated dependencies [dd7cec5]
+- Updated dependencies [a14c79f]
+- Updated dependencies [5c9378e]
+- Updated dependencies [4af8a41]
+- Updated dependencies [4af8a41]
+- Updated dependencies [b764e17]
+- Updated dependencies [d5eb75f]
+- Updated dependencies [fe7e3cb]
+- Updated dependencies [e8a3239]
+- Updated dependencies [4af8a41]
+- Updated dependencies [4af8a41]
+- Updated dependencies [4af8a41]
+- Updated dependencies [4e631e7]
+- Updated dependencies [5117871]
+- Updated dependencies [2a75d7b]
+- Updated dependencies [d29fb5f]
+- Updated dependencies [4af8a41]
+- Updated dependencies [cd2b3c0]
+- Updated dependencies [92de610]
+- Updated dependencies [da99fd9]
+- Updated dependencies [7dc39e7]
+- Updated dependencies [f34752c]
+- Updated dependencies [b04418e]
+- Updated dependencies [bbfe2fc]
+- Updated dependencies [102a17e]
+- Updated dependencies [5abdf31]
+- Updated dependencies [06adf72]
+- Updated dependencies [115e03f]
+- Updated dependencies [c571784]
+- Updated dependencies [613c6cc]
+- Updated dependencies [613c6cc]
+- Updated dependencies [a6aeb1f]
+- Updated dependencies [c95d948]
+- Updated dependencies [245d2b2]
+- Updated dependencies [c571784]
+- Updated dependencies [a42186a]
+- Updated dependencies [2ff43ac]
+- Updated dependencies [63de226]
+- Updated dependencies [7aacd24]
+- Updated dependencies [14ed520]
+- Updated dependencies [2585044]
+- Updated dependencies [d9988e1]
+- Updated dependencies [99abd16]
+- Updated dependencies [dc4bf36]
+- Updated dependencies [985a9d3]
+- Updated dependencies [83dcc78]
+- Updated dependencies [d8bbd06]
+- Updated dependencies [3c96ddd]
+- Updated dependencies [7bbfee4]
+- Updated dependencies [9907122]
+- Updated dependencies [9f7c1e9]
+- Updated dependencies [4cae1e4]
+- Updated dependencies [ef91194]
+- Updated dependencies [af1294b]
+- Updated dependencies [dd17172]
+- Updated dependencies [5bafe8a]
+- Updated dependencies [d602000]
+- Updated dependencies [d602000]
+- Updated dependencies [37a38cf]
+- Updated dependencies [caeb61c]
+- Updated dependencies [6e41119]
+- Updated dependencies [c6f2d39]
+- Updated dependencies [4e700d2]
+- Updated dependencies [d7f4ebd]
+- Updated dependencies [ab02858]
+- Updated dependencies [aa2d584]
+- Updated dependencies [e811dfe]
+- Updated dependencies [b3ed4ef]
+- Updated dependencies [8067449]
+- Updated dependencies [9b5fa58]
+- Updated dependencies [e2284f4]
+- Updated dependencies [5aec88a]
+- Updated dependencies [3380c01]
+- Updated dependencies [ead7dcf]
+- Updated dependencies [68fc045]
+- Updated dependencies [5df1c40]
+- Updated dependencies [7a49c76]
+- Updated dependencies [2b6af27]
+- Updated dependencies [ef684e9]
+- Updated dependencies [2b6af27]
+- Updated dependencies [786cd8f]
+- Updated dependencies [9934102]
+- Updated dependencies [c2ec8fd]
+- Updated dependencies [7b55df5]
+- Updated dependencies [a2dc5d1]
+- Updated dependencies [d5d3e3f]
+- Updated dependencies [121acbe]
+- Updated dependencies [4177e96]
+- Updated dependencies [8004e60]
+- Updated dependencies [5a2097d]
+- Updated dependencies [7c7d350]
+- Updated dependencies [dd9359b]
+- Updated dependencies [769f807]
+- Updated dependencies [2996c33]
+- Updated dependencies [47cccb4]
+- Updated dependencies [8004e60]
+- Updated dependencies [a76a632]
+- Updated dependencies [69fd765]
+- Updated dependencies [4009610]
+- Updated dependencies [a300dc5]
+- Updated dependencies [dbba793]
+- Updated dependencies [085fca5]
+- Updated dependencies [7ed9659]
+- Updated dependencies [fe31692]
+- Updated dependencies [1769baa]
+- Updated dependencies [df80a47]
+- Updated dependencies [605e816]
+- Updated dependencies [242590b]
+- Updated dependencies [5eeed64]
+- Updated dependencies [2273217]
+- Updated dependencies [7e7be98]
+- Updated dependencies [c3231e3]
+- Updated dependencies [f1a31e9]
+- Updated dependencies [a725bbc]
+- Updated dependencies [f46b9a1]
+- Updated dependencies [882a157]
+- Updated dependencies [ce2eb22]
+- Updated dependencies [cee0202]
+- Updated dependencies [1a3c3ab]
+- Updated dependencies [a4dbbae]
+- Updated dependencies [73dc93e]
+- Updated dependencies [eb6aab2]
+- Updated dependencies [0bd315e]
+- Updated dependencies [caf119c]
+- Updated dependencies [55053f9]
+- Updated dependencies [99b792a]
+- Updated dependencies [4d8fde3]
+- Updated dependencies [bf9bc92]
+- Updated dependencies [1c68158]
+- Updated dependencies [886559a]
+- Updated dependencies [faed744]
+- Updated dependencies [897383e]
+- Updated dependencies [b6a597a]
+- Updated dependencies [967f70e]
+- Updated dependencies [25aa636]
+- Updated dependencies [4f8e84b]
+- Updated dependencies [2a9686c]
+- Updated dependencies [3999f17]
+- Updated dependencies [c926fcc]
+- Updated dependencies [7545bdd]
+- Updated dependencies [dfb93af]
+- Updated dependencies [828e4a8]
+- Updated dependencies [e5a32c3]
+- Updated dependencies [60129bf]
+- Updated dependencies [1fd1e33]
+- Updated dependencies [300a5dd]
+- Updated dependencies [3e18794]
+- Updated dependencies [3bec5a3]
+- Updated dependencies [c78ef51]
+- Updated dependencies [bb8349d]
+- Updated dependencies [4645640]
+- Updated dependencies [6baef1e]
+- Updated dependencies [e587dbb]
+- Updated dependencies [f158d03]
+- Updated dependencies [3540ff5]
+- Updated dependencies [d839555]
+- Updated dependencies [6de0b1b]
+- Updated dependencies [7615d58]
+- Updated dependencies [8e5121b]
+- Updated dependencies [9e36002]
+- Updated dependencies [730f8d6]
+- Updated dependencies [eb3b256]
+- Updated dependencies [81cc6ec]
+- Updated dependencies [3ac5327]
+- Updated dependencies [a725bbc]
+- Updated dependencies [d723079]
+- Updated dependencies [90ebe52]
+- Updated dependencies [b30de45]
+- Updated dependencies [859db6c]
+- Updated dependencies [2083702]
+- Updated dependencies [42c4272]
+- Updated dependencies [97bb8dc]
+- Updated dependencies [cfdcc27]
+- Updated dependencies [3a87847]
+- Updated dependencies [b51c044]
+- Updated dependencies [0dc563f]
+- Updated dependencies [9233f02]
+- Updated dependencies [733c24a]
+- Updated dependencies [1ad64bc]
+- Updated dependencies [8b78157]
+- Updated dependencies [018275c]
+- Updated dependencies [34fdea2]
+- Updated dependencies [d0600f9]
+- Updated dependencies [91016ed]
+- Updated dependencies [ddbbc6c]
+- Updated dependencies [5a449cb]
+- Updated dependencies [cc9177b]
+- Updated dependencies [1496de1]
+- Updated dependencies [53a50e8]
+- Updated dependencies [63622eb]
+- Updated dependencies [e9af366]
+- Updated dependencies [daa6512]
+- Updated dependencies [25af366]
+- Updated dependencies [541416e]
+- Updated dependencies [69c0d83]
+- Updated dependencies [a13b296]
+- Updated dependencies [dd8f9a0]
+- Updated dependencies [9e33ab3]
+- Updated dependencies [435e9be]
+- Updated dependencies [635fab5]
+- Updated dependencies [435e9be]
+- Updated dependencies [851cea6]
+- Updated dependencies [0a97f50]
+- Updated dependencies [7364ab0]
+- Updated dependencies [f851c32]
+- Updated dependencies [9cda601]
+- Updated dependencies [890a9ce]
+- Updated dependencies [91a7794]
+- Updated dependencies [107f384]
+- Updated dependencies [897da19]
+- Updated dependencies [dc5b60e]
+- Updated dependencies [5af3ebd]
+- Updated dependencies [2354abf]
+- Updated dependencies [6138ebb]
+- Updated dependencies [1691d92]
+- Updated dependencies [2e15f9e]
+- Updated dependencies [4e41816]
+- Updated dependencies [a313f54]
+- Updated dependencies [61145eb]
+- Updated dependencies [81c3e8c]
+- Updated dependencies [ecbdeae]
+- Updated dependencies [81c3e8c]
+- Updated dependencies [b786ceb]
+- Updated dependencies [f23162a]
+- Updated dependencies [a94c7c6]
+- Updated dependencies [b16f1ac]
+- Updated dependencies [721708a]
+- Updated dependencies [9d874bd]
+- Updated dependencies [d30e065]
+- Updated dependencies [a77fd24]
+- Updated dependencies [e0f3706]
+- Updated dependencies [bbc2170]
+- Updated dependencies [c95fc3e]
+- Updated dependencies [7ffc9b1]
+- Updated dependencies [6c45542]
+- Updated dependencies [a41cc5d]
+- Updated dependencies [cb66fe9]
+- Updated dependencies [e516fc9]
+- Updated dependencies [391c11a]
+- Updated dependencies [391c11a]
+- Updated dependencies [56f739d]
+- Updated dependencies [2794d43]
+- Updated dependencies [f6c97c9]
+- Updated dependencies [54d4d2c]
+- Updated dependencies [0b941b2]
+- Updated dependencies [753effe]
+- Updated dependencies [753effe]
+- Updated dependencies [008fc88]
+- Updated dependencies [dcc91d2]
+- Updated dependencies [3adb100]
+- Updated dependencies [e8ae8fa]
+- Updated dependencies [c7d012f]
+- Updated dependencies [94f83ea]
+- Updated dependencies [9571a47]
+- Updated dependencies [4536309]
+- Updated dependencies [a15b69e]
+- Updated dependencies [3bb44c5]
+- Updated dependencies [31cb21b]
+- Updated dependencies [2ef66a2]
+- Updated dependencies [6332b27]
+- Updated dependencies [104c24c]
+- Updated dependencies [4db8edd]
+- Updated dependencies [76b3a72]
+- Updated dependencies [eb775f3]
+- Updated dependencies [d660274]
+- Updated dependencies [33c9250]
+- Updated dependencies [99707ce]
+- Updated dependencies [53c7ecf]
+- Updated dependencies [40166c6]
+- Updated dependencies [78f7748]
+- Updated dependencies [d4df8c5]
+- Updated dependencies [989359c]
+- Updated dependencies [b85e6b1]
+- Updated dependencies [edbbbbf]
+- Updated dependencies [035e6d5]
+- Updated dependencies [2f5a302]
+- Updated dependencies [1da247a]
+- Updated dependencies [e2a8132]
+- Updated dependencies [ea4a67d]
+- Updated dependencies [4c5ddf4]
+- Updated dependencies [a319aaf]
+- Updated dependencies [15d356f]
+- Updated dependencies [01f463f]
+- Updated dependencies [7b6884b]
+- Updated dependencies [ebf5c71]
+- Updated dependencies [4deaaa5]
+- Updated dependencies [b892588]
+- Updated dependencies [86f1474]
+- Updated dependencies [4744b67]
+- Updated dependencies [251a3d6]
+- Updated dependencies [168689e]
+- Updated dependencies [027523f]
+- Updated dependencies [429d8d3]
+- Updated dependencies [c4d08dc]
+- Updated dependencies [ce220be]
+- Updated dependencies [210db8e]
+- Updated dependencies [eaca6c2]
+- Updated dependencies [8b50e76]
+- Updated dependencies [f5e2b00]
+- Updated dependencies [1e86629]
+- Updated dependencies [1138cd0]
+- Updated dependencies [92f7d3a]
+- Updated dependencies [a55abd6]
+- Updated dependencies [63084a6]
+- Updated dependencies [8a87d65]
+- Updated dependencies [71368f9]
+- Updated dependencies [b33dbce]
+- Updated dependencies [86017db]
+- Updated dependencies [7002258]
+- Updated dependencies [f19d22b]
+- Updated dependencies [cc55030]
+- Updated dependencies [9af578f]
+- Updated dependencies [9184474]
+- Updated dependencies [c41bd75]
+- Updated dependencies [8d4393f]
+- Updated dependencies [2f93fdf]
+- Updated dependencies [f82ab6c]
+- Updated dependencies [f90e523]
+- Updated dependencies [42ca4a5]
+- Updated dependencies [37a9aa7]
+- Updated dependencies [c84ada6]
+- Updated dependencies [eebdae7]
+- Updated dependencies [163d03e]
+- Updated dependencies [76f96ed]
+- Updated dependencies [728b9da]
+- Updated dependencies [a6c79ff]
+- Updated dependencies [a9a2cd3]
+- Updated dependencies [a4ef8eb]
+- Updated dependencies [eae1ab6]
+- Updated dependencies [715a221]
+- Updated dependencies [8cf3980]
+- Updated dependencies [2fb28c4]
+- Updated dependencies [8d21ba8]
+- Updated dependencies [cbfa354]
+- Updated dependencies [38ce06e]
+- Updated dependencies [93a1c20]
+- Updated dependencies [39c2acf]
+- Updated dependencies [62072ec]
+- Updated dependencies [aa6572e]
+- Updated dependencies [29cfb29]
+- Updated dependencies [2b528dd]
+- Updated dependencies [0106266]
+- Updated dependencies [23a2a7e]
+- Updated dependencies [d090c03]
+- Updated dependencies [2dfb385]
+- Updated dependencies [cb7acd4]
+- Updated dependencies [17fd22d]
+- Updated dependencies [30f662d]
+- Updated dependencies [7a181ff]
+- Updated dependencies [fb239e0]
+- Updated dependencies [51f9995]
+- Updated dependencies [35d7c1c]
+- Updated dependencies [207ec06]
+- Updated dependencies [b89f426]
+- Updated dependencies [efbbdf7]
+- Updated dependencies [1b2f811]
+- Updated dependencies [86f9cf2]
+- Updated dependencies [b354456]
+- Updated dependencies [5966e71]
+- Updated dependencies [c82db21]
+- Updated dependencies [63deb14]
+- Updated dependencies [63deb14]
+- Updated dependencies [d855ae4]
+- Updated dependencies [8aeb9d3]
+- Updated dependencies [a52a9c7]
+- Updated dependencies [2ab4cbd]
+- Updated dependencies [35170b1]
+- Updated dependencies [455db3b]
+- Updated dependencies [2ce4ffe]
+- Updated dependencies [1b2f811]
+- Updated dependencies [1c35337]
+- Updated dependencies [f45b6f9]
+- Updated dependencies [2434aa8]
+- Updated dependencies [2434aa8]
+- Updated dependencies [de500b5]
+- Updated dependencies [ecf07b4]
+- Updated dependencies [97715e0]
+- Updated dependencies [1b2f811]
+- Updated dependencies [3308edf]
+- Updated dependencies [189db8b]
+- Updated dependencies [185de64]
+- Updated dependencies [1b2f811]
+- Updated dependencies [8aeb9d3]
+- Updated dependencies [7ee813a]
+- Updated dependencies [c2b88ae]
+- Updated dependencies [a2960c8]
+- Updated dependencies [56b78ba]
+- Updated dependencies [cda51d4]
+- Updated dependencies [0d511a0]
+- Updated dependencies [9ef7fa1]
+- Updated dependencies [188b314]
+- Updated dependencies [7f46a5c]
+- Updated dependencies [ca9b031]
+- Updated dependencies [172e019]
+- Updated dependencies [1270f90]
+- Updated dependencies [5d8bb92]
+- Updated dependencies [f6cdef9]
+- Updated dependencies [ae765bd]
+- Updated dependencies [2e4af1d]
+- Updated dependencies [c07152d]
+- Updated dependencies [b3dcf0e]
+- Updated dependencies [7c1b082]
+- Updated dependencies [6022135]
+- Updated dependencies [f6cdef9]
+- Updated dependencies [4af6e68]
+- Updated dependencies [c6039d4]
+- Updated dependencies [ad9fca4]
+- Updated dependencies [9b25a85]
+- Updated dependencies [a2b7c9b]
+- Updated dependencies [c325aef]
+- Updated dependencies [a5da1e7]
+- Updated dependencies [6141d2b]
+- Updated dependencies [e635102]
+- Updated dependencies [b095133]
+- Updated dependencies [ed5451b]
+- Updated dependencies [28f0b54]
+- Updated dependencies [6ba521a]
+- Updated dependencies [fa1ae4d]
+- Updated dependencies [b8828f3]
+- Updated dependencies [d1f1f74]
+- Updated dependencies [62c6187]
+- Updated dependencies [213573d]
+- Updated dependencies [659f682]
+- Updated dependencies [802cc4e]
+- Updated dependencies [0dbf5a4]
+- Updated dependencies [4370c50]
+- Updated dependencies [2de431e]
+- Updated dependencies [b83bcd6]
+- Updated dependencies [290c0a7]
+- Updated dependencies [6500d7b]
+- Updated dependencies [698f11a]
+- Updated dependencies [8f59182]
+- Updated dependencies [880d21b]
+- Updated dependencies [d9f8d96]
+- Updated dependencies [4f4f629]
+- Updated dependencies [d742cf3]
+- Updated dependencies [62b3d80]
+- Updated dependencies [e670604]
+- Updated dependencies [36ef796]
+- Updated dependencies [3e1930a]
+- Updated dependencies [36b1e3e]
+- Updated dependencies [372a210]
+- Updated dependencies [9f180b5]
+- Updated dependencies [4e75e67]
+- Updated dependencies [fdb3c3e]
+- Updated dependencies [f4b8dbd]
+- Updated dependencies [a65b5de]
+- Updated dependencies [1672e93]
+- Updated dependencies [3a50c17]
+- Updated dependencies [8c42317]
+- Updated dependencies [bcfcf1a]
+- Updated dependencies [d0474b9]
+- Updated dependencies [ee75f77]
+- Updated dependencies [7eaeb27]
+- Updated dependencies [c0e22dc]
+- Updated dependencies [20ed1ed]
+- Updated dependencies [32918d6]
+- Updated dependencies [457fe08]
+- Updated dependencies [37611c6]
+- Updated dependencies [fec653d]
+- Updated dependencies [9dda4e6]
+- Updated dependencies [224b810]
+- Updated dependencies [ba69d7a]
+- Updated dependencies [aa23550]
+- Updated dependencies [3879545]
+- Updated dependencies [b7c23ea]
+- Updated dependencies [ceab712]
+- Updated dependencies [7f9ec2e]
+- Updated dependencies [578bcc3]
+- Updated dependencies [f9750c5]
+- Updated dependencies [a0073bc]
+- Updated dependencies [05cd613]
+- Updated dependencies [65b4f74]
+- Updated dependencies [d12d728]
+- Updated dependencies [7fc071c]
+- Updated dependencies [e71c820]
+- Updated dependencies [e71c820]
+- Updated dependencies [78b7bc7]
+- Updated dependencies [2fb5067]
+- Updated dependencies [cbec47a]
+- Updated dependencies [365c2b0]
+- Updated dependencies [a41cc5d]
+- Updated dependencies [3affb43]
+- Updated dependencies [068921e]
+- Updated dependencies [f49bc07]
+- Updated dependencies [3fa1856]
+- Updated dependencies [9d99f84]
+- Updated dependencies [acd8114]
+- Updated dependencies [e2eb688]
+- Updated dependencies [aad3042]
+- Updated dependencies [cb1d041]
+- Updated dependencies [f8191a3]
+- Updated dependencies [ed60de1]
+- Updated dependencies [ed60de1]
+- Updated dependencies [19d0920]
+- Updated dependencies [fc85057]
+- Updated dependencies [89127ff]
+- Updated dependencies [df85dec]
+- Updated dependencies [2d1822f]
+- Updated dependencies [1f7336d]
+- Updated dependencies [f64200b]
+- Updated dependencies [da9ed90]
+- Updated dependencies [c8a7baf]
+- Updated dependencies [aeb8e1e]
+- Updated dependencies [1d6ba03]
+- Updated dependencies [c4c15dc]
+- Updated dependencies [39c59b7]
+- Updated dependencies [8a2a494]
+- Updated dependencies [9f88bd7]
+- Updated dependencies [c3f4933]
+- Updated dependencies [6fd967f]
+- Updated dependencies [dd7e02e]
+- Updated dependencies [5b28246]
+- Updated dependencies [5330101]
+- Updated dependencies [d52f8e7]
+- Updated dependencies [ac38920]
+- Updated dependencies [5186e6c]
+- Updated dependencies [afaeb50]
+- Updated dependencies [1d86910]
+- Updated dependencies [7ed9659]
+- Updated dependencies [e974e91]
+- Updated dependencies [77da655]
+- Updated dependencies [568f98b]
+- Updated dependencies [55e4d4e]
+- Updated dependencies [eb8dfc6]
+- Updated dependencies [c0555ee]
+- Updated dependencies [9314f28]
+- Updated dependencies [63adffb]
+- Updated dependencies [3bace4d]
+- Updated dependencies [a690072]
+- Updated dependencies [422a5a1]
+- Updated dependencies [f92f73b]
+- Updated dependencies [3a64b08]
+- Updated dependencies [e0b1fcb]
+- Updated dependencies [d892ef9]
+- Updated dependencies [bdd0fd3]
+- Updated dependencies [1321cd4]
+- Updated dependencies [a588ad5]
+- Updated dependencies [f96575a]
+- Updated dependencies [74570bc]
+- Updated dependencies [db93532]
+- Updated dependencies [47fc20a]
+- Updated dependencies [828e3c4]
+- Updated dependencies [ceb2c5d]
+- Updated dependencies [271865e]
+- Updated dependencies [d944d7f]
+- Updated dependencies [925f8c5]
+- Updated dependencies [f631fdd]
+- Updated dependencies [219ff37]
+- Updated dependencies [954de3e]
+- Updated dependencies [2b4cbfd]
+- Updated dependencies [e6f20ae]
+- Updated dependencies [139fd3e]
+- Updated dependencies [7a3b8fb]
+- Updated dependencies [ec34f47]
+- Updated dependencies [19f1ea4]
+- Updated dependencies [77b1bd7]
+- Updated dependencies [1bd0af2]
+- Updated dependencies [fe2bdbc]
+- Updated dependencies [b5ac805]
+- Updated dependencies [7c01eb4]
+- Updated dependencies [5c558d9]
+- Updated dependencies [784093b]
+- Updated dependencies [a23f9eb]
+- Updated dependencies [135947f]
+- Updated dependencies [184968a]
+- Updated dependencies [184968a]
+- Updated dependencies [51b6d6b]
+- Updated dependencies [67059a7]
+- Updated dependencies [c18ced7]
+- Updated dependencies [6f9da96]
+- Updated dependencies [c74aa5e]
+- Updated dependencies [11d7acb]
+- Updated dependencies [e4798cc]
+- Updated dependencies [5f14400]
+- Updated dependencies [e408dcb]
+- Updated dependencies [0556141]
+- Updated dependencies [95e220e]
+- Updated dependencies [9f5855d]
+- Updated dependencies [eefc296]
+- Updated dependencies [aefed28]
+- Updated dependencies [94ae1eb]
+- Updated dependencies [3392502]
+- Updated dependencies [cb0d2c4]
+- Updated dependencies [ba793cf]
+- Updated dependencies [1c157ed]
+- Updated dependencies [ce1d7ec]
+- Updated dependencies [c8c7484]
+- Updated dependencies [c8c7484]
+- Updated dependencies [788f80d]
+- Updated dependencies [cce6a90]
+- Updated dependencies [94ae1eb]
+- Updated dependencies [44c1fb9]
+- Updated dependencies [a44ebc0]
+- Updated dependencies [94ae1eb]
+- Updated dependencies [c5e140e]
+- Updated dependencies [7adef30]
+- Updated dependencies [dc13755]
+- Updated dependencies [b50d549]
+- Updated dependencies [6f70a51]
+- Updated dependencies [2c0c1b7]
+- Updated dependencies [30b0171]
+- Updated dependencies [69c479c]
+- Updated dependencies [adc3189]
+- Updated dependencies [a0e4f55]
+- Updated dependencies [ab1df64]
+- Updated dependencies [b891245]
+- Updated dependencies [a26a66b]
+- Updated dependencies [b065d6f]
+  - @weasel-js/routing@2.1.0
+  - @weasel-js/prefs-schema@2.1.0
+  - @weasel-js/renderer@2.1.0
+  - @weasel-js/stroke@2.1.0
+  - @weasel-js/geom@2.1.0
+  - @weasel-js/animator@2.1.0
+  - @weasel-js/gestures@2.1.0
+  - @weasel-js/font@2.1.0
+  - @weasel-js/quantity@2.1.0
+  - @weasel-js/react@2.1.0
+  - @weasel-js/cursor@2.1.0
+  - @weasel-js/paint@2.1.0
+  - @weasel-js/registry@2.1.0
+  - @weasel-js/modes@2.1.0
+  - @weasel-js/paint-kinds@2.1.0
+  - @weasel-js/history@2.1.0
+  - @weasel-js/icons@2.1.0
+  - @weasel-js/select@2.1.0
+  - @weasel-js/tiles@2.1.0
+
 ## 2.0.0
 
 ### Major Changes

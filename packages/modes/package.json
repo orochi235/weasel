@@ -1,6 +1,6 @@
 {
   "name": "@weasel-js/modes",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "App-level modality primitives: capability tags, mode definitions, mode registry, mode machine with undo, and decoration layer.",
   "weasel": {
     "tier": "base"
@@ -48,9 +48,9 @@
     }
   },
   "dependencies": {
-    "@weasel-js/history": "2.0.0",
-    "@weasel-js/react": "2.0.0",
-    "@weasel-js/registry": "2.0.0"
+    "@weasel-js/history": "2.1.0",
+    "@weasel-js/react": "2.1.0",
+    "@weasel-js/registry": "2.1.0"
   },
   "files": [
     "dist",

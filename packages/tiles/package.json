@@ -1,6 +1,6 @@
 {
   "name": "@weasel-js/tiles",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Tile pyramids over any space: the scheme a tile key lives in, a cache bounded by count and bytes with a pinned floor, a budgeted bake order, the coarser stand-in for a tile not yet baked, fade timing, and damage by box. No GPU, no DOM.",
   "weasel": {
     "tier": "base"

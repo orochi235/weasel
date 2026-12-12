@@ -1,5 +1,95 @@
 # @weasel-js/icons
 
+## 2.1.0
+
+### Minor Changes
+
+- 61f2528: A new `variants` value on `IconRegistryProvider` drops every variant it no longer names, with the icons that variant loaded.
+  
+  `provideVariants` takes `{ replace: true }` to do the same on a registry of your own; without it, it still only adds loaders.
+  
+  <!-- entry: fix api -->
+
+### Patch Changes
+
+- 91055b6: An overridden icon's registry entry reports its namespace's owner, as `owner()` does, not the override's source. An override in a namespace no table claims still reports its source.
+  
+  <!-- entry: fix -->
+- 26341fa: The icon registry refuses a glyph whose tags are not all strings, with a `TypeError`, whether it comes in a table or through `override`.
+  
+  <!-- entry: fix -->
+- cad98c3: A mark part drawn with `fill="none"` clears the subject under its whole shape, not only under its outline.
+  
+  <!-- entry: fix visual -->
+- cb7ad80: A mark part drawn with `stroke="none"` and its own `stroke-width` is cut with one `stroke-width`, the band's, so the cut layer parses as XML.
+  
+  <!-- entry: fix -->
+- 801204f: An icon registry entry reports `overridden` only while a table's glyph sits under the override. An override with no table glyph for its ref reads `overridden: false`.
+  
+  <!-- entry: fix -->
+- 48ccdb1: `IconRegistry.override` throws a `TypeError` for a ref that is not a namespace and a name, as `add` does for a table's icons, rather than listing an icon that a saved value could not read back.
+  
+  <!-- entry: fix -->
+- e285ec7: An icon registry's `override` throws a `TypeError` on a glyph without a string `body` and `group` and an array of `tags`, as `add` does.
+  
+  <!-- entry: fix -->
+- b7ea457: A package's `icon()` and `qualify` throw a `TypeError` on a name that cannot make a qualified ref, such as `'a b'`.
+  
+  <!-- entry: fix behavior -->
+- 8b6bba6: An `IconRegistryScope` taking its own `icons` keeps drawing its parent's glyphs until its own are registered.
+  
+  <!-- entry: fix visual -->
+- 8e3527b: An icon variant dropped by a listener of the change its load announces releases the tables that load added.
+  
+  <!-- entry: fix -->
+- a76c483: A variant whose loader is replaced during a load that then fails goes back to `idle`, so a mounted `useIconVariant` loads the new one.
+  
+  <!-- entry: fix -->
+- Updated dependencies [bee2a8d]
+- Updated dependencies [3e8ec2e]
+- Updated dependencies [d8b07af]
+- Updated dependencies [da389a7]
+- Updated dependencies [461c521]
+- Updated dependencies [c6fba43]
+- Updated dependencies [be089d3]
+- Updated dependencies [e9d713f]
+- Updated dependencies [de074ec]
+- Updated dependencies [33a1476]
+- Updated dependencies [b01dabf]
+- Updated dependencies [5829b22]
+- Updated dependencies [9a35b0f]
+- Updated dependencies [0ac2d74]
+- Updated dependencies [76886ea]
+- Updated dependencies [86f1d48]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [d6d27f0]
+- Updated dependencies [9aeda6d]
+- Updated dependencies [247b809]
+- Updated dependencies [864aa4c]
+- Updated dependencies [3e5c8b8]
+- Updated dependencies [2793449]
+- Updated dependencies [537cbea]
+- Updated dependencies [1638775]
+- Updated dependencies [5587230]
+- Updated dependencies [9dae067]
+- Updated dependencies [10fcf1f]
+- Updated dependencies [989d863]
+- Updated dependencies [b35b43b]
+- Updated dependencies [7d85f6f]
+- Updated dependencies [5138c12]
+- Updated dependencies [47a2b8e]
+- Updated dependencies [51936dd]
+- Updated dependencies [313bad9]
+- Updated dependencies [bc6125c]
+- Updated dependencies [b9beb68]
+- Updated dependencies [f1a31e9]
+- Updated dependencies [115e03f]
+- Updated dependencies [1ad64bc]
+- Updated dependencies [ddbbc6c]
+  - @weasel-js/registry@2.1.0
+
 ## 2.0.0
 
 ### Minor Changes

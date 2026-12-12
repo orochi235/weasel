@@ -1,6 +1,6 @@
 {
   "name": "@weasel-js/export",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Exports regions of a @weasel-js/core scene: a page, a selection or any rect, as PNG or any format another package registers (SVG, PDF), with a diagnostics report and a retry when the scene changes mid-export.",
   "weasel": {
     "tier": "plugin"
@@ -41,15 +41,15 @@
     "test": "node ../../scripts/package-test.mjs"
   },
   "dependencies": {
-    "@weasel-js/geom": "2.0.0",
-    "@weasel-js/registry": "2.0.0",
-    "@weasel-js/renderer": "2.0.0"
+    "@weasel-js/geom": "2.1.0",
+    "@weasel-js/registry": "2.1.0",
+    "@weasel-js/renderer": "2.1.0"
   },
   "peerDependencies": {
-    "@weasel-js/core": "2.0.0"
+    "@weasel-js/core": "2.1.0"
   },
   "devDependencies": {
-    "@weasel-js/paint": "2.0.0"
+    "@weasel-js/paint": "2.1.0"
   },
   "publishConfig": {
     "access": "public",

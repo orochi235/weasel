@@ -1,5 +1,766 @@
 # @weasel-js/quantity
 
+## 2.1.0
+
+### Minor Changes
+
+- 053cdee: `lengthInRoot(scopes)` is exported from `@weasel-js/quantity`: what one innermost base unit of length is worth in the outermost scope's base units, with no scope's offset. A grid spacing written inside a scope whose `scale` carries an offset no longer picks up that offset, and rulers and scoped pref units read lengths through it too.
+  
+  <!-- entry: new api -->
+- 6c93143: The band-list model `BandEditor` edits is exported from `@weasel-js/quantity`: `Band`, `bandBounds`, `splitBands`, `mergeBand`, `scaleEdges` and the rest.
+  
+  A new `bandIndexAt(bands, value, min, max)` gives the band a value falls in. `BandEditor` reads the model from
+  there, and `@weasel-js/ui/components/BandEditor` still exports the `Band` type.
+  
+  <!-- entry: api -->
+- b779df7: `CSS_LENGTH_UNITS` is CSS's absolute length units in px, at 96 to the inch, as a unit table.
+  
+  Pass it as a length field's `accepts`, or as a `UnitSystem`'s `units` with `base: 'px'`, to read typed lengths the way a browser does.
+  
+  <!-- entry: api -->
+- 1191132: An `instant` display kind writes a point in time as a date and time, such as `Nov 26, 2026, 2:32 PM`, `14:32` or `2026-11-26 14:32`.
+  
+  A time is an offset from an origin, so its value lives in `duration`'s value space: seconds from `origin` (default the Unix epoch), or the time unit it is tagged with, so `tag(Date.now(), instant(), 'ms')` works. An instant plus a duration is plain arithmetic. `fields` takes `Intl.DateTimeFormat` options, `iso` writes ISO 8601 to the `'date'`, `'minute'` or `'second'`, and `timeZone` defaults to the viewer's. Typed text reads back through `Date.parse`.
+  
+  <!-- entry: rank=5 new api -->
+- 1191132: `nextChangeFor(q, rate)` says how long until a moving value's text next changes, so a live readout can sleep until then.
+  
+  The answer is in the unit of time `rate` is per: `nextChangeFor(tag(12.2, duration()), 1)` is `0.3`, when `0:12` turns `0:13`. A negative rate counts down, and a rate of 0 never changes. A display kind can answer for itself through a new optional `DisplayKind.nextChange`; one without it is searched through its own `format`.
+  
+  <!-- entry: rank=5 new api -->
+- 6c93143: `rarityTones()` is a ready tone ramp of common, uncommon, rare, epic and legendary, the top tenth of `[0, 1]` legendary.
+  
+  Pass `rarityTones([min, max])` to lay it over another range.
+  
+  <!-- entry: api -->
+- 1191132: A `relative` display kind writes a time against now, such as `3 min. ago` or `in 2 hr.`, through `Intl.RelativeTimeFormat`.
+  
+  Its value is the time's offset from now, in seconds or the tagged time unit, negative for the past. It counts in the largest unit whose count stays under its threshold (default 60 s, 60 min, 24 h, 7 d, 5 wk, 12 mo; override with `thresholds`), truncated. `smallest`, `style` and `numeric` are options. It answers `nextChange` exactly, so a live readout of it wakes once a minute under an hour, then once an hour.
+  
+  <!-- entry: rank=5 new api -->
+- cc40cf2: `QuantityText` takes `hang`, which sets a sign that attaches to the number (`%`, `°`, `″`) past the end of its box, out of flow, so nothing laid out around a changing readout moves for the sign. `percent()` takes `fixed`, which shows its `places` decimals always, trailing zeros included.
+  
+  <!-- entry: new api -->
+- 6c93143: Tones blend between neighboring stops' colors in OKLab with `blend: true`.
+  
+  The tone's name and index stay those of the stop at or below the value. A pair whose colors don't parse, such
+  as `var(--accent)`, steps instead and warns once.
+  
+  <!-- entry: new api -->
+- 6c93143: Any display can color its value by the band the value falls in, with `withTones(display, tones)`.
+  
+  `tones.stops` is a band list of `{ color, name? }`; set `over: [min, max]` to place the stops as fractions of a
+  range. `present()` reports `tone: { color, name?, index }`, the HTML's `<data>` gets `data-tone` (no inline
+  style), and the spoken text ends with the tone's name unless `speak: false`. Text and parsing are unchanged.
+  `toneAt(tones, value)`, `toneOf(q)` and `QuantityView.tone` answer the tone on its own.
+  
+  ```ts
+  present(0.93, withTones(percent(), rarityTones())).spoken // '93 percent, legendary'
+  ```
+  
+  <!-- entry: rank=10 new api -->
+- 96829bd: `parseUnitExpr` takes an optional unit system, and `resolveUnitExpr` passes its own, so a unit named with a `/` or a digit (`km/h`, `m2`) reads as one unit in an expression, as it does in `resolveUnit`.
+  
+  <!-- entry: fix -->
+- 6e41119: `retag` types its result with a literal value widened to `number`, so `retag(1 as const, 2)` is no longer typed `1`.
+  
+  The new `Retagged<Q>` names that result: `Q` itself where its value is any number. Code generic over a quantity type that expected `retag` to return `Q` takes `Retagged<Q>` instead, as `QuantityView.with` and `BandEditor`'s callbacks now do.
+  
+  <!-- entry: fix api -->
+- d4df8c5: `spokenSign` takes an optional locale and speaks the minus sign in its language where it knows the word, for text `Intl` wrote in that language.
+  
+  <!-- entry: api -->
+
+### Patch Changes
+
+- c548ce2: `scaleEdges` keeps every seam finite when it rescales a range near the largest number.
+  
+  <!-- entry: fix -->
+- 0d047f2: `scaleEdges` never gives a band a negative length: a collapsed band at the moved end stays collapsed.
+  
+  <!-- entry: fix -->
+- 31a3d8b: `edgeReach` and `scaleEdges` take a band past the end of a short lock list as unlocked, so the range still resizes.
+  
+  <!-- entry: fix -->
+- 290f25d: `scaleEdges` moves an end to where it was asked even when the range's new length rounds to its old one.
+  
+  <!-- entry: fix -->
+- 6452970: `normalizeBands` and `withSeams` return the band list they were given when nothing changes, so an `===` check skips the callback.
+  
+  <!-- entry: fix -->
+- fe1bbf6: `registerUnit` copies the aliases and spoken names it is given, so changing those arrays afterward changes nothing.
+  
+  <!-- entry: fix -->
+- 5c2ce58: A numeric preference in millimeters, centimeters, or inches is written to CSS with its unit (`2cm`), not as a bare number.
+  
+  <!-- entry: fix -->
+- 621d6c9: `catalogUnits` lists registered units in the order their names were first registered, whatever their aliases.
+  
+  <!-- entry: fix -->
+- 46c1467: A `compact` readout past 999T writes three figures with an exponent (`1.00e15`) instead of growing `1,000T`. `parseNumber` reads it back, and `formatCompact` does the same.
+  
+  <!-- entry: fix -->
+- 3c4bc97: `formatCompact` writes a negative abbreviated amount with the locale's own sign, keeping the Arabic Letter Mark `ar-EG` puts before its minus.
+  
+  <!-- entry: fix -->
+- d0c5a1a: `parseNumber` reads a compound amount whose term ends its number in a decimal point, such as `5.ft 3in`, as it reads `5.ft` alone.
+  
+  <!-- entry: fix -->
+- 285a0ac: `parseNumber` reads a compound amount whose unit names hold digits, such as `2m2 3cm2`.
+  
+  <!-- entry: fix -->
+- ac0af96: A currency field reads a magnitude suffix typed after a space, so `$2.5 M` is 2,500,000 as `$2.5M` is.
+  
+  <!-- entry: fix -->
+- e517eed: A currency field reads an unfinished exponent such as `$1e-` as unreadable, and takes a minus sign only from before the amount.
+  
+  <!-- entry: fix -->
+- e5d583a: `endlessTrack`'s `fromTrack` reads a position exactly halfway to an infinity stop as infinity when the halfway point is a decimal such as `0.15`.
+  
+  <!-- entry: fix -->
+- e306828: `fieldLocale` checks a locale again once a display kind is registered or released.
+  
+  <!-- entry: fix -->
+- 704c0c8: Minus infinity as `Intl` writes it in `ar-EG`, with a bidi mark before the minus sign, reads back as minus infinity.
+  
+  <!-- entry: fix -->
+- 0afaadf: Typed text that is one sign's infinity word exactly reads as that sign, even where the other sign's word matches it loosely.
+  
+  <!-- entry: fix -->
+- 0ecdd5b: An infinity word with spaces around it, such as `withInfinity(decimal(), ' never ')`, reads back as infinity from the text it shows.
+  
+  <!-- entry: fix -->
+- 8b3fb93: An `iso` instant writes 1 BC as year `0000` and pads years to four digits. Years before 0 or past 9999 take a sign and six digits (`-000044`), as `Date#toISOString` writes them.
+  
+  <!-- entry: fix -->
+- f7416f9: An `instant` tagged `ms` shows the exact millisecond it names. A fractional-second field could read one millisecond early.
+  
+  <!-- entry: fix -->
+- 616974e: An `instant` display of a time further from 1970 than a `Date` reaches (about 275,000 years) shows its number instead of throwing a `RangeError`.
+  
+  <!-- entry: fix -->
+- be21bde: An `instant` display reads back the text it writes, in its locale's form and its own time zone. `26/11/2026` reads in `en-GB`, and a wall time reads in the display's `timeZone` rather than the runtime's; ISO text with an offset or `Z` still reads at that offset.
+  
+  <!-- entry: fix -->
+- 4bddb6a: `intlParts` keeps a scientific or engineering exponent in the number's `number` part, so styling the number styles all of it.
+  
+  <!-- entry: fix -->
+- 81a83a1: `nextChangeFor` and `displayKindOf` take a value with no display to the registered `decimal` kind, so a replacement decimal kind's `nextChange` is asked about a bare value it shows.
+  
+  <!-- entry: fix -->
+- b2da06e: `numberPart` and `formatNumber` write the real minus sign after a currency symbol too, as in `nl-NL`'s `€ −12,00`.
+  
+  <!-- entry: fix -->
+- b97f636: `parseNumber` reads grouped numbers in a numbering system whose digits lie outside the Basic Multilingual Plane, such as `en-US-u-nu-mathbold`.
+  
+  <!-- entry: fix -->
+- 476e28f: `parseNumber` reads a locale's own digits grouped with English separators, such as `١,٢٣٤.٥` in `ar-EG`.
+  
+  <!-- entry: fix -->
+- 2bdceae: The `parseNumber` reference says it reads finite decimals only. `0x10`, `0b11`, `Infinity`, and `1e400`, which `parseSignedNumber` accepts, are NaN to it.
+  
+  <!-- entry: fix -->
+- 5ba1220: `parseNumber` converts through a unit whose factor is so small its reciprocal overflows, rather than reading every amount in it as 0.
+  
+  <!-- entry: fix -->
+- 595b4b3: `parseNumber` and unit conversions accept a unit's catalog name wherever the unit is accepted, so `2foot` reads as `2ft` does.
+  
+  <!-- entry: fix -->
+- b9b9dfb: A unit's spoken name is plural for an amount whose fourth or later decimal place shows: `1.0001 points`, not `1.0001 point`.
+  
+  <!-- entry: fix -->
+- 1191132: A `duration` reads a value tagged with a time unit in that unit: `tag(90_000, duration(), 'ms')` shows `1:30`.
+  
+  <!-- entry: fix -->
+- cc32dcd: `formatScoped` on an empty scope list throws a message saying so, as `scaleBar` does, rather than a `TypeError`.
+  
+  <!-- entry: fix -->
+- 7d31830: `formatUnit` (and `formatScoped`, `formatAxes`) rounds a decimal half away from zero as written, as the `unit` display does: `1.005mm` at two places is `1.01mm`, where it read `1mm`.
+  
+  <!-- entry: fix -->
+- f16d8f5: `formatUnit`, and `formatScoped` and `formatAxes` through it, writes an infinity as `∞` or `-∞` with no unit rather than `Infinityin`, and throws a `formatUnit:` RangeError for a `places` that is not a whole number from 0 to 100 rather than writing `NaNin` or throwing `toFixed`'s bare one.
+  
+  <!-- entry: rank=-5 fix -->
+- cdc4940: `formatUnit` writes a large finite value at many places in exponent form, `1e+210px`, rather than `Infinitypx`.
+  
+  <!-- entry: fix -->
+- 910e1df: A `tones` ramp whose `over` range has zero width gives NaN no tone, as every other ramp does.
+  
+  <!-- entry: fix -->
+- 8e20368: A scale bar's default length stays within `maxPx` when a length fits exactly, rather than rounding a hair past it.
+  
+  <!-- entry: fix -->
+- a341702: `scaleBar` labels a length passed in `lengths` with every place it is written with (`0.0625in`, not `0.063in`), and labels a large whole count of a unit whose factor is inexact in binary in that unit (`500cm` in a point-based system, not `196.85in`).
+  
+  <!-- entry: rank=-5 fix -->
+- 4e31b07: A scale bar measures a length given in a unit with an offset as a span, by the unit's factor alone: ten degrees Celsius is a ten-kelvin bar.
+  
+  <!-- entry: fix -->
+- db7d8b3: `scaleBar` measures a scope by its factors alone, so a scope whose offset is large (1e16) no longer reads every length as zero pixels.
+  
+  <!-- entry: fix -->
+- e2e1f08: `scopesOf` throws on a parent chain that loops, rather than walking it forever.
+  
+  <!-- entry: fix -->
+- b3ea49b: `snapToStep` keeps a value on a step finer than twenty decimal places, where it used to round it to 0.
+  
+  <!-- entry: fix -->
+- 7b1cc95: `snapToStep` leaves a finite value as it is where counting its steps would overflow, so `snapToStep(1e308, 0.1)` is `1e308` rather than `Infinity`.
+  
+  <!-- entry: fix -->
+- da80f9c: `snapToStep` rounds to the nearer step when the origin carries many decimal places. `snapToStep(10.5, 1, 1e-15)` lands on the tenth step, not the eleventh.
+  
+  <!-- entry: fix -->
+- 1202cc6: `snapToStep` counts from 0 when its origin is an infinite bound rather than returning NaN, and `spinKey` steps a value carrying float noise (`0.1 + 0.2`) onto the step grid and adds a step finer than twenty places rather than rounding the sum to 0.
+  
+  <!-- entry: rank=-5 fix -->
+- 81cd8a4: `spinKey` brings a value already past a bound back to that bound first: ArrowDown from 10.5 under a `max` of 10 gives 10, endless bound or not.
+  
+  <!-- entry: fix -->
+- e542335: A value exactly on a stop of a tone ramp placed `over` a range takes that stop's color and name, such as 0.3 over `[0.1, 0.5]` at a stop of `0.5`.
+  
+  <!-- entry: fix visual -->
+- 2bae56a: A blended tone ramp whose first stop starts at `-Infinity` gives values in that band the first stop's color, not a garbage color from a NaN blend.
+  
+  <!-- entry: rank=-5 fix -->
+- f36b246: A tone ramp placed `over` a range with an infinite end tones every value. An infinite end takes its end's tone, and a finite value takes the finite end's.
+  
+  <!-- entry: fix visual -->
+- 9447ff0: `parseUnitExpr` reads `4/2e3`, written without spaces, as four divided by 2000, as it reads `4 / 2e3`.
+  
+  <!-- entry: fix -->
+- 83f84a2: `parseUnitExpr` reads a system's unit named like an exponent as that unit. `1E3` in a system with a unit named `E3` is one `E3`, not 1000.
+  
+  <!-- entry: fix -->
+- 78abb06: `parseUnitExpr` throws on a fraction whose denominator is past the range of a number, rather than reading the fraction as zero.
+  
+  <!-- entry: fix -->
+- 9917583: `parseUnitExpr` reads a fraction written onto a unit whose name starts with an operator. `1/2/min`, in a system carrying `/min`, is half of one.
+  
+  <!-- entry: fix -->
+- ff28f05: `resolveUnitExpr` throws on a stored expression that contains itself through a left operand, rather than growing until memory runs out.
+  
+  <!-- entry: fix -->
+- e337b45: `parseUnitExpr` reads a number as `parseNumber` does, so `5.ft` and `1e3mm` parse, and `resolveUnitExpr` throws its nesting error on a stored expression nested past 1000 levels rather than overflowing the stack.
+  
+  <!-- entry: rank=-5 fix -->
+- 58028ea: `resolveUnitExpr` throws when any step of an expression is past the range of a number, so `1e308 / (1e308 * 10)` no longer resolves to 0.
+  
+  <!-- entry: fix -->
+- 956f3fa: A unit named in a spelling the catalog knows (`′` for `ft`, `″` for `in`) resolves everywhere a unit is looked up — `resolveUnit`, `formatUnit`, `resolveScoped`, `QuantityView.to` — as it already did inside a unit expression.
+  
+  <!-- entry: fix -->
+- d5336a6: `QuantityView.to` keeps every amount's tone when the target unit runs the other way from the source, as a unit with a negative factor does.
+  
+  <!-- entry: fix visual -->
+- c8e6c24: `QuantityView.to` keeps a unit display's spoken names when the target is another spelling of the same unit, such as `″` for `in`.
+  
+  <!-- entry: fix -->
+- 4fb88ff: `QuantityView.to` converts to the same offset unit exactly (`0.1degC` stays `0.1`), and a converted `unit` display whose `accepts` named its old unit accepts the new one too, so its own text reads back through `parse`.
+  
+  <!-- entry: rank=-5 fix -->
+- e744e61: `QuantityView.to` converts from the unit the value is shown in: a `unit` display's own unit, else its tag's. `qty(3, unit('ft')).to('mm', sys)` is 914.4, where it read 3 as base units.
+  
+  <!-- entry: fix -->
+- baeddbd: `QuantityView.to` drops a `unit` display's `spoken` names when the unit changes, so `25.4mm` is no longer spoken "25.4 inches".
+  
+  <!-- entry: fix -->
+- f2b7a6a: `QuantityView.to` rescales a display's `tones` into the new unit, the stops or the `over` range they are placed in, so 20°C shown in °F keeps the tone it had.
+  
+  <!-- entry: fix -->
+- 4be4131: A range whose ends close with a delimiter after their unit, such as `(2 m)–(5 m)`, keeps it on both ends.
+  
+  <!-- entry: fix -->
+- 3079ea4: A positive range in scientific notation under a locale with its own digits, such as `ar-EG`, joins its ends with the unspaced dash.
+  
+  <!-- entry: fix -->
+- 75cb1f5: A range writes a unit once only when both ends measure the same thing: two meters to five minutes reads `2m–5m`, not `2–5m`.
+  
+  <!-- entry: fix -->
+- b09b4ad: A live `relative` readout with `numeric: 'auto'` sleeps through `now` to its next real change. It used to wake at now itself, where the text stays `now`.
+  
+  <!-- entry: fix -->
+- 0ae884f: A live `relative` readout with a fractional threshold (`{ second: 1.5 }`) redraws when its text changes, not up to a unit later.
+  
+  <!-- entry: fix -->
+- fedd01b: A live `relative` readout wakes when a smaller unit takes over again, whatever the thresholds. With `{ second: 120, minute: 1 }` it woke a minute late.
+  
+  <!-- entry: fix -->
+- 5fbb30f: A live `relative` readout at exactly now, counting into the past, wakes at once. `in 0 min.` turns `0 min. ago` on the next step, and it used to sleep a whole unit.
+  
+  <!-- entry: fix -->
+- 8b78157: `scaleBar` and `ScaleBar` throw a `RangeError` for an empty `lengths` instead of drawing a bar labeled NaN. Leave `lengths` out for the default lengths.
+  
+  <!-- entry: fix -->
+- 5a449cb: `searchedChange` finds a change near the top of the number range. It answered the far end of its search, or Infinity; `nextChangeFor` on a kind without its own `nextChange` is fixed with it.
+  
+  <!-- entry: fix -->
+- cc9177b: The `searchedChange` and `nextChangeFor` reference says the search misses text that changes and changes back. A display kind whose text can return to an earlier text should give its own `nextChange`.
+  
+  <!-- entry: fix -->
+- 1496de1: `searchedChange` returns for text that changes at the first step past zero, where it could loop forever. So does `nextChangeFor` on a display kind without its own `nextChange`.
+  
+  <!-- entry: fix -->
+- c3f4933: `parseUnitExpr` and `resolveUnitExpr` read a fraction written straight onto its unit as one measure: `3/4in` is 0.75 in, and `5 1/2in` a mixed number. With spaces, `3 / 4in` still divides. A comma between digits (`1,5cm`) now throws an error saying to write the decimal point as `.`, in place of "unknown unit ','".
+  
+  <!-- entry: fix -->
+- 6fd967f: `parseNumber` matches the longest unit name in any case before a shorter one in exact case, so `2Cm` reads as 2 centimeters rather than failing on `2C` meters.
+  
+  <!-- entry: fix -->
+- dd7e02e: A value whose display kind is not registered shows as a default `decimal`, without the missing kind's options. Options such as `places: 'auto'` made `present`, `partsOf`, and `parseAs` throw; `infinity` and `tones` still apply.
+  
+  <!-- entry: fix -->
+- 5b28246: A value tagged with a display kind the app does not have shows through the app's registered `decimal` replacement, as an untagged value does, rather than the built-in decimal.
+  
+  <!-- entry: fix -->
+- Updated dependencies [235725e]
+- Updated dependencies [6a0b9fb]
+- Updated dependencies [9e13b92]
+- Updated dependencies [dea21a1]
+- Updated dependencies [c553274]
+- Updated dependencies [b4fe694]
+- Updated dependencies [8223ddb]
+- Updated dependencies [c0e1cfd]
+- Updated dependencies [003e22f]
+- Updated dependencies [c0e1cfd]
+- Updated dependencies [052fab1]
+- Updated dependencies [46da93d]
+- Updated dependencies [4ccd4a5]
+- Updated dependencies [44d50d2]
+- Updated dependencies [ec9c64d]
+- Updated dependencies [45213e3]
+- Updated dependencies [5b150cd]
+- Updated dependencies [5afa705]
+- Updated dependencies [d7c52a8]
+- Updated dependencies [c1d60f2]
+- Updated dependencies [b5ba2e2]
+- Updated dependencies [bd76124]
+- Updated dependencies [9d8269b]
+- Updated dependencies [4917835]
+- Updated dependencies [e059bbf]
+- Updated dependencies [4a7fc10]
+- Updated dependencies [1c51903]
+- Updated dependencies [1c51903]
+- Updated dependencies [3efeb7f]
+- Updated dependencies [6b5abc0]
+- Updated dependencies [43d0401]
+- Updated dependencies [08efae5]
+- Updated dependencies [f76fb30]
+- Updated dependencies [53e2f67]
+- Updated dependencies [19b3165]
+- Updated dependencies [56203c4]
+- Updated dependencies [ba42c92]
+- Updated dependencies [7ed67ce]
+- Updated dependencies [4b5e5f8]
+- Updated dependencies [130cf9f]
+- Updated dependencies [a5daff9]
+- Updated dependencies [5fedfa6]
+- Updated dependencies [28d1e48]
+- Updated dependencies [b4b8a8c]
+- Updated dependencies [b6bfd02]
+- Updated dependencies [bee2a8d]
+- Updated dependencies [1764394]
+- Updated dependencies [3e8ec2e]
+- Updated dependencies [d8b07af]
+- Updated dependencies [da389a7]
+- Updated dependencies [461c521]
+- Updated dependencies [c6fba43]
+- Updated dependencies [f06144c]
+- Updated dependencies [6fa569f]
+- Updated dependencies [9396678]
+- Updated dependencies [9be7c08]
+- Updated dependencies [ae3be06]
+- Updated dependencies [5b98948]
+- Updated dependencies [be089d3]
+- Updated dependencies [e9d713f]
+- Updated dependencies [de074ec]
+- Updated dependencies [33a1476]
+- Updated dependencies [b01dabf]
+- Updated dependencies [5829b22]
+- Updated dependencies [9a35b0f]
+- Updated dependencies [0ac2d74]
+- Updated dependencies [ea41cab]
+- Updated dependencies [a109a56]
+- Updated dependencies [3a680c5]
+- Updated dependencies [a2ba849]
+- Updated dependencies [62f9a26]
+- Updated dependencies [71d675e]
+- Updated dependencies [9c9a951]
+- Updated dependencies [36733f3]
+- Updated dependencies [157f8a1]
+- Updated dependencies [c161f4a]
+- Updated dependencies [c03815c]
+- Updated dependencies [0bbc3ab]
+- Updated dependencies [2b489d7]
+- Updated dependencies [91f9faf]
+- Updated dependencies [071ee87]
+- Updated dependencies [796cb56]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [c2badc3]
+- Updated dependencies [235ff32]
+- Updated dependencies [a587725]
+- Updated dependencies [c01741c]
+- Updated dependencies [f70f267]
+- Updated dependencies [e03b4a1]
+- Updated dependencies [cb6d84c]
+- Updated dependencies [cb6d84c]
+- Updated dependencies [cb6d84c]
+- Updated dependencies [b373545]
+- Updated dependencies [75756cb]
+- Updated dependencies [d5ec4f4]
+- Updated dependencies [4ea0095]
+- Updated dependencies [36cf150]
+- Updated dependencies [6a2f6a7]
+- Updated dependencies [a00865d]
+- Updated dependencies [f5e8d80]
+- Updated dependencies [cc788d9]
+- Updated dependencies [22ee757]
+- Updated dependencies [16c4db0]
+- Updated dependencies [9a50754]
+- Updated dependencies [0df3c3e]
+- Updated dependencies [c70de5b]
+- Updated dependencies [630b687]
+- Updated dependencies [4190321]
+- Updated dependencies [d75322b]
+- Updated dependencies [365bd98]
+- Updated dependencies [132d279]
+- Updated dependencies [cb9e363]
+- Updated dependencies [12edc09]
+- Updated dependencies [0c6c5eb]
+- Updated dependencies [593bcce]
+- Updated dependencies [4ff3e21]
+- Updated dependencies [6e58790]
+- Updated dependencies [9151c78]
+- Updated dependencies [ce220be]
+- Updated dependencies [f11afe8]
+- Updated dependencies [0330c79]
+- Updated dependencies [89bd000]
+- Updated dependencies [a422b8c]
+- Updated dependencies [80cb16d]
+- Updated dependencies [d269522]
+- Updated dependencies [d742380]
+- Updated dependencies [3419d10]
+- Updated dependencies [9122e16]
+- Updated dependencies [20fae43]
+- Updated dependencies [d9f7690]
+- Updated dependencies [90ae00b]
+- Updated dependencies [d9b49c7]
+- Updated dependencies [97009f1]
+- Updated dependencies [97009f1]
+- Updated dependencies [e20575a]
+- Updated dependencies [3a2f55b]
+- Updated dependencies [dd5cc9b]
+- Updated dependencies [48c7907]
+- Updated dependencies [fb2ce02]
+- Updated dependencies [17af6d8]
+- Updated dependencies [62c9b15]
+- Updated dependencies [b3167a4]
+- Updated dependencies [c6fd713]
+- Updated dependencies [f2cc6e3]
+- Updated dependencies [ea9cd5c]
+- Updated dependencies [2e79549]
+- Updated dependencies [8ccfc20]
+- Updated dependencies [40548d2]
+- Updated dependencies [d3d177e]
+- Updated dependencies [47c7e5f]
+- Updated dependencies [7951359]
+- Updated dependencies [98b9e27]
+- Updated dependencies [abd6b63]
+- Updated dependencies [6ffedb8]
+- Updated dependencies [7a13a3c]
+- Updated dependencies [9aa5310]
+- Updated dependencies [874ca3e]
+- Updated dependencies [97009f1]
+- Updated dependencies [4ddd970]
+- Updated dependencies [2cbe717]
+- Updated dependencies [6007b07]
+- Updated dependencies [0a81c70]
+- Updated dependencies [ef76a81]
+- Updated dependencies [6a0e8ae]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [80aa39b]
+- Updated dependencies [585e046]
+- Updated dependencies [1b31300]
+- Updated dependencies [893ce2b]
+- Updated dependencies [5b1e243]
+- Updated dependencies [17af6d8]
+- Updated dependencies [5f4e454]
+- Updated dependencies [788050d]
+- Updated dependencies [f91fb61]
+- Updated dependencies [90080b7]
+- Updated dependencies [df40058]
+- Updated dependencies [9599b26]
+- Updated dependencies [7ee1344]
+- Updated dependencies [60c9b36]
+- Updated dependencies [60c9b36]
+- Updated dependencies [60c9b36]
+- Updated dependencies [8987fc4]
+- Updated dependencies [08971c3]
+- Updated dependencies [6dec085]
+- Updated dependencies [ce220be]
+- Updated dependencies [93015b5]
+- Updated dependencies [4d7167b]
+- Updated dependencies [c2a38a8]
+- Updated dependencies [37770de]
+- Updated dependencies [abf0f92]
+- Updated dependencies [9dc487b]
+- Updated dependencies [b6faff4]
+- Updated dependencies [5bbf9d0]
+- Updated dependencies [946756f]
+- Updated dependencies [a3d393a]
+- Updated dependencies [8dd4da4]
+- Updated dependencies [41914d5]
+- Updated dependencies [7af0a0c]
+- Updated dependencies [d269522]
+- Updated dependencies [0639dd6]
+- Updated dependencies [b15ae98]
+- Updated dependencies [c424a2e]
+- Updated dependencies [159efeb]
+- Updated dependencies [0fc8159]
+- Updated dependencies [839e36d]
+- Updated dependencies [998a73a]
+- Updated dependencies [575592b]
+- Updated dependencies [579d213]
+- Updated dependencies [19e93ae]
+- Updated dependencies [f6f77a9]
+- Updated dependencies [8daff61]
+- Updated dependencies [a336b58]
+- Updated dependencies [4b13bb9]
+- Updated dependencies [395d783]
+- Updated dependencies [bbb5adc]
+- Updated dependencies [393cc0e]
+- Updated dependencies [9684040]
+- Updated dependencies [78da1db]
+- Updated dependencies [e31536e]
+- Updated dependencies [78da1db]
+- Updated dependencies [5ada1f9]
+- Updated dependencies [6dcdc06]
+- Updated dependencies [8d428b1]
+- Updated dependencies [92912e1]
+- Updated dependencies [d16ac70]
+- Updated dependencies [9e75cd0]
+- Updated dependencies [f25cff4]
+- Updated dependencies [3a7f4bf]
+- Updated dependencies [aad3f67]
+- Updated dependencies [c5ee7ad]
+- Updated dependencies [80b332b]
+- Updated dependencies [6e76552]
+- Updated dependencies [167360d]
+- Updated dependencies [c492462]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [290a71a]
+- Updated dependencies [76886ea]
+- Updated dependencies [35a4a6b]
+- Updated dependencies [c0d1f3c]
+- Updated dependencies [65d59fa]
+- Updated dependencies [20eb327]
+- Updated dependencies [69ce603]
+- Updated dependencies [86f1d48]
+- Updated dependencies [f949136]
+- Updated dependencies [3da9177]
+- Updated dependencies [5d224da]
+- Updated dependencies [00c4092]
+- Updated dependencies [97bb952]
+- Updated dependencies [d29661c]
+- Updated dependencies [15acb02]
+- Updated dependencies [29c5220]
+- Updated dependencies [47d6c8d]
+- Updated dependencies [7efe4b8]
+- Updated dependencies [083a89c]
+- Updated dependencies [1f3a9b7]
+- Updated dependencies [083a89c]
+- Updated dependencies [6314f2e]
+- Updated dependencies [6259627]
+- Updated dependencies [7f91ea7]
+- Updated dependencies [cfe0930]
+- Updated dependencies [18ad12d]
+- Updated dependencies [4531393]
+- Updated dependencies [91f5e5f]
+- Updated dependencies [b1ecf8f]
+- Updated dependencies [e05aee4]
+- Updated dependencies [c15e413]
+- Updated dependencies [1a44c2c]
+- Updated dependencies [8e2970c]
+- Updated dependencies [b3b10f0]
+- Updated dependencies [d813eee]
+- Updated dependencies [fe38ed1]
+- Updated dependencies [5bbf26c]
+- Updated dependencies [5cbbf01]
+- Updated dependencies [46a1b48]
+- Updated dependencies [968e030]
+- Updated dependencies [9d6399f]
+- Updated dependencies [d1dc4fb]
+- Updated dependencies [3cc8485]
+- Updated dependencies [f13efec]
+- Updated dependencies [97eb15e]
+- Updated dependencies [24f2bc1]
+- Updated dependencies [e41bac6]
+- Updated dependencies [78fc979]
+- Updated dependencies [25cf048]
+- Updated dependencies [324c853]
+- Updated dependencies [a4bb652]
+- Updated dependencies [1a6730a]
+- Updated dependencies [64fc9f3]
+- Updated dependencies [764ae04]
+- Updated dependencies [554d124]
+- Updated dependencies [13b7e27]
+- Updated dependencies [b80dc7e]
+- Updated dependencies [fbd6490]
+- Updated dependencies [19d9dc3]
+- Updated dependencies [bf54bff]
+- Updated dependencies [925e9ec]
+- Updated dependencies [4103d3b]
+- Updated dependencies [7765377]
+- Updated dependencies [e4e101c]
+- Updated dependencies [fec3874]
+- Updated dependencies [504790e]
+- Updated dependencies [7ff4a16]
+- Updated dependencies [6a15034]
+- Updated dependencies [4117acf]
+- Updated dependencies [6f16a8e]
+- Updated dependencies [66f9cf3]
+- Updated dependencies [66f9cf3]
+- Updated dependencies [39e4911]
+- Updated dependencies [2219e4c]
+- Updated dependencies [963f80a]
+- Updated dependencies [4e54d9f]
+- Updated dependencies [a463da7]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [d6d27f0]
+- Updated dependencies [9aeda6d]
+- Updated dependencies [247b809]
+- Updated dependencies [864aa4c]
+- Updated dependencies [3e5c8b8]
+- Updated dependencies [2793449]
+- Updated dependencies [537cbea]
+- Updated dependencies [1638775]
+- Updated dependencies [5587230]
+- Updated dependencies [9dae067]
+- Updated dependencies [10fcf1f]
+- Updated dependencies [989d863]
+- Updated dependencies [b35b43b]
+- Updated dependencies [7d85f6f]
+- Updated dependencies [5138c12]
+- Updated dependencies [47a2b8e]
+- Updated dependencies [51936dd]
+- Updated dependencies [313bad9]
+- Updated dependencies [bc6125c]
+- Updated dependencies [b9beb68]
+- Updated dependencies [f1a31e9]
+- Updated dependencies [115e03f]
+- Updated dependencies [63de226]
+- Updated dependencies [d602000]
+- Updated dependencies [d602000]
+- Updated dependencies [37a38cf]
+- Updated dependencies [caeb61c]
+- Updated dependencies [5df1c40]
+- Updated dependencies [786cd8f]
+- Updated dependencies [c2ec8fd]
+- Updated dependencies [733c24a]
+- Updated dependencies [1ad64bc]
+- Updated dependencies [018275c]
+- Updated dependencies [ddbbc6c]
+- Updated dependencies [63622eb]
+- Updated dependencies [e9af366]
+- Updated dependencies [daa6512]
+- Updated dependencies [25af366]
+- Updated dependencies [541416e]
+- Updated dependencies [dc5b60e]
+- Updated dependencies [a313f54]
+- Updated dependencies [61145eb]
+- Updated dependencies [9d874bd]
+- Updated dependencies [d30e065]
+- Updated dependencies [a77fd24]
+- Updated dependencies [cb66fe9]
+- Updated dependencies [e516fc9]
+- Updated dependencies [391c11a]
+- Updated dependencies [391c11a]
+- Updated dependencies [56f739d]
+- Updated dependencies [2794d43]
+- Updated dependencies [f6c97c9]
+- Updated dependencies [54d4d2c]
+- Updated dependencies [0b941b2]
+- Updated dependencies [753effe]
+- Updated dependencies [753effe]
+- Updated dependencies [008fc88]
+- Updated dependencies [dcc91d2]
+- Updated dependencies [3adb100]
+- Updated dependencies [e8ae8fa]
+- Updated dependencies [c7d012f]
+- Updated dependencies [94f83ea]
+- Updated dependencies [2ef66a2]
+- Updated dependencies [6332b27]
+- Updated dependencies [104c24c]
+- Updated dependencies [4db8edd]
+- Updated dependencies [76b3a72]
+- Updated dependencies [eb775f3]
+- Updated dependencies [33c9250]
+- Updated dependencies [99707ce]
+- Updated dependencies [53c7ecf]
+- Updated dependencies [40166c6]
+- Updated dependencies [78f7748]
+- Updated dependencies [429d8d3]
+- Updated dependencies [c4d08dc]
+- Updated dependencies [210db8e]
+- Updated dependencies [1e86629]
+- Updated dependencies [1138cd0]
+- Updated dependencies [8d4393f]
+- Updated dependencies [eae1ab6]
+- Updated dependencies [715a221]
+- Updated dependencies [8cf3980]
+- Updated dependencies [2fb28c4]
+- Updated dependencies [8d21ba8]
+- Updated dependencies [cbfa354]
+- Updated dependencies [38ce06e]
+- Updated dependencies [97715e0]
+- Updated dependencies [65b4f74]
+- Updated dependencies [d12d728]
+- Updated dependencies [7fc071c]
+- Updated dependencies [e71c820]
+- Updated dependencies [e71c820]
+- Updated dependencies [78b7bc7]
+- Updated dependencies [2fb5067]
+- Updated dependencies [cbec47a]
+- Updated dependencies [365c2b0]
+- Updated dependencies [3fa1856]
+- Updated dependencies [9d99f84]
+- Updated dependencies [acd8114]
+- Updated dependencies [cb1d041]
+- Updated dependencies [2d1822f]
+- Updated dependencies [1f7336d]
+- Updated dependencies [f64200b]
+- Updated dependencies [d52f8e7]
+- Updated dependencies [9314f28]
+- Updated dependencies [a26a66b]
+  - @weasel-js/geom@2.1.0
+  - @weasel-js/paint@2.1.0
+  - @weasel-js/registry@2.1.0
+
 ## 2.0.0
 
 ### Major Changes

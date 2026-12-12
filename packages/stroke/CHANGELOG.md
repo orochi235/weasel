@@ -1,5 +1,584 @@
 # @weasel-js/stroke
 
+## 2.1.0
+
+### Minor Changes
+
+- 9ae01f9: An aligned screen-width stroke on outlined text trims as far along each glyph under a stretching view as a centered one.
+  
+  `strokeToPath` takes a `metric` option: the ribbon is built in that metric's space, as `tessellateStroke`'s `metric` builds it, while a trim and `vertexWidths` stay measured along the path as given.
+  
+  <!-- entry: fix visual api -->
+- d8c1fed: An inner- or outer-aligned stroke on a path other than a rect meets its marker heads on the canvas with no gap, as `strokeToPath` draws it.
+  
+  `alignedRibbonStroke` is exported: the centered, doubled stroke such a stroke is cut from, with its markers kept at the stroke's own size.
+  
+  <!-- entry: fix visual api -->
+- 041ce18: An untrimmed stroke made only of zero-length subpaths draws its round or square dots when the renderer clips it from its ribbon.
+  
+  `clipWindow` takes `undefined` for no trim: the whole ribbon, where `{}` spans no length on such a path.
+  
+  <!-- entry: fix visual api -->
+- 72a45ff: `RibbonPolyline`, the polyline `MeasuredPolyline` extends with a dash's tangent and per-point join bevels, is exported, so the declarations that name it resolve.
+  
+  <!-- entry: api -->
+- 9934102: The `dot`, `circle` and crow's-foot zero heads stay round at any size, flattened to the stroke's flatten tolerance.
+  
+  A marker's `path` receives that tolerance as `MarkerCtx.tolerance`, and `markerShape` takes it as an optional fourth argument.
+  
+  <!-- entry: fix visual api -->
+- 251a3d6: `nearestStrokeEdge`'s hit names the corner it lies on: `corner`, the anchor whose cut corner (a fillet, a bevel, or another shape) carries the hit, absent elsewhere.
+  
+  <!-- entry: api -->
+- f5e2b00: `strokeToPath` takes `markers: 'line'`, an outline holding only the marker fills and outlines painted in the line's own paint, for a caller that draws a head's own paint separately.
+  
+  <!-- entry: api -->
+
+### Patch Changes
+
+- c7a2957: A marker head on a thick inner or outer stroke along a curve sits square on the end of the line it caps.
+  
+  <!-- entry: fix visual -->
+- fedb4f9: A line ending in `arrow-concave` runs on under the barbs to the notch, with no gap between the line and the head.
+  
+  <!-- entry: fix visual -->
+- fedb4f9: A line ending in a filled `circle` meets it with no slivers beside the circle's back point.
+  
+  <!-- entry: fix visual -->
+- 65b1f63: A trim clipped from a stroke's ribbon ends where it should on a path far from the origin whose start inset lands near a vertex.
+  
+  <!-- entry: fix visual -->
+- defb1e8: A `clipWindow` with no seam whose cut lands exactly on a corner ends at the cut, with no join drawn past it.
+  
+  <!-- entry: fix visual -->
+- bfccc24: A short trim clipped from a dashed stroke's ribbon keeps the round or square dots of zero-length dashes inside it.
+  
+  <!-- entry: fix visual -->
+- 7933981: A trim clipped from a stroke's ribbon draws a zero-length subpath's dot just before or after the stretch it draws.
+  
+  <!-- entry: fix visual -->
+- 735787e: A trim clipped from a stroke's ribbon keeps the round or square cap at its cut on a path far from the origin.
+  
+  <!-- entry: fix visual -->
+- 8bdd6f8: `clipWindow` no longer throws on a trim whose cut end reaches a run that closes on a chord shorter than a billionth of a unit.
+  
+  <!-- entry: fix -->
+- fd3ae6d: A tapered corner keeps its bevel as a trim clipped from the stroke's ribbon nears it, rather than flashing to a miter.
+  
+  <!-- entry: fix visual -->
+- 04f12a4: A closed path whose last anchor repeats its first point ends its closing edge at that anchor's vertex width, trimmed or dashed too.
+  
+  <!-- entry: fix visual -->
+- fedb4f9: A line ending in a filled `diamond` meets it with no notches beside the diamond's back point.
+  
+  <!-- entry: fix visual -->
+- cb9e363: `offsetPath` keeps a bevel corner editable under miter joins, its trace from `offsetCornerTraces` now on the bevel's own offset line.
+  
+  <!-- entry: fix -->
+- d0468a5: A miter join between sides of different widths, as a nib or `vertexWidths` give a corner, keeps or drops its miter the same whichever way the path is drawn.
+  
+  <!-- entry: fix visual -->
+- 04f12a4: A nib-drawn closed path cut open by a trim ends its closing edge on its last anchor, whose vertex color it now reads.
+  
+  <!-- entry: fix visual -->
+- 3de6d45: Outlined marker heads end on the line's endpoint, as filled heads do, rather than half an outline past it.
+  
+  That is `arrow-open`, `bar`, `triangle-hollow`, `diamond-hollow`, and the crow's feet.
+  
+  <!-- entry: fix visual -->
+- 2a1082d: An inner or outer stroke on a rect with `vertexWidths` or a `nib` stays on its side of the rect and flush with its edge, rather than crossing the edge where a vertex is wider than the stroke and pulling away from it where narrower.
+  
+  <!-- entry: fix visual -->
+- 018275c: A `null` entry in `vertexWidths` reads as the stroke's width in an inner or outer stroke's outline and bounds, as the canvas draws it, rather than throwing.
+  
+  <!-- entry: fix -->
+- 4deaaa5: A dash offset landing at the end of a dash starts the line in its gap, with no stray cap dot at the start.
+  
+  <!-- entry: fix visual -->
+- b892588: A zero-length dash due at a closed shape's start draws its dot there when the pattern began in a gap, as it does on an open line.
+  
+  <!-- entry: fix visual -->
+- 86f1474: A dash on a closed shape that ends exactly at the shape's start joins the dash there with a corner, not two butt ends.
+  
+  <!-- entry: fix visual -->
+- 4744b67: A dashed path drawn very small, with its dash pattern scaled down with it, keeps its gaps instead of stroking solid.
+  
+  <!-- entry: fix visual -->
+- 168689e: `nearestStrokeEdge` follows the stroke's `trim`: it finds edges only along the stretch drawn, caps each end the trim cuts, and answers `null` when the trim draws nothing.
+  
+  <!-- entry: fix -->
+- 027523f: `nearestStrokeEdge` measures a point past an open end to the edge the cap draws: to the end for a butt cap, half the width beyond for a square one, and round the end for a round one.
+  
+  <!-- entry: fix -->
+- c4d08dc: A stroke whose `nib` has a NaN `ratio` draws a round nib, and one whose `angle` is not finite reads it as 0, rather than drawing nothing.
+  
+  <!-- entry: fix visual -->
+- ce220be: `strokeToPath`, and with it `offsetPath` and Outline Stroke, outlines a hand-drawn stroke five to seven times faster. A very wide one is somewhat faster. The region is the same; its points are no longer rounded to float32, so saved outlines differ in their last digits.
+  
+  <!-- entry: perf data -->
+- eaca6c2: `strokeToPath` with a `frame` that scales flattens curves and marker heads to `flattenTolerance` in the path's units, as documented, rather than in the frame's.
+  
+  <!-- entry: fix -->
+- 8b50e76: `strokeToPath` answers an empty path for a stroke of infinite width, as the canvas draws nothing for one, rather than marker heads of infinite size.
+  
+  <!-- entry: fix -->
+- 3fa1856: A trimmed stroke keeps the corner and cap direction of an uncut end's chord shorter than float noise, as the untrimmed one does.
+  
+  <!-- entry: fix visual -->
+- e2eb688: A trimmed stroke written as a native SVG stroke keeps the cap dots of zero-length subpaths inside its trim, as the canvas does.
+  
+  <!-- entry: fix visual -->
+- 3bace4d: `populatePolylineWidths` called again with symmetric widths centers the ribbon, dropping the earlier widths' sideways offset.
+  
+  <!-- entry: fix visual -->
+- Updated dependencies [235725e]
+- Updated dependencies [6a0b9fb]
+- Updated dependencies [9e13b92]
+- Updated dependencies [dea21a1]
+- Updated dependencies [c553274]
+- Updated dependencies [b4fe694]
+- Updated dependencies [8223ddb]
+- Updated dependencies [c0e1cfd]
+- Updated dependencies [003e22f]
+- Updated dependencies [c0e1cfd]
+- Updated dependencies [052fab1]
+- Updated dependencies [46da93d]
+- Updated dependencies [4ccd4a5]
+- Updated dependencies [44d50d2]
+- Updated dependencies [ec9c64d]
+- Updated dependencies [45213e3]
+- Updated dependencies [5b150cd]
+- Updated dependencies [5afa705]
+- Updated dependencies [d7c52a8]
+- Updated dependencies [c1d60f2]
+- Updated dependencies [b5ba2e2]
+- Updated dependencies [bd76124]
+- Updated dependencies [9d8269b]
+- Updated dependencies [4917835]
+- Updated dependencies [e059bbf]
+- Updated dependencies [4a7fc10]
+- Updated dependencies [1c51903]
+- Updated dependencies [1c51903]
+- Updated dependencies [3efeb7f]
+- Updated dependencies [6b5abc0]
+- Updated dependencies [43d0401]
+- Updated dependencies [08efae5]
+- Updated dependencies [f76fb30]
+- Updated dependencies [53e2f67]
+- Updated dependencies [19b3165]
+- Updated dependencies [56203c4]
+- Updated dependencies [ba42c92]
+- Updated dependencies [7ed67ce]
+- Updated dependencies [4b5e5f8]
+- Updated dependencies [130cf9f]
+- Updated dependencies [a5daff9]
+- Updated dependencies [5fedfa6]
+- Updated dependencies [28d1e48]
+- Updated dependencies [b4b8a8c]
+- Updated dependencies [b6bfd02]
+- Updated dependencies [bee2a8d]
+- Updated dependencies [1764394]
+- Updated dependencies [3e8ec2e]
+- Updated dependencies [d8b07af]
+- Updated dependencies [da389a7]
+- Updated dependencies [461c521]
+- Updated dependencies [c6fba43]
+- Updated dependencies [f06144c]
+- Updated dependencies [6fa569f]
+- Updated dependencies [9396678]
+- Updated dependencies [9be7c08]
+- Updated dependencies [ae3be06]
+- Updated dependencies [5b98948]
+- Updated dependencies [be089d3]
+- Updated dependencies [e9d713f]
+- Updated dependencies [de074ec]
+- Updated dependencies [33a1476]
+- Updated dependencies [b01dabf]
+- Updated dependencies [5829b22]
+- Updated dependencies [9a35b0f]
+- Updated dependencies [0ac2d74]
+- Updated dependencies [ea41cab]
+- Updated dependencies [a109a56]
+- Updated dependencies [3a680c5]
+- Updated dependencies [a2ba849]
+- Updated dependencies [62f9a26]
+- Updated dependencies [71d675e]
+- Updated dependencies [9c9a951]
+- Updated dependencies [36733f3]
+- Updated dependencies [157f8a1]
+- Updated dependencies [c161f4a]
+- Updated dependencies [c03815c]
+- Updated dependencies [0bbc3ab]
+- Updated dependencies [2b489d7]
+- Updated dependencies [91f9faf]
+- Updated dependencies [071ee87]
+- Updated dependencies [796cb56]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [c2badc3]
+- Updated dependencies [235ff32]
+- Updated dependencies [a587725]
+- Updated dependencies [c01741c]
+- Updated dependencies [f70f267]
+- Updated dependencies [e03b4a1]
+- Updated dependencies [cb6d84c]
+- Updated dependencies [cb6d84c]
+- Updated dependencies [cb6d84c]
+- Updated dependencies [b373545]
+- Updated dependencies [75756cb]
+- Updated dependencies [d5ec4f4]
+- Updated dependencies [4ea0095]
+- Updated dependencies [36cf150]
+- Updated dependencies [6a2f6a7]
+- Updated dependencies [a00865d]
+- Updated dependencies [f5e8d80]
+- Updated dependencies [cc788d9]
+- Updated dependencies [22ee757]
+- Updated dependencies [16c4db0]
+- Updated dependencies [9a50754]
+- Updated dependencies [0df3c3e]
+- Updated dependencies [c70de5b]
+- Updated dependencies [630b687]
+- Updated dependencies [4190321]
+- Updated dependencies [d75322b]
+- Updated dependencies [365bd98]
+- Updated dependencies [132d279]
+- Updated dependencies [cb9e363]
+- Updated dependencies [12edc09]
+- Updated dependencies [0c6c5eb]
+- Updated dependencies [593bcce]
+- Updated dependencies [4ff3e21]
+- Updated dependencies [6e58790]
+- Updated dependencies [9151c78]
+- Updated dependencies [ce220be]
+- Updated dependencies [f11afe8]
+- Updated dependencies [0330c79]
+- Updated dependencies [89bd000]
+- Updated dependencies [a422b8c]
+- Updated dependencies [80cb16d]
+- Updated dependencies [d269522]
+- Updated dependencies [d742380]
+- Updated dependencies [3419d10]
+- Updated dependencies [9122e16]
+- Updated dependencies [20fae43]
+- Updated dependencies [d9f7690]
+- Updated dependencies [90ae00b]
+- Updated dependencies [d9b49c7]
+- Updated dependencies [97009f1]
+- Updated dependencies [97009f1]
+- Updated dependencies [e20575a]
+- Updated dependencies [3a2f55b]
+- Updated dependencies [dd5cc9b]
+- Updated dependencies [48c7907]
+- Updated dependencies [fb2ce02]
+- Updated dependencies [17af6d8]
+- Updated dependencies [62c9b15]
+- Updated dependencies [b3167a4]
+- Updated dependencies [c6fd713]
+- Updated dependencies [f2cc6e3]
+- Updated dependencies [ea9cd5c]
+- Updated dependencies [2e79549]
+- Updated dependencies [8ccfc20]
+- Updated dependencies [40548d2]
+- Updated dependencies [d3d177e]
+- Updated dependencies [47c7e5f]
+- Updated dependencies [7951359]
+- Updated dependencies [98b9e27]
+- Updated dependencies [abd6b63]
+- Updated dependencies [6ffedb8]
+- Updated dependencies [7a13a3c]
+- Updated dependencies [9aa5310]
+- Updated dependencies [874ca3e]
+- Updated dependencies [97009f1]
+- Updated dependencies [4ddd970]
+- Updated dependencies [2cbe717]
+- Updated dependencies [6007b07]
+- Updated dependencies [0a81c70]
+- Updated dependencies [ef76a81]
+- Updated dependencies [6a0e8ae]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [80aa39b]
+- Updated dependencies [585e046]
+- Updated dependencies [1b31300]
+- Updated dependencies [893ce2b]
+- Updated dependencies [5b1e243]
+- Updated dependencies [17af6d8]
+- Updated dependencies [5f4e454]
+- Updated dependencies [788050d]
+- Updated dependencies [f91fb61]
+- Updated dependencies [90080b7]
+- Updated dependencies [df40058]
+- Updated dependencies [9599b26]
+- Updated dependencies [7ee1344]
+- Updated dependencies [60c9b36]
+- Updated dependencies [60c9b36]
+- Updated dependencies [60c9b36]
+- Updated dependencies [8987fc4]
+- Updated dependencies [08971c3]
+- Updated dependencies [6dec085]
+- Updated dependencies [ce220be]
+- Updated dependencies [93015b5]
+- Updated dependencies [4d7167b]
+- Updated dependencies [c2a38a8]
+- Updated dependencies [37770de]
+- Updated dependencies [abf0f92]
+- Updated dependencies [9dc487b]
+- Updated dependencies [b6faff4]
+- Updated dependencies [5bbf9d0]
+- Updated dependencies [946756f]
+- Updated dependencies [a3d393a]
+- Updated dependencies [8dd4da4]
+- Updated dependencies [41914d5]
+- Updated dependencies [7af0a0c]
+- Updated dependencies [d269522]
+- Updated dependencies [0639dd6]
+- Updated dependencies [b15ae98]
+- Updated dependencies [c424a2e]
+- Updated dependencies [159efeb]
+- Updated dependencies [0fc8159]
+- Updated dependencies [839e36d]
+- Updated dependencies [998a73a]
+- Updated dependencies [575592b]
+- Updated dependencies [579d213]
+- Updated dependencies [19e93ae]
+- Updated dependencies [f6f77a9]
+- Updated dependencies [8daff61]
+- Updated dependencies [a336b58]
+- Updated dependencies [4b13bb9]
+- Updated dependencies [395d783]
+- Updated dependencies [bbb5adc]
+- Updated dependencies [393cc0e]
+- Updated dependencies [9684040]
+- Updated dependencies [78da1db]
+- Updated dependencies [e31536e]
+- Updated dependencies [78da1db]
+- Updated dependencies [5ada1f9]
+- Updated dependencies [6dcdc06]
+- Updated dependencies [8d428b1]
+- Updated dependencies [92912e1]
+- Updated dependencies [d16ac70]
+- Updated dependencies [9e75cd0]
+- Updated dependencies [f25cff4]
+- Updated dependencies [3a7f4bf]
+- Updated dependencies [aad3f67]
+- Updated dependencies [c5ee7ad]
+- Updated dependencies [80b332b]
+- Updated dependencies [6e76552]
+- Updated dependencies [167360d]
+- Updated dependencies [c492462]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [290a71a]
+- Updated dependencies [76886ea]
+- Updated dependencies [35a4a6b]
+- Updated dependencies [c0d1f3c]
+- Updated dependencies [65d59fa]
+- Updated dependencies [20eb327]
+- Updated dependencies [69ce603]
+- Updated dependencies [86f1d48]
+- Updated dependencies [f949136]
+- Updated dependencies [3da9177]
+- Updated dependencies [5d224da]
+- Updated dependencies [00c4092]
+- Updated dependencies [97bb952]
+- Updated dependencies [d29661c]
+- Updated dependencies [15acb02]
+- Updated dependencies [29c5220]
+- Updated dependencies [47d6c8d]
+- Updated dependencies [7efe4b8]
+- Updated dependencies [083a89c]
+- Updated dependencies [1f3a9b7]
+- Updated dependencies [083a89c]
+- Updated dependencies [6314f2e]
+- Updated dependencies [6259627]
+- Updated dependencies [7f91ea7]
+- Updated dependencies [cfe0930]
+- Updated dependencies [18ad12d]
+- Updated dependencies [4531393]
+- Updated dependencies [91f5e5f]
+- Updated dependencies [b1ecf8f]
+- Updated dependencies [e05aee4]
+- Updated dependencies [c15e413]
+- Updated dependencies [1a44c2c]
+- Updated dependencies [8e2970c]
+- Updated dependencies [b3b10f0]
+- Updated dependencies [d813eee]
+- Updated dependencies [fe38ed1]
+- Updated dependencies [5bbf26c]
+- Updated dependencies [5cbbf01]
+- Updated dependencies [46a1b48]
+- Updated dependencies [968e030]
+- Updated dependencies [9d6399f]
+- Updated dependencies [d1dc4fb]
+- Updated dependencies [3cc8485]
+- Updated dependencies [f13efec]
+- Updated dependencies [97eb15e]
+- Updated dependencies [24f2bc1]
+- Updated dependencies [e41bac6]
+- Updated dependencies [78fc979]
+- Updated dependencies [25cf048]
+- Updated dependencies [324c853]
+- Updated dependencies [a4bb652]
+- Updated dependencies [1a6730a]
+- Updated dependencies [64fc9f3]
+- Updated dependencies [764ae04]
+- Updated dependencies [554d124]
+- Updated dependencies [13b7e27]
+- Updated dependencies [b80dc7e]
+- Updated dependencies [fbd6490]
+- Updated dependencies [19d9dc3]
+- Updated dependencies [bf54bff]
+- Updated dependencies [925e9ec]
+- Updated dependencies [4103d3b]
+- Updated dependencies [7765377]
+- Updated dependencies [e4e101c]
+- Updated dependencies [fec3874]
+- Updated dependencies [504790e]
+- Updated dependencies [7ff4a16]
+- Updated dependencies [6a15034]
+- Updated dependencies [4117acf]
+- Updated dependencies [6f16a8e]
+- Updated dependencies [66f9cf3]
+- Updated dependencies [66f9cf3]
+- Updated dependencies [39e4911]
+- Updated dependencies [2219e4c]
+- Updated dependencies [963f80a]
+- Updated dependencies [4e54d9f]
+- Updated dependencies [a463da7]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [d6d27f0]
+- Updated dependencies [9aeda6d]
+- Updated dependencies [247b809]
+- Updated dependencies [864aa4c]
+- Updated dependencies [3e5c8b8]
+- Updated dependencies [2793449]
+- Updated dependencies [537cbea]
+- Updated dependencies [1638775]
+- Updated dependencies [5587230]
+- Updated dependencies [9dae067]
+- Updated dependencies [10fcf1f]
+- Updated dependencies [989d863]
+- Updated dependencies [b35b43b]
+- Updated dependencies [7d85f6f]
+- Updated dependencies [5138c12]
+- Updated dependencies [47a2b8e]
+- Updated dependencies [51936dd]
+- Updated dependencies [313bad9]
+- Updated dependencies [bc6125c]
+- Updated dependencies [b9beb68]
+- Updated dependencies [f1a31e9]
+- Updated dependencies [115e03f]
+- Updated dependencies [63de226]
+- Updated dependencies [d602000]
+- Updated dependencies [d602000]
+- Updated dependencies [37a38cf]
+- Updated dependencies [caeb61c]
+- Updated dependencies [5df1c40]
+- Updated dependencies [786cd8f]
+- Updated dependencies [c2ec8fd]
+- Updated dependencies [733c24a]
+- Updated dependencies [1ad64bc]
+- Updated dependencies [018275c]
+- Updated dependencies [ddbbc6c]
+- Updated dependencies [63622eb]
+- Updated dependencies [e9af366]
+- Updated dependencies [daa6512]
+- Updated dependencies [25af366]
+- Updated dependencies [541416e]
+- Updated dependencies [dc5b60e]
+- Updated dependencies [a313f54]
+- Updated dependencies [61145eb]
+- Updated dependencies [9d874bd]
+- Updated dependencies [d30e065]
+- Updated dependencies [a77fd24]
+- Updated dependencies [cb66fe9]
+- Updated dependencies [e516fc9]
+- Updated dependencies [391c11a]
+- Updated dependencies [391c11a]
+- Updated dependencies [56f739d]
+- Updated dependencies [2794d43]
+- Updated dependencies [f6c97c9]
+- Updated dependencies [54d4d2c]
+- Updated dependencies [0b941b2]
+- Updated dependencies [753effe]
+- Updated dependencies [753effe]
+- Updated dependencies [008fc88]
+- Updated dependencies [dcc91d2]
+- Updated dependencies [3adb100]
+- Updated dependencies [e8ae8fa]
+- Updated dependencies [c7d012f]
+- Updated dependencies [94f83ea]
+- Updated dependencies [2ef66a2]
+- Updated dependencies [6332b27]
+- Updated dependencies [104c24c]
+- Updated dependencies [4db8edd]
+- Updated dependencies [76b3a72]
+- Updated dependencies [eb775f3]
+- Updated dependencies [33c9250]
+- Updated dependencies [99707ce]
+- Updated dependencies [53c7ecf]
+- Updated dependencies [40166c6]
+- Updated dependencies [78f7748]
+- Updated dependencies [429d8d3]
+- Updated dependencies [c4d08dc]
+- Updated dependencies [210db8e]
+- Updated dependencies [1e86629]
+- Updated dependencies [1138cd0]
+- Updated dependencies [8d4393f]
+- Updated dependencies [eae1ab6]
+- Updated dependencies [715a221]
+- Updated dependencies [8cf3980]
+- Updated dependencies [2fb28c4]
+- Updated dependencies [8d21ba8]
+- Updated dependencies [cbfa354]
+- Updated dependencies [38ce06e]
+- Updated dependencies [97715e0]
+- Updated dependencies [65b4f74]
+- Updated dependencies [d12d728]
+- Updated dependencies [7fc071c]
+- Updated dependencies [e71c820]
+- Updated dependencies [e71c820]
+- Updated dependencies [78b7bc7]
+- Updated dependencies [2fb5067]
+- Updated dependencies [cbec47a]
+- Updated dependencies [365c2b0]
+- Updated dependencies [3fa1856]
+- Updated dependencies [9d99f84]
+- Updated dependencies [acd8114]
+- Updated dependencies [cb1d041]
+- Updated dependencies [2d1822f]
+- Updated dependencies [1f7336d]
+- Updated dependencies [f64200b]
+- Updated dependencies [d52f8e7]
+- Updated dependencies [9314f28]
+- Updated dependencies [a26a66b]
+  - @weasel-js/geom@2.1.0
+  - @weasel-js/paint@2.1.0
+  - @weasel-js/registry@2.1.0
+
 ## 2.0.0
 
 ### Major Changes

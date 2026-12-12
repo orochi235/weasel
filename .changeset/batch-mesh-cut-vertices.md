@@ -1,7 +1,0 @@
----
-'@weasel-js/renderer': patch
----
-
-A batched mesh mostly cut away by a clip no longer keeps its dropped vertices in the run. Dense meshes beside a clip stay under the per-draw vertex cap and upload only what they draw.
-
-<!-- entry: fix perf -->

@@ -1,5 +1,2526 @@
 # @weasel-js/routing
 
+## 2.1.0
+
+### Minor Changes
+
+- bc35378: `actionScopeOf(registry)`, from `@weasel-js/routing/react`, gives the deps and `eligible` answer an action gets in the scope the registry runs it from, so chrome listing actions asks them as `trigger` does.
+  
+  <!-- entry: api -->
+- a7e7688: `ActionsRegistry.outer` is the registry of the scope a registry sits in, or `null` at a root.
+  
+  <!-- entry: api -->
+- 3ee2605: A second `begin` of an ongoing action is asked whether the action is available after its first handle commits, and returns `null` when that commit leaves it unavailable. `Dispatcher.beginUiOngoing` takes an optional `admit` callback, asked at that point.
+  
+  <!-- entry: fix api -->
+- 3dc80cc: ActionsRegistry.begin from a nested scope starts the action that scope resolves, even through an outer scope's dispatcher.
+  
+  `Dispatcher.beginUiOngoing` takes the descriptor to start as an optional fourth argument.
+  
+  <!-- entry: fix api -->
+- 4ca5c5f: `CancelAllOptions`, the options `Dispatcher.cancelAll` takes, is exported by name.
+  
+  <!-- entry: api -->
+- baa213e: `contentBoxOf(el)` measures the box inside an element's border and padding, where a canvas's buffer is stretched and an `<svg>` draws.
+  
+  It returns a `LayoutBox` like `layoutBoxOf`, which still measures the border box; map points on a canvas through `contentBoxOf`.
+  
+  <!-- entry: api -->
+- bd9aef0: `useGestureDispatcher` takes `presses: 'resolved'`, which leaves a primary press no binding would run to the element it landed on, uncaptured, so its click still reaches it.
+  
+  <!-- entry: api -->
+- 94d162d: `useGestureDispatcher` takes `wheelFirst`, asked per wheel, to take a wheel that lands in a nested dispatcher surface first.
+  
+  <!-- entry: api -->
+- a2e9909: A double-click carries its press point, as a click does: `pressX` and `pressY` on the event, and `press` in an immediate action's params.
+  
+  <!-- entry: api -->
+- 280658c: An Escape that cancels a gesture in flight leaves a tapped keymap open, so a second Escape closes it.
+  
+  `KeymapStack` gains `spent()`, which the dispatcher calls when a gesture takes a keystroke ahead of the keymaps: the keystroke is spent and no level closes.
+  
+  <!-- entry: fix api -->
+- 8e28a3d: `findScopedConflicts(scopes)` is exported: the route conflicts a canvas's tool scopes can meet, without `reportRouteConflicts`'s warnings.
+  
+  <!-- entry: api -->
+- c576765: The debug overlay draws a hitbox recorded as a path. `HitShape`'s path variant now holds a world-space geom `Path`, `{ kind: 'path', path }`, in place of a `Path2D`, so the overlay can map it to the screen and a hit test can read it with `pathContainsPoint`.
+  
+  <!-- entry: fix api -->
+- d569941: A holdPreview hold asks its action's `enabled` in the view its key was pressed in, and with no point, as the dispatcher does.
+  
+  `checkEnabled` takes a view id as an optional fifth argument.
+  
+  <!-- entry: fix api -->
+- 8fc6ed9: Releasing a tool held through `ToolsApi.engageHotkey` or on its key removes that hold alone, not a later hold of the same tool.
+  
+  `ActiveToolContextValue.pushHotkey` now returns a function releasing the hold it made; an object implementing the interface by hand, such as a test double, returns one too.
+  
+  <!-- entry: fix api -->
+- 311eef2: A hover-only dispatcher hears hovers over a nested dispatcher surface with `channels: { pointer: false, hover: 'through' }`.
+  
+  <!-- entry: new api -->
+- 3b20bd6: The HUD, the loupe and its ring take their clicks and drags under any tool, the eyedropper and the hand included.
+  
+  A layer hit can say it floats over the canvas with `LayerHit.floats` (carried to `AffordanceHit.floats`), and
+  `THROUGH_CHROME` no longer reaches through such a hit; the HUD's hits float.
+  
+  <!-- entry: fix api -->
+- 8074684: `bindAction`, `trigger`, `preview`, and `begin` given one of several known action ids require params that every one of those ids takes. `EveryActionParams<Id>` names those params.
+  
+  <!-- entry: fix api -->
+- 13673c3: `keymapActionShortcuts` gives the keys a keymap binds to one action or variant, so a variant's menu row shows only its own key.
+  
+  `keymapShortcuts` lists every variant's keys under the action's id; a menu row for one variant reads this instead:
+  
+  ```ts
+  keymapActionShortcuts(loupe, flip, { axis: 'x' }); // [Loupe ▸ H]
+  ```
+  
+  <!-- entry: api -->
+- 3687f34: `MenuSources.begin` opens an ongoing action for a menu, as the actions registry's `begin` does. A change in its settings submenu opens it there and commits at once. Without it, the change goes to `trigger`, which never runs an ongoing action.
+  
+  ```ts
+  createMenuHost({ ...sources, begin: (id, params) => registry.begin(id, params) });
+  ```
+  
+  <!-- entry: api -->
+- a821104: A carry or a `useDragHandle` drag whose release the page never saw drops nothing, and a `startThresholdDrag` press below its threshold no longer reports it as a click; each cancels instead.
+  
+  `openPointerSession` takes `missedRelease: 'cancel'` (or a function answering at that moment) to make the same choice, reported as the cancel reason `'missedrelease'`; the default, `'end'`, is unchanged.
+  
+  <!-- entry: fix api behavior -->
+- 498a0aa: `OngoingAction.input`, the handle `useOngoingAction` returns, says whether an edit is open after the call: `false` when no action is reachable or the action refused to open.
+  
+  ```ts
+  const edit = useOngoingAction('stroke.width');
+  if (edit.input({ width })) drawDraft(width);
+  ```
+  
+  <!-- entry: api -->
+- a2a53ee: A drag from `useHandleDrag`, `startThresholdDrag` or `openPointerSession` cancels when the window loses focus, as a carry and the dispatcher's drags already did, instead of committing wherever the pointer comes back.
+  
+  The session reports it as the new cancel reason `'blur'`; `openPointerSession(…, { blur: false })` keeps a session open across a blur.
+  
+  <!-- entry: fix api behavior -->
+- 2de1f8c: `openPointerSession` and `useHandleDrag` now cancel a drag on Escape by default, reported as `'escape'`.
+  
+  Pass `escape: false` for a drag whose owner reads Escape itself:
+  
+  ```ts
+  openPointerSession(el, down, callbacks, { escape: false });
+  useHandleDrag({ onMove, escape: false });
+  ```
+  
+  <!-- entry: rank=10 behavior -->
+- 6e1ed1e: A press on a control inside an open shadow root is left to the control, not taken by the row or canvas around it.
+  
+  The canvas, tree and list rows, reorder lists, floating panels and the pref schema preview read the press through `pressedElementOf(e)`, since `e.target` names the shadow host, and `isInControlWithin` walks across open shadow roots.
+  
+  <!-- entry: rank=-5 fix -->
+- 985a9d3: `browserReservedChord` reports the tab and app switcher chords (Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+PageUp and PageDown, Cmd+Tab and Cmd+Alt+arrows on macOS, Alt+Tab elsewhere) and the Ctrl+Cmd chords macOS takes.
+  
+  A `ReservedChord` can now name the Ctrl key itself with `ctrl`, and `platform: 'apple'` marks a chord taken only on Apple platforms.
+  
+  <!-- entry: fix api -->
+- dd17172: `Dispatcher.resolveOnly` names the binding that would fire, as `binding`, beside its action.
+  
+  <!-- entry: api -->
+- 47cccb4: A route-conflict warning prints the phase its bindings were written with, so `[pen:engaged]` and `[*:engaged]` no longer read as `[engaged]`. `Conflict.phaseAtoms` carries that phase.
+  
+  <!-- entry: fix api -->
+- f46b9a1: `startCarry` takes a `slop`: until the pointer moves that far from the press, the carry comes over no surface, and a release within it drops nothing.
+  
+  <!-- entry: api -->
+- 882a157: `createWheelSteps` counts wheel turns as whole steps, one per mouse-wheel notch and one per 60 px of a trackpad's travel, as tool option sizes step.
+  
+  ```ts
+  const wheelSteps = createWheelSteps<object>();
+  const steps = wheelSteps(session, event.deltaY); // signed as the delta is
+  ```
+  
+  <!-- entry: api -->
+- 73dc93e: `describeGesture(spec)` words a gesture as a keymap hint does, as in `Shift-click` and `Scroll up`. Use it to list bindings outside a hint.
+  
+  <!-- entry: api -->
+- 99b792a: `fieldChord(e)` says whether a keystroke typed in a text field is one the gesture dispatcher still offers to `inFields` bindings: a Ctrl or Cmd chord, or a function key. gestures exports it beside `typedWithAltGraph`, which moves there from routing, and routing re-exports `fieldChord`.
+  
+  <!-- entry: api -->
+- 897383e: A last-operation panel change to a tool's run is kept in that tool's options, even after a later run of the same action by another tool or a refresh of the tool definitions.
+  
+  `ActionTuning` takes `bindKeep()`, called as the panel takes a run: the `keep` that run's later changes go to, or `null` to keep nothing of it.
+  
+  <!-- entry: fix api -->
+- 967f70e: An immediate action run by a key's autorepeat gets `repeat: true` in its params (`ImmediateParams.repeat`). A toggle reads it to run once per press.
+  
+  <!-- entry: api -->
+- 3e18794: `modeDefaultToReturnTo(deps)` names the tool `returnToModeDefault` would switch to.
+  
+  It makes no change, and is null when `returnToModeDefault` would do nothing, for an action's `enabled` to ask.
+  
+  <!-- entry: api -->
+- c78ef51: `createModeMachineShortcuts(machine, { target })` binds a mode machine's declared mode keys as a contribution.
+  
+  It binds every key that leaves a mode, and each entry key on the target `target(id)` names: a node id, `null` to enter with no target, or `undefined` to let the key fall through. Entry keys work from normal mode only. Core re-exports it beside `createModeShortcutsContribution`.
+  
+  <!-- entry: api -->
+- 9cda601: Editing one nested field of an action's settings in a menu keeps the rest of what the variant supplies at that key: changing `stroke.width` on a variant carrying `{ stroke: { cap: 'round', width: 2 } }` runs it with `{ stroke: { cap: 'round', width: 3 } }`.
+  
+  `actionSettingsParams` takes the params the entry already carries as an optional fourth argument and merges the change into them.
+  
+  <!-- entry: fix api -->
+- f23162a: The shortcut sheet shows a tool's keys, such as a brush's grow and shrink, as `bindingOverrides` rebinds or unbinds them.
+  
+  `describeShortcuts` takes the overrides in force as `overrides`.
+  
+  <!-- entry: fix api -->
+- 35d7c1c: `startThresholdDrag` takes `missedRelease: 'click'` to report a press below its threshold whose release the page never saw as a click; `useReorderDragList` passes it, so such a press still reports its row.
+  
+  <!-- entry: api fix -->
+- 32918d6: A tool held on its key in a mode that leaves it out no longer takes over the options panel, the `[` and `]` size steps, or the tuning of the active tool's action: options follow the tool input routes to.
+  
+  `tuneToolOptions` and `useToolOptionTunings` take that tool as a new optional last argument (`ToolsApi.routed`).
+  
+  <!-- entry: fix api -->
+- a44ebc0: `ctx.screen` on a wheel or a trackpad pinch is the pointer in client pixels, as on every other input, rather than its canvas-local point.
+  
+  `WheelEvent` and `PinchEvent` take an optional `screen`, the client point; the dispatcher fills it, and `clientX`/`clientY` stay canvas-local.
+  
+  <!-- entry: fix api -->
+
+### Patch Changes
+
+- 8397c59: Unmounting an `<ActionsProvider>` ends the last operation run under it, which stops watching a history that outlives the provider.
+  
+  <!-- entry: fix -->
+- 046ad24: Adjusting a command in the last-operation panel reruns it at the params its first run resolved, not at what a tuning gives now.
+  
+  <!-- entry: fix -->
+- 88c228a: An adjustment kept by a tool's tuning no longer also becomes the action's session params, which surfaced once that tuning left.
+  
+  <!-- entry: fix -->
+- 811538f: A character typed with AltGr in a text field reaches the field, not a Ctrl+Alt binding declaring `inFields`. On a German layout this is `@`, for one.
+  
+  <!-- entry: fix -->
+- c485cfe: A Ctrl+Alt `over` shortcut hears an AltGr character typed over its canvas while another canvas holds the keys. That holds though a keymap is open on the first canvas.
+  
+  <!-- entry: fix -->
+- 86209b8: `typedWithAltGraph` reads Ctrl+Alt on a number key that reports its own letter, such as French AZERTY's é on the 2 key, as a shortcut rather than typed text.
+  
+  <!-- entry: fix -->
+- 9115654: A binding override that is not a route warns once in development, rather than again on every change to the actions tree.
+  
+  <!-- entry: fix -->
+- 6b596e9: The hover cursor reads every modifier as released once the window loses focus, so a cursor for Shift or Alt no longer sticks after the key is let go in another window.
+  
+  <!-- entry: fix -->
+- 6b596e9: A hover-only surface shows its idle cursor again when a window blur lets go of a button held over it, without waiting for the pointer to move.
+  
+  <!-- entry: fix -->
+- baa213e: A pointer on a canvas with a border or padding lands on the pixel under it, in every client-to-canvas mapping and readback.
+  
+  `clientToCanvas`, `canvasToClient`, `dragPointOf`, `<SceneCanvas>`'s `clientToWorld`, `useHandleDrag` and `useElementSize` now measure an element's content box, inside its border and padding, where they measured its border box. Code that offset these results by a border or padding of its own should drop that offset.
+  
+  <!-- entry: rank=5 fix behavior -->
+- ba8d7c3: A cancel-all ends each gesture in flight once, even when a gesture's unsubscribe cancels everything again.
+  
+  <!-- entry: fix -->
+- d5cb06c: A canceled drag hands its `onEnd` the point it last reached, with its `drag` start, delta and trail.
+  
+  <!-- entry: fix -->
+- 5fd2d09: `<SceneCanvas toolOptionValues>` stays the store a canvas's tools read after a child publishing its own with `useToolOptionValues` remounts.
+  
+  The child's store is used only when the canvas is given none.
+  
+  <!-- entry: fix -->
+- 93eccb6: A canvas in an iframe or a popout window hears keys, keyups, pastes, and focus loss on that window, so a held key ends on its release.
+  
+  <!-- entry: fix -->
+- 4624ff8: A canvas dispatcher leaves a press to an item's own drag when that item sits in a shadow root inside the canvas, as it already did for an item in the canvas's own tree.
+  
+  <!-- entry: fix -->
+- f79f779: Removing the last canvas on a registry hands its keys back even while an app-wide dispatcher with no canvas stays mounted on that registry, so a `yieldKeys` dispatcher hears keys again.
+  
+  <!-- entry: fix -->
+- f858800: `captureKey` records a character typed with AltGr, such as `@` on a German layout, without AltGr's Ctrl and Alt. The binding then matches inside an open keymap.
+  
+  <!-- entry: rank=0 fix -->
+- b0c456e: `captureGesture` keeps a click waiting for a double click when Escape comes in the window. It resolves to that click, as for any other key, rather than `null`.
+  
+  <!-- entry: rank=-5 fix -->
+- 6233580: `captureGesture` resolves to a click when a drag or a context menu follows it inside the double-click window, as it already did for a key.
+  
+  <!-- entry: fix -->
+- 2325859: `captureGesture` settles a drag on the release of the pointer that made it, not when another pointer comes up or is canceled.
+  
+  <!-- entry: fix -->
+- bb7f5c5: `captureGesture` resolves to the first of two clicks made too far apart to count as a double click, rather than the second.
+  
+  <!-- entry: fix -->
+- 95f36a7: `captureKey` waits past the autorepeat of a key held before capture began. Holding Enter on a Record button no longer records Enter.
+  
+  <!-- entry: rank=0 fix -->
+- 26174dc: `captureKey` records a chord by the key bindings match it on. Option+E on a Mac records Alt+E rather than `Dead`, and Ctrl+я on a Russian layout records Ctrl+Z.
+  
+  <!-- entry: rank=0 fix -->
+- bf7a63d: `captureGesture` records a right-button drag on macOS and Linux, where the browser opens its menu at the press, instead of settling on a context menu.
+  
+  <!-- entry: fix -->
+- dab0c2f: `captureKey` waits past a dead key and a keystroke an IME is composing. It no longer records a binding for the key `Dead` or `Process`.
+  
+  <!-- entry: rank=0 fix -->
+- 5a9f38a: A pointer dragged out of a canvas that captured it leaves the canvas as it crosses the edge. Its hover-leave runs then, and no held hover binding, hover cursor, or painted cursor follows it outside until it comes back.
+  
+  <!-- entry: fix -->
+- 168b9ca: A pointer a surface captured stops counting as over it once it moves outside, so `over` key bindings stop hearing keys and let go.
+  
+  <!-- entry: fix -->
+- d8a8c4c: A carry canceled by a surface during a move tells its source of no move after the cancel, and enters no surface after it.
+  
+  <!-- entry: fix -->
+- 4624ff8: A carry over a surface inside a shadow root that sits within another surface goes to the inner surface, whichever of the two registered first.
+  
+  <!-- entry: fix -->
+- 40de5b4: A carry reaches a dispatcher's surface inside a shadow root, which hears it come over and can take the drop.
+  
+  <!-- entry: fix -->
+- e3725d2: A carry released outside the browser window drops on nothing, even over a surface whose element runs past the edge of the viewport.
+  
+  <!-- entry: fix -->
+- 3ee731c: A carry over a child that overflows its surface's box reaches the surface, as a pointer event over that child would.
+  
+  <!-- entry: fix -->
+- abfb703: A carry over light-DOM content slotted into a surface's shadow root reaches that surface, so it hears the carry and a release there drops on it.
+  
+  <!-- entry: fix -->
+- da33fbb: A carry no longer enters a surface that the surface it just left removed, such as a panel closed by that surface's leave.
+  
+  <!-- entry: fix -->
+- b26dcba: A carry skips surfaces in another document, such as a same-origin iframe, whose coordinates are not the page's.
+  
+  <!-- entry: fix -->
+- 3b3f702: A carry's source hears its cancel or release even when the surface under it throws on its leave or drop, so it can take down its drag ghost.
+  
+  <!-- entry: fix -->
+- df11d3a: A dispatcher mounted with `claimKeys` and `keyboard: false` no longer takes the page's keys from the canvas that holds them.
+  
+  <!-- entry: fix -->
+- 59e4f64: An ongoing action started by a click, double click or right-click reads the handle it hit in `ctx.drag.affordance`.
+  
+  <!-- entry: fix -->
+- a3f33dd: A sweep, a carry, or a pointer session on a surface inside a closed shadow root counts light-DOM content slotted into that surface as inside it.
+  
+  <!-- entry: fix -->
+- 2c35445: A key held before Cmd went down, such as Space for the hand tool, is released when Cmd comes up. On macOS, a key released while Cmd is down sends no keyup.
+  
+  <!-- entry: fix -->
+- e9d6d17: A keymap opened by holding its leader key closes when Cmd comes up if the leader was released while Cmd was down, instead of staying open.
+  
+  <!-- entry: fix -->
+- 0201499: In development, `useContributions` no longer throws on a binding whose `params` hold a cyclic object or a bigint.
+  
+  <!-- entry: fix -->
+- 0201499: The development route-conflict warning reports a binding that is updated to share another binding's predicate target.
+  
+  <!-- entry: fix -->
+- f31c2f6: The route-conflict check reports a binding naming a physical key `code` against one naming the letter or digit that key types, such as `code: 'KeyZ'` against `key: 'z'`, which one press of Z fires both of.
+  
+  <!-- entry: fix -->
+- ede6285: The route-conflict check flags a binding declared twice with `mod`, as it already did one declared twice with `ctrl`.
+  
+  <!-- entry: fix -->
+- 6476bac: The route-conflict check warns when a hotkey-tier action shadows an ambient tool or action, as it did a registry tool.
+  
+  <!-- entry: fix -->
+- 3c8bd0a: `findConflicts` reports two bindings whose phases name 29 or more channels between them, and checks them without slowing down.
+  
+  <!-- entry: fix -->
+- c1c5b39: The route-conflict check flags two `drop`, `carry`, or `paste` bindings whose MIME globs overlap, such as `image/*` and `image/png`.
+  
+  <!-- entry: fix -->
+- 6568d5f: `findConflicts` and `findScopedConflicts` name only bindings that all tie with each other in one conflict: a binding tying with two others that never tie with each other yields two conflicts, one for each pair.
+  
+  <!-- entry: fix -->
+- ff1e0a6: `findConflicts` reports two bindings whose `{ kindOf }` targets wrap the same predicate function, as it does for a shared wrapper.
+  
+  <!-- entry: fix -->
+- c3d6d7a: The route-conflict check reports a tool's own tie once when another binding joins it, naming every binding in it.
+  
+  <!-- entry: fix -->
+- eedb0a1: The route-conflict check reports separate ties on one key as separate conflicts, such as two bindings in one view and two in another, instead of one conflict naming all four.
+  
+  <!-- entry: fix -->
+- 87895ba: The route-conflict check warns when a hotkey-tier action takes any press a lower binding matches, not only an exact match.
+  
+  <!-- entry: fix -->
+- ecd2f96: The route-conflict check reports every tie among bindings that share one gesture spec object, rather than only the first.
+  
+  <!-- entry: fix -->
+- e4e6b02: The route-conflict check reads a tool sharing a gated action's id as always eligible, so its ties are reported.
+  
+  <!-- entry: fix -->
+- 72f85e3: A drag whose pressed element was unmounted inside a detached link no longer throws when a surface asks whether the drag is held within it.
+  
+  <!-- entry: fix -->
+- ff26c2b: When two `useContributions` callers mount together, the first one's `focused` becomes the active tool, as documented.
+  
+  <!-- entry: fix -->
+- 691626e: A Ctrl+Alt chord on a letter reaches an `inFields` key binding on every layout, where AZERTY on Firefox for Windows read it as AltGr typing.
+  
+  <!-- entry: fix -->
+- f0236d6: Ctrl+Alt+Space, and Ctrl+Alt on a number-pad key, dispatch as that chord where the browser reports AltGraph with a plain Ctrl+Alt (Firefox on Windows), rather than as the bare key.
+  
+  <!-- entry: fix -->
+- 5e5440a: The hover cursor updates at the release of a press that an item inside the surface took for its own drag or click.
+  
+  <!-- entry: fix -->
+- 47813e7: When an action's `enabled` declines one binding's params, a later binding of the same action with other params on the same input is asked and can run.
+  
+  <!-- entry: fix -->
+- 7677c3d: A `<DepRank>` around an `<InputScope>` or a `<Yoke>` ranks the dep sources registered inside it too.
+  
+  <!-- entry: fix -->
+- 8109259: `describeRule` joins an `{ in: [...] }` list with `|`, as in `capability:in(edits-page|edits-anchors)`, apart from an all-of array's `+`.
+  
+  <!-- entry: fix -->
+- dbd2a72: In development, an action's deps can be logged, serialized, and compared in tests without the undeclared-dep error.
+  
+  <!-- entry: fix -->
+- e1bf87d: `ToolsApi.disengageHotkey()` releases only holds its own `engageHotkey` made, so a tool held on its key stays held.
+  
+  <!-- entry: fix -->
+- 3bcef0c: In a canvas with several views, an input keeps the deps and rules of the view it was routed to even when an action it reaches dispatches into another view.
+  
+  <!-- entry: fix -->
+- faa0284: A dispatch record's `matched` lists every binding that matched in matcher order, with a binding an exclusive claim barred in its own place and before the ranking's view and context preferences, as documented.
+  
+  <!-- entry: fix -->
+- 2de1f8c: Escape cancels a pointer drag on any gesture dispatcher, including one with no `dispatch.cancelAll` binding, and wherever focus is.
+  
+  <!-- entry: rank=10 fix -->
+- 3a4da7f: `useGestureDispatcher` follows a `dispatcher` option that changes after mount, and cancels the old one's gestures.
+  
+  <!-- entry: fix -->
+- 660a027: A gesture dispatcher torn down under the pointer stops painting its cursor and withdraws its trace's live prediction.
+  
+  <!-- entry: fix visual -->
+- 2664f99: Debug logging stays off, rather than throwing, in a frame whose browser denies access to `localStorage`.
+  
+  <!-- entry: fix -->
+- dd90579: The dispatcher asks an action whether it is enabled for a double-click at the double-click's press, where its target was classified, so a release drifting off that body no longer declines it.
+  
+  <!-- entry: fix -->
+- 42d6f6c: A drag still ends, its action's `onEnd` called, when the host's client-to-surface mapping throws on the release; that end carries no `screenDelta`, and the error is logged.
+  
+  <!-- entry: fix -->
+- 12715e0: A drag held by its drag threshold and canceled while its started handle subscribes no longer hears the move that crossed the threshold after its end.
+  
+  <!-- entry: fix -->
+- 2f47363: An action's `dragThresholdPx` is measured in client pixels on a surface whose `clientToLocal` scales, so a canvas inside a CSS scale starts the drag after the distance it names.
+  
+  <!-- entry: fix -->
+- 12715e0: A drag whose release first crosses its drag threshold still ends its action when the action throws on the move that release is heard as.
+  
+  <!-- entry: fix -->
+- 12715e0: A drag whose release first crosses its drag threshold has the release point on the `drag.points` trail its action's move and end are handed.
+  
+  <!-- entry: fix -->
+- 12715e0: A drag held by its drag threshold starts its action once, even when the action's `start` dispatches another move for the same pointer.
+  
+  <!-- entry: fix -->
+- 12715e0: A drag held by its drag threshold ends, with its action canceled, when the started handle throws on `subscribe`, as a drag without a threshold does.
+  
+  <!-- entry: fix -->
+- 5855bcb: A drag carrying text offers drop bindings the files the browser lists only in `dataTransfer.files`, so their drop preview shows.
+  
+  <!-- entry: fix -->
+- f64af0e: A drop whose view closes while its items are still being read runs nowhere, rather than on the root view at the closed view's point.
+  
+  <!-- entry: fix -->
+- 5855bcb: A drop carrying text keeps the files the browser lists only in `dataTransfer.files`, rather than dropping them.
+  
+  <!-- entry: fix -->
+- fc36f80: A dropped file the browser lists with a blank type goes to the nested surface that accepts its real type, so an inner surface that takes only images no longer swallows a PDF its outer surface accepts.
+  
+  <!-- entry: fix -->
+- ea4a417: A drop preview is asked again whenever anything its action would run with changes. It follows a drag's screen position while the view pans under it, and a modifier role a newly winning binding gives another key.
+  
+  <!-- entry: fix -->
+- 116dc39: An OS drag's drop preview moves to the view it is over, even when that view resolves the same action and params at the same point as the one it left.
+  
+  <!-- entry: fix -->
+- 89c2a72: An OS drag held still over the canvas redraws its drop preview when a setting its binding's params read changes, so the preview matches what the drop will do.
+  
+  <!-- entry: fix -->
+- dd17172: An action's drop preview gets the `viewId` and modifier `roles` its drop runs with.
+  
+  <!-- entry: fix -->
+- 5a6ed70: An OS drag crossing onto a child of the canvas keeps its drop preview and the `weasel-dropover` class, in browsers that send the leave with no related target.
+  
+  <!-- entry: fix -->
+- 3a7a107: A drop whose files fail to read, or whose action throws while it runs, is logged as a `weasel dispatcher` error instead of surfacing as an unhandled promise rejection.
+  
+  <!-- entry: fix -->
+- 150c07a: `useElementSize` keeps its size when `beforePaint` or the ref object changes, rather than returning 0 × 0 until it measures again.
+  
+  <!-- entry: fix -->
+- 150c07a: `useElementSize` measures a newly mounted element before the browser paints it, so a canvas sized from it never draws a frame at 0 × 0.
+  
+  <!-- entry: fix -->
+- 9eeda8b: Chrome at the root reads from the newest mounted canvas once a yoke's last canvas unmounts. It no longer reads from the empty yoke.
+  
+  <!-- entry: fix -->
+- 1f12425: A drag action whose `start` cancels every gesture and returns an empty handle now spends the press, rather than the next matching action starting a drag on it.
+  
+  <!-- entry: fix -->
+- a356a62: One Escape press cancels one drag, the one started last: with two pointer sessions or threshold drags live at once, the other keeps going.
+  
+  <!-- entry: fix -->
+- 8cdf53b: A tuning or the last-operation panel can wrap a frozen ongoing handle without throwing a TypeError.
+  
+  <!-- entry: fix -->
+- 0caef9f: A gesture whose start edits the history leaves one undo entry and stays in the last-operation panel.
+  
+  <!-- entry: fix -->
+- 1c7c242: After a window blur ends a Safari trackpad pinch mid-gesture, the ctrl-wheel copies Safari still sends while that gesture runs no longer run a ctrl-wheel binding; once its gesture events stop, ctrl-wheel zooms again even if no `gestureend` arrives.
+  
+  <!-- entry: fix -->
+- 36e6a79: A drag handed off while a keymap is open goes only to candidates its press could have gone to, never to one of the keymap's bindings that the press had passed over.
+  
+  <!-- entry: fix -->
+- eca0ef3: `useHandleDrag` ignores a scroll between a `position: absolute` rect and its containing block, which does not move the rect, so its reported points no longer jump by that scroll.
+  
+  <!-- entry: fix -->
+- 32db8cc: `useHandleDrag` no longer shifts a still handle's coordinates when a panel scrolls between it and its real containing block past a positioned `display: contents` wrapper.
+  
+  <!-- entry: fix -->
+- eca0ef3: `useHandleDrag` follows a scroll of the transformed box that holds a `position: fixed` rect, so points reported during that scroll stay under the pointer.
+  
+  <!-- entry: fix -->
+- 6ed87e1: A `useHandleDrag` handle in a fixed or sticky box reports the right point when the page scrolls mid-drag.
+  
+  <!-- entry: fix -->
+- 4ca3c1d: `useHandleDrag` reports points that follow a scroll during the drag, so scrolling the page or a container mid-drag no longer shifts every point by the distance scrolled.
+  
+  <!-- entry: fix -->
+- a848396: `useHandleDrag` keeps a handle inside a stuck toolbar steady under a scroll when a sticky wrapper with no inset sits between them, and counts every sticky ancestor in one scroller.
+  
+  <!-- entry: fix -->
+- 7aa7bf3: `useHandleDrag` follows a scroll of a panel holding a fixed handle through `will-change`, `backdrop-filter`, or `container-type`. The same goes for `content-visibility`, `translate`, `rotate`, and `scale`.
+  
+  <!-- entry: fix -->
+- 5f4f934: `useHandleDrag` reports `moved: true` when the drag ends away from the press, even if no move was seen before the release.
+  
+  <!-- entry: fix -->
+- 31fc236: `useHandleDrag` follows a scroll mid-drag for a fixed rect held by an ancestor with `transform-style: preserve-3d` or an `offset-path`.
+  
+  <!-- entry: fix -->
+- 00556e4: `useHandleDrag` follows a page scroll in quirks mode, where the body rather than the root element scrolls the page.
+  
+  <!-- entry: fix -->
+- 45edc9c: `useHandleDrag` keeps a fixed handle's points steady when the page scrolls under a root element with `filter` or `backdrop-filter`, which holds no fixed box.
+  
+  <!-- entry: fix -->
+- 6ed87e1: A `useHandleDrag` handle in a scroller shown under a CSS scale reports the right point when that scroller scrolls mid-drag.
+  
+  <!-- entry: fix -->
+- 64141b1: `useHandleDrag` keeps a stuck sticky handle with its own `scale()` transform steady under a scroll, rather than drifting by the scale's extra.
+  
+  <!-- entry: fix -->
+- 31ba52e: `useHandleDrag` follows a scroll outside the shadow root its rect element is in, and inside the shadow root a slotted one is shown in.
+  
+  <!-- entry: fix -->
+- da59512: `useHandleDrag` follows the scroll a sticky ancestor sticks in, on axes the box has no inset on and until it sticks.
+  
+  <!-- entry: fix -->
+- 3da3bea: `useHandleDrag` reports the right points for a sticky rect whose parent has `overflow: clip`, sticking it in the scroller beyond.
+  
+  <!-- entry: fix -->
+- 198ebe0: `useHandleDrag` reports the right points for a sticky rect stuck to the page's viewport while the page scrolls mid-drag.
+  
+  <!-- entry: fix -->
+- fe83c8b: A drag handle that passes the drag on and opens a new drag for the same pointer from its `onEnd` keeps that new drag; it is no longer replaced or fed the passed move.
+  
+  <!-- entry: fix -->
+- 3091697: A drag handed off after the tapped keymap that routed its press has closed is offered that keymap's other drag bindings, and no other keymap's.
+  
+  <!-- entry: fix -->
+- 3beaf1a: A drag whose passing handle calls `cancelAll` from its `onEnd` is torn down, and no longer handed on to the next drag action.
+  
+  <!-- entry: fix -->
+- f904ab1: A listener that unsubscribes from a drag-threshold action's handle while that handle's subscription notifies it on start stays unsubscribed.
+  
+  <!-- entry: fix -->
+- be88ae0: A held `hover` binding bound to one view hears the pointer once it moves into that view from one with no such binding.
+  
+  <!-- entry: fix -->
+- 5702f86: A held hover binding that goes live during a press hears the moves after it. This covers a held shortcut switching to a tool that has one.
+  
+  <!-- entry: fix -->
+- 6c51d35: Two held keys dispatched with an empty `code` hold separately, each keyed by its `key`, so releasing one no longer ends the other.
+  
+  <!-- entry: fix -->
+- e691582: A key still held after a tool switch or cancel ended its gesture engages its key-held binding again on its next autorepeat.
+  
+  <!-- entry: fix -->
+- 57edf5b: `heldKeySpec` throws on a key list mixing modifier and other keys, such as `['Shift', 'k']`. Such a list let Cmd+K or Ctrl+K engage the binding and block the browser's own shortcut; `buildToolOffhandBindings` throws on one too.
+  
+  Bind the modifier and the other keys with a spec each.
+  
+  <!-- entry: fix behavior -->
+- 3d212e7: Holding a key bound inside a keymap held open by its leader repeats, such as an arrow key nudging, instead of acting once.
+  
+  <!-- entry: fix -->
+- f15ef23: A key held for an `over` binding follows the pointer from view to view: it is released in the view the pointer leaves and pressed in the one it enters.
+  
+  <!-- entry: fix -->
+- 4cfe641: Changing `useGestureDispatcher`'s `heldPointer` callback hands the held-pointer feed to the new callback and `null` to the old one, so autoscroll keeps working after the callback is replaced.
+  
+  <!-- entry: fix -->
+- 81851f3: A drag-threshold action whose `start` cancels the dispatcher, opens a fresh drag on the same pointer, and then throws ends only its own drag, leaving the fresh one in flight.
+  
+  <!-- entry: fix -->
+- 2d08c65: A holdPreview hold shows the label of the action now registered under its id, not the one it was made from.
+  
+  <!-- entry: fix -->
+- d472122: A `holdPreview` hold runs nothing on release when its action's `eligible` rule no longer allows it.
+  
+  <!-- entry: fix -->
+- 34d2ed3: Releasing a `holdPreview` key runs nothing once the held action is muted while the key is down, and runs its replacement when one is registered meanwhile.
+  
+  <!-- entry: fix -->
+- fea6083: An action run by releasing a `holdPreview` key receives the view the key was pressed in as `params.viewId`, as a direct shortcut does.
+  
+  <!-- entry: fix -->
+- f06631c: A `holdPreview` hold whose binding passes params as a function runs with what it returns at the release, not at the press.
+  
+  <!-- entry: fix -->
+- 8d803e8: On a surface with views, the hover cursor shows a gesture in flight on any view, not just the one under the pointer, and updates when it ends.
+  
+  <!-- entry: fix -->
+- eb77a8e: The canvas drops a gesture's cursor as soon as the gesture ends without a pointer release or keyup, as on a window blur or a tool switch, instead of keeping it until the pointer moves.
+  
+  <!-- entry: fix visual -->
+- aebfad7: A hover cursor shown before the surface's `cursorSink` arrives no longer stays on the canvas once the sink takes over.
+  
+  <!-- entry: fix -->
+- 8d803e8: After a drag no hover binding listened to, the hover-off and the next hover's `from` name where the pointer was, not where it was pressed.
+  
+  <!-- entry: fix -->
+- aacc0b5: With two pointers over a surface, one leaving keeps the hover and cursor of the pointer still over it.
+  
+  <!-- entry: fix -->
+- 8d803e8: The hover-off sent when the pointer leaves a surface with views goes to the view the pointer last hovered in.
+  
+  <!-- entry: fix -->
+- 34a3d4f: A hover-leave during a press no hover binding follows names what the last hover found as its `from`. A binding for leaving that target still runs.
+  
+  <!-- entry: fix -->
+- 8d803e8: A pointer held down and moved or released after leaving the canvas no longer brings back the hover cursor or the painted pointer outside it.
+  
+  <!-- entry: fix visual -->
+- 1d070db: Moving the pointer from one view straight into another on the same canvas sends the first view its hover-leave, and the second view's first hover names nothing it came from.
+  
+  <!-- entry: fix -->
+- 919ef35: A view whose hover binding last heard the pointer hears its hover-leave when a press no hover binding follows is released in another view.
+  
+  <!-- entry: fix -->
+- 998efdf: A hover-only dispatcher shows its hover cursor again as soon as a held button is released, not at the next move. This is `channels: { pointer: false, hover: true }`.
+  
+  <!-- entry: fix -->
+- 68701aa: A drag released in another view than it started in shows the cursor for what lies under the pointer there. The press prediction follows that view too.
+  
+  <!-- entry: fix -->
+- f3369ab: A binding's own `viewId` or `roles` param reaches its immediate action and drop preview instead of being replaced by the dispatcher's.
+  
+  <!-- entry: fix -->
+- 8d7f1f8: An immediate action run by a click, double-click, press, long press, or hover gets the client point, `bodyTarget`, and `bodyKind` in its params, as one run by a context menu or a carry already did.
+  
+  <!-- entry: fix -->
+- 3452541: An immediate action runs with the params its `enabled` gate passed, and `resolveOnly` reports those same params, reading a params thunk once per input.
+  
+  <!-- entry: fix -->
+- f3369ab: An immediate wheel or pinch action's params carry `bodyTarget` and `bodyKind`, as a click's do.
+  
+  <!-- entry: fix -->
+- a741c01: A drag shows the cursor its action's `cursor` function gives for the params of the binding that started it, the same cursor the hover showed.
+  
+  <!-- entry: fix -->
+- ec933af: A page-level Enter shortcut fires on a focused checkbox, radio, or switch, and a Space shortcut on a focused link.
+  
+  A native checkbox or radio inside a form still keeps Enter, which submits the form.
+  
+  <!-- entry: fix behavior -->
+- b65b4ac: A page-level Space or Enter binding leaves the key to a focused file, color, or image input, which opens its picker or submits.
+  
+  <!-- entry: fix -->
+- 91016ed: Pressing a surface two dispatchers share gives the keys to the one with its keyboard on, even when one with `keyboard: false` attached first.
+  
+  <!-- entry: fix -->
+- 32f8ebb: On a dispatcher with its pointer and hover channels off, a key's `over` binding resolves in the view the pointer has moved into.
+  
+  <!-- entry: fix -->
+- b51140d: A key that a cascading keymap passes on no longer runs the same action a second time through an ambient binding with the same params.
+  
+  <!-- entry: fix -->
+- 67e79b1: A keymap close that a `KeymapStack` subscriber asks for while an input's closes apply now applies with them. It no longer waits for the next input.
+  
+  <!-- entry: rank=-5 fix -->
+- f99789c: An open keymap closes once its entry is replaced by one that is no keymap, so ordinary keys reach their bindings again.
+  
+  <!-- entry: fix -->
+- 1ddac59: A cascading keymap whose held binding for a key is disabled lets that key's plain press reach the bindings outside the keymap.
+  
+  <!-- entry: fix -->
+- ec6e979: A keymap whose id is the empty string routes its bindings while it is open.
+  
+  <!-- entry: fix -->
+- 37e0fec: A keymap held open by its leader closes when the leader comes up after a key pressed meanwhile opened another keymap above it.
+  
+  <!-- entry: rank=0 fix -->
+- b0115cb: A keymap hint names a drag's button and a scroll's or pinch's direction: "Middle-drag", "Scroll up", "Pinch out".
+  
+  <!-- entry: rank=-5 fix -->
+- d4a7cf3: A keymap hint names a binding by its variant when a tuning supplies the params that pick it, as a menu's chip does.
+  
+  <!-- entry: rank=-5 fix -->
+- 13cd957: A key pressed with Cmd to close a keymap autorepeats normally the next time it is held, even when macOS sent no keyup for it.
+  
+  <!-- entry: fix -->
+- 0c0ed8e: An open keymap keeps a press from a tool's drag only for a binding whose action is registered and eligible, so a click binding that could never run no longer blocks the drag.
+  
+  <!-- entry: fix -->
+- fb843a6: A Ctrl or Cmd chord typed in a text field runs the page's field-enabled binding even while a keymap is open, and leaves the keymap open.
+  
+  <!-- entry: fix -->
+- 77d3208: A dispatch record of a key routed through a cascading keymap lists the keymap's own candidates and why each did not fire, ahead of the bindings that took the key after it.
+  
+  <!-- entry: fix -->
+- 7d1e130: A change to `gestures.keymapUnbound` applies to the next key in an open keymap, with no re-render of the canvas.
+  
+  <!-- entry: fix -->
+- 583ef61: A held-key gesture or a keymap held open by its leader ends when the key comes up in a widget that stops its keyup.
+  
+  <!-- entry: fix -->
+- 68bfe52: Adjusting the last operation in a branching history replaces its entry in place, rather than leaving each superseded value behind as an alternate future.
+  
+  <!-- entry: fix -->
+- 0e44845: An ongoing action with a `params` form hands its drag to the next candidate when its handle's `onMove` returns `'pass'`.
+  
+  <!-- entry: fix -->
+- 9d663b9: The last operation ends when the `<InputScope>` it ran in unmounts. Closing a document no longer leaves its operation in the panel to adjust against another one.
+  
+  <!-- entry: fix -->
+- 26f8259: Adjusting a kept drag does nothing once its action is unregistered, muted, or refused. A custom `LastOperationHost` answers this through its new `admits(id, params)`.
+  
+  <!-- entry: fix -->
+- 68efa74: A drag that commits no edit of its own is not held as the last operation when a command pushed an entry while it was down, so adjusting it can no longer undo that command.
+  
+  <!-- entry: fix -->
+- f7e1f23: A drag whose action is enabled only at some points or in some views can be adjusted from the last-operation panel: its rerun asks `enabled` at the point, view, and carried payload the drag was pressed with.
+  
+  <!-- entry: fix -->
+- 6286a4b: The last operation panel shows and changes a `params` form's grouped leaves where the action reads them, in its nested params.
+  
+  <!-- entry: fix -->
+- e96fec8: A drag whose action declares `params` works when its handle is a class instance or keeps state on `this`. Adjusting it from the panel replays what the drag did.
+  
+  <!-- entry: fix -->
+- c1ae300: Adjusting the last operation after its scope is handed a different history dismisses it, rather than undoing the old history's entry and running the action again against the new scene.
+  
+  <!-- entry: fix -->
+- b9108ff: The last-operation panel closes when the journal its operation ran in is suspended, rather than staying up until an adjustment fails.
+  
+  <!-- entry: fix -->
+- ee8b84b: The last-operation panel shows an adjusted value once the edit lands, even when a tuning's `keep` throws while storing it; the error is logged.
+  
+  <!-- entry: fix -->
+- d0d0d60: A nested param a gesture's handle reports replaces only that leaf in the last-operation panel, keeping the rest of the group the binding passed.
+  
+  <!-- entry: fix -->
+- a54d1a2: Adjusting the last operation to a value that makes no edit leaves nothing to redo, so Redo no longer brings back the value the panel just replaced.
+  
+  <!-- entry: fix -->
+- 4d7bb30: An action's run that nothing adjusted no longer fixes its params for the session, so tool options changed after a run reach the next run.
+  
+  <!-- entry: fix -->
+- d0d0d60: The last-operation panel holds a UI control's edit at the params its last update ran with, rather than filling what that update left out from the params the edit began with.
+  
+  <!-- entry: fix -->
+- d0d0d60: Choosing another tool no longer dismisses the last-operation panel for an edit a sidebar or inspector control made.
+  
+  <!-- entry: fix -->
+- 4e22380: The last-operation panel shows, and an adjust replays, the params of a UI-driven edit's last `update` rather than its first.
+  
+  <!-- entry: fix -->
+- b609d5d: `layoutBoxOf` and `useElementSize` report a transformed element's layout size exactly, fractional pixels included, and keep it while a transform scales the element to zero.
+  
+  <!-- entry: fix -->
+- e4dd209: Releasing a leader key that opened two keymap levels at once lets go of both, so neither stays held after the key is up.
+  
+  <!-- entry: fix -->
+- bb4ac34: A long-press progress store replaced or removed while a press is held hears that press end, rather than keeping it pending after release.
+  
+  <!-- entry: fix -->
+- 82c4a6e: A menu draws an `actions` leaf's actions in its `order`, with the actions it does not name after them.
+  
+  <!-- entry: fix -->
+- ac85b8a: A menu hides or disables an alias row as the leaf it points at is hidden or disabled, by that leaf's own conditions or those of the groups it sits in.
+  
+  <!-- entry: fix -->
+- a54361b: The development warning for a menu row that names both an action and a variant keeps only the latest names it warned about, so dynamically named actions no longer grow it through a long session.
+  
+  <!-- entry: fix -->
+- e76b71b: In a prefs-schema menu, a field of an unset object, list, map, or union reads the defaulted value as its siblings.
+  
+  <!-- entry: fix -->
+- 0a4a1a1: An open menu redraws when a menu of its id is defined or released while it is open, and closes when nothing of it is left.
+  
+  <!-- entry: fix -->
+- 8322259: A list's Add and Remove menu rows check `maxItems` and `minItems` against the list as it stands when clicked, so an edit made while the menu was open can no longer push the list past its bounds.
+  
+  <!-- entry: fix -->
+- d118a8a: A menu disables a list or map entry while its item's `enableIf` fails, keeping enabled the field of the item that condition reads.
+  
+  <!-- entry: fix -->
+- 673a617: A list drawn in a menu reads as its schema does: cut to `maxItems`, or its default when shorter than `minItems`.
+  
+  <!-- entry: fix -->
+- c337e60: Two contributions to one menu that declare the same key now throw when the menus merge, naming both, rather than one row silently moving to a renamed key and reading and writing a different preference.
+  
+  Give each contribution's rows keys of their own, or declare a shared row in one contribution only.
+  
+  <!-- entry: fix behavior -->
+- 8c917fd: A number readout drawn in a menu writes nothing when its row is set, as every other readout row already does.
+  
+  <!-- entry: fix -->
+- 8466b4a: A menu drawing an object leaf that holds a disabled group's or its own `enableIf` switch keeps that switch editable and the object's other fields disabled.
+  
+  <!-- entry: fix -->
+- 67ef941: Setting a paint's color from a menu keeps the paint's other fields as they are when it is set, not as the menu opened on them.
+  
+  <!-- entry: fix -->
+- c429751: A context menu opened from a right-click closes when the menu definitions that matched that click are unregistered, rather than staying open with rows that no longer match it.
+  
+  <!-- entry: fix -->
+- 2024225: A menu, and an action's settings submenu, honors the `showIf` and `enableIf` on its schema's root group.
+  
+  <!-- entry: fix -->
+- 9df77fc: A menu row for an action leaf is checked while the leaf's `activeIf` holds, falling back to the registered action's pressed state only when the leaf declares none.
+  
+  <!-- entry: fix -->
+- c51f7f7: A menu row for an action leaf shows the leaf's own `icon` over the registered action's, on a settings submenu as well.
+  
+  <!-- entry: fix visual -->
+- 6797283: A menu row for an action leaf shows the leaf's own `shortcut` over the registered action's.
+  
+  <!-- entry: fix -->
+- b44d7f2: Submenus in two different inline sections of a menu get distinct row keys, so a menu renderer no longer confuses them when they share a key.
+  
+  <!-- entry: fix -->
+- 7dfbc56: Editing two fields of an object in an action's settings submenu keeps both edits, rather than the second undoing the first.
+  
+  <!-- entry: fix -->
+- 9324515: A union with no stored value reads in a menu as the union's default, so editing one of its fields keeps the default's other fields rather than the variant's.
+  
+  <!-- entry: fix -->
+- 8ddae34: Choosing the variant a union already holds in a menu leaves its fields as they are.
+  
+  <!-- entry: fix -->
+- 4526714: A menu row finds a variant of an action whose id holds a colon.
+  
+  A row whose key is both an action's id and another action's variant warns in dev that the action wins.
+  
+  <!-- entry: fix -->
+- 762e90f: A menu merged from several contributions keeps each child at the key its contribution gave it, so a child keyed like a generated separator (`~sep1`) reads and writes its own preference.
+  
+  <!-- entry: fix -->
+- bfa4453: An ongoing action bound to a `hover` or `pointerDown` spec logs its console error once, not on every move or press.
+  
+  <!-- entry: fix -->
+- eff7169: A canvas-less dispatcher, such as `usePageActions`, ignores keys and pastes typed in a dialog that hides the rest of the page. React Aria's modals hide the page this way, with `inert` or `aria-hidden` in place of `aria-modal`.
+  
+  <!-- entry: fix -->
+- 1ca7274: A canvas inside a shadow root whose host a dialog sets `aria-hidden` or `inert` no longer takes keys or pastes typed in that dialog.
+  
+  <!-- entry: fix -->
+- eff7169: A non-modal dialog no longer blocks keys to a canvas only because some wrapper around the canvas is `aria-hidden` or `inert`.
+  
+  <!-- entry: fix -->
+- eccecda: A mode's entry key does nothing inside a strict mode, so Enter in Free Transform commits the transaction rather than entering Path Edit, and C no longer leaves it for Crop.
+  
+  <!-- entry: fix behavior -->
+- 7a2a159: A modifier pressed over a resting pointer runs `hover` bindings on the view under it, after a drag begun in another.
+  
+  <!-- entry: fix -->
+- 7d7a4c0: A drag and the hover cursor follow Shift, Alt, Ctrl, and Cmd even when a focused widget stops the key event from bubbling.
+  
+  <!-- entry: fix -->
+- 2d1d69c: A pinch started in one view right after a pinch in another reports its first centroid in its own view's coordinates, like the rest of its samples.
+  
+  <!-- entry: fix -->
+- 0732adb: A two-finger gesture whose first event carries no angle reports `multiTouch.rotation` from the first angle that arrives, instead of 0 throughout.
+  
+  <!-- entry: fix -->
+- 8c64aa9: A right-click or the menu key during a pen or touch hold, or a held secondary drag, opens its own menu and leaves the hold or drag be.
+  
+  <!-- entry: fix -->
+- d94359d: An action that dispatches another input from inside its own run no longer leaves the actions after it with the inner input's view id, platform, or coordinate mapping.
+  
+  <!-- entry: fix -->
+- d653ba1: A file dropped on a dispatcher surface nested in another goes to the inner surface alone, unless it binds no drop.
+  
+  <!-- entry: fix -->
+- e1ae5cc: A yoke holding only other yokes, with no canvas anywhere beneath it, no longer hides a mounted canvas's actions and deps from chrome at the root.
+  
+  <!-- entry: fix -->
+- 451ae80: A wheel an element inside a nested dispatcher's surface handles with `preventDefault` no longer also runs the enclosing surface's wheel binding.
+  
+  <!-- entry: fix -->
+- 68af064: A pointer over a dispatcher surface nested inside another counts as having left the outer one. The outer surface sends no hover, shows no cursor, and stops hearing `over` key bindings there.
+  
+  <!-- entry: fix -->
+- ca583f3: A tool held on an offhand key rebound to a modifier, such as `tool.offhand.hand` overridden to hold Shift, drags while that modifier is down.
+  
+  <!-- entry: fix -->
+- a2205cb: A key that an open cascading keymap misses and a binding outside it handles leaves one handled record in the dispatch trace, where it left an unhandled record beside the handled one.
+  
+  <!-- entry: fix -->
+- 2869b03: A `useOngoingAction` control that moves to another actions registry commits the edit it held in the old one and opens its next input in the new one.
+  
+  <!-- entry: fix -->
+- 9c7cbf0: `useOngoingAction` opens the new action for input sent in the render that changed its id. The old action's open edit is committed rather than handed the new params.
+  
+  <!-- entry: fix -->
+- 3687f34: An ongoing action carrying settings shows in menus, action bars, and the palette, its form running it as one edit. One change is one undo step.
+  
+  <!-- entry: fix -->
+- efb56ef: When an ongoing action's start declines under one binding, a later binding of it with the same params but other options, such as its modifier roles or behaviors, gets its turn.
+  
+  <!-- entry: fix -->
+- 215a7b5: Two tools held on keys that both have size or strength options no longer draw a dev route-conflict warning for `[`, `]`, `Shift+[`, `Shift+]`, and Shift+wheel, since only the live tool's step runs.
+  
+  <!-- entry: fix -->
+- 2a184a7: A binding outranked by one that already fired no longer has its params thunk called, so a thunk reading state the winner changed cannot throw out of dispatch.
+  
+  <!-- entry: fix -->
+- 2c15b71: With two dispatchers on one surface, the other's `over` bindings hear a keystroke once. A keystroke the one holding the keys declines now makes one trace record, one `enabled` call, and one refusal there.
+  
+  <!-- entry: fix -->
+- 65e2fd0: With two pointers over a surface, a key bound `over` a view resolves where the pointer still over the surface is once the other leaves.
+  
+  <!-- entry: fix -->
+- 02614ac: A key bound `over` a view reaches the view under the pointer, even after a long-press timer or another pointer has routed input to a different view.
+  
+  <!-- entry: fix -->
+- 48a52dd: A key still held after a tool switch or cancel ended its `over` gesture engages that binding again when the pointer next comes over the canvas.
+  
+  <!-- entry: fix -->
+- fba4895: A key held in a text field, on a focused control that owns it, in an open menu, or in a modal dialog no longer engages a canvas's `over` key binding when the pointer arrives.
+  
+  <!-- entry: fix -->
+- f9d1cf2: A key whose keyup a focused widget stops from propagating no longer engages a canvas's `over` key binding each time the pointer comes over it afterward.
+  
+  <!-- entry: fix -->
+- 4d081c6: An action binding on the `'&'` phase channel is refused from a tuning or an override, as from `defaultBinding`. `tune` throws for one; an override substituting one leaves that binding unbound with a warning.
+  
+  <!-- entry: fix -->
+- 0e88d3b: A `keyboard: 'page'` dispatcher sharing an element with a `keyboard: 'first'` one hears a key the first declines only after the focused element's handlers, and not at all if one of them prevented it.
+  
+  <!-- entry: fix -->
+- e7ed81c: A painted cursor a gesture switches to with the pointer still, as when a dwell elapses, is drawn at the pointer at once.
+  
+  <!-- entry: fix -->
+- 9c8b2c8: A drag handle that cancels the dispatcher and opens a fresh drag on the same pointer from its `onMove`, then returns `'pass'`, no longer has its pass cancel the fresh drag.
+  
+  <!-- entry: fix -->
+- cd96528: A paste the dispatcher holding the keys does not bind goes on to the other dispatchers on the same element, as a keystroke already does, so a `paste` binding on any of them fires.
+  
+  <!-- entry: fix -->
+- 300a74a: A paste keeps a string flavor the clipboard offers with empty text, as a drop does.
+  
+  <!-- entry: fix -->
+- 52b5884: A paste reaches another dispatcher on the same surface when the one holding the keys has its `ingest` channel off.
+  
+  <!-- entry: fix -->
+- 300a74a: A paste keeps an admitted string flavor the clipboard offers with parameters (`application/x-widget;version=1`), under its bare name, as a drop does.
+  
+  <!-- entry: fix -->
+- 8224a4a: A pinch whose fingers land in different views runs on the view it opened in, so either finger's moves drive it.
+  
+  <!-- entry: fix -->
+- c9842f1: A Safari pinch that goes on after the window loses focus no longer jumps the zoom or falls through to page zoom.
+  
+  <!-- entry: fix -->
+- 39f28e8: During a Safari trackpad pinch a dispatcher claimed, the ctrl-wheel copy Safari sends of it reaches no other wheel listener on the canvas, so a host camera listening there no longer zooms on top of the pinch action.
+  
+  <!-- entry: fix -->
+- 68af064: A touch or pen leaving the canvas no longer releases an `over` key binding while the mouse is still over it.
+  
+  <!-- entry: fix -->
+- 69ce6a3: A pointer session cancels, reporting `'lostcapture'`, when its handle is moved into another document, such as an iframe, mid-drag.
+  
+  <!-- entry: fix -->
+- 9ce386e: A drag ends when its pressing button is let go while another mouse button is still held. This holds for every drag built on a pointer session.
+  
+  <!-- entry: fix -->
+- 28c0879: The Escape that cancels a `useHandleDrag` drag opened with `escape` no longer also reaches a dialog, menu, or tooltip.
+  
+  <!-- entry: fix -->
+- a6b68f2: `openPointerSession`'s docs say what its `onEnd` and `onCancel` see: a session already inactive, out of `heldWithin`, and with capture released.
+  
+  <!-- entry: fix -->
+- a50281b: A pointer session that a new press on the same element supersedes no longer releases the pointer capture the new session took.
+  
+  <!-- entry: fix -->
+- 5a55c53: A pointer session opened from a window capture-phase `pointerdown` listener stays open, instead of canceling at once as `'superseded'` by the press that opened it.
+  
+  <!-- entry: fix -->
+- b45faba: A pointer store notifies its readers when a publisher moves the position object it published before and sets it again. The store holds a copy of what is set, so a publisher that later checks whether the store still holds its position compares against `get()` read after its `set`.
+  
+  <!-- entry: fix -->
+- b2ac409: Predicting a carry (`resolveOnly`, `resolveAll`, `explain`) picks an ongoing action on the enter and move stages and an immediate one on the drop, as dispatching it does.
+  
+  <!-- entry: fix -->
+- 423212d: `resolveOnly`, `resolveAll`, and `explain` predict no action for a press of a key already held, as a dispatch runs none for it.
+  
+  <!-- entry: fix -->
+- 9907122: With a keymap open, `resolveOnly`, `resolveAll` and `explain` ask each action's `enabled` as many times as the dispatch they predict, rather than once more.
+  
+  <!-- entry: fix -->
+- eba19a9: `resolveOnly`, `resolveAll` and `explain` no longer predict an ongoing action bound to a hover or a `pointerDown` press, which dispatch refuses as misbound; a hover predicts the action after it.
+  
+  <!-- entry: fix -->
+- b5d0371: Releasing the first of two identical tunings or binding overrides no longer reorders the ones registered between them.
+  
+  <!-- entry: fix -->
+- e47d83a: A dep registered inside `<DepRank>` with `{ rank: undefined }` joins at the `DepRank`'s rank, as one passing no rank does.
+  
+  <!-- entry: fix -->
+- a7d6443: A marquee or lasso overlay clears when the dispatcher's listeners turn off or re-bind mid-drag.
+  
+  <!-- entry: fix -->
+- b8a10b7: The dispatcher's `refused` callback no longer reports a refusal for a key that another action took past its `enabled` gate and then passed on.
+  
+  <!-- entry: fix -->
+- 68fc045: A view removed while its gesture is still running asks for a redraw when that gesture ends, so its marquee or lasso overlay clears from the screen.
+  
+  <!-- entry: fix -->
+- a42186a: A character typed with AltGr and still held as the pointer moves onto a canvas reaches a binding for that character, as the keystroke itself did, rather than only a Ctrl+Alt chord.
+  
+  <!-- entry: fix -->
+- 2ff43ac: A key pressed in a text field and still held as the pointer moves onto a canvas reaches only the canvas's bindings that declare `inFields`, as the keystroke itself did.
+  
+  <!-- entry: fix -->
+- 7aacd24: `browserReservedChord` no longer reports Option+letter menu accelerators (F, E, V, S, B, T, H, D) as reserved on a Mac.
+  
+  <!-- entry: fix -->
+- 14ed520: `browserReservedChord` reads a binding's physical `code` exactly as keys match it, so a miscased code such as `keyr` no longer reports a conflict it cannot fire on.
+  
+  <!-- entry: fix -->
+- 2585044: `browserReservedChord` flags Mod+Shift+P, which opens a private window in Firefox.
+  
+  <!-- entry: fix -->
+- d9988e1: `browserReservedChord` reads a punctuation, Space or numpad digit `code` as the key it types, so `{ code: 'BracketLeft', mods: { mod: true } }` is reported as Cmd+[ on macOS.
+  
+  <!-- entry: fix -->
+- 99abd16: `BROWSER_RESERVED_CHORDS` lists the macOS system chords a page never receives: Cmd+Shift+3, 4 and 5 (screenshots), Cmd+Space (Spotlight), Cmd+` (window cycling), and Cmd+Option+Esc (Force Quit).
+  
+  <!-- entry: fix -->
+- dc4bf36: `browserReservedChord` flags Alt+Space, Ctrl+Space, Ctrl+Cmd+Space and Mod+Shift+Q, which the desktop or browser takes first.
+  
+  <!-- entry: fix -->
+- 83dcc78: `browserReservedChord` names the tab-number, back and forward, function-key, and system chords browsers take. Mod+1–9, Alt+Left/Right, Cmd+[ and Cmd+], F5, F11, F12, Alt+F4, Ctrl+Shift+Esc and Ctrl+Shift+Delete are among them.
+  
+  <!-- entry: fix -->
+- d8bbd06: `browserReservedChord` flags chords on the Windows or Super key off a Mac, such as Win+L and Win+Tab, which the desktop takes before a page.
+  
+  <!-- entry: fix -->
+- 3c96ddd: `browserReservedChord` reports Cmd+Shift+3, 4 and 5 as reserved on a Mac when a binding names them by their shifted characters, `#`, `$` and `%`.
+  
+  <!-- entry: fix -->
+- 7bbfee4: `resolveAll` lists the candidates an open keymap declined ahead of the ones outside it that the input goes on to.
+  
+  <!-- entry: fix -->
+- 9907122: `resolveAll` lists the candidates, with their verdicts, of an input an open keymap passes on, such as Tab or a Cmd chord, even when none of them would fire.
+  
+  <!-- entry: fix -->
+- 9f7c1e9: `Dispatcher.resolveAll`'s documentation says it leaves out bindings an exclusive affordance claim bars, and that `explain` lists them among its record's dropped candidates.
+  
+  <!-- entry: fix -->
+- 4cae1e4: The `resolveAll` and `ResolvedCandidate` docs say that, by default, a candidate below the winner reads `shadowed` even when its `eligible` rule fails.
+  
+  <!-- entry: fix -->
+- 68fc045: Dispatchers of views closed under a `views.targets` with no `subscribe` are released once their gestures end, rather than held until the surface unmounts.
+  
+  <!-- entry: fix perf -->
+- 7a49c76: Moving several modifier roles widens a binding the same way whatever order the roles are declared in.
+  
+  <!-- entry: fix -->
+- 2b6af27: A drag binding that admits any one of a modifier role's declared keys lets the role be held on the key a tuning moves it to, as it let the declared key be.
+  
+  <!-- entry: fix -->
+- ef684e9: Moving a keyless modifier role onto a key no longer widens bindings that never admitted that role.
+  
+  <!-- entry: fix -->
+- 2b6af27: Moving a modifier role to `mod` no longer lets Cmd or Ctrl be held on a binding that forbids `mod`.
+  
+  <!-- entry: fix -->
+- a2dc5d1: A route names a literal asterisk key `Asterisk`, as it names the space bar `Space`, so a `key: '*'` binding reads back.
+  
+  `keyRouteName` gives the name a route writes for a key; reflection, `keySpecRoute`, `describeRoute`, and the devtools action table use it.
+  
+  <!-- entry: fix api -->
+- d5d3e3f: The route-conflict check, given `modes`, reports two tools with `capabilities` only when some mode allows both, since routing drops a tool whose capabilities the active mode does not allow.
+  
+  <!-- entry: fix -->
+- 121acbe: The route-conflict check no longer reports two `claimed` contributions as competing unless they claim an affordance owner in common, since each takes only input that hit its own affordances.
+  
+  <!-- entry: fix -->
+- 4177e96: The route-conflict check reports two of one action's bindings with equal params that compete on the same key on every platform, such as bare K beside K with an optional Mod.
+  
+  <!-- entry: fix -->
+- 8004e60: The route-conflict check reports every binding of a hotkey action that shadows one of a lower entry's, not only the first.
+  
+  <!-- entry: fix -->
+- 5a2097d: The route-conflict check reads a tool held on a modifier key as routing does while it is held: only presses with that key down reach it, and its bindings accept the key. A hotkey action that forbids the key no longer reads as tying with it, and is reported as shadowing the tool's binding when the tool is active.
+  
+  <!-- entry: fix -->
+- 7c7d350: The route-conflict check reports two held tools competing for one binding unless both bindings set `yields`, since either tool can be the one held last and win.
+  
+  <!-- entry: fix -->
+- dd9359b: The route-conflict check reads a hotkey action bound to the `*` key as that key, no longer warning that it shadows every other key.
+  
+  <!-- entry: fix -->
+- 769f807: The route-conflict check reads a binding whose action's modifier role was moved to another key as routing does, so the presses that key now lets it take count toward shadows and ties.
+  
+  <!-- entry: fix -->
+- 2996c33: A route conflict between a binding with several keys and one with one of them names the key they share.
+  
+  <!-- entry: fix -->
+- 8004e60: The route-conflict check reports a hotkey action shadowing a held tool's binding even when another pair of their bindings was already reported as a tie.
+  
+  <!-- entry: fix -->
+- a76a632: The route-conflict check warns once, not twice, of a hotkey action shadowing a binding of an entry that is both focus-eligible and always on.
+  
+  <!-- entry: fix -->
+- 69fd765: The route-conflict check reports a hotkey action shadowing a binding whose target is written in another form but hit by the same press, such as `kind:rect` over `selected-body`.
+  
+  <!-- entry: fix -->
+- 4009610: The route-conflict check no longer says a hotkey action shadows a binding that names the view it is live in, which outranks the action there, nor an action whose `views` is empty.
+  
+  <!-- entry: fix -->
+- a300dc5: The route-conflict check reads a tool's binding of a gated action under that action's `eligible` rule, as dispatch does.
+  
+  Two such bindings whose rules no mode lets hold together are no longer reported, and one ties only with other gated bindings of its tier.
+  
+  <!-- entry: fix -->
+- dbba793: The route-conflict check reports two `drop`, `paste`, or `carry` bindings of equal rank whatever their MIME filters, as one event can pass both.
+  
+  <!-- entry: fix -->
+- 085fca5: The route-conflict check finishes on self-referring params, and tells apart params holding different dates or other non-plain objects.
+  
+  <!-- entry: fix -->
+- 7ed9659: The route-conflict check reports a binding naming a punctuation key's `code` against one naming the character that key types.
+  
+  It reads the key as a US layout does, Shift included: Shift with `BracketRight` meets `'}'`, and `BracketRight` alone meets `']'`.
+  
+  <!-- entry: fix -->
+- fe31692: `routesForSpec` writes a binding with an empty `phase` list as `[*:*]`, a route `parseRoute` reads back.
+  
+  <!-- entry: fix -->
+- 7e7be98: `routesForSpec` leaves out a route that would read back as a different binding, such as a click on kind `rating+shift`, which as a route reads as kind `rating` with Shift held.
+  
+  <!-- entry: fix -->
+- c3231e3: In development, the dispatcher's once-per-owner warnings about a dead exclusive claim or a misbound ongoing action remember only the latest few hundred ids, so owners minted per instance no longer grow memory without end.
+  
+  <!-- entry: fix -->
+- f1a31e9: The dev warnings for an action's `enabled`, `active`, or settings read that throws or runs slow remember a bounded number of action ids, so a session that keeps minting action ids no longer grows them without end.
+  
+  <!-- entry: fix -->
+- a725bbc: A dispatcher listener that cancels every gesture while an ongoing handle subscribes no longer leaves that handle's listener attached or its owner engaged.
+  
+  <!-- entry: fix -->
+- ce2eb22: An actions registry treats a hold that holds itself through other holds as absent, with a dev warning, so every other action still lists and runs.
+  
+  <!-- entry: fix -->
+- cee0202: In development, a press on an exclusive affordance with a keymap open no longer warns that the claim matched no binding when a binding outside the keymap takes the press.
+  
+  <!-- entry: fix -->
+- 1a3c3ab: Setting `weasel.debug` to `0`, `false`, `off`, or `no` now turns debug tracing off, and `weaseldraw.debug` is still read after it.
+  
+  <!-- entry: fix -->
+- a4dbbae: A tool that repeats a key in its `keybinding` lists that key once in `declaredToolShortcuts`, as it does inside an actions scope.
+  
+  <!-- entry: fix -->
+- eb6aab2: `useGestureDispatcher` moves its listeners to the new element when a host keeps one `canvasRef` and swaps the element it points to, as a changed `key` does.
+  
+  <!-- entry: fix -->
+- 0bd315e: An immediate action bound to a drop gets the drop's `clientX` and `clientY` in its params, as it does for other positioned input.
+  
+  <!-- entry: fix -->
+- caf119c: A menu row drawn for an enum readout carries the access letter its leaf declares, as boolean and string readouts do.
+  
+  <!-- entry: fix -->
+- 55053f9: `explain` no longer reports a binding as firing when an open keymap settles the input itself, as a plain Escape closing the keymap does.
+  
+  <!-- entry: fix -->
+- 4d8fde3: The active-tool context's `hotkeyStack` is a frozen, `readonly string[]`, so reordering it can no longer make releasing one held tool drop another. Code that changed it in place uses `pushHotkey` and `popHotkey`.
+  
+  <!-- entry: fix -->
+- bf9bc92: A key binding declaring `inFields` also hears a function key (F1–F24) in a text field, not only a Ctrl or Cmd chord.
+  
+  A binding without `inFields` still leaves every key to the field.
+  
+  <!-- entry: behavior -->
+- 1c68158: `useHandleDrag` ends with `moved: true` when a scroll under a still pointer moved the reported point.
+  
+  <!-- entry: fix -->
+- 886559a: `useHandleDrag` reports steady points for a `position: sticky` handle whose own drag moves it.
+  
+  <!-- entry: fix -->
+- faed744: A drag that hands itself off is given its own copy of the trail at `onEnd`, as every ending drag is, rather than the array its last `onMove` was handed.
+  
+  <!-- entry: fix -->
+- b6a597a: Handle drags and gesture dispatchers work on elements inside a same-origin iframe.
+  
+  An SVG handle there measures against its owning `<svg>`, a scroll is counted at the scale its scroller is shown at, and nested surfaces and modal dialogs are found.
+  
+  <!-- entry: fix -->
+- 25aa636: Clearing a clearable tool option in the last-operation panel clears it in the tool's option values, so the next run uses it unset, and a clearable option declared with no `default` reaches its actions.
+  
+  <!-- entry: fix -->
+- 4f8e84b: A change in the last-operation panel writes only the setting it changed back to a tool's options, so a newer value of another setting, such as a size stepped since, is no longer put back.
+  
+  <!-- entry: fix -->
+- 2a9686c: A dispatcher with `keyboard: false` no longer keeps its scope in the key order, so the keys go back to another scope once the last canvas listening for keys on it unmounts or turns its keyboard off.
+  
+  <!-- entry: fix -->
+- 3999f17: An open keymap binding a double click on a body the host names only for double clicks stays open through the first click, and keeps the press from a drag, so the double click reaches it.
+  
+  <!-- entry: fix -->
+- c926fcc: Escape with a keymap open and a gesture in flight closes the keymap when it does not cancel the gesture, even if a binding outside the keymap handled the key.
+  
+  <!-- entry: fix -->
+- 7545bdd: A one-shot keymap that binds the context menu but not the long-press stays open through a touch hold until the context menu reaches its binding.
+  
+  <!-- entry: fix -->
+- dfb93af: An open keymap's `over` bindings no longer run on a surface that hears a key only because the pointer is over it while another surface holds the keys.
+  
+  <!-- entry: fix -->
+- 828e4a8: An open keymap that binds a click no longer holds back a middle-button drag, or a right-button one unless it binds the context menu: a press is kept only for what its button can become.
+  
+  <!-- entry: fix -->
+- e5a32c3: A gesture held on a view that has since left the surface's views now requests a redraw and updates the cursor when it ends, so its overlay is cleared.
+  
+  <!-- entry: fix -->
+- 60129bf: A canvas whose tools do not include the outgoing or incoming active tool keeps its gesture running when a shared active slot moves between other canvases' tools.
+  
+  <!-- entry: fix -->
+- 1fd1e33: A dispatch trace's live prediction follows the pointer onto an affordance with its own cursor, and is withdrawn while a gesture is in flight.
+  
+  <!-- entry: fix -->
+- 300a5dd: A mode entered before its default tool is registered activates that tool once it registers.
+  
+  <!-- entry: fix -->
+- 3bec5a3: Entering a mode with a default tool and leaving it within one event restores the tool that was active before.
+  
+  <!-- entry: fix -->
+- bb8349d: Removing `useTools`' `modes` while a mode's default tool is active restores the tool that was active before the mode, as leaving the mode does.
+  
+  <!-- entry: fix -->
+- 4645640: A tool option inside a group of the tool's `options.prefs` reaches its actions nested (`{ tip: { size } }`), and a change to it in the last-operation panel is kept in the tool's option values.
+  
+  <!-- entry: fix -->
+- 6baef1e: A key pressed in a text field and still held when the pointer moves onto a canvas starts only the canvas's `over` bindings that declare `inFields`, as the keydown itself would.
+  
+  <!-- entry: fix -->
+- e587dbb: `prefsToolOptionValues` no longer keeps an entry for every owner it was ever asked about, nor a whole store snapshot per owner, so retired tools' entries can be reclaimed.
+  
+  <!-- entry: fix -->
+- f158d03: A `<DepRank>` or `rankedDepRegistry` over a custom dep registry written as a class answers `get`, `subscribe`, `changed`, and `list` through the class's methods, rather than losing them.
+  
+  <!-- entry: fix -->
+- 3540ff5: Replacing the `views` given to `useGestureDispatcher` redraws for the new views' dispatchers right away, rather than only after the new views next report a change.
+  
+  <!-- entry: fix -->
+- d839555: An action run from a root's or yoke's own action list is kept as the last operation, and rerun, through the active scope's history, selection, and descriptor, as `trigger` runs it.
+  
+  <!-- entry: fix -->
+- 6de0b1b: `useContributions`, `useOpenKeymap` and `useInnermostKeymap` render on the server instead of throwing for a missing server snapshot.
+  
+  <!-- entry: fix -->
+- 7615d58: The gesture dispatcher sees through open shadow roots: a key typed in a menu or modal dialog inside one stays there, and a press or wheel in a surface nested inside one goes to that surface.
+  
+  <!-- entry: fix -->
+- 8e5121b: `toolOptionsPrefs` throws for a host's `shared` default that no tool sharing the option takes as it is, such as 15 for tools taking 1–10 and 20–30, rather than accepting any value inside their combined range.
+  
+  <!-- entry: fix -->
+- 9e36002: A shared enum option is clearable, with no default, in `toolOptionsPrefs` when any tool sharing it declares it clearable, so clearing it in that tool stays cleared.
+  
+  <!-- entry: fix -->
+- 730f8d6: `toolOptionsPrefs` throws for a shared enum option that two tools store differently (one with an `encoding`, the other without or with another), rather than letting the prefs store discard one tool's stored values.
+  
+  <!-- entry: fix -->
+- eb3b256: `toolOptionsPrefs` applies a host's `shared` defaults to a shared option group's leaves (`shared: { tip: { size: 12 } }`), and throws for one its leaves do not take or do not hold.
+  
+  <!-- entry: fix -->
+- 81cc6ec: `toolOptionsPrefs` throws for a shared object option whose tools declare a field named like a presentation key (`name`, `description`, `icon`, and the like) differently, rather than keeping the first tool's field.
+  
+  <!-- entry: fix -->
+- 3ac5327: An action bound to one key under two letter cases, such as `z` and `Z` with the same modifiers, shows one shortcut chip rather than two.
+  
+  <!-- entry: fix -->
+- a725bbc: An ongoing handle whose `subscribe` throws is canceled, as one whose `start` throws is: the throw is logged, the press is spent, and `beginUiOngoing` returns `null`.
+  
+  <!-- entry: fix -->
+- d723079: Turning a multi-view dispatcher off, or re-binding its listeners, while a pointer is held lets that pointer's later hover moves route to the view under it again.
+  
+  <!-- entry: fix -->
+- 90ebe52: `toolOptionsPrefs` throws for a dotted tool id whose options would sit inside another tool's option group (`ink.brush` beside `ink`'s `brush` group) whichever tool is listed first.
+  
+  <!-- entry: fix -->
+- b30de45: A tool option whose `minAt` or `maxAt` reads another of the tool's options reaches its actions, and steps with `[` and `]`, inside that bound.
+  
+  <!-- entry: fix -->
+- 859db6c: `toolIdsOf`, `toolStacksOf`, and `withoutTools` throw an error naming the cycle (`"a" → "b" → "a"`) for a tool set that holds itself through another, rather than overflowing the stack.
+  
+  <!-- entry: fix -->
+- 2083702: A tool passed to `useTools` in both `registry` and `ambient` routes input when active, even if it declares `eligibility.focus: false` itself.
+  
+  <!-- entry: fix -->
+- 42c4272: `useTools` takes a registry passed again with the same tools in a new order, so its `registry` and the routing priority follow the new order.
+  
+  <!-- entry: fix -->
+- 97bb8dc: An action's `enabled` predicate is told the view a registry `trigger`, `preview`, `begin`, or last-operation rerun names in its params' `viewId`, as it is told the view of routed input.
+  
+  <!-- entry: fix -->
+- cfdcc27: The dev error for reading an undeclared dep tells you to add the dep's whole name to `requires`, rather than showing it spread into characters.
+  
+  <!-- entry: fix -->
+- 3a87847: Canceling every gesture ends each one even when an ongoing handle's unsubscribe throws; the throw is logged.
+  
+  <!-- entry: fix -->
+- b51c044: A dragged string item with no type is offered to drop bindings during the drag as `application/octet-stream`, the type the drop gives it, so a binding that takes it previews and shows its drop effect.
+  
+  <!-- entry: fix -->
+- 0dc563f: A variant whose params hold a group, such as `{ paper: { w: 210, h: 297 } }`, shows the shortcut of the binding that passes the same group, compared by its values.
+  
+  <!-- entry: fix -->
+- 9233f02: A palette titles a variant by its action's label and its own whenever the two differ only in combining marks, such as a vowel sign or an accent, and recognizes the action's label in a variant label written in either Unicode normal form.
+  
+  <!-- entry: fix -->
+- 34fdea2: A tool size stepped by `times` moves off 0 and up from a negative value, by the option's `step` or else 1, so `]` grows a brush at size 0. An infinite size stepped back with no bound to land on goes to the largest finite number.
+  
+  <!-- entry: fix -->
+- d0600f9: Activating another canvas under shared providers moves its deps and active tool before the shared actions registry notifies, so a subscriber reading them sees the newly active canvas.
+  
+  <!-- entry: fix -->
+- 91016ed: A press, wheel or right-click in a nested surface with that channel off gives the keys to the canvas around it, which handles it.
+  
+  <!-- entry: fix behavior -->
+- 53a50e8: With both Cmd keys down, releasing one no longer ends a held key binding or a held keymap leader; releasing the last one does.
+  
+  <!-- entry: fix -->
+- 9e33ab3: When the canvas that wrote the ambient selection unmounts, the selection goes to the canvas that published most recently, even when an older canvas holds the same selection the departing one did.
+  
+  <!-- entry: fix -->
+- 435e9be: When the canvas that last published the ambient selection unmounts, the slot shows the selection of the canvas that published before it.
+  
+  <!-- entry: fix -->
+- 635fab5: A selection republished through `publishSelection` stays published when the canvas that first published the same ids unmounts.
+  
+  <!-- entry: fix -->
+- 435e9be: A selection publisher that unmounts in the same render that delivers another publisher's selection leaves that selection in place.
+  
+  <!-- entry: fix -->
+- 890a9ce: A grouped ActionSettings field triggers its action with the value nested at its path, the shape `read` returns.
+  
+  <!-- entry: fix -->
+- 5af3ebd: A canvas two dispatchers share keeps its `weasel-dropover` class while either of them accepts an OS drag over it.
+  
+  <!-- entry: fix -->
+- 2354abf: A dispatcher sharing a cursor sink no longer clears the cursor another one shows when it unmounts or has no cursor of its own to show.
+  
+  <!-- entry: fix -->
+- 6138ebb: When several dispatchers listen on one element, a press runs on the first that takes it, and the others leave it, so one click or drag no longer runs two actions.
+  
+  <!-- entry: fix -->
+- 1691d92: A tool option shared as an enum or a string keeps every value any tool naming it may write in a prefs store from `toolOptionsPrefs`.
+  
+  The shared enum offers every tool's options and the shared string takes the longest `maxLength`. `toolOptionsPrefs` now throws when two tools declare one shared key as different kinds.
+  
+  <!-- entry: fix behavior -->
+- 2e15f9e: `toolOptionsPrefs` throws when a host's `shared` default is not a value the shared option takes, such as a size past every tool's maximum, instead of building a schema whose default is invalid.
+  
+  <!-- entry: fix behavior -->
+- 4e41816: `toolOptionsPrefs` throws when two tools share an option that is not a number, an enum or a string and declare it differently, as a list with different `maxItems`, rather than cutting one tool's values to the other's bounds.
+  
+  <!-- entry: fix -->
+- 81c3e8c: The shortcut sheet lists the held keys of an ongoing action's variants on one row per variant, each under its own label.
+  
+  <!-- entry: fix -->
+- ecbdeae: `describeShortcuts` throws for a tool set named `other`, the id of its "Other tools" group, instead of listing every tool in no set under that set's heading.
+  
+  <!-- entry: fix behavior -->
+- 81c3e8c: The shortcut sheet lists a key that runs an action with variants but picks none of them on a row for the action itself.
+  
+  <!-- entry: fix -->
+- b786ceb: The shortcut sheet lists keys a tool binds to an action, such as a brush's `[` and `]` size steps, under that action's group.
+  
+  <!-- entry: fix -->
+- a94c7c6: A shortcut sheet lists the keys a tool binds to activate or hold another tool, beside the activation and offhand actions' own.
+  
+  `toolShortcutsOf` takes such bindings as an optional third argument.
+  
+  <!-- entry: fix -->
+- b16f1ac: Shortcut sheets, `actionShortcuts`, and `keymapShortcuts` list every distinct key a binding names, so `key: ['Delete', 'Backspace']` shows both.
+  
+  Spellings of one keycap, such as `['[', '{']`, still show once.
+  
+  <!-- entry: fix -->
+- 721708a: Looking up an action's shortcuts no longer runs the params function of its pointer bindings, which could throw.
+  
+  <!-- entry: fix -->
+- 6c45542: A press on light-DOM content slotted into a shadow root counts as inside the element holding the slot, so a drag it opens takes the press from a dispatcher surface there.
+  
+  <!-- entry: fix -->
+- 7b6884b: An ongoing action whose `start` dispatches a drag on its own pointer keeps that drag in flight, and the handle `start` then returns is canceled at once rather than replacing it.
+  
+  <!-- entry: fix -->
+- ebf5c71: A tool's `[`, `]`, and Shift+wheel steps stay live while another canvas sharing the hotkey stack holds one of its own tools on a key.
+  
+  <!-- entry: fix -->
+- 92f7d3a: An ongoing action whose subscription cancels it and then throws is ended once, and its error is logged.
+  
+  <!-- entry: fix -->
+- 63084a6: `swallowClick` and `swallowNextClick` stop the swallowed click reaching any other listener on the target, capture listeners added after the guard included.
+  
+  <!-- entry: fix -->
+- 8a87d65: `swallowNextClick` swallows the click a touch release raises in a later task, holding until that click, the next press or key, or 500 ms.
+  
+  <!-- entry: fix -->
+- 71368f9: A surface element swapped in under the same ref starts with no pending click, so one click on it is never read as the second of a double click begun on the old element.
+  
+  <!-- entry: fix -->
+- b33dbce: A sweep declines a press whose point is not a finite number, and the press goes on to the next binding.
+  
+  <!-- entry: fix -->
+- 86017db: A sweep finds items in its surface's own shadow root. It also finds items slotted into a surface that sits inside a shadow root.
+  
+  <!-- entry: fix -->
+- 7002258: A sweep enters a new item when the element under the pointer is reused for it under another key, as a virtualized grid recycles its cells. An object key built afresh by each `keyOf` call still counts as the same item while its element stays.
+  
+  <!-- entry: fix -->
+- f19d22b: A sweep whose surface sits inside a shadow root finds the items under the pointer and runs.
+  
+  <!-- entry: fix -->
+- cc55030: A sweep reaches items its surface renders in its own shadow root, in a shadow root nested inside an item, or slotted in from light DOM.
+  
+  <!-- entry: fix -->
+- 9af578f: A sweep enters every item between its last move and the point where the pointer is released.
+  
+  <!-- entry: fix -->
+- 9184474: A sweep that leaves an item for a gap and comes back onto it enters that item again, as `SweepRun.enter` promises for an item swept back over.
+  
+  <!-- entry: fix -->
+- a9a2cd3: Disabling, rebinding, or unmounting a dispatcher with the pointer over it runs its `hover(leave)` bindings, so a hover's overlay comes down.
+  
+  <!-- entry: fix -->
+- a4ef8eb: Disabling a dispatcher or rebinding its channels ends a drag or held key still running on a view that already left `views.targets`.
+  
+  <!-- entry: fix -->
+- 17fd22d: A drag-threshold action whose drag first crosses the threshold on the release, with no move past it before, now starts, hears the release as a move, and commits.
+  
+  <!-- entry: fix -->
+- 30f662d: A `startThresholdDrag` whose `onStart` calls `cancel()` reports only the cancel. No `onMove` or `onEnd` follows for the event that crossed the threshold.
+  
+  <!-- entry: fix -->
+- 7a181ff: A press on an action with a drag threshold keeps the cursor it had until the drag crosses the threshold and the action starts, so a plain click no longer flashes the action's `activeCursor`.
+  
+  <!-- entry: fix -->
+- fb239e0: A threshold drag whose `onStart` throws ends as a cancel, calling `onCancel`, and moves or commits nothing after; the error still surfaces.
+  
+  <!-- entry: fix -->
+- 51f9995: A threshold drag's `isDragging()` reads `false` once the drag is released or canceled.
+  
+  <!-- entry: fix -->
+- 207ec06: `startThresholdDrag` ends a drag, not a click, on a release past the threshold that no move crossed. It calls `onStart` then `onEnd` there.
+  
+  <!-- entry: fix -->
+- b89f426: A drag-threshold action driven by input with no `clientX`/`clientY`, such as a programmatic drag, starts at the drag's first move instead of never starting.
+  
+  <!-- entry: fix -->
+- efbbdf7: An ongoing action whose `onMove` or `onWheel` throws has the error logged with its gesture, and the dispatcher goes on: hover and the cursor keep updating, and a wheel it threw on reaches the wheel bindings.
+  
+  <!-- entry: fix -->
+- a65b5de: `toolGaps` no longer reports "no cursor" for a tool built without `defineTool` that sets `Tool.cursor`.
+  
+  <!-- entry: fix -->
+- 1672e93: A route can name a tool whose id holds `:` as a channel, as in `[stencil:box:engaged]`.
+  
+  `defineTool` throws for an id holding `,`, `[`, `]`, or edge whitespace, which no route can name.
+  
+  <!-- entry: fix -->
+- 3a50c17: `ToolNode.snapshot` returns the same value on each call when no node in its chain holds a tool.
+  
+  <!-- entry: fix -->
+- 8c42317: A tool option set past its bound is kept when the clamped value equals its default, rather than ignored.
+  
+  <!-- entry: fix -->
+- bcfcf1a: A tool reads a shared number option another tool stepped to infinity as its own bound, rather than its default.
+  
+  <!-- entry: fix -->
+- d0474b9: `useToolOptionParams` works with a `ToolOptionValues` store written as a class whose `subscribe` uses `this`.
+  
+  <!-- entry: fix -->
+- ee75f77: A tool hook's starting value for an option is held to the option's bounds, and one the option cannot take is ignored with a warning.
+  
+  <!-- entry: fix -->
+- 7eaeb27: Stepping a tool option past 12 significant digits moves it by the step, rather than rounding it to 12 digits.
+  
+  <!-- entry: fix -->
+- c0e22dc: Stepping a tool option whose value sits between grid points (`]` or `[`) always moves it the way it was asked, to the next grid point at least.
+  
+  <!-- entry: fix -->
+- 20ed1ed: `useToolOptionValues` does nothing in a component with no dep registry above it, as documented, instead of throwing.
+  
+  <!-- entry: fix -->
+- 457fe08: The last-operation panel writes a change into the options of the tool its run was drawn with, and into none for a run no tool was live for.
+  
+  <!-- entry: fix -->
+- 37611c6: `toolOptionsPrefs` names the group of a dotted tool id's parent (`path` for `path.brush`) for its segment, rather than leaving it untitled.
+  
+  <!-- entry: fix -->
+- fec653d: A shared number option in `toolOptionsPrefs` is clearable when any tool's is, and keeps a `step`, `scale` or held bound only where all agree.
+  
+  It takes every tool's `stops`.
+  
+  <!-- entry: fix -->
+- 9dda4e6: `toolOptionsPrefs` places a tool listed twice, as in a registry and among the ambient tools, once instead of throwing.
+  
+  Two different tools of one id with different options throw saying so.
+  
+  <!-- entry: fix -->
+- 224b810: `toolOptionsPrefs` throws for a host `shared` default whose key no tool shares, such as a misspelled `fil`, rather than dropping it.
+  
+  <!-- entry: fix behavior -->
+- ba69d7a: A tool redefined while it is live runs its old definition's `onDeactivate`, then its new one's `onActivate`.
+  
+  <!-- entry: fix -->
+- aa23550: A tool removed while active ends its gestures once, not a second time when the active slot later moves on.
+  
+  <!-- entry: fix -->
+- 3879545: `ToolsApi.hotkeyEngaged` names only a held tool of its own registry, never another canvas's tool under a shared provider.
+  
+  <!-- entry: fix -->
+- b7c23ea: Changing a `<ToolsScope>`'s `isolate`, or adding or removing a scope above it, keeps the canvases inside it mounted.
+  
+  <!-- entry: fix -->
+- ceab712: `useScopedTools` stays with the newest canvas in a shared scope when an older canvas switches tools.
+  
+  <!-- entry: fix -->
+- 7f9ec2e: The dispatch trace's live prediction is withdrawn as soon as a gesture starts under a resting pointer, such as a held key's.
+  
+  <!-- entry: fix -->
+- 578bcc3: `createTraceRing` and `createDispatchTrace` throw a `RangeError` for a limit that is not a finite number of zero or more, where `NaN` or `Infinity` let the trace grow without end.
+  
+  <!-- entry: fix -->
+- f9750c5: A dispatch trace now records a drag hand-off: the press ranked again, and the action that took the drag over the others.
+  
+  <!-- entry: fix -->
+- a0073bc: A dispatch trace now records an input an open keymap settles without running any binding, such as Escape closing it, as `explain` already predicts it.
+  
+  <!-- entry: fix -->
+- 05cd613: A trace ring made with a limit of zero no longer tells its subscribers about entries it threw away, and its `recording()` answers `false`.
+  
+  <!-- entry: fix -->
+- 3affb43: An action fired by `trigger`, `begin`, `preview` or a menu row gets the deps its `requires` names, the same as when its key binding fires it.
+  
+  An action without `requires` used to get selection, scene, history, view, activeTool and booleansAdapter on those paths alone. One that reads any of them now declares it: `requires: ['selection']`.
+  
+  <!-- entry: fix behavior -->
+- 068921e: `ActionsRegistry.trigger` returns `false` when the action's run throws, so a menu or palette no longer reports a failed command as done.
+  
+  <!-- entry: fix -->
+- f8191a3: A tuning's added `form` keeps its name when the action's own `params` form has none. The last-operation panel titles the run with it rather than the action's label, and fields the own form leaves unset keep the added form's values.
+  
+  <!-- entry: fix -->
+- ed60de1: A form a tuning adds keeps the way it is drawn, such as a tab or a fragment; only a tool-options bar is redrawn as a form in the last-operation panel.
+  
+  <!-- entry: fix -->
+- ed60de1: A group that an action's form and a tuning's form both declare shows the fields of both in the last-operation panel, the action's own field winning where both name one.
+  
+  <!-- entry: fix -->
+- 19d0920: Params from a tuning, the last-operation panel and a binding merge a nested group by its leaves.
+  
+  Passing `{ fill: { color } }` keeps the `fill.opacity` a tuning or the session gave.
+  
+  <!-- entry: fix behavior -->
+- fc85057: A tuned action runs with the params `paramsOf` reports: a scope that reuses an earlier tuning's params object overrides the tuning between them, and a group a tuning sets to `null` stays replaced when the caller passes one, for the invoker, `enabled`, `active`, `preview`, and `cursor` alike.
+  
+  <!-- entry: fix -->
+- 89127ff: A tuning's params reach `ctx.params` of an ongoing action begun from a control with no params, and every update of it.
+  
+  <!-- entry: fix -->
+- df85dec: A tuning's params reach every `update` of a UI-driven edit begun with `begin`, as they reach its start.
+  
+  <!-- entry: fix -->
+- da9ed90: A UI control's ongoing handle that a second `beginUiOngoing` for the same action commits ends with the deps it began with, not the new control's.
+  
+  <!-- entry: fix -->
+- aeb8e1e: A UI control's ongoing handle shows its action's `activeCursor`, or its `cursor` resolved with the params it began with, as a gesture-started one does.
+  
+  <!-- entry: fix -->
+- 1d6ba03: An ongoing action whose `start`, run from `beginUiOngoing`, begins the same action again leaves one UI handle in flight, committing the one the nested call opened.
+  
+  <!-- entry: fix -->
+- c4c15dc: `beginUiOngoing` returns `null` without starting when committing the action's prior UI handle cancels every gesture, rather than leaving a new handle in flight after the cancel.
+  
+  <!-- entry: fix -->
+- 39c59b7: A UI control's ongoing action whose `start` triggers `cancelAll` with `keepUi` keeps its control, as a UI handle already in flight survives that teardown.
+  
+  <!-- entry: fix -->
+- 8a2a494: A drop no binding takes keeps its default, so the page's own drop handler still sees it.
+  
+  <!-- entry: fix -->
+- 5330101: A surface that unmounts during a trackpad pinch it took hands the rest of that pinch to the surface around it.
+  
+  <!-- entry: fix -->
+- ac38920: A binding to an action that was never registered warns once per action id, rather than on every input that reaches it, such as every pointer move for a hover binding.
+  
+  <!-- entry: fix -->
+- 5186e6c: The dispatcher's memory of which unregistered action ids it has warned about is bounded, so a host that mints action ids per document no longer grows it without end.
+  
+  <!-- entry: fix -->
+- afaeb50: A drag that an ending gesture's unsubscribe starts on the same pointer keeps its start point and hand-off history.
+  
+  <!-- entry: fix -->
+- 1d86910: A hover-leave binding with no `target` no longer runs as the pointer moves from one view into another on a canvas. It runs when the pointer leaves the canvas, and a binding with a `target` still runs as the pointer crosses out of what it targets.
+  
+  <!-- entry: fix -->
+- e974e91: `useCommand` accepts key bindings whose params hold an object that refers back to itself, and forwards it to the command, rather than overflowing the stack on render.
+  
+  <!-- entry: fix -->
+- eb8dfc6: `useTools` checks that its `active` tool is in the registry when it mounts only, so a host may later pass a registry without that tool.
+  
+  <!-- entry: fix -->
+- c0555ee: A canvas that unmounts releases the tools its `engageHotkey` held, so the next canvas does not start with one engaged.
+  
+  <!-- entry: fix -->
+- a690072: A drag held in one view of a multi-view surface stays routed to that view, and is unpinned there on release, when the host replaces its view resolver mid-drag.
+  
+  <!-- entry: fix -->
+- f96575a: A control driving an ongoing action on a view's dispatcher, or a swapped-in `dispatcher`, repaints from its first step.
+  
+  <!-- entry: fix -->
+- aefed28: A Safari trackpad pinch over nested dispatcher surfaces runs on one of them from start to end: the surface that claims it keeps it, so a pinch no longer runs the outer surface's action and then the inner one's.
+  
+  <!-- entry: fix -->
+- 94ae1eb: A Safari trackpad pinch runs every step on the view it began over, even when its focal point drifts into another view.
+  
+  <!-- entry: fix -->
+- 94ae1eb: A wheel during a drag goes to the view running it, so its handle can claim it, not to whichever view the pointer crossed into.
+  
+  <!-- entry: fix -->
+- 44c1fb9: An ongoing action's handle that carries only `onWheel`, `cursor`, `subscribe`, `kind`, `previewData` or `previewOpaqueIds` now stays in flight, so a held key that scrubs with the wheel or shows a mode cursor works.
+  
+  <!-- entry: fix -->
+- 94ae1eb: A wheel or trackpad-pinch zoom in a `<CanvasView>` keeps the point under the pointer still, wherever the view sits on the canvas.
+  
+  The event's `clientX`/`clientY` are now in the routed view's own pixels, the space its camera anchors in; a canvas with no views still reads canvas-local.
+  
+  <!-- entry: fix -->
+- c5e140e: A Shift+wheel resize on one canvas no longer carries into another canvas using the same tool: each set of tool option values keeps its own wheel burst.
+  
+  <!-- entry: fix -->
+- 7adef30: Turning the Shift+wheel the other way mid-burst resizes a tool on its first event, as a fresh burst does.
+  
+  <!-- entry: fix -->
+- dc13755: A gesture that another gesture's `onWheel` ends, through `cancelAll`, is no longer handed that wheel after its `onEnd` has run.
+  
+  <!-- entry: fix -->
+- b50d549: A key a focused widget handled with `preventDefault` stays the widget's: holding it while the pointer moves onto a canvas no longer starts the canvas's hold for that key.
+  
+  <!-- entry: fix -->
+- 6f70a51: A tool set cut down with `withoutTools` keeps its heading on a shortcut sheet, rather than reading "Shapes without".
+  
+  <!-- entry: fix -->
+- b891245: A menu opened from inside a `<Yoke>` lists and runs the yoke's actions, in the member canvas last used, as the yoke's `trigger` does.
+  
+  <!-- entry: fix -->
+- b065d6f: A `zoomAtLeast` rule fails while the host reports a zoom that is not a number, as it does when the host reports none.
+  
+  <!-- entry: fix -->
+- Updated dependencies [ffa1c8f]
+- Updated dependencies [72a19a3]
+- Updated dependencies [235725e]
+- Updated dependencies [6a0b9fb]
+- Updated dependencies [9e13b92]
+- Updated dependencies [dea21a1]
+- Updated dependencies [c553274]
+- Updated dependencies [b4fe694]
+- Updated dependencies [8223ddb]
+- Updated dependencies [c0e1cfd]
+- Updated dependencies [003e22f]
+- Updated dependencies [c0e1cfd]
+- Updated dependencies [052fab1]
+- Updated dependencies [46da93d]
+- Updated dependencies [4ccd4a5]
+- Updated dependencies [44d50d2]
+- Updated dependencies [ec9c64d]
+- Updated dependencies [8d63757]
+- Updated dependencies [c548ce2]
+- Updated dependencies [0d047f2]
+- Updated dependencies [31a3d8b]
+- Updated dependencies [290f25d]
+- Updated dependencies [6452970]
+- Updated dependencies [45213e3]
+- Updated dependencies [5b150cd]
+- Updated dependencies [5afa705]
+- Updated dependencies [d7c52a8]
+- Updated dependencies [a30751b]
+- Updated dependencies [c1d60f2]
+- Updated dependencies [b5ba2e2]
+- Updated dependencies [bd76124]
+- Updated dependencies [9d8269b]
+- Updated dependencies [4917835]
+- Updated dependencies [e059bbf]
+- Updated dependencies [4a7fc10]
+- Updated dependencies [4409b34]
+- Updated dependencies [6db7ed9]
+- Updated dependencies [4e3210b]
+- Updated dependencies [1c51903]
+- Updated dependencies [1c51903]
+- Updated dependencies [3efeb7f]
+- Updated dependencies [6b5abc0]
+- Updated dependencies [9ff3a3e]
+- Updated dependencies [fe1bbf6]
+- Updated dependencies [5c2ce58]
+- Updated dependencies [621d6c9]
+- Updated dependencies [b3ee98e]
+- Updated dependencies [29dbc06]
+- Updated dependencies [43d0401]
+- Updated dependencies [08efae5]
+- Updated dependencies [4908451]
+- Updated dependencies [53e2f67]
+- Updated dependencies [46c1467]
+- Updated dependencies [3c4bc97]
+- Updated dependencies [d0c5a1a]
+- Updated dependencies [285a0ac]
+- Updated dependencies [aa72563]
+- Updated dependencies [610ea19]
+- Updated dependencies [5c0d3ec]
+- Updated dependencies [d8aa140]
+- Updated dependencies [19b3165]
+- Updated dependencies [56203c4]
+- Updated dependencies [ba42c92]
+- Updated dependencies [7ed67ce]
+- Updated dependencies [4b5e5f8]
+- Updated dependencies [130cf9f]
+- Updated dependencies [a5daff9]
+- Updated dependencies [5fedfa6]
+- Updated dependencies [28d1e48]
+- Updated dependencies [b4b8a8c]
+- Updated dependencies [b6bfd02]
+- Updated dependencies [7abad11]
+- Updated dependencies [8824371]
+- Updated dependencies [c6d5510]
+- Updated dependencies [bee2a8d]
+- Updated dependencies [ac0af96]
+- Updated dependencies [e517eed]
+- Updated dependencies [833ede6]
+- Updated dependencies [2b80b1c]
+- Updated dependencies [f3328b8]
+- Updated dependencies [abf3eaf]
+- Updated dependencies [b346254]
+- Updated dependencies [30b40b5]
+- Updated dependencies [df82527]
+- Updated dependencies [26d9acd]
+- Updated dependencies [346835b]
+- Updated dependencies [cdda202]
+- Updated dependencies [c193288]
+- Updated dependencies [f94e33b]
+- Updated dependencies [1b087cb]
+- Updated dependencies [13e9c2e]
+- Updated dependencies [484efdc]
+- Updated dependencies [09fbbb4]
+- Updated dependencies [9cd7fb4]
+- Updated dependencies [373d169]
+- Updated dependencies [aba901e]
+- Updated dependencies [cca4e1b]
+- Updated dependencies [6d46564]
+- Updated dependencies [48ec7b7]
+- Updated dependencies [04a8af5]
+- Updated dependencies [4f3bad3]
+- Updated dependencies [36c02f3]
+- Updated dependencies [4bfbd4f]
+- Updated dependencies [fe8fa63]
+- Updated dependencies [f1aa9e1]
+- Updated dependencies [39d2790]
+- Updated dependencies [76e2c16]
+- Updated dependencies [9d0c3b1]
+- Updated dependencies [05aaf5b]
+- Updated dependencies [49651db]
+- Updated dependencies [9f118e3]
+- Updated dependencies [1764394]
+- Updated dependencies [3e8ec2e]
+- Updated dependencies [d8b07af]
+- Updated dependencies [da389a7]
+- Updated dependencies [461c521]
+- Updated dependencies [c6fba43]
+- Updated dependencies [f06144c]
+- Updated dependencies [ed5a9d9]
+- Updated dependencies [e56adaa]
+- Updated dependencies [76131cb]
+- Updated dependencies [84f7050]
+- Updated dependencies [1769baa]
+- Updated dependencies [b1929ae]
+- Updated dependencies [36b2761]
+- Updated dependencies [a2e9909]
+- Updated dependencies [ce4abcc]
+- Updated dependencies [4e6783a]
+- Updated dependencies [35b6e32]
+- Updated dependencies [fe7bbd5]
+- Updated dependencies [6fa569f]
+- Updated dependencies [fac8426]
+- Updated dependencies [e5d583a]
+- Updated dependencies [e1fec2f]
+- Updated dependencies [9396678]
+- Updated dependencies [9be7c08]
+- Updated dependencies [ae3be06]
+- Updated dependencies [5b98948]
+- Updated dependencies [be089d3]
+- Updated dependencies [e9d713f]
+- Updated dependencies [de074ec]
+- Updated dependencies [33a1476]
+- Updated dependencies [b01dabf]
+- Updated dependencies [5829b22]
+- Updated dependencies [9a35b0f]
+- Updated dependencies [0ac2d74]
+- Updated dependencies [ea41cab]
+- Updated dependencies [a109a56]
+- Updated dependencies [3a680c5]
+- Updated dependencies [a2ba849]
+- Updated dependencies [62f9a26]
+- Updated dependencies [71d675e]
+- Updated dependencies [e306828]
+- Updated dependencies [9c9a951]
+- Updated dependencies [36733f3]
+- Updated dependencies [157f8a1]
+- Updated dependencies [c161f4a]
+- Updated dependencies [c03815c]
+- Updated dependencies [2e1bdf4]
+- Updated dependencies [34c975f]
+- Updated dependencies [20ad0f4]
+- Updated dependencies [2e1bdf4]
+- Updated dependencies [20ad0f4]
+- Updated dependencies [7890516]
+- Updated dependencies [2e1bdf4]
+- Updated dependencies [b736596]
+- Updated dependencies [2e1bdf4]
+- Updated dependencies [0bbc3ab]
+- Updated dependencies [2b489d7]
+- Updated dependencies [91f9faf]
+- Updated dependencies [071ee87]
+- Updated dependencies [796cb56]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [c2badc3]
+- Updated dependencies [235ff32]
+- Updated dependencies [a587725]
+- Updated dependencies [c01741c]
+- Updated dependencies [f70f267]
+- Updated dependencies [e03b4a1]
+- Updated dependencies [cb6d84c]
+- Updated dependencies [cb6d84c]
+- Updated dependencies [cb6d84c]
+- Updated dependencies [b373545]
+- Updated dependencies [75756cb]
+- Updated dependencies [d5ec4f4]
+- Updated dependencies [4ea0095]
+- Updated dependencies [36cf150]
+- Updated dependencies [6a2f6a7]
+- Updated dependencies [a00865d]
+- Updated dependencies [f5e8d80]
+- Updated dependencies [cc788d9]
+- Updated dependencies [22ee757]
+- Updated dependencies [16c4db0]
+- Updated dependencies [9a50754]
+- Updated dependencies [0df3c3e]
+- Updated dependencies [c70de5b]
+- Updated dependencies [630b687]
+- Updated dependencies [4190321]
+- Updated dependencies [d75322b]
+- Updated dependencies [365bd98]
+- Updated dependencies [132d279]
+- Updated dependencies [cb9e363]
+- Updated dependencies [12edc09]
+- Updated dependencies [0c6c5eb]
+- Updated dependencies [593bcce]
+- Updated dependencies [4ff3e21]
+- Updated dependencies [6e58790]
+- Updated dependencies [9151c78]
+- Updated dependencies [ce220be]
+- Updated dependencies [f11afe8]
+- Updated dependencies [0330c79]
+- Updated dependencies [89bd000]
+- Updated dependencies [a422b8c]
+- Updated dependencies [80cb16d]
+- Updated dependencies [d269522]
+- Updated dependencies [d742380]
+- Updated dependencies [3419d10]
+- Updated dependencies [9122e16]
+- Updated dependencies [20fae43]
+- Updated dependencies [d9f7690]
+- Updated dependencies [90ae00b]
+- Updated dependencies [d9b49c7]
+- Updated dependencies [97009f1]
+- Updated dependencies [97009f1]
+- Updated dependencies [e20575a]
+- Updated dependencies [3a2f55b]
+- Updated dependencies [dd5cc9b]
+- Updated dependencies [48c7907]
+- Updated dependencies [fb2ce02]
+- Updated dependencies [17af6d8]
+- Updated dependencies [62c9b15]
+- Updated dependencies [b3167a4]
+- Updated dependencies [c6fd713]
+- Updated dependencies [f2cc6e3]
+- Updated dependencies [ea9cd5c]
+- Updated dependencies [2e79549]
+- Updated dependencies [8ccfc20]
+- Updated dependencies [40548d2]
+- Updated dependencies [d3d177e]
+- Updated dependencies [47c7e5f]
+- Updated dependencies [7951359]
+- Updated dependencies [98b9e27]
+- Updated dependencies [abd6b63]
+- Updated dependencies [6ffedb8]
+- Updated dependencies [7a13a3c]
+- Updated dependencies [9aa5310]
+- Updated dependencies [874ca3e]
+- Updated dependencies [97009f1]
+- Updated dependencies [4ddd970]
+- Updated dependencies [2cbe717]
+- Updated dependencies [6007b07]
+- Updated dependencies [0a81c70]
+- Updated dependencies [ef76a81]
+- Updated dependencies [6a0e8ae]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [80aa39b]
+- Updated dependencies [585e046]
+- Updated dependencies [1b31300]
+- Updated dependencies [893ce2b]
+- Updated dependencies [5b1e243]
+- Updated dependencies [17af6d8]
+- Updated dependencies [5f4e454]
+- Updated dependencies [788050d]
+- Updated dependencies [f91fb61]
+- Updated dependencies [90080b7]
+- Updated dependencies [df40058]
+- Updated dependencies [9599b26]
+- Updated dependencies [7ee1344]
+- Updated dependencies [60c9b36]
+- Updated dependencies [60c9b36]
+- Updated dependencies [60c9b36]
+- Updated dependencies [8987fc4]
+- Updated dependencies [08971c3]
+- Updated dependencies [6dec085]
+- Updated dependencies [ce220be]
+- Updated dependencies [93015b5]
+- Updated dependencies [4d7167b]
+- Updated dependencies [c2a38a8]
+- Updated dependencies [37770de]
+- Updated dependencies [abf0f92]
+- Updated dependencies [9dc487b]
+- Updated dependencies [b6faff4]
+- Updated dependencies [5bbf9d0]
+- Updated dependencies [946756f]
+- Updated dependencies [a3d393a]
+- Updated dependencies [8dd4da4]
+- Updated dependencies [41914d5]
+- Updated dependencies [7af0a0c]
+- Updated dependencies [d269522]
+- Updated dependencies [0639dd6]
+- Updated dependencies [b15ae98]
+- Updated dependencies [c424a2e]
+- Updated dependencies [159efeb]
+- Updated dependencies [0fc8159]
+- Updated dependencies [839e36d]
+- Updated dependencies [998a73a]
+- Updated dependencies [575592b]
+- Updated dependencies [579d213]
+- Updated dependencies [19e93ae]
+- Updated dependencies [f6f77a9]
+- Updated dependencies [8daff61]
+- Updated dependencies [a336b58]
+- Updated dependencies [4b13bb9]
+- Updated dependencies [395d783]
+- Updated dependencies [bbb5adc]
+- Updated dependencies [393cc0e]
+- Updated dependencies [9684040]
+- Updated dependencies [78da1db]
+- Updated dependencies [e31536e]
+- Updated dependencies [78da1db]
+- Updated dependencies [5ada1f9]
+- Updated dependencies [6dcdc06]
+- Updated dependencies [8d428b1]
+- Updated dependencies [92912e1]
+- Updated dependencies [d16ac70]
+- Updated dependencies [093b3c0]
+- Updated dependencies [2a8d1e7]
+- Updated dependencies [0e5217a]
+- Updated dependencies [566c85d]
+- Updated dependencies [150089a]
+- Updated dependencies [7615d58]
+- Updated dependencies [b6a597a]
+- Updated dependencies [3999f17]
+- Updated dependencies [e883100]
+- Updated dependencies [931ff94]
+- Updated dependencies [7e019d2]
+- Updated dependencies [3a7f4bf]
+- Updated dependencies [aad3f67]
+- Updated dependencies [c5ee7ad]
+- Updated dependencies [80b332b]
+- Updated dependencies [6e76552]
+- Updated dependencies [167360d]
+- Updated dependencies [c492462]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [290a71a]
+- Updated dependencies [76886ea]
+- Updated dependencies [db18382]
+- Updated dependencies [2f2dfef]
+- Updated dependencies [317c5a3]
+- Updated dependencies [476c54b]
+- Updated dependencies [97b9a4a]
+- Updated dependencies [f75e50b]
+- Updated dependencies [36d90dc]
+- Updated dependencies [401adfc]
+- Updated dependencies [d9ec1e1]
+- Updated dependencies [9590d4f]
+- Updated dependencies [a236133]
+- Updated dependencies [91e83b7]
+- Updated dependencies [68bfe52]
+- Updated dependencies [7eeb8a7]
+- Updated dependencies [d00660f]
+- Updated dependencies [6b38162]
+- Updated dependencies [a2d6162]
+- Updated dependencies [700ab8e]
+- Updated dependencies [ad00b08]
+- Updated dependencies [48b0e97]
+- Updated dependencies [4e8f765]
+- Updated dependencies [ebe4344]
+- Updated dependencies [5181c6a]
+- Updated dependencies [0e01499]
+- Updated dependencies [ba830cf]
+- Updated dependencies [b7e677f]
+- Updated dependencies [16fcd20]
+- Updated dependencies [c7d2b8b]
+- Updated dependencies [d19284b]
+- Updated dependencies [639d917]
+- Updated dependencies [8fd367a]
+- Updated dependencies [9919504]
+- Updated dependencies [5944f1c]
+- Updated dependencies [dfa7e42]
+- Updated dependencies [7b32ec5]
+- Updated dependencies [3f14e05]
+- Updated dependencies [f02578d]
+- Updated dependencies [531347a]
+- Updated dependencies [abbefbe]
+- Updated dependencies [cc953a6]
+- Updated dependencies [6ae8077]
+- Updated dependencies [52fadaa]
+- Updated dependencies [8069d26]
+- Updated dependencies [33500c1]
+- Updated dependencies [1304878]
+- Updated dependencies [0783b76]
+- Updated dependencies [c5b62dd]
+- Updated dependencies [044daae]
+- Updated dependencies [a246d5f]
+- Updated dependencies [e9dfb37]
+- Updated dependencies [ae113b2]
+- Updated dependencies [1d86910]
+- Updated dependencies [91055b6]
+- Updated dependencies [26341fa]
+- Updated dependencies [cad98c3]
+- Updated dependencies [cb7ad80]
+- Updated dependencies [801204f]
+- Updated dependencies [48ccdb1]
+- Updated dependencies [e285ec7]
+- Updated dependencies [61f2528]
+- Updated dependencies [b7ea457]
+- Updated dependencies [8b6bba6]
+- Updated dependencies [8e3527b]
+- Updated dependencies [a76c483]
+- Updated dependencies [704c0c8]
+- Updated dependencies [0afaadf]
+- Updated dependencies [0ecdd5b]
+- Updated dependencies [1cd9e8e]
+- Updated dependencies [8b3fb93]
+- Updated dependencies [f7416f9]
+- Updated dependencies [616974e]
+- Updated dependencies [be21bde]
+- Updated dependencies [475f423]
+- Updated dependencies [4bddb6a]
+- Updated dependencies [a2f3c59]
+- Updated dependencies [35a4a6b]
+- Updated dependencies [c0d1f3c]
+- Updated dependencies [65d59fa]
+- Updated dependencies [20eb327]
+- Updated dependencies [69ce603]
+- Updated dependencies [a54d1a2]
+- Updated dependencies [3b0d769]
+- Updated dependencies [b940cc7]
+- Updated dependencies [3d3edb8]
+- Updated dependencies [7744250]
+- Updated dependencies [d89a3d1]
+- Updated dependencies [f7accd2]
+- Updated dependencies [3d3edb8]
+- Updated dependencies [a30fffd]
+- Updated dependencies [e886470]
+- Updated dependencies [e886470]
+- Updated dependencies [d12920d]
+- Updated dependencies [ec933af]
+- Updated dependencies [b65b4ac]
+- Updated dependencies [90a0780]
+- Updated dependencies [ad5473e]
+- Updated dependencies [fb4091b]
+- Updated dependencies [fcdb1fd]
+- Updated dependencies [86f1d48]
+- Updated dependencies [dc3859d]
+- Updated dependencies [f949136]
+- Updated dependencies [3da9177]
+- Updated dependencies [5d224da]
+- Updated dependencies [00c4092]
+- Updated dependencies [97bb952]
+- Updated dependencies [b609d5d]
+- Updated dependencies [d29661c]
+- Updated dependencies [053cdee]
+- Updated dependencies [15acb02]
+- Updated dependencies [23c8ec1]
+- Updated dependencies [9c1e57d]
+- Updated dependencies [711a3dd]
+- Updated dependencies [29c5220]
+- Updated dependencies [c07b4e9]
+- Updated dependencies [3f8aed5]
+- Updated dependencies [a08986f]
+- Updated dependencies [4e1c6f3]
+- Updated dependencies [c1d5103]
+- Updated dependencies [e089488]
+- Updated dependencies [7e81d45]
+- Updated dependencies [a70e847]
+- Updated dependencies [4437a2d]
+- Updated dependencies [5ef9eca]
+- Updated dependencies [7b31e09]
+- Updated dependencies [ddaddc9]
+- Updated dependencies [59b4d0f]
+- Updated dependencies [22596db]
+- Updated dependencies [9124dc7]
+- Updated dependencies [ce62c9f]
+- Updated dependencies [47d6c8d]
+- Updated dependencies [7efe4b8]
+- Updated dependencies [083a89c]
+- Updated dependencies [1f3a9b7]
+- Updated dependencies [083a89c]
+- Updated dependencies [eccecda]
+- Updated dependencies [c50caf3]
+- Updated dependencies [eefea04]
+- Updated dependencies [c78ef51]
+- Updated dependencies [c78ef51]
+- Updated dependencies [34034be]
+- Updated dependencies [7636f69]
+- Updated dependencies [fdf9bf0]
+- Updated dependencies [6314f2e]
+- Updated dependencies [2afbe49]
+- Updated dependencies [81a83a1]
+- Updated dependencies [6259627]
+- Updated dependencies [b2da06e]
+- Updated dependencies [7f91ea7]
+- Updated dependencies [cfe0930]
+- Updated dependencies [67428c7]
+- Updated dependencies [18ad12d]
+- Updated dependencies [4531393]
+- Updated dependencies [24f2bc1]
+- Updated dependencies [884adb4]
+- Updated dependencies [7413d5a]
+- Updated dependencies [af3ffbc]
+- Updated dependencies [eeaebeb]
+- Updated dependencies [b841367]
+- Updated dependencies [b97f636]
+- Updated dependencies [476e28f]
+- Updated dependencies [2bdceae]
+- Updated dependencies [5ba1220]
+- Updated dependencies [595b4b3]
+- Updated dependencies [324c853]
+- Updated dependencies [a4bb652]
+- Updated dependencies [1a6730a]
+- Updated dependencies [64fc9f3]
+- Updated dependencies [764ae04]
+- Updated dependencies [554d124]
+- Updated dependencies [13b7e27]
+- Updated dependencies [b80dc7e]
+- Updated dependencies [fbd6490]
+- Updated dependencies [19d9dc3]
+- Updated dependencies [bf54bff]
+- Updated dependencies [925e9ec]
+- Updated dependencies [4103d3b]
+- Updated dependencies [028928e]
+- Updated dependencies [7765377]
+- Updated dependencies [e4e101c]
+- Updated dependencies [b9b9dfb]
+- Updated dependencies [fec3874]
+- Updated dependencies [504790e]
+- Updated dependencies [7ff4a16]
+- Updated dependencies [6a15034]
+- Updated dependencies [4117acf]
+- Updated dependencies [6f16a8e]
+- Updated dependencies [0750caf]
+- Updated dependencies [7a89e7c]
+- Updated dependencies [8466b4a]
+- Updated dependencies [ec447bb]
+- Updated dependencies [c91fc30]
+- Updated dependencies [72f5778]
+- Updated dependencies [d0e93de]
+- Updated dependencies [5cb0c37]
+- Updated dependencies [bc2c543]
+- Updated dependencies [816f139]
+- Updated dependencies [c38fe9f]
+- Updated dependencies [b3a99c5]
+- Updated dependencies [d8b9fbd]
+- Updated dependencies [93e54b8]
+- Updated dependencies [31cc3ed]
+- Updated dependencies [559832b]
+- Updated dependencies [7a89d33]
+- Updated dependencies [9a0f9f5]
+- Updated dependencies [f00693b]
+- Updated dependencies [7032e87]
+- Updated dependencies [da7f28d]
+- Updated dependencies [5fe275b]
+- Updated dependencies [b6f79b9]
+- Updated dependencies [448936c]
+- Updated dependencies [a7138a3]
+- Updated dependencies [9c64ba1]
+- Updated dependencies [6a16ff7]
+- Updated dependencies [28cf904]
+- Updated dependencies [6f60f27]
+- Updated dependencies [ceafadf]
+- Updated dependencies [b859989]
+- Updated dependencies [1d4c591]
+- Updated dependencies [22ae261]
+- Updated dependencies [e0442f9]
+- Updated dependencies [8199441]
+- Updated dependencies [7043d95]
+- Updated dependencies [dcb8e73]
+- Updated dependencies [f7f83ed]
+- Updated dependencies [83c813c]
+- Updated dependencies [2047256]
+- Updated dependencies [e315ad7]
+- Updated dependencies [d05fc2e]
+- Updated dependencies [6cc9adf]
+- Updated dependencies [5b37029]
+- Updated dependencies [59d65b8]
+- Updated dependencies [6b22a97]
+- Updated dependencies [e7c1475]
+- Updated dependencies [4020ef0]
+- Updated dependencies [98f566f]
+- Updated dependencies [e78bc09]
+- Updated dependencies [2f41a72]
+- Updated dependencies [e245e8c]
+- Updated dependencies [d7c9dcd]
+- Updated dependencies [88f93fa]
+- Updated dependencies [69c09b7]
+- Updated dependencies [02a2376]
+- Updated dependencies [104d5e9]
+- Updated dependencies [5b1f4b4]
+- Updated dependencies [dbc4b2e]
+- Updated dependencies [80fcc86]
+- Updated dependencies [b5c0034]
+- Updated dependencies [78f5094]
+- Updated dependencies [4767214]
+- Updated dependencies [2e40a39]
+- Updated dependencies [42781b6]
+- Updated dependencies [5fc12ae]
+- Updated dependencies [bad773c]
+- Updated dependencies [0dbfda2]
+- Updated dependencies [1bee2a8]
+- Updated dependencies [e74e060]
+- Updated dependencies [ebff051]
+- Updated dependencies [724529e]
+- Updated dependencies [ee76792]
+- Updated dependencies [528eb65]
+- Updated dependencies [459917e]
+- Updated dependencies [fcdd932]
+- Updated dependencies [133c8ae]
+- Updated dependencies [a6f504a]
+- Updated dependencies [f75201f]
+- Updated dependencies [b13b028]
+- Updated dependencies [4b6cde3]
+- Updated dependencies [24c5451]
+- Updated dependencies [2ed7a07]
+- Updated dependencies [cc51145]
+- Updated dependencies [6e1ed1e]
+- Updated dependencies [084e5d4]
+- Updated dependencies [66f9cf3]
+- Updated dependencies [66f9cf3]
+- Updated dependencies [6c93143]
+- Updated dependencies [b779df7]
+- Updated dependencies [1191132]
+- Updated dependencies [cc32dcd]
+- Updated dependencies [7d31830]
+- Updated dependencies [f16d8f5]
+- Updated dependencies [cdc4940]
+- Updated dependencies [1191132]
+- Updated dependencies [910e1df]
+- Updated dependencies [1191132]
+- Updated dependencies [6c93143]
+- Updated dependencies [1191132]
+- Updated dependencies [8e20368]
+- Updated dependencies [a341702]
+- Updated dependencies [4e31b07]
+- Updated dependencies [db7d8b3]
+- Updated dependencies [e2e1f08]
+- Updated dependencies [b3ea49b]
+- Updated dependencies [7b1cc95]
+- Updated dependencies [da80f9c]
+- Updated dependencies [1202cc6]
+- Updated dependencies [81cd8a4]
+- Updated dependencies [cc40cf2]
+- Updated dependencies [6c93143]
+- Updated dependencies [e542335]
+- Updated dependencies [2bae56a]
+- Updated dependencies [f36b246]
+- Updated dependencies [6c93143]
+- Updated dependencies [9447ff0]
+- Updated dependencies [83f84a2]
+- Updated dependencies [78abb06]
+- Updated dependencies [9917583]
+- Updated dependencies [ff28f05]
+- Updated dependencies [e337b45]
+- Updated dependencies [58028ea]
+- Updated dependencies [96829bd]
+- Updated dependencies [956f3fa]
+- Updated dependencies [d5336a6]
+- Updated dependencies [c8e6c24]
+- Updated dependencies [4fb88ff]
+- Updated dependencies [e744e61]
+- Updated dependencies [baeddbd]
+- Updated dependencies [f2b7a6a]
+- Updated dependencies [4be4131]
+- Updated dependencies [3079ea4]
+- Updated dependencies [75cb1f5]
+- Updated dependencies [39e4911]
+- Updated dependencies [2219e4c]
+- Updated dependencies [963f80a]
+- Updated dependencies [4e54d9f]
+- Updated dependencies [a463da7]
+- Updated dependencies [94cee00]
+- Updated dependencies [e83a409]
+- Updated dependencies [9a44acc]
+- Updated dependencies [ada8e30]
+- Updated dependencies [b488045]
+- Updated dependencies [675ad6e]
+- Updated dependencies [33cce02]
+- Updated dependencies [6ba27c8]
+- Updated dependencies [398c296]
+- Updated dependencies [4655dce]
+- Updated dependencies [9a44acc]
+- Updated dependencies [ada8e30]
+- Updated dependencies [6f778ef]
+- Updated dependencies [c92a311]
+- Updated dependencies [1d920bc]
+- Updated dependencies [de3542d]
+- Updated dependencies [ca5c93a]
+- Updated dependencies [8c64aa9]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [d6d27f0]
+- Updated dependencies [9aeda6d]
+- Updated dependencies [247b809]
+- Updated dependencies [864aa4c]
+- Updated dependencies [3e5c8b8]
+- Updated dependencies [2793449]
+- Updated dependencies [537cbea]
+- Updated dependencies [1638775]
+- Updated dependencies [5587230]
+- Updated dependencies [9dae067]
+- Updated dependencies [10fcf1f]
+- Updated dependencies [989d863]
+- Updated dependencies [b35b43b]
+- Updated dependencies [7d85f6f]
+- Updated dependencies [5138c12]
+- Updated dependencies [47a2b8e]
+- Updated dependencies [51936dd]
+- Updated dependencies [313bad9]
+- Updated dependencies [bc6125c]
+- Updated dependencies [b9beb68]
+- Updated dependencies [f1a31e9]
+- Updated dependencies [115e03f]
+- Updated dependencies [b09b4ad]
+- Updated dependencies [0ae884f]
+- Updated dependencies [fedd01b]
+- Updated dependencies [5fbb30f]
+- Updated dependencies [63de226]
+- Updated dependencies [ef91194]
+- Updated dependencies [5bafe8a]
+- Updated dependencies [d602000]
+- Updated dependencies [d602000]
+- Updated dependencies [37a38cf]
+- Updated dependencies [caeb61c]
+- Updated dependencies [6e41119]
+- Updated dependencies [5df1c40]
+- Updated dependencies [786cd8f]
+- Updated dependencies [c2ec8fd]
+- Updated dependencies [7b55df5]
+- Updated dependencies [a2dc5d1]
+- Updated dependencies [1769baa]
+- Updated dependencies [df80a47]
+- Updated dependencies [605e816]
+- Updated dependencies [242590b]
+- Updated dependencies [5eeed64]
+- Updated dependencies [2273217]
+- Updated dependencies [99b792a]
+- Updated dependencies [733c24a]
+- Updated dependencies [1ad64bc]
+- Updated dependencies [8b78157]
+- Updated dependencies [ddbbc6c]
+- Updated dependencies [5a449cb]
+- Updated dependencies [cc9177b]
+- Updated dependencies [1496de1]
+- Updated dependencies [63622eb]
+- Updated dependencies [e9af366]
+- Updated dependencies [daa6512]
+- Updated dependencies [25af366]
+- Updated dependencies [541416e]
+- Updated dependencies [69c0d83]
+- Updated dependencies [a13b296]
+- Updated dependencies [dd8f9a0]
+- Updated dependencies [dc5b60e]
+- Updated dependencies [a313f54]
+- Updated dependencies [61145eb]
+- Updated dependencies [9d874bd]
+- Updated dependencies [d30e065]
+- Updated dependencies [a77fd24]
+- Updated dependencies [60352f4]
+- Updated dependencies [83fa4ca]
+- Updated dependencies [cb66fe9]
+- Updated dependencies [e516fc9]
+- Updated dependencies [391c11a]
+- Updated dependencies [391c11a]
+- Updated dependencies [56f739d]
+- Updated dependencies [2794d43]
+- Updated dependencies [f6c97c9]
+- Updated dependencies [54d4d2c]
+- Updated dependencies [0b941b2]
+- Updated dependencies [753effe]
+- Updated dependencies [753effe]
+- Updated dependencies [008fc88]
+- Updated dependencies [dcc91d2]
+- Updated dependencies [3adb100]
+- Updated dependencies [e8ae8fa]
+- Updated dependencies [ce4abcc]
+- Updated dependencies [c7d012f]
+- Updated dependencies [94f83ea]
+- Updated dependencies [2ef66a2]
+- Updated dependencies [6332b27]
+- Updated dependencies [104c24c]
+- Updated dependencies [4db8edd]
+- Updated dependencies [76b3a72]
+- Updated dependencies [eb775f3]
+- Updated dependencies [d660274]
+- Updated dependencies [33c9250]
+- Updated dependencies [99707ce]
+- Updated dependencies [53c7ecf]
+- Updated dependencies [40166c6]
+- Updated dependencies [78f7748]
+- Updated dependencies [d4df8c5]
+- Updated dependencies [210db8e]
+- Updated dependencies [1e86629]
+- Updated dependencies [1138cd0]
+- Updated dependencies [509d1d6]
+- Updated dependencies [8d4393f]
+- Updated dependencies [eae1ab6]
+- Updated dependencies [715a221]
+- Updated dependencies [8cf3980]
+- Updated dependencies [2fb28c4]
+- Updated dependencies [8d21ba8]
+- Updated dependencies [cbfa354]
+- Updated dependencies [38ce06e]
+- Updated dependencies [5c8c2d8]
+- Updated dependencies [1672e93]
+- Updated dependencies [65b4f74]
+- Updated dependencies [d12d728]
+- Updated dependencies [7fc071c]
+- Updated dependencies [e71c820]
+- Updated dependencies [e71c820]
+- Updated dependencies [78b7bc7]
+- Updated dependencies [2fb5067]
+- Updated dependencies [cbec47a]
+- Updated dependencies [365c2b0]
+- Updated dependencies [3fa1856]
+- Updated dependencies [9d99f84]
+- Updated dependencies [acd8114]
+- Updated dependencies [cb1d041]
+- Updated dependencies [2d1822f]
+- Updated dependencies [1f7336d]
+- Updated dependencies [f64200b]
+- Updated dependencies [c8a7baf]
+- Updated dependencies [3f0054d]
+- Updated dependencies [c3f4933]
+- Updated dependencies [6fd967f]
+- Updated dependencies [dd7e02e]
+- Updated dependencies [5b28246]
+- Updated dependencies [7ed9659]
+- Updated dependencies [77da655]
+- Updated dependencies [568f98b]
+- Updated dependencies [55e4d4e]
+- Updated dependencies [3a64b08]
+- Updated dependencies [e0b1fcb]
+- Updated dependencies [d892ef9]
+- Updated dependencies [bdd0fd3]
+- Updated dependencies [1321cd4]
+- Updated dependencies [a588ad5]
+- Updated dependencies [a44ebc0]
+- Updated dependencies [94ae1eb]
+- Updated dependencies [ab1df64]
+- Updated dependencies [a26a66b]
+- Updated dependencies [4555bfc]
+  - @weasel-js/prefs-schema@2.1.0
+  - @weasel-js/geom@2.1.0
+  - @weasel-js/gestures@2.1.0
+  - @weasel-js/quantity@2.1.0
+  - @weasel-js/react@2.1.0
+  - @weasel-js/cursor@2.1.0
+  - @weasel-js/registry@2.1.0
+  - @weasel-js/modes@2.1.0
+  - @weasel-js/ui-input@2.1.0
+  - @weasel-js/history@2.1.0
+  - @weasel-js/icons@2.1.0
+  - @weasel-js/menu@2.1.0
+  - @weasel-js/select@2.1.0
+
 ## 2.0.0
 
 ### Major Changes

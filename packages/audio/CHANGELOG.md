@@ -1,5 +1,338 @@
 # @weasel-js/audio
 
+## 2.1.0
+
+### Minor Changes
+
+- 58824ee: `checkOscillatorWave` throws on a wave `createOscillatorNode` cannot play, partials included, so a caller can refuse one before building.
+  
+  <!-- entry: api -->
+- 64d93f9: `engine.disposed()` says whether `dispose()` has run on the engine.
+  
+  <!-- entry: api -->
+- 72c8733: `engine.free(sound)` and `SoundCache.free` let go of a loaded, decoded, or registered sound's buffer, and `engine.dispose()` now frees every one.
+  
+  A voice already playing a freed sound plays on; one that comes due later drops as `unready`. `SoundCache.clear()` frees every handle at once.
+  
+  <!-- entry: api fix -->
+- 38a962f: `AudioGraph.check(patches)` throws the structural error `apply` would throw for a batch, without changing the graph.
+  
+  An `apply` that throws after a passing `check` has landed every patch, and only a source's start or a param write failed.
+  
+  <!-- entry: api -->
+- dca71db: A score's chord progression carries on across a cue change instead of jumping back to the tonic.
+  
+  Only the layers start building again. `scoreBar` takes an optional fourth argument, the bars its layers have built over, which defaults to `bar`.
+  
+  <!-- entry: fix api -->
+- 936a4b2: A voice stopped before its `when` leaves the scheduler's queue at once, rather than staying booked until its time, and `Scheduler.schedule` returns a cancel for the one event it booked.
+  
+  <!-- entry: fix api -->
+
+### Patch Changes
+
+- 46741b9: A fade or insert crossfade canceled while its context is suspended stays canceled, rather than finishing once the context resumes.
+  
+  <!-- entry: fix -->
+- 7bd7e5c: An insert crossfade or graph fade waits out a context the OS has interrupted, as it waits out a suspension.
+  
+  <!-- entry: fix -->
+- 7fd3f68: `AnalyserTap.dispose()` no longer throws when the tapped node was disconnected first.
+  
+  <!-- entry: fix -->
+- e02f7b1: `engine.analyser('')` taps the bus named `''` rather than the master.
+  
+  <!-- entry: fix -->
+- 21f448f: `biquadCoefficients` gives the flat gain a `BiquadFilterNode` runs with its frequency at 0 Hz or below, or at Nyquist or past it (a lowpass at 0 Hz passes nothing, one at Nyquist passes everything), where it used to nudge the frequency just inside the band and draw a curve the node does not produce. Worklet synth voices whose filter envelope sweeps to either end now sound as node voices do. It throws a `RangeError` on a `NaN` frequency, Q or gain rather than returning `NaN` coefficients.
+  
+  <!-- entry: rank=-5 fix -->
+- 13d6369: Brown noise now keeps falling 6 dB an octave down to about 20 Hz, where it used to flatten out below about 150 Hz, so it carries more bass at the same level.
+  
+  <!-- entry: fix -->
+- e4f9b1b: A bus muted or soloed out partway through a `setGain` ramp resumes that ramp to its original end when heard again.
+  
+  <!-- entry: fix -->
+- e4f9b1b: `BusHandle.setGain(v)` with no ramp steps the bus to `v` at once, even while a ramp to `v` is in flight.
+  
+  <!-- entry: fix -->
+- 11d5309: An engine built on an `AudioContext` that is already closed adds no gesture listeners to `window`.
+  
+  <!-- entry: fix -->
+- c7863bd: `dispose()` calls `onDone` for a sounding worklet voice, as it does for a voice on nodes.
+  
+  <!-- entry: fix -->
+- bc6f6de: An effect built with a non-finite option throws the package's `RangeError` rather than the browser's `TypeError`.
+  
+  <!-- entry: fix -->
+- 5c0ae79: `AudioEngine.dispose()` finishes tearing everything down when a graph node's dispose hook throws, then rethrows that error.
+  
+  <!-- entry: fix -->
+- 8d5250d: `resolveEnvelope` throws a `RangeError` on a time or sustain that is not finite, rather than returning `NaN` that every level read from it carried, and `envelopePoints` throws one on a gate below zero or not finite, rather than returning breakpoints that run backward in time.
+  
+  <!-- entry: rank=-5 fix -->
+- 0b62965: A note or noise whose filter has no `frequency` now throws a `RangeError` at the call, rather than failing when it comes due.
+  
+  <!-- entry: fix -->
+- ae25026: Playing a sound after `free()` warns that it was freed, rather than that the engine never loaded it, and no longer uses up the one warning for a handle from another engine.
+  
+  <!-- entry: rank=-5 fix -->
+- 241fe4f: An audio graph's `check` and `apply` now refuse a `set` patch whose value or ramp is not finite before changing anything, instead of `check` passing and `apply` throwing partway.
+  
+  <!-- entry: fix -->
+- a4cf05a: A graph connection whose node refuses to be wired throws from `connect` and leaves no edge behind, so `settled`, `disconnect`, and a later `connect` work as before.
+  
+  <!-- entry: fix -->
+- 02a9232: `AudioGraph.dispose` now finishes tearing the graph down when the context suspends or is interrupted during its fade, instead of waiting for the context to run again.
+  
+  <!-- entry: fix -->
+- d0f9892: `AudioGraph.dispose` now releases every def, disconnects from the destination, and wakes `settled()` even when one def's `stop` or `dispose` throws; the first error is rethrown after.
+  
+  <!-- entry: fix -->
+- b63e927: An audio graph's crossfades and output fades no longer click when a suspended context resumes mid-fade. The fade finishes after the resume rather than being cut.
+  
+  <!-- entry: fix -->
+- e70ff1a: An audio graph's `settled()` no longer resolves while a connection's fade-in is frozen part-open by a suspended context; it waits for the fade to finish after the resume, as a closing connection already did.
+  
+  <!-- entry: fix -->
+- 64d1507: An audio graph still cuts and disposes a replaced or removed def whose `stop` throws, and runs every other release step; the first error is rethrown after.
+  
+  <!-- entry: fix -->
+- 38acf91: An audio graph's `start` while it plays starts again each source whose last start threw; running sources are left alone.
+  
+  <!-- entry: fix -->
+- 1ff1dff: An audio graph's `stop` now stops every source and wakes `settled()` even when one source's `stop` throws; the first error is rethrown after.
+  
+  <!-- entry: fix -->
+- 70fe602: An audio graph releases every removed node whose edges have faded out, and wakes `settled()`, even when one node's `dispose` throws; the first error is rethrown after.
+  
+  <!-- entry: fix -->
+- ddc685b: An insert effect that cannot be wired into a bus, such as one built on another context, makes `add` throw and leaves the chain as it was.
+  
+  <!-- entry: fix -->
+- 94e0d6d: Insert edits queued behind a removed insert whose `dispose` throws still apply, and `settled()` still resolves.
+  
+  <!-- entry: fix -->
+- 769d51f: `inserts.add` throws for an effect already in another bus's insert chain, as it does for one already in the same chain.
+  
+  <!-- entry: fix -->
+- 6c51505: Adding or removing an insert effect no longer clicks when a suspended context resumes mid-crossfade. The crossfade finishes after the resume, and `inserts.settled()` resolves once it does.
+  
+  <!-- entry: fix -->
+- 8e45646: Moving an insert later in a bus's chain crossfades only that insert out and back in, rather than pulling every insert it passes out of the signal for the length of the move.
+  
+  <!-- entry: rank=-5 fix -->
+- ddc685b: An insert chain's `add` and `moveTo` throw a `RangeError` on a NaN index, rather than putting the effect first.
+  
+  <!-- entry: fix -->
+- 08d38d7: Disposing a bus whose insert fade is short enough to end at once (under a microsecond) cancels the crossfade it started next, rather than leaving that crossfade's timer to fire on links already torn down.
+  
+  <!-- entry: rank=-5 fix -->
+- b1d908b: The voice kernels and `renderNote`/`renderNoise` throw a `RangeError` for a gain that is not finite, as `playNote` does.
+  
+  <!-- entry: fix -->
+- 9084907: A node-built `playNote` or `playNoise` that starts late plays its whole attack and gate from when it starts.
+  
+  <!-- entry: fix -->
+- 5db925c: Linear spatial rolloff reads a `rolloffFactor` above 1 as 1, as a `PannerNode` does, so gain reaches its floor at `maxDistance` rather than before it.
+  
+  <!-- entry: fix -->
+- 72b20b8: `spatialize`'s linear rolloff stops falling at `maxDistance`, as a `PannerNode`'s does, holding `1 − rolloffFactor` beyond it.
+  
+  <!-- entry: fix -->
+- f1af1e5: `load`, `loadAll` and `decode` on a disposed engine now reject without fetching or decoding, and `register` throws, as `analyser` and `graph` already did.
+  
+  <!-- entry: fix -->
+- 38b1c64: `loadAll` returns a record with no prototype, so a misspelled key such as `sounds.constructor` reads `undefined` rather than an `Object.prototype` member.
+  
+  <!-- entry: fix -->
+- 53a9524: `renderNoise` and `createNoiseKernel` keep noise loops for the 8 most recently used colors and sample rates, not every one ever asked for.
+  
+  <!-- entry: fix perf -->
+- 21729f0: An `onLate` callback that throws is logged, and the scheduler still fires every event due and keeps running.
+  
+  <!-- entry: fix -->
+- 7398a86: A gain, rate, detune or pan past float32 range throws a `RangeError` at the call and is not kept, rather than throwing from the `AudioParam` after canceling a ramp in flight.
+  
+  <!-- entry: fix -->
+- b2f9224: A note whose partial gains sum past the largest double now plays them at their relative levels instead of in silence.
+  
+  <!-- entry: fix -->
+- c1cfa9f: A pattern player's `setDetune` and its `detune` option throw a `RangeError` on a number that is not finite, and `setDetune` keeps the detune it had.
+  
+  <!-- entry: fix -->
+- 6d3b73d: A pattern length set with `setEvents` from `beforeStep` applies to that step: it plays and reports the step's place in the new length, and a pattern that does not loop ends there if the new length is already past.
+  
+  <!-- entry: fix -->
+- 7dcc1e3: `patternLength` throws a `RangeError` on a `stepsPerBeat` that is not a whole number, 1 or more.
+  
+  <!-- entry: fix -->
+- d65fd75: `patternVoicePeaks` throws a `RangeError` on an event that sounds for a time that is not finite or is `NaN`, such as a looping hit whose `hitMs` is `Infinity`.
+  
+  <!-- entry: fix -->
+- ba2b7b7: `patternVoicePeaks` and `patternLength` throw a `RangeError` for an event step that is not finite, as the pattern player does.
+  
+  <!-- entry: fix -->
+- 64d93f9: A pattern player and a score report `isPlaying()` false once their engine is disposed. `start()` on a disposed engine leaves them stopped.
+  
+  <!-- entry: fix -->
+- e7f64bc: A pattern player's or score's `stop()` releases its voices after a pass that does not loop has ended.
+  
+  <!-- entry: fix -->
+- 861e90d: A pattern player's `setTempo` called between steps starts the next step where the last one ends, at the length its notes were gated to, then plays on at the new tempo.
+  
+  <!-- entry: fix -->
+- 20d4a2a: A pattern player's `setTempo`, called from a scheduler callback due beside its next step, no longer plays every step twice.
+  
+  <!-- entry: fix -->
+- 3df9ccb: `engine.play(undefined)`, as from a misspelled `loadAll` key, drops the voice as `unready` with a warning.
+  
+  <!-- entry: fix -->
+- 6fb6963: A gain ramp asked for in the same task as `play` or a step write fades from the level just set.
+  
+  <!-- entry: fix -->
+- e669cfa: `createAudioEngine` throws a `RangeError` on an unknown `steal` policy, and `setListener` on an unknown `rolloff`.
+  
+  <!-- entry: fix -->
+- 8e7265d: `createAudioEngine` refuses an empty `buses` or a `voiceLimit` under 1 before making an `AudioContext` of its own. A refused call leaves no running context behind.
+  
+  <!-- entry: fix -->
+- 712caad: `createAudioEngine` throws on a bus name given twice in `buses`. Before, the repeat left an unreachable fader wired to the master.
+  
+  <!-- entry: fix -->
+- e1a1403: `engine.stream` stops an element's earlier stream when the new one starts, so one stopped or dropped first leaves it playing.
+  
+  <!-- entry: fix -->
+- 0289be8: `createAudioEngine` and `createScheduler` throw a `RangeError` on a tick interval that is not shorter than the lookahead, which would play every booked event late.
+  
+  A `lookahead` of 0, or one at or under the default 25 ms `tickInterval`, now throws; give a lookahead longer than the interval.
+  
+  <!-- entry: fix behavior -->
+- d83986b: `createScore` now throws a `RangeError` at the call on a gain that is not a finite number or a tonic that is not finite, rather than failing every step once the score plays.
+  
+  <!-- entry: fix -->
+- 8a892fa: A score keeps its own copy of each mood it is given, so editing that object afterward no longer changes the moods it reports or slips a NaN past its check.
+  
+  <!-- entry: fix -->
+- 530e0bb: A score given a new mood after `start(when)` but before its first bar is booked now plays and reports that mood from bar 0.
+  
+  <!-- entry: fix -->
+- ef93105: A score mood with an axis missing or not a number now throws a `RangeError` where it is given, rather than leaving the score silent and erroring on every step.
+  
+  <!-- entry: fix -->
+- 428ded3: A score whose first bar is skipped whole by a stall reports and plays the bar it lands in, rather than bar 0.
+  
+  <!-- entry: fix -->
+- 410ce29: `setPan` on a voice played with a `position` drops that position's distance attenuation too. The voice then plays at its own gain, like any panned voice.
+  
+  <!-- entry: fix -->
+- c8e2264: A sound handle passed to an engine that did not load it is dropped with a warning, rather than playing that engine's sound.
+  
+  <!-- entry: fix -->
+- a5fc39e: `stopAll()` reports a worklet voice the audio thread already started through `onDone`, not as dropped. This matches `stop()` and `cancelKey()`.
+  
+  <!-- entry: fix -->
+- f98648d: A stream's rate is now clamped to 1/16–16, so a rate outside it no longer makes the element throw at start or from `setRate`.
+  
+  <!-- entry: fix -->
+- d74dbaa: A stream voice ends, calling `onDone` and freeing its voice slot, when its element is paused outside the engine: by its controls, the page, or the OS's media keys.
+  
+  <!-- entry: fix -->
+- d32c6cd: `engine.stream` called without `loop` now leaves the element's own `loop` setting as it is, rather than turning looping off.
+  
+  <!-- entry: fix -->
+- c539403: `stream(url)` loads its media only once the play is accepted, so a play that throws or is dropped downloads nothing.
+  
+  <!-- entry: fix -->
+- 4968a71: `createAudioEngine` throws a `RangeError` on a `synthVoices` other than `'nodes'` or `'worklet'`, as it does for an unknown `steal`, rather than playing every synth voice on nodes.
+  
+  <!-- entry: rank=-5 fix -->
+- 99f8f6e: When the tick timer's worker fails, its pending timers now fire when their delay runs out, rather than waiting their whole delay again.
+  
+  <!-- entry: fix -->
+- 2deb39c: `createTickTimer().setTimer` waits out a delay past 2^31 − 1 ms and never fires on `Infinity`.
+  
+  <!-- entry: fix -->
+- 2925ec3: `createAudioEngine` and `createVoicePool` throw a `RangeError` on a voice limit that is not a whole number, such as `2.5` or `Infinity`.
+  
+  A fractional limit had let one voice more than it sound before stealing.
+  
+  <!-- entry: fix behavior -->
+- a3b0f00: `patternVoicePeaks` throws a `RangeError` on a `lookahead` that is negative or not finite, as the engine does, rather than reporting a wrong peak.
+  
+  <!-- entry: fix -->
+- cae04a7: `patternVoicePeaks` returns a null-prototype object, so a bus the pattern does not use reads `undefined`.
+  
+  <!-- entry: fix -->
+- 24bd894: With `synthVoices: 'worklet'`, an `onDone` that throws no longer cuts `engine.dispose()` short.
+  
+  <!-- entry: fix -->
+- a225683: A worklet or offline noise voice whose rate and detune overflow plays at the clamped tune a node voice plays, rather than filling its bus with `NaN`.
+  
+  <!-- entry: fix -->
+- 805c96a: `createDelayEffect` given a `maxTime` under 250 ms and no `time` opens the line at `maxTime`, rather than throwing on its own default.
+  
+  <!-- entry: fix -->
+- a24b1a0: Scheduling a future voice preserves sounding voices until the scheduled handoff.
+  
+  <!-- entry: fix -->
+- a24b1a0: Offline audio includes the final sample of notes ending between samples.
+  
+  <!-- entry: fix -->
+- a24b1a0: Noise voices reject invalid sample rates.
+  
+  <!-- entry: fix -->
+- a24b1a0: Extreme glide endpoints stay finite during interpolation.
+  
+  <!-- entry: fix -->
+- a24b1a0: Voice pools keep their configuration when callers edit the original options.
+  
+  <!-- entry: fix -->
+- a24b1a0: The lateness callback documentation includes the worklet fallback.
+  
+  <!-- entry: fix -->
+- a24b1a0: Worklet voices accept patches with function-valued metadata.
+  
+  <!-- entry: fix -->
+- a24b1a0: A voice remains cancellable after catch-up reschedules its start.
+  
+  <!-- entry: fix -->
+- a24b1a0: Active filters keep their original settings when callers edit a reused patch.
+  
+  <!-- entry: fix -->
+- a24b1a0: Catch-up on a stopped voice leaves other voices playing.
+  
+  <!-- entry: fix -->
+- a24b1a0: The voice-pool documentation describes when onDrop fires.
+  
+  <!-- entry: fix -->
+- a24b1a0: Noise rendering keeps sample lookup in range with custom random generators.
+  
+  <!-- entry: fix -->
+- a24b1a0: Quietest-voice stealing accounts for fades and release envelopes.
+  
+  <!-- entry: fix -->
+- a24b1a0: Expired worklet voices leave active voices playing.
+  
+  <!-- entry: fix -->
+- a24b1a0: A voice that fails to start leaves active voices playing.
+  
+  <!-- entry: fix -->
+- a24b1a0: Extending a worklet voice's stop fade lets the fade finish.
+  
+  <!-- entry: fix -->
+- ec09b2e: Queued node voices allocate their gain and panner when the scheduler dispatches them.
+  
+  <!-- entry: fix perf -->
+- 790025b: `patternVoicePeaks` returns at once for a looped event that rings for many passes, rather than running out of memory on a very long release or `hitMs`.
+  
+  <!-- entry: fix perf -->
+- 3408c67: A voice released before its `when` is canceled with `onDrop('stopped')` every time, including inside the scheduler's lookahead, rather than sometimes playing its release tail.
+  
+  <!-- entry: fix behavior -->
+- acb004f: Playing on a bus the engine does not have throws before the context is unlocked and after dispose too, rather than dropping the voice as `locked` or `disposed`.
+  
+  <!-- entry: fix -->
+
 ## 2.0.0
 
 ### Major Changes

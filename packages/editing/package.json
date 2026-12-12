@@ -1,6 +1,6 @@
 {
   "name": "@weasel-js/editing",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Editing for a weasel canvas, as presets an app opts into: selecting, moving, resizing and rotating, the edit, arrange and Pathfinder commands, and paste and drop.",
   "weasel": {
     "tier": "plugin"
@@ -64,22 +64,22 @@
     "test": "node ../../scripts/package-test.mjs"
   },
   "dependencies": {
-    "@weasel-js/cursor": "2.0.0",
-    "@weasel-js/gestures": "2.0.0",
-    "@weasel-js/icons": "2.0.0",
-    "@weasel-js/paint": "2.0.0",
-    "@weasel-js/prefs-schema": "2.0.0",
-    "@weasel-js/react": "2.0.0",
-    "@weasel-js/registry": "2.0.0",
-    "@weasel-js/renderer": "2.0.0",
-    "@weasel-js/routing": "2.0.0",
-    "@weasel-js/select": "2.0.0",
-    "@weasel-js/stroke": "2.0.0",
+    "@weasel-js/cursor": "2.1.0",
+    "@weasel-js/gestures": "2.1.0",
+    "@weasel-js/icons": "2.1.0",
+    "@weasel-js/paint": "2.1.0",
+    "@weasel-js/prefs-schema": "2.1.0",
+    "@weasel-js/react": "2.1.0",
+    "@weasel-js/registry": "2.1.0",
+    "@weasel-js/renderer": "2.1.0",
+    "@weasel-js/routing": "2.1.0",
+    "@weasel-js/select": "2.1.0",
+    "@weasel-js/stroke": "2.1.0",
     "polygon-clipping": "^0.15.7"
   },
   "peerDependencies": {
-    "@weasel-js/core": "2.0.0",
-    "@weasel-js/geom": "2.0.0",
+    "@weasel-js/core": "2.1.0",
+    "@weasel-js/geom": "2.1.0",
     "react": ">=18"
   },
   "publishConfig": {

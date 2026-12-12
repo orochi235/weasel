@@ -1,5 +1,130 @@
 # @weasel-js/paint
 
+## 2.1.0
+
+### Minor Changes
+
+- 53e2f67: A prefs dropdown can offer color ramps, each drawn as a gradient swatch in the list and on the trigger. `pref.ramp` builds one:
+  
+  ```ts
+  pref.ramp('Heat colors', 'ice', {
+    ice: ['#12233a', '#a9e2f3'],
+    gray: { colors: ['#000', '#fff'], space: 'srgb' },
+  });
+  ```
+  
+  Its value is the ramp's key. Any enum option may carry a `ramp` of its own. `@weasel-js/ui` exports the swatch as `RampSwatch`, and `@weasel-js/paint` its CSS as `colorRampCss`.
+  
+  <!-- entry: rank=10 new api -->
+- f25cff4: `paintGradientTrack` takes `breaks`, places where the ramp jumps, such as gradient stops, and draws a jump there as a hard edge.
+  
+  `sampledCssStops` takes the same list as a fourth argument, and `rampSamples` returns the points both read, each with its color from below and from above:
+  
+  ```ts
+  paintGradientTrack({ gradient, samples: 32, breaks: stops.map((s) => s.offset) });
+  ```
+  
+  <!-- entry: api -->
+- b1ecf8f: `paintChipColor(paint)` gives one CSS color that stands for a paint in a chip too small to draw it.
+  
+  A gradient answers its midpoint in its own blend space, a tile pattern the color it draws with, and every color is faded by the paint's `opacity`. A paint with no single color, such as an image, answers `undefined`.
+  
+  <!-- entry: api -->
+- 8e2970c: `lerpPremultiplied` blends two straight RGBA colors the way gradient stops blend: alpha linearly, and color weighted by each end's alpha in the given color space.
+  
+  <!-- entry: api -->
+- f13efec: `sequenceItemAt(items, index)` reads one item of a color sequence lazily, so an endless one ends. It answers `undefined` for a negative or fractional index or one past the end, as a palette ref's `index` is read.
+  
+  <!-- entry: api -->
+- 97eb15e: `TILE_SPEC_FIELDS` lists each tile kind's optional fields and the type each holds, for code that reads or validates a tile spec.
+  
+  <!-- entry: api -->
+- e41bac6: `vertexWidthFallbackOf(stroke)` answers what a stroke's missing `vertexWidths` entry reads as.
+  
+  Its width, 1 when it sets none, or `NaN` on a `{ px }` stroke.
+  
+  <!-- entry: api -->
+- d52f8e7: A stroke with no paint that carries a marker draws its marker heads, as SVG does under `stroke="none"`, on the canvas and in PDF export.
+  
+  A head painted in its own color is drawn; one painted the line's color (`'line'`) draws nothing. `resolveStroke` now keeps such a stroke rather than reading it as none, and its return type is the new `DrawnStroke`, whose `paint` may be absent. `hasMarker(stroke)` answers whether a stroke carries a marker at any of its places.
+  
+  <!-- entry: fix visual api behavior -->
+
+### Patch Changes
+
+- f76fb30: `colorRampCss` fills a one-color ramp with that color under `hue: 'longer'` too, rather than a full turn of hues.
+  
+  <!-- entry: fix visual -->
+- 9e75cd0: A gradient preview from `paintPreviewCss` keeps a hard color transition sharp, placing both colors at the stops' shared offset instead of blending between them.
+  
+  <!-- entry: fix visual -->
+- 91f5e5f: `tryParseColor` and `parseColor` remember a color they cannot read, so a solid of `var(--accent)` or `currentColor` is no longer reparsed, and an error built and caught, on every frame.
+  
+  <!-- entry: perf fix -->
+- e05aee4: An out-of-gamut OKLab or OKLCh color is clipped to within 1e-6 chroma of the sRGB boundary, so asking `oklchDegToHex` for far more chroma than a hue has returns that hue's full ceiling instead of as little as half of it.
+  
+  <!-- entry: fix visual -->
+- c15e413: An OKLCh color a rounding error past the sRGB edge keeps its full chroma when mapped into sRGB. Pure red written as `oklch(62.796% 0.25768 29.2339deg)` comes out `#ff0000` from `oklchDegToHex`, `colorLiteralToHex` and OKLCh blends.
+  
+  <!-- entry: fix visual -->
+- 1a44c2c: Gradient stops blend premultiplied by alpha, as CSS blends them, so a stop fading to `transparent` keeps its color instead of darkening toward black, in the painted gradient, its preview swatch and PDF export alike.
+  
+  <!-- entry: fix visual -->
+- b3b10f0: `lerpStroke` leaves a missing `vertexWidths` entry on a `{ px }` stroke missing. That anchor keeps following the zoom rather than freezing at a world width.
+  
+  <!-- entry: fix -->
+- d813eee: `lerpPaint`, `lerpFill` and `lerpStroke` no longer throw on a color `parseColor` cannot read. A paint with `var(--accent)`, `currentColor` or `lab()` holds until halfway, as a paint that cannot mix does.
+  
+  <!-- entry: fix -->
+- fe38ed1: `mixRgbaWeighted` mixes a list in which every color weighs nothing to transparent, rather than answering its first color.
+  
+  <!-- entry: fix -->
+- 5bbf26c: `parseColor` reads percent a and b in `oklab()` and percent chroma in `oklch()`, 100% being 0.4 as in CSS, where it threw on them.
+  
+  <!-- entry: fix -->
+- 5cbbf01: `parseColor` reads `none`, CSS's missing component, as 0 in the space-separated syntax, so it reads back what `cssColorNotation` writes.
+  
+  <!-- entry: fix -->
+- 46a1b48: `parseColor` maps an out-of-gamut `oklch()` or `oklab()` into sRGB by reducing chroma. It now agrees with `oklchDegToHex` and `colorLiteralToHex` on the same color.
+  
+  <!-- entry: fix visual -->
+- 968e030: Outside a browser, `parsesAsColor` no longer takes `rgb(nonsense)` for a color. An `rgb()`, `hsl()`, `oklab()` or `oklch()` value counts only where `parseColor` reads it.
+  
+  <!-- entry: fix -->
+- 9d6399f: Without `CSS.supports`, `parsesAsColor` takes a `color(srgb …)` or `color(srgb-linear …)` value only where `parseColor` reads it, so the two agree on malformed channels.
+  
+  <!-- entry: fix -->
+- d1dc4fb: `paintPreviewCss` centers a radial or conic gradient in the chip unless its units are `'bounds'`. A gradient measured in pixels or the scene previews its whole ramp.
+  
+  <!-- entry: fix visual -->
+- 3cc8485: `paintPreviewCss` returns `undefined` for a gradient with a stop color it cannot read, such as `lab()` or `currentColor`, rather than throwing.
+  
+  <!-- entry: fix -->
+- 24f2bc1: `isPaint` refuses a built-in paint missing a field it is drawn from, such as a gradient with no stops, so a paint setting stored that way reads as its default rather than crashing its swatch.
+  
+  <!-- entry: fix -->
+- 78fc979: `withAlpha01` and `mergeAlphaFromPrev` pass a malformed eight-digit `#` value through unchanged, rather than turning it into a valid color.
+  
+  <!-- entry: fix -->
+- 25cf048: `paintWithAlpha` reads a `NaN` alpha as 0, so it never writes `opacity: NaN` into a paint.
+  
+  <!-- entry: fix -->
+- 018275c: A `null` entry in `vertexWidths` reads as the stroke's width in an inner or outer stroke's outline and bounds, as the canvas draws it, rather than throwing.
+  
+  <!-- entry: fix -->
+- 429d8d3: `strokeHasInk` and `hasStroke` report no ink for a stroke of infinite width, which draws nothing, so Outline Stroke is no longer offered for it.
+  
+  <!-- entry: fix -->
+- c4d08dc: A stroke whose `nib` has a NaN `ratio` draws a round nib, and one whose `angle` is not finite reads it as 0, rather than drawing nothing.
+  
+  <!-- entry: fix visual -->
+- 97715e0: A tile pattern larger than 2048 pixels draws and exports at 2048, rather than allocating a canvas its full size.
+  
+  <!-- entry: fix visual -->
+- 9314f28: The `Stroke.vertexWidths` and `varyingWidthJoinThreshold` docs say what forces a join to bevel: a segment whose width tapers along it past the threshold, not two segments of different widths meeting.
+  
+  <!-- entry: fix -->
+
 ## 2.0.0
 
 ### Major Changes

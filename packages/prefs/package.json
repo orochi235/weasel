@@ -1,6 +1,6 @@
 {
   "name": "@weasel-js/prefs",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "A preferences schema, a store that loads, validates, migrates and persists values against it, and React hooks over the store.",
   "weasel": {
     "tier": "other"
@@ -53,14 +53,14 @@
     "test": "node ../../scripts/package-test.mjs"
   },
   "dependencies": {
-    "@weasel-js/geom": "2.0.0",
-    "@weasel-js/history": "2.0.0",
-    "@weasel-js/paint": "2.0.0",
-    "@weasel-js/prefs-schema": "2.0.0",
-    "@weasel-js/quantity": "2.0.0",
-    "@weasel-js/react": "2.0.0",
-    "@weasel-js/registry": "2.0.0",
-    "@weasel-js/storage": "2.0.0"
+    "@weasel-js/geom": "2.1.0",
+    "@weasel-js/history": "2.1.0",
+    "@weasel-js/paint": "2.1.0",
+    "@weasel-js/prefs-schema": "2.1.0",
+    "@weasel-js/quantity": "2.1.0",
+    "@weasel-js/react": "2.1.0",
+    "@weasel-js/registry": "2.1.0",
+    "@weasel-js/storage": "2.1.0"
   },
   "peerDependencies": {
     "react": ">=18",

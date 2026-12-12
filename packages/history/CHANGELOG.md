@@ -1,5 +1,204 @@
 # @weasel-js/history
 
+## 2.1.0
+
+### Minor Changes
+
+- 68bfe52: `History.dropBranch(id)` evicts a kept branch, reporting its entries through `onEvict`, for a caller that replaced the entry the branch starts with.
+  
+  <!-- entry: api -->
+- a54d1a2: `Journal.dropRedo()` takes away a journal's redo stack, as `History.dropRedo()` does for a history.
+  
+  <!-- entry: api -->
+
+### Patch Changes
+
+- 476c54b: `history.activeJournal()` answers the innermost journal open, the one that takes edits, when a journal is open inside another.
+  
+  <!-- entry: fix -->
+- 97b9a4a: Canceling a journal undoes its own edits and a nested journal's in the order they were made, counting an edit made two or more journals deep as the latest edit of the journal it sits in.
+  
+  <!-- entry: fix -->
+- f75e50b: `Journal.cancel` now undoes an edit the journal made after undoing past a suspended inner journal's edit before cancelling that inner journal, rather than after it.
+  
+  <!-- entry: fix -->
+- 36d90dc: `Journal.cancel` returns to the state the journal opened on when the journal undid its own edits after a journal inside it last edited.
+  
+  <!-- entry: fix -->
+- 401adfc: When `Journal.cancel` throws while cancelling a suspended journal opened inside it, the enclosing journal now refuses edits while that inner journal is left active.
+  
+  <!-- entry: fix -->
+- d9ec1e1: A journal lets go of each journal opened inside it once that one commits or cancels. A long session opening one per edit no longer holds every finished one's history.
+  
+  <!-- entry: fix perf -->
+- 9590d4f: The docs for `Op.coalesceKey` say keyed ops must write absolute values. A coalesced entry keeps only its first batch to undo and its latest to redo; a relative edit uses `recordEntry`'s `coalesceKey`.
+  
+  <!-- entry: fix -->
+- a236133: `HistoryStep`'s documentation says a `'coalesce'` step's `applied` holds the ops the push brought, and `ops` the whole entry's forward ops after it.
+  
+  <!-- entry: fix -->
+- 91e83b7: A journal is closed by the time its commit notifies the parent history's listeners, so a listener can read `activeJournal()` as null and edit the parent.
+  
+  <!-- entry: fix -->
+- 7eeb8a7: A `goto` that throws and walks back now leaves every entry's recorded selections as they were, so the next undo or redo restores the selection the entry recorded.
+  
+  <!-- entry: fix -->
+- d00660f: A failed undo or redo of a committed journal mixing a coalesced run with other edits returns to where it started, running those edits once.
+  
+  <!-- entry: fix -->
+- 6b38162: An undo or redo that throws partway through a committed journal's entry leaves the state where the step began, even when an op after a coalesced run writes the same field the run does.
+  
+  <!-- entry: fix -->
+- a2d6162: The `coalesce` step `observe` reports for a keyed `recordEntry` run gives the entry's whole forward ops as `ops`, the redo it now holds, rather than only the ops just recorded.
+  
+  <!-- entry: fix -->
+- 700ab8e: Cancelling a journal returns the document to where it opened, even when its own edits followed those of a suspended journal inside it.
+  
+  <!-- entry: fix -->
+- ad00b08: `Journal.commit`'s documentation says that a session recorded under one `coalesceKey` folds into the parent's top entry under that key, keeping its label.
+  
+  <!-- entry: fix -->
+- 48b0e97: An entry committed from a journal whose edits coalesced lists in `touchedIds` the nodes its first edits touched, as it does after a restore.
+  
+  <!-- entry: fix -->
+- 4e8f765: A branching history's `historyLimit` also bounds the entries its kept branches hold. Past it, the oldest branch is evicted through `onEvict`.
+  
+  <!-- entry: fix behavior -->
+- ebe4344: A `subscribe` or `observe` listener that calls `seal()`, `undo()` or `redo()` on hearing a push or a coalesce now ends the coalescing run, so the next keyed edit starts a fresh entry.
+  
+  <!-- entry: fix -->
+- 5181c6a: `createHistory` throws a `RangeError` for `historyLimit: NaN`, which had left the undo stack growing without a cap.
+  
+  <!-- entry: fix -->
+- 0e01499: A listener hearing a nested journal's commit can commit or cancel the journal it committed into.
+  
+  <!-- entry: fix -->
+- ba830cf: `onSkip` from a best-effort restore is no longer called again when a failed undo, redo or goto puts its step back, so each restored op is reported once per step that reaches it.
+  
+  <!-- entry: fix -->
+- b7e677f: A history's own `rebuildOp` answering `undefined` reports the op as unknown during `restore`. It no longer throws a `TypeError`.
+  
+  <!-- entry: fix -->
+- 16fcd20: `recordEntry` keeps its own copy of the ops it is handed, as `applyOps` does. A caller can reuse or clear the array afterward.
+  
+  <!-- entry: fix -->
+- c7d2b8b: The `recordEntry` and `allForwardOps` docs no longer say `Journal.commit` goes through them.
+  
+  <!-- entry: rank=-5 fix -->
+- d19284b: `recordEntry` records an op that names what it `caused` as those ops, as `applyOps` does. Undo and redo return to what it wrote rather than deciding again.
+  
+  <!-- entry: fix -->
+- 639d917: An undo or redo that throws partway leaves the state where it was, for an entry coalesced from batches that listed their ops in different orders.
+  
+  <!-- entry: fix -->
+- 8fd367a: An undo or redo that throws partway through an entry combining a reordered coalesced run with other edits leaves the document as it found it.
+  
+  <!-- entry: fix -->
+- 9919504: An undo or redo that throws partway through a coalesced entry whose ops share a `coalesceKey` leaves every op's target where the step began.
+  
+  <!-- entry: fix -->
+- 5944f1c: A history made without `branching` drops the branches of a snapshot it restores. `branches()` and `switchBranch` offer only its redo stack.
+  
+  <!-- entry: fix -->
+- dfa7e42: `History.restore` refuses a snapshot whose ids lie beyond ±2^52, so entries recorded after it never share an id.
+  
+  <!-- entry: fix data -->
+- 7b32ec5: `History.restore` no longer lowers `nextEntryId`, so entries pushed after restoring an older snapshot never reuse an id the history already handed out.
+  
+  <!-- entry: fix -->
+- 3f14e05: `restore` and `switchBranch` take stacks of any length, where a few hundred thousand entries threw a `RangeError`.
+  
+  <!-- entry: fix -->
+- f02578d: `History.restore` refuses a snapshot naming a negative entry id, floor, branch point or `nextEntryId` as malformed.
+  
+  <!-- entry: fix -->
+- 531347a: `History.restore` refuses a snapshot whose `version` is a BigInt or holds a cycle, rather than throwing a `TypeError`.
+  
+  <!-- entry: fix -->
+- abbefbe: `History.restore` refuses a snapshot that names one entry id twice. Its undo stack, redo stack, and branches are checked together.
+  
+  <!-- entry: fix -->
+- cc953a6: `History.restore` refuses a snapshot with a branch forking from an entry it does not hold. Such a branch could never be reached or evicted.
+  
+  <!-- entry: fix -->
+- 6ae8077: `restore` refuses a snapshot holding a branch no walk from its stacks reaches, or an entry whose id is the snapshot's floor.
+  
+  <!-- entry: fix data -->
+- 52fadaa: A restored entry now keeps every op its two halves shared, not only a shared prefix and suffix, so a failed undo or redo after a restore no longer applies such an op twice.
+  
+  <!-- entry: fix -->
+- 8069d26: Restoring into a history without `branching` no longer rebuilds the branches it drops. An op only a dropped branch holds no longer fails a strict restore or appears in `unresolved`.
+  
+  <!-- entry: fix -->
+- 33500c1: A restored branching history holding more branch entries than `historyLimit` evicts the oldest branches on its next push.
+  
+  <!-- entry: fix -->
+- 1304878: `resumeJournal` throws for a journal another history opened, leaving it suspended. That history's own undo and edits stay guarded while the journal is open.
+  
+  <!-- entry: fix -->
+- 0783b76: `resumeJournal` now refuses a nested journal when called on a history its enclosing journals were not opened on, as it already did for a journal opened directly on another history.
+  
+  <!-- entry: fix -->
+- c5b62dd: Cancelling or committing a journal that was suspended now ends the parent history's coalescing run, so a later edit no longer merges into an entry pushed while the journal was suspended.
+  
+  <!-- entry: fix -->
+- 044daae: A journal's first edit after it resumes starts a new entry, so undoing it returns to what the parent changed while the journal was suspended.
+  
+  <!-- entry: fix -->
+- a246d5f: An edit made while a journal is suspended starts a new undo entry. It no longer merges into the entry from before the journal opened, so undoing it leaves the journal's edits in place.
+  
+  <!-- entry: fix -->
+- e9dfb37: A step that fails partway rethrows its own error even when an op's `invert()` throws during the rollback. The rest of the step is still taken back, and the inverse that could not be built is logged.
+  
+  <!-- entry: fix -->
+- ae113b2: A failed step finishes unwinding when an op or `onEvict` throws a value with no text, such as an object with no prototype.
+  
+  <!-- entry: fix -->
+- Updated dependencies [bee2a8d]
+- Updated dependencies [3e8ec2e]
+- Updated dependencies [d8b07af]
+- Updated dependencies [da389a7]
+- Updated dependencies [461c521]
+- Updated dependencies [c6fba43]
+- Updated dependencies [be089d3]
+- Updated dependencies [e9d713f]
+- Updated dependencies [de074ec]
+- Updated dependencies [33a1476]
+- Updated dependencies [b01dabf]
+- Updated dependencies [5829b22]
+- Updated dependencies [9a35b0f]
+- Updated dependencies [0ac2d74]
+- Updated dependencies [76886ea]
+- Updated dependencies [86f1d48]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [d6d27f0]
+- Updated dependencies [9aeda6d]
+- Updated dependencies [247b809]
+- Updated dependencies [864aa4c]
+- Updated dependencies [3e5c8b8]
+- Updated dependencies [2793449]
+- Updated dependencies [537cbea]
+- Updated dependencies [1638775]
+- Updated dependencies [5587230]
+- Updated dependencies [9dae067]
+- Updated dependencies [10fcf1f]
+- Updated dependencies [989d863]
+- Updated dependencies [b35b43b]
+- Updated dependencies [7d85f6f]
+- Updated dependencies [5138c12]
+- Updated dependencies [47a2b8e]
+- Updated dependencies [51936dd]
+- Updated dependencies [313bad9]
+- Updated dependencies [bc6125c]
+- Updated dependencies [b9beb68]
+- Updated dependencies [f1a31e9]
+- Updated dependencies [115e03f]
+- Updated dependencies [1ad64bc]
+- Updated dependencies [ddbbc6c]
+  - @weasel-js/registry@2.1.0
+
 ## 2.0.0
 
 ### Major Changes

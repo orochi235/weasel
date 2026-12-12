@@ -1,5 +1,123 @@
 # @weasel-js/icons-plugin
 
+## 2.1.0
+
+### Patch Changes
+
+- d6d7565: An `icon('x')` call or library ref right after a `/` keeps its `@icon` annotation, rather than turning into a line comment.
+  
+  <!-- entry: fix -->
+- db4adba: A bare `icons.gen` import, such as a path alias like `@ui/icons.gen`, is followed to the module the bundler resolves, even where a file of that relative path sits beside the importer.
+  
+  <!-- entry: fix -->
+- eaefcc8: A build reads the icon tables of a package with a `weaselIcons` field but no built table as a dev server does: from its `src`, or from the package root when it has no `src`.
+  
+  <!-- entry: fix -->
+- 2581232: An `icons.gen` module compiled to JavaScript has its namespace read whatever its compiler named the `scopedIcon` call, or else from the table beside it, so its `icon()` calls are rewritten.
+  
+  <!-- entry: fix -->
+- d55e0fe: An app build takes in the icon table of a package whose compiled modules, such as `.vue` or `.svelte` components, name no icon themselves, as it already did for a package of `.ts` or `.js` modules.
+  
+  <!-- entry: fix -->
+- 161de0e: A watch rebuild stops shipping the glyphs a compiled module, such as a single-file component, named before it was edited to name none.
+  
+  <!-- entry: fix -->
+- 14b38f0: A module the plugin cannot parse still counts an `@icon` ref whose string continues onto the next line of a file with CRLF line endings.
+  
+  <!-- entry: fix -->
+- 6276a0d: A `declare function icon` inside a namespace shadows the imported `icon`, so the plugin leaves that namespace's calls as written.
+  
+  <!-- entry: fix -->
+- 83c17ff: A dev server serves the glyphs of the package copy nearest the app, the one it resolves, when an outer `node_modules` holds another version of the same package.
+  
+  <!-- entry: fix -->
+- 76bfb8e: A dev server skips an icon table caught while its generator rewrites it, with a warning, rather than failing the module that imports it; the finished table arrives on its own.
+  
+  <!-- entry: fix -->
+- bbcae64: A dev server serves a glyph named `__proto__` as a glyph, as a build does, rather than losing it to the prototype of its table.
+  
+  <!-- entry: fix -->
+- 24b0ffe: A dev server no longer serves icon tables from the `node_modules` of a checkout enclosing the app's own repository, such as the main checkout around a git worktree of a project without workspaces.
+  
+  <!-- entry: fix -->
+- c978322: A dev server rooted above the app, such as at a monorepo root, takes in a regenerated icon table only for a namespace the app already uses or an `icons.gen` it imports, so other apps' tables no longer join its catalog or reload the page.
+  
+  <!-- entry: fix -->
+- 792c125: A dev server passes over an `icons.table.json` change whose directory is removed before it is read, rather than throwing.
+  
+  <!-- entry: fix -->
+- 82f0399: An esbuild build using the plugin keeps the loader it gives an imported asset, such as `file` for a `.png`, rather than failing to parse the asset as JavaScript.
+  
+  <!-- entry: fix -->
+- 6eeec64: `weaselIcons.esbuild({ mode: 'library' })` fails an `esm` or `cjs` build that minifies whitespace, which strips every `@icon` annotation. An `iife` build may minify, its format written out or esbuild's default for a browser bundle, and so may an `iife` library build under vite, rollup, or rolldown: nothing bundles it again.
+  
+  Set `minifyWhitespace: false` to keep minifying syntax and identifiers.
+  
+  <!-- entry: fix behavior -->
+- 0224f21: An esbuild build using the plugin parses each module with the loader its `loader` option gives that extension, such as `jsx` for `.js`, rather than one guessed from the extension.
+  
+  <!-- entry: fix -->
+- baf100e: `icon()` calls imported through an extensionless `./icons.gen` are rewritten when the generated file is `.tsx`, `.jsx`, `.mts`, `.mjs`, `.cts`, or `.cjs`.
+  
+  <!-- entry: fix -->
+- 686ea44: A watch build that fails reports its own error, and the rebuild after the fix still ships the glyphs of modules the failed build never reached.
+  
+  <!-- entry: fix -->
+- aa72237: A call to a local `icon` that `import icon = …` binds inside a namespace is left as written, not rewritten as an imported `icon()` call.
+  
+  <!-- entry: fix -->
+- e88e432: A `package.json` or icon table that starts with a byte-order mark, as some Windows editors write, is read rather than failing every transform under it.
+  
+  <!-- entry: fix -->
+- c59989f: A library built with JSX preserved annotates a ref in a JSX attribute as `icon={/* @icon */ "core:undo"}`. A `.js` chunk holding JSX no longer fails the build.
+  
+  <!-- entry: fix -->
+- c59989f: A library's CommonJS or UMD chunk holding code valid only outside an ES module no longer fails the `@icon` check. Such code includes `await` used as a variable name.
+  
+  <!-- entry: fix -->
+- d5eb5e5: A build that names an icon ref with more than one colon, such as `a:b:c`, fails saying the ref is malformed rather than that no package provides its namespace.
+  
+  <!-- entry: fix -->
+- 92d61c6: An app string spelled like the plugin's placeholder for `virtual:weasel-icons`, such as `"__WEASEL_ICONS__:"`, ships as written rather than being replaced with icon data or failing the build.
+  
+  <!-- entry: fix -->
+- aa72237: The "used other than as a direct call" warning no longer fires for `icon` in a type, an enum member, or a bodiless signature.
+  
+  <!-- entry: fix -->
+- f13f597: A build warns when a module loads an icons.gen module with a dynamic `import()`, whose `icon()` calls it cannot rewrite.
+  
+  <!-- entry: fix -->
+- 7e76819: The icons plugin leaves an `icon()` call whose literal names no icon, such as `'a:b:c'`, as a call it warns of, rather than fail the build.
+  
+  <!-- entry: fix behavior -->
+- 3b31719: In dev, the plugin finds icon tables in every workspace package a root declares, by any glob or through `pnpm-workspace.yaml`.
+  
+  <!-- entry: fix -->
+- 35dd7de: A `pnpm-workspace.yaml` whose `packages` list sits at column 0, holds a comment, or is written inline as `[a, b]` is read whole, so a dev server finds every workspace package it names.
+  
+  <!-- entry: fix -->
+- 04da2ad: An icon table whose namespace is `all`, which no `virtual:weasel-icons/<namespace>` could load, now fails the build.
+  
+  <!-- entry: fix -->
+- bf22892: A workspace package built from source ships its source icon table's glyphs, not the ones in a stale built `dist` table, in a build and in dev.
+  
+  <!-- entry: fix -->
+- 0429b7e: `export { type icon }` of an `icon` imported from `icons.gen` no longer warns that the re-export is not followed.
+  
+  <!-- entry: fix -->
+- 50d4b08: An app build reads every source table of a workspace package whose declared table is not built yet, not only the first.
+  
+  <!-- entry: fix -->
+- a5c7adc: An imported `icon` rendered as a JSX element, as in `<Icon name="x" />`, now gets the "used other than as a direct call" warning.
+  
+  <!-- entry: fix -->
+- 70fa6d0: A `require()` of an `icons.gen` module warns that its `icon()` calls are not rewritten, as a dynamic import does.
+  
+  <!-- entry: fix -->
+- b0acbeb: A watch build in app mode rebuilds when an icon table it read changes, so the output picks up the new glyphs even when no module changed.
+  
+  <!-- entry: fix -->
+
 ## 2.0.0
 
 ### Major Changes

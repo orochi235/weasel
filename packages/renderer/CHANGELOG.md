@@ -1,5 +1,1589 @@
 # @weasel-js/renderer
 
+## 2.1.0
+
+### Major Changes
+
+- f45b6f9: `createTilePattern`'s `draw` callback is typed as getting the `OffscreenCanvasRenderingContext2D` it always got.
+  
+  This is breaking for code that annotates the callback or its parameter with the old `CanvasRenderingContext2D` type. `drawTileShapes` now takes either context.
+  
+  ```ts
+  // before
+  const draw = (oc: CanvasRenderingContext2D, size: number) => { /* … */ };
+  // after
+  const draw = (oc: OffscreenCanvasRenderingContext2D, size: number) => { /* … */ };
+  createTilePattern({ size: 8, draw });
+  ```
+  
+  <!-- entry: breaking fix api -->
+
+### Minor Changes
+
+- 83e2f66: An image texture's data takes `bitmapAlpha`, so WebGL can store a straight `ImageBitmap`'s texels exactly, as WebGPU does.
+  
+  `{ source, premultiply: false, bitmapAlpha: 'straight' }` for a bitmap made with `premultiplyAlpha: 'none'` keeps its color wherever alpha is low, such as a distance field in a font atlas. Without it WebGL still sends every bitmap through a 2D canvas, which rounds color under low alpha.
+  
+  <!-- entry: api fix -->
+- 84d0a31: Converting a gradient whose stops lie outside 0 to 1 to a mesh keeps the colors the gradient shows at its edges.
+  
+  `meshFromStops` and a paint kind's `fromStops` take the ramp's color space as an optional second argument, which `withPaintKind` passes from the paint's `interpolate`.
+  
+  <!-- entry: fix visual api -->
+- 7d42728: A registered paint kind can declare `screenAnchored: true` when its shader reads the screen position, so a retained group painting with it is drawn again through a pan rather than moved.
+  
+  ```ts
+  registerPaintDrawKind({ id: 'app-stripes', screenAnchored: true, bind, programs });
+  ```
+  
+  <!-- entry: api fix -->
+- b16c3e1: A new canvas's first frame waits less on shader compiles, which run in the background where the browser offers `KHR_parallel_shader_compile`.
+  
+  A new renderer starts the programs a first frame of shapes and text draws with (the batch, its build for small text, and the path fill) at once, and returns without waiting for them; the first frame that draws with a program waits only for what is still compiling. `renderer.programsReady()` says, without waiting, whether everything started has finished, so a host can hold its first frame until then rather than block the main thread.
+  
+  For a backend of your own: `GpuDevice` gains `compilesInBackground`, `GpuProgram` gains `ready()` and `settle()`, and `GpuProgramOptions.attributes` names the attribute locations the source declares, answered before the link.
+  
+  <!-- entry: rank=5 perf api -->
+- 9d33d66: The renderer bakes commands into tile textures it keeps, and a `tile` command draws one, joining the frame's image runs.
+  
+  `renderer.tiles.bake(commands, size)` draws commands given in a tile's own texel space into a new texture `size` texels a side and answers its `TileTexture`; `{ kind: 'tile', tile, x, y, width, height, source }` draws it bilinearly. `renderer.tiles.release(tile)` returns its texture to a pool, and `bytes`, `count` and `generation` (which moves when a context loss takes every tile) say what is held.
+  
+  <!-- entry: new api -->
+- c6605d7: A `dilate({ radius })` effect grows what a group drew outward by `radius` device pixels, round and antialiased.
+  
+  Each pixel takes, channel by channel, the most of anything drawn within the radius, so one color grows into a halo of itself. `DILATE_MAX_RADIUS` (32) caps the radius.
+  
+  ```ts
+  effects: dilate({ radius: 2 * dpr })
+  ```
+  
+  <!-- entry: rank=5 new api -->
+- 4afc556: `StrokeCommand`, the path command type that `resolveStrokeLengths` is generic over, is exported.
+  
+  <!-- entry: api -->
+- 8c08954: `imageLoader()` returns the loader the image cache loads through now, so a replacement set with `setImageLoader` can hand on what it does not serve.
+  
+  <!-- entry: api -->
+- 94bed61: `markerDrawCommands` takes the stroke's screen spaces as an optional last argument, the `spaces` `resolveStrokeLengths` returns, so a head sized in `{ px }` is built in the screen metric as the renderer builds it.
+  
+  <!-- entry: api -->
+- b764e17: `placedMarkerCommands` gives a stroke's marker heads as the renderer draws them: a head's own paint resolved against its unplaced shape, in a group that places it, so the paint turns with the head.
+  
+  <!-- entry: api -->
+- f34752c: A tile can be baked over several calls: `renderer.tiles.begin(size)` starts one, each `draw` adds to it, and `finish` keeps it.
+  
+  `begin` answers a `TileBake` holding a multisampled buffer of its own, cleared to transparent; `draw(commands)` draws over it and answers false once the context was lost, `finish()` resolves it into a pooled tile texture as `bake` does, and `cancel()` frees it.
+  
+  <!-- entry: new api -->
+- 06adf72: `warmPrograms()` starts a renderer's first-frame shaders compiling at startup, so a canvas made soon after need not wait on them.
+  
+  Call it once, as early as the app runs, before the data a canvas waits on arrives. It compiles on a context of its own, which the browser shares with the renderer made later, and lets that context go when the programs finish. It does nothing without WebGL2 or `KHR_parallel_shader_compile`.
+  
+  ```ts
+  import { warmPrograms } from '@weasel-js/renderer';
+  warmPrograms();
+  ```
+  
+  <!-- entry: rank=5 perf api -->
+- a41cc5d: A blurred drop shadow in a translucent color peaks at that color's alpha, as an unblurred one does.
+  
+  `dropShadowLayers` takes the shadow color's alpha as an optional fourth argument, default 1, and returns layer opacities that stack to it; `dropShadowCommand` and text frames pass theirs.
+  
+  <!-- entry: fix visual api -->
+- d52f8e7: A stroke with no paint that carries a marker draws its marker heads, as SVG does under `stroke="none"`, on the canvas and in PDF export.
+  
+  A head painted in its own color is drawn; one painted the line's color (`'line'`) draws nothing. `resolveStroke` now keeps such a stroke rather than reading it as none, and its return type is the new `DrawnStroke`, whose `paint` may be absent. `hasMarker(stroke)` answers whether a stroke carries a marker at any of its places.
+  
+  <!-- entry: fix visual api behavior -->
+- 67059a7: On WebGPU, batched content under a convex clip keeps the row the stencil keeps where a horizontal clip edge crosses pixel centers.
+  
+  A `GpuDevice` can say which way its rasterizer sends those ties with the optional `limits.horizontalTieUp`; unset keeps WebGL's rule.
+  
+  <!-- entry: fix visual api -->
+
+### Patch Changes
+
+- cf95c74: An inner or outer stroke on outlined text under a stretched view ends where its length trim says and takes its per-anchor widths as a centered one does, so changing the alignment only moves the stroke across the glyph's edge.
+  
+  <!-- entry: fix visual -->
+- 9ae01f9: An aligned screen-width stroke on outlined text trims as far along each glyph under a stretching view as a centered one.
+  
+  `strokeToPath` takes a `metric` option: the ribbon is built in that metric's space, as `tessellateStroke`'s `metric` builds it, while a trim and `vertexWidths` stay measured along the path as given.
+  
+  <!-- entry: fix visual api -->
+- 9ae01f9: An aligned screen-width stroke on outlined text draws vertex widths at their world width under a stretching view.
+  
+  <!-- entry: fix visual -->
+- 5e8f382: An inner or outer stroke on a fill with many long, thin triangles falls back to the stencil promptly instead of stalling the frame.
+  
+  <!-- entry: fix perf -->
+- d8c1fed: An inner- or outer-aligned stroke on a path other than a rect meets its marker heads on the canvas with no gap, as `strokeToPath` draws it.
+  
+  `alignedRibbonStroke` is exported: the centered, doubled stroke such a stroke is cut from, with its markers kept at the stroke's own size.
+  
+  <!-- entry: fix visual api -->
+- dce572c: An inner or outer text stroke on outlined glyphs paints its per-anchor colors, as a centered one does.
+  
+  <!-- entry: fix visual -->
+- 308279c: A baked font atlas with translucent texels draws its glyphs from the field as baked, on WebGL and WebGPU alike.
+  
+  `registerFont` decodes the atlas with `premultiplyAlpha: 'none'`, and the renderer uploads it as held, so alpha no longer scales the distance field. A `GlyphTextureSink`'s `upload` takes an `ImageBitmap` holding straight texels.
+  
+  <!-- entry: fix -->
+- 00532a8: A batched shape that touches its clip only along an edge draws nothing. A corner lying on a clip edge is no longer staged twice.
+  
+  <!-- entry: fix -->
+- 411d777: A batched mesh mostly cut away by a clip no longer keeps its dropped vertices in the run. Dense meshes beside a clip stay under the per-draw vertex cap and upload only what they draw.
+  
+  <!-- entry: fix perf -->
+- d1649b8: Releasing the last `holdImageBitmaps` hold frees the textures of each bitmap it closes, including any a draw during the hold uploaded again.
+  
+  <!-- entry: fix -->
+- aff6e6d: An open `holdImageBitmaps` hold no longer keeps every bitmap the image cache evicts in the meantime, so decoded memory stays within the cache's budget while an export waits; a bitmap a held draw command still references stays open as before.
+  
+  <!-- entry: fix perf -->
+- aa5cb94: A `chunks` tile pattern scatters at most 262144 chunks, so a dense spec on a large tile draws without hanging.
+  
+  <!-- entry: fix visual -->
+- 3fb8e95: A `chunks` pattern whose chunks are wide enough to cover the tile keeps its `bg` showing through a translucent `color`.
+  
+  <!-- entry: fix visual -->
+- e32081e: A `chunks` tile pattern draws every chunk wide enough to cover the tile, so translucent ones stack as smaller ones do.
+  
+  <!-- entry: fix visual -->
+- 9eab198: A tiled layer clears every tile a `source-in`, `destination-in`, `destination-atop`, or `copy` group reaches, not just those its children cover.
+  
+  `commandsBounds` counts such a group as reaching everywhere inside its own clip.
+  
+  <!-- entry: fix visual -->
+- 041ce18: An untrimmed stroke made only of zero-length subpaths draws its round or square dots when the renderer clips it from its ribbon.
+  
+  `clipWindow` takes `undefined` for no trim: the whole ribbon, where `{}` spans no length on such a path.
+  
+  <!-- entry: fix visual api -->
+- e656855: `commandsBounds` pads its box by one device pixel at the `scale` it is given, whatever the units it measures in.
+  
+  <!-- entry: fix -->
+- f9410cb: A `colorMatrix` pushing alpha outside 0 to 1 draws an isolated group the same color as a group drawn in place. Groups with `effects` or a `composite` are isolated too.
+  
+  <!-- entry: fix visual -->
+- cbef73d: Disposing a renderer whose canvas cannot remove event listeners no longer throws. Such a canvas is no longer watched for context loss.
+  
+  <!-- entry: fix -->
+- 4de1754: `cullDrawCommands` keeps a command whose bounds are unknown on one axis, as it already did for both.
+  
+  <!-- entry: fix -->
+- 356ee6b: `cullDrawCommands` keeps or drops a `retain` group whole. A group partly off screen then reuses its retained surface instead of redrawing it every frame.
+  
+  <!-- entry: fix perf -->
+- 9ccf207: A custom fragment shader that defines its own `weasel_main`, `weasel_kitMain`, or `weasel_idOut` compiles and writes ids.
+  
+  <!-- entry: fix -->
+- bf0e6c7: A translucent dots pattern whose dots overlap keeps darkening as its radius grows, rather than turning lighter once a dot covers the tile.
+  
+  <!-- entry: fix visual -->
+- 91a7794: A group that draws nothing but runs an effect without a `reach` is no longer culled, so a generator pass in an empty group paints.
+  
+  <!-- entry: fix visual -->
+- ba260f9: A `writeSubTexture` patch of no texels leaves a mipmapped texture sampling its mipmaps, on WebGL and WebGPU alike.
+  
+  <!-- entry: fix visual -->
+- e9b419a: `frameRect` throws a `RangeError` for a sheet with no whole, positive `columns` and for a negative or fractional index.
+  
+  <!-- entry: behavior -->
+- f2adf53: `renderer.programsReady()` and `warmPrograms()` finish when the WebGL context is lost or restored while shaders are still compiling.
+  
+  <!-- entry: fix -->
+- fe2bdbc: The `testing/glRecorder` context answers `isTexture` for the textures it made and has not deleted.
+  
+  <!-- entry: fix -->
+- 8e99083: A thin world-width stroke on text keeps its width when zoomed far in, instead of thinning in steps or vanishing.
+  
+  <!-- entry: fix visual -->
+- d8c7eaf: An outlined glyph whose contour lies far from its pen, as a custom outline parser can produce, draws at its authored offset rather than beside the pen.
+  
+  <!-- entry: fix visual -->
+- fe1d140: A glyph page whose texture fails to allocate claims nothing, so a later upload under its id makes the texture afresh.
+  
+  <!-- entry: fix -->
+- 07d7525: An image uploaded under the id of a glyph page no longer overwrites the page's glyphs; the renderer warns that the id names both.
+  
+  <!-- entry: fix visual -->
+- 36139b4: A dynamic glyph page whose id an image already holds leaves the image's pixels alone and warns, rather than patching glyph texels into it.
+  
+  <!-- entry: fix visual -->
+- c2bdd08: A gradient atlas whose texture fails to allocate tries again on the next gradient, rather than drawing every later gradient into no texture.
+  
+  <!-- entry: fix -->
+- 9f09179: Gradients whose stops have `offset` and `color` getters each draw their own colors, rather than the first such gradient's.
+  
+  <!-- entry: fix visual -->
+- 63e9b90: Gradients whose stop lists differ only in a NaN or infinite offset each draw their own ramp, rather than sharing whichever was drawn first.
+  
+  <!-- entry: fix visual -->
+- 63d92a9: A gradient fading out to a transparent stop no longer tints the fade with the transparent stop's color.
+  
+  The ramp atlas now holds premultiplied texels, so `buildGradientRamp` returns premultiplied RGBA, and the ramp a registered paint kind gets from `ramp()` is premultiplied too: a kind's shader that reads its color straight divides by alpha first, as it does for a texture from `createTexture`.
+  
+  <!-- entry: fix visual behavior -->
+- ab4415d: Small text drawn under a shear or a synthetic oblique keeps its small-text coverage correction.
+  
+  <!-- entry: fix visual -->
+- a24b1a0: Color matrices can be composed safely in place.
+  
+  <!-- entry: fix visual -->
+- a24b1a0: Custom text paints receive the measured bounds of the text.
+  
+  <!-- entry: fix visual -->
+- a24b1a0: Retained draw groups use current opacity when they return to view.
+  
+  <!-- entry: fix visual -->
+- a24b1a0: Text gradients use finite bounds with an unlimited alignment width.
+  
+  <!-- entry: fix visual -->
+- a24b1a0: Text command builder results can be passed directly to the in-place refill API.
+  
+  <!-- entry: fix -->
+- a24b1a0: The texture registry documentation explains how unregistering affects owned textures.
+  
+  <!-- entry: fix -->
+- a24b1a0: Text gradients refresh their bounds when an asynchronous font loads.
+  
+  <!-- entry: fix visual -->
+- a24b1a0: Text paint bounds include both sides of automatically directed paragraphs.
+  
+  <!-- entry: fix visual -->
+- a24b1a0: Retained text bounds include large glyph overhangs.
+  
+  <!-- entry: fix visual -->
+- a24b1a0: Large retained text layers can collect their refill commands without throwing.
+  
+  <!-- entry: fix -->
+- a24b1a0: Adjacent tiles meet cleanly at fractional pixel boundaries.
+  
+  <!-- entry: fix visual -->
+- a24b1a0: Renderer warm-up releases linked programs without relying on the optional extension.
+  
+  <!-- entry: fix -->
+- a24b1a0: Rotated text bounds include horizontal decorations.
+  
+  <!-- entry: fix visual -->
+- 7b4dd58: A hatch or crosshatch with an infinite line width draws no lines, and SVG export no longer writes infinite line ends for it.
+  
+  <!-- entry: fix -->
+- 46dfacc: A translucent hatch or crosshatch wider than its spacing darkens evenly where its lines overlap, with no lighter bands at the tile seams.
+  
+  <!-- entry: fix visual -->
+- 59d2a1d: Batched content under a polygon clip no longer paints the last column of a 16384-pixel-wide canvas the clip excludes. It matches a stencil-clipped draw there.
+  
+  <!-- entry: fix visual -->
+- 18b1cb6: A group whose `colorMatrix` pushes alpha outside 0 to 1 is picked by the alpha it is drawn at.
+  
+  <!-- entry: fix -->
+- 8098bd1: `renderIds` frees the text-layer buffers earlier id frames built and no longer draw, so a renderer asked only for ids no longer holds every text array it was given.
+  
+  <!-- entry: fix -->
+- 23c85f6: A custom fragment shader writes ids when its color output shares a line with another statement. So does one with a helper's `out` parameter on a line of its own.
+  
+  <!-- entry: fix -->
+- 577704c: An image drawn through a renderer after `dispose` is uploaded again instead of binding its deleted texture.
+  
+  <!-- entry: fix -->
+- 85891f4: Renderers made and dropped without `dispose` no longer leave an entry each behind in the image cache's module-level registry.
+  
+  <!-- entry: fix -->
+- 9fa3600: An image cache that uploads again after `dispose` is reached by `releaseImageSource` and the latest-frame query again.
+  
+  <!-- entry: fix -->
+- 70b51b4: An image loader that answers two `src`s with the same `ImageBitmap` keeps it drawing under the other `src` when one is released or dropped from the cache, closing it only once neither holds it.
+  
+  <!-- entry: fix -->
+- 79a0def: Changing a renderer's image minification, or restoring a lost context, no longer lets the image budget release bitmaps that are on screen before the next frame draws.
+  
+  <!-- entry: fix -->
+- 241cbf4: A disposed renderer, or one whose context was lost, no longer keeps a texture record alive for every image source that outlives it.
+  
+  <!-- entry: fix -->
+- b22955a: A renderer dropped without `dispose()` no longer keeps its WebGL context and image textures alive, and stops limiting other renderers' image size.
+  
+  <!-- entry: fix -->
+- 8387b47: An image whose `setImageLoader` loader throws rather than rejecting fails instead of loading forever. `imagePending`, `imageLoadsSettled`, and `retryImage` see it.
+  
+  <!-- entry: fix -->
+- b2333f8: An image pattern inside a retained group appears once its picture decodes, rather than staying blank until something else redraws the group.
+  
+  <!-- entry: fix visual -->
+- 1d267a8: An image pattern of a `bitmapSrc` bitmap holds it only as long as an image node would, so a dropped video frame is freed.
+  
+  <!-- entry: fix perf -->
+- 6415227: An SVG image pattern stays sharp at its tile size when an image node draws the same picture smaller.
+  
+  <!-- entry: fix visual -->
+- a1462fc: An isolated group whose color matrix adds alpha claims picking ids only where its children painted, matching what it draws, rather than across the empty rest of its buffer.
+  
+  <!-- entry: fix -->
+- 34f0286: A color matrix with a bias on an isolated group, or a group with effects, tints only the pixels its children painted, as it does on a plain group, rather than filling the rest of the group's offscreen buffer.
+  
+  <!-- entry: fix visual -->
+- 5397eed: A renderer whose WebGL context is lost releases the images it last drew. It also stops capping other renderers' image texture size, even if the context never comes back.
+  
+  <!-- entry: fix -->
+- 3539c28: A stroke draws the marker it names when one registered marker's key is another's followed by `@`, or contains `|`.
+  
+  <!-- entry: rank=-5 fix visual -->
+- 378db2d: A marker head with its own tile fill, first drawn before the tile could rasterize, draws that fill once it can.
+  
+  <!-- entry: fix visual -->
+- b332bc0: A trimmed stroke drawn under a clip uses its own trim, even when its mesh was uploaded earlier without one or for another shader.
+  
+  <!-- entry: fix visual -->
+- 7e2a7c9: A disposed renderer no longer keeps a GPU resource record alive for every mesh that outlives it.
+  
+  <!-- entry: fix -->
+- 27ca0cf: A renderer drawn after `dispose` uploads its meshes again instead of binding deleted buffers, and a second `dispose` frees what that drawing uploaded.
+  
+  <!-- entry: fix -->
+- 84d0a31: Converting a gradient with no stops to a mesh gives a transparent mesh, as the gradient itself paints, instead of an opaque black one.
+  
+  <!-- entry: fix visual -->
+- 3201910: A mesh gradient takes its group's color matrix, so a grayscale or tinted group recolors it as it does every other paint.
+  
+  <!-- entry: fix visual -->
+- a0c6c51: A mesh far from the origin keeps its handles apart, so moving one moves only the points it stands for.
+  
+  <!-- entry: fix -->
+- f7ecbdc: A mesh paint read with its patch list, or a patch's point or color list, missing draws its remaining patches instead of throwing.
+  
+  <!-- entry: fix -->
+- f7ecbdc: A mesh patch with a non-finite coordinate is skipped, so the mesh's other patches still draw.
+  
+  <!-- entry: fix visual -->
+- 6e7d7c7: `MeshGradientPaint`'s fields are readonly: a mesh paint is not changed once drawn, since the renderer keeps its bake per paint object, so new patches or a new `interpolate` go in a new paint.
+  
+  Code that assigned to `patches`, `interpolate` or `units` in place, which left the old bake on screen, now fails to typecheck; build a new paint with the change instead.
+  
+  <!-- entry: fix -->
+- 8210d1c: `patchBounds` throws a `RangeError` when `steps` is not a positive whole number, rather than returning an infinite box or never returning.
+  
+  <!-- entry: fix -->
+- e87ba13: A translucent mesh patch draws over the patches before it instead of replacing them where they overlap.
+  
+  <!-- entry: fix visual -->
+- 662ccea: A new mesh drawn twice in its first frame shares one upload freed at frame end, rather than one that waits on garbage collection.
+  
+  <!-- entry: fix perf -->
+- 9172db6: A mesh whose re-upload with a new attribute fails keeps drawing from its previous upload, rather than from buffers already deleted.
+  
+  <!-- entry: fix -->
+- f0e0c67: Moving a mesh corner with a handle kept from an earlier move carries its controls by the corner's actual step, so they keep their offsets from it.
+  
+  <!-- entry: fix -->
+- a0c6c51: Dragging a control on an edge two mesh patches share moves the matching control of both patches, even where the edge's two controls sit at one point, so the edge stays joined.
+  
+  <!-- entry: fix -->
+- c0b2599: A mesh paint drawn in a flattened frame, which paints nothing, no longer bakes a texture or evicts the bakes of meshes on screen.
+  
+  <!-- entry: fix perf -->
+- 87e3f78: Converting a mesh back to a gradient keeps a hard edge between two bands whatever order their patches are stored in.
+  
+  <!-- entry: fix -->
+- 94f4a56: A mesh gradient fixed to the screen, or to its node, stays that way through an SVG export and import.
+  
+  <!-- entry: fix data -->
+- 3201910: A mesh gradient smaller than a ten-thousandth of a unit across draws its whole bake inside its own edges, rather than stretching it and painting past them.
+  
+  <!-- entry: fix visual -->
+- 8e2970c: A mesh gradient blends toward a transparent corner the way a linear gradient blends toward a transparent stop, so converting a gradient to a mesh keeps its colors.
+  
+  <!-- entry: fix visual -->
+- 65656fe: `meshGradientXml` escapes the id and colors it writes into attributes, so an id holding `&` or a quote still makes well-formed SVG.
+  
+  <!-- entry: fix -->
+- 65656fe: A mesh paint exported to SVG keeps its shape however small it is, rather than rounding a mesh narrower than a millionth of a unit to a line.
+  
+  <!-- entry: fix data -->
+- d52f2a3: Small text sharing a paint and face with larger text in one text command gets the same edge coverage it gets drawn alone.
+  
+  <!-- entry: fix visual -->
+- f6184e0: Outlined and stroked text redraws with the new glyph shapes after `registerShaper` swaps in a different shaping engine.
+  
+  <!-- entry: rank=30 fix visual -->
+- 1712039: Outlined text whose glyphs have open contours follows `setDefaultOpenFill` when the rule changes, in its fill and in an inner or outer stroke, as path fills do.
+  
+  <!-- entry: fix visual -->
+- b403047: Outlined text reads a stroke's `vertexWidths`, and a trim edge given as `{ length }`, in world units, as it reads `width`, so they no longer grow with the font size.
+  
+  <!-- entry: fix visual -->
+- 115db86: A paint-kind loader that fails after being displaced no longer logs or rejects `warmPaintKinds`. The live loader answers, and the displaced one loads again if it is uncovered.
+  
+  <!-- entry: fix -->
+- 115db86: A second paint-kind loader declared over one that already loaded is called on the next lookup. The first loader's kind is removed.
+  
+  <!-- entry: fix -->
+- 115db86: A paint-kind loader that throws synchronously counts as a failed load, reported once. Lookups of its kind no longer throw.
+  
+  <!-- entry: fix -->
+- d1274f2: A paint kind loader uncovered by disposing the loader that displaced it loads its kind again, so the kind's paints draw.
+  
+  <!-- entry: fix visual -->
+- 115db86: A paint-kind lookup asks the loader's `has` whether its kind has landed, as `warmPaintKinds` does. A loader keeping its own registry loads exactly when that registry lacks the kind.
+  
+  <!-- entry: fix -->
+- 2eac252: A paint kind declaring a program that `registerProgram` holds with other source throws `ExtensionConflictError`.
+  
+  It no longer replaces that program, or deletes it when the kind is disposed.
+  
+  <!-- entry: fix -->
+- 115db86: `warmPaintKinds` rejects when a kind's loader is disposed mid-load and nothing else registers the kind. It used to resolve with the kind missing.
+  
+  <!-- entry: fix -->
+- fec2de5: When a paint kind's `onRelease` callback throws, the renderer still frees every other paint kind's resources before passing the error on.
+  
+  <!-- entry: fix -->
+- a5bff4a: A minified render target shows what the latest pass drew, not the image its mipmaps were last made from, on WebGPU and WebGL.
+  
+  <!-- entry: fix visual -->
+- d819693: A pattern fill whose texture id and image were first uploaded as a font atlas no longer changes the pixels of a draw already batched under that id.
+  
+  <!-- entry: rank=-5 fix visual -->
+- 97eb15e: A tile paint carrying fields of its own, such as a back-reference or a `toJSON` method, draws its own tile rather than failing.
+  
+  <!-- entry: fix -->
+- a7b61a2: A pattern tile that cannot rasterize is no longer retried on every draw after its texture was evicted. It is tried again once a new `OffscreenCanvas` is installed.
+  
+  <!-- entry: fix perf -->
+- a7b61a2: A pattern tile with a `NaN` or infinite field draws the same after its texture is evicted and rebuilt. It no longer shares a texture with a spec holding `null` there.
+  
+  <!-- entry: fix visual -->
+- 413aef2: A tile pattern that failed before `OffscreenCanvas` existed draws once it does, even after another pattern fails first.
+  
+  <!-- entry: fix visual -->
+- aa991ac: A dash on a `{ px }` stroke measures its pixel length on screen at every zoom and font size, on paths and outlined text alike, rather than stretching with the width's snapped scale.
+  
+  <!-- entry: fix visual -->
+- e20af40: A gradient with a color that fails to parse no longer makes another gradient draw with its colors once the ramp atlas is full.
+  
+  <!-- entry: fix visual -->
+- 73c0571: `readPixels` decodes its rows with the rect it was called with, even when the caller changes that rect object before the read settles.
+  
+  <!-- entry: fix -->
+- a49dc43: `createTarget` throws for a multisampled target with `ids`, which neither backend could draw into.
+  
+  <!-- entry: fix behavior -->
+- e65570e: A registered `HTMLImageElement` that loads a new `src` in place draws its new pixels once the load completes.
+  
+  <!-- entry: fix visual -->
+- 2826a9e: `lastFrameStats()` counts the closing draw toward the span holding the last command, not an empty span after it.
+  
+  <!-- entry: fix -->
+- 2826a9e: A `render` span reaching past the frame's last command no longer stops the frame; it is cut to fit, with a warning.
+  
+  <!-- entry: fix -->
+- 4af8a41: Blurred source-in groups include offscreen shapes that blur into view.
+  
+  <!-- entry: fix visual -->
+- 67f039f: `paintToBoundsUnits` returns a gradient or pattern already in `'bounds'` units unchanged, rather than dividing it by the box a second time.
+  
+  <!-- entry: fix -->
+- 9dcf36f: A GPU device's `writeBuffer` throws a `RangeError` for a source range past the end of its typed-array view.
+  
+  <!-- entry: fix -->
+- 638dcb0: A `chunks` pattern whose chunks are wider than its tile repeats them without seams.
+  
+  <!-- entry: fix visual -->
+- 4af8a41: Custom shaders clear their sampler when its texture handle has been unregistered.
+  
+  <!-- entry: fix visual -->
+- 375e578: A curved clip on a scaled group with effects, or one given its stencil bit under a scaled child, no longer lets later clipped content paint in a thin sliver outside it.
+  
+  <!-- entry: fix visual -->
+- 4e631e7: `dispose()` frees a renderer's GPU resources even when a paint kind's release throws, then rethrows the error.
+  
+  <!-- entry: fix -->
+- f01809e: Disposing a renderer frees the vertex arrays its custom shader commands and effect passes drew the shared quad with, so a WebGL context that outlives the renderer no longer holds them.
+  
+  <!-- entry: fix -->
+- 638dcb0: A `dots` pattern whose dots are wider than half the tile draws them whole across the tile's edges instead of cut off at each seam, in the canvas and in SVG.
+  
+  <!-- entry: fix visual -->
+- f771b37: A group with effects whose buffer would pass the device's largest texture keeps every visible pixel, giving up only off-screen pixels its effects read, rather than cutting off content at the right or bottom edge.
+  
+  <!-- entry: fix visual -->
+- 681d7b2: A renderer whose construction fails on a GPU allocation deletes the programs and buffers it had already made.
+  
+  <!-- entry: fix -->
+- ad496e5: A frame that throws under a clip clears its stencil, so a later draw on a shared canvas or tile is not clipped by it.
+  
+  <!-- entry: fix -->
+- 0bf436f: A solid with opacity past 1 inside a faded group draws at the same alpha whether or not it joins a batched run: its own alpha is clamped to 1 before the group's applies.
+  
+  <!-- entry: fix visual -->
+- 912003a: A frame that throws no longer leaks the temporary meshes it uploaded; the next frame frees them.
+  
+  <!-- entry: fix -->
+- eed4fe7: `new WeaselRenderer` throws when `canvas` is given beside a `gl` from a different canvas, where it sized one canvas and drew to the other.
+  
+  <!-- entry: fix behavior -->
+- 6926c49: `renderIds` reports no id where a `destination-out` or `destination-in` group erased what was beneath it, and never reports the erasing group's own id.
+  
+  <!-- entry: fix -->
+- b200219: Changing image minification while the WebGL context is lost no longer caps `maxImageTextureSide()`.
+  
+  <!-- entry: fix -->
+- 0b4b704: A group whose every effect names a program that was never registered draws its children straight through, each faded by the group's alpha on its own, as a group with no effects does.
+  
+  <!-- entry: fix visual -->
+- 4af8a41: Nested effect groups that replace pixels cover their enclosing offscreen buffer.
+  
+  <!-- entry: fix visual -->
+- dd7cec5: On a canvas whose device size rounds its width and height apart, a registered paint's `spaceToDevice`, text painted through a paint scratch, and image minification measure y by the vertical device scale.
+  
+  <!-- entry: fix -->
+- a14c79f: A tile pattern that could not rasterize is drawn once an `OffscreenCanvas` becomes available, and tiles that fail no longer push working ones out of the pattern cache.
+  
+  <!-- entry: fix -->
+- 5c9378e: A built-in pattern tile unregistered with `unregisterTexture` has its bitmap closed when the tile is rebuilt or evicted, rather than left for garbage collection.
+  
+  <!-- entry: fix -->
+- 4af8a41: Small shapes remain pickable wherever they touch a requested pixel at low display scales.
+  
+  <!-- entry: fix -->
+- 4af8a41: Point picking follows the actual backing-store size at fractional display scales.
+  
+  <!-- entry: fix -->
+- d5eb75f: Text with no pose maps a `'bounds'` gradient or pattern onto its own box.
+  
+  The box is the text's position, its `width` (or a finite `maxWidth`) and its `height`, each measured from the laid-out text where it is not given.
+  
+  <!-- entry: fix visual -->
+- fe7e3cb: `WeaselRenderer.programsReady()` counts a WebGL program whose link failed as finished every time, as WebGPU does, rather than throwing once. The frame that draws with it throws its `ShaderCompileError`.
+  
+  <!-- entry: fix -->
+- e8a3239: `programsReady()` answers false while the program `renderIds` started compiling is still pending.
+  
+  <!-- entry: fix -->
+- 4af8a41: Picking-only renderers release unused GPU buffers as the drawing size changes.
+  
+  <!-- entry: fix -->
+- 4af8a41: The renderer restores its drawing state after an offscreen group throws.
+  
+  <!-- entry: fix -->
+- 4af8a41: Effect buffers return to the GPU pool when drawing an effect throws.
+  
+  <!-- entry: fix -->
+- 4e631e7: A restored WebGL context is rebuilt in full even when a paint kind's release throws, then the error is rethrown.
+  
+  <!-- entry: fix -->
+- 5117871: A retained group drawn straight through while panned by fractions of a pixel gives up its surface when another group needs the room, as one that cannot move with the view already did.
+  
+  <!-- entry: fix -->
+- 2a75d7b: A retained group inside a group with effects inside another retained group draws straight through, rather than wiping what the outer retained group had drawn so far.
+  
+  <!-- entry: fix visual -->
+- d29fb5f: A custom shader command takes its enclosing groups' `alpha` and `colorMatrix`, so it fades and recolors with them as every other draw does, whether or not the group is isolated.
+  
+  <!-- entry: fix visual -->
+- 4af8a41: Short linear gradients look the same in batched and direct draws.
+  
+  <!-- entry: fix visual -->
+- cd2b3c0: An image texture uploaded with `premultiply: false` holds straight texels on both WebGL and WebGPU, whatever kind of `ImageBitmap` it came from.
+  
+  WebGL used to store a bitmap's texels as the bitmap held them, so a default (premultiplied) bitmap stayed premultiplied. WebGPU premultiplied every bitmap, so one made with `premultiplyAlpha: 'none'` came out premultiplied there only. `premultiply` now says what the texture holds on both backends. A bitmap that already holds premultiplied texels loses a little precision at low alpha when straightened, as it does in any browser.
+  
+  <!-- entry: fix visual -->
+- 92de610: A text layer whose text is rewritten with `textCommandFromRunsInto` is culled by where its new text lies.
+  
+  <!-- entry: fix visual -->
+- da99fd9: A text run's stroke whose paint cannot be drawn draws nothing and no longer widens the text's bounds, as a path's does.
+  
+  <!-- entry: fix -->
+- 7dc39e7: A multi-call tile bake that fails as it starts frees the buffer it drew in, rather than holding it until the renderer is disposed.
+  
+  <!-- entry: fix -->
+- b04418e: `createTilePattern` rounds a fractional `size` to whole pixels and hands `draw` the rounded size, so a tile repeats at the period its canvas holds.
+  
+  <!-- entry: fix visual -->
+- bbfe2fc: Baked tiles keep at most 16 freed textures for reuse across every tile size together.
+  
+  A tiled layer whose tile size changes with zoom no longer holds GPU memory for each size it has used.
+  
+  <!-- entry: fix -->
+- 102a17e: On WebGL, a custom shader's uniform takes a typed array of any number class: a `Uint32Array` for a `float[2]` uniform, for one, is written as floats, as WebGPU already did.
+  
+  <!-- entry: fix -->
+- 5abdf31: `warmPrograms` lets its WebGL context go when setting up its programs fails, so it no longer holds one of the page's few live contexts for good.
+  
+  <!-- entry: fix -->
+- 115e03f: The renderer's one-time warnings no longer hold memory for the life of the page.
+  
+  They keep nothing in production, and in development only the latest few hundred, so a warning keyed on document data, such as an unreadable mesh color, cannot grow without bound.
+  
+  <!-- entry: fix -->
+- c571784: On WebGL, a `createTexture` whose upload throws frees the texture it had made.
+  
+  <!-- entry: fix -->
+- 613c6cc: On WebGL, a shader program first used while the context is lost draws nothing until the restore, rather than throwing out of the frame.
+  
+  <!-- entry: fix -->
+- 613c6cc: On WebGL, a shader program whose fragment stage the context refuses frees the vertex stage it had made.
+  
+  <!-- entry: fix -->
+- a6aeb1f: On WebGL, reading back a canvas whose context lacks `preserveDrawingBuffer` warns in development, since a late read answers zeros.
+  
+  <!-- entry: fix -->
+- c95d948: On WebGL, programs built after a context restore compile in the background again where the browser offers it, without logging a WebGL error while they do.
+  
+  <!-- entry: fix -->
+- 245d2b2: On WebGL, a shader's sampler that nothing set samples transparent black, as on WebGPU, not whatever another draw left on unit 0.
+  
+  <!-- entry: fix visual -->
+- c571784: On WebGL, a draw after a texture upload that threw samples the textures it was given, not the one the upload left bound.
+  
+  <!-- entry: fix visual -->
+- af1294b: A target resolved into after its color was mipmapped samples the new image when minified, on WebGL and WebGPU alike.
+  
+  <!-- entry: fix visual -->
+- c6f2d39: A retained group redraws once an `ImageBitmap` it draws is closed, so the closed image disappears there as it does when drawn directly.
+  
+  <!-- entry: fix visual -->
+- 4e700d2: A retained group redraws when the program on its own uniform-free `Effect` is swapped in place, rather than showing the old effect.
+  
+  <!-- entry: fix visual -->
+- d7f4ebd: On a canvas whose CSS size is fractional, retained groups and effect buffers measure each axis by its own device scale, so a retained surface no longer cuts off content near the bottom or reuses its pixels at the wrong vertical alignment after a pan.
+  
+  <!-- entry: fix visual -->
+- ab02858: A retained group redraws a text that `textCommandFromRunsInto` rewrote in place, rather than compositing its old pixels.
+  
+  <!-- entry: fix visual -->
+- aa2d584: A retained group panned a long way is drawn again when its clip moved by a visibly different amount, rather than reusing pixels the clip no longer allows.
+  
+  <!-- entry: fix visual -->
+- e811dfe: A retained group redraws its marker heads once `registerMarker` overrides the marker they use, rather than showing the old ones.
+  
+  <!-- entry: fix visual -->
+- b3ed4ef: A retained group panned on a viewport near the GPU's largest texture side keeps to the viewport instead of asking for a surface wider than the device can hold.
+  
+  <!-- entry: fix visual -->
+- 8067449: A retained path whose marker head paints in screen units is drawn again through a pan, so the head's gradient stays anchored to the screen as it does when drawn directly.
+  
+  <!-- entry: fix visual -->
+- 9b5fa58: A retained group holding a custom shader that reads `gl_FragCoord` without `u_fragOrigin` is drawn straight through rather than retained, so its pattern no longer restarts every 1024 device pixels.
+  
+  <!-- entry: fix visual behavior -->
+- e2284f4: A retained surface composited from its kept pixels no longer holds its scratch buffer while other retained groups redraw, so a large multisampled scratch is freed once only single-sampled surfaces redraw.
+  
+  <!-- entry: fix perf -->
+- 5aec88a: A retained group redraws once a baked tile among its children is released, so the released tile disappears there as it does everywhere else.
+  
+  <!-- entry: fix visual -->
+- 3380c01: A retained group redraws when its effect's overlapping uniform writes, such as `u_weights` and `u_weights[0]`, come in a different order.
+  
+  <!-- entry: fix visual -->
+- 9934102: The `dot`, `circle` and crow's-foot zero heads stay round at any size, flattened to the stroke's flatten tolerance.
+  
+  A marker's `path` receives that tolerance as `MarkerCtx.tolerance`, and `markerShape` takes it as an optional fourth argument.
+  
+  <!-- entry: fix visual api -->
+- 7364ab0: A `setSampling` change that gives a setting as `undefined` keeps that setting, on WebGL and WebGPU alike.
+  
+  <!-- entry: fix -->
+- f851c32: `setTexture` throws a `RangeError` for an index outside the sampler it names, on both backends. On WebGL it used to replace another sampler's texture.
+  
+  <!-- entry: fix behavior -->
+- 91a7794: Culling and retained layers bound a custom shader by its WGSL as well as its GLSL. A WGSL vertex stage or fragment-position read is no longer clipped on WebGPU, and a WGSL-only program on the kit's vertex stage is bounded by its `bounds`.
+  
+  <!-- entry: fix visual perf -->
+- 107f384: A registered paint drawn after a shader command on the same program draws with its own projection, model, and color bias rather than the ones the shader command set.
+  
+  <!-- entry: fix visual -->
+- 897da19: A registered shader whose preprocessor branches give a struct member different array sizes gets a uniform location for every slot of the larger one.
+  
+  <!-- entry: fix -->
+- a41cc5d: A blurred drop shadow cast by a small box reaches its full color at its center, as a larger box's does.
+  
+  <!-- entry: fix visual -->
+- 01f463f: A registered texture drawn from a command list built before its `unregister` is freed on the next frame, rather than held until the texture registry next changes.
+  
+  <!-- entry: fix -->
+- 2f93fdf: `GpuDevice.writeTexture` throws a `RangeError` rather than resize a target's color or ids texture, on both backends. Make a target of the new size instead.
+  
+  <!-- entry: fix behavior -->
+- 93a1c20: A text command with a `'bounds'` paint builds however many lines its text lays out to.
+  
+  <!-- entry: fix -->
+- 39c2acf: A `'bounds'` gradient or pattern on centered or right-aligned text with no `width` spans the line where it is drawn, rather than starting at `x`.
+  
+  <!-- entry: fix visual -->
+- 62072ec: A text layer whose labels lie far apart draws each one at its true shape, rather than collapsing glyphs of labels far from the first one.
+  
+  <!-- entry: fix visual -->
+- aa6572e: A cached text layer keeps drawing from its own font's atlas after the text cache recycles the layout it was built from.
+  
+  <!-- entry: fix visual -->
+- 29cfb29: A text layer keeps drawing instanced when large text in a face without outlines shares a text command with smaller text in a face that has them.
+  
+  <!-- entry: fix perf -->
+- 2b528dd: A text layer holding small text after larger text in the same paint and face draws the small glyphs with the coverage they need.
+  
+  <!-- entry: fix visual -->
+- 0106266: Stroked text keeps its stroke when `textOutlineMinScreenSize` is `Infinity`, drawn from the face's outlines as at any finite threshold.
+  
+  <!-- entry: fix visual -->
+- 23a2a7e: A centered stroke on outlined text draws its per-anchor `vertexColors`, as the same stroke on a path does, rather than painting the whole outline in the stroke's own paint.
+  
+  <!-- entry: fix visual -->
+- d090c03: A registered texture whose id matches a font atlas's warns in development, and each one draws with its own pixels rather than the other's.
+  
+  <!-- entry: fix -->
+- 2dfb385: `GpuDevice.writeSubTexture` throws a `RangeError` on both backends for a patch past the texture or short of bytes.
+  
+  <!-- entry: fix -->
+- cb7acd4: A mipmapped texture rewritten or patched through `GpuDevice` no longer shows its old image when drawn zoomed out.
+  
+  It samples its top level alone until `generateMipmaps` runs again.
+  
+  <!-- entry: fix visual -->
+- 86f9cf2: A tile bake whose draw setup throws, as when a built-in program fails to compile, ends the GPU pass it opened rather than leaving it open.
+  
+  <!-- entry: fix -->
+- b354456: A tile baked over several calls frees its own scratch buffer when `finish` throws keeping the tile, rather than holding it until the renderer is torn down.
+  
+  <!-- entry: fix -->
+- 5966e71: `tiles.bake` and `tiles.begin` throw a `RangeError` for a tile side past the device's largest texture, rather than returning a tile that holds no image.
+  
+  <!-- entry: fix -->
+- c82db21: A renderer used only to bake tiles frees the GPU textures of image sources that were garbage-collected, rather than holding them until its next `render`.
+  
+  <!-- entry: fix -->
+- 63deb14: A tile bake frees the effect buffers it made as it ends, and takes back one a throw left borrowed, so baking tiles of changing sizes no longer piles them up.
+  
+  <!-- entry: fix -->
+- 63deb14: A tile bake frees the text-layer buffers it built as it ends, so a renderer that only bakes tiles no longer holds every baked tile's text.
+  
+  <!-- entry: fix -->
+- 2ce4ffe: A retained group split into tiles hands each redraw the same culled copies of its nested groups as the last one.
+  
+  <!-- entry: internal -->
+- 2434aa8: A built-in tile pattern with an infinite `size` draws nothing, as a `createTilePattern` tile does, not a 2048-pixel tile.
+  
+  <!-- entry: fix visual -->
+- 2434aa8: `tileGeometry` returns no shapes for a tile size holding no whole pixel, so a negative-size chunks tile scatters nothing.
+  
+  <!-- entry: fix perf -->
+- de500b5: Where there is no `OffscreenCanvas`, `createTilePattern` returns `null` without creating a canvas or calling `draw`.
+  
+  <!-- entry: fix perf -->
+- ecf07b4: `createTilePattern` draws a 1-pixel tile for a `size` that rounds to 1, such as `0.6`.
+  
+  <!-- entry: fix -->
+- 97715e0: A tile pattern larger than 2048 pixels draws and exports at 2048, rather than allocating a canvas its full size.
+  
+  <!-- entry: fix visual -->
+- 189db8b: A tile bake that fails while resolving frees the texture it was resolving into, rather than holding it until the renderer is disposed.
+  
+  <!-- entry: fix -->
+- 7ee813a: A retained-tile bake that fails to resize its scratch buffer no longer leaves a deleted buffer behind for the next bake to draw into.
+  
+  <!-- entry: fix -->
+- 63adffb: `createUploadTracker` from `@weasel-js/renderer/testing/vertexUploads` reports only uploads to `ARRAY_BUFFER`, so a float upload to another buffer target no longer shows up as vertex data or throws.
+  
+  <!-- entry: fix -->
+- 422a5a1: `vignette({ feather: 0 })` draws a hard edge on every GPU, where its falloff was undefined.
+  
+  <!-- entry: fix visual -->
+- f92f73b: `vignette` with a `feather` of 0, or one too small to register, draws a defined hard edge rather than whatever the GPU makes of an empty falloff.
+  
+  <!-- entry: fix visual -->
+- 74570bc: A WebGL renderer made from a `canvas` reads the canvas back as its last frame left it, even after the browser has shown it.
+  
+  <!-- entry: fix -->
+- db93532: On WebGL, a shader still holding a deleted texture reads transparent black, as on WebGPU. It used to read whatever texture last held its slot.
+  
+  <!-- entry: fix visual -->
+- 47fc20a: On a shared WebGL context, a sampler object other code leaves bound no longer overrides the renderer's texture filtering and wrapping.
+  
+  <!-- entry: fix visual -->
+- 828e3c4: A WebGL renderer sharing a context draws correctly after another user left a blend equation or rasterizer state set.
+  
+  <!-- entry: fix visual -->
+- ceb2c5d: On WebGL, a program first used after the context is lost draws nothing instead of throwing a `ShaderCompileError` with an empty log.
+  
+  <!-- entry: fix -->
+- 271865e: On WebGL, a `mipmap: true` texture with no mipmaps yet, or resized since they were made, draws its image as on WebGPU, not black.
+  
+  <!-- entry: fix visual -->
+- d944d7f: A WebGL target asked for one sample a pixel is single-sampled with a color texture to sample, as on WebGPU.
+  
+  <!-- entry: fix -->
+- 925f8c5: On WebGL, a draw or stencil clear inside a pass lands in that pass's target after a read-back or a new target made mid-pass, as on WebGPU.
+  
+  <!-- entry: fix visual -->
+- f631fdd: A WebGL program deleted while it was still compiling in the background frees its shaders too.
+  
+  <!-- entry: fix -->
+- 219ff37: On WebGL, a program's `has` answers true for a uniform array it looked up, as it does on WebGPU.
+  
+  <!-- entry: fix -->
+- 954de3e: An image uploaded into an `r8` texture on WebGL keeps its red channel, as on WebGPU, and later partial writes to the texture land.
+  
+  <!-- entry: fix -->
+- 2b4cbfd: `readIds` on a WebGL target made without ids answers zeros, no id, as WebGPU does, rather than its colors read as ids.
+  
+  <!-- entry: fix -->
+- e6f20ae: WebGL `readCanvas`, `readIds`, and picking read correct pixels after another user of the context left pack state set.
+  
+  <!-- entry: fix -->
+- 139fd3e: On WebGL, resolving into a target made with `ids: true` leaves its pick ids in place, so `readIds` still reads ids afterward.
+  
+  <!-- entry: fix -->
+- 7a3b8fb: On WebGL, a draw sampling the target it draws into reads that texture as unset, as on WebGPU, instead of being dropped.
+  
+  <!-- entry: fix visual -->
+- ec34f47: A WebGL renderer sharing a context antialiases as its canvas does, even after another renderer drew offscreen into it.
+  
+  <!-- entry: fix visual -->
+- 19f1ea4: On WebGL, clips and even-odd fills draw correctly on a context whose other user left a nonzero stencil clear value set.
+  
+  <!-- entry: fix visual -->
+- 77b1bd7: A WebGL geometry whose vertex buffer has stride 0 and several attributes reads them interleaved, as WebGPU does.
+  
+  <!-- entry: fix -->
+- 1bd0af2: A WebGL program's ranged uniform write of no numbers writes nothing, as on WebGPU, rather than the rest of the array.
+  
+  <!-- entry: fix -->
+- fe2bdbc: On WebGL, a texture slot with nothing to read reads transparent black, as on WebGPU, rather than opaque black. That is a slot with no texture set, or one holding the target being drawn into.
+  
+  <!-- entry: fix visual -->
+- b5ac805: A WebGL texture uploaded between frames ignores unpack state another library sharing the context left set.
+  
+  <!-- entry: fix visual -->
+- 7c01eb4: On WebGL, `writeBuffer` with a `length` of 0 writes nothing, as it does on WebGPU.
+  
+  <!-- entry: fix -->
+- 5c558d9: On WebGPU, setting an array uniform by an element's name, like `u_ripples[2]`, writes from there to the array's end, as WebGL does.
+  
+  <!-- entry: fix -->
+- 784093b: On WebGPU, a custom vertex with `w` other than 1 lands where its viewport asks when the viewport reaches past the target.
+  
+  <!-- entry: fix visual -->
+- a23f9eb: On WebGPU, a target's color emptied by `writeTexture` during its pass takes the rest of that pass's draws, as on WebGL.
+  
+  <!-- entry: fix visual -->
+- 135947f: On WebGPU, a render target with a zero width or height no longer makes the rest of the frame's drawing fail.
+  
+  <!-- entry: fix visual -->
+- 184968a: On WebGPU, a texture write that throws, as a cross-origin image without CORS does, leaves the texture's previous image.
+  
+  <!-- entry: fix -->
+- 184968a: On WebGPU, creating a texture from an image that cannot be uploaded frees its GPU memory at once.
+  
+  <!-- entry: fix -->
+- 51b6d6b: On WebGPU, a custom shader holding a freed texture samples it as unset, as WebGL does, instead of failing the frame's drawing.
+  
+  <!-- entry: fix visual -->
+- c18ced7: On WebGPU, a target whose color or ids texture has had mipmaps generated still draws, into level 0, rather than failing its next pass.
+  
+  <!-- entry: fix -->
+- 6f9da96: On WebGPU, mipmaps of an odd-sized texture average every texel above them, so thin edge features no longer vanish.
+  
+  <!-- entry: fix visual -->
+- c74aa5e: On WebGPU, an upload, mipmap build, or resolve that throws mid-pass no longer makes the frame end that render pass twice.
+  
+  <!-- entry: fix -->
+- 11d7acb: On WebGPU, a custom shader declaring a texture other than `texture_2d<f32>` or a sampler other than `sampler` throws, naming the binding.
+  
+  <!-- entry: fix -->
+- e4798cc: On WebGPU, a custom shader the GPU refuses no longer blanks the rest of the frame it is first drawn in.
+  
+  <!-- entry: fix visual -->
+- 5f14400: On WebGPU, a resolve past either target copies the part that fits, as on WebGL, rather than losing every draw submitted with it.
+  
+  <!-- entry: fix -->
+- e408dcb: `requestRendererDevice` asks again after a request that found no GPU adapter, so WebGPU comes back once a lost GPU restarts.
+  
+  <!-- entry: fix -->
+- 0556141: On WebGPU, `clearStencilBits` masks that differ only past the stencil's eight bits share one pipeline.
+  
+  <!-- entry: fix perf -->
+- 95e220e: On WebGPU, a target's `bytes` counts every mip level its color and ids textures hold once mipmaps have been generated.
+  
+  <!-- entry: fix -->
+- 9f5855d: On WebGPU, a target whose color texture was rewritten or given mipmaps draws into that texture, as on WebGL.
+  
+  <!-- entry: fix visual -->
+- eefc296: On WebGPU, a canvas sized to zero width or height no longer makes the frame's offscreen work fail.
+  
+  <!-- entry: fix visual -->
+- 3392502: A WGSL vertex shader declaring both `position` and `a_position` binds each to its own location, whichever it declares first.
+  
+  <!-- entry: fix -->
+- cb0d2c4: A WGSL uniform struct reads `@align` and `@size` written as a suffixed literal such as `16u` or as a module-scope const.
+  
+  One whose argument is an expression is refused with an error naming it.
+  
+  <!-- entry: fix -->
+- ba793cf: A custom WGSL shader may give `@group`, `@binding`, and `@location` a module-scope const or spaced number. One it cannot read throws.
+  
+  <!-- entry: fix -->
+- 1c157ed: A custom WGSL program, paint, or effect may open with directives such as `diagnostic(…);`, which its module now puts first.
+  
+  <!-- entry: fix -->
+- ce1d7ec: A WGSL program's uniform array is sized by the module-scope const it names, not by a function's local const of the same name.
+  
+  <!-- entry: fix -->
+- c8c7484: A registered WGSL program may size a uniform array with a hex literal or a hex `const`, such as `0x10u`.
+  
+  <!-- entry: fix -->
+- c8c7484: A registered WGSL program may nest block comments: what a nested comment holds is no longer read as bindings or entry points.
+  
+  <!-- entry: fix -->
+- 788f80d: A WGSL program can bind a uniform of plain type, such as `var<uniform> tint: vec4f`, set by the variable's name.
+  
+  One of a type a uniform cannot hold is refused with an error naming the binding.
+  
+  <!-- entry: fix -->
+- cce6a90: A whole WGSL module whose entry point has another attribute after its stage, as in `@vertex @diagnostic(…) fn`, registers as written.
+  
+  <!-- entry: fix -->
+- a0e4f55: `writeBuffer` throws a `RangeError` for a write past the end of the buffer, on WebGL and WebGPU alike, rather than dropping it with a GPU error.
+  
+  <!-- entry: fix behavior -->
+- Updated dependencies [9ae01f9]
+- Updated dependencies [c7a2957]
+- Updated dependencies [d8c1fed]
+- Updated dependencies [235725e]
+- Updated dependencies [6a0b9fb]
+- Updated dependencies [9e13b92]
+- Updated dependencies [dea21a1]
+- Updated dependencies [c553274]
+- Updated dependencies [b4fe694]
+- Updated dependencies [8223ddb]
+- Updated dependencies [c0e1cfd]
+- Updated dependencies [003e22f]
+- Updated dependencies [c0e1cfd]
+- Updated dependencies [052fab1]
+- Updated dependencies [46da93d]
+- Updated dependencies [4ccd4a5]
+- Updated dependencies [44d50d2]
+- Updated dependencies [ec9c64d]
+- Updated dependencies [fedb4f9]
+- Updated dependencies [308279c]
+- Updated dependencies [45213e3]
+- Updated dependencies [5b150cd]
+- Updated dependencies [5afa705]
+- Updated dependencies [d7c52a8]
+- Updated dependencies [c1d60f2]
+- Updated dependencies [b5ba2e2]
+- Updated dependencies [bd76124]
+- Updated dependencies [9d8269b]
+- Updated dependencies [4917835]
+- Updated dependencies [e059bbf]
+- Updated dependencies [4a7fc10]
+- Updated dependencies [1c51903]
+- Updated dependencies [1c51903]
+- Updated dependencies [3efeb7f]
+- Updated dependencies [6b5abc0]
+- Updated dependencies [ca37798]
+- Updated dependencies [4d86107]
+- Updated dependencies [0abc627]
+- Updated dependencies [eb84643]
+- Updated dependencies [fedb4f9]
+- Updated dependencies [9ee4d27]
+- Updated dependencies [65b1f63]
+- Updated dependencies [defb1e8]
+- Updated dependencies [bfccc24]
+- Updated dependencies [7933981]
+- Updated dependencies [735787e]
+- Updated dependencies [041ce18]
+- Updated dependencies [8bdd6f8]
+- Updated dependencies [fd3ae6d]
+- Updated dependencies [43d0401]
+- Updated dependencies [08efae5]
+- Updated dependencies [04f12a4]
+- Updated dependencies [2aa343e]
+- Updated dependencies [f76fb30]
+- Updated dependencies [53e2f67]
+- Updated dependencies [19b3165]
+- Updated dependencies [56203c4]
+- Updated dependencies [ba42c92]
+- Updated dependencies [7ed67ce]
+- Updated dependencies [4b5e5f8]
+- Updated dependencies [130cf9f]
+- Updated dependencies [a5daff9]
+- Updated dependencies [5fedfa6]
+- Updated dependencies [28d1e48]
+- Updated dependencies [b4b8a8c]
+- Updated dependencies [b6bfd02]
+- Updated dependencies [bee2a8d]
+- Updated dependencies [1764394]
+- Updated dependencies [3e8ec2e]
+- Updated dependencies [d8b07af]
+- Updated dependencies [da389a7]
+- Updated dependencies [461c521]
+- Updated dependencies [c6fba43]
+- Updated dependencies [f06144c]
+- Updated dependencies [cba4607]
+- Updated dependencies [fedb4f9]
+- Updated dependencies [879cd9e]
+- Updated dependencies [6fa569f]
+- Updated dependencies [9396678]
+- Updated dependencies [9be7c08]
+- Updated dependencies [ae3be06]
+- Updated dependencies [72a45ff]
+- Updated dependencies [5b98948]
+- Updated dependencies [be089d3]
+- Updated dependencies [e9d713f]
+- Updated dependencies [de074ec]
+- Updated dependencies [33a1476]
+- Updated dependencies [b01dabf]
+- Updated dependencies [5829b22]
+- Updated dependencies [9a35b0f]
+- Updated dependencies [0ac2d74]
+- Updated dependencies [ea41cab]
+- Updated dependencies [a109a56]
+- Updated dependencies [3a680c5]
+- Updated dependencies [a2ba849]
+- Updated dependencies [62f9a26]
+- Updated dependencies [71d675e]
+- Updated dependencies [9c9a951]
+- Updated dependencies [36733f3]
+- Updated dependencies [157f8a1]
+- Updated dependencies [c161f4a]
+- Updated dependencies [c03815c]
+- Updated dependencies [0bbc3ab]
+- Updated dependencies [73a3d73]
+- Updated dependencies [192c8d4]
+- Updated dependencies [174d2dc]
+- Updated dependencies [553dc09]
+- Updated dependencies [b606900]
+- Updated dependencies [eac918b]
+- Updated dependencies [60a2a3b]
+- Updated dependencies [3d830ce]
+- Updated dependencies [622ce5c]
+- Updated dependencies [904c681]
+- Updated dependencies [a29c207]
+- Updated dependencies [53906fd]
+- Updated dependencies [b33bfce]
+- Updated dependencies [bff6820]
+- Updated dependencies [1926a01]
+- Updated dependencies [d1a0a9b]
+- Updated dependencies [9a846f9]
+- Updated dependencies [b8656b2]
+- Updated dependencies [df8f65d]
+- Updated dependencies [bf97886]
+- Updated dependencies [4c16afa]
+- Updated dependencies [c5016f3]
+- Updated dependencies [5dddcab]
+- Updated dependencies [2e22b60]
+- Updated dependencies [1711772]
+- Updated dependencies [5f185cf]
+- Updated dependencies [6c0ffad]
+- Updated dependencies [be2bdfe]
+- Updated dependencies [910e48c]
+- Updated dependencies [5a3c617]
+- Updated dependencies [ab725ed]
+- Updated dependencies [1566eb9]
+- Updated dependencies [e2a9fc9]
+- Updated dependencies [622ce5c]
+- Updated dependencies [6b0fa8a]
+- Updated dependencies [aca6464]
+- Updated dependencies [2f325a7]
+- Updated dependencies [2ec9936]
+- Updated dependencies [1596deb]
+- Updated dependencies [4852863]
+- Updated dependencies [48b15e2]
+- Updated dependencies [19af685]
+- Updated dependencies [ca5003a]
+- Updated dependencies [36e9728]
+- Updated dependencies [94aa219]
+- Updated dependencies [2b489d7]
+- Updated dependencies [91f9faf]
+- Updated dependencies [071ee87]
+- Updated dependencies [796cb56]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [c2badc3]
+- Updated dependencies [235ff32]
+- Updated dependencies [a587725]
+- Updated dependencies [c01741c]
+- Updated dependencies [f70f267]
+- Updated dependencies [e03b4a1]
+- Updated dependencies [cb6d84c]
+- Updated dependencies [cb6d84c]
+- Updated dependencies [cb6d84c]
+- Updated dependencies [b373545]
+- Updated dependencies [75756cb]
+- Updated dependencies [d5ec4f4]
+- Updated dependencies [4ea0095]
+- Updated dependencies [36cf150]
+- Updated dependencies [6a2f6a7]
+- Updated dependencies [a00865d]
+- Updated dependencies [f5e8d80]
+- Updated dependencies [cc788d9]
+- Updated dependencies [22ee757]
+- Updated dependencies [16c4db0]
+- Updated dependencies [9a50754]
+- Updated dependencies [0df3c3e]
+- Updated dependencies [c70de5b]
+- Updated dependencies [630b687]
+- Updated dependencies [4190321]
+- Updated dependencies [d75322b]
+- Updated dependencies [365bd98]
+- Updated dependencies [132d279]
+- Updated dependencies [cb9e363]
+- Updated dependencies [12edc09]
+- Updated dependencies [0c6c5eb]
+- Updated dependencies [593bcce]
+- Updated dependencies [4ff3e21]
+- Updated dependencies [6e58790]
+- Updated dependencies [9151c78]
+- Updated dependencies [ce220be]
+- Updated dependencies [f11afe8]
+- Updated dependencies [0330c79]
+- Updated dependencies [89bd000]
+- Updated dependencies [a422b8c]
+- Updated dependencies [80cb16d]
+- Updated dependencies [d269522]
+- Updated dependencies [d742380]
+- Updated dependencies [3419d10]
+- Updated dependencies [9122e16]
+- Updated dependencies [20fae43]
+- Updated dependencies [d9f7690]
+- Updated dependencies [90ae00b]
+- Updated dependencies [d9b49c7]
+- Updated dependencies [97009f1]
+- Updated dependencies [97009f1]
+- Updated dependencies [e20575a]
+- Updated dependencies [3a2f55b]
+- Updated dependencies [dd5cc9b]
+- Updated dependencies [48c7907]
+- Updated dependencies [fb2ce02]
+- Updated dependencies [17af6d8]
+- Updated dependencies [62c9b15]
+- Updated dependencies [b3167a4]
+- Updated dependencies [c6fd713]
+- Updated dependencies [f2cc6e3]
+- Updated dependencies [ea9cd5c]
+- Updated dependencies [2e79549]
+- Updated dependencies [8ccfc20]
+- Updated dependencies [40548d2]
+- Updated dependencies [d3d177e]
+- Updated dependencies [47c7e5f]
+- Updated dependencies [7951359]
+- Updated dependencies [98b9e27]
+- Updated dependencies [abd6b63]
+- Updated dependencies [6ffedb8]
+- Updated dependencies [7a13a3c]
+- Updated dependencies [9aa5310]
+- Updated dependencies [874ca3e]
+- Updated dependencies [97009f1]
+- Updated dependencies [4ddd970]
+- Updated dependencies [2cbe717]
+- Updated dependencies [6007b07]
+- Updated dependencies [0a81c70]
+- Updated dependencies [ef76a81]
+- Updated dependencies [6a0e8ae]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [80aa39b]
+- Updated dependencies [585e046]
+- Updated dependencies [1b31300]
+- Updated dependencies [893ce2b]
+- Updated dependencies [5b1e243]
+- Updated dependencies [17af6d8]
+- Updated dependencies [5f4e454]
+- Updated dependencies [788050d]
+- Updated dependencies [f91fb61]
+- Updated dependencies [90080b7]
+- Updated dependencies [df40058]
+- Updated dependencies [9599b26]
+- Updated dependencies [7ee1344]
+- Updated dependencies [60c9b36]
+- Updated dependencies [60c9b36]
+- Updated dependencies [60c9b36]
+- Updated dependencies [8987fc4]
+- Updated dependencies [08971c3]
+- Updated dependencies [6dec085]
+- Updated dependencies [ce220be]
+- Updated dependencies [93015b5]
+- Updated dependencies [4d7167b]
+- Updated dependencies [c2a38a8]
+- Updated dependencies [37770de]
+- Updated dependencies [abf0f92]
+- Updated dependencies [9dc487b]
+- Updated dependencies [b6faff4]
+- Updated dependencies [5bbf9d0]
+- Updated dependencies [946756f]
+- Updated dependencies [a3d393a]
+- Updated dependencies [8dd4da4]
+- Updated dependencies [41914d5]
+- Updated dependencies [7af0a0c]
+- Updated dependencies [d269522]
+- Updated dependencies [0639dd6]
+- Updated dependencies [b15ae98]
+- Updated dependencies [c424a2e]
+- Updated dependencies [159efeb]
+- Updated dependencies [0fc8159]
+- Updated dependencies [839e36d]
+- Updated dependencies [998a73a]
+- Updated dependencies [575592b]
+- Updated dependencies [579d213]
+- Updated dependencies [19e93ae]
+- Updated dependencies [f6f77a9]
+- Updated dependencies [8daff61]
+- Updated dependencies [a336b58]
+- Updated dependencies [4b13bb9]
+- Updated dependencies [395d783]
+- Updated dependencies [bbb5adc]
+- Updated dependencies [393cc0e]
+- Updated dependencies [9684040]
+- Updated dependencies [78da1db]
+- Updated dependencies [e31536e]
+- Updated dependencies [78da1db]
+- Updated dependencies [5ada1f9]
+- Updated dependencies [6dcdc06]
+- Updated dependencies [8d428b1]
+- Updated dependencies [92912e1]
+- Updated dependencies [d16ac70]
+- Updated dependencies [03c775e]
+- Updated dependencies [4c54a3b]
+- Updated dependencies [8ecc416]
+- Updated dependencies [77c9f68]
+- Updated dependencies [1017c16]
+- Updated dependencies [9e75cd0]
+- Updated dependencies [f25cff4]
+- Updated dependencies [3a7f4bf]
+- Updated dependencies [aad3f67]
+- Updated dependencies [c5ee7ad]
+- Updated dependencies [80b332b]
+- Updated dependencies [6e76552]
+- Updated dependencies [167360d]
+- Updated dependencies [c492462]
+- Updated dependencies [ab4415d]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [290a71a]
+- Updated dependencies [76886ea]
+- Updated dependencies [7abc027]
+- Updated dependencies [35a4a6b]
+- Updated dependencies [c0d1f3c]
+- Updated dependencies [65d59fa]
+- Updated dependencies [20eb327]
+- Updated dependencies [69ce603]
+- Updated dependencies [86f1d48]
+- Updated dependencies [f949136]
+- Updated dependencies [3da9177]
+- Updated dependencies [5d224da]
+- Updated dependencies [00c4092]
+- Updated dependencies [97bb952]
+- Updated dependencies [8c0bde8]
+- Updated dependencies [de642c9]
+- Updated dependencies [d29661c]
+- Updated dependencies [15acb02]
+- Updated dependencies [9137c07]
+- Updated dependencies [42ae311]
+- Updated dependencies [1df1630]
+- Updated dependencies [f899a26]
+- Updated dependencies [95f2eb3]
+- Updated dependencies [caef83f]
+- Updated dependencies [4400749]
+- Updated dependencies [9913899]
+- Updated dependencies [8530e0c]
+- Updated dependencies [f6cae4a]
+- Updated dependencies [c5c9bdc]
+- Updated dependencies [afda321]
+- Updated dependencies [82ba60f]
+- Updated dependencies [2b3f812]
+- Updated dependencies [29c5220]
+- Updated dependencies [a340f60]
+- Updated dependencies [e4485a2]
+- Updated dependencies [0eeb9b0]
+- Updated dependencies [e181664]
+- Updated dependencies [47d6c8d]
+- Updated dependencies [7efe4b8]
+- Updated dependencies [083a89c]
+- Updated dependencies [1f3a9b7]
+- Updated dependencies [083a89c]
+- Updated dependencies [d0468a5]
+- Updated dependencies [6314f2e]
+- Updated dependencies [04f12a4]
+- Updated dependencies [6259627]
+- Updated dependencies [7f91ea7]
+- Updated dependencies [cfe0930]
+- Updated dependencies [18ad12d]
+- Updated dependencies [7e97135]
+- Updated dependencies [0a1ec83]
+- Updated dependencies [1200ec0]
+- Updated dependencies [d0611f4]
+- Updated dependencies [80c9491]
+- Updated dependencies [51b313b]
+- Updated dependencies [3de6d45]
+- Updated dependencies [4531393]
+- Updated dependencies [91f5e5f]
+- Updated dependencies [b1ecf8f]
+- Updated dependencies [e05aee4]
+- Updated dependencies [c15e413]
+- Updated dependencies [1a44c2c]
+- Updated dependencies [8e2970c]
+- Updated dependencies [b3b10f0]
+- Updated dependencies [d813eee]
+- Updated dependencies [fe38ed1]
+- Updated dependencies [5bbf26c]
+- Updated dependencies [5cbbf01]
+- Updated dependencies [46a1b48]
+- Updated dependencies [968e030]
+- Updated dependencies [9d6399f]
+- Updated dependencies [d1dc4fb]
+- Updated dependencies [3cc8485]
+- Updated dependencies [f13efec]
+- Updated dependencies [97eb15e]
+- Updated dependencies [24f2bc1]
+- Updated dependencies [e41bac6]
+- Updated dependencies [78fc979]
+- Updated dependencies [25cf048]
+- Updated dependencies [324c853]
+- Updated dependencies [a4bb652]
+- Updated dependencies [1a6730a]
+- Updated dependencies [64fc9f3]
+- Updated dependencies [764ae04]
+- Updated dependencies [554d124]
+- Updated dependencies [13b7e27]
+- Updated dependencies [b80dc7e]
+- Updated dependencies [fbd6490]
+- Updated dependencies [19d9dc3]
+- Updated dependencies [bf54bff]
+- Updated dependencies [925e9ec]
+- Updated dependencies [4103d3b]
+- Updated dependencies [7765377]
+- Updated dependencies [e4e101c]
+- Updated dependencies [fec3874]
+- Updated dependencies [504790e]
+- Updated dependencies [7ff4a16]
+- Updated dependencies [6a15034]
+- Updated dependencies [4117acf]
+- Updated dependencies [6f16a8e]
+- Updated dependencies [66f9cf3]
+- Updated dependencies [66f9cf3]
+- Updated dependencies [39e4911]
+- Updated dependencies [2219e4c]
+- Updated dependencies [963f80a]
+- Updated dependencies [4e54d9f]
+- Updated dependencies [a463da7]
+- Updated dependencies [2a1082d]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [d6d27f0]
+- Updated dependencies [a29c207]
+- Updated dependencies [7a1afa6]
+- Updated dependencies [9aeda6d]
+- Updated dependencies [247b809]
+- Updated dependencies [864aa4c]
+- Updated dependencies [3e5c8b8]
+- Updated dependencies [2793449]
+- Updated dependencies [537cbea]
+- Updated dependencies [1638775]
+- Updated dependencies [5587230]
+- Updated dependencies [9dae067]
+- Updated dependencies [10fcf1f]
+- Updated dependencies [989d863]
+- Updated dependencies [b35b43b]
+- Updated dependencies [7d85f6f]
+- Updated dependencies [5138c12]
+- Updated dependencies [47a2b8e]
+- Updated dependencies [51936dd]
+- Updated dependencies [313bad9]
+- Updated dependencies [bc6125c]
+- Updated dependencies [b9beb68]
+- Updated dependencies [f1a31e9]
+- Updated dependencies [115e03f]
+- Updated dependencies [63de226]
+- Updated dependencies [d602000]
+- Updated dependencies [d602000]
+- Updated dependencies [37a38cf]
+- Updated dependencies [caeb61c]
+- Updated dependencies [5df1c40]
+- Updated dependencies [786cd8f]
+- Updated dependencies [9934102]
+- Updated dependencies [c2ec8fd]
+- Updated dependencies [733c24a]
+- Updated dependencies [1ad64bc]
+- Updated dependencies [018275c]
+- Updated dependencies [ddbbc6c]
+- Updated dependencies [63622eb]
+- Updated dependencies [e9af366]
+- Updated dependencies [daa6512]
+- Updated dependencies [25af366]
+- Updated dependencies [541416e]
+- Updated dependencies [dc5b60e]
+- Updated dependencies [a313f54]
+- Updated dependencies [61145eb]
+- Updated dependencies [9d874bd]
+- Updated dependencies [d30e065]
+- Updated dependencies [a77fd24]
+- Updated dependencies [cdfa316]
+- Updated dependencies [cb66fe9]
+- Updated dependencies [e516fc9]
+- Updated dependencies [391c11a]
+- Updated dependencies [391c11a]
+- Updated dependencies [56f739d]
+- Updated dependencies [2794d43]
+- Updated dependencies [f6c97c9]
+- Updated dependencies [54d4d2c]
+- Updated dependencies [0b941b2]
+- Updated dependencies [753effe]
+- Updated dependencies [753effe]
+- Updated dependencies [008fc88]
+- Updated dependencies [dcc91d2]
+- Updated dependencies [3adb100]
+- Updated dependencies [e8ae8fa]
+- Updated dependencies [52c1d0b]
+- Updated dependencies [c7d012f]
+- Updated dependencies [94f83ea]
+- Updated dependencies [2ef66a2]
+- Updated dependencies [6332b27]
+- Updated dependencies [104c24c]
+- Updated dependencies [4db8edd]
+- Updated dependencies [76b3a72]
+- Updated dependencies [eb775f3]
+- Updated dependencies [33c9250]
+- Updated dependencies [99707ce]
+- Updated dependencies [53c7ecf]
+- Updated dependencies [40166c6]
+- Updated dependencies [78f7748]
+- Updated dependencies [4deaaa5]
+- Updated dependencies [b892588]
+- Updated dependencies [86f1474]
+- Updated dependencies [4744b67]
+- Updated dependencies [251a3d6]
+- Updated dependencies [168689e]
+- Updated dependencies [027523f]
+- Updated dependencies [429d8d3]
+- Updated dependencies [c4d08dc]
+- Updated dependencies [ce220be]
+- Updated dependencies [210db8e]
+- Updated dependencies [eaca6c2]
+- Updated dependencies [8b50e76]
+- Updated dependencies [f5e2b00]
+- Updated dependencies [1e86629]
+- Updated dependencies [1138cd0]
+- Updated dependencies [8d4393f]
+- Updated dependencies [eae1ab6]
+- Updated dependencies [715a221]
+- Updated dependencies [8cf3980]
+- Updated dependencies [2fb28c4]
+- Updated dependencies [8d21ba8]
+- Updated dependencies [cbfa354]
+- Updated dependencies [38ce06e]
+- Updated dependencies [313f45a]
+- Updated dependencies [b2ba0ee]
+- Updated dependencies [1e51dbb]
+- Updated dependencies [7ae21b5]
+- Updated dependencies [16e3812]
+- Updated dependencies [59120df]
+- Updated dependencies [2dba446]
+- Updated dependencies [cfa025c]
+- Updated dependencies [d5643e3]
+- Updated dependencies [1c66079]
+- Updated dependencies [7d3a7bf]
+- Updated dependencies [57244e6]
+- Updated dependencies [6a8bf22]
+- Updated dependencies [1923001]
+- Updated dependencies [1923001]
+- Updated dependencies [2f81750]
+- Updated dependencies [3359e58]
+- Updated dependencies [249a148]
+- Updated dependencies [072f983]
+- Updated dependencies [00bf9b5]
+- Updated dependencies [dd3303c]
+- Updated dependencies [25a46dc]
+- Updated dependencies [df04456]
+- Updated dependencies [eae7b12]
+- Updated dependencies [2ccfd32]
+- Updated dependencies [2f325a7]
+- Updated dependencies [ed88b25]
+- Updated dependencies [5cac98d]
+- Updated dependencies [c099842]
+- Updated dependencies [a886338]
+- Updated dependencies [bd9031a]
+- Updated dependencies [16aac98]
+- Updated dependencies [51883bb]
+- Updated dependencies [0964a9a]
+- Updated dependencies [a7c6a16]
+- Updated dependencies [cbf2cea]
+- Updated dependencies [ca70627]
+- Updated dependencies [d13346b]
+- Updated dependencies [ca1cbbe]
+- Updated dependencies [49c1546]
+- Updated dependencies [8998d27]
+- Updated dependencies [9d5e972]
+- Updated dependencies [97b653e]
+- Updated dependencies [74ae825]
+- Updated dependencies [e5b3269]
+- Updated dependencies [7048ab1]
+- Updated dependencies [a25a05a]
+- Updated dependencies [8ca2291]
+- Updated dependencies [f1f004f]
+- Updated dependencies [6af78f6]
+- Updated dependencies [f8b1d7b]
+- Updated dependencies [e235c84]
+- Updated dependencies [b06fdfc]
+- Updated dependencies [97715e0]
+- Updated dependencies [65b4f74]
+- Updated dependencies [d12d728]
+- Updated dependencies [7fc071c]
+- Updated dependencies [e71c820]
+- Updated dependencies [e71c820]
+- Updated dependencies [78b7bc7]
+- Updated dependencies [2fb5067]
+- Updated dependencies [cbec47a]
+- Updated dependencies [365c2b0]
+- Updated dependencies [3fa1856]
+- Updated dependencies [9d99f84]
+- Updated dependencies [acd8114]
+- Updated dependencies [e2eb688]
+- Updated dependencies [aad3042]
+- Updated dependencies [cb1d041]
+- Updated dependencies [994cefd]
+- Updated dependencies [2d1822f]
+- Updated dependencies [1f7336d]
+- Updated dependencies [f64200b]
+- Updated dependencies [d52f8e7]
+- Updated dependencies [9314f28]
+- Updated dependencies [3bace4d]
+- Updated dependencies [2c0c1b7]
+- Updated dependencies [30b0171]
+- Updated dependencies [69c479c]
+- Updated dependencies [adc3189]
+- Updated dependencies [d8bff94]
+- Updated dependencies [a26a66b]
+  - @weasel-js/stroke@2.1.0
+  - @weasel-js/geom@2.1.0
+  - @weasel-js/font@2.1.0
+  - @weasel-js/text@2.1.0
+  - @weasel-js/paint@2.1.0
+  - @weasel-js/registry@2.1.0
+
 ## 2.0.0
 
 ### Major Changes

@@ -1,5 +1,334 @@
 # @weasel-js/font
 
+## 2.1.0
+
+### Major Changes
+
+- ab4415d: `glyphNeedsArea` takes the glyph's whole texture-to-pixel map, so it answers for sheared and turned glyphs as the shader does.
+  
+  It took the pixels per unit of u and of v; it now takes `[ux, uy, vx, vy]`, the pixel offset a unit step along u makes and then along v (the new `GlyphPxPerUv` type):
+  
+  ```ts
+  // before
+  glyphNeedsArea(fieldPerUv, pxPerU, pxPerV);
+  // after, for an unturned, unsheared glyph
+  glyphNeedsArea(fieldPerUv, [pxPerU, 0, 0, pxPerV]);
+  ```
+  
+  <!-- entry: breaking api -->
+
+### Minor Changes
+
+- 73a3d73: `atlasUrlsOf(family, variant?)` answers the URLs an atlas variant is registered with
+  
+  A caller can find a URL conflict this way before `registerFont` rejects for it.
+  
+  <!-- entry: new api -->
+- 3d830ce: `@weasel-js/font` exports its font collection helpers: `isFontCollection`, `isDataForkFont`, `sfntFromCollection` and the new `collectionNamesOf`.
+  
+  `sfntFromCollection(bytes, postScriptName?)` cuts one member out of a `.ttc` or `.dfont` as a standalone font. `collectionNamesOf(bytes)` lists every member's PostScript name in file order without cutting any out, with `null` for a member that carries none, and is empty for a single font.
+  
+  <!-- entry: api -->
+- 622ce5c: `openTypeModuleOf(ns)` hands back the opentype.js module, so `openTypeModuleOf(opentype).parse` works under a bundler and under Node alike.
+  
+  <!-- entry: api -->
+- a29c207: `fontFamilies(list)` reads a CSS `font-family` list into the names it holds, and `cssUnescape(text)` resolves CSS escapes.
+  
+  ```ts
+  fontFamilies(`"A, B", 'O\\'Neil', Foo\\ Bar, serif`); // ['A, B', "O'Neil", 'Foo Bar', 'serif']
+  ```
+  
+  A comma inside quotes, an escape or a function such as `var()` splits nothing, and a function entry comes back as
+  written.
+  
+  <!-- entry: api -->
+- 53906fd: `isDefaultIgnorable(cp)` is exported: whether a code point is one Unicode says a renderer shows as nothing, such as a joiner, a variation selector, or a soft hyphen.
+  
+  <!-- entry: api -->
+- b33bfce: `isGenericFamily(family)` tells whether a name is a CSS generic keyword such as `sans-serif` or `system-ui`. A generic names no font a canvas can enroll.
+  
+  <!-- entry: api -->
+- df8f65d: `enableLocalFontOutlines` keeps an outline face the app registered itself, and counts it in the result's new `kept`.
+  
+  Pass `replace: true` to have installed faces replace it, as every call did before.
+  
+  <!-- entry: fix api behavior -->
+- c5016f3: A PDF embeds a font whose OS/2 `fsType` forbids subsetting whole, and `FaceEmbedding` reports it as `subsettable: false`.
+  
+  <!-- entry: fix api -->
+- 5dddcab: `registerAvailableFonts()` enrolls the machine's installed fonts for canvas text, from a default list of the families macOS and Windows ship.
+  
+  `installedFamiliesIn(families)` answers which of `families` are installed, by measuring text against the generic
+  families rather than trusting `document.fonts.check`. `registerAvailableFonts(candidates?)` enrolls those with
+  `registerCanvasFont`, `MACHINE_FONT_CANDIDATES` unless given others, and returns their names and a `dispose`.
+  `enableMachineFontOutlines()` and `disableMachineFontOutlines()` switch the enrolled families between distance
+  fields and their real outlines, read through `queryLocalFonts`.
+  
+  <!-- entry: api new -->
+- 622ce5c: `registerFontOutlines` takes a font already parsed with opentype.js, and kerns it from GPOS as it does a font it parses itself.
+  
+  Pass the parsed font as `parsed`, with the bytes it was parsed from as the source; nothing parses them again. The face matches what the default parser builds from the same bytes: metrics, outlines and GPOS pair kerning, extension lookups included, which opentype.js's own `getKerningValue` does not read. The source must be that one font rather than the collection holding it, and `parsed` does not combine with `parser`.
+  
+  ```ts
+  const font = openTypeModuleOf(opentype).parse(bytes);
+  registerFontOutlines('Inter', {}, bytes, { parsed: font });
+  ```
+  
+  <!-- entry: rank=5 new api -->
+- 2f325a7: A font resolution waiting on a substitute face still loading names that face in `awaiting`.
+  
+  `ResolveResult.awaiting` is `{ family, weight, style }`, set only on such a miss; `resolved` still names the requested family meanwhile.
+  
+  <!-- entry: api -->
+- 2ec9936: `@weasel-js/font/sfnt` unpacks a `.ttc` collection or a `.dfont` into one face's standalone sfnt bytes, before any parser and without a browser.
+  
+  It exports `sfntFromCollection(bytes, postScriptName?)`, which also lists every member's PostScript name, plus `isFontCollection`, `isDataForkFont` and `postScriptNameOf`.
+  
+  <!-- entry: api new -->
+
+### Patch Changes
+
+- 308279c: A baked font atlas with translucent texels draws its glyphs from the field as baked, on WebGL and WebGPU alike.
+  
+  `registerFont` decodes the atlas with `premultiplyAlpha: 'none'`, and the renderer uploads it as held, so alpha no longer scales the distance field. A `GlyphTextureSink`'s `upload` takes an `ImageBitmap` holding straight texels.
+  
+  <!-- entry: fix -->
+- ca37798: A family the `'canvas'` fallback policy enrolls on first use advances `faceGeneration` and tells `subscribeGlyphReady`. A mounted font picker lists it without waiting for an unrelated rerender.
+  
+  <!-- entry: fix -->
+- 4d86107: `subscribeGlyphReady` hears about a canvas face dropped past the face cap once the code that dropped it returns. A font picker rendering a new family no longer updates other mounted components while React renders it.
+  
+  <!-- entry: fix -->
+- 0abc627: A CFF face whose FDArray Font DICTs share one Private DICT is checked in time proportional to its size, and one whose INDEXes lie over one another is refused, rather than the check holding the face's load.
+  
+  <!-- entry: fix -->
+- eb84643: The outline parser checks a CFF2 face's table before reading it, as it already checked CFF 1, and refuses a damaged one with an error rather than hanging on it.
+  
+  <!-- entry: fix -->
+- 2aa343e: The outline parser refuses a `.ttc` member that lists a table twice or points two tables at the same bytes, with an error naming them, rather than allocating many times the file's size.
+  
+  <!-- entry: fix -->
+- cba4607: The outline parser refuses a `.dfont` whose map names one `sfnt` resource more than once, or two that overlap, rather than copying it once for each reference.
+  
+  <!-- entry: fix -->
+- 879cd9e: DOM text, such as the text edit overlay, stops using a face whose outline replacement failed to load, and falls back as the canvas does.
+  
+  <!-- entry: fix -->
+- 192c8d4: The outline parser checks a `CFF2` table, and a `CFF ` table of version 0, before reading it, refusing a damaged one.
+  
+  <!-- entry: fix -->
+- 174d2dc: A face asking a font collection for a member it lacks fails naming that member, even when the first member is damaged.
+  
+  <!-- entry: fix -->
+- 553dc09: The warning for a fallback family whose font load failed names the failed load and its error, not a missing registration.
+  
+  <!-- entry: rank=-5 fix -->
+- b606900: Text set in a stand-in family is laid out again as soon as an eager `registerFont` for its own family starts loading.
+  
+  <!-- entry: fix -->
+- eac918b: `FaceEmbedding.embeddable`'s doc says when an OS/2 version 0–2 font setting Restricted still embeds.
+  
+  <!-- entry: fix -->
+- 60a2a3b: A face picked from a font collection by an empty PostScript name fails to load, rather than drawing the first member.
+  
+  <!-- entry: fix -->
+- 904c681: A missing family's fallback warning is given again when its default family, or why that default serves nothing, changes.
+  
+  <!-- entry: fix -->
+- bff6820: `parseFontStyle` reads ExtraHeavy and UltraHeavy as weight 950, like ExtraBlack, apart from a family's Heavy face.
+  
+  <!-- entry: fix -->
+- 1926a01: `enableLocalFontOutlines` gives a weight's slot to the plain face over one like DisplayBold, whose qualifier runs into the weight.
+  
+  <!-- entry: fix -->
+- d1a0a9b: `enableLocalFontOutlines` lists a family in `families` when every installed face of it was kept in favor of an outline face the app registered.
+  
+  <!-- entry: fix -->
+- 9a846f9: `enableLocalFontOutlines` registers no installed face of another width, such as Condensed, so text keeps its width at every size.
+  
+  <!-- entry: fix -->
+- b8656b2: DOM text in an installed face with no PostScript name loads the face's bytes, not a `local("")` that names no font.
+  
+  <!-- entry: fix visual -->
+- bf97886: `enableLocalFontOutlines` gives a family's 400 slot to its Roman, Plain or Regular face over a lighter Book face.
+  
+  <!-- entry: fix -->
+- 4c16afa: `enableLocalFontOutlines` keeps a plain "Demi Oblique" or "Ultra Thin" face over a "Condensed" one of the same weight and slant.
+  
+  <!-- entry: fix -->
+- 2e22b60: Text zoomed far out no longer picks up faint rectangles of ink across the empty parts of its glyphs' atlas cells.
+  
+  <!-- entry: fix visual -->
+- 1711772: `resolveGlyph` returns null for a number that is not a code point, rather than throwing a `RangeError` from its warning.
+  
+  <!-- entry: fix -->
+- 5f185cf: The missing-glyph warning for substituted text names the family the text asked for as the one to pass to `registerCanvasFont`.
+  
+  <!-- entry: fix -->
+- 6c0ffad: `FaceEmbedding.outlines` is `'cff'` for a face with CFF2 outlines, so a document writer no longer treats it as TrueType.
+  
+  <!-- entry: fix -->
+- be2bdfe: A font file read again for DOM text after the canvas loaded it is no longer held until the face is unregistered.
+  
+  <!-- entry: fix perf -->
+- 910e48c: The outline parser refuses a font whose `cmap`, `CFF `, `CFF2`, `glyf` or `loca` table is listed twice or runs past the end of the file.
+  
+  <!-- entry: fix -->
+- 5a3c617: `FaceEmbedding`'s `ascent` and `descent` are the vertical metrics the face sets text by, typo metrics included where the font asks for them.
+  
+  <!-- entry: fix -->
+- ab725ed: The outline parser draws a variable font's named instances, so an installed variable font's Bold draws from outlines too.
+  
+  <!-- entry: fix -->
+- 1566eb9: An outline face registered for a weight or style draws in place of an atlas of the family that would fake it. The substitute policy's warnings come once per weight bucket rather than once per weight.
+  
+  <!-- entry: fix -->
+- e2a9fc9: A face's embedding names it by the PostScript name its collection member was picked by, read only from inside the `name` table.
+  
+  <!-- entry: fix -->
+- 6b0fa8a: `_resetFontRegistryForTests` closes the atlas images of the faces it drops, freeing their decoded pixels at once.
+  
+  <!-- entry: fix -->
+- aca6464: `_resetFontRegistryForTests` and `_resetFallbackForTests` move `faceGeneration()`, so a cached layout is measured again.
+  
+  <!-- entry: fix -->
+- 1596deb: A family whose `replace` registration failed falls back at once, rather than counting as loading until the fetch it replaced settles.
+  
+  <!-- entry: fix -->
+- 4852863: `textureCacheKey` prefixes a font atlas's key with `font:`, so an atlas never shares a GPU texture with an image.
+  
+  <!-- entry: fix -->
+- 48b15e2: `warmFonts` loads the atlas face a render falls back to when the canvas or outline tier cannot serve the variant.
+  
+  <!-- entry: rank=-5 fix -->
+- 19af685: `warmFonts` rejecting for one family leaves no unhandled rejection from a load it started for an earlier one.
+  
+  <!-- entry: fix -->
+- ca5003a: `warmFonts` resolves at once for a landed atlas variant, whatever weight asks for it, while a `replace` of it fetches.
+  
+  <!-- entry: fix -->
+- 36e9728: `warmFonts` waits on the outline of the atlas face that draws a weight, which shapes its text, not the weight asked for.
+  
+  <!-- entry: fix -->
+- 94aa219: A font whose older OS/2 table sets Restricted beside Preview & Print or Editable reports itself embeddable, as the OpenType spec reads it.
+  
+  <!-- entry: fix -->
+- 03c775e: Outline text kerns by its script's default language system, so a pair a font kerns only for one language, such as Dutch or Turkish, is no longer kerned in other text.
+  
+  <!-- entry: fix -->
+- 4c54a3b: An outline face whose GPOS `kern` feature holds no pair kerning takes its kerning from its legacy `kern` table.
+  
+  <!-- entry: fix -->
+- 8ecc416: GPOS kerning skips a lookup or pair set that a font names past the end of its list, instead of reading other bytes of the font as one.
+  
+  <!-- entry: fix -->
+- 77c9f68: Loading a font whose GPOS lists repeat one long list of lookups no longer hangs: the face kerns from its legacy `kern` table instead.
+  
+  <!-- entry: fix -->
+- 1017c16: A damaged GPOS whose ScriptList records all name one Script table loads in time proportional to its size, rather than holding the face's load for minutes.
+  
+  <!-- entry: fix -->
+- 1df1630: A local font that reports an empty PostScript name loads its outlines from the file's first face, as DOM text already did, rather than failing on the canvas.
+  
+  <!-- entry: fix -->
+- f899a26: DOM text set in a local font whose PostScript name holds a line break or control character asks the browser for that same face.
+  
+  <!-- entry: fix -->
+- 95f2eb3: `enableMachineFontOutlines` and `disableMachineFontOutlines` act only on families enrolled with `registerCanvasFont`, not on one the `'canvas'` fallback policy enrolled for a document's missing face.
+  
+  <!-- entry: fix -->
+- caef83f: `registerAvailableFonts` and `installedFamiliesIn` leave out a family the browser only draws as another candidate, such as Helvetica drawn as Arial on Windows, so a font menu no longer offers a face the machine does not have.
+  
+  <!-- entry: fix -->
+- 4400749: `disableMachineFontOutlines` drops the outline faces `enableMachineFontOutlines` registered, and leaves the ones the app registered itself.
+  
+  <!-- entry: fix -->
+- 7e97135: A CFF glyph whose charstring fails to parse measures as uncovered in text layout, so the rest of its run still lays out, rather than throwing out of it.
+  
+  <!-- entry: fix -->
+- 0a1ec83: A stroked outline glyph whose parser leaves a contour open before a relative move into the next one draws that contour's closing edge, with the next contour where it was.
+  
+  <!-- entry: fix visual -->
+- 1200ec0: An outline face remembers at most 8192 glyph paths, so a face asked for many distinct characters no longer grows its memory without limit.
+  
+  <!-- entry: fix perf -->
+- d0611f4: `loadFontOutlines` moves to a registration that replaced the one it was waiting on as soon as it lands, rather than waiting for the replaced source to settle, which might never happen.
+  
+  <!-- entry: fix -->
+- 80c9491: A `fontOutlineRegistry` subscriber that calls `loadFontOutlines` as a face starts loading joins that load, rather than parsing the face a second time.
+  
+  <!-- entry: fix -->
+- 51b313b: An outline face registered again under the same family and variant warns about its own failed load or glyph.
+  
+  <!-- entry: fix -->
+- a29c207: `refreshCanvasFont` re-measures a face whose family list names a quoted family holding a comma or an escape.
+  
+  <!-- entry: fix -->
+- 7a1afa6: `registerFont` rejects a variant registered again with other URLs rather than throwing, joins a replacement still fetching when called again with its URLs, fetches an eager replacement of a lazy declaration now, and lands only a variant's newest fetch. A failed replacement no longer makes `warmFonts` reject while the face it would have replaced still draws, and `warmFonts` waits through a superseded fetch for the one that replaced it. A lazy registration that fails no longer leaves an unhandled rejection, and glyph-ready subscribers see a failed load as failed, not loading.
+  
+  <!-- entry: fix -->
+- aad3042: A damaged `.ttc` whose members share or overlap one large table directory is read in time proportional to its size, and refused when its directories list more records than the file holds, rather than hanging the outline load.
+  
+  <!-- entry: fix -->
+- 2c0c1b7: The outline parser refuses a WOFF table recording a length its compressed data could not inflate to, before allocating it.
+  
+  It also holds each inflated table only once while unpacking.
+  
+  <!-- entry: fix -->
+- 30b0171: The outline parser refuses a WOFF file that lists a table twice or points two tables at the same bytes.
+  
+  <!-- entry: fix -->
+- 69c479c: A damaged WOFF whose tables record far more bytes than they decompress to is refused without first reserving the memory those recorded lengths claim.
+  
+  <!-- entry: fix -->
+- adc3189: A WOFF face whose table inflates past its recorded length fails to load as soon as it does, without inflating the rest.
+  
+  <!-- entry: fix -->
+- Updated dependencies [bee2a8d]
+- Updated dependencies [3e8ec2e]
+- Updated dependencies [d8b07af]
+- Updated dependencies [da389a7]
+- Updated dependencies [461c521]
+- Updated dependencies [c6fba43]
+- Updated dependencies [be089d3]
+- Updated dependencies [e9d713f]
+- Updated dependencies [de074ec]
+- Updated dependencies [33a1476]
+- Updated dependencies [b01dabf]
+- Updated dependencies [5829b22]
+- Updated dependencies [9a35b0f]
+- Updated dependencies [0ac2d74]
+- Updated dependencies [76886ea]
+- Updated dependencies [86f1d48]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [d6d27f0]
+- Updated dependencies [9aeda6d]
+- Updated dependencies [247b809]
+- Updated dependencies [864aa4c]
+- Updated dependencies [3e5c8b8]
+- Updated dependencies [2793449]
+- Updated dependencies [537cbea]
+- Updated dependencies [1638775]
+- Updated dependencies [5587230]
+- Updated dependencies [9dae067]
+- Updated dependencies [10fcf1f]
+- Updated dependencies [989d863]
+- Updated dependencies [b35b43b]
+- Updated dependencies [7d85f6f]
+- Updated dependencies [5138c12]
+- Updated dependencies [47a2b8e]
+- Updated dependencies [51936dd]
+- Updated dependencies [313bad9]
+- Updated dependencies [bc6125c]
+- Updated dependencies [b9beb68]
+- Updated dependencies [f1a31e9]
+- Updated dependencies [115e03f]
+- Updated dependencies [1ad64bc]
+- Updated dependencies [ddbbc6c]
+  - @weasel-js/registry@2.1.0
+
 ## 2.0.0
 
 ### Major Changes

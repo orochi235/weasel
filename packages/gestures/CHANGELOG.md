@@ -1,5 +1,310 @@
 # @weasel-js/gestures
 
+## 2.1.0
+
+### Minor Changes
+
+- a2e9909: A double-click carries its press point, as a click does: `pressX` and `pressY` on the event, and `press` in an immediate action's params.
+  
+  <!-- entry: api -->
+- 7615d58: `focusedElementOf(target)` is exported: the element a key event really lands on, followed down through each open shadow root's `activeElement` from the host the event names.
+  
+  <!-- entry: api -->
+- b6a597a: `isElement` and `isNode` recognize an event target from any window's document, such as a same-origin iframe's.
+  
+  There `instanceof Element` is false.
+  
+  <!-- entry: api -->
+- 3999f17: A press and the click it makes carry `doubleClickBody`, what a double click on them would land on where that is not the body hit.
+  
+  <!-- entry: api -->
+- e883100: `subscribePortalHosts(doc, onChange)` calls `onChange` when an element of `doc` becomes or stops being a portal host, so a kept `nearestPortalHost` answer can be asked again.
+  
+  <!-- entry: api -->
+- 1d86910: A hover-off event can carry `crossed: true`, for a pointer that left one view for another on its surface. A `hover` spec with `motion: 'leave'` and no `target` does not match it.
+  
+  <!-- entry: api -->
+- f7accd2: A `KeySequence` treats a relabeled modifier, such as `labels: { shift: 'Maj' }`, as a modifier: it draws it with the other modifiers, first and with no separator between them.
+  
+  Every `KeyLegend` the legend helpers make for a modifier carries `modifier: true`, and `KeyCap` takes a `modifier` prop. A legend built by hand without it is still read from its label.
+  
+  <!-- entry: fix api -->
+- 6e1ed1e: A press on a control inside an open shadow root is left to the control, not taken by the row or canvas around it.
+  
+  The canvas, tree and list rows, reorder lists, floating panels and the pref schema preview read the press through `pressedElementOf(e)`, since `e.target` names the shadow host, and `isInControlWithin` walks across open shadow roots.
+  
+  <!-- entry: rank=-5 fix -->
+- 084e5d4: `HeldPointers` answers `has(pointerId)`. A surface publishing the pointer now publishes only its held pointer's moves outside it, not every other pointer's while one is held, and its teardown clears the pointer store only when the point there is still its own, so two surfaces with no view ids no longer clear each other's.
+  
+  <!-- entry: rank=-5 fix -->
+- 8c64aa9: `PointerRecognizer.takeHold(pointerId)` takes only that pointer's hold, leaving any other pointer's pending long-press to its timer.
+  
+  <!-- entry: api -->
+- a2dc5d1: A route names a literal asterisk key `Asterisk`, as it names the space bar `Space`, so a `key: '*'` binding reads back.
+  
+  `keyRouteName` gives the name a route writes for a key; reflection, `keySpecRoute`, `describeRoute`, and the devtools action table use it.
+  
+  <!-- entry: fix api -->
+- 99b792a: `fieldChord(e)` says whether a keystroke typed in a text field is one the gesture dispatcher still offers to `inFields` bindings: a Ctrl or Cmd chord, or a function key. gestures exports it beside `typedWithAltGraph`, which moves there from routing, and routing re-exports `fieldChord`.
+  
+  <!-- entry: api -->
+- 7ed9659: `usLayoutCharsOf` and `usKeycapOf` map between a key's `code` and the characters a US keyboard types on it.
+  
+  `usLayoutCharsOf('BracketRight')` is `[']', '}']`, and `usKeycapOf('{')` is `'BracketLeft'`.
+  
+  <!-- entry: api -->
+- a44ebc0: `ctx.screen` on a wheel or a trackpad pinch is the pointer in client pixels, as on every other input, rather than its canvas-local point.
+  
+  `WheelEvent` and `PinchEvent` take an optional `screen`, the client point; the dispatcher fills it, and `clientX`/`clientY` stay canvas-local.
+  
+  <!-- entry: fix api -->
+
+### Patch Changes
+
+- 8d63757: `focusedControlOwnsKey` gives an ARIA slider, spin button, or radio the keys its native counterpart owns, so a page-level arrow binding no longer fires while one has focus.
+  
+  <!-- entry: fix -->
+- b3ee98e: `clientScaleOf` reads an axis its given rect leaves out as unscaled. It used to read it as a scale of 0, which turned conversions into `Infinity`.
+  
+  <!-- entry: fix -->
+- 29dbc06: `clientScaleOf` reads a slight scale on a small element, such as a 10 px element under `scale(1.04)`. It used to round it to 1, so conversions there missed the pointer.
+  
+  <!-- entry: fix -->
+- 4908451: `collapseShiftPairs` folds two key routes that differ only in Shift even when one writes an optional modifier in the key route (`keyDown(a?alt)`) and the other in the mod slot (`keyDown(a) ?alt +shift`).
+  
+  <!-- entry: fix -->
+- 7abad11: An editor marked `contenteditable="True"`, in any letter case, keeps its presses and keys from the canvas or row around it.
+  
+  <!-- entry: fix -->
+- 8824371: A press on a label that toggles a control is left to the control. Pressing a checkbox's label text in a list row no longer selects or drags the row as the checkbox toggles.
+  
+  <!-- entry: fix -->
+- c6d5510: A press on content slotted into a button inside a shadow root is left to that button. The row or canvas around it no longer handles it too.
+  
+  <!-- entry: fix -->
+- ed5a9d9: `describeRoute` reads `[*:initial]` as "while no tool is mid-gesture", and leaves the phase out of a route that fires in every phase, such as `[*:*]`.
+  
+  <!-- entry: fix -->
+- e56adaa: `describeRoute` reads a `contextMenu` route as the user right-clicking, the input that fires it, rather than as a menu opening, which the binding suppresses.
+  
+  <!-- entry: fix -->
+- 76131cb: `describeRoute` no longer says a `hover(leave) +held` route needs a button held when the pointer leaves the surface, which fires it whatever is held.
+  
+  <!-- entry: fix -->
+- 84f7050: `describeRoute` names the primary button for a `drag` route, as it names the middle and secondary ones, since a drag with another button does not fire it.
+  
+  <!-- entry: fix -->
+- 1769baa: `describeRoute` reads a route's target as plain English: `=> kind:rect:selected` is "on a selected rect" and `=> affordance:handle:nw` is "on the handle:nw affordance".
+  
+  <!-- entry: fix -->
+- 4e6783a: `isEditableTarget` sees a text field focused inside an open shadow root when handed its host, so `undoKeyStep` and the dispatcher's key routing leave Cmd+Z and typed keys to a field in a web component.
+  
+  <!-- entry: fix -->
+- 2e1bdf4: A drag ghost inside a transformed `display: contents` wrapper lands under the pointer. `fixedSeat` seats it at the block the browser positions it from.
+  
+  <!-- entry: fix -->
+- 34c975f: `fixedSeat` seats an element from an iframe or another window in that element's own document: its host falls back to that document's body, and a transformed root there no longer has its scroll counted twice.
+  
+  <!-- entry: fix -->
+- 20ad0f4: `fixedSeat` places a drag ghost under the pointer inside an ancestor with `transform-style: preserve-3d` or an `offset-path`.
+  
+  <!-- entry: fix -->
+- 2e1bdf4: A drag ghost in a reflected host, such as one with `transform: scaleX(-1)`, follows the pointer. `fixedSeat` answers a negative scale on a reflected axis.
+  
+  <!-- entry: fix -->
+- 20ad0f4: `fixedSeat` places a drag ghost under the pointer on a scrolled page whose root element has a `filter` or `backdrop-filter`, such as a dark-mode invert.
+  
+  <!-- entry: fix -->
+- 7890516: `fixedSeat` places a drag ghost under the pointer when its containing block is a scrolled scroll container.
+  
+  <!-- entry: fix -->
+- 2e1bdf4: A drag ghost inside a size query container lands under the pointer in every browser. It was offset by the container's position where the container holds no fixed boxes.
+  
+  <!-- entry: fix -->
+- b736596: A drag ghost placed with `fixedSeat` lands under the pointer inside an ancestor whose `will-change` names `transform-origin`, `perspective-origin`, or `contain-intrinsic-size`.
+  
+  <!-- entry: fix -->
+- 2e1bdf4: A drag ghost under a stage with CSS `zoom` lands under the pointer. `fixedSeat` reports the zoom as its scale.
+  
+  <!-- entry: fix -->
+- 093b3c0: A drop, carry, or paste binding whose `types` include a catch-all glob (`*` or `*/*`) no longer ties with one naming a real MIME type such as `text/csv`; the named one wins.
+  
+  <!-- entry: fix -->
+- 2a8d1e7: A binding on a wheel or pinch direction now wins over one on any direction, and a primary-button drag over a drag on any button, whichever was registered first.
+  
+  A hover binding with `held: 'optional'` likewise ranks below one with no button held.
+  
+  <!-- entry: fix -->
+- 0e5217a: `isEditableTarget`, `focusedControlOwnsKey`, and `isInControlWithin` recognize fields and controls in an iframe's document, so a page-level shortcut no longer takes a key typed into such a field and a host's press no longer swallows such a button's.
+  
+  <!-- entry: fix -->
+- 566c85d: `CONTROL_SELECTOR` and `isInControlWithin` now count elements with the `combobox`, `searchbox`, `slider`, `spinbutton`, and `textbox` roles as controls.
+  
+  <!-- entry: fix -->
+- 150089a: A press or drag on a custom `role="scrollbar"` inside a host is left to the scrollbar: `isInControlWithin` counts it as a control.
+  
+  <!-- entry: fix -->
+- db18382: A key spec naming a modifier key, such as `held('Shift')` or `key('Alt')`, now matches that key, whose own keydown reports its modifier held.
+  
+  <!-- entry: fix -->
+- 2f2dfef: `heldPointers` sees a release on an element that moved into another document, such as a same-origin iframe. It no longer reports the pointer held after it is up.
+  
+  <!-- entry: fix -->
+- 317c5a3: A `heldPointers` handle released during a press stops reporting that pointer as held once it was the element's last reader.
+  
+  <!-- entry: fix -->
+- 1cd9e8e: A `drop` or `paste` spec's exact MIME type accepts an item whose type carries parameters. So `types: ['text/plain']` takes pasted `text/plain;charset=utf-8`.
+  
+  <!-- entry: fix -->
+- 3b0d769: `keyLegendFromCode` takes a modifier code's label by its key name too: `labels: { Shift: 'Umschalt' }` now relabels `ShiftLeft`, as it does for `keyLegendFromKey('Shift')`.
+  
+  <!-- entry: fix -->
+- b940cc7: `keyLegendFromKey` upper-cases a one-character key spelled with a combining mark, such as `'é'`, as it does the precomposed `'é'`.
+  
+  <!-- entry: fix -->
+- 3d3edb8: `keyLegendFromKey` reads `Esc` and `Space` in any case, as shortcuts match them, so `{ key: 'Esc' }` draws ⎋ on macOS and `{ key: 'space' }` draws ␣.
+  
+  <!-- entry: fix -->
+- 7744250: `keyLegendFromKey('ß')` draws the German ß key as `ß` rather than `SS`, and likewise any letter whose capital is more than one character.
+  
+  <!-- entry: fix -->
+- d89a3d1: A key legend label given for a lowercase letter (`labels: { z: 'Я' }`) now reaches that letter however it is named, including `keyLegendFromKey('Z')` and `keyLegendFromCode('KeyZ')`.
+  
+  <!-- entry: fix -->
+- 3d3edb8: `keyLegendFromKey` prints the modifier keys `Meta`, `Alt`, `Control`, and `Shift` as `keyLegendsFromMods` prints them: ⌘ ⌥ ⌃ ⇧ on macOS.
+  
+  <!-- entry: fix -->
+- a30fffd: `keyLegendFromKey` draws a named key spelled in any case, such as `enter` or `arrowup`, as it draws `Enter` or `ArrowUp`, matching how bindings match keys.
+  
+  <!-- entry: fix -->
+- e886470: `keyLegendFromCode` prints numpad keys as the key they send (`Numpad5` as `5`, `NumpadAdd` as `+`) rather than their code name.
+  
+  <!-- entry: fix -->
+- e886470: `keyLegendFromCode` prints `OSLeft` and `OSRight`, the codes older Firefox reports for the Windows or Super key, as that key's legend.
+  
+  <!-- entry: fix -->
+- d12920d: `keyLegendFromCode` takes a punctuation key's legend from `labels` by the key it sends: `labels: { '[': 'Ü' }` prints Ü on `BracketLeft`.
+  
+  <!-- entry: fix -->
+- ec933af: A page-level Enter shortcut fires on a focused checkbox, radio, or switch, and a Space shortcut on a focused link.
+  
+  A native checkbox or radio inside a form still keeps Enter, which submits the form.
+  
+  <!-- entry: fix behavior -->
+- b65b4ac: A page-level Space or Enter binding leaves the key to a focused file, color, or image input, which opens its picker or submits.
+  
+  <!-- entry: fix -->
+- 90a0780: A key is given to the button, select, range or radio focused inside an open shadow root.
+  
+  `focusedControlOwnsKey` and `activatesFocusedControl` follow the root's focus, so a page shortcut such as space-to-pan no longer takes Space or an arrow from such a control.
+  
+  <!-- entry: rank=-5 fix -->
+- ad5473e: A `*` key in a key route is the wildcard whatever modifiers follow it, so `keyDown(*?shift)` is refused as `keyDown(*)` is; the asterisk key is written `Asterisk`.
+  
+  <!-- entry: fix -->
+- fb4091b: A key spec written by hand as `{ key: 'Space' }` or `{ key: 'Esc' }` now matches the space bar or the Escape key, as the same name does in a route or `key()`.
+  
+  <!-- entry: fix -->
+- fcdb1fd: `keySpecRoute` writes a key spec naming its key `Esc` or `space` as a route, rather than answering `null`.
+  
+  <!-- entry: fix -->
+- b609d5d: `layoutBoxOf` and `useElementSize` report a transformed element's layout size exactly, fractional pixels included, and keep it while a transform scales the element to zero.
+  
+  <!-- entry: fix -->
+- 34034be: When a finger lifts from a three-finger gesture, the two fingers still down start a two-finger gesture of their own, as a third finger landing starts a three-finger one.
+  
+  <!-- entry: fix behavior -->
+- 7636f69: A two-finger tap fires only when every finger is a fresh press, timed from the first to land: a brief second touch during a one-finger drag, or after a long hold, is no longer a `multitouchtap`.
+  
+  <!-- entry: fix -->
+- fdf9bf0: A multi-finger tap fires when a finger lifts and another lands elsewhere under the same pointer id. The new finger no longer reads as one that moved.
+  
+  <!-- entry: fix -->
+- 0750caf: An overlay or drag ghost opened inside a shadow root finds the themed host around that root. Slotted content finds a host around its slot.
+  
+  <!-- entry: fix -->
+- 7b55df5: `parseRoute` reads an arg holding a `)` and then a space, such as `carry(Palette (Shapes) Item)`, whole, so a reflected carry route with that type reads back.
+  
+  <!-- entry: fix -->
+- 1769baa: `ROUTE_FIELD_DEFINITIONS` lists the target forms a route accepts and the `*` phase.
+  
+  <!-- entry: fix -->
+- df80a47: `parseRoute` reads `multiTouch` and `multiTouchTap` routes of up to ten fingers, so a five-finger binding's reflected route parses.
+  
+  <!-- entry: fix -->
+- 605e816: `parseRoute` refuses a key route that `routeToSpec` would, such as `keyDown(z?shift) +shift` or an unknown optional modifier, so `describeRoute` and the devtools route strip never present it as a working shortcut.
+  
+  <!-- entry: fix -->
+- 242590b: `ROUTE_FIELD_DEFINITIONS.modifiers` says that `mod` is Meta on macOS and Ctrl elsewhere, and that the stricter of `mod` and that key's own entry applies.
+  
+  <!-- entry: fix -->
+- 5eeed64: `parseRoute` reads `[rect :initial]` as the `rect` tool's phase, as it reads `[rect:initial]`, rather than as a channel named `"rect "` that no tool has.
+  
+  <!-- entry: fix -->
+- 2273217: `routeToSpec` and `canonicalModifiers` treat a parsed route's modifier set to `undefined` as absent, as `formatRoute` does.
+  
+  <!-- entry: fix -->
+- d660274: `routeGestureForSpecKind` answers `undefined` for a kind read from stored JSON that names an object property, such as `constructor`, rather than a function.
+  
+  <!-- entry: fix -->
+- 1672e93: A route can name a tool whose id holds `:` as a channel, as in `[stencil:box:engaged]`.
+  
+  `defineTool` throws for an id holding `,`, `[`, `]`, or edge whitespace, which no route can name.
+  
+  <!-- entry: fix -->
+- 94ae1eb: A wheel or trackpad-pinch zoom in a `<CanvasView>` keeps the point under the pointer still, wherever the view sits on the canvas.
+  
+  The event's `clientX`/`clientY` are now in the routed view's own pixels, the space its camera anchors in; a canvas with no views still reads canvas-local.
+  
+  <!-- entry: fix -->
+- ab1df64: A text field, range input, or select in an XHTML document keeps its own keys, as in an HTML document.
+  
+  <!-- entry: fix -->
+- Updated dependencies [bee2a8d]
+- Updated dependencies [3e8ec2e]
+- Updated dependencies [d8b07af]
+- Updated dependencies [da389a7]
+- Updated dependencies [461c521]
+- Updated dependencies [c6fba43]
+- Updated dependencies [be089d3]
+- Updated dependencies [e9d713f]
+- Updated dependencies [de074ec]
+- Updated dependencies [33a1476]
+- Updated dependencies [b01dabf]
+- Updated dependencies [5829b22]
+- Updated dependencies [9a35b0f]
+- Updated dependencies [0ac2d74]
+- Updated dependencies [76886ea]
+- Updated dependencies [86f1d48]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [d6d27f0]
+- Updated dependencies [9aeda6d]
+- Updated dependencies [247b809]
+- Updated dependencies [864aa4c]
+- Updated dependencies [3e5c8b8]
+- Updated dependencies [2793449]
+- Updated dependencies [537cbea]
+- Updated dependencies [1638775]
+- Updated dependencies [5587230]
+- Updated dependencies [9dae067]
+- Updated dependencies [10fcf1f]
+- Updated dependencies [989d863]
+- Updated dependencies [b35b43b]
+- Updated dependencies [7d85f6f]
+- Updated dependencies [5138c12]
+- Updated dependencies [47a2b8e]
+- Updated dependencies [51936dd]
+- Updated dependencies [313bad9]
+- Updated dependencies [bc6125c]
+- Updated dependencies [b9beb68]
+- Updated dependencies [f1a31e9]
+- Updated dependencies [115e03f]
+- Updated dependencies [1ad64bc]
+- Updated dependencies [ddbbc6c]
+  - @weasel-js/registry@2.1.0
+
 ## 2.0.0
 
 ### Major Changes

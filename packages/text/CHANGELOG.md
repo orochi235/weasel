@@ -1,5 +1,796 @@
 # @weasel-js/text
 
+## 2.1.0
+
+### Minor Changes
+
+- 9ee4d27: `clearScriptOverRange(runs, style, start, end)` takes `script` off a range of text whose node sets one.
+  
+  A run has no value for "no script", so the node's `script` is cleared and set on every run outside the range that carries none of its own, as `setFlagOverRange` does for a flag.
+  
+  <!-- entry: api -->
+- f6cae4a: Canvas Markdown places right-to-left styled runs in visual order, so a bold Hebrew word followed by a plain one reads in the right order.
+  
+  With a bidi engine registered (`registerBidi`), `layoutCanvasRuns` splits each line where its bidi level changes and lists its runs left to right, each with the `direction` it reads in; its new `direction` option (`'ltr'`, `'rtl'` or `'auto'`, the default) sets the paragraphs' base direction. `createMarkdownRenderer` takes it from the context's `direction` and paints each run under its own.
+  
+  <!-- entry: fix visual api -->
+- e4485a2: `measureTextBounds` takes an `alignWidth` option, the width alignment and justification run across when text is drawn in a box of a different width than it wraps at.
+  
+  It defaults to `maxWidth`, so existing measurements are unchanged.
+  
+  <!-- entry: fix api -->
+- 1e51dbb: Cmd+B over a selection whose runs are all bold at different weights, 600 and 700 say, turns bold off, and `effectiveStyle` reports it bold.
+  
+  `rangeWeight` and `effectiveRangeStyle` take the runs a range was read from as an optional last argument, and `rangeRendersBold` answers whether every run in a range renders bold.
+  
+  <!-- entry: fix api -->
+- 25a46dc: `hangs(cp)` is exported: whether a code point is white space that hangs past the aligned edge at a line's end, as `layoutRuns` lays it out.
+  
+  <!-- entry: api -->
+- 9d5e972: `styleAtRange` takes the node's style and paint, and a range whose runs all render the same reads as that value rather than mixed.
+  
+  Pass `{ style, paint }` as a fourth argument: runs that leave `italic` to an italic node beside runs that set `italic: true` read `italic: true`, and the same holds for a `fontFamily`, a `fontSize` or a `fontWeight` equal to the node's. `useTextEdit` reads its `rangeStyle` and `effectiveStyle` this way, so Italic shows on, and Cmd+I turns it off, across such a selection.
+  
+  <!-- entry: fix api -->
+- 6af78f6: Turning Bold off over a selection keeps the regular weight a run already has, 500 say, rather than resetting it to the node's.
+  
+  `unboldOverRange` takes bold off a range run by run; `setFlagOverRange` and the text edit's Bold off go through it.
+  
+  <!-- entry: fix api -->
+
+### Patch Changes
+
+- 7abc027: Cmd+I in the text editor sets an upright run in italic text back to italic, and sets italic text upright with `italic: false` on its runs.
+  
+  `styleAtRange`, `applyStyleToRange` and `effectiveRangeStyle` keep a run's `italic: false` apart from a run that inherits, and `setFlagOverRange` lowers italic over the range alone, leaving the node's `fontStyle` as it was.
+  
+  <!-- entry: fix behavior data -->
+- 8c0bde8: `renderLabel` leaves a path the caller is building intact, so a `stroke()` or `fill()` after drawing a label draws the caller's path rather than the label's pill.
+  
+  <!-- entry: fix visual -->
+- de642c9: `renderLabel` restores the canvas state even when its `renderText` callback throws, so later drawing keeps its own font, alignment, and fill.
+  
+  <!-- entry: fix -->
+- 9137c07: `textLineBoxes` keeps a box for a line whose letter spacing takes back its glyphs' advance, covering the glyphs it paints.
+  
+  A line that paints nothing, and only such a line, counts as blank.
+  
+  <!-- entry: fix -->
+- 42ae311: `textLineBoxes` leaves a line's trailing spaces and tabs out of its box, and gives a line of only spaces none unless `includeEmpty` is set.
+  
+  <!-- entry: fix -->
+- 9913899: A canvas Markdown line takes its height from every character on it, so a blank line is as tall as its styled newline.
+  
+  A large trailing space holds its line too, as on the GL tier.
+  
+  <!-- entry: fix visual -->
+- 8530e0c: A rotated or letter-spaced canvas Markdown run draws each glyph at its kerned position, matching the width the layout gave it.
+  
+  <!-- entry: fix visual -->
+- c5c9bdc: A canvas Markdown label tracks a grapheme cluster split across two styled runs once, as the GL tier does, so it no longer wraps early.
+  
+  <!-- entry: fix visual -->
+- afda321: A tab in a canvas Markdown label paints nothing of its own, so a font with a visible space glyph no longer shows one at the tab.
+  
+  <!-- entry: fix visual -->
+- 82ba60f: A canvas Markdown label with letter spacing tighter than its glyphs never reports a negative width.
+  
+  Its width is measured to its farthest word end, as on the GL tier.
+  
+  <!-- entry: fix -->
+- 2b3f812: `layoutCanvasRuns` measures only the piece a line grew by at each wrap opportunity, so wrapping a long Markdown line no longer slows down with the square of its length.
+  
+  <!-- entry: perf -->
+- a340f60: `measureText` wraps and returns the text its style's `textTransform` draws, with `lineStarts` still offsets into the source.
+  
+  <!-- entry: fix -->
+- 0eeb9b0: `measureText` decides whether a soft hyphen's hyphen fits after a tab by measuring it with the text it is painted with.
+  
+  <!-- entry: fix -->
+- e181664: `measureText` and `measuredWidth` add only the style's letter spacing, even on a context whose own `letterSpacing` is set.
+  
+  <!-- entry: fix -->
+- cdfa316: Synthesized small caps keep a combining accent on its letter, so a decomposed `é` draws as one small capital with its accent rather than a small `E` beside a full-size accent.
+  
+  <!-- entry: fix visual -->
+- 52c1d0b: A soft hyphen mid-line takes no letter spacing on any tier, so tracked text wraps as it would without it.
+  
+  The hyphen drawn at a line wrapped there is tracked like any other character.
+  
+  <!-- entry: fix -->
+- 313f45a: A full text-layout array pool drops its least recently used lengths to make room.
+  
+  Text whose length keeps changing goes on reusing arrays rather than allocating them every frame.
+  
+  <!-- entry: fix perf -->
+- b2ba0ee: A blank line in right-to-left text sits on the same edge as the lines around it under `direction: 'auto'`.
+  
+  This holds for `align: 'start'` and `'end'`, so the caret on the blank line no longer jumps to the other side.
+  
+  <!-- entry: fix behavior -->
+- 7ae21b5: `createMarkdownRenderer` anchors `start` and `end` alignment on the right side of `x` for a canvas whose `direction` is `'inherit'` inside a right-to-left element, as native canvas text does.
+  
+  <!-- entry: fix -->
+- 16e3812: `createMarkdownRenderer` paints each run, and its underline, strikethrough, and overline, in the run's own `fill` when no all-runs `color` is set, and fills nothing for a run whose `fill` is `null`.
+  
+  <!-- entry: fix -->
+- 59120df: `layoutCanvasRuns`, and so `createMarkdownRenderer`, warns once when it lays out right-to-left text with no bidi engine registered, as `layoutRuns` does.
+  
+  <!-- entry: fix -->
+- 2dba446: A letter-spaced Arabic run in `createMarkdownRenderer` keeps its joined letter forms on a canvas without native `letterSpacing`.
+  
+  <!-- entry: fix -->
+- cfa025c: `caretIndexAt` returns the end of the text for a click below the last line, after a trailing line break too.
+  
+  <!-- entry: fix -->
+- d5643e3: `caretIndexAt` places the caret by the nearer edge of a character whose letter spacing is tighter than its glyph, and returns the end of the line for a click past the character reaching farthest right.
+  
+  <!-- entry: fix -->
+- 1c66079: `textClusters` gives a ligature over several letters one cluster, so text along a curve places the ligature whole.
+  
+  <!-- entry: fix visual -->
+- 7d3a7bf: `textClusters` no longer slows quadratically on a long line set in many distinct paints.
+  
+  <!-- entry: perf -->
+- 57244e6: A `TextCluster`'s `middle` rises with its run's `baselineShift`, so centered text along a path centers shifted glyphs.
+  
+  <!-- entry: fix visual -->
+- 6a8bf22: `textClusters` keeps a right-to-left cluster's tracking in its own advance when a mark closes the cluster. It no longer shortens the cluster before it.
+  
+  <!-- entry: fix -->
+- 1923001: `textClusters` no longer draws part of an underline twice where negative tracking sets a letter back over the one before.
+  
+  <!-- entry: fix visual -->
+- 1923001: `textClusters` no longer slows quadratically on a long line with many separate underlined stretches.
+  
+  <!-- entry: perf -->
+- 2f81750: A `TextCluster`'s `x` is measured from the node box's left, so a centered or right-aligned line's clusters keep their place in the box.
+  
+  <!-- entry: fix -->
+- 3359e58: Underline, strikethrough and overline leave the spaces at either end of a line undecorated, as CSS does.
+  
+  A wrapped, right-aligned or centered underlined line no longer shows a rule tail past the edge of its box.
+  
+  <!-- entry: fix visual -->
+- 249a148: `DEFAULT_TEXT_STYLE` is frozen, so resolving a style into it throws rather than changing every unstyled node's defaults. `resolveTextStyleInto` throws a `TypeError` for it, which `resolveTextStyle` returns for no style.
+  
+  Resolve into a copy instead: `resolveTextStyleInto({ ...DEFAULT_TEXT_STYLE }, style)`.
+  
+  <!-- entry: fix behavior -->
+- 072f983: `effectiveRangeStyle` reports a node's `{ px }` font size and letter spacing as `{ px }` lengths, as it reports a run's.
+  
+  <!-- entry: fix -->
+- 00bf9b5: `effectiveRangeStyle` and `styleAtRange` report the size text set by `fontScale` or a script renders at, not the node's unscaled size.
+  
+  <!-- entry: fix -->
+- dd3303c: Runs that share a layout with a runs array passed to `evictRuns` and then rewritten keep painting with their own fills.
+  
+  <!-- entry: fix -->
+- df04456: `fontString` writes a relative weight such as `'bolder'` as a number, so the edit overlay shows the face the canvas draws.
+  
+  <!-- entry: fix visual -->
+- eae7b12: `joiningRuns` keeps a letter after a zero-width joiner in the joiner's run, so a curved label draws it in its joined form.
+  
+  <!-- entry: fix -->
+- 2ccfd32: Justified text widens no-break spaces, and the other word separators CSS names, by the same share of the slack as ordinary spaces.
+  
+  <!-- entry: fix visual -->
+- 2f325a7: `loadTextOutlines` waits for the face substituted for a missing family while it loads. The `textToPath` after it no longer fails with `'outlines-loading'`.
+  
+  <!-- entry: fix -->
+- ed88b25: Laying out a text longer than 65,536 characters no longer keeps scratch of its size held afterwards.
+  
+  Its measured characters are let go too, rather than held until the next layout.
+  
+  <!-- entry: fix perf -->
+- 5cac98d: `runsToMarkdown` writes styling that only several multi-flag markers together spell.
+  
+  With `*` toggling bold and italic and `~` underline and strikethrough, a run with all four is written `*~x*~`.
+  
+  <!-- entry: fix -->
+- c099842: `runsToMarkdown` keeps a run's styling that no one marker change can close, when the runs after it give a way to close it.
+  
+  <!-- entry: fix -->
+- a886338: `markdownToRuns` reads a long run of delimiters, such as a pasted divider of asterisks, in time proportional to its length.
+  
+  <!-- entry: fix perf -->
+- bd9031a: `runsToMarkdown` stays quick in a run grammar with a very long marker, such as one spelled with thousands of one delimiter.
+  
+  <!-- entry: fix perf -->
+- 16aac98: `runsToMarkdown` keeps styling whose only spelling in a run grammar takes more than six delimiter runs.
+  
+  <!-- entry: fix -->
+- 51883bb: `runsToMarkdown` keeps a style change it can spell only by putting a delimiter that toggles nothing between two markers that would fuse.
+  
+  <!-- entry: fix -->
+- 0964a9a: `runsToMarkdown` writes an emoji split across two runs whole, styled as the run holding its first half.
+  
+  <!-- entry: fix -->
+- a7c6a16: `markdownToRuns` reads an unmatched marker before a balanced pair as text and keeps the pair's styling, as in `*intro ***bold italic***`.
+  
+  <!-- entry: fix -->
+- cbf2cea: `textToPath` and `textClusters` report `'outlines-failed'` for a family whose registered outlines failed to load, rather than asking for outlines for the substitute standing in for it.
+  
+  <!-- entry: fix -->
+- ca70627: `textToPath` reports `'outlines-loading'` or `'outlines-failed'` for a character drawn by a fallback face whose registered outlines are loading or failed, rather than saying that face has none registered.
+  
+  <!-- entry: fix -->
+- d13346b: `textToPath` throws from the first call for a character drawn by a fallback face with no outlines, rather than leaving it out until it bakes.
+  
+  <!-- entry: fix -->
+- ca1cbbe: Outlined text's decoration rules take their run's fill alone, as the renderer draws them. A stroked run's underline exports unstroked, an unfilled run's not at all.
+  
+  `TextClusterRule.stroke` is deprecated and never set.
+  
+  <!-- entry: fix visual deprecates -->
+- 49c1546: Outlining text no longer throws for an empty run, or a line past a line break that `textClusters` drops, in a face with no outlines.
+  
+  <!-- entry: fix -->
+- 8998d27: A `TextOutlinesError` thrown by `textToPathsByPaint` names `textToPathsByPaint` in its message, not `textToPath`.
+  
+  <!-- entry: fix -->
+- 97b653e: A released layout of a long text no longer keeps every one of its line boxes alive while it waits to be reused.
+  
+  <!-- entry: fix perf -->
+- 74ae825: A runs array refilled after `evictRunsForRefill` lays out its new content under every option set it used before.
+  
+  <!-- entry: fix -->
+- e5b3269: An emoji split across resolved runs lays out whole with a source span reaching its second half, past an empty run too.
+  
+  <!-- entry: fix -->
+- 7048ab1: Laying out N'Ko, Samaritan or Mandaic text with no bidi engine registered now warns that it will draw reversed.
+  
+  <!-- entry: fix -->
+- a25a05a: A run grammar marker whose `repeat` is not a positive integer throws a clear error from `markdownToRuns` and `runsToMarkdown`, rather than hanging.
+  
+  <!-- entry: fix -->
+- 8ca2291: Laying out Mandaic text with no shaper registered now warns that its letters will not join, as Arabic and Syriac already did.
+  
+  <!-- entry: fix -->
+- f1f004f: Synthetic bold outlines from an atlas face keep a sharp glyph tip pointed, as the atlas draws it, rather than cutting it flat.
+  
+  <!-- entry: fix visual -->
+- f8b1d7b: `styleAtRange` reads a selection in an unfilled node as unfilled, not mixed, when some of its runs set `fill: null` and the rest inherit.
+  
+  <!-- entry: fix -->
+- e235c84: `visualGraphemes` keeps a zero-width space when a bidi engine is registered. It also ignores an engine's position past the text, as layout does.
+  
+  <!-- entry: fix -->
+- b06fdfc: `visualGraphemes` places and mirrors a grapheme by its own character, not a direction mark joined to it.
+  
+  <!-- entry: fix visual -->
+- 994cefd: A lowercased Turkish `I` followed by a combining dot above draws as `i` when the two sit in differently styled runs, as it does within one run; the same holds for any mark a language's case mapping drops.
+  
+  <!-- entry: fix visual -->
+- d8bff94: Wrapped Thai, Lao, Khmer, and Burmese text breaks lines between words, as browsers do, so the canvas and the text editor show the same lines.
+  
+  <!-- entry: fix visual -->
+- Updated dependencies [235725e]
+- Updated dependencies [6a0b9fb]
+- Updated dependencies [9e13b92]
+- Updated dependencies [dea21a1]
+- Updated dependencies [c553274]
+- Updated dependencies [b4fe694]
+- Updated dependencies [8223ddb]
+- Updated dependencies [c0e1cfd]
+- Updated dependencies [003e22f]
+- Updated dependencies [c0e1cfd]
+- Updated dependencies [052fab1]
+- Updated dependencies [46da93d]
+- Updated dependencies [4ccd4a5]
+- Updated dependencies [44d50d2]
+- Updated dependencies [ec9c64d]
+- Updated dependencies [308279c]
+- Updated dependencies [45213e3]
+- Updated dependencies [5b150cd]
+- Updated dependencies [5afa705]
+- Updated dependencies [d7c52a8]
+- Updated dependencies [c1d60f2]
+- Updated dependencies [b5ba2e2]
+- Updated dependencies [bd76124]
+- Updated dependencies [9d8269b]
+- Updated dependencies [4917835]
+- Updated dependencies [e059bbf]
+- Updated dependencies [4a7fc10]
+- Updated dependencies [1c51903]
+- Updated dependencies [1c51903]
+- Updated dependencies [3efeb7f]
+- Updated dependencies [6b5abc0]
+- Updated dependencies [ca37798]
+- Updated dependencies [4d86107]
+- Updated dependencies [0abc627]
+- Updated dependencies [eb84643]
+- Updated dependencies [43d0401]
+- Updated dependencies [08efae5]
+- Updated dependencies [2aa343e]
+- Updated dependencies [f76fb30]
+- Updated dependencies [53e2f67]
+- Updated dependencies [19b3165]
+- Updated dependencies [56203c4]
+- Updated dependencies [ba42c92]
+- Updated dependencies [7ed67ce]
+- Updated dependencies [4b5e5f8]
+- Updated dependencies [130cf9f]
+- Updated dependencies [a5daff9]
+- Updated dependencies [5fedfa6]
+- Updated dependencies [28d1e48]
+- Updated dependencies [b4b8a8c]
+- Updated dependencies [b6bfd02]
+- Updated dependencies [bee2a8d]
+- Updated dependencies [1764394]
+- Updated dependencies [3e8ec2e]
+- Updated dependencies [d8b07af]
+- Updated dependencies [da389a7]
+- Updated dependencies [461c521]
+- Updated dependencies [c6fba43]
+- Updated dependencies [f06144c]
+- Updated dependencies [cba4607]
+- Updated dependencies [879cd9e]
+- Updated dependencies [6fa569f]
+- Updated dependencies [9396678]
+- Updated dependencies [9be7c08]
+- Updated dependencies [ae3be06]
+- Updated dependencies [5b98948]
+- Updated dependencies [be089d3]
+- Updated dependencies [e9d713f]
+- Updated dependencies [de074ec]
+- Updated dependencies [33a1476]
+- Updated dependencies [b01dabf]
+- Updated dependencies [5829b22]
+- Updated dependencies [9a35b0f]
+- Updated dependencies [0ac2d74]
+- Updated dependencies [ea41cab]
+- Updated dependencies [a109a56]
+- Updated dependencies [3a680c5]
+- Updated dependencies [a2ba849]
+- Updated dependencies [62f9a26]
+- Updated dependencies [71d675e]
+- Updated dependencies [9c9a951]
+- Updated dependencies [36733f3]
+- Updated dependencies [157f8a1]
+- Updated dependencies [c161f4a]
+- Updated dependencies [c03815c]
+- Updated dependencies [0bbc3ab]
+- Updated dependencies [73a3d73]
+- Updated dependencies [192c8d4]
+- Updated dependencies [174d2dc]
+- Updated dependencies [553dc09]
+- Updated dependencies [b606900]
+- Updated dependencies [eac918b]
+- Updated dependencies [60a2a3b]
+- Updated dependencies [3d830ce]
+- Updated dependencies [622ce5c]
+- Updated dependencies [904c681]
+- Updated dependencies [a29c207]
+- Updated dependencies [53906fd]
+- Updated dependencies [b33bfce]
+- Updated dependencies [bff6820]
+- Updated dependencies [1926a01]
+- Updated dependencies [d1a0a9b]
+- Updated dependencies [9a846f9]
+- Updated dependencies [b8656b2]
+- Updated dependencies [df8f65d]
+- Updated dependencies [bf97886]
+- Updated dependencies [4c16afa]
+- Updated dependencies [c5016f3]
+- Updated dependencies [5dddcab]
+- Updated dependencies [2e22b60]
+- Updated dependencies [1711772]
+- Updated dependencies [5f185cf]
+- Updated dependencies [6c0ffad]
+- Updated dependencies [be2bdfe]
+- Updated dependencies [910e48c]
+- Updated dependencies [5a3c617]
+- Updated dependencies [ab725ed]
+- Updated dependencies [1566eb9]
+- Updated dependencies [e2a9fc9]
+- Updated dependencies [622ce5c]
+- Updated dependencies [6b0fa8a]
+- Updated dependencies [aca6464]
+- Updated dependencies [2f325a7]
+- Updated dependencies [2ec9936]
+- Updated dependencies [1596deb]
+- Updated dependencies [4852863]
+- Updated dependencies [48b15e2]
+- Updated dependencies [19af685]
+- Updated dependencies [ca5003a]
+- Updated dependencies [36e9728]
+- Updated dependencies [94aa219]
+- Updated dependencies [2b489d7]
+- Updated dependencies [91f9faf]
+- Updated dependencies [071ee87]
+- Updated dependencies [796cb56]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [c2badc3]
+- Updated dependencies [235ff32]
+- Updated dependencies [a587725]
+- Updated dependencies [c01741c]
+- Updated dependencies [f70f267]
+- Updated dependencies [e03b4a1]
+- Updated dependencies [cb6d84c]
+- Updated dependencies [cb6d84c]
+- Updated dependencies [cb6d84c]
+- Updated dependencies [b373545]
+- Updated dependencies [75756cb]
+- Updated dependencies [d5ec4f4]
+- Updated dependencies [4ea0095]
+- Updated dependencies [36cf150]
+- Updated dependencies [6a2f6a7]
+- Updated dependencies [a00865d]
+- Updated dependencies [f5e8d80]
+- Updated dependencies [cc788d9]
+- Updated dependencies [22ee757]
+- Updated dependencies [16c4db0]
+- Updated dependencies [9a50754]
+- Updated dependencies [0df3c3e]
+- Updated dependencies [c70de5b]
+- Updated dependencies [630b687]
+- Updated dependencies [4190321]
+- Updated dependencies [d75322b]
+- Updated dependencies [365bd98]
+- Updated dependencies [132d279]
+- Updated dependencies [cb9e363]
+- Updated dependencies [12edc09]
+- Updated dependencies [0c6c5eb]
+- Updated dependencies [593bcce]
+- Updated dependencies [4ff3e21]
+- Updated dependencies [6e58790]
+- Updated dependencies [9151c78]
+- Updated dependencies [ce220be]
+- Updated dependencies [f11afe8]
+- Updated dependencies [0330c79]
+- Updated dependencies [89bd000]
+- Updated dependencies [a422b8c]
+- Updated dependencies [80cb16d]
+- Updated dependencies [d269522]
+- Updated dependencies [d742380]
+- Updated dependencies [3419d10]
+- Updated dependencies [9122e16]
+- Updated dependencies [20fae43]
+- Updated dependencies [d9f7690]
+- Updated dependencies [90ae00b]
+- Updated dependencies [d9b49c7]
+- Updated dependencies [97009f1]
+- Updated dependencies [97009f1]
+- Updated dependencies [e20575a]
+- Updated dependencies [3a2f55b]
+- Updated dependencies [dd5cc9b]
+- Updated dependencies [48c7907]
+- Updated dependencies [fb2ce02]
+- Updated dependencies [17af6d8]
+- Updated dependencies [62c9b15]
+- Updated dependencies [b3167a4]
+- Updated dependencies [c6fd713]
+- Updated dependencies [f2cc6e3]
+- Updated dependencies [ea9cd5c]
+- Updated dependencies [2e79549]
+- Updated dependencies [8ccfc20]
+- Updated dependencies [40548d2]
+- Updated dependencies [d3d177e]
+- Updated dependencies [47c7e5f]
+- Updated dependencies [7951359]
+- Updated dependencies [98b9e27]
+- Updated dependencies [abd6b63]
+- Updated dependencies [6ffedb8]
+- Updated dependencies [7a13a3c]
+- Updated dependencies [9aa5310]
+- Updated dependencies [874ca3e]
+- Updated dependencies [97009f1]
+- Updated dependencies [4ddd970]
+- Updated dependencies [2cbe717]
+- Updated dependencies [6007b07]
+- Updated dependencies [0a81c70]
+- Updated dependencies [ef76a81]
+- Updated dependencies [6a0e8ae]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [80aa39b]
+- Updated dependencies [585e046]
+- Updated dependencies [1b31300]
+- Updated dependencies [893ce2b]
+- Updated dependencies [5b1e243]
+- Updated dependencies [17af6d8]
+- Updated dependencies [5f4e454]
+- Updated dependencies [788050d]
+- Updated dependencies [f91fb61]
+- Updated dependencies [90080b7]
+- Updated dependencies [df40058]
+- Updated dependencies [9599b26]
+- Updated dependencies [7ee1344]
+- Updated dependencies [60c9b36]
+- Updated dependencies [60c9b36]
+- Updated dependencies [60c9b36]
+- Updated dependencies [8987fc4]
+- Updated dependencies [08971c3]
+- Updated dependencies [6dec085]
+- Updated dependencies [ce220be]
+- Updated dependencies [93015b5]
+- Updated dependencies [4d7167b]
+- Updated dependencies [c2a38a8]
+- Updated dependencies [37770de]
+- Updated dependencies [abf0f92]
+- Updated dependencies [9dc487b]
+- Updated dependencies [b6faff4]
+- Updated dependencies [5bbf9d0]
+- Updated dependencies [946756f]
+- Updated dependencies [a3d393a]
+- Updated dependencies [8dd4da4]
+- Updated dependencies [41914d5]
+- Updated dependencies [7af0a0c]
+- Updated dependencies [d269522]
+- Updated dependencies [0639dd6]
+- Updated dependencies [b15ae98]
+- Updated dependencies [c424a2e]
+- Updated dependencies [159efeb]
+- Updated dependencies [0fc8159]
+- Updated dependencies [839e36d]
+- Updated dependencies [998a73a]
+- Updated dependencies [575592b]
+- Updated dependencies [579d213]
+- Updated dependencies [19e93ae]
+- Updated dependencies [f6f77a9]
+- Updated dependencies [8daff61]
+- Updated dependencies [a336b58]
+- Updated dependencies [4b13bb9]
+- Updated dependencies [395d783]
+- Updated dependencies [bbb5adc]
+- Updated dependencies [393cc0e]
+- Updated dependencies [9684040]
+- Updated dependencies [78da1db]
+- Updated dependencies [e31536e]
+- Updated dependencies [78da1db]
+- Updated dependencies [5ada1f9]
+- Updated dependencies [6dcdc06]
+- Updated dependencies [8d428b1]
+- Updated dependencies [92912e1]
+- Updated dependencies [d16ac70]
+- Updated dependencies [03c775e]
+- Updated dependencies [4c54a3b]
+- Updated dependencies [8ecc416]
+- Updated dependencies [77c9f68]
+- Updated dependencies [1017c16]
+- Updated dependencies [9e75cd0]
+- Updated dependencies [f25cff4]
+- Updated dependencies [3a7f4bf]
+- Updated dependencies [aad3f67]
+- Updated dependencies [c5ee7ad]
+- Updated dependencies [80b332b]
+- Updated dependencies [6e76552]
+- Updated dependencies [167360d]
+- Updated dependencies [c492462]
+- Updated dependencies [ab4415d]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [290a71a]
+- Updated dependencies [76886ea]
+- Updated dependencies [35a4a6b]
+- Updated dependencies [c0d1f3c]
+- Updated dependencies [65d59fa]
+- Updated dependencies [20eb327]
+- Updated dependencies [69ce603]
+- Updated dependencies [86f1d48]
+- Updated dependencies [f949136]
+- Updated dependencies [3da9177]
+- Updated dependencies [5d224da]
+- Updated dependencies [00c4092]
+- Updated dependencies [97bb952]
+- Updated dependencies [d29661c]
+- Updated dependencies [15acb02]
+- Updated dependencies [1df1630]
+- Updated dependencies [f899a26]
+- Updated dependencies [95f2eb3]
+- Updated dependencies [caef83f]
+- Updated dependencies [4400749]
+- Updated dependencies [29c5220]
+- Updated dependencies [47d6c8d]
+- Updated dependencies [7efe4b8]
+- Updated dependencies [083a89c]
+- Updated dependencies [1f3a9b7]
+- Updated dependencies [083a89c]
+- Updated dependencies [6314f2e]
+- Updated dependencies [6259627]
+- Updated dependencies [7f91ea7]
+- Updated dependencies [cfe0930]
+- Updated dependencies [18ad12d]
+- Updated dependencies [7e97135]
+- Updated dependencies [0a1ec83]
+- Updated dependencies [1200ec0]
+- Updated dependencies [d0611f4]
+- Updated dependencies [80c9491]
+- Updated dependencies [51b313b]
+- Updated dependencies [4531393]
+- Updated dependencies [91f5e5f]
+- Updated dependencies [b1ecf8f]
+- Updated dependencies [e05aee4]
+- Updated dependencies [c15e413]
+- Updated dependencies [1a44c2c]
+- Updated dependencies [8e2970c]
+- Updated dependencies [b3b10f0]
+- Updated dependencies [d813eee]
+- Updated dependencies [fe38ed1]
+- Updated dependencies [5bbf26c]
+- Updated dependencies [5cbbf01]
+- Updated dependencies [46a1b48]
+- Updated dependencies [968e030]
+- Updated dependencies [9d6399f]
+- Updated dependencies [d1dc4fb]
+- Updated dependencies [3cc8485]
+- Updated dependencies [f13efec]
+- Updated dependencies [97eb15e]
+- Updated dependencies [24f2bc1]
+- Updated dependencies [e41bac6]
+- Updated dependencies [78fc979]
+- Updated dependencies [25cf048]
+- Updated dependencies [324c853]
+- Updated dependencies [a4bb652]
+- Updated dependencies [1a6730a]
+- Updated dependencies [64fc9f3]
+- Updated dependencies [764ae04]
+- Updated dependencies [554d124]
+- Updated dependencies [13b7e27]
+- Updated dependencies [b80dc7e]
+- Updated dependencies [fbd6490]
+- Updated dependencies [19d9dc3]
+- Updated dependencies [bf54bff]
+- Updated dependencies [925e9ec]
+- Updated dependencies [4103d3b]
+- Updated dependencies [7765377]
+- Updated dependencies [e4e101c]
+- Updated dependencies [fec3874]
+- Updated dependencies [504790e]
+- Updated dependencies [7ff4a16]
+- Updated dependencies [6a15034]
+- Updated dependencies [4117acf]
+- Updated dependencies [6f16a8e]
+- Updated dependencies [66f9cf3]
+- Updated dependencies [66f9cf3]
+- Updated dependencies [39e4911]
+- Updated dependencies [2219e4c]
+- Updated dependencies [963f80a]
+- Updated dependencies [4e54d9f]
+- Updated dependencies [a463da7]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [d6d27f0]
+- Updated dependencies [a29c207]
+- Updated dependencies [7a1afa6]
+- Updated dependencies [9aeda6d]
+- Updated dependencies [247b809]
+- Updated dependencies [864aa4c]
+- Updated dependencies [3e5c8b8]
+- Updated dependencies [2793449]
+- Updated dependencies [537cbea]
+- Updated dependencies [1638775]
+- Updated dependencies [5587230]
+- Updated dependencies [9dae067]
+- Updated dependencies [10fcf1f]
+- Updated dependencies [989d863]
+- Updated dependencies [b35b43b]
+- Updated dependencies [7d85f6f]
+- Updated dependencies [5138c12]
+- Updated dependencies [47a2b8e]
+- Updated dependencies [51936dd]
+- Updated dependencies [313bad9]
+- Updated dependencies [bc6125c]
+- Updated dependencies [b9beb68]
+- Updated dependencies [f1a31e9]
+- Updated dependencies [115e03f]
+- Updated dependencies [63de226]
+- Updated dependencies [d602000]
+- Updated dependencies [d602000]
+- Updated dependencies [37a38cf]
+- Updated dependencies [caeb61c]
+- Updated dependencies [5df1c40]
+- Updated dependencies [786cd8f]
+- Updated dependencies [c2ec8fd]
+- Updated dependencies [733c24a]
+- Updated dependencies [1ad64bc]
+- Updated dependencies [018275c]
+- Updated dependencies [ddbbc6c]
+- Updated dependencies [63622eb]
+- Updated dependencies [e9af366]
+- Updated dependencies [daa6512]
+- Updated dependencies [25af366]
+- Updated dependencies [541416e]
+- Updated dependencies [dc5b60e]
+- Updated dependencies [a313f54]
+- Updated dependencies [61145eb]
+- Updated dependencies [9d874bd]
+- Updated dependencies [d30e065]
+- Updated dependencies [a77fd24]
+- Updated dependencies [cb66fe9]
+- Updated dependencies [e516fc9]
+- Updated dependencies [391c11a]
+- Updated dependencies [391c11a]
+- Updated dependencies [56f739d]
+- Updated dependencies [2794d43]
+- Updated dependencies [f6c97c9]
+- Updated dependencies [54d4d2c]
+- Updated dependencies [0b941b2]
+- Updated dependencies [753effe]
+- Updated dependencies [753effe]
+- Updated dependencies [008fc88]
+- Updated dependencies [dcc91d2]
+- Updated dependencies [3adb100]
+- Updated dependencies [e8ae8fa]
+- Updated dependencies [c7d012f]
+- Updated dependencies [94f83ea]
+- Updated dependencies [2ef66a2]
+- Updated dependencies [6332b27]
+- Updated dependencies [104c24c]
+- Updated dependencies [4db8edd]
+- Updated dependencies [76b3a72]
+- Updated dependencies [eb775f3]
+- Updated dependencies [33c9250]
+- Updated dependencies [99707ce]
+- Updated dependencies [53c7ecf]
+- Updated dependencies [40166c6]
+- Updated dependencies [78f7748]
+- Updated dependencies [429d8d3]
+- Updated dependencies [c4d08dc]
+- Updated dependencies [210db8e]
+- Updated dependencies [1e86629]
+- Updated dependencies [1138cd0]
+- Updated dependencies [8d4393f]
+- Updated dependencies [eae1ab6]
+- Updated dependencies [715a221]
+- Updated dependencies [8cf3980]
+- Updated dependencies [2fb28c4]
+- Updated dependencies [8d21ba8]
+- Updated dependencies [cbfa354]
+- Updated dependencies [38ce06e]
+- Updated dependencies [97715e0]
+- Updated dependencies [65b4f74]
+- Updated dependencies [d12d728]
+- Updated dependencies [7fc071c]
+- Updated dependencies [e71c820]
+- Updated dependencies [e71c820]
+- Updated dependencies [78b7bc7]
+- Updated dependencies [2fb5067]
+- Updated dependencies [cbec47a]
+- Updated dependencies [365c2b0]
+- Updated dependencies [3fa1856]
+- Updated dependencies [9d99f84]
+- Updated dependencies [acd8114]
+- Updated dependencies [aad3042]
+- Updated dependencies [cb1d041]
+- Updated dependencies [2d1822f]
+- Updated dependencies [1f7336d]
+- Updated dependencies [f64200b]
+- Updated dependencies [d52f8e7]
+- Updated dependencies [9314f28]
+- Updated dependencies [2c0c1b7]
+- Updated dependencies [30b0171]
+- Updated dependencies [69c479c]
+- Updated dependencies [adc3189]
+- Updated dependencies [a26a66b]
+  - @weasel-js/geom@2.1.0
+  - @weasel-js/font@2.1.0
+  - @weasel-js/paint@2.1.0
+  - @weasel-js/registry@2.1.0
+
 ## 2.0.0
 
 ### Major Changes

@@ -1,5 +1,1204 @@
 # @weasel-js/geom
 
+## 2.1.0
+
+### Major Changes
+
+- 97009f1: `cubicBezierEasing` is gone from geom and core: control points resolve through `resolveEasing`, which runs blits' cubic-bezier.
+  
+  `resolveEasing` caches one curve per set of control points. Code that builds a curve per pointer move, where that cache would fill, calls blits' `curve` directly; it throws on an `x1` or `x2` outside 0..1, which `resolveEasing` clamps.
+  
+  ```ts
+  // before
+  const ease = cubicBezierEasing(0.4, 0, 0.2, 1);
+  // after
+  const ease = resolveEasing({ bezier: [0.4, 0, 0.2, 1] });
+  // or, uncached
+  import { curve } from '@msb235/blits';
+  const live = curve({ bezier: [0.4, 0, 0.2, 1] });
+  ```
+  
+  <!-- entry: breaking api -->
+
+### Minor Changes
+
+- ba42c92: A path constraint solved far from the origin stays enforced and is no longer drawn as broken.
+  
+  `unsatisfiedConstraints` takes `float32: true` to allow each residual the rounding that storing its points as float32, as a path does, can put into it.
+  
+  <!-- entry: fix api -->
+- 796cb56: `bendSegmentSymmetric` bends a segment and its images under a set of symmetries.
+  
+  It bends as `bendSegment` does and writes each handle it moved into that handle's images under the given `AnchorSymmetry`s, beside `translateAnchorsSymmetric` and `moveHandleSymmetric`.
+  
+  <!-- entry: api -->
+- 4ea0095: A constraint between pinned anchors far from the origin no longer reads as broken after `constrainPathsEdit`. The solve's result now gets the float32 allowance the check before it had.
+  
+  `solveConstraints` takes a `float32` option to judge its result that way.
+  
+  <!-- entry: fix api -->
+- 9a50754: `constrainPathsEdit` keeps a path the edit left alone nearly in place when a link pulls a dragged path to it.
+  
+  `solveConstraints` takes a `still` option: anchors held more firmly than `held` ones, giving way only when no other anchor can.
+  
+  <!-- entry: fix api -->
+- 0df3c3e: `constrainPathsEdit` leaves a constraint broken before the edit out of the solve on a path stored far from 0. Its float32 allowance now comes from the offsets the path stores from its `origin`.
+  
+  `unsatisfiedConstraints` and `solveConstraints` take a `storedFrom` option, each anchor's path origin, to judge that way.
+  
+  <!-- entry: fix api -->
+- 4190321: `cornerFrameAt` finds the corner a subpath's start takes from the end of a line closing back onto it, and each `CornerFrame` carries that end's index as `alias` and the spec it is drawn by as `spec`.
+  
+  <!-- entry: fix api -->
+- 9151c78: `fitPathToRect` draws a polygon's round and beveled corners as the curves a nonuniform stretch makes of them, so a resized shape keeps its silhouette and its bounds land on the target box.
+  
+  `transformPath` takes the same as an option, `expandCorners`; without it, corners stay editable specs whose radii scale by the map's mean scale, as before.
+  
+  <!-- entry: fix api visual -->
+- 97009f1: `easingDataOf(name)` returns a named easing as data: its cubic-bezier control points, or its `linear()` points.
+  
+  A curve is stored as `linear()` points where no single cubic fits it within 0.003.
+  
+  ```ts
+  easingDataOf('easeOutBack');   // { bezier: [0.33333, 1.56725, 0.66673, 0.99994] }
+  easingDataOf('easeOutBounce'); // { linear: [[0, 0], …, [1, 1]] }
+  ```
+  
+  <!-- entry: api new -->
+- 2e79549: `kneadPath` takes `radiusY`, the brush's reach along y, for a brush that is round on a view scaling y apart from x.
+  
+  `radius` is then its reach along x. Default `radius`, a round brush as before.
+  
+  <!-- entry: api -->
+- 8ccfc20: An enclosing lasso takes an unfilled open path whose drawn line it encloses, even where the edge a fill would close it with runs outside.
+  
+  `polygonContainsPath` takes `filled`, as `polygonIntersectsPath` does: with `filled: false` an open subpath is only its drawn line. It defaults to true.
+  
+  <!-- entry: fix api -->
+- 4ddd970: `nearestInSpan` in `@weasel-js/geom/nd` finds a flat's nearest point within a snap candidate's `span`, such as on a segment.
+  
+  <!-- entry: api -->
+- 6f83f7b: `PathMeasure` lists the arc length at each vertex of the measured path (`vertices`) and where the path jumps (`breaks`): each pen lift between subpaths and, with `keepCorners`, each corner kept, with the station on either side.
+  
+  <!-- entry: new api -->
+- 5f4e454: `rectsEqual(a, b)` answers whether two rects match coordinate for coordinate.
+  
+  <!-- entry: api -->
+- 788050d: A constraint on a segment stays on it when an edit copies one of its anchors, as opening a closed subpath does. `constrainPathsEdit` picks the copy that still forms the segment, and `remapConstraints` takes the edited path as an optional third argument to do the same.
+  
+  <!-- entry: fix api -->
+- ce220be: `ringsToPath` (`@weasel-js/geom/booleans`) unions self-overlapping rings into one path, filling wherever they wind round a point.
+  
+  <!-- entry: api new -->
+- 78da1db: `withCorners(path, entries)` sets many corner specs at once, as `withCorner` sets one, copying the corner array once.
+  
+  <!-- entry: api -->
+- 6dcdc06: `writeAnchorField` takes an optional list of `AnchorSymmetry`s and moves each written anchor's or handle's images with it. `translateEachSymmetric` is `translateAnchorsSymmetric` with a delta of its own for each anchor.
+  
+  <!-- entry: api -->
+- 290a71a: Anchor links can span parallax planes and preserve alignment from the view where they were created.
+  
+  Links made by the anchor gesture save the mapping automatically. Code that constructs a link can supply a reference frame through the optional projections argument in its options.
+  
+  <!-- entry: fix new api data -->
+- 764ae04: `pathMapFor(from, to)` finds the affine map taking one path onto another, and `isPathMove` says whether it is a plain move.
+  
+  A move comes back as `[1, 0, 0, 1, dx, dy]` exactly, so something measured from `from` can be shifted onto `to` rather than measured again.
+  
+  <!-- entry: api -->
+
+### Patch Changes
+
+- 235725e: `writeAnchorField` with a `by` amount and a symmetry adds the amount once to a handle when the anchor and its image are both selected.
+  
+  <!-- entry: fix -->
+- 6a0b9fb: `writeAnchorField` under a symmetry moves every selected handle by its own entry, so the result no longer depends on the order the selection lists anchors in.
+  
+  <!-- entry: fix -->
+- 9e13b92: `writeAnchorField` leaves a handle, and the smooth handle opposite it, where they are when its length or angle is entered at the value it already has, and a new length keeps the handle's direction exactly.
+  
+  <!-- entry: fix -->
+- dea21a1: `writeAnchorField` under a symmetry sets every selected anchor to a typed position, so a selected mirror partner already at that value stays there instead of moving to its image.
+  
+  <!-- entry: fix -->
+- c553274: `writeAnchorField` and `translateEachSymmetric` report no change when a symmetry holds the anchor where it is, as a typed x on an anchor a mirror fixes.
+  
+  <!-- entry: fix -->
+- b4fe694: Anchor edits ignore an anchor or segment index that is not a whole number. `deleteAnchorsAt` deletes nothing for `1.5` rather than its neighbor, `insertAnchorOnSegment` returns -1, and `locateAnchor`, `anchorAt`, `flatAnchorIndex`, and `segmentEnds` find nothing.
+  
+  <!-- entry: fix -->
+- 8223ddb: `anchorSymmetry` answers `null` for a path whose segments do not map onto its own. An open path whose mirror image joins the same points in another order is no longer taken as symmetric.
+  
+  <!-- entry: fix -->
+- c0e1cfd: `anchorSymmetry` pairs a path whose subpaths meet at a point its transform maps onto itself, such as two mirrored strokes sharing a point on the axis, rather than answering `null`.
+  
+  <!-- entry: fix -->
+- 003e22f: `anchorSymmetry` answers `null` for a path whose corner cuts do not mirror, such as a square rounded at one top corner and sharp at the other, so edits to it are no longer mirrored.
+  
+  <!-- entry: fix -->
+- c0e1cfd: `anchorSymmetry` marks an anchor flipped when its segments land backward on their images, so under a mirror, dragging a handle that sits on its anchor moves the opposite handle to its reflection.
+  
+  <!-- entry: fix -->
+- 052fab1: An anchor edit that moves a path with no origin far from 0 keeps its points exact. `anchorsToPath` measures the result from an origin of its own when the path it reshapes has none.
+  
+  <!-- entry: fix -->
+- 46da93d: `ArapSolveOptions.iterations: 0` is documented as skipping the local/global rounds only. The injective pass still runs unless `injectiveIterations` is 0 too.
+  
+  <!-- entry: rank=-1 fix -->
+- 4ccd4a5: `createArapSolver` moves a vertex no triangle uses: to its target when it is pinned, and with the pins as a whole when it is not.
+  
+  <!-- entry: fix -->
+- 44d50d2: An ARAP solve's trace reports an injective pass that ends still tangled under the pass's last round, not one past the round cap.
+  
+  <!-- entry: fix -->
+- ec9c64d: `arcRun`'s arriving heading at the end of a curve whose last handle sits on its end points along the curve, not back against it.
+  
+  <!-- entry: fix -->
+- 45213e3: `bendAlongPath`'s `fit: 'natural'` is documented as wrapping a shape longer than a closed spine round it again, as it does; only past an open spine's end does the shape run on straight.
+  
+  <!-- entry: fix -->
+- 5b150cd: Bending a segment from a point near one of its ends moves that point all the way with the pointer, rather than lagging behind it.
+  
+  <!-- entry: fix -->
+- 5afa705: `bendSegmentSymmetric` answers `false` for a grip naming a segment the set no longer has. It used to throw or bend another subpath's segment, where `bendSegment` answers `false`.
+  
+  <!-- entry: fix -->
+- d7c52a8: `bendSegmentSymmetric` bends the mirrored arc of a two-anchor oval whose ends lie on the mirror, rather than averaging the bent arc with its own reflection.
+  
+  <!-- entry: fix -->
+- c1d60f2: Curved path booleans cut a cubic at its self-crossing wherever the loop sits on the curve, including a loop entirely in one half of it.
+  
+  <!-- entry: fix -->
+- b5ba2e2: Path booleans keep a small hole in a path that lies far from the origin, where rounding could read it as filled.
+  
+  <!-- entry: fix -->
+- bd76124: `trianglesToPath`, the knife, and the path booleans handle contours of hundreds of thousands of points without throwing a `RangeError`.
+  
+  <!-- entry: fix -->
+- 9d8269b: `boundsOfCoords` and `aabbOfPoints` answer null when every value on an axis is NaN, rather than a box from Infinity to -Infinity.
+  
+  <!-- entry: fix -->
+- 4917835: Bounds count a subpath that is only a move and a close, such as `M5 5 Z`, at its point, where it strokes a dot.
+  
+  <!-- entry: fix -->
+- e059bbf: `boundsOfPaths` skips a path that draws nothing rather than stretching the union out to (0, 0), and answers `null` when no path draws.
+  
+  <!-- entry: fix -->
+- 4a7fc10: `joinSubpathEnds`, and Bridge with it, changes nothing when the tension is not a number or would make a handle too long for a finite coordinate.
+  
+  <!-- entry: fix -->
+- 1c51903: `PathBuilder.setOrigin` on a path that opens without a move keeps each corner on the anchor it was set on.
+  
+  <!-- entry: fix visual -->
+- 1c51903: `PathBuilder.setOrigin` on a path that opens with a close draws no dot at the old origin.
+  
+  <!-- entry: fix visual -->
+- 3efeb7f: A BVH's `queryBox`, `queryPoint`, and `queryHalfSpaces` visit nothing for a query with a `NaN` or missing coordinate, as `raycast` already did, rather than every key in the tree.
+  
+  <!-- entry: fix -->
+- 6b5abc0: A BVH `raycast` given a negative `tMax` hits nothing when the direction has an infinite component, as it already did for a finite direction.
+  
+  <!-- entry: fix -->
+- 43d0401: When a polygon boolean has to retry on snapped coordinates, its coarsest snap no longer merges vertices that are distinct in float32.
+  
+  <!-- entry: rank=-1 fix -->
+- 08efae5: A closed path track's open `nearest` unwraps about an `about` any number of laps away, so a drag carried around a closed path row for several laps keeps going instead of jumping back a lap.
+  
+  <!-- entry: fix -->
+- 19b3165: `solveConstraints`'s `tolerance` option says that `converged` is judged at no tighter than `CONSTRAINT_TOLERANCE`.
+  
+  <!-- entry: rank=-20 internal -->
+- 56203c4: A constraint solve no longer reports failure when anchors joined through a chain of `coincident` constraints meet.
+  
+  A collapse that only a skipped `coincident` would join is reported.
+  
+  <!-- entry: fix -->
+- 7ed67ce: `solveConstraints` solves constraint groups of very different sizes that each hold alone, so it agrees with `conflictingConstraints`.
+  
+  A group the joint solve leaves failing now solves again on its own; `maxIterations` applies to that second solve as well.
+  
+  <!-- entry: fix -->
+- 4b5e5f8: A constraint that cannot apply no longer makes a solve nudge the anchors and handles an edit held.
+  
+  This covers `solveConstraints`, `constrainPathEdit` and `constrainPathsEdit`, for example with a `tangent` on an anchor that lost a handle.
+  
+  <!-- entry: fix -->
+- 130cf9f: Constraint edits keep a constraint naming an anchor its path lacks, and list it in `unsatisfied`.
+  
+  `constrainPathEdit` and `constrainPathsEdit` used to drop it from the constraints they return.
+  
+  <!-- entry: fix -->
+- a5daff9: A constraint with a `NaN` length or a non-finite anchor is reported in `unsatisfied`, and the rest still solve.
+  
+  <!-- entry: fix -->
+- 5fedfa6: `constrainPathsEdit` holds an untouched path's anchor still when its `onPath` constraint already failed.
+  
+  <!-- entry: fix -->
+- 28d1e48: A `tangent` still turns a handle that only moved with its anchor, when storing the path rounds the two apart.
+  
+  <!-- entry: fix -->
+- b4b8a8c: A path whose constraint solve moves nothing comes back as the same object.
+  
+  `solvePathConstraints` and `constrainPathsEdit` used to rebuild it when a handle sat far from its anchor's magnitude.
+  
+  <!-- entry: fix -->
+- b6bfd02: Growing or shrinking a region, and offsetting a shaped corner, read which side of a contour is filled from beside the contour itself, so a separate shape close by no longer reverses which way it moves.
+  
+  <!-- entry: fix visual -->
+- 1764394: The cubic Bezier, quadratic Bezier, and Spiro curve representations answer NaN at a NaN parameter, as NURBS does, rather than throwing.
+  
+  <!-- entry: fix -->
+- f06144c: `deleteAnchorsAt` on an open path's end anchor drops the new end's control from the removed segment, so the anchor fields no longer show a handle that saving would drop.
+  
+  <!-- entry: fix -->
+- 6fa569f: `polylineFromPoints([])` returns a path that draws nothing, which bounds skip, rather than a point at the origin.
+  
+  <!-- entry: fix -->
+- 9396678: `fitEulerSegment` meets end angles up to a half turn from the chord, no longer pulling them in past 171 degrees.
+  
+  <!-- entry: fix visual -->
+- 9be7c08: A boolean on a large even-odd path whose outline crosses itself, such as a finely flattened star, leaves the regions it winds around twice empty.
+  
+  <!-- entry: fix -->
+- ae3be06: `everyNthAnchor`, and Select Every Nth Anchor with it, counts from each subpath's first anchor when no selected index is an anchor of the path, as an undo that shortened the path leaves.
+  
+  <!-- entry: fix -->
+- 5b98948: `extendPathEnd` appends a straight piece that turns off a straight end as a corner.
+  
+  It grows the end in place only when the piece carries straight on.
+  
+  <!-- entry: fix -->
+- ea41cab: `pathFaceArrangement` and the curve booleans count a region covered 32,768 times or more as covered, where its winding used to wrap around.
+  
+  <!-- entry: fix -->
+- a109a56: `pathFaceArrangement` throws a `RangeError` for a `flattenTolerance` that is not a positive finite number when given no paths too, as it does for any other input.
+  
+  <!-- entry: fix -->
+- 3a680c5: `pathFaceArrangement` finds every face of small shapes that lie far from the origin.
+  
+  <!-- entry: fix -->
+- a2ba849: `pathFaceArrangement` places curve crossings on the curves for shapes far from the origin, as it does near it.
+  
+  <!-- entry: fix -->
+- 62f9a26: `pathFaceArrangement` throws a `RangeError` for a `flattenTolerance` too fine to flatten within 1024 chords a segment, and names the finest it can honor.
+  
+  <!-- entry: fix behavior -->
+- 71d675e: Splitting and boolean operations keep the outlines of a small shape that lies far from the origin.
+  
+  <!-- entry: fix -->
+- 9c9a951: `simplifyPath` and `warpPath` refit a dense run at a tight tolerance several times faster, with the same result.
+  
+  <!-- entry: perf -->
+- 36733f3: `fitPathToRect` lands a path measured from a far origin exactly on the target rect.
+  
+  <!-- entry: fix -->
+- 157f8a1: `simplifyPath` and `warpPath` refit a nearly straight stretch along its end tangents, not as a line that turns a corner.
+  
+  <!-- entry: fix -->
+- c161f4a: `simplifyPath` and `warpPath` can refit a run that doubles back with fewer anchors, finding longer stretches one curve holds.
+  
+  <!-- entry: fix -->
+- c03815c: `simplifyPath` and `warpPath` keep a smooth run smooth where a tight bend makes the refit split it at its first sample.
+  
+  <!-- entry: fix -->
+- 0bbc3ab: `flattenCubicWithArcLen` and `flattenQuadraticWithArcLen` measure arc length from the segment's own start, even when `out` already ends somewhere else.
+  
+  <!-- entry: fix -->
+- 2b489d7: `resamplePath` keeps the direction of travel at a duplicated point on a run's end, rather than reading it as no direction at all.
+  
+  <!-- entry: fix -->
+- 91f9faf: `asPolygonPath` keeps a rect far from 0 at its exact size, measuring its corners from an origin as the other path constructors do.
+  
+  <!-- entry: fix -->
+- 071ee87: `bendAlongPath` stretches and places a shape by the contours it bends, so a lone move or a contour of no length in the shape no longer shifts or squeezes what it draws.
+  
+  <!-- entry: fix -->
+- 6f83f7b: `bendAlongPath` keeps a shape within its tolerance round a sharp spine corner: the outer side meets in a miter and the inner side is cut back to where its legs cross.
+  
+  <!-- entry: fix visual -->
+- 6f83f7b: `bendAlongPath` follows a short spine feature, such as a spike on a long spine, that falls between the samples a bent edge takes.
+  
+  <!-- entry: fix visual -->
+- 6f83f7b: `bendAlongPath` bridges a gap between a spine's subpaths with a straight line, rather than a curve fit across the gap.
+  
+  <!-- entry: fix visual -->
+- c2badc3: `bezierCubic.discriminators` no longer offers an in handle on the first anchor or an out handle on the last, which no segment reads.
+  
+  <!-- entry: fix -->
+- 235ff32: A path boolean on small shapes far from the origin throws where it used to return them collapsed.
+  
+  <!-- entry: fix behavior -->
+- a587725: A boolean of straight-edged shapes far from 0 keeps their small detail, its result measured from their origin.
+  
+  <!-- entry: fix -->
+- c01741c: `nearestInSpan` returns the nearest point of a bounded face whose directions are oblique or repeated, so a snap to such a face lands at its true nearest point and accepts every point it covers.
+  
+  <!-- entry: fix -->
+- f70f267: `boundsOfPath` and `boundsOfPaths` measure a rect with a negative width or height by the area it draws, with nonnegative extents.
+  
+  <!-- entry: fix -->
+- e03b4a1: `boundsOfPath` leaves out a move that starts no drawn segment, so a trailing or isolated move no longer stretches a path's bounds, and `boundsOfPaths` skips a path of moves alone.
+  
+  <!-- entry: fix -->
+- cb6d84c: `PathBuilder.build` under `autoOrigin` picks the origin for the points it holds at each build, so building a partial path no longer fixes the origin for points added later.
+  
+  <!-- entry: fix -->
+- cb6d84c: A `PathBuilder` path whose first command is not a move keeps its start at the path's own (0, 0) when `setOrigin` or `autoOrigin` measures it from an origin.
+  
+  <!-- entry: fix -->
+- cb6d84c: `PathBuilder.setOrigin(0, 0)` counts as setting an origin, so `autoOrigin` no longer picks another one at `build`.
+  
+  <!-- entry: fix -->
+- b373545: `capsuleWithinPx` no longer reports a hit off the screen line a stroke band collapses to under a map that flattens it.
+  
+  <!-- entry: fix -->
+- 75756cb: A curvature comb reads only the direction of a `CurvatureSource`'s tangent, so a short tangent no longer flattens its teeth, and a tooth at a cusp inside a curve stands nothing rather than the curvature beside it.
+  
+  <!-- entry: fix visual -->
+- d5ec4f4: `conflictingConstraints` answers a set in which every member is needed for the conflict, even where dropping one member made another unneeded.
+  
+  <!-- entry: fix -->
+- 36cf150: `constrainPathsEdit` holds a handle the edit dragged on a path stored far from 0, and turns the other handle of a `tangent` anchor to meet it.
+  
+  <!-- entry: fix -->
+- 6a2f6a7: `solveConstraints` handles a chain of tens of thousands of `coincident` constraints without overflowing the stack.
+  
+  <!-- entry: fix -->
+- a00865d: A constraint naming an empty slot of the point array is reported as not applying, rather than throwing. This holds for `constraintApplies`, `unsatisfiedConstraints`, and `solveConstraints`.
+  
+  <!-- entry: fix -->
+- f5e8d80: A `length` constraint with a negative length no longer applies. The solve reports it unsatisfied, as it does a non-finite one, and it no longer excuses a segment's collapse.
+  
+  <!-- entry: fix -->
+- cc788d9: An `onPath` constraint holds on a curved segment whose ends meet, as long as its handles still give the curve extent.
+  
+  <!-- entry: fix -->
+- 22ee757: A `coincident` or `onPath` constraint holds when its miss, as a distance, is within the tolerance, as for `fixed`.
+  
+  <!-- entry: fix -->
+- 16c4db0: `solveConstraints` reports a conflict when it holds only by collapsing a segment longer than `CONSTRAINT_TOLERANCE`.
+  
+  <!-- entry: fix -->
+- c70de5b: A corner beside one already clamped by its other edge cuts into all the room that neighbor leaves, and its frame's `maxTrim` reports that room, rather than both reserving the neighbor's full requested radius.
+  
+  <!-- entry: fix visual -->
+- 630b687: A rounded corner cut into a curve rejoins it in the curve's direction of travel, rather than arriving backward where the edges' tangents meet past the cut.
+  
+  <!-- entry: fix visual -->
+- d75322b: A corner is cut on the first anchor of a subpath closed by an explicit line back to its start. A spec on the coincident last anchor applies there too.
+  
+  <!-- entry: fix visual -->
+- 365bd98: `cornerShapePoint` returns the frame's start and end exactly at fractions 0 and 1 for a sharp superellipse, rather than a point partway across the corner.
+  
+  <!-- entry: fix -->
+- 132d279: `cornerShapePieces` draws a nearly square superellipse as a right angle only when that is within the `tolerance` it is given, rather than within the default tolerance whatever was asked.
+  
+  <!-- entry: fix -->
+- cb9e363: `offsetPath` keeps a bevel corner editable under miter joins, its trace from `offsetCornerTraces` now on the bevel's own offset line.
+  
+  <!-- entry: fix -->
+- 12edc09: `offsetCornerTraces` reads an open subpath's corners as the closed outline an offset grows, whatever its open-fill rule, so offsetting an unfilled open outline keeps its corners editable.
+  
+  <!-- entry: fix -->
+- 0c6c5eb: `offsetCornerTraces` tells a convex corner from a concave one at a nearly flat apex whose far edge lies close by, so an offset keeps such a corner editable.
+  
+  <!-- entry: fix -->
+- 593bcce: A path whose first subpath opens with no move keeps its corner shapes: the corners on the rest of the path draw, rather than every corner in the path drawing sharp.
+  
+  <!-- entry: fix -->
+- 4ff3e21: Expanding a path's corners keeps a line drawn back to its subpath's start as a line of its own, so a per-anchor array such as `vertexColors` keeps that anchor's value through `remapPerAnchor`.
+  
+  <!-- entry: fix visual -->
+- 6e58790: Corner specs stay on their anchors when a closed subpath's last anchor is moved onto its first.
+  
+  <!-- entry: fix visual -->
+- ce220be: `trianglesToPath` and `ringsToPath` find the outline of a long, thin shape several times faster, with the same result.
+  
+  <!-- entry: perf -->
+- f11afe8: Merging and growing a region find every place two curves cross, including two crossings close together, and no longer report curves that pass near each other without meeting.
+  
+  <!-- entry: fix -->
+- 0330c79: `cubicBezierEasing` solves a curve to within 1e-7 where it flattens near an end, as browsers do, rather than to about 1e-4.
+  
+  <!-- entry: fix -->
+- 89bd000: `pathToCubicContours` drops a rect's sides of no length, as it does a polygon's, so a rect of no width gives two segments and one of no size gives no contour unless `keepDots` keeps it.
+  
+  <!-- entry: fix -->
+- a422b8c: `curvatureComb` and `combTeeth` throw a `RangeError` for a `samplesPerSegment` that is not a finite number, rather than running until memory runs out.
+  
+  <!-- entry: fix behavior -->
+- 80cb16d: `splitPathBySegment` and `splitPathByPolyline` cut a shape whose longest side is a cubic with a cusp at its middle, rather than returning `null`.
+  
+  <!-- entry: fix -->
+- d269522: `splitPathByPolyline` and `snipPathByPolyline` cut a path at a joint of the cut only where it passes through to the cut's other side.
+  
+  A path that only touches a joint is left uncut, and one that crosses the cut at a joint while just grazing one segment's line is now cut.
+  
+  <!-- entry: fix -->
+- d742380: Deleting anchors keeps a lone point elsewhere in the path, and a deletion that leaves only such a point goes ahead instead of being refused.
+  
+  <!-- entry: fix -->
+- 3419d10: `directionMarks` marks a cubic that stands still at its middle and has no chord, such as one running out and back onto its start, heading the way it leaves the turn, where it gave that segment no mark.
+  
+  <!-- entry: fix -->
+- 9122e16: `directionMarks` marks a segment of any nonzero size, such as a line 1e-10 long, judging whether it stands still against its own size, where it dropped every segment shorter than 1e-9 units.
+  
+  <!-- entry: fix -->
+- 20fae43: `puckerBloatPath` moves a dot, a subpath drawn by segments of no length such as `M0 0 L0 0`, as one anchor, where it pushed the dot's coincident handles away and drew a stroke. `roughenPath` gives a dot one offset and keeps it a dot, where it offset each of its samples separately and joined them into a zigzag.
+  
+  <!-- entry: fix -->
+- d9f7690: `zigzagPath`, `roughenPath`, and `puckerBloatPath` keep a subpath with no segment, a lone `M`, where it was, where they dropped it.
+  
+  <!-- entry: fix -->
+- 90ae00b: `drapeBand` covers only the stretches within the radius, leaving out the middle of a long edge between two selected anchors, follows a segment curved since it was measured, and draws nothing at a radius of zero.
+  
+  <!-- entry: fix visual -->
+- d9b49c7: `measureAnchorPath` throws a `RangeError` for a `samples` count that is not a finite number, rather than measuring every curve as length zero.
+  
+  <!-- entry: fix behavior -->
+- e20575a: `fitAffine` fits distinct points far from the origin, such as two points one unit apart at x = 1e13, rather than answering null.
+  
+  <!-- entry: fix -->
+- 3a2f55b: `fitCubicWithTangents` throws a `RangeError` for no samples or a `passes` that is not a whole number of at least 0, where it returned undefined control points or never returned. A fit whose two handle lengths cannot be told apart, such as an out-and-back run with one interior sample, takes the least-norm lengths that fit the samples rather than handles of no length.
+  
+  <!-- entry: fix -->
+- dd5cc9b: `fitCubicWithTangents`, and so `schneiderFit`, `simplifyPath`, `resamplePath`, and corner fitting, holds a handle whose best length falls below its floor at that floor and solves the other handle again given it, where both handles fell back to a third of the chord and the fit missed samples the other handle alone could reach.
+  
+  <!-- entry: fix -->
+- 48c7907: A path hit-tested at a tolerance that follows the zoom keeps only its last few flattenings rather than one for every zoom it was tested at.
+  
+  <!-- entry: fix perf -->
+- fb2ce02: `growRegion` closes in a hole drawn as a single closed curve, instead of growing it the way the outer contour winds.
+  
+  <!-- entry: fix visual -->
+- 17af6d8: A polygon path's hit tests count its outline in, as a rect path's do, so a box flush with a shape's edge is contained in it.
+  
+  `pathContainsPoint`, `pathContainsRect`, `pathContainsPolygon`, `pathIntersectsRect`, `pathIntersectsPolygon`, `polygonContainsPath`, and `polygonIntersectsPath` answer the same for a rect path and the same square as a polygon, and a lasso meets a stroke lying along its edge.
+  
+  <!-- entry: fix -->
+- 62c9b15: The region hit tests read a path's fill as its fill rule resolves it, so a contour that bounds no edge of the fill no longer decides them.
+  
+  A same-direction contour nested under `nonzero` no longer keeps `pathContainsRect` and `pathContainsPolygon` from containing the region around it, and two coincident contours under `evenodd`, which fill nothing, no longer meet a region in `pathIntersectsRect`, `pathIntersectsPolygon`, or a filled `polygonIntersectsPath`.
+  
+  <!-- entry: fix -->
+- b3167a4: `intersectFlats` reports no intersection for flats farther apart than a very small tolerance, where the squared gap used to round to zero.
+  
+  <!-- entry: fix -->
+- c6fd713: `joinPaths` drops the first part's leading closes as it drops a later part's. A first part that opened with a close and was re-measured from the joined origin gained an `M` before that close, which drew a dot.
+  
+  <!-- entry: fix -->
+- f2cc6e3: `joinPaths` gives a part that opens with a drawing command an `M` at its own start, so it no longer draws on from where the part before ended, and drops a later part's leading closes, which closed the part before. `originFor` halves a path's bounds before adding them, so points near the top of the double range no longer get an infinite origin.
+  
+  <!-- entry: fix -->
+- ea9cd5c: `kneadPath` bends a long segment wherever the brush overlaps it, including between its ends far from either anchor.
+  
+  <!-- entry: fix -->
+- 40548d2: `solveLeastSquares` solves for the finite columns alone when it is given a non-finite one, rather than returning NaN for them.
+  
+  <!-- entry: fix -->
+- d3d177e: `lerpCorners` grows a corner's radius smoothly between a keyword and the number that spells the same shape, and from a corner stored with no radius as from a sharp one, rather than jumping at the midpoint.
+  
+  <!-- entry: fix visual -->
+- 47c7e5f: A lone moveTo point no longer counts in a path's lasso hit tests, matching its stroke tests, so a stray `M` neither hits nor stops a lasso containing the path.
+  
+  <!-- entry: rank=-5 fix -->
+- 7951359: `measurePath` measures a short curved path by its length and stations along it under a coarse `flattenTolerance`, rather than as a single point of length zero.
+  
+  <!-- entry: fix -->
+- 98b9e27: `measurePath`'s `nearest` finds the nearest station on the curve itself, so a point lying on a curved path answers at distance zero whatever the `flattenTolerance`.
+  
+  <!-- entry: fix -->
+- abd6b63: `mergeRegion` cuts a long edge where another edge crosses it close to its end, so the merged outline keeps a small shape crossing near the corner of a much larger one.
+  
+  <!-- entry: fix -->
+- 6ffedb8: `mergeRegion` cuts a curve where it crosses itself, so a looping curve's lobes come out as separate outlines rather than kept or dropped whole.
+  
+  <!-- entry: fix -->
+- 7a13a3c: `mergeRegion` treats a cubic whose handles lie on its chord as the straight edge it draws, so an edge written once as a line and once as such a curve appears once in the outline.
+  
+  <!-- entry: fix -->
+- 9aa5310: `meshGridOver`, `meshGridFrom`, `clothOver`, and `resizeCloth` throw a `RangeError` for a row or column count that is not finite.
+  
+  <!-- entry: fix -->
+- 874ca3e: `trianglesToPath` keeps a small mesh far from the origin in shape when its coordinates are doubles rather than float32 values.
+  
+  <!-- entry: fix -->
+- 97009f1: The named easings (`easeInQuad` … `easeInOutBounce`, `EASINGS`) are the curves `@msb235/blits` runs under those names.
+  
+  A named curve plays the same in weasel as on blits' GPU path. blits stores each as a CSS cubic-bezier within 0.003 of Penner's function, or as `linear()` points within 0.001 where no cubic fits, so values move by up to that much: easeInOutCubic by 0.0026 at most, every other curve by under 0.001. Each still starts at exactly 0 and ends at exactly 1. geom now depends on `@msb235/blits`.
+  
+  <!-- entry: behavior -->
+- 2cbe717: `nearestOnPath` no longer lands on the close of a subpath that is a lone point, which draws nothing.
+  
+  <!-- entry: fix -->
+- 6007b07: A closed subpath of one anchor with a handle, a cubic looping back to that anchor, counts as the segment it draws: `segmentEnds` names it, so `directionMarks` marks it, `segmentsBetweenAnchors` and `convertSegments` select and convert it, `poiseLines` gives it a grip, `insertAnchorOnSegment`, `bendSegment`, `addExtremaAnchors`, `curvatureComb`, `kneadPath`, and `nearestSegmentT` reach it, and `resamplePath` spreads anchors round it, where all of them passed it by. `bendSegment` leaves such a loop's handles as the bend sets them even when its anchor is smooth.
+  
+  <!-- entry: fix -->
+- 0a81c70: `pathCrossings` and `crossingStops` no longer report where a closed subpath drawn as one cubic closes as a crossing of itself.
+  
+  <!-- entry: fix -->
+- ef76a81: `pathFromD` ends a path at a coordinate past the double range, such as `1e400`, as SVG does, rather than dropping it and reading the numbers after it one slot early.
+  
+  <!-- entry: fix -->
+- 6a0e8ae: `pathEndAnchorIndex` answers -1 for an end on a closed subpath or one of fewer than two anchors, as `pathEndFrame` and `tugPathEnd` reject it, where a stale end resolved to an anchor of a closed subpath.
+  
+  <!-- entry: fix -->
+- 80aa39b: `pathToD` writes nothing for a close with no subpath open, where a leading close exported as `M0 0Z` and drew a dot under a round cap, and opens at the path's origin only before its first drawing command. `forEachSegment` keeps the pen at the start it is given through such a close, rather than moving it to (0, 0).
+  
+  <!-- entry: fix -->
+- 585e046: `pointAtLength` on a segment with no length answers its curved neighbor's direction where they meet, not that curve's chord.
+  
+  <!-- entry: fix -->
+- 1b31300: `poiseLines` leaves out a segment whose handles' offsets cancel, such as a symmetric S-curve, whose grip no scale could move. `equalizeSegmentHandles` uses the corner where the handle lines cross only when it lies at or past both handle tips, as documented, and otherwise gives both handles their mean length.
+  
+  <!-- entry: fix -->
+- 893ce2b: `reachToMeet` puts the end exactly where its search met the stroke, on the same curve it searched, rather than on a curve redrawn for that length, which on a wide arc fell short of the stroke or past it. It now meets the end's own last segment where the extension curls back across it, reads a nearly straight `'curvature'` end as straight with no `maxDistance`, as it does with one, and measures its touching threshold from the path's origin, so a stroke just ahead of an end far from zero is no longer skipped.
+  
+  <!-- entry: fix -->
+- 5b1e243: A trimmed rect stroke whose visible window closes on a corner no longer hits near that corner.
+  
+  <!-- entry: fix -->
+- 17af6d8: `pathIntersectsRect` and `pathIntersectsPolygon` count an open line the path draws, as `polygonIntersectsPath` does.
+  
+  <!-- entry: fix -->
+- f91fb61: `stationsAlongPath` and `repeatAlongPath` place at most 100,000 copies (`MAX_COPIES`), with a warning, where a very fine spacing threw `Invalid array length`. A `spacing` of `Infinity` places one copy on an open path and none round a closed one, and an even spread of copies wider than an open path stacks them at its middle rather than laying them in reverse.
+  
+  <!-- entry: fix -->
+- 90080b7: `stationsAlongPath`, and so `repeatAlongPath` and the `repeatAlong` effect, keeps the copies of a run cut at `MAX_COPIES` where the whole run would have put them under any `align`, where a centered or end-aligned cut run slid toward the end. A lone copy wider than its open path sits at the path's middle, as several such copies already did, where it hung off the path's end.
+  
+  <!-- entry: fix -->
+- df40058: `resamplePath` takes time in proportion to a run's length, not its square: 12,000 joined segments take 60 ms, not 3 seconds.
+  
+  <!-- entry: perf -->
+- 9599b26: Restoring corners after a boolean, trim, or cut checks a straight edge along its length against the corner it would fold into, so a bevel whose ends match a round corner's stays a bevel.
+  
+  <!-- entry: fix -->
+- 7ee1344: Restoring corners never folds away an anchor that already holds a corner shape, so the result keeps the corners it had.
+  
+  <!-- entry: fix -->
+- 60c9b36: Restoring corners still folds an intact corner on a contour where another corner's edge cannot reach its anchor; only that other corner stays expanded.
+  
+  <!-- entry: fix -->
+- 60c9b36: Restoring corners folds two corners whose cuts meet at one point, as on the short side of a rectangle whose corner radius is half its width, rather than leaving one of them expanded.
+  
+  <!-- entry: fix -->
+- 60c9b36: Restoring corners judges a corner on each contour it folds on, so one that folds wrongly on one contour stays expanded there even where the same corner folds cleanly on another.
+  
+  <!-- entry: fix -->
+- 8987fc4: `reversePath` keeps the corner spec on the end anchor of a contour closed by its own segment back onto its start, where the reversed contour took the start's spec there and the closing anchor's was lost.
+  
+  <!-- entry: fix -->
+- 08971c3: Joining two subpaths at an end that turns one of them around keeps each handle's per-point values, such as skin weights, on that handle.
+  
+  <!-- entry: fix -->
+- 6dec085: `editAnchorSetTracked` marks the anchors of a reversed one- or two-anchor loop `reversed`, as it does on any other subpath.
+  
+  <!-- entry: fix -->
+- 93015b5: `rotatePathAbout` keeps a narrow rect's width when it is rotated, where its corners used to be stored before the turn and could round onto each other.
+  
+  <!-- entry: fix -->
+- 4d7167b: `segmentBetween` answers the closing curve of a one-anchor loop, so an `onPath` constraint on the loop survives other edits.
+  
+  <!-- entry: fix -->
+- c2a38a8: `segmentLength`, `segmentTAtLength`, and arc-length positions measure a curve with coordinates near the double range's limit, which read `Infinity` once its derivative overflowed.
+  
+  <!-- entry: fix -->
+- 37770de: `segmentLength` and `segmentTAtLength` measure a segment whose squared speed overflows or underflows, such as a line 1e160 long, rather than reading it as infinite or short. `segmentLength` over a reversed interval reads the forward length negated on a curve, as it already did on a line, where a curve read 0.
+  
+  <!-- entry: fix -->
+- abf0f92: `segmentLength` measures a segment so small that its squared speed underflows to exactly zero, such as a line 1e-200 long, where it read 0.
+  
+  <!-- entry: fix -->
+- 9dc487b: A trimmed stroke whose visible window is a short stretch of a coarsely flattened curve can be hit.
+  
+  <!-- entry: fix -->
+- b6faff4: `simplifyAnchorsAt` keeps a closed subpath's seam on its first anchor when a run that passes through it keeps that anchor, where the seam moved to the run's last anchor.
+  
+  <!-- entry: fix -->
+- 5bbf9d0: `simplifyPath` keeps the corner setting stored on an open subpath's first or last anchor when the anchor beside it sits on the same point, where the start took the next anchor's setting and the end the one before's.
+  
+  <!-- entry: fix -->
+- 946756f: `resolveSnap` finds the move nearest the pointer on screen, so in a view that scales x and y apart a guide within reach on screen snaps rather than being judged by its nearest point in world units.
+  
+  <!-- entry: fix -->
+- a3d393a: `pathAwayFromAnchors` ends each kept run where the original path's rounded or cut corner meets its edge, so the still part of a path with corners no longer gains straight stubs out to the raw corner points.
+  
+  <!-- entry: fix -->
+- 8dd4da4: `resolveSnap` combines a segment with another snap where they meet on the segment, even when the pointer is past the segment's end.
+  
+  <!-- entry: fix -->
+- 41914d5: `resolveSnap` finds a target's combination with a fallback whatever order the candidates come in, so a grid point listed first no longer hides the target that would have shared the snap.
+  
+  <!-- entry: fix -->
+- 7af0a0c: `snipPathAt` leaves every subpath but the snipped one as the path held it, where it rebuilt them from their stroke and dropped those that stroke nothing, such as a lone `M`.
+  
+  <!-- entry: fix -->
+- d269522: `snipPathByPolyline` leaves a path uncut where it runs along the cut and returns to the side it came from.
+  
+  <!-- entry: fix -->
+- 0639dd6: `fitCubicThroughDeletion` gives back the original cubic when the removed anchor came from a split near either end, by also trying the split its handles imply, where its search stopped at 0.02 and 0.98 and shifted the controls.
+  
+  <!-- entry: fix -->
+- b15ae98: A closed spiro contour whose last point lands on its first now reads back with `spiroContoursOf`: `spiroToPath` folds that point's anchor into the first, as `pathToAnchors` reads it, and names the first anchor for it in `at`. `spiroContoursOf` returns null for an index that is not a whole number, where it threw. Inserting a spiro point on such a contour's last span puts it before the repeated point.
+  
+  <!-- entry: fix -->
+- c424a2e: `spiroContoursFromControl` gives points that share a place their own kinds in order when an edit changes the point count, where every one of them took the first point's kind.
+  
+  <!-- entry: fix -->
+- 159efeb: `spiroToPath` splits a segment into as many cubics as its `tolerance` needs, up to 1024 with a warning past that, where it stopped at 16 and missed the tolerance silently. A `tolerance` that is not positive and finite throws `RangeError`.
+  
+  <!-- entry: fix -->
+- 0fc8159: `splitByClosure` puts a `Z` that closes no subpath on neither side, where a path holding only one came back as a closed path of a lone `Z`.
+  
+  <!-- entry: fix -->
+- 839e36d: `splitSubpaths` and `splitByClosure` give a path's first subpath the `M` it implies when it opens without one, as they did every later one, so it keeps its start when reordered or joined. Adding that `M` no longer spreads the subpath into a call, which threw past the engine's argument limit on a long subpath.
+  
+  <!-- entry: fix -->
+- 998a73a: Contour effects and corner cuts read a cubic's direction at a cusp or a reversal inside it as the way the curve travels on from there, rather than sideways or backward.
+  
+  <!-- entry: fix -->
+- 575592b: Growing or shrinking a region tells a hole thinner than a ten-thousandth of its longest edge from the fill around it, so the hole shrinks as the region grows rather than growing with it.
+  
+  <!-- entry: fix -->
+- 579d213: `transformPath` and `translatePath` move the implicit start of an origin-free path that draws before its first `M`: the result is measured from an origin where (0, 0) lands, where that start stayed behind and bent the first segment and the closing edge.
+  
+  <!-- entry: fix -->
+- 19e93ae: `transformPath` maps a rotated or sheared rect's corners in doubles before writing them as a polygon, where it rounded them to float32 first and lost what the map could have kept, and a promoted rect honors `autoOrigin: false` as a polygon does.
+  
+  <!-- entry: fix -->
+- f6f77a9: `transformPath` scales a rect's width and height directly under an axis-aligned map, where it differenced the mapped edges and a far-out rect could lose its size to rounding.
+  
+  <!-- entry: fix -->
+- 8daff61: `transformPath` turns a rect into a polygon under a shear or rotation whose term is tiny but moves the rect's edges visibly across its extent, as a skewed pose's frame of a very tall or wide rect can.
+  
+  <!-- entry: fix -->
+- a336b58: An open end whose last segment has no extent (a doubled end anchor) takes its heading from the segment before it, so `pathEndFrame`, `openPathEnds`, `tugPathEnd`, and `reachToMeet` treat it as an end that can grow, where it had no direction and could not be tugged.
+  
+  <!-- entry: fix -->
+- 4b13bb9: `tugPathEnd` drops the end anchor's dangling handle when it continues the end with a straight piece, so the extension runs straight along the tangent where that handle bent it.
+  
+  <!-- entry: fix -->
+- 395d783: `tweenPaths` and `prepareTween` match a shape's contours:
+  
+  - Auto-alignment picks one direction for every contour of the second shape, scored over the whole shape, where it reversed contours one by one and could turn a hole into fill at the tween's end.
+  - A contour with nothing to match grows from or shrinks to the mean of all its anchors, an open one's last end included, where an open line grew from near its first end.
+  - `startOffset` turns a closed contour of the second shape when the first's matching contour is open, as it does when both are closed.
+  
+  <!-- entry: fix -->
+- bbb5adc: `unwarpPoint` converges along one axis when the point lies far from the origin along the other.
+  
+  <!-- entry: fix -->
+- 393cc0e: `warpPath`'s `tolerance` says it holds where the warped curve is sampled, so a bend narrower than the samples' spacing can pass unseen.
+  
+  <!-- entry: fix -->
+- 9684040: `withAnchorPoints` gives each changed anchor exactly the handles its new point has, so leaving one out straightens a segment.
+  
+  <!-- entry: fix -->
+- 78da1db: `withCorner` on a closed contour's first anchor clears the spec at its straight closing line's end, so the spec written is the one drawn.
+  
+  <!-- entry: fix -->
+- e31536e: `withCorner` throws a `RangeError` for an index that numbers none of the path's anchors, rather than padding its corner list without end for `Infinity`.
+  
+  <!-- entry: fix behavior -->
+- 5ada1f9: `worldEditToStorage` under a pose whose `transform` flattens an axis returns a pose with no `transform` and no rotation, so `pathInWorld` draws the stored path where it was edited.
+  
+  <!-- entry: fix -->
+- 8d428b1: A corner stored with no radius on a subpath's first anchor keeps it sharp even when the line closing the subpath back onto it carries a rounded corner.
+  
+  <!-- entry: fix visual -->
+- 92912e1: `zigzagPath` pushes the points of a contour's leading segment that has no direction (a curve with every control on one point) off the contour's first normal, where they stayed on the outline and broke the alternation.
+  
+  <!-- entry: fix -->
+- d16ac70: `zigzagPath` and `roughenPath` space the points they add to a curved segment evenly along its length, as documented, where they stepped its parameter evenly and bunched the points where the curve runs slow.
+  
+  <!-- entry: fix -->
+- 3a7f4bf: `growRegion` caps a curve that stops and turns back along itself where it turns, as it does an explicit corner, rather than jumping across it.
+  
+  <!-- entry: fix visual -->
+- aad3f67: `growRegion` fills a curved hole once the growth passes its center, rather than leaving a hole traced by the folded-over offset.
+  
+  <!-- entry: fix visual -->
+- c5ee7ad: `growRegion` grows a path whose contours cross or overlap, such as a bow tie, without shrinking any part of its fill.
+  
+  <!-- entry: fix visual -->
+- 80b332b: `growRegion` fills the overlap where two separate shapes wound opposite ways grow into each other.
+  
+  <!-- entry: fix visual -->
+- 6e76552: `growRegion`'s round corners stay within its `tolerance` of the true circle at any distance.
+  
+  <!-- entry: fix visual -->
+- 167360d: `growRegion` by less than its `tolerance` keeps straight sides straight, meeting them at their miter.
+  
+  <!-- entry: fix visual -->
+- c492462: `growAnchorSelection` drops a selected index that is not a whole number, as it already drops one past the path's anchors.
+  
+  <!-- entry: fix -->
+- a24b1a0: Corner expansion preserves zero-length segments in untouched subpaths.
+  
+  <!-- entry: fix -->
+- a24b1a0: Corner expansion preserves the start of an origin-relative contour.
+  
+  <!-- entry: fix -->
+- a24b1a0: Crossing detection includes the portions of doubling-back cubics beyond their endpoints.
+  
+  <!-- entry: fix -->
+- a24b1a0: Crossing detection preserves both intersections of shallow curves.
+  
+  <!-- entry: fix -->
+- a24b1a0: Crossing detection includes short perpendicular segments.
+  
+  <!-- entry: fix -->
+- a24b1a0: Cubic endpoint tangents follow short nonzero handles.
+  
+  <!-- entry: fix -->
+- a24b1a0: Curvature comb validates sample counts on straight paths.
+  
+  <!-- entry: fix -->
+- a24b1a0: Drape band boundaries stay consistent when handles are added or removed.
+  
+  <!-- entry: fix -->
+- a24b1a0: Negative uniform scaling preserves corner cuts.
+  
+  <!-- entry: fix -->
+- a24b1a0: The keepDots option applies to stationary curved segments.
+  
+  <!-- entry: fix -->
+- a24b1a0: Crossing detection deduplicates independent intersections efficiently.
+  
+  <!-- entry: fix perf -->
+- a24b1a0: Crossing detection includes intersections close to both line starts.
+  
+  <!-- entry: fix -->
+- a24b1a0: Corner edits reject anchor slots that cannot be expanded.
+  
+  <!-- entry: fix -->
+- a24b1a0: Fair Anchors applies small visible edits far from the world origin.
+  
+  <!-- entry: fix visual -->
+- a24b1a0: Add Extrema skips stationary points where the curve keeps moving in the same direction.
+  
+  <!-- entry: fix visual -->
+- a24b1a0: Knead detects shallow curves that enter the brush between endpoints.
+  
+  <!-- entry: fix visual -->
+- a24b1a0: Fairing preserves handle direction when changing handle length.
+  
+  <!-- entry: fix visual -->
+- a24b1a0: Add Extrema retains a sharp anchor at a cusp.
+  
+  <!-- entry: fix visual -->
+- a24b1a0: Retracting a short handle applies the edit.
+  
+  <!-- entry: fix visual -->
+- a24b1a0: Growing exactly canceling contours keeps their overlap unfilled.
+  
+  <!-- entry: fix visual -->
+- a24b1a0: Grazing Knead strokes can insert an anchor within the brush.
+  
+  <!-- entry: fix visual -->
+- a24b1a0: Cubic fitting accepts points lying on the fitted curve.
+  
+  <!-- entry: fix visual -->
+- 35a4a6b: `joinSubpathEnds` bridges ends with a straight segment even where an open end still carries a handle pointing past it.
+  
+  <!-- entry: fix -->
+- c0d1f3c: `joinSubpathEnds` answers false, changing nothing, when either end names an empty subpath.
+  
+  <!-- entry: fix -->
+- 65d59fa: Merging coincident ends with `joinSubpathEnds` no longer bends a straight segment with a leftover handle.
+  
+  <!-- entry: fix -->
+- 20eb327: A curved join from `joinSubpathEnds` leaves an end along its last handle however short that handle is.
+  
+  <!-- entry: fix -->
+- 69ce603: Closing a two-anchor run whose ends coincide with `joinSubpathEnds` merges them into one anchor, as it does for a longer run.
+  
+  <!-- entry: fix -->
+- f949136: `splitPathByPolyline` cuts two chords of the cut that cross at a bend in one of them as two cuts, so a cross-shaped cut through a square returns four pieces.
+  
+  <!-- entry: fix -->
+- 3da9177: `splitPathByPolyline` keeps a hole that sits close to a curved edge in the piece holding it, rather than filling it.
+  
+  <!-- entry: fix -->
+- 5d224da: `splitPathByPolyline` cuts a cap off a hole along a cut that leaves the hole and comes back to it, leaving the rest of the shape with the widened hole rather than filling it.
+  
+  <!-- entry: fix -->
+- 00c4092: `splitPathByPolyline` keeps a hole inside an untouched island with that island, where the piece around it used to fill it.
+  
+  <!-- entry: fix -->
+- 97bb952: `splitPathByPolyline` cuts out a loop the cut closes by coming back to one of its own points or landing on its own earlier track, as it did for a loop closed by a crossing.
+  
+  <!-- entry: fix -->
+- d29661c: `lengthAtCurve` floors a fractional `run` as it floors `segment`, and answers NaN for a NaN field, rather than throwing.
+  
+  <!-- entry: fix -->
+- 15acb02: `lengthTable` throws a `RangeError` for a curved segment whose controls are not one or two whole points, rather than measuring it as some other curve.
+  
+  <!-- entry: fix behavior -->
+- 29c5220: The marker builders keep their shape far from 0.
+  
+  `circlePath`, `squarePath`, `rectMarkerPath`, and `roundRectPath` measure their coordinates from an origin of their own, as `PathBuilder.autoOrigin` does.
+  
+  <!-- entry: fix visual -->
+- 47d6c8d: `mergeRegion` merges a short straight edge lying along a long one at a very slight tilt, where it threw a `TypeError`.
+  
+  <!-- entry: fix -->
+- 7efe4b8: `trianglesToPath` counts a triangle given twice in opposite winding as one triangle far from the origin too, rather than letting the two cancel to nothing.
+  
+  <!-- entry: fix -->
+- 083a89c: `trianglesToPath` no longer joins float32 triangles across a narrow gap far from the origin, or across any gap when the vertex list holds a far-off vertex no triangle uses.
+  
+  <!-- entry: fix -->
+- 1f3a9b7: `trianglesToPath` finds no crossing between two mesh edges that pass apart when one of them is very long.
+  
+  <!-- entry: fix -->
+- 083a89c: `trianglesToPath` keeps a thin triangle whose apex lies within rounding distance of its base, rather than folding the apex into the base and returning nothing.
+  
+  <!-- entry: fix -->
+- 6314f2e: `nearestOpenEnds` counts a lone anchor as an open end, as `subpathEndAt` does. Joining two paths at their nearest ends can join onto a lone point.
+  
+  <!-- entry: fix -->
+- 6259627: Path booleans read a large nonzero path whose rings cross by its winding, so where an opposed ring overlaps another, the overlap stays empty.
+  
+  <!-- entry: fix -->
+- 7f91ea7: An offset outline keeps a corner clamped to fit a short edge as a corner. `offsetCornerTraces` resizes it from the cut it draws, not from its stored radius.
+  
+  <!-- entry: fix -->
+- cfe0930: An offset outline far from 0 keeps its corners as corners. `offsetCornerTraces` measures each trace from an origin, so its cut is exact rather than rounded to float32.
+  
+  <!-- entry: fix -->
+- 18ad12d: An open path track's open `nearest` runs on straight past its ends, as its open `at` does, so a drag past the end round-trips.
+  
+  <!-- entry: fix -->
+- 4531393: Growing a region no longer hangs on a path holding a closed out-and-back curve. `outsideSide` answers `null` for a contour whose longest segment has no tangent at its middle.
+  
+  <!-- entry: fix -->
+- 324c853: `pathCrossings` reports a crossing at a path's vertex once, not once for each segment meeting there, so a trim at that point gets one cut.
+  
+  <!-- entry: fix -->
+- a4bb652: `pathEndFrame`, `tugPathEnd`, and `extendPathEnd` read an end that repeats its last anchor many times without running out of stack.
+  
+  <!-- entry: fix -->
+- 1a6730a: `pathFromD` stops at numbers after a closepath (`Z 5 5`) and warns, as SVG does, instead of drawing the commands after them.
+  
+  <!-- entry: fix visual -->
+- 64fc9f3: `pathFromD` draws nothing, and warns, for path data with numbers or punctuation before its first command, as SVG renders it.
+  
+  <!-- entry: fix -->
+- 554d124: `pathMerge` keeps inputs whose keys are `NaN` apart, as its documented `===` comparison says, rather than uniting them.
+  
+  <!-- entry: fix -->
+- 13b7e27: Anchor snap targets are a path's anchors as authored: a rounded corner snaps at its own anchor, and a lone move-to's point is a target.
+  
+  <!-- entry: fix -->
+- b80dc7e: A tangent or perpendicular snap target exactly one radius from the line's origin is offered rather than dropped.
+  
+  <!-- entry: fix -->
+- fbd6490: `findPathSnaps` picks a stroke's nearest point by the query's scaled distance, so a stroke inside the radius is found under unequal scales.
+  
+  <!-- entry: fix -->
+- 19d9dc3: `pathToD` writes an `M` at the origin of a path whose commands start without one, so its SVG data draws and reads back.
+  
+  <!-- entry: fix -->
+- bf54bff: `pathTrim` and `pathMerge` return no piece for a topmost shape that encloses nothing, such as a rectangle of zero width.
+  
+  <!-- entry: fix -->
+- 925e9ec: `constrainPathsEdit` numbers each anchor of a returned link by the place in its `paths` the link named it through, where a link lists the same path more than once.
+  
+  <!-- entry: fix -->
+- 4103d3b: `constrainPathsEdit` answers a null constraint for a link whose `paths` names an item that is not there, rather than throwing.
+  
+  <!-- entry: fix -->
+- 7765377: A pin warp meshes a shape's fill with Delaunay triangles throughout. Thin slivers no longer survive along a long narrow shape, so its bends come out smoother.
+  
+  <!-- entry: fix visual -->
+- e4e101c: A pin warp meshes a shape's interior with near-equilateral triangles. Pin-warped shapes redraw slightly differently.
+  
+  <!-- entry: fix visual -->
+- fec3874: `regularPolygonPath` and `starPath` throw a `RangeError` on a count out of range. `sides` must be a whole number of at least 3 and `points` of at least 2; an infinite count used to hang the page.
+  
+  <!-- entry: fix behavior -->
+- 504790e: `polylineAtCurve` places a curved segment onto a flattening moved off its run with the curve's controls moved too, so the point and its length along the flattening follow the moved curve.
+  
+  <!-- entry: fix -->
+- 7ff4a16: `polylineAtCurve` places a position on the curved closing edge of a run that flattens to one point at that curve's point, rather than at the run's start.
+  
+  <!-- entry: fix -->
+- 6a15034: `extractPolylines` keeps every authored point and the closing anchor of a contour closed by more than one `Z` in a row.
+  
+  <!-- entry: fix -->
+- 4117acf: `portControls` places a ported control point at its share of the chord when the ends are under 1e-145 apart or past the double range apart.
+  
+  <!-- entry: fix -->
+- 6f16a8e: `portCurvePoints` throws a `RangeError` for a sample count that is not a non-negative integer, rather than hanging on an infinite one.
+  
+  <!-- entry: fix behavior -->
+- 66f9cf3: Quadrant snap targets on an outline crossing its centerline many times are found in time that grows with the crossings, not their square.
+  
+  <!-- entry: fix perf -->
+- 66f9cf3: A closed outline under a millionth of a unit wide keeps a quadrant snap target on each side.
+  
+  <!-- entry: fix -->
+- 39e4911: An object whose only key JSON writes is `__raw` reads back as itself after `tagTypedArrays` or `typedArrayReplacer`.
+  
+  <!-- entry: fix data -->
+- 2219e4c: `intersectRayAabb` and a BVH's `raycast` miss a box when the ray has an infinite origin, or an infinite direction from outside the box.
+  
+  <!-- entry: fix -->
+- 963f80a: `nearestPointsRayLine` finds the true closest pair for a line within a few microradians of the ray, treating it as parallel only to the `SINGULAR_RATIO` the other ray tests use.
+  
+  <!-- entry: fix -->
+- 4e54d9f: `intersectRayPlane` answers `null` for a ray or offset that would place the hit at `NaN` or infinity, as `intersectRayAabb` does, rather than returning that `t`.
+  
+  <!-- entry: fix -->
+- a463da7: `reachToMeet` reads a `maxDistance` of `Infinity` as no limit, as when it is unset, where in tangent and eased modes it met nothing.
+  
+  <!-- entry: fix -->
+- 63de226: `resamplePath` places at most 10,000 anchors, so a `spacing` near 0 or a huge `count` returns instead of hanging.
+  
+  <!-- entry: fix -->
+- d602000: Booleans, trims, and cuts leave a corner expanded where the result doubles back along its cut, rather than folding it into a corner that draws a shorter outline.
+  
+  <!-- entry: fix visual -->
+- d602000: Booleans, trims, and cuts fold a corner back only where it draws the same cut again all along it, not only at its ends.
+  
+  <!-- entry: fix visual -->
+- 37a38cf: `restoreCorners` keeps a corner spec stored on a closed contour's closing anchor. That is where the corner at the contour's start is read from when the path closes with a line.
+  
+  <!-- entry: fix -->
+- caeb61c: Booleans, trims, and cuts keep a square corner editable where the result merges its cut's ends into the edges beside it.
+  
+  <!-- entry: fix -->
+- 5df1c40: Reversing a closed contour that ends with a straight line back to its start keeps the start's corner shape, rather than taking the one stored on that line's end.
+  
+  <!-- entry: fix visual -->
+- 786cd8f: `roughenPath` roughens every contour independently, where a contour past 65,536 points repeated the next contour's offsets. A path of more than one contour roughens differently for the same seed.
+  
+  <!-- entry: fix visual -->
+- c2ec8fd: `roundRectPath` writes no zero-length edge where the radius is half a side, so a stroked pill or circle marker joins cleanly at its ends.
+  
+  <!-- entry: fix -->
+- 733c24a: `runSegments` answers 0 for a run index that names no run, such as a fractional, negative, or out-of-range one, rather than throwing.
+  
+  <!-- entry: fix -->
+- 63622eb: `segmentAt` hits a segment near its end whenever the press itself is farther than the tolerance from the segment's anchors, rather than refusing it because the nearest point on the segment is close to one.
+  
+  <!-- entry: fix -->
+- e9af366: `segmentCrossings`, and so `pathCrossings` and cutting at crossings, find where a straight curve touches or runs along a line or another straight curve, as they do for two lines.
+  
+  <!-- entry: fix -->
+- daa6512: `segmentCrossings` reports a touch where a zero-length line lies on the other line.
+  
+  <!-- entry: fix -->
+- 25af366: Snapping to a curve's extremes lists a cusp, or a tangent that only touches level, once rather than two or three times.
+  
+  <!-- entry: fix -->
+- 541416e: The midpoint snap of a curved segment of zero length sits at its parameter's middle, as a zero-length line's does, rather than at its start.
+  
+  <!-- entry: fix -->
+- dc5b60e: `regularPolygonPath` and `starPath` throw a `RangeError` for more than 1,000,000 sides or points, rather than hanging.
+  
+  <!-- entry: fix behavior -->
+- a313f54: A `shiftTrack`'s open `nearest` past an end measures its distance to the track itself, as other track shapes do.
+  
+  <!-- entry: fix -->
+- 61145eb: Roughen, zigzag, pucker and bloat, and corner shapes read a direction along a straight segment however short, as they do along a curve.
+  
+  <!-- entry: fix -->
+- 9d874bd: `shrinkAnchorSelection` keeps the anchor of a selected one-anchor closed loop, which has no edge to erode, rather than clearing it.
+  
+  <!-- entry: fix -->
+- d30e065: `simplifyAnchorsAt` and `simplifyPath` leave a closed subpath of one anchor, or of anchors all on one point, as it was, instead of emptying it.
+  
+  <!-- entry: fix -->
+- a77fd24: `simplifyPath` keeps a subpath of one anchor, such as a bare moveto, where it dropped it.
+  
+  <!-- entry: fix -->
+- cb66fe9: `resolveSnap` ranks target-tier codimension ahead of total codimension, so a fallback pinning more axes no longer displaces a target.
+  
+  <!-- entry: fix -->
+- e516fc9: A target out of reach no longer shows its mark when a fallback carries `resolveSnap`'s result onto its locus.
+  
+  <!-- entry: fix -->
+- 391c11a: `resolveSnap` takes hundreds of thousands of in-reach candidates for one probe without throwing a `RangeError`.
+  
+  <!-- entry: fix -->
+- 391c11a: `resolveSnap` keeps `poolSize` ordinary candidates per probe beside the required ones, which no longer take their places.
+  
+  <!-- entry: fix -->
+- 56f739d: `resolveSnap` meets a required candidate together with an ordinary one on it, rather than falling back to the required one alone.
+  
+  <!-- entry: fix -->
+- 2794d43: `resolveSnap` counts a required candidate the input subspace already lies on as a member of the result.
+  
+  <!-- entry: fix -->
+- f6c97c9: `resolveSnap` leaves a candidate with a non-finite locus out of `satisfied`, so its mark no longer shows.
+  
+  <!-- entry: fix -->
+- 54d4d2c: `resolveSnap` measures a bounded candidate's span tolerance in world units, so a long direction no longer lets a snap pass the segment's end.
+  
+  <!-- entry: fix -->
+- 0b941b2: `snipPathByPolyline` and the knife keep a crossing at a bend in the cut when the path crosses the cut again very close past it.
+  
+  <!-- entry: fix -->
+- 753effe: `snipPathByPolyline` splits an open stroke where the cut crosses it in the middle of a segment that passes back through the stroke's start or end point.
+  
+  <!-- entry: fix -->
+- 753effe: `snipPathByPolyline` splits a stroke once at a point the cut crosses more than once, rather than returning overlapping copies of the opened contour.
+  
+  <!-- entry: fix -->
+- 008fc88: `snipPathAt` keeps the path's `openFill` when the snip leaves nothing, so a contour drawn on into the empty result fills as the path said.
+  
+  <!-- entry: fix -->
+- dcc91d2: `snipPathAt` keeps the subpaths it does not touch at the coordinates the path stored.
+  
+  A compound path spanning a wide range no longer has its other lines rounded together.
+  
+  <!-- entry: fix -->
+- 3adb100: `snipPathByPolyline` and the knife no longer cut a path that a cut only touches where it doubles back on itself.
+  
+  <!-- entry: fix -->
+- e8ae8fa: `snipPathByPolyline` and the knife cut a path at each of its visits to a bend in the cut, where a path passing through the bend twice was cut only once.
+  
+  <!-- entry: fix -->
+- c7d012f: `solveConstraints` no longer reports a group of constraints as failing when solving the group again on its own ends further from holding than the first solve did.
+  
+  <!-- entry: fix -->
+- 94f83ea: `solveConstraints` moves `held`, `heldHandles`, and `still` points only in a group of constraints that cannot hold without moving them, leaving them in place in groups that share no anchor with it.
+  
+  <!-- entry: fix -->
+- 2ef66a2: `solveConstraints` slides an `onPath` anchor away from an end of its segment where that end has no handle, so one that starts there can still meet another constraint further along.
+  
+  <!-- entry: fix -->
+- 6332b27: `solveConstraints` opens a segment that starts with no length to a `length` or `equalLength` constraint even when a `vertical` or `horizontal` constraint holds its direction.
+  
+  <!-- entry: fix -->
+- 104c24c: `solveConstraints` reports a skipped `fixed` constraint as unsatisfied when the solve moves its anchor and no `reference` was given.
+  
+  <!-- entry: fix -->
+- 4db8edd: `solveConstraints` returns at once, without building its normal equations, when every constraint already holds, so many satisfied constraints sharing one anchor no longer cost memory that grows as the square of their count.
+  
+  <!-- entry: perf -->
+- 76b3a72: `solveConstraints` and `conflictingConstraints` satisfy a `horizontal` or `vertical` constraint on an edge lying exactly along the other axis, and a `perpendicular` one on exactly parallel edges, by turning the edge at its length rather than reporting a conflict.
+  
+  <!-- entry: fix -->
+- eb775f3: Deleting an anchor that split a cubic restores a handle that sat on its anchor.
+  
+  The original cubic comes back, rather than one with a short handle there.
+  
+  <!-- entry: fix -->
+- 33c9250: A closed spiro curve of two points solves its segment from the second point back to the first, as a closed curve of more points does.
+  
+  <!-- entry: fix visual -->
+- 99707ce: `spiroContoursOf` reads back a closed spiro contour whose ends differ by less than float32 holds.
+  
+  <!-- entry: fix -->
+- 53c7ecf: `spiroContoursOf` reads an empty spiro path back as no contours, as `spiroToPath([])` wrote it, rather than null.
+  
+  <!-- entry: fix -->
+- 40166c6: A closed two-point spiro contour from `spiroToPath` reads back closed in `spiroContoursOf`, so a third point keeps it closed.
+  
+  <!-- entry: fix -->
+- 78f7748: `splitSubpaths` and `placeSubpaths` return only real subpaths.
+  
+  An empty path splits into none, and a `Z` before any drawing is no longer a subpath of its own.
+  
+  <!-- entry: fix -->
+- 210db8e: `trianglesToPath`, and with it `strokeToPath` and `offsetPath`, outlines a long stroked path several times faster, with the same result.
+  
+  <!-- entry: perf -->
+- 1e86629: `subEulerSegment` gives a piece exactly its share of the spiral's length and the spiral's tangent at each end.
+  
+  <!-- entry: fix -->
+- 1138cd0: `nearestPointOnLine` and `nearestPointsRayLine` project correctly onto a direction whose components are all subnormal.
+  
+  <!-- entry: fix -->
+- 8d4393f: `tagTypedArrays` calls `toJSON` once, before tagging, as `JSON.stringify` does: a `toJSON` returning its own object no longer overflows the stack.
+  
+  A typed array with a `toJSON` of its own, a Node `Buffer` say, now saves the same way through `tagTypedArrays` as through `typedArrayReplacer`.
+  
+  <!-- entry: fix data -->
+- eae1ab6: `tessellate` keeps a thin shape far from the origin filled when other outlines of the same path touch, where it used to drop it.
+  
+  <!-- entry: fix visual -->
+- 715a221: `tessellate` colors a point where outlines cross or touch from the edge the outline runs along there, so a gradient along each edge stays its own on both sides of a crossing.
+  
+  <!-- entry: fix visual -->
+- 8cf3980: `tessellate` resolves outlines that cross a hair from one edge's end, rather than missing the crossing and falling back to the stencil or a wrong fill.
+  
+  <!-- entry: fix visual -->
+- 2fb28c4: `tessellate` keeps the stencil for an even-odd fill whose outlines touch along many shared stretches, rather than spending past `MAX_EVENODD_RESOLVE_WORK` to resolve it.
+  
+  <!-- entry: fix perf -->
+- 8d21ba8: `tessellate` leaves a subpath made of one bare move out of a nonzero fill, so its anchor's color no longer shows inside the shape.
+  
+  <!-- entry: fix visual -->
+- cbfa354: `tessellate` fills a path of many separate contours stacked in one column in time that grows with the contour count, where it grew with its square: 20,000 stacked rectangles take a tenth of a second.
+  
+  <!-- entry: fix perf -->
+- 38ce06e: `tessellate` fills a nonzero path whose edges cross many times at one point far faster: 200 diameters through a common center take under a second, where they took 13.
+  
+  <!-- entry: fix perf -->
+- 65b4f74: A `trackRun` given `from` above `to` reads left to right, as the same stretch given low to high does.
+  
+  <!-- entry: fix visual -->
+- d12d728: `trackShapeD` given an end past 0 or 1 draws an arc or an ellipse over the stretch it clamps to, rather than the long way round.
+  
+  <!-- entry: fix visual -->
+- 7fc071c: `trackShapeD` lifts the pen between a path track's subpaths when drawing part of it or drawing it backward.
+  
+  <!-- entry: fix visual -->
+- e71c820: An empty or sliver `trackSlice` of an arc or an ellipse stays on the curve, not at its center or around the whole curve.
+  
+  <!-- entry: fix visual -->
+- e71c820: A `trackSlice` of a path, a shifted track or a run answers an open `nearest` past its ends, as its open `at` already ran on past them.
+  
+  <!-- entry: fix -->
+- 78b7bc7: Cutting a subpath open at a point another subpath shares carries the cut subpath's own per-anchor values to both cut ends, not the other subpath's.
+  
+  <!-- entry: fix -->
+- 2fb5067: An anchor edit on a closed curve keeps the value a per-anchor array holds for its closing curve's endpoint, rather than giving it the value of the first anchor it lands on.
+  
+  <!-- entry: fix -->
+- cbec47a: `editAnchorSetTracked` reports the start a path's leading drawing command implies as a made point, so per-point values and path constraints no longer copy the endpoint that command draws to onto it.
+  
+  <!-- entry: fix -->
+- 365c2b0: `transformAabb` answers an infinite box when a projective matrix puts part of the box behind the eye, rather than a finite box missing most of the image.
+  
+  <!-- entry: fix -->
+- 3fa1856: A trimmed stroke keeps the corner and cap direction of an uncut end's chord shorter than float noise, as the untrimmed one does.
+  
+  <!-- entry: fix visual -->
+- 9d99f84: `trimPolyline` keeps a short span just past a vertex on a polyline far from the origin, rather than snapping the cut onto the vertex and dropping the span.
+  
+  <!-- entry: fix visual -->
+- acd8114: `trimPolyline` trims a run of any length in proportion, keeping what is left of a run shorter than a billionth of a unit rather than dropping it.
+  
+  <!-- entry: fix -->
+- cb1d041: A curved Tug dragged past a full turn brings the end back around.
+  
+  `lengthToward` in curvature mode answers a length within the arc's one full turn.
+  
+  <!-- entry: fix -->
+- 2d1822f: A tween's first and last steps leave out a contour only the other shape has.
+  
+  Those steps are exactly the two shapes, rather than carrying a collapsed contour at a point.
+  
+  <!-- entry: fix -->
+- 1f7336d: A tween from an open contour to a closed one grows its seam shut smoothly.
+  
+  Every step between the two shapes is open, so the closed shape's own closing segment closes the seam rather than a stroke appearing halfway.
+  
+  <!-- entry: fix visual -->
+- f64200b: `tweenPaths` matches a contour of a few segments to one of hundreds of thousands quickly, without a `RangeError`.
+  
+  <!-- entry: fix perf -->
+- a26a66b: `zigzagPath` counts a repeated anchor as a point of its own.
+  
+  Each copy goes to alternate sides, so the points after it keep alternating as the anchors run.
+  
+  <!-- entry: fix visual -->
+
 ## 2.0.0
 
 ### Major Changes

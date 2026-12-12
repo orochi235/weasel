@@ -1,5 +1,230 @@
 # @weasel-js/storage
 
+## 2.1.0
+
+### Minor Changes
+
+- 5d68cc5: `RecordCache.sameStored(a, b)` answers whether two values are the same as the cache's storage keeps them: the adapter's own `sameStored`, else structured-clone equality.
+  
+  <!-- entry: api -->
+- 8fe12a2: `setInstruments` keeps a replaced instrument's config migration that changes only a `Map`, a `Set`, or another value JSON writes as `{}`.
+  
+  `@weasel-js/storage` exports `cloneEqualNow(a, b)`, `cloneEqual` without waiting: false where it would have to read a `Blob`'s bytes to tell.
+  
+  <!-- entry: fix api -->
+- 2245b01: `defaultStorage()` falls back to localStorage when IndexedDB has not opened within five seconds, rather than waiting forever.
+  
+  `fallbackStorage` takes the wait as a fourth argument, `waitMs` (default 5000; `Infinity` waits as long as it takes).
+  
+  <!-- entry: fix api -->
+- 706f336: A record cache over localStorage or the URL hash no longer takes the JSON form of its own write as another tab's change.
+  
+  A `StorageAdapter` that stores JSON can say so with the new optional `sameStored(written, read)`, which the record cache uses to compare a record it reads back with what it wrote. `localStorageAdapter`, `sessionStorageAdapter` and `urlHashAdapter` answer with the package's `sameStored`; an adapter without it is compared by structured-clone equality.
+  
+  <!-- entry: fix api -->
+- 7d19fee: A lab folded from an older IndexedDB document keeps persisting when a trial's state holds a cycle or a `Map`.
+  
+  `@weasel-js/storage` exports `cloneEqual(a, b)`, which resolves whether `b` is what a structured clone of `a` could read back as.
+  
+  <!-- entry: fix api -->
+
+### Patch Changes
+
+- 6093170: `StorageAdapter`'s documentation now states that writes must land in the order they were made, though the caller does not wait for each, and the adapter contract suite checks it; a server-backed adapter serializes its requests to meet it.
+  
+  <!-- entry: fix -->
+- 1abd98f: `cloneEqual` compares an array's named properties as well as its elements, so a record cache hears a foreign write that only changes one.
+  
+  <!-- entry: fix -->
+- 31622d6: `cloneEqual` tells two references to one object apart from two equal objects, as a structured clone does, so a record cache hears a foreign write that only splits a shared reference.
+  
+  <!-- entry: fix -->
+- 8d0251e: `cloneEqual` compares a typed array or `DataView` by its whole buffer and its offset in it, as a structured clone keeps them, so a record cache hears a foreign write that moves a view.
+  
+  <!-- entry: fix -->
+- e62c51b: Closing a record cache, or stopping its writing, cancels any read-back of a record still waiting to try again after storage failed it.
+  
+  <!-- entry: fix -->
+- 53db744: A record cache's `close` sends a write made while it is closing, and resolves once that write has landed.
+  
+  <!-- entry: fix behavior -->
+- 70b76c4: A closed record cache holds no write made after it closed, so a cache kept in use after `close` stops growing.
+  
+  Its `flush` and `close` resolve false once such a write was made.
+  
+  <!-- entry: fix -->
+- 6160fe4: `downloadBlob` works from a script that runs before the document has a body, and always revokes the object URL it makes, so a failed download no longer keeps its `Blob` alive for the life of the page.
+  
+  <!-- entry: fix -->
+- efdac76: A record cache closed or stopped while its first read waits on a slow `list` stops hearing other writers at once.
+  
+  <!-- entry: fix -->
+- 37168d5: A record cache opens holding what storage holds for a record another writer changed while it was being read, rather than that writer's possibly older value.
+  
+  <!-- entry: fix -->
+- 9d0c695: A record cache whose adapter throws while it starts hearing other writers keeps its first read pending and tries it again, rather than reporting its records read when they never landed.
+  
+  <!-- entry: fix -->
+- 8e17160: A record cache or prefs store flushed after it closed sends nothing to storage and resolves false, so a write made after close stays in the session.
+  
+  <!-- entry: fix -->
+- b945413: An IndexedDB adapter closes its `BroadcastChannel` when its last subscriber stops, and a write made with no subscriber closes the channel it announces on, so an adapter nothing listens to holds no channel open.
+  
+  <!-- entry: fix -->
+- a8c1959: IndexedDB adapters whose database and store names run together, such as database `work:archive` with store `records` and database `work` with store `archive:records`, no longer hear each other's writes.
+  
+  <!-- entry: fix -->
+- f392237: An IndexedDB adapter's subscriber hears what the database holds for each record another tab announces, so a late announcement of an older write no longer hands it a stale value.
+  
+  <!-- entry: fix -->
+- ac954b7: The localStorage, sessionStorage, and URL fragment adapters forget a record's data-loss warning once it is deleted or holds a value JSON keeps, so deleted records no longer use memory; a later lossy value warns again.
+  
+  <!-- entry: fix -->
+- 4e843fa: A memory adapter's subscriber that throws no longer keeps the subscribers after it from hearing a write; its error is reported on its own, as a throwing event listener's is.
+  
+  <!-- entry: fix -->
+- 698ce97: `onLeave` called twice with the same function runs it for each registration on `pagehide`, and stopping one leaves the other listening.
+  
+  <!-- entry: fix -->
+- d5d807c: A record cache no longer reads a record back from storage again after a failed read-back that a later one already answered.
+  
+  <!-- entry: fix -->
+- 0989468: A record cache keeps its own newer write to a record when a read-back of that record, started for another writer's change, finishes after it.
+  
+  <!-- entry: fix -->
+- 030bd6b: A record cache's `close` sends only the writes queued when it is called, whether or not a batch is already on its way; from then on `writable` reads false, and a write made while it closes changes memory but is never sent.
+  
+  <!-- entry: fix behavior -->
+- 6514501: A long-running record cache no longer keeps the name of every record it has ever written: it forgets one `retryMaxMs` (30 seconds by default) after its last write to it lands, and takes another writer's change to it as heard from then on.
+  
+  <!-- entry: fix perf -->
+- 021ae9b: `sessionStorageAdapter` hears writes from same-origin frames in the same tab, so a record cache over it in a page and its iframe stays in step.
+  
+  <!-- entry: fix -->
+- 47135f3: A record cache whose writing has stopped for good holds no later write, so a read-only lab's memory stops growing.
+  
+  Its `flush` and `close` resolve false once such a write was made.
+  
+  <!-- entry: fix -->
+- 30c4951: A record holding a `Blob`, `File`, `Error`, boxed primitive or class instance no longer reads back as changed by another tab.
+  
+  <!-- entry: fix -->
+- 30c4951: A record cache reading back a record that holds a cycle compares it without overflowing the stack.
+  
+  <!-- entry: fix -->
+- 30c4951: A record cache takes another tab's value for an array slot it held as a hole, when it reads the record back after its own write.
+  
+  <!-- entry: fix -->
+- 230c984: A closed record cache reports `writable` as false.
+  
+  <!-- entry: fix -->
+- a6b9240: `downloadBlob` saves a file under the same name in every browser. Each `/`, `\`, `:`, `*`, `?`, `"`, `<`, `>`, `|` or control character in the name becomes `-`.
+  
+  <!-- entry: fix -->
+- f740312: A record cache reports no remote change for a record another writer, or a late first read, leaves as it was.
+  
+  <!-- entry: fix -->
+- 0eda978: The IndexedDB adapter stores, and tells other tabs, a value as it was when `set` was called.
+  
+  <!-- entry: fix -->
+- a6452a4: A record cache keeps its own newer write when another tab's older change to the same record reaches it late.
+  
+  A change heard for a record the cache has written is now read back from storage before it is taken.
+  
+  <!-- entry: fix -->
+- 23c4a9e: A record cache sends its newest writes at once when the page hides, even while an earlier batch is still on its way.
+  
+  <!-- entry: fix -->
+- ac4ccd2: A record cache opening over the memory adapter no longer misses a peer's write that lands while it reads.
+  
+  The adapter delivers each change to whoever is listening when it arrives.
+  
+  <!-- entry: fix -->
+- 65c5b02: `pickFile` resolves null at once, with a warning, when called without a user gesture rather than waiting for a picker the browser never opens.
+  
+  <!-- entry: fix -->
+- 15bd2dd: `pickFile` resolves a file that arrives more than half a second after the picker closes, in a browser that fires `cancel`.
+  
+  Such a browser is recognized from the first pick it cancels; until then, the window regaining focus with no file still counts as a cancel.
+  
+  <!-- entry: fix -->
+- a8f184b: A long-lived record cache no longer keeps a counter for every record name another writer has ever touched.
+  
+  <!-- entry: fix -->
+- 73ad869: A record cache that stops writing removes its `pagehide` and `visibilitychange` listeners.
+  
+  <!-- entry: fix -->
+- 6e1bef2: `urlHashAdapter` keeps its records when the fragment changes to an ordinary anchor.
+  
+  Subscribers hear no deletes, and the next write puts the records back beside its own.
+  
+  <!-- entry: fix -->
+- 22000fd: Deleting the last record `urlHashAdapter` holds removes the fragment from the URL, rather than leaving an empty one in the link.
+  
+  <!-- entry: fix -->
+- 273db61: The URL fragment adapter leaves its records alone when the fragment turns to another feature's JSON object, such as `{"page":2}`, rather than reporting every record deleted.
+  
+  <!-- entry: fix -->
+- e5a5f35: Saving a record in the URL fragment keeps the page's path on a page with a `<base>` element.
+  
+  <!-- entry: fix -->
+- 08dced1: A URL fragment subscriber still hears a change someone else made to the fragment when a record is saved before that change's `hashchange` arrives.
+  
+  <!-- entry: fix -->
+- 670774a: `decodeUrlHash` reads an empty fragment as the empty string, so `encodeUrlHash('')` round-trips instead of reading back as `null`.
+  
+  <!-- entry: fix -->
+- 06064a4: `writeLocal` with an area of its own writes to that area where the browser blocks site data, rather than returning false.
+  
+  <!-- entry: fix -->
+- cb5af28: `localStorageAdapter` subscribers hear a key written by `writeLocal(key, value, localStorage)` go when another tab clears storage.
+  
+  <!-- entry: fix -->
+- Updated dependencies [bee2a8d]
+- Updated dependencies [3e8ec2e]
+- Updated dependencies [d8b07af]
+- Updated dependencies [da389a7]
+- Updated dependencies [461c521]
+- Updated dependencies [c6fba43]
+- Updated dependencies [be089d3]
+- Updated dependencies [e9d713f]
+- Updated dependencies [de074ec]
+- Updated dependencies [33a1476]
+- Updated dependencies [b01dabf]
+- Updated dependencies [5829b22]
+- Updated dependencies [9a35b0f]
+- Updated dependencies [0ac2d74]
+- Updated dependencies [76886ea]
+- Updated dependencies [86f1d48]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [d6d27f0]
+- Updated dependencies [9aeda6d]
+- Updated dependencies [247b809]
+- Updated dependencies [864aa4c]
+- Updated dependencies [3e5c8b8]
+- Updated dependencies [2793449]
+- Updated dependencies [537cbea]
+- Updated dependencies [1638775]
+- Updated dependencies [5587230]
+- Updated dependencies [9dae067]
+- Updated dependencies [10fcf1f]
+- Updated dependencies [989d863]
+- Updated dependencies [b35b43b]
+- Updated dependencies [7d85f6f]
+- Updated dependencies [5138c12]
+- Updated dependencies [47a2b8e]
+- Updated dependencies [51936dd]
+- Updated dependencies [313bad9]
+- Updated dependencies [bc6125c]
+- Updated dependencies [b9beb68]
+- Updated dependencies [f1a31e9]
+- Updated dependencies [115e03f]
+- Updated dependencies [1ad64bc]
+- Updated dependencies [ddbbc6c]
+  - @weasel-js/registry@2.1.0
+
 ## 2.0.0
 
 ### Minor Changes

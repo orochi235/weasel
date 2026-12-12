@@ -1,5 +1,1386 @@
 # @weasel-js/prefs
 
+## 2.1.0
+
+### Major Changes
+
+- 59d65b8: A group's own `from: 'group'` test reads a leaf in that group, so a mounted feature group can carry its own switch.
+  
+  The resolver, `checkPrefConditions`, the schema editor's marks, `conditionGroupAt`, and `rebaseValuePaths` all read it that way. A group whose own test meant a leaf beside the group now names it from the root:
+  
+  ```ts
+  // before: read view.on
+  pref.group('Feature', { on, axis }, { enableIf: { from: 'group', path: 'on' } }); // mounted at view.feature
+  // now that reads view.feature.on; for view.on write
+  pref.group('Feature', { on, axis }, { enableIf: { path: 'view.on' } });
+  ```
+  
+  <!-- entry: breaking fix -->
+
+### Minor Changes
+
+- d49ae0e: The Bundles export records a change in the order of a bundle's members.
+  
+  `BundleChange` gains `{ op: 'order'; kind: 'bundle'; id; members }`, each member as `memberKey` gives it.
+  
+  <!-- entry: fix api data -->
+- 582684a: The Bundles editor keeps a new or renamed bundle's id free across packages, and marks two bundles that share one.
+  
+  `freeBundleKey` gives such a key, and `BundleProblem` gains `sameId`, the sentence saying which package holds the id too.
+  
+  <!-- entry: fix api -->
+- 18beffa: The Bundles editor refuses a drop its export cannot read, such as a bundle at the root or a tool outside a bundle.
+  
+  `editAsset` refuses such an edit to a Bundles asset, `bundleTakes` says what a Bundles tree takes where, and `StructurePane` takes a `fits` rule for a tree's own shape.
+  
+  <!-- entry: fix api -->
+- 53e2f67: A prefs dropdown can offer color ramps, each drawn as a gradient swatch in the list and on the trigger. `pref.ramp` builds one:
+  
+  ```ts
+  pref.ramp('Heat colors', 'ice', {
+    ice: ['#12233a', '#a9e2f3'],
+    gray: { colors: ['#000', '#fff'], space: 'srgb' },
+  });
+  ```
+  
+  Its value is the ramp's key. Any enum option may carry a `ramp` of its own. `@weasel-js/ui` exports the swatch as `RampSwatch`, and `@weasel-js/paint` its CSS as `colorRampCss`.
+  
+  <!-- entry: rank=10 new api -->
+- af13bec: Editing one field of an object attribute on a node holding a scalar starts from what `fromScalar` lifts it to.
+  
+  `setObjectField` takes the attribute schema as an optional fifth argument to find the attribute's `fromScalar`; the editor's Attributes pane passes it.
+  
+  <!-- entry: fix api -->
+- 072693e: The schema editor refuses to move a setting that has an alias, or a group holding one, into an `object` setting, where the alias could no longer show it: the tree and the preview offer no place there, and `moveNodes` throws.
+  
+  `moveProblem(root, paths, target)` says why a move would be refused, or returns `null`.
+  
+  <!-- entry: fix api behavior -->
+- 292016c: A cleared clearable pref stays empty across reloads, where it used to return to its default or Auto; `reset` still returns it there.
+  
+  Setting it to `undefined`, or turning Auto off where it reads nothing, clears it.
+  
+  A cleared leaf is stored as its own record, so `isSet` reads true for it. A `PrefsMigration` is handed the cleared leaves as a third argument, a set of paths to rename as it renames `auto`'s:
+  
+  ```ts
+  const migration: PrefsMigration = (records, auto, empty) => {
+    if (empty?.delete('view.old')) empty.add('view.new');
+  };
+  ```
+  
+  <!-- entry: fix data api -->
+- 26c83bf: `DocumentCodec.afterTaken` is handed an optional fourth argument, `editedOn`: the baseline the value was edited on, whose code it holds. `schemaCodec` and the asset set codecs read code back by it; a codec of your own may ignore it.
+  
+  <!-- entry: api -->
+- 21bb300: The schema editor accepts a label or another valueless row keyed around or inside a setting's dotted key, such as `stroke` beside `stroke.width`, whichever is added first.
+  
+  `keyProblem` takes a fifth argument, `holds` (default `true`): whether the node being keyed holds a value. `AddNodeDialog` takes `holds(kind)` to say the same of the kind picked.
+  
+  <!-- entry: fix api -->
+- 8199441: A union whose `tag` is dotted (`'paint.type'`) reads and writes its tag as a field of a field. Its picker, its stored value, and which variant's conditions apply now agree, and `prefTaggedAs(union, value, key)` sets the tag that way.
+  
+  <!-- entry: fix api -->
+- 285ea09: Dropping an unplaced setting whose dotted key would hold its value inside another setting's gives it a free key, rather than throwing.
+  
+  `@weasel-js/prefs/edit` exports `uniqueLeafKey`, the free key for a leaf where keys are value paths.
+  
+  <!-- entry: fix api -->
+- 02a2376: An object leaf holding a scalar its `fromScalar` lifts (a stroke stored as `'#ff0000ff'`) shows the lifted object's fields in its controls, as an edit to one of them already read it. `prefObjectOf` answers what an object leaf's value reads as.
+  
+  <!-- entry: fix -->
+- 42781b6: A library can describe its tunable params as plain JSON with `ParamShape`, and read their starting values with `paramDefaults`.
+  
+  A param is a `number` (`min`, `max`, `step`, `suffix`), `boolean`, `enum` (bare or `{ value, label }` options) or `color` (`alpha`), each with an optional `label`, `description`, `default` and `auto`; a `group` nests params under one key. A runtime library imports the types from `@weasel-js/prefs-schema` without taking in a store, React or labkit.
+  
+  ```ts
+  import { type ParamShape, paramDefaults } from '@weasel-js/prefs-schema';
+  
+  export const PARAMS = {
+    count: { kind: 'number', label: 'Cells', default: 48, min: 6, max: 160, step: 1 },
+    tint: { kind: 'color', default: '#ffd27a' },
+  } as const satisfies ParamShape;
+  
+  paramDefaults(PARAMS); // { count: 48, tint: '#ffd27a' }
+  ```
+  
+  <!-- entry: rank=5 new api -->
+- 5fc12ae: `prefTagLeafOf(union)` returns the enum leaf a union's tag field reads as, with an option per variant labeled with its name.
+  
+  <!-- entry: api -->
+- 724529e: A string field shows stored text longer than its `maxLength` cut as the schema reads it, never splitting a surrogate pair. `prefStringHeld` answers what a string leaf reads a text as.
+  
+  <!-- entry: fix -->
+- 2c9430d: A view toggle can keep its setting across a reload in one line: `usePrefToggle` and `usePrefChoice` bind a control to a pref.
+  
+  Both come from `@weasel-js/prefs/react`. `usePrefToggle(store, path)` takes a boolean leaf and returns `{ isSelected, onChange }` for a `Checkbox` or `Switch`. `usePrefChoice(store, path)` takes a string or number leaf and returns `{ value, onChange }` for a `SegmentedBar`, `RadioGroup` or `CycleButton`. Paths of the wrong type don't typecheck.
+  
+  ```tsx
+  const store = usePrefsStore(SCHEMA, { storage, prefix: 'dash.' });
+  <Checkbox {...usePrefToggle(store, 'view.collapse')}>Collapse resolved passes</Checkbox>
+  <SegmentedBar items={ORDERS} {...usePrefChoice(store, 'view.order')} />
+  ```
+  
+  <!-- entry: rank=10 new api -->
+- c2e0b43: `createWeightAxes` gives each axis its `[selector, option]` as `paths`, so naming a selector reaches only its own options.
+  
+  <!-- entry: fix api -->
+- a1d4bc8: A prefs form bound to a store offers a reset for a scoped value wherever a reset would change what the store holds.
+  
+  That includes an override in a mode not shown, and a value pinned at the default where `defaultScope` gives another.
+  
+  The store answers it through the new `store.isAtReset(path?)`, which `usePrefsState`'s `form` hands `PrefsForm` as its new `isAtReset` prop; a values source takes the same as `ValuesSourceOptions.isAtReset`, and `PrefsSource` has an optional `isAtReset(path)`.
+  
+  <!-- entry: fix api -->
+
+### Patch Changes
+
+- 336ca67: `actionCatalog` files action namespaces that differ only in punctuation or case, as `snap-grid.` and `snapGrid.`, under separate groups.
+  
+  <!-- entry: fix -->
+- e0f1e2d: `aggregateAttributes` reads a dotted object field such as `'nib.angle'` as a nested field, agreed or mixed.
+  
+  <!-- entry: fix -->
+- e9107b3: `aggregateAttributes` returns an empty form for an empty list of nodes instead of throwing.
+  
+  <!-- entry: fix -->
+- f4b30ca: A form row whose alias sits at its target's own path resets, and offers Auto, as its target does.
+  
+  <!-- entry: fix -->
+- acbeed6: `bundleProblems` marks an atom row when a preset the atom includes names an action or tool that a bundle loaded with it names too.
+  
+  <!-- entry: fix -->
+- f22e195: `bundleProblems` marks an atom row whose includes lead back to the bundle holding it as closing a cycle, as it marks a link.
+  
+  <!-- entry: fix -->
+- 99e34be: A Bundles link whose target is gone includes nothing, rather than an unrelated bundle sharing its last key.
+  
+  <!-- entry: fix -->
+- c193546: `bundleChanges` records a bundle whose key and label both changed as a rename, with or without origins.
+  
+  <!-- entry: fix -->
+- 79d794e: The Bundles load preview and checks follow an atom's include of a bundle to that bundle's new id after it is renamed.
+  
+  <!-- entry: fix -->
+- 0069d06: The Bundles load preview keeps an atom reached only through another atom after the bundle's own row for it is removed.
+  
+  <!-- entry: fix -->
+- cb039e4: Renaming a bundle in the Bundles editor to a numbered form of its key, as `edit` to `edit2`, exports the new id rather than keeping the old one.
+  
+  <!-- entry: fix -->
+- 5c2ce58: A numeric preference in millimeters, centimeters, or inches is written to CSS with its unit (`2cm`), not as a bare number.
+  
+  <!-- entry: fix -->
+- aa72563: A prefs condition comparing against `Infinity` or `NaN` is malformed, and `checkPrefConditions` reports it, since JSON would write the number as `null` and change what the condition means.
+  
+  <!-- entry: fix -->
+- 5c0d3ec: A prefs condition that contains itself is malformed: `checkPrefConditions` reports it and resolving the schema leaves it alone, where both used to overflow the stack.
+  
+  <!-- entry: fix -->
+- 44497fa: A lone group at `PrefConditionEditor`'s root stays nested: `rootCondition` writes it as `{ all: [group] }`, not as the root.
+  
+  <!-- entry: fix -->
+- d8aa140: A prefs condition whose `all`, `any`, or `in` array has a hole is malformed, and `checkPrefConditions` reports the missing part.
+  
+  <!-- entry: fix -->
+- bbc5ea1: An infinity held in a dotted object field (`'nib.limit'`) survives a store's JSON storage and reads back as the infinity.
+  
+  <!-- entry: fix -->
+- fe7bbd5: A prefs schema with an empty key among a group's children throws when its leaves are listed, as opening a store does, since a leaf under that key would share its path with one beside the group.
+  
+  <!-- entry: fix -->
+- fac8426: A condition on an encoded setting that holds nothing reads it as its encoding reads nothing stored, so a row testing an unset switch that shows on is drawn.
+  
+  <!-- entry: fix -->
+- 72f2b19: An `openPrefs` or `openPrefsSync` whose migration throws closes the storage it opened and stops listening to it.
+  
+  <!-- entry: fix -->
+- 8e17160: A record cache or prefs store flushed after it closed sends nothing to storage and resolves false, so a write made after close stays in the session.
+  
+  <!-- entry: fix -->
+- a24b1a0: Preference writes stay local once closing begins.
+  
+  <!-- entry: fix -->
+- a24b1a0: Explicit selector overrides propagate to dependent legacy selectors.
+  
+  <!-- entry: fix -->
+- a24b1a0: Preferences opened during a failed render can release their cache.
+  
+  <!-- entry: fix -->
+- a24b1a0: Pinning a scoped Auto value preserves the other options' declared defaults.
+  
+  <!-- entry: fix -->
+- a24b1a0: Clearing a scoped option preserves other pending option values.
+  
+  <!-- entry: fix -->
+- a24b1a0: Remounting preferences during overlapping unmounts preserves the latest writes.
+  
+  <!-- entry: fix -->
+- a24b1a0: Multi-selection reset includes targets whose properties are absent.
+  
+  <!-- entry: fix -->
+- a24b1a0: Scoped enums resolve against the option selected by their own selector state.
+  
+  <!-- entry: fix -->
+- a24b1a0: Choice bindings fall back safely when a saved value cannot be decoded.
+  
+  <!-- entry: fix -->
+- a24b1a0: Reopening preferences after a failed flush retains the pending values.
+  
+  <!-- entry: fix -->
+- a24b1a0: Resetting a layout group includes its alias rows.
+  
+  <!-- entry: fix -->
+- a24b1a0: Paired preference rows validate the order of their partners.
+  
+  <!-- entry: fix -->
+- a24b1a0: Whole-scope preference writes preserve infinity across reloads.
+  
+  <!-- entry: fix -->
+- a24b1a0: Preference writes validate selector values even after a same-named setting is registered.
+  
+  <!-- entry: fix -->
+- de2cdaa: A `usePrefsStore` component remounted while its last close is still sending writes reads those writes, over an adapter whose writes land later.
+  
+  <!-- entry: fix -->
+- 4e2af98: A `usePrefsStore` store closed by its component and then unmounted keeps reading the writes made through it after the close.
+  
+  <!-- entry: fix -->
+- 475f423: A prefs schema with an integer key (`'1'`, `'12'`) is refused when its leaves are walked. An object lists such keys first and in numeric order, so no schema order could place them.
+  
+  <!-- entry: fix -->
+- 11521c1: `<KitSettingsFromPrefs css>` gives a root attribute that was already set when it mounted, as one stamped at build time, back its earlier value when it unmounts, rather than removing it.
+  
+  <!-- entry: fix -->
+- 053cdee: `lengthInRoot(scopes)` is exported from `@weasel-js/quantity`: what one innermost base unit of length is worth in the outermost scope's base units, with no scope's offset. A grid spacing written inside a scope whose `scale` carries an offset no longer picks up that offset, and rulers and scoped pref units read lengths through it too.
+  
+  <!-- entry: new api -->
+- 238413b: A store writes a list or map pref that declares no `item` as given, and warns at open, rather than throwing on a nonempty value.
+  
+  <!-- entry: fix -->
+- 4c62af4: `openPrefs`, `openPrefsSync`, and `usePrefsStore` refuse a schema with a key they cannot walk before opening storage or running migrations.
+  
+  <!-- entry: fix -->
+- 809da76: Turning Auto off on a paint pref whose auto value is no paint pins no paint, not the pref's default.
+  
+  <!-- entry: fix -->
+- ee87bc7: `usePrefToggle` and `usePrefChoice` read and write an encoded leaf through its `encoding`, as a prefs form does.
+  
+  <!-- entry: fix -->
+- a48caeb: `usePrefToggle` and `usePrefChoice` show the default for an auto leaf with no `auto.value`, never `undefined`.
+  
+  <!-- entry: fix -->
+- 7ee3c3c: `addNode` refuses a section holding a member whose key the scope it joins already holds, as it refuses such a key on the section itself.
+  
+  <!-- entry: fix -->
+- 1af45a0: `aggregateAttributes` lists in `apart` an attribute the selected nodes all have but define differently.
+  
+  <!-- entry: fix -->
+- 2388fd5: An alias or a copy of a setting whose host-written key the schema editor would refuse, such as `line-width`, takes a key the editor accepts (`lineWidth`).
+  
+  <!-- entry: fix -->
+- 8a406d8: A saved asset-set draft reopened after the host adopted part of an edit drops the undo steps that would now change only one of the assets that edit changed together, as a layout alias without the dialog rename it followed.
+  
+  <!-- entry: fix -->
+- 80560c9: An optional custom attribute whose control defaults to on, or to text, keeps an edit that turns it off or empties it.
+  
+  <!-- entry: fix -->
+- 1f413e5: A boolean or enum that can go auto stays a row when marked as its section's heading, so its Auto toggle stays reachable.
+  
+  <!-- entry: fix -->
+- d079df0: `blendPref` counts a negative or NaN weight as weighing nothing, where members none of which weighed anything positive threw or blended to `-Infinity`.
+  
+  <!-- entry: fix -->
+- 81f53bc: The Bundles tree marks a row as named twice only where some bundle loads its bundle with the other one naming the same thing.
+  
+  <!-- entry: fix -->
+- 5cb0c37: Settings paired in a chain, each naming the next, share one row under the first one's label.
+  
+  <!-- entry: fix -->
+- 816f139: A clearable setting stored as `null` loads as cleared rather than as its default, in a prefs store and in a lab's hydrated config.
+  
+  <!-- entry: fix -->
+- 17e0b56: A value a closed scope proposes for an option reads, and goes into `prefsCss`, repaired as a stored value is.
+  
+  <!-- entry: fix -->
+- b8fb95f: Adding a second bound to a number condition that says "is above" or "is below" starts it one past that number, so the range can hold.
+  
+  <!-- entry: fix -->
+- bd82af3: Changing the comparison of an enum condition that holds no options starts it at the enum's first option.
+  
+  <!-- entry: fix -->
+- 8a8c02a: `prefConditionFlow` draws a route inside a `not` that passes every setting, as an empty `all`, as an `always` box in the `not`'s group, and draws no path out of a `not` that can never hold.
+  
+  <!-- entry: fix -->
+- d964c23: In a layout, the condition picker offers the dialog's settings inside the condition's group as group-relative choices.
+  
+  <!-- entry: fix -->
+- 5fc12ae: The condition picker offers a union's tag, with an option per variant, and each field every variant declares with the same kind.
+  
+  <!-- entry: fix -->
+- de4ab32: A number condition holding two bounds on the same end, such as `above` and `atLeast`, shows each clause's own comparison in its picker.
+  
+  <!-- entry: fix -->
+- 850fd3d: A copied group's conditions and aliases that name a setting of the group by its full path name the copy's setting, as they do after a move.
+  
+  <!-- entry: fix -->
+- 4e50669: Copying or moving several nodes at once under a section root no longer gives a section the key of a leaf set down ahead of it.
+  
+  <!-- entry: fix -->
+- 252b790: Copying or aliasing a pref numbers its key where its value would sit inside or around another leaf's, as a move does.
+  
+  <!-- entry: fix -->
+- 1a38230: `prefsCss` leaves out a color whose `(` or `[` does not close, such as half-typed `rgb(255, 0, 0`, which carried the rest of the sheet into its value.
+  
+  <!-- entry: fix -->
+- 4a448ae: `prefsCss` and `prefsCssAttributes` warn when two paths come out the same property or attribute name (`look.gridGap` and `look.grid.gap` are both `--look-grid-gap`), keep the first, and leave the other out, where the later one used to overwrite it without a word.
+  
+  <!-- entry: fix -->
+- 488f788: The schema editor's change list reports a setting moved out of a moved group, and a new setting added where it was, as a move and an addition.
+  
+  <!-- entry: fix -->
+- 8d02950: The schema editor's change list reports a copied setting as one addition, rather than as its original moved to the copy's key and a new setting where the original still is.
+  
+  <!-- entry: fix -->
+- f846eb2: The schema editor's change list pairs a renamed node with where it came from, even when an earlier removed node shares its kind and name.
+  
+  <!-- entry: fix -->
+- 3a76a45: The schema editor's change list reports a reorder of sibling keys that contain commas.
+  
+  <!-- entry: fix -->
+- adfff89: Removing rows from an action catalog with `dissolve` keeps a row that fires a bare action id whose variants are registered, as `deadActionPaths` already counts it live.
+  
+  <!-- entry: fix -->
+- cef1caa: A dotted field (`stroke.width`) moved or copied into a preferences group takes a one-step key (`stroke_width`), so the schema loads.
+  
+  <!-- entry: fix -->
+- 22ae261: The value type of a union preference nests a dotted field key as it is stored: a `'nib.angle'` field reads as `nib.angle`, not as a property named `'nib.angle'`.
+  
+  <!-- entry: fix -->
+- d0a9f79: A saved prefs editor draft keeps edits to the fields of a list's or a map's object entry when one of those fields holds code.
+  
+  <!-- entry: fix -->
+- 9dcca4a: A schema draft whose saved undo steps name something other than one of its saved schemas opens with no undo or redo steps.
+  
+  <!-- entry: fix data -->
+- dcc3e3d: A settings draft carried onto a changed source keeps a row the reader inserted where they put it, even when the new source adds a row of the same key somewhere else.
+  
+  <!-- entry: fix -->
+- 325c546: A settings draft carried onto a changed source keeps the reader's reordering of keys that contain a NUL character.
+  
+  <!-- entry: fix -->
+- 7a2a6f3: Reopening a schema draft no longer renames `precision` to `places` in a leaf's own data, such as its `meta`; only its `unit` is upgraded.
+  
+  <!-- entry: fix data -->
+- 5259c60: A schema draft whose settings are keyed `$type`, `$data`, or another of the draft's own markers reopens with those settings intact.
+  
+  <!-- entry: fix data -->
+- c646fe9: `PrefSchemaEditor` reopens a schema draft saved while it kept an action catalog after the host stops supplying actions.
+  
+  <!-- entry: fix -->
+- cd25fc4: A settings editor's saved draft, undone back to where it started with an edit left to redo, reopens with that redo step after the host changes the source, rather than being thrown away.
+  
+  <!-- entry: fix -->
+- c06bd84: A schema draft saves when it holds a list or map made from a registered type whose object entry is left as the type declares it.
+  
+  <!-- entry: fix -->
+- f08e3e0: A schema draft whose saved undo steps are malformed opens with its schema and no undo or redo steps, rather than throwing.
+  
+  <!-- entry: fix data -->
+- 43f7fb3: The schema editor refuses `$version` as a top-level key. The preferences runtime reserves it for its stored version record.
+  
+  <!-- entry: fix -->
+- f7f83ed: A typed prefs store types a boolean or enum preference with an `encoding` by what the encoding stores, so its getter no longer promises a boolean or an option it does not return.
+  
+  <!-- entry: fix -->
+- db3e1e6: The schema editor exports a bigint value as a bigint, such as `42n`, rather than as `{}`. Its change list reports a bigint default that changed.
+  
+  <!-- entry: fix -->
+- 72e159d: The schema editor's export and saved draft treat an attribute that refers back to itself, such as a `meta` record with a parent link, as code kept from the source, rather than overflowing the stack.
+  
+  <!-- entry: fix -->
+- db3e1e6: The schema editor's exported literal keeps a default of `-0` as `-0`, and its change list reports a change between `0` and `-0`.
+  
+  <!-- entry: fix -->
+- 4fd86ae: A schema export prints a `__proto__` entry of an attribute value, such as a map pref's default, as an own key that survives being pasted back.
+  
+  <!-- entry: fix -->
+- 97db006: The schema editor's export writes a leaf whose registered type id is a reserved word, such as `default`, in full rather than as a spread of a variable no source could declare.
+  
+  <!-- entry: fix -->
+- db3e1e6: The schema editor's exported literal keeps an array's holes, the trailing ones included, so it reads back at the same length.
+  
+  <!-- entry: fix -->
+- 10942d0: The schema editor's export and saved draft keep a symbol-valued attribute, printing it as `KEEP_FROM_SOURCE`, and count an instance's different symbol as an override of its type.
+  
+  <!-- entry: fix -->
+- cc8c793: The schema editor's exported literal keeps a leaf's `default: undefined`. A clearable enum, an alias, and an action now type-check as pasted.
+  
+  <!-- entry: fix -->
+- 30a00b6: The schema editor's export keeps a property set to `undefined` inside an attribute's value, such as `{ color: undefined }`, and its change list counts that object as different from `{}`.
+  
+  <!-- entry: fix -->
+- 3e7ee6c: Renaming or moving a setting in the schema editor updates a `field` leaf that names it in its auto value or in its per-option values, as it already did the leaf's default.
+  
+  <!-- entry: fix -->
+- 5b37029: The first write to a setting newly split by a closed list changes only the option written: an option the list proposes a value for keeps reading the value stored before.
+  
+  <!-- entry: fix -->
+- 8963472: Two schema editors whose draft key and asset ids run into each other, as `workspace` with an asset `dialog:folds` beside a lone schema under `workspace:folds:dialog`, keep their folded rows apart. Rows folded in an asset-set editor before this release open unfolded once.
+  
+  <!-- entry: fix -->
+- a03794c: A values source's `update` hands a leaf holding nothing the default it shows, so `+=2` typed into a form's number field showing its default of 10 writes 12 rather than leaving it unset.
+  
+  <!-- entry: fix -->
+- b7aa568: `usePrefGroup`'s setter merges a patch into an object leaf, so `set({ box: { w: 5 } })` keeps `box.h`, where it replaced the whole value with the partial.
+  
+  <!-- entry: fix -->
+- 5e9dec1: The schema editor offers no drop that would put a number key, such as `2025`, after a named one among its siblings, which an object cannot keep, and `moveNodes` throws on one, rather than showing a move that silently does nothing.
+  
+  <!-- entry: fix behavior -->
+- 66170a1: `checkPrefCondition` checks a test read from its group (`from: 'group'`) in an item's `showIf` against the site's `group`, as it does everywhere else.
+  
+  <!-- entry: fix -->
+- 4bac8ab: The schema editor makes a key from a name written in a non-Latin script, such as `颜色` or `Цвет линии` (`цветЛинии`), and accepts a key typed in any script that JavaScript takes as an identifier.
+  
+  <!-- entry: fix behavior -->
+- 7a21f0d: The key the schema editor makes from a name keeps an accented letter as its base letter: "Café mode" gives `cafeMode`, not `cafMode`.
+  
+  <!-- entry: fix -->
+- 358c059: `keyProblem` catches a rename nesting a value inside a key that holds the same leaf object. Pass the renamed key as its fourth argument.
+  
+  <!-- entry: fix -->
+- e759ae3: `kitSettingsCssOptions(at)` names a selector outside `at` `data-wzl-app-<path>`, where it shared `data-wzl-kit-` with the selectors inside and a root `mode` met `kit.mode` as `data-wzl-kit-mode`.
+  
+  <!-- entry: fix -->
+- c309fcb: Dragging a node-properties setting keyed `stroke.width` into a layout keys its alias `stroke_width` instead of failing.
+  
+  <!-- entry: fix -->
+- 319dfd3: A layout whose dialog the host replaced with a bundles asset of the same id resolves its pointers to nothing, as for a missing dialog, rather than into the bundle tree.
+  
+  <!-- entry: fix -->
+- e6e188e: A layout refuses a field added inside an object setting it holds, and takes settings moved onto each other's paths or sharing one leaf.
+  
+  <!-- entry: fix -->
+- 35b3cb3: A pref stored split by an enum no pref is scoped by any longer reads as it did until its first write, as the README promises.
+  
+  <!-- entry: fix -->
+- 77e6e6a: A selector still holding a value stored split before its scopes were removed selects the option it reads as, for the prefs it splits.
+  
+  <!-- entry: fix -->
+- 8850e07: A submission saved beside an action catalog before units named their decimal places `places` is read in today's shape when the host takes it, so a unit the reader never touched follows the host's later change to it.
+  
+  <!-- entry: fix -->
+- 5aa97c0: A schema editor's saved undo history keeps its alternate branches in the form it saves, so switching to one after a reload restores the whole document rather than a bare schema.
+  
+  <!-- entry: fix -->
+- 9a6bcdb: A migration that renames an older record onto a path already written at the current version no longer overwrites the current value with the stale one.
+  
+  <!-- entry: fix -->
+- 71093ff: `runPrefsMigrations` returns true whenever it writes a migrated record, so `watchPrefsVersion` flushes a value a migration left at an auto-marked path.
+  
+  <!-- entry: fix -->
+- 5938f03: Moving or copying a section into a property panel numbers a section inside it named like a leaf there. The panel's key list stays free of clashes.
+  
+  <!-- entry: fix -->
+- c67921a: Moving settings together keeps a relative condition on the moved setting it reads. This holds when that setting is renumbered where it lands.
+  
+  <!-- entry: fix -->
+- 125ef55: Moving a section whose fields have integer keys, where one of them must take a new key, keeps every condition reading the field it named rather than its neighbor.
+  
+  <!-- entry: fix -->
+- 818c5c9: Moving a section in the schema editor keeps its own condition on one of its members, written from its group, reading that member when the member takes a new key where the section lands.
+  
+  <!-- entry: fix -->
+- c2244dc: A section moved or copied into an `object` field keeps every member, even where a renamed member would take a sibling's key.
+  
+  <!-- entry: fix -->
+- 2f41a72: A setting split by nested selectors blends its options by the ratio of their weights even where the weights' product would overflow.
+  
+  <!-- entry: fix -->
+- 5482044: The schema editor's Default and Auto value controls for an endless number accept and show infinity as the number itself does.
+  
+  <!-- entry: fix -->
+- d7c9dcd: A typed prefs store accepts the path of a leaf or group under a numeric key, such as `get('1')` for `pref.group('Levels', { 1: pref.number('Level 1', 5) })`.
+  
+  <!-- entry: fix -->
+- 104d5e9: A typed prefs store types an object preference by its fields, each optional, so it accepts any value those fields allow rather than only the shape of its default.
+  
+  <!-- entry: fix -->
+- dbc4b2e: A store reads a setting's override lists from its declaration each time, so a scope given `overrides` after the setting was first read is closed in every store opened after.
+  
+  <!-- entry: fix -->
+- 7d963c4: Two partners of a `pair` drawn next to each other but apart from the leaf declaring it stay on rows of their own.
+  
+  <!-- entry: fix -->
+- 65fc89e: `PrefSchemaEditor` reconciles a submission sent before the host supplied actions once it is taken, rather than keeping it as an edit.
+  
+  <!-- entry: fix -->
+- 17c8422: Renaming a list entry's field carries a condition that reads one entry along. A test on `phases.0.mode` follows the field to its new name.
+  
+  <!-- entry: fix -->
+- 212837c: Renaming or moving an enum carries the preferences split by it along. Their `scopes` selectors and their split defaults' `$by` name the new path.
+  
+  <!-- entry: fix -->
+- 2e54911: Renaming a setting carries the conditions inside a typed object preference along. The editor shows such an object's fields as one row.
+  
+  <!-- entry: fix -->
+- bad773c: `prefScopeValue`, a store's reads, conditions, and the store's CSS read a fallback that is itself a scope as it is, without resolving it again.
+  
+  <!-- entry: fix -->
+- 8df914e: Copying or moving a section into an `object` pref numbers each leaf inside it whose value path a leaf already there holds.
+  
+  <!-- entry: fix -->
+- 71aab26: The schema editor submits, saves, and reopens a schema holding a bigint, such as an app-defined leaf's `0n` default, rather than throwing.
+  
+  <!-- entry: fix -->
+- cf037cc: A setting renamed before a submission and again while it waits keeps its encoding and other code once the host takes the submission.
+  
+  <!-- entry: fix -->
+- 65fc89e: Taking a `PrefSchemaEditor` submission keeps the action catalog as last sorted, not handing an older order to `onActionCatalogChange`.
+  
+  <!-- entry: fix -->
+- 26c83bf: A setting moved while a schema editor's submission is pending keeps its source-defined callbacks once the host takes the submission.
+  
+  <!-- entry: fix -->
+- 5c4e3ac: The schema editor gives a key holding a `/` a row address of its own. Tree paths write it `~1`, as JSON Pointer does.
+  
+  <!-- entry: fix -->
+- 0795595: Undo in the prefs editor takes back an asset's tree and keeps everything the host has changed about it since. A dialog's node kind and a Bundles asset's presets now stay too.
+  
+  <!-- entry: fix -->
+- aee5801: A setting split by a selector that holds no option reads its shared value, even where the selector offers an option named `"undefined"`.
+  
+  <!-- entry: fix -->
+- 24c5451: A typed prefs store includes `undefined` in the value of an enum defaulting to `undefined` and of a leaf opting into `auto` with no `auto.value`, both of which read `undefined` unset.
+  
+  <!-- entry: fix -->
+- 06b36db: Removing or renaming a label keeps the aliases and conditions of a setting whose dotted key starts with the label's key. An alias of `data.width` survives the label `data`.
+  
+  <!-- entry: fix -->
+- 782f053: `weaselPrefsCss` imports the schemas under the resolve conditions the Vite project adds, as the app is.
+  
+  <!-- entry: fix -->
+- de707ae: One `weaselPrefsCss` plugin reused for builds in two roots serves each root's own schemas' stylesheet.
+  
+  <!-- entry: fix -->
+- fd4ce6d: In dev, a schema file edited while the `virtual:weasel-prefs.css` stylesheet is being built is in the stylesheet served.
+  
+  <!-- entry: fix -->
+- 58f6986: In dev, fixing a schema that failed to load rebuilds the `virtual:weasel-prefs.css` stylesheet without requesting it again.
+  
+  <!-- entry: fix -->
+- 2ba159a: A tie among weighted options goes to the one the selector lists first, integer-like options such as `'2'` before `'1'` included.
+  
+  <!-- entry: fix -->
+- 85abf5d: Resetting a group and a leaf inside it at once writes that leaf once, not twice.
+  
+  <!-- entry: fix -->
+- 08d1f3b: A form with no `onReset` pins an auto leaf that starts pinned when it resets it, calling `onAutoChange(path, false)`.
+  
+  <!-- entry: fix -->
+- e42f8c9: `diffSchemas` pairs a node with the path its tracked origin names, even where a new node now sits there.
+  
+  <!-- entry: fix -->
+- 28d6608: `unitScopedPrefUnit` shows and reads a length correctly where the scope's offset cancels the display unit's own.
+  
+  <!-- entry: fix -->
+- 251221a: A selection source's `update` hands its function each selected object's own fields beside the leaf, as a values source's does.
+  
+  `SelectionSourceInput.write` and `LeafWrites`' `commit` and `draft` now take `next(prev, siblings)`, typed as the new `LeafNext` export of `@weasel-js/ui/components/PanelCells`; a `next` taking only `prev` still fits.
+  
+  <!-- entry: fix api -->
+- a15e8e3: `usePrefsStore` gives a fresh store, whose writes persist, to a component mounting after another holder closed the shared one.
+  
+  <!-- entry: fix -->
+- f740217: A values source ignores `AUTO` written at a leaf it cannot unpin there, as its `setAuto` already does, rather than unpinning it in the owner.
+  
+  <!-- entry: fix -->
+- 39bc798: A whole scope written to a store with a member cleared reads the same before and after the store reopens over JSON storage.
+  
+  <!-- entry: fix -->
+- 7a163de: A value written to a scoped pref whose stored record names a selector the schema no longer has reads back as written.
+  
+  <!-- entry: fix -->
+- Updated dependencies [6093170]
+- Updated dependencies [ffa1c8f]
+- Updated dependencies [72a19a3]
+- Updated dependencies [235725e]
+- Updated dependencies [6a0b9fb]
+- Updated dependencies [9e13b92]
+- Updated dependencies [dea21a1]
+- Updated dependencies [c553274]
+- Updated dependencies [b4fe694]
+- Updated dependencies [8223ddb]
+- Updated dependencies [c0e1cfd]
+- Updated dependencies [003e22f]
+- Updated dependencies [c0e1cfd]
+- Updated dependencies [052fab1]
+- Updated dependencies [46da93d]
+- Updated dependencies [4ccd4a5]
+- Updated dependencies [44d50d2]
+- Updated dependencies [ec9c64d]
+- Updated dependencies [c548ce2]
+- Updated dependencies [0d047f2]
+- Updated dependencies [31a3d8b]
+- Updated dependencies [290f25d]
+- Updated dependencies [6452970]
+- Updated dependencies [45213e3]
+- Updated dependencies [5b150cd]
+- Updated dependencies [5afa705]
+- Updated dependencies [d7c52a8]
+- Updated dependencies [a30751b]
+- Updated dependencies [c1d60f2]
+- Updated dependencies [b5ba2e2]
+- Updated dependencies [bd76124]
+- Updated dependencies [9d8269b]
+- Updated dependencies [4917835]
+- Updated dependencies [e059bbf]
+- Updated dependencies [4a7fc10]
+- Updated dependencies [1c51903]
+- Updated dependencies [1c51903]
+- Updated dependencies [3efeb7f]
+- Updated dependencies [6b5abc0]
+- Updated dependencies [9ff3a3e]
+- Updated dependencies [fe1bbf6]
+- Updated dependencies [5c2ce58]
+- Updated dependencies [621d6c9]
+- Updated dependencies [43d0401]
+- Updated dependencies [1abd98f]
+- Updated dependencies [31622d6]
+- Updated dependencies [8d0251e]
+- Updated dependencies [e62c51b]
+- Updated dependencies [53db744]
+- Updated dependencies [08efae5]
+- Updated dependencies [70b76c4]
+- Updated dependencies [f76fb30]
+- Updated dependencies [53e2f67]
+- Updated dependencies [46c1467]
+- Updated dependencies [3c4bc97]
+- Updated dependencies [d0c5a1a]
+- Updated dependencies [285a0ac]
+- Updated dependencies [aa72563]
+- Updated dependencies [610ea19]
+- Updated dependencies [5c0d3ec]
+- Updated dependencies [d8aa140]
+- Updated dependencies [19b3165]
+- Updated dependencies [56203c4]
+- Updated dependencies [ba42c92]
+- Updated dependencies [7ed67ce]
+- Updated dependencies [4b5e5f8]
+- Updated dependencies [130cf9f]
+- Updated dependencies [a5daff9]
+- Updated dependencies [5fedfa6]
+- Updated dependencies [28d1e48]
+- Updated dependencies [b4b8a8c]
+- Updated dependencies [b6bfd02]
+- Updated dependencies [bee2a8d]
+- Updated dependencies [ac0af96]
+- Updated dependencies [e517eed]
+- Updated dependencies [1764394]
+- Updated dependencies [3e8ec2e]
+- Updated dependencies [d8b07af]
+- Updated dependencies [da389a7]
+- Updated dependencies [461c521]
+- Updated dependencies [c6fba43]
+- Updated dependencies [f06144c]
+- Updated dependencies [b1929ae]
+- Updated dependencies [6160fe4]
+- Updated dependencies [35b6e32]
+- Updated dependencies [fe7bbd5]
+- Updated dependencies [6fa569f]
+- Updated dependencies [fac8426]
+- Updated dependencies [e5d583a]
+- Updated dependencies [e1fec2f]
+- Updated dependencies [9396678]
+- Updated dependencies [9be7c08]
+- Updated dependencies [ae3be06]
+- Updated dependencies [5b98948]
+- Updated dependencies [be089d3]
+- Updated dependencies [e9d713f]
+- Updated dependencies [de074ec]
+- Updated dependencies [33a1476]
+- Updated dependencies [b01dabf]
+- Updated dependencies [5829b22]
+- Updated dependencies [9a35b0f]
+- Updated dependencies [0ac2d74]
+- Updated dependencies [ea41cab]
+- Updated dependencies [a109a56]
+- Updated dependencies [3a680c5]
+- Updated dependencies [a2ba849]
+- Updated dependencies [62f9a26]
+- Updated dependencies [71d675e]
+- Updated dependencies [e306828]
+- Updated dependencies [efdac76]
+- Updated dependencies [37168d5]
+- Updated dependencies [9d0c695]
+- Updated dependencies [9c9a951]
+- Updated dependencies [36733f3]
+- Updated dependencies [157f8a1]
+- Updated dependencies [c161f4a]
+- Updated dependencies [c03815c]
+- Updated dependencies [0bbc3ab]
+- Updated dependencies [8e17160]
+- Updated dependencies [2b489d7]
+- Updated dependencies [91f9faf]
+- Updated dependencies [071ee87]
+- Updated dependencies [796cb56]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [c2badc3]
+- Updated dependencies [235ff32]
+- Updated dependencies [a587725]
+- Updated dependencies [c01741c]
+- Updated dependencies [f70f267]
+- Updated dependencies [e03b4a1]
+- Updated dependencies [cb6d84c]
+- Updated dependencies [cb6d84c]
+- Updated dependencies [cb6d84c]
+- Updated dependencies [b373545]
+- Updated dependencies [75756cb]
+- Updated dependencies [d5ec4f4]
+- Updated dependencies [4ea0095]
+- Updated dependencies [36cf150]
+- Updated dependencies [6a2f6a7]
+- Updated dependencies [a00865d]
+- Updated dependencies [f5e8d80]
+- Updated dependencies [cc788d9]
+- Updated dependencies [22ee757]
+- Updated dependencies [16c4db0]
+- Updated dependencies [9a50754]
+- Updated dependencies [0df3c3e]
+- Updated dependencies [c70de5b]
+- Updated dependencies [630b687]
+- Updated dependencies [4190321]
+- Updated dependencies [d75322b]
+- Updated dependencies [365bd98]
+- Updated dependencies [132d279]
+- Updated dependencies [cb9e363]
+- Updated dependencies [12edc09]
+- Updated dependencies [0c6c5eb]
+- Updated dependencies [593bcce]
+- Updated dependencies [4ff3e21]
+- Updated dependencies [6e58790]
+- Updated dependencies [9151c78]
+- Updated dependencies [ce220be]
+- Updated dependencies [f11afe8]
+- Updated dependencies [0330c79]
+- Updated dependencies [89bd000]
+- Updated dependencies [a422b8c]
+- Updated dependencies [80cb16d]
+- Updated dependencies [d269522]
+- Updated dependencies [d742380]
+- Updated dependencies [3419d10]
+- Updated dependencies [9122e16]
+- Updated dependencies [20fae43]
+- Updated dependencies [d9f7690]
+- Updated dependencies [90ae00b]
+- Updated dependencies [d9b49c7]
+- Updated dependencies [97009f1]
+- Updated dependencies [97009f1]
+- Updated dependencies [e20575a]
+- Updated dependencies [3a2f55b]
+- Updated dependencies [dd5cc9b]
+- Updated dependencies [48c7907]
+- Updated dependencies [fb2ce02]
+- Updated dependencies [17af6d8]
+- Updated dependencies [62c9b15]
+- Updated dependencies [b3167a4]
+- Updated dependencies [c6fd713]
+- Updated dependencies [f2cc6e3]
+- Updated dependencies [ea9cd5c]
+- Updated dependencies [2e79549]
+- Updated dependencies [8ccfc20]
+- Updated dependencies [40548d2]
+- Updated dependencies [d3d177e]
+- Updated dependencies [47c7e5f]
+- Updated dependencies [7951359]
+- Updated dependencies [98b9e27]
+- Updated dependencies [abd6b63]
+- Updated dependencies [6ffedb8]
+- Updated dependencies [7a13a3c]
+- Updated dependencies [9aa5310]
+- Updated dependencies [874ca3e]
+- Updated dependencies [97009f1]
+- Updated dependencies [4ddd970]
+- Updated dependencies [2cbe717]
+- Updated dependencies [6007b07]
+- Updated dependencies [0a81c70]
+- Updated dependencies [ef76a81]
+- Updated dependencies [6a0e8ae]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [80aa39b]
+- Updated dependencies [585e046]
+- Updated dependencies [1b31300]
+- Updated dependencies [893ce2b]
+- Updated dependencies [5b1e243]
+- Updated dependencies [17af6d8]
+- Updated dependencies [5f4e454]
+- Updated dependencies [788050d]
+- Updated dependencies [f91fb61]
+- Updated dependencies [90080b7]
+- Updated dependencies [df40058]
+- Updated dependencies [9599b26]
+- Updated dependencies [7ee1344]
+- Updated dependencies [60c9b36]
+- Updated dependencies [60c9b36]
+- Updated dependencies [60c9b36]
+- Updated dependencies [8987fc4]
+- Updated dependencies [08971c3]
+- Updated dependencies [6dec085]
+- Updated dependencies [ce220be]
+- Updated dependencies [93015b5]
+- Updated dependencies [4d7167b]
+- Updated dependencies [c2a38a8]
+- Updated dependencies [37770de]
+- Updated dependencies [abf0f92]
+- Updated dependencies [9dc487b]
+- Updated dependencies [b6faff4]
+- Updated dependencies [5bbf9d0]
+- Updated dependencies [946756f]
+- Updated dependencies [a3d393a]
+- Updated dependencies [8dd4da4]
+- Updated dependencies [41914d5]
+- Updated dependencies [7af0a0c]
+- Updated dependencies [d269522]
+- Updated dependencies [0639dd6]
+- Updated dependencies [b15ae98]
+- Updated dependencies [c424a2e]
+- Updated dependencies [159efeb]
+- Updated dependencies [0fc8159]
+- Updated dependencies [839e36d]
+- Updated dependencies [998a73a]
+- Updated dependencies [575592b]
+- Updated dependencies [579d213]
+- Updated dependencies [19e93ae]
+- Updated dependencies [f6f77a9]
+- Updated dependencies [8daff61]
+- Updated dependencies [a336b58]
+- Updated dependencies [4b13bb9]
+- Updated dependencies [395d783]
+- Updated dependencies [bbb5adc]
+- Updated dependencies [393cc0e]
+- Updated dependencies [9684040]
+- Updated dependencies [78da1db]
+- Updated dependencies [e31536e]
+- Updated dependencies [78da1db]
+- Updated dependencies [5ada1f9]
+- Updated dependencies [6dcdc06]
+- Updated dependencies [8d428b1]
+- Updated dependencies [92912e1]
+- Updated dependencies [d16ac70]
+- Updated dependencies [9e75cd0]
+- Updated dependencies [f25cff4]
+- Updated dependencies [7e019d2]
+- Updated dependencies [3a7f4bf]
+- Updated dependencies [aad3f67]
+- Updated dependencies [c5ee7ad]
+- Updated dependencies [80b332b]
+- Updated dependencies [6e76552]
+- Updated dependencies [167360d]
+- Updated dependencies [c492462]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [290a71a]
+- Updated dependencies [76886ea]
+- Updated dependencies [476c54b]
+- Updated dependencies [97b9a4a]
+- Updated dependencies [f75e50b]
+- Updated dependencies [36d90dc]
+- Updated dependencies [401adfc]
+- Updated dependencies [d9ec1e1]
+- Updated dependencies [9590d4f]
+- Updated dependencies [a236133]
+- Updated dependencies [91e83b7]
+- Updated dependencies [68bfe52]
+- Updated dependencies [7eeb8a7]
+- Updated dependencies [d00660f]
+- Updated dependencies [6b38162]
+- Updated dependencies [a2d6162]
+- Updated dependencies [700ab8e]
+- Updated dependencies [ad00b08]
+- Updated dependencies [48b0e97]
+- Updated dependencies [4e8f765]
+- Updated dependencies [ebe4344]
+- Updated dependencies [5181c6a]
+- Updated dependencies [0e01499]
+- Updated dependencies [ba830cf]
+- Updated dependencies [b7e677f]
+- Updated dependencies [16fcd20]
+- Updated dependencies [c7d2b8b]
+- Updated dependencies [d19284b]
+- Updated dependencies [639d917]
+- Updated dependencies [8fd367a]
+- Updated dependencies [9919504]
+- Updated dependencies [5944f1c]
+- Updated dependencies [dfa7e42]
+- Updated dependencies [7b32ec5]
+- Updated dependencies [3f14e05]
+- Updated dependencies [f02578d]
+- Updated dependencies [531347a]
+- Updated dependencies [abbefbe]
+- Updated dependencies [cc953a6]
+- Updated dependencies [6ae8077]
+- Updated dependencies [52fadaa]
+- Updated dependencies [8069d26]
+- Updated dependencies [33500c1]
+- Updated dependencies [1304878]
+- Updated dependencies [0783b76]
+- Updated dependencies [c5b62dd]
+- Updated dependencies [044daae]
+- Updated dependencies [a246d5f]
+- Updated dependencies [e9dfb37]
+- Updated dependencies [ae113b2]
+- Updated dependencies [b945413]
+- Updated dependencies [a8c1959]
+- Updated dependencies [f392237]
+- Updated dependencies [704c0c8]
+- Updated dependencies [0afaadf]
+- Updated dependencies [0ecdd5b]
+- Updated dependencies [8b3fb93]
+- Updated dependencies [f7416f9]
+- Updated dependencies [616974e]
+- Updated dependencies [be21bde]
+- Updated dependencies [475f423]
+- Updated dependencies [4bddb6a]
+- Updated dependencies [a2f3c59]
+- Updated dependencies [35a4a6b]
+- Updated dependencies [c0d1f3c]
+- Updated dependencies [65d59fa]
+- Updated dependencies [20eb327]
+- Updated dependencies [69ce603]
+- Updated dependencies [a54d1a2]
+- Updated dependencies [ac954b7]
+- Updated dependencies [86f1d48]
+- Updated dependencies [dc3859d]
+- Updated dependencies [f949136]
+- Updated dependencies [3da9177]
+- Updated dependencies [5d224da]
+- Updated dependencies [00c4092]
+- Updated dependencies [97bb952]
+- Updated dependencies [d29661c]
+- Updated dependencies [053cdee]
+- Updated dependencies [15acb02]
+- Updated dependencies [23c8ec1]
+- Updated dependencies [9c1e57d]
+- Updated dependencies [29c5220]
+- Updated dependencies [4e843fa]
+- Updated dependencies [47d6c8d]
+- Updated dependencies [7efe4b8]
+- Updated dependencies [083a89c]
+- Updated dependencies [1f3a9b7]
+- Updated dependencies [083a89c]
+- Updated dependencies [6314f2e]
+- Updated dependencies [2afbe49]
+- Updated dependencies [81a83a1]
+- Updated dependencies [6259627]
+- Updated dependencies [b2da06e]
+- Updated dependencies [7f91ea7]
+- Updated dependencies [cfe0930]
+- Updated dependencies [67428c7]
+- Updated dependencies [698ce97]
+- Updated dependencies [18ad12d]
+- Updated dependencies [4531393]
+- Updated dependencies [d5d807c]
+- Updated dependencies [91f5e5f]
+- Updated dependencies [b1ecf8f]
+- Updated dependencies [e05aee4]
+- Updated dependencies [c15e413]
+- Updated dependencies [1a44c2c]
+- Updated dependencies [8e2970c]
+- Updated dependencies [b3b10f0]
+- Updated dependencies [d813eee]
+- Updated dependencies [fe38ed1]
+- Updated dependencies [5bbf26c]
+- Updated dependencies [5cbbf01]
+- Updated dependencies [46a1b48]
+- Updated dependencies [968e030]
+- Updated dependencies [9d6399f]
+- Updated dependencies [d1dc4fb]
+- Updated dependencies [3cc8485]
+- Updated dependencies [f13efec]
+- Updated dependencies [97eb15e]
+- Updated dependencies [24f2bc1]
+- Updated dependencies [e41bac6]
+- Updated dependencies [78fc979]
+- Updated dependencies [25cf048]
+- Updated dependencies [eeaebeb]
+- Updated dependencies [b841367]
+- Updated dependencies [b97f636]
+- Updated dependencies [476e28f]
+- Updated dependencies [2bdceae]
+- Updated dependencies [5ba1220]
+- Updated dependencies [595b4b3]
+- Updated dependencies [324c853]
+- Updated dependencies [a4bb652]
+- Updated dependencies [1a6730a]
+- Updated dependencies [64fc9f3]
+- Updated dependencies [764ae04]
+- Updated dependencies [554d124]
+- Updated dependencies [13b7e27]
+- Updated dependencies [b80dc7e]
+- Updated dependencies [fbd6490]
+- Updated dependencies [19d9dc3]
+- Updated dependencies [bf54bff]
+- Updated dependencies [925e9ec]
+- Updated dependencies [4103d3b]
+- Updated dependencies [7765377]
+- Updated dependencies [e4e101c]
+- Updated dependencies [b9b9dfb]
+- Updated dependencies [fec3874]
+- Updated dependencies [504790e]
+- Updated dependencies [7ff4a16]
+- Updated dependencies [6a15034]
+- Updated dependencies [4117acf]
+- Updated dependencies [6f16a8e]
+- Updated dependencies [7a89e7c]
+- Updated dependencies [8466b4a]
+- Updated dependencies [ec447bb]
+- Updated dependencies [c91fc30]
+- Updated dependencies [72f5778]
+- Updated dependencies [d0e93de]
+- Updated dependencies [5cb0c37]
+- Updated dependencies [bc2c543]
+- Updated dependencies [816f139]
+- Updated dependencies [c38fe9f]
+- Updated dependencies [b3a99c5]
+- Updated dependencies [d8b9fbd]
+- Updated dependencies [93e54b8]
+- Updated dependencies [31cc3ed]
+- Updated dependencies [559832b]
+- Updated dependencies [7a89d33]
+- Updated dependencies [9a0f9f5]
+- Updated dependencies [f00693b]
+- Updated dependencies [7032e87]
+- Updated dependencies [da7f28d]
+- Updated dependencies [5fe275b]
+- Updated dependencies [b6f79b9]
+- Updated dependencies [448936c]
+- Updated dependencies [a7138a3]
+- Updated dependencies [9c64ba1]
+- Updated dependencies [6a16ff7]
+- Updated dependencies [28cf904]
+- Updated dependencies [6f60f27]
+- Updated dependencies [ceafadf]
+- Updated dependencies [b859989]
+- Updated dependencies [1d4c591]
+- Updated dependencies [22ae261]
+- Updated dependencies [e0442f9]
+- Updated dependencies [8199441]
+- Updated dependencies [7043d95]
+- Updated dependencies [dcb8e73]
+- Updated dependencies [f7f83ed]
+- Updated dependencies [83c813c]
+- Updated dependencies [2047256]
+- Updated dependencies [e315ad7]
+- Updated dependencies [d05fc2e]
+- Updated dependencies [6cc9adf]
+- Updated dependencies [5b37029]
+- Updated dependencies [59d65b8]
+- Updated dependencies [6b22a97]
+- Updated dependencies [e7c1475]
+- Updated dependencies [4020ef0]
+- Updated dependencies [98f566f]
+- Updated dependencies [e78bc09]
+- Updated dependencies [2f41a72]
+- Updated dependencies [e245e8c]
+- Updated dependencies [d7c9dcd]
+- Updated dependencies [88f93fa]
+- Updated dependencies [69c09b7]
+- Updated dependencies [02a2376]
+- Updated dependencies [104d5e9]
+- Updated dependencies [5b1f4b4]
+- Updated dependencies [dbc4b2e]
+- Updated dependencies [80fcc86]
+- Updated dependencies [b5c0034]
+- Updated dependencies [78f5094]
+- Updated dependencies [4767214]
+- Updated dependencies [2e40a39]
+- Updated dependencies [42781b6]
+- Updated dependencies [5fc12ae]
+- Updated dependencies [bad773c]
+- Updated dependencies [0dbfda2]
+- Updated dependencies [1bee2a8]
+- Updated dependencies [e74e060]
+- Updated dependencies [ebff051]
+- Updated dependencies [724529e]
+- Updated dependencies [ee76792]
+- Updated dependencies [528eb65]
+- Updated dependencies [459917e]
+- Updated dependencies [fcdd932]
+- Updated dependencies [133c8ae]
+- Updated dependencies [a6f504a]
+- Updated dependencies [f75201f]
+- Updated dependencies [b13b028]
+- Updated dependencies [4b6cde3]
+- Updated dependencies [24c5451]
+- Updated dependencies [2ed7a07]
+- Updated dependencies [cc51145]
+- Updated dependencies [66f9cf3]
+- Updated dependencies [66f9cf3]
+- Updated dependencies [6c93143]
+- Updated dependencies [b779df7]
+- Updated dependencies [1191132]
+- Updated dependencies [cc32dcd]
+- Updated dependencies [7d31830]
+- Updated dependencies [f16d8f5]
+- Updated dependencies [cdc4940]
+- Updated dependencies [1191132]
+- Updated dependencies [910e1df]
+- Updated dependencies [1191132]
+- Updated dependencies [6c93143]
+- Updated dependencies [1191132]
+- Updated dependencies [8e20368]
+- Updated dependencies [a341702]
+- Updated dependencies [4e31b07]
+- Updated dependencies [db7d8b3]
+- Updated dependencies [e2e1f08]
+- Updated dependencies [b3ea49b]
+- Updated dependencies [7b1cc95]
+- Updated dependencies [da80f9c]
+- Updated dependencies [1202cc6]
+- Updated dependencies [81cd8a4]
+- Updated dependencies [cc40cf2]
+- Updated dependencies [6c93143]
+- Updated dependencies [e542335]
+- Updated dependencies [2bae56a]
+- Updated dependencies [f36b246]
+- Updated dependencies [6c93143]
+- Updated dependencies [9447ff0]
+- Updated dependencies [83f84a2]
+- Updated dependencies [78abb06]
+- Updated dependencies [9917583]
+- Updated dependencies [ff28f05]
+- Updated dependencies [e337b45]
+- Updated dependencies [58028ea]
+- Updated dependencies [96829bd]
+- Updated dependencies [956f3fa]
+- Updated dependencies [d5336a6]
+- Updated dependencies [c8e6c24]
+- Updated dependencies [4fb88ff]
+- Updated dependencies [e744e61]
+- Updated dependencies [baeddbd]
+- Updated dependencies [f2b7a6a]
+- Updated dependencies [4be4131]
+- Updated dependencies [3079ea4]
+- Updated dependencies [75cb1f5]
+- Updated dependencies [39e4911]
+- Updated dependencies [2219e4c]
+- Updated dependencies [963f80a]
+- Updated dependencies [4e54d9f]
+- Updated dependencies [a463da7]
+- Updated dependencies [94cee00]
+- Updated dependencies [e83a409]
+- Updated dependencies [9a44acc]
+- Updated dependencies [ada8e30]
+- Updated dependencies [b488045]
+- Updated dependencies [675ad6e]
+- Updated dependencies [33cce02]
+- Updated dependencies [6ba27c8]
+- Updated dependencies [398c296]
+- Updated dependencies [4655dce]
+- Updated dependencies [9a44acc]
+- Updated dependencies [ada8e30]
+- Updated dependencies [6f778ef]
+- Updated dependencies [c92a311]
+- Updated dependencies [1d920bc]
+- Updated dependencies [de3542d]
+- Updated dependencies [ca5c93a]
+- Updated dependencies [0989468]
+- Updated dependencies [030bd6b]
+- Updated dependencies [6514501]
+- Updated dependencies [5d68cc5]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [d6d27f0]
+- Updated dependencies [9aeda6d]
+- Updated dependencies [247b809]
+- Updated dependencies [864aa4c]
+- Updated dependencies [3e5c8b8]
+- Updated dependencies [2793449]
+- Updated dependencies [537cbea]
+- Updated dependencies [1638775]
+- Updated dependencies [5587230]
+- Updated dependencies [9dae067]
+- Updated dependencies [10fcf1f]
+- Updated dependencies [989d863]
+- Updated dependencies [b35b43b]
+- Updated dependencies [7d85f6f]
+- Updated dependencies [5138c12]
+- Updated dependencies [47a2b8e]
+- Updated dependencies [51936dd]
+- Updated dependencies [313bad9]
+- Updated dependencies [bc6125c]
+- Updated dependencies [b9beb68]
+- Updated dependencies [f1a31e9]
+- Updated dependencies [115e03f]
+- Updated dependencies [b09b4ad]
+- Updated dependencies [0ae884f]
+- Updated dependencies [fedd01b]
+- Updated dependencies [5fbb30f]
+- Updated dependencies [63de226]
+- Updated dependencies [5bafe8a]
+- Updated dependencies [d602000]
+- Updated dependencies [d602000]
+- Updated dependencies [37a38cf]
+- Updated dependencies [caeb61c]
+- Updated dependencies [6e41119]
+- Updated dependencies [5df1c40]
+- Updated dependencies [786cd8f]
+- Updated dependencies [c2ec8fd]
+- Updated dependencies [733c24a]
+- Updated dependencies [1ad64bc]
+- Updated dependencies [8b78157]
+- Updated dependencies [018275c]
+- Updated dependencies [ddbbc6c]
+- Updated dependencies [5a449cb]
+- Updated dependencies [cc9177b]
+- Updated dependencies [1496de1]
+- Updated dependencies [63622eb]
+- Updated dependencies [e9af366]
+- Updated dependencies [daa6512]
+- Updated dependencies [25af366]
+- Updated dependencies [541416e]
+- Updated dependencies [021ae9b]
+- Updated dependencies [8fe12a2]
+- Updated dependencies [dc5b60e]
+- Updated dependencies [a313f54]
+- Updated dependencies [61145eb]
+- Updated dependencies [9d874bd]
+- Updated dependencies [d30e065]
+- Updated dependencies [a77fd24]
+- Updated dependencies [cb66fe9]
+- Updated dependencies [e516fc9]
+- Updated dependencies [391c11a]
+- Updated dependencies [391c11a]
+- Updated dependencies [56f739d]
+- Updated dependencies [2794d43]
+- Updated dependencies [f6c97c9]
+- Updated dependencies [54d4d2c]
+- Updated dependencies [0b941b2]
+- Updated dependencies [753effe]
+- Updated dependencies [753effe]
+- Updated dependencies [008fc88]
+- Updated dependencies [dcc91d2]
+- Updated dependencies [3adb100]
+- Updated dependencies [e8ae8fa]
+- Updated dependencies [c7d012f]
+- Updated dependencies [94f83ea]
+- Updated dependencies [2ef66a2]
+- Updated dependencies [6332b27]
+- Updated dependencies [104c24c]
+- Updated dependencies [4db8edd]
+- Updated dependencies [76b3a72]
+- Updated dependencies [eb775f3]
+- Updated dependencies [33c9250]
+- Updated dependencies [99707ce]
+- Updated dependencies [53c7ecf]
+- Updated dependencies [40166c6]
+- Updated dependencies [78f7748]
+- Updated dependencies [d4df8c5]
+- Updated dependencies [47135f3]
+- Updated dependencies [30c4951]
+- Updated dependencies [30c4951]
+- Updated dependencies [30c4951]
+- Updated dependencies [230c984]
+- Updated dependencies [2245b01]
+- Updated dependencies [a6b9240]
+- Updated dependencies [f740312]
+- Updated dependencies [0eda978]
+- Updated dependencies [706f336]
+- Updated dependencies [a6452a4]
+- Updated dependencies [23c4a9e]
+- Updated dependencies [ac4ccd2]
+- Updated dependencies [65c5b02]
+- Updated dependencies [15bd2dd]
+- Updated dependencies [a8f184b]
+- Updated dependencies [73ad869]
+- Updated dependencies [6e1bef2]
+- Updated dependencies [22000fd]
+- Updated dependencies [429d8d3]
+- Updated dependencies [c4d08dc]
+- Updated dependencies [210db8e]
+- Updated dependencies [7d19fee]
+- Updated dependencies [1e86629]
+- Updated dependencies [1138cd0]
+- Updated dependencies [8d4393f]
+- Updated dependencies [eae1ab6]
+- Updated dependencies [715a221]
+- Updated dependencies [8cf3980]
+- Updated dependencies [2fb28c4]
+- Updated dependencies [8d21ba8]
+- Updated dependencies [cbfa354]
+- Updated dependencies [38ce06e]
+- Updated dependencies [97715e0]
+- Updated dependencies [65b4f74]
+- Updated dependencies [d12d728]
+- Updated dependencies [7fc071c]
+- Updated dependencies [e71c820]
+- Updated dependencies [e71c820]
+- Updated dependencies [78b7bc7]
+- Updated dependencies [2fb5067]
+- Updated dependencies [cbec47a]
+- Updated dependencies [365c2b0]
+- Updated dependencies [3fa1856]
+- Updated dependencies [9d99f84]
+- Updated dependencies [acd8114]
+- Updated dependencies [cb1d041]
+- Updated dependencies [2d1822f]
+- Updated dependencies [1f7336d]
+- Updated dependencies [f64200b]
+- Updated dependencies [c8a7baf]
+- Updated dependencies [c3f4933]
+- Updated dependencies [6fd967f]
+- Updated dependencies [dd7e02e]
+- Updated dependencies [5b28246]
+- Updated dependencies [d52f8e7]
+- Updated dependencies [273db61]
+- Updated dependencies [e5a5f35]
+- Updated dependencies [08dced1]
+- Updated dependencies [670774a]
+- Updated dependencies [77da655]
+- Updated dependencies [568f98b]
+- Updated dependencies [55e4d4e]
+- Updated dependencies [9314f28]
+- Updated dependencies [3a64b08]
+- Updated dependencies [e0b1fcb]
+- Updated dependencies [d892ef9]
+- Updated dependencies [bdd0fd3]
+- Updated dependencies [1321cd4]
+- Updated dependencies [a588ad5]
+- Updated dependencies [06064a4]
+- Updated dependencies [cb5af28]
+- Updated dependencies [a26a66b]
+  - @weasel-js/storage@2.1.0
+  - @weasel-js/prefs-schema@2.1.0
+  - @weasel-js/geom@2.1.0
+  - @weasel-js/quantity@2.1.0
+  - @weasel-js/react@2.1.0
+  - @weasel-js/paint@2.1.0
+  - @weasel-js/registry@2.1.0
+  - @weasel-js/history@2.1.0
+
 ## 2.0.0
 
 ### Major Changes

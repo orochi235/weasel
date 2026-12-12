@@ -1,5 +1,142 @@
 # @weasel-js/registry
 
+## 2.1.0
+
+### Minor Changes
+
+- 9aeda6d: `appendAll(out, items)` pushes every item onto an array without spreading them into call arguments, so it works for any number of items.
+  
+  <!-- entry: api -->
+- f1a31e9: `createWarnOnce`'s warning takes details after its key, such as the error that prompted it, and warns them after the message.
+  
+  <!-- entry: api -->
+- 115e03f: The function `createWarnOnce` returns takes an optional `key`, so messages worded differently can share one warning.
+  
+  <!-- entry: api -->
+
+### Patch Changes
+
+- bee2a8d: A `createPart` reader throws when `make` reads the part it is making for the same owner, instead of making that owner two parts.
+  
+  <!-- entry: fix -->
+- 3e8ec2e: `deepEqual` compares a plain array's own enumerable keys beyond its indices, symbols included.
+  
+  <!-- entry: fix -->
+- d8b07af: `deepEqual` compares an `Array` subclass instance only to itself, as it does any class instance.
+  
+  <!-- entry: fix -->
+- da389a7: `deepEqual` compares an array with no prototype only to itself, never to an object keyed by its indices.
+  
+  <!-- entry: fix -->
+- 461c521: `deepEqual` reads an array's hole as `undefined` even where its prototype holds a value at that index.
+  
+  <!-- entry: fix -->
+- c6fba43: `deepEqual` compares two sparse arrays in time proportional to the entries they hold rather than their length.
+  
+  <!-- entry: fix perf -->
+- be089d3: A child `ExtensionRegistry` follows its parent to a different value the parent releases and registers in one tick.
+  
+  <!-- entry: fix -->
+- e9d713f: A child extension registry's `entries()` and `getVersion()` change, and its listeners hear, when a hold through its parent moves an id in the order.
+  
+  <!-- entry: fix -->
+- de074ec: A child `ExtensionRegistry` keeps an id's place when re-registering it in one tick while its parent holds it too.
+  
+  <!-- entry: fix -->
+- 33a1476: An id a child extension registry overrides keeps its place in the child's `entries()` when the parent releases it.
+  
+  <!-- entry: fix -->
+- b01dabf: `ExtensionRegistry.register` throws a `TypeError` for an `undefined` value, which reads as no registration.
+  
+  <!-- entry: fix behavior -->
+- 5829b22: A child extension registry's listener can release a hold on an id while the parent hands that id back, and the hold ends.
+  
+  <!-- entry: fix -->
+- 9a35b0f: A child extension registry keeps an id's place when it is released, registered again, and released again within one tick, then registered once more.
+  
+  <!-- entry: fix -->
+- 0ac2d74: A child extension registry notifies its listeners once, not twice, when it takes over an id its parent releases.
+  
+  <!-- entry: fix -->
+- 76886ea: `hasOwnKey` narrows a string naming a numeric key to its string form (`'0'`), as the value really is, rather than to the number.
+  
+  <!-- entry: fix -->
+- 86f1d48: A keyed emitter holds one cleanup per listener under a key, however many times that listener subscribes again.
+  
+  <!-- entry: fix perf -->
+- c95ec35: A reflectable keyed by an object with no prototype registers a clashing value in development, as in production, rather than throwing while warning of it.
+  
+  <!-- entry: fix -->
+- c95ec35: A reflectable's clash warning for a registrant under several higher-ranked ones says all of them must be released before it goes live.
+  
+  <!-- entry: fix -->
+- c95ec35: A reflectable's `push` throws a `RangeError` for a `NaN` rank, rather than leaving a lower rank live over a higher one.
+  
+  <!-- entry: fix behavior -->
+- d6d27f0: `Reflectable.set` over an engine default keeps it one, so a same-rank `push` over it no longer warns of a clash.
+  
+  <!-- entry: fix -->
+- 247b809: A child extension registry keeps following its parent when the parent releases and re-registers an id in one tick.
+  
+  <!-- entry: fix -->
+- 864aa4c: A child extension registry reports every id it holds through its parent, in `get`, `has`, `entries`, and its listeners, while the parent drops those ids, whatever order listeners run in.
+  
+  <!-- entry: fix -->
+- 3e5c8b8: A child extension registry registering the value its parent already resolves an id to changes nothing. It follows the parent's later replacement, and keeps the id if the parent releases it.
+  
+  <!-- entry: fix -->
+- 2793449: A child extension registry never shows its listeners a held id as missing while taking it over from its parent.
+  
+  <!-- entry: fix -->
+- 537cbea: A registry's clash warning tells an unnamed registrant apart from one whose `source` is `''`, warning of a push over each.
+  
+  <!-- entry: fix -->
+- 1638775: A registry key held by one registrant while many differently named overrides come and go keeps a bounded memory of the clashes it warned of.
+  
+  <!-- entry: fix -->
+- 5587230: A reflectable store or extension registry no longer keeps cleared or released values reachable through its last `entries()` snapshot.
+  
+  <!-- entry: fix perf -->
+- 9dae067: `deepEqual` compares values that hold themselves by shape instead of overflowing the stack.
+  
+  <!-- entry: fix -->
+- 10fcf1f: `deepEqual` compares arrays and objects nested any depth, where input nested thousands deep threw a `RangeError`.
+  
+  <!-- entry: fix -->
+- 989d863: `deepEqual` compares symbol-keyed properties, so two objects differing only under a symbol key are no longer equal.
+  
+  <!-- entry: fix -->
+- b35b43b: A child extension registry lists its ids among its parent's in registration order when the parent is any `ExtensionRegistry`, not only one `createExtensionRegistry` made in the same copy of the package.
+  
+  <!-- entry: fix -->
+- 7d85f6f: An extension registry keeps an id in its place in `entries()` when it is released and registered again in the same tick, as a React effect re-running does.
+  
+  <!-- entry: fix -->
+- 5138c12: `isOneChar` reads a lone surrogate, half of an emoji, as no character, so a list or menu no longer types one.
+  
+  <!-- entry: fix -->
+- 47a2b8e: `isPlainObject` and `deepEqual` no longer treat an object inheriting from a null-prototype dictionary as plain. That holds even when the dictionary has entries named `hasOwnProperty` and `isPrototypeOf`.
+  
+  <!-- entry: fix -->
+- 51936dd: A child extension registry's `entries()` puts an id it releases, which its parent still holds, at the parent's place at once.
+  
+  <!-- entry: fix -->
+- 313bad9: `setOwn` writes an existing writable key of a sealed object instead of throwing.
+  
+  <!-- entry: fix -->
+- bc6125c: `ReflectedEntry.shadowed` is documented as it is ordered: lowest rank first, then oldest within a rank.
+  
+  <!-- entry: fix -->
+- b9beb68: `createWarnOnce` throws a `RangeError` when its `cap` is not a positive integer.
+  
+  <!-- entry: fix behavior -->
+- 1ad64bc: `sameList` compares elements with `Object.is` by default, as `createValueStore` does, so a repeated `NaN` is no change.
+  
+  <!-- entry: fix behavior -->
+- ddbbc6c: Searching with `matchQuery` or `foldText` finds `Straße` from `STRASSE`, and a ligature like `ﬁ` from `fi`.
+  
+  <!-- entry: fix -->
+
 ## 2.0.0
 
 ### Minor Changes

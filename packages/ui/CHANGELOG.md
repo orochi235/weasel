@@ -1,5 +1,6786 @@
 # @weasel-js/ui
 
+## 2.1.0
+
+### Major Changes
+
+- 2137e66: Sequence requires an across sweep when a cell renderer takes a column value.
+  
+  Pass an across sweep to a cell renderer that needs a column value. For a single sweep, use only the first parameter.
+  
+  <!-- entry: breaking fix -->
+- 0aabc57: `LastOperationPanel` is in `@weasel-js/ui-canvas`, and no longer in `@weasel-js/ui`.
+  
+  ```ts
+  // before
+  import { LastOperationPanel } from '@weasel-js/ui/components/LastOperationPanel';
+  // after
+  import { LastOperationPanel } from '@weasel-js/ui-canvas/components/LastOperationPanel';
+  ```
+  
+  Its styles moved with it: load `@weasel-js/ui-canvas/style.css` beside `@weasel-js/ui/style.css`.
+  
+  <!-- entry: breaking api -->
+
+### Minor Changes
+
+- 2c2575b: `groupBarNodes` takes `shows`, which says which of a group's children a bar holds, nested groups included.
+  
+  <!-- entry: api -->
+- 53e2f67: A prefs dropdown can offer color ramps, each drawn as a gradient swatch in the list and on the trigger. `pref.ramp` builds one:
+  
+  ```ts
+  pref.ramp('Heat colors', 'ice', {
+    ice: ['#12233a', '#a9e2f3'],
+    gray: { colors: ['#000', '#fff'], space: 'srgb' },
+  });
+  ```
+  
+  Its value is the ramp's key. Any enum option may carry a `ramp` of its own. `@weasel-js/ui` exports the swatch as `RampSwatch`, and `@weasel-js/paint` its CSS as `colorRampCss`.
+  
+  <!-- entry: rank=10 new api -->
+- 07a92d1: An arrow key on a curve layer's mark moves that layer's mark even when another layer shares its id.
+  
+  `onKeyDown`'s `KeyDownArgs` gains `group`, the element the layer draws into, so a custom layer can tell a key on its own marks the same way.
+  
+  <!-- entry: fix api -->
+- 1713893: `CycleButton` given a `value` outside its `options` shows no option as current. A click chooses the first option.
+  
+  A shift-click chooses the last. It warns unless passed the new `allowUnlistedValue`, for a value meant to be outside the rotation, such as a mixed selection:
+  
+  ```tsx
+  <CycleButton value={shape} options={SHAPES} onChange={setShape} aria-label="Shape" allowUnlistedValue />
+  ```
+  
+  <!-- entry: fix api -->
+- 9669ebe: `EffectList` can draw its cards' names as plain text, and put a consumer's own content in each card's header.
+  
+  `renamable={false}` drops the in-place name field (default `true`). `renderHeaderEnd(item)` draws after the name on every card, open or not.
+  
+  ```tsx
+  <EffectList
+    items={blocks}
+    kinds={KINDS}
+    onChange={setBlocks}
+    renamable={false}
+    renderHeaderEnd={(block) => <span>{block.role}</span>}
+  />
+  ```
+  
+  <!-- entry: api -->
+- 453e07a: A click on a `Field`'s label focuses its control when the control has an `id` of its own, as `<Input id="name" />` does.
+  
+  `FieldSemantics` takes an optional `claim(id)`, which `useFieldControl` calls with the id a control carries in place of the field's, or `null` when the label should point at nothing, and whose returned function withdraws that claim. A component drawing its own label through `FieldScope` can pass one to keep its label's `htmlFor` on the control.
+  
+  <!-- entry: fix api -->
+- 5119fd4: `GradientEditor` takes `readOnly` and `readOnlyReason`, as every kit value control does, so it no longer needs a `<ReadOnly>` scope around it.
+  
+  <!-- entry: api -->
+- f25cff4: `paintGradientTrack` takes `breaks`, places where the ramp jumps, such as gradient stops, and draws a jump there as a hard edge.
+  
+  `sampledCssStops` takes the same list as a fourth argument, and `rampSamples` returns the points both read, each with its color from below and from above:
+  
+  ```ts
+  paintGradientTrack({ gradient, samples: 32, breaks: stops.map((s) => s.offset) });
+  ```
+  
+  <!-- entry: api -->
+- 3629c68: `ItemList` takes `axis="x"` to lay its rows in a line, moving between them with Left and Right and nudging with Alt+Left/Right.
+  
+  A grid row's controls are entered with Down and left with Up or Escape in such a list.
+  
+  <!-- entry: new api -->
+- 3dd7277: Adds API: `ItemList`'s `cutBusy`, a `Spinner` component, and override hooks for a cut's color, thickness and weight.
+  
+  `cutBusy(group)` marks the cut above a group as waiting on a change: a spinner beside its label, and `aria-busy`. `Spinner` is the turning arc a loading `Button` shows. The hooks are `--wzl-cut-color` (line and label), `--wzl-cut-thickness` (line) and `--wzl-cut-weight` (label).
+  
+  <!-- entry: new api -->
+- 3629c68: `ItemList` splits its rows into groups with cuts: bars between rows that drag gap to gap, move by key, and can carry a label.
+  
+  `cuts` names each group by the id of its first row, so rows added or removed elsewhere leave the groups alone, and `onCutsChange` reports an edit once: a drag at its release, a key on a focused cut (the arrows, Home, End, Delete), or Mod+Enter on a row, which cuts above it. `cutLabel` draws text over a cut and names it, `renderGroup` heads each group, and `minGroup` (default 1) holds cuts apart. The drag is the action `list.cut.move` on the list's own dispatcher.
+  
+  ```tsx
+  <ItemList rows={rows} cuts={cuts} onCutsChange={setCuts} cutLabel={(g) => `Stage ${g.index + 1}`} />
+  ```
+  
+  <!-- entry: rank=10 new api visual -->
+- f7accd2: A `KeySequence` treats a relabeled modifier, such as `labels: { shift: 'Maj' }`, as a modifier: it draws it with the other modifiers, first and with no separator between them.
+  
+  Every `KeyLegend` the legend helpers make for a modifier carries `modifier: true`, and `KeyCap` takes a `modifier` prop. A legend built by hand without it is still read from its label.
+  
+  <!-- entry: fix api -->
+- c1e8bb2: `LayeredCurveEditor` takes `readOnlyPresses`, so a read-only plot still lets presses and keys reach its layers to select.
+  
+  Undo, redo, and the context menu stay refused, and the consumer refuses whatever edit a layer reports through `onChange`. Default `false`.
+  
+  <!-- entry: api -->
+- e6e4d2f: An object leaf turned off by its own `enableIf` can be turned back on from its switch field, in `PrefsForm` and `SelectionPanel`. The leaf's row dims its label and leaves each field to say whether it is disabled.
+  
+  `PropertyRow` takes `holds` (default `true`) for that: `holds={false}` dims a disabled row's label without disabling the controls inside it, for a row whose controls each say whether they are disabled.
+  
+  <!-- entry: fix api -->
+- 874f663: A property panel stops offering a reset once a number sits at its default as the record's bounds clamp it.
+  
+  `recordAfter`, exported beside `boundAt`, reads a record as it will stand once a value is written at a path.
+  
+  <!-- entry: fix api -->
+- cf2632d: `SelectionPanel` marks a field of the variant a union draws on that field's own row, rather than the whole union.
+  
+  `panelMarkedPaths` takes an optional fourth argument, a `PanelVariantAt` naming the variant a union draws at a path (null where the targets differ); without it a union is marked whole, as before.
+  
+  <!-- entry: fix api -->
+- ae5848d: The rail-layout preferences dialog stays where it opened when the reader moves to a taller or shorter page.
+  
+  Its top edge sits 10% down the window and its left edge where its settled width centers. Any modal `Dialog` can be pinned the same way with two new hooks, `--wzl-dialog-top` and `--wzl-dialog-left`, each a length or a percentage of the overlay; unset, a dialog is centered as before.
+  
+  ```css
+  .my-dialog {
+    --wzl-dialog-top: 80px;
+    --wzl-dialog-left: 10%;
+  }
+  ```
+  
+  <!-- entry: rank=5 behavior api visual -->
+- 0abdcf2: `PropertyRow` takes `pairReadout`, which keeps an inline row's control and trailing readout together as one box that wraps.
+  
+  <!-- entry: api -->
+- cc40cf2: `QuantityText` takes `hang`, which sets a sign that attaches to the number (`%`, `°`, `″`) past the end of its box, out of flow, so nothing laid out around a changing readout moves for the sign. `percent()` takes `fixed`, which shows its `places` decimals always, trailing zeros included.
+  
+  <!-- entry: new api -->
+- 1b472d1: Dragging a page tab past the closure of a closed curved strip keeps its drop mark at the end rather than jumping to the first tab.
+  
+  A `ReorderLine`'s `pointer` is now handed `about`, where the drag's last reading put the pointer, so a closed line can unwrap each reading about the one before.
+  
+  <!-- entry: fix api -->
+- 8fd13fe: `useReorderDragList` measures a child its `rowSelector` names as a row, even one marked `data-reorder-skip`.
+  
+  An `ItemList`'s cut can then be a drop slot of its own: name it in `rowSelector` (`[role='separator']`) and give it an item.
+  
+  <!-- entry: behavior -->
+- dba1044: A `SegmentedBar` segment can hold a control beside its label, such as a smaller bar of its own, through the item's new `after`.
+  
+  The slot draws inside the segment's pill, outside its button, one control size below the bar. A press or an arrow key inside it belongs to what it holds and never presses the segment, and a sweep never reaches into it. The bar never hides it, so show it only while the segment is on yourself:
+  
+  ```tsx
+  <SegmentedBar value={tab} onChange={setTab} items={[
+    { value: 'queue', label: 'queue',
+      after: tab === 'queue' && <SegmentedBar aria-label="queue mode" value={mode} onChange={setMode} items={modes} /> },
+    { value: 'history', label: 'history' },
+  ]} />
+  ```
+  
+  <!-- entry: rank=5 new api -->
+- 251221a: A selection source's `update` hands its function each selected object's own fields beside the leaf, as a values source's does.
+  
+  `SelectionSourceInput.write` and `LeafWrites`' `commit` and `draft` now take `next(prev, siblings)`, typed as the new `LeafNext` export of `@weasel-js/ui/components/PanelCells`; a `next` taking only `prev` still fits.
+  
+  <!-- entry: fix api -->
+- f23162a: The shortcut sheet shows a tool's keys, such as a brush's grow and shrink, as `bindingOverrides` rebinds or unbinds them.
+  
+  `describeShortcuts` takes the overrides in force as `overrides`.
+  
+  <!-- entry: fix api -->
+- a4da9be: A `SpanStrip` span with nothing after it on its stripe runs its label on to the strip's end.
+  
+  It runs over the empty track rather than being cut short at the span's own end. A span that something follows is cut short at its end as before.
+  
+  <!-- entry: behavior -->
+- c1cbb7b: A stanced panel, dialog, frame, callout or sidebar recolors the controls inside it when its theme declares `--wzl-stance-<stance>-accent`; a named tint still wins.
+  
+  A stance with no accent of its own leaves its controls as they were. The accent tokens (`--wzl-accent` and its `-base`, `-strong`, `-soft`, `-hover` and `-fg` steps, and `--wzl-focus-ring`) are now registered as `<color>` custom properties, so a `var(--wzl-accent, …)` fallback no longer fires once these stylesheets load.
+  
+  <!-- entry: new behavior -->
+- f975e42: `StatRow` shows a row of headline figures, each a big value over its word.
+  
+  ```tsx
+  <StatRow
+    aria-label="At a glance"
+    justify="between"
+    stats={[
+      { label: 'fixed', value: '30', accent: 'var(--wzl-success)' },
+      { label: 'left', value: '7', tone: 'estimate', tip: 'Estimated from the depletion fit.' },
+      { label: 'elapsed', value: '9:41', tone: 'clock' },
+    ]}
+  />
+  ```
+  
+  It is a `<dl>` with each word before its value for a screen reader, the value shown above it, right-aligned in tabular figures, and the row wraps. `tone` sets a figure as an `estimate` (italic, muted), `light`, or a `clock` held to a fixed width so changing digits never move what follows. `tip` puts a note in a tooltip over the word, `accent` draws a bar of that color over the figure, and `justify` packs the row from the `start` (the default) or spreads it end to end (`between`).
+  
+  <!-- entry: rank=3 new api -->
+- a1d4bc8: A prefs form bound to a store offers a reset for a scoped value wherever a reset would change what the store holds.
+  
+  That includes an override in a mode not shown, and a value pinned at the default where `defaultScope` gives another.
+  
+  The store answers it through the new `store.isAtReset(path?)`, which `usePrefsState`'s `form` hands `PrefsForm` as its new `isAtReset` prop; a values source takes the same as `ValuesSourceOptions.isAtReset`, and `PrefsSource` has an optional `isAtReset(path)`.
+  
+  <!-- entry: fix api -->
+- ca381fb: `Subpanel` takes `description` and `pack`, as `PropertyGroup` does.
+  
+  A `ControlPanel` group drawn as a section passes both, so it shows its help text and packs its rows as the panel does.
+  
+  <!-- entry: new api fix -->
+- d813553: A pickable tile in `TileStacks` or `TileShelf` with no `title` is a button named by its key, rather than a button with no name.
+  
+  `IsoTile` takes a `name` prop for its button's accessible name, which defaults to its `title`.
+  
+  <!-- entry: fix api -->
+- 12c318e: `TileStacks` and `TileShelf` chart items as isometric tiles that one hover traces across charts, drawn with the new `IsoTile`.
+  
+  ```tsx
+  const [traced, setTraced] = useState<string | null>(null);
+  
+  <TileStacks
+    aria-label="Findings per pass"
+    columns={[[{ key: 'd1', tone: s.new }], [], [{ key: 'd1', tone: s.again }, { key: 'd2', tone: s.new }]]}
+    span={10}
+    trailing="≈ 3 not found yet"
+    traced={traced}
+    onTrace={setTraced}
+    onPick={(key) => select(key)}
+  />
+  <TileShelf
+    aria-label="Fix groups"
+    groups={[{ key: 'b1', label: 'b1', items: [{ key: 'd1', tone: s.fixed, marked: true }] }]}
+    traced={traced}
+    onTrace={setTraced}
+  />
+  ```
+  
+  An item is `{ key, tone, title }`, where `tone` is a class that sets `--tile`. `TileStacks` stacks each column's items bottom to top along a numbered axis, with a patch for an empty column and an optional trailing label. `TileShelf` stands items on end in labeled groups, with a dot over a `marked` one. While a key is traced, its tiles keep their tones and the rest fade to `--tile-faded`; the shelf keeps the traced tile's whole group in color and outlines the tile. The traced tile carries `data-traced`, so a tone can restyle it. Without `traced`, each chart keeps its own trace. With `onPick`, each tile is a button named by its `title` that takes keyboard focus, traces its key while focused, and picks on Enter or Space.
+  
+  <!-- entry: rank=5 new api -->
+- 533169a: `TimeRuler`'s `onWindowChange` is optional; without it the ruler neither pans nor zooms and leaves the wheel to the page.
+  
+  <!-- entry: api -->
+- 1212d1d: A key double-clicked onto an empty timeline track takes its target's value, or with no way to guess one, `seedKey`'s.
+  
+  A track with its own `interpolate` or `interpolator` and no target takes no key without `seedKey`, and warns.
+  
+  `seedKey(track, t)` on `<Timeline>` returns the inserted key's value, or `undefined` to insert none. Without it, a track with no `interpolate`, `interpolator`, or `target` still seeds 0.
+  
+  <!-- entry: fix api -->
+- aaedb9f: A disabled timeline in graph mode holds its keys and segments as the dope sheet does: out of the tab order with no reason given, and carrying the reason when there is one.
+  
+  `createKeyframeLayer` and `<KeyframeLayer>` take a `markHold` option, the tab index and focus attributes every key, segment, and handle carries; `MarkHold` is exported beside `FocusHoldAttrs`.
+  
+  ```tsx
+  <KeyframeLayer state={state} onChange={setState} markHold={{ tabIndex: -1, 'aria-disabled': true }} />
+  ```
+  
+  <!-- entry: fix api -->
+- 6bd7c3e: In graph mode, a `Timeline` dims a key its nested timeline never plays, as the dope sheet does. `KeyframeLayer` and `createKeyframeLayer` take the span a curve plays as `played`, and mark a key outside it `data-past`:
+  
+  ```tsx
+  <KeyframeLayer state={state} onChange={setState} played={[0, 500]} />
+  ```
+  
+  <!-- entry: fix api -->
+- d019376: A `Timeline`'s `renderKeyEditor` is told through `KeyEditorCtx.held` whether the timeline is disabled or read-only.
+  
+  <!-- entry: api fix -->
+- 05fa6be: A `Timeline` ruler that seeks takes focus as a slider named "Playhead", so the keyboard moves the playhead: the arrows by a hundredth of the window shown, Shift or the Page keys by ten, and Home and End to either end.
+  
+  <!-- entry: new fix -->
+- e6d30d7: `TimeRuler`'s `onSeek` is optional: without it a press scrubs nothing, and a scrub in flight when it is taken away ends where it is.
+  
+  <!-- entry: api -->
+- 5c8c2d8: `ToggleChips` and `SegmentedBar` take `refill`: turning off the last item on turns every item on, by click, key, or sweep.
+  
+  <!-- entry: new api -->
+- 56ab499: `TokenPanel` takes `onInput`, `onScaleInput`, and `onCancel`, so a scale slider's drag can preview its steps and rule as it goes and commit once at its release, or put them back when it is abandoned.
+  
+  Given `onInput`, a drag or key step on a scale's slider previews through `onInput` and `onScaleInput`, then calls `onScaleChange` and `onChange` once for what it left changed; Escape or a lost pointer previews the starting values again and calls `onCancel`. Without `onInput`, the slider writes through `onChange` and `onScaleChange` as it goes, as before.
+  
+  <!-- entry: new api -->
+- 615b738: `TokenPanel` draws a size scale's steps as typed fields under its slider, each with a reset while it is overridden.
+  
+  A typed step is reported through `onChange` as that token's new value, so it never refits a generated scale's factors as a dragged thumb can.
+  
+  <!-- entry: new -->
+- 50fe9d9: A `ToolbarDock` keyboard move announces the dock the toolbar landed in, named by a new `DockSpec.label`.
+  
+  Unset, a dock is named by its edge, "top dock", and numbered where several share one, "top dock 2", so a move announces "File toolbar, bottom dock, row 1, position 1 of 1".
+  
+  <!-- entry: fix api -->
+- 654c011: A floating toolbar moved in a `ToolbarDock` rises above the other floating toolbars whatever its id, numeric ids like `"1"` included.
+  
+  `FloatPlace` takes an optional `z`, which `moveBar` sets to raise a moved bar; a saved layout without one stacks as before.
+  
+  <!-- entry: fix api data -->
+- 41906fd: `Tooltip` takes `anchorRect`, a client-space rect to anchor to in place of a trigger, as `Callout` does. A hover card can follow the pointer as a zero-size rect at its client point and still flip and slide to stay in the viewport.
+  
+  <!-- entry: api -->
+- 8679283: `Tree`: a Cmd-click (Ctrl-click off Apple platforms) or Shift-click on a branch's twisty opens every branch in the tree if that branch was closed, or closes every one if it was open, in a single `onExpandedChange`. It selects nothing and calls no `onAction`; a disabled branch keeps its state.
+  
+  <!-- entry: new -->
+- 9a44acc: `@weasel-js/ui/components/Along` exports `rowRun` and `screenDirection`, the straight-row track that Bar, Segmented, Slider, and SwatchGrid lay their items along.
+  
+  <!-- entry: api -->
+- 9a44acc: `@weasel-js/ui/components/Bar` exports `sideOf(outward)` and the `BarSide` type: the compass side nearest an outward normal, the side a bar's popover or menu opens on there.
+  
+  <!-- entry: api -->
+- 21732c6: A movable bar with a name drags by its name alone; only a bar with no name shows the grip.
+  
+  <!-- entry: behavior visual -->
+- b558611: `CodeText` renders syntax-highlighted source as a bare `<code>`, for a tooltip, a table cell, or any container of your own.
+  
+  It takes `code`, `language` (default `'tsx'`), `lineNumbers` and `className`, and its lines follow the container's
+  `white-space`, so a `pre-wrap` container wraps them. `CodeBlock` is now `CodeText` inside its scrolling `<pre>`.
+  
+  <!-- entry: api new -->
+- 21732c6: `--wzl-dock-gap` sets the space between the bars in a `ToolbarDock` row, through the dock's `className`.
+  
+  ```css
+  .my-strip { --wzl-dock-gap: 0; }
+  ```
+  
+  <!-- entry: api -->
+- 9a44acc: `createDomFocusScope` can be imported from `@weasel-js/ui/focus-scope`, so an app can use it without loading ui's whole barrel.
+  
+  <!-- entry: api -->
+- 741cd3d: `ui:landing` and `ui:takeoff`, airport signage's arrivals and departures: a solid plane in profile over the ground, gliding in nose down or climbing away nose up, in a new Travel group.
+  
+  <!-- entry: new api -->
+- 1191132: `LiveQuantity` shows a value that keeps moving between updates, such as an elapsed time or a countdown, redrawing only when its text changes.
+  
+  It also covers a byte count or how long ago something happened.
+  
+  Pass a `reading` (`@weasel-js/clock`) and a `display`. It sleeps until `nextChangeFor` says the text will change, and does nothing while the page is hidden or it is out of view. Its figures sit at the end of a box that only widens, so a digit gained never moves what is beside it.
+  
+  ```tsx
+  <LiveQuantity reading={{ value: elapsedSeconds, at: performance.now(), rate: 1 / 1000 }} display={duration()} />
+  ```
+  
+  <!-- entry: rank=10 new api -->
+- ac43da6: `ui:vector` and `ui:pixels` draw a loupe's two modes: one S curve, smooth between two anchors and stepped into pixels.
+  
+  <!-- entry: new -->
+- db7eb26: `domButton` and `domItemList` take a `labelText` hook that supplies the text of a label rendered by a component, such as a translation, so measuring counts its width.
+  
+  ```tsx
+  domButton.measure({ children: <FormattedMessage id="save" />, labelText: () => intl.formatMessage({ id: 'save' }) }, c, env);
+  domItemList.measure({ props: { rows }, labelText: (row) => messages[row.id] }, c, env);
+  ```
+  
+  A label that is plain text measures as before.
+  
+  <!-- entry: fix api -->
+- e536dfb: `PatternPicker` takes `kinds`, and `PaintInput` passes its own, so a pattern segment restricted by `kinds` offers only the tile kinds it allows, and no upload unless it allows `image`.
+  
+  <!-- entry: fix api -->
+- 9712955: A Prefs rail page keeps its rows mounted, with their focus and what is half-typed in them, while a condition hides or shows a group between them.
+  
+  `PrefsPane` takes `schemaGroup`, its group before the form's conditions apply, and cuts its rows where that does; `RailLayout` passes it from the new `WalkCtx.unconditioned`.
+  
+  <!-- entry: fix api -->
+- c07b4e9: `UnitField` takes a `settleRef`, which receives a function that settles what is being typed as blur would, for a host that removes the field without a blur.
+  
+  <!-- entry: api -->
+- d548ee1: `ZoomControl` takes `onZoomCancel`, called when a slider drag is abandoned, so a caller that opened something on `onZoomInput` can close it.
+  
+  <!-- entry: api -->
+
+### Patch Changes
+
+- 812ec1a: A panel, button, badge, or other tinted surface given a tint that reads the accent, such as `tint={{ ref: 'accent' }}`, draws its fill and controls in the surrounding accent instead of losing both.
+  
+  <!-- entry: fix visual -->
+- b32474b: A pressed `ActionButton` keeps its accent fill while hovered, so a toggle that is on still reads as on under the pointer.
+  
+  <!-- entry: fix visual -->
+- cf67b96: An `ActionButton` drawn as a row with `labeled={false}` still spans its row, bordered, with only its icon showing.
+  
+  <!-- entry: fix visual -->
+- 498a0aa: A control driven by `useActionEdit` stays at its value through a drag when no action is reachable or the action refuses the edit, rather than following the drag and snapping back on release.
+  
+  <!-- entry: fix -->
+- 766fa0c: A control driven by `useActionEdit` that is rebound to another action draws the new action's value at once, rather than the draft left from the previous one.
+  
+  <!-- entry: fix -->
+- 6a6308d: An `ActionButton`'s preview stays up while the button is either hovered or focused, and comes down only once it is neither.
+  
+  <!-- entry: fix -->
+- 8558b4b: A toolbar, menu row, or command palette entry with no dep registry in scope asks its action's `enabled` with the same empty deps, point, and view that triggering it uses, so it is grayed out exactly when triggering it would refuse.
+  
+  <!-- entry: fix -->
+- c5eedc3: `useActionStates`, and the toolbars and menus built on it, show a new disabled reason after a dep change whatever characters the reasons contain.
+  
+  <!-- entry: fix -->
+- 94cee00: A callback `ref` passed to `ActionButton` is detached through the cleanup it returns, so whatever it set up on the element is torn down on unmount.
+  
+  <!-- entry: fix -->
+- 9f26180: `ActiveToolOptionsBar` given `tools={null}` follows no tools and shows only its children, rather than the options of the canvas it sits beside.
+  
+  <!-- entry: fix -->
+- daf61f0: A curved row, label, slider, or swatch ring follows a `dir` change on an ancestor at once, rather than waiting for its own next render.
+  
+  <!-- entry: fix -->
+- deb346a: A scrolling ring of swatches laid along part of a circle takes drags only along that part, not around the whole circle.
+  
+  <!-- entry: fix -->
+- ca9ef11: A disabled tab, radio, or swatch laid along a curved run fades as it scrolls off the run's end, at its dimmed strength, rather than staying half opaque.
+  
+  <!-- entry: fix visual -->
+- e1fb87d: A curved label's generated content, such as a required field's asterisk from `::after`, stays visible while its text is drawn along the run.
+  
+  <!-- entry: fix visual -->
+- 78c58c1: Dragging an item in a scrolling curved row nested in another scrolls only the inner row.
+  
+  <!-- entry: fix -->
+- 88d65b4: A curved row nested in an item of another curved row draws its labels once, along its own run.
+  
+  <!-- entry: fix visual -->
+- 371c6cf: A curved row nested in an item scrolled off its outer run no longer takes clicks while hidden.
+  
+  <!-- entry: fix -->
+- 6437be2: A curved tab partly scrolled past the end of an arc keeps its bevel on the side facing the arc's center.
+  
+  <!-- entry: fix visual -->
+- 5f3824e: A curved tab or radio whose element is replaced in its own render keeps the row's rule and hint in place as it later grows or shrinks.
+  
+  <!-- entry: fix -->
+- 9ee697e: Text drawn along a curved row follows a label whose class or style changes on its own, such as a padding or font size set by a child's state.
+  
+  <!-- entry: fix visual -->
+- 4a1e822: A wide label on a small curved run reads forward at its center instead of being drawn backward.
+  
+  <!-- entry: fix visual -->
+- 221b48c: A curved row's label that wraps is drawn along the run a line at a time, keeping its line breaks.
+  
+  <!-- entry: fix visual -->
+- 6643562: A `Tooltip` or `Callout` given an `anchorRect` with a NaN coordinate renders, rather than throwing React's too-many-re-renders error.
+  
+  <!-- entry: fix -->
+- a97ec55: A `Tooltip` or `Callout` anchored to a rect follows it when the rect moves twice in one frame.
+  
+  <!-- entry: fix -->
+- 6c29701: An `AnimatedTimeline` over a very long track list, hundreds of thousands of tracks, takes an edit rather than throwing a `RangeError`.
+  
+  <!-- entry: fix -->
+- 3b7eb1c: `AnimatedTimeline` given another `handle` starts its timeline over, so a key drag begun on the old handle ends without writing to either.
+  
+  <!-- entry: fix -->
+- eb728a6: `timelineEnd(timeline)` gives where a timeline ends, its `duration` or else its last track's end, the same answer the animator plays to; the `Timeline` ruler now draws nested timelines' runs from it.
+  
+  An optional second argument, a `LengthReader`, reads a stated duration in place of the default, which refuses `NaN`:
+  
+  ```ts
+  timelineEnd(timeline, (d) => Math.max(0, d) || 0);
+  ```
+  
+  <!-- entry: api -->
+- cb4917f: `useAsyncOptions` aborts a request at the keystroke that supersedes it, so its late response no longer shows for the newer query.
+  
+  <!-- entry: fix -->
+- 660c407: A badge's `bevel` and `bevel2` shade bands meet at a square corner without painting it twice.
+  
+  <!-- entry: fix visual -->
+- 305f5e5: A `bevel` or `bevel2` badge effect paints each seam between its shades once, so no darker or lighter stripe crosses the bevel there.
+  
+  <!-- entry: fix visual -->
+- 660c407: A badge bevel wider than the badge stops where its shading from opposite sides meets, rather than crossing the face.
+  
+  <!-- entry: fix visual -->
+- dc3bdc5: A `bevel2` badge effect throws a `RangeError` for a `lightFrom` that is not a finite number of degrees, where it had drawn its bevel solid black.
+  
+  <!-- entry: fix behavior -->
+- 2d2c136: A `spikes`, `puffs`, `bites`, or `scallops` badge effect draws an infinite `irregularity` or `cornerCompensation` as that param's default.
+  
+  <!-- entry: fix visual -->
+- f8e60d2: Badge catalog lookups such as `badgeShapeDefaults` throw a `RangeError` naming a shape, base, or effect they do not hold.
+  
+  <!-- entry: fix -->
+- 92cdf21: An irregular spike, bite, puff, or scallop on a crawling badge keeps its size as it passes the outline's start.
+  
+  <!-- entry: fix visual -->
+- c2b4ee4: A drawn badge effect, from `sunbeams` to `outline`, draws a `NaN` or infinite number param as that param's default.
+  
+  <!-- entry: fix -->
+- 97f22d1: A badge's `effects` entry now type-checks its `params` against the effect its `type` names, so `{ type: 'sheen', params: { lightFrom: 90 } }` is a type error rather than a `RangeError` at render.
+  
+  <!-- entry: fix -->
+- 8ed4b8a: A fitted badge base given a `padding` settles on one inset fit instead of flipping between two on every render.
+  
+  <!-- entry: fix visual -->
+- b589903: A focused `Badge` that changes element, such as a clickable badge given `onRemove`, no longer keeps its focus ring once focus has gone.
+  
+  <!-- entry: fix visual -->
+- 84ab9a3: The glass bezel of a badge's `aqua` and `metal` effects runs to the corners of an upward-facing edge.
+  
+  <!-- entry: fix visual -->
+- f0d1396: An `aqua` or `metal` badge effect throws a `RangeError` for a tint or darkness mix outside 0..100, where its gradient stop had painted black.
+  
+  That is `aqua`'s `equatorTint` and `baseTint`, and `metal`'s `topDarkness` and `baseDarkness`.
+  
+  <!-- entry: fix behavior -->
+- 2f0186b: Enter and Space on a removable badge's label run `labelProps.onClick`, which can cancel the badge's `onClick` as for a click.
+  
+  <!-- entry: fix -->
+- 5005b17: A `Badge` with no remove button puts `labelProps` on its root. A `TokenField` at `minItems` therefore still moves its chips by keyboard and by drag.
+  
+  <!-- entry: fix -->
+- 0a14aa3: A removable badge's label runs its action on a Space release only when the Space press began on the label, as a native button does.
+  
+  <!-- entry: fix -->
+- 84f0cd0: A badge effect given a `lightFrom` that is not a corner throws its `RangeError` for any value, a bigint or a cyclic object included.
+  
+  <!-- entry: fix -->
+- 782d8a1: A `Badge` in a vertical writing mode puts `paddingBlock` and `paddingInline` given through `style` on the sides those axes run along, rather than on the sides they take in horizontal text.
+  
+  <!-- entry: fix visual -->
+- 8bf3388: A `Badge` inside another badge's label takes its own size and padding rather than the outer badge's.
+  
+  <!-- entry: fix visual -->
+- a883af5: A `Badge` nested in another badge's label keeps its own layout, click area, and hover color: the outer badge's styles stop at the inner badge.
+  
+  <!-- entry: fix visual -->
+- 148703c: A `Badge` given a padding with a bare zero, such as `padding="0 12px"`, keeps its other sides' padding.
+  
+  <!-- entry: fix visual -->
+- e4082b4: A `perforated` badge keeps its holes at least a hole's width apart, whatever `holePitch` asks, so they never overlap.
+  
+  <!-- entry: fix visual -->
+- 909e71a: A `perforated` badge given an infinite `holeRadius` masks its body as any very large radius does, instead of drawing no holes at all.
+  
+  <!-- entry: fix visual -->
+- 4c9a68d: A `perforations` badge effect with an infinite `holeRadius` masks the whole badge, and reads an infinite `holeSpacing` as its default.
+  
+  <!-- entry: fix visual -->
+- 2455e0a: A `perforations` badge effect keeps its holes `holeSpacing` and twice `holeRadius` apart, so neighbors never merge into a slot.
+  
+  <!-- entry: fix visual -->
+- 579bc7e: A `plaque` `Badge` draws its label with its embossed text shadow. A badge whose shape composes itself now names that shape in `data-shape`; only one given `base` reads `compose`.
+  
+  <!-- entry: fix visual -->
+- 941b935: A badge base whose outline has a collapsed edge, such as a square chamfered to a diamond, gives every point of its outline a normal, so effects offset along it stay on the outline there.
+  
+  <!-- entry: fix -->
+- a60b90a: A perimeter effect whose `range` ends at 1 also draws at the outline's closing point.
+  
+  <!-- entry: fix visual -->
+- 230c4f4: A badge effect `range` with a `NaN` or infinite end keeps the effect on the whole perimeter, as having no `range` does.
+  
+  <!-- entry: fix visual -->
+- da7201e: A perimeter effect with `range: [1, 0]` draws nothing, as `[0, 0]` and `[1, 1]` do.
+  
+  <!-- entry: fix visual -->
+- 2c7e116: A removable solid `Badge` draws its remove control in the same ink as its label.
+  
+  <!-- entry: fix visual -->
+- 9bf3e59: A `rivets` badge effect reads a negative `radius` as 0 and draws no rivets, rather than writing invalid negative ellipse radii.
+  
+  <!-- entry: fix -->
+- cbfc507: A `rivets` badge effect sets each rivet `inset` in from a corner its outline reaches past, rather than outside the body.
+  
+  <!-- entry: fix visual -->
+- 1a7f2ab: A clickable, removable pill or plain `Badge` in right-to-left text acts on a click anywhere in the padding before its label.
+  
+  <!-- entry: fix -->
+- b6951a5: The `shadow` and `sunbeams` badge effects draw nothing on an `outline` badge, as the other drawn effects do.
+  
+  <!-- entry: fix visual -->
+- d78ead1: A badge's `sheen` effect never draws more opaque than its `intensity`, and draws nothing at 0.
+  
+  <!-- entry: fix visual -->
+- 7fa123a: A badge's per-side padding takes effect beside a `padding` of one `var()`, and a fitted base given such a padding measures it as given.
+  
+  <!-- entry: fix visual -->
+- 7f5e2e7: A solid `Badge` labels a mid-light fill in near-black wherever that reads better than white. More fills keep 4.5:1 contrast.
+  
+  <!-- entry: fix visual -->
+- fe176e7: Densely packed spikes return to the outline between neighbors.
+  
+  <!-- entry: fix visual -->
+- fe176e7: Narrow spikes on a crawling badge stay drawn at every phase, never narrower than the outline can show.
+  
+  <!-- entry: fix visual -->
+- fe176e7: Spikes with a zero `baseWidth` leave the badge's outline flat.
+  
+  <!-- entry: fix visual -->
+- bff8786: A `sparkler` or `starburst` badge given a `NaN` or infinite `outerR`, `innerR`, or `rotation` draws that param's default instead of an empty outline.
+  
+  <!-- entry: fix visual -->
+- 1bc1cb4: A clickable, removable `Badge` whose `style` sets `boxDecorationBreak` takes clicks in each fragment's closing padding.
+  
+  <!-- entry: fix -->
+- 451b7e0: A `sunbeams` badge effect holds each beam's lean to ±89°, so `irregularity` near a steep `angle` no longer tips a beam the other way.
+  
+  <!-- entry: fix visual -->
+- cd2fb1d: Irregular sunbeams on a badge keep the configured `gap` between them, rather than overlapping or spreading as their widths vary.
+  
+  <!-- entry: fix visual -->
+- ccf9ffa: A `Badge` with a tooltip is named by its label's text even when the label is markup. With no `aria-label` and no text to name it by, it warns in development.
+  
+  <!-- entry: fix -->
+- d8db84d: A badge whose `base` names no registered base draws its shape's own outline and effects, as an unknown `shape` draws a pill.
+  
+  <!-- entry: fix visual -->
+- d47251b: A `Badge` padded by one `var()` pads each side from that variable's value. A shape's insets add to it, and a removable badge's label takes clicks across all of it.
+  
+  <!-- entry: fix -->
+- 68f6143: A `woodgrain` badge effect spreads its knots over an outline that reaches past the badge's box, as it does its grain lines.
+  
+  <!-- entry: fix visual -->
+- 7be93dc: A `woodgrain` badge effect runs its grain across the whole outline, including spikes or puffs that reach past the badge's box.
+  
+  <!-- entry: fix visual -->
+- 451d513: `BandEditor` builds its axis and track pointer in a hook of their own, and hands the strip its band handlers as `createBandCommands` names them; nothing a consumer sees changes.
+  
+  <!-- entry: internal -->
+- 587a836: BandEditor merges the selected band on Backspace, the Mac's delete key, as it does on Delete and `x`.
+  
+  <!-- entry: fix -->
+- 0eabd58: A BandEditor given `onInput` (or `onRangeInput`, for a range end) draws its `value` (or `min` and `max`) during a drag, as the edit protocol says, so a caller that clamps or declines a preview sees what it kept; one without them still draws the drag itself.
+  
+  <!-- entry: fix -->
+- de2b4d9: A BandEditor band label wider than its band ends in an ellipsis, rather than being cut off at both ends.
+  
+  <!-- entry: fix -->
+- 42bf4ce: BandEditor's `l` key sends no `onChange` when `selectedIndex` names no band, since nothing was locked.
+  
+  <!-- entry: fix -->
+- 6576ecf: BandEditor takes one drag at a time: a second finger can no longer drag a range end during a seam drag, nor a seam during a range end drag.
+  
+  <!-- entry: fix -->
+- beee5b0: A `BandEditor` seam, dragged or sent with Home or End, stops a key step short of its neighbor, so no band closes to zero width.
+  
+  <!-- entry: fix behavior -->
+- 705743a: Activating a BandEditor band's button selects that band even when no press or focus came first, as when assistive technology invokes it.
+  
+  <!-- entry: fix -->
+- 821fc9d: A click on an unselected band calls BandEditor's `onSelectionChange` once, not again for the focus that follows the press.
+  
+  <!-- entry: fix -->
+- 6cf0b92: A selected BandEditor band keeps its accent tint while the pointer is over it.
+  
+  <!-- entry: fix -->
+- 016c8e4: BandEditor's `s` key does nothing, rather than throwing, when `selectedIndex` is past the last band.
+  
+  <!-- entry: fix -->
+- b93289c: A tagged BandEditor's last band speaks its upper end in its own tag, so its name reads "1 over 8 to 1 over 2" rather than "1 over 8 to 0.5".
+  
+  <!-- entry: fix -->
+- 1349eb4: A BandEditor whose bands are tagged shows and speaks its `max` end in the last band's tag, as it already did its `min` end in the first band's.
+  
+  <!-- entry: fix -->
+- e50e3b0: A BandEditor seam or band drag released where it started no longer leaves the editor stuck drawing its draft and ignoring the pointer.
+  
+  <!-- entry: fix -->
+- 5688394: A status `Bar` along a curve is a `<footer>`, as on a straight line. A curved bar given `framed` or `wrap`, which it cannot draw there, warns.
+  
+  <!-- entry: fix -->
+- f894afb: A reorderable `Bar` keeps a child's dotted key whole, so children keyed `view.fit` and `file.fit` move and report separately.
+  
+  <!-- entry: fix -->
+- f894afb: Dragging to reorder a `Bar` along a curve marks the drop on the correct side of an item turned upright.
+  
+  <!-- entry: fix visual -->
+- 164afbe: A `Bar.Item` whose `id` an earlier child already holds is no longer moved by a reorder.
+  
+  <!-- entry: fix -->
+- f894afb: A reorderable straight `Bar` inside a scrolling pane no longer stretches or scrolls the page.
+  
+  <!-- entry: fix -->
+- f894afb: A bar menu whose bar turns disabled while it is open closes.
+  
+  <!-- entry: fix -->
+- f894afb: A `Bar` with `overflow="menu"` keeps folding cells as its host resizes after `framed` turns to or from `'status'`.
+  
+  <!-- entry: fix -->
+- f894afb: A `Bar` with `overflow="menu"` under a scaled ancestor folds cells into More only when they do not fit.
+  
+  <!-- entry: fix -->
+- f894afb: A `Bar` with `overflow="menu"` that turns between horizontal and vertical refits its cells to the new axis.
+  
+  <!-- entry: fix -->
+- 466e7ce: A menu-overflow `Bar` holding a `Bar.Spacer` asks for the length of its cells alone, not whatever extra room its host once gave it.
+  
+  <!-- entry: fix visual -->
+- f894afb: A bar menu in a vertical `ToolbarDock` bar is never squeezed shorter than its handle and button.
+  
+  <!-- entry: fix -->
+- f894afb: An open More menu on a `Bar` stays open when a cell joins or leaves the bar.
+  
+  <!-- entry: fix -->
+- 9f2c7ad: A paint swatch in a bar no longer recalls another node's gradient stops after the selection changes.
+  
+  <!-- entry: fix -->
+- f894afb: A bar popover disabled while open stays shut when it is enabled again.
+  
+  <!-- entry: fix -->
+- bdd5641: A `Bar` whose `onReorder` refuses an Alt+arrow move no longer pulls focus back to that cell on a later render, after focus has moved elsewhere.
+  
+  <!-- entry: fix -->
+- f894afb: A control in a reorderable `Bar` keeps announcing its own `aria-keyshortcuts` alongside the reorder keys, and after reordering is turned off.
+  
+  <!-- entry: fix -->
+- f894afb: A `Bar` with two children under one key warns once when the key repeats, not on every render.
+  
+  <!-- entry: fix -->
+- 9d2892d: A `Bar` whose `onReorder` is taken away stops naming Alt+arrow shortcuts on its cells' controls.
+  
+  <!-- entry: fix -->
+- 121ad63: A confirming solid Button with a `grade` paints its body in the grade's color, at rest and pressed, as a tint already did.
+  
+  <!-- entry: fix visual -->
+- 4b6ee86: A `Button` whose children are a generator of label fragments renders that label and is named by it.
+  
+  <!-- entry: fix -->
+- 7fab689: A ghost Button shows its pressed surface while the pointer holds it down, rather than staying at its hover surface.
+  
+  <!-- entry: fix visual -->
+- aeb9566: An icon-only `link` Button fits its icon rather than taking a square control's width.
+  
+  <!-- entry: fix visual -->
+- 56846fb: A `Button`'s icon slot is the icon size `measureButton` reserves whatever the icon is, so an image or other non-SVG icon is held to it rather than widening the button.
+  
+  <!-- entry: fix visual -->
+- 2a7f508: `Button` and `ActionButton` no longer accept `dangerouslySetInnerHTML` in their types: their content is their own icon and label slots, and React threw on the prop at render.
+  
+  <!-- entry: fix -->
+- 43200fe: A solid Button with `--wzl-button-gloss: 0` shows no specular gloss while pressed, as at rest.
+  
+  <!-- entry: fix visual -->
+- 497b4f0: A pressed `link` Button stays inline text in its own color and shows its held state with a heavier underline, rather than a boxed pressed surface.
+  
+  <!-- entry: fix visual -->
+- df697e6: A `Callout`'s arrow draws its edge with the panel's border width, style, and color, so a borderless stance has a borderless arrow and a dashed one a dashed arrow.
+  
+  <!-- entry: fix visual -->
+- 62abc85: A `Callout` given `open` or `defaultOpen` inside a dialog or popover closes only itself from its close button, leaving the enclosing overlay open.
+  
+  <!-- entry: fix -->
+- c899b44: A `Callout` whose `title` or `footer` renders nothing, such as `false` or `null`, draws no empty header or footer, and is not named by an empty heading.
+  
+  <!-- entry: fix visual -->
+- 2ff9459: A `Callout` title holding a long unbroken word, such as a URL, wraps inside the callout and keeps the close button in view.
+  
+  <!-- entry: fix visual -->
+- 36f45f2: A modal `Callout` names its popover as it names its dialog: by its `aria-label` or `aria-labelledby` when given, and by its title only when neither is.
+  
+  <!-- entry: fix -->
+- 0be2e59: A `Callout` under a `CalloutTrigger` calls `onOpenChange` whenever it opens or closes, by Escape, an outside click, or its trigger as well as its close button.
+  
+  <!-- entry: fix -->
+- 8388ad0: A `Checkbox` whose children render nothing, such as `null` or `false`, takes its name from the `Field` around it and draws no empty label.
+  
+  <!-- entry: fix -->
+- acc613c: A `CheckboxGroup` inside a `Field` takes the field's description and error on the group alone, so its boxes are no longer each announced with them and marked invalid.
+  
+  <!-- entry: fix -->
+- 3322e00: `keyLegendsFromChord` reads a chord broken across lines after a plus, such as `'Mod+\nShift+Z'`, as the same keys it reads on one line.
+  
+  <!-- entry: fix -->
+- 311059b: `keyLegendsFromChord` draws every modifier a chord names even when custom `labels` give two of them the same legend; only `Mod` and the platform key it stands for draw once.
+  
+  <!-- entry: fix -->
+- 2ca05b9: `keyLegendsFromChord` draws the space key for `' '`, `KeyboardEvent.key`'s name for it, alone or after modifiers, as in `'Ctrl+ '`.
+  
+  <!-- entry: fix -->
+- 5d0a2b6: `CodeBlock` colors a switch's `default:` as a keyword and leaves a loop's label plain, while an object's keys still read as properties.
+  
+  <!-- entry: fix visual -->
+- 201266d: A `ColorField` disabled with a `disabledReason` draws its swatch dimmed with a not-allowed cursor, as one disabled without a reason does.
+  
+  <!-- entry: fix visual -->
+- 2a090e2: Picking black on a mixed or unset color property whose opacity is kept apart commits the black.
+  
+  <!-- entry: fix -->
+- ca5e290: A `ColorField` pick interrupted by the field unmounting or turning disabled or read-only is canceled: `onInput` gets the starting color back, then `onCancel` fires, and nothing commits.
+  
+  <!-- entry: fix -->
+- cd983d9: A `ColorField` pick that began on a mixed or unset field commits as it began, RGB-only and as a change, even after its preview made the field show one color.
+  
+  <!-- entry: fix -->
+- 05f7c71: A read-only `ColorField` marks its swatch `aria-disabled` and draws it dimmed, so it reads as one that cannot be edited.
+  
+  <!-- entry: fix visual -->
+- dee9538: A canceled `ColorField` opacity drag or pick restores the color as it was written, such as `rgba(…)` or a name, not its hex.
+  
+  <!-- entry: fix -->
+- 0c8654c: A color row given `span` takes the full width in a `PropertyList` or `PropertyGroup` with the default packing, as it does with `pack="pairs"`.
+  
+  <!-- entry: fix visual -->
+- a8898f5: A color picked on a `mixed` or `unset` `ColorField` with `alpha` comes out as `#rrggbb`, with no opacity, until its slider moves.
+  
+  A property color field whose `alpha` is a number reports no `onAlphaChange` for such a pick. A consumer writing the hex straight to every target should keep each one's own alpha when it receives `#rrggbb`.
+  
+  <!-- entry: fix behavior -->
+- 702d357: Enter on a `ComboBoxItem` with `onAction` runs its action without also calling the `ComboBox`'s `onCommit`, even when that row's key is the selection.
+  
+  <!-- entry: fix -->
+- 13370b0: A `ComboBox` given React Aria's `defaultFilter` and no `filter` narrows its options with that predicate.
+  
+  <!-- entry: fix -->
+- 131b855: `ComboBox` shows `errorLabel` whenever `loadError` is set, above any options a failed load left in the list, not only when the list is empty.
+  
+  <!-- entry: fix visual -->
+- 6270d0e: A fit-width `ComboBox`'s input stops at its open button on a page with no global `box-sizing: border-box` rule.
+  
+  <!-- entry: fix visual -->
+- 0093749: A fit-width `ComboBox` that is loading in a right-to-left layout keeps its text clear of the spinner.
+  
+  <!-- entry: fix visual -->
+- 25b195f: A fit-width `ComboBox` whose children group their items in `ListBoxSection`s renders, sized to those items, rather than throwing.
+  
+  <!-- entry: fix -->
+- fd7d15e: A `width="fit"` `ComboBox` draws its loading spinner beside the open button, so the field keeps its height while `loading`.
+  
+  <!-- entry: fix visual -->
+- fec4de6: In Safari, the Enter that ends an input method composition in a `ComboBox` no longer selects the highlighted option.
+  
+  <!-- entry: fix -->
+- d3cef9e: A `ComboBox` with a `loadError` and no options left keeps its popover open under any `filter`, so `errorLabel` shows.
+  
+  <!-- entry: fix -->
+- 8220b3e: A `ComboBox` with `allowsEmptyCollection={false}` still opens on a failed load, so its `errorLabel` shows.
+  
+  <!-- entry: fix -->
+- b28a1b8: A `ComboBox` whose `options` hold two values that read the same as text (`1` and `'1'`, or one value twice) throws a `RangeError` naming it, as `Select` does, rather than drawing rows React Aria cannot tell apart.
+  
+  <!-- entry: fix behavior -->
+- 47dfff9: A `ComboBox` commits typed text only on a plain Enter, as React Aria does: Ctrl+Enter, Shift+Enter, and a held-down Enter's repeats call no `onCommit`.
+  
+  <!-- entry: fix -->
+- 6a52e7d: A form reset that puts a `ComboBox` back on its default option no longer calls `onCommit`; only the user's own pick does.
+  
+  <!-- entry: fix -->
+- 57459c0: A `ComboBox` row with a description shrinks to its list's width, as the same row in a `Select` does, rather than widening the list.
+  
+  <!-- entry: fix visual -->
+- e9eb754: In a right-to-left layout, a `ComboBox`'s open button keeps its divider against the input, and its loading spinner its gap from the button.
+  
+  <!-- entry: fix visual -->
+- 5c1107a: With `allowsCustomValue`, Tab out of a `ComboBox` whose list is open and has no row highlighted calls `onCommit` with the typed text, as Enter does.
+  
+  <!-- entry: fix -->
+- 7e19dfd: A long disabled reason in the `CommandPalette` wraps within half the row, so the command's label stays readable on a narrow screen.
+  
+  <!-- entry: fix visual -->
+- 1f1597d: Dropping a conic gradient's angle handle on its center in `GradientHandles` keeps the angle it had, rather than resetting it to zero.
+  
+  <!-- entry: fix -->
+- 0ca0eb0: An element moved out from behind an open contained `Dialog` stops being inert as soon as it leaves, rather than when the dialog closes.
+  
+  <!-- entry: fix -->
+- ebdcb33: A dismissable `Dialog` in a contained portal closes only on a press inside its container. A click on the page outside it reaches that control alone.
+  
+  <!-- entry: rank=0 fix -->
+- 215dffe: A `Dialog` in a contained portal leaves focus on the page outside its container, so a field there can be typed into. Tab still cycles inside the dialog.
+  
+  <!-- entry: rank=0 fix -->
+- e4eee4e: Two `Dialog`s opened in one update inside a contained portal leave the top one usable, with only the one beneath it inert.
+  
+  <!-- entry: fix -->
+- be3b158: Unmounting `ContextMenuHost` while its menu is open gives focus back to what had it before the menu opened, rather than leaving it on the page.
+  
+  <!-- entry: fix -->
+- be3b158: A context menu that closes after focus has moved to another control leaves focus there, rather than taking it back to what had it when the menu opened.
+  
+  <!-- entry: fix -->
+- be3b158: A context menu opened in the same render that mounts `ContextMenuHost` gives focus back to what had it when it closes.
+  
+  <!-- entry: fix -->
+- bf02f0e: In Safari, a context menu raised by the ContextMenu key or Shift+F10 opens with its first row highlighted, as in other browsers.
+  
+  <!-- entry: fix -->
+- 3b94151: Right-clicking an element inside another that also uses `useContextMenu` opens the inner element's menu, rather than the outer one replacing it.
+  
+  <!-- entry: fix -->
+- 1fb8cf8: `invalid={false}` on `Input`, `TextArea`, `NumberField`, `ComboBox`, `Select`, or `RadioGroup` marks the value valid over the control's own `validate` and native constraints, unless a `Field` around it shows an error.
+  
+  <!-- entry: fix -->
+- a8888ad: Setting or clearing the `size` of a `Bar` or `ToolGroup` keeps the controls inside mounted, so a field keeps its typed text and focus.
+  
+  <!-- entry: fix -->
+- fd86671: Revealing a scale step drawn as a number marks it in the CSS Vars panel; TokenPanel names such a step as a group for its token.
+  
+  <!-- entry: fix visual -->
+- 06c82f1: A dragged anchor on a `constrain="function"` curve editor stays between neighbors that sit too close for the usual gap.
+  
+  <!-- entry: fix -->
+- 567de31: An arrow key on a `FunctionLayer` anchor moves it along its own axis only: a vertical arrow on an anchor between close neighbors no longer shifts its x.
+  
+  <!-- entry: fix -->
+- 5f764fe: A curve editor drag keeps editing the anchor, keyframe, or handle it pressed when the consumer adds or removes others mid-drag, and edits nothing once that one is removed.
+  
+  <!-- entry: fix -->
+- a4b4337: A curve editor anchor or keyframe pressed off its center moves with the pointer from where it was caught, so a drag that returns to its press leaves it where it was, rather than jumping to the pointer.
+  
+  <!-- entry: fix -->
+- 9559bc7: An anchor of a `FunctionLayer` with `domain: '1d'` or `constrain: 'function'` no longer passes its neighbor when dragged at the plot's edge with that neighbor just outside the plot; it keeps its x there and moves only in y.
+  
+  <!-- entry: fix -->
+- d4e54eb: A curve editor or timeline graph drag released where it began ends with `onCancel`, its preview put back, instead of leaving the `onInput` previews unclosed.
+  
+  <!-- entry: fix -->
+- aa5d0ed: `CurveEditor` canceled with a move still unrendered sends `onInput` the points the drag began from.
+  
+  <!-- entry: fix -->
+- 727c568: `CurveEditor`'s `onChange` after a drag carries the points the caller wrote back for its last `onInput`, as drawn after the release.
+  
+  <!-- entry: fix -->
+- a358fde: A long press on a curve editor's anchor deletes it, as a right-click does, instead of leaving the browser's own menu to open.
+  
+  <!-- entry: fix -->
+- 9f2ab4c: A `FunctionLayer` with `constrain: 'function'` and an `xClamp` reaching past the plot no longer adds a point outside the plot by a click beside an anchor at the plot's edge, where a drag would clamp it back onto that anchor's x.
+  
+  <!-- entry: fix -->
+- b1f2608: A curve editor's empty-space press that adds a point no longer reaches a `pointerdown` handler around the editor.
+  
+  <!-- entry: fix -->
+- 187ce5c: `CurveField`'s Reset button writes `defaults` exactly as given, so it restores the same curve as any other reset of the setting, even where the default sits off the step grid.
+  
+  <!-- entry: fix -->
+- 3724161: A curve editor whose `yRange` or `xRange` spans no distance no longer reports a press anywhere in the plot as a hit on its first anchor or curve.
+  
+  <!-- entry: fix -->
+- 8cd7faf: A `FunctionLayer` at its `maxPoints` leaves a press on its curve to the layers below it, rather than taking the press and doing nothing, and still drags an anchor a press on its curve lands right beside.
+  
+  <!-- entry: fix -->
+- 78367a9: A bezier handle dragged on a segment between two keyframes at the same time keeps its horizontal position.
+  
+  <!-- entry: fix -->
+- 1d2331c: A held curve editor's pinned, locked, and active anchors show the held cursor: not-allowed when disabled, the default when read-only.
+  
+  <!-- entry: fix -->
+- 9d63ce0: A `FunctionLayer` with `addPointMode: 'click-curve'` and `curve: false` adds anchors by a click anywhere in the plot while it has fewer than two, as it does with its curve drawn.
+  
+  <!-- entry: fix -->
+- 82feb02: A held `CurveEditor` or `LayeredCurveEditor` holds the kit controls drawn inside it, such as a `Button` in a `foreignObject`.
+  
+  <!-- entry: fix -->
+- 7eae596: A keyframe moved past its neighbor with an arrow key keeps focus on its own mark when a controlled consumer declines the edit; focus follows it only once the plot draws the move.
+  
+  <!-- entry: fix -->
+- c118c04: A curve editor leaves alone a key a mark inside it already handled with `preventDefault`.
+  
+  <!-- entry: fix -->
+- dcbcb8b: A keyframe dragged with `snapX` and `xClamp` snaps only to times inside the clamp, and only when the pointer itself is within the snap radius of one.
+  
+  <!-- entry: fix -->
+- f563ce2: A keyframe that shares its time with another keeps its place among the keys when only its value is edited.
+  
+  <!-- entry: fix -->
+- a20bcd1: The ContextMenu key or Shift+F10 on a focused curve anchor acts on that anchor, as a right-click on it does.
+  
+  <!-- entry: fix -->
+- baa01e2: A `<CurveField>` draws two identical `marks` without React warning about a duplicate key.
+  
+  <!-- entry: fix -->
+- a73bd66: A `FunctionLayer` with `constrain: 'function'` and an `xClamp` open at one end, as `[0, Infinity]`, adds points between its anchors and moves an anchor in y on a vertical arrow key; an open end now takes the plot's bound for the anchors' spacing and the arrow step.
+  
+  <!-- entry: fix -->
+- 2b78e06: A `FunctionLayer` endpoint pinned with `endpoints: 'pinned-both'` takes no drag, so a press reaching it from inside the plot while it sits outside the plot's range no longer pulls it to the plot's edge.
+  
+  <!-- entry: fix -->
+- e29cd24: A curve editor's `pinned-x` endpoints, which still drag up and down, look and point like movable anchors instead of locked gray ones.
+  
+  <!-- entry: fix visual -->
+- e636367: A curve press that inserts a point is taken back by Escape or one undo even when `onInput` applies state at once.
+  
+  <!-- entry: fix -->
+- 5f23670: A press on the curve of a `FunctionLayer` with `constrain: 'function'` adds an anchor anywhere at least the layer's anchor gap from its neighbors, as a click in empty space does, rather than grabbing a neighbor up to twice that gap away.
+  
+  <!-- entry: fix -->
+- 6d4637e: A press on the curve of a `FunctionLayer` with `domain: '1d'` or `constrain: 'function'` adds no anchor on a segment lying wholly outside its `xClamp`, where it used to add one at the segment's end, outside the clamp.
+  
+  <!-- entry: fix -->
+- 5e1b885: A curve editor sized larger by CSS than its plot adds no point for a press in the margin around the plot.
+  
+  <!-- entry: fix -->
+- 4153482: A curve layer's press released without a change ends with `onCancel` after the `onInput` it sent.
+  
+  <!-- entry: fix -->
+- 82b4aee: A curve edit made while read-only with `readOnlyPresses` records no undo step, so redo survives it.
+  
+  <!-- entry: fix -->
+- 08e2cde: A curve layer's one-shot edit that changes nothing ends with `onCancel` after the `onInput` it sent.
+  
+  <!-- entry: fix -->
+- 7add10e: Cmd/Ctrl+Z in a text field drawn inside a curve editor undoes the typing, not the last curve edit.
+  
+  <!-- entry: fix -->
+- a56292d: A drag along a curved row of controls that is canceled, as when the window loses focus, lets go of the pointer.
+  
+  <!-- entry: fix -->
+- 7490edb: A drag along a curved row of controls carries on smoothly when the row's curve or direction changes mid-drag.
+  
+  <!-- entry: fix -->
+- 05be398: A drag along a curved row on a nearly closed arc no longer jumps a whole length as the pointer crosses the arc's gap.
+  
+  <!-- entry: fix -->
+- 66229a4: Focusing an item of a curved row right after a wheel or drag moves the row only as far as needed to show it whole.
+  
+  <!-- entry: fix -->
+- b47ed54: A curved row of controls and a `CurvedLabel` place their items by each one's exact width, fractions of a px included.
+  
+  <!-- entry: fix -->
+- 2e151a8: A wheel over a curved row nested inside another scrolls only the inner row.
+  
+  <!-- entry: fix -->
+- 9144910: A curved row of controls places its items again when one's padding or border changes while its content stays the same size.
+  
+  <!-- entry: fix -->
+- 62d839c: A curved row of controls reads a percentage gap, such as `--bar-gap: 10%`, as a share of its width, as a straight row does.
+  
+  <!-- entry: fix -->
+- 63021d0: A trackpad pinch over a curved row of controls zooms the page rather than scrolling the row.
+  
+  <!-- entry: fix -->
+- ce2657f: A curved `Bar` whose root element changes, as from a `div` to a `footer`, still scrolls on the wheel.
+  
+  <!-- entry: fix -->
+- 3508a0b: A curved row of controls follows a sideways trackpad swipe that drifts a little vertically.
+  
+  <!-- entry: fix -->
+- 88e6e4b: A curved row of controls whose curve has no length, as in a box too small for its inset, no longer takes the wheel or drags.
+  
+  <!-- entry: fix -->
+- 1cda877: A drag that starts on a sweeping curved `SegmentedBar`'s segment, or in an `after` slot, no longer scrolls the row.
+  
+  This holds on a curved bar too long for its run; the wheel and focus still scroll it.
+  
+  <!-- entry: fix -->
+- 80e128e: A curved `Slider` with no stop ticks drawn drops a thumb once a drag clears its band, rather than a tick length that is not there.
+  
+  <!-- entry: fix -->
+- 090f288: A `CycleButton` named by `aria-labelledby` still tells assistive technology which option is current and which a click chooses.
+  
+  <!-- entry: fix -->
+- 81318d0: A `CycleButton` inside a `ReadOnly` scope keeps its value: a click or a key no longer steps it, and it says why as a held toggle does.
+  
+  <!-- entry: fix -->
+- 83b8e1f: A `DataGrid` sorted by a column marked `sortable: false` gives that column's header the matching `aria-sort`, as it already did the arrow.
+  
+  <!-- entry: fix -->
+- d042576: A `DataGrid` column's `className` is documented as reaching its header cell too, as it always has; a rule meant for body cells alone selects `td`.
+  
+  <!-- entry: fix -->
+- 4ddbe14: `DataGrid`'s disclosure names its detail row in `aria-controls` for a row whose id holds a space.
+  
+  <!-- entry: fix -->
+- e89c78e: A `DataGrid` column sorts an empty-string cell last in either direction, where it already sorts a `null` one.
+  
+  <!-- entry: rank=-5 fix -->
+- c484120: A `DataGrid` that turns disabled or read-only while a row is being dragged drops the row back where it was, rather than calling `onReorder` on release.
+  
+  <!-- entry: fix -->
+- 930d893: A `DataGrid` column with no `accessor` reads and sorts by a getter its rows inherit from their class, not only by their own properties.
+  
+  <!-- entry: fix -->
+- 8cd2a9e: `DataGrid` no longer calls `onRowClick` for a click on a cell's ARIA-role or `tabindex` control.
+  
+  A `role="switch"`, `checkbox`, `link`, `tab`, `menuitem` and the like, and any element with a `tabindex`, keep the click or key to themselves.
+  
+  <!-- entry: fix -->
+- 80be838: A `DataGrid` sorts only by a column that sorts: a `defaultSort` naming a `sortable: false` column, or a sorted column that turns `sortable: false`, leaves the rows in input order with no arrow.
+  
+  <!-- entry: fix behavior -->
+- 14e8f6a: A `DataGrid` column of formatted numbers in text, such as `"1.25"`, `"-10"` or `"$1.50"`, sorts by value, decimals and signs included.
+  
+  <!-- entry: rank=0 fix -->
+- af8919c: `<DetailList columns="auto">` inside a content-sized parent, such as a popover or `inline-block`, keeps its content's width. It no longer collapses to zero width.
+  
+  <!-- entry: rank=0 fix visual -->
+- b505432: A `DetailRow` with `values="figures"` in a text `DetailList` keeps its figure column's minimum width, so a long label narrows rather than the figure spilling out of its column.
+  
+  <!-- entry: fix visual -->
+- bdf9459: A `DetailList` with `columns="auto"` sets two pairs a line only once its labels, its values' minimum widths, and the gaps between them fit, so it no longer spills past a narrow inspector.
+  
+  <!-- entry: fix visual -->
+- 356dff6: A graded `DetailRow` keeps its label on the same baseline as its value's text, as an ungraded row does.
+  
+  <!-- entry: fix visual -->
+- 2b2af0e: A graded `DetailRow` with no value keeps its grade dot's space but no longer draws it, so the grade is never shown by color alone.
+  
+  <!-- entry: rank=-5 fix visual -->
+- 2b3c81f: `DetailRow` shows its placeholder for any value that renders nothing, such as `{cond && value}` with `cond` false, `''`, or an empty list.
+  
+  <!-- entry: rank=0 fix -->
+- bcb1fd1: Canceling a `useDetents` drag hands `onInput` the value the edit began from, so a value between detents comes back as it was rather than as the detent nearest it.
+  
+  <!-- entry: fix -->
+- 1ce6ce5: A `useDetents` slider with only `onChange` announces the detent a drag is previewing, not the one the drag began on.
+  
+  <!-- entry: fix -->
+- 4f3a9cf: A `useDetents` slider's `onInput` hears every detent the thumb passes, in order, even when one fast pointer move or a Home or End key skips several.
+  
+  <!-- entry: fix -->
+- 8e884dc: A `useDetents` slider whose detent list shrinks during a drag, or whose only thumb is removed, ends the edit with `onCancel` instead of throwing.
+  
+  <!-- entry: fix -->
+- 2dcb39e: A `Dialog` footer whose actions do not fit on one line wraps them onto more lines, so none sits outside the dialog.
+  
+  <!-- entry: fix visual -->
+- c58ef17: An inline `Dialog` leaves focus where it was when it mounts, so a preview appearing beside a form field no longer takes the user's typing away.
+  
+  <!-- entry: fix -->
+- f938536: An inline `Dialog` with no `onOpenChange` draws no close button, even with `showCloseButton`, since nothing could close it.
+  
+  <!-- entry: fix -->
+- a936101: A `Dialog` title with no break opportunity, such as a long filename, wraps so the close button stays inside the dialog.
+  
+  <!-- entry: fix visual -->
+- fe34244: A `Dialog`'s backdrop fades in when it opens, as it already faded out when it closed.
+  
+  <!-- entry: fix visual -->
+- fb28526: A modal `Dialog` whose `--wzl-dialog-top` or `--wzl-dialog-left` is set to `auto` stays centered and keeps its size caps, so a long dialog scrolls inside its overlay rather than running past it.
+  
+  <!-- entry: fix visual -->
+- 9a1c6e9: A `DialogRow` that becomes disabled while its dialog is open disables the controls inside that dialog.
+  
+  <!-- entry: fix -->
+- d2337f5: A `Dialog` too short for its header and footer scrolls as a whole, so its footer's actions stay reachable.
+  
+  <!-- entry: fix visual -->
+- ce669a8: `Dialog`'s `title` no longer documents a custom header passed as children, which the dialog never drew apart from its body.
+  
+  <!-- entry: fix -->
+- 0025f3d: A `ToolPalette` tool the current mode disables no longer takes the carry-source styling. A touch drag on it scrolls the palette again.
+  
+  <!-- entry: fix -->
+- 4e688ff: Pressing a disabled solid or confirm `Button` that keeps focus for its tooltip leaves its gloss as it was.
+  
+  <!-- entry: fix visual -->
+- b6e9989: An object alias disabled by its own `enableIf` disables the fields it draws too.
+  
+  This holds in a property panel, a `PrefsForm`, and a `PrefsBar`, and for a section above the alias that is disabled.
+  
+  <!-- entry: fix -->
+- 8c6755c: A disabled `Timeline` keeps its selected segment through a press on empty lane space or Escape.
+  
+  <!-- entry: fix -->
+- 0fe7483: A `Disclosure` inside a `ReadOnly` scope no longer describes itself with the read-only reason or shows it in a tooltip: read-only does not hold a twisty, which still folds.
+  
+  <!-- entry: fix -->
+- 58cfe35: A disabled `DisclosureRow` disables the kit controls in its row, such as a checkbox, along with its twisty, as `disabled` on a container does everywhere else.
+  
+  <!-- entry: fix -->
+- 6423df3: The `Disclosure` FacetTree story keeps a shut family's panel in the page, hidden, so its twisty's `aria-controls` names an element that exists, as a consumer following the story should.
+  
+  <!-- entry: fix -->
+- 90233b2: `domButton.measure` throws, naming the component, when a label holds a component whose rendered text it cannot read and no `labelText` gives that text, rather than measuring the label as empty.
+  
+  <!-- entry: fix behavior -->
+- e49f284: `domButton.measure` gives a `fullWidth` button the whole width its constraints offer, the width it draws at.
+  
+  <!-- entry: fix -->
+- a953733: `domButton.draw` and `domItemList.draw` hand the target's ref the element they draw even when the props they draw from carry a ref of their own.
+  
+  <!-- entry: fix -->
+- 40a328f: `DragGhost` sizes its box `border-box`, so a ghost handed a row's width matches the row's edges rather than adding its padding, and is `inert`, so a control copied into it never takes focus. Its story starts a drag on a primary press only.
+  
+  <!-- entry: fix -->
+- 2137e66: The shortcut sheet example lists shortcuts it can demonstrate.
+  
+  <!-- entry: fix -->
+- 2137e66: Sidebar panels without a visible title give their fold button an accessible name.
+  
+  <!-- entry: fix -->
+- 2137e66: Hide and Show again work in the closeable sidebar examples.
+  
+  <!-- entry: fix -->
+- 2137e66: Span strips draw seams for segments that end close to the edge.
+  
+  <!-- entry: fix visual -->
+- 2137e66: The seekable SpanStrip example follows changes to its playhead control.
+  
+  <!-- entry: fix -->
+- 2137e66: Disabling a sidebar panel also disables its header actions.
+  
+  <!-- entry: fix -->
+- 2137e66: The failed SpanStrip example shows where the final step stopped.
+  
+  <!-- entry: fix visual -->
+- 2137e66: The scale bar includes its border in the calibrated width.
+  
+  <!-- entry: fix visual -->
+- 2137e66: The shortcut sheet displays No key when it cannot format any shortcut for a command.
+  
+  <!-- entry: fix -->
+- 2137e66: Sliders order newly added tagged thumbs by their numeric values.
+  
+  <!-- entry: fix -->
+- 2137e66: Arrow keys can bring a slider thumb back from infinity when a custom step yields infinity.
+  
+  <!-- entry: fix -->
+- 2137e66: Endless sliders only use stops within their configured range.
+  
+  <!-- entry: fix -->
+- 16aea97: The preference log scale bounds its cache of caller labels.
+  
+  <!-- entry: fix -->
+- 16aea97: Loose preference rows accept drops in the gaps between them.
+  
+  <!-- entry: fix -->
+- 16aea97: Scrollbar tracking clears its attribute when it stops.
+  
+  <!-- entry: fix -->
+- 16aea97: Unnamed preference groups keep their heading field visible as a row.
+  
+  <!-- entry: fix -->
+- 16aea97: Sections containing only subpages let their parent forward to the subpage.
+  
+  <!-- entry: fix -->
+- 16aea97: Live text policies can explicitly disable debouncing.
+  
+  <!-- entry: fix -->
+- 16aea97: Sticky preference headings adjust their height when padding or borders change.
+  
+  <!-- entry: fix -->
+- 16aea97: Page-only preferences fragments omit the empty General page.
+  
+  <!-- entry: fix -->
+- 16aea97: Token rule fields have room for ordinary decimal values.
+  
+  <!-- entry: fix -->
+- 16aea97: Token text fields stay focused while typing a number and unit.
+  
+  <!-- entry: fix -->
+- 16aea97: Token name prefixes use the row color for overrides and unset values.
+  
+  <!-- entry: fix -->
+- 97009f1: The EasingPicker's "Convert to bezier" writes the control points blits stores for the curve, within 0.003 of it.
+  
+  It is no longer offered for the in-out quad, quart, quint, expo, circ and back curves, which no single cubic draws that closely.
+  
+  <!-- entry: behavior -->
+- c4b4997: `EasingPicker`: the curve preview frames a Back easing's dip below 0 and overshoot past 1 rather than clipping them, and a held picker's menu no longer opens or moves its choice on a press, arrow, or type-ahead key while it stays focusable to tell its reason.
+  
+  <!-- entry: fix -->
+- 3d6fb44: An `EasingPicker`'s menu sets its easing names in the surrounding font, not the browser's control font.
+  
+  <!-- entry: fix visual -->
+- 3d5c8e4: An Alt-click on an `EffectList` card's switch track runs that card alone in every browser, rather than switching it when the click the label forwards to the switch arrives without Alt.
+  
+  <!-- entry: fix -->
+- 9ae317f: An `EffectList` card removed while it is being dragged no longer reports an `onChange` with nothing moved when the drag is dropped.
+  
+  <!-- entry: fix -->
+- 224d8d9: Alt+Up or Alt+Down in a disabled or read-only `EffectList` nested in another's open card no longer moves the outer card.
+  
+  <!-- entry: fix -->
+- d006f62: A press on an `EffectList` card's number that ends after the list is disabled no longer opens or closes the card.
+  
+  <!-- entry: fix -->
+- 32ec142: After Alt+Up or Alt+Down in an `EffectList` whose owner does not make the move, a later render no longer takes focus back from wherever it went.
+  
+  <!-- entry: fix -->
+- 9ca654e: An `EffectList` card removed with focus in it hands focus to the next card's own number when cards have no remove button, rather than dropping it to the page, and never to a control in a list nested in that card's body.
+  
+  <!-- entry: fix -->
+- df3bcee: A `Button`, and any field slot, given a fragment that renders nothing, such as `<>{showLabel && 'Add'}</>` while `showLabel` is false, lays out no label for it.
+  
+  <!-- entry: fix visual -->
+- d0ce52e: A control naming itself inside a `Field` is still described by the field's description and error, and marked invalid by its error.
+  
+  That covers `<Checkbox>Accept terms</Checkbox>` and a control given an `aria-label`; only the name stays its own.
+  
+  <!-- entry: fix -->
+- 68a18af: A control given an empty `aria-label` or `aria-labelledby` inside a `Field` takes the field's label as its name, rather than ending up with none.
+  
+  <!-- entry: fix -->
+- 9902334: A `Field` whose `error` or `description` is an empty array, as an empty list mapped to elements gives, reads as having none: its control is not marked invalid or described by an empty line.
+  
+  <!-- entry: fix -->
+- 1f7791c: A `Field` whose `output` is `null`, `false` or `''` draws no empty `<output>`, nor an empty row above its control.
+  
+  <!-- entry: fix -->
+- 936ebea: A `group` `Field` showing an error reads as invalid to assistive technology: its group carries `aria-invalid`.
+  
+  <!-- entry: fix -->
+- 8cc85d7: A click on a `Field`'s label focuses a button control, such as a `Select`'s trigger, without pressing it, so it no longer opens the `Select`.
+  
+  <!-- entry: fix -->
+- f0d4629: A click on a `Field`'s label focuses a control that is not a native form element, such as a `Slider`'s first thumb or a custom `role="slider"` taking `useFieldControl`.
+  
+  <!-- entry: fix -->
+- 693f704: A `Field`'s label points at a control that names itself by the control's own `id`, and is plain text when the control carries no id of the field's or draws a label of its own.
+  
+  <!-- entry: fix -->
+- 693f704: A `Field`'s label stays on a control still holding an `id` of its own when another control in the field unmounts or changes its `id`.
+  
+  <!-- entry: fix -->
+- ad42aa2: A row `Field` with a `description` or `error` keeps a filling control such as `Input`, `Select`, or `UnitField` beside its label; only the description and error drop to the line below.
+  
+  <!-- entry: fix visual -->
+- 5a0b973: A row `Field` around a control that fills the row, such as an `Input`, `Select` or `UnitField`, keeps its label on one line at its own width.
+  
+  <!-- entry: fix visual -->
+- ad42aa2: A row `Field`'s label wraps when it runs long, taking at most half the row beside a control that fills it, rather than squeezing the control to nothing.
+  
+  <!-- entry: fix visual -->
+- ad42aa2: A control with a label or description of its own, nested in a row `Field`, keeps its own layout instead of taking the row field's.
+  
+  <!-- entry: fix visual -->
+- 8cde0f3: A `Field` treats `true` in its `label`, `description` or `error` as empty, leaving its control valid.
+  
+  So `error={valid || 'Invalid value'}` draws no error for a valid value.
+  
+  <!-- entry: fix -->
+- baff963: `FillStrokeSwatch`: a press in the stroke chip's hole reaches the fill chip showing through it; a pointer press that focuses a chip reports the target change once, not on both its focus and its click; and read-only chips, which still pick the target, are no longer marked `aria-disabled` and drawn dimmed.
+  
+  <!-- entry: fix -->
+- 1db4bc3: A fit scope's scale stage fits a member again when its room changed between joining and the resize observer's first report, rather than keeping the scale it measured at joining until the next resize.
+  
+  <!-- entry: fix -->
+- 03aaea4: A fit scope publishes its shared scale rounded down rather than to the nearest thousandth, so a tightly fitted label no longer prints a fraction of a pixel too wide, and never below `scale.min`.
+  
+  <!-- entry: fix -->
+- d883de4: A fit scope's shared scale stops counting a member once it can no longer be measured, as when it is hidden, so the visible members no longer stay shrunk to the scale it last needed.
+  
+  <!-- entry: fix -->
+- 44c82c5: `useFitScope` follows a new element rendered under its ref, watching it for resizes and fitting it afresh, and takes `data-fit-room`, `data-fit-spent` and `--fit-natural` off a host it lets go of, by unmounting or by moving to another. A nested scope measures `--fit-natural` only while its labels show their full forms, an outer scope's step included. A `FitLabel` whose text forms change at the same count refits its scope from the full forms.
+  
+  <!-- entry: fix -->
+- 6968071: `useFitScope` starts its scale stage when given `scale` after mounting and ends it, taking its published property off the element, when `scale` goes, rather than keeping the mode it mounted with.
+  
+  <!-- entry: fix -->
+- 952cfcf: A floating panel dropped near a corner and snapped into it stays under the pointer when dragged out again.
+  
+  <!-- entry: fix -->
+- 52386b4: A `FloatingPanel` moves back to its corner when its own border or its container's padding changes, not only when a content box resizes.
+  
+  <!-- entry: fix -->
+- 7f40ae6: A `FloatingPanel` drag drops the panel where the pointer is released, even when no move was reported before the release.
+  
+  <!-- entry: fix -->
+- 023461a: `useFloatingPlacement` places a panel where its `containerRef` sits, when that container is not the panel's offset parent.
+  
+  <!-- entry: fix -->
+- b76a25f: A `FloatingPanel` child marked `data-no-drag` can have its text selected, as a press there already starts no drag; the rest of the panel stays unselectable.
+  
+  <!-- entry: fix -->
+- 9ee9e66: A press on a menu or other portal rendered from inside a `FloatingPanel` no longer starts dragging the panel.
+  
+  <!-- entry: fix -->
+- dfb8fb2: A press on a floating panel ends when its host removes or replaces the panel. A later move or release no longer drags or places the panel that took its place.
+  
+  <!-- entry: fix -->
+- 59df2fb: `useFloatingPlacement` reports a replacement panel or container unplaced until it is measured, rather than placing it by the old one's size.
+  
+  <!-- entry: fix -->
+- 7320b16: A `FloatingPanel` dragged inside a scaled container stays under the pointer, rather than moving at the container's scale.
+  
+  <!-- entry: fix -->
+- 596d991: `data-no-drag` keeps a press from dragging a `FloatingPanel` when the marked element is inside a web component's open shadow root.
+  
+  <!-- entry: fix -->
+- d82f2cb: A `FloatingPanel` in a vertical writing mode keeps its corner when it resizes, rather than being placed with its width and height swapped.
+  
+  <!-- entry: fix -->
+- de20fb3: A `FloatingPanel` keeps its width when it moves, rather than narrowing near its container's right edge. It is as wide as its content, up to the container's width.
+  
+  <!-- entry: fix -->
+- e8a6e1c: `useFloatingPlacement` places a panel that mounts after the hook first runs, and follows a container element the host swaps in.
+  
+  <!-- entry: fix -->
+- eb1ff2f: `createDomFocusScope` keeps a closed `<details>` that has a `tabindex` in its tab order, skipping only the content it hides.
+  
+  <!-- entry: fix -->
+- e412264: `createDomFocusScope` stops on a `contenteditable` editor with no `tabindex`, as Tab does, while editable content nested inside an editor stays part of it.
+  
+  <!-- entry: fix -->
+- 4481cb0: `createDomFocusScope` leaves an SVG element with a `tabindex` out of its tab order, since its targets are HTML elements, so moving focus never lands where `focused` cannot read it.
+  
+  <!-- entry: fix behavior -->
+- 74e4dab: `createDomFocusScope` reads, moves, and reports focus in a scope over a same-origin iframe's elements, and takes one radio per group there as elsewhere.
+  
+  <!-- entry: fix -->
+- 3024b6c: `createDomFocusScope` stops on an image map's links where the image using the map is drawn, as Tab does.
+  
+  <!-- entry: fix -->
+- d436184: `createDomFocusScope` enters a radio group with none checked at its first radio in tab order, so a group member with a positive `tabindex` takes the group's stop going forward.
+  
+  <!-- entry: fix -->
+- e389ffe: `createDomFocusScope` tracks and moves focus in a scope rooted inside a shadow tree.
+  
+  <!-- entry: fix -->
+- 509d1d6: `createDomFocusScope` moves focus from an element outside its tab order, such as a `tabindex="-1"` element or a radio its group passes over, to the target after it in tab order rather than jumping to a positive `tabindex`.
+  
+  <!-- entry: fix -->
+- 18eae2b: `Focusable`'s development check runs again when its child is replaced, so a new child that drops the ref or has no interactive role is reported.
+  
+  <!-- entry: fix -->
+- a7cc435: `Focusable` accepts a native `<meter>` or `<progress>` as a tooltip trigger without a development warning about its role.
+  
+  <!-- entry: fix -->
+- 0beec8d: A font family menu names the family painting in place of the current one when it is listed but has no face for the text's weight and style.
+  
+  <!-- entry: fix -->
+- 22d87a7: Controls on a tab or stereo frame's heading bar are drawn in the bar's ink, as the title is, so a ghost button stays legible on a dark tint.
+  
+  <!-- entry: fix visual -->
+- 34494f3: A fold control on a titlebar, tab, or stereo frame's heading bar shows its plus or minus against the bar's ink.
+  
+  <!-- entry: fix visual -->
+- 3a6cd14: The kit controls inside a disabled motif frame are disabled, while the controls beside its title stay live.
+  
+  <!-- entry: fix -->
+- 3a6cd14: Screen readers skip the decorative line in divider headings.
+  
+  <!-- entry: fix -->
+- 3a6cd14: A tinted divider applies its tint to both the heading and rule.
+  
+  <!-- entry: fix -->
+- 3a6cd14: Long divider headings wrap to leave room for their actions.
+  
+  <!-- entry: fix -->
+- 3a6cd14: Plaque text selects the higher-contrast ink on saturated fills.
+  
+  <!-- entry: fix -->
+- 3a6cd14: Motif frames choose edge ink using the fill’s relative luminance.
+  
+  <!-- entry: fix -->
+- 3a6cd14: Motif frames omit their heading when a title contains no rendered fragments.
+  
+  <!-- entry: fix -->
+- f3059fe: A control in a rule or sheet frame's title keeps its value and focus when the frame's actions or leading content appear or go.
+  
+  <!-- entry: fix -->
+- 3a6cd14: Changing named default motifs preserves state in the enclosed content.
+  
+  <!-- entry: fix -->
+- 3a6cd14: Controls inside plaques retain the emphasis they inherit from surrounding frames.
+  
+  <!-- entry: fix -->
+- 3a6cd14: Fields inside plaques use a surface that matches the plaque’s foreground.
+  
+  <!-- entry: fix -->
+- 3a6cd14: Plaque headings honor the frame’s title weight.
+  
+  <!-- entry: fix -->
+- a8c9122: A panel's keyboard-only fold control shows at the end of its own header in every motif, not somewhere else on the page.
+  
+  <!-- entry: fix visual -->
+- d62c1b7: Screen readers no longer meet two separators inside a rule frame's heading.
+  
+  <!-- entry: fix -->
+- 3a6cd14: Rule frames reserve room for disclosure controls in the heading.
+  
+  <!-- entry: fix -->
+- 3a6cd14: Untitled rule frames reserve enough height for their disclosure control.
+  
+  <!-- entry: fix -->
+- db68668: A stereo frame's top or bottom bar clips a title longer than the frame with an ellipsis rather than painting past its border.
+  
+  <!-- entry: fix visual -->
+- b00682c: An untitled stereo frame with nothing in its heading no longer insets its body on the side its bar would take.
+  
+  <!-- entry: fix visual -->
+- 37b53ff: A tab frame's title with no spaces, such as a long filename, breaks to fit the tab rather than spilling past it.
+  
+  <!-- entry: fix visual -->
+- f5ee08d: A wide control beside a titlebar frame's title no longer covers the titlebar's actions on a narrow strip.
+  
+  <!-- entry: fix visual -->
+- 22d87a7: A low-emphasis control on a titlebar frame keeps a muted ink on a theme's gradient strip.
+  
+  <!-- entry: fix visual -->
+- f710c44: A tinted titlebar frame paints the patch behind its title in the tint, so the title stays legible under themes such as Platinum.
+  
+  <!-- entry: fix visual -->
+- ef87644: Rule, sheet, plaque, and notch frames break a title with no spaces to fit the frame, rather than running past it or under its actions.
+  
+  <!-- entry: fix visual -->
+- c603502: A well frame's inline control sits at the far end of its heading, rather than just after a short title.
+  
+  <!-- entry: fix visual -->
+- b831c94: A well frame's title with no spaces breaks to fit beside its controls rather than painting over them.
+  
+  <!-- entry: fix visual -->
+- 843e916: A `GradientEditor` along a curve draws its stop track's transparency checker along the curve, not across its box.
+  
+  <!-- entry: fix visual -->
+- f41ec50: `GradientEditor` keeps its stop selection when a caller declines a stop's removal.
+  
+  The selection moves, and `onSelectionChange` fires, once the removal's commit arrives.
+  
+  <!-- entry: fix -->
+- 8a72b19: A disabled `GradientEditor` disables kit controls a registered kind editor puts in a portal, and commits no stop drag under way.
+  
+  <!-- entry: fix -->
+- 0caad35: A `GradientEditor` given a `selectedStop` that is not a whole number edits the first stop along the gradient rather than throwing.
+  
+  <!-- entry: fix -->
+- f25cff4: `GradientEditor`'s stop track draws two stops at one position as a hard edge, and keeps the corner at every stop, instead of a short ramp.
+  
+  <!-- entry: fix visual -->
+- 6462ab3: `GradientEditor` selects an added stop, or moves off a removed one, when the caller applies `onChange` after a delay.
+  
+  <!-- entry: fix -->
+- 1e1e295: Delete or Backspace on a `GradientEditor` stop handle removes nothing while that stop is being dragged.
+  
+  <!-- entry: fix -->
+- ea5e533: `GradientEditor` calls `onSelectionChange` once, not twice, when adding or removing a stop moves the selection.
+  
+  <!-- entry: fix -->
+- 0a40827: `GradientEditor` under a `ReadOnly` scope removes no stop.
+  
+  Delete and Backspace on a handle, a right-click on one, and the Remove button all refuse.
+  
+  <!-- entry: fix -->
+- f74810a: `GradientEditor` calls `onSelectionChange` when removing the selected first stop selects its neighbor.
+  
+  This holds whenever the neighbor lands at the index the removed stop had.
+  
+  <!-- entry: fix -->
+- 4ff865c: `GradientHandles` keeps a radius, or a linear end on its start, one screen pixel long along the gradient under any transform.
+  
+  <!-- entry: fix -->
+- 5f9c787: A `GradientHandles` drag ends without a commit when the gradient switches kind under it, keeping the new gradient.
+  
+  <!-- entry: fix -->
+- 3e5bb6b: A linear `GradientHandles` endpoint dropped on the other stays one pixel away, so the gradient keeps a direction.
+  
+  <!-- entry: fix -->
+- c868fb2: A finger dragging a `GradientHandles` or `MeshHandles` point on a scrollable page moves the point instead of the page.
+  
+  <!-- entry: fix -->
+- 7cee7ea: Moving a `GradientEditor`'s selected stop mid-edit cancels that edit on the stop it began on, rather than moving it to the new one.
+  
+  <!-- entry: fix -->
+- 2c489d5: Removing a gradient stop inside a shadow root keeps keyboard focus on the stop that had it, as it does in the document.
+  
+  <!-- entry: fix -->
+- 707b6af: A gradient stop edit a caller applies late or declines no longer pulls focus back once the user has moved to another control.
+  
+  <!-- entry: fix -->
+- e0fba3f: `paintGradientTrack` keeps the span between `activeRange`'s ends clear and hatches the rest when the range is given high end first, as two free thumbs give it once one passes the other.
+  
+  <!-- entry: fix -->
+- 53c6436: `paintGradientTrack` takes a `hatch` option set to `undefined` at its default, so the track still paints its hatching rather than nothing.
+  
+  <!-- entry: fix -->
+- 1de6c8d: A `DataGrid` with `renderDetail`, and a `MenuBar`, accept an id or key holding a lone UTF-16 surrogate.
+  
+  <!-- entry: fix -->
+- 84eb75c: A `DataGrid` disabled with no reason draws its sort headers and drag handles as refusing. They show a not-allowed cursor and no hover highlight, as with a reason.
+  
+  <!-- entry: fix visual -->
+- 5e9cc7a: A `DataGrid` row offers its disclosure only when `renderDetail` draws something for it. Pass `rowExpandable` to offer it regardless.
+  
+  <!-- entry: fix behavior -->
+- 0e5d31e: An uncontrolled `DataGrid` forgets a row's expanded state once the row leaves `rows`. A row returning under the same id starts closed.
+  
+  <!-- entry: fix -->
+- ece79f9: A `DataGrid` held for a reason describes its sort, disclosure, and drag buttons with it. `Transport`, `Timeline`, `LayerList`, and `PageTabs` buttons do too.
+  
+  <!-- entry: fix -->
+- 7cc4887: A table drawn inside a `DataGrid` detail row keeps its own headers and cell padding, rather than taking the grid's sticky headers and padding.
+  
+  <!-- entry: fix visual -->
+- 45efca2: A reorderable `DataGrid` refuses moves while a column sorts it. Its handles say to clear the sort, rather than report a move that snaps back.
+  
+  <!-- entry: fix behavior -->
+- 37dea09: Holding Enter or Space on a focused `DataGrid` row activates it once, rather than again on every key repeat.
+  
+  <!-- entry: fix -->
+- a68d15c: Clicking a control a `DataGrid` cell renders in a portal, such as a popover's button, no longer also activates the row.
+  
+  <!-- entry: fix -->
+- acb8ff3: A `PropertyGroup` or `Subpanel` whose `description` is `false` or `null`, as `show && 'text'` gives, draws no empty note above its rows.
+  
+  <!-- entry: fix visual -->
+- 71e2543: A `spacing` set on a `PropertyGroup`, `Subpanel`, or panel inside a list with another spacing now sizes its fields too, not only its gaps and padding.
+  
+  <!-- entry: fix visual -->
+- 379fd87: A button held for a disabled or read-only reason ignores presses through its capture-phase handlers too, such as `onClickCapture`.
+  
+  <!-- entry: fix -->
+- 831b8d2: A button disabled or read-only with a reason no longer runs its touch handlers when tapped.
+  
+  <!-- entry: fix -->
+- ab054b7: `GradientHandles` and `MeshHandles` held read-only or disabled show the default cursor over their handles, not the grab cursor.
+  
+  <!-- entry: fix visual -->
+- b1fd699: `useHeldKeys` lets go of a key whose key-up a handler inside its target stops from propagating.
+  
+  <!-- entry: fix -->
+- 8030ae7: `useHeldKeys` reports a key that was already held when tracking began once its auto-repeat reaches the target.
+  
+  <!-- entry: fix -->
+- 2d57de2: `useHeldKeys` given a target in another window, such as a popout's or an iframe's, lets go of its keys when that window loses focus, and keeps them while focus moves inside the target.
+  
+  <!-- entry: fix -->
+- 07c9c8b: On macOS, `useHeldKeys` keeps a key held when one of two held Command keys is released, letting go of it only with the last Command key.
+  
+  <!-- entry: fix -->
+- bf67f0c: A disabled or read-only `GradientHandles` or `MeshHandles` calls neither `onInput` nor `onCancel` when a drag on one of its handles is canceled.
+  
+  <!-- entry: fix -->
+- 7013bc4: A list row or tab that stops being held keeps the `aria-description` it had before, rather than losing it.
+  
+  <!-- entry: fix -->
+- 53e2b1e: A row's help adds no lone `auto` line, in its tooltip or its control's description, for an `autoValue` that is `false`, as `isAuto && value` gives.
+  
+  <!-- entry: fix -->
+- d4ac126: `HistoryList` scrolls to its own current row even when an earlier entry's label holds an element marked `data-row-index`.
+  
+  <!-- entry: fix -->
+- 1fda8b8: `HistoryList` scrolls its current row into view when its entries are replaced by a history of the same length.
+  
+  <!-- entry: fix -->
+- 39a0e8d: `HistoryList` scrolls its current row back into view when its box or its rows change size, as when a hidden pane is shown or labels wrap anew.
+  
+  <!-- entry: fix -->
+- 5ea995d: The shared hold tests prove each of a control's edit paths changes its value alone when unheld, rather than that some path did, and the curve editors' context-menu and press paths now aim at an anchor and the curve.
+  
+  <!-- entry: internal -->
+- cb533ad: A held control's reason tooltip stays open while either the pointer or focus is on the control, rather than closing when one of them leaves while the other stays. It opens at once on a control that already has focus when it becomes held, and a reason that changes while the control keeps focus shows in place of the old one rather than closing the tooltip.
+  
+  <!-- entry: fix -->
+- 7ea24bb: `<Icon filled>`'s `fillOpacity` tints only the shaded region, so a solid part of a custom glyph's own drawing keeps its full opacity.
+  
+  <!-- entry: fix visual -->
+- 5f1ed0b: The development warning for an icon read from data that is not qualified remembers only the last 256 values it warned of, so loading many invalid ones no longer grows memory for the session.
+  
+  <!-- entry: fix -->
+- feaf3dd: The development warning for an icon name no table registers remembers only the last 256 names it warned of, so previewing many documents with missing custom glyphs no longer grows memory for the session.
+  
+  <!-- entry: fix -->
+- 2746743: Importing a glyph table alone, such as `@weasel-js/ui/icons`, makes its qualified names, such as `'ui:close'`, known to TypeScript.
+  
+  <!-- entry: fix -->
+- a92c111: `SpanStrip`, `MotifFrame`, and `KeyDiagram` ink text exactly black or white, never a gray, on a color near the switch.
+  
+  <!-- entry: fix visual -->
+- d458780: Text drawn in `inkOn`'s black or white, as a keycap diagram's and a span strip's are, stays opaque on a translucent or transparent ground.
+  
+  <!-- entry: fix visual -->
+- 1585496: `InlineMarkdown` keeps a `<kbd>` shortcut whole inside emphasis or a link label, so a key such as `]` or `*` in it no longer ends the mark.
+  
+  <!-- entry: fix -->
+- 572fd85: `InlineMarkdown` reads `<kbd>Mod+<</kbd>` as a shortcut whose key is `<`, rather than leaving the markup as literal text.
+  
+  <!-- entry: fix -->
+- 191bd9a: `InlineMarkdown` reads a link whose label holds a pair of brackets, so `[About items[index]](/guide)` is a link.
+  
+  <!-- entry: fix -->
+- 9241bb2: In inline markdown, a backslash before `<kbd>` keeps the shortcut mark as written text, as it already did for the other marks.
+  
+  <!-- entry: fix -->
+- be82d36: An `InlineMarkdown` link to a `#id` on the same page scrolls there in place instead of opening the page again in a new tab.
+  
+  <!-- entry: fix -->
+- e799489: `InlineMarkdown` leaves a glob written after punctuation, such as `*.ts;*.js`, as written instead of reading part of it as emphasis.
+  
+  <!-- entry: fix -->
+- e37a65d: `InlineMarkdown` keeps a glob such as `src/*.ts` whole inside emphasis, so `*Check src/*.ts first*` emphasizes the whole phrase.
+  
+  <!-- entry: fix -->
+- 1f5b725: `parseInline` and `InlineMarkdown` read a line in time linear in its length, even a run of 20,000 `[` that never close.
+  
+  <!-- entry: perf -->
+- c38dc6a: `InlineMarkdown` keeps a link whole inside emphasis, strong, or strikethrough text, even when its address holds `*` or `~~`.
+  
+  <!-- entry: fix -->
+- 7ae4f90: `InlineMarkdown` reads `**bold *em***` as strong text ending in emphasis, with no stray asterisk; `~~` closes the same way.
+  
+  <!-- entry: fix -->
+- 16d3c85: Inline markdown keeps a link to a plain relative path such as `guide.html` or `docs/page.md`, where it used to draw only the label.
+  
+  <!-- entry: fix -->
+- 38a8f13: `InlineMarkdown` reads strong text inside emphasis, so `*use **this** carefully*` emphasizes the whole phrase with "this" also bold.
+  
+  <!-- entry: fix -->
+- b4437a1: `parseInline` and `InlineMarkdown` read a line of `<kbd>` tags that never close in time linear in its length.
+  
+  <!-- entry: perf -->
+- ce7dd53: An `InlineRange` that loses focus mid-drag commits once, when the pointer lifts, rather than at the blur and again at the release.
+  
+  <!-- entry: fix -->
+- f8a3b15: An `InlineRange` drag released where it began ends in `onValueCancel`, so a caller that opened something on `onValueInput` closes it.
+  
+  <!-- entry: fix -->
+- bd4afa6: An `InlineRange` drag ends only when the pointer that pressed it lifts or is canceled, not when another finger lifts elsewhere.
+  
+  <!-- entry: fix -->
+- 135d4eb: An `InlineRange` drag carries on when its parent rerenders it with a new callback `ref`, rather than ending in `onValueCancel`.
+  
+  <!-- entry: fix -->
+- 9c90537: An `InlineRange` drag canceled with Escape commits nothing when the browser sends its final `change` after the pointer lifts.
+  
+  <!-- entry: fix -->
+- 36d7555: `InlineRange` fills its track to where the thumb sits when `value` is off the `step` grid, rather than stopping short of it or running past it.
+  
+  <!-- entry: fix visual -->
+- a83e91f: A disabled or read-only `InlineRange` no longer calls its `onPointerUp`, `onKeyUp`, `onMouseUp`, or `onClick`.
+  
+  <!-- entry: fix -->
+- 7bead4c: An `InlineRange` rendered into an iframe ends its drag on a release anywhere in that iframe, and cancels it on Escape there.
+  
+  <!-- entry: fix -->
+- 93c8849: An `InlineRange` drag whose pointer capture moves to another element cancels, sending the starting value to `onValueInput` and then calling `onValueCancel`.
+  
+  <!-- entry: fix -->
+- 0bb6b20: `InlineRange` reads its `step` as the native range does, so a step such as `"0xA"` or `"10px"` fills the track to where the thumb sits.
+  
+  <!-- entry: fix visual -->
+- 08f9035: `InlineRange` calls no `onValueChange` for a drag back to the step its thumb began on when its `value` lies between steps.
+  
+  <!-- entry: fix -->
+- b60b426: `InlineRangeProps` no longer takes `defaultValue`, which React warned about beside the required `value`.
+  
+  <!-- entry: fix -->
+- 74144aa: A right-to-left `InlineRange`, by its own `dir` or one it inherits, fills its track and places its marks from the right, under its thumb.
+  
+  <!-- entry: fix visual -->
+- 1070640: `InlineRange` fills its track to the thumb when `step` is `ANY` or any other casing of `any`, as the native range reads it.
+  
+  <!-- entry: fix visual -->
+- 006c5b2: A disabled inline property row dims the readout it draws after its control, as a stacked row dims the one in its label.
+  
+  <!-- entry: fix visual -->
+- 561bbf5: A described inline `PropertyField` slider gives its help text to its editable readout, the control Tab reaches.
+  
+  <!-- entry: fix -->
+- 17ed370: A native `<input>` placed in an `Input` adornment, or anywhere else inside a field's frame, keeps its own border, background, padding, and outline.
+  
+  <!-- entry: fix visual -->
+- 8ed75ef: A labeled control in an `Input` adornment, such as a unit `Select`, no longer takes the enclosing `Field`'s label away from the text box, so clicking that label still focuses the input.
+  
+  <!-- entry: fix -->
+- b0f9a22: An `Input` whose `leadingAdornment` or `trailingAdornment` renders nothing, such as `null` or `false`, leaves no gap beside its text.
+  
+  <!-- entry: fix visual -->
+- dc59ad9: Pressing anywhere inside an `Input`'s bordered frame, its padding included, focuses the text box.
+  
+  <!-- entry: fix -->
+- bd534ca: Holding Space or Enter on a pickable tile in `TileStacks` or `TileShelf` picks it once, not again on every key repeat.
+  
+  <!-- entry: fix -->
+- 0512cf6: An `ItemList` row whose `trailing` renders nothing, such as `showControls && <Button />` with `showControls` false, no longer turns a listbox into a grid or adds an empty control cell.
+  
+  <!-- entry: fix -->
+- ddd2a6b: Deleting an `ItemList` cut during its drag removes it, and the release then changes nothing.
+  
+  <!-- entry: fix -->
+- ddd2a6b: An `ItemList` cut drag ends without a change when the list becomes read-only or disabled during it.
+  
+  <!-- entry: fix -->
+- a283ec8: Escape cancels an `ItemList` cut drag in a list rendered into another window, such as an iframe.
+  
+  <!-- entry: fix -->
+- 888afc5: An `ItemList` mounted inside a shadow root drags its cuts.
+  
+  <!-- entry: fix -->
+- ddd2a6b: Releasing a dragged `ItemList` cut keeps the changes the owner made to its other cuts during the drag.
+  
+  <!-- entry: fix -->
+- ddd2a6b: A dragged `ItemList` cut lands at the gap under the pointer when rows are added or removed during the drag.
+  
+  <!-- entry: fix -->
+- 0b3295c: A cut dragged in a right-to-left horizontal `ItemList` follows the pointer the way its rows run.
+  
+  <!-- entry: fix -->
+- 09beea4: An `ItemList` cut keeps a visible line in Windows high contrast.
+  
+  <!-- entry: fix visual -->
+- d1c8504: An `ItemList` cut whose key edit the owner rejected no longer takes focus back on a later render.
+  
+  <!-- entry: fix -->
+- bd9aef0: An `ItemList` in grid mode with editable cuts activates a row clicked on its label again.
+  
+  <!-- entry: fix -->
+- e632f20: A disabled `ItemList` with no reason takes a row given `rowProps.tabIndex` out of the tab order with the rest of the list.
+  
+  <!-- entry: fix -->
+- 5ed5a1c: An `ItemList` drop seam stays visible in Windows high contrast.
+  
+  <!-- entry: fix visual -->
+- ac08da3: An `ItemList` with editable cuts and nothing else to do is a grid whose rows take focus, so Mod+Enter on a row adds a cut above it.
+  
+  <!-- entry: fix -->
+- 9400d58: A cut whose `cutLabel` returns an empty string is still named "Cut" to assistive tech.
+  
+  <!-- entry: fix -->
+- 03868b3: An empty `ItemList` (and `HistoryList`) says why it is disabled or read-only, and exposes its `aria-label` as a named group.
+  
+  <!-- entry: fix -->
+- d4ff30a: A swipe that starts on an `ItemList` cut that cannot be dragged scrolls the list.
+  
+  <!-- entry: fix -->
+- c7269c2: An `ItemList` group head keeps its own state when a cut is added above it.
+  
+  <!-- entry: fix -->
+- a720c0c: An `ItemList` group head keeps its own state when a cut above an earlier group is removed.
+  
+  <!-- entry: fix -->
+- bd1fcc6: A horizontal `ItemList` draws its drop seam between the rows, on the side that follows the text direction.
+  
+  <!-- entry: fix visual -->
+- c5fc194: An `ItemList` keeps the `aria-describedby` given through `containerProps` when it has no rows, and through a row's `rowProps`, adding a hold's reason beside them.
+  
+  <!-- entry: fix -->
+- 56c5e69: A `className` given through an `ItemList`'s `containerProps` or a row's `rowProps` is added to the list's own classes, so the list keeps its layout and the row its selection and drag styling.
+  
+  <!-- entry: fix visual -->
+- 4b6dfd1: Dragging a cut of an `ItemList` nested inside another list's row or group head moves only the inner list's cut.
+  
+  <!-- entry: fix -->
+- 6596a9a: A click inside something a row's trailing control portals elsewhere on the page, such as its menu, no longer activates the row.
+  
+  <!-- entry: fix -->
+- 9cf52d0: A cut in a read-only `ItemList` reads as disabled to assistive tech, since no key moves or removes it.
+  
+  <!-- entry: fix -->
+- 25a6c77: An `ItemList` row whose id reads like `cut:0` or `head:0` no longer clashes with the list's own cuts and group heads.
+  
+  <!-- entry: fix -->
+- 3c47e7e: In a right-to-left horizontal `ItemList`, Left and Right from a row's trailing controls move to the next and previous row the way they do from its label.
+  
+  <!-- entry: fix -->
+- 94cee00: A callback `ref` passed to `ItemList` is detached through the cleanup it returns, so whatever it set up on the element is torn down on unmount.
+  
+  <!-- entry: fix -->
+- 1ff368d: A `Jog` along a bottom rim, or any curve it reads against, runs its scrubber from left to right like its buttons, so dragging right moves to a later step.
+  
+  <!-- entry: fix -->
+- 9b8d7fb: A `Jog` given a caption that draws nothing, such as `true` from `show && caption` or an empty list, leaves the caption's space to the scrubber.
+  
+  <!-- entry: fix visual -->
+- fd999b2: A `Jog` caption shares only the room its row leaves, so a longer caption ellipsizes without narrowing the scrubber or moving the readout.
+  
+  <!-- entry: fix visual -->
+- de0d1bb: A `Jog` along a curve too short for its scrubber keeps the scrubber at least 80px long, laid straight on past the curve's end beside the parts there, rather than shrinking it to a point.
+  
+  <!-- entry: fix visual -->
+- 0d7a5ed: A `Jog` along a curve too short for it lays the parts that do not fit straight on past the curve's ends, as a straight `Jog` overflows its box, rather than stacking its buttons on one another at an end.
+  
+  <!-- entry: fix visual -->
+- 845c2d9: A `KeyBank` key whose icon legend fits its height at full size, such as an arrow in a standard key, no longer shrinks itself and its bank.
+  
+  <!-- entry: fix visual -->
+- 865de41: A `KeyBank` key with letter spacing shrinks its legend far enough to fit, since the spacing keeps its size as the type shrinks.
+  
+  <!-- entry: fix visual -->
+- c901e7b: A `KeyBank` key prints a spelling that fits at the bank's `minScale` rather than one barely larger that overflows there.
+  
+  <!-- entry: fix visual -->
+- 04f78da: A `KeySequence` with a `leader` and no keys draws the keymaps that lead to it before its em dash.
+  
+  <!-- entry: fix visual -->
+- cae815d: A `KeySequence` separator keeps its leading and trailing spaces, so `separator=" then "` reads `G then I` rather than running into its keys.
+  
+  <!-- entry: fix visual -->
+- 7a2c929: `placeKeys` over a whole layout, and so a `KeyDiagram` drawing every key, keeps the space a layout leaves above and to the left of its first key; only a selection of keys moves to the top-left.
+  
+  <!-- entry: fix visual -->
+- a472f32: A `KeyCap` fits its legend only inside a `KeyBank`, by that bank's scale: in a generic `FitScope` outside a bank it no longer abbreviates itself or drives that scope's scale.
+  
+  <!-- entry: fix -->
+- 1f86562: A fixed `KeyCap` in a `KeyBank` fits its legend again when its `className` or the font in its `style` changes, not only its `font` prop.
+  
+  <!-- entry: fix visual -->
+- 79a01e4: A keycap's single-line legend, such as a custom `Back Space` spelling in a tight key, stays on one line rather than breaking at its space.
+  
+  <!-- entry: fix visual -->
+- ca3884a: A wide or modifier `KeyCap` given a `width` in its `style` takes that width, even one narrower than the kind's minimum.
+  
+  <!-- entry: fix visual -->
+- 5a79d3e: A `KeyCap` whose symbol legend, such as `→`, has no icon in scope, as before its icon table loads, prints the symbol's character rather than a blank key.
+  
+  <!-- entry: fix visual -->
+- d78f6fa: A `KeyCap` whose `label` holds a line break, such as `'Page\nUp'`, prints it on two lines in or out of a `KeyBank`, including a key sized by its legend.
+  
+  <!-- entry: fix visual -->
+- 5136171: `keyLegendsFromChord` draws one key for a chord naming both `Mod` and its platform's modifier, as `Mod+Ctrl+F` off macOS.
+  
+  <!-- entry: fix -->
+- 96a5a1f: A `KeyDiagram` key drawn in a row without a width sits centered over a caption wider than it.
+  
+  <!-- entry: fix visual -->
+- 84c3281: A `KeyDiagram` mark whose `icon` is `null` or `false` prints its caption, and with no caption leaves no room for one.
+  
+  <!-- entry: fix -->
+- 9794a59: A held `KeyDiagram` key with a dark tint prints its legend in white, so it reads; a light tint keeps dark ink.
+  
+  <!-- entry: fix visual -->
+- c0070f0: A `KeyDiagram` hidden by `linger` takes no keyboard focus and is left out of the accessibility tree until it shows.
+  
+  <!-- entry: fix -->
+- 90d2366: A `KeyDiagram` whose `linger` changes while it lingers times the new length from when the last key was let go.
+  
+  <!-- entry: fix -->
+- 15aa1cd: A `KeyDiagram` row may draw the same code more than once, and redrawing it leaves no stale key behind.
+  
+  <!-- entry: fix -->
+- 4e80de5: Setting `--key-diagram-unit` on a `KeyDiagram` now resizes its keys and their legends along with the spacing between them.
+  
+  <!-- entry: fix visual -->
+- 581548b: A `KeyDiagram` with a `linger` shows only while a key it draws is held, so a key it leaves out no longer brings it up.
+  
+  <!-- entry: fix -->
+- c2ee681: `keyLegendsFromChord` reads an empty chord as no keys, so a `KeySequence` shows its empty placeholder, not a blank keycap.
+  
+  <!-- entry: fix -->
+- 65c9d56: On macOS, `useHeldKeys` lets go of keys pressed under Command when Command is released, even if Command was down already.
+  
+  <!-- entry: fix -->
+- 6824c90: A hidden key in a `KeyBank`, one with no box of its own, no longer shrinks every other key in the bank to the bank's smallest scale.
+  
+  <!-- entry: fix visual -->
+- ac6079b: A `KeyBank` nested in one whose legends shrink prints its own keys at full size when none of them needs to shrink.
+  
+  <!-- entry: fix visual -->
+- 5b21a5f: A keyframe layer names its keys and segments to three decimal places by default, so keys on a [0, 1] range are told apart.
+  
+  <!-- entry: fix -->
+- c5bfb4b: A `KeymapHint` in a narrow canvas wraps a long action name rather than running past the canvas's edge.
+  
+  <!-- entry: fix visual -->
+- 46344a3: Screen readers in Safari read a `KeymapHint`'s shortcuts as a list, one item per key and its action.
+  
+  <!-- entry: fix -->
+- db3d4ad: `LastOperationPanel` shows a parameter inside a nested group at the value the command ran with, not its default.
+  
+  <!-- entry: fix -->
+- 68d8cae: A layer that leaves a `LayeredCurveEditor` mid-drag cancels its drag at once, calling its `onCancel` and freeing the editor's keys.
+  
+  <!-- entry: fix -->
+- bbd7c40: Undo in a `LayeredCurveEditor` returns a custom layer to an unset (`undefined`) state when its first edit started there.
+  
+  <!-- entry: fix -->
+- 1ee1906: A `LayeredCurveEditor` with `history={false}` stays in the tab order, so a layer's key handling still works with the plot focused.
+  
+  <!-- entry: fix -->
+- f7051b3: A `Legend`'s dot entries line their labels up with the other marks' under any spacing scale.
+  
+  <!-- entry: fix visual -->
+- 0c5fa68: Screen readers in Safari announce a `Legend` as a list.
+  
+  <!-- entry: fix -->
+- 6823d27: Text being typed in a `ListEditor` entry stays with that entry when the list's owner inserts or reorders entries, and is dropped when the entry can no longer be told apart, rather than overwriting whichever entry took its place.
+  
+  <!-- entry: fix -->
+- 4625139: A `ListEditor` whose host commits an edit later, after a save, still moves focus to the added entry once it appears.
+  
+  <!-- entry: fix -->
+- 1ecdee1: A `ListEditor` drag dropped after the list changed under it moves nothing, instead of moving whichever entry took the dragged one's place.
+  
+  <!-- entry: fix -->
+- bb91845: A `ListEditor` removal that leaves no usable remove or add button moves focus to the remaining entry's reorder handle.
+  
+  <!-- entry: fix -->
+- 9977d3b: Adding or removing a `ListEditor` entry beside a field `entryDisabled` locks moves focus to a usable control instead of dropping it.
+  
+  <!-- entry: fix -->
+- f6ceba7: A `ListEditor` drawing its own entries moves focus onto the new entry when an add fills it to `maxItems`, not to the page.
+  
+  <!-- entry: fix -->
+- e04293f: A disabled or read-only `ListEditor` ignores an edit a `renderEntry` control makes through its setter.
+  
+  <!-- entry: fix -->
+- f3aad61: A `ListEditor` that turns disabled or read-only during a drag moves nothing when the drag is released.
+  
+  <!-- entry: fix -->
+- fc85962: Safari and VoiceOver announce a `ListEditor`'s entries as a list, with its count.
+  
+  <!-- entry: fix -->
+- dafc8be: Alt+Up or Alt+Down in a `ListEditor` nested inside another's entry moves only the inner entry.
+  
+  <!-- entry: fix -->
+- 9225bc8: A `LiveQuantity` given a reading measured a while ago shows its value as of now from the first frame it draws.
+  
+  <!-- entry: fix -->
+- f091ffd: A `LiveQuantity` reading that arrives late holds what is already shown, within `maxHold`, rather than counting back.
+  
+  <!-- entry: fix -->
+- f9745dc: A `LiveQuantity` inside a scaled ancestor keeps the width its text needs rather than growing on every tick.
+  
+  <!-- entry: fix visual -->
+- 7a79de5: `sourceLeafContext` and `loneLeafContext` mark a leaf whose value is missing `unset`, so its control shows nothing held rather than its schema's default.
+  
+  <!-- entry: fix -->
+- f602b1e: `createDomMeasureEnv` measures text in the family a CSS escape in the family list names, such as `\41 rial` for Arial, rather than in a fallback font.
+  
+  <!-- entry: fix -->
+- 17f32a6: `createDomMeasureEnv` accepts an element in a document with no window, such as one `document.implementation.createHTMLDocument` made, reading no tokens or family there.
+  
+  <!-- entry: fix -->
+- 895c6dd: A button, menu panel or row list measures its text in the font it is actually set in, so a measured box matches the drawn one in any font.
+  
+  `MeasureEnv` takes an optional `family()`, the font family the target sets its text in; `createDomMeasureEnv` answers it with the element's computed `font-family`. A target without one, such as a HUD, still measures in `--wzl-font-ui`. `envFamily(env)` reads it.
+  
+  <!-- entry: fix api -->
+- 450fddb: Letters typed with AltGr now reach a menu's typeahead and access letters instead of being taken for Ctrl+Alt commands.
+  
+  <!-- entry: fix -->
+- df379d1: After pressing a menu bar title and releasing outside its menu, over something that stops the release from bubbling, the next release over a menu row no longer runs the row ahead of its click.
+  
+  <!-- entry: fix -->
+- 196e062: Moving from one open `MenuBar` menu to another keeps focus in the menus, and closing the last one gives focus back to what had it before the bar.
+  
+  <!-- entry: fix -->
+- 44e5e0f: A `MenuBar` whose pointer rested on a title with nothing to show stops following the pointer on a press elsewhere, a wheel, a window blur, or focus leaving the bar, so a later hover over a title opens nothing.
+  
+  <!-- entry: fix -->
+- 6a7ef8b: A bare `MenuButton` showing a current value colors its label with the trigger on hover, as its caret already did.
+  
+  <!-- entry: fix visual -->
+- e78c1f6: A `MenuButton` row chosen after its props changed runs the current `onAction`, so a `ListEditor` add menu sees the list as it stands.
+  
+  <!-- entry: fix -->
+- be9d3a1: An open `MenuButton` or bar menu stays under its button when a toolbar or page around the button scrolls.
+  
+  <!-- entry: fix -->
+- 263f4f2: A framed `MenuButton` in a right-to-left layout keeps its wider inset beside the label, not the caret.
+  
+  <!-- entry: fix visual -->
+- ebeeb14: A right-click or other secondary press on a `MenuButton` or bar menu's button leaves its open menu open; only a primary press closes it.
+  
+  <!-- entry: fix -->
+- c07b4e9: Choosing a menu item while one of the menu's fields holds typed text saves that text first, even when choosing it does not move focus.
+  
+  <!-- entry: fix -->
+- 718c540: Right-clicking a number or text field in a menu opens the browser's own menu, with Cut, Copy, and Paste.
+  
+  <!-- entry: fix -->
+- a070fbb: Tab or Shift+Tab in a menu row's field saves what was typed and closes the menu, as Tab on the menu itself does, rather than moving focus out and leaving the menu open.
+  
+  <!-- entry: fix -->
+- 8ef2852: An Enter that confirms an input method's candidate while a menu has focus is left to the input method, so it no longer runs the highlighted command or opens its field.
+  
+  <!-- entry: fix -->
+- c3964ad: Tab in an open menu no longer stops on a row that is a link, so the arrow keys and Escape keep driving the menu.
+  
+  <!-- entry: fix -->
+- ef3fd46: A menu is never wider than the window: a row label too long to fit ends in an ellipsis, so the row's number or text field stays on screen.
+  
+  <!-- entry: fix visual -->
+- bdce99b: A menu number row whose typing settles back on its value no longer writes that value again when the menu closes, which could undo a change made since.
+  
+  <!-- entry: fix -->
+- c07b4e9: A number typed into a menu row that closes before you leave the field settles as leaving it would: emptied text keeps the value it had, and `+=2` adds 2.
+  
+  <!-- entry: fix -->
+- 0ed9a81: A long menu panel is now capped at the visible viewport's height on mobile, so its last rows can be scrolled into view.
+  
+  <!-- entry: fix -->
+- 3f02a5c: A menu color row's picker now closes when the highlight moves to another row, a submenu opens, or the row is pressed again.
+  
+  <!-- entry: fix -->
+- 09eb084: Right-clicking in a menu color row's picker now shows the browser's context menu, so its field can be pasted into.
+  
+  <!-- entry: fix -->
+- 78dc960: A menu color row's open picker stays on its own row when the menu's entries change, instead of moving to whatever row takes its place.
+  
+  <!-- entry: fix -->
+- 26b7dfc: Moving the pointer or clicking in a menu color row's picker no longer moves the menu's highlight, closes its submenus, or presses the row.
+  
+  <!-- entry: fix -->
+- 5c46c8a: A `MenuButton` whose `portalContainer` is in a popout window runs its menu in that window: Enter focuses a row's field, submenus open beside their rows, and a press elsewhere in the popout closes the menu.
+  
+  <!-- entry: fix -->
+- ddaddc9: An open context menu redrawn by its host, as when a menu definition with its id comes or goes, keeps its highlight, open submenus, and half-typed fields instead of restarting and committing those drafts.
+  
+  <!-- entry: fix -->
+- 2901744: A menu opened to run on release now runs a row only when the primary mouse button is released over it.
+  
+  <!-- entry: fix -->
+- 7e81d45: A context menu shows a pointer cursor over each row a click acts on, and the default cursor over a disabled one.
+  
+  <!-- entry: behavior -->
+- 258686a: In a right-to-left menu, a submenu row's caret points left, the way its submenu opens.
+  
+  <!-- entry: fix visual -->
+- 6578d0b: A submenu no longer opens after the pointer has moved off its row onto a separator or the menu's edge before the hover delay ran out.
+  
+  <!-- entry: fix -->
+- 5c46c8a: In a menu drawn inside a shadow root, Enter on a number or text row focuses its field, and a submenu opened from the keyboard opens beside its row.
+  
+  <!-- entry: fix -->
+- c4f07cc: A menu drawn inside a shadow root, through a `portalContainer` there, stays open when you press or scroll over its own rows.
+  
+  <!-- entry: fix -->
+- a08986f: A space typed while a menu's typeahead search is under way extends the search even when it has landed on a number, text, or color row, rather than opening that row's field.
+  
+  <!-- entry: fix -->
+- 0b4c675: When a submenu closes while one of its fields has focus, as when the pointer moves to another row, focus goes to the menu that stays open, so the arrow keys keep working.
+  
+  <!-- entry: fix -->
+- 3f8aed5: A submenu closes once the row it opened from scrolls out of sight in its menu, rather than staying open beside unrelated rows.
+  
+  <!-- entry: fix -->
+- c07b4e9: Text or a number typed into a submenu's field is kept when the submenu closes because the pointer moved to another row.
+  
+  <!-- entry: fix -->
+- 873c856: An open submenu now stays beside the row it hangs from when its parent panel scrolls or resizes.
+  
+  <!-- entry: fix -->
+- 4ed326b: A submenu opened by hovering its row no longer takes focus from a menu row's field or color picker being edited.
+  
+  <!-- entry: fix -->
+- 56d8905: A `MenuBar` access chord opens the title whose letter the key types on the user's layout, not the one under its QWERTY letter.
+  
+  <!-- entry: fix -->
+- 093aee5: Left and Right on a `MenuBar` title step past a disabled title, as they do from an open menu.
+  
+  <!-- entry: fix -->
+- ce482b2: A `MenuBar` inside a `Disabled` scope opens no title, and inside a `ReadOnly` scope its menu rows change nothing, as a bar's menu button already did.
+  
+  <!-- entry: fix -->
+- bf9bc92: F10 focuses a `MenuBar` while focus is in a text field, including the bar's own field controls.
+  
+  <!-- entry: fix -->
+- 82652f2: With several `MenuBar`s mounted, F10 focuses the bar nearest focus, not always the first one mounted.
+  
+  <!-- entry: fix -->
+- 0d81c63: A `MenuBar` with no title showing leaves F10 to the app's own bindings and the browser.
+  
+  <!-- entry: fix -->
+- c4950ff: When the `MenuBar` title holding focus is hidden by its `showIf`, focus goes back to what had it before the bar.
+  
+  <!-- entry: fix -->
+- 5ae2471: Left or Right off a row of a `MenuBar` menu leaves that menu and its highlight alone when no other title can open.
+  
+  <!-- entry: fix -->
+- 33189c5: A pen tap on another `MenuBar` title while a menu is open opens that title's menu, as a touch tap does.
+  
+  <!-- entry: fix -->
+- 2914ed7: A `MenuBar` drawn into a same-origin popout window gives focus back to the control that had it when focus leaves the bar.
+  
+  <!-- entry: fix -->
+- e5c97f7: Leaving a `MenuBar` still gives focus back to what had it before, after switching away from the window and back.
+  
+  <!-- entry: fix -->
+- 29823fa: Leaving a `MenuBar` gives focus back to an app's own menu that had it before.
+  
+  <!-- entry: fix -->
+- 217e8e0: A `MenuBar` given `over` shows and enables the entries beside its titles by the same reading of its values as its titles, so a condition on a setting inside one of its menus holds there too.
+  
+  <!-- entry: fix -->
+- 86ccbfa: A `MenuBar`'s controls beside its titles keep focus and any half-typed value when an entry before them, or a title between them, is hidden or shown.
+  
+  <!-- entry: fix -->
+- 609fc24: Opening a `MenuBar` menu with the pointer no longer changes which title Tab and F10 return to: it stays the title that last had focus.
+  
+  <!-- entry: fix -->
+- 870e330: A `MenuBar` menu whose title's schema key holds a space is named by that title for assistive technology.
+  
+  <!-- entry: fix -->
+- 67c2b77: A `MenuBar` keeps following the pointer past a title whose menu has no rows, opening the next title it moves onto.
+  
+  <!-- entry: fix -->
+- a0dd109: An open `MenuButton` menu closes when the button becomes disabled, by its own props or a scope, so none of its rows runs.
+  
+  <!-- entry: fix -->
+- 94cee00: A callback `ref` passed to `MenuButton` is detached through the cleanup it returns, so whatever it set up on the element is torn down on unmount.
+  
+  <!-- entry: fix -->
+- 7bb7dcf: A canceled corner opacity drag in `MeshEditor` hands `onInput` the paint as it began, each corner's color spelled as it was stored.
+  
+  <!-- entry: fix -->
+- 8e09976: `MeshEditor` given `onChange` alone draws a corner's color or opacity drag in its patch's swatch while the drag runs.
+  
+  <!-- entry: fix visual -->
+- f7c4daa: A `MeshHandles` drag on a patch the mesh loses mid-drag, as by an undo, ends there with `onCancel` and keeps the new mesh, rather than throwing on its next move.
+  
+  <!-- entry: fix -->
+- d675eaf: `MeshHandles` keeps a dragged point its own handle until every pointer on the overlay lets go, not just the first to lift.
+  
+  <!-- entry: fix -->
+- abb593a: A `PropertyField` with `mixed` draws its row's label in the warning color, as a `PropertyRow` with `mixed` does, over `changed`.
+  
+  <!-- entry: fix visual -->
+- ffbff27: The divider, rule, well, and notch motifs give a frame's title-row actions the width `--wzl-prop-panel-actions-basis` sets, as the sheet motif does, so a titled `ControlMatrix`'s column headers line up over their columns under any of them.
+  
+  <!-- entry: fix visual -->
+- 7095aa3: `moveLayers` places a layer named more than once in a move's `ids` once.
+  
+  <!-- entry: fix -->
+- 17f998d: A `PropertyField` drawn as several controls renders its row as a group rather than one `<label>` around them all.
+  
+  That is a slider with its editable readout, a number field with steppers, and a color with an opacity track; each control is still named by the row's label, and `controlIsGroup` answers `true` for them.
+  
+  <!-- entry: fix -->
+- 9e14778: A click on a `PropertyField`'s label reaches its control when the field has a `name` of its own, as it does when the label names it.
+  
+  <!-- entry: fix -->
+- f46f273: Focus on a property row nested in another row's control opens only that row's help, and the outer row's help no longer describes the nested row's control.
+  
+  <!-- entry: fix -->
+- 0687a14: `spacing="normal"` on a property container now matches an unset one: fields take the theme's small control height, the panel's padding comes from the theme, and the title gap is 8px.
+  
+  <!-- entry: fix visual -->
+- f36ca54: `NumberField` and `UnitField` steppers are named in the field's locale and with the field's name, as React Aria names them: "Increase Width" and "Breite erhöhen" in place of "Increment".
+  
+  <!-- entry: fix -->
+- fe3ff7a: A `NumberField` disabled with a `disabledReason` dims its steppers once, with the rest of the field, rather than to a fainter gray than the field around them.
+  
+  <!-- entry: fix visual -->
+- e548826: A component given a numeric `tint` draws that color from the theme's tint list, even under a palette with an entry named `tint`.
+  
+  <!-- entry: fix -->
+- 4190d02: A boolean or enum field marked `heading: true` inside a named section of an object preference is drawn in that section's heading or panel title, in forms and selection panels alike, rather than as a row of its body.
+  
+  <!-- entry: fix visual -->
+- 3687f34: An ongoing action carrying settings shows in menus, action bars, and the palette, its form running it as one edit. One change is one undo step.
+  
+  <!-- entry: fix -->
+- ca758eb: A disabled `OpacityRange` drops its accent fill and, in beveled themes, its thumb's outline, leaving only the groove.
+  
+  <!-- entry: fix visual -->
+- 230144d: `OpacityRange` puts back the exact alpha a drag began from on Escape even when the caller rounds each preview, such as to 8-bit alpha.
+  
+  <!-- entry: fix -->
+- c9d44d6: Dragging across the text of a page rename field on a curved, overflowing page strip selects the text rather than scrolling the strip.
+  
+  <!-- entry: fix -->
+- 068bdc9: A page tab's rename field closes when its page is removed, and does not reopen and take focus when the page comes back.
+  
+  <!-- entry: fix -->
+- 0aaa4cb: Pressing Enter or Escape in a page tab's rename field no longer submits a form the strip sits in.
+  
+  <!-- entry: fix -->
+- 10e5dc2: Confirming a page's rename unchanged no longer renames a page whose name has spaces around it.
+  
+  <!-- entry: fix -->
+- 5bf86c5: On a curved page strip whose run heads right to left on screen, Alt+Left and Alt+Right move a tab toward the arrow.
+  
+  <!-- entry: fix -->
+- 0befd27: Two presses far apart on one page tab no longer count as a double press: they must land within the `gestures.doubleClickPx` kit setting, as the kit's other double clicks do.
+  
+  <!-- entry: fix -->
+- 6352d5c: A page tab drag that the strip's disabled or read-only state cuts into ends there: its drop mark clears, and lifting the hold before the release moves no page.
+  
+  <!-- entry: fix -->
+- 451fde4: Holding Enter or Space on the current page tab reports one selection, not one per keyboard auto-repeat.
+  
+  <!-- entry: fix -->
+- 5d190d7: Committing a blank name in `PageTabs`' rename field abandons the rename, so a tab never ends up with an empty label.
+  
+  <!-- entry: fix -->
+- 88d1443: `GradientHandles` and `MeshHandles` ignore an arrow key while a handle is dragged.
+  
+  Canceling the drag then still puts the value back where the drag began.
+  
+  <!-- entry: fix -->
+- d52f61f: A `GradientHandles` or `MeshHandles` drag that previewed through `onInput` and was released where it began now ends with `onCancel`.
+  
+  <!-- entry: fix -->
+- 56d499c: Pressing a `GradientHandles` or `MeshHandles` point focuses it, so the arrow keys after a drag move the point just dragged.
+  
+  <!-- entry: fix -->
+- d0b36db: A read-only `GradientHandles` or `MeshHandles` no longer puts `aria-readonly` on its handles, which are buttons and do not take it.
+  
+  <!-- entry: fix -->
+- bbb03dd: An arrow key on a `GradientHandles` or `MeshHandles` point does nothing while another of its points is dragged.
+  
+  <!-- entry: fix -->
+- a8dd652: `PaintInput` records the opacity of the solid `onChange` says it applied in the recent colors.
+  
+  <!-- entry: fix -->
+- c695657: `PaintInput` carries a gradient's stops into a registered gradient family whose id differs from its members'.
+  
+  <!-- entry: fix -->
+- 8f3bca8: `PaintInput` never brings back a remembered paint of a kind its `kinds` leave out; it seeds the first allowed one.
+  
+  <!-- entry: fix -->
+- e30999a: `PaintInput` and `PaintField` never write a solid paint when `kinds` leaves out `solid`, even for a mixed or missing value.
+  
+  That value shows no color field under the kind bar; a kind is picked in the bar.
+  
+  <!-- entry: fix -->
+- 08f1682: `PaintInput` settles when its `subject` is `NaN`, rather than re-rendering until React throws.
+  
+  <!-- entry: fix -->
+- 077783e: `PaintInput` drops an image upload still reading when its `subject` changes, so the picture never lands on the newly selected shape.
+  
+  <!-- entry: fix -->
+- 6b5d159: `PaintField`'s swatch, and the swatch `PaintInput` shows for an inherited paint, show the transparency checker through a translucent paint.
+  
+  <!-- entry: fix visual -->
+- 87e581f: `PaintField`'s swatch and `PaintInput`'s inherited swatch preview a built-in tile pattern, such as hatch, as its tile.
+  
+  <!-- entry: fix visual -->
+- f2a646d: A heading of any level, not only an `h3`, spans the full width of a `PropertyList` or `PropertyGroup` with `pack="pairs"`, or of a `Subpanel`.
+  
+  <!-- entry: fix visual -->
+- 32369f3: A paired row in a property panel resets only the properties it still draws, leaving alone one whose renderer returned nothing.
+  
+  <!-- entry: fix -->
+- aeb11c3: A palette's `ActionButton` with a `grade` shows its grade's color while pointed at, as one in a bar or a row does.
+  
+  <!-- entry: fix visual -->
+- bc35378: `CommandPalette` and `useActionStates` ask whether an action can run in the active canvas's scope, where it runs, so a command a child canvas's selection enables no longer shows disabled in a palette mounted above it.
+  
+  <!-- entry: fix -->
+- 854ef69: `CommandPalette` and `useActionStates` ask `enabled` at a variant's `params.world`, as `trigger` does. Such a variant no longer shows disabled when it would run.
+  
+  <!-- entry: fix -->
+- 1723472: An open `CommandPalette` follows its registry. Actions registered after it opened appear, and an unregistered one drops out rather than closing the palette unrun.
+  
+  <!-- entry: fix behavior -->
+- 3416cfb: `CommandPalette`'s selection footer gives irregular kind labels their plural, such as "2 people selected". A label of several words pluralizes its last.
+  
+  <!-- entry: fix -->
+- a39971a: `CommandPalette` runs an entry on a completed click, not on the press. Dragging off before release cancels it, and an assistive click activates it.
+  
+  <!-- entry: fix -->
+- 6960c7f: `CommandPalette` opens an entry's settings form once its host has closed the palette. A host that closes it late no longer shows both dialogs at once.
+  
+  <!-- entry: fix -->
+- e9171d7: A `ToolPalette` stack listing one tool id twice shows that tool once, as a tool set naming it twice already did.
+  
+  <!-- entry: fix -->
+- 47949fe: A selection panel marks and reports a field drawn through an object alias under the alias's own key (`look.width`).
+  
+  <!-- entry: fix behavior -->
+- 02db379: A selection panel marking a field of an object alias opens the tab holding the alias, not the tab holding its target.
+  
+  <!-- entry: fix -->
+- 1cc4204: A selection panel row drawn from an alias into another schema stores what that schema allows, whatever another row at its path allows.
+  
+  <!-- entry: fix -->
+- c9681cd: A bar's cell of paired flags in a selection panel is dimmed as hidden only when every flag in it is hidden, not whenever its first one is.
+  
+  <!-- entry: fix visual -->
+- 8c84c06: A bar inside a selection panel section hidden whole carries no hidden badges of its own: the section's heading marks it once.
+  
+  <!-- entry: fix visual -->
+- 83481c7: A selection panel marks a paired field of an object drawn in a bar's popover on the row the pair shares, whichever of its fields is named.
+  
+  <!-- entry: fix -->
+- 423c293: A `resettable` section drawn as a bar in a selection panel ends its line with the section's reset, as it offers one drawn as a heading.
+  
+  <!-- entry: fix -->
+- 0c7311b: A selection panel offers a per-row reset for a `block` leaf and for a leaf drawn in its section's heading, as it does for a labeled row.
+  
+  <!-- entry: fix -->
+- 6837671: A selection panel holds an object's field declared under a dotted key (`nib.angle`) to its per-record bounds, as it does a plain one.
+  
+  <!-- entry: fix -->
+- 05af97f: A selection panel draws a number bounded per record over a selection of any size, rather than throwing on a very large one.
+  
+  <!-- entry: fix -->
+- 49226d2: A selection panel holds a number inside a union's variant, a list, or a map to each record's `minAt` and `maxAt`.
+  
+  <!-- entry: fix -->
+- bca8a94: Editing one entry of a sparse array through a property panel leaves the array's other holes empty, rather than filling them with `undefined`.
+  
+  <!-- entry: fix -->
+- 109d53b: A property panel with `markHidden` dims and badges a tab whose `showIf` fails, as it does a hidden section.
+  
+  <!-- entry: fix visual -->
+- 9b17dbe: A `SelectionPanel` whose last mark resolves to a row an earlier mark already named, such as `pose.y` after `pose.x` on a shared Position row, scrolls to and opens that row rather than a mark between them.
+  
+  <!-- entry: fix -->
+- d05da55: A property panel over several node kinds keeps an enum whose kinds differ only in an option's disabled tooltip or color swatch.
+  
+  <!-- entry: fix -->
+- 0fd0fd3: A property panel over several node kinds keeps an object property whose kinds group its fields under different sections.
+  
+  <!-- entry: fix -->
+- e5e69c2: A property panel over several node kinds no longer edits or resets a property that one of the kinds declares a read-only readout.
+  
+  <!-- entry: fix -->
+- 0a236e0: A property panel over several node kinds keeps a union property whose kinds give its variants different names or descriptions.
+  
+  <!-- entry: fix -->
+- f3e7500: A nested object in a selection panel that its own `enableIf` turns off keeps the field that turns it back on enabled, as a top-level one does.
+  
+  <!-- entry: fix -->
+- 7618e71: A selection panel marks and scrolls to an object's paired row whose first field's renderer draws nothing.
+  
+  <!-- entry: fix -->
+- c9a1f88: A paired row marked through its second field, such as Position through `pose.y`, counts as marked when pressed in a `SelectionPanel` or `PrefsForm`, so a press on it among several marked rows waits for its click rather than replacing the marks at once.
+  
+  <!-- entry: fix -->
+- 0a39d6f: Picking another tile or uploading an image in `PatternPicker` keeps the pattern's opacity, as it already kept its rotation.
+  
+  <!-- entry: fix -->
+- 60c8025: A perforated badge shows its focus ring under keyboard focus.
+  
+  <!-- entry: fix visual -->
+- 99ec72f: `Plot2D` draws points and ticks on an axis whose range has no span, such as constant data's minimum and maximum, at that axis's middle.
+  
+  <!-- entry: fix visual -->
+- 44fc20f: `Plot2D` maps a press to the plot point under it when CSS rotates the plot or scales one axis more than the other.
+  
+  <!-- entry: fix -->
+- 1f413e5: A boolean or enum that can go auto stays a row when marked as its section's heading, so its Auto toggle stays reachable.
+  
+  <!-- entry: fix -->
+- ddc6cf3: A `PrefsBar` alias of a paired toggle keeps the control a renderer at the alias's own path gives it, rather than fusing.
+  
+  <!-- entry: fix -->
+- b4049b2: A `PrefsBar` menu group whose `enableIf`, or a group's above it, fails draws a disabled button that opens no menu.
+  
+  <!-- entry: fix -->
+- f6e4f9c: Editing one field of an object a `PrefsBar` marks mixed writes that field at its own path, so each target keeps its other fields.
+  
+  <!-- entry: fix -->
+- 6df08a1: An action field inside an object setting a `PrefsBar` opens draws pressed while its `activeIf` holds.
+  
+  <!-- entry: fix -->
+- b6795d8: `PrefsBar` shows a setting held inside an entry above its path, such as `pose.x` in `{ pose: { x: 20 } }`, as its conditions read it.
+  
+  <!-- entry: fix -->
+- 8ef53c5: `PrefsBar` and `MenuBar` conditions read a setting held as `null` at the default its control shows.
+  
+  <!-- entry: fix -->
+- a0eccad: A reset through a `PrefsBar` cell's `ctx.source` leaves a setting its `enableIf` disables alone, as the bar's own controls do.
+  
+  <!-- entry: fix -->
+- 8199441: A union whose `tag` is dotted (`'paint.type'`) reads and writes its tag as a field of a field. Its picker, its stored value, and which variant's conditions apply now agree, and `prefTaggedAs(union, value, key)` sets the tag that way.
+  
+  <!-- entry: fix api -->
+- 06632a7: A preferences form whose `drop` prop returns after being removed slides nothing from where its rows lay before.
+  
+  <!-- entry: fix -->
+- 7c252f3: A theme that sets `--wzl-motion-fast` to zero turns off the slide of a preferences form's rows during a drag.
+  
+  <!-- entry: fix -->
+- d22ec86: A drag over a preferences form tests a row against the stuck title of the innermost section holding it.
+  
+  <!-- entry: fix -->
+- 97a12a1: Drops among preferences set side by side in a right-to-left layout land before a row from its leading, right side.
+  
+  <!-- entry: fix -->
+- 1ac1838: A drag over a preferences form drawn under a scaled ancestor keeps marking the row under the pointer while the pane scrolls.
+  
+  <!-- entry: fix -->
+- 9d7fb41: A drag over a preferences form never lands beside, or slides, a row of another form drawn inside one of its rows.
+  
+  <!-- entry: fix -->
+- 651ac85: `prefDropTargetAt` answers null for a root that lies inside a form rather than holding one, instead of a mark from the form around it.
+  
+  <!-- entry: fix -->
+- 86872c2: A list or map entry that is disabled draws every field inside it disabled, and an entry hidden for every entry, or by its own item's conditions, is told it is hidden, so `markHidden` marks it.
+  
+  <!-- entry: fix -->
+- dcfc0e4: A list or map entry on a panel that drafts its writes (a selection panel) drafts a live edit, a slider's drag, as the collection with that entry replaced, so the drag is one undo step and a cancel restores the collection.
+  
+  <!-- entry: fix -->
+- da634e2: Choosing None on a paint entry of a list or a map keeps it None, rather than the entry reading back as its item's default paint.
+  
+  <!-- entry: fix -->
+- 9d24cb5: A font family or weight that is a field of an object leaf reads the rest of the font from its own object, so its preview and weight list match what the object holds, and a family previews at a weight stored as a CSS string (`'bold'`, `'700'`).
+  
+  <!-- entry: fix -->
+- d170136: A number entry of a list or a map in a preferences form is held to the `minAt` and `maxAt` bounds its item reads from the form's values.
+  
+  <!-- entry: fix -->
+- 11812ff: A field of an object leaf that a form's `mixed` marks mixed shows Mixed through an `encoding` too, rather than the option its one stored object reads as.
+  
+  <!-- entry: fix -->
+- f5e37e6: A press in a preferences form drawn inside another form's row selects that row in the outer form.
+  
+  <!-- entry: fix -->
+- 3f64d58: A selected fragment in a preferences form marks the rows of a fragment nested directly inside it.
+  
+  <!-- entry: fix visual -->
+- 0cadfb2: `+=` or `-=` typed into a field of an object leaf over a selection leaves a target that holds no such object alone, rather than giving it the object's default with the offset applied.
+  
+  <!-- entry: fix -->
+- 02a2376: An object leaf holding a scalar its `fromScalar` lifts (a stroke stored as `'#ff0000ff'`) shows the lifted object's fields in its controls, as an edit to one of them already read it. `prefObjectOf` answers what an object leaf's value reads as.
+  
+  <!-- entry: fix -->
+- 25a14a5: A preferences form removes a press's document listeners when it unmounts, even if the press never saw its release.
+  
+  <!-- entry: fix -->
+- 379d276: A `readout` list, map, union, or object draws read-only throughout: no entry is added, removed, or rekeyed, the union's variant is not switched, and every entry and field inside it draws as a readout.
+  
+  <!-- entry: fix -->
+- b583f87: `PrefsForm` no longer warns that a renderer named for a field in an entry of a list or a map (`'phases.0.gain'`) draws nothing; it warns of `'phases.gain'`, which does draw nothing. The keys it remembers having warned of are bounded.
+  
+  <!-- entry: fix -->
+- 576ed16: A right-click in a preferences form, or a Ctrl-click on a Mac, leaves the selection as it stands rather than picking the row pressed.
+  
+  <!-- entry: fix behavior -->
+- 5b9d5a7: A preferences form drawn `as: 'bar'` takes a drop on its empty space, and an empty root bar takes one anywhere, into the root.
+  
+  <!-- entry: fix -->
+- a832afb: A preferences form scrolls a row selected from outside into view even after its owner ignored a pick the reader made in the form.
+  
+  <!-- entry: fix -->
+- 46fe16b: Selecting a fragment in a preferences form scrolls its first row into view when that row lies in a fragment nested inside it.
+  
+  <!-- entry: fix -->
+- 0113375: A prefs section or group its `enableIf` turns off keeps the switch that turns it back on live when that switch is one of its own rows.
+  
+  <!-- entry: fix -->
+- 1f8cef2: A selection inside a tab that a filter or condition hid opens that tab once the tab is drawn again.
+  
+  <!-- entry: fix -->
+- ec8514e: A renderer named for an entry of a plain string list (`renderers['tags.0']`) draws that entry, as it already did for a list whose entries are text areas.
+  
+  <!-- entry: fix -->
+- 724529e: A string field shows stored text longer than its `maxLength` cut as the schema reads it, never splitting a surrogate pair. `prefStringHeld` answers what a string leaf reads a text as.
+  
+  <!-- entry: fix -->
+- 7f125bd: A union leaf whose stored tag names no variant shows the union's default choice and fields.
+  
+  <!-- entry: fix -->
+- 6e1ed1e: A press on a control inside an open shadow root is left to the control, not taken by the row or canvas around it.
+  
+  The canvas, tree and list rows, reorder lists, floating panels and the pref schema preview read the press through `pressedElementOf(e)`, since `e.target` names the shadow host, and `isInControlWithin` walks across open shadow roots.
+  
+  <!-- entry: rank=-5 fix -->
+- ea0e125: A pressed confirm `Button` dims its accent body, so a held confirm toggle looks different from one that is off.
+  
+  <!-- entry: fix visual -->
+- 9121685: An editable `PropertyField` marked `unset` shows no value, as its read-only form does, rather than the fallback it was handed.
+  
+  A number or text field reads empty with a `—` placeholder, a slider shows the dash, and a checkbox stays clear.
+  
+  <!-- entry: fix -->
+- 6d381f3: A wide row in a `<PropertyGroup pack="pairs">` shrinks to its column, as in a paired `<PropertyList>`, so the pair stays even.
+  
+  <!-- entry: fix visual -->
+- e6b1746: A `<PropertyNote>`, nested group, or `<CurveField>` in a `<PropertyGroup pack="pairs">` spans both columns, as in a paired list.
+  
+  <!-- entry: fix visual -->
+- d1cf206: An in-row `PropertyHelp` whose children draw nothing, such as `false` or an empty string, draws its ⓘ, so the help still has something to hover.
+  
+  <!-- entry: fix -->
+- 71cc205: `PropertyNote`, and so a `PropertyGroup` or `Subpanel` `description`, is a block rather than a paragraph, so a list or paragraphs in it render and hydrate as written.
+  
+  <!-- entry: fix -->
+- 6c93143: The band-list model `BandEditor` edits is exported from `@weasel-js/quantity`: `Band`, `bandBounds`, `splitBands`, `mergeBand`, `scaleEdges` and the rest.
+  
+  A new `bandIndexAt(bands, value, min, max)` gives the band a value falls in. `BandEditor` reads the model from
+  there, and `@weasel-js/ui/components/BandEditor` still exports the `Band` type.
+  
+  <!-- entry: api -->
+- 82bd9df: A hung `QuantityText` range or vector hangs only the sign that ends it, so each earlier member keeps its own percent sign or unit beside its number.
+  
+  <!-- entry: fix visual -->
+- 6f91329: A stacked fraction in `QuantityText` keeps its value's `data-tone`, so a stylesheet coloring tones colors it as it does an inline one.
+  
+  <!-- entry: fix visual -->
+- b16f19e: `QuantityText` draws each member of a vector whose display is `stacked` as a stacked fraction, as it does a single value; a copy still reads the vector's text.
+  
+  <!-- entry: fix visual -->
+- 81c23c8: A radio on a curved `RadioGroup` takes a place of its own whatever its value, so no value can share the group label's place on the arc.
+  
+  <!-- entry: fix visual -->
+- a8b34d2: A curved `RadioGroup` whose `label` shows nothing (`null`, `false`, or an empty string) draws no label and leaves its place on the arc to the radios, as a straight group does.
+  
+  <!-- entry: fix visual -->
+- bece5c0: A `Radio` inside a `Disabled` scope of its own is disabled, and says why, in a read-only `RadioGroup` too.
+  
+  <!-- entry: fix -->
+- 91b71c4: `ToolRail` leaves out a stack whose `members` is empty rather than throwing, and draws a stack of one member as that member's own button.
+  
+  <!-- entry: fix -->
+- a1c05a1: A cycle click on a `ToolRail` stack presses the member it shows when no other member is enabled and that one is not already active.
+  
+  <!-- entry: fix -->
+- 0af900b: A read-only number property with a unit that attaches to it, such as `°` or `%`, keeps the glyph inside its row instead of hanging it into the panel's padding.
+  
+  <!-- entry: fix visual -->
+- 05dd06e: A read-only number property draws a word unit such as `px` or `m²` in the same type as its editable field does.
+  
+  <!-- entry: fix visual -->
+- d197ccd: `useRecentColors` hydrates server-rendered markup with an empty list and shows the saved colors right after, so a page rendered on a server no longer mismatches on hydration.
+  
+  <!-- entry: fix -->
+- d225d90: The recent-colors list no longer reloads when `sessionStorage` is cleared or written; only `localStorage` changes from another tab reach it.
+  
+  <!-- entry: fix -->
+- c20a677: `createRecentColorsStore` reads an infinite `limit` as the default 12, as it does a NaN, so the recent-colors list stays bounded.
+  
+  <!-- entry: fix -->
+- 6b4de37: A recent-colors store shows what another tab saved while nothing on this page watched it, once something subscribes again.
+  
+  <!-- entry: fix -->
+- 154f495: Recent-colors stores sharing one storage and key, such as two default `RecentColorsProvider`s, no longer drop each other's colors. Each records onto what is stored, and the others follow its writes.
+  
+  <!-- entry: fix -->
+- 739ea64: A `Tooltip` or `Callout` anchored to a rectangle renders on the server, leaving its anchor for the client to draw.
+  
+  <!-- entry: fix -->
+- c811431: `useReorderDragList` drops nothing when a dragged row leaves `items` before the drop; the drag still ends.
+  
+  <!-- entry: fix behavior -->
+- 13bb9ab: A `ReorderHandle` calls `onClick` only for a press from the keyboard or assistive technology, so a pointer click that its drag's `onPress` already handles no longer runs twice.
+  
+  <!-- entry: fix -->
+- 3d3f847: A `ReorderHandle` whose `onNudge` moves focus elsewhere, such as to an input, leaves it there rather than taking it back when it next renders.
+  
+  <!-- entry: fix -->
+- 571db40: A reorderable list, page strip, or token field shows no drop mark while releasing the drag would leave the dragged items where they are.
+  
+  `useReorderDragList`'s `state.targetIndex` is `null` for such a gap, as it already was before a drag engages.
+  
+  <!-- entry: fix visual -->
+- 94cee00: A callback `ref` passed to `ReorderHandle` is detached through the cleanup it returns, so whatever it set up on the element is torn down on unmount.
+  
+  <!-- entry: fix -->
+- 08d1f3b: A form with no `onReset` pins an auto leaf that starts pinned when it resets it, calling `onAutoChange(path, false)`.
+  
+  <!-- entry: fix -->
+- 6c872d3: Escape during a `ResizeHandle` drag restores the starting size clamped to the current `min` and `max`.
+  
+  <!-- entry: fix -->
+- 2de1f8c: Escape during a `ResizeHandle` drag puts the pane back at the size it started at.
+  
+  <!-- entry: fix -->
+- 71be1fd: Pressing a `ResizeHandle` focuses it, so the arrow keys adjust the size right after a drag instead of reaching the control focused before.
+  
+  <!-- entry: fix -->
+- dd392c0: Home and End on a `ResizeHandle` go to exactly `min` and `max`, even when a bound is off the `step` grid.
+  
+  <!-- entry: fix -->
+- 04c05d5: A key pressed during a `ResizeHandle` drag moves the pane without committing, and the release commits the size shown. The drag goes on from the size the key set.
+  
+  <!-- entry: fix -->
+- ee714ff: A `ResizeHandle` key that leaves the size unchanged, such as an arrow at a bound, no longer calls `onInput` or `onChange`.
+  
+  <!-- entry: fix -->
+- 94ab531: `ResizeHandle` lights up as a wider accent bar on hover and while dragged, so the seam is easy to find.
+  
+  <!-- entry: rank=20 visual -->
+- 927ada4: Pressing and releasing a `ResizeHandle` without moving leaves the pane at its size, rather than snapping it onto the `step` grid.
+  
+  <!-- entry: fix -->
+- 6e41119: `retag` types its result with a literal value widened to `number`, so `retag(1 as const, 2)` is no longer typed `1`.
+  
+  The new `Retagged<Q>` names that result: `Q` itself where its value is any number. Code generic over a quantity type that expected `retag` to return `Q` takes `Retagged<Q>` instead, as `QuantityView.with` and `BandEditor`'s callbacks now do.
+  
+  <!-- entry: fix api -->
+- 1c4c6ef: On a `SwatchGrid` laid on rings, Left and Right move to the next swatch along the same ring, never to the far end of the ring beside it.
+  
+  <!-- entry: fix -->
+- a149890: `useRovingTabIndex` reads far less computed style under jsdom, where `checkVisibility` is missing, so tests rendering roving lists run faster.
+  
+  Without `checkVisibility` it now checks only the item and the elements between it and the container, so an item in a hidden container keeps the tab stop and Tab can reach it once the container shows again.
+  
+  <!-- entry: perf fix -->
+- 6c1c137: Escape in a text field, slider, or select among a `Tree` or `ItemList` row's controls returns focus to the row.
+  
+  <!-- entry: fix -->
+- fa51dc5: Alt, Ctrl, Meta, or Shift with an arrow on a `Tree` or `ItemList` row's control is left to the browser, so Alt+Left works there.
+  
+  <!-- entry: fix -->
+- 9a493c3: A property row's help describes its control with the text of a rich `autoValue`, rather than mounting a second copy of it.
+  
+  <!-- entry: fix -->
+- fec8b92: A property row's help closed with Escape stays closed, rather than reopening once a waiting keyboard focus runs out its delay.
+  
+  <!-- entry: fix -->
+- 4f92868: A row's help that keyboard focus is waiting to open still opens after the pointer passes over its label or ⓘ and leaves.
+  
+  <!-- entry: fix -->
+- 1954ef6: A described property row rendered on the server hydrates without a mismatch: its help adds its hidden text once mounted.
+  
+  <!-- entry: fix -->
+- 1954ef6: A property row's help works in a shadow root or another document, keeping its description and closing on Escape there.
+  
+  Its hidden description goes in the document or shadow root the row is in, and it listens for Escape on that document.
+  
+  <!-- entry: fix -->
+- dec302d: A menu row's or a tab's tooltip opens after its rest even while the menu or tabs re-render more often than that.
+  
+  <!-- entry: fix -->
+- 2ade2be: A `RulerMark` cursor at the ruler's end, as a `Timeline` playhead stopped at the end, is drawn just inside the ruler rather than clipped away past it.
+  
+  <!-- entry: fix visual -->
+- db869ec: A `Ruler` tick or mark whose label draws nothing, such as `null` from a `format`, no longer hides a neighboring tick label.
+  
+  <!-- entry: fix -->
+- 3b8b20a: A `RulerMark` with `side="end"` on a `look="line"` ruler hangs its label inward, before its line, rather than past the ruler's end.
+  
+  <!-- entry: fix visual -->
+- 08cb381: A `Ruler` with `look="line"` draws the line of a tick or mark that has no label, as tall as a labeled one's.
+  
+  <!-- entry: fix visual -->
+- 60467f6: A callback ref passed to `Ruler` that returns a cleanup has that cleanup run when the ruler unmounts.
+  
+  <!-- entry: fix -->
+- 940a79b: A `Ruler` decides again which tick labels to hide when a label changes size while the ruler does not, as when a web font finishes loading.
+  
+  <!-- entry: fix -->
+- f05aa16: A `RulerMark` wrapped in another element inside its `Ruler` keeps tick labels clear of its label, as a direct child's does.
+  
+  <!-- entry: fix -->
+- 7f6b299: A drag on a curved row that is still gliding from a wheel turn moves the items from where they are drawn, without jumping them ahead first.
+  
+  <!-- entry: fix -->
+- a4042e7: A curved row picks up a new gap between its items when a theme or density switch changes it, without waiting for the row to resize.
+  
+  <!-- entry: fix visual -->
+- 7cf07a0: A curved row rendered into a popout window or an iframe spaces its items by their widths instead of stacking them at one spot.
+  
+  <!-- entry: fix visual -->
+- 2de1f8c: Escape during a drag-scroll of an `Along` run puts the items back where the drag began.
+  
+  <!-- entry: fix -->
+- d550dbe: A curved tab list's or radio group's `thickness` follows its parts when only their height changes, as when a font loads.
+  
+  <!-- entry: fix -->
+- 6039c05: Text along a curved row draws correctly in a popout window or an iframe, and redraws when a web font loads in that document.
+  
+  <!-- entry: fix visual -->
+- 82bd873: Text along a curved row no longer leaves an item's other content invisible after one of its text nodes is removed while the item stays.
+  
+  <!-- entry: fix visual -->
+- 8b78157: `scaleBar` and `ScaleBar` throw a `RangeError` for an empty `lengths` instead of drawing a bar labeled NaN. Leave `lengths` out for the default lengths.
+  
+  <!-- entry: fix -->
+- 6eb4929: `useScrollSpy` stops observing a section once it leaves the container, so a remounted section no longer stays held in memory.
+  
+  <!-- entry: rank=-5 fix -->
+- 5570fa7: A disabled segment of a scrolled curved `SegmentedBar` fades out as it slides past the run's end, as an enabled one does.
+  
+  <!-- entry: fix -->
+- c577f33: A disabled `SegmentedBar` with an `after` slot draws its segments dimmed, with the not-allowed cursor and no hover, as a bar without slots does.
+  
+  <!-- entry: fix -->
+- e88e417: Under forced colors, a minimal or flat `SegmentedBar` draws its selected segment in the system Highlight colors.
+  
+  <!-- entry: fix -->
+- 0f54cd6: An icon-only `SegmentedBar` keeps its compact icon padding when an item's `after` slot turns its segments into cells.
+  
+  <!-- entry: fix visual -->
+- 9a2602b: A minimal `SegmentedBar` takes its `height` prop; without one it keeps the height of its text.
+  
+  <!-- entry: fix -->
+- 76b9b85: A mixed segment of a single-mode `SegmentedBar` is described as "mixed" to assistive technology, since a radio cannot be checked "mixed".
+  
+  <!-- entry: fix -->
+- f8ce530: A `SegmentedBar` whose items include both `1` and `'1'` draws and measures them as two segments.
+  
+  <!-- entry: fix -->
+- a3dfbed: A `SegmentedBar` in another's `after` slot keeps its own size's height when the outer bar is given a `height`.
+  
+  <!-- entry: fix -->
+- 90e8cbf: Escape cancels a `SegmentedBar` sweep in a bar portaled into another same-origin frame.
+  
+  <!-- entry: fix -->
+- 90e8cbf: After a `SegmentedBar` sweep loses its pointer, the bar takes the next click as a press.
+  
+  A sweep canceled with Escape still ignores the click its own release makes, even when another pointer presses first.
+  
+  <!-- entry: fix -->
+- ce4abcc: A `SegmentedBar` sweep whose items change mid-drag stops changing segments, and Escape restores them by value.
+  
+  <!-- entry: fix -->
+- 90e8cbf: A `SegmentedBar` removed mid-sweep leaves no listeners behind on the document.
+  
+  <!-- entry: fix -->
+- e8f48e6: A touch drag on a `SegmentedBar` pans the page unless the bar sweeps.
+  
+  A sweeping bar on a curved `Along` keeps the drag for its sweep, as a straight one does.
+  
+  <!-- entry: fix -->
+- f6155fa: A `SegmentedBar` nested in another's `after` slot draws as it would standing alone, whatever the outer bar's `variant`, `size`, or orientation.
+  
+  <!-- entry: fix -->
+- c43013c: A vertical momentary or single-mode `SegmentedBar` tells assistive technology that it runs vertically.
+  
+  <!-- entry: fix -->
+- 15c43d8: Autofill choosing a disabled `Select` option is refused, rather than moved to the next option after an earlier arrow key.
+  
+  <!-- entry: fix -->
+- 1ff69c8: A `variant='bare'` `Select` honors the `--wzl-select-pad` and `--wzl-select-bg` hooks, as it already did `--wzl-select-border`.
+  
+  <!-- entry: fix visual -->
+- b04e29d: A `Select` switched to `popup="below"` while open gives its list the trigger's width and start-aligned rows.
+  
+  <!-- entry: fix visual -->
+- 483daff: A click on an open `Select` list's row chooses it after the press that opened the list was canceled.
+  
+  <!-- entry: fix -->
+- fd49aac: A Select whose value is centered with `--wzl-select-align: center` opens its list with the selected row centered over the value, its rows centered to match.
+  
+  <!-- entry: fix visual -->
+- c83ba93: An end- or center-aligned `Select` lands a described selected row's label over the value. The row's label and description keep to that edge too.
+  
+  <!-- entry: fix visual -->
+- 396562d: `Select` ignores `isDisabled`, `isOpen`, `isInvalid` and `isRequired` passed past its types. Use `disabled`, `open`, `invalid` and `required`.
+  
+  <!-- entry: fix -->
+- f71a7e3: An option `icon` that draws nothing, such as `show && <Icon />`, takes no room in a `Select` or `ComboBox`. Nor does it set the list out as a table of icons.
+  
+  <!-- entry: fix visual -->
+- b0e7788: A `width='fit'` Select whose value is drawn bold through `--wzl-select-weight`, as in a property row, sizes to the bold label and no longer cuts its widest option short.
+  
+  <!-- entry: fix visual -->
+- 0cc5aa0: A `width='fit'` Select with no `placeholder` sizes itself to fit React Aria's own placeholder text too, so "Select an item" is no longer cut short.
+  
+  <!-- entry: fix visual -->
+- bd11e74: A `width='fit'` `Select` whose selected key matches no option is wide enough for the placeholder it shows.
+  
+  <!-- entry: fix visual -->
+- d4210b4: Resetting a form restores a `Select`'s `defaultSelectedKey`, even one that mounted `mixed`. One that started blank is cleared without calling `onSelectionChange` with `null`.
+  
+  <!-- entry: fix -->
+- 7ad11a6: Changing the `gestures.dragPx` or `gestures.longPressMs` kit setting while a Select's list is open no longer makes the list ignore the next quick click on a row.
+  
+  <!-- entry: fix -->
+- 7d6bf41: A `Select` disabled with a `disabledReason` is announced as disabled by screen readers, its trigger still focusable so the reason can be read.
+  
+  <!-- entry: fix -->
+- 7936b72: Disabling or holding a `Select` while its list is open closes the list, and enabling it again leaves it closed.
+  
+  <!-- entry: fix -->
+- 27e798d: A `Select` list over its trigger lands the selected row's icon and label on the trigger's, whatever its icons' widths.
+  
+  <!-- entry: fix visual -->
+- 897f8ee: A `Select` or `ComboBox` list holding any icon is drawn as a table, with icons in one start-aligned column and labels in the next.
+  
+  <!-- entry: visual behavior -->
+- a350ccb: A `Select` list is never wider than the window less 12px on each side: an option label too long for it ends in an ellipsis.
+  
+  <!-- entry: fix visual -->
+- e8f1510: A change to a `Select`'s native form control, as browser autofill makes, reports the option's own key, a number where it is one.
+  
+  <!-- entry: fix -->
+- 792dad9: A Select list opened over its trigger lands the selected row's label on the trigger's text when that row has a `description` or `disabledReason`.
+  
+  <!-- entry: fix visual -->
+- 83efe20: An open `Select` list placed over its trigger is held inside the window again when the window is resized.
+  
+  <!-- entry: fix -->
+- 561644b: A `Select` list opened over its trigger stays within the visible part of the page when an on-screen keyboard or a pinch zoom shrinks it.
+  
+  <!-- entry: fix visual -->
+- d1ccaac: An open Select list placed over its trigger lines its selected row up again when its options change, and hangs below the trigger when the selected row goes away, however many times it was already placed.
+  
+  <!-- entry: fix visual -->
+- 2c59547: An open `Select` whose selection is cleared hangs its list below the trigger, flipping it above when there is no room.
+  
+  <!-- entry: fix -->
+- 10c0de8: A `Select` removed while its trigger is pressed leaves no pointer listeners on the window.
+  
+  <!-- entry: fix -->
+- 811e74f: An open `Select` lands its newly selected row over the trigger however many times its value moves while open.
+  
+  <!-- entry: fix -->
+- b05f224: A `required` `Select` in a form lets the form submit when the chosen option's key is the empty string, submitting `''` for it.
+  
+  <!-- entry: fix -->
+- 2f32d26: A `Select` option whose label is not plain text, such as a swatch alone, is named by its `textValue` for screen readers. So is the trigger while it is chosen.
+  
+  <!-- entry: fix -->
+- d6b4155: An open `Select` list the user has scrolled stays put when its parent renders again.
+  
+  <!-- entry: fix -->
+- 132331f: A Select list opened from the keyboard just after a click on its trigger keeps the first click on a row, rather than taking it for the click that opened it.
+  
+  <!-- entry: fix -->
+- 14e2996: A `Sequence` cell keeps its state when only the sweep's labels change, such as a formatter switching units. Cells are keyed by their step's value where it is a primitive.
+  
+  <!-- entry: fix -->
+- 0cf5a17: A capped `Sequence` grid keeps every column that fits the cap, so four by four under a cap of 12 shows 3 × 4 cells.
+  
+  <!-- entry: fix -->
+- 2234935: A `Sequence` grid draws at most `cap` cells in all, keeping as many rows and columns as fit. Two sweeps that never end no longer draw 65,536 live cells.
+  
+  <!-- entry: fix -->
+- 3cc96c0: A `Sequence` grid's column headings sit centered over their cells, rather than over columns stretched across the container.
+  
+  <!-- entry: fix visual -->
+- bfa6720: A `Sequence` grid wider than its container scrolls across inside it, and takes focus so a keyboard can scroll it, as a strip does.
+  
+  <!-- entry: fix visual -->
+- 3f1d98f: A `Sequence` with `layout="strip"` takes focus from Tab, so a keyboard can scroll it when its cells hold nothing focusable.
+  
+  <!-- entry: fix -->
+- 693d126: An action's settings form whose `read` builds a fresh `Date`, or any other non-plain value, on each call renders once per dep change rather than looping until React gives up.
+  
+  <!-- entry: fix -->
+- 9cda601: Editing one nested field in an action's settings popover or command palette form keeps the rest of what the variant supplies at that key, rather than replacing it with the edited field alone.
+  
+  <!-- entry: fix -->
+- cee24a7: An action's settings popover narrows to fit a window under 304px wide rather than running off its edge.
+  
+  <!-- entry: fix visual -->
+- a17d24d: An action's settings popover taller than the room it has scrolls inside itself, so its lower fields stay reachable on a short viewport.
+  
+  <!-- entry: fix visual -->
+- 652ae65: A change in the settings form of an action with an ongoing invoker runs the action, as one edit and one undo step, where it used to do nothing.
+  
+  <!-- entry: fix -->
+- 6246310: `ShortcutSheet`'s search reads a `+` standing alone or ending a word as joining keys. `Cmd + Z` finds Undo, and `Ctrl+` keeps listing the Ctrl shortcuts while typing; `+` alone or `Ctrl++` still names the plus key.
+  
+  <!-- entry: fix -->
+- 9ba7709: On a narrow screen, a `ShortcutSheet` row wraps keys that do not fit beside its name onto a line of their own. No key is clipped and the name keeps its room.
+  
+  <!-- entry: fix visual -->
+- 5c15adc: `ShortcutSheet`'s search reads a chord such as `Ctrl+L` as keys pressed together, never one key from each of two strokes.
+  
+  <!-- entry: fix -->
+- ae17f3a: `ShortcutSheet`'s search finds a key by every spelling its binding lists, so `?` finds the sheet's own Shift+/ key.
+  
+  <!-- entry: fix -->
+- 906dad4: `ShortcutSheet`'s search finds a keymap shortcut by the path it shows, such as `Loupe ▸ 2` or just `Loupe`.
+  
+  <!-- entry: fix -->
+- 3736395: Searching `ShortcutSheet` by key finds a shortcut reached through a keymap when the query names its leader's keys too (`⌥L ⌘2`).
+  
+  <!-- entry: fix -->
+- a1fd59f: `ShortcutSheet`'s search reads `⌘+`, as a Mac writes Command and the plus key, as that chord rather than every Command shortcut.
+  
+  <!-- entry: fix -->
+- ae1b4a1: `ShortcutSheet` renders on the server, so a page holding one can be server-rendered.
+  
+  <!-- entry: fix -->
+- 36590a1: `ShortcutSheet`'s search reads `Ctrl + +`, spaced, as the plus key, as it already read `Ctrl++`.
+  
+  <!-- entry: fix -->
+- b786ceb: The shortcut sheet lists keys a tool binds to an action, such as a brush's `[` and `]` size steps, under that action's group.
+  
+  <!-- entry: fix -->
+- 99861d4: A `SidebarPanel` with no title draws its `actions`, `trailing` and close button together at the header's trailing edge, as it does beside a title.
+  
+  <!-- entry: fix visual -->
+- cf4968f: A `Slider` or `Along` container whose border alone grows or shrinks is measured again, so its shape and thumbs follow the new size.
+  
+  <!-- entry: fix -->
+- db7743e: A `Slider` thumb whose `bounds` reach past `min` or `max` reports the track's ends as its `aria-valuemin` and `aria-valuemax`.
+  
+  <!-- entry: fix -->
+- ebcfc31: A curved slider's readouts still step apart where they would overlap when `renderReadout` returns nothing for one of its thumbs.
+  
+  <!-- entry: fix visual -->
+- 72b5669: On a curved slider, stop labels and below-thumb readouts clear a dot thumb wider than the band, as they already do on a straight track.
+  
+  <!-- entry: fix visual -->
+- ef410be: A curved slider's readout stepped down to a new row no longer lands on another readout where the curve turns the rows toward each other.
+  
+  <!-- entry: fix visual -->
+- 2d65dac: A curved slider's readouts step apart again when a stop label grows or shrinks after layout, as when an icon in it loads.
+  
+  <!-- entry: fix visual -->
+- 8fb0b68: A curved `Slider`'s below-thumb readouts restack when a track metric changes through CSS alone, such as a `trackHeight` given as a custom property, so readouts drawn closer together no longer overlap.
+  
+  <!-- entry: fix visual -->
+- 066ffc7: A curved `Slider`'s readouts step apart wherever they would overlap on screen: at the seam of a ring, across the gap of a nearly closed arc, and when a custom readout runs to several lines.
+  
+  <!-- entry: fix visual -->
+- 1ae9142: A `Slider` dot thumb taller than its track no longer paints over the stop labels or readouts below it: they start past the dot.
+  
+  <!-- entry: fix visual -->
+- 69cd766: A `Slider` thumb or region drag released where it began, after sending `onInput`, ends with `onCancel`.
+  
+  <!-- entry: fix -->
+- 3ae1f9d: A `Slider` drag ends when the caller adds or deletes a thumb under it, sending only `onCancel` at its release.
+  
+  <!-- entry: fix -->
+- db1d4bd: A `Slider` thumb dragged off the track is dropped by where the pointer is released, not where it last moved.
+  
+  <!-- entry: fix -->
+- db1d4bd: A `Slider` given `onRemoveThumb` while a thumb drag is running drops the thumb when that drag is released off the track.
+  
+  <!-- entry: fix -->
+- c4e0b75: A `Slider` thumb dragged off the track calls the latest `onRemoveThumb`, not the one from when the drag began.
+  
+  <!-- entry: fix -->
+- cc15189: A straight slider whose below-thumb readouts are all empty, or that has no thumbs, no longer leaves a blank line of space under its track.
+  
+  <!-- entry: fix visual -->
+- 1b94840: An endless `Slider` with magnetic stops no longer pulls a drag inside its finite range onto the infinity stop.
+  
+  <!-- entry: fix -->
+- 22d768c: A `Slider` thumb pressed off its center moves with the pointer from where it sits, rather than jumping to put its center under the pointer.
+  
+  <!-- entry: fix -->
+- 28734f1: A `Slider` that becomes disabled or read-only while a thumb, shift-all, or region drag runs cancels that drag, putting the thumbs back and calling `onCancel`, instead of committing it on release.
+  
+  <!-- entry: fix -->
+- e6a6eca: A `Slider` portaled into an iframe measures its thumbs' laid-out size, so a scaled thumb no longer throws off a curved slider's end inset.
+  
+  <!-- entry: fix -->
+- 07ac0c2: A `Slider` thumb's arrow, Page, Home, and End keys step nothing while a pointer drag holds the slider, so the drag's release no longer overwrites a key step made during it.
+  
+  <!-- entry: fix -->
+- 60352f4: A pointer on a `Slider`'s magnetic stop lands on that stop even when rounding to the `step` would have carried the value out of its reach.
+  
+  <!-- entry: fix -->
+- 83fa4ca: A slider or timeline key dragged past an end lands on that end, not on a snap stop near it the pointer never came within reach of.
+  
+  <!-- entry: fix -->
+- 595b6b3: A `PropertyField` slider's typed readout reads the units `accepts` lists and reports an abandoned edit to `onCancel`.
+  
+  An edit is abandoned by Escape, or by text that reads as no number.
+  
+  <!-- entry: fix -->
+- f39bb4a: A `PropertyField` slider whose `readout` draws nothing, such as `auto && 'auto'` while `auto` is false, keeps its editable readout.
+  
+  <!-- entry: fix -->
+- 0ef3c65: A slider's readout shows and speaks the text of a `format` that returns an element, as the read-only readout does, instead of `[object Object]`.
+  
+  <!-- entry: fix -->
+- e8c1b71: Typing a minus sign into a slider's readout leaves the caret just after it.
+  
+  <!-- entry: fix -->
+- 0abdcf2: A slider row whose readout is too wide to sit beside its track puts the readout under the track, inside the row.
+  
+  <!-- entry: fix visual -->
+- aed06ee: A `Slider`'s below-thumb readouts center on their thumbs at the ends of the track, `thumbFit: 'overhang'` included.
+  
+  <!-- entry: fix visual -->
+- 6d7e8d1: A `Slider`'s below-thumb readouts step apart again when one of them changes size on its own, as when a web font loads or a custom readout's content grows.
+  
+  <!-- entry: fix -->
+- 97a24d1: A press just below a straight slider's track reaches the track over a below-thumb readout, which takes no presses now, as on a curve.
+  
+  <!-- entry: fix behavior -->
+- cf9dbce: A press on a button or other control drawn inside a `Slider` region is left to that control, rather than also moving the thumb, when `regionDrag` is off.
+  
+  <!-- entry: fix -->
+- d87ab3f: A `Slider` region drag calls each moved thumb's `bounds` function with the whole thumb list, the two moved thumbs at their new values, and that thumb's own index, as a thumb drag does, so a bound keyed to a thumb's index holds during a region drag.
+  
+  <!-- entry: fix -->
+- 4079e1b: Dragging a `Slider` region keeps the span between its two thumbs on a stepped track, even when one of them sits on a stop off the step grid.
+  
+  <!-- entry: fix -->
+- 537ef10: A dragged `Slider` region snaps onto a magnetic stop that either of its thumbs comes near, as a dragged thumb does, keeping its span; Alt passes the stops by.
+  
+  <!-- entry: fix -->
+- 0a15a1e: Dragging a `Slider` region by a button it drew no longer also clicks that button on release; a press that stays under the drag threshold still does.
+  
+  <!-- entry: fix -->
+- 754703e: A shift-drag across an ordered `Slider` keeps its thumbs a step apart where a scale crowds the step grid.
+  
+  <!-- entry: fix -->
+- 3e1553f: A `Slider` shift-drag under `allowShiftAll` leaves every thumb on the `step` grid, even one that started off it.
+  
+  <!-- entry: fix -->
+- 46f22e2: A straight `Slider` hides a stop label that would print over the one before it, so stops placed close together no longer show overlapping words.
+  
+  <!-- entry: fix visual -->
+- cf87085: Under `snap: 'strict'`, a `Slider` track press or thumb drag lands on the nearest stop the thumb's bounds and neighbors allow, or leaves the thumb where it is, never between two stops.
+  
+  <!-- entry: fix -->
+- 58aa161: A `Slider` region dragged under `snap: 'strict'` moves its thumbs a stop on whenever each has room for it, even when the stops are unevenly spaced.
+  
+  <!-- entry: fix -->
+- 52fe0f7: A `Slider` stop label of more than one line keeps clear of the readouts below it, straight or curved.
+  
+  <!-- entry: fix visual -->
+- 04a85e5: A press anywhere on a `Slider` thumb moves that thumb, rather than the region drawn after it starting at the thumb's center.
+  
+  <!-- entry: fix -->
+- 7bcec02: A `Slider` thumb is `thumbSize` across with its border included, so the end thumbs fit the track evenly on a page that keeps content-box sizing.
+  
+  <!-- entry: fix visual -->
+- a9c0eef: A `Slider` track press focuses the slider's own moved thumb, not a thumb of another slider drawn in one of its regions.
+  
+  <!-- entry: fix -->
+- fa938db: A `Slider` track press that lands on the moved thumb's current value sends no `onInput` until the drag that follows moves it.
+  
+  <!-- entry: fix -->
+- 2103903: A control in a `SpanStrips` span's `content` works left of the playhead too, popovers it opens included.
+  
+  A click, focus, and assistive tech all reach its one copy.
+  
+  <!-- entry: fix -->
+- bf04f1d: An arrow key on a seekable `SpanStrip` whose `at` lies outside its window steps from where the playhead is drawn.
+  
+  <!-- entry: fix -->
+- 467bed2: `SpanStripSpan.content`'s documentation says it renders twice, so it must be presentational. That means no effects, data loading, or fixed ids.
+  
+  <!-- entry: rank=-5 fix -->
+- 2de1f8c: Escape during a seek on a `SpanStrip` sends it back where the press began, as a lost pointer does.
+  
+  <!-- entry: fix -->
+- 446980b: A `SpanStrip` span with no `start` begins after the latest end on its tracks. It no longer overlaps a longer span placed before an earlier-starting one.
+  
+  <!-- entry: fix -->
+- 9937389: A `SpanStrip` on a fractional window gives assistive technology its real range and position, not whole numbers.
+  
+  <!-- entry: fix -->
+- 1a79b0c: A seekable `SpanStrip` follows only the pointer that pressed it. A second finger no longer moves the playhead or changes where a canceled drag returns to.
+  
+  <!-- entry: fix -->
+- 035b667: A `SpanStrip` ignores the arrows, Home, and End while a pointer drags its playhead, rather than reporting the seek let go.
+  
+  <!-- entry: fix -->
+- d08fb89: In a right-to-left page, `SpanStrip`'s playhead and seams sit centered on their time, not a pixel to its right.
+  
+  <!-- entry: fix visual -->
+- dac281d: A `SpanStrip` draws a trace of hundreds of thousands of spans rather than throwing a `RangeError`.
+  
+  <!-- entry: fix perf -->
+- 0d26744: A focused `SpanStrip` leaves arrows, Home, and End held with Alt, Ctrl, or Cmd to the browser, so Alt+Left goes Back.
+  
+  <!-- entry: fix -->
+- f52787d: A `SpanStrip` span whose `fill` is NaN, such as a progress ratio of 0 / 0, draws empty rather than full. A NaN `ms` counts as no length.
+  
+  <!-- entry: fix visual -->
+- 0b49df5: In a right-to-left page, a narrow `SpanStrip` span with nothing after it runs its label on toward the strip's end.
+  
+  <!-- entry: fix visual -->
+- a5759dc: A `SpanStrip` whose `onSeek` is removed mid-drag sends that callback its release, so a caller paused by the hold resumes.
+  
+  <!-- entry: fix -->
+- 8cda185: `SpanStrip` and `SpanStrips` draw spans, and rows, that share an `id` as separate ones, without React's duplicate-key warning.
+  
+  <!-- entry: fix -->
+- dac281d: A span object given to a `SpanStrip` twice cuts its first label short at its second, as two separate spans would.
+  
+  <!-- entry: fix visual -->
+- acf0ca0: A `SpanStrip` whose `onSeek` is taken away mid-drag and later given back seeks on a press again.
+  
+  <!-- entry: fix -->
+- 2e62a1a: Pressing a seekable `SpanStrip` seeks to the moment its playhead draws under the pointer, right up to its inside edges.
+  
+  <!-- entry: fix -->
+- 0e71e0c: A seekable `SpanStrip` seeks only on a primary-button press, so a right-click or middle-click no longer moves the playhead.
+  
+  <!-- entry: fix -->
+- 78b662c: A short `SpanStrip` span paints only its own share of the strip, and a span with no length paints nothing.
+  
+  <!-- entry: fix visual -->
+- a1bffd4: A `SpanStrip` whose playhead is outside its window tells a screen reader the span at the window's edge, where the playhead is drawn.
+  
+  <!-- entry: fix -->
+- 0befd24: `SpanStrips`' column of leads takes at most 40% of the stack's width, so a long lead no longer leaves the strips no room. A longer lead is cut short with an ellipsis.
+  
+  <!-- entry: fix visual -->
+- 849d2d8: `SpanStrips` rows share exactly one border line between neighbors, on a whole pixel, rather than overlapping by a fraction of one.
+  
+  <!-- entry: fix visual -->
+- 0c9c57d: A `SpanStrips` ruler zoomed far into an epoch-based clock returns its ticks rather than hanging the page.
+  
+  <!-- entry: fix -->
+- 4f4680c: An open `SpanStrip` span's label runs to the strip's end, and no longer vanishes while the span is narrower than its padding.
+  
+  <!-- entry: rank=-5 fix -->
+- b6b79af: A stacked row's readout shows its value as written, `4px` rather than `4PX`, as an inline row's does; an auto readout still sets the word `auto` in the label's case.
+  
+  <!-- entry: fix visual -->
+- 5f7cba3: A `StatRow` is announced by its `aria-label`: the row is now a named group.
+  
+  <!-- entry: fix -->
+- c06d189: `StatRow` figures no longer hold a 4ch minimum width, which padded short stats and left the gaps between figures uneven.
+  
+  <!-- entry: visual behavior -->
+- 0f750d6: A `StatRow` word with a `tip` no longer logs a `<Focusable>` warning, and a screen reader names it by the word.
+  
+  <!-- entry: fix -->
+- b5f0867: A `StatRow` lines up its figures when one word wraps onto more lines than another.
+  
+  <!-- entry: fix visual -->
+- 9c4f086: A `StatRow` figure whose `tip` is the number 0 shows that tip, as it does any other.
+  
+  <!-- entry: fix -->
+- da91f34: A `StatRow` clock figure holds the width of `10:00:00`, so an elapsed time past an hour no longer moves what follows it.
+  
+  <!-- entry: rank=-5 fix -->
+- 3cfc007: `StatRow` keys its figures apart even when two share a label, so neither is dropped or takes the other's accent.
+  
+  <!-- entry: rank=-5 fix -->
+- ac75358: A `SwatchButton` used on its own draws its `glyph` centered on itself, focused or not.
+  
+  <!-- entry: fix visual -->
+- 3d6fb44: A swatch's glyph in a `SwatchGrid` or `SwatchStrip` is set in the surrounding font, not the browser's button font.
+  
+  <!-- entry: fix visual -->
+- c8b78fd: Swatches that share a color, or whose `id` is `lead` or `empty`, keep their own focus and state. React no longer warns of duplicate keys among a palette's swatches and its lead.
+  
+  <!-- entry: fix -->
+- 2de95ac: A read-only `SwatchGrid` no longer puts `aria-readonly`, which a button does not take, on its swatch buttons.
+  
+  <!-- entry: fix -->
+- 11836e1: A palette's `onHoverChange` reports `null` once the pointer leaves a swatch, or the swatch focus still holds.
+  
+  <!-- entry: fix -->
+- 6d0fc9c: On a palette ring too short for its swatches, the arrow along the ring reaches a swatch held at the ring's end.
+  
+  <!-- entry: fix -->
+- f599e81: On palettes laid on rings, an arrow reaches the ring before from every swatch on the last, longer ring.
+  
+  <!-- entry: fix -->
+- 3ea0d86: A swatch on an arc that moves to another ring while focused, as a recent color applied from an inner ring does, keeps keyboard focus.
+  
+  <!-- entry: fix -->
+- bfecef7: Palettes around a curve too tight for a ring each share the last ring end to end, rather than over each other.
+  
+  <!-- entry: fix -->
+- 35f37e5: Palette rings space themselves again when a palette's lead changes height on its own, so the next ring clears it.
+  
+  <!-- entry: fix -->
+- 6e785c6: `SwatchRings` checks a palette's lead ring has room where it is actually laid, so on a tight curve it no longer folds onto or crowds the ring before it.
+  
+  <!-- entry: fix visual -->
+- 01a0f53: Arrow keys, Home, and End in a curved swatch palette keep to its own swatches when its lead holds a palette of its own, and the rings take their spacing from the palette's swatches rather than the lead's.
+  
+  <!-- entry: fix -->
+- dee6f02: A `SwatchGrid` or `SwatchStrip` inside a curved `Along` reads a `columns` below 1 or with a fraction as the flat grid does, rounded down to a whole number of at least 1, instead of throwing.
+  
+  <!-- entry: fix -->
+- 070b786: Switching palettes in a `SwatchStrip` laid on an arc keeps the palette picker, and keyboard focus on it.
+  
+  <!-- entry: fix -->
+- d864087: A `SwatchStrip` given a blank `value` marks no swatch current.
+  
+  <!-- entry: fix -->
+- d864087: `SwatchStrip` marks the swatch holding exactly its `value` current, ahead of an earlier one that differs only past eight bits a channel.
+  
+  <!-- entry: fix -->
+- c1bf0be: `SwatchStrip` marks a `currentColor` swatch current for a `value` of `currentcolor`, matching CSS keywords in any case.
+  
+  <!-- entry: fix -->
+- dc3e2a5: A `SwatchStrip` recent color that is nearly opaque or nearly clear says its opacity as 99% or 1%, not as opaque or 0%.
+  
+  <!-- entry: fix -->
+- 0c6ce2c: A `SwatchStrip` given a recent colors `store` it had none of keeps its palette swatches, and keyboard focus on one.
+  
+  <!-- entry: fix -->
+- d8a0477: A palette's tab stop stays on the focused swatch as others come and go, and returns to the current one once it is removed.
+  
+  <!-- entry: fix -->
+- 070f05d: A `Switch` takes `isSelected` or `defaultSelected` from a React Aria `SwitchContext`. An `inputRef` it is given now reaches the input.
+  
+  <!-- entry: fix -->
+- 556cdf0: A `Switch` whose children render nothing, such as `{show && 'Wi-Fi'}` while `show` is false, takes its name from the `Field` around it.
+  
+  <!-- entry: fix -->
+- be3a4df: A keyboard-focused `Switch` keeps a visible outline under forced colors, whatever the theme's focus ring color.
+  
+  <!-- entry: fix visual -->
+- 92adefe: Under forced colors, an indeterminate `Switch` draws its track in the system's colors, and a hovered switch's border takes `Highlight` instead of a theme color.
+  
+  <!-- entry: fix visual -->
+- be24d9f: A click on an indeterminate `Switch` reports it turned on, as documented, even when `isSelected` is also true, and the mixed switch is drawn as mixed rather than half on.
+  
+  <!-- entry: fix visual -->
+- 22448d3: An indeterminate `Switch` is announced as mixed: its input takes role `checkbox` while `indeterminate`, since a screen reader reads a mixed `switch` as off.
+  
+  <!-- entry: fix -->
+- d72654c: An `indeterminate` `Switch` sets its input's native mixed state, so `:indeterminate` matches it.
+  
+  <!-- entry: fix -->
+- ed17bc2: The `Switch` thumb sits centered in its track, with equal room above, below, and at whichever end it rests.
+  
+  <!-- entry: fix visual -->
+- a6107be: A `Switch` under `direction: rtl` set only in CSS moves its thumb across the track rather than out past its edge.
+  
+  <!-- entry: fix visual -->
+- ca780e8: An uncontrolled `Switch` that is indeterminate and starts selected shows on after a click, as its `onChange` reports.
+  
+  <!-- entry: fix -->
+- 94f96ec: An uncontrolled `Tabs` whose chosen tab becomes disabled with no other tab left to choose shows no tab chosen and no panel.
+  
+  <!-- entry: fix -->
+- e17202e: A curved tab list's selection marker stays visible in forced-colors mode, drawn in the system highlight color as a straight one is.
+  
+  <!-- entry: fix visual -->
+- d70ef86: A horizontal `Tabs` inside a vertical one's panel lays out as a row, with its border and selected marker under it.
+  
+  <!-- entry: fix visual -->
+- 921c597: An uncontrolled `Tabs` opens on the first tab its `disabledKeys` leaves choosable, as it already did past a `Tab` marked `disabled`.
+  
+  <!-- entry: fix -->
+- ecf7ff4: Tabs laid along an S-shaped path draw their rule and selection marker on the inside of each bend, the edge each tab opens toward.
+  
+  <!-- entry: fix visual -->
+- d70ef86: A vertical `Tabs` laid along a curved `Along` draws only its curved rule, with no straight border or padding beside it.
+  
+  <!-- entry: fix visual -->
+- 0fcf623: A controlled `Tabs` warns once per disabled key its `selectedKey` names, even when the keys alternate.
+  
+  <!-- entry: fix -->
+- 0677300: `TextArea` keeps its 1.4 line height whichever order its stylesheets load in.
+  
+  <!-- entry: fix visual -->
+- 35d7c1c: `startThresholdDrag` takes `missedRelease: 'click'` to report a press below its threshold whose release the page never saw as a click; `useReorderDragList` passes it, so such a press still reports its row.
+  
+  <!-- entry: api fix -->
+- 5ded3e8: In `TileStacks` and `TileShelf`, moving the pointer off a tile while another tile has keyboard focus traces the focused tile's key again, rather than clearing the trace.
+  
+  <!-- entry: fix -->
+- 2bf2904: A tile chart clears its trace when the hovered or focused tile is removed, rather than keeping that key traced, and `onTrace` hears `null`.
+  
+  <!-- entry: fix -->
+- 981acdb: A `TileShelf` group with no items takes no tile room, and its label sits where the group starts.
+  
+  <!-- entry: fix visual -->
+- 2380045: `TileShelf` outlines every tile carrying the traced key, not only the first, and draws a key repeated within one group as separate tiles.
+  
+  <!-- entry: fix visual -->
+- a40457f: A `TileShelf` group whose label is wider than its tiles widens to fit it, so neighboring labels no longer overlap and the first and last stay inside the chart.
+  
+  <!-- entry: fix visual -->
+- 9d29a3f: `TileStacks` outlines every tile carrying the traced key above the tiles stacked on it, so a focused tile's outline shows whole rather than mostly hidden under the tile above.
+  
+  <!-- entry: fix visual -->
+- b05832f: `TileStacks` draws a key that appears twice in one column as two tiles, without React's duplicate-key warning.
+  
+  <!-- entry: fix -->
+- 14d2105: `TileStacks` sizes its chart and places its trailing label to fit tiles wider than the column pitch, rather than letting the last stack overflow the chart under the label.
+  
+  <!-- entry: fix visual -->
+- 2de1f8c: Escape during a scrub on `TimeRuler` puts the playhead back where it was before the press.
+  
+  <!-- entry: fix -->
+- 1363385: An arrow key on a timeline or curve-editor key that sits past its bound moves it one step back toward the bound, or leaves it where it is, instead of jumping it to the bound.
+  
+  <!-- entry: fix -->
+- 52fc455: A timeline key drag is canceled, and its preview put back, when the lane switches to graph mode or the timeline is disabled or made read-only mid-drag.
+  
+  <!-- entry: fix -->
+- 28731c3: A `Timeline` with no `onInput` no longer calls `onCancel` when a key drag is canceled or released back on its own time, since it sent no input to put back.
+  
+  <!-- entry: fix -->
+- 808eac8: Holding the pointer down on a `Timeline` key without moving it no longer dims the key or draws a drag ghost; both appear once the press becomes a drag.
+  
+  <!-- entry: fix visual -->
+- 26c336f: A zoomed `Timeline` clips marks before its window's start at the lane's edge. Keys, segments, and nested bars there no longer cover the row labels or take a disclosure's presses.
+  
+  <!-- entry: fix visual -->
+- d5b5b0c: A deeply nested `Timeline` row keeps its keys lined up with the ruler, its label's indent stopping at the label column's width.
+  
+  <!-- entry: fix visual -->
+- 033673a: `Timeline` ignores Delete on a selected key that is not drawn or no longer exists. That is a key on a folded nested row, or one past the end of its track in new `tracks`.
+  
+  <!-- entry: fix -->
+- f716f81: `Timeline` deletes nothing when Delete or Backspace is pressed on a focused segment or nested-row disclosure, rather than deleting the key selected on another row.
+  
+  <!-- entry: fix -->
+- 002f3d1: Delete or Backspace pressed on a timeline's transport, its Graph switch, or a control in its key editor no longer deletes the selected key.
+  
+  <!-- entry: fix -->
+- 533169a: A disabled `Timeline` leaves the wheel over its ruler to the page, so it scrolls and Ctrl+wheel zooms the browser, instead of swallowing it.
+  
+  <!-- entry: fix -->
+- 6442e21: A `Timeline` key drag in the dope sheet that becomes `readOnly` or `disabled` before release no longer commits; its preview is put back, as graph mode already does.
+  
+  <!-- entry: fix -->
+- e335da0: A timeline key dragged past its neighbor stays the one drawn dimmed and selected while the consumer applies the `onInput` previews.
+  
+  <!-- entry: fix visual -->
+- 0699688: A `Timeline` key dragged away and released on its own time calls `onCancel`. Before that it hands `onInput` the tracks it began from, so no preview is left standing.
+  
+  <!-- entry: fix -->
+- 226abf8: A `Timeline` key dragged back onto the time it began from previews keys sharing that time in their original order.
+  
+  <!-- entry: fix -->
+- c9d8f06: A `Timeline` key drag released while its lane is hidden lands where its ghost last stood, not at the start of the window.
+  
+  <!-- entry: fix -->
+- aca51c7: After a `Timeline` key is dragged past a neighbor, focus stays on the dragged key, so Delete and the arrow keys act on it rather than on the key now at its old place.
+  
+  <!-- entry: fix -->
+- b96f510: A `Timeline` key grabbed off its center moves only as far as the pointer does, so a drag straight up or down leaves its time alone.
+  
+  <!-- entry: fix -->
+- a71dbad: A `Timeline` key drag changes only the dragged key's time, so an edit the host makes to the track's other keys during the drag survives its release or Escape.
+  
+  <!-- entry: fix -->
+- 8a4e670: A `Timeline` key drag keeps an edit made to another track while it was held, such as a second finger's drag on another row or an `AnimatedTimeline` handle edit.
+  
+  <!-- entry: fix -->
+- 843d211: A Timeline key drag lands on the track it started on when tracks are inserted or removed above it mid-drag, and lands nothing once that track is gone.
+  
+  <!-- entry: rank=-10 fix -->
+- e93f692: A `Timeline` key dragged with `onInput` written back into `tracks` follows the pointer instead of sticking to where it was last previewed.
+  
+  <!-- entry: fix -->
+- b9630b6: A Timeline selection given through `selection` and dropped by an outside edit stays dropped when that edit is undone, until a different selection is given.
+  
+  <!-- entry: rank=-10 fix -->
+- 49571ee: A Timeline key editor that calls `commit` and `setEasing` in one event sends both changes, the second edit carrying the first.
+  
+  <!-- entry: rank=-10 fix -->
+- bc1fe9c: A Timeline key editor's `commit` and `setEasing` change nothing while a press on the lanes is held, so a key drag's release no longer erases an edit made during it.
+  
+  <!-- entry: rank=-10 fix -->
+- 819bc60: On a zero-duration `Timeline` or `TimeRuler`, the playhead sits at the ruler's start, lined up with a key at time zero.
+  
+  <!-- entry: fix visual -->
+- bd78313: A `Timeline` key at the end of the visible window draws whole, focus ring included, rather than cut in half at the lanes' edge.
+  
+  <!-- entry: fix visual -->
+- c65252c: Escape in a `Timeline`'s inspector or transport leaves the selected segment selected; Escape on the lanes still drops it.
+  
+  <!-- entry: fix -->
+- 54cadea: A screen reader names a `Timeline` event mark "step event at 300 ms" rather than calling it a key.
+  
+  <!-- entry: fix -->
+- 503fa2d: A `Timeline` given a `window` and no `onWindowChange` leaves the wheel over its ruler to scroll the page.
+  
+  <!-- entry: fix -->
+- e01bfbf: A timeline graph lane whose keys all hold one value draws them across the middle of the lane, not near its bottom.
+  
+  <!-- entry: fix visual -->
+- 5e0de2a: Deleting a timeline row's only key from the keyboard leaves focus on the timeline, so its keys still answer, instead of dropping it to the page.
+  
+  <!-- entry: fix -->
+- a21472b: `Timeline` leaves focus where it is after a key press that changes nothing. An arrow key that cannot move a key, or a refused Delete, no longer pulls focus to the selected key on the next render.
+  
+  <!-- entry: fix -->
+- 1051448: Folding a nested `Timeline` row mid-drag cancels the drag: `onInput` gets the tracks it began from, then `onCancel` is called.
+  
+  <!-- entry: fix -->
+- 551690e: Folding a nested row on a timeline drops a key or segment selected on a row inside it, and a selection on a row not drawn opens no key editor or easing picker.
+  
+  <!-- entry: fix behavior -->
+- 17a40e7: A `Timeline` row nested under a timeline labeled `''` opens and shuts on its own, not with a top-level row of the same name.
+  
+  <!-- entry: fix -->
+- 9a35549: An open nested row in a Timeline stays open, and a shut one shut, when a same-labeled sibling before it is removed.
+  
+  <!-- entry: rank=-10 fix -->
+- e18c6e2: A `Timeline`'s open nested row stays open when a sampled or event track with the same label is added or removed beside it.
+  
+  <!-- entry: fix -->
+- 1942c58: An open nested row on a timeline stays open, and a shut one shut, when the consumer inserts or removes a track before it.
+  
+  <!-- entry: fix -->
+- 1addbbb: Double-clicking a `Timeline` graph-mode key anywhere inside its hit area, not only on its drawn diamond, inserts no second key beside it.
+  
+  <!-- entry: fix -->
+- 5657546: Deleting a key with Delete or Backspace in a timeline's graph mode moves focus to the key selected after it, as the dope sheet already did.
+  
+  <!-- entry: fix -->
+- c915165: Focus follows a `Timeline` graph-mode key dragged past its neighbor, as it does in the dope sheet, so Delete then deletes the key that moved.
+  
+  <!-- entry: fix -->
+- 2fba4b8: A `Timeline` key dragged past a neighbor in graph mode keeps the key editor, and the selection after release, on the dragged key.
+  
+  <!-- entry: fix -->
+- d4b79e5: A `Timeline` graph-mode key drag whose track is removed mid-drag, or whose timeline unmounts, sends nothing more, so a consumer echoing `onInput` no longer gets the removed track back.
+  
+  <!-- entry: fix -->
+- 1fb6831: A `Timeline` in graph mode calls `onCancel` when a bezier-handle drag is canceled, as it does for a key drag.
+  
+  <!-- entry: fix -->
+- b98b21a: A `Timeline` graph-mode key drag canceled by a hold that starts mid-drag sends `onInput` the keys it began from before calling `onCancel`.
+  
+  <!-- entry: fix -->
+- c1e8bb2: A read-only `Timeline` in graph mode selects a key or segment on a press or Enter, as it does in dope mode.
+  
+  <!-- entry: fix -->
+- a859f28: On a read-only `Timeline` graph, a key dragged past its neighbor and released keeps the selection on that key.
+  
+  <!-- entry: fix -->
+- 0e414c4: A `Timeline` graph-mode drag or arrow step that moves a key past its neighbor reports the key's new index to `onSelectionChange` only with the edit that moves it, never ahead of `onChange` against the old keys.
+  
+  <!-- entry: fix -->
+- d537cba: A `Timeline` graph-mode key drag snaps only to times its row can reach, as a dope-sheet drag does, so a stop just before a nested row's start no longer pulls the key onto that start.
+  
+  <!-- entry: fix -->
+- 66dd231: A `Timeline` lane in graph mode shows its value labels in the column beside the curve, where they had been clipped away.
+  
+  <!-- entry: fix visual -->
+- 5b83d6d: A read-only or disabled `Timeline` shows the default cursor over its ruler, which no longer offers a scrub it will not do.
+  
+  <!-- entry: fix visual -->
+- 58408be: A `Timeline` made read-only or disabled during a dope-sheet key drag cancels the drag and commits nothing, as a graph-mode drag already did.
+  
+  <!-- entry: fix -->
+- 85bcbfd: A key inserted into an eased stretch of a timeline track takes the easing of the key after it, so both sides stay eased.
+  
+  <!-- entry: fix behavior -->
+- 8710d42: A `Timeline`'s key editor stays on the key being dragged while `onInput` echoed into `tracks` re-sorts it past a neighbor.
+  
+  <!-- entry: fix -->
+- 51e2ccf: A `Timeline` inspector edit that sets a key's value or easing to what it already is no longer calls `onChange`.
+  
+  <!-- entry: fix -->
+- e44d060: A `Timeline` key at either edge of its lane draws whole, focus ring included, in Chromium, where the lane had cut it off at its edge.
+  
+  <!-- entry: fix visual -->
+- 48eee3f: A `Timeline` key or event, in the dope sheet or graph mode, and a graph segment select when assistive technology activates them with a click, as dope-sheet segments already did.
+  
+  <!-- entry: fix -->
+- 8f59182: A timeline key can ease by blits' `steps` and `linear` easings, CSS's `steps()` and `linear()`, and a clip carries them.
+  
+  `Keyframe.easing` takes `{ steps, jump? }` and `{ linear: points }` as `@msb235/blits` defines them, beside a name, a bezier or a function; `resolveKeyEasing` gives the curve any of them stands for, and the curve editor draws them, and the timeline's easing picker shows one as a custom curve. `linear` needs a blits release that has it.
+  
+  <!-- entry: rank=5 new api -->
+- d6db13a: A timeline key dragged, stepped, or inserted past the timeline's `duration` lands at the duration, where the ruler can show it.
+  
+  <!-- entry: fix -->
+- 01394e0: A `Timeline` given `label={0}` draws that label.
+  
+  <!-- entry: fix -->
+- 7c6fc69: A timeline whose lanes scroll keeps its keys under the matching ruler times and playhead on platforms whose scrollbars take up width.
+  
+  <!-- entry: fix visual -->
+- 95d7566: A Timeline key editor's `commit` or `setEasing` called late lands on the current tracks, and does nothing once the timeline is held or its key has changed.
+  
+  <!-- entry: rank=-10 fix -->
+- f814785: A `Timeline` zoomed in below a second names its keys, segments, and playhead to the fraction of a millisecond the zoom tells apart (`1.0001s`), so keys drawn apart no longer share a name.
+  
+  <!-- entry: fix -->
+- 82963f7: A timeline key's and segment's accessible name write its time as the ruler does, in the ruler's locale. The graph's time readout does too: `1,50s` under `de-DE`, where they read `1500 ms`.
+  
+  <!-- entry: fix -->
+- 2dc953a: A collapsed nested timeline's bar ends where the timeline around it stops playing it.
+  
+  <!-- entry: fix visual -->
+- 5e35149: Delete, Backspace, or Escape on a `Timeline` inside another timeline's key editor no longer acts on the outer timeline.
+  
+  <!-- entry: fix -->
+- 2d9d28a: `Timeline` marks keys past a nested timeline's end the same way its bar ends. A `duration` below 0 or not a number ends the nested rows at the nested start.
+  
+  <!-- entry: fix visual -->
+- 778e0bc: A key dragged on a `Timeline` snaps only to times it can reach, so its ghost no longer shows it before its nested row starts or past the duration.
+  
+  <!-- entry: fix visual -->
+- a8cd685: A key or segment on a nested timeline's row is named by the ruler time it is drawn at, in dope and graph mode.
+  
+  <!-- entry: fix -->
+- 8e84dd5: A Timeline marks a key under a windowed nested track as never played when it falls outside that track's `window`, and cuts nested bars under it to the window.
+  
+  <!-- entry: rank=-10 fix -->
+- bc74723: Tab skips the keys and segments a zoomed `Timeline` has scrolled out of view, in the dope sheet and graph mode alike, as it does a curve editor's keys and segments off its plot.
+  
+  <!-- entry: fix -->
+- 0fe4417: A `Timeline` key just outside the window takes no presses over the label column, and segments and nested bars stop at its start.
+  
+  <!-- entry: fix -->
+- b8bc11f: A `Timeline` key on a nested row dragged back onto its own time, or snapped onto a sibling key, lands exactly on that time, so a return to its own time no longer commits a tiny move.
+  
+  <!-- entry: fix -->
+- 71d579e: A `Timeline` takes arrow steps and Delete on its keys again once a drag ends because the window lost focus.
+  
+  <!-- entry: fix -->
+- 71d579e: A `Timeline` refuses arrow steps and Delete on its keys during a drag started with a pen's eraser, as during any other drag.
+  
+  <!-- entry: fix -->
+- 304bad3: `Timeline` refuses keyboard edits until the pointer dragging a key lets go. Another finger or pointer lifting no longer ends the guard.
+  
+  <!-- entry: fix -->
+- 71d579e: A `Timeline` unmounted while its lanes are pressed leaves no window listeners behind.
+  
+  <!-- entry: fix -->
+- c37bfdd: A `Timeline` keeps a controlled `selection` that returns to a key after being `null` while that key's track was edited from outside.
+  
+  <!-- entry: fix -->
+- 7f17047: A right-to-left `Timeline` in graph mode draws its value labels inside the plot, where they are no longer clipped.
+  
+  <!-- entry: fix -->
+- e6d30d7: A `Timeline` ruler pressed while read-only or disabled no longer starts scrubbing once the hold lifts.
+  
+  <!-- entry: fix -->
+- 71d579e: Escape after a hold interrupts a `Timeline` scrub no longer moves the playhead.
+  
+  <!-- entry: fix -->
+- 407ef8e: A `Timeline` ruler scrub ends at the time under the pointer's release, even when no move reached it first.
+  
+  <!-- entry: fix -->
+- 620d033: A `Timeline` ruler whose first `onSeek` unmounts it calls `onSeek` no more as the pointer goes on moving.
+  
+  <!-- entry: fix -->
+- 1868b32: A Timeline segment selected while a `selection` its consumer does not clear is given shows as the only selection, with no key marked beside it.
+  
+  <!-- entry: rank=-10 fix -->
+- 025e2cd: While a timeline key is dragged, its row's segments stay drawn between the same keys as its key marks, even when the consumer feeds the live preview back in through `tracks`.
+  
+  <!-- entry: fix visual -->
+- 2026cc7: A timeline drops its selected key, reporting `null`, once the consumer changes that key's track under it.
+  
+  It did so already for a selected segment; both now follow the same rule.
+  
+  <!-- entry: fix -->
+- 2aaf580: `Timeline` drops a selected key once its track is replaced by one animating another target, even at the same key times.
+  
+  <!-- entry: fix -->
+- 5754d57: A Timeline keeps the moved key selected while its consumer declines or delays a move, and drops the selection when the consumer undoes an applied edit.
+  
+  <!-- entry: rank=-10 fix -->
+- 74c02a1: A `Timeline` keeps its key or segment selection when the consumer applies an edit late. That covers a store written after an `await`, or an edit never applied.
+  
+  <!-- entry: fix -->
+- 001355d: A key or event dragged on a timeline snaps to the event crossings on every row, as it already did to the keys.
+  
+  <!-- entry: fix -->
+- 5f2d5fc: A Timeline drops its key selection when keys sharing the selected key's time are reordered from outside, rather than selecting another key at that index.
+  
+  <!-- entry: rank=-10 fix -->
+- 4106007: On a touch screen, a finger scrubbing a `Timeline` ruler or dragging one of its keys keeps the gesture rather than losing it to the page's panning.
+  
+  <!-- entry: fix -->
+- b246693: A Timeline over an animation with no end (`duration` of `Infinity`) shows its keys spread across a ruler that reaches the last key, and at least a second.
+  
+  <!-- entry: rank=-10 fix -->
+- f9f2a87: A `Timeline` key drag cut short because its row or the timeline unmounts no longer sends `onInput` the tracks as they were at the press, or calls `onCancel`.
+  
+  <!-- entry: fix -->
+- 14c4023: A surface given both a `grade` and a `tint` draws its border and title in the tint's hue, as it already does its fill: a danger callout tinted blue is blue throughout.
+  
+  <!-- entry: fix visual -->
+- 1f178df: A toast breaks a long unbroken filename, identifier, or URL across lines, and its stack stays within a narrow surface.
+  
+  <!-- entry: fix visual -->
+- 2b410e9: Adding a toast to a queue no `ToastRegion` shows starts no view transition, so it no longer cuts short a page's own transition.
+  
+  <!-- entry: fix -->
+- 8083859: A refused command's toast keeps going to the `ToastRegion` mounted last when an older region on the same queue unmounts.
+  
+  <!-- entry: fix -->
+- 20d521f: Handing an older `ToastRegion` a new `queue` no longer moves refused-command toasts to it: the region mounted last keeps telling them.
+  
+  <!-- entry: fix -->
+- 0e1acc4: A `ToastRegion` with no container stays in its viewport corner even when its themed app root has a `transform`, `filter`, or `will-change`, by showing in the top layer where the browser supports popovers.
+  
+  <!-- entry: fix -->
+- 95e3785: A toast stack taller than the viewport, or than the container it is portaled into, scrolls within it, so every toast's dismiss button can be reached.
+  
+  <!-- entry: fix visual -->
+- d50403f: A toast update whose view transition fails no longer leaves an unhandled promise rejection behind its own error.
+  
+  <!-- entry: fix -->
+- efc1dcc: The warning for a `toast.ttlMs` setting not above 0 remembers one value per toast queue. A setting that keeps changing no longer grows memory in development.
+  
+  <!-- entry: fix -->
+- a0b86cf: A `ToggleChips` disabled for a reason keeps a chip in the tab order, so the keyboard reaches the reason. The arrows move among its chips.
+  
+  <!-- entry: fix -->
+- c465b79: A sweeping `ToggleChips` that takes no input lets a touch drag across it scroll. That holds when it is disabled or read-only, or every chip is disabled.
+  
+  <!-- entry: fix -->
+- 6f417b7: `ToggleChips` and `CheckboxGroup` keep items valued `1` and `'1'` apart when the items change. React no longer sees two children with one key.
+  
+  <!-- entry: fix -->
+- 764784b: A `tokens` list's chips in a params row are set at the row's text size, `--wzl-params-text-size`, as its label and other values are.
+  
+  <!-- entry: fix visual -->
+- b656f49: A `TokenField` chip dragged while the host disables the field or makes it read-only drops nothing on release.
+  
+  <!-- entry: fix -->
+- 9a877be: An open `TokenField` editor closes when the host changes any token but the one it edits, or the number of tokens, so it can no longer move onto a neighboring token and write over it.
+  
+  <!-- entry: fix behavior -->
+- a7d3460: Clearing a `TokenField` token's text in its default editor makes the token empty, as typing does any other text; a `create` that returns `undefined` for empty text still keeps the token as it was.
+  
+  <!-- entry: fix -->
+- 1ce3c3e: A `TokenField` token's default editor shows a new value the host gives that token while it is open, rather than keeping its old text and writing it back on the next keystroke.
+  
+  <!-- entry: fix -->
+- c811431: A `TokenField` drag drops nothing when the host changes the tokens before the drop. It no longer moves the token that took the grabbed one's place.
+  
+  <!-- entry: fix -->
+- d79b874: An open `TokenField` editor closes when the field turns disabled or read-only or its token turns locked, and stops changing the token.
+  
+  <!-- entry: fix -->
+- d79b874: A `TokenField` editor whose token the host removes stays closed, rather than opening on a token added later at its place.
+  
+  <!-- entry: fix -->
+- 6cd8792: `TokenField` moves keyboard focus to a chip with no remove button, as at `minItems`, rather than to its text field.
+  
+  <!-- entry: fix -->
+- 3db7c0d: A `TokenField` held for a reason keeps its text field focusable, described by the reason and showing it in a tooltip. The field is read-only.
+  
+  <!-- entry: fix -->
+- 3dcb4ec: `TokenField` ends a token at a comma an input method types only once the text is committed. A canceled or replaced preedit adds nothing.
+  
+  <!-- entry: fix -->
+- 3bcaf2c: `TokenField` leaves an arrow key held with Meta or Control to the browser and the app. Focus stays where it is, on a chip or in the text field.
+  
+  <!-- entry: fix -->
+- 981f69f: `TokenField`'s `placeholder` is documented as it behaves: shown in the empty text field whether or not there are tokens.
+  
+  <!-- entry: fix -->
+- 313b3b9: A `TokenField`'s text field wraps onto a line of its own rather than shrinking to a sliver beside the chips, and in a field narrower than 7rem it fits the field instead of overflowing it.
+  
+  <!-- entry: fix visual -->
+- 7843551: A `TokenField` chip that `locked` keeps from opening an editor is no longer drawn as a button; it still takes focus, so it can be moved and removed from the keyboard.
+  
+  <!-- entry: fix -->
+- a69869e: `TokenPanel` draws no curve for a `cubic-bezier()` whose time coordinates fall outside 0 to 1, and `inferTokenType` calls it a string. Overshooting outputs still draw.
+  
+  <!-- entry: fix -->
+- dbff74f: A `TokenPanel` color set to `currentColor` shows a chip painted in the color it takes where it is drawn, rather than a picker showing black.
+  
+  <!-- entry: fix -->
+- 47e6992: A disabled `TokenPanel`, by its own `disabled` or a `<Disabled>` scope, still folds and opens its sections, as its docs promise.
+  
+  <!-- entry: fix -->
+- 9051156: `TokenPanel` labels `--space-sm` and `--space-sm-sm` in one scale or family `sm` and `sm-sm`, rather than `sm` twice.
+  
+  <!-- entry: fix -->
+- e35e265: Switching a `TokenPanel` scale to factors keeps each step, rather than rounding a fine factor until a nonzero step regenerates as zero.
+  
+  <!-- entry: fix -->
+- 6384985: Picking a color over a `TokenPanel` color with a faint alpha, such as 0.001, keeps that alpha rather than writing a transparent color.
+  
+  <!-- entry: fix -->
+- 16ca215: A `TokenPanel` family step whose name does not carry its group is labeled by its own name: `--brand-primary` in `palette` reads `brand-primary`.
+  
+  <!-- entry: fix -->
+- 0dc608e: A `TokenPanel` number field takes an edit to any value it shows differently, such as 0.0001 over a value shown as 0.0002.
+  
+  <!-- entry: fix -->
+- 14a8af6: Switching a `TokenPanel` scale's rule while its list is filtered fits the steps left out at what the rule gives them, rather than at the base.
+  
+  <!-- entry: fix -->
+- a0c1b3b: A `TokenPanel` color family keeps its picked swatch, and the editor it opened, when its section is folded and opened again.
+  
+  <!-- entry: fix -->
+- a36c2ac: `inferTokenType` calls an unclosed gradient, or one with text after it, such as `linear-gradient(red, blue) extra`, a string.
+  
+  <!-- entry: fix -->
+- efe6eeb: Switching a `TokenPanel` scale of negative steps such as `-16, -8, -4` to a ratio fits the ratio that regenerates them, `0.5`, not `1`.
+  
+  <!-- entry: fix -->
+- cf35abd: `TokenPanel` edits a numeric token too large for a number, such as `1e309`, as its text rather than as infinity.
+  
+  <!-- entry: fix -->
+- e777d7c: Undoing a factor drag on a generated `TokenPanel` scale puts each generated step back as it was, override or none.
+  
+  <!-- entry: fix -->
+- ca53741: A `TokenPanel` scale step dragged back to where it began goes back to its own value, with no override left behind.
+  
+  <!-- entry: fix -->
+- a412386: Dragging a `TokenPanel` scale's step writes only that step, keeping any change the host makes to the others mid-drag, reordering included.
+  
+  <!-- entry: fix -->
+- a3e6d1d: A drag on a generated `TokenPanel` scale edits only its step while any step holds a value of its own.
+  
+  <!-- entry: fix behavior -->
+- 5002880: A `TokenPanel` section draws a generated scale's base and rule only where it holds a token the scale generates.
+  
+  <!-- entry: fix -->
+- 859c0fc: An arrow key on a `TokenPanel` scale step finer than its slider writes leaves the step where it is, rather than moving it the other way.
+  
+  <!-- entry: fix -->
+- be1c2d2: An arrow key on a step of a factor-generated `TokenPanel` scale always moves its factor, however fine its amounts.
+  
+  <!-- entry: fix -->
+- fbb417c: A second finger on a `TokenPanel` scale's slider leaves the first finger's drag alone, so canceling it still undoes it.
+  
+  <!-- entry: fix -->
+- eac441e: A `TokenPanel` scale's track starts no lower than the smallest amount its slider can write, so every position on it is one the slider writes.
+  
+  <!-- entry: fix -->
+- 86c7005: A `TokenPanel` scale's track holds still while its largest or smallest step is dragged toward the track's end.
+  
+  <!-- entry: fix -->
+- c8a62e7: A `TokenPanel` scale's track refits to its steps as soon as a drag ends, including one the window's blur cancels or a release it never saw.
+  
+  <!-- entry: fix -->
+- b0c829a: A `TokenPanel` scale draws its slider when its steps spell one unit in different cases, such as `4PX` and `8px`.
+  
+  <!-- entry: fix -->
+- c28585a: `inferTokenType` reads a shadow with `inset` between its lengths and its color, such as `0 1px 3px inset black`, as a shadow.
+  
+  <!-- entry: fix -->
+- 95dde66: `inferTokenType` reads shadows in any CSS length unit and case, such as `0 1lh 2lh #000`, and no longer takes unitless `1 2 red` for one.
+  
+  <!-- entry: fix -->
+- 6f46ab2: Switching the rule of a `TokenPanel` scale split across sections by `categorize` fits every step the panel shows.
+  
+  <!-- entry: fix -->
+- 6627c97: A `TokenPanel` color family or scale labels its steps without `namePrefix`, even when its names share nothing else.
+  
+  <!-- entry: fix -->
+- 3ff0328: A `TokenPanel` value with a bare trailing decimal point, such as `1.px`, edits as text, and `inferTokenType` calls it a string.
+  
+  <!-- entry: fix -->
+- 5b4f7c0: A `TokenPanel` color in a space only the browser reads, such as `color(display-p3 0.8 0.2 0.1)`, gets a color picker.
+  
+  <!-- entry: fix -->
+- 7843551: A read-only `TokenField` keeps its chips in the tab order, and the arrow keys move between them, so its values can be read from the keyboard.
+  
+  <!-- entry: fix -->
+- bbd191d: A `TokenPanel` scale's slider refits its track to the steps when they change outside a drag, with room past each end.
+  
+  <!-- entry: fix visual -->
+- 612366c: A `TokenPanel` group named in `scales` draws as a scale, base and rule included, however few steps it has.
+  
+  <!-- entry: fix visual -->
+- 3d10e11: A `TokenPanel` font weight with no value reads `unset` and lists only the nine weights, with no blank option.
+  
+  <!-- entry: fix visual -->
+- e48e039: A canceled tool carry from `ToolPalette` takes its `carryGhost` down. A `pointercancel` or the window losing focus used to leave it drawn.
+  
+  <!-- entry: fix visual -->
+- 1cee825: A `ToolPalette` carry whose release lands past the drag slop picks no tool, even when no pointer move past the slop arrived before it.
+  
+  <!-- entry: fix -->
+- 127f822: A `ToolGroup` with `columns` always lays its buttons in that many columns, where a build that loaded its stylesheets in another order could leave them in one.
+  
+  <!-- entry: fix visual -->
+- d08ce26: A `ToolOptionsBar` with no `schema` whose children are a fragment of controls that are all switched off renders nothing, as it does with no children, so the host's row collapses.
+  
+  <!-- entry: fix -->
+- fcfd8f2: `ToolOptionsBar` keeps its children's state, such as an uncontrolled input's text and focus, when the tool shown switches between one with options and one without.
+  
+  <!-- entry: fix -->
+- 01c5094: A `ToolPalette` carry canceled with Escape picks no tool when the pointer is then released over its button.
+  
+  <!-- entry: fix -->
+- 3bc1290: The click ending a `ToolPalette` carry picks nothing when the palette is rendered into an iframe.
+  
+  <!-- entry: fix -->
+- e8e0930: Two `ToolPalette` carries at once, one per finger, each show and move their own `carryGhost`, and ending one leaves the other's in place.
+  
+  <!-- entry: fix -->
+- 721bd81: A `ToolPalette` tool that `carryTool` carries is no longer also natively draggable when `onToolDragStart` is set, so a browser drag can't cancel its carry; `onToolDragStart` still serves the tools `carryTool` returns `null` for.
+  
+  <!-- entry: fix -->
+- f46b9a1: A press on a `ToolPalette` carry source released within a click's slop only picks the tool, and drops nothing on a canvas it moved a pixel onto.
+  
+  <!-- entry: fix -->
+- f140f26: Unmounting a `ToolPalette` mid-carry cancels the carry, so releasing the pointer afterward drops no tool.
+  
+  <!-- entry: fix -->
+- 9e41f36: `ToolPalette` keeps its development warnings about stacked ids no tool has per palette, so the ids it warned of are released when it unmounts.
+  
+  <!-- entry: fix -->
+- 3f0054d: Arrow keys in a `ToolPalette` or `ToolRail` laid out with `columns` count a slot's cell, so Up and Down land on the button drawn in the same column.
+  
+  <!-- entry: fix -->
+- 02ea2c4: A `ToolPalette` or `ToolRail` stack keeps showing the tool last used from it after a filter leaves it one tool or moves it into another group.
+  
+  <!-- entry: fix -->
+- dad47a3: An open `ToolPalette` or `ToolRail` stack menu runs nothing from a row whose tool was disabled or removed since it opened, and closes when the rail is disabled.
+  
+  <!-- entry: fix -->
+- c0bb39f: Removing the first of a `ToolRail`'s ungrouped items keeps the items after it mounted, so a focused button keeps focus and a stack or slot keeps its state.
+  
+  <!-- entry: fix -->
+- 5f26dfa: The row or column a `ToolbarDock` keyboard move announces counts only rows that draw something, not rows whose bars are all hidden.
+  
+  <!-- entry: fix -->
+- 4a5ef11: Taking a bar out of a `ToolbarDock`'s `bars` while it is being dragged ends the drag instead of throwing.
+  
+  <!-- entry: fix -->
+- df82c07: A custom toolbar handle built on `useDockHandle` keeps focus when Alt+arrows move its bar into another row or dock, so the next key still reaches it.
+  
+  <!-- entry: fix -->
+- d76ebf4: A custom toolbar handle built on `useDockHandle` drags its bar on a touchscreen rather than scrolling the page, as the built-in handle does.
+  
+  <!-- entry: fix -->
+- bb0a573: A `ToolbarDock` drag drops by where its rows are drawn now when the page or a pane round the dock scrolls during the drag.
+  
+  <!-- entry: fix -->
+- 9e6854b: A `ToolbarDock` drag starts from the arrangement on screen while the host has not yet sent the last move's layout.
+  
+  The bars hold still under the press, and the bar drops where the mark shows.
+  
+  <!-- entry: fix -->
+- cddd6de: A `ToolbarDock` drag no longer drops a bar into a dock the host stopped offering while the drag was under way.
+  
+  <!-- entry: fix -->
+- 5ee5756: A floating toolbar being dragged in a `ToolbarDock` paints above the other floating toolbars, rather than passing behind those floated after it.
+  
+  <!-- entry: fix visual -->
+- 5b7aef1: A `ToolbarDock` drag drops its bar where the pointer is let go, even with no move reported at that spot.
+  
+  <!-- entry: fix -->
+- 879613b: `resolveLayout` places a bar id that two offered bars share only once, where the first of them goes.
+  
+  <!-- entry: fix -->
+- 9e93b65: While a toolbar is dragged in a `ToolbarDock`, each empty dock on an edge shows its drop strip past that edge's drawn docks and beside the other empty docks' strips, so every one of them takes a drop.
+  
+  <!-- entry: fix visual -->
+- 4807c42: A long-lived movable `ToolbarDock` lets go of the handle handlers of toolbars the host no longer passes.
+  
+  <!-- entry: fix -->
+- 43f1af7: A `ToolbarDock` move the host has not taken up stays drawn when the host passes a fresh `bars` array with the same `layout`.
+  
+  <!-- entry: fix -->
+- 7a7d0b4: A `ToolbarDock` drag shows a drop strip for a dock whose bars all draw nothing, as it does for an empty dock.
+  
+  <!-- entry: fix -->
+- 8d99228: Alt+Left and Alt+Right on a `ToolbarDock` handle follow the direction its row is drawn in, even where the toolbar sets its own.
+  
+  <!-- entry: fix -->
+- b6ae4d4: Alt+Up and Alt+Down on a `ToolbarDock` handle step over rows whose toolbars are all hidden.
+  
+  <!-- entry: fix -->
+- 3117eb7: A `ToolbarDock` slot stops reserving a bar's least length once the content that reported it unmounts.
+  
+  <!-- entry: fix -->
+- 73b129d: `moveBar` takes a fractional destination row as the row it falls in, rather than throwing.
+  
+  <!-- entry: fix -->
+- 8140834: A `ToolbarDock` nested in another's workspace no longer steers the outer dock's drags and keyboard moves with its own rows and bars.
+  
+  <!-- entry: fix -->
+- 2e599c3: A `ToolbarDock` nested inside a toolbar in another dock's left or right dock lays out its own top and bottom rows horizontally, rather than taking the outer side dock's column layout.
+  
+  <!-- entry: fix visual -->
+- a95f73f: A `ToolbarDock` drag at a corner where two docks' new-row zones overlap drops into the dock the bar may enter.
+  
+  A dock the bar may not enter no longer refuses the drop there.
+  
+  <!-- entry: fix -->
+- 5c2ab05: A `ToolbarDock` bar dropped back in the slot it was drawn in stays on the same side of a hidden neighbor.
+  
+  <!-- entry: fix -->
+- f7d612b: `ToolbarDock` warns again of a bar with nowhere to go when the docks on offer change and it still has nowhere.
+  
+  The message names the docks now offered.
+  
+  <!-- entry: fix -->
+- 5b7aef1: Releasing a `ToolbarDock` drag keeps changes the host made to other toolbars while the drag was under way.
+  
+  <!-- entry: fix -->
+- cfe54fb: A `ToolbarDock` row set right to left by a stylesheet, in a left-to-right document, draws a drag's drop mark on the side the toolbar will land.
+  
+  <!-- entry: fix visual -->
+- 589760e: Right to left, the strip a `ToolbarDock` drag shows for an empty left or right dock is drawn on the side that dock is drawn on.
+  
+  <!-- entry: fix visual -->
+- 6512773: In a right-to-left layout, Alt+Left and Alt+Right on a `ToolbarDock` bar's handle move the bar the way the arrow points on screen.
+  
+  <!-- entry: fix -->
+- 779efb5: Right to left, a bar dragged onto a `ToolbarDock` side dock of several columns drops into the column under the pointer.
+  
+  A new column opens on the side the pointer is on.
+  
+  <!-- entry: fix -->
+- a8cee54: In a right-to-left `ToolbarDock` row holding one bar, a dragged bar drops on the side of it the pointer is on.
+  
+  <!-- entry: fix -->
+- 7211b8d: A `ToolbarDock` renders on the server, drawing its docks and workspace, and draws its toolbars once hydrated on the client.
+  
+  <!-- entry: fix -->
+- 2e4df0f: A `ToolbarDock` row whose end toolbars are all hidden no longer spends a gap on the room between its start and end toolbars, so a tight row keeps that space for the toolbars it shows.
+  
+  <!-- entry: fix visual -->
+- f05ab1e: Turning a `ToolbarDock`'s `movable` off ends a drag under way, and its release moves nothing.
+  
+  <!-- entry: fix -->
+- 804f612: In development, a `ToolbarDock` remembers which toolbars it warned of only while it is mounted, so a dock mounted again warns again.
+  
+  <!-- entry: fix -->
+- 45b98ee: A tooltip closes when its `TooltipTrigger` becomes disabled, one opened by keyboard focus included.
+  
+  <!-- entry: fix -->
+- 0d2050e: An open tooltip lets Escape through to the focused control without undoing another document-level handler's stop, whether the app's own or another open `keepEscape` tooltip's.
+  
+  <!-- entry: fix -->
+- 2096710: Escape reaches a focused control that another tooltip describes, such as an editor with help of its own, while an unrelated tooltip is open.
+  
+  <!-- entry: fix -->
+- 09ef400: A closed `Tooltip` given a positioned `portalContainer` leaves that container alone; the frame it places itself in is added only once it opens, and never during a render.
+  
+  <!-- entry: fix -->
+- ef7b679: A `Tooltip` reads its adjacent text children as one piece of inline markdown, so `Sets **{name}** on every stop` draws the name in bold.
+  
+  <!-- entry: fix visual -->
+- 6ef1a5b: A `Tooltip` given `open` or `defaultOpen` inside a `TooltipTrigger` warns in development to give them to the trigger instead.
+  
+  <!-- entry: fix -->
+- 7fc8c91: A tooltip wraps a long unbroken name, such as a file name or identifier, inside its bubble rather than running past its edge.
+  
+  <!-- entry: fix visual -->
+- d742cf3: `AnimatedTransport` shows Reverse, and restarts on Play, by the direction its timeline plays in, the animator's included.
+  
+  <!-- entry: fix -->
+- efc4cd8: `AnimatedTransport` is disabled once its timeline is canceled, saying so in its tooltip, and Play no longer moves the playhead of a timeline that cannot play again.
+  
+  <!-- entry: fix -->
+- 698f11a: `AnimatedTransport` and `AnimatedTimeline` show a canceled timeline as stopped and stop redrawing it each frame.
+  
+  <!-- entry: fix -->
+- 142c36c: `AnimatedTransport` shows a seek or other playback change made before it finished mounting, such as one in a parent's layout effect.
+  
+  <!-- entry: fix -->
+- 3e36bc5: `Transport` and `AnimatedTransport` leave out the scrub bar for an endless duration, which no bar can span.
+  
+  <!-- entry: fix -->
+- 102557f: `AnimatedTransport` no longer throws when Play is pressed on an endless timeline played backward from its start.
+  
+  <!-- entry: fix -->
+- 7df907a: `AnimatedTransport` shows Play once a timeline on its last pass reaches its end. A `loop()` of `0` or `1` also shows as off on `Transport`'s switch.
+  
+  <!-- entry: fix -->
+- 5fde2b1: `Transport`'s rate slider keeps each detent on the same rate through a drag that moves away from an off-list rate, so the drag no longer jumps to a faster rate and a canceled one goes straight back.
+  
+  <!-- entry: fix -->
+- a6b16d2: `Transport`'s time readout reserves room for its readings between the ends too, and never narrows while mounted, so a `formatTime` that is widest mid-timeline keeps the row from changing width as it plays.
+  
+  <!-- entry: fix -->
+- 6500d7b: `AnimatedTransport` shows Play and stops redrawing for a timeline at a zero rate, or one whose loop was turned on after its last pass ended.
+  
+  Played backward from the start of a later lap, it goes on into the lap behind rather than jumping to the lap's end.
+  
+  <!-- entry: fix -->
+- 954fcda: `AnimatedTransport` keeps Reverse on when it is switched on at a zero rate, and the rate chosen next plays backward.
+  
+  <!-- entry: fix -->
+- 2d8d923: `AnimatedTransport` given a different `handle` mid-scrub ends the scrub, rather than seeking the new timeline with the old one's drag.
+  
+  <!-- entry: fix -->
+- cf08729: `Transport`'s scrub bar speaks the playhead's unit in the field locale, as it does the number: `1,50 Sekunden` in German.
+  
+  <!-- entry: fix -->
+- d4df8c5: A transport's scrub bar speaks a time before zero with the minus sign in its locale's language, as it does the number and unit.
+  
+  <!-- entry: fix -->
+- 0be5093: Pressing Play on an `AnimatedTransport` whose timeline is held at a zero rate at its end leaves the playhead where it is.
+  
+  <!-- entry: fix -->
+- ba45eca: Focus leaving a `Tree` row no longer closes the tooltip the pointer opened on another row.
+  
+  <!-- entry: fix -->
+- 3c261c1: In a `Tree` with `onMove`, a Cmd, Ctrl, or Alt click on a row with an `href` opens the link, and a plain click leaves focus on the row.
+  
+  <!-- entry: fix -->
+- c889fc6: A `Tree` row dragged off the tree and let go there stays put, with no drop mark shown, unless `onDragOutside` takes it.
+  
+  <!-- entry: fix -->
+- fbacf84: A tree drop in the gap below a subtree's last row keeps the depth the pointer's position picks, as the row's own lower half does, rather than jumping out to the next row's level.
+  
+  <!-- entry: fix -->
+- e11919a: With `hang` and `foldBy="leading"`, a `Tree` leaf's glyph lines up with the fold glyphs of the branches beside it.
+  
+  <!-- entry: fix visual -->
+- 5f1c151: A `Tree` that turns disabled or read-only mid-drag ends the drag, so its release copies, links, or drops nothing.
+  
+  <!-- entry: fix -->
+- 64faa92: Under `foldBy="leading"`, a `Tree` branch with no `leading` of its own draws a fold mark a click opens and closes.
+  
+  <!-- entry: fix -->
+- 88864a2: Under `foldBy="leading"`, a `Tree` branch's label lines up with its leaves' when only `--wzl-tree-leading-size` is set.
+  
+  <!-- entry: fix visual -->
+- 48fd08b: A drag in a `Tree` starts from a press anywhere on a leaf's row, its empty fold gutter included.
+  
+  <!-- entry: fix -->
+- fb26f8b: `Tree` calls `onDragOutside` with `null` when a drag comes back or ends even if the outside target refused it, so `PrefSchemaEditor`'s live preview stops drawing a drag it could not take.
+  
+  <!-- entry: fix -->
+- 33aaedc: A `Tree` no longer calls `onRowKeyDown` for a key on a disabled row or in a disabled tree, so a command bound there does not run on it.
+  
+  <!-- entry: fix behavior -->
+- 752d4c3: A `ListEditor` entry or a property text field made read-only or disabled while text is still being typed in it drops that text rather than committing it.
+  
+  <!-- entry: fix -->
+- 9b76601: `useAsyncOptions` now reports a load rejected with `undefined` or `null` as an `Error`, so a `ComboBox` shows its `errorLabel` rather than "No matches".
+  
+  <!-- entry: fix -->
+- d7ef7b4: A read-only `BandEditor` no longer puts `aria-readonly` on its band buttons, whose role does not allow it; its range ends still carry it.
+  
+  <!-- entry: fix -->
+- 1a351e6: `BandEditor`'s docs now say a band-body drag keeps the band's span on a linear scale and its ratio on a log one.
+  
+  <!-- entry: fix -->
+- c1ebcb0: A `BandEditor` seam or band dragged back to where it began stays marked as dragging until it is released, so its cursor and the bands' hover fill no longer flicker there.
+  
+  <!-- entry: fix -->
+- 2f8b48c: With an empty `value`, a `BandEditor`'s range ends announce a reach that holds where each stands, rather than both reading `max`.
+  
+  <!-- entry: fix -->
+- ed453d9: A `BandEditor` given `label={null}`, `label={false}`, or an empty string draws no label and leaves its group unnamed, as with no label at all.
+  
+  <!-- entry: fix -->
+- f4f491e: A read-only or disabled `BandEditor` no longer shows drag, split, or resize cursors, and disabled dims the whole editor rather than only its bands.
+  
+  <!-- entry: fix -->
+- d4f5cea: On a Mac, a Ctrl+click on a `BandEditor` no longer splits a band from the ruler or selects a band, since it is a secondary click there.
+  
+  <!-- entry: fix -->
+- 3bd3e33: A `BandEditor` given no `selectedIndex` keeps its own selection, so a clicked band draws selected and `s`, `x`, Delete, and `l` act on it.
+  
+  <!-- entry: fix -->
+- 7111711: A key step on a `BandEditor` range end now sends `onRangeInput` before `onRangeChange`, as a seam's key step sends `onInput` before `onChange`.
+  
+  <!-- entry: fix -->
+- 8f779bb: Inside a shadow root, a `BandEditor` keyboard merge or split now hands focus on to the right band instead of dropping it to the page.
+  
+  <!-- entry: fix -->
+- c409459: `BandEditor`'s `splitBand` docs now say the default gives both halves of a split the same payload object.
+  
+  <!-- entry: fix -->
+- ec4ef95: A click on a `BandEditor`'s ruler near a tick splits the band on the tick, as a dragged seam snaps to it; `alt` splits at the pointer.
+  
+  <!-- entry: fix -->
+- 419cf84: A long touch or pen press on a `BandEditor` band no longer toggles its lock; a right-click still does.
+  
+  <!-- entry: fix -->
+- dba6d29: A `ColorField` without `alpha` now keeps the alpha of a translucent `value` through a color pick, rather than emitting the new color fully opaque.
+  
+  <!-- entry: fix -->
+- d5f52c7: A `width="fit"` `ComboBox` now draws its loading spinner over the end of its input, so its width no longer changes as requests start and end.
+  
+  <!-- entry: fix -->
+- 5618726: A `width="fit"` `ComboBox` now sizes itself to the text an option puts in the input, its `textValue` or else its label, without its icon.
+  
+  <!-- entry: fix -->
+- 218615c: A read-only `ComboBox`, or one disabled for a reason, no longer reports its text to `onCommit` on Enter.
+  
+  <!-- entry: fix -->
+- e5509d3: A `ComboBox` no longer shows `emptyLabel` while `loading` is set, so it never says there are no matches before a load has answered.
+  
+  <!-- entry: fix -->
+- cac282b: A `ComboBox` option whose label is a number now filters on that number and puts it in the input when chosen, as a `Select` option already did.
+  
+  <!-- entry: fix -->
+- 320cb89: Tab with no option highlighted no longer reports an option commit from a `ComboBox` whose `selectedKey` and `inputValue` are both controlled.
+  
+  <!-- entry: fix -->
+- ca27cbc: Tab on a highlighted disabled `ComboBox` option no longer selects it, and Tab on the already-selected option commits it again, as Enter does.
+  
+  <!-- entry: fix -->
+- 87270cb: CommandPalette's search field now sets `aria-controls` only while its list of actions is shown, so it never names a missing element.
+  
+  <!-- entry: fix -->
+- 6a4252b: CommandPalette's highlight now stays on the entry it was on when the registry's list is read again, or returns to the first enabled entry once that entry is gone, so Enter never runs an entry the user did not highlight.
+  
+  <!-- entry: fix -->
+- 089205a: CommandPalette's highlight now follows the pointer only when it moves, so arrowing down a list that scrolls under a resting pointer no longer jumps back to the row beneath it.
+  
+  <!-- entry: fix -->
+- a30664c: CommandPalette now scrolls its highlighted row into view whenever a new query changes the list, even when the highlight keeps its place.
+  
+  <!-- entry: fix -->
+- eee3ecc: The settings dialog CommandPalette opens for a variant whose form has no name is now titled as the row that opened it, such as "New: A4", rather than the variant's label alone.
+  
+  <!-- entry: fix -->
+- 4b276ee: ui's components take their font family from their container, so a panel, field, button or popover inside a narrow-font page stays in it.
+  
+  Code, headings and stance titles still use their own faces through `--wzl-font-mono`, `--wzl-font-display` and the `*-title-font` tokens; set one of those to change them. A callout's, dialog's or sidebar panel's title inherits too, unless a stance's theme gives it a face. Import `@weasel-js/theme/fonts.css`, or set a family on your own root, to keep the kit's face where nothing else chooses one.
+  
+  <!-- entry: rank=10 fix visual behavior -->
+- e0000a7: A right-to-left `CurvedLabel` shows its brackets facing the right way, rather than mirrored a second time by the browser.
+  
+  <!-- entry: fix visual -->
+- 76ee494: Dragging an expanded DataGrid row now dims its detail row along with it.
+  
+  <!-- entry: fix -->
+- 2ad5617: A disabled DataGrid's activatable rows no longer light up under the pointer.
+  
+  <!-- entry: fix -->
+- df8bdb7: Dragging a DataGrid row now draws a copy of the dragged row under the pointer, with the grid's column widths, as ItemList and Tree do.
+  
+  <!-- entry: fix -->
+- 35424bc: Dragging a DataGrid row past an expanded last row now draws the drop line under that row's detail row, where the dragged row will land.
+  
+  <!-- entry: fix -->
+- 41d4efa: A DataGrid `renderDetail` that returns `false` or `''` now opens no detail row, as `null` already did.
+  
+  <!-- entry: fix -->
+- 566c85d: A click in a DataGrid cell's `contenteditable=""` or `contenteditable="plaintext-only"` editor no longer activates the row, since the row now reads its controls from `@weasel-js/gestures`' `CONTROL_SELECTOR`.
+  
+  <!-- entry: fix -->
+- 9c9a9d7: DataGrid's text cells and headers now align to the reading start, so they sit on the right in a right-to-left layout.
+  
+  <!-- entry: fix -->
+- 5a2b5b8: A `Dialog` in a contained portal now honors `isEntering` and `isExiting`: its scrim is transparent through both, so it fades in and out as the portaled one does.
+  
+  <!-- entry: fix -->
+- c8a7baf: A prefs form draws an `enum` setting declared without `options` as a placeholder naming what it lacks, and a store reads its stored value as stored, rather than either throwing.
+  
+  <!-- entry: fix -->
+- 4ae0e24: A flat `SegmentedBar` inside `Along` spaces its segments evenly along the curve, each one where the run placed it.
+  
+  <!-- entry: fix visual -->
+- 2e4b681: A vertical flat `SegmentedBar` with a single segment rounds all four of its corners.
+  
+  <!-- entry: fix visual -->
+- bff2dbe: Focus scopes and roving toolbars pass over controls inside a `content-visibility: hidden` section in browsers without `checkVisibility`.
+  
+  <!-- entry: fix -->
+- 1dae75e: Focus scopes and roving toolbars read a control that is not in the document as hidden in browsers without `checkVisibility`.
+  
+  <!-- entry: fix -->
+- 9a36e39: Focus scopes and roving toolbars pass over a control inside a shadow root whose host is hidden, in browsers without `checkVisibility`.
+  
+  <!-- entry: fix -->
+- e6a96a3: When the row a range is anchored on is removed, the row that takes focus becomes the new anchor, so Shift+arrow extends from it.
+  
+  <!-- entry: fix -->
+- 123c700: In a grid ItemList or a treegrid, a text field, slider, or select in a row's controls keeps Left and Right for itself instead of having them move focus to the next control.
+  
+  <!-- entry: fix -->
+- 0dbdd8d: useDebouncedText shows the value again when the owner refuses a debounced write, instead of keeping the refused text.
+  
+  <!-- entry: fix -->
+- 4865062: A reorder drag bounds its drop by the locked rows around the dragged row where it stands now, even when rows above it change during the drag.
+  
+  <!-- entry: fix -->
+- fd08272: A row nudge the list never draws no longer pulls focus on a later render when the tab was hidden before the next frame.
+  
+  <!-- entry: fix -->
+- d8ea847: A focused row that its own component redraws or removes now hands focus on at once, instead of pulling focus on some later render of the list.
+  
+  <!-- entry: fix -->
+- c6d7b3b: useRovingTabIndex moves the tab stop off an item that a class or style change hides, so Tab can still reach the container.
+  
+  <!-- entry: fix -->
+- 9faef24: useScrollSpy keeps the section scrollTo was sent to marked when the scroll ends at the container's end with that section showing, until the reader scrolls.
+  
+  <!-- entry: fix -->
+- 761222d: useScrollSpy now notices a section that mounts after the container did, and measures again when that section changes size.
+  
+  <!-- entry: fix -->
+- 2222909: Typing to a row in a list or tree now lands like an arrow move: a tree whose selection follows focus selects it, and a Shift range starts from it.
+  
+  <!-- entry: fix -->
+- 68bc258: Dragging a chip in a TokenField measures the chips once per pointer move instead of once per chip, so a long list of tokens no longer stalls the drag.
+  
+  <!-- entry: fix -->
+- 98874a3: The map editor holds back a key starting with `$`, as it does an empty or repeated one, so a map setting can't be given keys a store reads as a split value.
+  
+  <!-- entry: fix -->
+- 9a04b83: Canceling an opacity drag in `OpacityRange` or `ColorField` now gives `onInput` back the exact alpha it began from, not that alpha rounded to a whole percent.
+  
+  <!-- entry: fix -->
+- 43846ef: An overlay given `portalContainer={null}` inside a same-origin iframe portals to the iframe's body, where its trigger is, rather than the outer page's.
+  
+  <!-- entry: fix -->
+- c14ebd4: Popovers and tooltips take their placement frame out of the host once they close or unmount, so no empty element is left behind to widen a scrolling panel or match selectors such as `:last-child`.
+  
+  <!-- entry: fix -->
+- 08e9098: A popover or tooltip portaled from the parent window into a scaled host in a same-origin iframe is sized and placed in the host's own px.
+  
+  <!-- entry: fix -->
+- 99ca9a9: A popover or tooltip portaled to a positioned body with a margin, as `portalContainer={null}` does, sits against its trigger rather than offset by the margin.
+  
+  <!-- entry: fix -->
+- 59c112a: A popover or tooltip in a host with `transform-style: preserve-3d` or an `offset-path` is placed against that host, where the browser lays it out.
+  
+  <!-- entry: fix -->
+- 2bb2fa2: A bare `Popover` portals into an `OverlayPortalProvider` mounted inside another overlay, as the other weasel overlays there do, rather than into the outer overlay's container.
+  
+  `OverlayPortalProvider` now sets React Aria's portal container too, so React Aria's own overlays rendered below one portal into its container as well.
+  
+  <!-- entry: fix behavior -->
+- 6246fbb: A popover or tooltip inside a shadow root whose host is transformed is placed against its trigger, where it used to land offset by the host's position.
+  
+  <!-- entry: fix -->
+- 5647e2a: A popover or tooltip in a `zoom`ed container with no positioned ancestor opens against its trigger instead of too far from the viewport's corner.
+  
+  <!-- entry: fix -->
+- e883100: An overlay opened after a theme was applied to an element it already sat in portals into that element and takes its theme.
+  
+  <!-- entry: fix -->
+- 3b9c087: A popover or tooltip under a host with `will-change: transform-origin` is placed against the viewport, as the browser lays it out, rather than against the host.
+  
+  <!-- entry: fix -->
+- a67eb0f: A popover or tooltip opened while its host is drawn at `scale(0)`, as a scale-in animation starts, gets usable coordinates rather than `NaNpx`.
+  
+  <!-- entry: fix -->
+- dc5f4ef: A popover in a zoomed or scaled container stacks at the popover level, above positioned neighbors such as a toolbar, as it does at unit scale.
+  
+  <!-- entry: fix visual -->
+- e568455: A `PaintField` disabled for a reason is announced as disabled, while it stays reachable by keyboard to show that reason.
+  
+  <!-- entry: fix -->
+- bdb84e9: Changing only a solid paint's color in `PaintInput` keeps its opacity exactly, so an opacity finer than a whole percent no longer rounds, to zero at worst.
+  
+  <!-- entry: fix -->
+- 59f7ebc: `PatternPicker` resizes an image paint that leaves out its width or height by the picture's own proportions, as the renderer draws it, rather than as a square.
+  
+  <!-- entry: fix -->
+- d6b72a1: `PatternPicker`'s image swatch shows a wide or tall picture whole rather than cropping its ends.
+  
+  <!-- entry: fix visual -->
+- 884d0b0: Picking another tile or uploading an image in `PatternPicker` keeps the pattern's coordinate units and origin along with its rotation and opacity.
+  
+  <!-- entry: fix -->
+- ede7e54: Clicking the tile `PatternPicker` already shows keeps that pattern as it is, its line width, background, and other settings included.
+  
+  <!-- entry: fix -->
+- 6747e04: `Plot2D` hands a tick formatter a positive `step` for evenly spaced tick values given in descending order.
+  
+  <!-- entry: fix -->
+- a8d7b51: `Plot2D` draws at most one grid line per pixel on each axis, so a `grid.divisions` of `Infinity`, as a spacing of zero computes, no longer locks up rendering.
+  
+  <!-- entry: fix -->
+- 43cdd6d: `Plot2D`'s `inert` makes the plot inert under React 18 too, which dropped the attribute.
+  
+  <!-- entry: fix -->
+- 05db984: `Plot2D` measures its inside y-label column again when the labels' drawn size changes, so a plot revealed from a hidden tab or redrawn at a new font size keeps its labels sharing one right edge.
+  
+  <!-- entry: fix -->
+- 9f940d5: A `Popover` given a `boundaryElement` inside a scaled or offset portal host flips and clips against that boundary's real edges.
+  
+  <!-- entry: fix -->
+- c885879: A custom `Powerline` segment can pass `usePowerlineSegment` an inline edge profile function without rendering in a loop; its right neighbor draws that profile.
+  
+  <!-- entry: fix -->
+- 0ac399e: A `PrefsBar` menu group shows a flag its `mixed` names as unchecked, and a click sets it on, as an action's settings submenu does.
+  
+  <!-- entry: fix -->
+- 3bd006c: A filterable form over a root drawn as a bar stays a bar, with its filter field keeping focus, when the filter matches nothing, and shows its no-matches note in the bar's place.
+  
+  <!-- entry: fix -->
+- 2dae452: A list or map whose item's `enableIf` disables every entry disables adding and removing entries, and a map's keys, whatever the item's kind.
+  
+  <!-- entry: fix -->
+- b00ed75: `GroupTabs` given no tabs draws nothing instead of throwing.
+  
+  <!-- entry: fix -->
+- 2705603: A log pref track whose range is not finite draws linear with a warning, as one not above zero does.
+  
+  <!-- entry: fix -->
+- bd15341: A map's new or half-typed entry keeps its row when the owner hands the written record back as an equal copy.
+  
+  <!-- entry: fix -->
+- 74a9a5b: A panel group at the top of a rail page is headed h4, at the level of a section beside it, rather than h5.
+  
+  <!-- entry: fix -->
+- 3670d5a: A rail page's rows keep their state when a condition shows or hides the first row of their run or a group elsewhere on the page.
+  
+  <!-- entry: fix -->
+- 8a9cede: `PrefsForm`'s resizable rail starts at a `railWidth` its owner keeps and reports each settled drag through `onRailWidthChange`, so the width can outlast a reload.
+  
+  <!-- entry: fix -->
+- 82504ef: An open split row keys each option's row by the option's value, so two options sharing a label each keep their own row.
+  
+  <!-- entry: fix -->
+- 26d0d77: A roving toolbar mounted inside a hidden ancestor keeps its Tab stop, so it can be reached once the ancestor is shown.
+  
+  <!-- entry: fix -->
+- 3e787b5: Roving toolbars and focus scopes pass over a `visibility: hidden` control in browsers that know `checkVisibility` only by its older `checkVisibilityCSS` option.
+  
+  <!-- entry: fix -->
+- e4ffa7f: A bare Select's focus ring now follows the `--wzl-select-focus-border`, `--wzl-select-focus-shadow`, and `--wzl-select-focus-outline` hooks, as a boxed one's does.
+  
+  <!-- entry: fix -->
+- 4f45db7: A bare Select, and any Select in a property row, now draws no sunken bevel at rest under a theme that bevels its fields, and a surface can set a select's resting shadow through `--wzl-select-shadow`.
+  
+  <!-- entry: fix -->
+- 2c39f6f: A Select named only by its enclosing `Field` or property row now names its shortcut tooltip after that label, as in `Blend (⌘B)`, rather than showing the bare shortcut.
+  
+  <!-- entry: fix -->
+- 3d25ef5: A `width='fit'` Select whose chevron a surface hides, as a property row does, no longer keeps an empty column and gap after its value.
+  
+  <!-- entry: fix -->
+- 174c7cd: A `width='fit'` Select given `mixed` now keeps room for `Mixed` beside its placeholder, so it no longer changes width as it goes mixed and back.
+  
+  <!-- entry: fix -->
+- 64f0c6a: A `width='fit'` Select whose rows are wrapped in a consumer's own component now sizes its trigger to those rows' labels.
+  
+  <!-- entry: fix -->
+- 31d35d4: A Select's open list near the viewport's edge now shrinks to the room its popover has and scrolls, and a list that opens over its trigger lifts until the whole list fits, rather than running off the screen.
+  
+  <!-- entry: fix -->
+- 54fde3c: A Select's list that opens over its trigger keeps only the release of the pointer that opened it, so another pointer lifting meanwhile is no longer swallowed or taken for the opening click.
+  
+  <!-- entry: fix -->
+- 8c55cde: A Select whose list opens over its trigger now sets the list's rows on the same edge as the trigger's value when the trigger and the list read in different directions.
+  
+  <!-- entry: fix -->
+- e9b0038: A Select whose list opens over its trigger and has to scroll to its selected row now lands that row on the trigger.
+  
+  <!-- entry: fix -->
+- e9011b5: An open Select whose list sits over its trigger stops repositioning once settled while its parent keeps re-rendering, unless its rows' text changes.
+  
+  <!-- entry: fix -->
+- 3e397c7: A Select's trigger in a right-to-left document now keeps the wider inset beside its value and the narrower one beside its caret, as it does left to right.
+  
+  <!-- entry: fix -->
+- 1c6c1c4: A Select given `options` with a titled section no longer warns of a duplicate key when an option's value reads like `section-1`.
+  
+  <!-- entry: fix -->
+- ca53bbd: A `width='fit'` Select stacked under its label now sizes its trigger to its widest option in a block or stretching parent, rather than filling the parent.
+  
+  <!-- entry: fix -->
+- d641a76: CommandPalette's footer now reads "3 objects selected" when every selected node's kind is an empty string, rather than "3 s selected".
+  
+  <!-- entry: fix -->
+- 86930a4: A clearable number drawn as a slider is cleared by emptying its readout, as a typed field is, and shows its placeholder while unset.
+  
+  <!-- entry: fix -->
+- 967f976: A bar unmounted after a canceled sweep, with the pointer still down, no longer leaves listeners on `document`. This covers `SegmentedBar`, `ToggleChips`, and `CheckboxGroup`.
+  
+  <!-- entry: fix -->
+- 4811651: The Toasts Duration setting starts at 10 ms rather than 0, a value toasts ignored with a warning.
+  
+  <!-- entry: fix -->
+- 5584894: A tooltip styled to transition when `data-entering` appears runs that transition once placed, rather than having it canceled.
+  
+  <!-- entry: fix -->
+- 4e0ec99: A tooltip closes and unmounts even while it runs an animation that repeats forever, such as a spinner's.
+  
+  <!-- entry: fix -->
+- 90690db: `<ZoomControl>` stays inside a box too narrow for its slider beside its percentage field. The field drops under the slider, and the slider shrinks to the box.
+  
+  <!-- entry: fix visual -->
+- 8170708: `UnitField`'s docs say what Escape puts back once a pause in typing has committed a value: that committed value, not the one from before typing.
+  
+  <!-- entry: fix -->
+- f7bdb89: A `UnitField` takes every notch of a fast wheel, where notches arriving before the field rendered the last step used to repeat it.
+  
+  <!-- entry: fix -->
+- 7f1e41b: `UnitField`'s `name` documents what a form receives for an endless end: `Infinity` or `-Infinity`.
+  
+  <!-- entry: fix -->
+- 2478c32: An arrow, Page Up or Down, a stepper, or a wheel notch on a mixed `UnitField` with `onOffset` moves each value by the step through `onOffset`, rather than setting them all to one number. Home and End still go to a bound.
+  
+  <!-- entry: fix -->
+- 667644c: `UnitField`'s `ref` reaches its input under React 18 too, as `NumberField`'s does.
+  
+  <!-- entry: fix -->
+- 66a97dc: A `UnitField` that turns disabled or read-only while holding typed text drops that text on blur, as Escape does, rather than committing it.
+  
+  <!-- entry: fix -->
+- 4b167a2: A `required` `UnitField` left empty keeps its form from submitting, as a `required` `NumberField` does.
+  
+  <!-- entry: fix -->
+- a5bda85: A `UnitField` stepper held down stops repeating when the window loses focus, so a release made in another window no longer leaves the value climbing.
+  
+  <!-- entry: fix -->
+- 927c367: A `UnitField` asks a touch device for a full keyboard wherever a decimal keypad could not type what it reads: a negative number, a unit, an offset such as `+=5`, or infinity. A field that takes only plain non-negative numbers keeps the decimal keypad.
+  
+  <!-- entry: fix -->
+- fbf5f52: A `UnitField` removed while someone is typing in it commits the text as blur would, so a value previewed through `onInput` is either committed or given back.
+  
+  <!-- entry: fix -->
+- f4fddfe: The wheel steps a focused `UnitField` inside a shadow root, as it does one in the document, instead of scrolling the page.
+  
+  <!-- entry: fix -->
+- 4d4a6ba: A trackpad pinch over a focused `UnitField` zooms the page as it does elsewhere, instead of stepping the value.
+  
+  <!-- entry: fix -->
+- 0c130c5: `UnitField` calls `onClear` only when the field held a value before typing, not when an `onInput` preview filled it.
+  
+  An emptied field that began empty calls `onCancel` instead, so the caller drops the preview.
+  
+  <!-- entry: rank=40 fix -->
+- 6c9dd9c: A disabled `UnitField` with a `name` no longer submits its value, whether disabled by its own prop or by a `Disabled` scope.
+  
+  <!-- entry: fix -->
+- f19fea5: `UnitField` leaves Home, End, the arrows and Page Up/Down to the text while a modifier is held, so Shift+Home selects text.
+  
+  <!-- entry: fix -->
+- f65b765: A trackpad swipe over a focused `UnitField` steps it once per mouse notch of travel, not once per wheel event.
+  
+  <!-- entry: fix -->
+- 8f7d728: An untitled `PropertyPanel`, `PropertyGroup`, or `Subpanel` with `twisty="folded"` keeps its twisty shown while open, so a pointer can still fold it.
+  
+  <!-- entry: fix -->
+- 1171baa: Requires windease 2.5.0, which keeps a resized pane from easing through its in-between sizes. A lab's nested split no longer raises "ResizeObserver loop completed with undelivered notifications" when its panels dock or undock.
+  
+  <!-- entry: fix -->
+- 7336dff: Reordering wrapped chips of different heights on one line puts the drop gap where the pointer is.
+  
+  <!-- entry: fix -->
+- 2aede6a: `ZoomControl` takes `onZoomInput` without `onZoomChange`, as the kit's edit protocol allows, and no longer throws when an edit ends.
+  
+  <!-- entry: fix -->
+- d837bb1: `ZoomControl` shows a `zoom` outside its `min` and `max` at the nearer end in its field, as its slider already did.
+  
+  <!-- entry: fix -->
+- 4555bfc: An arrow key on a slider past its outermost stop no longer moves it back toward that stop, and `ZoomControl`'s slider steps on to the ends of its range.
+  
+  <!-- entry: fix -->
+- 550a537: `ZoomControl`'s slider speaks the zoom as the percentage its field shows, `50%`, rather than a log-scale coordinate.
+  
+  <!-- entry: fix -->
+- a90c71d: A zoom typed into `ZoomControl` reaches `onZoomInput` as well as `onZoomChange`, so a caller passing only `onZoomInput` follows it.
+  
+  <!-- entry: fix -->
+- Updated dependencies [336ca67]
+- Updated dependencies [bc35378]
+- Updated dependencies [8397c59]
+- Updated dependencies [a7e7688]
+- Updated dependencies [046ad24]
+- Updated dependencies [88c228a]
+- Updated dependencies [e0f1e2d]
+- Updated dependencies [e9107b3]
+- Updated dependencies [f4b30ca]
+- Updated dependencies [ffa1c8f]
+- Updated dependencies [72a19a3]
+- Updated dependencies [cf95c74]
+- Updated dependencies [9ae01f9]
+- Updated dependencies [9ae01f9]
+- Updated dependencies [5e8f382]
+- Updated dependencies [d8c1fed]
+- Updated dependencies [dce572c]
+- Updated dependencies [811538f]
+- Updated dependencies [c485cfe]
+- Updated dependencies [86209b8]
+- Updated dependencies [235725e]
+- Updated dependencies [6a0b9fb]
+- Updated dependencies [9e13b92]
+- Updated dependencies [dea21a1]
+- Updated dependencies [c553274]
+- Updated dependencies [b4fe694]
+- Updated dependencies [8223ddb]
+- Updated dependencies [c0e1cfd]
+- Updated dependencies [003e22f]
+- Updated dependencies [c0e1cfd]
+- Updated dependencies [052fab1]
+- Updated dependencies [1dc354d]
+- Updated dependencies [f497833]
+- Updated dependencies [73ac02e]
+- Updated dependencies [fdad37d]
+- Updated dependencies [90e58b3]
+- Updated dependencies [033e4d8]
+- Updated dependencies [53d057e]
+- Updated dependencies [53d057e]
+- Updated dependencies [c99c4ba]
+- Updated dependencies [f1956d2]
+- Updated dependencies [a68be5a]
+- Updated dependencies [4d5a28f]
+- Updated dependencies [389a9a4]
+- Updated dependencies [2932bdf]
+- Updated dependencies [e00e444]
+- Updated dependencies [04bee87]
+- Updated dependencies [7446396]
+- Updated dependencies [df7beed]
+- Updated dependencies [1e6aa72]
+- Updated dependencies [5f25115]
+- Updated dependencies [7dc66ab]
+- Updated dependencies [813df82]
+- Updated dependencies [f2fdf4e]
+- Updated dependencies [c0455a4]
+- Updated dependencies [6ba706a]
+- Updated dependencies [7b43f65]
+- Updated dependencies [f9261df]
+- Updated dependencies [5a77631]
+- Updated dependencies [878966d]
+- Updated dependencies [107b6d8]
+- Updated dependencies [73d0ad5]
+- Updated dependencies [87acc49]
+- Updated dependencies [e557fee]
+- Updated dependencies [20ff5cd]
+- Updated dependencies [698f298]
+- Updated dependencies [cb51e5d]
+- Updated dependencies [ee04d3b]
+- Updated dependencies [224a2bd]
+- Updated dependencies [ca5df16]
+- Updated dependencies [d8d1e38]
+- Updated dependencies [db69730]
+- Updated dependencies [6de1f32]
+- Updated dependencies [7c07f44]
+- Updated dependencies [98fcbb2]
+- Updated dependencies [15a1a3b]
+- Updated dependencies [48aaa89]
+- Updated dependencies [1848ed4]
+- Updated dependencies [8d8edee]
+- Updated dependencies [8138b6f]
+- Updated dependencies [bb79bcc]
+- Updated dependencies [69785dc]
+- Updated dependencies [84c1001]
+- Updated dependencies [4ce27ec]
+- Updated dependencies [fe91b3b]
+- Updated dependencies [1f42131]
+- Updated dependencies [c21af55]
+- Updated dependencies [042605e]
+- Updated dependencies [f3e770d]
+- Updated dependencies [a91ad6f]
+- Updated dependencies [de066c2]
+- Updated dependencies [16cde31]
+- Updated dependencies [00e4a90]
+- Updated dependencies [12b9443]
+- Updated dependencies [0ab644c]
+- Updated dependencies [39657ef]
+- Updated dependencies [d8be1f3]
+- Updated dependencies [15be3a4]
+- Updated dependencies [16188b6]
+- Updated dependencies [4266c99]
+- Updated dependencies [73112fc]
+- Updated dependencies [4c8e068]
+- Updated dependencies [3ab703b]
+- Updated dependencies [90e9caf]
+- Updated dependencies [25b98ca]
+- Updated dependencies [b922d0c]
+- Updated dependencies [f67161e]
+- Updated dependencies [59bd31d]
+- Updated dependencies [4c65703]
+- Updated dependencies [f70b5cd]
+- Updated dependencies [e5ec8fb]
+- Updated dependencies [593853e]
+- Updated dependencies [3615e43]
+- Updated dependencies [7736050]
+- Updated dependencies [11c604c]
+- Updated dependencies [d22f042]
+- Updated dependencies [d217f63]
+- Updated dependencies [0760628]
+- Updated dependencies [bb020df]
+- Updated dependencies [0af8cd5]
+- Updated dependencies [f0df3ca]
+- Updated dependencies [71a3462]
+- Updated dependencies [7148d06]
+- Updated dependencies [1cd18a9]
+- Updated dependencies [eb728a6]
+- Updated dependencies [927cc1e]
+- Updated dependencies [8f60875]
+- Updated dependencies [1c29a81]
+- Updated dependencies [135885b]
+- Updated dependencies [c075a3d]
+- Updated dependencies [48c5b03]
+- Updated dependencies [2f7053c]
+- Updated dependencies [2fd23a4]
+- Updated dependencies [b6f9118]
+- Updated dependencies [5325f1f]
+- Updated dependencies [593ac2a]
+- Updated dependencies [b3f18d6]
+- Updated dependencies [4d24fc6]
+- Updated dependencies [9c75e72]
+- Updated dependencies [44729bb]
+- Updated dependencies [2db45af]
+- Updated dependencies [46da93d]
+- Updated dependencies [4ccd4a5]
+- Updated dependencies [44d50d2]
+- Updated dependencies [ec9c64d]
+- Updated dependencies [8d63757]
+- Updated dependencies [308279c]
+- Updated dependencies [c548ce2]
+- Updated dependencies [0d047f2]
+- Updated dependencies [31a3d8b]
+- Updated dependencies [290f25d]
+- Updated dependencies [6452970]
+- Updated dependencies [00532a8]
+- Updated dependencies [411d777]
+- Updated dependencies [3ee2605]
+- Updated dependencies [3dc80cc]
+- Updated dependencies [45213e3]
+- Updated dependencies [5b150cd]
+- Updated dependencies [5afa705]
+- Updated dependencies [d7c52a8]
+- Updated dependencies [9115654]
+- Updated dependencies [d1649b8]
+- Updated dependencies [aff6e6d]
+- Updated dependencies [a30751b]
+- Updated dependencies [6b596e9]
+- Updated dependencies [6b596e9]
+- Updated dependencies [c1d60f2]
+- Updated dependencies [b5ba2e2]
+- Updated dependencies [bd76124]
+- Updated dependencies [baa213e]
+- Updated dependencies [9d8269b]
+- Updated dependencies [4917835]
+- Updated dependencies [e059bbf]
+- Updated dependencies [4a7fc10]
+- Updated dependencies [1c51903]
+- Updated dependencies [1c51903]
+- Updated dependencies [acbeed6]
+- Updated dependencies [f22e195]
+- Updated dependencies [99e34be]
+- Updated dependencies [c193546]
+- Updated dependencies [d49ae0e]
+- Updated dependencies [582684a]
+- Updated dependencies [79d794e]
+- Updated dependencies [0069d06]
+- Updated dependencies [cb039e4]
+- Updated dependencies [18beffa]
+- Updated dependencies [33a4708]
+- Updated dependencies [ce5f910]
+- Updated dependencies [ce5f910]
+- Updated dependencies [33a4708]
+- Updated dependencies [3efeb7f]
+- Updated dependencies [6b5abc0]
+- Updated dependencies [59b317d]
+- Updated dependencies [ba8d7c3]
+- Updated dependencies [4ca5c5f]
+- Updated dependencies [6af1787]
+- Updated dependencies [d5cb06c]
+- Updated dependencies [ca37798]
+- Updated dependencies [4d86107]
+- Updated dependencies [9ff3a3e]
+- Updated dependencies [5fd2d09]
+- Updated dependencies [93eccb6]
+- Updated dependencies [4624ff8]
+- Updated dependencies [f79f779]
+- Updated dependencies [f858800]
+- Updated dependencies [b0c456e]
+- Updated dependencies [6233580]
+- Updated dependencies [2325859]
+- Updated dependencies [bb7f5c5]
+- Updated dependencies [95f36a7]
+- Updated dependencies [26174dc]
+- Updated dependencies [bf7a63d]
+- Updated dependencies [dab0c2f]
+- Updated dependencies [5a9f38a]
+- Updated dependencies [168b9ca]
+- Updated dependencies [d8a8c4c]
+- Updated dependencies [4624ff8]
+- Updated dependencies [40de5b4]
+- Updated dependencies [e3725d2]
+- Updated dependencies [3ee731c]
+- Updated dependencies [abfb703]
+- Updated dependencies [da33fbb]
+- Updated dependencies [b26dcba]
+- Updated dependencies [3b3f702]
+- Updated dependencies [fe1bbf6]
+- Updated dependencies [5c2ce58]
+- Updated dependencies [621d6c9]
+- Updated dependencies [0abc627]
+- Updated dependencies [eb84643]
+- Updated dependencies [aa5cb94]
+- Updated dependencies [3fb8e95]
+- Updated dependencies [e32081e]
+- Updated dependencies [df11d3a]
+- Updated dependencies [9ee4d27]
+- Updated dependencies [9eab198]
+- Updated dependencies [59e4f64]
+- Updated dependencies [b3ee98e]
+- Updated dependencies [29dbc06]
+- Updated dependencies [8f59182]
+- Updated dependencies [8b96cb7]
+- Updated dependencies [2802a12]
+- Updated dependencies [a85ad72]
+- Updated dependencies [041ce18]
+- Updated dependencies [43d0401]
+- Updated dependencies [65e2b59]
+- Updated dependencies [d71e4d5]
+- Updated dependencies [2470854]
+- Updated dependencies [16858a5]
+- Updated dependencies [bb6b3be]
+- Updated dependencies [4a6cc81]
+- Updated dependencies [0740007]
+- Updated dependencies [972cf2f]
+- Updated dependencies [a0e4a91]
+- Updated dependencies [b8190a9]
+- Updated dependencies [c82c5d1]
+- Updated dependencies [c50e961]
+- Updated dependencies [65067e1]
+- Updated dependencies [519f4ef]
+- Updated dependencies [1191132]
+- Updated dependencies [9f56580]
+- Updated dependencies [a0e4a91]
+- Updated dependencies [f63b68f]
+- Updated dependencies [5c19268]
+- Updated dependencies [83f93c2]
+- Updated dependencies [c75f303]
+- Updated dependencies [13c71d8]
+- Updated dependencies [b4999ad]
+- Updated dependencies [f5b9e7c]
+- Updated dependencies [08efae5]
+- Updated dependencies [a3f33dd]
+- Updated dependencies [2c35445]
+- Updated dependencies [e9d6d17]
+- Updated dependencies [4908451]
+- Updated dependencies [2aa343e]
+- Updated dependencies [d5dedd5]
+- Updated dependencies [f76fb30]
+- Updated dependencies [53e2f67]
+- Updated dependencies [e656855]
+- Updated dependencies [46c1467]
+- Updated dependencies [3c4bc97]
+- Updated dependencies [dccd3ed]
+- Updated dependencies [f9410cb]
+- Updated dependencies [dccd3ed]
+- Updated dependencies [653f1e0]
+- Updated dependencies [d0c5a1a]
+- Updated dependencies [285a0ac]
+- Updated dependencies [aa72563]
+- Updated dependencies [610ea19]
+- Updated dependencies [5c0d3ec]
+- Updated dependencies [44497fa]
+- Updated dependencies [d8aa140]
+- Updated dependencies [0201499]
+- Updated dependencies [0201499]
+- Updated dependencies [f31c2f6]
+- Updated dependencies [ede6285]
+- Updated dependencies [6476bac]
+- Updated dependencies [3c8bd0a]
+- Updated dependencies [c1c5b39]
+- Updated dependencies [6568d5f]
+- Updated dependencies [ff1e0a6]
+- Updated dependencies [c3d6d7a]
+- Updated dependencies [eedb0a1]
+- Updated dependencies [87895ba]
+- Updated dependencies [ecd2f96]
+- Updated dependencies [e4e6b02]
+- Updated dependencies [19b3165]
+- Updated dependencies [56203c4]
+- Updated dependencies [ba42c92]
+- Updated dependencies [7ed67ce]
+- Updated dependencies [4b5e5f8]
+- Updated dependencies [130cf9f]
+- Updated dependencies [a5daff9]
+- Updated dependencies [5fedfa6]
+- Updated dependencies [28d1e48]
+- Updated dependencies [b4b8a8c]
+- Updated dependencies [72f85e3]
+- Updated dependencies [baa213e]
+- Updated dependencies [cbef73d]
+- Updated dependencies [b6bfd02]
+- Updated dependencies [ff26c2b]
+- Updated dependencies [7abad11]
+- Updated dependencies [8824371]
+- Updated dependencies [6d49d7f]
+- Updated dependencies [c6d5510]
+- Updated dependencies [bee2a8d]
+- Updated dependencies [691626e]
+- Updated dependencies [f0236d6]
+- Updated dependencies [4de1754]
+- Updated dependencies [356ee6b]
+- Updated dependencies [ac0af96]
+- Updated dependencies [e517eed]
+- Updated dependencies [5e5440a]
+- Updated dependencies [1764394]
+- Updated dependencies [9ccf207]
+- Updated dependencies [47813e7]
+- Updated dependencies [3e8ec2e]
+- Updated dependencies [d8b07af]
+- Updated dependencies [da389a7]
+- Updated dependencies [461c521]
+- Updated dependencies [c6fba43]
+- Updated dependencies [f06144c]
+- Updated dependencies [7677c3d]
+- Updated dependencies [ed5a9d9]
+- Updated dependencies [e56adaa]
+- Updated dependencies [76131cb]
+- Updated dependencies [84f7050]
+- Updated dependencies [1769baa]
+- Updated dependencies [8109259]
+- Updated dependencies [dbd2a72]
+- Updated dependencies [b1929ae]
+- Updated dependencies [cba4607]
+- Updated dependencies [fb28526]
+- Updated dependencies [36b2761]
+- Updated dependencies [e1bf87d]
+- Updated dependencies [3bcef0c]
+- Updated dependencies [faa0284]
+- Updated dependencies [2de1f8c]
+- Updated dependencies [3a4da7f]
+- Updated dependencies [bd9aef0]
+- Updated dependencies [660a027]
+- Updated dependencies [94d162d]
+- Updated dependencies [2664f99]
+- Updated dependencies [879cd9e]
+- Updated dependencies [bf0e6c7]
+- Updated dependencies [bbc5ea1]
+- Updated dependencies [a2e9909]
+- Updated dependencies [dd90579]
+- Updated dependencies [42d6f6c]
+- Updated dependencies [12715e0]
+- Updated dependencies [2f47363]
+- Updated dependencies [12715e0]
+- Updated dependencies [12715e0]
+- Updated dependencies [12715e0]
+- Updated dependencies [12715e0]
+- Updated dependencies [5855bcb]
+- Updated dependencies [f64af0e]
+- Updated dependencies [5855bcb]
+- Updated dependencies [fc36f80]
+- Updated dependencies [ea4a417]
+- Updated dependencies [116dc39]
+- Updated dependencies [89c2a72]
+- Updated dependencies [dd17172]
+- Updated dependencies [5a6ed70]
+- Updated dependencies [3a7a107]
+- Updated dependencies [32fc756]
+- Updated dependencies [ce4abcc]
+- Updated dependencies [2e833ea]
+- Updated dependencies [4e6783a]
+- Updated dependencies [35b6e32]
+- Updated dependencies [150c07a]
+- Updated dependencies [150c07a]
+- Updated dependencies [9eeda8b]
+- Updated dependencies [fe7bbd5]
+- Updated dependencies [91a7794]
+- Updated dependencies [ba260f9]
+- Updated dependencies [6fa569f]
+- Updated dependencies [1f12425]
+- Updated dependencies [fac8426]
+- Updated dependencies [49a3761]
+- Updated dependencies [e5d583a]
+- Updated dependencies [f4c4937]
+- Updated dependencies [e1fec2f]
+- Updated dependencies [280658c]
+- Updated dependencies [a356a62]
+- Updated dependencies [9396678]
+- Updated dependencies [9be7c08]
+- Updated dependencies [ae3be06]
+- Updated dependencies [5b98948]
+- Updated dependencies [be089d3]
+- Updated dependencies [e9d713f]
+- Updated dependencies [de074ec]
+- Updated dependencies [33a1476]
+- Updated dependencies [b01dabf]
+- Updated dependencies [5829b22]
+- Updated dependencies [9a35b0f]
+- Updated dependencies [0ac2d74]
+- Updated dependencies [ea41cab]
+- Updated dependencies [a109a56]
+- Updated dependencies [3a680c5]
+- Updated dependencies [a2ba849]
+- Updated dependencies [62f9a26]
+- Updated dependencies [72f2b19]
+- Updated dependencies [71d675e]
+- Updated dependencies [e306828]
+- Updated dependencies [8e28a3d]
+- Updated dependencies [9c9a951]
+- Updated dependencies [36733f3]
+- Updated dependencies [157f8a1]
+- Updated dependencies [c161f4a]
+- Updated dependencies [c03815c]
+- Updated dependencies [2e1bdf4]
+- Updated dependencies [34c975f]
+- Updated dependencies [20ad0f4]
+- Updated dependencies [2e1bdf4]
+- Updated dependencies [20ad0f4]
+- Updated dependencies [7890516]
+- Updated dependencies [2e1bdf4]
+- Updated dependencies [b736596]
+- Updated dependencies [2e1bdf4]
+- Updated dependencies [0bbc3ab]
+- Updated dependencies [2f57773]
+- Updated dependencies [8e17160]
+- Updated dependencies [73a3d73]
+- Updated dependencies [192c8d4]
+- Updated dependencies [174d2dc]
+- Updated dependencies [553dc09]
+- Updated dependencies [b606900]
+- Updated dependencies [eac918b]
+- Updated dependencies [60a2a3b]
+- Updated dependencies [3d830ce]
+- Updated dependencies [622ce5c]
+- Updated dependencies [904c681]
+- Updated dependencies [a29c207]
+- Updated dependencies [53906fd]
+- Updated dependencies [b33bfce]
+- Updated dependencies [bff6820]
+- Updated dependencies [1926a01]
+- Updated dependencies [d1a0a9b]
+- Updated dependencies [9a846f9]
+- Updated dependencies [b8656b2]
+- Updated dependencies [df8f65d]
+- Updated dependencies [bf97886]
+- Updated dependencies [4c16afa]
+- Updated dependencies [c5016f3]
+- Updated dependencies [5dddcab]
+- Updated dependencies [2e22b60]
+- Updated dependencies [1711772]
+- Updated dependencies [5f185cf]
+- Updated dependencies [6c0ffad]
+- Updated dependencies [be2bdfe]
+- Updated dependencies [910e48c]
+- Updated dependencies [5a3c617]
+- Updated dependencies [ab725ed]
+- Updated dependencies [1566eb9]
+- Updated dependencies [e2a9fc9]
+- Updated dependencies [622ce5c]
+- Updated dependencies [6b0fa8a]
+- Updated dependencies [aca6464]
+- Updated dependencies [2f325a7]
+- Updated dependencies [2ec9936]
+- Updated dependencies [1596deb]
+- Updated dependencies [4852863]
+- Updated dependencies [48b15e2]
+- Updated dependencies [19af685]
+- Updated dependencies [ca5003a]
+- Updated dependencies [36e9728]
+- Updated dependencies [e9b419a]
+- Updated dependencies [409e686]
+- Updated dependencies [8cdf53b]
+- Updated dependencies [94aa219]
+- Updated dependencies [2b489d7]
+- Updated dependencies [91f9faf]
+- Updated dependencies [071ee87]
+- Updated dependencies [796cb56]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [c2badc3]
+- Updated dependencies [235ff32]
+- Updated dependencies [a587725]
+- Updated dependencies [c01741c]
+- Updated dependencies [f70f267]
+- Updated dependencies [e03b4a1]
+- Updated dependencies [cb6d84c]
+- Updated dependencies [cb6d84c]
+- Updated dependencies [cb6d84c]
+- Updated dependencies [b373545]
+- Updated dependencies [75756cb]
+- Updated dependencies [d5ec4f4]
+- Updated dependencies [4ea0095]
+- Updated dependencies [36cf150]
+- Updated dependencies [6a2f6a7]
+- Updated dependencies [a00865d]
+- Updated dependencies [f5e8d80]
+- Updated dependencies [cc788d9]
+- Updated dependencies [22ee757]
+- Updated dependencies [16c4db0]
+- Updated dependencies [9a50754]
+- Updated dependencies [0df3c3e]
+- Updated dependencies [c70de5b]
+- Updated dependencies [630b687]
+- Updated dependencies [4190321]
+- Updated dependencies [d75322b]
+- Updated dependencies [365bd98]
+- Updated dependencies [132d279]
+- Updated dependencies [cb9e363]
+- Updated dependencies [12edc09]
+- Updated dependencies [0c6c5eb]
+- Updated dependencies [593bcce]
+- Updated dependencies [4ff3e21]
+- Updated dependencies [6e58790]
+- Updated dependencies [9151c78]
+- Updated dependencies [ce220be]
+- Updated dependencies [f11afe8]
+- Updated dependencies [0330c79]
+- Updated dependencies [89bd000]
+- Updated dependencies [a422b8c]
+- Updated dependencies [80cb16d]
+- Updated dependencies [d269522]
+- Updated dependencies [d742380]
+- Updated dependencies [3419d10]
+- Updated dependencies [9122e16]
+- Updated dependencies [20fae43]
+- Updated dependencies [d9f7690]
+- Updated dependencies [90ae00b]
+- Updated dependencies [d9b49c7]
+- Updated dependencies [97009f1]
+- Updated dependencies [97009f1]
+- Updated dependencies [e20575a]
+- Updated dependencies [3a2f55b]
+- Updated dependencies [dd5cc9b]
+- Updated dependencies [48c7907]
+- Updated dependencies [fb2ce02]
+- Updated dependencies [17af6d8]
+- Updated dependencies [62c9b15]
+- Updated dependencies [b3167a4]
+- Updated dependencies [c6fd713]
+- Updated dependencies [f2cc6e3]
+- Updated dependencies [ea9cd5c]
+- Updated dependencies [2e79549]
+- Updated dependencies [8ccfc20]
+- Updated dependencies [40548d2]
+- Updated dependencies [d3d177e]
+- Updated dependencies [47c7e5f]
+- Updated dependencies [7951359]
+- Updated dependencies [98b9e27]
+- Updated dependencies [abd6b63]
+- Updated dependencies [6ffedb8]
+- Updated dependencies [7a13a3c]
+- Updated dependencies [9aa5310]
+- Updated dependencies [874ca3e]
+- Updated dependencies [97009f1]
+- Updated dependencies [4ddd970]
+- Updated dependencies [2cbe717]
+- Updated dependencies [6007b07]
+- Updated dependencies [0a81c70]
+- Updated dependencies [ef76a81]
+- Updated dependencies [6a0e8ae]
+- Updated dependencies [6f83f7b]
+- Updated dependencies [80aa39b]
+- Updated dependencies [585e046]
+- Updated dependencies [1b31300]
+- Updated dependencies [893ce2b]
+- Updated dependencies [5b1e243]
+- Updated dependencies [17af6d8]
+- Updated dependencies [5f4e454]
+- Updated dependencies [788050d]
+- Updated dependencies [f91fb61]
+- Updated dependencies [90080b7]
+- Updated dependencies [df40058]
+- Updated dependencies [9599b26]
+- Updated dependencies [7ee1344]
+- Updated dependencies [60c9b36]
+- Updated dependencies [60c9b36]
+- Updated dependencies [60c9b36]
+- Updated dependencies [8987fc4]
+- Updated dependencies [08971c3]
+- Updated dependencies [6dec085]
+- Updated dependencies [ce220be]
+- Updated dependencies [93015b5]
+- Updated dependencies [4d7167b]
+- Updated dependencies [c2a38a8]
+- Updated dependencies [37770de]
+- Updated dependencies [abf0f92]
+- Updated dependencies [9dc487b]
+- Updated dependencies [b6faff4]
+- Updated dependencies [5bbf9d0]
+- Updated dependencies [946756f]
+- Updated dependencies [a3d393a]
+- Updated dependencies [8dd4da4]
+- Updated dependencies [41914d5]
+- Updated dependencies [7af0a0c]
+- Updated dependencies [d269522]
+- Updated dependencies [0639dd6]
+- Updated dependencies [b15ae98]
+- Updated dependencies [c424a2e]
+- Updated dependencies [159efeb]
+- Updated dependencies [0fc8159]
+- Updated dependencies [839e36d]
+- Updated dependencies [998a73a]
+- Updated dependencies [575592b]
+- Updated dependencies [579d213]
+- Updated dependencies [19e93ae]
+- Updated dependencies [f6f77a9]
+- Updated dependencies [8daff61]
+- Updated dependencies [a336b58]
+- Updated dependencies [4b13bb9]
+- Updated dependencies [395d783]
+- Updated dependencies [bbb5adc]
+- Updated dependencies [393cc0e]
+- Updated dependencies [9684040]
+- Updated dependencies [78da1db]
+- Updated dependencies [e31536e]
+- Updated dependencies [78da1db]
+- Updated dependencies [5ada1f9]
+- Updated dependencies [6dcdc06]
+- Updated dependencies [8d428b1]
+- Updated dependencies [92912e1]
+- Updated dependencies [d16ac70]
+- Updated dependencies [093b3c0]
+- Updated dependencies [2a8d1e7]
+- Updated dependencies [0caef9f]
+- Updated dependencies [0e5217a]
+- Updated dependencies [566c85d]
+- Updated dependencies [150089a]
+- Updated dependencies [7615d58]
+- Updated dependencies [b6a597a]
+- Updated dependencies [3999f17]
+- Updated dependencies [e883100]
+- Updated dependencies [f2adf53]
+- Updated dependencies [fe2bdbc]
+- Updated dependencies [8e99083]
+- Updated dependencies [d8c7eaf]
+- Updated dependencies [fe1d140]
+- Updated dependencies [07d7525]
+- Updated dependencies [36139b4]
+- Updated dependencies [03c775e]
+- Updated dependencies [4c54a3b]
+- Updated dependencies [8ecc416]
+- Updated dependencies [77c9f68]
+- Updated dependencies [1017c16]
+- Updated dependencies [83e2f66]
+- Updated dependencies [c2bdd08]
+- Updated dependencies [03f96a0]
+- Updated dependencies [9f09179]
+- Updated dependencies [9e75cd0]
+- Updated dependencies [63e9b90]
+- Updated dependencies [63d92a9]
+- Updated dependencies [f25cff4]
+- Updated dependencies [931ff94]
+- Updated dependencies [7e019d2]
+- Updated dependencies [3a7f4bf]
+- Updated dependencies [aad3f67]
+- Updated dependencies [c5ee7ad]
+- Updated dependencies [80b332b]
+- Updated dependencies [6e76552]
+- Updated dependencies [167360d]
+- Updated dependencies [c492462]
+- Updated dependencies [ab4415d]
+- Updated dependencies [ab4415d]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [290a71a]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [a24b1a0]
+- Updated dependencies [1c7c242]
+- Updated dependencies [36e6a79]
+- Updated dependencies [eca0ef3]
+- Updated dependencies [32db8cc]
+- Updated dependencies [eca0ef3]
+- Updated dependencies [6ed87e1]
+- Updated dependencies [4ca3c1d]
+- Updated dependencies [a848396]
+- Updated dependencies [7aa7bf3]
+- Updated dependencies [5f4f934]
+- Updated dependencies [31fc236]
+- Updated dependencies [00556e4]
+- Updated dependencies [45edc9c]
+- Updated dependencies [6ed87e1]
+- Updated dependencies [64141b1]
+- Updated dependencies [31ba52e]
+- Updated dependencies [da59512]
+- Updated dependencies [3da3bea]
+- Updated dependencies [198ebe0]
+- Updated dependencies [fe83c8b]
+- Updated dependencies [3091697]
+- Updated dependencies [3beaf1a]
+- Updated dependencies [76886ea]
+- Updated dependencies [7b4dd58]
+- Updated dependencies [46dfacc]
+- Updated dependencies [f904ab1]
+- Updated dependencies [be88ae0]
+- Updated dependencies [5702f86]
+- Updated dependencies [6c51d35]
+- Updated dependencies [e691582]
+- Updated dependencies [57edf5b]
+- Updated dependencies [3d212e7]
+- Updated dependencies [db18382]
+- Updated dependencies [f15ef23]
+- Updated dependencies [4cfe641]
+- Updated dependencies [2f2dfef]
+- Updated dependencies [317c5a3]
+- Updated dependencies [81851f3]
+- Updated dependencies [ec7e787]
+- Updated dependencies [476c54b]
+- Updated dependencies [97b9a4a]
+- Updated dependencies [f75e50b]
+- Updated dependencies [36d90dc]
+- Updated dependencies [401adfc]
+- Updated dependencies [d9ec1e1]
+- Updated dependencies [9590d4f]
+- Updated dependencies [a236133]
+- Updated dependencies [91e83b7]
+- Updated dependencies [68bfe52]
+- Updated dependencies [7eeb8a7]
+- Updated dependencies [d00660f]
+- Updated dependencies [6b38162]
+- Updated dependencies [a2d6162]
+- Updated dependencies [700ab8e]
+- Updated dependencies [ad00b08]
+- Updated dependencies [48b0e97]
+- Updated dependencies [4e8f765]
+- Updated dependencies [ebe4344]
+- Updated dependencies [5181c6a]
+- Updated dependencies [0e01499]
+- Updated dependencies [ba830cf]
+- Updated dependencies [b7e677f]
+- Updated dependencies [16fcd20]
+- Updated dependencies [c7d2b8b]
+- Updated dependencies [d19284b]
+- Updated dependencies [639d917]
+- Updated dependencies [8fd367a]
+- Updated dependencies [9919504]
+- Updated dependencies [5944f1c]
+- Updated dependencies [dfa7e42]
+- Updated dependencies [7b32ec5]
+- Updated dependencies [3f14e05]
+- Updated dependencies [f02578d]
+- Updated dependencies [531347a]
+- Updated dependencies [abbefbe]
+- Updated dependencies [cc953a6]
+- Updated dependencies [6ae8077]
+- Updated dependencies [52fadaa]
+- Updated dependencies [8069d26]
+- Updated dependencies [33500c1]
+- Updated dependencies [1304878]
+- Updated dependencies [0783b76]
+- Updated dependencies [c5b62dd]
+- Updated dependencies [044daae]
+- Updated dependencies [a246d5f]
+- Updated dependencies [e9dfb37]
+- Updated dependencies [ae113b2]
+- Updated dependencies [c576765]
+- Updated dependencies [d569941]
+- Updated dependencies [e47c86c]
+- Updated dependencies [2d08c65]
+- Updated dependencies [d472122]
+- Updated dependencies [34d2ed3]
+- Updated dependencies [fea6083]
+- Updated dependencies [2037678]
+- Updated dependencies [026fcf0]
+- Updated dependencies [f06631c]
+- Updated dependencies [430691a]
+- Updated dependencies [16c72b9]
+- Updated dependencies [5083e48]
+- Updated dependencies [de2cdaa]
+- Updated dependencies [4e2af98]
+- Updated dependencies [8fc6ed9]
+- Updated dependencies [8d803e8]
+- Updated dependencies [eb77a8e]
+- Updated dependencies [aebfad7]
+- Updated dependencies [1d86910]
+- Updated dependencies [8d803e8]
+- Updated dependencies [aacc0b5]
+- Updated dependencies [8d803e8]
+- Updated dependencies [34a3d4f]
+- Updated dependencies [8d803e8]
+- Updated dependencies [1d070db]
+- Updated dependencies [919ef35]
+- Updated dependencies [998efdf]
+- Updated dependencies [311eef2]
+- Updated dependencies [3b20bd6]
+- Updated dependencies [59d2a1d]
+- Updated dependencies [2746743]
+- Updated dependencies [91055b6]
+- Updated dependencies [26341fa]
+- Updated dependencies [cad98c3]
+- Updated dependencies [cb7ad80]
+- Updated dependencies [801204f]
+- Updated dependencies [48ccdb1]
+- Updated dependencies [e285ec7]
+- Updated dependencies [61f2528]
+- Updated dependencies [b7ea457]
+- Updated dependencies [8b6bba6]
+- Updated dependencies [8e3527b]
+- Updated dependencies [a76c483]
+- Updated dependencies [18b1cb6]
+- Updated dependencies [8098bd1]
+- Updated dependencies [23c85f6]
+- Updated dependencies [68701aa]
+- Updated dependencies [577704c]
+- Updated dependencies [85891f4]
+- Updated dependencies [9fa3600]
+- Updated dependencies [70b51b4]
+- Updated dependencies [79a0def]
+- Updated dependencies [241cbf4]
+- Updated dependencies [b22955a]
+- Updated dependencies [8387b47]
+- Updated dependencies [b2333f8]
+- Updated dependencies [1d267a8]
+- Updated dependencies [6415227]
+- Updated dependencies [156b598]
+- Updated dependencies [f3369ab]
+- Updated dependencies [8d7f1f8]
+- Updated dependencies [3452541]
+- Updated dependencies [f3369ab]
+- Updated dependencies [a741c01]
+- Updated dependencies [704c0c8]
+- Updated dependencies [0afaadf]
+- Updated dependencies [0ecdd5b]
+- Updated dependencies [1cd9e8e]
+- Updated dependencies [8b3fb93]
+- Updated dependencies [f7416f9]
+- Updated dependencies [616974e]
+- Updated dependencies [be21bde]
+- Updated dependencies [475f423]
+- Updated dependencies [4bddb6a]
+- Updated dependencies [8074684]
+- Updated dependencies [a2f3c59]
+- Updated dependencies [a1462fc]
+- Updated dependencies [34f0286]
+- Updated dependencies [7abc027]
+- Updated dependencies [3dd7277]
+- Updated dependencies [35a4a6b]
+- Updated dependencies [c0d1f3c]
+- Updated dependencies [65d59fa]
+- Updated dependencies [20eb327]
+- Updated dependencies [69ce603]
+- Updated dependencies [db5da03]
+- Updated dependencies [a54d1a2]
+- Updated dependencies [3b0d769]
+- Updated dependencies [b940cc7]
+- Updated dependencies [3d3edb8]
+- Updated dependencies [7744250]
+- Updated dependencies [d89a3d1]
+- Updated dependencies [f7accd2]
+- Updated dependencies [3d3edb8]
+- Updated dependencies [a30fffd]
+- Updated dependencies [e886470]
+- Updated dependencies [e886470]
+- Updated dependencies [d12920d]
+- Updated dependencies [ec933af]
+- Updated dependencies [b65b4ac]
+- Updated dependencies [90a0780]
+- Updated dependencies [ad5473e]
+- Updated dependencies [fb4091b]
+- Updated dependencies [fcdb1fd]
+- Updated dependencies [91016ed]
+- Updated dependencies [32f8ebb]
+- Updated dependencies [86f1d48]
+- Updated dependencies [13673c3]
+- Updated dependencies [b51140d]
+- Updated dependencies [67e79b1]
+- Updated dependencies [f99789c]
+- Updated dependencies [1ddac59]
+- Updated dependencies [ec6e979]
+- Updated dependencies [37e0fec]
+- Updated dependencies [b0115cb]
+- Updated dependencies [d4a7cf3]
+- Updated dependencies [13cd957]
+- Updated dependencies [0c0ed8e]
+- Updated dependencies [fb843a6]
+- Updated dependencies [77d3208]
+- Updated dependencies [7d1e130]
+- Updated dependencies [583ef61]
+- Updated dependencies [11521c1]
+- Updated dependencies [dc3859d]
+- Updated dependencies [f949136]
+- Updated dependencies [3da9177]
+- Updated dependencies [5d224da]
+- Updated dependencies [00c4092]
+- Updated dependencies [97bb952]
+- Updated dependencies [8c0bde8]
+- Updated dependencies [de642c9]
+- Updated dependencies [68bfe52]
+- Updated dependencies [0e44845]
+- Updated dependencies [9d663b9]
+- Updated dependencies [26f8259]
+- Updated dependencies [68efa74]
+- Updated dependencies [f7e1f23]
+- Updated dependencies [6286a4b]
+- Updated dependencies [e96fec8]
+- Updated dependencies [c1ae300]
+- Updated dependencies [b9108ff]
+- Updated dependencies [ee8b84b]
+- Updated dependencies [d0d0d60]
+- Updated dependencies [a54d1a2]
+- Updated dependencies [4d7bb30]
+- Updated dependencies [d0d0d60]
+- Updated dependencies [d0d0d60]
+- Updated dependencies [4e22380]
+- Updated dependencies [b609d5d]
+- Updated dependencies [0af29a1]
+- Updated dependencies [e4dd209]
+- Updated dependencies [d29661c]
+- Updated dependencies [053cdee]
+- Updated dependencies [15acb02]
+- Updated dependencies [9137c07]
+- Updated dependencies [42ae311]
+- Updated dependencies [ce5f910]
+- Updated dependencies [ce5f910]
+- Updated dependencies [ce5f910]
+- Updated dependencies [238413b]
+- Updated dependencies [92c3a06]
+- Updated dependencies [1df1630]
+- Updated dependencies [f899a26]
+- Updated dependencies [22f771d]
+- Updated dependencies [c853021]
+- Updated dependencies [23c8ec1]
+- Updated dependencies [bb4ac34]
+- Updated dependencies [9c1e57d]
+- Updated dependencies [5397eed]
+- Updated dependencies [95f2eb3]
+- Updated dependencies [caef83f]
+- Updated dependencies [4400749]
+- Updated dependencies [9913899]
+- Updated dependencies [8530e0c]
+- Updated dependencies [f6cae4a]
+- Updated dependencies [c5c9bdc]
+- Updated dependencies [afda321]
+- Updated dependencies [82ba60f]
+- Updated dependencies [2b3f812]
+- Updated dependencies [3539c28]
+- Updated dependencies [29c5220]
+- Updated dependencies [378db2d]
+- Updated dependencies [895c6dd]
+- Updated dependencies [a340f60]
+- Updated dependencies [e4485a2]
+- Updated dependencies [0eeb9b0]
+- Updated dependencies [e181664]
+- Updated dependencies [82c4a6e]
+- Updated dependencies [ac85b8a]
+- Updated dependencies [a54361b]
+- Updated dependencies [e76b71b]
+- Updated dependencies [c07b4e9]
+- Updated dependencies [3f8aed5]
+- Updated dependencies [a08986f]
+- Updated dependencies [4e1c6f3]
+- Updated dependencies [c1d5103]
+- Updated dependencies [e089488]
+- Updated dependencies [ce5f910]
+- Updated dependencies [0a4a1a1]
+- Updated dependencies [7e81d45]
+- Updated dependencies [8322259]
+- Updated dependencies [d118a8a]
+- Updated dependencies [673a617]
+- Updated dependencies [c337e60]
+- Updated dependencies [a70e847]
+- Updated dependencies [4437a2d]
+- Updated dependencies [8c917fd]
+- Updated dependencies [8466b4a]
+- Updated dependencies [67ef941]
+- Updated dependencies [5ef9eca]
+- Updated dependencies [7b31e09]
+- Updated dependencies [ddaddc9]
+- Updated dependencies [c429751]
+- Updated dependencies [2024225]
+- Updated dependencies [9df77fc]
+- Updated dependencies [c51f7f7]
+- Updated dependencies [6797283]
+- Updated dependencies [59b4d0f]
+- Updated dependencies [b44d7f2]
+- Updated dependencies [7dfbc56]
+- Updated dependencies [ce5f910]
+- Updated dependencies [3687f34]
+- Updated dependencies [22596db]
+- Updated dependencies [9124dc7]
+- Updated dependencies [ce62c9f]
+- Updated dependencies [9324515]
+- Updated dependencies [8ddae34]
+- Updated dependencies [4526714]
+- Updated dependencies [47d6c8d]
+- Updated dependencies [762e90f]
+- Updated dependencies [b332bc0]
+- Updated dependencies [7e2a7c9]
+- Updated dependencies [27ca0cf]
+- Updated dependencies [7efe4b8]
+- Updated dependencies [84d0a31]
+- Updated dependencies [84d0a31]
+- Updated dependencies [3201910]
+- Updated dependencies [a0c6c51]
+- Updated dependencies [083a89c]
+- Updated dependencies [f7ecbdc]
+- Updated dependencies [1f3a9b7]
+- Updated dependencies [f7ecbdc]
+- Updated dependencies [6e7d7c7]
+- Updated dependencies [8210d1c]
+- Updated dependencies [e87ba13]
+- Updated dependencies [662ccea]
+- Updated dependencies [9172db6]
+- Updated dependencies [f0e0c67]
+- Updated dependencies [a0c6c51]
+- Updated dependencies [c0b2599]
+- Updated dependencies [87e3f78]
+- Updated dependencies [94f4a56]
+- Updated dependencies [083a89c]
+- Updated dependencies [3201910]
+- Updated dependencies [8e2970c]
+- Updated dependencies [65656fe]
+- Updated dependencies [65656fe]
+- Updated dependencies [bfa4453]
+- Updated dependencies [a821104]
+- Updated dependencies [d52f2a3]
+- Updated dependencies [eff7169]
+- Updated dependencies [1ca7274]
+- Updated dependencies [eff7169]
+- Updated dependencies [eccecda]
+- Updated dependencies [c50caf3]
+- Updated dependencies [eefea04]
+- Updated dependencies [c78ef51]
+- Updated dependencies [c78ef51]
+- Updated dependencies [7a2a159]
+- Updated dependencies [7d7a4c0]
+- Updated dependencies [2d1d69c]
+- Updated dependencies [34034be]
+- Updated dependencies [0732adb]
+- Updated dependencies [7636f69]
+- Updated dependencies [fdf9bf0]
+- Updated dependencies [8c64aa9]
+- Updated dependencies [6314f2e]
+- Updated dependencies [2afbe49]
+- Updated dependencies [103ba16]
+- Updated dependencies [d94359d]
+- Updated dependencies [d653ba1]
+- Updated dependencies [e1ae5cc]
+- Updated dependencies [451ae80]
+- Updated dependencies [68af064]
+- Updated dependencies [a85ad72]
+- Updated dependencies [81a83a1]
+- Updated dependencies [6259627]
+- Updated dependencies [b2da06e]
+- Updated dependencies [78020c6]
+- Updated dependencies [62aa163]
+- Updated dependencies [af13bec]
+- Updated dependencies [ca583f3]
+- Updated dependencies [7f91ea7]
+- Updated dependencies [cfe0930]
+- Updated dependencies [67428c7]
+- Updated dependencies [a2205cb]
+- Updated dependencies [2869b03]
+- Updated dependencies [9c7cbf0]
+- Updated dependencies [498a0aa]
+- Updated dependencies [3687f34]
+- Updated dependencies [efb56ef]
+- Updated dependencies [18ad12d]
+- Updated dependencies [4c62af4]
+- Updated dependencies [215a7b5]
+- Updated dependencies [b680c01]
+- Updated dependencies [df35735]
+- Updated dependencies [7e97135]
+- Updated dependencies [0a1ec83]
+- Updated dependencies [1200ec0]
+- Updated dependencies [d0611f4]
+- Updated dependencies [80c9491]
+- Updated dependencies [f6184e0]
+- Updated dependencies [1712039]
+- Updated dependencies [b403047]
+- Updated dependencies [51b313b]
+- Updated dependencies [2a184a7]
+- Updated dependencies [4531393]
+- Updated dependencies [2c15b71]
+- Updated dependencies [65e2fd0]
+- Updated dependencies [02614ac]
+- Updated dependencies [48a52dd]
+- Updated dependencies [fba4895]
+- Updated dependencies [f9d1cf2]
+- Updated dependencies [4d081c6]
+- Updated dependencies [0e88d3b]
+- Updated dependencies [91f5e5f]
+- Updated dependencies [b1ecf8f]
+- Updated dependencies [e05aee4]
+- Updated dependencies [c15e413]
+- Updated dependencies [1a44c2c]
+- Updated dependencies [115db86]
+- Updated dependencies [e8c620e]
+- Updated dependencies [115db86]
+- Updated dependencies [115db86]
+- Updated dependencies [d1274f2]
+- Updated dependencies [115db86]
+- Updated dependencies [2eac252]
+- Updated dependencies [7d42728]
+- Updated dependencies [115db86]
+- Updated dependencies [5710e91]
+- Updated dependencies [83c70ab]
+- Updated dependencies [d92d978]
+- Updated dependencies [1438143]
+- Updated dependencies [83dd37b]
+- Updated dependencies [15ac7f1]
+- Updated dependencies [cd90d02]
+- Updated dependencies [8e2970c]
+- Updated dependencies [b3b10f0]
+- Updated dependencies [d813eee]
+- Updated dependencies [fe38ed1]
+- Updated dependencies [5bbf26c]
+- Updated dependencies [5cbbf01]
+- Updated dependencies [46a1b48]
+- Updated dependencies [968e030]
+- Updated dependencies [9d6399f]
+- Updated dependencies [d1dc4fb]
+- Updated dependencies [3cc8485]
+- Updated dependencies [fec2de5]
+- Updated dependencies [f13efec]
+- Updated dependencies [97eb15e]
+- Updated dependencies [24f2bc1]
+- Updated dependencies [e41bac6]
+- Updated dependencies [78fc979]
+- Updated dependencies [25cf048]
+- Updated dependencies [e7ed81c]
+- Updated dependencies [eeaebeb]
+- Updated dependencies [b841367]
+- Updated dependencies [b97f636]
+- Updated dependencies [476e28f]
+- Updated dependencies [2bdceae]
+- Updated dependencies [5ba1220]
+- Updated dependencies [595b4b3]
+- Updated dependencies [9c8b2c8]
+- Updated dependencies [a5bff4a]
+- Updated dependencies [cd96528]
+- Updated dependencies [300a74a]
+- Updated dependencies [52b5884]
+- Updated dependencies [300a74a]
+- Updated dependencies [324c853]
+- Updated dependencies [a4bb652]
+- Updated dependencies [1a6730a]
+- Updated dependencies [64fc9f3]
+- Updated dependencies [764ae04]
+- Updated dependencies [554d124]
+- Updated dependencies [13b7e27]
+- Updated dependencies [b80dc7e]
+- Updated dependencies [fbd6490]
+- Updated dependencies [19d9dc3]
+- Updated dependencies [bf54bff]
+- Updated dependencies [925e9ec]
+- Updated dependencies [4103d3b]
+- Updated dependencies [d819693]
+- Updated dependencies [97eb15e]
+- Updated dependencies [a7b61a2]
+- Updated dependencies [a7b61a2]
+- Updated dependencies [413aef2]
+- Updated dependencies [9f88bd7]
+- Updated dependencies [809da76]
+- Updated dependencies [7765377]
+- Updated dependencies [e4e101c]
+- Updated dependencies [8224a4a]
+- Updated dependencies [c9842f1]
+- Updated dependencies [39f28e8]
+- Updated dependencies [1275adb]
+- Updated dependencies [b9b9dfb]
+- Updated dependencies [68af064]
+- Updated dependencies [69ce6a3]
+- Updated dependencies [a2a53ee]
+- Updated dependencies [9ce386e]
+- Updated dependencies [28c0879]
+- Updated dependencies [2de1f8c]
+- Updated dependencies [a6b68f2]
+- Updated dependencies [a50281b]
+- Updated dependencies [5a55c53]
+- Updated dependencies [b45faba]
+- Updated dependencies [fec3874]
+- Updated dependencies [504790e]
+- Updated dependencies [7ff4a16]
+- Updated dependencies [6a15034]
+- Updated dependencies [4117acf]
+- Updated dependencies [6f16a8e]
+- Updated dependencies [0750caf]
+- Updated dependencies [b2ac409]
+- Updated dependencies [423212d]
+- Updated dependencies [9907122]
+- Updated dependencies [eba19a9]
+- Updated dependencies [ee87bc7]
+- Updated dependencies [a48caeb]
+- Updated dependencies [7a89e7c]
+- Updated dependencies [8466b4a]
+- Updated dependencies [7ee3c3c]
+- Updated dependencies [1af45a0]
+- Updated dependencies [ec447bb]
+- Updated dependencies [2388fd5]
+- Updated dependencies [c91fc30]
+- Updated dependencies [72f5778]
+- Updated dependencies [072693e]
+- Updated dependencies [d0e93de]
+- Updated dependencies [8a406d8]
+- Updated dependencies [80560c9]
+- Updated dependencies [1f413e5]
+- Updated dependencies [d079df0]
+- Updated dependencies [81f53bc]
+- Updated dependencies [5cb0c37]
+- Updated dependencies [bc2c543]
+- Updated dependencies [816f139]
+- Updated dependencies [292016c]
+- Updated dependencies [17e0b56]
+- Updated dependencies [c38fe9f]
+- Updated dependencies [b3a99c5]
+- Updated dependencies [b8fb95f]
+- Updated dependencies [d8b9fbd]
+- Updated dependencies [bd82af3]
+- Updated dependencies [8a8c02a]
+- Updated dependencies [93e54b8]
+- Updated dependencies [31cc3ed]
+- Updated dependencies [559832b]
+- Updated dependencies [7a89d33]
+- Updated dependencies [9a0f9f5]
+- Updated dependencies [f00693b]
+- Updated dependencies [7032e87]
+- Updated dependencies [da7f28d]
+- Updated dependencies [5fe275b]
+- Updated dependencies [b6f79b9]
+- Updated dependencies [d964c23]
+- Updated dependencies [5fc12ae]
+- Updated dependencies [448936c]
+- Updated dependencies [a7138a3]
+- Updated dependencies [9c64ba1]
+- Updated dependencies [6a16ff7]
+- Updated dependencies [de4ab32]
+- Updated dependencies [28cf904]
+- Updated dependencies [850fd3d]
+- Updated dependencies [4e50669]
+- Updated dependencies [252b790]
+- Updated dependencies [1a38230]
+- Updated dependencies [4a448ae]
+- Updated dependencies [488f788]
+- Updated dependencies [8d02950]
+- Updated dependencies [f846eb2]
+- Updated dependencies [3a76a45]
+- Updated dependencies [6f60f27]
+- Updated dependencies [ceafadf]
+- Updated dependencies [b859989]
+- Updated dependencies [1d4c591]
+- Updated dependencies [adfff89]
+- Updated dependencies [26c83bf]
+- Updated dependencies [cef1caa]
+- Updated dependencies [22ae261]
+- Updated dependencies [21bb300]
+- Updated dependencies [e0442f9]
+- Updated dependencies [8199441]
+- Updated dependencies [d0a9f79]
+- Updated dependencies [9dcca4a]
+- Updated dependencies [dcc3e3d]
+- Updated dependencies [325c546]
+- Updated dependencies [7a2a6f3]
+- Updated dependencies [5259c60]
+- Updated dependencies [c646fe9]
+- Updated dependencies [cd25fc4]
+- Updated dependencies [c06bd84]
+- Updated dependencies [f08e3e0]
+- Updated dependencies [7043d95]
+- Updated dependencies [285ea09]
+- Updated dependencies [43f7fb3]
+- Updated dependencies [dcb8e73]
+- Updated dependencies [f7f83ed]
+- Updated dependencies [83c813c]
+- Updated dependencies [2047256]
+- Updated dependencies [e315ad7]
+- Updated dependencies [d05fc2e]
+- Updated dependencies [6cc9adf]
+- Updated dependencies [db3e1e6]
+- Updated dependencies [72e159d]
+- Updated dependencies [db3e1e6]
+- Updated dependencies [4fd86ae]
+- Updated dependencies [97db006]
+- Updated dependencies [db3e1e6]
+- Updated dependencies [10942d0]
+- Updated dependencies [cc8c793]
+- Updated dependencies [30a00b6]
+- Updated dependencies [3e7ee6c]
+- Updated dependencies [5b37029]
+- Updated dependencies [8963472]
+- Updated dependencies [a03794c]
+- Updated dependencies [59d65b8]
+- Updated dependencies [b7aa568]
+- Updated dependencies [6b22a97]
+- Updated dependencies [5e9dec1]
+- Updated dependencies [66170a1]
+- Updated dependencies [e7c1475]
+- Updated dependencies [4bac8ab]
+- Updated dependencies [7a21f0d]
+- Updated dependencies [358c059]
+- Updated dependencies [e759ae3]
+- Updated dependencies [c309fcb]
+- Updated dependencies [319dfd3]
+- Updated dependencies [e6e188e]
+- Updated dependencies [35b3cb3]
+- Updated dependencies [77e6e6a]
+- Updated dependencies [8850e07]
+- Updated dependencies [4020ef0]
+- Updated dependencies [5aa97c0]
+- Updated dependencies [9a6bcdb]
+- Updated dependencies [71093ff]
+- Updated dependencies [5938f03]
+- Updated dependencies [c67921a]
+- Updated dependencies [125ef55]
+- Updated dependencies [818c5c9]
+- Updated dependencies [c2244dc]
+- Updated dependencies [98f566f]
+- Updated dependencies [e78bc09]
+- Updated dependencies [2f41a72]
+- Updated dependencies [e245e8c]
+- Updated dependencies [5482044]
+- Updated dependencies [d7c9dcd]
+- Updated dependencies [88f93fa]
+- Updated dependencies [69c09b7]
+- Updated dependencies [02a2376]
+- Updated dependencies [104d5e9]
+- Updated dependencies [5b1f4b4]
+- Updated dependencies [dbc4b2e]
+- Updated dependencies [7d963c4]
+- Updated dependencies [80fcc86]
+- Updated dependencies [65fc89e]
+- Updated dependencies [ae5848d]
+- Updated dependencies [b5c0034]
+- Updated dependencies [78f5094]
+- Updated dependencies [17c8422]
+- Updated dependencies [212837c]
+- Updated dependencies [2e54911]
+- Updated dependencies [4767214]
+- Updated dependencies [2e40a39]
+- Updated dependencies [42781b6]
+- Updated dependencies [5fc12ae]
+- Updated dependencies [bad773c]
+- Updated dependencies [8df914e]
+- Updated dependencies [0dbfda2]
+- Updated dependencies [1bee2a8]
+- Updated dependencies [e74e060]
+- Updated dependencies [ebff051]
+- Updated dependencies [724529e]
+- Updated dependencies [71aab26]
+- Updated dependencies [ee76792]
+- Updated dependencies [cf037cc]
+- Updated dependencies [65fc89e]
+- Updated dependencies [26c83bf]
+- Updated dependencies [2c9430d]
+- Updated dependencies [5c4e3ac]
+- Updated dependencies [0795595]
+- Updated dependencies [528eb65]
+- Updated dependencies [459917e]
+- Updated dependencies [fcdd932]
+- Updated dependencies [133c8ae]
+- Updated dependencies [a6f504a]
+- Updated dependencies [f75201f]
+- Updated dependencies [b13b028]
+- Updated dependencies [4b6cde3]
+- Updated dependencies [aee5801]
+- Updated dependencies [24c5451]
+- Updated dependencies [06b36db]
+- Updated dependencies [2ed7a07]
+- Updated dependencies [cc51145]
+- Updated dependencies [782f053]
+- Updated dependencies [de707ae]
+- Updated dependencies [fd4ce6d]
+- Updated dependencies [58f6986]
+- Updated dependencies [c2e0b43]
+- Updated dependencies [2ba159a]
+- Updated dependencies [6e1ed1e]
+- Updated dependencies [084e5d4]
+- Updated dependencies [b5d0371]
+- Updated dependencies [aa991ac]
+- Updated dependencies [66f9cf3]
+- Updated dependencies [66f9cf3]
+- Updated dependencies [6c93143]
+- Updated dependencies [b779df7]
+- Updated dependencies [1191132]
+- Updated dependencies [cc32dcd]
+- Updated dependencies [7d31830]
+- Updated dependencies [f16d8f5]
+- Updated dependencies [cdc4940]
+- Updated dependencies [1191132]
+- Updated dependencies [910e1df]
+- Updated dependencies [1191132]
+- Updated dependencies [6c93143]
+- Updated dependencies [1191132]
+- Updated dependencies [8e20368]
+- Updated dependencies [a341702]
+- Updated dependencies [4e31b07]
+- Updated dependencies [db7d8b3]
+- Updated dependencies [e2e1f08]
+- Updated dependencies [b3ea49b]
+- Updated dependencies [7b1cc95]
+- Updated dependencies [da80f9c]
+- Updated dependencies [1202cc6]
+- Updated dependencies [81cd8a4]
+- Updated dependencies [cc40cf2]
+- Updated dependencies [6c93143]
+- Updated dependencies [e542335]
+- Updated dependencies [2bae56a]
+- Updated dependencies [f36b246]
+- Updated dependencies [6c93143]
+- Updated dependencies [9447ff0]
+- Updated dependencies [83f84a2]
+- Updated dependencies [78abb06]
+- Updated dependencies [9917583]
+- Updated dependencies [ff28f05]
+- Updated dependencies [e337b45]
+- Updated dependencies [58028ea]
+- Updated dependencies [96829bd]
+- Updated dependencies [956f3fa]
+- Updated dependencies [d5336a6]
+- Updated dependencies [c8e6c24]
+- Updated dependencies [4fb88ff]
+- Updated dependencies [e744e61]
+- Updated dependencies [baeddbd]
+- Updated dependencies [f2b7a6a]
+- Updated dependencies [96c1cfd]
+- Updated dependencies [e20af40]
+- Updated dependencies [4be4131]
+- Updated dependencies [3079ea4]
+- Updated dependencies [75cb1f5]
+- Updated dependencies [e47d83a]
+- Updated dependencies [39e4911]
+- Updated dependencies [2219e4c]
+- Updated dependencies [963f80a]
+- Updated dependencies [4e54d9f]
+- Updated dependencies [a463da7]
+- Updated dependencies [94cee00]
+- Updated dependencies [e83a409]
+- Updated dependencies [9a44acc]
+- Updated dependencies [ada8e30]
+- Updated dependencies [b488045]
+- Updated dependencies [675ad6e]
+- Updated dependencies [33cce02]
+- Updated dependencies [6ba27c8]
+- Updated dependencies [398c296]
+- Updated dependencies [4655dce]
+- Updated dependencies [9a44acc]
+- Updated dependencies [ada8e30]
+- Updated dependencies [6f778ef]
+- Updated dependencies [c92a311]
+- Updated dependencies [1d920bc]
+- Updated dependencies [de3542d]
+- Updated dependencies [ca5c93a]
+- Updated dependencies [73c0571]
+- Updated dependencies [a7d6443]
+- Updated dependencies [8c64aa9]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [d6d27f0]
+- Updated dependencies [a29c207]
+- Updated dependencies [b8a10b7]
+- Updated dependencies [a49dc43]
+- Updated dependencies [7a1afa6]
+- Updated dependencies [e65570e]
+- Updated dependencies [9aeda6d]
+- Updated dependencies [247b809]
+- Updated dependencies [864aa4c]
+- Updated dependencies [3e5c8b8]
+- Updated dependencies [2793449]
+- Updated dependencies [537cbea]
+- Updated dependencies [1638775]
+- Updated dependencies [5587230]
+- Updated dependencies [9dae067]
+- Updated dependencies [10fcf1f]
+- Updated dependencies [989d863]
+- Updated dependencies [b35b43b]
+- Updated dependencies [7d85f6f]
+- Updated dependencies [5138c12]
+- Updated dependencies [47a2b8e]
+- Updated dependencies [51936dd]
+- Updated dependencies [313bad9]
+- Updated dependencies [bc6125c]
+- Updated dependencies [b9beb68]
+- Updated dependencies [f1a31e9]
+- Updated dependencies [115e03f]
+- Updated dependencies [b09b4ad]
+- Updated dependencies [0ae884f]
+- Updated dependencies [fedd01b]
+- Updated dependencies [5fbb30f]
+- Updated dependencies [c00325a]
+- Updated dependencies [68fc045]
+- Updated dependencies [2826a9e]
+- Updated dependencies [2826a9e]
+- Updated dependencies [b16c3e1]
+- Updated dependencies [9d33d66]
+- Updated dependencies [4af8a41]
+- Updated dependencies [67f039f]
+- Updated dependencies [9dcf36f]
+- Updated dependencies [638dcb0]
+- Updated dependencies [4af8a41]
+- Updated dependencies [375e578]
+- Updated dependencies [c6605d7]
+- Updated dependencies [4e631e7]
+- Updated dependencies [f01809e]
+- Updated dependencies [638dcb0]
+- Updated dependencies [f771b37]
+- Updated dependencies [4afc556]
+- Updated dependencies [681d7b2]
+- Updated dependencies [ad496e5]
+- Updated dependencies [0bf436f]
+- Updated dependencies [912003a]
+- Updated dependencies [eed4fe7]
+- Updated dependencies [6926c49]
+- Updated dependencies [8c08954]
+- Updated dependencies [b200219]
+- Updated dependencies [94bed61]
+- Updated dependencies [0b4b704]
+- Updated dependencies [4af8a41]
+- Updated dependencies [dd7cec5]
+- Updated dependencies [a14c79f]
+- Updated dependencies [5c9378e]
+- Updated dependencies [4af8a41]
+- Updated dependencies [4af8a41]
+- Updated dependencies [b764e17]
+- Updated dependencies [d5eb75f]
+- Updated dependencies [fe7e3cb]
+- Updated dependencies [e8a3239]
+- Updated dependencies [4af8a41]
+- Updated dependencies [4af8a41]
+- Updated dependencies [4af8a41]
+- Updated dependencies [4e631e7]
+- Updated dependencies [5117871]
+- Updated dependencies [2a75d7b]
+- Updated dependencies [d29fb5f]
+- Updated dependencies [4af8a41]
+- Updated dependencies [cd2b3c0]
+- Updated dependencies [92de610]
+- Updated dependencies [da99fd9]
+- Updated dependencies [7dc39e7]
+- Updated dependencies [f34752c]
+- Updated dependencies [b04418e]
+- Updated dependencies [bbfe2fc]
+- Updated dependencies [102a17e]
+- Updated dependencies [5abdf31]
+- Updated dependencies [06adf72]
+- Updated dependencies [115e03f]
+- Updated dependencies [c571784]
+- Updated dependencies [613c6cc]
+- Updated dependencies [613c6cc]
+- Updated dependencies [a6aeb1f]
+- Updated dependencies [c95d948]
+- Updated dependencies [245d2b2]
+- Updated dependencies [c571784]
+- Updated dependencies [a42186a]
+- Updated dependencies [2ff43ac]
+- Updated dependencies [63de226]
+- Updated dependencies [7aacd24]
+- Updated dependencies [14ed520]
+- Updated dependencies [2585044]
+- Updated dependencies [d9988e1]
+- Updated dependencies [99abd16]
+- Updated dependencies [dc4bf36]
+- Updated dependencies [985a9d3]
+- Updated dependencies [83dcc78]
+- Updated dependencies [d8bbd06]
+- Updated dependencies [3c96ddd]
+- Updated dependencies [85abf5d]
+- Updated dependencies [08d1f3b]
+- Updated dependencies [7bbfee4]
+- Updated dependencies [9907122]
+- Updated dependencies [9f7c1e9]
+- Updated dependencies [4cae1e4]
+- Updated dependencies [af1294b]
+- Updated dependencies [dd17172]
+- Updated dependencies [5bafe8a]
+- Updated dependencies [d602000]
+- Updated dependencies [d602000]
+- Updated dependencies [37a38cf]
+- Updated dependencies [caeb61c]
+- Updated dependencies [6e41119]
+- Updated dependencies [c6f2d39]
+- Updated dependencies [4e700d2]
+- Updated dependencies [d7f4ebd]
+- Updated dependencies [ab02858]
+- Updated dependencies [aa2d584]
+- Updated dependencies [e811dfe]
+- Updated dependencies [b3ed4ef]
+- Updated dependencies [8067449]
+- Updated dependencies [9b5fa58]
+- Updated dependencies [e2284f4]
+- Updated dependencies [5aec88a]
+- Updated dependencies [3380c01]
+- Updated dependencies [ead7dcf]
+- Updated dependencies [68fc045]
+- Updated dependencies [5df1c40]
+- Updated dependencies [7a49c76]
+- Updated dependencies [2b6af27]
+- Updated dependencies [ef684e9]
+- Updated dependencies [2b6af27]
+- Updated dependencies [786cd8f]
+- Updated dependencies [9934102]
+- Updated dependencies [c2ec8fd]
+- Updated dependencies [7b55df5]
+- Updated dependencies [a2dc5d1]
+- Updated dependencies [d5d3e3f]
+- Updated dependencies [121acbe]
+- Updated dependencies [4177e96]
+- Updated dependencies [8004e60]
+- Updated dependencies [5a2097d]
+- Updated dependencies [7c7d350]
+- Updated dependencies [dd9359b]
+- Updated dependencies [769f807]
+- Updated dependencies [2996c33]
+- Updated dependencies [47cccb4]
+- Updated dependencies [8004e60]
+- Updated dependencies [a76a632]
+- Updated dependencies [69fd765]
+- Updated dependencies [4009610]
+- Updated dependencies [a300dc5]
+- Updated dependencies [dbba793]
+- Updated dependencies [085fca5]
+- Updated dependencies [7ed9659]
+- Updated dependencies [fe31692]
+- Updated dependencies [1769baa]
+- Updated dependencies [df80a47]
+- Updated dependencies [605e816]
+- Updated dependencies [242590b]
+- Updated dependencies [5eeed64]
+- Updated dependencies [2273217]
+- Updated dependencies [7e7be98]
+- Updated dependencies [c3231e3]
+- Updated dependencies [f1a31e9]
+- Updated dependencies [a725bbc]
+- Updated dependencies [f46b9a1]
+- Updated dependencies [882a157]
+- Updated dependencies [ce2eb22]
+- Updated dependencies [cee0202]
+- Updated dependencies [1a3c3ab]
+- Updated dependencies [a4dbbae]
+- Updated dependencies [73dc93e]
+- Updated dependencies [eb6aab2]
+- Updated dependencies [0bd315e]
+- Updated dependencies [caf119c]
+- Updated dependencies [55053f9]
+- Updated dependencies [99b792a]
+- Updated dependencies [4d8fde3]
+- Updated dependencies [bf9bc92]
+- Updated dependencies [1c68158]
+- Updated dependencies [886559a]
+- Updated dependencies [faed744]
+- Updated dependencies [897383e]
+- Updated dependencies [b6a597a]
+- Updated dependencies [967f70e]
+- Updated dependencies [25aa636]
+- Updated dependencies [4f8e84b]
+- Updated dependencies [2a9686c]
+- Updated dependencies [3999f17]
+- Updated dependencies [c926fcc]
+- Updated dependencies [7545bdd]
+- Updated dependencies [dfb93af]
+- Updated dependencies [828e4a8]
+- Updated dependencies [e5a32c3]
+- Updated dependencies [60129bf]
+- Updated dependencies [1fd1e33]
+- Updated dependencies [300a5dd]
+- Updated dependencies [3e18794]
+- Updated dependencies [3bec5a3]
+- Updated dependencies [c78ef51]
+- Updated dependencies [bb8349d]
+- Updated dependencies [4645640]
+- Updated dependencies [6baef1e]
+- Updated dependencies [e587dbb]
+- Updated dependencies [f158d03]
+- Updated dependencies [3540ff5]
+- Updated dependencies [d839555]
+- Updated dependencies [6de0b1b]
+- Updated dependencies [7615d58]
+- Updated dependencies [8e5121b]
+- Updated dependencies [9e36002]
+- Updated dependencies [730f8d6]
+- Updated dependencies [eb3b256]
+- Updated dependencies [81cc6ec]
+- Updated dependencies [3ac5327]
+- Updated dependencies [a725bbc]
+- Updated dependencies [d723079]
+- Updated dependencies [90ebe52]
+- Updated dependencies [b30de45]
+- Updated dependencies [859db6c]
+- Updated dependencies [2083702]
+- Updated dependencies [42c4272]
+- Updated dependencies [97bb8dc]
+- Updated dependencies [cfdcc27]
+- Updated dependencies [3a87847]
+- Updated dependencies [b51c044]
+- Updated dependencies [0dc563f]
+- Updated dependencies [9233f02]
+- Updated dependencies [733c24a]
+- Updated dependencies [1ad64bc]
+- Updated dependencies [716b40b]
+- Updated dependencies [8b78157]
+- Updated dependencies [c736576]
+- Updated dependencies [763039a]
+- Updated dependencies [47e584b]
+- Updated dependencies [2705603]
+- Updated dependencies [46b5a07]
+- Updated dependencies [46b5a07]
+- Updated dependencies [a8b27ff]
+- Updated dependencies [d72878f]
+- Updated dependencies [60bca50]
+- Updated dependencies [66bc2d3]
+- Updated dependencies [60bca50]
+- Updated dependencies [60bca50]
+- Updated dependencies [0a110ed]
+- Updated dependencies [aa53a53]
+- Updated dependencies [7665b64]
+- Updated dependencies [018275c]
+- Updated dependencies [fc60ac4]
+- Updated dependencies [34fdea2]
+- Updated dependencies [e42f8c9]
+- Updated dependencies [d0600f9]
+- Updated dependencies [91016ed]
+- Updated dependencies [28d6608]
+- Updated dependencies [ddbbc6c]
+- Updated dependencies [5a449cb]
+- Updated dependencies [cc9177b]
+- Updated dependencies [1496de1]
+- Updated dependencies [53a50e8]
+- Updated dependencies [63622eb]
+- Updated dependencies [e9af366]
+- Updated dependencies [daa6512]
+- Updated dependencies [25af366]
+- Updated dependencies [541416e]
+- Updated dependencies [b9cbcfa]
+- Updated dependencies [69c0d83]
+- Updated dependencies [a13b296]
+- Updated dependencies [dd8f9a0]
+- Updated dependencies [9e33ab3]
+- Updated dependencies [435e9be]
+- Updated dependencies [635fab5]
+- Updated dependencies [435e9be]
+- Updated dependencies [251221a]
+- Updated dependencies [851cea6]
+- Updated dependencies [0a97f50]
+- Updated dependencies [7364ab0]
+- Updated dependencies [f851c32]
+- Updated dependencies [9cda601]
+- Updated dependencies [890a9ce]
+- Updated dependencies [91a7794]
+- Updated dependencies [107f384]
+- Updated dependencies [897da19]
+- Updated dependencies [dc5b60e]
+- Updated dependencies [5af3ebd]
+- Updated dependencies [2354abf]
+- Updated dependencies [6138ebb]
+- Updated dependencies [1691d92]
+- Updated dependencies [2e15f9e]
+- Updated dependencies [4e41816]
+- Updated dependencies [a313f54]
+- Updated dependencies [61145eb]
+- Updated dependencies [81c3e8c]
+- Updated dependencies [ecbdeae]
+- Updated dependencies [81c3e8c]
+- Updated dependencies [b786ceb]
+- Updated dependencies [f23162a]
+- Updated dependencies [a94c7c6]
+- Updated dependencies [b16f1ac]
+- Updated dependencies [721708a]
+- Updated dependencies [9d874bd]
+- Updated dependencies [d30e065]
+- Updated dependencies [a77fd24]
+- Updated dependencies [e0f3706]
+- Updated dependencies [bbc2170]
+- Updated dependencies [c95fc3e]
+- Updated dependencies [7ffc9b1]
+- Updated dependencies [60352f4]
+- Updated dependencies [83fa4ca]
+- Updated dependencies [6c45542]
+- Updated dependencies [a41cc5d]
+- Updated dependencies [cdfa316]
+- Updated dependencies [cb66fe9]
+- Updated dependencies [e516fc9]
+- Updated dependencies [391c11a]
+- Updated dependencies [391c11a]
+- Updated dependencies [56f739d]
+- Updated dependencies [2794d43]
+- Updated dependencies [f6c97c9]
+- Updated dependencies [54d4d2c]
+- Updated dependencies [0b941b2]
+- Updated dependencies [753effe]
+- Updated dependencies [753effe]
+- Updated dependencies [008fc88]
+- Updated dependencies [dcc91d2]
+- Updated dependencies [3adb100]
+- Updated dependencies [e8ae8fa]
+- Updated dependencies [52c1d0b]
+- Updated dependencies [ce4abcc]
+- Updated dependencies [c7d012f]
+- Updated dependencies [94f83ea]
+- Updated dependencies [9571a47]
+- Updated dependencies [4536309]
+- Updated dependencies [a15b69e]
+- Updated dependencies [3bb44c5]
+- Updated dependencies [31cb21b]
+- Updated dependencies [2ef66a2]
+- Updated dependencies [6332b27]
+- Updated dependencies [104c24c]
+- Updated dependencies [4db8edd]
+- Updated dependencies [76b3a72]
+- Updated dependencies [eb775f3]
+- Updated dependencies [d660274]
+- Updated dependencies [33c9250]
+- Updated dependencies [99707ce]
+- Updated dependencies [53c7ecf]
+- Updated dependencies [40166c6]
+- Updated dependencies [78f7748]
+- Updated dependencies [d4df8c5]
+- Updated dependencies [989359c]
+- Updated dependencies [b85e6b1]
+- Updated dependencies [edbbbbf]
+- Updated dependencies [035e6d5]
+- Updated dependencies [2f5a302]
+- Updated dependencies [1da247a]
+- Updated dependencies [e2a8132]
+- Updated dependencies [ea4a67d]
+- Updated dependencies [4c5ddf4]
+- Updated dependencies [a319aaf]
+- Updated dependencies [15d356f]
+- Updated dependencies [01f463f]
+- Updated dependencies [c1cbb7b]
+- Updated dependencies [17eda31]
+- Updated dependencies [7b6884b]
+- Updated dependencies [ebf5c71]
+- Updated dependencies [a1d4bc8]
+- Updated dependencies [429d8d3]
+- Updated dependencies [c4d08dc]
+- Updated dependencies [210db8e]
+- Updated dependencies [1e86629]
+- Updated dependencies [1138cd0]
+- Updated dependencies [92f7d3a]
+- Updated dependencies [a55abd6]
+- Updated dependencies [63084a6]
+- Updated dependencies [8a87d65]
+- Updated dependencies [71368f9]
+- Updated dependencies [b33dbce]
+- Updated dependencies [86017db]
+- Updated dependencies [7002258]
+- Updated dependencies [f19d22b]
+- Updated dependencies [cc55030]
+- Updated dependencies [9af578f]
+- Updated dependencies [9184474]
+- Updated dependencies [509d1d6]
+- Updated dependencies [c41bd75]
+- Updated dependencies [8d4393f]
+- Updated dependencies [2f93fdf]
+- Updated dependencies [f82ab6c]
+- Updated dependencies [f90e523]
+- Updated dependencies [42ca4a5]
+- Updated dependencies [37a9aa7]
+- Updated dependencies [c84ada6]
+- Updated dependencies [eebdae7]
+- Updated dependencies [163d03e]
+- Updated dependencies [76f96ed]
+- Updated dependencies [728b9da]
+- Updated dependencies [a6c79ff]
+- Updated dependencies [a9a2cd3]
+- Updated dependencies [a4ef8eb]
+- Updated dependencies [eae1ab6]
+- Updated dependencies [715a221]
+- Updated dependencies [8cf3980]
+- Updated dependencies [2fb28c4]
+- Updated dependencies [8d21ba8]
+- Updated dependencies [cbfa354]
+- Updated dependencies [38ce06e]
+- Updated dependencies [313f45a]
+- Updated dependencies [b2ba0ee]
+- Updated dependencies [1e51dbb]
+- Updated dependencies [93a1c20]
+- Updated dependencies [39c2acf]
+- Updated dependencies [7ae21b5]
+- Updated dependencies [16e3812]
+- Updated dependencies [59120df]
+- Updated dependencies [2dba446]
+- Updated dependencies [cfa025c]
+- Updated dependencies [d5643e3]
+- Updated dependencies [1c66079]
+- Updated dependencies [7d3a7bf]
+- Updated dependencies [57244e6]
+- Updated dependencies [6a8bf22]
+- Updated dependencies [1923001]
+- Updated dependencies [1923001]
+- Updated dependencies [2f81750]
+- Updated dependencies [3359e58]
+- Updated dependencies [249a148]
+- Updated dependencies [072f983]
+- Updated dependencies [00bf9b5]
+- Updated dependencies [dd3303c]
+- Updated dependencies [25a46dc]
+- Updated dependencies [df04456]
+- Updated dependencies [eae7b12]
+- Updated dependencies [2ccfd32]
+- Updated dependencies [62072ec]
+- Updated dependencies [aa6572e]
+- Updated dependencies [29cfb29]
+- Updated dependencies [2b528dd]
+- Updated dependencies [2f325a7]
+- Updated dependencies [ed88b25]
+- Updated dependencies [5cac98d]
+- Updated dependencies [c099842]
+- Updated dependencies [a886338]
+- Updated dependencies [bd9031a]
+- Updated dependencies [16aac98]
+- Updated dependencies [51883bb]
+- Updated dependencies [0964a9a]
+- Updated dependencies [a7c6a16]
+- Updated dependencies [cbf2cea]
+- Updated dependencies [ca70627]
+- Updated dependencies [d13346b]
+- Updated dependencies [ca1cbbe]
+- Updated dependencies [49c1546]
+- Updated dependencies [8998d27]
+- Updated dependencies [9d5e972]
+- Updated dependencies [97b653e]
+- Updated dependencies [74ae825]
+- Updated dependencies [e5b3269]
+- Updated dependencies [7048ab1]
+- Updated dependencies [a25a05a]
+- Updated dependencies [8ca2291]
+- Updated dependencies [0106266]
+- Updated dependencies [23a2a7e]
+- Updated dependencies [f1f004f]
+- Updated dependencies [6af78f6]
+- Updated dependencies [f8b1d7b]
+- Updated dependencies [e235c84]
+- Updated dependencies [b06fdfc]
+- Updated dependencies [d090c03]
+- Updated dependencies [2dfb385]
+- Updated dependencies [cb7acd4]
+- Updated dependencies [00fbf22]
+- Updated dependencies [ea6f336]
+- Updated dependencies [9a45efd]
+- Updated dependencies [9a45efd]
+- Updated dependencies [285a442]
+- Updated dependencies [843bb4b]
+- Updated dependencies [ff7b223]
+- Updated dependencies [3dea34a]
+- Updated dependencies [0d2269e]
+- Updated dependencies [9e0b94f]
+- Updated dependencies [f21dbe6]
+- Updated dependencies [2b78a4b]
+- Updated dependencies [5c1c3f4]
+- Updated dependencies [4433e94]
+- Updated dependencies [bd59dbb]
+- Updated dependencies [d42e9f0]
+- Updated dependencies [bc64106]
+- Updated dependencies [4abc936]
+- Updated dependencies [f13efec]
+- Updated dependencies [0b702b8]
+- Updated dependencies [86414ed]
+- Updated dependencies [4f89023]
+- Updated dependencies [db2adbc]
+- Updated dependencies [4f89023]
+- Updated dependencies [bc06e45]
+- Updated dependencies [ea11f0b]
+- Updated dependencies [70a1ae2]
+- Updated dependencies [28b6eb5]
+- Updated dependencies [a1eac9f]
+- Updated dependencies [694ac17]
+- Updated dependencies [d9af553]
+- Updated dependencies [e940c02]
+- Updated dependencies [b23f478]
+- Updated dependencies [43629cb]
+- Updated dependencies [db97309]
+- Updated dependencies [cbba529]
+- Updated dependencies [2174c29]
+- Updated dependencies [225cfbf]
+- Updated dependencies [ee076bd]
+- Updated dependencies [0432a52]
+- Updated dependencies [850ce49]
+- Updated dependencies [673dcae]
+- Updated dependencies [cab569a]
+- Updated dependencies [af90ba5]
+- Updated dependencies [ff00315]
+- Updated dependencies [ff00315]
+- Updated dependencies [7a6b3ce]
+- Updated dependencies [f5254e5]
+- Updated dependencies [528524c]
+- Updated dependencies [4ebdd0d]
+- Updated dependencies [4c02675]
+- Updated dependencies [633c77e]
+- Updated dependencies [dcc9250]
+- Updated dependencies [c9d5f5e]
+- Updated dependencies [9e88eaa]
+- Updated dependencies [a772949]
+- Updated dependencies [cc04449]
+- Updated dependencies [dd212d4]
+- Updated dependencies [533a900]
+- Updated dependencies [722ff42]
+- Updated dependencies [7d1f53f]
+- Updated dependencies [3696304]
+- Updated dependencies [b06956f]
+- Updated dependencies [b4c048d]
+- Updated dependencies [ce51647]
+- Updated dependencies [f14878b]
+- Updated dependencies [3fb14d0]
+- Updated dependencies [83f4c5f]
+- Updated dependencies [e61ff3b]
+- Updated dependencies [6875aca]
+- Updated dependencies [53b1980]
+- Updated dependencies [4242966]
+- Updated dependencies [b23f478]
+- Updated dependencies [62245d1]
+- Updated dependencies [d82f505]
+- Updated dependencies [512efbc]
+- Updated dependencies [de5271d]
+- Updated dependencies [8b1ee82]
+- Updated dependencies [9bd4e3d]
+- Updated dependencies [1a612ae]
+- Updated dependencies [b40c307]
+- Updated dependencies [895c6dd]
+- Updated dependencies [17fd22d]
+- Updated dependencies [30f662d]
+- Updated dependencies [7a181ff]
+- Updated dependencies [fb239e0]
+- Updated dependencies [51f9995]
+- Updated dependencies [35d7c1c]
+- Updated dependencies [207ec06]
+- Updated dependencies [b89f426]
+- Updated dependencies [efbbdf7]
+- Updated dependencies [86f9cf2]
+- Updated dependencies [b354456]
+- Updated dependencies [5966e71]
+- Updated dependencies [c82db21]
+- Updated dependencies [63deb14]
+- Updated dependencies [63deb14]
+- Updated dependencies [2ce4ffe]
+- Updated dependencies [f45b6f9]
+- Updated dependencies [2434aa8]
+- Updated dependencies [2434aa8]
+- Updated dependencies [de500b5]
+- Updated dependencies [ecf07b4]
+- Updated dependencies [97715e0]
+- Updated dependencies [189db8b]
+- Updated dependencies [7ee813a]
+- Updated dependencies [3fd7af9]
+- Updated dependencies [04050f4]
+- Updated dependencies [cad14a2]
+- Updated dependencies [802cc4e]
+- Updated dependencies [0dbf5a4]
+- Updated dependencies [4370c50]
+- Updated dependencies [2de431e]
+- Updated dependencies [b83bcd6]
+- Updated dependencies [290c0a7]
+- Updated dependencies [6500d7b]
+- Updated dependencies [698f11a]
+- Updated dependencies [8f59182]
+- Updated dependencies [880d21b]
+- Updated dependencies [d9f8d96]
+- Updated dependencies [4f4f629]
+- Updated dependencies [d742cf3]
+- Updated dependencies [62b3d80]
+- Updated dependencies [e670604]
+- Updated dependencies [36ef796]
+- Updated dependencies [3e1930a]
+- Updated dependencies [36b1e3e]
+- Updated dependencies [372a210]
+- Updated dependencies [9f180b5]
+- Updated dependencies [4e75e67]
+- Updated dependencies [e548826]
+- Updated dependencies [38ce07b]
+- Updated dependencies [988954a]
+- Updated dependencies [fdb3c3e]
+- Updated dependencies [f4b8dbd]
+- Updated dependencies [5c8c2d8]
+- Updated dependencies [a65b5de]
+- Updated dependencies [1672e93]
+- Updated dependencies [3a50c17]
+- Updated dependencies [8c42317]
+- Updated dependencies [bcfcf1a]
+- Updated dependencies [d0474b9]
+- Updated dependencies [ee75f77]
+- Updated dependencies [7eaeb27]
+- Updated dependencies [c0e22dc]
+- Updated dependencies [20ed1ed]
+- Updated dependencies [32918d6]
+- Updated dependencies [457fe08]
+- Updated dependencies [37611c6]
+- Updated dependencies [fec653d]
+- Updated dependencies [9dda4e6]
+- Updated dependencies [224b810]
+- Updated dependencies [ba69d7a]
+- Updated dependencies [aa23550]
+- Updated dependencies [3879545]
+- Updated dependencies [b7c23ea]
+- Updated dependencies [ceab712]
+- Updated dependencies [7f9ec2e]
+- Updated dependencies [578bcc3]
+- Updated dependencies [f9750c5]
+- Updated dependencies [a0073bc]
+- Updated dependencies [05cd613]
+- Updated dependencies [65b4f74]
+- Updated dependencies [d12d728]
+- Updated dependencies [7fc071c]
+- Updated dependencies [e71c820]
+- Updated dependencies [e71c820]
+- Updated dependencies [78b7bc7]
+- Updated dependencies [2fb5067]
+- Updated dependencies [cbec47a]
+- Updated dependencies [365c2b0]
+- Updated dependencies [a41cc5d]
+- Updated dependencies [88864a2]
+- Updated dependencies [3affb43]
+- Updated dependencies [068921e]
+- Updated dependencies [f49bc07]
+- Updated dependencies [3fa1856]
+- Updated dependencies [9d99f84]
+- Updated dependencies [acd8114]
+- Updated dependencies [aad3042]
+- Updated dependencies [cb1d041]
+- Updated dependencies [f8191a3]
+- Updated dependencies [ed60de1]
+- Updated dependencies [ed60de1]
+- Updated dependencies [19d0920]
+- Updated dependencies [fc85057]
+- Updated dependencies [89127ff]
+- Updated dependencies [df85dec]
+- Updated dependencies [994cefd]
+- Updated dependencies [2d1822f]
+- Updated dependencies [1f7336d]
+- Updated dependencies [f64200b]
+- Updated dependencies [da9ed90]
+- Updated dependencies [c8a7baf]
+- Updated dependencies [aeb8e1e]
+- Updated dependencies [3f0054d]
+- Updated dependencies [3629c68]
+- Updated dependencies [1d6ba03]
+- Updated dependencies [c4c15dc]
+- Updated dependencies [39c59b7]
+- Updated dependencies [8a2a494]
+- Updated dependencies [9f88bd7]
+- Updated dependencies [c3f4933]
+- Updated dependencies [6fd967f]
+- Updated dependencies [dd7e02e]
+- Updated dependencies [5b28246]
+- Updated dependencies [5330101]
+- Updated dependencies [d52f8e7]
+- Updated dependencies [ac38920]
+- Updated dependencies [5186e6c]
+- Updated dependencies [afaeb50]
+- Updated dependencies [1d86910]
+- Updated dependencies [7ed9659]
+- Updated dependencies [e974e91]
+- Updated dependencies [77da655]
+- Updated dependencies [568f98b]
+- Updated dependencies [55e4d4e]
+- Updated dependencies [a15e8e3]
+- Updated dependencies [eb8dfc6]
+- Updated dependencies [c0555ee]
+- Updated dependencies [f740217]
+- Updated dependencies [9314f28]
+- Updated dependencies [63adffb]
+- Updated dependencies [a690072]
+- Updated dependencies [422a5a1]
+- Updated dependencies [f92f73b]
+- Updated dependencies [3a64b08]
+- Updated dependencies [e0b1fcb]
+- Updated dependencies [d892ef9]
+- Updated dependencies [bdd0fd3]
+- Updated dependencies [1321cd4]
+- Updated dependencies [a588ad5]
+- Updated dependencies [f96575a]
+- Updated dependencies [74570bc]
+- Updated dependencies [db93532]
+- Updated dependencies [47fc20a]
+- Updated dependencies [828e3c4]
+- Updated dependencies [ceb2c5d]
+- Updated dependencies [271865e]
+- Updated dependencies [d944d7f]
+- Updated dependencies [925f8c5]
+- Updated dependencies [f631fdd]
+- Updated dependencies [219ff37]
+- Updated dependencies [954de3e]
+- Updated dependencies [2b4cbfd]
+- Updated dependencies [e6f20ae]
+- Updated dependencies [139fd3e]
+- Updated dependencies [7a3b8fb]
+- Updated dependencies [ec34f47]
+- Updated dependencies [19f1ea4]
+- Updated dependencies [77b1bd7]
+- Updated dependencies [1bd0af2]
+- Updated dependencies [fe2bdbc]
+- Updated dependencies [b5ac805]
+- Updated dependencies [7c01eb4]
+- Updated dependencies [5c558d9]
+- Updated dependencies [784093b]
+- Updated dependencies [a23f9eb]
+- Updated dependencies [135947f]
+- Updated dependencies [184968a]
+- Updated dependencies [184968a]
+- Updated dependencies [51b6d6b]
+- Updated dependencies [67059a7]
+- Updated dependencies [c18ced7]
+- Updated dependencies [6f9da96]
+- Updated dependencies [c74aa5e]
+- Updated dependencies [11d7acb]
+- Updated dependencies [e4798cc]
+- Updated dependencies [5f14400]
+- Updated dependencies [e408dcb]
+- Updated dependencies [0556141]
+- Updated dependencies [95e220e]
+- Updated dependencies [9f5855d]
+- Updated dependencies [eefc296]
+- Updated dependencies [aefed28]
+- Updated dependencies [94ae1eb]
+- Updated dependencies [3392502]
+- Updated dependencies [cb0d2c4]
+- Updated dependencies [ba793cf]
+- Updated dependencies [1c157ed]
+- Updated dependencies [ce1d7ec]
+- Updated dependencies [c8c7484]
+- Updated dependencies [c8c7484]
+- Updated dependencies [788f80d]
+- Updated dependencies [cce6a90]
+- Updated dependencies [94ae1eb]
+- Updated dependencies [44c1fb9]
+- Updated dependencies [a44ebc0]
+- Updated dependencies [94ae1eb]
+- Updated dependencies [c5e140e]
+- Updated dependencies [7adef30]
+- Updated dependencies [dc13755]
+- Updated dependencies [39bc798]
+- Updated dependencies [b50d549]
+- Updated dependencies [6f70a51]
+- Updated dependencies [2c0c1b7]
+- Updated dependencies [30b0171]
+- Updated dependencies [69c479c]
+- Updated dependencies [adc3189]
+- Updated dependencies [d8bff94]
+- Updated dependencies [a0e4f55]
+- Updated dependencies [7a163de]
+- Updated dependencies [ab1df64]
+- Updated dependencies [b891245]
+- Updated dependencies [a26a66b]
+- Updated dependencies [4555bfc]
+- Updated dependencies [b065d6f]
+  - @weasel-js/prefs@2.1.0
+  - @weasel-js/routing@2.1.0
+  - @weasel-js/prefs-schema@2.1.0
+  - @weasel-js/renderer@2.1.0
+  - @weasel-js/geom@2.1.0
+  - @weasel-js/animator@2.1.0
+  - @weasel-js/gestures@2.1.0
+  - @weasel-js/font@2.1.0
+  - @weasel-js/quantity@2.1.0
+  - @weasel-js/react@2.1.0
+  - @weasel-js/ui-logic@2.1.0
+  - @weasel-js/text@2.1.0
+  - @weasel-js/clock@2.1.0
+  - @weasel-js/theme@2.1.0
+  - @weasel-js/paint@2.1.0
+  - @weasel-js/registry@2.1.0
+  - @weasel-js/modes@2.1.0
+  - @weasel-js/ui-input@2.1.0
+  - @weasel-js/paint-kinds@2.1.0
+  - @weasel-js/history@2.1.0
+  - @weasel-js/icons@2.1.0
+  - @weasel-js/scale@2.1.0
+  - @weasel-js/menu@2.1.0
+  - @weasel-js/select@2.1.0
+
 ## 2.0.0
 
 ### Major Changes

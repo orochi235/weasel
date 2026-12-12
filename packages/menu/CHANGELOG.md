@@ -1,5 +1,291 @@
 # @weasel-js/menu
 
+## 2.1.0
+
+### Minor Changes
+
+- c07b4e9: `createMenuController` takes a `beforeClose` option, called as the menu closes, before a chosen item runs and while value rows still take a write.
+  
+  ```ts
+  createMenuController({ entries, onClose, beforeClose: () => commitTypedFields() });
+  ```
+  
+  <!-- entry: api -->
+- 3f8aed5: A menu controller's `collapse(level)` closes every submenu past `level` and keeps that level's highlight.
+  
+  <!-- entry: api -->
+- a08986f: `createMenuController` takes an `onEdit(level, index)` option, called for Enter or Space on an enabled number, text, or color row when no typeahead search takes the key; `keyStep` reports it as an `edit` effect.
+  
+  <!-- entry: api -->
+- 7e81d45: `isChoosable(entry)` says whether a click acts on a menu row: not disabled, and for a color row, one with a `set`.
+  
+  <!-- entry: new api -->
+- 4437a2d: `menuNumberCanStep` takes an `undefined` value, and answers for a row with none from where `spin` steps it: its minimum, or 0.
+  
+  <!-- entry: api -->
+
+### Patch Changes
+
+- 4e1c6f3: Once the keyboard has moved a menu, the highlight follows the pointer at once rather than waiting out the allowance for heading into a submenu.
+  
+  <!-- entry: fix -->
+- c1d5103: Pressing another submenu row no longer holds the pointer back toward where the previous submenu's panel was.
+  
+  <!-- entry: fix -->
+- e089488: A number row with no value and a minimum lands on that minimum at its first step, up or down.
+  
+  <!-- entry: fix behavior -->
+- a70e847: A submenu under a resting pointer still opens when a letter typed meanwhile finds no row.
+  
+  <!-- entry: fix -->
+- 5ef9eca: A number, text, or color row keeps the value set while the menu is open when the host redraws it through `setEntries`, unless the redrawn row brings a new value of its own.
+  
+  <!-- entry: fix -->
+- 7b31e09: A menu redrawn through `setEntries` still opens the submenu under a resting pointer, and still moves to the row the pointer crossed onto on its way into a submenu.
+  
+  <!-- entry: fix -->
+- ddaddc9: A menu controller's new `setEntries` redraws the open menu with new entries, keeping the highlight and open submenus on rows that still exist and falling back to the parent row where one is gone.
+  
+  <!-- entry: fix -->
+- 59b4d0f: A right-to-left menu wider than its bounds, anchored past the right edge, pins to the left bound instead of landing left of it.
+  
+  <!-- entry: rank=-5 fix -->
+- 22596db: A menu controller's `spin` returns false for a disabled number row or a closed menu, so a host can pass the key on to `key`.
+  
+  <!-- entry: fix -->
+- 9124dc7: A text, number, or color row whose setter throws keeps the value it held, and setting the same value again calls the setter again.
+  
+  <!-- entry: fix -->
+- ce62c9f: A letter typed into a submenu the pointer opened starts a new search there, rather than extending the one typed in the menu above.
+  
+  <!-- entry: fix -->
+- Updated dependencies [8d63757]
+- Updated dependencies [c548ce2]
+- Updated dependencies [0d047f2]
+- Updated dependencies [31a3d8b]
+- Updated dependencies [290f25d]
+- Updated dependencies [6452970]
+- Updated dependencies [fe1bbf6]
+- Updated dependencies [5c2ce58]
+- Updated dependencies [621d6c9]
+- Updated dependencies [b3ee98e]
+- Updated dependencies [29dbc06]
+- Updated dependencies [4908451]
+- Updated dependencies [46c1467]
+- Updated dependencies [3c4bc97]
+- Updated dependencies [d0c5a1a]
+- Updated dependencies [285a0ac]
+- Updated dependencies [7abad11]
+- Updated dependencies [8824371]
+- Updated dependencies [c6d5510]
+- Updated dependencies [bee2a8d]
+- Updated dependencies [ac0af96]
+- Updated dependencies [e517eed]
+- Updated dependencies [3e8ec2e]
+- Updated dependencies [d8b07af]
+- Updated dependencies [da389a7]
+- Updated dependencies [461c521]
+- Updated dependencies [c6fba43]
+- Updated dependencies [ed5a9d9]
+- Updated dependencies [e56adaa]
+- Updated dependencies [76131cb]
+- Updated dependencies [84f7050]
+- Updated dependencies [1769baa]
+- Updated dependencies [a2e9909]
+- Updated dependencies [ce4abcc]
+- Updated dependencies [4e6783a]
+- Updated dependencies [e5d583a]
+- Updated dependencies [be089d3]
+- Updated dependencies [e9d713f]
+- Updated dependencies [de074ec]
+- Updated dependencies [33a1476]
+- Updated dependencies [b01dabf]
+- Updated dependencies [5829b22]
+- Updated dependencies [9a35b0f]
+- Updated dependencies [0ac2d74]
+- Updated dependencies [e306828]
+- Updated dependencies [2e1bdf4]
+- Updated dependencies [34c975f]
+- Updated dependencies [20ad0f4]
+- Updated dependencies [2e1bdf4]
+- Updated dependencies [20ad0f4]
+- Updated dependencies [7890516]
+- Updated dependencies [2e1bdf4]
+- Updated dependencies [b736596]
+- Updated dependencies [2e1bdf4]
+- Updated dependencies [093b3c0]
+- Updated dependencies [2a8d1e7]
+- Updated dependencies [0e5217a]
+- Updated dependencies [566c85d]
+- Updated dependencies [150089a]
+- Updated dependencies [7615d58]
+- Updated dependencies [b6a597a]
+- Updated dependencies [3999f17]
+- Updated dependencies [e883100]
+- Updated dependencies [931ff94]
+- Updated dependencies [76886ea]
+- Updated dependencies [db18382]
+- Updated dependencies [2f2dfef]
+- Updated dependencies [317c5a3]
+- Updated dependencies [1d86910]
+- Updated dependencies [704c0c8]
+- Updated dependencies [0afaadf]
+- Updated dependencies [0ecdd5b]
+- Updated dependencies [1cd9e8e]
+- Updated dependencies [8b3fb93]
+- Updated dependencies [f7416f9]
+- Updated dependencies [616974e]
+- Updated dependencies [be21bde]
+- Updated dependencies [4bddb6a]
+- Updated dependencies [3b0d769]
+- Updated dependencies [b940cc7]
+- Updated dependencies [3d3edb8]
+- Updated dependencies [7744250]
+- Updated dependencies [d89a3d1]
+- Updated dependencies [f7accd2]
+- Updated dependencies [3d3edb8]
+- Updated dependencies [a30fffd]
+- Updated dependencies [e886470]
+- Updated dependencies [e886470]
+- Updated dependencies [d12920d]
+- Updated dependencies [ec933af]
+- Updated dependencies [b65b4ac]
+- Updated dependencies [90a0780]
+- Updated dependencies [ad5473e]
+- Updated dependencies [fb4091b]
+- Updated dependencies [fcdb1fd]
+- Updated dependencies [86f1d48]
+- Updated dependencies [b609d5d]
+- Updated dependencies [053cdee]
+- Updated dependencies [34034be]
+- Updated dependencies [7636f69]
+- Updated dependencies [fdf9bf0]
+- Updated dependencies [81a83a1]
+- Updated dependencies [b2da06e]
+- Updated dependencies [b97f636]
+- Updated dependencies [476e28f]
+- Updated dependencies [2bdceae]
+- Updated dependencies [5ba1220]
+- Updated dependencies [595b4b3]
+- Updated dependencies [b9b9dfb]
+- Updated dependencies [0750caf]
+- Updated dependencies [6e1ed1e]
+- Updated dependencies [084e5d4]
+- Updated dependencies [6c93143]
+- Updated dependencies [b779df7]
+- Updated dependencies [1191132]
+- Updated dependencies [cc32dcd]
+- Updated dependencies [7d31830]
+- Updated dependencies [f16d8f5]
+- Updated dependencies [cdc4940]
+- Updated dependencies [1191132]
+- Updated dependencies [910e1df]
+- Updated dependencies [1191132]
+- Updated dependencies [6c93143]
+- Updated dependencies [1191132]
+- Updated dependencies [8e20368]
+- Updated dependencies [a341702]
+- Updated dependencies [4e31b07]
+- Updated dependencies [db7d8b3]
+- Updated dependencies [e2e1f08]
+- Updated dependencies [b3ea49b]
+- Updated dependencies [7b1cc95]
+- Updated dependencies [da80f9c]
+- Updated dependencies [1202cc6]
+- Updated dependencies [81cd8a4]
+- Updated dependencies [cc40cf2]
+- Updated dependencies [6c93143]
+- Updated dependencies [e542335]
+- Updated dependencies [2bae56a]
+- Updated dependencies [f36b246]
+- Updated dependencies [6c93143]
+- Updated dependencies [9447ff0]
+- Updated dependencies [83f84a2]
+- Updated dependencies [78abb06]
+- Updated dependencies [9917583]
+- Updated dependencies [ff28f05]
+- Updated dependencies [e337b45]
+- Updated dependencies [58028ea]
+- Updated dependencies [96829bd]
+- Updated dependencies [956f3fa]
+- Updated dependencies [d5336a6]
+- Updated dependencies [c8e6c24]
+- Updated dependencies [4fb88ff]
+- Updated dependencies [e744e61]
+- Updated dependencies [baeddbd]
+- Updated dependencies [f2b7a6a]
+- Updated dependencies [4be4131]
+- Updated dependencies [3079ea4]
+- Updated dependencies [75cb1f5]
+- Updated dependencies [8c64aa9]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [d6d27f0]
+- Updated dependencies [9aeda6d]
+- Updated dependencies [247b809]
+- Updated dependencies [864aa4c]
+- Updated dependencies [3e5c8b8]
+- Updated dependencies [2793449]
+- Updated dependencies [537cbea]
+- Updated dependencies [1638775]
+- Updated dependencies [5587230]
+- Updated dependencies [9dae067]
+- Updated dependencies [10fcf1f]
+- Updated dependencies [989d863]
+- Updated dependencies [b35b43b]
+- Updated dependencies [7d85f6f]
+- Updated dependencies [5138c12]
+- Updated dependencies [47a2b8e]
+- Updated dependencies [51936dd]
+- Updated dependencies [313bad9]
+- Updated dependencies [bc6125c]
+- Updated dependencies [b9beb68]
+- Updated dependencies [f1a31e9]
+- Updated dependencies [115e03f]
+- Updated dependencies [b09b4ad]
+- Updated dependencies [0ae884f]
+- Updated dependencies [fedd01b]
+- Updated dependencies [5fbb30f]
+- Updated dependencies [6e41119]
+- Updated dependencies [7b55df5]
+- Updated dependencies [a2dc5d1]
+- Updated dependencies [1769baa]
+- Updated dependencies [df80a47]
+- Updated dependencies [605e816]
+- Updated dependencies [242590b]
+- Updated dependencies [5eeed64]
+- Updated dependencies [2273217]
+- Updated dependencies [99b792a]
+- Updated dependencies [1ad64bc]
+- Updated dependencies [8b78157]
+- Updated dependencies [ddbbc6c]
+- Updated dependencies [5a449cb]
+- Updated dependencies [cc9177b]
+- Updated dependencies [1496de1]
+- Updated dependencies [60352f4]
+- Updated dependencies [83fa4ca]
+- Updated dependencies [ce4abcc]
+- Updated dependencies [d660274]
+- Updated dependencies [d4df8c5]
+- Updated dependencies [509d1d6]
+- Updated dependencies [5c8c2d8]
+- Updated dependencies [1672e93]
+- Updated dependencies [3f0054d]
+- Updated dependencies [c3f4933]
+- Updated dependencies [6fd967f]
+- Updated dependencies [dd7e02e]
+- Updated dependencies [5b28246]
+- Updated dependencies [7ed9659]
+- Updated dependencies [a44ebc0]
+- Updated dependencies [94ae1eb]
+- Updated dependencies [ab1df64]
+- Updated dependencies [4555bfc]
+  - @weasel-js/gestures@2.1.0
+  - @weasel-js/quantity@2.1.0
+  - @weasel-js/registry@2.1.0
+  - @weasel-js/ui-input@2.1.0
+
 ## 2.0.0
 
 ### Major Changes

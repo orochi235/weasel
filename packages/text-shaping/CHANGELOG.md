@@ -1,5 +1,11 @@
 # @weasel-js/text-shaping
 
+## 2.1.0
+
+### Patch Changes
+
+- @weasel-js/bidi@2.1.0
+
 ## 2.0.0
 
 ### Major Changes

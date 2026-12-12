@@ -1,5 +1,167 @@
 # @weasel-js/modes
 
+## 2.1.0
+
+### Minor Changes
+
+- c78ef51: `createModeMachine` runs a mode registry with undo, each mode's edits committed, canceled or discarded as one history step.
+  
+  A strict mode keeps a journal until it commits or cancels. A soft mode keeps one too, or with `journalSoftModes: () => false` records each edit straight onto the history, and `discardMode` takes them back. `enterModeOn(machine, modeId, targetId)` moves the machine onto a target from whatever soft mode it is in, and `canEnterModeOn` says whether that would change anything. A machine made with `detached: true` touches no history until `attach()`, and `detach()` stops recording while keeping the mode.
+  
+  ```ts
+  const machine = createModeMachine({ modes: DEFAULT_MODES, history: scene.history });
+  scene.setActiveJournalAccessor(() => machine.getActiveJournal());
+  machine.enterMode('path-edit', { targetId: id });
+  ```
+  
+  <!-- entry: new api -->
+- c78ef51: `@weasel-js/modes/react` has `useModeMachine(scene, opts)`, a mode machine wired to a scene for a component's life, and `useModeId(machine)`.
+  
+  `useModeMachine` makes the machine on the scene's history, open in `initial` from the first render. While mounted it records each mode's edits and sends the scene's edits to the open journal; unmounting closes that journal, keeping its edits. `useModeId` re-renders on each mode change.
+  
+  <!-- entry: api -->
+
+### Patch Changes
+
+- 36b2761: Discarding a soft mode also takes back the edits a capped history evicted. With `journalSoftModes` off and a `historyLimit` the mode's edits outran, those are taken back by one undo entry labeled "Discard", so the document returns to where it stood when the mode opened.
+  
+  <!-- entry: fix -->
+- eccecda: A mode's entry key does nothing inside a strict mode, so Enter in Free Transform commits the transaction rather than entering Path Edit, and C no longer leaves it for Crop.
+  
+  <!-- entry: fix behavior -->
+- c50caf3: `createModeRegistry` freezes each mode definition it registers, so editing one in place throws rather than leaving the palette and the canvas disagreeing about which tools the mode allows. Register a changed copy instead.
+  
+  <!-- entry: fix behavior -->
+- eefea04: `SHIPPED_TAGS` and `IMPLICIT_TAGS` are frozen like the preset modes, so pushing a tag into either throws rather than widening every mode on the page.
+  
+  <!-- entry: fix -->
+- Updated dependencies [a30751b]
+- Updated dependencies [9ff3a3e]
+- Updated dependencies [bee2a8d]
+- Updated dependencies [3e8ec2e]
+- Updated dependencies [d8b07af]
+- Updated dependencies [da389a7]
+- Updated dependencies [461c521]
+- Updated dependencies [c6fba43]
+- Updated dependencies [b1929ae]
+- Updated dependencies [35b6e32]
+- Updated dependencies [be089d3]
+- Updated dependencies [e9d713f]
+- Updated dependencies [de074ec]
+- Updated dependencies [33a1476]
+- Updated dependencies [b01dabf]
+- Updated dependencies [5829b22]
+- Updated dependencies [9a35b0f]
+- Updated dependencies [0ac2d74]
+- Updated dependencies [76886ea]
+- Updated dependencies [476c54b]
+- Updated dependencies [97b9a4a]
+- Updated dependencies [f75e50b]
+- Updated dependencies [36d90dc]
+- Updated dependencies [401adfc]
+- Updated dependencies [d9ec1e1]
+- Updated dependencies [9590d4f]
+- Updated dependencies [a236133]
+- Updated dependencies [91e83b7]
+- Updated dependencies [68bfe52]
+- Updated dependencies [7eeb8a7]
+- Updated dependencies [d00660f]
+- Updated dependencies [6b38162]
+- Updated dependencies [a2d6162]
+- Updated dependencies [700ab8e]
+- Updated dependencies [ad00b08]
+- Updated dependencies [48b0e97]
+- Updated dependencies [4e8f765]
+- Updated dependencies [ebe4344]
+- Updated dependencies [5181c6a]
+- Updated dependencies [0e01499]
+- Updated dependencies [ba830cf]
+- Updated dependencies [b7e677f]
+- Updated dependencies [16fcd20]
+- Updated dependencies [c7d2b8b]
+- Updated dependencies [d19284b]
+- Updated dependencies [639d917]
+- Updated dependencies [8fd367a]
+- Updated dependencies [9919504]
+- Updated dependencies [5944f1c]
+- Updated dependencies [dfa7e42]
+- Updated dependencies [7b32ec5]
+- Updated dependencies [3f14e05]
+- Updated dependencies [f02578d]
+- Updated dependencies [531347a]
+- Updated dependencies [abbefbe]
+- Updated dependencies [cc953a6]
+- Updated dependencies [6ae8077]
+- Updated dependencies [52fadaa]
+- Updated dependencies [8069d26]
+- Updated dependencies [33500c1]
+- Updated dependencies [1304878]
+- Updated dependencies [0783b76]
+- Updated dependencies [c5b62dd]
+- Updated dependencies [044daae]
+- Updated dependencies [a246d5f]
+- Updated dependencies [e9dfb37]
+- Updated dependencies [ae113b2]
+- Updated dependencies [a54d1a2]
+- Updated dependencies [86f1d48]
+- Updated dependencies [dc3859d]
+- Updated dependencies [94cee00]
+- Updated dependencies [e83a409]
+- Updated dependencies [9a44acc]
+- Updated dependencies [ada8e30]
+- Updated dependencies [b488045]
+- Updated dependencies [675ad6e]
+- Updated dependencies [33cce02]
+- Updated dependencies [6ba27c8]
+- Updated dependencies [398c296]
+- Updated dependencies [4655dce]
+- Updated dependencies [9a44acc]
+- Updated dependencies [ada8e30]
+- Updated dependencies [6f778ef]
+- Updated dependencies [c92a311]
+- Updated dependencies [1d920bc]
+- Updated dependencies [de3542d]
+- Updated dependencies [ca5c93a]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [d6d27f0]
+- Updated dependencies [9aeda6d]
+- Updated dependencies [247b809]
+- Updated dependencies [864aa4c]
+- Updated dependencies [3e5c8b8]
+- Updated dependencies [2793449]
+- Updated dependencies [537cbea]
+- Updated dependencies [1638775]
+- Updated dependencies [5587230]
+- Updated dependencies [9dae067]
+- Updated dependencies [10fcf1f]
+- Updated dependencies [989d863]
+- Updated dependencies [b35b43b]
+- Updated dependencies [7d85f6f]
+- Updated dependencies [5138c12]
+- Updated dependencies [47a2b8e]
+- Updated dependencies [51936dd]
+- Updated dependencies [313bad9]
+- Updated dependencies [bc6125c]
+- Updated dependencies [b9beb68]
+- Updated dependencies [f1a31e9]
+- Updated dependencies [115e03f]
+- Updated dependencies [1ad64bc]
+- Updated dependencies [ddbbc6c]
+- Updated dependencies [77da655]
+- Updated dependencies [568f98b]
+- Updated dependencies [55e4d4e]
+- Updated dependencies [3a64b08]
+- Updated dependencies [e0b1fcb]
+- Updated dependencies [d892ef9]
+- Updated dependencies [bdd0fd3]
+- Updated dependencies [1321cd4]
+- Updated dependencies [a588ad5]
+  - @weasel-js/react@2.1.0
+  - @weasel-js/registry@2.1.0
+  - @weasel-js/history@2.1.0
+
 ## 2.0.0
 
 ### Major Changes

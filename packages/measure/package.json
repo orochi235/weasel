@@ -1,6 +1,6 @@
 {
   "name": "@weasel-js/measure",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Measuring for a weasel canvas: a measure tool, measurements kept as scene nodes on an annotation layer, the commands that move and rotate by them, and a readout that shows them.",
   "weasel": {
     "tier": "plugin"
@@ -44,19 +44,19 @@
     "test": "node ../../scripts/package-test.mjs"
   },
   "dependencies": {
-    "@weasel-js/editing": "2.0.0",
-    "@weasel-js/gestures": "2.0.0",
-    "@weasel-js/icons": "2.0.0",
-    "@weasel-js/quantity": "2.0.0",
-    "@weasel-js/react": "2.0.0",
-    "@weasel-js/registry": "2.0.0",
-    "@weasel-js/renderer": "2.0.0",
-    "@weasel-js/routing": "2.0.0",
-    "@weasel-js/ui": "2.0.0"
+    "@weasel-js/editing": "2.1.0",
+    "@weasel-js/gestures": "2.1.0",
+    "@weasel-js/icons": "2.1.0",
+    "@weasel-js/quantity": "2.1.0",
+    "@weasel-js/react": "2.1.0",
+    "@weasel-js/registry": "2.1.0",
+    "@weasel-js/renderer": "2.1.0",
+    "@weasel-js/routing": "2.1.0",
+    "@weasel-js/ui": "2.1.0"
   },
   "peerDependencies": {
-    "@weasel-js/core": "2.0.0",
-    "@weasel-js/geom": "2.0.0",
+    "@weasel-js/core": "2.1.0",
+    "@weasel-js/geom": "2.1.0",
     "react": ">=18",
     "react-dom": ">=18"
   },
@@ -65,6 +65,6 @@
     "provenance": true
   },
   "devDependencies": {
-    "@weasel-js/theme": "2.0.0"
+    "@weasel-js/theme": "2.1.0"
   }
 }

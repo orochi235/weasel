@@ -1,5 +1,169 @@
 # @weasel-js/react
 
+## 2.1.0
+
+### Minor Changes
+
+- 94cee00: New `attachRef` writes a value into a caller's ref and returns what detaches it, the cleanup a callback ref returned when there is one.
+  
+  A component's own callback ref returns it, so React 19 detaches the caller's ref through its cleanup:
+  
+  ```tsx
+  const setButton = useCallback((el: HTMLButtonElement | null) => {
+    if (!el) return undefined;
+    return attachRef(ref, el);
+  }, [ref]);
+  ```
+  
+  <!-- entry: api new -->
+- 9a44acc: `cssPx(value)` reads a computed CSS length, or a custom property's text, as px, and gives `0` where the value starts with no number (`normal`, `auto`, empty).
+  
+  It moved here from inside `@weasel-js/ui`, which now imports it.
+  
+  <!-- entry: api -->
+- 9a44acc: `useListenOn(ref, attach, key?)` attaches listeners to the element a ref holds and moves them when that element is replaced, appears late, or `key` changes.
+  
+  `attach` receives the element and returns its teardown; pass `null` to detach. It moved here from inside `@weasel-js/ui`, which now imports it.
+  
+  <!-- entry: api -->
+- de3542d: `@weasel-js/react` exports `watchDevicePixelRatio`, so code that must not load `@weasel-js/core` can follow a change of display density.
+  
+  `@weasel-js/core` re-exports the same function from its root and `@weasel-js/core/engine`, so imports from core keep working.
+  
+  <!-- entry: api -->
+- 77da655: `useElapsed` and `useElapsedRaf` count on a blits transport, so `@weasel-js/react` now takes `@msb235/blits` as a peer dependency, as `@weasel-js/core` does; npm installs it for you.
+  
+  <!-- entry: behavior -->
+
+### Patch Changes
+
+- a30751b: These packages now need `@msb235/blits` 1.7.0 or later, for its landing bound, speed settle and clock remap.
+  
+  Upgrade blits beside them: `npm install @msb235/blits@^1.7.0`.
+  
+  <!-- entry: rank=5 behavior -->
+- 9ff3a3e: `useCanvasFocus` reports unfocused once the focused element is removed from the document, as when a keyed canvas is replaced, rather than leaving its replacement marked as focused.
+  
+  <!-- entry: fix -->
+- b1929ae: `watchDevicePixelRatio` reports density changes in windows whose media query lists support only `addListener` and `removeListener`.
+  
+  <!-- entry: fix -->
+- 35b6e32: `watchElementMove` reports a box that resizes without leaving its old bounds, such as a centered box shrinking, and keeps reporting the moves that follow.
+  
+  <!-- entry: fix -->
+- dc3859d: A layout effect inside a `KitSettingsProvider` reads the provider's new value from `useKitSettings()` on the commit that changes it, rather than the previous one.
+  
+  <!-- entry: fix -->
+- e83a409: `useCanvasFocus` reports its host as focused only when the host itself has focus, not while a child inside it does.
+  
+  <!-- entry: fix -->
+- ada8e30: `useElapsed` and `useElapsedRaf` no longer jump when their `requestFrame` clock is replaced while running.
+  
+  <!-- entry: fix -->
+- b488045: `watchElementMove` reports a move of a partly clipped element once, not again from an observer it had replaced.
+  
+  <!-- entry: fix -->
+- 675ad6e: `watchElementMove` starts reporting an element that opens from `scale(0)` once the transform gives it an area, instead of never.
+  
+  <!-- entry: fix -->
+- 33cce02: `watchElementMove` sees the moves of a fixed or absolute element clipped by a transformed ancestor.
+  
+  <!-- entry: fix -->
+- 6ba27c8: A `useLatestOnly` ticket stops passing in the commit that removes its component, before any layout effect there.
+  
+  <!-- entry: fix -->
+- 398c296: `useNearViewport` answers `initial` in a server render too, so a tile server-rendered with `initial` false hydrates without a mismatch.
+  
+  <!-- entry: fix -->
+- 4655dce: `useStableByContent` hands back `-0` after `0` when its comparator tells them apart, such as `Object.is`.
+  
+  <!-- entry: fix -->
+- ada8e30: A `useVisibleRaf` frame outstanding when its `requestFrame` clock is replaced moves to the new clock instead of waiting on the old one.
+  
+  <!-- entry: fix -->
+- 6f778ef: A `useVisibleRaf` frame always receives its loop, even when a child requests a frame on mount from a clock that runs it at once.
+  
+  <!-- entry: fix -->
+- c92a311: A `useVisibleRaf` loop runs no frame for a new target outside the viewport before its first intersection report.
+  
+  <!-- entry: fix perf -->
+- 1d920bc: A `useVisibleRaf` loop held for an out-of-view target resumes when that target leaves a shadow root.
+  
+  <!-- entry: fix -->
+- ca5c93a: `useWindowEvent` hands an event only to the handler committed for that event type and options.
+  
+  <!-- entry: fix -->
+- 568f98b: `useNotified` re-renders on every change from a source that calls its newest listener first, where the first change could go unrendered.
+  
+  <!-- entry: fix -->
+- 55e4d4e: A component that calls `useNotified` renders on the server, reading the count its source has reached so far.
+  
+  <!-- entry: fix -->
+- 3a64b08: An update-phase `useVisibleRaf` loop that another update's frame cancels and asks for again runs on its own next frame, rather than once more in the frame that canceled it.
+  
+  <!-- entry: fix -->
+- e0b1fcb: A `useVisibleRaf` loop suspended on an offscreen target resumes when a descendant points the target ref at a visible element, as long as a DOM change comes with the swap.
+  
+  <!-- entry: fix -->
+- d892ef9: A `useVisibleRaf` loop held while its `target` is out of view resumes once that element leaves the document, with no host render needed.
+  
+  <!-- entry: fix -->
+- bdd0fd3: A `useVisibleRaf` loop whose target sits in a popout window follows that window's visibility and, with no clock of its own, runs on that window's animation frames, rather than the opener's.
+  
+  <!-- entry: fix -->
+- 1321cd4: `useVisibleRaf` ignores an intersection report that arrives after unmount or a StrictMode remount, so it no longer fires a stray `onSuspend`.
+  
+  <!-- entry: fix -->
+- a588ad5: `watchElementMove` reports a move made while it was still framing the last one.
+  
+  A labkit annotation's input box now follows every move of its target.
+  
+  <!-- entry: fix -->
+- Updated dependencies [bee2a8d]
+- Updated dependencies [3e8ec2e]
+- Updated dependencies [d8b07af]
+- Updated dependencies [da389a7]
+- Updated dependencies [461c521]
+- Updated dependencies [c6fba43]
+- Updated dependencies [be089d3]
+- Updated dependencies [e9d713f]
+- Updated dependencies [de074ec]
+- Updated dependencies [33a1476]
+- Updated dependencies [b01dabf]
+- Updated dependencies [5829b22]
+- Updated dependencies [9a35b0f]
+- Updated dependencies [0ac2d74]
+- Updated dependencies [76886ea]
+- Updated dependencies [86f1d48]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [d6d27f0]
+- Updated dependencies [9aeda6d]
+- Updated dependencies [247b809]
+- Updated dependencies [864aa4c]
+- Updated dependencies [3e5c8b8]
+- Updated dependencies [2793449]
+- Updated dependencies [537cbea]
+- Updated dependencies [1638775]
+- Updated dependencies [5587230]
+- Updated dependencies [9dae067]
+- Updated dependencies [10fcf1f]
+- Updated dependencies [989d863]
+- Updated dependencies [b35b43b]
+- Updated dependencies [7d85f6f]
+- Updated dependencies [5138c12]
+- Updated dependencies [47a2b8e]
+- Updated dependencies [51936dd]
+- Updated dependencies [313bad9]
+- Updated dependencies [bc6125c]
+- Updated dependencies [b9beb68]
+- Updated dependencies [f1a31e9]
+- Updated dependencies [115e03f]
+- Updated dependencies [1ad64bc]
+- Updated dependencies [ddbbc6c]
+  - @weasel-js/registry@2.1.0
+
 ## 2.0.0
 
 ### Major Changes

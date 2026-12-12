@@ -1,5 +1,702 @@
 # @weasel-js/text-dom
 
+## 2.1.0
+
+### Minor Changes
+
+- b468063: A selection made right to left in the text editor stays backward through a restyle, an undo, or a paste.
+  
+  The next Shift+Left keeps growing it leftward, and `TextEditSelection` reports it with `backward: true`.
+  
+  <!-- entry: fix api -->
+
+### Patch Changes
+
+- 7abc027: Cmd+I in the text editor sets an upright run in italic text back to italic, and sets italic text upright with `italic: false` on its runs.
+  
+  `styleAtRange`, `applyStyleToRange` and `effectiveRangeStyle` keep a run's `italic: false` apart from a run that inherits, and `setFlagOverRange` lowers italic over the range alone, leaving the node's `fontStyle` as it was.
+  
+  <!-- entry: fix behavior data -->
+- 0cd8cdf: A line break typed with a style armed at the caret takes that style wherever the caret is, not only beside another hard break.
+  
+  <!-- entry: fix -->
+- 9c5968b: Canceling an input method's composition in the text editor keeps Redo available and adds no undo step.
+  
+  <!-- entry: fix -->
+- 813c230: Text an input method commits at the start of a styled run joins the run before the caret, as typed text there does.
+  
+  <!-- entry: fix -->
+- a0ce42d: A control in a dialog that restyles the selected text keeps focus while the overlay's selection is put back.
+  
+  <!-- entry: fix -->
+- d4f7710: Dragging selected text to another place in the text editor undoes as one step.
+  
+  <!-- entry: fix -->
+- 723f96b: A run whose font family is the empty string keeps it through an edit, rather than taking the node's font.
+  
+  <!-- entry: fix -->
+- 0697189: Styling applied from a control inside a native `<dialog>` or an `alertdialog` leaves focus on that control, as it already did inside a `role="dialog"` element.
+  
+  <!-- entry: fix -->
+- 9fbf988: A line break typed over a selected line separator, paragraph separator, or other non-LF hard break replaces it with a line feed.
+  
+  <!-- entry: fix -->
+- ac8c6b3: A carriage return at the end of edited text keeps its own line while the caret sits after it, rather than collapsing as if it began a CRLF.
+  
+  <!-- entry: fix -->
+- a79e233: Pasting text with one fewer trailing line break over all of a node's text keeps the pasted line breaks.
+  
+  <!-- entry: fix -->
+- e504462: A caret at the end of wrapped text in a clipped text box scrolls into view at the line it ends on, rather than at the text's middle.
+  
+  <!-- entry: fix -->
+- 070c287: A caret on a line taller than its clipped text box shows the line's top and stays there, rather than jumping between the line's top and bottom.
+  
+  <!-- entry: fix -->
+- 88913b0: Moving the caret into larger text near the edge of a clipped text box scrolls until the whole caret shows.
+  
+  <!-- entry: fix -->
+- fe94fb1: A clipped text box in the editor returns to where the user scrolled it after a resize briefly left too little room to scroll that far.
+  
+  <!-- entry: fix -->
+- ff5c43a: Synthesized small caps in the text editor keep a combining accent at the reduced size of the letter it sits on, as the canvas draws it.
+  
+  <!-- entry: fix -->
+- 5a77e7c: Typing in long text with many capitalized small-caps runs no longer slows down with the number of runs before the caret.
+  
+  <!-- entry: perf -->
+- f7afa92: The text editor draws a node with a translucent solid fill at that fill's opacity, rather than opaque, so it no longer darkens when editing starts.
+  
+  <!-- entry: fix -->
+- 4467dc0: Editing text with no language set cases it as the canvas does, rather than by the host page's language (a Turkish page no longer shows a dotted capital I).
+  
+  <!-- entry: fix -->
+- 17aab1d: Pasted text aligned to the baseline inside a superscript or subscript stays raised or lowered with it.
+  
+  <!-- entry: fix -->
+- d6d5060: A pasted line break that ends its paragraph, as in `<p>a<br></p>`, no longer adds an empty line or a trailing newline to the text.
+  
+  <!-- entry: fix -->
+- d32f758: Pasting a closed `<details>` gives its summary alone, as the page showed it.
+  
+  <!-- entry: fix -->
+- c71ab95: Pasted `<cite>`, `<var>`, `<dfn>`, and `<address>` text keeps the italics a browser draws it in.
+  
+  <!-- entry: fix -->
+- 9bd8861: Pasted markup starts a line where an element's own `display` makes it a block, and none where it makes a block element inline.
+  
+  <!-- entry: fix -->
+- 84ff64f: Pasted markup leaves out a `<br>` hidden by `visibility`, as it leaves out hidden text.
+  
+  <!-- entry: fix -->
+- e5a34c4: A pasted table row whose first cell is hidden starts at its first shown cell, with no tab before it.
+  
+  <!-- entry: fix -->
+- a5e59e8: Pasted markup reads a no-break space as an ordinary space, as a plain-text paste of the same copy does.
+  
+  <!-- entry: fix -->
+- 515c325: A table nested in a pasted table's cell no longer puts a line break between that cell and the next.
+  
+  <!-- entry: fix -->
+- baf179b: Pasted text set `font-style: oblique` keeps its slant, as italic.
+  
+  <!-- entry: fix -->
+- 255005b: Text copied from the edit overlay with a CRLF line ending pastes without a zero-width space before its line break.
+  
+  <!-- entry: fix -->
+- 91f4a3a: Text copied from the text editor and pasted back keeps its line separators, paragraph separators, carriage returns, and other hard breaks as they were.
+  
+  <!-- entry: fix -->
+- df28c0e: Pasted `white-space: pre-line` or `preserve-breaks` text keeps its line breaks and collapses its spaces, as a browser draws it.
+  
+  <!-- entry: fix -->
+- 23f090d: A pasted code block that ends in a newline, as most copied `<pre>` blocks do, no longer adds an empty line before the text after it.
+  
+  <!-- entry: fix -->
+- 463ed86: Pasted markup with `white-space-collapse: preserve-spaces` reads its tabs as spaces, as a browser draws them.
+  
+  <!-- entry: fix -->
+- 0f4b2dc: Pasted text set `font-weight: bolder` or `lighter` keeps the weight it draws at, read against the weight around it.
+  
+  <!-- entry: fix -->
+- c357e19: Pasted markup leaves out text its own styles hide, with `display: none`, `visibility: hidden`, or the `hidden` attribute.
+  
+  <!-- entry: fix -->
+- 7718d58: A pasted table whose cells hold paragraphs, as Google Docs and Word copy one, keeps each row on one line with its cells after tabs.
+  
+  <!-- entry: fix -->
+- 4dfcbdc: Pasted `<s>`, `<del>`, or `<u>` text set `text-decoration: none` loses its tag's line; an ancestor's line still carries through.
+  
+  <!-- entry: fix -->
+- 96b1ce4: Pasted markup collapses white space that an element resets with `white-space: initial`, even inside a `<pre>`.
+  
+  <!-- entry: fix -->
+- 4ba41d7: `domToRuns` scales a percentage or `em` font size by the size it sits inside, so a nested relative size reads back at the size it drew.
+  
+  <!-- entry: fix -->
+- 5ccc1c9: `domToRuns` reads small caps from a `font-variant` shorthand that names other variants beside them.
+  
+  <!-- entry: fix -->
+- dd9c869: `replaceRunRange` reads a range whose end comes before its start as empty, inserting at its start without duplicating text.
+  
+  <!-- entry: fix -->
+- 14d398d: `replaceRunRange` takes an insert of any number of runs, where hundreds of thousands used to throw.
+  
+  <!-- entry: fix -->
+- 8c5c5db: Small-caps text in the edit overlay keeps the line break of a paragraph split inside it, so the caret and capitalized words after it stay in place.
+  
+  <!-- entry: fix -->
+- 6f491fd: A capitalized small-caps run that continues a word begun in overlay text outside any run draws its first letter as a small cap, as the canvas does.
+  
+  <!-- entry: fix visual -->
+- 1e51dbb: Cmd+B over a selection whose runs are all bold at different weights, 600 and 700 say, turns bold off, and `effectiveStyle` reports it bold.
+  
+  `rangeWeight` and `effectiveRangeStyle` take the runs a range was read from as an optional last argument, and `rangeRendersBold` answers whether every run in a range renders bold.
+  
+  <!-- entry: fix api -->
+- 898f8fc: The edit overlay lines up with the canvas after a registered font's face is replaced, rather than keeping the old face's baseline.
+  
+  <!-- entry: fix visual -->
+- f4ee4af: An edit's text reads one line break wherever the editable shows one: at a block's close, and once for a `<br>` that ends its line before a block or holds an empty block open.
+  
+  <!-- entry: fix -->
+- f4ee4af: A hard line break keeps its character, and text typed beside it keeps its style, when a browser edit wraps or adds to the break in the editable.
+  
+  <!-- entry: fix -->
+- 5b44ef2: A text edit moved to another container waits for the fonts its text uses, including ones applied mid-edit, before showing the overlay.
+  
+  <!-- entry: fix visual -->
+- cb739df: An open edit moved to another container keeps the scroll of a clipped text box where the user left it.
+  
+  <!-- entry: fix -->
+- cb739df: An edit that `onChange` starts while the previous edit commits stays open, rather than being closed by the commit that started it.
+  
+  <!-- entry: fix -->
+- 164f784: Styling a selection from a toolbar control keeps a clipped, scrolled text box where the user scrolled it when focus returns to the editor.
+  
+  <!-- entry: fix -->
+- cb739df: An edit whose `onChange` throws stays open with what was typed, so it can be committed again.
+  
+  <!-- entry: fix -->
+- 8addf1d: An edit's `fontHold` also waits for a face the page defines with CSS `@font-face` that is still loading, rather than showing fallback text at once.
+  
+  <!-- entry: fix -->
+- 4d18651: `charOffsetToDomPosition`, `domPositionToCharOffset`, and `domToRuns` read formatted text made in another window, such as a same-origin iframe.
+  
+  <!-- entry: fix -->
+- 4d18651: `useTextEdit` works in the document its container is in: an editor mounted in a same-origin iframe opens with its caret or selection there, and reads, restores, and styles that document's selection.
+  
+  <!-- entry: fix -->
+- cb739df: An edit canceled and reopened on the same node opens from the node's text, even when the container changes in the same render.
+  
+  <!-- entry: fix -->
+- 440026a: A run's own script or baseline shift in a superscript or subscript node edits at the height the canvas draws it.
+  
+  <!-- entry: fix visual -->
+- f56a4ca: A run's `fontScale` or script edits at the size the canvas draws it under a superscript or subscript node, rather than scaled by the node's script a second time.
+  
+  <!-- entry: fix visual -->
+- f56a4ca: A run with its own `fontSize` and a `baselineShift` stays raised or lowered in the edit overlay, as it is on the canvas.
+  
+  <!-- entry: fix visual -->
+- 32efd85: A run with a translucent solid fill edits at the opacity the canvas draws it at.
+  
+  <!-- entry: fix visual -->
+- e531e4c: The text editor's overlay breaks a line once at a CRLF whose CR and LF fall in differently styled runs, matching the canvas.
+  
+  <!-- entry: fix visual -->
+- cb739df: A blur from an edit that has already ended no longer closes the edit opened after it, as when the new edit's `onStart` moves focus.
+  
+  <!-- entry: fix -->
+- 7b4ccec: An edit closed or timed out while a font load stalls no longer stays in memory until that load settles.
+  
+  <!-- entry: fix perf -->
+- 1e627f7: An italic or bold run that names no family edits in the face the canvas draws it in when that face comes from another family, such as a substitute for a style the node's family lacks.
+  
+  <!-- entry: fix visual -->
+- 6a400dc: Taking italic off a selection in an italic text node styles only the selection, and leaves the node's own style unchanged.
+  
+  <!-- entry: fix -->
+- 491b103: In the text editor, an AltGr character on Windows and Linux (Ctrl+Alt, as Shift+AltGr+X types Ź on a Polish layout) is typed rather than taken as a bold, italic, underline or strikethrough shortcut.
+  
+  <!-- entry: fix -->
+- 0ab9a83: Text typed after arming a style at the caret is its own undo step, apart from the text typed before it.
+  
+  <!-- entry: fix -->
+- aafcc25: A style armed at the caret is typed or pasted only at that caret, even when input arrives before the browser reports a move.
+  
+  <!-- entry: fix -->
+- 487e1ad: A style armed at the caret stays behind when the caret moves, even when the next styling command runs before the editor sees the move.
+  
+  <!-- entry: fix -->
+- 1c6eb60: The text editor anchors unwrapped `direction: 'auto'` text by its first paragraph, as the canvas does.
+  
+  <!-- entry: fix visual -->
+- 5565fff: On a right-to-left page, the text editor sets an `auto` paragraph with no letters left to right, as the canvas does.
+  
+  <!-- entry: fix visual -->
+- bd46053: Shift+Enter just before a U+2028 or other non-newline break in the text editor puts the new break before it.
+  
+  <!-- entry: fix data -->
+- 523faa4: The text editor keeps a line break the browser leaves inside a non-newline line break, such as U+2028, so the caret stays where it was.
+  
+  <!-- entry: fix -->
+- e7603ab: An edit that ends while waiting for a container, then reopens before a render, opens on the node's current text.
+  
+  <!-- entry: fix -->
+- 9d184dc: `commitEdit()` called while the edit's `container` is `null` writes what was typed, instead of dropping it.
+  
+  <!-- entry: fix -->
+- 5ac0cd0: A text edit whose `container` changes moves there with what was typed, its selection, and its rewritten node style, rather than starting over.
+  
+  The edit's undo steps start afresh in the new container.
+  
+  <!-- entry: fix -->
+- c3c7ab6: The text editor draws the CR of a CRLF line ending as nothing, so a right-aligned line ending in one sits where the canvas draws it.
+  
+  <!-- entry: fix visual -->
+- 94fabc3: Without `setStyle` or `onChange`, turning off a style the node itself sets leaves the runs untouched.
+  
+  That covers underline, strikethrough, overline and script: no draft goes out and no undo step is recorded.
+  
+  <!-- entry: fix -->
+- 9cddd74: The `setStyle` and `applyStyleToSelection` docs say that turning italic off inside italic text works without `setStyle`, as it does.
+  
+  <!-- entry: rank=-5 fix -->
+- 8a7132e: Editing text keeps each run's `fontScale`, and a world-unit `fontSize` or `letterSpacing`, exactly as it was, instead of rounding it.
+  
+  <!-- entry: fix data -->
+- 2613a07: A text edit keeps focus and its caret while its node is briefly off the view, so typing goes on into the text instead of reaching the page's shortcuts.
+  
+  <!-- entry: fix -->
+- b9ded24: Deleting the LF of a CRLF line ending in the text editor leaves the line broken at the CR, as the canvas breaks it.
+  
+  <!-- entry: fix visual -->
+- 8bf4835: A text edit that moves to another container keeps its undo history and the style armed at its caret.
+  
+  <!-- entry: fix -->
+- eb46be1: `useTextEdit`'s `nodeStyle` and `effectiveStyle` keep reporting the node style an open edit rewrote while its `container` is `null`, matching what a commit then writes.
+  
+  <!-- entry: fix -->
+- aee7981: Text that ends in a line break keeps it when an edit takes the text back to how it was, such as typing a letter and deleting it.
+  
+  <!-- entry: fix data -->
+- f4ce449: Turning a node's underline or script off over part of its text no longer removes it from the whole node in an editor without `setRuns`.
+  
+  The toggle is declined there, as it is without `setStyle`; over the whole text it still applies.
+  
+  <!-- entry: fix -->
+- 314e537: The text editor keeps a node's `{ px }` letter spacing at that many screen pixels at any zoom, as the canvas draws it.
+  
+  <!-- entry: fix visual -->
+- 154cfab: Ending a text edit and starting one on the same node in the same event, as a press on the node outside the overlay can, opens a fresh overlay from the node, so what is typed next is committed.
+  
+  <!-- entry: fix -->
+- e90b0f3: The text editor draws a superscript or subscript run, and a run with a baseline shift, at the size and height the canvas draws it.
+  
+  <!-- entry: fix visual -->
+- d88f1d0: A text node's `selectionBackground` and `selectionColor` show on styled runs and small caps in the edit overlay, not only on plain text.
+  
+  <!-- entry: fix visual -->
+- 98d8537: The `setStyle` docs say that taking off a script the node itself sets needs `setStyle` or `onChange`.
+  
+  <!-- entry: rank=-5 fix -->
+- b9ded24: Text typed over a select-all in a small-caps node is drawn at the canvas's small-caps size in the text editor, not the browser's.
+  
+  <!-- entry: fix visual -->
+- e3eb64d: Bold, italic, or underline the browser applies inside a small-caps run in the text editor (from its Format menu or a touch keyboard's B/I/U bar) stays applied, instead of vanishing on the next keystroke.
+  
+  <!-- entry: fix -->
+- eccc457: A `startEdit` or `commitEdit` kept from an earlier render commits the edit open now, instead of ending it without writing what was typed.
+  
+  <!-- entry: fix -->
+- 5e9f693: `startEdit` on another node while an edit is open commits the open edit first, as clicking away does, instead of dropping what was typed.
+  
+  Call `cancelEdit()` before `startEdit` to discard it.
+  
+  <!-- entry: fix behavior -->
+- 649370a: Switching to another app or browser tab while editing text leaves the edit open, with its caret and undo history, instead of committing it.
+  
+  <!-- entry: fix behavior -->
+- cc04a15: The edit overlay of a rotated or skewed text node that clips its text sits on the canvas's baseline.
+  
+  <!-- entry: fix visual -->
+- ae65965: A character typed over a selection takes the style of its first character, as pasting over it does.
+  
+  <!-- entry: fix -->
+- 4b7a8a8: In the text editor, typing after moving the caret away and back is its own undo step, so Undo takes back only what was typed since the move.
+  
+  <!-- entry: fix -->
+- 0c3a47d: Closing a text edit that undo took back to how it opened writes nothing for text ending in a line break, as it already did for other text.
+  
+  <!-- entry: fix -->
+- 9d5e972: `styleAtRange` takes the node's style and paint, and a range whose runs all render the same reads as that value rather than mixed.
+  
+  Pass `{ style, paint }` as a fourth argument: runs that leave `italic` to an italic node beside runs that set `italic: true` read `italic: true`, and the same holds for a `fontFamily`, a `fontSize` or a `fontWeight` equal to the node's. `useTextEdit` reads its `rangeStyle` and `effectiveStyle` this way, so Italic shows on, and Cmd+I turns it off, across such a selection.
+  
+  <!-- entry: fix api -->
+- 6af78f6: Turning Bold off over a selection keeps the regular weight a run already has, 500 say, rather than resetting it to the node's.
+  
+  `unboldOverRange` takes bold off a range run by run; `setFlagOverRange` and the text edit's Bold off go through it.
+  
+  <!-- entry: fix api -->
+- 9ee4d27: The superscript and subscript shortcuts take a script set on the whole text box off the selection, or off the next character typed.
+  
+  <!-- entry: fix -->
+- 5f3a60f: A character typed at the start of a styled run's text takes the styling of the text before it, as the reported caret style says.
+  
+  <!-- entry: fix -->
+- Updated dependencies [8d63757]
+- Updated dependencies [308279c]
+- Updated dependencies [a30751b]
+- Updated dependencies [ca37798]
+- Updated dependencies [4d86107]
+- Updated dependencies [9ff3a3e]
+- Updated dependencies [0abc627]
+- Updated dependencies [eb84643]
+- Updated dependencies [9ee4d27]
+- Updated dependencies [b3ee98e]
+- Updated dependencies [29dbc06]
+- Updated dependencies [4908451]
+- Updated dependencies [2aa343e]
+- Updated dependencies [f76fb30]
+- Updated dependencies [53e2f67]
+- Updated dependencies [7abad11]
+- Updated dependencies [8824371]
+- Updated dependencies [c6d5510]
+- Updated dependencies [bee2a8d]
+- Updated dependencies [3e8ec2e]
+- Updated dependencies [d8b07af]
+- Updated dependencies [da389a7]
+- Updated dependencies [461c521]
+- Updated dependencies [c6fba43]
+- Updated dependencies [ed5a9d9]
+- Updated dependencies [e56adaa]
+- Updated dependencies [76131cb]
+- Updated dependencies [84f7050]
+- Updated dependencies [1769baa]
+- Updated dependencies [b1929ae]
+- Updated dependencies [cba4607]
+- Updated dependencies [879cd9e]
+- Updated dependencies [a2e9909]
+- Updated dependencies [ce4abcc]
+- Updated dependencies [4e6783a]
+- Updated dependencies [35b6e32]
+- Updated dependencies [be089d3]
+- Updated dependencies [e9d713f]
+- Updated dependencies [de074ec]
+- Updated dependencies [33a1476]
+- Updated dependencies [b01dabf]
+- Updated dependencies [5829b22]
+- Updated dependencies [9a35b0f]
+- Updated dependencies [0ac2d74]
+- Updated dependencies [2e1bdf4]
+- Updated dependencies [34c975f]
+- Updated dependencies [20ad0f4]
+- Updated dependencies [2e1bdf4]
+- Updated dependencies [20ad0f4]
+- Updated dependencies [7890516]
+- Updated dependencies [2e1bdf4]
+- Updated dependencies [b736596]
+- Updated dependencies [2e1bdf4]
+- Updated dependencies [73a3d73]
+- Updated dependencies [192c8d4]
+- Updated dependencies [174d2dc]
+- Updated dependencies [553dc09]
+- Updated dependencies [b606900]
+- Updated dependencies [eac918b]
+- Updated dependencies [60a2a3b]
+- Updated dependencies [3d830ce]
+- Updated dependencies [622ce5c]
+- Updated dependencies [904c681]
+- Updated dependencies [a29c207]
+- Updated dependencies [53906fd]
+- Updated dependencies [b33bfce]
+- Updated dependencies [bff6820]
+- Updated dependencies [1926a01]
+- Updated dependencies [d1a0a9b]
+- Updated dependencies [9a846f9]
+- Updated dependencies [b8656b2]
+- Updated dependencies [df8f65d]
+- Updated dependencies [bf97886]
+- Updated dependencies [4c16afa]
+- Updated dependencies [c5016f3]
+- Updated dependencies [5dddcab]
+- Updated dependencies [2e22b60]
+- Updated dependencies [1711772]
+- Updated dependencies [5f185cf]
+- Updated dependencies [6c0ffad]
+- Updated dependencies [be2bdfe]
+- Updated dependencies [910e48c]
+- Updated dependencies [5a3c617]
+- Updated dependencies [ab725ed]
+- Updated dependencies [1566eb9]
+- Updated dependencies [e2a9fc9]
+- Updated dependencies [622ce5c]
+- Updated dependencies [6b0fa8a]
+- Updated dependencies [aca6464]
+- Updated dependencies [2f325a7]
+- Updated dependencies [2ec9936]
+- Updated dependencies [1596deb]
+- Updated dependencies [4852863]
+- Updated dependencies [48b15e2]
+- Updated dependencies [19af685]
+- Updated dependencies [ca5003a]
+- Updated dependencies [36e9728]
+- Updated dependencies [94aa219]
+- Updated dependencies [093b3c0]
+- Updated dependencies [2a8d1e7]
+- Updated dependencies [0e5217a]
+- Updated dependencies [566c85d]
+- Updated dependencies [150089a]
+- Updated dependencies [7615d58]
+- Updated dependencies [b6a597a]
+- Updated dependencies [3999f17]
+- Updated dependencies [e883100]
+- Updated dependencies [03c775e]
+- Updated dependencies [4c54a3b]
+- Updated dependencies [8ecc416]
+- Updated dependencies [77c9f68]
+- Updated dependencies [1017c16]
+- Updated dependencies [9e75cd0]
+- Updated dependencies [f25cff4]
+- Updated dependencies [931ff94]
+- Updated dependencies [ab4415d]
+- Updated dependencies [76886ea]
+- Updated dependencies [db18382]
+- Updated dependencies [2f2dfef]
+- Updated dependencies [317c5a3]
+- Updated dependencies [1d86910]
+- Updated dependencies [1cd9e8e]
+- Updated dependencies [7abc027]
+- Updated dependencies [3b0d769]
+- Updated dependencies [b940cc7]
+- Updated dependencies [3d3edb8]
+- Updated dependencies [7744250]
+- Updated dependencies [d89a3d1]
+- Updated dependencies [f7accd2]
+- Updated dependencies [3d3edb8]
+- Updated dependencies [a30fffd]
+- Updated dependencies [e886470]
+- Updated dependencies [e886470]
+- Updated dependencies [d12920d]
+- Updated dependencies [ec933af]
+- Updated dependencies [b65b4ac]
+- Updated dependencies [90a0780]
+- Updated dependencies [ad5473e]
+- Updated dependencies [fb4091b]
+- Updated dependencies [fcdb1fd]
+- Updated dependencies [86f1d48]
+- Updated dependencies [dc3859d]
+- Updated dependencies [8c0bde8]
+- Updated dependencies [de642c9]
+- Updated dependencies [b609d5d]
+- Updated dependencies [9137c07]
+- Updated dependencies [42ae311]
+- Updated dependencies [1df1630]
+- Updated dependencies [f899a26]
+- Updated dependencies [95f2eb3]
+- Updated dependencies [caef83f]
+- Updated dependencies [4400749]
+- Updated dependencies [9913899]
+- Updated dependencies [8530e0c]
+- Updated dependencies [f6cae4a]
+- Updated dependencies [c5c9bdc]
+- Updated dependencies [afda321]
+- Updated dependencies [82ba60f]
+- Updated dependencies [2b3f812]
+- Updated dependencies [a340f60]
+- Updated dependencies [e4485a2]
+- Updated dependencies [0eeb9b0]
+- Updated dependencies [e181664]
+- Updated dependencies [34034be]
+- Updated dependencies [7636f69]
+- Updated dependencies [fdf9bf0]
+- Updated dependencies [7e97135]
+- Updated dependencies [0a1ec83]
+- Updated dependencies [1200ec0]
+- Updated dependencies [d0611f4]
+- Updated dependencies [80c9491]
+- Updated dependencies [51b313b]
+- Updated dependencies [91f5e5f]
+- Updated dependencies [b1ecf8f]
+- Updated dependencies [e05aee4]
+- Updated dependencies [c15e413]
+- Updated dependencies [1a44c2c]
+- Updated dependencies [8e2970c]
+- Updated dependencies [b3b10f0]
+- Updated dependencies [d813eee]
+- Updated dependencies [fe38ed1]
+- Updated dependencies [5bbf26c]
+- Updated dependencies [5cbbf01]
+- Updated dependencies [46a1b48]
+- Updated dependencies [968e030]
+- Updated dependencies [9d6399f]
+- Updated dependencies [d1dc4fb]
+- Updated dependencies [3cc8485]
+- Updated dependencies [f13efec]
+- Updated dependencies [97eb15e]
+- Updated dependencies [24f2bc1]
+- Updated dependencies [e41bac6]
+- Updated dependencies [78fc979]
+- Updated dependencies [25cf048]
+- Updated dependencies [0750caf]
+- Updated dependencies [6e1ed1e]
+- Updated dependencies [084e5d4]
+- Updated dependencies [94cee00]
+- Updated dependencies [e83a409]
+- Updated dependencies [9a44acc]
+- Updated dependencies [ada8e30]
+- Updated dependencies [b488045]
+- Updated dependencies [675ad6e]
+- Updated dependencies [33cce02]
+- Updated dependencies [6ba27c8]
+- Updated dependencies [398c296]
+- Updated dependencies [4655dce]
+- Updated dependencies [9a44acc]
+- Updated dependencies [ada8e30]
+- Updated dependencies [6f778ef]
+- Updated dependencies [c92a311]
+- Updated dependencies [1d920bc]
+- Updated dependencies [de3542d]
+- Updated dependencies [ca5c93a]
+- Updated dependencies [8c64aa9]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [c95ec35]
+- Updated dependencies [d6d27f0]
+- Updated dependencies [a29c207]
+- Updated dependencies [7a1afa6]
+- Updated dependencies [9aeda6d]
+- Updated dependencies [247b809]
+- Updated dependencies [864aa4c]
+- Updated dependencies [3e5c8b8]
+- Updated dependencies [2793449]
+- Updated dependencies [537cbea]
+- Updated dependencies [1638775]
+- Updated dependencies [5587230]
+- Updated dependencies [9dae067]
+- Updated dependencies [10fcf1f]
+- Updated dependencies [989d863]
+- Updated dependencies [b35b43b]
+- Updated dependencies [7d85f6f]
+- Updated dependencies [5138c12]
+- Updated dependencies [47a2b8e]
+- Updated dependencies [51936dd]
+- Updated dependencies [313bad9]
+- Updated dependencies [bc6125c]
+- Updated dependencies [b9beb68]
+- Updated dependencies [f1a31e9]
+- Updated dependencies [115e03f]
+- Updated dependencies [7b55df5]
+- Updated dependencies [a2dc5d1]
+- Updated dependencies [1769baa]
+- Updated dependencies [df80a47]
+- Updated dependencies [605e816]
+- Updated dependencies [242590b]
+- Updated dependencies [5eeed64]
+- Updated dependencies [2273217]
+- Updated dependencies [99b792a]
+- Updated dependencies [1ad64bc]
+- Updated dependencies [018275c]
+- Updated dependencies [ddbbc6c]
+- Updated dependencies [60352f4]
+- Updated dependencies [83fa4ca]
+- Updated dependencies [cdfa316]
+- Updated dependencies [52c1d0b]
+- Updated dependencies [ce4abcc]
+- Updated dependencies [d660274]
+- Updated dependencies [429d8d3]
+- Updated dependencies [c4d08dc]
+- Updated dependencies [509d1d6]
+- Updated dependencies [313f45a]
+- Updated dependencies [b2ba0ee]
+- Updated dependencies [1e51dbb]
+- Updated dependencies [7ae21b5]
+- Updated dependencies [16e3812]
+- Updated dependencies [59120df]
+- Updated dependencies [2dba446]
+- Updated dependencies [cfa025c]
+- Updated dependencies [d5643e3]
+- Updated dependencies [1c66079]
+- Updated dependencies [7d3a7bf]
+- Updated dependencies [57244e6]
+- Updated dependencies [6a8bf22]
+- Updated dependencies [1923001]
+- Updated dependencies [1923001]
+- Updated dependencies [2f81750]
+- Updated dependencies [3359e58]
+- Updated dependencies [249a148]
+- Updated dependencies [072f983]
+- Updated dependencies [00bf9b5]
+- Updated dependencies [dd3303c]
+- Updated dependencies [25a46dc]
+- Updated dependencies [df04456]
+- Updated dependencies [eae7b12]
+- Updated dependencies [2ccfd32]
+- Updated dependencies [2f325a7]
+- Updated dependencies [ed88b25]
+- Updated dependencies [5cac98d]
+- Updated dependencies [c099842]
+- Updated dependencies [a886338]
+- Updated dependencies [bd9031a]
+- Updated dependencies [16aac98]
+- Updated dependencies [51883bb]
+- Updated dependencies [0964a9a]
+- Updated dependencies [a7c6a16]
+- Updated dependencies [cbf2cea]
+- Updated dependencies [ca70627]
+- Updated dependencies [d13346b]
+- Updated dependencies [ca1cbbe]
+- Updated dependencies [49c1546]
+- Updated dependencies [8998d27]
+- Updated dependencies [9d5e972]
+- Updated dependencies [97b653e]
+- Updated dependencies [74ae825]
+- Updated dependencies [e5b3269]
+- Updated dependencies [7048ab1]
+- Updated dependencies [a25a05a]
+- Updated dependencies [8ca2291]
+- Updated dependencies [f1f004f]
+- Updated dependencies [6af78f6]
+- Updated dependencies [f8b1d7b]
+- Updated dependencies [e235c84]
+- Updated dependencies [b06fdfc]
+- Updated dependencies [97715e0]
+- Updated dependencies [5c8c2d8]
+- Updated dependencies [1672e93]
+- Updated dependencies [aad3042]
+- Updated dependencies [994cefd]
+- Updated dependencies [3f0054d]
+- Updated dependencies [d52f8e7]
+- Updated dependencies [7ed9659]
+- Updated dependencies [77da655]
+- Updated dependencies [568f98b]
+- Updated dependencies [55e4d4e]
+- Updated dependencies [9314f28]
+- Updated dependencies [3a64b08]
+- Updated dependencies [e0b1fcb]
+- Updated dependencies [d892ef9]
+- Updated dependencies [bdd0fd3]
+- Updated dependencies [1321cd4]
+- Updated dependencies [a588ad5]
+- Updated dependencies [a44ebc0]
+- Updated dependencies [94ae1eb]
+- Updated dependencies [2c0c1b7]
+- Updated dependencies [30b0171]
+- Updated dependencies [69c479c]
+- Updated dependencies [adc3189]
+- Updated dependencies [d8bff94]
+- Updated dependencies [ab1df64]
+- Updated dependencies [4555bfc]
+  - @weasel-js/gestures@2.1.0
+  - @weasel-js/font@2.1.0
+  - @weasel-js/react@2.1.0
+  - @weasel-js/text@2.1.0
+  - @weasel-js/paint@2.1.0
+  - @weasel-js/registry@2.1.0
+  - @weasel-js/ui-input@2.1.0
+
 ## 2.0.0
 
 ### Major Changes
