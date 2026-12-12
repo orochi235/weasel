@@ -37,7 +37,7 @@ export function keyframeLayerState(keys: readonly Keyframe<number>[]): KeyframeL
 
 export function bezierOf(key: Keyframe<number> | undefined): Bezier | null {
   const e = key?.easing;
-  return typeof e === 'object' && e !== null && 'bezier' in e ? e.bezier : null;
+  return typeof e === 'object' && e !== null && 'bezier' in e && e.bezier !== undefined ? e.bezier : null;
 }
 
 /** Where the key at `index` sits after the key at `from` moved to `to`. */

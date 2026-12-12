@@ -412,11 +412,12 @@ registry per property. Trim keeps its paint-context registry: measured 2026-11-2
 builds a frame's commands 2.2× slower at 100 and 1,000 nodes (`tests/perf/scene/trim-data-ply.bench.ts`). An animated `transform` moves each shape's pose by the change from the transform the
 import baked, and animated geometry attributes are re-lowered each sample (`svgClipBinder`, built 2026-11-25).
 
-- **(P2) [agent] Imported SMIL `<animateMotion>` is dropped, warned** (2026-11-25; narrowed 2026-12-10).
-  `packages/svg/src/smilChromium.browser.test.ts` compares the import with Chromium's playback. A motion path
-  needs keys that travel a curve at constant speed, which waits on blits' "Make keys on a vector channel travel
-  a curve". Begins on an event, an access key, a wall clock or `indefinite` have no clock in a clip and stay
-  warned. Closes when `<animateMotion>` plays as Chromium's does, checked in that test.
+- **(P2) [agent] Imported SMIL `<animateMotion>` ignores `rotate` and `keyPoints`, warned** (2026-11-25;
+  narrowed 2026-12-10). A motion along `path`, `<mpath>` or `values` plays as Chromium's does
+  (`packages/svg/src/smilChromium.browser.test.ts`), at one speed. `rotate="auto"` waits on blits' "Turn a
+  subject to face along a keys path"; `keyPoints` needs the path split at each point's distance into stops the
+  `keyTimes` place, with a spline's easing cut at the inner stops (`bezierUpTo` in `smilLayout.ts`). Closes when
+  both play as Chromium's do in that test.
 
 - **(P3) [agent] A CSS animation running forever on a period the others do not share is imported as one period**
   (2026-12-03), where SMIL's loops in a nested timeline on its own period (`animations.ts`). Closes when such a
@@ -1038,6 +1039,12 @@ renders in an iframe ("frame") instead; that path is frozen, kept for as long
 as any story needs it, and `check:forge-isolate` holds the count. It is the
 only story runner in the repo.
 
+- **(P2) [agent] forge: `vite/gitRefs.test.ts` misses git writes in a loaded whole-suite run** (2026-12-10; again
+  2026-12-11). In fleet runs of `smil-parity`, a branch touching no forge code: at 95e44d44c6 "reports a new tag
+  and a moved HEAD, a burst of writes once" saw neither write within `waitFor`'s 1 s; at a91ad6fac9 it failed again,
+  and "ignores the git dir's other writes, such as the index" saw a call it should not. Each passes alone. Closes
+  when the file passes 20 whole-suite runs in a row, or the watch is shown to drop events rather than report them
+  late.
 - **(P3) [agent] forge story capture: carry web components' open shadow content into the exported picture**
   (2026-12-05). Scour forge.shell.part2_2 D37, ruled filed: Real: `cloneNode` and `XMLSerializer` carry no shadow
   root, and the SVG base is parsed as XML, where declarative shadow DOM does not exist, so no serialization of the

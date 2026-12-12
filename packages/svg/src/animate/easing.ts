@@ -23,7 +23,7 @@ const bezierOf = (easing: KeyEasing | undefined) => (isBlitsEasing(easing) ? nul
 
 /** Steps of at least one; zero steps never move, which reads as linear. */
 function stepsOf(easing: KeyEasing | undefined): Steps | null {
-  return isBlitsEasing(easing) && 'steps' in easing && easing.steps >= 1 ? easing : null;
+  return isBlitsEasing(easing) && 'steps' in easing && easing.steps !== undefined && easing.steps >= 1 ? easing : null;
 }
 
 function isLinear(easing: KeyEasing | undefined): boolean {
@@ -132,7 +132,7 @@ export function exactPointsOf(easing: KeyEasing | undefined): readonly Point[] |
 function expandedOf(easing: KeyEasing | undefined): readonly Point[] {
   const steps = stepsOf(easing);
   if (steps) return staircase(steps);
-  if (isBlitsEasing(easing) && 'linear' in easing) return breakpointsOf(easing.linear);
+  if (isBlitsEasing(easing) && 'linear' in easing && easing.linear !== undefined) return breakpointsOf(easing.linear);
   return sampled(easing).map((v, i) => ({ t: i / SAMPLES, v }));
 }
 
@@ -152,7 +152,7 @@ export function cssTimingOf(named: KeyEasing | undefined): string {
   const steps = stepsOf(easing);
   // One step with no jump at either end is invalid CSS; it holds the end throughout, as jump-start does.
   if (steps) return `steps(${steps.steps}, jump-${steps.steps === 1 && steps.jump === 'none' ? 'start' : steps.jump ?? 'end'})`;
-  if (isBlitsEasing(easing) && 'linear' in easing) return `linear(${easing.linear.map(cssLinearPoint).join(', ')})`;
+  if (isBlitsEasing(easing) && 'linear' in easing && easing.linear !== undefined) return `linear(${easing.linear.map(cssLinearPoint).join(', ')})`;
   return `linear(${sampled(easing).map(numText).join(', ')})`;
 }
 

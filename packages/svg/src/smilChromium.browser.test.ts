@@ -248,10 +248,26 @@ describe('imported SMIL against Chromium', () => {
         <animateTransform attributeName="transform" type="scale" from="1" to="2" dur="1s" begin="0.5s" repeatCount="1.5"/>
       </rect>`, ['a', 'b'], [250, 750, 1500, 2500]);
   });
+
+  it('moves an element along a path, outside its own transform, at one speed', () => {
+    // Chromium measures the path by flattening its curves, and the import by their arc length: on this ~180-unit path
+    // the two put a point up to two tenths of a unit apart (measured 2026-12-10), so a quarter is allowed.
+    compareCenters(`
+      <path id="p" d="M0 0 A30 20 0 0 1 60 0"/>
+      <rect id="a" x="0" y="0" width="10" height="10" transform="rotate(30)">
+        <animateMotion path="M0 0 L60 0 C60 30 90 30 90 0 Q120 -30 150 0" dur="2s" fill="freeze"/>
+      </rect>
+      <rect id="b" x="0" y="0" width="10" height="10" transform="translate(30 40)">
+        <animateMotion values="0,0; 40,0; 40,40" calcMode="linear" keyTimes="0;0.25;1" dur="2s"/>
+      </rect>
+      <rect id="c" x="0" y="0" width="10" height="10">
+        <animateMotion dur="1s" repeatCount="2" fill="freeze"><mpath href="#p"/></animateMotion>
+      </rect>`, ['a', 'b', 'c'], [250, 700, 1300, 1999, 2600], 0.25);
+  });
 });
 
 /** Each of `ids`' centers, imported into a scene, against Chromium's at every time. */
-function compareCenters(body: string, ids: string[], times: number[]) {
+function compareCenters(body: string, ids: string[], times: number[], tolerance = 1e-3) {
   const svg = doc(body);
   const parsed = parseSvg(svg);
   const scene = createScene<Record<string, unknown>, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
@@ -271,7 +287,7 @@ function compareCenters(body: string, ids: string[], times: number[]) {
       const m = browser.el(id).getCTM()!;
       const want = [m.a * 5 + m.c * 5 + m.e, m.b * 5 + m.d * 5 + m.f];
       const got = [pose.x + pose.width / 2, pose.y + pose.height / 2];
-      if (Math.hypot(want[0] - got[0], want[1] - got[1]) > 1e-3) rows.push(`#${id} center at ${ms} ms: browser ${want.join(', ')}, import ${got.join(', ')}`);
+      if (Math.hypot(want[0] - got[0], want[1] - got[1]) > tolerance) rows.push(`#${id} center at ${ms} ms: browser ${want.join(', ')}, import ${got.join(', ')}`);
     }
   }
   expect(rows).toEqual([]);

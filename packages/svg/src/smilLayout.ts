@@ -36,6 +36,8 @@ export interface Pass {
   hold?: number;
   /** For a repeat that never ends and accumulates, what the passes before pass `n` add onto it. */
   stair?: (n: number) => SmilValue;
+  /** How its keys keep their speed, as the track's `pace`: a motion's path is paced by stop. */
+  pace?: 'stop';
 }
 
 type Bezier = [number, number, number, number];
@@ -81,8 +83,12 @@ function laidOut(p: Pass, at: Interval, name: string, warn: Warn): ClipKey[] {
     const moved = (v: SmilValue): SmilValue => (p.step && n > 0 ? p.step(v, n) : v);
     for (const k of p.keys) if (k.t <= cut) out.push({ ...k, t: at.begin + start + k.t, value: moved(k.value as SmilValue) });
     if (cut < at.pass) {
-      const track: SampledTrack<unknown> = { kind: 'sampled', keys: p.keys.map((k) => ({ ...k })) as never, ...(p.interpolate ? { interpolate: p.interpolate as never } : {}) };
+      const track: SampledTrack<unknown> = {
+        kind: 'sampled', keys: p.keys.map((k) => ({ ...k })) as never, ...(p.interpolate ? { interpolate: p.interpolate as never } : {}), ...(p.pace ? { pace: p.pace } : {}),
+      };
       if (!p.lerps) warn(`${name} ends partway through a pass of values that step; it holds the last one reached`);
+      const into = p.keys.findIndex((k) => k.t > cut);
+      if (into > 0 && (p.keys[into - 1].handles?.out || p.keys[into].handles?.in)) warn(`${name} ends partway along a curve of its path; it reaches the point it stops at along a curve that differs from the path's`);
       const value = moved((p.lerps ? sampleTrack(track, cut) : [...p.keys].reverse().find((k) => k.t <= cut)!.value) as SmilValue);
       const easing = p.lerps ? cutEasing(p.keys, cut) : undefined;
       out.push({ t: at.begin + span, value, ...(easing ? { easing } : {}) });

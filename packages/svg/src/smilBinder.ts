@@ -84,7 +84,8 @@ const uniformScaleOf = (m: Affine): number => Math.sqrt(Math.abs(m[0] * m[3] - m
  * geometry (`r`, `cx`, `width`, `points`, `d`, …) move that shape; `fill` and `stroke` set a
  * solid color on the element and every node taking that paint from it; `<id>.transform.<type>`
  * (and `<id>.transform.<type>.<n>`, the element's `n`th of a type) moves the pose of every leaf the element's
- * transform reaches, a text's and an image's included;
+ * transform reaches, a text's and an image's included, as `<id>.transform.motion` does by an `<animateMotion>`'s
+ * point, in the element's parent's space;
  * `<id>.display` shows the element at 1 and hides it, every leaf under it, at 0, as a timeline
  * track's `shown` does; and with `options.trims`, `<id>.trim.start` and `<id>.trim.end` move the
  * edges of the element's stroke trim, as fractions of its path. It also gives the `svg-path`

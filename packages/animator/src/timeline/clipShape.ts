@@ -76,6 +76,7 @@ function sampled(track: Raw, where: string): void {
   optionalString(track.interpolate, `${where}'s interpolate`);
   need(track.weight === undefined || typeof track.weight === 'number' || typeof track.weight === 'string', `${where}'s weight`, 'is neither a number nor a name');
   need(track.composite === undefined || track.composite === 'replace' || track.composite === 'add', `${where}'s composite`, 'is neither "replace" nor "add"');
+  need(track.pace === undefined || track.pace === 'stop' || track.pace === 'path', `${where}'s pace`, 'is neither "stop" nor "path"');
   const { axes, keys } = track;
   need(axes === undefined || (Array.isArray(axes) && axes.every((a) => typeof a === 'number' || typeof a === 'string')), `${where}'s axes`, 'is not a list of axes');
   need(Array.isArray(keys), where, 'has no keys list');
@@ -85,8 +86,19 @@ function sampled(track: Raw, where: string): void {
     need(typeof (key as Raw).t === 'number', `${at}'s t`, 'is not a number');
     need((key as Raw).value !== undefined, at, 'has no value');
     easing((key as Raw).easing, `${at}'s easing`);
+    handles((key as Raw).handles, `${at}'s handles`);
   });
   inOrder(keys as unknown[], where, 'key');
+}
+
+/** Throws where a key's handles are not an object of number lists under `in` and `out`. */
+function handles(h: unknown, where: string): void {
+  if (h === undefined) return;
+  need(isRaw(h), where, 'is not an object');
+  for (const side of ['in', 'out'] as const) {
+    const v = (h as Raw)[side];
+    need(v === undefined || (Array.isArray(v) && v.every((x) => typeof x === 'number' && Number.isFinite(x))), `${where}' ${side}`, 'is not a list of finite numbers');
+  }
 }
 
 function events(track: Raw, where: string): void {

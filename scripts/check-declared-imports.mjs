@@ -143,10 +143,11 @@ function walk(dir, out = []) {
 /** Specifiers that resolve into the package's own source: its tsconfig `paths`
  *  keys, and with a `baseUrl`, each directory under it. */
 function ownAliases(dir) {
-  const file = join(dir, 'tsconfig.json');
-  if (!existsSync(file)) return [];
+  // Core keeps its `paths` in a file of their own that its tsconfig extends.
+  const files = ['tsconfig.json', 'tsconfig.paths.json'].map((name) => join(dir, name)).filter((f) => existsSync(f));
+  if (!files.length) return [];
   // Line comments only: a `paths` key such as `core/*` opens a block comment.
-  const config = readFileSync(file, 'utf8').replace(/^\s*\/\/.*$/gm, '');
+  const config = files.map((f) => readFileSync(f, 'utf8')).join('\n').replace(/^\s*\/\/.*$/gm, '');
   const aliases = [];
   const paths = /"paths"\s*:\s*\{([\s\S]*?)\}/.exec(config);
   if (paths) {

@@ -197,14 +197,50 @@ describe('SMIL as a clip', () => {
     const { tracks, warnings } = read(
       '<rect id="r" width="1" height="1"/>'
       + '<animate id="e" href="#r" attributeName="x" from="0" to="1" dur="1s" begin="click"/>'
-      + '<animate href="#r" attributeName="x" from="0" to="wide" dur="1s"/>'
-      + '<animateMotion href="#r" path="M0 0L1 1" dur="1s"/>',
+      + '<animate href="#r" attributeName="x" from="0" to="wide" dur="1s"/>',
     );
     expect(tracks).toHaveLength(0);
     expect(warnings).toEqual(expect.arrayContaining([
       expect.stringContaining('"click"'), expect.stringContaining('<animate attributeName="x"> on #r animates from or to a value it cannot read'),
-      '<animateMotion> on #r moves along a path, which the import does not carry yet',
     ]));
+  });
+});
+
+describe('SMIL motion', () => {
+  it('moves along a path, its curves as handles and its keys timed by distance', () => {
+    const { tracks, warnings } = read('<rect id="r" width="1" height="1"/>'
+      + '<animateMotion href="#r" path="M0 0 L30 0 C30 10 40 10 40 0" dur="1s" fill="freeze"/>');
+    expect(about(warnings)).toEqual([]);
+    const [t] = tracks;
+    expect(t.target).toBe('r.transform.motion');
+    expect(t.pace).toBe('stop');
+    expect(t.keys.map((k) => k.value)).toEqual([[0, 0], [30, 0], [40, 0]]);
+    expect(t.keys[1].handles).toEqual({ out: [0, 10] });
+    expect(t.keys[2].handles).toEqual({ in: [0, 10] });
+    // The line is 30 of a path 50 long: the curve's arc is 20, twice its chord.
+    expect(t.keys[1].t).toBeCloseTo(600, 3);
+  });
+
+  it('takes its path from an mpath, and its points from values at one speed by default', () => {
+    const { tracks } = read('<path id="p" d="M0 0 H10"/><rect id="r" width="1" height="1">'
+      + '<animateMotion dur="1s"><mpath href="#p"/></animateMotion></rect>'
+      + '<rect id="s" width="1" height="1"><animateMotion values="0,0; 10,0; 10,30" dur="4s"/></rect>');
+    expect(keys(tracks[0]).slice(0, 2)).toEqual([[0, [0, 0]], [1000, [10, 0]]]);
+    expect(keys(tracks[1]).slice(0, 3)).toEqual([[0, [0, 0]], [1000, [10, 0]], [4000, [10, 30]]]);
+  });
+
+  it('lifts the pen at a moveto, covering no distance there', () => {
+    const { tracks } = read('<rect id="r" width="1" height="1"/><animateMotion href="#r" path="M0 0 H10 M20 0 H30" dur="2s" fill="freeze"/>');
+    expect(keys(tracks[0])).toEqual([[0, [0, 0]], [1000, [10, 0]], [1000, [20, 0]], [2000, [30, 0]]]);
+  });
+
+  it('warns where it turns its target or sets keyPoints, and moves it at one speed', () => {
+    const { warnings } = read('<rect id="r" width="1" height="1"/>'
+      + '<animateMotion href="#r" path="M0 0 H10" rotate="auto" keyPoints="0;1" keyTimes="0;1" calcMode="linear" dur="1s"/>');
+    expect(about(warnings)).toEqual([
+      '<animateMotion> on #r turns its target as it moves (rotate="auto"), which the import does not carry; it moves without turning',
+      '<animateMotion> on #r sets keyPoints or a calcMode of linear, which the import does not carry along a path; it moves at one speed',
+    ]);
   });
 });
 

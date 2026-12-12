@@ -7,6 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build, type BuildOptions, type Plugin } from 'esbuild';
+import { alpo } from '@msb235/alpo/esbuild';
 import { weaselAliases } from './vite-aliases.ts';
 import { weaselIcons } from '../packages/icons-plugin/src/index.ts';
 
@@ -43,7 +44,8 @@ async function bundle(entry: string, options: BuildOptions): Promise<string> {
     target: 'es2022',
     logLevel: 'silent',
     loader: { '.css': 'empty', '.less': 'empty' },
-    plugins: [aliases(), weaselIcons.esbuild({ mode: 'library' })],
+    // A library alpo links is bundled from its checkout, as vite serves it to the tests.
+    plugins: [aliases(), alpo({ from: ROOT }), weaselIcons.esbuild({ mode: 'library' })],
     ...options,
   });
   const js = result.outputFiles?.find((f) => f.path.endsWith('.js') || f.path.endsWith('.mjs'));

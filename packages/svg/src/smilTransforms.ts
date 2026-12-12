@@ -73,9 +73,21 @@ const matrixOf = (type: string, v: number[]): Affine =>
   (isCssTransformType(type) ? cssTransformMatrix(type, v) : parseTransform(`${type}(${v.join(' ')})`, quiet));
 
 /** `record`'s transform under `values`, keyed by {@link transformKeyOf}: each animation in its stack added onto what
- *  comes before it or replacing it. */
+ *  comes before it or replacing it, and an `<animateMotion>`'s move (`motion`) outside it all, in its parent's space. */
 function transformUnder(record: AnimatedTransform, values: ReadonlyMap<string, number[]>): Affine {
-  if (!record.stack) return [...values].reduce<Affine>((m, [key, v]) => (v.length > 0 ? multiply(m, matrixOf(transformTypeOf(key), v)) : m), IDENTITY);
+  const motion = values.get('motion');
+  const own = ownUnder(record, values);
+  return motion && motion.length > 0 ? multiply(matrixOf('translate', motion), own) : own;
+}
+
+/** {@link transformUnder} without its motion. */
+function ownUnder(record: AnimatedTransform, values: ReadonlyMap<string, number[]>): Affine {
+  if (!record.stack) {
+    const moved = [...values].filter(([key]) => key !== 'motion');
+    // An element only a motion moves keeps its own transform.
+    if (moved.length === 0) return record.own;
+    return moved.reduce<Affine>((m, [key, v]) => (v.length > 0 ? multiply(m, matrixOf(transformTypeOf(key), v)) : m), IDENTITY);
+  }
   let m = record.own;
   const seen = new Map<string, number>();
   for (const { type, sum } of record.stack) {

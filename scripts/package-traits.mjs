@@ -17,7 +17,7 @@ import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { cpus } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import ts from 'typescript';
@@ -43,12 +43,19 @@ export function readManifests(root = repoRoot) {
   return out;
 }
 
-const rootPaths = () =>
-  ts.parseConfigFileTextToJson('tsconfig.base.json', readFileSync(join(repoRoot, 'tsconfig.base.json'), 'utf8')).config
-    .compilerOptions.paths;
+const readPaths = (file) => ts.parseConfigFileTextToJson(file, readFileSync(file, 'utf8')).config.compilerOptions?.paths;
+
+// The config alpo writes a linked library's paths into, absolute, for the root tsconfig to extend last.
+const ALPO_PATHS = createRequire(join(repoRoot, 'package.json')).resolve('@msb235/alpo/tsconfig.json');
+
+/** The root's `paths`, with alpo's winning on a key both set, as they do in the root tsconfig. */
+const rootPaths = () => ({ ...readPaths(join(repoRoot, 'tsconfig.base.json')), ...readPaths(ALPO_PATHS) });
 
 // What a probe reads besides the repo files its program lists: the lockfile stands for node_modules.
-const PROBE_INPUTS = ['tsconfig.json', 'tsconfig.base.json', 'package-lock.json', 'scripts/package-traits.mjs'].map((p) => join(repoRoot, p));
+const PROBE_INPUTS = [
+  ...['tsconfig.json', 'tsconfig.base.json', 'package-lock.json', 'scripts/package-traits.mjs'].map((p) => join(repoRoot, p)),
+  ALPO_PATHS,
+];
 
 /**
  * Typechecks one entry, named by its import specifier, without the DOM. The result is kept beside
@@ -57,7 +64,7 @@ const PROBE_INPUTS = ['tsconfig.json', 'tsconfig.base.json', 'package-lock.json'
 async function probe(spec, paths, hashOf) {
   const entry = paths[spec]?.[0];
   if (!entry) throw new Error(`no paths entry for ${spec} in tsconfig.base.json`);
-  const up = (p) => join('../../..', p);
+  const up = (p) => (isAbsolute(p) ? p : join('../../..', p));
   const config = join(cache, `${spec.replace(/^@weasel-js\//, '').replaceAll('/', '--')}.json`);
   const stored = config.replace(/\.json$/, '.result');
   const cached = readCached(stored, hashOf);
@@ -97,7 +104,8 @@ async function probe(spec, paths, hashOf) {
     out = e.stdout;
   }
   const lines = out.split('\n');
-  const listed = entry.replace(/^\.\//, '');
+  // Repo-relative either way: alpo's paths are absolute, the root's start with `./`.
+  const listed = relative(repoRoot, resolve(repoRoot, entry));
   if (!lines.some((l) => l.endsWith(`/${listed}`))) throw new Error(`${spec}: tsc never listed ${listed}, so it checked nothing:\n${out}`);
   if (lines.some((l) => l.endsWith('/lib.dom.d.ts'))) {
     throw new Error(`${spec}: lib.dom.d.ts was pulled in by a \`/// <reference lib="dom" />\` in some dependency's types; stub that module in package-traits.mjs`);

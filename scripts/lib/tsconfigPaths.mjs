@@ -35,9 +35,9 @@ export function tsconfigPaths(repoRoot) {
 
 /**
  * @param {string} repoRoot the directory containing `packages/`
- * @returns {Record<string, string[]>} `packages/core/tsconfig.json`'s `paths`: the root's, relative to core.
- *   `tsup` reads that file for core's declaration build and resolves inherited `paths` against core's
- *   directory, so core cannot inherit the root's.
+ * @returns {Record<string, string[]>} `packages/core/tsconfig.paths.json`'s `paths`: the root's, relative to core.
+ *   Core's `tsconfig.json` extends it: `tsup`'s declaration build resolves inherited `paths` against
+ *   core's directory, so core cannot inherit the root's.
  */
 export function coreTsconfigPaths(repoRoot) {
   const coreDir = join(repoRoot, 'packages', 'core');
@@ -64,7 +64,7 @@ export function withPaths(source, paths) {
  * `tsconfig.json`'s `extends`, and core's. Returns the files that changed, relative to `repoRoot`.
  */
 export function writeTsconfigPaths(repoRoot) {
-  const files = { 'tsconfig.base.json': tsconfigPaths(repoRoot), 'packages/core/tsconfig.json': coreTsconfigPaths(repoRoot) };
+  const files = { 'tsconfig.base.json': tsconfigPaths(repoRoot), 'packages/core/tsconfig.paths.json': coreTsconfigPaths(repoRoot) };
   const changed = [];
   for (const [file, paths] of Object.entries(files)) {
     const before = readFileSync(join(repoRoot, file), 'utf8');

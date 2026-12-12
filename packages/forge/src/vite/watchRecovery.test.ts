@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path';
 import { createLogger, createServer, type HotPayload, type Plugin, type ViteDevServer } from 'vite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFallbackWatchRecovery, recoveryIn, watchRecovery } from './watchRecovery';
+import { WATCH_LATENCY_MS } from './watchServed';
 
 /** The quiet check waits for silence, then runs every `QUIET_MS`; a loaded machine still gets there well inside this. */
 const PUSHED = { timeout: 10_000, interval: 20 };
@@ -21,10 +22,10 @@ interface Started {
 }
 
 /**
- * A dev server whose watcher ignores every `.ts` file under a fresh root, so a write to one is a missed event every
- * time rather than on a bad day.
+ * A dev server whose watcher ignores every `unreported` file under a fresh root (every `.ts` file unless a test names
+ * others), so a write to one is a missed event every time rather than on a bad day.
  */
-async function start(plugins: Plugin[], files: Record<string, string>, hmr?: false): Promise<Started> {
+async function start(plugins: Plugin[], files: Record<string, string>, hmr?: false, unreported = ['**/*.ts']): Promise<Started> {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'forge-recovery-')));
   for (const [name, text] of Object.entries(files)) {
     mkdirSync(dirname(join(root, name)), { recursive: true });
@@ -37,7 +38,7 @@ async function start(plugins: Plugin[], files: Record<string, string>, hmr?: fal
     root,
     configFile: false,
     plugins,
-    server: { middlewareMode: true, watch: { ignored: ['**/*.ts'] }, ...(hmr === false ? { hmr } : {}) },
+    server: { middlewareMode: true, watch: { ignored: unreported }, ...(hmr === false ? { hmr } : {}) },
     appType: 'custom',
     optimizeDeps: { noDiscovery: true },
     customLogger: logger,
@@ -75,6 +76,17 @@ const edit = (file: string, text: string) => {
   utimesSync(file, earlier, earlier);
 };
 
+/**
+ * Rewrites `file` once a request would leave its change to the watcher no longer, dated after anything read before
+ * the call: as an editor saves a file another one pulls in, whose modification time recovery compares with the read.
+ */
+const editAfterReads = async (file: string, text: string) => {
+  await new Promise((done) => setTimeout(done, WATCH_LATENCY_MS + 100));
+  writeFileSync(file, text);
+  const after = new Date(Date.now() - WATCH_LATENCY_MS - 50);
+  utimesSync(file, after, after);
+};
+
 describe('watchRecovery', () => {
   it('refuses a quietMs that is not above 0, which would check every served file each millisecond', () => {
     for (const quietMs of [0, -1, NaN]) expect(() => watchRecovery({ quietMs })).toThrow(RangeError);
@@ -108,6 +120,25 @@ describe('watchRecovery', () => {
     await expect.poll(() => pushed.map((p) => p.type), PUSHED).toContain('full-reload');
     expect(warnings).toEqual([expect.stringContaining('[watch] part.ts changed with no file event; pushing it to the page')]);
     expect(await get('/part.ts')).toContain('part = 1');
+  });
+
+  it('pushes an unreported edit to a stylesheet another one imports once it has been quiet', async () => {
+    const files = { 'sheet.css': "@import './part.css';\n", 'part.css': '.part { top: 0px; }\n' };
+    const { root, get, warnings, pushed } = await start([watchRecovery({ quietMs: QUIET_MS })], files, undefined, ['**/part.css']);
+    expect(await get('/sheet.css')).toContain('top: 0px');
+    await editAfterReads(join(root, 'part.css'), '.part { top: 1px; }\n');
+    await expect.poll(() => pushed.length, PUSHED).toBeGreaterThan(0);
+    expect(warnings).toEqual([expect.stringContaining('[watch] part.css changed with no file event; pushing it to the page')]);
+    expect(await get('/sheet.css')).toContain('top: 1px');
+  });
+
+  it('serves an unreported edit to a stylesheet another one imports on the next request for the importer', async () => {
+    const files = { 'sheet.css': "@import './part.css';\n", 'part.css': '.part { top: 0px; }\n' };
+    const { root, get, warnings } = await start([watchRecovery({ quietMs: 60_000 })], files, undefined, ['**/part.css']);
+    expect(await get('/sheet.css')).toContain('top: 0px');
+    await editAfterReads(join(root, 'part.css'), '.part { top: 1px; }\n');
+    expect(await get('/sheet.css')).toContain('top: 1px');
+    expect(warnings).toEqual([expect.stringContaining('[watch] part.css changed with no file event; serving the new text')]);
   });
 
   it('leaves an edit to the watcher when its event arrives late', async () => {
@@ -274,7 +305,7 @@ describe('watchRecovery stamps', () => {
     const environment = (name: string) => ({
       name,
       mode: 'dev',
-      moduleGraph: { getModuleById: (id: string) => ({ file, url: url(id) }), onFileChange() {} },
+      moduleGraph: { getModuleById: (id: string) => ({ file, url: url(id) }), getModulesByFile: () => undefined, onFileChange() {} },
     });
     const environments = { client: environment('client'), ssr: environment('ssr') };
     hook(plugin.configureServer).call(undefined, {

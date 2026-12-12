@@ -29,7 +29,7 @@ function compilerOptions(dir: string, file = 'tsconfig.json'): { paths: Record<s
 }
 
 /** A tsconfig's own `paths`; the root's live in `tsconfig.base.json`, so alpo's config can follow them. */
-const tsconfigPaths = (dir = '.') => compilerOptions(dir, dir === '.' ? 'tsconfig.base.json' : 'tsconfig.json')!.paths;
+const tsconfigPaths = (dir = '.') => compilerOptions(dir, dir === '.' ? 'tsconfig.base.json' : 'tsconfig.paths.json')!.paths;
 
 /** Where TypeScript's `paths` sends a specifier: an exact key, else the wildcard key with the longest prefix. */
 function viaPaths(paths: Record<string, string[]>, specifier: string): string | null {

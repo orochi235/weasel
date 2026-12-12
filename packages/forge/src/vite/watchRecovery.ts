@@ -66,9 +66,21 @@ function startRecovery(server: ViteDevServer, quietMs: number) {
     }
   };
 
+  const skipped = (file: string) => !isAbsolute(file) || file.includes('/node_modules/') || file.startsWith(cacheDir);
+
+  /** Stamps what `file`'s transform pulled in, which vite enters in the module graph only after every plugin's. */
+  const learnDepsOf = (file: string) => {
+    for (const environment of Object.values(server.environments)) {
+      for (const mod of environment.moduleGraph.getModulesByFile(file) ?? []) {
+        for (const dep of mod.importedModules) if (dep.file && !skipped(dep.file)) served.stampDep(file, dep.file);
+      }
+    }
+  };
+
   const sweep = () => {
     const now = Date.now();
     if (now - lastEvent < quietMs) return;
+    for (const file of served.files()) learnDepsOf(file);
     const { due, waiting } = served.sweep(now);
     for (const [file, event] of due) recover(file, event, 'pushing it to the page');
     // A change found waits out the watcher's latency, not another quiet interval.
@@ -83,9 +95,12 @@ function startRecovery(server: ViteDevServer, quietMs: number) {
 
   /** Replays what a request finds missed; a change younger than the watcher's latency is left to the watcher. */
   const check = (file: string) => {
-    const missed = served.missed(file);
-    if (!missed || (missed.event === 'change' && Date.now() - missed.mtime < WATCH_LATENCY_MS)) return;
-    recover(file, missed.event, 'serving the new text');
+    learnDepsOf(file);
+    for (const each of [file, ...served.depsOf(file)]) {
+      const missed = served.missed(each);
+      if (!missed || (missed.event === 'change' && Date.now() - missed.mtime < WATCH_LATENCY_MS)) continue;
+      recover(each, missed.event, 'serving the new text');
+    }
   };
 
   /** Learns the file a request URL that is not its module's own names, once vite has served it. */
@@ -131,7 +146,7 @@ function startRecovery(server: ViteDevServer, quietMs: number) {
   return {
     read,
     served,
-    skipped: (file: string) => !isAbsolute(file) || file.includes('/node_modules/') || file.startsWith(cacheDir),
+    skipped,
     stop() {
       clearInterval(timer);
       clearTimeout(recheck);
@@ -183,13 +198,13 @@ export function watchRecovery({ quietMs = QUIET_MS }: WatchRecoveryOptions = {})
         const recovery = recoveries.get(this.environment);
         if (!recovery) return;
         const key = keyOf(this.environment.name, id);
-        const mtime = recovery.read.take(key);
-        if (mtime === undefined || this.environment.mode !== 'dev') return;
+        const read = recovery.read.take(key);
+        if (read === undefined || this.environment.mode !== 'dev') return;
         const mod = this.environment.moduleGraph.getModuleById(id);
         if (!mod?.file) return;
         // Only the client's modules are asked for by URL; the rest are found by the quiet check.
         const url = this.environment.name === 'client' && mod.url ? withoutQuery(mod.url) : undefined;
-        recovery.served.stamp(mod.file, key, mtime, url);
+        recovery.served.stamp(mod.file, key, read.mtime, read.at, url);
       },
     },
     buildEnd() {
