@@ -20,4 +20,5 @@ export const LIBRARIES: readonly Library[] = [
   { path: '/packages/measure/', label: 'measure' },
   { path: '/packages/editor/', label: 'editor' },
   { path: '/apps/draw/', label: 'draw', tint: tint('rose') },
+  { path: '/apps/ui-lab/', label: 'ui-lab', tint: tint('amber') },
 ];
