@@ -1,11 +1,16 @@
 import { useMemo, type ReactElement, type ReactNode } from 'react';
-import { ActionsProvider } from '@weasel-js/routing/react';
+import { ActionsProvider, useAction } from '@weasel-js/routing/react';
 import type { Action } from '@weasel-js/routing';
 import { scopedIcon, type IconRef } from '@weasel-js/icons';
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
-import { RegisterActions } from '@weasel-js/routing/testing/registerAction';
 
 const icon = scopedIcon<never>('ui-lab');
+
+/** Registers `action` with the enclosing `<ActionsProvider>` while mounted. */
+function RegisterAction({ action }: { action: Action }): null {
+  useAction(action);
+  return null;
+}
 
 /** The actions a lab's bars are built from, in the order a bar of `n` takes them. */
 export const LAB_ACTIONS: readonly { key: string; name: string; glyph: IconRef }[] = [
@@ -48,7 +53,7 @@ export function LabActions({
   );
   return (
     <ActionsProvider>
-      <RegisterActions actions={[...actions, ...extra]} />
+      {[...actions, ...extra].map((a) => <RegisterAction key={a.id} action={a} />)}
       {children}
     </ActionsProvider>
   );
