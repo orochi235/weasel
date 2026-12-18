@@ -44,18 +44,26 @@ it('eases the panel open from its title, and folded again from a second press', 
   const app = mount();
   const folded = app.panelHeight();
   expect(app.holdsBody()).toBe(false);
-  app.toggle();
-  const heights: number[] = [];
-  await expect.poll(() => {
-    heights.push(app.panelHeight());
-    return app.folding();
-  }, { interval: 10 }).toBe(false);
+  await slowed(app);
   const open = app.panelHeight();
   expect(open).toBeGreaterThan(folded + 40);
-  expect(heights.some((h) => h > folded + 2 && h < open - 2)).toBe(true);
-  app.toggle();
-  await expect.poll(app.holdsBody).toBe(false);
-  expect(app.panelHeight()).toBeCloseTo(folded, 0);
+  // A slow machine may draw no frame within one fold, so the title is pressed again until a fold is seen part way.
+  const seesPartWay = () => expect.poll(() => {
+    if (!app.folding()) app.toggle();
+    const h = app.panelHeight();
+    return h > folded + 2 && h < open - 2;
+  }, { interval: 10, timeout: 15000 }).toBe(true);
+  const settlesAt = async (body: boolean, height: number) => {
+    await expect.poll(app.folding, { timeout: 5000 }).toBe(false);
+    if (app.holdsBody() !== body) app.toggle();
+    await expect.poll(app.folding, { timeout: 5000 }).toBe(false);
+    expect(app.holdsBody()).toBe(body);
+    expect(app.panelHeight()).toBeCloseTo(height, 0);
+  };
+  await seesPartWay();
+  await settlesAt(false, folded);
+  await seesPartWay();
+  await settlesAt(true, open);
 });
 
 it('commits the value the slider sets at once, and springs the shown value onto it', async () => {

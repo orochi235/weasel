@@ -38,8 +38,8 @@ const scrolls = (el: HTMLElement) => el.scrollHeight > el.clientHeight + 1;
 
 test('a fullscreen story taller than the trial gets a stage that shows it whole, as wide as the column', async () => {
   const { stage, stories, body } = await indexOf('fullscreen', () => <div data-body="" style={{ height: 1500 }} />);
+  await expect.poll(() => stage.getBoundingClientRect().height).toBeGreaterThanOrEqual(1500);
   expect(scrolls(stage)).toBe(false);
-  expect(stage.getBoundingClientRect().height).toBeGreaterThanOrEqual(1500);
   expect(body.getBoundingClientRect().bottom).toBeLessThanOrEqual(stage.getBoundingClientRect().bottom + 1);
   expect(stage.getBoundingClientRect().width).toBeGreaterThan(stories.getBoundingClientRect().width - 2);
 });
@@ -57,7 +57,7 @@ test('a fullscreen story that fills its box gets the trial’s height, and only 
 
 test('a fullscreen story whose box asks for more than the trial gets exactly that, and holds it', async () => {
   const { stage } = await indexOf('fullscreen', () => <div data-body="" style={{ height: '100%', minHeight: 800 }} />);
-  expect(Math.abs(stage.getBoundingClientRect().height - 800)).toBeLessThanOrEqual(1);
+  await expect.poll(() => Math.abs(stage.getBoundingClientRect().height - 800)).toBeLessThanOrEqual(1);
   await new Promise((done) => setTimeout(done, 200));
   expect(Math.abs(stage.getBoundingClientRect().height - 800)).toBeLessThanOrEqual(1);
   expect(scrolls(stage)).toBe(false);
@@ -74,10 +74,9 @@ function Emptying() {
 
 test('a fullscreen story that stops rendering anything goes back to the trial’s height', async () => {
   const { stage } = await indexOf('fullscreen', () => <Emptying />);
-  expect(stage.getBoundingClientRect().height).toBeGreaterThanOrEqual(1500);
+  await expect.poll(() => stage.getBoundingClientRect().height).toBeGreaterThanOrEqual(1500);
   act(() => empty());
-  await new Promise((done) => setTimeout(done, 100));
-  expect(Math.abs(stage.getBoundingClientRect().height - TRIAL_HEIGHT)).toBeLessThanOrEqual(1);
+  await expect.poll(() => Math.abs(stage.getBoundingClientRect().height - TRIAL_HEIGHT)).toBeLessThanOrEqual(1);
 });
 
 test('a centered story stays compact beside its text', async () => {

@@ -167,6 +167,8 @@ it('adds a scene trial, where dragging a box routes its link again and Undo step
   await userEvent.click(screen.getByRole('button', { name: 'Add trial' }));
   await userEvent.click(await screen.findByRole('menuitem', { name: 'Scene' }));
   const trial = await screen.findByLabelText('Trial Scene');
+  // The trial is labeled before its scene has loaded and mounted a canvas.
+  await expect.poll(() => trial.querySelector('canvas')).not.toBeNull();
   const canvas = trial.querySelector('canvas')!;
   // The middle of the upright leg of the link from a to b, with b where it opens and 100 units to the right.
   const { a, b } = SCENE_BOXES;
