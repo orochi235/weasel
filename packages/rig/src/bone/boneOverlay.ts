@@ -1,13 +1,13 @@
 import { ellipsePath, linePath } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
-import type { RenderLayer } from '@weasel-js/core';
+import { CHROME_COLORS, chromeColorFrom, type ChromeColorRole, type RenderLayer } from '@weasel-js/core';
 import { viewToTransform } from '@weasel-js/core';
 import { worldToScreen } from '@weasel-js/core';
 import { jointPositions } from '@weasel-js/animator';
 import type { Skeleton } from '@weasel-js/animator';
 
-const BONE = '#4f9cf7';
-const JOINT_FILL = '#ffffff';
+/** The theme role bones and joints are drawn in. */
+export const BONE_COLOR: ChromeColorRole = { token: '--wzl-canvas-bone', fallback: '#4f9cf7' };
 /** A joint dot's radius in screen px, where `targets.boneJointRadiusPx` sets none. */
 export const JOINT_RADIUS_PX = 4.5;
 
@@ -31,9 +31,11 @@ export function createBoneOverlay(source: {
     label: 'Bones',
     space: 'screen',
     subscribe: source.subscribe,
-    draw: (_data, view) => {
+    draw: (data, view) => {
       const skeleton = source.skeleton();
       if (!skeleton || skeleton.joints.length === 0) return [];
+      const bone = chromeColorFrom(data, BONE_COLOR);
+      const face = chromeColorFrom(data, CHROME_COLORS.anchorFill);
       const t = viewToTransform(view);
       const at = new Map<string, { x: number; y: number }>();
       for (const [name, p] of jointPositions(skeleton)) {
@@ -46,7 +48,7 @@ export function createBoneOverlay(source: {
         out.push({
           kind: 'path',
           path: linePath(at.get(joint.parent)!, at.get(joint.name)!),
-          stroke: { paint: { color: BONE }, width: 2 },
+          stroke: { paint: { color: bone }, width: 2 },
         });
       }
       const active = source.active();
@@ -55,8 +57,8 @@ export function createBoneOverlay(source: {
         out.push({
           kind: 'path',
           path: dot(p.x, p.y, r),
-          fill: { paint: { kind: 'solid', color: name === active ? BONE : JOINT_FILL } },
-          stroke: { paint: { color: BONE }, width: 1.5 },
+          fill: { paint: { kind: 'solid', color: name === active ? bone : face } },
+          stroke: { paint: { color: bone }, width: 1.5 },
         });
       }
       return out;

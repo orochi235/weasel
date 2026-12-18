@@ -1,4 +1,4 @@
-import { OVERLAY_ROLE_STROKES, viewToTransform, worldToScreen } from '@weasel-js/core';
+import { overlayRoleStroke, viewToTransform, worldToScreen } from '@weasel-js/core';
 import type { RenderLayer } from '@weasel-js/core';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { ellipsePath, polylineFromPoints } from '@weasel-js/geom';
@@ -16,7 +16,7 @@ export function createPendingCutLayer(
     label: 'Slice — pending cut',
     space: 'screen',
     subscribe: live.listen,
-    draw: (_data, view) => {
+    draw: (data, view) => {
       const pts = scratch.points;
       if (pts.length === 0) return [];
       const t = viewToTransform(view);
@@ -27,7 +27,7 @@ export function createPendingCutLayer(
       const run = pts.map(toScreen);
       const at = live.pointer()?.get();
       if (at) run.push(toScreen(at.world));
-      const stroke = OVERLAY_ROLE_STROKES['cut'];
+      const stroke = overlayRoleStroke('cut', data)!;
       const r = vertexRadiusPx();
       const out: DrawCommand[] = [];
       if (run.length >= 2) out.push({ kind: 'path', path: polylineFromPoints(run), stroke });

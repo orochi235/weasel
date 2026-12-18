@@ -4,6 +4,7 @@
  * kind, and a ring on the first point while a click there would close the
  * curve. Runs in screen space so markers keep their size under zoom.
  */
+import { CHROME_COLORS, chromeColorFrom } from '@weasel-js/core';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { circlePath, spiroToPath, transformPath, viewWorldToScreen, type Affine, type PolygonPath, type SpiroPoint } from '@weasel-js/geom';
 import type { RenderLayer } from '@weasel-js/core';
@@ -21,7 +22,7 @@ export interface SpiroPreviewState {
 /** Options for {@link createSpiroPreviewLayer}. */
 export interface CreateSpiroPreviewLayerOptions {
   state: () => SpiroPreviewState;
-  /** The color the curve and markers are drawn in. */
+  /** The color the curve and markers are drawn in. Default the theme's `canvas-handle`. */
   color?: string;
 }
 
@@ -31,15 +32,14 @@ const CLOSE_HINT_PX = 8;
 /** Render layer drawing the spiro tool's curve in progress; nothing while
  *  no point is placed. */
 export function createSpiroPreviewLayer(opts: CreateSpiroPreviewLayerOptions): RenderLayer<unknown> {
-  const color = opts.color ?? '#d4c4a8';
-  const paint = { kind: 'solid' as const, color };
   return {
     id: 'spiroPreview',
     label: 'Spiro preview',
     space: 'screen',
-    draw: (_data, view) => {
+    draw: (data, view) => {
       const { points, cursor, closeHint } = opts.state();
       if (points.length === 0) return [];
+      const paint = { kind: 'solid' as const, color: opts.color ?? chromeColorFrom(data, CHROME_COLORS.handle) };
       const out: DrawCommand[] = [];
       const through = cursor && !closeHint ? [...points, cursor] : [...points];
       if (through.length >= 2) {

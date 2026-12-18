@@ -2,6 +2,7 @@
  * The draw commands path edit paints for the open path, in screen space: its
  * outline, then each anchor's handles and marker.
  */
+import { CHROME_COLORS, chromeColorFrom, type ChromeColorRole } from 'core/selection/chromeColors';
 import type { DrawCommand } from '@weasel-js/renderer';
 import {
   circlePath, linePath, pathToAnchors, resolveCorners, squarePath, worldCoords, type PenAnchor, type PolygonPath, type View, type Point, viewWorldToScreen,
@@ -15,8 +16,7 @@ export interface PathEditingOverlayStyle {
   anchorFill?: string;
   anchorStroke?: string;
   handleStroke?: string;
-  /** Fill of the control-point circle. Defaults to the handleStroke color
-   *  at 50% alpha. */
+  /** Fill of the control-point circle. */
   handleDotFill?: string;
   /** Fill of a selected anchor square. Defaults to the anchor stroke color. */
   anchorFillSelected?: string;
@@ -33,22 +33,32 @@ export interface PathEditingOverlayStyle {
   marqueeFill?: string;
 }
 
-/** The path-edit overlay's look where a {@link PathEditingOverlayStyle} leaves a field out. */
-export const DEFAULT_OVERLAY_STYLE: Required<PathEditingOverlayStyle> = {
+/** The path-edit overlay's sizes where a {@link PathEditingOverlayStyle} leaves one out. */
+export const PATH_OVERLAY_SIZES = {
   anchorSizePx: 8,
   handleDotRadiusPx: 5,
-  anchorFill: '#ffffff',
-  anchorStroke: '#3478f6',
-  handleStroke: '#7da7e8',
-  // 50%-opacity handle-stroke color. #7da7e8 → rgba(125, 167, 232, 0.5).
-  handleDotFill: 'rgba(125, 167, 232, 0.5)',
-  anchorFillSelected: '#3478f6',
-  outlineStroke: '#3478f6',
   outlineWidthPx: 1,
   denseDotRadiusPx: 1.5,
-  marqueeStroke: '#3478f6',
-  marqueeFill: 'rgba(52, 120, 246, 0.08)',
-};
+} as const;
+
+/** The path-edit overlay's look: `style`, with each field it leaves out at {@link PATH_OVERLAY_SIZES}'s or in the
+ *  color the view drawing gives it. `source` is what the layer's `draw` is handed. */
+export function pathOverlayStyleOf(source: unknown, style: PathEditingOverlayStyle = {}): Required<PathEditingOverlayStyle> {
+  const color = (role: ChromeColorRole): string => chromeColorFrom(source, role);
+  const anchor = color(CHROME_COLORS.anchor);
+  return {
+    ...PATH_OVERLAY_SIZES,
+    anchorFill: color(CHROME_COLORS.anchorFill),
+    anchorStroke: anchor,
+    handleStroke: color(CHROME_COLORS.control),
+    handleDotFill: color(CHROME_COLORS.controlFill),
+    anchorFillSelected: anchor,
+    outlineStroke: anchor,
+    marqueeStroke: anchor,
+    marqueeFill: color(CHROME_COLORS.anchorMarqueeFill),
+    ...style,
+  };
+}
 
 /** `path`, its corners expanded, with every coordinate carried to screen
  *  through `view`: a radius left on it would stay in world units. */

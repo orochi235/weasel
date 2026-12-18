@@ -11,7 +11,7 @@ export { rigOfSelection, useRigTools, type UseRigToolsOptions } from './useRigTo
 export { useBoneTool, type UseBoneToolOptions } from './bone/useBoneTool';
 export { createRigEditState, type RigEditState } from './bone/rigEditState';
 export { placedRig, type PlacedRig } from './bone/placedRig';
-export { createBoneOverlay, JOINT_RADIUS_PX } from './bone/boneOverlay';
+export { BONE_COLOR, createBoneOverlay, JOINT_RADIUS_PX } from './bone/boneOverlay';
 export { useWeightTool, type UseWeightToolOptions } from './weight/useWeightTool';
 export { createWeightOverlay, POINT_RADIUS_PX } from './weight/weightOverlay';
 export {

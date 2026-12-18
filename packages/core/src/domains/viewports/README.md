@@ -86,7 +86,8 @@ layers: `<ViewMarker id source target style interactive>`, or the same props in
 a contribution's `markers`. `source` is a view id, `null` for the root, or an
 `AimSource` (an aim handed in by value, with an optional writer, and an
 optional `subscribe` that repaints the marker when the aim changes). The default
-style is `VIEW_MARKER_DEFAULT_STYLE`: white, 1px, dashed [2, 3]. Marker ids are
+style is `VIEW_MARKER_DEFAULT_STYLE`: 1px, dashed [2, 3], in the theme's
+`canvas-view-marker` color (white). Marker ids are
 unique per surface. Two contributions declaring the same id throw; a second
 `<ViewMarker>` with a live id logs an error and is skipped, so the first keeps
 painting and taking presses.

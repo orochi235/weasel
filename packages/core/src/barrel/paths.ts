@@ -240,7 +240,7 @@ export {
   classifyPathStorage, pathEditPathOf, resolveEditablePathOf, storeEditablePath, type EditableShape,
 } from '../domains/paths/editablePath';
 export { nodeOutline } from '../domains/paths/strokeOutline';
-export { DEFAULT_OVERLAY_STYLE } from '../domains/paths/anchorMarkers';
+export { PATH_OVERLAY_SIZES, pathOverlayStyleOf } from '../domains/paths/anchorMarkers';
 
 // ─── Path effects: live tween, bend, repeat, text along, roughen, zigzag, pucker ────
 export {

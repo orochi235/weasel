@@ -211,7 +211,7 @@ inert outside a surface; either view may mount after it) or in a contribution's 
 | `id` | required | Unique among markers on one surface. Two contributions declaring one id throw; a second `<ViewMarker>` with a live id logs an error and is skipped, and the first keeps painting. |
 | `source` | required | Whose aim: a view id, `null` for the root, or an `AimSource`. |
 | `target` | required | The view whose frame it is drawn in, or `null` for the root. A marker whose source is its target draws nothing. |
-| `style` | `VIEW_MARKER_DEFAULT_STYLE` | `ViewMarkerStyle`: `stroke` `'#ffffff'`, `width` 1, `dash` `[2, 3]`, in screen pixels. |
+| `style` | `VIEW_MARKER_DEFAULT_STYLE` | `ViewMarkerStyle`: `stroke` the theme's `canvas-view-marker`, `width` 1, `dash` `[2, 3]`, in screen pixels. |
 | `interactive` | `true` | Whether dragging it pans its source. |
 
 An `AimSource` is an aim handed in by value, from another surface or a 3D pane: `aim()`, an optional

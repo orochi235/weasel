@@ -141,10 +141,11 @@ export {
 export * from './spiro';
 
 // ─── Path-edit chrome ──────────────────────────────────────────────────────
+export { PATH_TOOL_COLORS } from './chromeColors';
 export { combCommands, createCombExtension, PATH_COMB_CHROME_ID, type PathEditCombOptions } from './comb/comb';
 export { poiseCommands, createPoiseExtension, PATH_POISE_CHROME_ID, type PathEditPoiseStyle } from './poise/poiseMarks';
 export {
-  CONSTRAINTS_EXTENSION_ID, createConstraintsExtension, DEFAULT_CONSTRAINT_STYLE, selectedConstraintOf, setConstraints,
+  CONSTRAINTS_EXTENSION_ID, createConstraintsExtension, selectedConstraintOf, setConstraints,
 } from './constraints/constraintsExtension';
 export {
   brokenConstraintLink, brokenConstraintLinks, constraintLinkConflictsOf, constraintLinkNode, constraintLinkOf,

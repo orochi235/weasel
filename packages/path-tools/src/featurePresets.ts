@@ -14,7 +14,7 @@ import { createFilletWidgetsExtension, type FilletWidgetStyle } from './fillet/f
 import { editFilletAction } from './fillet/editFillet';
 import { constrainAnchorsAction, deleteConstraintAction, unconstrainAnchorsAction } from './constraints/anchorConstraints';
 import type { ConstraintGlyphStyle } from './constraints/constraintGlyphs';
-import { createConstraintsExtension, DEFAULT_CONSTRAINT_STYLE } from './constraints/constraintsExtension';
+import { createConstraintsExtension } from './constraints/constraintsExtension';
 import { createConstraintLinkMarks } from './constraints/constraintLinkMarks';
 import { linkAnchorAction } from './constraints/linkAnchor';
 import { reachToMeetAction } from './reach/reachToMeet';
@@ -165,7 +165,7 @@ export function createConstraintsPreset(style: Partial<ConstraintGlyphStyle> = {
     id: 'constraints',
     actions: [constrainAnchorsAction, unconstrainAnchorsAction, deleteConstraintAction, linkAnchorAction],
     pathEdit: [createConstraintsExtension(style)],
-    contributions: [createConstraintLinkMarks({ ...DEFAULT_CONSTRAINT_STYLE, ...style })],
+    contributions: [createConstraintLinkMarks(style)],
   };
 }
 

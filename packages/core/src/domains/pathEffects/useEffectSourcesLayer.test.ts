@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { pathFromD } from '@weasel-js/geom';
 import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
-import { PATH_OVERLAY_ROLES } from 'canvas/pathOverlay';
+import { pathOverlayRoleStyle } from 'canvas/pathOverlay';
 import { pathEffectNode } from 'core/scene/pathEffects/derive';
 import { createScene } from 'core/scene/scene';
 import { asNodeId, type NodeId, type RectPose } from 'core/scene/types';
@@ -42,7 +42,7 @@ describe('useEffectSourcesLayer', () => {
     const lines = strokes(out);
     expect(lines).toHaveLength(2);
     for (const line of lines) {
-      expect(line).toMatchObject({ stroke: { paint: PATH_OVERLAY_ROLES['chrome']!.stroke, width: { px: 1 } } });
+      expect(line).toMatchObject({ stroke: { paint: pathOverlayRoleStyle('chrome', null).stroke, width: { px: 1 } } });
     }
   });
 

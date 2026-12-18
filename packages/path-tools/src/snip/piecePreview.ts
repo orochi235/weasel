@@ -1,6 +1,6 @@
 import { createEmitter } from '@weasel-js/registry';
 import { transformPath, type PolygonPath } from '@weasel-js/geom';
-import { OVERLAY_ROLE_STROKES, type RenderLayer, viewToTransform, type AnyScene } from '@weasel-js/core';
+import { overlayRoleStroke, type RenderLayer, viewToTransform, type AnyScene } from '@weasel-js/core';
 
 /** A piece of a stroke shown before it is cut away, and the scene it was
  *  measured on. */
@@ -36,11 +36,11 @@ export function createPiecePreview(): {
       label: 'Piece a click would cut',
       space: 'screen',
       subscribe: (repaint) => changed.subscribe(repaint),
-      draw: (_data, view) => {
+      draw: (data, view) => {
         const piece = current();
         if (!piece) return [];
         const t = viewToTransform(view);
-        const stroke = { ...OVERLAY_ROLE_STROKES['cut'], width: 3 };
+        const stroke = { ...overlayRoleStroke('cut', data)!, width: 3 };
         return [{ kind: 'path', path: transformPath(piece.path, [t.zoom.x, 0, 0, t.zoom.y, t.panX, t.panY]), stroke }];
       },
     },

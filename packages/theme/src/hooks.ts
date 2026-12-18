@@ -11,6 +11,7 @@
  * reads the joined list.
  */
 
+import { CANVAS_HOOKS } from './hooks/canvas.ts';
 import { FRAME_HOOKS } from './hooks/frame.ts';
 import { CONTROL_HOOKS } from './hooks/controls.ts';
 import { PANEL_HOOKS } from './hooks/panels.ts';
@@ -32,4 +33,4 @@ export interface TokenHook {
   readonly noPinDefault?: true;
 }
 
-export const TOKEN_HOOKS: readonly TokenHook[] = [...FRAME_HOOKS, ...CONTROL_HOOKS, ...PANEL_HOOKS];
+export const TOKEN_HOOKS: readonly TokenHook[] = [...FRAME_HOOKS, ...CONTROL_HOOKS, ...PANEL_HOOKS, ...CANVAS_HOOKS];

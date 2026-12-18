@@ -165,6 +165,8 @@ export interface UseViewHelpersOptions<TPose> {
   layerIsPainted?: ((layerId: string) => boolean) | undefined;
   /** See `ChromeState.drawnNow`. */
   drawnNow?: ChromeState['drawnNow'];
+  /** See `ChromeState.chromeColor`. Held by identity: pass a stable function. */
+  chromeColor?: ChromeState['chromeColor'];
 }
 
 /** What {@link useViewHelpers} returns: the view's helpers. */
@@ -187,7 +189,7 @@ export function useViewHelpers<TPose>(
 ): ViewHelpersBundle<TPose> {
   const {
     adapter, geometry, boundsOf, boundsOfPose, nodes, getScale, selection, gestureSource,
-    previewPoseExtra, getIsVisible, layerIsPainted,
+    previewPoseExtra, getIsVisible, layerIsPainted, chromeColor,
   } = opts;
   const drawnNowRef = useLatest(opts.drawnNow);
   const readsDrawn = opts.drawnNow !== undefined;
@@ -269,9 +271,10 @@ export function useViewHelpers<TPose>(
       },
       ...(layerIsPainted ? { layerIsPainted } : {}),
       ...(readsDrawn ? { drawnNow: () => drawnNowRef.current?.() ?? (() => 'full') } : {}),
+      ...(chromeColor ? { chromeColor } : {}),
       ...(adapter?.getNode ? { layerOf: (id: string) => adapter.getNode?.(id)?.layer } : {}),
     }),
-    [selectionRef, boundsWithPreview, geometry, committedPoseOf, layerIsPainted, adapter, readsDrawn, drawnNowRef],
+    [selectionRef, boundsWithPreview, geometry, committedPoseOf, layerIsPainted, adapter, readsDrawn, drawnNowRef, chromeColor],
   );
 
   const helpers: CanvasViewHelpers<TPose> = {

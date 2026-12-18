@@ -2,6 +2,7 @@
  * The curvature comb path edit can draw over the open path.
  */
 
+import { PATH_TOOL_COLORS } from '../chromeColors';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { curvatureComb, linePath, polylineFromPoints, type AnchorSet, type Point } from '@weasel-js/geom';
 import type { PathEditExtension } from '@weasel-js/core';
@@ -23,7 +24,7 @@ export interface PathEditCombOptions {
   color?: string;
 }
 
-const COMB_DEFAULTS = { scale: 2000, samplesPerSegment: 24, color: 'rgba(224, 102, 58, 0.75)' };
+const COMB_DEFAULTS = { scale: 2000, samplesPerSegment: 24, color: PATH_TOOL_COLORS.comb.fallback };
 /** The most teeth a segment stands, so a huge count cannot stall a frame. */
 const MAX_SAMPLES = 256;
 
@@ -57,6 +58,8 @@ export function combCommands(set: AnchorSet, toScreen: (p: Point) => Point, opts
 export function createCombExtension(options: () => PathEditCombOptions | undefined = () => undefined): PathEditExtension {
   return {
     id: 'curvatureComb',
-    marks: (ctx) => (ctx.isVisible(PATH_COMB_CHROME_ID) ? combCommands(ctx.anchors, ctx.toScreen, options()) : []),
+    marks: (ctx) => (ctx.isVisible(PATH_COMB_CHROME_ID)
+      ? combCommands(ctx.anchors, ctx.toScreen, { color: ctx.color(PATH_TOOL_COLORS.comb), ...options() })
+      : []),
   };
 }

@@ -630,3 +630,30 @@ describe('composeSelectionPose — non-rect poses', () => {
     expect(resolve('g')).toEqual(circle(20, 0, 10));
   });
 });
+
+describe('the colors the selection is drawn in', () => {
+  const paintsOf = (data: unknown, style: { outline?: object; handles?: object } = {}) => {
+    const layer = createSelectionOverlayLayer<Pose>({
+      getSelection: () => [asNodeId('a')], getPose: () => ({ x: 0, y: 0, width: 100, height: 100 }), ...style,
+    });
+    const [outline, ...handles] = layer.draw(data, { x: 0, y: 0, scale: { x: 1, y: 1 } }, DIMS) as PathDrawCommand[];
+    const colors = handles.flatMap((c) => [c.fill?.paint, c.stroke?.paint]).flatMap((p) => (p && 'color' in p ? [p.color] : []));
+    return { outline: outline!.stroke!.paint, handles: [...new Set(colors)] };
+  };
+  const themed = (prefix: string) => ({ chromeColor: (role: { token: string }) => prefix + role.token });
+
+  it('are asked of the canvas at each draw', () => {
+    for (const prefix of ['dark', 'light']) {
+      expect(paintsOf(themed(prefix))).toEqual({
+        outline: { kind: 'solid', color: `${prefix}--wzl-canvas-selection` },
+        handles: [`${prefix}--wzl-canvas-handle`, `${prefix}--wzl-canvas-handle-edge`],
+      });
+    }
+  });
+
+  it('give way to a style that names its own', () => {
+    const paint = { kind: 'solid', color: '#010203' };
+    expect(paintsOf(themed('x'), { outline: { paint }, handles: { fill: { paint }, outline: { paint, width: 1 } } }))
+      .toEqual({ outline: paint, handles: ['#010203'] });
+  });
+});

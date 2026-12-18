@@ -3,6 +3,7 @@
  * selecting one, Delete removing it, and every edit finished so they hold —
  * a whole-node transform too, for the links tying the nodes it moves.
  */
+import { PATH_TOOL_COLORS } from '../chromeColors';
 import {
   PATH_Z, pathAnchorPoints, pathContainsPoint, solvePathConstraints, unsatisfiedConstraints, worldCoords, type PathConstraint,
   type PolygonPath,
@@ -20,9 +21,6 @@ export const CONSTRAINTS_EXTENSION_ID = 'constraints';
 
 /** Screen-pixel radius for "this click landed on a constraint mark". */
 const MARK_CLICK_PX = 8;
-
-/** The constraint marks' colors when a preset names none. */
-export const DEFAULT_CONSTRAINT_STYLE: ConstraintGlyphStyle = { stroke: '#0e9f8e', conflictStroke: '#e5484d' };
 
 /** The edited node's world-space polygon, or null when it has none. */
 export function editedPath(dep: EditAnchorsDep): PolygonPath | null {
@@ -118,15 +116,17 @@ function screenFillOf(path: PolygonPath, toScreen: ToScreen): InsideTest | undef
   return (p) => pathContainsPoint(shown, p.x, p.y);
 }
 
-/** The constraints extension, its marks drawn in `style`'s colors. */
+/** The constraints extension, its marks drawn in `style`'s colors, and the theme's for one it leaves out. */
 export function createConstraintsExtension(style: Partial<ConstraintGlyphStyle> = {}): PathEditExtension {
-  const colors = { ...DEFAULT_CONSTRAINT_STYLE, ...style };
   registerConstraintLinkShape();
   return {
     id: CONSTRAINTS_EXTENSION_ID,
     marks(ctx) {
       const constraints = constraintsOf(ctx.node.data);
       if (constraints.length === 0) return [];
+      const colors = {
+        stroke: ctx.color(PATH_TOOL_COLORS.constraint), conflictStroke: ctx.color(PATH_TOOL_COLORS.constraintConflict), ...style,
+      };
       const world = pathAnchorPoints(ctx.path);
       const conflicts = conflictsOf(ctx.path, constraints, constraintAxisOf(ctx.node));
       return constraintGlyphs(world.map(ctx.toScreen), constraints, conflicts, colors, ctx.selected, screenFillOf(ctx.path, ctx.toScreen));

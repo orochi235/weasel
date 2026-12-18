@@ -142,6 +142,30 @@ export function findHookFallbackDrift(files: readonly SourceFile[], hooks: reado
   return out;
 }
 
+const CHROME_ROLE = /token:\s*'--wzl-([\w-]+)',\s*fallback:\s*'([^']+)'/g;
+
+/** A canvas chrome role is painted in its fallback on a page with no theme, so in a package it is the built-in theme's
+ *  dark value, or the hook's listed one. An app's roles follow tokens of its own. */
+export function findChromeRoleDrift(
+  files: readonly SourceFile[], dark: Readonly<Record<string, string>>, hooks: readonly TokenHook[] = TOKEN_HOOKS,
+): Offender[] {
+  const listed = new Map(hooks.map((h) => [h.name, h.value]));
+  const out: Offender[] = [];
+  for (const { path, source } of files) {
+    if (!path.startsWith('packages/') || /\.test\.tsx?$/.test(path)) continue;
+    for (const m of source.matchAll(CHROME_ROLE)) {
+      const name = `--wzl-${m[1]}`;
+      const want = dark[name] ?? listed.get(m[1]);
+      if (want === m[2]) continue;
+      out.push({
+        file: path, line: source.slice(0, m.index).split('\n').length, name,
+        reason: want === undefined ? 'a chrome role no theme or hook declares' : `falls back to \`${m[2]}\`, but the theme has \`${want}\``,
+      });
+    }
+  }
+  return out;
+}
+
 /** The accent tokens are fills; `--wzl-accent-fg` is the accent for text. Kept
  *  apart so a toned surface can rebind fills translucent without fading its text. */
 const ACCENT_FILL_AS_TEXT = /(?<![\w-])color\s*:\s*var\(\s*(--wzl-accent(?:-base|-strong|-hover)?)\s*[,)]/g;
@@ -189,6 +213,15 @@ async function bakedTokens(root: string): Promise<Set<string>> {
   return names;
 }
 
+/** The built-in theme's tokens at its default selection, as `--wzl-…` names. */
+async function defaultTokens(root: string): Promise<Readonly<Record<string, string>>> {
+  const { THEMES } = await import(pathToFileURL(join(root, 'packages/theme/src/generated/themes.ts')).href);
+  const { axes, selections } = THEMES.weasel as {
+    axes: Record<string, { default: string }>; selections: Record<string, Record<string, string>>;
+  };
+  return selections[Object.entries(axes).map(([axis, a]) => `${axis}=${a.default}`).join(',')]!;
+}
+
 /** Every token of every baked theme, and of every theme a live module builds with `defineTheme`. */
 async function themeTokens(root: string, files: readonly SourceFile[]): Promise<Set<string>> {
   const names = await bakedTokens(root);
@@ -207,7 +240,7 @@ const invokedDirectly = process.argv[1]?.endsWith('check-token-reads.ts');
 if (invokedDirectly) {
   cli(import.meta.url, {
     summary:
-      'Fails on a var(--wzl-*) in live source that nothing declares, a theme token read with a fallback, an override hook whose fallback drifts from its listed value, or a text color read from an accent fill token.',
+      'Fails on a var(--wzl-*) in live source that nothing declares, a theme token read with a fallback, an override hook whose fallback drifts from its listed value, a canvas chrome role whose fallback drifts from the theme, or a text color read from an accent fill token.',
     notes: 'Reads from the current directory: run it from the repo root.',
   });
   const root = process.cwd();
@@ -219,7 +252,8 @@ if (invokedDirectly) {
   const misused = findAccentFillAsText(files);
   const deadFallbacks = findThemeTokenFallbacks(files, await bakedTokens(root));
   const drift = findHookFallbackDrift(files);
-  for (const o of [...offenders, ...misused, ...deadFallbacks, ...drift]) console.error(`${o.file}:${o.line}  ${o.name}  ${o.reason}`);
+  const roles = findChromeRoleDrift(files, await defaultTokens(root));
+  for (const o of [...offenders, ...misused, ...deadFallbacks, ...drift, ...roles]) console.error(`${o.file}:${o.line}  ${o.name}  ${o.reason}`);
   if (offenders.length > 0) {
     console.error(`\n${offenders.length} --wzl-* read(s) nothing declares. Point them at a theme token, or add a real override hook to its family in packages/theme/src/hooks/.`);
   }
@@ -228,6 +262,7 @@ if (invokedDirectly) {
   if (drift.length > 0) {
     console.error(`\n${drift.length} override hook read(s) fall back to something other than the hook's listed value. Make them agree, or mark the hook \`varies\` and say why in its description.`);
   }
-  if (offenders.length + misused.length + deadFallbacks.length + drift.length > 0) process.exit(1);
+  if (roles.length > 0) console.error(`\n${roles.length} canvas chrome role(s) disagree with the theme. A role's fallback is its token's dark value, or its hook's listed one.`);
+  if (offenders.length + misused.length + deadFallbacks.length + drift.length + roles.length > 0) process.exit(1);
   console.log(`token reads: clean (${files.length} files)`);
 }

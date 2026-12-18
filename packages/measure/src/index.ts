@@ -22,7 +22,7 @@ export { measureHitAt, measureEndSource, type MeasureEndSourceOptions, type Meas
 export { createMeasurementsContribution } from './measureContribution';
 export { MEASURE_ACTION_IDS } from './actionIds';
 export { MEASURE_AFFORDANCE_KIND, MEASURE_LAYER_ID } from './measureLayer';
-export { MEASURE_PAINTER } from './measurePainter';
+export { MEASURE_COLOR, MEASURE_PAINTER } from './measurePainter';
 export { useMeasureTool, type UseMeasureToolOptions } from './useMeasureTool';
 export { MEASURE_TOOLS, useMeasureTools, type MeasureToolId } from './toolSets';
 export { MeasureReadout, type MeasureReadoutProps } from './MeasureReadout';

@@ -99,7 +99,7 @@ describe('fillet widgets', () => {
     const toScreen = (p: { x: number; y: number }) => p;
     const marks = (shown: boolean) => extension.marks!({
       id: 'sq', node: { pose: path, data: {} }, path, anchors, view: VIEW, toScreen, selected: null,
-      isVisible: (id) => shown || id !== PATH_FILLETS_CHROME_ID,
+      isVisible: (id) => shown || id !== PATH_FILLETS_CHROME_ID, color: (role) => role.fallback,
     });
     expect(marks(true)).toHaveLength(4);
     expect(marks(false)).toHaveLength(0);

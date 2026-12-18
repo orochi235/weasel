@@ -11,7 +11,7 @@ export { SceneCanvas, DEFAULT_HANDLE_SIZE } from '../canvas/SceneCanvas';
 export { CANVAS_CONTEXT_ATTRIBUTES } from '../canvas/contextAttributes';
 export { readCanvasPixels } from '../canvas/readCanvasPixels';
 export { createCanvasReader, readGl, regionAround, regionOnCanvas, type CanvasReader } from '../canvas/readback';
-export { OVERLAY_ROLE_STROKES } from '../canvas/overlayRoleStrokes';
+export { overlayRoleStroke } from '../canvas/overlayRoleStrokes';
 export {
   AmbientContributionsBoundary, type AmbientContributionsBoundaryProps,
   AmbientContributionsProvider, type AmbientContributionsProviderProps, useProvidedAmbient,
@@ -152,7 +152,7 @@ export { publishPreviews } from '../canvas/publishPreviews';
 // the scene, resolved to world geometry — every variant of it, with no
 // `DrawCommand` and no style, so a renderer that is not core's can read them
 // all. `OverlayRole` is the whole of what an action says about appearance.
-export { createPathOverlay, PATH_OVERLAY_ROLES } from '../canvas/pathOverlay';
+export { createPathOverlay, pathOverlayRoleStyle } from '../canvas/pathOverlay';
 export type { PathOverlay, PathOverlayOptions, PathOverlayStyle, TransientPath } from '../canvas/pathOverlay';
 export { resolveOverlays } from '../interactions/actions/resolveOverlays';
 export type { ResolvedOverlay, OverlayVisibilityId } from '../interactions/actions/resolveOverlays';

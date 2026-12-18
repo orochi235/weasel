@@ -1,3 +1,4 @@
+import { CHROME_COLORS, chromeColorFrom } from '@weasel-js/core';
 import type { Affordance, AffordanceBinding, AffordanceRegion, CommonAffordanceScratch } from '@weasel-js/core';
 import type { ChromeState, Bounds } from '@weasel-js/core';
 import type { ResizeAnchor } from '@weasel-js/core';
@@ -9,7 +10,6 @@ import { localToWorld, transformOf, type TargetTransform } from '@weasel-js/core
 import type { View } from '@weasel-js/core';
 import { HANDLE_BASE_PX } from '@weasel-js/core';
 import type { CursorSpec } from '@weasel-js/cursor';
-import { HANDLE_FILL_COLOR, HANDLE_OUTLINE_COLOR } from '../handleCommands';
 
 /** Options for `createCornerResizeAffordance` — the size and appearance of
  *  the resize handles, and whether the edge midpoints get one. */
@@ -18,6 +18,7 @@ export interface CornerResizeAffordanceOptions {
   handleHitRadius?: number;
   /** Visual handle size (screen-px). Default 8. */
   handleSize?: number;
+  /** The handles' colors. Default the theme's, `CHROME_COLORS.handle` and `handleEdge`. */
   fill?: string;
   stroke?: string;
   /** Add a handle at the middle of each edge, resizing along one axis with
@@ -57,18 +58,18 @@ export function createCornerResizeAffordance(
   const {
     handleHitRadius = HANDLE_BASE_PX,
     handleSize = HANDLE_BASE_PX,
-    fill = HANDLE_FILL_COLOR,
-    stroke = HANDLE_OUTLINE_COLOR,
+    fill,
+    stroke,
     edges = true,
   } = opts;
   const entries = edges ? RESIZE_HANDLE_ANCHORS : RESIZE_HANDLE_ANCHORS.filter(isCornerHandle);
 
-  const paint = {
+  const paintIn = (state: ChromeState) => ({
     kind: 'square' as const,
     sizePx: handleSize,
-    fill: { paint: { color: fill } },
-    stroke: { paint: { color: stroke }, width: 1 },
-  };
+    fill: { paint: { color: fill ?? chromeColorFrom(state, CHROME_COLORS.handle) } },
+    stroke: { paint: { color: stroke ?? chromeColorFrom(state, CHROME_COLORS.handleEdge) }, width: 1 },
+  });
 
   return {
     id: 'selection.resize-handles',
@@ -76,6 +77,7 @@ export function createCornerResizeAffordance(
       const target = pickRenderTarget(state);
       if (!target) return [];
       const b = target.bounds;
+      const paint = paintIn(state);
       // The transform the framework applies to these regions. Needed here too,
       // because `fixedPoint` leaves the local frame — it travels to
       // `resizeAction`, which works in world coords.

@@ -4,8 +4,9 @@
  * a layer sequence.
  */
 
-import { type DrawCommand, type RenderLayer, type CommandFill, viewportWorldRect } from '@weasel-js/core';
+import { type DrawCommand, type RenderLayer, type CommandFill, chromeColorFrom, viewportWorldRect } from '@weasel-js/core';
 import { mat3 } from '@weasel-js/geom';
+import { GRID_COLORS } from './gridColors';
 import { hasArea, intersect } from './lattice';
 import type { GridCell } from './pointToGridCell';
 
@@ -14,24 +15,22 @@ export interface CellHighlightLayerOptions {
   /** Cell to highlight, or `null` to skip drawing: its `box`, in its
    *  `frame` where it has one (`pointToGridCell`, `useGridCellHover`). */
   getCell: () => GridCell | null;
-  /** Fill for the highlighted cell. Defaults to a soft green. */
+  /** Fill for the highlighted cell. Default the theme's `canvas-grid-cell`, a soft green. */
   fill?: CommandFill;
 }
 
-const DEFAULT_FILL: CommandFill = { paint: { kind: 'solid', color: 'rgba(127,176,105,0.15)' } };
-
 /** Build a `RenderLayer` that fills a single grid cell — typically a snap-target preview. */
 export function createCellHighlightLayer(opts: CellHighlightLayerOptions): RenderLayer<unknown> {
-  const fill = opts.fill ?? DEFAULT_FILL;
   return {
     id: 'cell-highlight',
     label: 'Cell highlight',
-    draw: (_data, view, dims) => {
+    draw: (data, view, dims) => {
       const cell = opts.getCell();
       if (!cell) return [];
       // A root cell on an axis with no lines runs without end: fill what the canvas shows of it.
       const box = cell.frame ? cell.box : intersect(cell.box, viewportWorldRect(view, dims));
       if (!hasArea(box)) return [];
+      const fill = opts.fill ?? { paint: { kind: 'solid' as const, color: chromeColorFrom(data, GRID_COLORS.cell) } };
       const children: DrawCommand[] = [{ kind: 'path', path: { kind: 'rect', ...box }, fill }];
       // World-space commands; drawLayers wraps in viewToMat3 automatically.
       return cell.frame ? [{ kind: 'group', transform: mat3.fromAffine(cell.frame), children }] : children;

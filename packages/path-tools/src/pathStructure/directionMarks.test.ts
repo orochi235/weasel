@@ -12,7 +12,7 @@ const marks = (shown: (id: string) => boolean) => ext.marks!({
   id: 'p', node: { pose: path, data: null }, path, anchors: pathToAnchors(path),
   view: { x: 0, y: 0, scale: { x: 1, y: 1 } },
   toScreen: (p) => ({ x: p.x * 2, y: p.y * 2 }),
-  isVisible: shown, selected: null,
+  color: (role: { fallback: string }) => role.fallback, isVisible: shown, selected: null,
 } as PathEditMarksCtx) as DrawCommand[];
 
 const arrows = (cmds: DrawCommand[]) => cmds.filter((c) =>

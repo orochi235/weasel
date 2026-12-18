@@ -308,10 +308,9 @@ export { routeWrites, routesOf, type LayoutRoutes, type RoutedScene } from './ro
 export { forestOf, subtreeBlocks, tree, type Forest } from './tree';
 export { radial } from './radial';
 export { grid, type GridOptions } from './grid';
+export { DIAGRAM_COLORS } from './chromeColors';
 export { outlinePolyline, outlineRings, portsOnOutline, rayHit } from './onOutline';
 export {
-  DEFAULT_PORT_FILL,
-  DEFAULT_PORT_STROKE,
   PORT_AFFORDANCE_KIND,
   PORT_LAYER_ID,
   createPortAffordance,

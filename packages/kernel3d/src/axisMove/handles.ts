@@ -4,6 +4,7 @@
  * whatever the camera's distance.
  */
 
+import type { ChromeColorRole } from '@weasel-js/core';
 import { polygonContainsPoint, pointSegmentDistance, type Point } from '@weasel-js/geom';
 import { add, dot, scale, sub, type Vec3 } from '@weasel-js/geom/3d';
 import { cameraBasis, unitUpFor } from '../camera';
@@ -24,11 +25,11 @@ export const AXIS_DIRECTIONS: Readonly<Record<WorldAxis, Vec3>> = {
   z: { x: 0, y: 0, z: 1 },
 };
 
-/** Red, green and blue for x, y and z. */
-export const AXIS_COLORS: Readonly<Record<WorldAxis, string>> = {
-  x: '#e5484d',
-  y: '#46a758',
-  z: '#3e7bf6',
+/** The chrome role each axis is drawn in: red, green and blue for x, y and z under no theme. */
+export const AXIS_COLORS: Readonly<Record<WorldAxis, ChromeColorRole>> = {
+  x: { token: '--wzl-canvas-axis-x', fallback: '#e5484d' },
+  y: { token: '--wzl-canvas-axis-y', fallback: '#46a758' },
+  z: { token: '--wzl-canvas-axis-z', fallback: '#3e7bf6' },
 };
 
 /** One axis's arrow, in the screen space of the viewport it was laid out in. */
@@ -39,6 +40,8 @@ export interface AxisHandle {
   to: Point;
   /** The head: its tip, then the two corners of its base. */
   head: readonly [Point, Point, Point];
+  /** What to draw it in, under no theme. {@link AXIS_COLORS} has the role a theme colors, which
+   *  `resolveChromeColor` answers from a host's own record. */
   color: string;
 }
 
@@ -100,7 +103,7 @@ export function axisHandles<TData, TLayer extends string>(
       from,
       to: base,
       head: [tip, { x: base.x - uy * half, y: base.y + ux * half }, { x: base.x + uy * half, y: base.y - ux * half }],
-      color: AXIS_COLORS[axis],
+      color: AXIS_COLORS[axis].fallback,
     });
   }
   return out;

@@ -6,6 +6,7 @@ export type {
 } from './useGridCellHover';
 export { createGridLayer } from './layer';
 export type { GridLayerOptions } from './layer';
+export { GRID_COLORS } from './gridColors';
 export { createCellHighlightLayer } from './cellHighlight';
 export type { CellHighlightLayerOptions } from './cellHighlight';
 export { pointToGridCell, type GridCell, type GridScoping } from './pointToGridCell';

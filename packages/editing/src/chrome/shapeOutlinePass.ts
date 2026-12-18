@@ -11,7 +11,7 @@ import { createShapeOutliner, shapeOutlineCommands, viewScaleOf, type ShapeOutli
 import { growsInk, inkAreaOf, inkOutlineCommands, inkTraces } from './shapeHighlight';
 import { createOutlineMasker, maskedOutlineCommands, viewPaints, type MaskScene } from './outlineMask';
 
-/** How a pass draws: the outline's stroke, how far it reaches on screen, and the mask, if any. */
+/** How a pass draws: the outline's stroke as configured, which decides how it is traced, how far it reaches on screen, and the mask, if any. */
 export interface ShapeOutlinePassOptions {
   stroke: CommandStroke;
   reachPx: number;
@@ -20,6 +20,8 @@ export interface ShapeOutlinePassOptions {
 
 /** One frame of the pass: what it reads, and where it draws. */
 export interface ShapeOutlineFrame {
+  /** The stroke to draw in: the pass's own, with this frame's paint. */
+  stroke: CommandStroke;
   reads: ShapeOutlineReads;
   view: View;
   dpr: number;
@@ -29,14 +31,14 @@ export interface ShapeOutlineFrame {
 
 /** A pass that keeps what it builds between frames. `draw` outlines each of
  *  `ids` that has a shape, and answers the ids left for a box. */
-export function createShapeOutlinePass({ stroke, reachPx, mask }: ShapeOutlinePassOptions): {
+export function createShapeOutlinePass({ stroke: configured, reachPx, mask }: ShapeOutlinePassOptions): {
   draw(ids: readonly string[], frame: ShapeOutlineFrame): { cmds: DrawCommand[]; boxed: readonly string[] };
 } {
-  const inkGrows = growsInk(stroke);
+  const inkGrows = growsInk(configured);
   const outliner = inkGrows ? null : createShapeOutliner();
   const masker = mask ? createOutlineMasker() : null;
   return {
-    draw(ids, { reads, view, dpr, data }) {
+    draw(ids, { stroke, reads, view, dpr, data }) {
       const scale = viewScaleOf(view);
       const masked = (traced: readonly string[], areas: readonly Rect[], count: number,
         draw: (which: readonly number[], clip?: Path) => DrawCommand[]): DrawCommand[] => {

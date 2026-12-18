@@ -16,6 +16,7 @@ import { forwardRef, useCallback, useEffect, useInsertionEffect, useLayoutEffect
 import type React from 'react';
 import type { CanvasExtensionApi } from './canvasExtension';
 import { useMountedCanvas } from './mountedCanvases';
+import { useChromeColors, type CanvasChromeColors } from './useChromeColors';
 import { useViewHelpers } from './useViewHelpers';
 import { useViewLayerGate } from './useViewLayerGate';
 import { useSurfaceInput } from './useSurfaceInput';
@@ -75,14 +76,17 @@ function CanvasInner<TPose>(
   // no prop can reach the paint without repainting it. The thunk defers to
   // `useCanvasPaint` below, which needs inputs this render has not computed yet.
   const paintRef = useRef<() => boolean>(() => false);
+  const chromeRef = useRef<CanvasChromeColors | null>(null);
   // Ahead of the surface, whose resize paint would otherwise show the view before it is held in its bounds.
   useReclampOnResize(viewState.reclamp, width, height);
   const { lease, requestRedraw, subscribeFrame, subscribeBeforePaint, subscribeResume } = useCanvasSurface(
-    useCallback(() => paintRef.current(), []),
+    useCallback(() => { chromeRef.current?.refresh(); return paintRef.current(); }, []),
     { syncPaint: props.syncPaint ?? false, target: canvasRef, dpr: props.dpr, redrawOn: props.redrawOn, shaders: props.shaders, onCommit: 'redraw', size: { width, height },
       // A worker's stack reads its page canvases' ids at once, which WebGPU cannot.
       backend: props.worker ? 'webgl2' : props.backend },
   );
+  const chrome = useChromeColors(canvasRef, props.chromeColors, requestRedraw);
+  useInsertionEffect(() => { chromeRef.current = chrome; }, [chrome]);
   const { getPaintedVersion, markPainted } = usePaintedVersion(props.contentVersion);
 
   const {
@@ -112,6 +116,7 @@ function CanvasInner<TPose>(
     getIsVisible: () => gateRef.current.getIsVisible?.() ?? alwaysVisible,
     layerIsPainted: useViewLayerGate(layerVisibility, layerOrder, () => layers),
     drawnNow: props.drawnNow && (() => props.drawnNow!(null)),
+    chromeColor: chrome.color,
   });
   const helpersForLayers: CanvasHelpers<TPose> = { ...viewHelpers, getDebug: () => debugSink, viewId: null };
 
