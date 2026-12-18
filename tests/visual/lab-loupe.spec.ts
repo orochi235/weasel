@@ -1,5 +1,5 @@
 /**
- * That the lens actually magnifies, for both of labkit's painters.
+ * That the lens actually magnifies, for a drawn trial and a DOM one.
  *
  * No committed baseline: the claims are structural, and structure is portable
  * where a PNG is not. jsdom can assert everything else about a loupe — aim,
@@ -68,43 +68,37 @@ test(`${DEMO_ID} — the canvas lens magnifies what the stack drew`, async ({ pa
   await page.mouse.move(box.x + RULES.x, box.y + RULES.y);
   await page.waitForTimeout(400);
 
-  // 6× holds five of every six pairs flat, whatever the rasterizer.
+  // 4× holds three of every four pairs flat, whatever the rasterizer.
   const after = await flatness(page, '.lk-loupe__canvas', { x: 30, w: 140, y: 100 });
   expect(after).toBeGreaterThan(0.6);
   expect(after).toBeGreaterThan(before * 2);
 });
 
-test(`${DEMO_ID} — the wheel resizes the lens, not the trial`, async ({ page }) => {
+test(`${DEMO_ID} — the wheel zooms the trial under the lens, not the lens`, async ({ page }) => {
   const box = await openLab(page);
   await page.getByRole('button', { name: 'Loupe' }).first().click();
   await page.mouse.move(box.x + RULES.x, box.y + RULES.y);
-  await page.waitForTimeout(300);
-
-  const zoomBefore = await page.locator('.lk-viewport-controls').first().innerText();
-  const flatBefore = await flatness(page, '.lk-loupe__canvas', { x: 30, w: 140, y: 100 });
+  const lens = page.locator('.lk-lens-interior');
+  const opened = await lens.boundingBox();
+  const zoom = page.getByRole('group', { name: 'Zoom' });
+  await expect(zoom).toContainText('100%');
 
   await page.mouse.wheel(0, -400);
-  await page.waitForTimeout(400);
-
-  // Wider bars: more neighbouring pairs hold flat.
-  expect(await flatness(page, '.lk-loupe__canvas', { x: 30, w: 140, y: 100 })).toBeGreaterThan(
-    flatBefore,
-  );
-  // And the stack's own zoom never saw the event.
-  expect(await page.locator('.lk-viewport-controls').first().innerText()).toBe(zoomBefore);
+  await expect(zoom).not.toContainText('100%');
+  expect(await lens.boundingBox()).toEqual(opened);
 });
 
 test(`${DEMO_ID} — the lens takes no pointer events`, async ({ page }) => {
   const box = await openLab(page);
   await page.getByRole('button', { name: 'Loupe' }).first().click();
   await page.mouse.move(box.x + RULES.x, box.y + RULES.y);
-  await page.waitForTimeout(300);
+  await expect(page.locator('.lk-lens-interior')).toBeVisible();
 
   const under = await page.evaluate(
     (p) => document.elementFromPoint(p.x, p.y)?.className ?? null,
     { x: box.x + RULES.x, y: box.y + RULES.y },
   );
-  expect(under).not.toContain('lk-loupe');
+  expect(under).not.toMatch(/lk-(lens|loupe)/);
 });
 
 test(`${DEMO_ID} — the DOM lens re-renders the instrument bigger`, async ({ page }) => {
@@ -114,19 +108,14 @@ test(`${DEMO_ID} — the DOM lens re-renders the instrument bigger`, async ({ pa
   await page.getByRole('menuitem', { name: 'Written detail' }).click();
   const trial = page.locator('.lk-trial').filter({ hasText: 'Written detail' }).first();
   await trial.getByRole('button', { name: 'Loupe' }).click();
-  const host = await trial.locator('.lk-loupe-host').boundingBox();
-  if (!host) throw new Error('no loupe host');
 
   const plain = await trial.locator('.lab-loupe-line').first().boundingBox();
-  // Aim at the middle of the host rather than a fixed offset into it: the lab
-  // lays the trial out in a column ~150px wide here, so `+200` landed outside
-  // the host, no pointer ever entered it, and the lens never mounted.
-  await page.mouse.move(host.x + host.width / 2, host.y + host.height / 2);
-  await page.waitForTimeout(400);
+  if (!plain) throw new Error('no line to aim at');
+  await page.mouse.move(plain.x + plain.width / 2, plain.y + plain.height * 2);
 
-  const magnified = await trial.locator('.lk-loupe .lab-loupe-line').first().boundingBox();
-  if (!plain || !magnified) throw new Error('no line to measure');
-  // Laid out once and scaled by the camera the lens handed over: the default
-  // factor is 6, and the trial opens at zoom 1.
-  expect(magnified.height / plain.height).toBeCloseTo(6, 1);
+  // The lab's lens layer lies over every trial, so the copy is not inside the one it shows.
+  const magnified = await page.locator('.lk-lens-interior .lab-loupe-line').first().boundingBox();
+  if (!magnified) throw new Error('no line in the lens');
+  // Laid out once and scaled by the camera the lens hands over: it opens at 4×, and the trial at zoom 1.
+  expect(magnified.height / plain.height).toBeCloseTo(4, 1);
 });

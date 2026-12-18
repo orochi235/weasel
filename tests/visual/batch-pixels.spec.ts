@@ -128,7 +128,7 @@ test('batched runs paint their own colors', async ({ page }) => {
         fill: { paint: { kind: 'solid', color } },
       });
       const quad = (image: ImageBitmap, x: number, y: number, size: number) => ({
-        kind: 'image', image, x, y, w: size, h: size,
+        kind: 'image', image, x, y, width: size, height: size,
       });
 
       /** The last frame's pixels, rows bottom-up. */
