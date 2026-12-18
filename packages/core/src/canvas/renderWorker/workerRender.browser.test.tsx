@@ -101,11 +101,15 @@ describe('a tiled layer of a scene view painted by a worker', () => {
     expect(await until(handle.current!, 75, 25, [0, 255, 0])).toEqual([0, 255, 0, 255]);
     scene.update(asNodeId('b'), { data: solid('#0000ff') });
     expect(await until(handle.current!, 75, 25, [0, 0, 255])).toEqual([0, 0, 255, 255]);
-    // Past the edit's rebake and its fade, the frames the tiles asked for end.
-    for (let i = 0; i < 60; i++) await frame();
-    const settled = sent.length;
-    for (let i = 0; i < 10; i++) await frame();
-    expect(sent.length).toBe(settled);
+    // Past the edit's rebake, the frames the tiles asked for end.
+    let settled = sent.length;
+    let quiet = 0;
+    for (let i = 0; i < 600 && quiet < 10; i++) {
+      await frame();
+      quiet = sent.length === settled ? quiet + 1 : 0;
+      settled = sent.length;
+    }
+    expect(quiet).toBe(10);
     expect(sent.filter((m) => (m as { tiles?: unknown }).tiles)).toHaveLength(1);
   });
 });

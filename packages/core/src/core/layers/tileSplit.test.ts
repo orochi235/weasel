@@ -8,8 +8,8 @@ import { createTileBakes, type TileBaker } from './tileSplit';
 const TILE_PX = 254;
 const SIZE = TILE_PX + 2;
 
-/** A clock the draws move: each costs `msPerTexel` for every texel it covers. */
-function rig(msPerTexel: number) {
+/** A clock the draws move: each costs `msPerTexel` for every texel it covers, and `fixedMs` whatever it covers. */
+function rig(msPerTexel: number, fixedMs = 0) {
   let now = 0;
   const parts: number[][] = [];
   const whole: number[] = [];
@@ -26,7 +26,7 @@ function rig(msPerTexel: number) {
     }),
   };
   const draw = (_v: View, dims: LayerDims): DrawCommand[] => {
-    now += msPerTexel * dims.width * dims.height;
+    now += fixedMs + msPerTexel * dims.width * dims.height;
     parts.push([dims.width, dims.height]);
     return [];
   };
@@ -55,6 +55,18 @@ describe('tile bakes under a frame budget', () => {
     // Every texel was drawn once.
     expect(r.parts.reduce((a, [w, h]) => a + w! * h!, 0)).toBe(SIZE * SIZE);
     expect(r.whole).toEqual([]);
+  });
+
+  it('stop cutting a tile whose parts each cost the same whatever they cover', () => {
+    // Every draw takes two frames, and its texels next to nothing: cutting finer only adds draws.
+    const r = rig(1 / (SIZE * SIZE), 20);
+    for (let x = 0, f = 0; x < 4; x++) {
+      let tile: TileTexture | null = null;
+      while (!tile && f < 40) tile = r.bakes.bake({ z: 0, x, y: 0 }, r.draw, r.at() + 10, f++);
+      expect(tile).not.toBeNull();
+    }
+    // The first tile finds the cost out; the other three go whole.
+    expect(r.whole).toEqual([SIZE, SIZE, SIZE]);
   });
 
   it('bake a tile whole once its level is known to fit', () => {

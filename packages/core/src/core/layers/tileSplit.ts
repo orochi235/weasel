@@ -41,6 +41,33 @@ function viewOf(scheme: Scheme, key: PlaneTileKey): View {
   return { x: b[0]! - GUTTER / k, y: b[1]! - GUTTER / k, scale: { x: k, y: k } };
 }
 
+/** What baking costs at a level, in milliseconds: `fixed` for any part, however small, and `rate` a texel past it. */
+interface Cost {
+  fixed: number;
+  rate: number;
+  /** The size of the part `rate` was measured on. */
+  at: number;
+  /** The last part baked: its texels, and what it cost. */
+  last: { texels: number; ms: number };
+}
+
+/** `was` after a part of `texels` that cost `ms`. One size of part cannot tell the fixed cost from the rest, so it
+ *  all counts as the rate until a part of another size says otherwise. */
+function learn(was: Cost | undefined, texels: number, ms: number): Cost {
+  const last = { texels, ms };
+  if (!was) return { fixed: 0, rate: ms / texels, at: texels, last };
+  let fixed = Math.min(was.fixed, ms);
+  if (texels !== was.last.texels) {
+    const [small, large] = texels < was.last.texels ? [last, was.last] : [was.last, last];
+    const slope = Math.max(0, (large.ms - small.ms) / (large.texels - small.texels));
+    fixed = Math.max(0, Math.min(small.ms - slope * small.texels, large.ms));
+  }
+  const rate = (ms - fixed) / texels;
+  // A cheap part lowers the measure slowly: the next one may land where the layer is dense.
+  const kept = Math.max(0, was.rate + (was.fixed - fixed) / was.at) * DECAY;
+  return rate >= kept ? { fixed, rate, at: texels, last } : { fixed, rate: kept, at: was.at, last };
+}
+
 /** One layer's bakes: what each level has cost, and the tile being baked in parts. */
 export interface TileBakes {
   /** Bake `key`, or more of it, until `deadline`: the tile once it is whole, else null. `frame` numbers
@@ -63,16 +90,15 @@ export function createTileBakes(
 ): TileBakes {
   const size = tilePx + 2 * GUTTER;
   const area = size * size;
-  /** Milliseconds a texel, by level: the costliest part baked there lately. */
-  const costs = new Map<number, number>();
-  /** What a texel at level `z` is likely to cost: its own measure, else the nearest level's, a texel
+  const costs = new Map<number, Cost>();
+  /** What a part at level `z` is likely to cost: by its own level's measure, else the nearest level's, a texel
    *  a level coarser covering four times the world. */
-  const costAt = (z: number): number | undefined => {
+  const costAt = (z: number): Pick<Cost, 'fixed' | 'rate'> | undefined => {
     const own = costs.get(z);
     if (own !== undefined) return own;
-    let best: number | undefined, gap = Infinity;
+    let best: Pick<Cost, 'fixed' | 'rate'> | undefined, gap = Infinity;
     for (const [at, c] of costs) {
-      if (Math.abs(at - z) < gap) [best, gap] = [c * 4 ** (at - z), Math.abs(at - z)];
+      if (Math.abs(at - z) < gap) [best, gap] = [{ fixed: c.fixed, rate: c.rate * 4 ** (at - z) }, Math.abs(at - z)];
     }
     return best;
   };
@@ -91,9 +117,7 @@ export function createTileBakes(
   const timed = <T>(z: number, texels: number, run: () => T): T => {
     const t0 = clock();
     const out = run();
-    // A cheap part lowers the measure slowly: the next one may land where the layer is dense.
-    const measured = (clock() - t0) / texels;
-    costs.set(z, Math.max(measured, (costs.get(z) ?? 0) * DECAY));
+    costs.set(z, learn(costs.get(z), texels, clock() - t0));
     return out;
   };
   const cancel = () => {
@@ -113,7 +137,8 @@ export function createTileBakes(
       if (part && part.id !== id && !yields) cancel();
       if (!part || yields) {
         const cost = costAt(key.z);
-        if (cost !== undefined && cost * area <= Math.max(deadline - clock(), yields ? 0 : FLOOR_MS)) {
+        const fits = cost !== undefined && cost.fixed + cost.rate * area <= Math.max(deadline - clock(), yields ? 0 : FLOOR_MS);
+        if (cost !== undefined && (fits || (!yields && !worthCutting(cost, area)))) {
           return timed(key.z, area, () => baker.bake(drawn(key, draw, [0, 0, size, size]), size, viewToMat3(viewOf(scheme, key))));
         }
         if (yields) return null;
@@ -128,10 +153,10 @@ export function createTileBakes(
         const box = p.todo.pop()!;
         const w = box[2] - box[0], h = box[3] - box[1];
         const known = costAt(key.z);
-        const est = known === undefined ? (w > size * PROBE_PART ? Infinity : 0) : known * w * h;
+        const est = known === undefined ? (w > size * PROBE_PART ? Infinity : 0) : known.fixed + known.rate * w * h;
         const left = Math.max(deadline - clock(), did === 0 ? FLOOR_MS : 0);
         // A part one texel across has no middle to cut at.
-        if (est > left && w > size * MIN_PART && Math.min(w, h) > 1) {
+        if (est > left && w > size * MIN_PART && Math.min(w, h) > 1 && (known === undefined || worthCutting(known, w * h))) {
           p.todo.push(...quarters(box).reverse());
           continue;
         }
@@ -182,6 +207,11 @@ export function createTileBakes(
 /** A part-baked tile asked for in `frame` or the one before it. */
 function wanted(part: { frame: number }, frame: number): boolean {
   return part.frame >= frame - 1;
+}
+
+/** Whether cutting a part of `texels` makes its pieces much cheaper: not once the cost every piece pays again is most of it. */
+function worthCutting(cost: Pick<Cost, 'fixed' | 'rate'>, texels: number): boolean {
+  return cost.rate * texels > cost.fixed;
 }
 
 /** `box` cut into four at its middle, in reading order. */

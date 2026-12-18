@@ -1130,8 +1130,9 @@ quads still fading and lasts as long as they do; a settled layer draws straight 
 **A costly tile.** A tile that would pass what the frame has left is baked in parts over several
 frames (`renderer.tiles.begin(size)`: each part draws over a multisampled buffer the bake holds, and
 `finish` keeps the whole), its stand-in drawn until then. Each part is a square of the tile, culled and
-clipped to it, cut in four until the level's measured cost per texel fits the frame, down to a
-sixteenth of the side. A level not yet measured guesses from the nearest one that was, four times a
+clipped to it, cut in four until it fits the frame by the level's measured cost, down to a
+sixteenth of the side. That cost is a fixed part, which every draw pays again, and a rate per texel; a square
+whose fixed part is most of its cost is cut no further. A level not yet measured guesses from the nearest one that was, four times a
 texel's cost a level coarser; with none, its first part is a sixteenth of the tile. Damage on a
 part-baked tile, or another tile coming first, starts it over. A bake prunes its walk by the
 visibility index's tree at a coarser zoom when one is kept, rather than building one for its own
