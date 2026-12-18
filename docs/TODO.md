@@ -903,12 +903,10 @@ these entries are what is left of them.
   minimatch 11.0.8 or later, leaving `npm audit` at 0.
 
 - **(P2) [waiting] GitHub CI's `test:browser` step and its Visual Regression run are red on every push to `main`**
-  (since 2026-11-29). At `9c42523934` (2026-12-18) CI failed 3 browser tests of 3,641 and Visual Regression 8 specs on
-  each backend, and all of them are dealt with: the 8 baselines are recaptured, since those pictures changed on purpose;
-  a tile bake no longer cuts a tile whose parts all cost the same, the likely reason a tiled worker view kept asking for
-  frames there; and
-  two tests that timed out on a loaded runner wait longer. No push has run these yet. Not gating, but a red CI hides a
-  real failure and skips every post-build check after it. Closes when a push to `main` passes both.
+  (since 2026-11-29). At `19363feaca` (2026-12-18) Visual Regression passed and CI failed 1 browser test of 3,641:
+  Stoat's step 15 polled a canvas's pixels for the default second on a loaded runner, and now waits longer. No push has
+  run that yet. Not gating, but a red CI hides a real failure and skips every post-build check after it. Closes when a
+  push to `main` passes both.
 
 - **(P3) [human] What does the icons plugin's `virtual:weasel-icons/all` promise?** (2026-12-02) Dev takes every table
   `reachableTables` finds (`packages/icons-plugin/src/tables.ts`), since pre-bundling skips the plugin; a build takes

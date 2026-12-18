@@ -116,7 +116,8 @@ it('sends the keys to the canvas last pressed, and keeps the keymap to its own c
   // The overview draws the same scene over its own page: somewhere along this row of it is Start's fill. A canvas
   // paints only while it is on screen, and the test's window is narrower than the app, so bring it into view first.
   overview.scrollIntoView({ inline: 'end' });
-  await expect.poll(() => Array.from({ length: 50 }, (_, i) => colorAt(overview, 30 + i, 49)).includes(START)).toBe(true);
+  // The frame that shows it took a loaded CI runner past the default second.
+  await expect.poll(() => Array.from({ length: 50 }, (_, i) => colorAt(overview, 30 + i, 49)).includes(START), { timeout: 15_000 }).toBe(true);
   window.scrollTo(0, 0);
   await selectStartAndBox2();
   const before = entries();
