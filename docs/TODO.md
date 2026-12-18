@@ -376,14 +376,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   map, union, or app-defined leaf with no `scopes`. The prefs store still reads that shape as split on those leaves, so
   the two disagree there. Closes when the call is ruled and the store follows it.
 
-- **(P3) [agent] ItemList's cut bars and group heads sit outside its ARIA structure** (ruled 2026-12-06).
-  `useListCuts` (`packages/ui/src/components/ItemList/listCuts.tsx`) puts each `CutBar` (a focusable `separator`) and
-  `renderGroup` head directly in the `grid`, `listbox`, or `list` container, none of which may own them, so grid or
-  listbox navigation in a screen reader has no place for a focusable cut. Each mode needs its own valid shape (a bar
-  inside a `row` and `gridcell`, or groups as `role="group"` labeled by `cutLabel`), and nesting rows changes the flat
-  sibling DOM that reorder, row navigation, and the cut drag rely on. Scour defect ui.components.ItemList D27. Closes
-  when every mode with cuts passes an axe check with a focused bar still moving by key.
-
 - **(P3) [human] When a HUD contribution detaches, should the presses its window holds open be canceled?**
   `createOpenPresses().watch`'s unwatch (`packages/hud/src/openPresses.ts`) clears a release's queued sweep and
   sends nothing, and `openPresses.test.ts` "unwatching drops a sweep its release had queued" holds that on purpose

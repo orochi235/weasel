@@ -109,12 +109,13 @@ export interface ItemListProps extends HoldProps, ItemListCutProps {
  *
  * **Semantics.** The role follows what the list can do:
  * - nothing to select or activate → `list` / `listitem`, and no row is focusable;
- * - `selectionMode` with no row controls → `listbox` / `option`, `aria-selected`;
- * - any row with `trailing` controls, or `onAction` or `onCutsChange` without
- *   `selectionMode` → `grid` / `row`, with the leading content and label in one
+ * - `selectionMode` with no row controls, cuts, or group heads → `listbox` / `option`, `aria-selected`;
+ * - any row with `trailing` controls, `selectionMode` with cuts or group heads, or `onAction` or
+ *   `onCutsChange` without `selectionMode` → `grid` / `row`, with the leading content and label in one
  *   `gridcell` and the controls in a second. Editable cuts count because
  *   Mod+Enter on a row cuts above it, so a row needs a keyboard target. An option may not contain interactive content,
- *   so a list whose rows host toggles cannot be a listbox.
+ *   so a list whose rows host toggles cannot be a listbox. A cut or a group's head is a `row` of its own there, and a
+ *   `listitem` in a `list`.
  *
  * **Keyboard.** One row is in the tab order: the one last focused, else the
  * first selected, else the first. Up/Down and Home/End move between rows,
@@ -133,7 +134,8 @@ export const ItemList = forwardRef(function ItemList(
 ) {
   const hasTrailing = rows.some((r) => isDrawn(r.trailing));
   const activatable = own.onAction !== undefined || own.onCutsChange !== undefined;
-  const mode = listMode({ selectionMode, activatable, controls: hasTrailing });
+  const split = own.onCutsChange !== undefined || Boolean(cuts?.length) || renderGroup !== undefined;
+  const mode = listMode({ selectionMode, activatable, controls: hasTrailing, split });
   const interactive = mode !== 'list';
   const hold = useControlHold(own, { readonlyRole: mode === 'grid' });
   const { onAction, onNudge, onSelectRange, onCutsChange } = hold.callbacks(own, { looks: ['onAction', 'onSelectRange'] });
@@ -162,6 +164,7 @@ export const ItemList = forwardRef(function ItemList(
   const listCuts = useListCuts({
     ids: rows.map((r) => r.id), cuts, onCutsChange, renderGroup, cutLabel, cutBusy, minGroup, axis,
     rootRef: root, movable: !hold.refuses, reachable: hold.access.reachable, held: rowHold(hold),
+    grid: mode === 'grid',
     rowEl: (id) => input.nav.els.current.get(id), focusRow: (id) => input.nav.focus(id),
   });
 

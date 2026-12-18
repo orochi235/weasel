@@ -61,9 +61,9 @@ describe('measureRowList', () => {
     t.atLeast('fits', RUNS / 4);
   }, timeoutFor(RUNS, 3));
 
-  it('listMode is a grid for controls or activation alone, a listbox for selection, else a list', () => {
-    fc.assert(fc.property(fc.record({ selectionMode: fc.option(fc.constantFrom('single', 'multiple' as const), { nil: undefined }), activatable: fc.boolean(), controls: fc.boolean() }), (o) => {
-      expect(listMode(o)).toBe(o.controls || (o.activatable && !o.selectionMode) ? 'grid' : o.selectionMode ? 'listbox' : 'list');
+  it('listMode is a grid for controls, activation alone, or split selectable rows, a listbox for selection, else a list', () => {
+    fc.assert(fc.property(fc.record({ selectionMode: fc.option(fc.constantFrom('single', 'multiple' as const), { nil: undefined }), activatable: fc.boolean(), controls: fc.boolean(), split: fc.boolean() }), (o) => {
+      expect(listMode(o)).toBe(o.controls || (o.activatable && !o.selectionMode) || (o.split && o.selectionMode) ? 'grid' : o.selectionMode ? 'listbox' : 'list');
     }), runs(RUNS));
   }, timeoutFor(RUNS, 3));
 });

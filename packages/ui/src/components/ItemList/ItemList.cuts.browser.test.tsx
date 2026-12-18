@@ -30,7 +30,7 @@ function Cuts(props: Partial<ItemListProps> & { initial?: string[]; seen?(cuts: 
 }
 
 const bars = () => screen.getAllByRole('separator');
-const option = (name: string) => screen.getByRole('option', { name });
+const option = (name: string) => screen.getByRole('gridcell', { name });
 const mid = (el: Element) => {
   const r = el.getBoundingClientRect();
   return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
@@ -49,8 +49,8 @@ const dragFrom = (bar: Element, ...path: { x: number; y: number }[]) => {
   for (const at of path) fire('pointermove', at);
 };
 const release = (at: { x: number; y: number }) => fire('pointerup', at, { buttons: 0 });
-const order = () => Array.from(screen.getByRole('listbox').children)
-  .map((el) => (el.getAttribute('role') === 'separator' ? '|' : el.textContent))
+const order = () => Array.from(screen.getByRole('grid').children)
+  .map((el) => (el.querySelector('[role="separator"]') ? '|' : el.textContent))
   .join(' ');
 
 const below = (name: string) => ({ x: mid(option(name)).x, y: mid(option(name)).y + 2 });
@@ -111,8 +111,11 @@ test('a label sits on the cut, its line running either side of it at its middle'
 
 test('each group head sits above its first row', () => {
   render(<Cuts renderGroup={(g) => `Head ${g.index}`} />);
-  expect(screen.getByText('Head 1').getBoundingClientRect().bottom).toBeLessThanOrEqual(option('sketch').getBoundingClientRect().top);
-  expect(bars()[0]!.getBoundingClientRect().bottom).toBeLessThanOrEqual(screen.getByText('Head 1').getBoundingClientRect().top);
+  // The head's cell has no box of its own.
+  const head = screen.getByText('Head 1').closest('[role="row"]')!.getBoundingClientRect();
+  expect(head.height).toBeGreaterThan(0);
+  expect(head.bottom).toBeLessThanOrEqual(option('sketch').getBoundingClientRect().top);
+  expect(bars()[0]!.getBoundingClientRect().bottom).toBeLessThanOrEqual(head.top);
 });
 
 test('a horizontal list lays its rows in a line, stands its cuts upright, and drags them sideways', () => {

@@ -1,8 +1,11 @@
 import { expect, it } from 'vitest';
+import { REORDER_SKIP } from '../../useReorderDragList';
 import { CUT_SLOT_ATTR, slotOf } from './cutDrag';
 
 const bar = (list: Element, slot: string): Element => {
-  const el = list.appendChild(document.createElement('div'));
+  const holder = list.appendChild(document.createElement('div'));
+  holder.setAttribute(REORDER_SKIP, '');
+  const el = holder.appendChild(document.createElement('div'));
   el.setAttribute(CUT_SLOT_ATTR, slot);
   return el;
 };

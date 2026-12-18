@@ -2,7 +2,6 @@ import type { KeyboardEvent, ReactNode } from 'react';
 import { CUT_GRIP_SIZE, CUT_SPINNER_SIZE } from '@weasel-js/ui-logic';
 import { cutKey, type CutKey } from '@weasel-js/ui-input';
 import { inlineDirection } from '../../useRovingTabIndex';
-import { REORDER_SKIP } from '../../useReorderDragList';
 import { DragGrip } from '../DragGrip';
 import { Spinner } from '../Spinner';
 import { CUT_SLOT_ATTR } from './cutDrag';
@@ -30,7 +29,7 @@ export interface CutBarProps {
 }
 
 /**
- * A cut between two groups of a list's rows: a thin row of its own with a grip, `role="separator"`, whose value is
+ * A cut between two groups of a list's rows: a thin bar with a grip, `role="separator"`, whose value is
  * the gap it sits in. It is dragged by the list's `list.cut.move`, which finds it by its slot.
  */
 export function CutBar({ slot, range, axis, label, busy, editable, reachable, movable, dragging, held, onKey, barRef }: CutBarProps): ReactNode {
@@ -56,7 +55,7 @@ export function CutBar({ slot, range, axis, label, busy, editable, reachable, mo
       data-axis={axis}
       data-dragging={dragging ? 'true' : undefined}
       data-movable={movable ? 'true' : undefined}
-      {...{ [CUT_SLOT_ATTR]: slot, [REORDER_SKIP]: '' }}
+      {...{ [CUT_SLOT_ATTR]: slot }}
       {...held}
     >
       {editable ? <DragGrip size={CUT_GRIP_SIZE} className={s.grip} /> : null}

@@ -1,3 +1,8 @@
+/* An element with a role and no box: what stands in it is laid out among the rows. */
+.holder {
+  display: contents;
+}
+
 /* A cut: a thin row between two groups. The line runs either side of its label rather than under it, so the label
    needs no fill of its own to read over whatever the list sits on. */
 .cut {

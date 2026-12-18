@@ -144,7 +144,7 @@ describe('a DOM item list with cuts and group heads is the box measureRowList gi
   /** The parts the list draws, in order, each with the measured box it should match. */
   const check = (list: Element, m: ReturnType<typeof domItemList.measure>) => {
     near(list.getBoundingClientRect().height, m.height);
-    const els = [...list.children].filter((el) => el.matches(`.${s.row}, .${cutCss.cut}, .${cutCss.head}`));
+    const els = [...list.querySelectorAll(`.${s.row}, .${cutCss.cut}, .${cutCss.head}`)];
     const boxes = [...m.layout.rows, ...m.layout.cuts, ...m.layout.heads].map((b) => b.rect)
       .sort((a, b) => (m.layout.axis === 'y' ? a.y - b.y : a.x - b.x));
     expect(els).toHaveLength(boxes.length);

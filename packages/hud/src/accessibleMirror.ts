@@ -17,12 +17,16 @@ const withoutActive = (n: HudAccessibleNode): unknown =>
 // By position rather than key: keys may hold the `-` ids are joined with, and two paths of keys can join alike.
 const childIdOf = (id: string, i: number) => `${id}-${i}`;
 
-/** The active node's id and its container's, with ids built under `id` as `build` builds them. */
-function activeIn(node: HudAccessibleNode, id: string): { id: string; container: string } | null {
+/** Roles that only hold the items of the widget around them, so an active node inside one is that widget's. */
+const HOLDERS: ReadonlySet<string> = new Set(['row', 'gridcell', 'listitem']);
+
+/** The active node's id and the id of the widget holding it, with ids built under `id` as `build` builds them. */
+function activeIn(node: HudAccessibleNode, id: string, within = id): { id: string; container: string } | null {
+  const container = HOLDERS.has(node.role) ? within : id;
   for (const [i, child] of (node.children ?? []).entries()) {
     const childId = childIdOf(id, i);
-    if (child.active) return { id: childId, container: id };
-    const deeper = activeIn(child, childId);
+    if (child.active) return { id: childId, container };
+    const deeper = activeIn(child, childId, container);
     if (deeper) return deeper;
   }
   return null;
