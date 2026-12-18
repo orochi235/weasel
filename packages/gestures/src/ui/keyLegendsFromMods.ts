@@ -16,6 +16,11 @@ export interface KeyLegend {
    *  module makes for a modifier; left out, a reader goes by the label, which
    *  knows only the built-in modifier legends. */
   modifier?: boolean;
+  /** What a screen reader says for the key, where its glyph reads badly. Left
+   *  out, a keycap names the symbols it knows and reads any other label as written.
+   *  This module sets it where the platform's name for a key is not the symbol's
+   *  usual one: `⊞` is "Super" on Linux. */
+  name?: string;
 }
 
 /** Detected (or overridden) platform. `'mod'` resolves to ⌘ on macOS,
@@ -91,6 +96,19 @@ const MOD_BY_PLATFORM: Record<ModifierKey, Record<Platform, Record<LegendStyle, 
   },
 };
 
+/** What a symbol is called where a platform's key goes by another name than the one a keycap gives the symbol. */
+const NAME_BY_PLATFORM: Readonly<Record<Platform, Readonly<Record<string, string>>>> = {
+  macos: {},
+  windows: { '↵': 'Enter', '⌦': 'Delete' },
+  linux: { '↵': 'Enter', '⌦': 'Delete', '⊞': 'Super' },
+};
+
+/** A label from the tables as a legend, named where `platform` has its own name for the symbol. */
+function tableLegend(label: string, platform: Platform): KeyLegend {
+  const name = getOwn(NAME_BY_PLATFORM[platform], label);
+  return name === undefined ? { label } : { label, name };
+}
+
 /** Every label {@link keyLegendsFromMods} can produce, on any platform and legend. */
 export const MODIFIER_LABELS: ReadonlySet<string> = new Set(
   Object.values(MOD_BY_PLATFORM).flatMap((byPlatform) =>
@@ -130,8 +148,9 @@ export function keyLegendsFromMods(
   const platform = opts.platform ?? detectPlatform();
   const legend = opts.legend ?? 'auto';
   return mods.map((m) => {
-    const label = opts.labels?.[m.name] ?? MOD_BY_PLATFORM[m.name][platform][legend];
-    return m.optional ? { label, optional: true, modifier: true } : { label, modifier: true };
+    const own = opts.labels?.[m.name];
+    const key = own === undefined ? tableLegend(MOD_BY_PLATFORM[m.name][platform][legend], platform) : { label: own };
+    return m.optional ? { ...key, optional: true, modifier: true } : { ...key, modifier: true };
   });
 }
 
@@ -220,6 +239,8 @@ export function keyLegendFromKey(
   const mod = getOwn(MODIFIER_OF_KEY, name);
   if (mod) return keyLegendsFromMods([{ name: mod, optional: opts.optional }], override === undefined ? opts : { ...opts, labels: { [mod]: override } })[0]!;
   const entry = getOwn(NAMED_KEY, name);
-  const label = override ?? (entry ? entry[platform][legend] : single ? upperOne(key) : key);
-  return opts.optional ? { label, optional: true } : { label };
+  const made = override === undefined && entry
+    ? tableLegend(entry[platform][legend], platform)
+    : { label: override ?? (single ? upperOne(key) : key) };
+  return opts.optional ? { ...made, optional: true } : made;
 }

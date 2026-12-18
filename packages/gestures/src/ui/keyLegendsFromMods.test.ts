@@ -21,7 +21,23 @@ describe('keyLegendsFromMods — platform mapping', () => {
   it('maps `meta` to the platform default in auto: ⌘ / ⊞ / ⊞', () => {
     expect(keyLegendsFromMods([{ name: 'meta' }], { platform: 'macos' }))   .toEqual([{ label: '⌘', modifier: true }]);
     expect(keyLegendsFromMods([{ name: 'meta' }], { platform: 'windows' })) .toEqual([{ label: '⊞', modifier: true }]);
-    expect(keyLegendsFromMods([{ name: 'meta' }], { platform: 'linux' }))   .toEqual([{ label: '⊞', modifier: true }]);
+    expect(keyLegendsFromMods([{ name: 'meta' }], { platform: 'linux' }))   .toEqual([{ label: '⊞', name: 'Super', modifier: true }]);
+  });
+
+  it('names a symbol only where the platform calls the key something else', () => {
+    const symbol = (key: string, platform: 'macos' | 'windows' | 'linux') => keyLegendFromKey(key, { platform, legend: 'symbol' });
+    for (const platform of ['windows', 'linux'] as const) {
+      expect(symbol('Delete', platform)).toEqual({ label: '⌦', name: 'Delete' });
+      expect(symbol('Enter', platform)).toEqual({ label: '↵', name: 'Enter' });
+    }
+    expect(symbol('Delete', 'macos')).toEqual({ label: '⌦' });
+    expect(symbol('Enter', 'macos')).toEqual({ label: '↵' });
+    expect(symbol('Meta', 'windows')).toEqual({ label: '⊞', modifier: true });
+  });
+
+  it('gives a label of the caller\'s own no platform name', () => {
+    expect(keyLegendsFromMods([{ name: 'meta' }], { platform: 'linux', labels: { meta: '⊞' } })).toEqual([{ label: '⊞', modifier: true }]);
+    expect(keyLegendFromKey('Delete', { platform: 'linux', labels: { Delete: '⌦' } })).toEqual({ label: '⌦' });
   });
 
   it('maps `meta` to text spellings only when legend: "text" is forced', () => {
@@ -58,7 +74,7 @@ describe('keyLegendsFromMods — legend override', () => {
   it('honors legend: "symbol" off macOS with the ISO/IEC 9995-7 symbols', () => {
     for (const platform of ['windows', 'linux'] as const) {
       expect(keyLegendsFromMods(['mod', 'ctrl', 'alt', 'shift', 'meta'].map((name) => ({ name: name as ModifierKey })), { platform, legend: 'symbol' }))
-        .toEqual(['⎈', '⎈', '⎇', '⇧', '⊞'].map((label) => ({ label, modifier: true })));
+        .toEqual(['⎈', '⎈', '⎇', '⇧', '⊞'].map((label) => ({ label, modifier: true, ...(label === '⊞' && platform === 'linux' && { name: 'Super' }) })));
       expect(['Escape', 'Enter', 'Tab', 'Space', 'Backspace', 'Delete', 'ContextMenu'].map((k) => keyLegendFromKey(k, { platform, legend: 'symbol' }).label))
         .toEqual(['⎋', '↵', '⇥', '␣', '⟵', '⌦', '▤']);
     }

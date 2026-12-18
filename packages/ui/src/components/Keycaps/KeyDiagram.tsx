@@ -110,7 +110,14 @@ export function KeyDiagram({
         data-tinted={tint ? true : undefined}
         data-dimmed={mark?.dimmed || undefined}
       >
-        <KeyCap className={s.cap} label={key.label ?? printed.label} modifier={printed.modifier} font={font} fixed={width !== undefined} />
+        <KeyCap
+          className={s.cap}
+          label={key.label ?? printed.label}
+          name={key.label === undefined ? printed.name : undefined}
+          modifier={printed.modifier}
+          font={font}
+          fixed={width !== undefined}
+        />
         {under === undefined ? null : <span className={s.caption}>{under}</span>}
       </span>
     );

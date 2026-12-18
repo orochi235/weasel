@@ -65,7 +65,7 @@ export function KeySequence({ keys, separator = '+', joins = 'key', variant = 'd
       {ordered.map((k, i) => (
         <Fragment key={i}>
           {sepBefore(i) ? <span className={s.sep}>{separator}</span> : null}
-          <KeyCap label={k.label} modifier={k.modifier} inverted={k.optional ?? false} variant={variant} font={font} />
+          <KeyCap label={k.label} modifier={k.modifier} name={k.name} inverted={k.optional ?? false} variant={variant} font={font} />
         </Fragment>
       ))}
     </span>

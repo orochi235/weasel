@@ -133,7 +133,7 @@
   height: calc(var(--key-legend-size) * var(--key-legend-icon-scale));
 }
 
-/* The symbol's own character, for a screen reader and for copied text. */
+/* The symbol's own character, for copied text, and for a screen reader where the symbol has no name. */
 .legendText {
   position: absolute;
   width: 1px;

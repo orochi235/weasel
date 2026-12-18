@@ -54,7 +54,32 @@ describe('KeyCap', () => {
   it('prints a symbol legend as its character where no icon table can draw it', () => {
     const kbd = render(<KeyCap label="→" />).container.querySelector('kbd')!;
     expect(kbd.querySelector('svg')).toBeNull();
-    expect(kbd.innerHTML).toBe('→');
+    expect(kbd.textContent).toBe('→');
+    expect(kbd.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('Right Arrow');
+  });
+
+  it('names a symbol legend for a screen reader and hides its character from one', () => {
+    const kbd = renderWithIcons(<KeyCap label="⇧" />).container.querySelector('kbd')!;
+    expect(kbd.querySelector('svg')?.getAttribute('aria-label')).toBe('Shift');
+    expect(kbd.querySelector('[aria-hidden="true"]')?.textContent).toBe('⇧');
+    expect(kbd.textContent).toBe('⇧');
+  });
+
+  it('takes a name over the built-in one, and for a legend it has none for', () => {
+    const own = renderWithIcons(<KeyCap label="↵" name="Enter" />).container.querySelector('kbd svg')!;
+    expect(own.getAttribute('aria-label')).toBe('Enter');
+    const unknown = renderWithIcons(<KeyCap label="⌁" name="Lightning" />).container.querySelector('kbd')!;
+    expect(unknown.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('Lightning');
+  });
+
+  it('leaves a lettered legend as plain text', () => {
+    const kbd = renderWithIcons(<KeyCap label="Esc" />).container.querySelector('kbd')!;
+    expect(kbd.innerHTML).toBe('Esc');
+  });
+
+  it('has a spoken name for every symbol it draws as an icon', async () => {
+    const { LEGEND_ICONS, LEGEND_NAMES } = await import('./legendIcons');
+    expect(Object.keys(LEGEND_ICONS).filter((s) => !LEGEND_NAMES[s])).toEqual([]);
   });
 
   it('draws a symbol legend as an icon, keeping its character as hidden text', () => {
@@ -131,6 +156,11 @@ describe('KeyCap', () => {
 });
 
 describe('KeySequence', () => {
+  it("passes a legend's name to its keycap", () => {
+    const { container } = renderWithIcons(<KeySequence keys={[{ label: '⇧', name: 'Shift key' }, { label: 'K' }]} />);
+    expect(container.querySelector('kbd svg')?.getAttribute('aria-label')).toBe('Shift key');
+  });
+
   function chips(container: HTMLElement): HTMLElement[] {
     return Array.from(container.querySelectorAll('kbd'));
   }

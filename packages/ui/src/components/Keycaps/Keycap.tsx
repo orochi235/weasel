@@ -4,7 +4,7 @@ import s from './Keycaps.module.css';
 import { MODIFIER_LABELS } from '@weasel-js/gestures';
 import { graphemeEnds } from '@weasel-js/text';
 import { useLegendFit } from './useLegendFit';
-import { LEGEND_ICONS } from './legendIcons';
+import { LEGEND_ICONS, LEGEND_NAMES } from './legendIcons';
 import { getOwn } from '@weasel-js/registry';
 import { iconParts } from '@weasel-js/icons';
 import { useIconGlyph } from '@weasel-js/icons/react';
@@ -41,6 +41,9 @@ export interface KeyCapProps {
   /** Whether the chip is a modifier's, as a `KeyLegend` says. Default: read
    *  from `label`. */
   modifier?: boolean;
+  /** What a screen reader says for the key. Default: a built-in name for a
+   *  symbol legend, "Shift" for ⇧; any other legend is read as written. */
+  name?: string;
   /** Marks the chip as not required to trigger the action: its border
    *  goes dotted, to read as "may be held, but isn't required." In the
    *  `'inverse'` variant the face flips dark and the legend dims too. */
@@ -76,7 +79,7 @@ export interface KeyCapProps {
 
 /** Single bordered keycap chip for one glyph (modifier or key). Use
  *  `KeySequence` to render a full shortcut. */
-export function KeyCap({ label, modifier, inverted = false, variant = 'default', className, style, font, wrap, fixed }: KeyCapProps) {
+export function KeyCap({ label, modifier, name, inverted = false, variant = 'default', className, style, font, wrap, fixed }: KeyCapProps) {
   const ref = useRef<HTMLElement>(null);
   const kind = inferKeycapKind(label, modifier);
   const sized = style?.width !== undefined;
@@ -87,6 +90,7 @@ export function KeyCap({ label, modifier, inverted = false, variant = 'default',
   const icon = getOwn(LEGEND_ICONS, fit.label);
   // Hidden only once its icon can draw: with no icon table in scope the symbol prints as itself.
   const glyph = useIconGlyph(icon && iconParts(icon)?.name) ? icon : undefined;
+  const spoken = name ?? getOwn(LEGEND_NAMES, fit.label);
   return (
     <kbd
       ref={ref}
@@ -102,9 +106,11 @@ export function KeyCap({ label, modifier, inverted = false, variant = 'default',
     >
       {glyph ? (
         <>
-          <Icon name={glyph} className={s.legendIcon} />
-          <span className={s.legendText}>{fit.label}</span>
+          <Icon name={glyph} className={s.legendIcon} aria-label={spoken} />
+          <span className={s.legendText} aria-hidden={spoken ? true : undefined}>{fit.label}</span>
         </>
+      ) : spoken && spoken !== fit.label ? (
+        <span role="img" aria-label={spoken}>{fit.label}</span>
       ) : fit.label}
     </kbd>
   );
