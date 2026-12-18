@@ -1256,3 +1256,22 @@ down at 0.6 rad and "low" at 0.1:
 
 Every other 2D case, a move or a point over 10 to 5,000 rects, read within 5%. A 3D frame that costs more weighs targets deeper in
 the view, which the world radius left out.
+
+## Chrome colors read from the theme
+
+`bench/chrome-colors.bench.browser.ts` times the main thread's whole paint of a canvas of 50 boxes with a grid, the
+selection outline, and the handles drawn, under the built-in theme, in Chromium. Before and after each chrome color was
+resolved from the theme once per paint instead of being a literal, through `ab.mjs`:
+
+    onto do --kind bench --solo --gui --out chrome-colors-ab -- env WEASEL_DEV_SOURCE=1 node tests/perf/ab.mjs --base <sha> --packages core,editing,guides,theme --out chrome-colors-ab -- npx vitest run --config tests/perf/vitest.chrome-colors.config.ts
+
+Medians of five runs a side by turns on msb-uai, 2026-12-18, with the range over the runs; the base is `6791c2b654`:
+
+| selected | before (ms) | after (ms) | change |
+|---|---:|---:|---:|
+| 0 | 0.555 (0.547–0.565) | 0.563 (0.549–0.571) | +1.4% |
+| 1 | 0.645 (0.640–0.648) | 0.650 (0.646–0.655) | +0.8% |
+| 50 | 1.570 (1.553–1.576) | 1.565 (1.538–1.578) | −0.3% |
+
+The ranges overlap in every row, so any cost is under what this bench can tell apart. It does not measure memory, or a
+page whose styles change every frame. The runs are in `recorded/chrome-colors-2026-12-18/`.
