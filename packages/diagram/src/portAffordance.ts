@@ -18,7 +18,7 @@
  * and carries `initialScratch` through as `payload`. A `hitKind` declared here
  * would be dropped, and a binding written against it would never match.
  */
-import { portLookIn } from './chromeColors';
+import { portLookIn, type PortLook } from './chromeColors';
 import type {
   Affordance,
   AffordanceRegion,
@@ -159,15 +159,21 @@ export function createPortAffordance<TPose>(
     strength = 'exclusive',
   } = opts;
   const portOpts = { frame: frameFor(opts), ...(opts.read ? { read: opts.read } : {}) };
-  // A function's answer and a theme's color are asked at each paint; a look the options fix is held with the port.
-  const themed = opts.fill === undefined && opts.stroke === undefined;
-  const lookIsLive = (typeof opts.fill === 'function' || themed) && sizePx > 0;
-  const paintOf = (port: Port, state?: ChromeState): AffordanceRegion['paint'] => {
+  const fillIsLive = typeof opts.fill === 'function' && sizePx > 0;
+  const themed = opts.fill === undefined && opts.stroke === undefined && sizePx > 0;
+  // The theme's look in the view painting: the same object until a color of it changes, so a port's region can be too.
+  let last: { key: string; look: PortLook } | undefined;
+  const themedLook = (state: ChromeState): PortLook | undefined => {
+    if (!themed) return undefined;
+    const look = portLookIn(state);
+    const key = JSON.stringify(look);
+    if (last?.key !== key) last = { key, look };
+    return last.look;
+  };
+  const paintOf = (port: Port, given?: PortLook): AffordanceRegion['paint'] => {
     if (sizePx <= 0) return undefined;
     const fill = typeof opts.fill === 'function' ? opts.fill(port) : opts.fill;
-    const look = themed && state
-      ? portLookIn(state)
-      : { ...(fill ? { fill } : {}), ...(opts.stroke ? { stroke: opts.stroke } : {}) };
+    const look = given ?? { ...(fill ? { fill } : {}), ...(opts.stroke ? { stroke: opts.stroke } : {}) };
     if (opts.shape !== 'circle') return { kind: 'square', sizePx, ...look };
     return {
       kind: 'custom',
@@ -185,7 +191,7 @@ export function createPortAffordance<TPose>(
     id: `${node.id}:${port.id}`,
     targetId: null,
     shape: { kind: 'point', x: port.point.x, y: port.point.y, hitRadiusPx },
-    ...(lookIsLive ? {} : withPaint(paintOf(port))),
+    ...(fillIsLive || themed ? {} : withPaint(paintOf(port))),
     ...(opts.cursor !== undefined ? { cursor: opts.cursor } : {}),
     strength,
     claimedKinds: ['pointer'],
@@ -204,7 +210,11 @@ export function createPortAffordance<TPose>(
 
   // Every participant's ports, gated by nothing that reads the chrome state, each with its region
   // once one is asked for. Held while the source's generation holds, so painting reads no ports.
-  type PortAt = { participant: ParticipantPose<TPose>; port: Port; region?: AffordanceRegion };
+  type PortAt = {
+    participant: ParticipantPose<TPose>; port: Port; region?: AffordanceRegion;
+    /** The region in the theme's look, and the look it was made in. */
+    themed?: { look: PortLook; region: AffordanceRegion };
+  };
   const generation = participants.generation;
   const allPorts = (): PortAt[] => {
     const at: PortAt[] = [];
@@ -217,9 +227,12 @@ export function createPortAffordance<TPose>(
   const portsAt = (key: readonly unknown[]): PortAt[] => held.read(key, allPorts) ?? allPorts();
   // A fill function may read state the generation does not cover, a theme's mode say, so its
   // answer is asked at each paint rather than held with the port's place.
-  const regionAt = (entry: PortAt, state: ChromeState): AffordanceRegion => {
+  const regionAt = (entry: PortAt, look: PortLook | undefined): AffordanceRegion => {
     const base = (entry.region ??= regionOf(entry.participant.node, entry.port));
-    return lookIsLive ? { ...base, ...withPaint(paintOf(entry.port, state)) } : base;
+    if (fillIsLive) return { ...base, ...withPaint(paintOf(entry.port)) };
+    if (look === undefined) return base;
+    if (entry.themed?.look !== look) entry.themed = { look, region: { ...base, ...withPaint(paintOf(entry.port, look)) } };
+    return entry.themed.region;
   };
   const index = keyedIndex(generation ?? (() => undefined), () => {
     const at = portsAt(generation!());
@@ -228,16 +241,17 @@ export function createPortAffordance<TPose>(
 
   const regions = (state: ChromeState): readonly AffordanceRegion[] => {
     const out: AffordanceRegion[] = [];
+    const look = themedLook(state);
     if (generation !== undefined) {
       for (const entry of portsAt(generation())) {
-        if (shown(entry.participant, state) && showsPort(entry.port)) out.push(regionAt(entry, state));
+        if (shown(entry.participant, state) && showsPort(entry.port)) out.push(regionAt(entry, look));
       }
       return out;
     }
     for (const participant of participants()) {
       if (!shown(participant, state)) continue;
       for (const port of portsOf(participant.node, participant.pose, portOpts)) {
-        if (showsPort(port)) out.push(regionAt({ participant, port }, state));
+        if (showsPort(port)) out.push(regionAt({ participant, port }, look));
       }
     }
     return out;
@@ -254,9 +268,10 @@ export function createPortAffordance<TPose>(
       const near = built && boxesMeeting(built.boxes, wx - rx, wy - ry, wx + rx, wy + ry);
       if (!built || !near) return regions(state);
       const out: AffordanceRegion[] = [];
+      const look = themedLook(state);
       for (const i of near) {
         const entry = built.at[i]!;
-        if (shown(entry.participant, state) && showsPort(entry.port)) out.push(regionAt(entry, state));
+        if (shown(entry.participant, state) && showsPort(entry.port)) out.push(regionAt(entry, look));
       }
       return out;
     },

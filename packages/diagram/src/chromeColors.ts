@@ -20,8 +20,11 @@ export function handleLookIn(
   };
 }
 
-/** A port's face and edge where its options give neither. */
-export function portLookIn(state: ChromeState): { fill: CommandFill; stroke: CommandStroke } {
+/** A port's face and edge. */
+export interface PortLook { fill: CommandFill; stroke: CommandStroke }
+
+/** A port's look where its options give none of it. */
+export function portLookIn(state: ChromeState): PortLook {
   return {
     fill: { paint: { color: chromeColorFrom(state, CHROME_COLORS.connector) } },
     stroke: { paint: { color: chromeColorFrom(state, DIAGRAM_COLORS.portEdge) }, width: 1 },

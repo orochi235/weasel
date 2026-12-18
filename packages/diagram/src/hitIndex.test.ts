@@ -149,6 +149,14 @@ describe('painting ports', () => {
     expect(reads).toBe(1);
     expect(cached.regions(states[0]!)[0]).toBe(cached.regions(states[0]!)[0]);
 
+    // A theme's new color makes the regions again, once, and still reads no participant.
+    const themed = (color: string) => ({ ...states[0]!, chromeColor: () => color });
+    const [red, again, blue] = ['#ff0000', '#ff0000', '#0000ff'].map((c) => cached.regions(themed(c))[0]!);
+    expect(red).toBe(again);
+    expect(red!.paint).toMatchObject({ fill: { paint: { color: '#ff0000' } } });
+    expect(blue!.paint).toMatchObject({ fill: { paint: { color: '#0000ff' } } });
+    expect(reads).toBe(1);
+
     scene.setPose('n0' as never, { x: 1000, y: 1000, width: 40, height: 40 });
     const moved = cached.regions(states[0]!).find((r) => r.id === 'n0:e');
     expect(moved?.shape).toMatchObject({ x: 1040, y: 1020 });
