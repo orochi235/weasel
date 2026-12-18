@@ -6,6 +6,7 @@
  * preset carries its extensions as `FeaturePreset.pathEdit`; core consults
  * them in preset order.
  */
+import type { ChromeColorReader } from 'core/selection/chromeColors';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { AnchorSet, PointOrigin, PolygonPath, View } from '@weasel-js/geom';
 import type { OngoingOverlay, WorldPoint } from '@weasel-js/routing';
@@ -44,6 +45,8 @@ export interface PathEditMarksCtx extends PathEditTarget {
   toScreen(p: { x: number; y: number }): { x: number; y: number };
   /** Chrome-caps' answer for a chrome id; marks gated by one ask it. */
   isVisible(chromeId: string): boolean;
+  /** A chrome role's color in the view drawing, from the theme it sits under. */
+  color: ChromeColorReader;
   /** The selected mark's index when this extension owns it, else null. */
   selected: number | null;
 }

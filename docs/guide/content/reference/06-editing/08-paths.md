@@ -401,7 +401,7 @@ is drawn in, so `horizontal` on a rotated `data.path` node turns with it (`const
 | `onPath` (On path) | Three anchors: the first held on the segment the other two end. |
 
 `CONSTRAINT_KIND_LABELS` holds the labels. The constraints extension draws each constraint's mark in
-`DEFAULT_CONSTRAINT_STYLE` (`stroke` `#0e9f8e`, `conflictStroke` `#e5484d`), lets a click within 8 screen px select
+the theme's `canvas-constraint` color, or `canvas-constraint-conflict` for one that cannot hold, lets a click within 8 screen px select
 one, and finishes every edit so the list holds; `setConstraints(dep, list, label)` stores a list through the dep's
 `store` and answers the indices in conflict. A **constraint link** is a node of its own: its `dependsOn` names the
 nodes it ties, and `data.constraintLink` holds one constraint numbered over their anchors one after another. It is

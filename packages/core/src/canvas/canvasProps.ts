@@ -12,6 +12,7 @@ import type { CanvasDebugSink, DebugFlags } from '../debug/types';
 import type { ToolsApi } from '../tools/overlayBinding';
 import type { DrawnBoundsScene } from './drawnBounds';
 import type { CanvasBackend } from './canvasBackend';
+import type { ChromeColors } from 'core/selection/chromeColors';
 import type { RungId } from 'core/scene/nodeLod';
 import type { GestureSource } from './gestureBounds';
 import type { CanvasLayers } from './layerSlots';
@@ -242,6 +243,15 @@ export interface CanvasProps<TPose = unknown> extends SurfaceSizeProps {
   /** A reader of how a view of this canvas draws each node now, for its chrome: `viewId` names a declared view, and
    *  `null` this canvas's own. See `ChromeState.drawnNow`. */
   drawnNow?: (viewId: string | null) => (id: string) => RungId | null;
+
+  /**
+   * The colors this canvas's chrome is painted in, by theme token name: the selection, its
+   * handles, a marquee, guides, and the rest of `CHROME_COLORS`, plus any role a package or app
+   * declares. A theme's resolved record is one. A token left out, or the whole prop, is read off
+   * the theme the canvas element sits under, then falls to the role's own color; a layer's style
+   * option naming a color wins over all of them. Either way a theme switch repaints.
+   */
+  chromeColors?: ChromeColors;
 
   /**
    * Fill for the full canvas surface, drawn as a screen-space layer beneath every other

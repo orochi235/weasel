@@ -91,30 +91,27 @@ shows is either document or chrome, and the mode touches only the second:
 - **Chrome** is what the app draws to edit the document: the workspace around the page, handles, outlines. It is
   the app's, so it follows the theme.
 
-The workspace costs nothing, since it is the canvas element's CSS background, `var(--wzl-workspace)`. The chrome
-Stoat paints itself is Chapter 18's connection handle, which was a fixed blue. It now takes Stoat's own tokens from
-the record the provider publishes. `useTheme().resolved` is that record, and `useColorHex()` answers one color
-from it as a hex, the form a canvas paint holds:
+The workspace costs nothing, since it is the canvas element's CSS background, `var(--wzl-workspace)`. The kit's own
+chrome costs nothing either. Each of its colors is a **role**, a token's name and the color it is under no theme,
+and a canvas resolves the roles it paints from the theme its element sits in: the selection outline from
+`--wzl-canvas-selection`, the resize handles from `--wzl-canvas-handle`, guides from `--wzl-canvas-guide`. When the
+mode changes, the canvas draws again.
 
-```tsx
---8<-- "stoat/src/steps/31-themes/HandleTheme.tsx"
-```
-
-`HandleTheme` is a component of the connect preset (Chapter 17), so each canvas renders one inside itself, under
-the theme that canvas sits in, and hands it the canvas's build context. A painter reads the record and not a
-computed style: the record arrives as a render when the selection changes, and a computed style tells nobody when
-it changes. The colors are kept for each canvas by its context:
+The chrome Stoat paints itself is Chapter 18's connection handle, which was a fixed blue. It declares two roles of its
+own, over Stoat's tokens:
 
 ```ts
 --8<-- "stoat/src/steps/31-themes/handle.ts:handle-colors"
 ```
 
-An affordance's regions are asked for at every draw, so the handle's region reads `handleColorsOf` there, and
-`requestRedraw()` asks for the frame that shows the change. No layer is rebuilt and no canvas is mounted again.
-The kit's own selection outline, resize handles, and grid lines are drawn in fixed colors, so the mode does not
-change them; the grid's is a mid gray at a low alpha, which shows on a white page and a dark one alike.
-[Reaching the canvas](reference/11-app-chrome/03-themes.md#reaching-the-canvas) has the helpers a painter uses on
-a record, `tokenPx` for a length among them.
+An affordance's regions are asked for at every draw, and are handed the state of the view drawing. So the handle's
+region asks `chromeColorFrom(state, HANDLE_FILL)` there and gets that canvas's color now. A layer's `draw` asks the
+same of the data it is handed. No layer is rebuilt and no canvas is mounted again.
+
+A host that has no cascade to read, or wants one canvas unlike the page, hands it a record instead:
+`<SceneCanvas chromeColors>` takes colors by token name, and `useTheme().resolved` is one as it stands.
+[Reaching the canvas](reference/11-app-chrome/03-themes.md#reaching-the-canvas) has the helpers a painter of
+document content uses on that record, `tokenPx` for a length among them.
 
 ## Stances, grades, and emphasis
 
@@ -240,7 +237,7 @@ Stoat has no brush. [Cursors](reference/05-input/17-cursors.md) has the rest.
 | `prefs.ts` | The `appearance` group: the mode and the density. `menus.ts` gives the View menu an alias of each. |
 | `Stoat.tsx` | `Stoat` registers Stoat's table beside the kit's. `ThemedStoat` reads the leaves and renders the provider as the app's element. |
 | `toolbars.tsx` | The File bar holds a `ColorModeControl`, the kit's switch for a `ColorModePreference`, over the same leaf. |
-| `HandleTheme.tsx` | New. Hands each canvas the handle's colors from the theme. `handle.ts` keeps them, and `connect.ts` mounts the component. |
+| `handle.ts` | The connection handle's colors are roles over Stoat's tokens, resolved at each draw. |
 | `cursors.ts` | New. The link mark, set in the crosshair and baked. `connect.ts` shows it while the drag runs. |
 | `tools.ts` | The box tool's cursor, and its glyph by a bare name. |
 | `Preferences.tsx` | "Reset preferences" is graded. |

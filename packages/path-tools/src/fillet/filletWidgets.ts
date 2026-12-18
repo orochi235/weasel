@@ -10,7 +10,7 @@ import {
   type CornerFrame, type Point, type PolygonPath, type Scale2, type View,
 } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
-import { DEFAULT_OVERLAY_STYLE, type PathEditExtension } from '@weasel-js/core';
+import { CHROME_COLORS, type PathEditExtension } from '@weasel-js/core';
 import { DEFAULT_FILLET_SHAPE } from './editFillet';
 
 /** Chrome-caps id the fillet widgets are drawn and hit-tested under. On by
@@ -126,8 +126,8 @@ function cornerGlyph(c: Point, toward: Point, k: number): PolygonPath {
  */
 export function filletWidgetCommands(path: PolygonPath, view: View, style: FilletWidgetStyle = {}): DrawCommand[] {
   const out: DrawCommand[] = [];
-  const fill = { paint: { kind: 'solid' as const, color: style.fill ?? DEFAULT_OVERLAY_STYLE.anchorFill } };
-  const stroke = { paint: { kind: 'solid' as const, color: style.stroke ?? DEFAULT_OVERLAY_STYLE.anchorStroke }, width: 1 };
+  const fill = { paint: { kind: 'solid' as const, color: style.fill ?? CHROME_COLORS.anchorFill.fallback } };
+  const stroke = { paint: { kind: 'solid' as const, color: style.stroke ?? CHROME_COLORS.anchor.fallback }, width: 1 };
   for (const widget of filletWidgets(path, view.scale)) {
     const { frame } = widget;
     const at = viewWorldToScreen(view, filletWidgetAt(widget, view.scale));
@@ -146,7 +146,9 @@ export function filletWidgetCommands(path: PolygonPath, view: View, style: Fille
 export function createFilletWidgetsExtension(style: FilletWidgetStyle = {}): PathEditExtension {
   return {
     id: 'fillet',
-    marks: (ctx) => (ctx.isVisible(PATH_FILLETS_CHROME_ID) ? filletWidgetCommands(ctx.path, ctx.view, style) : []),
+    marks: (ctx) => (ctx.isVisible(PATH_FILLETS_CHROME_ID)
+      ? filletWidgetCommands(ctx.path, ctx.view, { fill: ctx.color(CHROME_COLORS.anchorFill), stroke: ctx.color(CHROME_COLORS.anchor), ...style })
+      : []),
     parts: (target) => filletWidgets(target.path, target.scale).map(({ frame, middle }) => ({
       ...middle,
       hitKind: `fillet:${frame.index}`,

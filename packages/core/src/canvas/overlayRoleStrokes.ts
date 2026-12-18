@@ -1,18 +1,30 @@
 import type { CommandPaint, CommandStroke } from '@weasel-js/paint';
+import { getOwn } from '@weasel-js/registry';
+import { CHROME_COLORS, chromeColorFrom, type ChromeColorRole } from 'core/selection/chromeColors';
+
+type RoleStroke = Omit<CommandStroke, 'paint'> & { color: ChromeColorRole };
 
 /** How each `polyline` overlay role reads. An action publishes the run and
- *  the word; this table is the whole of the paint, for the dispatcher overlay
- *  and for any tool previewing the same kind of run between gestures. */
-export const OVERLAY_ROLE_STROKES: Readonly<Record<string, CommandStroke & { paint: CommandPaint }>> = {
-  cut: { paint: { color: '#e23b3b' }, width: 1, dash: [6, 4] },
-  connector: { paint: { color: '#7ba7c7' }, width: 2, dash: [4, 4] },
-  falloff: { paint: { color: 'rgba(52, 120, 246, 0.28)' }, width: 10, cap: 'round', join: 'round' },
-  measure: { paint: { color: '#1f8fff' }, width: 1 },
-  lock: { paint: { color: '#d9480f' }, width: 1.5 },
+ *  the word; this table is the whole of the paint. */
+const STROKES: Readonly<Record<string, RoleStroke>> = {
+  cut: { color: CHROME_COLORS.cut, width: 1, dash: [6, 4] },
+  connector: { color: CHROME_COLORS.connector, width: 2, dash: [4, 4] },
+  falloff: { color: CHROME_COLORS.falloff, width: 10, cap: 'round', join: 'round' },
+  lock: { color: CHROME_COLORS.lock, width: 1.5 },
   /** What a dragged item would be dropped on. */
-  target: { paint: { color: '#1f8fff' }, width: 1.5, dash: [5, 3] },
+  target: { color: CHROME_COLORS.target, width: 1.5, dash: [5, 3] },
   /** Where a dragged item would land. */
-  insert: { paint: { color: '#1f8fff' }, width: 3, cap: 'round' },
+  insert: { color: CHROME_COLORS.target, width: 3, cap: 'round' },
   /** Where a dragged item is over but cannot land. */
-  refused: { paint: { color: '#ff5d5d' }, width: 3, cap: 'round' },
+  refused: { color: CHROME_COLORS.refused, width: 3, cap: 'round' },
 };
+
+/** The stroke the kit draws a `polyline` overlay of `role` in, or undefined for a role it has none for. For the
+ *  dispatcher overlay, and for a tool previewing the same kind of run between gestures: `source` is what the
+ *  layer's `draw` is handed, which says what color the view's theme gives it. */
+export function overlayRoleStroke(role: string, source: unknown): (CommandStroke & { paint: CommandPaint }) | undefined {
+  const entry = getOwn(STROKES, role);
+  if (!entry) return undefined;
+  const { color, ...stroke } = entry;
+  return { ...stroke, paint: { color: chromeColorFrom(source, color) } };
+}

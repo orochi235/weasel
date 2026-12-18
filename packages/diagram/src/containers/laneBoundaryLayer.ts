@@ -4,6 +4,7 @@
  * stack. Built the way the edge-end handles are: regions with a `null`
  * `targetId`, composed into a layer whose id is the kind a press reports.
  */
+import { handleLookIn } from '../chromeColors';
 import { worldWith } from '../worldWith';
 import {
   composeAffordanceLayer,
@@ -109,8 +110,6 @@ export interface LaneLayerOptions {
   stroke?: CommandStroke;
 }
 
-const DEFAULT_FILL: CommandFill = { paint: { kind: 'solid', color: '#ffffff' } };
-const DEFAULT_STROKE: CommandStroke = { paint: { kind: 'solid', color: '#3b6fd4' }, width: 1.5 };
 /** How far past the end of the stack the add-lane button sits, in screen pixels. */
 const ADD_STANDOFF_PX = 14;
 
@@ -161,11 +160,10 @@ function addPaint(sizePx: number, fill: CommandFill, stroke: CommandStroke): Aff
 /** The affordance: a boundary region after each lane of each pool, and an add-lane button per pool. */
 export function createLaneAffordance(scene: AnyScene, opts: LaneLayerOptions = {}): Affordance {
   const { hitRadiusPx = 4, addSizePx = 14 } = opts;
-  const fill = opts.fill ?? DEFAULT_FILL;
-  const stroke = opts.stroke ?? DEFAULT_STROKE;
   return {
     id: LANE_LAYER_ID,
     regions(state: ChromeState): readonly AffordanceRegion[] {
+      const { fill, stroke } = handleLookIn(state, opts);
       const out: AffordanceRegion[] = [];
       for (const pool of poolsOf(scene)) {
         if (!paintsLayer(state, scene.get(pool.id as NodeId)!.layer)) continue;

@@ -5,7 +5,7 @@
 import { useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { DrawCommand } from '@weasel-js/renderer';
-import { PATH_OVERLAY_ROLES } from 'canvas/pathOverlay';
+import { pathOverlayRoleStyle } from 'canvas/pathOverlay';
 import { sceneDepLookup } from 'canvas/derivedPath';
 import { chromeStateFrom } from 'canvas/drawEnvelope';
 import type { RenderLayer } from 'core/layers/render';
@@ -28,7 +28,7 @@ export function useEffectSourcesLayer<TData, TLayer extends string, TPose>(
     draw: (data) => {
       const selected = chromeStateFrom(data)?.selection ?? [];
       const sc = sceneRef.current;
-      const stroke = PATH_OVERLAY_ROLES['chrome']!.stroke!;
+      const stroke = pathOverlayRoleStyle('chrome', data).stroke;
       const depOf = sceneDepLookup(sc);
       const lines: DrawCommand[] = [];
       for (const id of selected) {

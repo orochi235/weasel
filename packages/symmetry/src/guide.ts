@@ -1,3 +1,4 @@
+import { CHROME_COLORS, chromeColorFrom, type ChromeColorRole } from '@weasel-js/core';
 import { transformPoint, ellipsePath, linePath, polygonFromPoints, type Path, type Point, type PoseLinear } from '@weasel-js/geom';
 import {
   viewToTransform, worldToScreen, type DrawCommand, type LayerHit, type RenderLayer, type View,
@@ -179,6 +180,12 @@ function mirrorAngles(spec: SymmetrySpec): number[] {
   return [];
 }
 
+/** The theme roles a symmetry guide is drawn in: its mirror lines and handles, and the lighter lines under them. */
+export const SYMMETRY_COLORS = {
+  guide: { token: '--wzl-canvas-symmetry', fallback: 'rgba(0, 140, 255, 0.9)' },
+  faint: { token: '--wzl-canvas-symmetry-faint', fallback: 'rgba(0, 140, 255, 0.35)' },
+} as const satisfies Readonly<Record<string, ChromeColorRole>>;
+
 /**
  * The active group's guide: its mirror lines across the canvas, a spoke per
  * wedge of a radial kind, a repeat's line and steps, a wallpaper's dashed
@@ -187,8 +194,6 @@ function mirrorAngles(spec: SymmetrySpec): number[] {
  * a stroke can start anywhere else, on a line included.
  */
 export function createSymmetryGuideLayer(source: SymmetryGuideSource, style: SymmetryGuideStyle = {}): RenderLayer<unknown> {
-  const color = style.color ?? 'rgba(0, 140, 255, 0.9)';
-  const faint = style.faintColor ?? 'rgba(0, 140, 255, 0.35)';
   const r = style.handleRadiusPx ?? 5;
   const hitR = style.hitRadiusPx ?? 9;
   const knob = style.knobDistancePx ?? 64;
@@ -201,9 +206,12 @@ export function createSymmetryGuideLayer(source: SymmetryGuideSource, style: Sym
     label: 'Symmetry guide',
     space: 'screen',
     subscribe: source.subscribe,
-    draw(_data, view, dims): DrawCommand[] {
+    draw(data, view, dims): DrawCommand[] {
       const g = source.current();
       if (!g) return [];
+      const color = style.color ?? chromeColorFrom(data, SYMMETRY_COLORS.guide);
+      const faint = style.faintColor ?? chromeColorFrom(data, SYMMETRY_COLORS.faint);
+      const face = chromeColorFrom(data, CHROME_COLORS.anchorFill);
       const { spec, center, reach: contentReach = 0, frame } = g;
       const p = projection(center, view, frame);
       const { x: cx, y: cy } = p.center;
@@ -236,8 +244,8 @@ export function createSymmetryGuideLayer(source: SymmetryGuideSource, style: Sym
         out.push({
           kind: 'path',
           path: dot(h.at, h.handle === 'center' ? r + 1 : r),
-          fill: { paint: { kind: 'solid', color: h.handle === 'center' ? color : '#fff' } },
-          stroke: { paint: { kind: 'solid', color: h.handle === 'center' ? '#fff' : color }, width: { px: 1.5 } },
+          fill: { paint: { kind: 'solid', color: h.handle === 'center' ? color : face } },
+          stroke: { paint: { kind: 'solid', color: h.handle === 'center' ? face : color }, width: { px: 1.5 } },
         });
       }
       return out;

@@ -3,6 +3,7 @@
  * them, and the commands that paint them.
  */
 
+import { CHROME_COLORS, chromeColorFrom } from '@weasel-js/core';
 import type { DrawCommand, GlMat3 } from '@weasel-js/renderer';
 import type { SelectionHandleStyle } from '@weasel-js/core';
 import type { CommandStroke, CommandFill } from '@weasel-js/paint';
@@ -19,17 +20,8 @@ import {
 
 export type { ResizeHandleLayout };
 
-/** The colors a resize handle is filled and outlined in when its style names none. */
-export const HANDLE_FILL_COLOR = '#d4c4a8';
-export const HANDLE_OUTLINE_COLOR = '#1a130d';
-
-const DEFAULT_HANDLE_FILL: CommandFill = { paint: { kind: 'solid', color: HANDLE_FILL_COLOR } };
-const DEFAULT_HANDLE_OUTLINE: CommandStroke = {
-  paint: { kind: 'solid', color: HANDLE_OUTLINE_COLOR },
-  width: 1,
-};
-const DEFAULT_HANDLE_SIZE = HANDLE_BASE_PX;
-
+/** A handle's side in screen px. */
+export const handleSizeOf = (opts?: SelectionHandleStyle): number => opts?.size ?? HANDLE_BASE_PX;
 
 export interface ResolvedHandles {
   size: number;
@@ -37,11 +29,12 @@ export interface ResolvedHandles {
   outline: CommandStroke;
 }
 
-export function resolveHandles(opts?: SelectionHandleStyle): ResolvedHandles {
+/** `opts`, with what it leaves out at the kit's size and in the colors `source`, a draw envelope, gives a handle. */
+export function resolveHandles(opts: SelectionHandleStyle | undefined, source: unknown): ResolvedHandles {
   return {
-    size: opts?.size ?? DEFAULT_HANDLE_SIZE,
-    fill: opts?.fill ?? DEFAULT_HANDLE_FILL,
-    outline: opts?.outline ?? DEFAULT_HANDLE_OUTLINE,
+    size: handleSizeOf(opts),
+    fill: opts?.fill ?? { paint: { kind: 'solid', color: chromeColorFrom(source, CHROME_COLORS.handle) } },
+    outline: opts?.outline ?? { paint: { kind: 'solid', color: chromeColorFrom(source, CHROME_COLORS.handleEdge) }, width: 1 },
   };
 }
 

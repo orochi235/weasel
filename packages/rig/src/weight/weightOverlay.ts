@@ -1,18 +1,16 @@
 import { ellipsePath, worldCoords, lerp } from '@weasel-js/geom';
 import { jointShares } from '@weasel-js/animator';
 import type { DrawCommand } from '@weasel-js/renderer';
-import type { RenderLayer } from '@weasel-js/core';
+import { CHROME_COLORS, chromeColorFrom, type RenderLayer } from '@weasel-js/core';
 import { viewToTransform } from '@weasel-js/core';
 import { worldToScreen } from '@weasel-js/core';
 import type { WeighedPath } from './weightActions';
 
 /** A weighed point's dot radius in screen px, where `targets.weightPointRadiusPx` sets none. */
 export const POINT_RADIUS_PX = 3.5;
-const RIM = '#10161d';
 /** No weight, and all of it. */
 const COLD = [0x1f, 0x6f, 0x8b];
 const HOT = [0xff, 0x8a, 0x3d];
-const IDLE = '#8a94a3';
 
 const mix = (w: number): string => {
   const c = COLD.map((v, k) => Math.round(lerp(v, HOT[k], w)));
@@ -37,7 +35,9 @@ export function createWeightOverlay(source: {
     label: 'Weights',
     space: 'screen',
     subscribe: source.subscribe,
-    draw: (_data, view) => {
+    draw: (data, view) => {
+      const rim = chromeColorFrom(data, CHROME_COLORS.pointRim);
+      const idle = chromeColorFrom(data, CHROME_COLORS.pointIdle);
       const t = viewToTransform(view);
       const active = source.active();
       const r = source.pointRadiusPx?.() ?? POINT_RADIUS_PX;
@@ -50,8 +50,8 @@ export function createWeightOverlay(source: {
           out.push({
             kind: 'path',
             path: ellipsePath({ x: x - r, y: y - r, width: 2 * r, height: 2 * r }),
-            fill: { paint: { kind: 'solid', color: shares === null ? IDLE : mix(shares[i]) } },
-            stroke: { paint: { color: RIM }, width: 1 },
+            fill: { paint: { kind: 'solid', color: shares === null ? idle : mix(shares[i]) } },
+            stroke: { paint: { color: rim }, width: 1 },
           });
         }
       }

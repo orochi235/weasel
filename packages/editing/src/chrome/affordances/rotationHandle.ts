@@ -1,3 +1,4 @@
+import { CHROME_COLORS, chromeColorFrom } from '@weasel-js/core';
 import type { Affordance, AffordanceBinding, AffordanceRegion, CommonAffordanceScratch } from '@weasel-js/core';
 import type { ChromeState, Bounds } from '@weasel-js/core';
 import type { CommandStroke, CommandFill } from '@weasel-js/paint';
@@ -48,10 +49,7 @@ type AnnulusPaintForm = { fill?: CommandFill; stroke?: CommandStroke; insetPx?: 
 const isAnnulusForm = (paint: CommandStroke | AnnulusPaintForm): paint is AnnulusPaintForm =>
   'fill' in paint || 'stroke' in paint || 'insetPx' in paint;
 
-const DEFAULT_PAINT: AnnulusPaintForm = {
-  fill: { paint: { kind: 'solid', color: 'rgba(26, 19, 13, 0.12)' } },
-  insetPx: 10,
-};
+const DEFAULT_INSET_PX = 10;
 
 /**
  * Rotation affordance for the active selection: an elliptical ring that wraps the selection —
@@ -65,14 +63,14 @@ const DEFAULT_PAINT: AnnulusPaintForm = {
 export function createRotationAffordance(
   opts: RotationAffordanceOptions = {},
 ): Affordance {
-  const { bandPx = 24, paint = DEFAULT_PAINT, cursor, handle } = opts;
+  const { bandPx = 24, paint, cursor, handle } = opts;
 
   // A bare `Stroke` carries none of the object form's three keys, and cannot be told apart
   // by its own `paint` since that is optional.
   const annulusPaint:
     | { kind: 'annulus'; fill?: CommandFill; stroke?: CommandStroke; insetPx?: number }
     | null = (() => {
-      if (!paint) return null;
+      if (!paint) return null; // Off, or the default, whose color each draw asks for.
       if (!isAnnulusForm(paint)) {
         return { kind: 'annulus' as const, stroke: paint };
       }
@@ -84,12 +82,21 @@ export function createRotationAffordance(
       };
     })();
 
+  const paintIn = (state: ChromeState) => (paint === undefined
+    ? {
+      kind: 'annulus' as const,
+      fill: { paint: { kind: 'solid' as const, color: chromeColorFrom(state, CHROME_COLORS.rotateBand) } },
+      insetPx: DEFAULT_INSET_PX,
+    }
+    : annulusPaint);
+
   return {
     id: 'selection.rotation-handle',
     regions(state: ChromeState): readonly AffordanceRegion[] {
       const target = pickTarget(state);
       if (!target) return [];
       const b = target.bounds;
+      const ringPaint = paintIn(state);
 
       // The natural ring is the smallest ellipse containing the AABB. `minBandPx` asks the
       // framework to widen it to at least `bandPx` screen pixels outside the rect; the floor is
@@ -124,7 +131,7 @@ export function createRotationAffordance(
           innerHeight: b.height,
           minBandPx: bandPx,
         },
-        ...(annulusPaint ? { paint: annulusPaint } : {}),
+        ...(ringPaint ? { paint: ringPaint } : {}),
         hitKind: 'rotate-handle',
         cursor: regionCursor,
         bind,

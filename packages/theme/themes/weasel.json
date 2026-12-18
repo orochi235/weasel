@@ -429,6 +429,174 @@
         "value": "#be123c",
         "type": "color"
       }
+    },
+    "canvas-selection": {
+      "by": "mode",
+      "dark": {
+        "value": "#f0e0a8",
+        "type": "color",
+        "description": "Outline a canvas draws around what is selected."
+      },
+      "light": {
+        "value": "#8a6d1f",
+        "type": "color"
+      }
+    },
+    "canvas-handle": {
+      "by": "mode",
+      "dark": {
+        "value": "#d4c4a8",
+        "type": "color",
+        "description": "Face of a canvas’s resize handles, and the line and dots the pen draws in."
+      },
+      "light": {
+        "value": "#a68a4c",
+        "type": "color"
+      }
+    },
+    "canvas-handle-edge": {
+      "by": "mode",
+      "dark": {
+        "value": "#1a130d",
+        "type": "color",
+        "description": "Edge of a canvas’s resize handles."
+      },
+      "light": {
+        "value": "#ffffff",
+        "type": "color"
+      }
+    },
+    "canvas-gesture": {
+      "by": "mode",
+      "dark": {
+        "value": "#a48bd4",
+        "type": "color",
+        "description": "Line of a gesture’s own shape on a canvas: a marquee, a lasso, an insert preview, a path shown for reference."
+      },
+      "light": {
+        "value": "#7d5fc0",
+        "type": "color"
+      }
+    },
+    "canvas-gesture-fill": {
+      "by": "mode",
+      "dark": {
+        "value": "rgba(164, 139, 212, 0.18)",
+        "type": "color",
+        "description": "Fill of a gesture’s own shape on a canvas."
+      },
+      "light": {
+        "value": "rgba(125, 95, 192, 0.18)",
+        "type": "color"
+      }
+    },
+    "canvas-picked": {
+      "by": "mode",
+      "dark": {
+        "value": "#7d5fc0",
+        "type": "color",
+        "description": "Line round a path a gesture has taken."
+      },
+      "light": {
+        "value": "#5f3fa6",
+        "type": "color"
+      }
+    },
+    "canvas-picked-fill": {
+      "by": "mode",
+      "dark": {
+        "value": "rgba(164, 139, 212, 0.45)",
+        "type": "color",
+        "description": "Fill of a path a gesture has taken."
+      },
+      "light": {
+        "value": "rgba(125, 95, 192, 0.45)",
+        "type": "color"
+      }
+    },
+    "canvas-connector": {
+      "by": "mode",
+      "dark": {
+        "value": "#7ba7c7",
+        "type": "color",
+        "description": "A line being drawn between two things on a canvas, and a port’s face."
+      },
+      "light": {
+        "value": "#3f7396",
+        "type": "color"
+      }
+    },
+    "canvas-refused": {
+      "by": "mode",
+      "dark": {
+        "value": "#ff5d5d",
+        "type": "color",
+        "description": "Where a dragged item is and cannot land."
+      },
+      "light": {
+        "value": "#d92d2d",
+        "type": "color"
+      }
+    },
+    "canvas-control": {
+      "by": "mode",
+      "dark": {
+        "value": "#7da7e8",
+        "type": "color",
+        "description": "An anchor’s control lines, and the edge of the dots at their ends."
+      },
+      "light": {
+        "value": "#4f82d1",
+        "type": "color"
+      }
+    },
+    "canvas-control-fill": {
+      "by": "mode",
+      "dark": {
+        "value": "rgba(125, 167, 232, 0.5)",
+        "type": "color",
+        "description": "Face of the dot at the end of an anchor’s control line."
+      },
+      "light": {
+        "value": "rgba(79, 130, 209, 0.5)",
+        "type": "color"
+      }
+    },
+    "canvas-snap": {
+      "by": "mode",
+      "dark": {
+        "value": "#e8742c",
+        "type": "color",
+        "description": "What a snap landed on."
+      },
+      "light": {
+        "value": "#c2560f",
+        "type": "color"
+      }
+    },
+    "canvas-guide": {
+      "by": "mode",
+      "dark": {
+        "value": "#3aa0ff",
+        "type": "color",
+        "description": "Guides on a canvas, and the gaps a snap measured."
+      },
+      "light": {
+        "value": "#1b78d0",
+        "type": "color"
+      }
+    },
+    "entered-group": {
+      "by": "mode",
+      "dark": {
+        "value": "#a48bd4",
+        "type": "color",
+        "description": "The dashed frame a canvas draws around the group it is working inside."
+      },
+      "light": {
+        "value": "#7d5fc0",
+        "type": "color"
+      }
     }
   },
   "components": {

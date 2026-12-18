@@ -23,7 +23,8 @@ import { polygonFromPoints, polylineFromPoints } from '@weasel-js/geom';
 import { resolveOverlays } from 'interactions/actions/resolveOverlays';
 import { gestureOverlaysFrom, isVisibleFrom } from '../drawEnvelope';
 import { insertPreviewCommands } from './insertPreviewCommands';
-import { OVERLAY_ROLE_STROKES } from '../overlayRoleStrokes';
+import { CHROME_COLORS, chromeColorFrom } from 'core/selection/chromeColors';
+import { overlayRoleStroke } from '../overlayRoleStrokes';
 import { brushOverlayCommands } from './brushOverlay';
 
 /** Style knobs for the dispatcher-overlay layer's marquee + lasso paints. */
@@ -38,12 +39,7 @@ export interface DispatcherOverlayStyle {
   roles?: Readonly<Record<string, CommandStroke>>;
 }
 
-const DEFAULT_STYLE: Required<Omit<DispatcherOverlayStyle, 'roles'>> = {
-  fill: 'rgba(164, 139, 212, 0.18)',
-  stroke: '#a48bd4',
-  dash: [3, 3],
-  lineWidth: 1,
-};
+const DEFAULT_DASH = [3, 3];
 
 
 
@@ -84,13 +80,13 @@ export function useDispatcherOverlayLayer(args: {
       draw: (data, view) => {
         const style = styleRef.current;
         const cfg = {
-          fill: style?.fill ?? DEFAULT_STYLE.fill,
-          stroke: style?.stroke ?? DEFAULT_STYLE.stroke,
-          dash: style?.dash ?? DEFAULT_STYLE.dash,
-          lineWidth: style?.lineWidth ?? DEFAULT_STYLE.lineWidth,
+          fill: style?.fill ?? chromeColorFrom(data, CHROME_COLORS.gestureFill),
+          stroke: style?.stroke ?? chromeColorFrom(data, CHROME_COLORS.gesture),
+          dash: style?.dash ?? DEFAULT_DASH,
+          lineWidth: style?.lineWidth ?? 1,
         };
         // Merged rather than replaced: naming one role must not delete the kit's others.
-        const roleStroke = (role: string) => getOwn(style?.roles ?? {}, role) ?? getOwn(OVERLAY_ROLE_STROKES, role);
+        const roleStroke = (role: string) => getOwn(style?.roles ?? {}, role) ?? overlayRoleStroke(role, data);
         const t = viewToTransform(view);
         const out: DrawCommand[] = [];
 

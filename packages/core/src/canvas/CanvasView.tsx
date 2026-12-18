@@ -15,6 +15,7 @@ import { NO_SELECTION } from 'core/selection/viewerSelection';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { useViewHelpers } from './useViewHelpers';
+import { chromeColorFrom, type ChromeColorReader } from 'core/selection/chromeColors';
 import { useViewAim } from './useViewAim';
 import { hitAtOf } from './deps/dispatchSources';
 import { useViewPicking } from './useViewPicking';
@@ -153,6 +154,9 @@ export function CanvasView(props: CanvasViewProps): null {
   const inputsRef = useLatest(inputs);
   const { boundsOf, boundsOfPose } = useCameraBounds(inputs, camera);
 
+  // The surface's element is where the theme lands, so its reading serves every view on it.
+  const chromeColor = useCallback<ChromeColorReader>(
+    (role) => chromeColorFrom(registry?.surface()?.chromeState(), role), [registry]);
   const { helpers } = useViewHelpers<unknown>({
     ...(inputs ?? NO_INPUTS),
     boundsOf,
@@ -161,6 +165,7 @@ export function CanvasView(props: CanvasViewProps): null {
     selection: () => selectionNow().current,
     layerIsPainted,
     drawnNow: inputs?.drawnNow && (() => inputs.drawnNow!(id)),
+    chromeColor,
     getIsVisible: () => inputsRef.current?.chromeCaps?.isVisible(ruleInputs()) ?? ALWAYS_VISIBLE,
   });
   const helpersRef = useLatest(helpers);

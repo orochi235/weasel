@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import type { RenderLayer } from 'core/layers/render';
+import { CHROME_COLORS, chromeColorFrom } from 'core/selection/chromeColors';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { EnteredGroupApi } from 'canvas/deps/enteredGroup';
 import { transformPath, translatePath, viewRectToScreen, type Path } from '@weasel-js/geom';
@@ -7,10 +8,6 @@ import type { DrawCommand } from '@weasel-js/renderer';
 import type { NodeId, Scene } from 'core/scene/types';
 import { enteredOperandOutlines } from './enteredOperands';
 
-/** The theme token the frame reads its color from, set on the canvas or any element above it. */
-export const ENTERED_FRAME_TOKEN = '--wzl-entered-group';
-/** The frame's color where nothing sets {@link ENTERED_FRAME_TOKEN}. */
-export const ENTERED_FRAME_COLOR = '#a48bd4';
 const FRAME_WIDTH = 1;
 const FRAME_DASH = [6, 4];
 
@@ -24,10 +21,6 @@ export function createEnteredGroupFrameLayer(opts: {
   entered: EnteredGroupApi;
   /** The box to frame, in world units. */
   boundsOf: (id: string) => Bounds | null;
-  /** The frame's color, read at each paint. Default {@link ENTERED_FRAME_COLOR}. */
-  color?: () => string;
-  /** Hears that `color` may answer differently: a theme or mode switch. */
-  colorChanged?: (fn: () => void) => () => void;
   /** The world outlines to draw while `id` is entered: `enteredOperandOutlines`. */
   outlinesOf?: (id: string) => readonly Path[];
   /** Hears that `outlinesOf` may answer differently: a scene edit or a pose override. */
@@ -39,15 +32,14 @@ export function createEnteredGroupFrameLayer(opts: {
     space: 'screen',
     subscribe: (repaint) => {
       const offGroup = opts.entered.subscribe(repaint);
-      const offColor = opts.colorChanged?.(repaint);
       const offOutlines = opts.outlinesChanged?.(repaint);
-      return () => { offGroup(); offColor?.(); offOutlines?.(); };
+      return () => { offGroup(); offOutlines?.(); };
     },
-    draw: (_data, view) => {
+    draw: (data, view) => {
       const id = opts.entered.get();
       const b = id === null ? null : opts.boundsOf(id);
       if (b === null) return [];
-      const paint = { kind: 'solid', color: opts.color?.() ?? ENTERED_FRAME_COLOR } as const;
+      const paint = { kind: 'solid', color: chromeColorFrom(data, CHROME_COLORS.enteredGroup) } as const;
       const scale = [view.scale.x, 0, 0, view.scale.y, 0, 0] as const;
       const outlines: DrawCommand[] = (opts.outlinesOf?.(id!) ?? []).map((p) => ({
         kind: 'path',
@@ -67,12 +59,11 @@ export function createEnteredGroupFrameLayer(opts: {
 export function useEnteredGroupFrameLayer(
   entered: EnteredGroupApi,
   boundsOf: (id: string) => Bounds | null,
-  color: { read: () => string; changed: (fn: () => void) => () => void },
   scene?: Scene<unknown, string, unknown>,
 ): RenderLayer<unknown> {
   return useMemo(
     () => createEnteredGroupFrameLayer({
-      entered, boundsOf, color: color.read, colorChanged: color.changed,
+      entered, boundsOf,
       ...(scene ? {
         outlinesOf: (id: string) => enteredOperandOutlines(scene, id as NodeId),
         outlinesChanged: (fn: () => void) => {
@@ -83,6 +74,6 @@ export function useEnteredGroupFrameLayer(
         },
       } : {}),
     }),
-    [entered, boundsOf, color, scene],
+    [entered, boundsOf, scene],
   );
 }

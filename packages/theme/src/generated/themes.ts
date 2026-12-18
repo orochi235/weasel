@@ -18,6 +18,19 @@ export type TokenName =
   | '--wzl-border-on-sunken'
   | '--wzl-border-strong'
   | '--wzl-border-w'
+  | '--wzl-canvas-connector'
+  | '--wzl-canvas-control'
+  | '--wzl-canvas-control-fill'
+  | '--wzl-canvas-gesture'
+  | '--wzl-canvas-gesture-fill'
+  | '--wzl-canvas-guide'
+  | '--wzl-canvas-handle'
+  | '--wzl-canvas-handle-edge'
+  | '--wzl-canvas-picked'
+  | '--wzl-canvas-picked-fill'
+  | '--wzl-canvas-refused'
+  | '--wzl-canvas-selection'
+  | '--wzl-canvas-snap'
   | '--wzl-checker-a'
   | '--wzl-checker-b'
   | '--wzl-checker-size'
@@ -39,6 +52,7 @@ export type TokenName =
   | '--wzl-ease-in-out-cubic'
   | '--wzl-ease-out-back'
   | '--wzl-ease-out-cubic'
+  | '--wzl-entered-group'
   | '--wzl-fg'
   | '--wzl-fg-inverse'
   | '--wzl-fg-muted'
@@ -272,6 +286,20 @@ export const THEMES = {
         '--wzl-code-constant': "#3ee1cb",
         '--wzl-code-property': "#36bff2",
         '--wzl-code-name': "#fa4590",
+        '--wzl-canvas-selection': "#f0e0a8",
+        '--wzl-canvas-handle': "#d4c4a8",
+        '--wzl-canvas-handle-edge': "#1a130d",
+        '--wzl-canvas-gesture': "#a48bd4",
+        '--wzl-canvas-gesture-fill': "rgba(164, 139, 212, 0.18)",
+        '--wzl-canvas-picked': "#7d5fc0",
+        '--wzl-canvas-picked-fill': "rgba(164, 139, 212, 0.45)",
+        '--wzl-canvas-connector': "#7ba7c7",
+        '--wzl-canvas-refused': "#ff5d5d",
+        '--wzl-canvas-control': "#7da7e8",
+        '--wzl-canvas-control-fill': "rgba(125, 167, 232, 0.5)",
+        '--wzl-canvas-snap': "#e8742c",
+        '--wzl-canvas-guide': "#3aa0ff",
+        '--wzl-entered-group': "#a48bd4",
         '--wzl-panel-surface': "#25272c",
         '--wzl-panel-border-color': "#25272c",
         '--wzl-panel-border-style': "solid",
@@ -459,6 +487,20 @@ export const THEMES = {
         '--wzl-code-constant': "#3ee1cb",
         '--wzl-code-property': "#36bff2",
         '--wzl-code-name': "#fa4590",
+        '--wzl-canvas-selection': "#f0e0a8",
+        '--wzl-canvas-handle': "#d4c4a8",
+        '--wzl-canvas-handle-edge': "#1a130d",
+        '--wzl-canvas-gesture': "#a48bd4",
+        '--wzl-canvas-gesture-fill': "rgba(164, 139, 212, 0.18)",
+        '--wzl-canvas-picked': "#7d5fc0",
+        '--wzl-canvas-picked-fill': "rgba(164, 139, 212, 0.45)",
+        '--wzl-canvas-connector': "#7ba7c7",
+        '--wzl-canvas-refused': "#ff5d5d",
+        '--wzl-canvas-control': "#7da7e8",
+        '--wzl-canvas-control-fill': "rgba(125, 167, 232, 0.5)",
+        '--wzl-canvas-snap': "#e8742c",
+        '--wzl-canvas-guide': "#3aa0ff",
+        '--wzl-entered-group': "#a48bd4",
         '--wzl-panel-surface': "#25272c",
         '--wzl-panel-border-color': "#25272c",
         '--wzl-panel-border-style': "solid",
@@ -646,6 +688,20 @@ export const THEMES = {
         '--wzl-code-constant': "#3ee1cb",
         '--wzl-code-property': "#36bff2",
         '--wzl-code-name': "#fa4590",
+        '--wzl-canvas-selection': "#f0e0a8",
+        '--wzl-canvas-handle': "#d4c4a8",
+        '--wzl-canvas-handle-edge': "#1a130d",
+        '--wzl-canvas-gesture': "#a48bd4",
+        '--wzl-canvas-gesture-fill': "rgba(164, 139, 212, 0.18)",
+        '--wzl-canvas-picked': "#7d5fc0",
+        '--wzl-canvas-picked-fill': "rgba(164, 139, 212, 0.45)",
+        '--wzl-canvas-connector': "#7ba7c7",
+        '--wzl-canvas-refused': "#ff5d5d",
+        '--wzl-canvas-control': "#7da7e8",
+        '--wzl-canvas-control-fill': "rgba(125, 167, 232, 0.5)",
+        '--wzl-canvas-snap': "#e8742c",
+        '--wzl-canvas-guide': "#3aa0ff",
+        '--wzl-entered-group': "#a48bd4",
         '--wzl-panel-surface': "#25272c",
         '--wzl-panel-border-color': "#25272c",
         '--wzl-panel-border-style': "solid",
@@ -833,6 +889,20 @@ export const THEMES = {
         '--wzl-code-constant': "#0f766e",
         '--wzl-code-property': "#0369a1",
         '--wzl-code-name': "#be123c",
+        '--wzl-canvas-selection': "#8a6d1f",
+        '--wzl-canvas-handle': "#a68a4c",
+        '--wzl-canvas-handle-edge': "#ffffff",
+        '--wzl-canvas-gesture': "#7d5fc0",
+        '--wzl-canvas-gesture-fill': "rgba(125, 95, 192, 0.18)",
+        '--wzl-canvas-picked': "#5f3fa6",
+        '--wzl-canvas-picked-fill': "rgba(125, 95, 192, 0.45)",
+        '--wzl-canvas-connector': "#3f7396",
+        '--wzl-canvas-refused': "#d92d2d",
+        '--wzl-canvas-control': "#4f82d1",
+        '--wzl-canvas-control-fill': "rgba(79, 130, 209, 0.5)",
+        '--wzl-canvas-snap': "#c2560f",
+        '--wzl-canvas-guide': "#1b78d0",
+        '--wzl-entered-group': "#7d5fc0",
         '--wzl-panel-surface': "#e6e7e9",
         '--wzl-panel-border-color': "#c9cbcf",
         '--wzl-panel-border-style': "solid",
@@ -1020,6 +1090,20 @@ export const THEMES = {
         '--wzl-code-constant': "#0f766e",
         '--wzl-code-property': "#0369a1",
         '--wzl-code-name': "#be123c",
+        '--wzl-canvas-selection': "#8a6d1f",
+        '--wzl-canvas-handle': "#a68a4c",
+        '--wzl-canvas-handle-edge': "#ffffff",
+        '--wzl-canvas-gesture': "#7d5fc0",
+        '--wzl-canvas-gesture-fill': "rgba(125, 95, 192, 0.18)",
+        '--wzl-canvas-picked': "#5f3fa6",
+        '--wzl-canvas-picked-fill': "rgba(125, 95, 192, 0.45)",
+        '--wzl-canvas-connector': "#3f7396",
+        '--wzl-canvas-refused': "#d92d2d",
+        '--wzl-canvas-control': "#4f82d1",
+        '--wzl-canvas-control-fill': "rgba(79, 130, 209, 0.5)",
+        '--wzl-canvas-snap': "#c2560f",
+        '--wzl-canvas-guide': "#1b78d0",
+        '--wzl-entered-group': "#7d5fc0",
         '--wzl-panel-surface': "#e6e7e9",
         '--wzl-panel-border-color': "#c9cbcf",
         '--wzl-panel-border-style': "solid",
@@ -1207,6 +1291,20 @@ export const THEMES = {
         '--wzl-code-constant': "#0f766e",
         '--wzl-code-property': "#0369a1",
         '--wzl-code-name': "#be123c",
+        '--wzl-canvas-selection': "#8a6d1f",
+        '--wzl-canvas-handle': "#a68a4c",
+        '--wzl-canvas-handle-edge': "#ffffff",
+        '--wzl-canvas-gesture': "#7d5fc0",
+        '--wzl-canvas-gesture-fill': "rgba(125, 95, 192, 0.18)",
+        '--wzl-canvas-picked': "#5f3fa6",
+        '--wzl-canvas-picked-fill': "rgba(125, 95, 192, 0.45)",
+        '--wzl-canvas-connector': "#3f7396",
+        '--wzl-canvas-refused': "#d92d2d",
+        '--wzl-canvas-control': "#4f82d1",
+        '--wzl-canvas-control-fill': "rgba(79, 130, 209, 0.5)",
+        '--wzl-canvas-snap': "#c2560f",
+        '--wzl-canvas-guide': "#1b78d0",
+        '--wzl-entered-group': "#7d5fc0",
         '--wzl-panel-surface': "#e6e7e9",
         '--wzl-panel-border-color': "#c9cbcf",
         '--wzl-panel-border-style': "solid",
@@ -1766,6 +1864,174 @@ export const THEME_SOURCES: Readonly<Record<string, ThemeDefinition>> = {
         },
         "light": {
           "value": "#be123c",
+          "type": "color"
+        }
+      },
+      "canvas-selection": {
+        "by": "mode",
+        "dark": {
+          "value": "#f0e0a8",
+          "type": "color",
+          "description": "Outline a canvas draws around what is selected."
+        },
+        "light": {
+          "value": "#8a6d1f",
+          "type": "color"
+        }
+      },
+      "canvas-handle": {
+        "by": "mode",
+        "dark": {
+          "value": "#d4c4a8",
+          "type": "color",
+          "description": "Face of a canvas’s resize handles, and the line and dots the pen draws in."
+        },
+        "light": {
+          "value": "#a68a4c",
+          "type": "color"
+        }
+      },
+      "canvas-handle-edge": {
+        "by": "mode",
+        "dark": {
+          "value": "#1a130d",
+          "type": "color",
+          "description": "Edge of a canvas’s resize handles."
+        },
+        "light": {
+          "value": "#ffffff",
+          "type": "color"
+        }
+      },
+      "canvas-gesture": {
+        "by": "mode",
+        "dark": {
+          "value": "#a48bd4",
+          "type": "color",
+          "description": "Line of a gesture’s own shape on a canvas: a marquee, a lasso, an insert preview, a path shown for reference."
+        },
+        "light": {
+          "value": "#7d5fc0",
+          "type": "color"
+        }
+      },
+      "canvas-gesture-fill": {
+        "by": "mode",
+        "dark": {
+          "value": "rgba(164, 139, 212, 0.18)",
+          "type": "color",
+          "description": "Fill of a gesture’s own shape on a canvas."
+        },
+        "light": {
+          "value": "rgba(125, 95, 192, 0.18)",
+          "type": "color"
+        }
+      },
+      "canvas-picked": {
+        "by": "mode",
+        "dark": {
+          "value": "#7d5fc0",
+          "type": "color",
+          "description": "Line round a path a gesture has taken."
+        },
+        "light": {
+          "value": "#5f3fa6",
+          "type": "color"
+        }
+      },
+      "canvas-picked-fill": {
+        "by": "mode",
+        "dark": {
+          "value": "rgba(164, 139, 212, 0.45)",
+          "type": "color",
+          "description": "Fill of a path a gesture has taken."
+        },
+        "light": {
+          "value": "rgba(125, 95, 192, 0.45)",
+          "type": "color"
+        }
+      },
+      "canvas-connector": {
+        "by": "mode",
+        "dark": {
+          "value": "#7ba7c7",
+          "type": "color",
+          "description": "A line being drawn between two things on a canvas, and a port’s face."
+        },
+        "light": {
+          "value": "#3f7396",
+          "type": "color"
+        }
+      },
+      "canvas-refused": {
+        "by": "mode",
+        "dark": {
+          "value": "#ff5d5d",
+          "type": "color",
+          "description": "Where a dragged item is and cannot land."
+        },
+        "light": {
+          "value": "#d92d2d",
+          "type": "color"
+        }
+      },
+      "canvas-control": {
+        "by": "mode",
+        "dark": {
+          "value": "#7da7e8",
+          "type": "color",
+          "description": "An anchor’s control lines, and the edge of the dots at their ends."
+        },
+        "light": {
+          "value": "#4f82d1",
+          "type": "color"
+        }
+      },
+      "canvas-control-fill": {
+        "by": "mode",
+        "dark": {
+          "value": "rgba(125, 167, 232, 0.5)",
+          "type": "color",
+          "description": "Face of the dot at the end of an anchor’s control line."
+        },
+        "light": {
+          "value": "rgba(79, 130, 209, 0.5)",
+          "type": "color"
+        }
+      },
+      "canvas-snap": {
+        "by": "mode",
+        "dark": {
+          "value": "#e8742c",
+          "type": "color",
+          "description": "What a snap landed on."
+        },
+        "light": {
+          "value": "#c2560f",
+          "type": "color"
+        }
+      },
+      "canvas-guide": {
+        "by": "mode",
+        "dark": {
+          "value": "#3aa0ff",
+          "type": "color",
+          "description": "Guides on a canvas, and the gaps a snap measured."
+        },
+        "light": {
+          "value": "#1b78d0",
+          "type": "color"
+        }
+      },
+      "entered-group": {
+        "by": "mode",
+        "dark": {
+          "value": "#a48bd4",
+          "type": "color",
+          "description": "The dashed frame a canvas draws around the group it is working inside."
+        },
+        "light": {
+          "value": "#7d5fc0",
           "type": "color"
         }
       }
@@ -3166,6 +3432,174 @@ export const BAKED_THEMES: Readonly<Record<string, BakedTheme>> = {
         "light": {
           "type": "color",
           "value": "#be123c"
+        }
+      },
+      "canvas-selection": {
+        "by": "mode",
+        "dark": {
+          "type": "color",
+          "value": "#f0e0a8",
+          "description": "Outline a canvas draws around what is selected."
+        },
+        "light": {
+          "type": "color",
+          "value": "#8a6d1f"
+        }
+      },
+      "canvas-handle": {
+        "by": "mode",
+        "dark": {
+          "type": "color",
+          "value": "#d4c4a8",
+          "description": "Face of a canvas’s resize handles, and the line and dots the pen draws in."
+        },
+        "light": {
+          "type": "color",
+          "value": "#a68a4c"
+        }
+      },
+      "canvas-handle-edge": {
+        "by": "mode",
+        "dark": {
+          "type": "color",
+          "value": "#1a130d",
+          "description": "Edge of a canvas’s resize handles."
+        },
+        "light": {
+          "type": "color",
+          "value": "#ffffff"
+        }
+      },
+      "canvas-gesture": {
+        "by": "mode",
+        "dark": {
+          "type": "color",
+          "value": "#a48bd4",
+          "description": "Line of a gesture’s own shape on a canvas: a marquee, a lasso, an insert preview, a path shown for reference."
+        },
+        "light": {
+          "type": "color",
+          "value": "#7d5fc0"
+        }
+      },
+      "canvas-gesture-fill": {
+        "by": "mode",
+        "dark": {
+          "type": "color",
+          "value": "rgba(164, 139, 212, 0.18)",
+          "description": "Fill of a gesture’s own shape on a canvas."
+        },
+        "light": {
+          "type": "color",
+          "value": "rgba(125, 95, 192, 0.18)"
+        }
+      },
+      "canvas-picked": {
+        "by": "mode",
+        "dark": {
+          "type": "color",
+          "value": "#7d5fc0",
+          "description": "Line round a path a gesture has taken."
+        },
+        "light": {
+          "type": "color",
+          "value": "#5f3fa6"
+        }
+      },
+      "canvas-picked-fill": {
+        "by": "mode",
+        "dark": {
+          "type": "color",
+          "value": "rgba(164, 139, 212, 0.45)",
+          "description": "Fill of a path a gesture has taken."
+        },
+        "light": {
+          "type": "color",
+          "value": "rgba(125, 95, 192, 0.45)"
+        }
+      },
+      "canvas-connector": {
+        "by": "mode",
+        "dark": {
+          "type": "color",
+          "value": "#7ba7c7",
+          "description": "A line being drawn between two things on a canvas, and a port’s face."
+        },
+        "light": {
+          "type": "color",
+          "value": "#3f7396"
+        }
+      },
+      "canvas-refused": {
+        "by": "mode",
+        "dark": {
+          "type": "color",
+          "value": "#ff5d5d",
+          "description": "Where a dragged item is and cannot land."
+        },
+        "light": {
+          "type": "color",
+          "value": "#d92d2d"
+        }
+      },
+      "canvas-control": {
+        "by": "mode",
+        "dark": {
+          "type": "color",
+          "value": "#7da7e8",
+          "description": "An anchor’s control lines, and the edge of the dots at their ends."
+        },
+        "light": {
+          "type": "color",
+          "value": "#4f82d1"
+        }
+      },
+      "canvas-control-fill": {
+        "by": "mode",
+        "dark": {
+          "type": "color",
+          "value": "rgba(125, 167, 232, 0.5)",
+          "description": "Face of the dot at the end of an anchor’s control line."
+        },
+        "light": {
+          "type": "color",
+          "value": "rgba(79, 130, 209, 0.5)"
+        }
+      },
+      "canvas-snap": {
+        "by": "mode",
+        "dark": {
+          "type": "color",
+          "value": "#e8742c",
+          "description": "What a snap landed on."
+        },
+        "light": {
+          "type": "color",
+          "value": "#c2560f"
+        }
+      },
+      "canvas-guide": {
+        "by": "mode",
+        "dark": {
+          "type": "color",
+          "value": "#3aa0ff",
+          "description": "Guides on a canvas, and the gaps a snap measured."
+        },
+        "light": {
+          "type": "color",
+          "value": "#1b78d0"
+        }
+      },
+      "entered-group": {
+        "by": "mode",
+        "dark": {
+          "type": "color",
+          "value": "#a48bd4",
+          "description": "The dashed frame a canvas draws around the group it is working inside."
+        },
+        "light": {
+          "type": "color",
+          "value": "#7d5fc0"
         }
       },
       "panel-surface": {

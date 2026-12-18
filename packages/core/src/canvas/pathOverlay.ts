@@ -8,6 +8,7 @@ import { commandFill, commandStroke, type DrawCommand } from '@weasel-js/rendere
 import type { OverlayRole } from '@weasel-js/routing';
 import { createEmitter, getOwn } from '@weasel-js/registry';
 import type { RenderLayer } from 'core/layers/render';
+import { CHROME_COLORS, chromeColorFrom, type ChromeColorRole } from 'core/selection/chromeColors';
 import type { PathPaint } from './nodeShapes/nodePaint';
 
 /** One path to draw, in world coordinates, and what it is. */
@@ -26,15 +27,21 @@ export interface PathOverlayStyle {
   stroke?: CommandPaint;
 }
 
-/**
- * The kit's roles: `'chrome'` for a path shown for reference, `'picked'` for
- * one a gesture has taken, and `'remove'` for one it would delete.
- */
-export const PATH_OVERLAY_ROLES: Readonly<Record<string, PathOverlayStyle>> = {
-  chrome: { fill: { color: 'rgba(164, 139, 212, 0.18)' }, stroke: { color: '#a48bd4' } },
-  picked: { fill: { color: 'rgba(164, 139, 212, 0.45)' }, stroke: { color: '#7d5fc0' } },
-  remove: { fill: { color: 'rgba(226, 59, 59, 0.35)' }, stroke: { color: '#e23b3b' } },
+const ROLES: Readonly<Record<string, { fill: ChromeColorRole; stroke: ChromeColorRole }>> = {
+  chrome: { fill: CHROME_COLORS.gestureFill, stroke: CHROME_COLORS.gesture },
+  picked: { fill: CHROME_COLORS.pickedFill, stroke: CHROME_COLORS.picked },
+  remove: { fill: CHROME_COLORS.cutFill, stroke: CHROME_COLORS.cut },
 };
+
+/**
+ * The kit's look for a role: `'chrome'` for a path shown for reference, `'picked'` for one a gesture
+ * has taken, and `'remove'` for one it would delete. Any other reads as `'chrome'`. `source` is
+ * what the layer's `draw` is handed, which says what colors the view's theme gives it.
+ */
+export function pathOverlayRoleStyle(role: string, source: unknown): Required<PathOverlayStyle> {
+  const { fill, stroke } = getOwn(ROLES, role) ?? ROLES['chrome']!;
+  return { fill: { color: chromeColorFrom(source, fill) }, stroke: { color: chromeColorFrom(source, stroke) } };
+}
 
 /** The paths an overlay holds, and the layer that draws them. */
 export interface PathOverlay {
@@ -51,15 +58,14 @@ export interface PathOverlayOptions {
   /** The layer's id; see `RenderLayer.id`. */
   id: string;
   label?: string;
-  /** Styles per role, merged over {@link PATH_OVERLAY_ROLES}. A role with
-   *  none paints as `'chrome'`. */
+  /** Styles per role, over the kit's ({@link pathOverlayRoleStyle}). A role
+   *  with none in either paints as `'chrome'`. */
   roles?: Readonly<Record<string, PathOverlayStyle>>;
 }
 
 /** A store of transient paths and the layer that draws it; hand the layer to
  *  a tool's `overlay` or a canvas's `layers`. */
 export function createPathOverlay({ id, label = 'Transient paths', roles }: PathOverlayOptions): PathOverlay {
-  const styles = { ...PATH_OVERLAY_ROLES, ...roles };
   const changed = createEmitter();
   let current: readonly TransientPath[] = [];
   const set = (paths: readonly TransientPath[]): void => {
@@ -76,9 +82,11 @@ export function createPathOverlay({ id, label = 'Transient paths', roles }: Path
       label,
       space: 'world',
       subscribe: changed.subscribe,
-      draw: () =>
+      draw: (data) =>
         current.flatMap(({ path, role = 'chrome', paint }): DrawCommand[] => {
-          const style = getOwn(styles, role) ?? styles['chrome']!;
+          const style = getOwn(roles ?? {}, role)
+            ?? (getOwn(ROLES, role) ? undefined : getOwn(roles ?? {}, 'chrome'))
+            ?? pathOverlayRoleStyle(role, data);
           const outline = style.stroke ? { stroke: { paint: style.stroke, width: { px: 1 } } } : {};
           if (!paint) return [{ kind: 'path', path, ...(style.fill ? { fill: { paint: style.fill } } : {}), ...outline }];
           const box = boundsOfPath(path);

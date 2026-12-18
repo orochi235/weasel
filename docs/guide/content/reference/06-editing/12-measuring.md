@@ -115,7 +115,7 @@ are disabled with `Locked` when they would reach one.
 
 `MEASURE_PAINTER` is a node-shape entry (id `'measure:measurement'`) matching a node whose pose is absent or a
 `RectPose` and whose `data.measure` reads. It draws the line and a tick across each end, in
-`OVERLAY_ROLE_STROKES.measure` (`#1f8fff`) at 1 screen px; each tick runs 5 screen px either side of its end at any
+`MEASURE_COLOR` (`#1f8fff`, whatever the theme: a measurement is document content) at 1 screen px; each tick runs 5 screen px either side of its end at any
 zoom. A zero-length measurement draws its ticks upright and no line. It has no silhouette: a measurement is not
 content to pick.
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findAccentFillAsText, findHookFallbackDrift, findThemeTokenFallbacks, findUndeclaredReads } from './check-token-reads';
+import { findAccentFillAsText, findChromeRoleDrift, findHookFallbackDrift, findThemeTokenFallbacks, findUndeclaredReads } from './check-token-reads';
 
 const THEME = new Set(['--wzl-fg', '--wzl-surface']);
 const HOOKS = new Set(['--wzl-swatch-size']);
@@ -127,5 +127,24 @@ describe('findHookFallbackDrift', () => {
 
   it('leaves a hook marked varies alone', () => {
     expect(findHookFallbackDrift(css('.x { width: var(--wzl-icon, 12px); }'), hooks)).toEqual([]);
+  });
+});
+
+describe('findChromeRoleDrift', () => {
+  const role = (path: string, token: string, fallback: string) => [{ path, source: `x = { token: '--wzl-${token}', fallback: '${fallback}' };` }];
+  const find = (files: { path: string; source: string }[]) =>
+    findChromeRoleDrift(files, { '--wzl-canvas-a': '#111111' }, [{ name: 'canvas-b', type: 'color', value: '#222222', description: '' }]);
+
+  it('accepts a fallback equal to the theme token or the hook', () => {
+    expect(find([...role('packages/x/a.ts', 'canvas-a', '#111111'), ...role('packages/x/b.ts', 'canvas-b', '#222222')])).toEqual([]);
+  });
+
+  it('flags one that drifts, and a role nothing declares', () => {
+    expect(find(role('packages/x/a.ts', 'canvas-a', '#333333'))[0]!.reason).toContain('#111111');
+    expect(find(role('packages/x/a.ts', 'canvas-c', '#333333'))[0]!.reason).toContain('no theme or hook');
+  });
+
+  it('leaves an app, whose tokens are its own, alone', () => {
+    expect(find(role('apps/x/a.ts', 'canvas-c', '#333333'))).toEqual([]);
   });
 });

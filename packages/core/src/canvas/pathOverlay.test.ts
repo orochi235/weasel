@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { Path } from '@weasel-js/geom';
 import type { PathDrawCommand } from '@weasel-js/renderer';
-import { createPathOverlay, PATH_OVERLAY_ROLES } from './pathOverlay';
+import { createPathOverlay, pathOverlayRoleStyle } from './pathOverlay';
 
 const box: Path = { kind: 'rect', x: 0, y: 0, width: 10, height: 10 };
 const view = { x: 0, y: 0, scale: { x: 2, y: 2 } };
@@ -22,9 +22,9 @@ describe('createPathOverlay', () => {
     const ov = createPathOverlay({ id: 'probe', roles: { mine: { fill: { color: '#123' } } } });
     ov.set([{ path: box, role: 'remove' }, { path: box, role: 'mine' }, { path: box, role: 'unheard-of' }]);
     const [remove, mine, unknown] = ov.layer.draw(null, view, dims) as PathDrawCommand[];
-    expect(remove!.fill?.paint).toEqual(PATH_OVERLAY_ROLES['remove']!.fill);
+    expect(remove!.fill?.paint).toEqual(pathOverlayRoleStyle('remove', null).fill);
     expect(mine!.fill?.paint).toEqual({ color: '#123' });
-    expect(unknown!.fill?.paint).toEqual(PATH_OVERLAY_ROLES['chrome']!.fill);
+    expect(unknown!.fill?.paint).toEqual(pathOverlayRoleStyle('chrome', null).fill);
   });
 
   it('tells its layer to repaint on every change, and not on a clear of nothing', () => {
@@ -47,7 +47,7 @@ describe('createPathOverlay', () => {
     const [painted, outline, ...rest] = ov.layer.draw(null, view, dims) as PathDrawCommand[];
     expect(rest).toEqual([]);
     expect(painted).toMatchObject({ kind: 'path', path: box, fill: { paint: { color: '#0f0' } }, stroke });
-    expect(outline).toMatchObject({ kind: 'path', path: box, stroke: { paint: PATH_OVERLAY_ROLES['remove']!.stroke, width: { px: 1 } } });
+    expect(outline).toMatchObject({ kind: 'path', path: box, stroke: { paint: pathOverlayRoleStyle('remove', null).stroke, width: { px: 1 } } });
     expect(outline!.fill).toBeUndefined();
   });
 });

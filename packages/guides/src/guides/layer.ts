@@ -10,6 +10,7 @@
  * the visual guide and the snap target in lockstep.
  */
 
+import { CHROME_COLORS, chromeColorFrom } from '@weasel-js/core';
 import { measuredSegmentCommands, tickedSegment, viewWorldToScreen, type DrawCommand, type RenderLayer, type CommandStroke } from '@weasel-js/core';
 import type { Guide, SpacingGap } from './types';
 
@@ -37,8 +38,8 @@ export interface GuidesLayerOptions {
   gapLabels?: boolean | ((size: number) => string);
   /** Stroke width in CSS pixels. Default 1. */
   lineWidth?: number;
-  /** The guide lines' color, and the gaps' without a `gapColor`. Default a
-   *  subtle blue. */
+  /** The guide lines' color, and the gaps' without a `gapColor`. Default the
+   *  theme's `canvas-guide`, a subtle blue. */
   color?: string;
   /** The gap markers' color, their labels' fill included. Default `color`. */
   gapColor?: string;
@@ -51,8 +52,6 @@ export interface GuidesLayerOptions {
   /** Override the layer label. */
   label?: string;
 }
-
-const DEFAULT_COLOR = '#3aa0ff';
 
 /** The layer's `subscribe`: one hearing both the guides and the gaps. */
 function subscriptionOf(opts: GuidesLayerOptions): { subscribe?: (listener: () => void) => () => void } {
@@ -70,27 +69,27 @@ function subscriptionOf(opts: GuidesLayerOptions): { subscribe?: (listener: () =
  *  space, projected from world coordinates via the active view. */
 export function createGuidesLayer(opts: GuidesLayerOptions): RenderLayer<unknown> {
   const lineWidth = opts.lineWidth ?? 1;
-  const color = opts.color ?? DEFAULT_COLOR;
-  const gapColor = opts.gapColor ?? color;
   const ticks = opts.ticks ?? 6;
   const spanned = (opts.extent ?? 'span') === 'span';
   const format = opts.gapLabels === false ? null
     : typeof opts.gapLabels === 'function' ? opts.gapLabels
     : (n: number) => String(Math.round(n));
-  const stroke: CommandStroke = {
-    paint: { kind: 'solid', color }, width: lineWidth, ...(opts.dash?.length ? { dash: opts.dash } : {}),
-  };
-  const gapStroke: CommandStroke = { paint: { kind: 'solid', color: gapColor }, width: lineWidth };
 
   return {
     id: opts.id ?? 'guides',
     label: opts.label ?? 'Guides',
     space: 'screen',
     ...subscriptionOf(opts),
-    draw: (_data, view, dims) => {
+    draw: (data, view, dims) => {
       const guides = opts.getGuides();
       const gaps = opts.getGaps?.() ?? [];
       if (guides.length === 0 && gaps.length === 0) return [];
+      const color = opts.color ?? chromeColorFrom(data, CHROME_COLORS.guide);
+      const gapColor = opts.gapColor ?? color;
+      const stroke: CommandStroke = {
+        paint: { kind: 'solid', color }, width: lineWidth, ...(opts.dash?.length ? { dash: opts.dash } : {}),
+      };
+      const gapStroke: CommandStroke = { paint: { kind: 'solid', color: gapColor }, width: lineWidth };
       const out: DrawCommand[] = [];
       for (const g of guides) {
         const span = spanned ? g.span : undefined;

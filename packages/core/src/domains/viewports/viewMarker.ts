@@ -1,3 +1,4 @@
+import { CHROME_COLORS, chromeColorFrom } from 'core/selection/chromeColors';
 import { polygonContainsPoint, pointSegmentDistance2, polygonFromPoints } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { RenderLayer } from 'core/layers/render';
@@ -27,7 +28,7 @@ export interface ViewMarkerProps {
   source: string | null | AimSource;
   /** Whose frame it is drawn in, after that view's layers: a view id, or `null` for the root. */
   target: string | null;
-  /** Screen px. Default: stroke `#ffffff`, width 1, dash [2, 3]. */
+  /** Screen px. Default: the theme's `canvas-view-marker` color, width 1, dash [2, 3]. */
   style?: ViewMarkerStyle;
   /** Default true: dragging the marker edits the source's aim. A source with no writer is never interactive.
    *  A marker grabs its interior plus {@link VIEW_MARKER_HIT_SLOP_PX} while it covers at most three quarters
@@ -35,8 +36,8 @@ export interface ViewMarkerProps {
   interactive?: boolean;
 }
 
-/** The marker style a {@link ViewMarkerProps.style} fills in from. */
-export const VIEW_MARKER_DEFAULT_STYLE: Required<ViewMarkerStyle> = { stroke: '#ffffff', width: 1, dash: [2, 3] };
+/** The line a {@link ViewMarkerProps.style} fills in from. Its color is the theme's, `CHROME_COLORS.viewMarker`. */
+export const VIEW_MARKER_DEFAULT_STYLE: Required<Omit<ViewMarkerStyle, 'stroke'>> = { width: 1, dash: [2, 3] };
 
 /** What a marker resolves aims through: the surface's views. */
 export interface ViewMarkerHost {
@@ -61,7 +62,7 @@ export function createViewMarkerLayer(props: () => ViewMarkerProps, host: ViewMa
       const { source } = props();
       return source !== null && typeof source === 'object' && source.subscribe ? source.subscribe(listener) : () => {};
     },
-    draw: (_data, view, dims): DrawCommand[] => {
+    draw: (data, view, dims): DrawCommand[] => {
       const { source, target, style } = props();
       if (source === target) return [];
       const aim = markerSourceAim(source, host);
@@ -72,7 +73,7 @@ export function createViewMarkerLayer(props: () => ViewMarkerProps, host: ViewMa
         kind: 'path',
         path: polygonFromPoints(outline),
         stroke: {
-          paint: { kind: 'solid', color: style?.stroke ?? d.stroke },
+          paint: { kind: 'solid', color: style?.stroke ?? chromeColorFrom(data, CHROME_COLORS.viewMarker) },
           width: style?.width ?? d.width,
           dash: [...(style?.dash ?? d.dash)],
         },

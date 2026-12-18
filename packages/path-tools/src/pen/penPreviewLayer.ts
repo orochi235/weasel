@@ -10,6 +10,8 @@
  * argument.
  */
 
+import { CHROME_COLORS, chromeColorFrom } from '@weasel-js/core';
+import { PATH_TOOL_COLORS } from '../chromeColors';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { RenderLayer } from '@weasel-js/core';
 import type { KitSettingsStore } from '@weasel-js/react';
@@ -36,14 +38,19 @@ export interface CreatePenPreviewLayerOptions {
   kitSettings?: () => KitSettingsStore;
 }
 
-const DEFAULT_STYLE: Required<PenPreviewStyle> = {
-  anchorFill: '#d4c4a8',
-  anchorStroke: '#d4c4a8',
-  handleStroke: '#d4c4a8',
-  rubberBandStroke: '#d4c4a8',
-  closeHintFill: '#d4c4a8',
-  finishedSubpathStroke: '#8a7a5e',
-};
+/** `style`, with each color it leaves out the one `data`, the draw envelope, gives a handle. */
+function styleIn(data: unknown, style: PenPreviewStyle | undefined): Required<PenPreviewStyle> {
+  const ink = chromeColorFrom(data, CHROME_COLORS.handle);
+  return {
+    anchorFill: ink,
+    anchorStroke: ink,
+    handleStroke: ink,
+    rubberBandStroke: ink,
+    closeHintFill: ink,
+    finishedSubpathStroke: chromeColorFrom(data, PATH_TOOL_COLORS.penDone),
+    ...style,
+  };
+}
 
 export const ANCHOR_RADIUS_PX = 4;
 export const HANDLE_DOT_RADIUS_PX = 3;
@@ -175,11 +182,10 @@ function penPreviewCommands(s: PenScratch, view: View, r: Radii, style: Style): 
 export function createPenPreviewLayer(
   opts: CreatePenPreviewLayerOptions,
 ): RenderLayer<unknown> {
-  const style = { ...DEFAULT_STYLE, ...(opts.style ?? {}) };
   return {
     id: 'penPreview',
     label: 'Pen preview',
     space: 'screen',
-    draw: (_data, view) => penPreviewCommands(opts.state, view, radiiOf(opts.kitSettings?.()), style),
+    draw: (data, view) => penPreviewCommands(opts.state, view, radiiOf(opts.kitSettings?.()), styleIn(data, opts.style)),
   };
 }

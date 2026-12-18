@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { circlePath, PathBuilder, squarePath, type PolygonPath, type View } from '@weasel-js/geom';
 import type { PathDrawCommand } from '@weasel-js/renderer';
-import { anchorMarkerCommands, DEFAULT_OVERLAY_STYLE } from './anchorMarkers';
+import { anchorMarkerCommands, pathOverlayStyleOf } from './anchorMarkers';
+
+const STYLE = pathOverlayStyleOf(null);
 
 /** An open polyline along y = 10 with anchors `gap` world units apart. */
 function row(count: number, gap: number): PolygonPath {
@@ -15,15 +17,15 @@ function row(count: number, gap: number): PolygonPath {
 
 const at = (scale: number, x = 0, y = 0): View => ({ x, y, scale: { x: scale, y: scale } });
 const draw = (path: PolygonPath, view: View, selected: number[] = []) =>
-  anchorMarkerCommands(path, view, new Set(selected), DEFAULT_OVERLAY_STYLE) as PathDrawCommand[];
-const square = (x: number, y: number) => squarePath(x, y, DEFAULT_OVERLAY_STYLE.anchorSizePx);
-const dot = (x: number, y: number) => circlePath(x, y, DEFAULT_OVERLAY_STYLE.denseDotRadiusPx);
+  anchorMarkerCommands(path, view, new Set(selected), STYLE) as PathDrawCommand[];
+const square = (x: number, y: number) => squarePath(x, y, STYLE.anchorSizePx);
+const dot = (x: number, y: number) => circlePath(x, y, STYLE.denseDotRadiusPx);
 
 describe('anchorMarkerCommands', () => {
   it('draws the outline first, on screen, a thin accent line', () => {
     const [outline] = draw(row(3, 40), at(2, 5, 0));
     expect(outline.fill).toBeUndefined();
-    expect(outline.stroke).toEqual({ paint: { kind: 'solid', color: DEFAULT_OVERLAY_STYLE.outlineStroke }, width: 1 });
+    expect(outline.stroke).toEqual({ paint: { kind: 'solid', color: STYLE.outlineStroke }, width: 1 });
     expect([...(outline.path as PolygonPath).coords]).toEqual([-10, 20, 70, 20, 150, 20]);
   });
 
@@ -65,7 +67,7 @@ describe('anchorMarkerCommands with marker shapes', () => {
       calls.push([at, size, prev, next]);
       return circlePath(at.x, at.y, size / 2);
     };
-    const markers = (anchorMarkerCommands(control, at(1), new Set(), DEFAULT_OVERLAY_STYLE, [null, disc]) as PathDrawCommand[])
+    const markers = (anchorMarkerCommands(control, at(1), new Set(), STYLE, [null, disc]) as PathDrawCommand[])
       .slice(1).map((c) => c.path as PolygonPath);
     expect(markers).toHaveLength(3);
     sameCoords(markers[0], squarePath(0, 0, 8));
