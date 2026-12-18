@@ -294,7 +294,8 @@ a:hover { text-decoration: underline; }
 
 .ckd-canvas {
   background: #6a6a6a;
-  border: 1px solid var(--wzl-border-strong);
+  /* A shadow rather than a border: a border would take its width out of the box the canvas paints in. */
+  box-shadow: 0 0 0 1px var(--wzl-border-strong);
   border-radius: 4px;
   display: block;
   touch-action: none;
@@ -527,7 +528,7 @@ a:hover { text-decoration: underline; }
 }
 
 .ckd-gestures-surface > .ckd-canvas {
-  border: 0;
+  box-shadow: none;
   border-radius: 3px;
 }
 
