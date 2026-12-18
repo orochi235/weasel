@@ -23,9 +23,9 @@ test's context, and one real regression (ports remade their regions at every pai
 1. Read the follow-up run, `npm run test:fleet -- HEAD --since da4e802dbd`, made at `6b3860dd94`:
    `/private/tmp/claude-501/s/701756949516/scratchpad/fleet-since.log`. If the log is gone or shows no verdict, run it again.
    Fix every failure before going on.
-2. See whether `p3-todo-pass` is ready: `git log --oneline main..p3-todo-pass`, a clean `git status` in its worktree, and
-   its session's word. If it is, both share one batch; expect `docs/TODO.md` to conflict.
-3. Make `batch/2026-12-18` in a worktree of its own, merge the ready branches, delete this file, and run
+2. Batch this branch alone: the P3 session said on 2026-12-18 that `p3-todo-pass` isn't close, and it will merge `main`
+   into its branch once this lands.
+3. Make `batch/2026-12-18` in a worktree of its own from `main`, merge this branch, delete this file, and run
    `npm run test:batch` on the tip. Green, fast-forward `main` to it.
 4. Do not push without Mike's explicit OK. A push is also what closes the `[waiting]` CI entry in `docs/TODO.md`.
 5. Report with the net TODO count first (109 `(P#)` entries at the start of this work).
