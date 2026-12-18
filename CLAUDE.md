@@ -32,6 +32,10 @@ weasel is not a utility library, and it is not a depository for features
 surgically cut out of an app and cloned in. It is an engine. Features get added
 because the engine should have them.
 
+**Correctness comes first (2026-12-18).** "Does this make the engine more correct?" is the primary
+consideration in any change, ahead of compatibility, the size of the change, speed, and convenience.
+A breaking change to public types is fine where it fixes a concrete wrong behavior.
+
 **Do not gate a feature on finding a consumer for it.** "Who is the second
 consumer?", "wait until a real app asks", "this doesn't earn a package yet",
 "defer until a concrete use case appears" — none of these are arguments here,
