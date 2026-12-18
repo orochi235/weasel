@@ -1,7 +1,6 @@
 # Handoff: eight P3 entries
 
-Branch `p3-todo-pass`, worktree `/Users/mike/src/weasel/.claude/worktrees/p3s`. Delete this file in the branch's last
-commit. `canvas-chrome-theme` has a `docs/HANDOFF.md` of its own, so merging `main` may conflict here.
+Branch `p3-todo-pass`, worktree `/Users/mike/src/weasel/.claude/worktrees/p3s`. Delete this file in the branch's last commit.
 
 ## The request
 
@@ -43,8 +42,8 @@ tag, so it is not in that count.
   Each cut or head is a `row` holding a `gridcell`, or a `listitem` in a plain list. The rows stay flat siblings.
 - **The ItemList entry closes on "an axe check", and none was run.** Mike's standing rule is that axe gets nothing without
   his explicit permission. `ItemList.cuts.test.tsx` checks which roles each element owns instead. The report must say so.
-- The other session was told to batch `canvas-chrome-theme` alone. This branch merges `main` in after that lands, resolves
-  `docs/TODO.md` here, and then runs its own batch.
+- `canvas-chrome-theme` landed on local `main` (`dc6657b192`, green batch) and is merged in here. Its light-mode values in
+  `packages/theme/themes/weasel.json` may still change, so merge `main` again before the batch.
 
 ## `ClockFrames`
 
