@@ -748,11 +748,6 @@ only story runner in the repo.
   its root, so a viewer showing a document with labels installs the authoring side (CLAUDE.md, "Plan for two
   consumers"). The same split as plot's entry under "Release-gate & build hygiene". Closes when the text painter and
   what it reads come from a package with no editing dependency, and Chapter 48's runtime half imports it from there.
-- **(P2) The debug overlay's text is set in a font nothing registers** (2026-12-13, seen in the guide's step 36
-  test log on the fleet). `createDebugOverlayLayer.ts` (id labels) and `overlayPanels.ts` (`MONO`) in core's `debug/`
-  ask for `ui-monospace, Menlo, monospace`, and an app that has not registered that family gets "weasel: no metrics
-  for …" and the overlay's text lays out as nothing. Closes when the overlay sets its text in a face the kit
-  registers itself (or registers its own), and step 36's debug-sink test logs no "no metrics" line.
 
 ## Scale
 
@@ -918,16 +913,13 @@ these entries are what is left of them.
   fix is TypeStrong/typedoc#3151, open with no maintainer review on 2026-12-18. Closes when a typedoc release takes
   minimatch 11.0.8 or later, leaving `npm audit` at 0.
 
-- **(P2) GitHub CI's `test:browser` step fails on every push to `main`** (since 2026-11-29; worked 2026-12-05).
-  Run 47599313867 failed six files. Fixed from its log, unconfirmed until a push runs CI:
-  `PrefSchemaEditor.multi` clicked with `metaKey`, which is not Linux's multi-select key; `ThemePrefs.narrow` read
-  the rail before the lab laid out its panes; the whole-sheet `calibration` cases outran their 45 s cap on the
-  runner (one passing case took 90 s). `tiledLayer` now waits for the tiles to match rather than 30 frames, but
-  a mean difference of 22 may be software GL rather than slowness. Open: `tileBake`'s seams differ by up to 23
-  on CI (at most 2 on the fleet), likely SwiftShader's filtering at the gutter, unread. CI now uploads failure
-  screenshots (`browser-failure-screenshots`). Not gating (compat checks never do), but a red CI hides a real
-  failure behind them, and skips every post-build check after it. Closes when a push to `main` passes CI, or
-  when `ci.yml` drops the step with the reason written beside it.
+- **(P2) [waiting] GitHub CI's `test:browser` step and its Visual Regression run are red on every push to `main`**
+  (since 2026-11-29). Every failure of the 2026-12-18 runs is fixed and passes on the fleet on SwiftShader, which is
+  what GitHub draws with (`WEASEL_SOFTWARE_GL=1`); no push has run them yet. Four baselines have to be recaptured by
+  the "Visual Regression — Update Baselines" workflow, since the pictures changed on purpose: `diagram-nodes`,
+  `diagram-edges`, `effect-chart`, and `effect-chart-rack` draw 2 px larger, inside the demo canvas's outline, and a
+  diagram's fit has counted its labels since 2026-12-04. Not gating, but a red CI hides a real failure and skips
+  every post-build check after it. Closes when a push to `main` passes both.
 
 - **(P3) [human] What does the icons plugin's `virtual:weasel-icons/all` promise?** (2026-12-02) Dev takes every table
   `reachableTables` finds (`packages/icons-plugin/src/tables.ts`), since pre-bundling skips the plugin; a build takes
