@@ -82,6 +82,8 @@ export interface RawLayer {
   ind?: number;
   nm?: string;
   parent?: number;
+  /** 1 where it turns to face along its path. */
+  ao?: number;
   ks?: RawTransform;
   ip?: number;
   op?: number;

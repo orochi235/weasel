@@ -140,7 +140,9 @@ function builtOutline(item: RawBuilt, ctx: ReadCtx, what: string): Outline {
   for (const [name, fallback] of Object.entries(PARAMS[item.ty])) {
     const raw = getOwn(item as object as Readonly<Record<string, unknown>>, name) as RawProp;
     if (name === 'p' || name === 's') {
-      setOwn(props, name, readVector(raw, fallback, ctx, `${what}'s ${name}`));
+      const prop = readVector(raw, fallback, ctx, `${what}'s ${name}`);
+      if (prop.spatial) ctx.warn(`${what} moves along a curve between its keys, which the import does not carry; it moves in a straight line`);
+      setOwn(props, name, prop);
       continue;
     }
     const scalar = readScalar(raw, fallback[0], ctx, `${what}'s ${name}`);

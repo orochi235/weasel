@@ -299,11 +299,6 @@ registry per property. Trim keeps its paint-context registry: measured 2026-11-2
 builds a frame's commands 2.2× slower at 100 and 1,000 nodes (`tests/perf/scene/trim-data-ply.bench.ts`). An animated `transform` moves each shape's pose by the change from the transform the
 import baked, and animated geometry attributes are re-lowered each sample (`svgClipBinder`, built 2026-11-25).
 
-- **(P3) [agent] Position tracks move in straight lines between keys** (2026-11-25). Each axis lerps on its own, so
-  a curve shapes timing only. Lottie gives position keys spatial in/out tangents apart from the timing ease,
-  "roving" keys retimed for constant speed, and auto-orient along the path (blits: "Keys on a vector channel
-  travel a curve"). Closes when `Clip` carries spatial tangents, constant speed and orient-along-path.
-
 ### Animation export follow-ups
 
 Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).

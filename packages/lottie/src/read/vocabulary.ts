@@ -82,7 +82,7 @@ export const LAYER_KEYS = /* @__PURE__ */ vocabulary({
   sy: { lost: `has layer styles, ${WITHOUT}`, unless: isEmptyList },
   ddd: { lost: 'is a 3D layer, which the import draws flat', unless: isZero },
   bm: BLEND,
-  ao: { lost: 'turns to face along its path, which the import does not carry yet', unless: isZero },
+  ao: 'read',
   ct: { inert: 'orders its transform and its masks, which are reported' },
   mb: { inert: 'motion blur, which no web player draws' },
   np: { inert: 'counts its items' },

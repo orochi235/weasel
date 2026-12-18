@@ -35,6 +35,9 @@ export interface AnimatedTransform {
   above: Affine;
   /** Its own `transform`, as the document wrote it. */
   own: Affine;
+  /** Where set, `own` is where the element's motion (`<id>.transform.motion`) stands at rest, so a motion replaces it.
+   *  Else a motion moves the element with `own` inside it, as an `<animateMotion>` does. */
+  moved?: boolean;
   /**
    * For a shape whose own transform is singular, such as `scale(0)`, its geometry lowered through `above` alone:
    * its draft holds the collapsed shape, and a sample moves this one instead, since `own` has no inverse.

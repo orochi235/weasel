@@ -147,7 +147,7 @@ export function compOf(comp: Comp, ctm: Affine, ctx: ReadCtx): CompRead {
     let collapsed = false;
     const wraps: ((n: SvgNode[]) => SvgNode[])[] = [];
     for (const up of ancestorsOf(raw, byInd)) {
-      const chain = chainOf(up.raw.ks, `${id}^${up.id}`, at, ctx, tracks, `layer "${up.raw.nm}"`);
+      const chain = chainOf(up.raw.ks, `${id}^${up.id}`, at, ctx, tracks, `layer "${up.raw.nm}"`, up.raw.ao === 1);
       collapsed = chain.collapsed;
       if (collapsed) break;
       at = chain.inner;
@@ -155,7 +155,7 @@ export function compOf(comp: Comp, ctm: Affine, ctx: ReadCtx): CompRead {
     }
     if (collapsed) continue;
     const own: ClipTrack[] = [];
-    const chain = chainOf(raw.ks, id, at, ctx, own, `layer "${raw.nm}"`);
+    const chain = chainOf(raw.ks, id, at, ctx, own, `layer "${raw.nm}"`, raw.ao === 1);
     if (chain.collapsed) continue;
     const content = contentOf(layer, comp, chain.inner, ctx, own);
     const o = mapProp(readScalar(raw.ks?.o, 100, ctx, `layer "${raw.nm}"'s opacity`), (v) => v / 100);

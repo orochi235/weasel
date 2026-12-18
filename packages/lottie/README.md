@@ -47,7 +47,7 @@ them, each node's id taken from the layer, group or item's name:
 
 What it cannot carry is said through `onWarn`, once each, and skipped: expressions (their own value
 is read), masks, mattes, effects, blend modes, image, text and other layer types, modifiers such as repeaters and
-merges, a position's curved path between keys (it moves in a straight line), and a group's opacity
+merges, auto-orient over a position whose x and y move apart, and a group's opacity
 over overlapping paths, which fades each path on its own. Fields it does not know are named in one
 warning.
 

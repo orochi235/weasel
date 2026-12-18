@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sampleTrack, type Clip, type ClipSampledTrack, type ClipTimelineTrack, type ClipTrack, type SampledTrack } from '@weasel-js/animator';
-import { nodeAsShown } from '@weasel-js/core';
+import { nodeAsShown, worldPoseOf } from '@weasel-js/core';
 import { pathFromD, poseFrameOf, transformPath, type Path } from '@weasel-js/geom';
 import type { SvgGroupNode, SvgNode, SvgPathNode } from '@weasel-js/svg';
 import layers from './__fixtures__/layers.json';
@@ -266,5 +266,45 @@ describe('readLottie reading what writeLottie wrote', () => {
     sameAt(sampled(read.clip.tracks).find((t) => t.target?.endsWith('.trim.end'))!, end);
     const [leaf] = leaves(read.nodes);
     expect(leaf.stroke).toMatchObject({ paint: { kind: 'solid', color: '#ff0000' }, width: 2 });
+  });
+});
+
+describe('readLottie on a position that travels a curve', () => {
+  const linear = { o: { x: 0, y: 0 }, i: { x: 1, y: 1 } };
+  /** Down along a quarter of a circle from (0, 0) to (50, 50), setting out to the right. */
+  const arc = { a: 1, k: [{ t: 0, s: [0, 0], to: [27.6, 0], ti: [0, -27.6], ...linear }, { t: 30, s: [50, 50] }] };
+  const moving = (ks: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
+    anim([shapeLayer({ ks: { ...shapeLayer({}).ks, ...ks }, ...extra })]);
+
+  it('carries a key\'s tangents as handles, at one speed between its keys', () => {
+    const read = readLottie(moving({ p: arc, a: arc }));
+    expect(read.warnings).toEqual([]);
+    expect(trackFor(read.clip, 'l~p.transform.translate')).toMatchObject({
+      pace: 'stop', keys: [{ value: [0, 0], handles: { out: [27.6, 0] } }, { value: [50, 50], handles: { in: [0, -27.6] } }],
+    });
+    // An anchor is taken away, its curve with it.
+    expect(trackFor(read.clip, 'l~a.transform.translate')!.keys[1]).toMatchObject({ value: [-50, -50], handles: { in: [-0, 27.6] } });
+  });
+
+  it('turns an auto-oriented layer along its path, and lays it down as its first frame has it', () => {
+    const down = { a: 1, k: [{ t: 0, s: [10, 20], ...linear }, { t: 30, s: [10, 80] }] };
+    const played = playLottie(moving({ p: down }, { ao: 1 }));
+    expect(played.warnings).toEqual([]);
+    expect(trackFor(played.imported.clip, 'l~p.transform.motion')).toMatchObject({ face: {} });
+    // The 20 px square at (10, 10) from the layer's origin, turned a quarter: it lies to the left of the path.
+    const boxAt = (ms: number) => {
+      played.at(ms);
+      const box = worldPoseOf(played.scene, played.idOf(leaves(played.imported.nodes)[0].id!))!;
+      return [box.x, box.y].map((v) => Math.round(v * 100) / 100);
+    };
+    const group = find(played.imported.nodes, 'l~p') as SvgGroupNode;
+    expect(group.transform!.map((v) => Math.round(v * 1e6) / 1e6 + 0)).toEqual([0, 1, -1, 0, 10, 20]);
+    expect(boxAt(500)).toEqual([-10, 50]);
+    played.dispose();
+  });
+
+  it('says so where an auto-oriented layer\'s x and y move apart', () => {
+    const x = { a: 1, k: [{ t: 0, s: [0], ...linear }, { t: 30, s: [50] }] };
+    expect(readLottie(moving({ p: { s: true, x, y: still(0) } }, { ao: 1 })).warnings).toEqual([expect.stringMatching(/turns to face along its path while its x and y/)]);
   });
 });

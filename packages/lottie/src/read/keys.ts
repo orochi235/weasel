@@ -15,13 +15,15 @@ export interface Key<T> {
   t: number;
   value: T;
   ease: Ease[];
+  /** The control points it arrives and leaves by along a curve (`ti` and `to`), as offsets from its value. */
+  handles?: NonNullable<ClipKey['handles']>;
 }
 
 /** A property read: its value before its first key, and its keys where it has more than one. */
 export interface Prop<T> {
   rest: T;
   keys?: Key<T>[];
-  /** Set where a key moves along a curve (`ti`/`to`) rather than a straight line. */
+  /** Set where a key moves along a curve rather than a straight line. */
   spatial?: boolean;
 }
 
@@ -55,7 +57,9 @@ const folded = (eases: Ease[]): Ease[] => (eases.every((e) => sameEase(e, eases[
 const isKeyframes = (k: unknown): k is RawKeyframe[] =>
   Array.isArray(k) && k.length > 0 && typeof k[0] === 'object' && k[0] !== null && 't' in k[0];
 
-const nonZero = (v: number[] | undefined): boolean => Array.isArray(v) && v.some((n) => Math.abs(n) > 1e-9);
+/** A tangent as a handle; undefined for none, or one of no length. */
+const handleOf = (v: unknown): number[] | undefined =>
+  (Array.isArray(v) && v.every((n) => typeof n === 'number') && v.some((n) => Math.abs(n) > 1e-9) ? v as number[] : undefined);
 
 /**
  * `raw` read with `norm` turning each value into a `T`, or `fallback` where it has none. An
@@ -75,8 +79,11 @@ export function readProp<T>(raw: RawProp | undefined, fallback: T, norm: (v: unk
     const value: T | null = (f.s !== undefined ? norm(f.s) : null) ?? (before?.e !== undefined ? norm(before.e) : null) ?? last;
     if (value === null || typeof f.t !== 'number') continue;
     const ease = before ? folded(Array.from({ length: dimsOf(before) }, (_, d) => easeOf(before, d))) : [undefined];
-    keys.push({ t: msOf(f.t, ctx.fr), value, ease });
-    if (nonZero(f.to) || nonZero(f.ti)) spatial = true;
+    // The key before holds both control points of the span between them.
+    const span = before && keys.length > 0 && before.h !== 1 ? { out: handleOf(before.to), in: handleOf(before.ti) } : {};
+    if (span.out) keys[keys.length - 1].handles = { ...keys[keys.length - 1].handles, out: span.out };
+    keys.push({ t: msOf(f.t, ctx.fr), value, ease, ...(span.in ? { handles: { in: span.in } } : {}) });
+    if (span.out || span.in) spatial = true;
     last = value;
   }
   if (keys.length === 0) return { rest: fallback };
@@ -111,22 +118,28 @@ export function axisOf(prop: Prop<number[]>, d: number): Prop<number> {
   };
 }
 
-/** `prop` with each value through `map`. */
-export function mapProp<T, U>(prop: Prop<T>, map: (v: T) => U): Prop<U> {
-  return { rest: map(prop.rest), keys: prop.keys?.map((k) => ({ ...k, value: map(k.value) })), spatial: prop.spatial };
+/** `prop` with each value through `map`, and each handle through `bend`; without it the curves between keys go straight. */
+export function mapProp<T, U>(prop: Prop<T>, map: (v: T) => U, bend?: (handle: readonly number[]) => number[]): Prop<U> {
+  const bent = ({ in: into, out }: NonNullable<Key<T>['handles']>) => ({ ...(into ? { in: bend!(into) } : {}), ...(out ? { out: bend!(out) } : {}) });
+  return {
+    rest: map(prop.rest),
+    keys: prop.keys?.map((k) => ({ t: k.t, value: map(k.value), ease: k.ease, ...(bend && k.handles ? { handles: bent(k.handles) } : {}) })),
+    ...(bend && prop.spatial ? { spatial: true } : {}),
+  };
 }
 
 /**
  * A sampled clip track moving `target` through `prop`'s keys, or null for a property that holds
  * still. Where a key eases its dimensions apart it takes the first's easing, with a warning; a
- * first key after 0 is held from 0, as Lottie holds it.
+ * first key after 0 is held from 0, as Lottie holds it. A property that travels a curve goes along
+ * it by distance, as lottie-web eases one.
  */
 export function trackOf<T extends ClipValue>(target: string, prop: Prop<T>, ctx: ReadCtx, what: string, interpolate?: string): ClipSampledTrack | null {
   if (!prop.keys) return null;
   if (easesApart(prop)) ctx.warn(`${what} eases each of its dimensions its own way; every dimension takes the first's easing`);
-  const keys: ClipKey[] = prop.keys.map((k) => ({ t: k.t, value: k.value, ...(k.ease[0] !== undefined ? { easing: k.ease[0] } : {}) }));
+  const keys: ClipKey[] = prop.keys.map((k) => ({ t: k.t, value: k.value, ...(k.ease[0] !== undefined ? { easing: k.ease[0] } : {}), ...(k.handles ? { handles: k.handles } : {}) }));
   if (keys[0].t > 0) keys.unshift({ t: 0, value: keys[0].value });
-  return { kind: 'sampled', target, keys, ...(interpolate ? { interpolate } : {}) };
+  return { kind: 'sampled', target, keys, ...(prop.spatial ? { pace: 'stop' } : {}), ...(interpolate ? { interpolate } : {}) };
 }
 
 /** One time on `keyRowsOf`'s timeline, with each list's key there, null for a list with none. */
