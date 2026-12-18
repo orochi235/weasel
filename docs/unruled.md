@@ -2107,9 +2107,8 @@ Calls the round made:
 - A pref's `disabledReason` replaces an action row's own when the pref disables it, as forms do. In `SelectionPanel` an
   action inside a top-level object still never shows pressed: its `active` set is keyed by leaf key, not path.
 - A parametric action leaf drops its `shortcut` from each variant but keeps its `description` and `activeIf`.
-- A disabled control with a `disabledReason` stays focusable, but `useRovingTabIndex` skips `aria-disabled` items, so
-  arrows never land on one in a `ToggleBar`, `Bar` or `ToolPalette`. Not ruled: either arrows reach it (APG allows it)
-  or it stops promising to stay focusable.
+- The arrow keys land on a control disabled for a reason in every roving container (`Bar`, `ToolPalette`,
+  `SegmentedBar`, `RadioGroup`), and choose nothing there (my call, 2026-12-18). `useRovingTabIndex`'s `disabled: 'skip'` passes it over.
 - Removing an `EffectList` card hands focus on through `useRemovedRowFocus`; removing the last drops it to the page.
   `ListEditor` (previous entry first) and `GradientEditor` (neighboring stop) keep rules of their own.
 - gestures' `CONTROL_SELECTOR` has no `slider`, `spinbutton`, `combobox` or `scrollbar` role. Widening it

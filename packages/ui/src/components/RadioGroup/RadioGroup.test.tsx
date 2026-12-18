@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, fireEvent, screen } from '@testing-library/react';
+import { act, render, fireEvent, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { Disabled, ReadOnly } from '../Disabled';
 import { RadioGroup, Radio } from './RadioGroup';
@@ -64,7 +64,8 @@ describe('RadioGroup', () => {
       </RadioGroup>,
     );
     const green = screen.getByRole('radio', { name: 'Green' }) as HTMLInputElement;
-    expect(green.disabled).toBe(true);
+    expect(green.disabled).toBe(false);
+    expect(green).toHaveAttribute('aria-disabled', 'true');
     expect(green).toHaveAccessibleDescription('Out of stock');
     fireEvent.click(screen.getByLabelText('Red'));
     expect(onChange).toHaveBeenCalledWith('r');
@@ -91,7 +92,8 @@ describe('RadioGroup', () => {
       </RadioGroup>,
     );
     const green = screen.getByRole('radio', { name: 'Green' }) as HTMLInputElement;
-    expect(green.disabled).toBe(true);
+    expect(green.disabled).toBe(false);
+    expect(green).toHaveAttribute('aria-disabled', 'true');
     expect(green).toHaveAccessibleDescription('Out of stock');
     expect((screen.getByRole('radio', { name: 'Red' }) as HTMLInputElement).disabled).toBe(false);
   });
@@ -119,5 +121,45 @@ describe('RadioGroup', () => {
     const ids = screen.getByRole('radio').getAttribute('aria-describedby')!.split(' ');
     expect(ids).toContain('hint');
     expect(ids).toHaveLength(2);
+  });
+
+  it('lands its arrows on a choice disabled for a reason without choosing it, and passes one with none', () => {
+    const onChange = vi.fn();
+    render(
+      <RadioGroup label="Color" defaultValue="r" onChange={onChange}>
+        <Radio value="r">Red</Radio>
+        <Radio value="g" disabled disabledReason="Out of stock">Green</Radio>
+        <Radio value="b" disabled>Blue</Radio>
+        <Radio value="y">Yellow</Radio>
+      </RadioGroup>,
+    );
+    const radio = (name: string) => screen.getByRole('radio', { name }) as HTMLInputElement;
+    const press = (key: string) => fireEvent.keyDown(document.activeElement!, { key });
+    act(() => radio('Red').focus());
+    press('ArrowDown');
+    expect(document.activeElement).toBe(radio('Green'));
+    expect(radio('Red').checked).toBe(true);
+    expect(onChange).not.toHaveBeenCalled();
+    press('ArrowDown');
+    expect(document.activeElement).toBe(radio('Yellow'));
+    expect(radio('Yellow').checked).toBe(true);
+    expect(onChange.mock.calls).toEqual([['y']]);
+    fireEvent.click(radio('Green'));
+    expect(radio('Green').checked).toBe(false);
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets a choice be taken once its hold lifts', () => {
+    const onChange = vi.fn();
+    const group = (disabled: boolean) => (
+      <RadioGroup label="Color" onChange={onChange}><Radio value="g" disabled={disabled} disabledReason="Out of stock">Green</Radio></RadioGroup>
+    );
+    const { rerender } = render(group(true));
+    fireEvent.click(screen.getByRole('radio'));
+    expect(onChange).not.toHaveBeenCalled();
+    rerender(group(false));
+    expect(screen.getByRole('radio')).not.toHaveAttribute('aria-disabled');
+    fireEvent.click(screen.getByRole('radio'));
+    expect(onChange).toHaveBeenCalledWith('g');
   });
 });

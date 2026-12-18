@@ -1,4 +1,4 @@
-import { createContext, useContext, useId, type ReactNode } from 'react';
+import { createContext, useContext, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
   RadioGroup as RACRadioGroup,
   Radio as RACRadio,
@@ -37,12 +37,21 @@ export type RadioGroupProps = Omit<RACRadioGroupProps, 'children' | 'className' 
  *
  * Bound to a setting of how a view looks, it should outlive a reload: declare an enum pref and spread
  * `usePrefChoice(store, path)` (`@weasel-js/prefs/react`) onto it rather than holding the state yourself.
+ *
+ * The arrow keys choose the radio they land on, except one disabled for a reason: they land on it, so its reason is
+ * read, and leave the choice as it was. One disabled with no reason is passed over.
  */
 export function RadioGroup(props: RadioGroupProps) {
   const enclosing = useRun();
-  const { rest: { invalid, required, ...own }, access, rac, wrap } = useRacHold(props);
+  const { rest: { invalid, required, ...given }, access, rac, wrap } = useRacHold(props);
+  const { heldValues, ...choice } = useChoice(given);
+  const own = { ...given, ...choice };
   const field = useRacField({ id: own.id, 'aria-label': own['aria-label'], 'aria-labelledby': own['aria-labelledby'], 'aria-describedby': rac['aria-describedby'], invalid, required, labeled: shows(own.label) });
-  const held = (node: ReactNode) => wrap(<GroupHoldContext.Provider value={access.state}>{node}</GroupHoldContext.Provider>);
+  const held = (node: ReactNode) => wrap(
+    <GroupHoldContext.Provider value={access.state}>
+      <HeldValuesContext.Provider value={heldValues}>{node}</HeldValuesContext.Provider>
+    </GroupHoldContext.Provider>,
+  );
   if (enclosing.shape !== undefined && enclosing.shape.kind !== 'line') return held(<RadioGroupAlong {...own} {...rac} {...field} shape={enclosing.shape} align={enclosing.align ?? 'center'} />);
   const { label, description, errorMessage, children, className, ...rest } = own;
   return held(
@@ -57,6 +66,42 @@ export function RadioGroup(props: RadioGroupProps) {
       <FieldFoot description={description} errorMessage={errorMessage} />
     </RACRadioGroup>,
   );
+}
+
+/** The group's value and `onChange`, held here whether or not the caller holds the value, so that a choice in
+ *  `heldValues` is refused: React Aria chooses whatever radio its arrow keys focus. */
+function useChoice({ value, defaultValue, onChange }: Pick<RadioGroupProps, 'value' | 'defaultValue' | 'onChange'>) {
+  const heldValues = useRef<Set<string>>(new Set());
+  const [inner, setInner] = useState(defaultValue ?? null);
+  return {
+    heldValues,
+    value: value === undefined ? inner : value,
+    defaultValue: undefined,
+    onChange: (next: string) => {
+      if (heldValues.current.has(next)) return;
+      setInner(next);
+      onChange?.(next);
+    },
+  };
+}
+
+/** The values of the choices held for a reason, which a kit group refuses to choose; undefined outside one. */
+const HeldValuesContext = createContext<RefObject<Set<string>> | undefined>(undefined);
+
+/** Marks the radio at `input` disabled and keeps its group from choosing `value`, while `on`. */
+function useHeldChoice(input: RefObject<HTMLInputElement | null>, value: string, on: boolean): void {
+  const held = useContext(HeldValuesContext)?.current;
+  useLayoutEffect(() => {
+    const el = input.current;
+    if (!on || !held || !el) return;
+    held.add(value);
+    // React Aria passes no `aria-disabled` on to the input.
+    el.setAttribute('aria-disabled', 'true');
+    return () => {
+      held.delete(value);
+      el.removeAttribute('aria-disabled');
+    };
+  }, [input, value, on, held]);
 }
 
 type HoldState = ControlAccess['state'];
@@ -75,7 +120,8 @@ export type RadioProps = Omit<RACRadioProps, 'className' | 'children' | 'isDisab
   /** This choice cannot be taken. A `Disabled` or `ReadOnly` scope around the choice alone holds it the same way;
    *  hold the whole group with the group's own `disabled` or a scope around the group. */
   disabled?: boolean;
-  /** Why the choice is disabled, in place of `description` while `disabled`. */
+  /** Why the choice is disabled, in place of `description` while `disabled`. Given, the arrow keys still reach the
+   *  choice, without choosing it. */
   disabledReason?: string;
 };
 
@@ -84,17 +130,22 @@ export function Radio({ children, className, description, disabled: own, disable
   const slot = useRunSlot(RadioSlotsContext, radioSlotKey(rest.value));
   const noteId = useId();
   const group = useContext(RadioGroupStateContext);
+  const inKitGroup = useContext(HeldValuesContext) !== undefined;
   const groupHold = useContext(GroupHoldContext) ?? (group?.isDisabled ? 'disabled' : group?.isReadOnly ? 'readOnly' : 'enabled');
   const access = useControlAccess({ disabled: own, disabledReason });
   // A hold around the whole group already reached it through the group, which keeps a held-for-a-reason group reachable.
   const held = own === true || STRENGTH[access.state] > STRENGTH[groupHold];
-  const disabled = held || undefined;
+  const reachable = held && access.reason !== undefined && inKitGroup;
+  const input = useRef<HTMLInputElement>(null);
+  useHeldChoice(input, rest.value, reachable);
   const note = (held && access.reason) || description;
   const { className: _, style: __, ...at } = slot ?? {};
   return (
     <RACRadio
       {...rest}
-      isDisabled={disabled}
+      inputRef={input}
+      isDisabled={(held && !reachable) || undefined}
+      data-held={reachable ? 'disabled' : undefined}
       aria-describedby={describedBy(rest['aria-describedby'], note ? noteId : undefined)}
       {...at}
       className={slotClass(slot, [s.radio, className].filter(Boolean).join(' '))}

@@ -405,46 +405,49 @@ describe('ToolPalette — mode eligibility', () => {
     expect(tools.setActive).not.toHaveBeenCalledWith('select');
   });
 
-  it('arrow keys skip ineligible tools', () => {
+  it('arrow keys land on an ineligible tool, where its reason is read, without choosing it', () => {
     const reg = createModeRegistry({ modes: DEFAULT_MODES, initial: 'path-edit' });
     // DOM order follows group order: select ('select', ineligible here),
     // hand ('view'), anchor-edit ('draw').
     const tools = makeTools(selectTool, anchorTool, handTool);
-    renderWithIcons(<ToolPalette tools={tools} modeRegistry={reg} />);
-    const anchorBtn = screen.getByRole('button', { name: /anchor/i });
+    renderWithIcons(<ToolPalette tools={tools} modeRegistry={reg} groupOrder={GROUP_ORDER} />);
+    const selectBtn = screen.getByRole('button', { name: /select/i });
     const handBtn = screen.getByRole('button', { name: /hand/i });
 
-    act(() => anchorBtn.focus());
-    fireEvent.keyDown(anchorBtn, { key: 'ArrowUp' });
-    expect(document.activeElement).toBe(handBtn);
+    act(() => handBtn.focus());
+    fireEvent.keyDown(handBtn, { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(selectBtn);
+    fireEvent.keyDown(selectBtn, { key: 'Enter' });
+    fireEvent.click(selectBtn);
+    expect(tools.setActive).not.toHaveBeenCalled();
 
-    fireEvent.keyDown(handBtn, { key: 'ArrowDown' });
-    expect(document.activeElement).toBe(anchorBtn);
+    fireEvent.keyDown(selectBtn, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(handBtn);
   });
 
-  it('Home / End land on eligible tools', () => {
+  it('Home / End land on the first and last tools, eligible or not', () => {
     const reg = createModeRegistry({ modes: DEFAULT_MODES, initial: 'path-edit' });
     const tools = makeTools(selectTool, anchorTool, handTool);
     renderWithIcons(<ToolPalette tools={tools} modeRegistry={reg} groupOrder={GROUP_ORDER} />);
     const anchorBtn = screen.getByRole('button', { name: /anchor/i });
-    const handBtn = screen.getByRole('button', { name: /hand/i });
+    const selectBtn = screen.getByRole('button', { name: /select/i });
 
     act(() => anchorBtn.focus());
     fireEvent.keyDown(anchorBtn, { key: 'Home' });
-    expect(document.activeElement).toBe(handBtn);
-    fireEvent.keyDown(handBtn, { key: 'End' });
+    expect(document.activeElement).toBe(selectBtn);
+    fireEvent.keyDown(selectBtn, { key: 'End' });
     expect(document.activeElement).toBe(anchorBtn);
   });
 
-  it('the tab stop moves off an ineligible active tool', () => {
+  it('the tab stop stays on an ineligible active tool', () => {
     const reg = createModeRegistry({ modes: DEFAULT_MODES, initial: 'path-edit' });
     // `makeTools` makes the first tool active — here, the ineligible one.
     const tools = makeTools(selectTool, anchorTool, handTool);
     renderWithIcons(<ToolPalette tools={tools} modeRegistry={reg} groupOrder={GROUP_ORDER} />);
     const selectBtn = screen.getByRole('button', { name: /select/i }) as HTMLButtonElement;
     const handBtn = screen.getByRole('button', { name: /hand/i }) as HTMLButtonElement;
-    expect(selectBtn.tabIndex).toBe(-1);
-    expect(handBtn.tabIndex).toBe(0);
+    expect(selectBtn.tabIndex).toBe(0);
+    expect(handBtn.tabIndex).toBe(-1);
   });
 
   it('with ineligible="hide", renders only the tools the mode allows', () => {

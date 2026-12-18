@@ -502,13 +502,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   `useAppearance`), composite in JS where the tint is a known color, or paint the fill opaque over the frame's surface
   and composite there. Deferred: it sets what a translucent tint means for every tinted frame.
 
-- **(P3) [agent] A radio choice disabled with a reason is skipped by the keyboard** (2026-12-06). Scour
-  ui.components.part7 D22, ruled filed. `Radio`'s `disabledReason` sets React Aria's native disabled, so arrows never
-  reach the choice or its reason, against the kit's promise that a control held with a reason stays focusable. Making
-  it reachable means the group lets focus land on the choice without selecting it (arrow keys select in a radio
-  group), with the reason announced. This is the same call docs/unruled.md leaves open for `useRovingTabIndex`
-  skipping `aria-disabled` items in ToggleBar, Bar, and ToolPalette; deferred so both land on one ruling.
-
 - **(P3) [human] How should a clock learn that its mix changed?** (2026-12-02) `sameDeclaration`
   (`packages/labkit/src/clock/HeldClock.tsx`) and the trial clock's reopen key (`useTrialClockSetup.ts`) leave `mix`
   out because an inline factory is a new function each render, so a config that picks a different mix keeps playing

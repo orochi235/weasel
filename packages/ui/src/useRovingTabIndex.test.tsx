@@ -191,8 +191,8 @@ describe('useRovingTabIndex — arrow navigation', () => {
     expect(tabIndexes(segs)).toEqual([0, -1, -1, -1]);
   });
 
-  it('skips aria-disabled items, which stay focusable', () => {
-    const segs = renderBar({ items: [{ label: 'a' }, { label: 'b', ariaDisabled: true }, { label: 'c' }] });
+  it("skips aria-disabled items under 'skip', which stay focusable", () => {
+    const segs = renderBar({ disabled: 'skip', items: [{ label: 'a' }, { label: 'b', ariaDisabled: true }, { label: 'c' }] });
     fireEvent.keyDown(segs[0], { key: 'ArrowRight' });
     expect(document.activeElement).toBe(segs[2]);
   });
