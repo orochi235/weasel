@@ -14,8 +14,9 @@ type At = { x: number; y: number };
 /** The preferences a mounted Stoat writes: the theme's two and the shell's. */
 const LEAVES = ['appearance.mode', 'appearance.density', 'shell.toolbars', 'shell.tab'];
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
-/** The frame saves 300 ms after the last change, so a poll on what it stored is given longer than the default. */
-const SOON = { timeout: 4000 };
+/** The frame saves 300 ms after the last change, so a poll on what it stored is given longer than the default: a
+ *  loaded CI runner has taken over 4 s. */
+const SOON = { timeout: 15_000 };
 /** A connector's gray, as the step draws it. */
 const EDGE = isSolidPaint(EDGE_STROKE.paint) ? EDGE_STROKE.paint.color : '';
 /** How far a pixel's channels may be from the connector's and still count as its: a slanted or ending line's edge

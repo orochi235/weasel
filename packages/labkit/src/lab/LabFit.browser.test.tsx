@@ -241,7 +241,8 @@ test.each(CASES)('$fixture fits a $viewport viewport', async ({ fixture, viewpor
         last = problems;
         if (problems) throw new Error(problems);
       },
-      { timeout: 2000 },
+      // The lab mounts its tiles only once it has been measured, which took a loaded CI runner over 2 s.
+      { timeout: 10_000 },
     );
   } catch (error) {
     // eslint-disable-next-line no-console -- stdout is the only stream an onto log keeps

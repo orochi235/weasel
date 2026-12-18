@@ -26,8 +26,9 @@ const EXTEND: Chord = { metaKey: true, ctrlKey: true };
 /** The preferences a test here may write: the theme's two, and the shell's, which a mounted Stoat writes. */
 const LEAVES = ['appearance.mode', 'appearance.density', 'shell.toolbars', 'shell.tab'];
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
-/** The frame saves 300 ms after the last change, so a poll on what it stored is given longer than the default. */
-const SOON = { timeout: 4000 };
+/** The frame saves 300 ms after the last change, so a poll on what it stored is given longer than the default: a
+ *  loaded CI runner has taken over 4 s. */
+const SOON = { timeout: 15_000 };
 
 /** Every test shares the page's `localStorage`, so the records Stoat writes are removed around each one: its
  *  preferences, and the session, which is the scene, its undo stack, and any entry set aside as unreadable. */
