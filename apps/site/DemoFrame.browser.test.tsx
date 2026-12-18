@@ -39,8 +39,7 @@ test('a staged demo opens at its natural size and follows a drag of the corner',
   await settle();
   const canvas = host.querySelector('canvas')!;
   const dpr = window.devicePixelRatio;
-  // `.ckd-canvas` has a 1px border on each side, and its backing store covers the content box inside it.
-  const backing = (w: number, h: number) => [(w - 2) * dpr, (h - 2) * dpr];
+  const backing = (w: number, h: number) => [w * dpr, h * dpr];
   expect([canvas.getBoundingClientRect().width, canvas.getBoundingClientRect().height]).toEqual([400, 300]);
   expect([canvas.width, canvas.height]).toEqual(backing(400, 300));
 
