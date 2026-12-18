@@ -100,7 +100,7 @@ function ensureResolved(gl: WebGL2RenderingContext, target: GlTarget): WebGLFram
 }
 
 /** Copy the bottom-left `width × height` of `source` into `dest` at `x, y`
- *  from its bottom-left. */
+ *  from its bottom-left. A multisampled source's color is undefined afterwards. */
 export function resolve(
   gl: WebGL2RenderingContext, cache: GlCache, source: GlTarget, dest: GlTarget,
   width: number, height: number, x: number, y: number,
@@ -121,6 +121,12 @@ export function resolve(
   // A blit writes every enabled draw buffer, so an id target's ids too.
   if (dest.ids) cache.setDrawBuffers(dest.fbo, 'color');
   gl.blitFramebuffer(0, 0, width, height, x, y, x + width, y + height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+  // Says the source is done with, as a tile-based GPU wants to hear. SwiftShader needs it: resolving one buffer again
+  // and again into textures drawn before, it leaves some of them transparent.
+  if (source.samples > 0) {
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, source.fbo);
+    gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0]);
+  }
   if (dest.color) dropTextureMips(gl, cache, dest.color);
   // Both bindings changed under the cache's single one.
   cache.framebuffer = undefined;

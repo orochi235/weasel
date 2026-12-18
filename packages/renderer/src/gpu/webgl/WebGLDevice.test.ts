@@ -504,6 +504,18 @@ describe('WebGLDevice resolve', () => {
     expect(argsOf(rec, 'blitFramebuffer')).toEqual([[0, 0, 8, 8, 0, 0, 8, 8, rec.gl.COLOR_BUFFER_BIT, rec.gl.NEAREST]]);
   });
 
+  it('invalidates a multisampled source once resolved, and leaves a single-sampled one', () => {
+    const { rec, gpu } = setup();
+    const { gl } = rec;
+    const surface = gpu.createTarget({ width: 8, height: 8 });
+    for (const [samples, want] of [[4, [[gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0]]]], [0, []]] as const) {
+      const scratch = gpu.createTarget({ width: 8, height: 8, samples });
+      rec.reset();
+      gpu.resolve(scratch, surface, 8, 8, 0, 0);
+      expect(argsOf(rec, 'invalidateFramebuffer')).toEqual(want);
+    }
+  });
+
   it('resolves part of a multisampled buffer through a single-sampled copy of the whole', () => {
     // ANGLE's Metal backend writes past the rect a multisampled blit names.
     const { rec, gpu } = setup();
