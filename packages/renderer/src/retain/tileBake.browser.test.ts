@@ -30,20 +30,29 @@ function rendererOf(): { r: WeaselRenderer; gl: WebGL2RenderingContext } {
   return { r, gl };
 }
 
-/** Soft content crossing every tile edge: rects at fractional offsets, a circle and a stroke. */
-function world(): DrawCommand[] {
-  const out: DrawCommand[] = [{ kind: 'path', path: { kind: 'rect', x: -10, y: -10, width: 200, height: 200 }, fill: { paint: { color: '#204060' } } }];
+/** Content crossing every tile edge whose texels are the same in any tile: rects at fractional offsets over a gradient
+ *  placed in world units. */
+function rects(): DrawCommand[] {
+  const out: DrawCommand[] = [{ kind: 'path', path: { kind: 'rect', x: -10, y: -10, width: 200, height: 200 }, fill: { paint: {
+    kind: 'linear-gradient', units: 'world', from: { x: 0, y: 0 }, to: { x: 80, y: 60 }, stops: [{ offset: 0, color: '#204060' }, { offset: 1, color: '#e0c080' }],
+  } } }];
   for (let i = 0; i < 12; i++) {
     out.push({
       kind: 'path', path: { kind: 'rect', x: i * 6.3 + 0.4, y: (i % 5) * 7.1 + 0.2, width: 9.5, height: 5.3 },
       fill: { paint: { color: `rgba(${(i * 50) & 255}, 200, ${(i * 90) & 255}, 0.8)` } },
     });
   }
-  out.push(
+  return out;
+}
+
+/** The rects with a circle and a stroke. SwiftShader snaps a vertex to 1/16 px, so a slanted edge may cover one sample
+ *  more or less in one tile than in another. */
+function world(): DrawCommand[] {
+  return [
+    ...rects(),
     { kind: 'path', path: pathFromD('M30 24 A11 11 0 1 1 29.99 24 Z'), fill: { paint: { color: '#ffcc00' } } },
     { kind: 'path', path: pathFromD('M-5 40 C 20 -5, 40 70, 80 8'), stroke: { paint: { color: '#ff3366' }, width: 1.3 } },
-  );
-  return out;
+  ];
 }
 
 function read(gl: WebGL2RenderingContext, r: WeaselRenderer, commands: DrawCommand[], view: GlMat3): Uint8Array {
@@ -54,10 +63,10 @@ function read(gl: WebGL2RenderingContext, r: WeaselRenderer, commands: DrawComma
 }
 
 /** Bake the tile `x, y` at level `z` of a pyramid `TILE` texels a side. */
-function bake(r: WeaselRenderer, z: number, x: number, y: number): TileTexture {
+function bake(r: WeaselRenderer, z: number, x: number, y: number, content = world()): TileTexture {
   const k = 2 ** z, side = TILE / k;
   const toTexels = mat3.translated(mat3.scaled(mat3.identity(), k, k), -x * side + GUTTER / k, -y * side + GUTTER / k);
-  return r.tiles.bake([{ kind: 'group', transform: toTexels, children: world() }], TILE + 2 * GUTTER)!;
+  return r.tiles.bake([{ kind: 'group', transform: toTexels, children: content }], TILE + 2 * GUTTER, toTexels)!;
 }
 
 /** The tile quads covering world `[0, 0]–[cols, rows]` tiles at level `z`. */
@@ -82,12 +91,15 @@ describe('baked tiles', () => {
     const scale = 1.37;
     const view = mat3.translated(mat3.scaled(mat3.identity(), scale, scale), 0.3, 0.6);
     const z = 1, cols = 5, rows = 4, k = 2 ** z;
-    const tiles = new Map<string, TileTexture>();
-    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) tiles.set(`${x}/${y}`, bake(r, z, x, y));
-    const tiled = read(gl, r, [{ kind: 'group', transform: view, children: quads(tiles, z, cols, rows) }], view);
+    const tiledOf = (content: DrawCommand[]) => {
+      const tiles = new Map<string, TileTexture>();
+      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) tiles.set(`${x}/${y}`, bake(r, z, x, y, content));
+      return read(gl, r, [{ kind: 'group', transform: view, children: quads(tiles, z, cols, rows) }], view);
+    };
     // The same texels in one texture: any difference is a seam's.
     const side = cols * TILE;
-    const whole = r.tiles.bake([{ kind: 'group', transform: mat3.translated(mat3.scaled(mat3.identity(), k, k), GUTTER / k, GUTTER / k), children: world() }], side + 2 * GUTTER)!;
+    const toWhole = mat3.translated(mat3.scaled(mat3.identity(), k, k), GUTTER / k, GUTTER / k);
+    const whole = r.tiles.bake([{ kind: 'group', transform: toWhole, children: rects() }], side + 2 * GUTTER, toWhole)!;
     const one = read(gl, r, [{ kind: 'group', transform: view, children: [{
       kind: 'tile', tile: whole, x: 0, y: 0, width: side / k, height: side / k, source: { x: GUTTER, y: GUTTER, width: side, height: side },
     }] }], view);
@@ -102,10 +114,11 @@ describe('baked tiles', () => {
       }
       return { mean: sum / (W * H), max };
     };
-    const seams = stats(tiled, one);
-    expect(seams.max, `tiles against one texture: ${JSON.stringify(seams)}`).toBeLessThanOrEqual(2);
+    const seams = stats(tiledOf(rects()), one);
+    // SwiftShader's filtering differs by up to 4; a source rect half a texel out, by 25.
+    expect(seams.max, `tiles against one texture: ${JSON.stringify(seams)}`).toBeLessThanOrEqual(8);
     // Resampled, not exact: a texel covering 0.69 device pixels softens an edge by a few levels.
-    const resampled = stats(tiled, live);
+    const resampled = stats(tiledOf(world()), live);
     expect(resampled.mean, JSON.stringify(resampled)).toBeLessThan(6);
   });
 

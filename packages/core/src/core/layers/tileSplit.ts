@@ -2,7 +2,7 @@
  * Baking a layer's tiles under a frame budget: a tile whose bake would pass what the frame has left
  * is baked in parts over several frames, each part culled and clipped to its own square of texels.
  */
-import { pathFromD } from '@weasel-js/geom';
+import { pathFromD, type GlMat3 } from '@weasel-js/geom';
 import { viewToMat3, type DrawCommand, type TileBake, type TileTexture } from '@weasel-js/renderer';
 import type { PlaneTileKey, TileBox } from '@weasel-js/tiles';
 import type { View } from 'core/viewport/view';
@@ -10,9 +10,9 @@ import type { LayerDims } from './dims';
 
 /** What a host bakes tiles with: a renderer's `tiles`. */
 export interface TileBaker {
-  bake(commands: readonly DrawCommand[], size: number): TileTexture | null;
+  bake(commands: readonly DrawCommand[], size: number, view?: GlMat3): TileTexture | null;
   /** Start a tile baked over several calls, or null where the context is lost. */
-  begin(size: number): TileBake | null;
+  begin(size: number, view?: GlMat3): TileBake | null;
   release(tile: TileTexture): void;
   idle(): void;
   readonly bytes: number;
@@ -33,6 +33,13 @@ const FLOOR_MS = 2;
 type Box = readonly [number, number, number, number];
 type Draw = (view: View, dims: LayerDims) => DrawCommand[];
 interface Scheme { boundsOf(k: PlaneTileKey): Float64Array; texelsPerUnit(k: PlaneTileKey): number; idOf(k: PlaneTileKey): string }
+
+/** The camera `key` is baked through: world → its texels, gutter included. */
+function viewOf(scheme: Scheme, key: PlaneTileKey): View {
+  const b = scheme.boundsOf(key);
+  const k = scheme.texelsPerUnit(key);
+  return { x: b[0]! - GUTTER / k, y: b[1]! - GUTTER / k, scale: { x: k, y: k } };
+}
 
 /** One layer's bakes: what each level has cost, and the tile being baked in parts. */
 export interface TileBakes {
@@ -72,9 +79,8 @@ export function createTileBakes(
   let part: { id: string; key: PlaneTileKey; bake: TileBake; todo: Box[]; frame: number } | null = null;
 
   const drawn = (key: PlaneTileKey, draw: Draw, box: Box): DrawCommand[] => {
-    const b = scheme.boundsOf(key);
     const k = scheme.texelsPerUnit(key);
-    const tileView: View = { x: b[0]! - GUTTER / k, y: b[1]! - GUTTER / k, scale: { x: k, y: k } };
+    const tileView = viewOf(scheme, key);
     const [x0, y0, x1, y1] = box;
     const whole = x0 === 0 && y0 === 0 && x1 === size && y1 === size;
     const view: View = whole ? tileView : { x: tileView.x + x0 / k, y: tileView.y + y0 / k, scale: tileView.scale };
@@ -108,10 +114,10 @@ export function createTileBakes(
       if (!part || yields) {
         const cost = costAt(key.z);
         if (cost !== undefined && cost * area <= Math.max(deadline - clock(), yields ? 0 : FLOOR_MS)) {
-          return timed(key.z, area, () => baker.bake(drawn(key, draw, [0, 0, size, size]), size));
+          return timed(key.z, area, () => baker.bake(drawn(key, draw, [0, 0, size, size]), size, viewToMat3(viewOf(scheme, key))));
         }
         if (yields) return null;
-        const bake = baker.begin(size);
+        const bake = baker.begin(size, viewToMat3(viewOf(scheme, key)));
         if (!bake) return null;
         part = { id, key, bake, todo: [[0, 0, size, size]], frame };
       }

@@ -77,7 +77,7 @@ export class WeaselRenderer {
     this.tileTextures = new TileTextures(this.gpu);
     this.tiles = new BakedTiles(this.tileTextures, this.gpu, () => !this.disposed && !this.isContextLost(),
       () => { this.beginFrame(); this.res.textLayers.beginBake(); this.effectTargets.beginBake(); },
-      (renderTarget) => ({ ...this.frameContext(undefined, undefined, undefined, { renderTarget, fragOrigin: [0, 0] }),
+      (renderTarget, view) => ({ ...this.frameContext(view, undefined, undefined, { renderTarget, fragOrigin: [0, 0] }),
         flattenTolerance: inCssPixels(this.flattenTolerance, 1) }),
       () => { this.res.meshCache.freeTransient(); this.res.textLayers.endBake(); this.effectTargets.endBake(); });
     this.paintScratch = new PaintScratch(this.gpu);

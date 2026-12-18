@@ -4,6 +4,10 @@ import { drawInPass, drawStream } from '../drawStream';
 import { windowProjection } from '../draw/effects';
 import type { GpuDevice, GpuTarget } from '../gpu/types';
 import type { TileTexture, TileTextures } from './TileTextures';
+import type { GlMat3 } from '@weasel-js/geom';
+
+/** The frame context that draws into a scratch buffer, `view` the content's world → tile texels where the caller gave it. */
+type BakeContext = (target: NonNullable<DrawContext['renderTarget']>, view?: GlMat3) => DrawContext;
 
 /**
  * Draw `commands` into a new tile `size` texels a side. The commands are in the tile's own texel
@@ -12,16 +16,16 @@ import type { TileTexture, TileTextures } from './TileTextures';
  */
 export function bakeTile(
   tiles: TileTextures, gpu: GpuDevice, commands: readonly DrawCommand[], size: number,
-  contextFor: (target: NonNullable<DrawContext['renderTarget']>) => DrawContext,
+  contextFor: BakeContext, view?: GlMat3,
 ): TileTexture {
-  drawTile(gpu, tiles.scratchFor(size), commands, size, contextFor, true);
+  drawTile(gpu, tiles.scratchFor(size), commands, size, contextFor, true, view);
   return tiles.keep(size);
 }
 
 /** Draw `commands` into `scratch`, `size` texels a side, clearing it first when `clear`. */
 function drawTile(
   gpu: GpuDevice, scratch: GpuTarget, commands: readonly DrawCommand[], size: number,
-  contextFor: (target: NonNullable<DrawContext['renderTarget']>) => DrawContext, clear: boolean,
+  contextFor: BakeContext, clear: boolean, view?: GlMat3,
 ): void {
   const window = { x: 0, y: 0, width: size, height: size };
   const pass = { target: scratch, viewport: window };
@@ -30,7 +34,7 @@ function drawTile(
   gpu.beginPass({ ...pass, ...(clear ? { clear: { color: true, stencil: true } } : {}) });
   drawInPass(gpu, pass, () => {
     const ctx: DrawContext = {
-      ...contextFor(renderTarget),
+      ...contextFor(renderTarget, view),
       widthCss: size, heightCss: size, deviceWidth: size, deviceHeight: size,
       projection: windowProjection(window, 1),
     };
@@ -58,12 +62,13 @@ export interface RendererTiles {
    * Draw `commands`, in a tile's own texel space (a texel to the unit, y down), into a new texture
    * `size` texels a side. Call between frames, never inside `render`. Null where the context is
    * lost. Kept until `release`, or until the context is lost, which bumps `generation`. Throws a
-   * `RangeError` for a `size` past the device's largest texture side.
+   * `RangeError` for a `size` past the device's largest texture side. `view` is the content's world → tile
+   * texels, which a paint with `units: 'world'` is placed by; without it one is placed in the tile's texels.
    */
-  bake(commands: readonly DrawCommand[], size: number): TileTexture | null;
+  bake(commands: readonly DrawCommand[], size: number, view?: GlMat3): TileTexture | null;
   /** Start a tile `size` texels a side baked over several calls, cleared to transparent; null where
-   *  the context is lost. Call between frames, as `bake`, which also says which sizes throw. */
-  begin(size: number): TileBake | null;
+   *  the context is lost. Call between frames, as `bake`, which also says which sizes throw and what `view` is. */
+  begin(size: number, view?: GlMat3): TileBake | null;
   release(tile: TileTexture): void;
   /** Free the scratch buffer bakes draw in, once a frame baked nothing. */
   idle(): void;
@@ -80,21 +85,21 @@ export class BakedTiles implements RendererTiles {
     private readonly gpu: GpuDevice,
     private readonly usable: () => boolean,
     private readonly beginFrame: () => void,
-    private readonly contextFor: (target: NonNullable<DrawContext['renderTarget']>) => DrawContext,
+    private readonly contextFor: BakeContext,
     private readonly endFrame: () => void,
   ) {}
 
-  bake(commands: readonly DrawCommand[], size: number): TileTexture | null {
+  bake(commands: readonly DrawCommand[], size: number, view?: GlMat3): TileTexture | null {
     if (!this.usable()) return null;
     this.beginFrame();
     try {
-      return bakeTile(this.textures, this.gpu, commands, size, this.contextFor);
+      return bakeTile(this.textures, this.gpu, commands, size, this.contextFor, view);
     } finally {
       this.endFrame();
     }
   }
 
-  begin(size: number): TileBake | null {
+  begin(size: number, view?: GlMat3): TileBake | null {
     if (!this.usable()) return null;
     const scratch = this.textures.ownScratch(size);
     const generation = this.textures.generation;
@@ -103,7 +108,7 @@ export class BakedTiles implements RendererTiles {
     const run = (commands: readonly DrawCommand[], clear: boolean) => {
       this.beginFrame();
       try {
-        drawTile(this.gpu, scratch, commands, size, this.contextFor, clear);
+        drawTile(this.gpu, scratch, commands, size, this.contextFor, clear, view);
       } finally {
         this.endFrame();
       }
