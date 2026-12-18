@@ -1,3 +1,4 @@
+import { kit, mix, sum } from '@msb235/blits';
 import { shownInPass } from '@weasel-js/clock';
 import { describe, expect, it } from 'vitest';
 import { playedOut, transportControl } from './transportControl';
@@ -69,7 +70,7 @@ describe('transportControl starting a played-out run over', () => {
       held,
       () => {},
       () => {},
-      handle.reset,
+      handle.restart,
     );
     control.play();
     expect(handle.clock.rate).toBe(0);
@@ -101,10 +102,29 @@ describe('transportControl starting a played-out run over', () => {
       held,
       () => {},
       () => {},
-      handle.reset,
+      handle.restart,
     ).play();
     expect(handle.clock.elapsed).toBe(500);
     expect(handle.clock.rate).toBe(1);
+  });
+});
+
+describe('transportControl replaying a mix clock whose history does not reach its opening', () => {
+  it('starts it at 0', () => {
+    const handle = createTrialClock({
+      duration: 10_000,
+      keep: 1000,
+      rate: 1,
+      mix: (transport) =>
+        mix<string, { x: number }>(kit<{ x: number }>({ x: sum() }), { transport }),
+    });
+    for (let t = 0; t <= 10_100; t += 100) handle.clock.sync(t);
+    expect(handle.clock.ended).toBe(true);
+    const control = transportControl(handle.clock, held, () => {}, undefined, handle.restart);
+    control.play();
+    expect(handle.clock.elapsed).toBe(0);
+    expect(handle.clock.rate).toBe(1);
+    expect(handle.mix?.now).toBe(0);
   });
 });
 

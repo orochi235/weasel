@@ -42,8 +42,9 @@ export interface ClockSpec {
   mix?: (transport: Transport) => ClockedMix;
   /** ms back from `elapsed` that a clock with a `mix` can seek, which bounds
    *  the history it keeps; a seek further back lands on the earliest time
-   *  kept. Default: the run's length when it ends, else two passes, else one
-   *  minute; `Infinity` keeps it all. Ignored without a `mix`, which seeks anywhere. */
+   *  kept, though a `reset` still starts the run over. Default: the run's
+   *  length when it ends, else two passes, else one minute; `Infinity` keeps
+   *  it all. Ignored without a `mix`, which seeks anywhere. */
   keep?: number;
 }
 
@@ -144,13 +145,17 @@ export interface RunToOptions {
 /** A clock, and what its host does with it. */
 export interface ClockHandle {
   clock: Clock;
-  /** The mix `ClockSpec.mix` made, playing on `clock`. */
-  mix: ClockedMix | null;
+  /** The mix `ClockSpec.mix` made, playing on `clock`. A `reset` or `restart` makes another where the history kept no
+   *  longer reaches back to where it starts; `clock.subscribe` hears either. */
+  readonly mix: ClockedMix | null;
   /** `ClockSpec.step`. */
   step?: number | undefined;
   /** Back to where it opened, at the last declared rate — a Reset,
-   *  allowed on a clock that is not seekable. */
+   *  allowed on a clock that is not seekable. A `mix` whose history (`ClockSpec.keep`) no longer reaches there is made
+   *  again, so what was cued on it since it opened is gone. */
   reset(): void;
+  /** Plays a run that is over again: a `reset`, but from 0 for a seekable clock that opens at the end of its run. */
+  restart(): void;
   /** Plays the clock forward to `elapsed` ms from the start, clamped to the run, in frames nothing shows, and leaves
    *  it paused there, exactly. How a clock that is not seekable reaches a time: where `seek` moves there at once, this
    *  runs what is built up by running. It never goes back: a time already passed only pauses it. The host times it

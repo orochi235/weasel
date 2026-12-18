@@ -520,14 +520,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   group), with the reason announced. This is the same call docs/unruled.md leaves open for `useRovingTabIndex`
   skipping `aria-disabled` items in ToggleBar, Bar, and ToolPalette; deferred so both land on one ruling.
 
-- **(P3) [agent] Replaying a mix clock whose history does not reach its opening starts partway** (2026-12-06). Scour
-  labkit.clock_1 D15, ruled filed. `transportControl.play` (packages/labkit/src/clock/transportControl.ts) resets a
-  played-out seekable clock and seeks to 0, but `seekTransport` (packages/clock/src/clock.ts) stops at the history's
-  horizon, so a 10 s mix with `keep: 1000` replays from 9 s. A reset that cannot reach its opening through history
-  should rebuild the mix from the spec's factory on a fresh transport. Deferred to land with the decision on how a
-  clock reopens its mix (the entries 'How should a clock learn that its mix changed?' and 'ClockFrames over a clock
-  that is not seekable replays the run from 0'). Closes when that replay starts at 0.
-
 - **(P3) [human] How should a clock learn that its mix changed?** (2026-12-02) `sameDeclaration`
   (`packages/labkit/src/clock/HeldClock.tsx`) and the trial clock's reopen key (`useTrialClockSetup.ts`) leave `mix`
   out because an inline factory is a new function each render, so a config that picks a different mix keeps playing

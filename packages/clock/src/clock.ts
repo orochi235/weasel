@@ -198,7 +198,8 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
   const loop = at?.loop ?? spec.loop ?? false;
   checkLoop(loop);
   if (spec.keep !== undefined) checkKeep(spec.keep);
-  const { t, mix } = openTransport(spec, keepFor(spec, duration * passesOf(loop), duration));
+  const { t, mix: made } = openTransport(spec, keepFor(spec, duration * passesOf(loop), duration));
+  let mix = made;
   const run: Run = {
     duration,
     loop,
@@ -206,13 +207,13 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
     origin,
     speed: declaredSpeed(spec),
     get rate() {
-      return t.rate;
+      return run.t.rate;
     },
     set rate(next: number) {
-      t.ramp(next, 0);
+      run.t.ramp(next, 0);
     },
     get elapsed() {
-      return t.now;
+      return run.t.now;
     },
     set elapsed(to: number) {
       seekTransport(run, to);
@@ -252,20 +253,37 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
   };
   const clock = createClockView(run, hub, seekable, speeds);
 
+  /** Starts a run over at `at`, the opening rate with it. Where a mix's history no longer reaches `at`, the mix is
+   *  made again on a transport of its own, standing at 0 as it first opened. */
+  const startOver = (at: number): void => {
+    if (mix && at < run.t.horizon) {
+      const opened = openTransport(spec, keepFor(spec, run.span, run.duration));
+      // Told the host's time, so the next sync counts from the one before this.
+      if (!Number.isNaN(run.last)) opened.t.sync(run.last);
+      run.t = opened.t;
+      mix = opened.mix;
+    }
+    run.elapsed = at;
+    // An end on a pass line of a run made endless is that pass's end, not the next one's start.
+    run.edge = spec.start === 'end' && at > 0;
+    run.rate = openRate;
+    change(run, hub);
+    hub.subs.emit();
+  };
+
   let declared: Declared = declaredOf(spec);
   let override: SpanOverride = null;
 
   return {
     clock,
-    mix,
+    get mix() {
+      return mix;
+    },
     step: spec.step,
-    reset() {
-      run.elapsed = hub.opening();
-      // An end on a pass line of a run made endless is that pass's end, not the next one's start.
-      run.edge = spec.start === 'end' && run.elapsed > 0;
-      run.rate = openRate;
-      change(run, hub);
-      hub.subs.emit();
+    reset: () => startOver(hub.opening()),
+    restart() {
+      const at = hub.opening();
+      startOver(seekable && at >= run.span ? 0 : at);
     },
     runTo: (elapsed, { step = spec.step ?? Number.NaN, speed = run.speed, line = 'start' } = {}) =>
       runForward(run, hub, clock, elapsed, { step, speed, line }),
