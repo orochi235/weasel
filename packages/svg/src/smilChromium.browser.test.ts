@@ -319,6 +319,26 @@ describe('imported SMIL against Chromium', () => {
       </rect>`, ['a', 'b', 'c'], [250, 700, 1300, 1999, 2600], 0.25);
   });
 
+  it('keeps an element facing the way its path runs where its keyPoints run back along it, hold, or jump', () => {
+    compareCenters(`
+      <rect id="a" x="0" y="0" width="10" height="10">
+        <animateMotion path="M0 0 C40 0 40 50 80 50 L80 90" keyPoints="1;0.2;0.2;0.7" keyTimes="0;0.4;0.6;1" calcMode="linear"
+          rotate="auto" dur="2s" fill="freeze"/>
+      </rect>
+      <rect id="b" x="0" y="0" width="10" height="10">
+        <animateMotion path="M0 0 C40 0 40 50 80 50 L80 90" keyPoints="0.1;0.9;0.3" keyTimes="0;0.5;1" calcMode="linear"
+          rotate="auto-reverse" dur="1s" repeatDur="2.4s" fill="freeze"/>
+      </rect>
+      <rect id="c" x="0" y="0" width="10" height="10">
+        <animateMotion path="M0 0 C40 0 40 50 80 50 L80 90" keyPoints="0.3;0.8;0.1" keyTimes="0;0.4;0.8" calcMode="discrete"
+          rotate="auto" dur="2s" repeatDur="3.4s" fill="freeze"/>
+      </rect>
+      <rect id="d" x="0" y="0" width="10" height="10">
+        <animateMotion path="M0 0 L40 0 L40 50" rotate="auto" dur="1s" fill="freeze"/>
+        <animateMotion path="M0 0 L30 30" rotate="auto" begin="2s" dur="1s" fill="freeze"/>
+      </rect>`, ['a', 'b', 'c', 'd'], [250, 700, 900, 1300, 1750, 2300, 2600, 3500], 0.25);
+  });
+
   it('moves an element to its keyPoints where its keyTimes place them, back along the path, eased, or in steps', () => {
     compareCenters(`
       <rect id="a" x="0" y="0" width="10" height="10">

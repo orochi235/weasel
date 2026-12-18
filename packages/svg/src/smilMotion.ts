@@ -98,11 +98,10 @@ function measured(stops: readonly Stop[]): MeasuredPath {
  * One pass's keys for an `<animateMotion>` along path data `d`, from 0 to `pass` ms: a key at each of the path's
  * points, timed by how far along the path it is, so the track, paced by stop, moves at one speed as SMIL's default
  * `calcMode` does; or, where it sets `keyPoints` and a `calcMode` other than `paced`, split at each of them where its
- * `keyTimes` place them (`passKeys`). `faces` says a face turns the target along the keys. Null, warned, where the
- * path draws nothing.
+ * `keyTimes` place them (`passKeys`). Null, warned, where the path draws nothing.
  */
 export function motionPathKeys(
-  el: Element, d: string, pass: number, warn: Warn, passKeys: (values: number[]) => ClipKey[] | null, faces: boolean,
+  el: Element, d: string, pass: number, warn: Warn, passKeys: (values: number[]) => ClipKey[] | null,
 ): ClipKey[] | null {
   const name = nameOf(el);
   const mode = el.getAttribute('calcMode') ?? 'paced';
@@ -116,10 +115,6 @@ export function motionPathKeys(
   if (points !== null) {
     const fractions = points.split(';').map((p) => Number(p.trim()));
     if (fractions.every((f) => f >= 0 && f <= 1)) {
-      // SMIL faces the path's own way there; the import's face follows the keys.
-      if (faces && (mode === 'discrete' || fractions.some((f, i) => i > 0 && f < fractions[i - 1]))) {
-        warn(`${name} faces along its path while its keyPoints ${mode === 'discrete' ? 'jump along' : 'run back along'} it; it is turned the way it moves, not the way the path runs there`);
-      }
       const progress = passKeys(fractions);
       return progress && keyPointKeys(path, progress);
     }

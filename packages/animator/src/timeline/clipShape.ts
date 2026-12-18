@@ -89,6 +89,8 @@ function sampled(track: Raw, where: string): void {
     need((key as Raw).value !== undefined, at, 'has no value');
     easing((key as Raw).easing, `${at}'s easing`);
     handles((key as Raw).handles, `${at}'s handles`);
+    const { back } = key as Raw;
+    need(back === undefined || typeof back === 'boolean', `${at}'s back`, 'is neither true nor false');
   });
   inOrder(keys as unknown[], where, 'key');
 }

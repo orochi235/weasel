@@ -145,7 +145,7 @@ function trackOf(el: Element, target: Element, at: Interval, stack: Stack, key: 
   const adds = addsOf(el);
   // A transform's by animation adds onto the element's own, so it starts from the type's neutral values.
   const base = !transform ? baseOf(target, attribute, read) : adds.byOnly || motion ? neutralOf(type) : ownTransformValue(type, underlyingValueOf(target, 'transform'));
-  const alongKeys = along === null ? null : motionPathKeys(el, along, at.pass, warn, (points) => passKeys(el, points, at.pass, false, warn), turn !== null && 'face' in turn);
+  const alongKeys = along === null ? null : motionPathKeys(el, along, at.pass, warn, (points) => passKeys(el, points, at.pass, false, warn));
   if (along !== null && !alongKeys) return null;
   if (motion && along === null && el.hasAttribute('keyPoints')) warn(`${nameOf(el)} sets keyPoints over values rather than a path, which the import does not carry; it moves through its values by keyTimes`);
   let values = alongKeys ? alongKeys.map((k) => k.value as number[]) : passValues(el, read, base, warn);

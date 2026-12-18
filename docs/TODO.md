@@ -299,12 +299,6 @@ registry per property. Trim keeps its paint-context registry: measured 2026-11-2
 builds a frame's commands 2.2× slower at 100 and 1,000 nodes (`tests/perf/scene/trim-data-ply.bench.ts`). An animated `transform` moves each shape's pose by the change from the transform the
 import baked, and animated geometry attributes are re-lowered each sample (`svgClipBinder`, built 2026-11-25).
 
-- **(P3) [agent] An imported `rotate="auto"` faces the way the keys travel where its `keyPoints` run back along the
-  path or jump** (2026-12-14). SMIL turns the target to the path's own direction there (Chromium:
-  `PointAndNormalAtLength`); blits' keys `face` follows the keys' direction of travel, so the import warns
-  (`smilMotion.ts`). Wants a blits face that follows the path a pace measures rather than the keys' order. Closes
-  when a backward `keyPoints` run with `rotate="auto"` matches Chromium in `smilChromium.browser.test.ts`.
-
 - **(P3) [agent] Position tracks move in straight lines between keys** (2026-11-25). Each axis lerps on its own, so
   a curve shapes timing only. Lottie gives position keys spatial in/out tangents apart from the timing ease,
   "roving" keys retimed for constant speed, and auto-orient along the path (blits: "Keys on a vector channel
