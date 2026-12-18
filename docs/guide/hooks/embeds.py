@@ -10,8 +10,8 @@ A ```weasel-embed fence becomes a live embed of the Stoat app (apps/guide-stoat)
 `query` adds parameters to the step's URL (`query: present` shows a lab presented). `width` is the width the step is laid out at, in CSS pixels, when it needs more than the text column's 688. The page
 draws an embed scaled to its column's width, and one drawn smaller than it is with a button that opens it at its own
 size over the page;
-assets/embeds.js does both, and sets the iframe's src: the built app beside the site, or the dev server under
-dev:guide.
+assets/embeds.js does both, and sets the iframe's src to stoat/ beside the site: the built app there, or, under
+dev:guide, a redirect this hook adds to Stoat's dev server, which scripts/guide-figures.mjs runs.
 
 A ```weasel-figure fence holds a Mermaid diagram, with an optional caption after the fence's name:
 
@@ -25,8 +25,10 @@ weasel's diagram packages.
 """
 import hashlib
 import html
+import json
 import os
 import re
+from urllib.parse import urlsplit
 
 FENCE = re.compile(r"^```weasel-embed[ \t]*\n(.*?)^```[ \t]*$", re.M | re.S)
 KEYS = {"chapter", "height", "width", "caption", "query"}
@@ -91,3 +93,26 @@ def _figure(info: str, source: str, page, docs_dir: str) -> str:
 def on_page_markdown(markdown, page, config, **_):
     markdown = FIGURE.sub(lambda m: _figure(m.group(1), m.group(2), page, config["docs_dir"]), markdown)
     return FENCE.sub(lambda m: _embed(m.group(1), page.file.src_uri), markdown)
+
+
+def on_serve(server, config, **_):
+    ports = os.path.join(os.path.dirname(config["config_file_path"]), "../../scripts/dev-ports.json")
+    with open(ports, encoding="utf-8") as f:
+        port = json.load(f)["guideStoat"]
+    app = server.get_app()
+    route = server.mount_path + "stoat/"
+
+    def serve(environ, start_response):
+        path = environ["PATH_INFO"]
+        if not path.startswith(route):
+            return app(environ, start_response)
+        # The host the reader came by, so a phone on the LAN is not sent to its own localhost.
+        host = urlsplit(f"//{environ.get('HTTP_HOST', 'localhost')}").hostname or "localhost"
+        host = f"[{host}]" if ":" in host else host
+        query = f"?{environ['QUERY_STRING']}" if environ.get("QUERY_STRING") else ""
+        location = f"http://{host}:{port}/weasel/stoat/{path[len(route):]}{query}"
+        start_response("302 Found", [("Location", location), ("Content-Length", "0")])
+        return []
+
+    server.set_app(serve)
+    return server

@@ -5,7 +5,8 @@
  * (apps/guide-stoat/figure.html), once per color scheme, and writes the two merged (lib/guide-figure-schemes.mjs)
  * to docs/guide/content/figures/<hash>.svg, named for the hash of the source,
  * which docs/guide/hooks/embeds.py points the chapter at. A figure already drawn is not drawn again, and an SVG no
- * fence names any more is deleted, so the folder holds exactly the figures the chapters use.
+ * fence names any more is deleted, so the folder holds exactly the figures the chapters use. Under dev:guide the same
+ * Stoat server is the one the chapters' embeds load from.
  */
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
@@ -58,16 +59,26 @@ async function openBrowser() {
   }
 }
 
-/** The Stoat figure page, served by a vite server of its own for as long as the script runs. */
-async function openFigureServer() {
+/** The Stoat figure page, served for as long as the script runs, on any free port unless `server` names one. */
+async function openFigureServer(serverOptions = { port: 0, strictPort: false, host: '127.0.0.1' }) {
   const { createServer } = await import('vite');
   const server = await createServer({
     configFile: join(ROOT, 'apps/guide-stoat/vite.config.ts'),
-    server: { port: 0, strictPort: false, host: '127.0.0.1' },
+    server: serverOptions,
     logLevel: 'warn',
   });
   await server.listen();
   return server;
+}
+
+/** Stoat on its own dev port, where the guide's embeds load it from; undefined when something already serves there. */
+async function openEmbedServer() {
+  try {
+    return await openFigureServer({});
+  } catch (error) {
+    console.log(`guide embeds: not starting Stoat (${error.message}); the embeds use what is on its port`);
+    return undefined;
+  }
 }
 
 /**
@@ -148,7 +159,8 @@ async function main() {
     summary: "Draws the guide's ```weasel-figure Mermaid fences to SVG with weasel's diagram packages, in headless Chromium.",
     notes:
       'Writes docs/guide/content/figures/<hash>.svg and deletes any SVG there no fence names. Runs inside build:guide and dev:guide.\n' +
-      'With --watch, runs the command after -- (dev:guide: properdocs serve) and redraws as chapters change until it exits.',
+      'With --watch, runs the command after -- (dev:guide: properdocs serve) and redraws as chapters change until it exits,\n' +
+      "and serves Stoat on its dev port for the guide's embeds.",
     options: { watch: { type: 'boolean', description: 'keep figures current while the command after the flags runs' } },
     passthrough: true,
   });
@@ -158,6 +170,7 @@ async function main() {
   }
   const state = { server: undefined, watching: false };
   try {
+    if (values.watch) state.server = await openEmbedServer();
     const failed = await drawPass(state);
     if (!values.watch) process.exitCode = failed > 0 ? 1 : 0;
     else process.exitCode = await watchWhile(rest, state);

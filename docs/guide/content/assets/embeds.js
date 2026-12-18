@@ -2,10 +2,9 @@
 // (hooks/embeds.py) and drawn scaled to the column's width; where that draws it smaller than it is, its button opens
 // it at its own size over the page. The iframe never moves in the document, so what a reader did in it is still there either way.
 (() => {
-  const DEV_GUIDE_PORT = '33457';
-  const DEV_STOAT = `${location.protocol}//${location.hostname}:33458/weasel/stoat/`;
   const root = new URL(document.querySelector('script[src$="assets/embeds.js"]').src, location.href);
-  const base = location.port === DEV_GUIDE_PORT ? DEV_STOAT : new URL('../stoat/', root).href;
+  // Built beside the site; under dev:guide, hooks/embeds.py sends this path to Stoat's dev server.
+  const base = new URL('../stoat/', root).href;
   /** The gap kept between an opened embed and the window's edges, and the frame's border, in CSS pixels. */
   const MARGIN = 24;
   const BORDER = 1;

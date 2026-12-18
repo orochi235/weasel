@@ -227,7 +227,7 @@ Where things are, all on `main`:
   **The chapters (kouhai t-1190): all 58 are drafted (2026-12-13, Chapter 58 f9d69f657d).** Steps through 51 were
   verified on the fleet and seen in the headless browser; 52 to 58 are case studies with no step (52 draw, 53 chart,
   54 segmento, 55 agnew, 56 lbx-editor, 57 tracey, 58 skulkr's dashboard). Each case study names the revision it read.
-  The example app is Stoat: `apps/guide-stoat`, dev server `emilia up dev:stoat`
+  The example app is Stoat: `apps/guide-stoat`, served by `dev:guide`, or alone by `emilia up dev:stoat`
   (http://localhost:33458/weasel/stoat/?chapter=N&embed). Gaps the case studies found in the other repos are filed
   in each one's TODO (segmento d003c65, agnew b64a93c, lbx-editor f0c73e4, tracey e743399, skulkr 238e119).
   **❓ For Mike: Stoat does not converge on WeaselChart.** The outline records (2026-12-12) "literal convergence:
@@ -980,7 +980,7 @@ Where things are, all on `main`:
   "Chapter N" references in other pages (`grep -rn 'Chapter [0-9]' docs/guide/content`).
 - Boxes is `apps/guide-stoat` (symlinked as `docs/guide/stoat`), one complete step per chapter in
   `src/steps/NN-name/`, registered in `src/steps/index.ts`, each with a `*.browser.test.tsx` beside it.
-  `npm run dev:stoat` (port 33458, through emilia). Chapters quote step files with `--8<-- "stoat/src/steps/..."`.
+  `dev:guide` serves it on port 33458 and redirects its own `/stoat/` there. Chapters quote step files with `--8<-- "stoat/src/steps/..."`.
 - A ```` ```weasel-embed ```` fence (`chapter:`, `height:`, `caption:`) embeds a live step; a ```` ```weasel-figure "caption" ````
   fence holds Mermaid that `scripts/guide-figures.mjs` draws to `content/figures/<hash>.svg` (gitignored) with
   weasel's own diagram packages. Both fences are handled by `docs/guide/hooks/embeds.py`. `dev:guide` and
