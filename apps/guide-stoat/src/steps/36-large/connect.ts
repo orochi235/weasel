@@ -5,11 +5,7 @@ import {
 import { BOX_CENTERS } from './centers';
 import { LINK_CURSOR } from './cursors';
 import type { StoatData } from './drawBox';
-import {
-  CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, handleColorsOf,
-  type ConnectScratch, type HandleColors,
-} from './handle';
-import { HandleTheme } from './HandleTheme';
+import { CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, type ConnectScratch } from './handle';
 import { LINK_STROKE, linkPath, linkPose } from './link';
 
 /** The `scene` dep erases the scene's types; Stoat's poses are rects, so the action casts it back. */
@@ -109,16 +105,14 @@ const grabHandleAction = defineAction({
 });
 
 /** The handles' layer, the actions, and the bindings that reach them from a press on a handle, as one entry. */
-function connectContribution(
-  sceneOf: () => Scene<unknown, string, unknown>, colorsOf: () => HandleColors,
-): SurfaceContribution {
+function connectContribution(sceneOf: () => Scene<unknown, string, unknown>): SurfaceContribution {
   const target = `affordance:layer:${CONNECT_HANDLE}` as const;
   return {
     id: CONNECT_HANDLE,
     // Live at the ambient tier, and only for input that hit this entry's own layer.
     eligibility: { claimed: true },
     // In `layers`, which are hit-tested. A layer passed as an `overlay`, or to `<SceneCanvas layers>`, is only drawn.
-    layers: [createConnectLayer(sceneOf, colorsOf)],
+    layers: [createConnectLayer(sceneOf)],
     actions: [connectAction, grabHandleAction],
     bindings: [
       // The snap modifiers may be held from the press. A spec naming no mods matches only an unmodified press.
@@ -130,13 +124,11 @@ function connectContribution(
 
 /** Connecting boxes, as a preset: the handles' visibility rule and the entry that carries the rest. A link needs no
  *  painter of its own, since the kit's built-in one draws any node that derives a path. The entry is made in `build`,
- *  because the handles ask the canvas's scene which selected nodes are boxes, and the canvas's context what color
- *  they are, which `HandleTheme` keeps there from the theme the canvas sits under. */
+ *  because the handles ask the canvas's scene which selected nodes are boxes. */
 export const connectPreset: FeaturePreset = {
   id: 'stoat.connect',
   label: 'Connect boxes',
   // Hidden, and so out of reach, while any gesture runs: a move, a resize, or a connect.
   chromeRules: { [CONNECT_HANDLE]: not(gesturing) },
-  components: [HandleTheme],
-  build: (ctx) => ({ contributions: [connectContribution(() => ctx.scene(), () => handleColorsOf(ctx))] }),
+  build: (ctx) => ({ contributions: [connectContribution(() => ctx.scene())] }),
 };

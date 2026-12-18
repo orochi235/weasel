@@ -7,6 +7,7 @@
  * over the projected AABBs.
  */
 
+import { CHROME_COLORS, chromeColorFrom } from '@weasel-js/core';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { resolveScreenLength } from '@weasel-js/paint';
 import type {
@@ -32,7 +33,7 @@ import { rotationHandleCommands } from './rotationBadge';
 import { createShapeOutlinePass } from './shapeOutlinePass';
 import { hiddenAlphaOf, requireMaskScene } from './outlineMask';
 import {
-  handleCommandsFor, rectPathFor, resolveHandles,
+  handleCommandsFor, handleSizeOf, rectPathFor, resolveHandles,
 } from './handleCommands';
 
 export { composeSelectionPose, type ComposeSelectionPoseOptions } from './selectionPose';
@@ -45,26 +46,26 @@ function projectBounds<B extends Bounds>(b: B, view: View): B {
   return { ...b, x: Math.min(sx, sx + w), y: Math.min(sy, sy + h), width: Math.abs(w), height: Math.abs(h) };
 }
 
-const DEFAULT_OUTLINE: Required<Pick<CommandStroke, 'paint' | 'width'>> & { pad: number } = {
-  paint: { kind: 'solid', color: '#f0e0a8' },
-  width: 2,
-  pad: 1,
-};
+const DEFAULT_OUTLINE = { width: 2, pad: 1 };
 function resolveOutlineStroke(opts?: CommandStroke & { pad?: number; follow?: unknown; mask?: unknown }): {
   stroke: CommandStroke;
   pad: number;
 } {
   // Everything the consumer set on the stroke reaches the renderer; only the
-  // paint and width take a default, and the layer's own `pad` / `follow` / `mask` stay out.
+  // width takes a default, and the paint one at each draw (`outlineStrokeIn`), and the layer's own `pad` / `follow` / `mask` stay out.
   const { pad, follow: _follow, mask: _mask, ...rest } = opts ?? {};
   return {
     stroke: {
       ...rest,
-      paint: rest.paint ?? DEFAULT_OUTLINE.paint,
       width: rest.width ?? DEFAULT_OUTLINE.width,
     },
     pad: pad ?? DEFAULT_OUTLINE.pad,
   };
+}
+
+/** `stroke` with the paint it draws in: its own, else the color `data`, the draw envelope, gives a selection. */
+function outlineStrokeIn(stroke: CommandStroke, data: unknown): CommandStroke {
+  return stroke.paint ? stroke : { ...stroke, paint: { kind: 'solid', color: chromeColorFrom(data, CHROME_COLORS.selection) } };
 }
 
 /** GL helper: emit an outline command for one bounds entry. */
@@ -160,9 +161,8 @@ function buildSelectionLayer<TPose>(
   opts: SelectionOverlayLayerOptions<TPose>,
   passes: SelectionPasses,
 ): RenderLayer<unknown> {
-  const { stroke, pad } = resolveOutlineStroke(opts.outline);
+  const { stroke: given, pad } = resolveOutlineStroke(opts.outline);
   const handlesEnabled = passes.handles && opts.handles !== false;
-  const handles = handlesEnabled ? resolveHandles(opts.handles || undefined) : null;
   const { handlesOf, resizeHandles } = opts;
   const d = (opts.poseDescriptor ?? AUTO_POSE_DESCRIPTOR) as PoseDescriptor<TPose>;
   const getPose = opts.getPose;
@@ -173,8 +173,8 @@ function buildSelectionLayer<TPose>(
   if (opts.outline?.mask && !shapes) throw new Error("weasel: outline.mask needs outline.follow: 'shape'.");
   const maskScene = opts.outline?.mask && shapes ? requireMaskScene(shapes) : null;
   const shapePass = shapes ? createShapeOutlinePass({
-    stroke,
-    reachPx: resolveScreenLength(stroke.width ?? 1, 1),
+    stroke: given,
+    reachPx: resolveScreenLength(given.width ?? 1, 1),
     mask: maskScene ? { scene: maskScene, hidden: hiddenAlphaOf(opts.outline?.mask) } : null,
   }) : null;
   const rotationHandleDistance = passes.handles
@@ -217,6 +217,8 @@ function buildSelectionLayer<TPose>(
         return resolveBounds(id);
       };
 
+      const stroke = outlineStrokeIn(given, data);
+      const handles = handlesEnabled ? resolveHandles(opts.handles || undefined, data) : null;
       const out: DrawCommand[] = [];
       if (showOutline) {
         const outlineIdsRaw = opts.getOutlineIds
@@ -233,7 +235,7 @@ function buildSelectionLayer<TPose>(
             poseOf: (id: string) => effectivePoseFrom(data, id) ?? getPose?.(id as never) ?? shapes.get(id as NodeId)?.pose,
             inFlight: (id: string) => previewPoseIn(previews, id) != null,
           };
-          const traced = shapePass.draw(boxed, { reads, view, dpr: dims.dpr, data });
+          const traced = shapePass.draw(boxed, { stroke, reads, view, dpr: dims.dpr, data });
           for (const cmd of traced.cmds) out.push(cmd);
           boxed = traced.boxed;
         }
@@ -269,7 +271,7 @@ export function rotationBadgeOf(
   if (!r || opts.handles === false) return null;
   return {
     distancePx: r === true ? DEFAULT_ROTATION_HANDLE_DISTANCE : r.distance ?? DEFAULT_ROTATION_HANDLE_DISTANCE,
-    sizePx: resolveHandles(opts.handles || undefined).size,
+    sizePx: handleSizeOf(opts.handles || undefined),
   };
 }
 /**

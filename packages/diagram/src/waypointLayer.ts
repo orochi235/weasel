@@ -6,6 +6,7 @@
  * `targetId` and no `hitKind`, composed into a layer whose id is the kind a
  * press reports.
  */
+import { handleLookIn } from './chromeColors';
 import {
   composeAffordanceLayer,
   ellipsePath,
@@ -83,8 +84,6 @@ export interface WaypointAffordanceOptions<TPose> extends EdgeEndOptions<TPose> 
 /** A route handle's default screen-pixel hit radius. */
 export const WAYPOINT_HIT_PX = 7;
 const DEFAULT_SIZE_PX = 8;
-const DEFAULT_FILL: CommandFill = { paint: { kind: 'solid', color: '#ffffff' } };
-const DEFAULT_STROKE: CommandStroke = { paint: { kind: 'solid', color: '#3b6fd4' }, width: 1.5 };
 
 /** A handle's mark, drawn in screen pixels so it keeps its size at any zoom. */
 function paintOf(handle: RouteHandle, sizePx: number, fill: CommandFill, stroke: CommandStroke): AffordanceRegion['paint'] {
@@ -113,12 +112,11 @@ export function createWaypointAffordance<TPose>(
 ): Affordance {
   const { id = WAYPOINT_LAYER_ID, hitRadiusPx = WAYPOINT_HIT_PX, sizePx = DEFAULT_SIZE_PX } = opts;
   const endsOf = createEdgeEnds(participants, opts);
-  const fill = opts.fill ?? DEFAULT_FILL;
-  const stroke = opts.stroke ?? DEFAULT_STROKE;
 
   return {
     id,
     regions(state: ChromeState): readonly AffordanceRegion[] {
+      const { fill, stroke } = handleLookIn(state, opts);
       const out: AffordanceRegion[] = [];
       for (const edgeId of selected()) {
         const ends = endsOf(edgeId);

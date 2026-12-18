@@ -8,7 +8,8 @@
  */
 import type { DrawCommand } from '@weasel-js/renderer';
 import { nearestOnCubic, PathBuilder, viewWorldToScreen, type ConstraintPoint, type View, type Point } from '@weasel-js/geom';
-import { fromPlane, planeMap, type CanvasExtensionApi, type ContributionDepReader, type RenderLayer, type SurfaceContribution, type AnyScene, type NodeId } from '@weasel-js/core';
+import { chromeColorFrom, fromPlane, planeMap, type CanvasExtensionApi, type ContributionDepReader, type RenderLayer, type SurfaceContribution, type AnyScene, type NodeId } from '@weasel-js/core';
+import { PATH_TOOL_COLORS } from '../chromeColors';
 import { constraintGlyphs, type ConstraintGlyphStyle } from './constraintGlyphs';
 import { brokenConstraintLinks, type BrokenConstraintLink } from './constraintLinks';
 
@@ -69,7 +70,7 @@ export function constraintLinkMarks(
 const toScreenIn = (view: View) => (p: Point): Point => viewWorldToScreen(view, p);
 
 /** The layer drawing the broken links of `scene`, with a cache of its own. */
-function linkMarksLayer(scene: AnyScene, style: ConstraintGlyphStyle, deps: ContributionDepReader): RenderLayer<unknown> {
+function linkMarksLayer(scene: AnyScene, style: Partial<ConstraintGlyphStyle>, deps: ContributionDepReader): RenderLayer<unknown> {
   let cache: { key: string; links: BrokenConstraintLink[]; extensions: ReturnType<typeof extensions> } | null = null;
   const extensions = () => deps.get('editAnchors')?.extensions;
   const broken = () => {
@@ -86,12 +87,17 @@ function linkMarksLayer(scene: AnyScene, style: ConstraintGlyphStyle, deps: Cont
     draw: (data, view) => {
       // The root pass covers the whole canvas; a view pass drawing it too would double it.
       if ((data as { viewId?: string | null } | null)?.viewId) return [];
+      const colors: ConstraintGlyphStyle = {
+        stroke: chromeColorFrom(data, PATH_TOOL_COLORS.constraint),
+        conflictStroke: chromeColorFrom(data, PATH_TOOL_COLORS.constraintConflict),
+        ...style,
+      };
       return broken().flatMap((link) => {
         const node = link.referenceNode ? scene.get(link.referenceNode as NodeId) : undefined;
         const parallax = node && scene.layers.find((layer) => layer.id === node.layer)?.parallax;
         const plane = parallax && planeMap(view, parallax);
         const screen = plane ? (p: Point) => viewWorldToScreen(view, fromPlane(plane, p)) : toScreenIn(view);
-        return constraintLinkMarks([link], screen, style);
+        return constraintLinkMarks([link], screen, colors);
       });
     },
   };
@@ -101,9 +107,10 @@ function linkMarksLayer(scene: AnyScene, style: ConstraintGlyphStyle, deps: Cont
  * The layer that draws every broken link of the canvas's scene, as one
  * entry: install it with `<SceneCanvas ambient>` or a preset's
  * `contributions`. `pathTools.constraints` carries it. One entry installed in
- * several canvases draws each its own scene's links.
+ * several canvases draws each its own scene's links. A color `style` leaves
+ * out is the theme's.
  */
-export function createConstraintLinkMarks(style: ConstraintGlyphStyle): SurfaceContribution {
+export function createConstraintLinkMarks(style: Partial<ConstraintGlyphStyle> = {}): SurfaceContribution {
   return {
     id: CONSTRAINT_LINK_MARKS_ID,
     eligibility: { always: true },

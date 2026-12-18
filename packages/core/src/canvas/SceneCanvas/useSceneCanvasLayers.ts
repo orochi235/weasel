@@ -51,7 +51,7 @@ interface SceneCanvasLayersArgs<TData, TLayer extends string, TPose> {
   alphaFor: ((id: string) => number) | undefined;
   /** Animated paint to lay over the scene's nodes, typically `<SceneCanvas animator>`. */
   paintOverrides: PaintOverrides | undefined;
-  boundsOf: (id: string) => Bounds | null; enteredGroup: EnteredGroupApi; frameColor: { read: () => string; changed: (fn: () => void) => () => void };
+  boundsOf: (id: string) => Bounds | null; enteredGroup: EnteredGroupApi;
   planeOfNode: (id: string, view: View) => PlaneMap | null;
   /** `<SceneCanvas poseTransition>`, whose ghosts of removed nodes this draws. */
   poseTransition: PoseTransitionSeat<TPose> | null | undefined;
@@ -175,7 +175,7 @@ export function useSceneCanvasLayers<TData, TLayer extends string, TPose>(
     args.selectionChrome,
   );
 
-  const enteredFrameLayer = useEnteredGroupFrameLayer(args.enteredGroup, args.boundsOf, args.frameColor, scene as never);
+  const enteredFrameLayer = useEnteredGroupFrameLayer(args.enteredGroup, args.boundsOf, scene as never);
   const layers = useMemo<CanvasLayers>(() => ({
     ...builtLayersOf(merged),
     scene: sceneLayers,

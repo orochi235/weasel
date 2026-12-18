@@ -18,6 +18,7 @@
  * and carries `initialScratch` through as `payload`. A `hitKind` declared here
  * would be dropped, and a binding written against it would never match.
  */
+import { portLookIn } from './chromeColors';
 import type {
   Affordance,
   AffordanceRegion,
@@ -114,8 +115,8 @@ export interface PortAffordanceOptions<TPose> extends FrameOptions<TPose> {
   sizePx?: number;
   /** One fill for every port, or a function of the port — its `type`, say.
    *  A function is asked at each paint, so one that reads the theme follows a
-   *  mode switch with no edit. With neither `fill` nor `stroke` set, {@link DEFAULT_PORT_FILL} and
-   *  {@link DEFAULT_PORT_STROKE}. */
+   *  mode switch with no edit. With neither `fill` nor `stroke` set, the theme's
+   *  `canvas-connector` and `canvas-port-edge`. */
   fill?: CommandFill | ((port: Port) => CommandFill);
   /** Hears that a `fill` function may answer differently, a theme or mode switch
    *  say (`watchThemeOf`), so the port layer repaints. Returns the stop. */
@@ -131,10 +132,6 @@ export interface PortAffordanceOptions<TPose> extends FrameOptions<TPose> {
 
 const DEFAULT_HIT_PX = 8;
 const DEFAULT_SIZE_PX = 7;
-/** A port's look when its options give neither `fill` nor `stroke`. */
-export const DEFAULT_PORT_FILL: CommandFill = { paint: { color: '#7ba7c7' } };
-/** A port's outline when its options give neither `fill` nor `stroke`. */
-export const DEFAULT_PORT_STROKE: CommandStroke = { paint: { color: '#16222c' }, width: 1 };
 
 /** Read a port press's scratch back off the hit an action was handed. */
 export function portScratchOf(hit: unknown): PortScratch | null {
@@ -162,12 +159,14 @@ export function createPortAffordance<TPose>(
     strength = 'exclusive',
   } = opts;
   const portOpts = { frame: frameFor(opts), ...(opts.read ? { read: opts.read } : {}) };
-  const lookIsLive = typeof opts.fill === 'function' && sizePx > 0;
-  const paintOf = (port: Port): AffordanceRegion['paint'] => {
+  // A function's answer and a theme's color are asked at each paint; a look the options fix is held with the port.
+  const themed = opts.fill === undefined && opts.stroke === undefined;
+  const lookIsLive = (typeof opts.fill === 'function' || themed) && sizePx > 0;
+  const paintOf = (port: Port, state?: ChromeState): AffordanceRegion['paint'] => {
     if (sizePx <= 0) return undefined;
     const fill = typeof opts.fill === 'function' ? opts.fill(port) : opts.fill;
-    const look = fill === undefined && opts.stroke === undefined
-      ? { fill: DEFAULT_PORT_FILL, stroke: DEFAULT_PORT_STROKE }
+    const look = themed && state
+      ? portLookIn(state)
       : { ...(fill ? { fill } : {}), ...(opts.stroke ? { stroke: opts.stroke } : {}) };
     if (opts.shape !== 'circle') return { kind: 'square', sizePx, ...look };
     return {
@@ -218,9 +217,9 @@ export function createPortAffordance<TPose>(
   const portsAt = (key: readonly unknown[]): PortAt[] => held.read(key, allPorts) ?? allPorts();
   // A fill function may read state the generation does not cover, a theme's mode say, so its
   // answer is asked at each paint rather than held with the port's place.
-  const regionAt = (entry: PortAt): AffordanceRegion => {
+  const regionAt = (entry: PortAt, state: ChromeState): AffordanceRegion => {
     const base = (entry.region ??= regionOf(entry.participant.node, entry.port));
-    return lookIsLive ? { ...base, ...withPaint(paintOf(entry.port)) } : base;
+    return lookIsLive ? { ...base, ...withPaint(paintOf(entry.port, state)) } : base;
   };
   const index = keyedIndex(generation ?? (() => undefined), () => {
     const at = portsAt(generation!());
@@ -231,14 +230,14 @@ export function createPortAffordance<TPose>(
     const out: AffordanceRegion[] = [];
     if (generation !== undefined) {
       for (const entry of portsAt(generation())) {
-        if (shown(entry.participant, state) && showsPort(entry.port)) out.push(regionAt(entry));
+        if (shown(entry.participant, state) && showsPort(entry.port)) out.push(regionAt(entry, state));
       }
       return out;
     }
     for (const participant of participants()) {
       if (!shown(participant, state)) continue;
       for (const port of portsOf(participant.node, participant.pose, portOpts)) {
-        if (showsPort(port)) out.push(regionAt({ participant, port }));
+        if (showsPort(port)) out.push(regionAt({ participant, port }, state));
       }
     }
     return out;
@@ -257,7 +256,7 @@ export function createPortAffordance<TPose>(
       const out: AffordanceRegion[] = [];
       for (const i of near) {
         const entry = built.at[i]!;
-        if (shown(entry.participant, state) && showsPort(entry.port)) out.push(regionAt(entry));
+        if (shown(entry.participant, state) && showsPort(entry.port)) out.push(regionAt(entry, state));
       }
       return out;
     },

@@ -186,7 +186,9 @@ writes one flat rule per theme and selection.
 
 ## Reaching the canvas
 
-A canvas or WebGL surface reads the resolved record, never `getComputedStyle`. These functions are in the root
+The kit's own canvas chrome follows the theme with nothing handed to it
+([Chrome colors](../05-input/15-affordances-and-chrome.md#chrome-colors)). Document content an app paints from the
+theme reads the resolved record, never `getComputedStyle`. These functions are in the root
 entry; the provider that publishes the record is in the next section.
 
 | Function | Returns |

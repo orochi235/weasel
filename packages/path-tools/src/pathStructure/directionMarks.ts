@@ -2,6 +2,7 @@
  * Which way the open path runs, drawn over it: an arrow at the middle of
  * every segment and a ring round each subpath's start anchor.
  */
+import { PATH_TOOL_COLORS } from '../chromeColors';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { circlePath, directionMarks, polygonFromPoints, type AnchorSet, type Point } from '@weasel-js/geom';
 import type { PathEditExtension } from '@weasel-js/core';
@@ -19,7 +20,7 @@ export interface PathDirectionStyle {
   ringPx?: number;
 }
 
-const DIRECTION_DEFAULTS: Required<PathDirectionStyle> = { color: '#e8590c', arrowPx: 9, ringPx: 8 };
+const DIRECTION_DEFAULTS: Required<PathDirectionStyle> = { color: PATH_TOOL_COLORS.direction.fallback, arrowPx: 9, ringPx: 8 };
 
 /** Draw commands for `set`'s direction arrows and start rings, in screen space. */
 export function directionCommands(set: AnchorSet, toScreen: (p: Point) => Point, style: PathDirectionStyle = {}): DrawCommand[] {
@@ -54,6 +55,6 @@ export function directionCommands(set: AnchorSet, toScreen: (p: Point) => Point,
 export function createDirectionExtension(style: PathDirectionStyle = {}): PathEditExtension {
   return {
     id: 'pathDirection',
-    marks: (ctx) => (ctx.isVisible(PATH_DIRECTION_CHROME_ID) ? directionCommands(ctx.anchors, ctx.toScreen, style) : []),
+    marks: (ctx) => (ctx.isVisible(PATH_DIRECTION_CHROME_ID) ? directionCommands(ctx.anchors, ctx.toScreen, { color: ctx.color(PATH_TOOL_COLORS.direction), ...style }) : []),
   };
 }

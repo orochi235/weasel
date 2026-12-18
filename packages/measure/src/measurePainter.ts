@@ -1,7 +1,11 @@
 import { polylineFromPoints } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
-import { isRectPose, type NodeShapeEntry, OVERLAY_ROLE_STROKES } from '@weasel-js/core';
+import { isRectPose, type NodeShapeEntry } from '@weasel-js/core';
 import { measureEndsOf, type MeasurePoint } from './measurement';
+
+/** What a measurement is drawn in. A measurement is part of the document, like any node's paint, so it
+ *  does not follow the theme, and neither do the draft and handles drawn over it. */
+export const MEASURE_COLOR = '#1f8fff';
 
 /** Screen-px half-length of the tick across each end of a measurement. */
 export const MEASURE_TICK_PX = 5;
@@ -12,7 +16,7 @@ export const MEASURE_TICK_PX = 5;
  * line and its ticks keep their screen size at any zoom.
  */
 export function measureDrawCommands(start: MeasurePoint, end: MeasurePoint, perPx: number): DrawCommand[] {
-  const stroke = { ...OVERLAY_ROLE_STROKES['measure'], width: { px: 1 } };
+  const stroke = { paint: { color: MEASURE_COLOR }, width: { px: 1 } };
   const len = Math.hypot(end.x - start.x, end.y - start.y);
   // The ticks run across the line; with no length yet they stand upright.
   const nx = len > 0 ? -(end.y - start.y) / len : 0;
@@ -29,7 +33,7 @@ export function measureDrawCommands(start: MeasurePoint, end: MeasurePoint, perP
 }
 
 /** Paints a measurement node — `data.measure`, in world units — in the
- *  canvas's measure color. It has no silhouette: a measurement is not content
+ *  measure color. It has no silhouette: a measurement is not content
  *  to pick. `createMeasurementsContribution` registers it for its scene; a render
  *  with no canvas registers it itself (`nodeShapesOf(scene).register`). */
 export const MEASURE_PAINTER: NodeShapeEntry = {

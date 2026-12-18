@@ -245,7 +245,7 @@ cannot hold. Stoat adds none: its Save writes the whole scene (Chapter 11).
 | `commands.ts`, `menus.ts` | Auto layout, under Arrange. |
 | `cursors.ts` | The link cursor now shows over a port. |
 | `theme.ts` | The token the old handle's edge was painted in is gone. |
-| `connect.ts`, `link.ts`, `handle.ts`, `HandleTheme.tsx`, `centers.ts` | Deleted: the old connector, its handle, and the box centers its drag snapped to. |
+| `connect.ts`, `link.ts`, `handle.ts`, `centers.ts` | Deleted: the old connector, its handle, and the box centers its drag snapped to. |
 
 A file an earlier chapter's Stoat saved does not carry over: Open turns one holding a link away, since `stoat:link`,
 the key its functions were saved under, is no longer registered, and opens one without as boxes with no ports. Export (Chapter 40) draws a connector

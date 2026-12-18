@@ -12,9 +12,10 @@ import {
 } from '@weasel-js/geom';
 import type { GesturePreviewSource } from 'canvas/gestureBounds';
 import { chromeStateFrom, previewSourcesFrom, isVisibleFrom } from 'canvas/drawEnvelope';
+import { chromeColorFrom } from 'core/selection/chromeColors';
 import { paintsLayer } from 'core/selection/chromeState';
 import {
-  anchorMarkerCommands, DEFAULT_OVERLAY_STYLE, type PathEditingOverlayStyle,
+  anchorMarkerCommands, pathOverlayStyleOf, type PathEditingOverlayStyle,
 } from './anchorMarkers';
 import type { PathEditExtension, PathEditMark } from './pathEditExtension';
 import type { AnchorMarkerShape } from './pathRepresentation';
@@ -69,8 +70,6 @@ const ALWAYS = (): boolean => true;
 export function createPathEditingOverlayLayer(
   opts: CreatePathEditingOverlayLayerOptions,
 ): RenderLayer<unknown> {
-  const style = { ...DEFAULT_OVERLAY_STYLE, ...(opts.style ?? {}) };
-
   return {
     id: 'path-editing-overlay',
     label: 'Path editing',
@@ -88,6 +87,7 @@ export function createPathEditingOverlayLayer(
       const previews = previewSourcesFrom(data);
       const pose = opts.getPose(id, previews, view);
       if (!pose || pose.kind !== 'polygon') return [];
+      const style = pathOverlayStyleOf(data, opts.style);
       const markers = opts.getAnchorMarkers?.(id, previews) ?? null;
 
       const selected = opts.getSelectedAnchors?.() ?? EMPTY_SELECTION;
@@ -102,6 +102,7 @@ export function createPathEditingOverlayLayer(
           out.push(...ext.marks({
             id, node, path: pose as PolygonPath, anchors, view, toScreen,
             isVisible: isVisible ?? ALWAYS,
+            color: (role) => chromeColorFrom(data, role),
             selected: mark?.owner === ext.id ? mark.index : null,
           }));
         }

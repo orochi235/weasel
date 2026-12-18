@@ -125,6 +125,28 @@ must not cache what it reads from it.
 `Bounds` is a framed rect: `x`, `y`, `width`, `height`, and optional `rotation` and `transform`. `paintsLayer(gate,
 layer)` answers whether chrome goes on something painted on `layer`: true with no layer or no gate.
 
+## Chrome colors
+
+A canvas paint is a plain color and has no cascade, so each color the kit's chrome is painted in is a **role**:
+`ChromeColorRole`, `{ token, fallback }`, a theme token's name and the color it is under no theme. `CHROME_COLORS`
+holds core's, and a package with chrome of its own exports a table beside it: `GRID_COLORS`, `PATH_TOOL_COLORS`,
+`DIAGRAM_COLORS`, `SYMMETRY_COLORS`, `BONE_COLOR`, and `AXIS_COLORS`.
+
+`chromeColorFrom(source, role)` answers a role's color in the view drawing. `source` is what a layer's `draw` is
+handed, or an affordance's `ChromeState`, whose `chromeColor(role)` it calls; plain data answers the fallback. Ask
+at each draw. A layer with `deps` lists the colors it reads there, or a theme change shows its cached commands.
+
+The canvas resolves a role in this order, reading each color at most once per paint:
+
+1. A style option naming a color, where the layer or affordance takes one.
+2. The `chromeColors` prop of `<SceneCanvas>` or `<Canvas>`: a `ChromeColors` record of colors by token name
+   (`'--wzl-canvas-selection'`). A theme's resolved record is one.
+3. The token's value on the canvas element, from the cascade.
+4. The role's `fallback`, also where the value found is not a color a paint can hold (`color-mix()`, say).
+
+The canvas repaints when the theme over it changes, and when the prop does. A host drawing with no `<Canvas>` calls
+`resolveChromeColor(role, colors)` on a record of its own.
+
 ## Hit-testing
 
 ```ts
@@ -233,8 +255,8 @@ to `ew-resize`, `ns-resize`, `nwse-resize`, or `nesw-resize`.
 |---|---|---|
 | `handleHitRadius` | `HANDLE_BASE_PX` (8) | Hit radius, screen pixels. |
 | `handleSize` | `HANDLE_BASE_PX` (8) | Painted square, screen pixels. |
-| `fill` | `HANDLE_FILL_COLOR` | Fill color string. |
-| `stroke` | `HANDLE_OUTLINE_COLOR` | Outline color string, width 1. |
+| `fill` | `CHROME_COLORS.handle` | Fill color string. |
+| `stroke` | `CHROME_COLORS.handleEdge` | Outline color string, width 1. |
 | `edges` | `true` | Handles at the edge midpoints too. |
 
 ### The rotation handle
@@ -248,7 +270,7 @@ world coordinates.
 | `RotationAffordanceOptions` | Default | Meaning |
 |---|---|---|
 | `bandPx` | `24` | Minimum band thickness outside the box, screen pixels. |
-| `paint` | a fill of `rgba(26, 19, 13, 0.12)`, `insetPx: 10` | A `CommandStroke`, or `{ fill?, stroke?, insetPx? }`; `null` or `false` paints nothing. |
+| `paint` | a fill of `CHROME_COLORS.rotateBand`, `insetPx: 10` | A `CommandStroke`, or `{ fill?, stroke?, insetPx? }`; `null` or `false` paints nothing. |
 | `cursor` | the `rotate` glyph turned from the pivot toward the pointer, falling back to `'grab'` | Hover cursor. |
 | `handle` | none | `{ distancePx, hitRadiusPx }`: a badge region off the top edge's midpoint, placed by `standoff`. |
 
@@ -319,7 +341,7 @@ its ids from the chrome state, a layer outlines each selected node but, while `m
 | `getPose` | the chrome state's bounds | The pose to draw around; null skips an id. |
 | `outline` | `#f0e0a8`, width 2, `pad: 1`, `follow: 'box'`, `mask: false` | A `CommandStroke`, width in screen pixels, plus `pad`, `follow: 'box' | 'shape'`, and `mask`. |
 | `shapes` | `scene` | The nodes `follow: 'shape'` traces. |
-| `handles` | size 8, fill `#d4c4a8`, outline `#1a130d` width 1 | `{ size?, fill?, outline? }`, or `false` for outlines only. |
+| `handles` | size 8, fill `CHROME_COLORS.handle`, outline `CHROME_COLORS.handleEdge` width 1 | `{ size?, fill?, outline? }`, or `false` for outlines only. |
 | `handlesOf` | the kit's layout | `(bounds) => points` in the bounds' frame, replacing it. |
 | `resizeHandles` | edges on, default hit radius | The layout the resize affordance hits by; its `hitRadiusPx` decides which edge handles are painted. |
 | `rotationHandle` | off | `true`, or `{ distance? }` in screen pixels: paint the badge. |

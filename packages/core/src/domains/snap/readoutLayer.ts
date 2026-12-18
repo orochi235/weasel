@@ -1,6 +1,7 @@
 /** The one layer that draws what a snap won: every mark in the outcome store. */
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { RenderLayer } from 'core/layers/render';
+import { CHROME_COLORS, chromeColorFrom } from 'core/selection/chromeColors';
 import { viewToTransform } from 'core/viewport/view';
 import { worldToScreen } from 'core/viewport/viewTransform';
 import type { SnapOutcomeStore } from './outcomeStore';
@@ -14,8 +15,6 @@ export function createSnapReadoutLayer(
   store: SnapOutcomeStore,
   style: SnapReadoutStyle = {},
 ): RenderLayer<unknown> {
-  const color = style.color ?? '#e8742c';
-  const gapColor = style.gapColor ?? '#3aa0ff';
   const width = style.lineWidth ?? 1;
   const strokeOf = (c: string) => ({ paint: { kind: 'solid' as const, color: c }, width });
   return {
@@ -24,9 +23,11 @@ export function createSnapReadoutLayer(
     space: 'screen',
     alwaysOn: true,
     subscribe: (repaint) => store.subscribe(repaint),
-    draw: (_data, view) => {
+    draw: (data, view) => {
       const marks = store.get();
       if (marks.length === 0) return [];
+      const color = style.color ?? chromeColorFrom(data, CHROME_COLORS.snap);
+      const gapColor = style.gapColor ?? chromeColorFrom(data, CHROME_COLORS.guide);
       const t = viewToTransform(view);
       const out: DrawCommand[] = [];
       for (const m of marks) {

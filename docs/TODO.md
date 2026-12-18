@@ -607,17 +607,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   every branch in the tree. Today `TreeRowLead.tsx` returns early on any modifier. Hook points: `fold()`,
   `bindRowPointer` (`treeRowPointer.ts`), and `useTreeFold` (`treeUtils.ts`). Closes when the keys are confirmed and
   it lands.
-- **(P2) Canvas chrome follows the theme** (2026-12-13, found drafting the guide's Chapter 31). What the kit
-  paints on a canvas is literal colors, so switching `data-wzl-mode` changes none of it: the selection outline
-  (`#f0e0a8`, `packages/editing/src/chrome/overlay.ts:49`), the resize handles (`#d4c4a8` and `#1a130d`,
-  `packages/editing/src/chrome/handleCommands.ts:23`), the grid's lines (`rgba(128, 128, 128, …)`,
-  `packages/guides/src/grid/layer.ts:71`), and the overlay role strokes
-  (`packages/core/src/canvas/overlayRoleStrokes.ts:7`). `ChromeState` carries no theme and an affordance's paint takes
-  a literal, so an app that themes its own chrome keeps the resolved colors beside the canvas and asks for a frame
-  through `PresetBuildContext.requestRedraw`, which is documented for a tool preview (Stoat's step 31 does this in
-  `handle.ts` and `HandleTheme.tsx`). Core does not depend on `@weasel-js/theme`, so the seam is a record of resolved
-  chrome colors a host hands a canvas (and a 3D host its own), with the repaint on change. Closes when the kit's
-  chrome reads that record, a mode switch repaints it, and Stoat's step drops its `WeakMap`.
 
 
 ## forge

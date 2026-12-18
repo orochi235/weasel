@@ -11,14 +11,17 @@
 import {
   type DrawCommand,
   type RenderLayer,
+  type ChromeColorRole,
   type CommandStroke,
   type PlaneUnits,
+  chromeColorFrom,
   viewportWorldRect,
   type Dims,
   type View,
 } from '@weasel-js/core';
 import { transformPoint, invert, mat3, polygonContainsPoint, PATH_L, PATH_M, PATH_Z, type PolygonPath, type Point, type Rect } from '@weasel-js/geom';
 import { mapLines, type GridLines, type GridSpacing } from './axes';
+import { GRID_COLORS } from './gridColors';
 import { hasArea, intersect, lattice, outlineBox, type LatticeStyles } from './lattice';
 import type { GridRegion } from './regions';
 import { containerLines, gridLines, type GridScopes } from './reading';
@@ -57,7 +60,7 @@ export interface GridLayerOptions {
   accentEvery?: number;
   /** Optional finer subdivisions per cell. e.g. 4 -> 4 sub-lines per cell. */
   subdivisions?: number;
-  /** Per-band stroke styles. Each is a Paint+width (etc.) — see `Stroke`. */
+  /** Per-band stroke styles, each in the theme's grid color where left out. Each is a Paint+width (etc.) — see `Stroke`. */
   style?: {
     line?: CommandStroke;
     accent?: CommandStroke;
@@ -65,33 +68,21 @@ export interface GridLayerOptions {
   };
 }
 
-// A mid gray, weighted by opacity, shows on a white canvas and a dark one alike.
-// Override per-canvas via `style.{line,accent,sub}.paint` if a hard color is needed.
-const DEFAULT_LINE: CommandStroke = {
-  paint: { kind: 'solid', color: 'rgba(128, 128, 128, 0.25)' },
-  width: 1,
-};
-const DEFAULT_ACCENT: CommandStroke = {
-  paint: { kind: 'solid', color: 'rgba(128, 128, 128, 0.45)' },
-  width: 1,
-};
-const DEFAULT_SUB: CommandStroke = {
-  paint: { kind: 'solid', color: 'rgba(128, 128, 128, 0.12)' },
-  width: 1,
-};
+const strokeIn = (data: unknown, role: ChromeColorRole): CommandStroke => ({
+  paint: { kind: 'solid', color: chromeColorFrom(data, role) }, width: 1,
+});
 
 /** Build a `RenderLayer` that draws a world-space grid with optional accent lines and subdivisions. */
 export function createGridLayer(opts: GridLayerOptions): RenderLayer<unknown> {
-  const styles: LatticeStyles = {
-    line: opts.style?.line ?? DEFAULT_LINE,
-    accent: opts.style?.accent ?? DEFAULT_ACCENT,
-    sub: opts.style?.sub ?? DEFAULT_SUB,
-  };
-
   return {
     id: 'grid',
     label: 'Grid',
-    draw: (_data, view, dims) => {
+    draw: (data, view, dims) => {
+      const styles: LatticeStyles = {
+        line: opts.style?.line ?? strokeIn(data, GRID_COLORS.line),
+        accent: opts.style?.accent ?? strokeIn(data, GRID_COLORS.accent),
+        sub: opts.style?.sub ?? strokeIn(data, GRID_COLORS.sub),
+      };
       const bounds = opts.bounds?.(view, dims);
       // Only what the canvas shows of the bounds draws, so a page far larger than the view costs what is on screen.
       const seen = padded(viewportWorldRect(view, dims), view);

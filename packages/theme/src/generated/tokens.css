@@ -91,6 +91,34 @@
   --wzl-code-property: var(--wzl-swatch-sky);
   /* Functions, classes and other names in highlighted code. */
   --wzl-code-name: var(--wzl-swatch-rose);
+  /* Outline a canvas draws around what is selected. */
+  --wzl-canvas-selection: #f0e0a8;
+  /* Face of a canvas’s resize handles, and the line and dots the pen draws in. */
+  --wzl-canvas-handle: #d4c4a8;
+  /* Edge of a canvas’s resize handles. */
+  --wzl-canvas-handle-edge: #1a130d;
+  /* Line of a gesture’s own shape on a canvas: a marquee, a lasso, an insert preview, a path shown for reference. */
+  --wzl-canvas-gesture: #a48bd4;
+  /* Fill of a gesture’s own shape on a canvas. */
+  --wzl-canvas-gesture-fill: rgba(164, 139, 212, 0.18);
+  /* Line round a path a gesture has taken. */
+  --wzl-canvas-picked: #7d5fc0;
+  /* Fill of a path a gesture has taken. */
+  --wzl-canvas-picked-fill: rgba(164, 139, 212, 0.45);
+  /* A line being drawn between two things on a canvas, and a port’s face. */
+  --wzl-canvas-connector: #7ba7c7;
+  /* Where a dragged item is and cannot land. */
+  --wzl-canvas-refused: #ff5d5d;
+  /* An anchor’s control lines, and the edge of the dots at their ends. */
+  --wzl-canvas-control: #7da7e8;
+  /* Face of the dot at the end of an anchor’s control line. */
+  --wzl-canvas-control-fill: rgba(125, 167, 232, 0.5);
+  /* What a snap landed on. */
+  --wzl-canvas-snap: #e8742c;
+  /* Guides on a canvas, and the gaps a snap measured. */
+  --wzl-canvas-guide: #3aa0ff;
+  /* The dashed frame a canvas draws around the group it is working inside. */
+  --wzl-entered-group: #a48bd4;
   /* Fill of a PropertyPanel. */
   --wzl-panel-surface: var(--wzl-surface-raised);
   --wzl-panel-border-color: var(--wzl-border);
@@ -384,6 +412,20 @@
   --wzl-code-constant: var(--wzl-swatch-teal);
   --wzl-code-property: var(--wzl-swatch-sky);
   --wzl-code-name: var(--wzl-swatch-rose);
+  --wzl-canvas-selection: #f0e0a8;
+  --wzl-canvas-handle: #d4c4a8;
+  --wzl-canvas-handle-edge: #1a130d;
+  --wzl-canvas-gesture: #a48bd4;
+  --wzl-canvas-gesture-fill: rgba(164, 139, 212, 0.18);
+  --wzl-canvas-picked: #7d5fc0;
+  --wzl-canvas-picked-fill: rgba(164, 139, 212, 0.45);
+  --wzl-canvas-connector: #7ba7c7;
+  --wzl-canvas-refused: #ff5d5d;
+  --wzl-canvas-control: #7da7e8;
+  --wzl-canvas-control-fill: rgba(125, 167, 232, 0.5);
+  --wzl-canvas-snap: #e8742c;
+  --wzl-canvas-guide: #3aa0ff;
+  --wzl-entered-group: #a48bd4;
   --wzl-panel-surface: var(--wzl-surface-raised);
   --wzl-panel-border-color: var(--wzl-border);
   --wzl-panel-border-style: solid;
@@ -538,6 +580,20 @@
   --wzl-code-constant: var(--wzl-swatch-teal);
   --wzl-code-property: var(--wzl-swatch-sky);
   --wzl-code-name: var(--wzl-swatch-rose);
+  --wzl-canvas-selection: #f0e0a8;
+  --wzl-canvas-handle: #d4c4a8;
+  --wzl-canvas-handle-edge: #1a130d;
+  --wzl-canvas-gesture: #a48bd4;
+  --wzl-canvas-gesture-fill: rgba(164, 139, 212, 0.18);
+  --wzl-canvas-picked: #7d5fc0;
+  --wzl-canvas-picked-fill: rgba(164, 139, 212, 0.45);
+  --wzl-canvas-connector: #7ba7c7;
+  --wzl-canvas-refused: #ff5d5d;
+  --wzl-canvas-control: #7da7e8;
+  --wzl-canvas-control-fill: rgba(125, 167, 232, 0.5);
+  --wzl-canvas-snap: #e8742c;
+  --wzl-canvas-guide: #3aa0ff;
+  --wzl-entered-group: #a48bd4;
   --wzl-slider-track-mix: 40%;
   --wzl-slider-thumb-mix: 100%;
   --wzl-workspace-surface: #272727;
@@ -596,6 +652,20 @@
   --wzl-code-constant: #0f766e;
   --wzl-code-property: #0369a1;
   --wzl-code-name: #be123c;
+  --wzl-canvas-selection: #8a6d1f;
+  --wzl-canvas-handle: #a68a4c;
+  --wzl-canvas-handle-edge: #ffffff;
+  --wzl-canvas-gesture: #7d5fc0;
+  --wzl-canvas-gesture-fill: rgba(125, 95, 192, 0.18);
+  --wzl-canvas-picked: #5f3fa6;
+  --wzl-canvas-picked-fill: rgba(125, 95, 192, 0.45);
+  --wzl-canvas-connector: #3f7396;
+  --wzl-canvas-refused: #d92d2d;
+  --wzl-canvas-control: #4f82d1;
+  --wzl-canvas-control-fill: rgba(79, 130, 209, 0.5);
+  --wzl-canvas-snap: #c2560f;
+  --wzl-canvas-guide: #1b78d0;
+  --wzl-entered-group: #7d5fc0;
   --wzl-slider-track-mix: 18%;
   --wzl-slider-thumb-mix: 70%;
   --wzl-workspace-surface: #e7e7e7;

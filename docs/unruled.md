@@ -216,8 +216,8 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   leaves on its first press, and its second reaches the node under it. Under any other tool the
   press is the tool's: a Rect drag outside the group draws into it. Double-click entry and Escape
   work under every tool. What is drawn or pasted lands in the entered group, unless a symmetry
-  group is active, which takes it first. The frame's color is the `--wzl-entered-group` hook,
-  which no theme sets.
+  group is active, which takes it first. The frame's color is the `--wzl-entered-group`
+  token.
 - 2026-10-18: Whether a single click on a grouped member selects the group is still open. A single
   click is unchanged and picks the member.
 - 2026-10-18: Create Outlines moved from Mod+Shift+O to Mod+Enter

@@ -2,6 +2,7 @@ import type { NodeId } from '../scene/types';
 import type { RungId } from '../scene/nodeLod';
 import type { ModifierState } from '../modifierState';
 import type { Bounds } from '../viewport/fitViewToBounds';
+import type { ChromeColorReader } from './chromeColors';
 import { unionAabb } from 'core/geometry/unionBounds';
 
 export type { Bounds };
@@ -58,6 +59,9 @@ export interface ChromeState {
    *  it of each node: an affordance on a node it answers `null` for would be grabbed where nothing shows. Absent: the
    *  view draws everything in full. */
   drawnNow?(): (id: string) => RungId | null;
+  /** A chrome role's color in this view, from the theme it sits under. Read it through `chromeColorFrom`, which
+   *  answers the role's fallback where this is absent. */
+  chromeColor?: ChromeColorReader;
 }
 
 export interface BuildChromeStateArgs {
@@ -71,6 +75,7 @@ export interface BuildChromeStateArgs {
   canRotate?: (id: string) => boolean;
   layerIsPainted?: (layerId: string) => boolean;
   drawnNow?: ChromeState['drawnNow'];
+  chromeColor?: ChromeState['chromeColor'];
   /** The scene layer a selected id is painted on. With `layerIsPainted`,
    *  drops from `selection` every id this view does not paint. */
   layerOf?: (id: string) => string | undefined;
@@ -106,6 +111,7 @@ export function buildChromeState(args: BuildChromeStateArgs): ChromeState {
     canRotate: canRotate ?? (() => true),
     ...gate,
     ...(args.drawnNow ? { drawnNow: args.drawnNow } : {}),
+    ...(args.chromeColor ? { chromeColor: args.chromeColor } : {}),
     // Not cached: the state is memoized across renders, and poses move under
     // it (a committed move, a live preview) without any of its inputs changing.
     get unionBounds() {

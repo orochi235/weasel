@@ -1,10 +1,10 @@
 import {
-  type AnyScene, type LayerHit, nodeGates, type NodeId, OVERLAY_ROLE_STROKES, type RenderLayer, shownLookup, viewToTransform,
+  type AnyScene, type LayerHit, nodeGates, type NodeId, type RenderLayer, shownLookup, viewToTransform,
   worldToScreen,
 } from '@weasel-js/core';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { pxReach, rectPath } from '@weasel-js/geom';
-import { measureDrawCommands } from './measurePainter';
+import { MEASURE_COLOR, measureDrawCommands } from './measurePainter';
 import { measureEndsOf, type MeasurePoint } from './measurement';
 import { isMeasureOf, type Measurements } from './measurements';
 import { measureHitAt, type MeasureHit } from './measureHit';
@@ -50,7 +50,7 @@ export function createMeasureLayer(scene: AnyScene, ms: Measurements): RenderLay
       const picked = ms.picked.get();
       const ends = picked !== null && editable(picked) ? measureEndsOf(shownLookup(scene).get(picked)) : null;
       if (ends) {
-        const stroke = { ...OVERLAY_ROLE_STROKES['measure'], width: 1 };
+        const stroke = { paint: { color: MEASURE_COLOR }, width: 1 };
         for (const p of [ends.start, ends.end].map(toScreen)) {
           out.push({
             kind: 'path',

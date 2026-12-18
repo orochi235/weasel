@@ -4,9 +4,10 @@
  * `poiseHandles` drags at the middle, pressed as `poise:N`.
  */
 
+import { PATH_TOOL_COLORS } from '../chromeColors';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { circlePath, poiseLines, linePath, type AnchorSet, type Point } from '@weasel-js/geom';
-import type { PathEditExtension } from '@weasel-js/core';
+import { CHROME_COLORS, type PathEditExtension } from '@weasel-js/core';
 
 /** Chrome-caps id the poise lines and their grips are drawn and hit-tested
  *  under. Off by default. */
@@ -23,8 +24,8 @@ export interface PathEditPoiseStyle {
 }
 
 const POISE_DEFAULTS: Required<PathEditPoiseStyle> = {
-  color: '#9b6bd6',
-  gripFill: '#ffffff',
+  color: PATH_TOOL_COLORS.poise.fallback,
+  gripFill: CHROME_COLORS.anchorFill.fallback,
   gripRadiusPx: 4,
 };
 
@@ -55,7 +56,11 @@ export function poiseCommands(set: AnchorSet, toScreen: (p: Point) => Point, sty
 export function createPoiseExtension(style: PathEditPoiseStyle = {}): PathEditExtension {
   return {
     id: 'poise',
-    marks: (ctx) => (ctx.isVisible(PATH_POISE_CHROME_ID) ? poiseCommands(ctx.anchors, ctx.toScreen, style) : []),
+    marks: (ctx) => (ctx.isVisible(PATH_POISE_CHROME_ID)
+      ? poiseCommands(ctx.anchors, ctx.toScreen, {
+        color: ctx.color(PATH_TOOL_COLORS.poise), gripFill: ctx.color(CHROME_COLORS.anchorFill), ...style,
+      })
+      : []),
     parts: (target) => poiseLines(target.anchors).map((line) => ({
       x: line.grip.x,
       y: line.grip.y,

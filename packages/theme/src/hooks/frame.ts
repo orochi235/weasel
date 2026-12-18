@@ -1,6 +1,6 @@
 import type { TokenHook } from '../hooks.ts';
 
-/** Override hooks for the surfaces a frame, a bevel, and the canvas draw around their content. */
+/** Override hooks for the surfaces a frame and a bevel draw around their content. */
 export const FRAME_HOOKS: readonly TokenHook[] = [
   {
     name: 'titlebar-surface',
@@ -74,11 +74,5 @@ export const FRAME_HOOKS: readonly TokenHook[] = [
     value: 'none',
     description: 'Box shadow of a well: the frame a field draws its value in, a checkbox, a radio, the track of a switch, a slider, or a segmented control, and a cell of a flat one.',
     varies: true,
-  },
-  {
-    name: 'entered-group',
-    type: 'color',
-    value: '#a48bd4',
-    description: 'Color of the dashed frame a canvas draws around the group it is working inside. Read off the canvas element, so it can be set on it or anything above it.',
   },
 ];

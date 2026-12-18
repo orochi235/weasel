@@ -1,6 +1,6 @@
 import {
-  HANDLE_BASE_PX, composeAffordanceLayer,
-  type Affordance, type AffordanceRegion, type ChromeState, type CursorSpec, type NodeId, type PresetBuildContext,
+  HANDLE_BASE_PX, chromeColorFrom, composeAffordanceLayer,
+  type Affordance, type AffordanceRegion, type ChromeColorRole, type ChromeState, type CursorSpec, type NodeId,
   type Scene,
 } from '@weasel-js/core';
 
@@ -22,37 +22,23 @@ const STANDOFF_PX = 20;
 const SIZE_PX = 10;
 
 // --8<-- [start:handle-colors]
-/** What a handle is painted in. A canvas paint is a plain color, so these are values, never `var(--wzl-…)`. */
-export interface HandleColors {
-  fill: string;
-  edge: string;
-}
-
-/** The handles' colors on a canvas no theme has reached: the ones they had before Stoat had a theme. */
-const UNTHEMED: HandleColors = { fill: '#08519c', edge: '#ffffff' };
-
-/** Each canvas's colors, kept by the context its presets are built with. Held weakly, so one goes with its canvas. */
-const themed = new WeakMap<PresetBuildContext, HandleColors>();
-
-/** The colors a canvas paints its handles in now. */
-export const handleColorsOf = (canvas: PresetBuildContext): HandleColors => themed.get(canvas) ?? UNTHEMED;
-
-/** Gives a canvas its handles' colors, and asks it for a frame, since nothing else tells it that they changed. */
-export function setHandleColors(canvas: PresetBuildContext, colors: HandleColors): void {
-  themed.set(canvas, colors);
-  canvas.requestRedraw();
-}
+/** What a handle is painted in: roles that follow Stoat's own tokens, and the colors they are under a theme without
+ *  them. A canvas paint is a plain color, never `var(--wzl-…)`, so the view drawing resolves each one. */
+export const HANDLE_FILL: ChromeColorRole = { token: '--wzl-stoat-chrome', fallback: '#08519c' };
+export const HANDLE_EDGE: ChromeColorRole = { token: '--wzl-stoat-chrome-edge', fallback: '#ffffff' };
 // --8<-- [end:handle-colors]
 
-/** One handle on each selected box, off the middle of its right edge. `colorsOf` is asked at every draw. */
-function connectAffordance(sceneOf: () => Scene<unknown, string, unknown>, colorsOf: () => HandleColors): Affordance {
+/** One handle on each selected box, off the middle of its right edge. Regions are asked for at every draw, so the
+ *  colors are the theme's now. */
+function connectAffordance(sceneOf: () => Scene<unknown, string, unknown>): Affordance {
   const isBox = (id: NodeId) => (sceneOf().get(id)?.data as { role?: string } | undefined)?.role === 'box';
   return {
     id: CONNECT_HANDLE,
     regions: (state: ChromeState) => state.selection.filter(isBox).flatMap((id): AffordanceRegion<ConnectScratch>[] => {
       const b = state.boundsOf(id);
       if (!b) return [];
-      const { fill, edge } = colorsOf();
+      const fill = chromeColorFrom(state, HANDLE_FILL);
+      const edge = chromeColorFrom(state, HANDLE_EDGE);
       return [{
         id: `${id}:connect`,
         // The point is in the box's own frame, so the handle turns with a turned box.
@@ -73,6 +59,6 @@ function connectAffordance(sceneOf: () => Scene<unknown, string, unknown>, color
 }
 
 /** The handles as a hit-tested layer: drawn and grabbed from the one declaration. */
-export function createConnectLayer(sceneOf: () => Scene<unknown, string, unknown>, colorsOf: () => HandleColors) {
-  return composeAffordanceLayer(CONNECT_HANDLE, 'Connection handles', [connectAffordance(sceneOf, colorsOf)]);
+export function createConnectLayer(sceneOf: () => Scene<unknown, string, unknown>) {
+  return composeAffordanceLayer(CONNECT_HANDLE, 'Connection handles', [connectAffordance(sceneOf)]);
 }
