@@ -31,6 +31,26 @@ describe('useSessionPersistence', () => {
     expect(savedAtOf({ version: 3, nodes: [] })).toBeUndefined();
   });
 
+  it('saves after a render in which the scene or its undo stack changed, and after no other', async () => {
+    vi.useFakeTimers();
+    const scene = createScene<unknown, 'main', unknown>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'main' }] });
+    const onSaved = vi.fn();
+    const { rerender } = renderHook(() => useSessionPersistence(scene, { sceneKey: 'test:scene', historyKey: 'test:history', onSaved }));
+    const savesAfter = async (change: () => void) => {
+      onSaved.mockClear();
+      change();
+      rerender();
+      await vi.advanceTimersByTimeAsync(300);
+      return onSaved.mock.calls.length;
+    };
+    expect(await savesAfter(() => {})).toBe(1);
+    expect(await savesAfter(() => {})).toBe(0);
+    expect(await savesAfter(() => { scene.add({ kind: 'mark', layer: 'main', parent: null, pose: {}, data: {} }); })).toBe(1);
+    expect(await savesAfter(() => {})).toBe(0);
+    expect(await savesAfter(() => { scene.history.clear(); })).toBe(1);
+    expect(JSON.parse(localStorage.getItem('test:scene')!).nodes).toHaveLength(1);
+  });
+
   it('saves a pending change when it unmounts before the delay', () => {
     vi.useFakeTimers();
     const scene = createScene<unknown, 'main', unknown>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'main' }] });

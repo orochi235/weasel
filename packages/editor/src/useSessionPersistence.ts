@@ -3,7 +3,7 @@ import {
   useLatest,
 } from '@weasel-js/core';
 import type { RecordCache } from '@weasel-js/storage';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { readSlot, sessionSlots } from './sessionStore';
 import { useAutosave } from './useAutosave';
 import { isFiniteNumber } from '@weasel-js/registry';
@@ -44,7 +44,7 @@ export function savedAtOf(value: unknown): number | undefined {
 
 /**
  * Keeps a scene and its undo stack in storage, `localStorage` unless `opts.records` says otherwise: restores the stack once on mount,
- * then saves them through `useAutosave` after each render, both through core's `encodeSceneDocument`, the scene stamped with when it
+ * then saves them through `useAutosave` after a render in which either changed, both through core's `encodeSceneDocument`, the scene stamped with when it
  * was saved ({@link savedAtOf}) and the stack paired with it. A stack is restored only onto the state it was saved beside
  * (`restorePairedHistory`); one saved beside a scene that loaded otherwise, rebuilt, migrated, unreadable or replaced, is dropped.
  * The scene is read by the app, from the `sceneKey` entry through `decodeSnapshot`, before the scene is made.
@@ -92,6 +92,16 @@ export function useSessionPersistence<D, L extends string, P>(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // A new object when there is something new to save, so a render of the host that changed nothing encodes nothing.
+  const content = scene.getContentVersion();
+  const stack = scene.history.getVersion();
+  const { sceneKey, historyKey, records, debounceMs } = opts;
+  const revision = useMemo(
+    () => ({}),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [scene, content, stack, sceneKey, historyKey, records, debounceMs],
+  );
+
   // Scene and history go under separate keys so a shape migration of one never disturbs the other.
   useAutosave(() => {
     if (!restoredRef.current) return null;
@@ -102,6 +112,7 @@ export function useSessionPersistence<D, L extends string, P>(
       dependents: [[historyKey, saved.history]],
     };
   }, {
+    revision,
     ...(opts.onSaved ? { onSaved: (...args: [ok: boolean, error?: unknown]) => optsRef.current.onSaved?.(...args) } : {}),
     ...(opts.records ? { records: opts.records } : {}),
     ...(opts.debounceMs !== undefined ? { debounceMs: opts.debounceMs } : {}),

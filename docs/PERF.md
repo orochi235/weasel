@@ -57,13 +57,6 @@ When work merges, retire its entry here in the same change.
   first; closes when that edit's routing pass costs no more than a pass over the participants and edges alone, or
   when the measurement shows it under a millisecond.
 
-- **(P2) `useSessionPersistence` encodes the whole scene after every render of its host** (2026-12-13, read from
-  source, not measured; the guide's step 36). It calls `useAutosave` without `revision`
-  (`packages/editor/src/useSessionPersistence.ts`), and without one every render schedules a save, so a pan that
-  re-renders the app re-encodes the document 300 ms later. Step 36 works around it past 5,000 nodes with an
-  infinite `debounceMs`. Closes when the hook passes the scene's version (and the history's) as `revision`, so a
-  render with no change saves nothing, and step 36's workaround goes.
-
 ## Geometry
 
 ---
