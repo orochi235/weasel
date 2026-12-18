@@ -910,11 +910,13 @@ these entries are what is left of them.
   once under the full suite** at `b7ed8c10f` (2026-11-11), then passed 3 of 3 runs alone. Waiting on a second
   sighting under load.
 
-- **(P3) [waiting] typedoc's own minimatch 10 carries GHSA-g3hv-75wg-m249 (moderate, dev only).** The root
-  overrides minimatch to `^11.0.5` under eslint, typescript-eslint and ts-morph; typedoc 0.28 calls `matchOne`,
-  which minimatch 11 removed (`build:forge` exited "mini.matchOne is not a function", 2026-11-07), so it keeps
-  10.2.x, and `npm audit` reports this one finding. Closes when a typedoc release takes minimatch 11 and the
-  override covers it, leaving `npm audit` at 0.
+- **(P3) [waiting] typedoc's own minimatch 10 carries GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4 (both
+  moderate, dev only).** Neither is reachable: the first needs an attacker's glob pattern and ours come from our
+  own typedoc configs, and typedoc never calls `escape`, which the second is about. The root overrides minimatch
+  to 11 under eslint, typescript-eslint, and ts-morph; typedoc 0.28.20 calls `matchOne`, which minimatch 11
+  removed (`build:forge` exited "mini.matchOne is not a function", 2026-11-07), so it keeps 10.2.6. The upstream
+  fix is TypeStrong/typedoc#3151, open with no maintainer review on 2026-12-18. Closes when a typedoc release takes
+  minimatch 11.0.8 or later, leaving `npm audit` at 0.
 
 - **(P2) GitHub CI's `test:browser` step fails on every push to `main`** (since 2026-11-29; worked 2026-12-05).
   Run 47599313867 failed six files. Fixed from its log, unconfirmed until a push runs CI:
