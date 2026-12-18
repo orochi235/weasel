@@ -178,8 +178,8 @@ function StoatEditor() {
     <div className="stoat">
       {/* The command palette and the shortcut sheet, each opened by an action a row can name. */}
       <CommandDialogs />
-      {/* File, Edit, Arrange, View, and Help, drawn from one schema. It stays above the dock, which moves a bar by
-          the lead a `Bar` draws: a menu bar draws none, and is looked for along the top. */}
+      {/* File, Edit, Arrange, View, and Help, drawn from one schema. It stays above the dock, where nobody can
+          move it: a menu bar is looked for along the top. */}
       <StoatMenuBar prefs={prefs} />
       {/* Draws whichever menu the host has open, wherever on the page it was asked for. */}
       <ContextMenuHost />

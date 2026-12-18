@@ -387,14 +387,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   map, union, or app-defined leaf with no `scopes`. The prefs store still reads that shape as split on those leaves, so
   the two disagree there. Closes when the call is ruled and the store follows it.
 
-- **(P3) ui MenuBar: a handle, so a `ToolbarDock` can move it** (2026-12-13, found drafting the guide's Chapter 30).
-  A movable dock moves a bar by the lead its `Bar` draws, which spreads `useDockHandle()`'s props
-  (`Bar/barLeadHandle.tsx`). `MenuBar` draws no lead and never calls the hook, so a menu bar passed as a `DockBar`
-  sits in its row and cannot be dragged, moved by Alt+arrows, or floated; an app has to wrap it in a bar of its own
-  with a hand-made handle. Stoat's step 30 keeps its menu bar outside the dock for this reason. Closes when a
-  `MenuBar` inside a movable dock shows a handle and moves as a `Bar` does, pinned by a test beside
-  `useDockDrag.keys.test.tsx`.
-
 - **(P3) [agent] ItemList's cut bars and group heads sit outside its ARIA structure** (ruled 2026-12-06).
   `useListCuts` (`packages/ui/src/components/ItemList/listCuts.tsx`) puts each `CutBar` (a focusable `separator`) and
   `renderGroup` head directly in the `grid`, `listbox`, or `list` container, none of which may own them, so grid or

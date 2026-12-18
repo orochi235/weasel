@@ -6,7 +6,10 @@ import type { OpenMenu } from '@weasel-js/routing';
 import type { PrefGroup } from '@weasel-js/prefs';
 import { PrefsBar } from '../PrefsBar/PrefsBar';
 import { barReader } from '../PrefsBar/barValues';
+import { useBarLead } from '../Bar/barLeadHandle';
 import { useBarMenuResolver } from '../Bar/BarMenu';
+import { DockBarContext } from '../ToolbarDock/dockContext';
+import barStyles from '../Bar/Bar.module.css';
 import { useControlAccess, useDisabled } from '../Disabled';
 import { useHeldCallbacks } from '../Disabled/heldCallbacks';
 import { barMenuRoot } from '../Bar/barMenuRoot';
@@ -53,7 +56,8 @@ export const DEFAULT_ACCESS_CHORD: MenuAccessChord = { alt: true };
 
 /**
  * A bar of menus across the top of an app: a title per menu group, each opening its group as the context menu's
- * panels do, with the pointer and keyboard behavior of a desktop menu bar.
+ * panels do, with the pointer and keyboard behavior of a desktop menu bar. Drawn as a bar of a movable `ToolbarDock`,
+ * a grip ahead of the titles is its handle.
  */
 export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', accessChord = DEFAULT_ACCESS_CHORD, className }: MenuBarProps) {
   const read = barReader(schema, values, over);
@@ -75,6 +79,7 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
   const idBase = useId();
   const titleId = (key: string) => `${idBase}-${idTokenFor(key)}`;
   const { anchor, target } = useMenuPortal();
+  const lead = useBarLead(null);
 
   const show = (key: string, source: OpenMenu['source'], release = false) => {
     const title = menus.find((m) => m.key === key);
@@ -134,9 +139,11 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
   const activeKey = menus.some((m) => m.key === active) ? active : menus[0]?.key;
   return (
     <MenuBarHandleContext.Provider value={handle}>
+      <DockBarContext.Provider value={null}>
       {anchor}
       <MenuBarKeys titles={menus} disabled={disabled} chord={accessChord} />
       <div className={className ? `${s.root} ${className}` : s.root}>
+        {lead && <span className={barStyles.lead} {...lead.attrs}>{lead.content}</span>}
         <div ref={bar} role="menubar" aria-label={label} className={s.bar} onFocus={focus.onFocus} onBlur={onBarBlur}>
           {menus.map((t) => (
             <MenuBarTitle
@@ -175,6 +182,7 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
         </div>,
         target,
       )}
+      </DockBarContext.Provider>
     </MenuBarHandleContext.Provider>
   );
 }
