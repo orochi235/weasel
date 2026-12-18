@@ -914,12 +914,11 @@ these entries are what is left of them.
   minimatch 11.0.8 or later, leaving `npm audit` at 0.
 
 - **(P2) [waiting] GitHub CI's `test:browser` step and its Visual Regression run are red on every push to `main`**
-  (since 2026-11-29). Every failure of the 2026-12-18 runs is fixed and passes on the fleet on SwiftShader, which is
-  what GitHub draws with (`WEASEL_SOFTWARE_GL=1`); no push has run them yet. Four baselines have to be recaptured by
-  the "Visual Regression — Update Baselines" workflow, since the pictures changed on purpose: `diagram-nodes`,
-  `diagram-edges`, `effect-chart`, and `effect-chart-rack` draw 2 px larger, inside the demo canvas's outline, and a
-  diagram's fit has counted its labels since 2026-12-04. Not gating, but a red CI hides a real failure and skips
-  every post-build check after it. Closes when a push to `main` passes both.
+  (since 2026-11-29). Every `test:browser` failure of the 2026-12-18 runs is fixed and passes on the fleet on
+  SwiftShader, which is what GitHub draws with (`WEASEL_SOFTWARE_GL=1`). The Visual Regression run at `9c42523934`
+  (2026-12-18) failed 8 specs on each backend, all on pictures changed on purpose; their 8 baselines are recaptured from
+  that commit, and no push has run them yet. Not gating, but a red CI hides a real failure and skips every post-build
+  check after it. Closes when a push to `main` passes both.
 
 - **(P3) [human] What does the icons plugin's `virtual:weasel-icons/all` promise?** (2026-12-02) Dev takes every table
   `reachableTables` finds (`packages/icons-plugin/src/tables.ts`), since pre-bundling skips the plugin; a build takes
