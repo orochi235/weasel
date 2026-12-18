@@ -3,11 +3,12 @@
  * the main thread's time for one whole frame, from the frame callback to its return, under the built-in theme.
  * `requestAnimationFrame` is pumped by hand, so a sample is `FRAMES` frames back to back and no display paces them.
  *
+ * Each case prints one `BENCH {json}` line with its raw times, which the config writes to `WEASEL_PERF_OUT`: the file
+ * itself cannot import `vitest/browser`, whose matchers clash with jest-dom's in the root typecheck.
  * `ab.mjs` runs it on both sides of a change to how the chrome gets its colors; README.md has the command.
  */
 import '@weasel-js/theme/tokens.css';
 import { expect, it } from 'vitest';
-import { commands } from 'vitest/browser';
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
@@ -17,8 +18,6 @@ import {
 import { useSelection } from '@weasel-js/editing';
 import { outlinePreset, resizePreset } from '../../../packages/editing/src/presets/transform';
 import { createGridLayer } from '@weasel-js/guides';
-
-declare const __PERF_OUT__: string;
 
 const NODES = 50;
 const FRAMES = 100;
@@ -54,7 +53,7 @@ async function timesOf(selected: number): Promise<number[]> {
   const features = [outlinePreset, resizePreset];
   const ambient = [grab];
   const Stage = () => {
-    const selection = useSelection({ scene, mode: 'multi', initial: ids.slice(0, selected) });
+    const selection = useSelection({ scene, mode: 'multiple', initial: ids.slice(0, selected) });
     return createElement(SceneCanvas<object, 'main', RectPose>, { scene, selection, features, ambient, layers, width: 1280, height: 800 } as never);
   };
   const host = document.body.appendChild(document.createElement('div'));
@@ -81,12 +80,11 @@ async function timesOf(selected: number): Promise<number[]> {
 
 it('times a paint by how much is selected', async () => {
   window.requestAnimationFrame = (cb) => queue.push(cb);
-  const records = [];
   try {
-    for (const selected of [0, 1, NODES]) records.push({ case: `${selected} selected`, unit: 'ms', times: await timesOf(selected) });
+    for (const selected of [0, 1, NODES]) {
+      console.log(`BENCH ${JSON.stringify({ case: `${selected} selected`, unit: 'ms', times: await timesOf(selected) })}`);
+    }
   } finally {
     window.requestAnimationFrame = realFrame;
   }
-  for (const r of records) console.log(`BENCH ${JSON.stringify({ ...r, times: [...r.times].sort((a, b) => a - b)[r.times.length >> 1] })}`);
-  if (__PERF_OUT__) await commands.writeFile(__PERF_OUT__, JSON.stringify({ records }));
 }, 300_000);
