@@ -5,7 +5,6 @@ import { viewToTransform } from 'core/viewport/view';
 import { worldToScreen } from 'core/viewport/viewTransform';
 import { rotatePoint } from 'core/geometry/rotatedRect';
 import { PATH_L, PATH_M, PATH_Z, transformPath, type PolygonPath } from '@weasel-js/geom';
-import { textCommandFromRuns } from '@weasel-js/renderer';
 import type {
   DebugFlags,
   DebugSnapshot,
@@ -15,7 +14,7 @@ import type {
   RecordedViewport,
 } from './types';
 import { DEFAULT_DEBUG_STROKES, DEFAULT_DEBUG_THEME, withDebugDefaults } from './defaultTheme';
-import { emitFramePanel, emitLayersPanel, emitTextPanel, LINE_H, rectPath } from './overlayPanels';
+import { debugText, emitFramePanel, emitLayersPanel, emitTextPanel, LINE_H, rectPath } from './overlayPanels';
 
 /** What `createDebugOverlayLayer` paints from: a sink to snapshot and the features to draw. */
 export interface CreateDebugOverlayLayerOptions {
@@ -297,12 +296,7 @@ function emitIds(
   for (const b of s.bounds) {
     const [x0, y0] = worldToScreen(b.bounds.x, b.bounds.y, t);
     const [x1, y1] = worldToScreen(b.bounds.x + b.bounds.width, b.bounds.y + b.bounds.height, t);
-    out.push(textCommandFromRuns(
-      Math.min(x0, x1) + 2,
-      Math.min(y0, y1) + 1,
-      [{ text: b.id, fill: { paint: { kind: 'solid', color: theme.idText } } }],
-      { fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 10 },
-    ));
+    out.push(debugText(b.id, Math.min(x0, x1) + 2, Math.min(y0, y1) + 1, theme.idText, 10));
   }
 }
 

@@ -1,6 +1,7 @@
 /** The debug overlay's text panels — the layer list and the frame stats — and the rect path every box is drawn with. */
 import type { DrawCommand } from '@weasel-js/renderer';
-import { textCommandFromRuns } from '@weasel-js/renderer';
+import { textCommandFromRuns, type TextDrawCommand } from '@weasel-js/renderer';
+import { isCanvasFont, registerCanvasFont } from '@weasel-js/font';
 import type { Dims } from 'core/layers/render';
 import type { DebugSnapshot, DebugTheme, FrameStats } from './types';
 
@@ -8,11 +9,19 @@ export function rectPath(x: number, y: number, w: number, h: number): { kind: 'r
   return { kind: 'rect', x, y, width: w, height: h };
 }
 
-const MONO = { fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 11 };
+/** The face of every line the overlay sets. */
+export const DEBUG_FONT = 'ui-monospace, Menlo, monospace';
+const PANEL_FONT_SIZE = 11;
 const MONO_CHAR_W = 6.6;
 export const LINE_H = 14;
 const PAD_X = 6;
 const PAD_Y = 4;
+
+/** One line of overlay text, in a face enrolled here so that it draws in an app that registered no fonts. */
+export function debugText(text: string, x: number, y: number, color: string, fontSize: number): TextDrawCommand {
+  if (!isCanvasFont(DEBUG_FONT)) registerCanvasFont(DEBUG_FONT);
+  return textCommandFromRuns(x, y, [{ text, fill: { paint: { kind: 'solid', color } } }], { fontFamily: DEBUG_FONT, fontSize });
+}
 
 function panelWidth(lines: readonly string[]): number {
   let maxLen = 0;
@@ -37,12 +46,7 @@ export function emitTextPanel(
     fill: { paint: { kind: 'solid', color: bg } },
   });
   for (let i = 0; i < lines.length; i++) {
-    out.push(textCommandFromRuns(
-      x + PAD_X,
-      y + PAD_Y + i * LINE_H,
-      [{ text: lines[i], fill: { paint: { kind: 'solid', color } } }],
-      MONO,
-    ));
+    out.push(debugText(lines[i]!, x + PAD_X, y + PAD_Y + i * LINE_H, color, PANEL_FONT_SIZE));
   }
 }
 

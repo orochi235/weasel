@@ -2,6 +2,8 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import type { DrawCommand, PathDrawCommand, TextDrawCommand } from '@weasel-js/renderer';
 import { buildDebugOverlayCommands, createDebugOverlayLayer } from './createDebugOverlayLayer';
 import { createDebugSink } from './createDebugSink';
+import { DEBUG_FONT } from './overlayPanels';
+import { isCanvasFont, unregisterCanvasFont } from '@weasel-js/font';
 import type { CreateDebugOverlayLayerOptions } from './index';
 import { DEFAULT_DEBUG_STROKES, DEFAULT_DEBUG_THEME } from './defaultTheme';
 
@@ -175,6 +177,24 @@ describe('the ids feature', () => {
     expect(label!.y).toBeGreaterThanOrEqual(50);
     // A 10 px label starting inside a 12 px box ends within it.
     expect(label!.y + 10).toBeLessThanOrEqual(62);
+  });
+});
+
+describe('the overlay text face', () => {
+  it('is served in an app that registered no fonts, for id labels and panels alike', () => {
+    const sink = createDebugSink({ ids: true, layers: true });
+    sink.recordBounds('a', { x: 0, y: 0, width: 10, height: 10 });
+    sink.recordLayer('scene', 'Scene', 'world', 0);
+    const snapshot = sink.snapshot();
+    const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    for (const config of [{ ids: true }, { layers: true }]) {
+      unregisterCanvasFont(DEBUG_FONT);
+      const families = buildDebugOverlayCommands(snapshot, config, view, { width: 100, height: 100 })
+        .filter((c): c is TextDrawCommand => c.kind === 'text')
+        .flatMap((c) => c.runs.map((r) => r.fontFamily));
+      expect(families.length).toBeGreaterThan(0);
+      for (const family of families) expect(isCanvasFont(family)).toBe(true);
+    }
   });
 });
 
