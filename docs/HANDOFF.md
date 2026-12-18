@@ -29,14 +29,15 @@ tag, so it is not in that count.
 | `rotate="auto"` with `keyPoints` running back | committed |
 | Position tracks in straight lines | committed |
 | Replaying a mix clock | committed |
-| Radio choice disabled with a reason | written; commit once its run is green, if not yet in the log |
-| ItemList cuts and heads in ARIA | written; commit once its run is green, if not yet in the log |
+| Radio choice disabled with a reason | committed |
+| ItemList cuts and heads in ARIA | committed |
 | `ClockFrames` replays from 0 | not started; see below |
 | fast-check 5 | not started; last, in a commit of its own |
 
 ## Decisions not in the code
 
-- Arrow keys land on a control disabled for a reason in every roving container, without choosing it. Claude's call, not
+- Arrow keys land on a control disabled for a reason in every roving container, without choosing it, a tool
+  palette's mode-ineligible tools included. Claude's call, not
   Mike's; say so in the report. `docs/unruled.md` records it.
 - A selectable `ItemList` or HUD list with cuts or group heads is a `grid`, not a `listbox`, which may own only options.
   Each cut or head is a `row` holding a `gridcell`, or a `listitem` in a plain list. The rows stay flat siblings.
@@ -68,7 +69,7 @@ every `fc.assert` and `fc.sample` and renames `infiniteStream`.
 
 Root typecheck, `check:size`, `check:changesets`, `check:unnameable -- --build <package dirs>`, the exports inventory, and
 biome on the labkit clock files (from `packages/labkit`). None has been run over the whole branch, except that
-`check:changesets` passed before the last two entries. fast-check changes a dependency, so the batch needs a full run.
+`check:changesets` and the typecheck of the touched packages passed. fast-check changes a dependency, so the batch needs a full run.
 
 ## Traps met here
 
