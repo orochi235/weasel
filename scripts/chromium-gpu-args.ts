@@ -12,5 +12,6 @@ export const SWIFTSHADER_ARGS = [
   '--enable-unsafe-swiftshader', '--use-vulkan=swiftshader', '--use-webgpu-adapter=swiftshader',
 ];
 
-/** The set for this machine: SwiftShader on Linux, which has no GPU on CI, the GPU elsewhere. */
-export const HOST_GPU_ARGS = process.platform === 'linux' ? SWIFTSHADER_ARGS : GPU_ARGS;
+/** The set for this machine: SwiftShader on Linux, which has no GPU on CI, the GPU elsewhere.
+ *  `WEASEL_SOFTWARE_GL=1` takes SwiftShader anywhere, to reproduce a failure only CI shows. */
+export const HOST_GPU_ARGS = process.platform === 'linux' || process.env.WEASEL_SOFTWARE_GL === '1' ? SWIFTSHADER_ARGS : GPU_ARGS;

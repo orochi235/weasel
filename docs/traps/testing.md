@@ -128,6 +128,10 @@ and a `drawImage` in the task that drew it holds that frame; the visual specs re
 `WEBGL_debug_renderer_info`'s `UNMASKED_RENDERER_WEBGL` and `adapter.info` before trusting a claim
 about what a GPU does.
 
+**`WEASEL_SOFTWARE_GL=1` launches the `browser` project and the visual suite on SwiftShader on any machine**, which
+is how to reproduce a pixel failure only GitHub shows. On 2026-12-18 it reproduced two that no fleet GPU had: a
+tile left transparent by a repeated multisample resolve, and seams four levels apart.
+
 **A vm worker that lives a whole run can segfault V8.** On teitou, fleet runs died from a worker SIGSEGV (a jump
 to address 0 under `PromiseConstructor` during another worker's full GC) until `vmMemoryLimit: '1gb'` made vitest
 replace each vm worker about once a run (2026-10-22); vitest's default limit never recycles one, since it reads
