@@ -4,5 +4,6 @@ plugin: node
 # the browser project in a vitest process beside the rest, and merges both into one bar.
 # The projects are package.json's `test` plus `gate`, the typecheck, lint, and check:* steps CI runs.
 # Start a run with `npm run test:fleet`, which tests a commit and not the working tree.
-run: node scripts/vitest-overlap.mjs run --project=core --project=site --project=weasel-ui --project=draw --project=labkit --project=forge --project=forge-node --project=smoke --project=browser --project=forge-stories --project=gate
+# ALPO=npm: against the libraries npm installed, whatever checkouts the node has.
+run: env ALPO=npm node scripts/vitest-overlap.mjs run --project=core --project=site --project=weasel-ui --project=draw --project=labkit --project=forge --project=forge-node --project=smoke --project=browser --project=forge-stories --project=gate
 runner: vitest
