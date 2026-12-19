@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { autoSkin } from '@weasel-js/animator';
 import type { Skeleton, Skin } from '@weasel-js/animator';
 import { solid } from '@weasel-js/paint';
-import { asNodeId, dataRestPath, placeSkeleton, polygonFromPoints, SceneCanvas, useRigNode, WeaselProvider, useScene } from '@weasel-js/core';
+import { asNodeId, dataRestPath, polygonFromPoints, SceneCanvas, useRigNode, WeaselProvider, useScene } from '@weasel-js/core';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import type { NodeId, Path, RectPose, Stroke, Fill } from '@weasel-js/core';
 import { createRigEditState, useRigTools } from '@weasel-js/rig';
@@ -30,7 +30,8 @@ const bone = (name: string, parent: string | null, x: number, y: number) => (
 /** Relative to the rig node's box: shoulder 40 in, then two bones along +x. */
 const ARM: Skeleton = { joints: [bone('shoulder', null, 40, MID), bone('elbow', 'shoulder', BONE, 0), bone('wrist', 'elbow', BONE, 0)] };
 
-const X0 = BOX.x + 40, Y0 = BOX.y + MID;
+// The sleeve is stored in the rig node's frame, the one its skeleton is kept in.
+const X0 = 40, Y0 = MID;
 const SLEEVE_PATH = polygonFromPoints([
   ...Array.from({ length: 19 }, (_, i) => ({ x: X0 + i * 20, y: Y0 - HALF })),
   ...Array.from({ length: 19 }, (_, i) => ({ x: X0 + 360 - i * 20, y: Y0 + HALF })),
@@ -44,7 +45,7 @@ const INITIAL: NodeSpec[] = [
     data: {
       path: SLEEVE_PATH, fill: { paint: solid('#d4a574') },
       stroke: { paint: { color: '#2b2118' }, width: 3, join: 'round' },
-      skin: autoSkin(SLEEVE_PATH, placeSkeleton(ARM, BOX)),
+      skin: autoSkin(SLEEVE_PATH, ARM),
     },
   },
 ];
@@ -71,7 +72,7 @@ function RigTools() {
 
   const reweigh = () => {
     const arm = scene.get(RIG)!, sleeve = scene.get(SLEEVE)!;
-    const skin = autoSkin(dataRestPath(sleeve)!, placeSkeleton(arm.data.skeleton!, arm.pose));
+    const skin = autoSkin(dataRestPath(sleeve)!, arm.data.skeleton!);
     scene.update(SLEEVE, { data: { ...sleeve.data, skin } });
   };
 
