@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { DiagramView, diagramScene, type DataEdge, type DataNode } from '@weasel-js/diagram';
-import { FONT, moved } from './diagram/shared';
+import { FONT, moved, useDiagramTheme } from './diagram/shared';
 import { DemoStage } from './DemoStage';
 
 const W = 640, H = 360;
@@ -27,8 +27,9 @@ const EDGES: DataEdge[] = PAIRS.map(({ router, at }) => ({
 }));
 
 export function DiagramEdgesDemo() {
+  const theme = useDiagramTheme();
   const [nodes, setNodes] = useState(NODES);
-  const specs = useMemo(() => diagramScene({ nodes, edges: EDGES }, { layout: 'none', font: FONT }), [nodes]);
+  const specs = useMemo(() => diagramScene({ nodes, edges: EDGES }, { layout: 'none', font: FONT, ...theme }), [nodes, theme]);
   return (
     <DemoStage width={W} height={H}>
       <DiagramView

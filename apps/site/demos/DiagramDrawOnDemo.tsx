@@ -1,8 +1,8 @@
-import { useCallback, useLayoutEffect } from 'react';
+import { useCallback, useLayoutEffect, useMemo } from 'react';
 import { useAnimator } from '@weasel-js/animator/react';
 import { DiagramView, diagramScene, edgeIdOf, type DataEdge, type DataNode } from '@weasel-js/diagram';
 import { Button } from '@weasel-js/ui/components/Button';
-import { FONT } from './diagram/shared';
+import { FONT, useDiagramTheme } from './diagram/shared';
 import { DemoStage } from './DemoStage';
 
 const W = 640, H = 360;
@@ -22,11 +22,12 @@ const EDGES: DataEdge[] = [
   { from: 'check', to: 'write', router: 'orthogonal' },
   { from: 'parse', to: 'check', router: 'straight' },
 ];
-const SPECS = diagramScene({ nodes: NODES, edges: EDGES }, { layout: 'none', font: FONT });
 const EDGE_IDS = EDGES.map(edgeIdOf);
 const DRAW = 'draw-on';
 
 export function DiagramDrawOnDemo() {
+  const theme = useDiagramTheme();
+  const specs = useMemo(() => diagramScene({ nodes: NODES, edges: EDGES }, { layout: 'none', font: FONT, ...theme }), [theme]);
   const animator = useAnimator();
 
   const play = useCallback(() => {
@@ -49,7 +50,7 @@ export function DiagramDrawOnDemo() {
         <Button onClick={play}>Replay</Button>
       </div>
       <DemoStage width={W} height={H}>
-        <DiagramView specs={SPECS} className="ckd-canvas" animator={animator} />
+        <DiagramView specs={specs} className="ckd-canvas" animator={animator} />
       </DemoStage>
     </div>
   );

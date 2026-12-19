@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { DiagramView, diagramScene, type DiagramData } from '@weasel-js/diagram';
-import { FONT } from './diagram/shared';
+import { FONT, useDiagramTheme } from './diagram/shared';
 import { DemoStage } from './DemoStage';
 
 const STAGES = ['decode', 'filter', 'mix'] as const;
@@ -21,10 +21,11 @@ function stages(order: readonly string[]): DiagramData {
 }
 
 export function DiagramReorderDemo() {
+  const theme = useDiagramTheme();
   const [order, setOrder] = useState<readonly string[]>(STAGES);
   const specs = useMemo(
-    () => diagramScene(stages(order), { font: FONT, layoutOptions: { direction: 'right' } }),
-    [order],
+    () => diagramScene(stages(order), { font: FONT, layoutOptions: { direction: 'right' }, ...theme }),
+    [order, theme],
   );
   return (
     <DemoStage width={640} height={400}>

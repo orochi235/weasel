@@ -292,8 +292,13 @@ a:hover { text-decoration: underline; }
   line-height: 0;
 }
 
+/* What a demo's canvas is drawn on where the demo fills none of its own: white in light mode, which is what the
+ * theme's light canvas colors are made for. */
+:root { --ckd-canvas-ground: #6a6a6a; }
+[data-wzl-mode='light'] { --ckd-canvas-ground: #fff; }
+
 .ckd-canvas {
-  background: #6a6a6a;
+  background: var(--ckd-canvas-ground);
   /* A shadow rather than a border: a border would take its width out of the box the canvas paints in. */
   box-shadow: 0 0 0 1px var(--wzl-border-strong);
   border-radius: 4px;
