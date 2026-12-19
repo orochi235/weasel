@@ -6,7 +6,7 @@ import type { NodeId, Scene } from '@weasel-js/core';
 import { commitOps } from '@weasel-js/core';
 import type { RigNodeData } from '@weasel-js/core';
 import { toSkinPolygon, type Skin } from '@weasel-js/animator';
-import { dataRestPath, rigMembersOf } from '@weasel-js/core';
+import { dataRestPath, rigMembersOf, worldPoses } from '@weasel-js/core';
 import { brushWeights, jointShares, setJointWeights } from '@weasel-js/animator';
 import { screenJointAt, viewScaleFor, type PlacedRig } from '../bone/placedRig';
 import { activeJointIn, type RigEditState } from '../bone/rigEditState';
@@ -43,10 +43,11 @@ export function weighedPaths(env: Pick<WeightEnv, 'scene' | 'placed' | 'painted'
   if (!rig) return [];
   const scene = env.scene();
   const painted = env.painted();
+  const world = worldPoses(scene, 'document');
   const out: WeighedPath[] = [];
   for (const id of rigMembersOf(scene, rig.id)) {
     const node = scene.get(id)!;
-    const rest = dataRestPath(node);
+    const rest = dataRestPath({ ...node, pose: world(id) });
     if (!rest) continue;
     const skin = painted.get(id) ?? (node.data as RigNodeData | null | undefined)?.skin ?? {};
     out.push({ id, path: toSkinPolygon(rest), skin });

@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { DiagramView, diagramScene, type DataEdge, type DataNode, type DiagramViewApi } from '@weasel-js/diagram';
 import { Button } from '@weasel-js/ui/components/Button';
-import { FONT, moved } from './diagram/shared';
+import { FONT, moved, useDiagramTheme } from './diagram/shared';
 import { DemoStage } from './DemoStage';
 
 const W = 640, H = 360;
@@ -21,10 +21,11 @@ const EDGES: DataEdge[] = [
 const UNDIRECTED = () => ({ stroke: '#7ba7c7', width: 2, markerEnd: null });
 
 export function DiagramLiveDemo() {
+  const theme = useDiagramTheme();
   const [nodes, setNodes] = useState(NODES);
   const specs = useMemo(
-    () => diagramScene({ nodes, edges: EDGES }, { layout: 'none', font: FONT, edgeStyle: UNDIRECTED }),
-    [nodes],
+    () => diagramScene({ nodes, edges: EDGES }, { layout: 'none', font: FONT, edgeStyle: UNDIRECTED, ...theme }),
+    [nodes, theme],
   );
   const view = useRef<DiagramViewApi>(null);
   const [running, setRunning] = useState(false);

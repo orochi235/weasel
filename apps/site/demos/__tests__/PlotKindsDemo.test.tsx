@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { SiteThemeProvider } from '../../SiteThemeProvider';
 import { PlotKindsDemo } from '../PlotKindsDemo';
 
 // A panel whose state is minted on mount stands in for PlotDataPanel's edit error and row ids.
@@ -38,7 +39,7 @@ afterEach(() => {
 
 describe('PlotKindsDemo', () => {
   it('gives each chart kind a data panel of its own, so one kind’s panel state does not carry to the next', async () => {
-    render(<PlotKindsDemo />);
+    render(<PlotKindsDemo />, { wrapper: SiteThemeProvider });
     await screen.findByLabelText('panel mount');
     act(() => { fireEvent.click(screen.getByRole('radio', { name: 'pie' })); });
     const pie = (await screen.findByLabelText('panel mount')).textContent;
@@ -49,7 +50,7 @@ describe('PlotKindsDemo', () => {
 
   it.each(['throw', 'reject'] as const)('says a sample failed to load when the reader fails (%s)', async (how) => {
     reader.fail = how;
-    render(<PlotKindsDemo />);
+    render(<PlotKindsDemo />, { wrapper: SiteThemeProvider });
     expect((await screen.findByRole('alert')).textContent).toContain('bad sample');
   });
 });

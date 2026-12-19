@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { DiagramView, diagramScene, type DiagramData } from '@weasel-js/diagram';
+import { useDiagramTheme } from './diagram/shared';
 import { DemoStage } from './DemoStage';
 
 /** Sinks listed out of order on purpose: the barycenter pass is what keeps
@@ -28,7 +29,8 @@ const DATA: DiagramData = {
 };
 
 export function DiagramDataDemo() {
-  const specs = useMemo(() => diagramScene(DATA), []);
+  const theme = useDiagramTheme();
+  const specs = useMemo(() => diagramScene(DATA, theme), [theme]);
   const [picked, setPicked] = useState<string | null>(null);
   return (
     <div className="ckd-demo">

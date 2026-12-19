@@ -50,7 +50,7 @@ function makeReal(skin: Skin): Real {
   const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
   const rig = scene.add({ kind: 'group', layer: 'main', pose: { ...BOX }, data: {} });
   const sleeve = scene.add({
-    kind: 'mark', layer: 'main', parent: rig, pose: { x: 60, y: 60, width: 160, height: 40 },
+    kind: 'mark', layer: 'main', parent: rig, pose: { x: 20, y: 30, width: 160, height: 40 },
     data: { path: polygonFromPoints(POINTS), skin },
   });
   scene.history.clear();

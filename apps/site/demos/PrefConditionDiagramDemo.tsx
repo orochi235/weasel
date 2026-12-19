@@ -3,7 +3,7 @@ import { DiagramView, diagramScene } from '@weasel-js/diagram';
 import type { PrefCondition, PrefGroup, PrefLeaf } from '@weasel-js/prefs';
 import { PrefConditionEditor } from '@weasel-js/prefs-editor';
 import { prefConditionFlow } from '@weasel-js/prefs/edit';
-import { FONT } from './diagram/shared';
+import { FONT, useDiagramTheme } from './diagram/shared';
 import s from './PrefConditionDiagramDemo.module.css';
 import { DemoStage } from './DemoStage';
 
@@ -37,11 +37,12 @@ const START: PrefCondition = {
 };
 
 export function PrefConditionDiagramDemo() {
+  const theme = useDiagramTheme();
   const [condition, setCondition] = useState<PrefCondition | undefined>(START);
   const specs = useMemo(() => {
     const flow = prefConditionFlow(condition, SCHEMA, { holds: 'shown' });
-    return diagramScene(flow, { font: FONT, layoutOptions: { direction: 'right' } });
-  }, [condition]);
+    return diagramScene(flow, { font: FONT, layoutOptions: { direction: 'right' }, ...theme });
+  }, [condition, theme]);
   return (
     <div className={s.demo}>
       <PrefConditionEditor aria-label="Shown if" schema={SCHEMA} value={condition} onChange={setCondition} />

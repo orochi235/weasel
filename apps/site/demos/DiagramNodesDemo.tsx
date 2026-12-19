@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { DiagramView, diagramScene, type DataEdge, type DataNode, type NodeMove } from '@weasel-js/diagram';
-import { FONT, PORTS, connected, moved } from './diagram/shared';
+import { FONT, PORTS, connected, moved, useDiagramTheme } from './diagram/shared';
 import { DemoStage } from './DemoStage';
 
 const W = 640, H = 360;
@@ -24,11 +24,12 @@ const NODES: DataNode[] = [
 ];
 
 export function DiagramNodesDemo() {
+  const theme = useDiagramTheme();
   const [nodes, setNodes] = useState(NODES);
   const [edges, setEdges] = useState<DataEdge[]>([]);
   // The data owns the diagram. A drag and a connect each report what they
   // describe, and the view shows it once the data says so.
-  const specs = useMemo(() => diagramScene({ nodes, edges }, { layout: 'none', font: FONT }), [nodes, edges]);
+  const specs = useMemo(() => diagramScene({ nodes, edges }, { layout: 'none', font: FONT, ...theme }), [nodes, edges, theme]);
   return (
     <DemoStage width={W} height={H}>
       <DiagramView

@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { DiagramView, diagramScene, type DataEdge, type DataCluster, type DataNode, type DiagramViewApi } from '@weasel-js/diagram';
 import { Button } from '@weasel-js/ui/components/Button';
-import { FONT, moved, routed } from './diagram/shared';
+import { FONT, moved, routed, useDiagramTheme } from './diagram/shared';
 import { DemoStage } from './DemoStage';
 
 /** Two subsystems that feed each other at every stage, so without clusters
@@ -30,14 +30,15 @@ export const START: DataNode[] = (() => {
   });
 })();
 
-export function clusterSpecs(nodes: readonly DataNode[], edges: readonly DataEdge[] = EDGES) {
-  return diagramScene({ nodes: [...nodes], edges: [...edges], clusters: CLUSTERS }, { layout: 'none', font: FONT });
+export function clusterSpecs(nodes: readonly DataNode[], edges: readonly DataEdge[] = EDGES, theme: ReturnType<typeof useDiagramTheme> = {}) {
+  return diagramScene({ nodes: [...nodes], edges: [...edges], clusters: CLUSTERS }, { layout: 'none', font: FONT, ...theme });
 }
 
 export function DiagramClustersDemo() {
+  const theme = useDiagramTheme();
   const [nodes, setNodes] = useState(START);
   const [edges, setEdges] = useState(EDGES);
-  const specs = useMemo(() => clusterSpecs(nodes, edges), [nodes, edges]);
+  const specs = useMemo(() => clusterSpecs(nodes, edges, theme), [nodes, edges, theme]);
   const view = useRef<DiagramViewApi>(null);
   return (
     <div className="ckd-demo">

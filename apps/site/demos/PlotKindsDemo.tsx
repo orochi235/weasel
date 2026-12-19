@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { DIAGRAM_MERMAID, type PlotPage } from '@weasel-js/diagram-formats';
-import { PlotView, type PlotData } from '@weasel-js/plot';
+import { PlotView, plotThemeFrom, type PlotData } from '@weasel-js/plot';
+import { useTheme } from '@weasel-js/theme/react';
 import { PlotDataPanel } from '@weasel-js/ui-canvas/components/PlotDataPanel';
 import gantt from './plotKinds/gantt.mmd?raw';
 import gitgraph from './plotKinds/gitgraph.mmd?raw';
@@ -19,6 +20,8 @@ type Kind = keyof typeof SAMPLES;
 const KINDS = (Object.keys(SAMPLES) as Kind[]).map((value) => ({ value, label: value }));
 
 export function PlotKindsDemo() {
+  const { resolved } = useTheme();
+  const theme = useMemo(() => plotThemeFrom(resolved), [resolved]);
   const [kind, setKind] = useState<Kind>('gantt');
   const [charts, setCharts] = useState<Partial<Record<Kind, PlotData>>>({});
   const [errors, setErrors] = useState<Partial<Record<Kind, string>>>({});
@@ -43,7 +46,7 @@ export function PlotKindsDemo() {
       <DemoStage width={640} height={400}>
         {data && (
           <PlotView
-            key={kind} data={data} onChange={(next) => setCharts((c) => ({ ...c, [kind]: next }))}
+            key={kind} theme={theme} data={data} onChange={(next) => setCharts((c) => ({ ...c, [kind]: next }))}
             width={640} height={400} className="ckd-canvas"
           />
         )}
