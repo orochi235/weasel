@@ -12,46 +12,21 @@ function Draggable({
   nodeId,
   reorderable,
   onPointerDown,
-  onPointerMove,
-  onPointerUp,
-  onPointerCancel,
   ...rest
 }: TileGripProps & { nodeId: NodeId; reorderable: boolean }) {
-  const handle = useDragHandle(nodeId);
+  const { onPointerDown: press, ...grip } = useDragHandle(nodeId, { enabled: reorderable });
   // The same element either way, so turning reordering on cannot remount what the grip holds.
-  if (!reorderable)
-    return (
-      <div
-        {...rest}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerCancel}
-      />
-    );
   return (
     <div
+      // Carries the attribute windease knows its grip by: it ignores a press on an element without one.
+      {...grip}
       {...rest}
-      data-lk-tile-grip=""
+      data-lk-tile-grip={reorderable ? '' : undefined}
       onPointerDown={(event) => {
         onPointerDown?.(event);
         // React bubbles a press up out of a portal: a title bar's popover is outside the bar on the page.
         if (!event.currentTarget.contains(event.target as Node)) return;
-        if (!event.defaultPrevented) handle.onPointerDown(event);
-      }}
-      // The handle tracks the drop target from its own move events, and ignores
-      // the three below unless its press began a drag.
-      onPointerMove={(event) => {
-        onPointerMove?.(event);
-        handle.onPointerMove(event);
-      }}
-      onPointerUp={(event) => {
-        onPointerUp?.(event);
-        handle.onPointerUp(event);
-      }}
-      onPointerCancel={(event) => {
-        onPointerCancel?.(event);
-        handle.onPointerCancel(event);
+        if (!event.defaultPrevented) press(event);
       }}
     />
   );
