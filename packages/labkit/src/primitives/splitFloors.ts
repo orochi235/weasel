@@ -59,7 +59,7 @@ export function useZoneWidth(
   const [els, setEls] = useState<{ parent: Element; zone: Element | null } | null>(null);
   const frameRef = useCallback((el: HTMLElement | null) => {
     const parent = el?.parentElement ?? null;
-    const zone = el?.querySelector(':scope > [data-node-container]') ?? null;
+    const zone = el?.querySelector('[data-node-container]') ?? null;
     setEls(parent ? { parent, zone } : null);
     if (parent) setRoom(laidOut(contentWidth(parent) - insetOf(zone)));
     if (zone) setZoneWidth(laidOut(contentWidth(zone)));
