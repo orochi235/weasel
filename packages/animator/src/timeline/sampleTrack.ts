@@ -1,9 +1,9 @@
-import { keys as keysPatch, type Patch, type Setting } from '@msb235/blits';
+import { keys as keysPatch, type KeyHandles, type Patch, type Setting } from '@msb235/blits';
 import { axesOf } from '../engine/axes';
 import { lerpAxes } from '../engine/offsetMath';
-import { resolveKeyEasing } from './keyEasing';
+import { resolveKeyEasing, type KeyEasing } from './keyEasing';
 import { targetStops } from './targetStops';
-import type { SampledTrack } from './types';
+import type { Keyframe, SampledTrack } from './types';
 
 /** `v` the track's value; with `face`, `p` its point and `a` the angle blits faces it at. */
 type Out = { v: unknown; p?: number[]; a?: number };
@@ -32,6 +32,24 @@ interface Built {
   read: (v: unknown) => unknown;
   /** With `face`, the angle the track heads at, at time `t`; undefined from a blits with no keys `face`. */
   turn?: (t: number) => number | undefined;
+}
+
+/** Whether `easing` holds the value before its key until it, covering no ground on the way. */
+const jumps = (easing: KeyEasing | undefined): boolean =>
+  typeof easing === 'object' && 'steps' in easing && easing.steps === 1 && (easing.jump ?? 'end') === 'end';
+
+/** The path a face follows through `points`, the track's own x and y: one that stays put where a key jumps, and is run
+ *  mirrored where a key is reached going `back`, so it heads the way the path does. A handle on either side of a key
+ *  is turned as its segment is. */
+function facedPath(keys: readonly Keyframe<unknown>[], points: readonly (readonly number[])[]): { p: number[]; handles?: KeyHandles }[] {
+  const sign = (i: number): number => (keys[i]?.back ? -1 : 1);
+  const turned = (h: readonly number[], by: number): number[] => [h[0] * by, h[1] * by];
+  let p = points[0].slice(0, 2);
+  return keys.map((k, i) => {
+    if (i > 0 && !jumps(k.easing)) p = [0, 1].map((c) => p[c] + sign(i) * (points[i][c] - points[i - 1][c]));
+    const { in: into, out } = k.handles ?? {};
+    return { p, ...(k.handles ? { handles: { ...(into ? { in: turned(into, sign(i)) } : {}), ...(out ? { out: turned(out, sign(i + 1)) } : {}) } } : {}) };
+  });
 }
 
 const NO_SETTING = {} as Setting<void>;
@@ -73,10 +91,16 @@ function build<T>(track: SampledTrack<T>, cache: Map<number, (u: number) => T> |
   const ease = (k: (typeof keys)[number]) => (k.easing ? resolveKeyEasing(k.easing) : undefined);
   const { face } = track;
   if (face && (interpolator || interpolate)) throw new Error('sampleTrack: a track with face is sampled in axes, with no interpolate or interpolator');
-  /** A key's handles as blits takes them, on the channel the patch moves and the point a face follows. */
-  const handles = (k: (typeof keys)[number]) => (k.handles ? { handles: { v: k.handles, ...(face ? { p: k.handles } : {}) } } : {});
-  /** A stop's channels: its value in axes, and the point a face follows. */
-  const delta = (v: unknown) => ({ v, ...(face ? { p: (v as number[]).slice(0, 2) } : {}) });
+  /** The patch's stops for keys at `values`, in axes: each with its value and, with a face, its point on the path that follows. */
+  const stopsFor = (values: readonly unknown[]) => {
+    const faced = face ? facedPath(keys, values as number[][]) : null;
+    return keys.map((k, i) => ({
+      at: (k.t - t0) / span,
+      delta: { v: values[i], ...(faced ? { p: faced[i].p } : {}) },
+      ease: ease(k),
+      ...(k.handles ? { handles: { v: k.handles, ...(faced ? { p: faced[i].handles } : {}) } } : {}),
+    }));
+  };
   const pace = {
     ...(track.pace === undefined ? {} : { pace: track.pace }),
     ...(face ? { face: { channel: 'a', along: 'p', offset: face.offset ?? 0 } as const } : {}),
@@ -90,7 +114,7 @@ function build<T>(track: SampledTrack<T>, cache: Map<number, (u: number) => T> |
       : undefined;
     out.patch = keysPatch<number, Out>(
       1,
-      keys.map((k, i) => ({ at: (k.t - t0) / span, delta: delta(stops[i]), ease: ease(k), ...handles(k) })),
+      stopsFor(stops),
       { ...turns, ...pace },
     );
     out.read = (v) => axes.from(v as number[]);
@@ -134,7 +158,7 @@ function build<T>(track: SampledTrack<T>, cache: Map<number, (u: number) => T> |
   const scalar = axes.shape === 'number';
   out.patch = keysPatch<number, Out>(
     1,
-    keys.map((k) => ({ at: (k.t - t0) / span, delta: delta(scalar ? k.value : axes.to(k.value)), ease: ease(k), ...handles(k) })),
+    stopsFor(keys.map((k) => (scalar ? k.value : axes.to(k.value)))),
     pace,
   );
   if (!scalar) out.read = (v) => axes.from(v as number[]);

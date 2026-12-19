@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { LIST_END } from '@weasel-js/ui-logic';
-import { ItemList, type ItemListProps } from './ItemList';
+import { ItemList, type ItemListProps, type ItemListRow } from './ItemList';
 
 afterEach(() => { cleanup(); });
 
@@ -34,13 +34,13 @@ const cutRule = (selector: string) => {
 };
 
 const order = (list: HTMLElement) => Array.from(list.children).map((el) => (
-  el.getAttribute('role') === 'separator' ? '|' : el.textContent
+  el.querySelector('[role="separator"]') ? '|' : el.textContent
 )).join('');
 
 describe('ItemList cuts', () => {
   it('draws a separator ahead of each cut row, valued by its gap and range', () => {
     render(<Cut />);
-    const list = screen.getByRole('listbox');
+    const list = screen.getByRole('grid');
     expect(order(list)).toBe('AB|CD|EF');
     const [first, second] = screen.getAllByRole('separator');
     expect(first).toHaveAttribute('aria-valuenow', '2');
@@ -60,7 +60,7 @@ describe('ItemList cuts', () => {
     render(<Cut initial={['c']} minGroup={0} onChange={onChange} cutLabel={() => 'run above'} />);
     fireEvent.keyDown(screen.getByRole('separator'), { key: 'Home' });
     expect(onChange).toHaveBeenLastCalledWith(['a']);
-    expect(order(screen.getByRole('listbox'))).toBe('|ABCDEF');
+    expect(order(screen.getByRole('grid'))).toBe('|ABCDEF');
     expect(screen.getByRole('separator')).toHaveAttribute('aria-valuenow', '0');
   });
 
@@ -69,7 +69,7 @@ describe('ItemList cuts', () => {
     render(<Cut initial={['e']} minGroup={0} onChange={onChange} renderGroup={(g) => `#${g.ids.length}`} />);
     fireEvent.keyDown(screen.getByRole('separator'), { key: 'End' });
     expect(onChange).toHaveBeenLastCalledWith([LIST_END]);
-    expect(order(screen.getByRole('listbox'))).toBe('#6ABCDEF|#0');
+    expect(order(screen.getByRole('grid'))).toBe('#6ABCDEF|#0');
     const bar = screen.getByRole('separator');
     expect(bar).toHaveAttribute('aria-valuenow', '6');
     expect(bar).toHaveAttribute('aria-valuemax', '6');
@@ -85,7 +85,7 @@ describe('ItemList cuts', () => {
   it('focuses the last row when Delete removes a cut at the end', () => {
     render(<Cut initial={[LIST_END]} minGroup={0} />);
     fireEvent.keyDown(screen.getByRole('separator'), { key: 'Delete' });
-    expect(document.activeElement).toBe(screen.getByRole('option', { name: 'F' }));
+    expect(document.activeElement).toBe(screen.getByRole('gridcell', { name: 'F' }));
   });
 
   it('moves a focused cut one gap per arrow, keeping focus on it', () => {
@@ -95,7 +95,7 @@ describe('ItemList cuts', () => {
     bar.focus();
     fireEvent.keyDown(bar, { key: 'ArrowDown' });
     expect(onChange).toHaveBeenLastCalledWith(['d', 'e']);
-    expect(order(screen.getByRole('listbox'))).toBe('ABC|D|EF');
+    expect(order(screen.getByRole('grid'))).toBe('ABC|D|EF');
     expect(document.activeElement).toBe(screen.getAllByRole('separator')[0]);
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
     expect(onChange).toHaveBeenCalledTimes(1);
@@ -125,7 +125,7 @@ describe('ItemList cuts', () => {
     render(<Cut onChange={onChange} />);
     fireEvent.keyDown(screen.getAllByRole('separator')[0]!, { key: 'Delete' });
     expect(onChange).toHaveBeenLastCalledWith(['e']);
-    expect(document.activeElement).toBe(screen.getByRole('option', { name: 'C' }));
+    expect(document.activeElement).toBe(screen.getByRole('gridcell', { name: 'C' }));
   });
 
   it('focuses the row below a cut Delete removes in a list of plain rows too', () => {
@@ -138,7 +138,7 @@ describe('ItemList cuts', () => {
     const onChange = vi.fn();
     const onAction = vi.fn();
     render(<Cut onChange={onChange} onAction={onAction} />);
-    const row = screen.getByRole('option', { name: 'B' });
+    const row = screen.getByRole('gridcell', { name: 'B' });
     fireEvent.keyDown(row, { key: 'Enter', ctrlKey: true, metaKey: true });
     expect(onChange).toHaveBeenLastCalledWith(['c', 'e', 'b']);
     expect(onAction).not.toHaveBeenCalled();
@@ -160,7 +160,7 @@ describe('ItemList cuts', () => {
 
   it('heads each group through renderGroup', () => {
     render(<Cut renderGroup={(g) => `#${g.index}:${g.ids.length}`} />);
-    expect(order(screen.getByRole('listbox'))).toBe('#0:2AB|#1:2CD|#2:2EF');
+    expect(order(screen.getByRole('grid'))).toBe('#0:2AB|#1:2CD|#2:2EF');
   });
 
   it('draws fixed cuts without onCutsChange: no grip, no tab stop, no keys', () => {
@@ -175,7 +175,7 @@ describe('ItemList cuts', () => {
     const onChange = vi.fn();
     const { rerender } = render(<Cut onChange={onChange} readOnly />);
     fireEvent.keyDown(screen.getAllByRole('separator')[0]!, { key: 'ArrowDown' });
-    fireEvent.keyDown(screen.getByRole('option', { name: 'B' }), { key: 'Enter', ctrlKey: true, metaKey: true });
+    fireEvent.keyDown(screen.getByRole('gridcell', { name: 'B' }), { key: 'Enter', ctrlKey: true, metaKey: true });
     expect(onChange).not.toHaveBeenCalled();
     rerender(<Cut onChange={onChange} disabled />);
     expect(screen.getAllByRole('separator')[0]).toHaveAttribute('tabindex', '-1');
@@ -184,22 +184,20 @@ describe('ItemList cuts', () => {
   it('runs a horizontal list with Left and Right, and stands its cuts upright', () => {
     const onChange = vi.fn();
     render(<Cut axis="x" onChange={onChange} />);
-    const list = screen.getByRole('listbox');
-    expect(list).toHaveAttribute('aria-orientation', 'horizontal');
     const bar = screen.getAllByRole('separator')[0]!;
     expect(bar).toHaveAttribute('aria-orientation', 'vertical');
     fireEvent.keyDown(bar, { key: 'ArrowRight' });
     expect(onChange).toHaveBeenLastCalledWith(['d', 'e']);
-    const a = screen.getByRole('option', { name: 'A' });
+    const a = screen.getByRole('gridcell', { name: 'A' });
     a.focus();
     fireEvent.keyDown(a, { key: 'ArrowRight' });
-    expect(document.activeElement).toBe(screen.getByRole('option', { name: 'B' }));
+    expect(document.activeElement).toBe(screen.getByRole('gridcell', { name: 'B' }));
   });
 
   it('does not take focus back for a key edit the owner rejected', () => {
     const { rerender } = render(<ItemList rows={ROWS} selectionMode="single" cuts={['c']} onCutsChange={() => {}} />);
     fireEvent.keyDown(screen.getByRole('separator'), { key: 'ArrowDown' });
-    const a = screen.getByRole('option', { name: 'A' });
+    const a = screen.getByRole('gridcell', { name: 'A' });
     act(() => { a.focus(); });
     rerender(<ItemList rows={ROWS} selectionMode="single" cuts={['c']} onCutsChange={() => {}} containerProps={{ 'aria-label': 'Later' }} />);
     expect(document.activeElement).toBe(a);
@@ -268,5 +266,42 @@ describe('ItemList cuts', () => {
   it('strokes a cut in a system color under forced colors', () => {
     const forced = cutCss.match(/@media \(forced-colors: active\) \{([\s\S]*?)\n\}/)?.[1] ?? '';
     expect(forced).toMatch(/\.line \{[^}]*forced-color-adjust:\s*none;[^}]*background:\s*CanvasText/);
+  });
+});
+
+describe('what a list with cuts owns', () => {
+  const OWNS: Record<string, string[]> = { grid: ['row'], row: ['gridcell'], list: ['listitem'], listbox: ['option'] };
+  /** The nearest descendants of `el` with a role, through elements without one. */
+  const owned = (el: Element): Element[] => Array.from(el.children).flatMap((c) => (c.hasAttribute('role') ? [c] : owned(c)));
+  const rows: ItemListRow[] = ['a', 'b', 'c'].map((id) => ({ id, label: id }));
+  const props = { rows, cuts: ['b'], renderGroup: () => 'Head', cutLabel: () => 'Cut' };
+
+  it.each([
+    ['a list', {}, 'list'],
+    ['a selectable list', { selectionMode: 'single' }, 'grid'],
+    ['a selectable list with editable cuts', { selectionMode: 'multiple', onCutsChange: () => {} }, 'grid'],
+    ['a grid', { onAction: () => {} }, 'grid'],
+    ['a grid with controls', { rows: rows.map((r) => ({ ...r, trailing: <button type="button">x</button> })) }, 'grid'],
+  ] as const)('is only the roles %s may own', (_, more, role) => {
+    render(<ItemList {...props} {...more} containerProps={{ 'aria-label': 'l' }} />);
+    const list = screen.getByRole(role);
+    const check = (el: Element) => {
+      const allowed = OWNS[el.getAttribute('role')!];
+      if (!allowed) return;
+      const inner = owned(el);
+      expect(inner.length).toBeGreaterThan(0);
+      for (const c of inner) {
+        expect(allowed).toContain(c.getAttribute('role'));
+        check(c);
+      }
+    };
+    check(list);
+    // Two heads, a cut, and three rows.
+    expect(owned(list)).toHaveLength(6);
+  });
+
+  it('is a listbox with neither cuts nor heads', () => {
+    render(<ItemList rows={rows} selectionMode="single" />);
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
   });
 });

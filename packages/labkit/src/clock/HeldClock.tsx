@@ -17,6 +17,7 @@ import {
   useState,
 } from 'react';
 import { HeldClockContext, TrialClockContext } from './contexts';
+import { type HeldMixRun, heldMixRun } from './heldMix';
 import { runs, runTo } from './runTo';
 import { resumeRateOf } from './transportHold';
 import {
@@ -52,9 +53,19 @@ function warnOnce(spec: ClockCapability, kind: string, message: string): void {
 const openHeld = (spec: ClockCapability, at?: ClockPosition): TrialClockHandle =>
   createTrialClock({ ...spec, rate: 0, speed: declaredSpeed(spec) }, at);
 
-/** A held clock opened from `spec` and placed at `at`. With no mix, a clock's run builds up nothing but its position,
- *  and nothing hears one that is only opening, so it opens there instead of playing up to it. */
-function openPlaced(spec: ClockCapability, at: number, line: Line): TrialClockHandle {
+/** A held clock opened from `spec` and placed at `at`. With no mix, or one read off `run`, a clock's run builds up
+ *  nothing but its position, and nothing hears one that is only opening, so it opens there instead of playing up to
+ *  it. */
+function openPlaced(
+  spec: ClockCapability,
+  run: HeldMixRun | null,
+  at: number,
+  line: Line,
+): TrialClockHandle {
+  if (run) {
+    const placed = openPlaced(spec, null, at, line);
+    return { ...placed, mix: run.view(placed.clock) };
+  }
   const handle = openHeld(spec);
   if (runs(handle) && !handle.mix && at > handle.clock.elapsed) {
     const passEnd = sideOf(handle, at, line) === 'end';
@@ -110,20 +121,26 @@ function markMoved(handle: TrialClockHandle): void {
   handle.clock.rate = 0;
 }
 
-/** One `<HeldClock>`'s clock across renders: kept while its declaration stays and it can reach each new `at`. */
+/** A declaration held clocks open from; where they read its mix off a run, the run, and the declaration without it. */
+interface HeldSource {
+  spec: ClockCapability;
+  run: HeldMixRun | null;
+}
+
+/** One `<HeldClock>`'s clock across renders: kept while its source stays and it can reach each new `at`. */
 function createHeldKeeper() {
-  let held: { spec: ClockCapability; handle: TrialClockHandle } | null = null;
+  let held: { source: HeldSource; handle: TrialClockHandle } | null = null;
   return {
     /** The handle to hold `at` with, for a render: the kept one where it can reach `at`, left where it stands for
      *  `keep` to move, else one opened and placed there, which nothing listens to yet. */
-    take(spec: ClockCapability, at: number, line: Line): TrialClockHandle {
-      if (held && held.spec === spec && reaches(held.handle, at)) return held.handle;
-      return openPlaced(spec, at, line);
+    take(source: HeldSource, at: number, line: Line): TrialClockHandle {
+      if (held && held.source === source && reaches(held.handle, at)) return held.handle;
+      return openPlaced(source.spec, source.run, at, line);
     },
     /** Commits `handle` at `at`: moves it there if it is the one kept, and has its next sync report a frame. */
-    keep(spec: ClockCapability, handle: TrialClockHandle, at: number, line: Line): void {
-      if (held?.handle === handle) place(spec, handle, at, line);
-      held = { spec, handle };
+    keep(source: HeldSource, handle: TrialClockHandle, at: number, line: Line): void {
+      if (held?.handle === handle) place(source.spec, handle, at, line);
+      held = { source, handle };
       markMoved(handle);
     },
   };
@@ -143,31 +160,51 @@ function useDeclared(spec: ClockCapability): ClockCapability {
   return current;
 }
 
+/** `spec` as a source, kept while it declares the same clock. */
+function useSource(spec: ClockCapability): HeldSource {
+  const declared = useDeclared(spec);
+  return useMemo(() => {
+    const run = heldMixRun(declared);
+    if (!run) return { spec: declared, run };
+    const { mix: _read, ...bare } = declared;
+    return { spec: bare, run };
+  }, [declared]);
+}
+
 /**
  * A clock of its own for what renders inside, opened from `spec` and paused at
  * `at`: `useTrialClock` and `useClockFrame` there read it in place of the
  * trial's. A new `at` moves the same clock. A clock that is not seekable is run
  * there, `step` ms a frame, from where it stands or, for an earlier `at`, from
  * its start again. It joins no registry, so the lab's transport and a still leave it be.
+ *
+ * Where a clock that is not seekable declares a blits mix, `useTrialMix` inside gives that mix as it stands at the
+ * held time, for reading only: `now`, `probe`, `assess`, and `project`. A mix the declaration's own factory keeps
+ * hold of is the run's, not the moment's.
  */
 export function HeldClock(props: HeldClockProps): ReactElement {
-  return <HeldAt {...props} line={undefined} />;
+  const { spec, ...rest } = props;
+  return <HeldAt {...rest} source={useSource(spec)} line={undefined} />;
+}
+
+interface HeldAtProps extends Omit<HeldClockProps, 'spec'> {
+  source: HeldSource;
+  line: Line;
 }
 
 /** {@link HeldClock}, standing on `line`'s side of a pass's line. */
-function HeldAt({ spec, at, line, children }: HeldClockProps & { line: Line }): ReactElement {
-  const declared = useDeclared(spec);
+function HeldAt({ source, at, line, children }: HeldAtProps): ReactElement {
   const [keeper] = useState(createHeldKeeper);
   // A new object for each `at`, though the handle is kept, so each held time syncs once.
   const held = useMemo(
-    () => ({ handle: keeper.take(declared, at, line), at, line }),
-    [keeper, declared, at, line],
+    () => ({ handle: keeper.take(source, at, line), at, line }),
+    [keeper, source, at, line],
   );
   const { handle } = held;
   // The committed tree listens to a kept clock and a render can be dropped, so it moves only once `at` commits.
   useLayoutEffect(
-    () => keeper.keep(declared, held.handle, held.at, held.line),
-    [keeper, declared, held],
+    () => keeper.keep(source, held.handle, held.at, held.line),
+    [keeper, source, held],
   );
   // Children's effects run first, so their frame listeners hear this one sync.
   useEffect(() => held.handle.clock.sync(performance.now()), [held]);
@@ -193,7 +230,8 @@ export type ClockFramesProps = Omit<SequenceProps<number>, 'sweep' | 'across' | 
   };
 
 /** The frames of `spec`'s run, `every` ms apart, each under a {@link HeldClock} at its time. A frame on a pass's
- *  line is the next pass's start, as the sweep walks it. */
+ *  line is the next pass's start, as the sweep walks it. A blits mix on a clock that is not seekable is played once
+ *  for all of them, and once more for each further subject whose state a patch steps by the frame. */
 export function ClockFrames({
   spec,
   every,
@@ -201,15 +239,15 @@ export function ClockFrames({
   children,
   ...rest
 }: ClockFramesProps): ReactElement {
-  const declared = useDeclared(spec);
+  const source = useSource(spec);
   const sweep = useMemo(
-    () => framesSweep(declared, { every, ...(passes ? { passes } : {}) }),
-    [declared, every, passes],
+    () => framesSweep(source.spec, { every, ...(passes ? { passes } : {}) }),
+    [source, every, passes],
   );
   return (
     <Sequence {...rest} sweep={sweep}>
       {(t) => (
-        <HeldAt spec={declared} at={t} line="start">
+        <HeldAt source={source} at={t} line="start">
           {typeof children === 'function' ? children(t) : children}
         </HeldAt>
       )}

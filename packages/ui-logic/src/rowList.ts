@@ -21,13 +21,16 @@ export interface ListModeInput {
   readonly activatable?: boolean;
   /** Some row holds controls of its own. */
   readonly controls?: boolean;
+  /** Cuts or group heads stand between the rows, which a listbox may not own. */
+  readonly split?: boolean;
 }
 
-/** A row list's mode: `grid` when a row holds controls or rows activate without selecting, else `listbox` when
- *  they select, else `list`. */
+/** A row list's mode: `grid` when a row holds controls, rows activate without selecting, or selectable rows are split
+ *  into groups, else `listbox` when they select, else `list`. */
 export function listMode(o: ListModeInput): ListMode {
   if (o.controls || (o.activatable && !o.selectionMode)) return 'grid';
-  return o.selectionMode ? 'listbox' : 'list';
+  if (!o.selectionMode) return 'list';
+  return o.split ? 'grid' : 'listbox';
 }
 
 /** The ARIA roles of a row list's container and its rows, by mode. */

@@ -156,7 +156,7 @@ describe('the Lottie reader does what its vocabularies say with the fields of', 
       sc: { changes: ['"#00ff00"'], given: solid }, sw: { changes: ['50'], given: solid }, sh: { changes: ['50'], given: solid },
       masksProperties: { changes: ['[{"mode":"a"}]'], same: ['[]'], given: { hasMask: 'true' } },
       tt: { changes: ['1', '2'], same: ['0'] }, tp: COUNT, ef: { changes: ['[{"ty":29}]'], same: ['[]'] }, sy: { changes: ['[{"ty":1}]'], same: ['[]'] },
-      ddd: { changes: ['1'], same: ['0'] }, bm: BLEND, ao: { changes: ['1'], same: ['0'] }, ct: { changes: ['1'] }, mb: { changes: ['true'] }, np: COUNT, tg: NOTE,
+      ddd: { changes: ['1'], same: ['0'] }, bm: BLEND, ao: { changes: ['1'], same: ['0'], given: { ks: JSON.stringify({ p: { a: 1, k: [{ t: 0, s: [0, 0] }, { t: 10, s: [0, 20] }] } }) } }, ct: { changes: ['1'] }, mb: { changes: ['true'] }, np: COUNT, tg: NOTE,
     }, (item) => ({
       ...FILE,
       layers: [item, { ty: 3, ind: 9, nm: 'up', ks: { p: p([40, 0]) } }, { ...LAYER, ind: 3, nm: 'under', parent: 1 }],

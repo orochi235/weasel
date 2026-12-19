@@ -77,4 +77,5 @@ export const CLIP_KEY: Coverage<ClipKey> = {
   handles: {
     lost: 'bends between its keys by handles, which this writer does not write; it goes straight', unless: (v) => !v.in?.length && !v.out?.length,
   },
+  back: { inert: 'says which way a face turns there, and a track that moves a position is reported' },
 };

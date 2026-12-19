@@ -27,7 +27,10 @@ export function useTrialClock(trialId?: string | null): TrialClock | null {
  * or a `timed` layer, which run after the mix has followed the clock.
  */
 export function useTrialMix<M extends ClockedMix = ClockedMix>(trialId?: string | null): M | null {
-  return (useTrialClockHandle(trialId)?.mix ?? null) as M | null;
+  const handle = useTrialClockHandle(trialId);
+  // Starting the run over can make its mix again.
+  const mix = () => handle?.mix ?? null;
+  return useSyncExternalStore(handle?.clock.subscribe ?? NO_SUBSCRIBE, mix, mix) as M | null;
 }
 
 /** The handle behind {@link useTrialClock}, resolved the same way; re-renders

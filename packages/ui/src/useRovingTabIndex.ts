@@ -20,8 +20,8 @@ export type RovingOrientation = 'horizontal' | 'vertical' | 'both';
 /** The inline direction the items are laid out in. Under `'rtl'` Left and Right swap. */
 export type RovingDirection = 'ltr' | 'rtl';
 
-/** What arrow keys do at an item held `aria-disabled`: pass over it, as a toolbar's do, or land on it, as a menu's,
- *  a listbox's and a tab list's do, so focus shows its reason. A natively `disabled` item takes no focus either way. */
+/** What arrow keys do at an item held `aria-disabled`: land on it, so focus shows its reason, or pass over it. A
+ *  natively `disabled` item takes no focus either way. */
 export type RovingDisabled = 'skip' | 'stop';
 
 /** Options for {@link useRovingTabIndex}. */
@@ -43,7 +43,8 @@ export type UseRovingTabIndexOptions = {
   groupSelector?: string;
   /** Overrides the direction read from the container's computed `direction` at each keypress. */
   dir?: RovingDirection;
-  /** Whether focus passes over an `aria-disabled` item or lands on it. Default `'skip'`. */
+  /** Whether focus lands on an `aria-disabled` item or passes over it. Default `'stop'`, since the kit holds a control
+   *  that way only to keep it reachable for its reason. */
   disabled?: RovingDisabled;
   /** The item that holds the tab stop while focus is outside the container —
    *  a radiogroup-style bar passes its selected index so Tab lands on the
@@ -182,8 +183,8 @@ function listen(
 /**
  * The APG roving-tabindex contract for a container of items: exactly one item
  * is in the tab order, and the arrow keys move focus among the rest, skipping
- * disabled ones (`disabled`, and `aria-disabled="true"` unless the `disabled`
- * option is `'stop'`) and wrapping at both ends. Home and End go to the first
+ * disabled ones (`disabled`, and `aria-disabled="true"` where the `disabled`
+ * option is `'skip'`) and wrapping at both ends. Home and End go to the first
  * and last of the items they can land on. Space and Enter pass over an
  * `aria-disabled` item's `onAction`. Under a
  * right-to-left layout — the container's computed `direction`, or the `dir`
@@ -228,7 +229,7 @@ export function useRovingTabIndex<T extends HTMLElement = HTMLDivElement>(
   const place = useCallback(
     (focused: HTMLElement | null) => {
       const found = items();
-      const { tabStopIndex: controlled, disabled = 'skip' } = latest.current;
+      const { tabStopIndex: controlled, disabled = 'stop' } = latest.current;
       // Asked lazily: whether an item is drawn reads its computed style, and the first candidate usually answers.
       const can = (i: number) => i >= 0 && i < found.length && canStop(found[i]!, disabled, rootRef.current);
       let stop = focused ? found.indexOf(focused) : -1;
@@ -277,7 +278,7 @@ export function useRovingTabIndex<T extends HTMLElement = HTMLDivElement>(
       const found = items();
       const current = found.indexOf(e.target as HTMLElement);
       if (current < 0) return;
-      const { onAction, onNavigate, disabled = 'skip' } = latest.current;
+      const { onAction, onNavigate, disabled = 'stop' } = latest.current;
       if (e.key === ' ' || e.key === 'Enter') {
         if (!onAction) return;
         e.preventDefault();

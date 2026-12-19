@@ -299,17 +299,6 @@ registry per property. Trim keeps its paint-context registry: measured 2026-11-2
 builds a frame's commands 2.2× slower at 100 and 1,000 nodes (`tests/perf/scene/trim-data-ply.bench.ts`). An animated `transform` moves each shape's pose by the change from the transform the
 import baked, and animated geometry attributes are re-lowered each sample (`svgClipBinder`, built 2026-11-25).
 
-- **(P3) [agent] An imported `rotate="auto"` faces the way the keys travel where its `keyPoints` run back along the
-  path or jump** (2026-12-14). SMIL turns the target to the path's own direction there (Chromium:
-  `PointAndNormalAtLength`); blits' keys `face` follows the keys' direction of travel, so the import warns
-  (`smilMotion.ts`). Wants a blits face that follows the path a pace measures rather than the keys' order. Closes
-  when a backward `keyPoints` run with `rotate="auto"` matches Chromium in `smilChromium.browser.test.ts`.
-
-- **(P3) [agent] Position tracks move in straight lines between keys** (2026-11-25). Each axis lerps on its own, so
-  a curve shapes timing only. Lottie gives position keys spatial in/out tangents apart from the timing ease,
-  "roving" keys retimed for constant speed, and auto-orient along the path (blits: "Keys on a vector channel
-  travel a curve"). Closes when `Clip` carries spatial tangents, constant speed and orient-along-path.
-
 ### Animation export follow-ups
 
 Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
@@ -386,22 +375,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   fix 295": the condition reader takes `{ $by, $in }` as split by each stored scope's selector, except on an object,
   map, union, or app-defined leaf with no `scopes`. The prefs store still reads that shape as split on those leaves, so
   the two disagree there. Closes when the call is ruled and the store follows it.
-
-- **(P3) ui MenuBar: a handle, so a `ToolbarDock` can move it** (2026-12-13, found drafting the guide's Chapter 30).
-  A movable dock moves a bar by the lead its `Bar` draws, which spreads `useDockHandle()`'s props
-  (`Bar/barLeadHandle.tsx`). `MenuBar` draws no lead and never calls the hook, so a menu bar passed as a `DockBar`
-  sits in its row and cannot be dragged, moved by Alt+arrows, or floated; an app has to wrap it in a bar of its own
-  with a hand-made handle. Stoat's step 30 keeps its menu bar outside the dock for this reason. Closes when a
-  `MenuBar` inside a movable dock shows a handle and moves as a `Bar` does, pinned by a test beside
-  `useDockDrag.keys.test.tsx`.
-
-- **(P3) [agent] ItemList's cut bars and group heads sit outside its ARIA structure** (ruled 2026-12-06).
-  `useListCuts` (`packages/ui/src/components/ItemList/listCuts.tsx`) puts each `CutBar` (a focusable `separator`) and
-  `renderGroup` head directly in the `grid`, `listbox`, or `list` container, none of which may own them, so grid or
-  listbox navigation in a screen reader has no place for a focusable cut. Each mode needs its own valid shape (a bar
-  inside a `row` and `gridcell`, or groups as `role="group"` labeled by `cutLabel`), and nesting rows changes the flat
-  sibling DOM that reorder, row navigation, and the cut drag rely on. Scour defect ui.components.ItemList D27. Closes
-  when every mode with cuts passes an axe check with a focused bar still moving by key.
 
 - **(P3) [human] When a HUD contribution detaches, should the presses its window holds open be canceled?**
   `createOpenPresses().watch`'s unwatch (`packages/hud/src/openPresses.ts`) clears a release's queued sweep and
@@ -521,36 +494,12 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   `useAppearance`), composite in JS where the tint is a known color, or paint the fill opaque over the frame's surface
   and composite there. Deferred: it sets what a translucent tint means for every tinted frame.
 
-- **(P3) [agent] A radio choice disabled with a reason is skipped by the keyboard** (2026-12-06). Scour
-  ui.components.part7 D22, ruled filed. `Radio`'s `disabledReason` sets React Aria's native disabled, so arrows never
-  reach the choice or its reason, against the kit's promise that a control held with a reason stays focusable. Making
-  it reachable means the group lets focus land on the choice without selecting it (arrow keys select in a radio
-  group), with the reason announced. This is the same call docs/unruled.md leaves open for `useRovingTabIndex`
-  skipping `aria-disabled` items in ToggleBar, Bar, and ToolPalette; deferred so both land on one ruling.
-
-- **(P3) [agent] Replaying a mix clock whose history does not reach its opening starts partway** (2026-12-06). Scour
-  labkit.clock_1 D15, ruled filed. `transportControl.play` (packages/labkit/src/clock/transportControl.ts) resets a
-  played-out seekable clock and seeks to 0, but `seekTransport` (packages/clock/src/clock.ts) stops at the history's
-  horizon, so a 10 s mix with `keep: 1000` replays from 9 s. A reset that cannot reach its opening through history
-  should rebuild the mix from the spec's factory on a fresh transport. Deferred to land with the decision on how a
-  clock reopens its mix (the entries 'How should a clock learn that its mix changed?' and 'ClockFrames over a clock
-  that is not seekable replays the run from 0'). Closes when that replay starts at 0.
-
 - **(P3) [human] How should a clock learn that its mix changed?** (2026-12-02) `sameDeclaration`
   (`packages/labkit/src/clock/HeldClock.tsx`) and the trial clock's reopen key (`useTrialClockSetup.ts`) leave `mix`
   out because an inline factory is a new function each render, so a config that picks a different mix keeps playing
   the old one in the trial, `HeldClock` and `ClockFrames` (scour labkit.clock_1 D2). Either a declared key on the mix
   or a rule that `mix` is a stable reference; both change the public `ClockSpec`. Closes when a changed mix reopens
   every clock, with a test.
-
-- **(P3) [agent] `ClockFrames` over a clock that is not seekable replays the run from 0 for every frame**
-  (2026-12-02). Each frame's `HeldClock` (`packages/labkit/src/clock/HeldClock.tsx`) opens its own clock and runs it
-  to its time (`runTo.ts`), so N frames cost O(N²) steps (scour labkit.clock_1 D1). One run carried forward across the
-  frames needs a way to hand each frame a clock at that moment, and a reopened `ClockPosition` drops a mix's history.
-  Measured 2026-12-16 over a 2,000 ms run in 10 ms steps, 5 frames 500 ms apart: 500 steps, where one pass is 200;
-  with no `mix` it is now 0, since such a clock opens at its time. A mix still costs the 500: blits 1.11.0 has no way to
-  copy a transport with the mixes on it as they stand (`project` only reads one back), which each frame needs.
-  Closes when the frames of one run cost one pass over it.
 
 - **(P3) [human] Should a Live lens copy get a document of its own?** (2026-12-02) An unframed root is cloned into the
   trial's own document under `.lk-lens-copy` (`packages/labkit/src/loupe/lens/cloneSource.ts`, `CloneCell.recopy`), so

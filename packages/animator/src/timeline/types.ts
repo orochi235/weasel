@@ -18,6 +18,9 @@ export interface Keyframe<T> {
    *  track lerps in, of the control points it arrives by (`in`) and leaves by (`out`), as blits'
    *  `Keyframe.handles` takes them. A segment with neither end's handle runs straight. */
   handles?: KeyHandles;
+  /** Reached going backward along the track's path, so a `face` keeps to the path's own way there rather than the
+   *  track's, as SMIL's `keyPoints` run back. */
+  back?: boolean;
 }
 
 /** A track sampled as a pure function of the playhead. Scrubbing one is free

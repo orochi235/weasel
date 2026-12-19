@@ -11,6 +11,7 @@ import type { SmilValue } from './smilValues';
 type Warn = (message: string) => void;
 
 const STEP: ClipKey['easing'] = { steps: 1 };
+const holds = (k: ClipKey | undefined): boolean => (k?.easing as { steps?: number } | undefined)?.steps === 1;
 
 /** The most keys an accumulating repeat is laid out as, pass by pass; past it, it repeats without accumulating. */
 export const KEY_BUDGET = 10_000;
@@ -79,11 +80,12 @@ export function bezierUpTo(bezier: Bezier, u: number): Bezier | null {
 }
 
 /** The easing of a key cut at `cut` into the pass `keys`, from the key before it: the part of the next key's curve
- *  up to there. */
+ *  up to there, or the step that holds the value across it. */
 export function cutEasing(keys: readonly ClipKey[], cut: number): ClipKey['easing'] | undefined {
   const i = keys.findIndex((k) => k.t > cut);
   const next = keys[i];
   const easing = next?.easing as { bezier?: Bezier } | undefined;
+  if (i > 0 && holds(next)) return next.easing;
   if (i <= 0 || !easing?.bezier) return undefined;
   const part = bezierUpTo(easing.bezier, (cut - keys[i - 1].t) / (next.t - keys[i - 1].t));
   return part ? { bezier: part } : undefined;
@@ -117,10 +119,12 @@ function laidOut(p: Pass, at: Interval, name: string, warn: Warn): ClipKey[] {
       };
       if (!p.lerps) warn(`${name} ends partway through a pass of values that step; it holds the last one reached`);
       const into = p.keys.findIndex((k) => k.t > cut);
-      if (into > 0 && (p.keys[into - 1].handles?.out || p.keys[into].handles?.in)) warn(`${name} ends partway along a curve of its path; it reaches the point it stops at along a curve that differs from the path's`);
+      if (into > 0 && !holds(p.keys[into]) && (p.keys[into - 1].handles?.out || p.keys[into].handles?.in)) warn(`${name} ends partway along a curve of its path; it reaches the point it stops at along a curve that differs from the path's`);
       const value = moved((p.lerps ? sampleTrack(track, cut) : [...p.keys].reverse().find((k) => k.t <= cut)!.value) as SmilValue);
       const easing = p.lerps ? cutEasing(p.keys, cut) : undefined;
-      out.push({ t: at.begin + span, value, ...(easing ? { easing } : {}) });
+      // Cut across a hold, it stands as the key held does, facing the same way.
+      const held = p.lerps && holds(p.keys[into]) ? p.keys[into - 1].handles : undefined;
+      out.push({ t: at.begin + span, value, ...(easing ? { easing } : {}), ...(held ? { handles: held } : {}), ...(p.keys[into]?.back ? { back: true } : {}) });
     }
   }
   return out;

@@ -8,6 +8,7 @@ import type { ControlDrag } from '@weasel-js/routing';
 import { useControlDrags } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
 import { useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
+import { REORDER_SKIP } from '../../useReorderDragList';
 import { inlineDirection } from '../../useRovingTabIndex';
 import { startCutDrag, type CutDrag, type CutDragHost } from './cutDragSession';
 
@@ -27,7 +28,7 @@ export interface CutDraggerProps extends CutDragHost {
 export function slotOf(surface: Element, element: Element): number | null {
   const bar = element.closest(`[${CUT_SLOT_ATTR}]`);
   // Only a bar of this list's own: a list nested in one of its rows or heads has cuts of its own.
-  if (!bar || bar.parentElement !== surface) return null;
+  if (!bar || bar.closest(`[${REORDER_SKIP}]`)?.parentElement !== surface) return null;
   const slot = Number(bar.getAttribute(CUT_SLOT_ATTR));
   return Number.isInteger(slot) ? slot : null;
 }

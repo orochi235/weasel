@@ -8,6 +8,7 @@ import lottie from 'lottie-web/build/player/lottie_svg';
 import { defaultDrawOne, pathFromD, renderSceneToPixels } from '@weasel-js/core';
 import { serializeSvg, type SvgNode, type SvgPathNode } from '@weasel-js/svg';
 import layers from './__fixtures__/layers.json';
+import motion from './__fixtures__/motion.json';
 import paths from './__fixtures__/paths.json';
 import precomp from './__fixtures__/precomp.json';
 import shapes from './__fixtures__/shapes.json';
@@ -26,7 +27,7 @@ const skewed = writeLottie([{
   tracks: [{ kind: 'sampled', target: 'a.trim.end', keys: [{ t: 0, value: 0.1 }, { t: 1000, value: 1 }] }],
 }, { viewBox: { x: 0, y: 0, width: 140, height: 100 } });
 
-const FIXTURES = { shapes, layers, precomp, paths, skewed } as const;
+const FIXTURES = { shapes, layers, precomp, paths, motion, skewed } as const;
 const FRAMES = [0, 8, 17, 25, 33, 42, 50, 58];
 const BLOCK = 4;
 /** A block differs where a channel's average is this far apart, of 255. */

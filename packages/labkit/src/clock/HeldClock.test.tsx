@@ -112,12 +112,15 @@ describe('HeldClock', () => {
     expect(screen.getByLabelText('drawn')).toHaveTextContent('200');
   });
 
-  it('warns once for a clock that is not seekable held before the time it opens', () => {
+  it.each([
+    ['no mix', {}],
+    ['a mix', { mix: emptyMix }],
+  ])('warns once for a clock with %s, not seekable, held before the time it opens', (_, made) => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     render(
       <ClockFrames
         aria-label="Run"
-        spec={{ duration: 1000, seekable: false, step: 50, start: 500 }}
+        spec={{ duration: 1000, seekable: false, step: 50, start: 500, ...made }}
         every={100}
       >
         <Readout />

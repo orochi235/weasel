@@ -53,7 +53,7 @@ export function TrialTransport({
       const now = hold.get();
       // Read again: a change since the effect ran may not have rendered yet.
       if (now.touched || !playedOut(clock, now.backward)) return;
-      transportControl(clock, now, hold.set, () => {}, handle?.reset).play();
+      transportControl(clock, now, hold.set, () => {}, handle?.restart).play();
     });
   }, [replay, touched, out, clock, handle]);
 

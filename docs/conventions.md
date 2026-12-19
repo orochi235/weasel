@@ -373,7 +373,7 @@ A kit component's props use the DOM's and React Aria's names where one exists
   `@weasel-js/ui-logic`'s `nestHold`: any enclosing scope that is on holds
   everything inside it, an inner `false` adds nothing, the nearest reason
   wins, and disabled beats read-only. A control held with no reason is
-  natively disabled; one held for a reason stays focusable, refuses changes,
+  natively disabled; one held for a reason stays focusable, arrow keys included, refuses changes,
   and says why in its tooltip and description. A control calls its callbacks
   through its hold (`callbacks` from `useControlHold` or `useNativeHold`, or
   `useHeldCallbacks`), which refuses every `on…` prop not named as a look or

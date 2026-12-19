@@ -25,15 +25,15 @@ function arrow(from: HTMLElement, key = 'ArrowRight') {
 }
 
 describe("useRovingTabIndex's disabled option", () => {
-  it("passes over an aria-disabled item by default, as a toolbar's arrows do", () => {
-    render(<Row />);
+  it("passes over an aria-disabled item under 'skip'", () => {
+    render(<Row disabled="skip" />);
     act(() => button('Cut').focus());
     arrow(button('Cut'));
     expect(document.activeElement).toBe(button('Copy'));
   });
 
-  it("lands on an aria-disabled item under 'stop', and its tooltip says why", () => {
-    render(<Row disabled="stop" />);
+  it('lands on an aria-disabled item by default, and its tooltip says why', () => {
+    render(<Row />);
     act(() => button('Cut').focus());
     arrow(button('Cut'));
     expect(document.activeElement).toBe(button('Paste'));

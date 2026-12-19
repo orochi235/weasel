@@ -92,26 +92,33 @@ const handlesOf = (s: Stop): ClipKey['handles'] =>
 /**
  * The keys of path `m` driven by `progress`: keys whose values are fractions of the path's length, as `keyPoints`
  * gives them and `keyTimes` places them. Between two, the path runs from one fraction's point to the next, backward
- * where it falls, at one speed or eased by the later key's spline; a step holds the point until the next.
+ * where it falls (`back`), at one speed or eased by the later key's spline; a step holds the point until the next, its
+ * handles pointing the way the path runs there.
  */
 export function keyPointKeys(m: MeasuredPath, progress: readonly ClipKey[]): ClipKey[] {
   const length = m.table.total;
-  const pointAt = (d: number): Pt => {
-    const [x, y] = pointAtLength(m.table, d).point;
-    return [x, y];
+  const steps = (k: ClipKey | undefined): boolean => typeof k?.easing === 'object' && 'steps' in k.easing;
+  const pointAt = (d: number): Pick<ClipKey, 'value' | 'handles'> => {
+    const { point: [x, y], tangent: [dx, dy] } = pointAtLength(m.table, d);
+    return { value: [x, y], ...(steps(progress[1]) && (dx || dy) ? { handles: { in: [-dx, -dy], out: [dx, dy] } } : {}) };
   };
   const keys: ClipKey[] = [];
   progress.forEach((k, i) => {
     const d = (k.value as number) * length;
     const easing = typeof k.easing === 'object' ? k.easing : undefined;
     const bezier = easing && 'bezier' in easing ? (easing.bezier as Bezier) : null;
-    if (i === 0 || (easing && 'steps' in easing)) {
-      keys.push({ t: k.t, value: pointAt(d), ...(k.easing ? { easing: k.easing } : {}) });
+    if (i === 0 || steps(k)) {
+      keys.push({ t: k.t, ...pointAt(d), ...(k.easing ? { easing: k.easing } : {}) });
       return;
     }
     const prev = progress[i - 1];
     const a = (prev.value as number) * length;
     const stops = piece(m, a, d);
+    if (stops.length === 1) {
+      // Two keyPoints alike hold the point between them.
+      keys.push({ t: k.t, value: stops[0].at });
+      return;
+    }
     const span = Math.abs(d - a);
     const start = keys[keys.length - 1];
     const leaving = handlesOf({ ...stops[0], in: start.handles?.in as Pt | undefined });
@@ -135,6 +142,7 @@ export function keyPointKeys(m: MeasuredPath, progress: readonly ClipKey[]): Cli
         value: stop.at,
         ...(cutEasing ? { easing: { bezier: cutEasing } } : {}),
         ...(handles ? { handles } : {}),
+        ...(d < a ? { back: true } : {}),
       });
     });
   });

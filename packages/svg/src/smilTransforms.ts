@@ -89,8 +89,8 @@ function transformUnder(record: AnimatedTransform, values: ReadonlyMap<string, n
 function ownUnder(record: AnimatedTransform, values: ReadonlyMap<string, number[]>): Affine {
   if (!record.stack) {
     const moved = [...values].filter(([key]) => key !== 'motion');
-    // An element only a motion moves keeps its own transform.
-    if (moved.length === 0) return record.own;
+    // An element only a motion moves keeps its own transform, unless that is the motion at rest.
+    if (moved.length === 0) return record.moved && values.get('motion')?.length ? IDENTITY : record.own;
     return moved.reduce<Affine>((m, [key, v]) => (v.length > 0 ? multiply(m, matrixOf(transformTypeOf(key), v)) : m), IDENTITY);
   }
   let m = record.own;

@@ -2107,9 +2107,8 @@ Calls the round made:
 - A pref's `disabledReason` replaces an action row's own when the pref disables it, as forms do. In `SelectionPanel` an
   action inside a top-level object still never shows pressed: its `active` set is keyed by leaf key, not path.
 - A parametric action leaf drops its `shortcut` from each variant but keeps its `description` and `activeIf`.
-- A disabled control with a `disabledReason` stays focusable, but `useRovingTabIndex` skips `aria-disabled` items, so
-  arrows never land on one in a `ToggleBar`, `Bar` or `ToolPalette`. Not ruled: either arrows reach it (APG allows it)
-  or it stops promising to stay focusable.
+- The arrow keys land on a control disabled for a reason in every roving container (`Bar`, `ToolPalette`,
+  `SegmentedBar`, `RadioGroup`), and choose nothing there (my call, 2026-12-18). `useRovingTabIndex`'s `disabled: 'skip'` passes it over.
 - Removing an `EffectList` card hands focus on through `useRemovedRowFocus`; removing the last drops it to the page.
   `ListEditor` (previous entry first) and `GradientEditor` (neighboring stop) keep rules of their own.
 - gestures' `CONTROL_SELECTOR` has no `slider`, `spinbutton`, `combobox` or `scrollbar` role. Widening it
@@ -6250,3 +6249,11 @@ Calls the lanes made without a ruling:
   same name; Devtools is in neither; the toolbar and Globals menu are unchanged.
 - The sweep option is named `refill`, and a sweep fills as it ends, not mid-drag; `menu` and `radio` enums draw no ramp,
   as they draw no icon; a ramp is an enum leaf, not a new pref kind.
+
+## ClockFrames over one run (2026-12-18)
+
+- `<HeldClock>`'s mix is read-only too where its clock is not seekable, as a `<ClockFrames>` frame's is: the two open
+  the same way, and reading a run back is what fixes a frame-stepped patch's first read in both. Leaving it a live mix
+  that takes `cue`, with that read still wrong, was the alternative.
+- A subject whose state a patch steps by the frame costs a pass of its own after the first, since a mix cannot say
+  which subjects will be read. `stepMs` on the mix avoids it.

@@ -47,6 +47,8 @@ interface ListCutsInput extends Omit<ItemListCutProps, 'axis'> {
   rootRef: RefObject<HTMLElement | null>;
   /** Cuts move: the list is neither disabled nor read-only. */
   movable: boolean;
+  /** The list is a grid, so a cut or a head is a `row` holding one `gridcell`; else it is a `listitem`. */
+  grid: boolean;
   /** Cuts are in the tab order. */
   reachable: boolean;
   held: { 'aria-disabled'?: boolean | undefined; 'aria-describedby'?: string | undefined };
@@ -60,6 +62,15 @@ export interface ListCuts {
   before(i: number): ReactElement[];
   dragger: ReactNode;
   cutAbove: ((id: string) => void) | undefined;
+}
+
+/** What stands between rows, in the roles a list of its kind may own. */
+function Standing({ grid, className, children }: { grid: boolean; className: string; children: ReactNode }): ReactElement {
+  return (
+    <div className={className} role={grid ? 'row' : 'listitem'} {...{ [REORDER_SKIP]: '' }}>
+      {grid ? <div role="gridcell" className={s.holder}>{children}</div> : children}
+    </div>
+  );
 }
 
 /** A list's cuts: the bars and group heads between its rows, their keys and their drag. */
@@ -118,29 +129,28 @@ export function useListCuts(o: ListCutsInput): ListCuts {
     const range = place && cutRangeIn(ids, cuts, place.cut, rules);
     return [
       place && range ? (
-        <CutBar
-          key={`cut:${keys[place.slot]}`}
-          slot={place.slot}
-          range={range}
-          axis={axis}
-          label={cutLabel?.(group)}
-          busy={o.cutBusy?.(group)}
-          editable={editable}
-          reachable={editable && o.reachable}
-          movable={editable && o.movable}
-          dragging={preview?.slot === place.slot}
-          held={barHeld}
-          onKey={onKey(place)}
-          barRef={(el) => {
-            if (el) bars.current.set(place.slot, el);
-            else bars.current.delete(place.slot);
-          }}
-        />
+        <Standing key={`cut:${keys[place.slot]}`} grid={o.grid} className={s.holder}>
+          <CutBar
+            slot={place.slot}
+            range={range}
+            axis={axis}
+            label={cutLabel?.(group)}
+            busy={o.cutBusy?.(group)}
+            editable={editable}
+            reachable={editable && o.reachable}
+            movable={editable && o.movable}
+            dragging={preview?.slot === place.slot}
+            held={barHeld}
+            onKey={onKey(place)}
+            barRef={(el) => {
+              if (el) bars.current.set(place.slot, el);
+              else bars.current.delete(place.slot);
+            }}
+          />
+        </Standing>
       ) : null,
       renderGroup ? (
-        <div key={`head:${place ? keys[place.slot] : 'first'}`} className={s.head} role="presentation" {...{ [REORDER_SKIP]: '' }}>
-          {renderGroup(group)}
-        </div>
+        <Standing key={`head:${place ? keys[place.slot] : 'first'}`} grid={o.grid} className={s.head}>{renderGroup(group)}</Standing>
       ) : null,
     ].filter((el): el is ReactElement => el !== null);
   });

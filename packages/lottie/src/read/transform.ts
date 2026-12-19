@@ -2,10 +2,11 @@
  * A Lottie transform as nested SVG groups, outermost first: position, rotation, skew, scale, then
  * the anchor taken away, as lottie-web composes them. Each moving part is a group of its own with
  * one SVG transform type, which the binder's `<id>.transform.<type>` target moves; the parts that
- * hold still between two moving ones share one group.
+ * hold still between two moving ones share one group. The position of a layer that turns to face along its path moves as an
+ * `<animateMotion rotate="auto">` does, its point and its angle together.
  */
 import { multiply, type Affine } from '@weasel-js/geom';
-import type { ClipTrack, ClipValue } from '@weasel-js/animator';
+import { sampleTrack, type ClipTrack, type ClipValue, type SampledTrack } from '@weasel-js/animator';
 import type { SvgNode } from '@weasel-js/svg';
 import { setOwn } from '@weasel-js/registry';
 import { mintId, type ReadCtx } from './context';
@@ -23,13 +24,14 @@ const skewX = (deg: number): Affine => [1, 0, Math.tan(deg * RAD), 1, 0, 0];
 /** One part of a transform: a still matrix, or a moving SVG transform type with its values. */
 type Part =
   | { still: Affine }
-  | { type: 'translate' | 'rotate' | 'scale' | 'skewX'; prop: Prop<number[]>; label: string };
+  | { type: 'translate' | 'rotate' | 'scale' | 'skewX' | 'motion'; prop: Prop<number[]>; label: string };
 
 const MATRIX: Record<string, (v: number[]) => Affine> = {
   translate: ([x, y]) => translate(x, y),
   rotate: ([a]) => rotate(a),
   scale: ([x, y]) => scale(x, y),
   skewX: ([a]) => skewX(a),
+  motion: ([x, y, a]) => multiply(translate(x, y), rotate(a)),
 };
 
 /** A part from `prop`: still where it does not move, else moving through `values`. */
@@ -39,16 +41,25 @@ function partOf(type: Extract<Part, { type: string }>['type'], prop: Prop<number
 
 const scalarAsVector = (p: Prop<number>): Prop<number[]> => mapProp(p, (v) => [v]);
 
-/** The parts of a position, split by axis where the file splits it or eases its axes apart. */
-function positionParts(raw: RawTransform['p'], ctx: ReadCtx, what: string): Part[] {
+const pair = (v: readonly number[]): number[] => [v[0] ?? 0, v[1] ?? 0];
+
+/** The parts of a position, split by axis where the file splits it or eases its axes apart; `faces` where the layer turns
+ *  to face along it. */
+function positionParts(raw: RawTransform['p'], faces: boolean, ctx: ReadCtx, what: string): Part[] {
+  const apart = () => {
+    if (faces) ctx.warn(`${what} turns to face along its path while its x and y move on keys or easings of their own, which the import does not carry; it moves without turning`);
+  };
   if (raw?.s === true) {
     const x = readScalar(raw.x as RawProp, 0, ctx, `${what}'s position x`);
     const y = readScalar(raw.y, 0, ctx, `${what}'s position y`);
+    if (x.keys || y.keys) apart();
     return [partOf('translate', mapProp(x, (v) => [v, 0]), 'x'), partOf('translate', mapProp(y, (v) => [0, v]), 'y')];
   }
   const p = readVector(raw, [0, 0], ctx, `${what}'s position`);
-  if (p.spatial) ctx.warn('a position moves along a curve between its keys, which the import does not carry yet; it moves in a straight line');
-  if (!easesApart(p)) return [partOf('translate', mapProp(p, (v) => [v[0] ?? 0, v[1] ?? 0]), 'p')];
+  if (p.spatial || !easesApart(p)) {
+    return [faces && p.keys ? partOf('motion', mapProp(p, (v) => [...pair(v), 0], pair), 'p') : partOf('translate', mapProp(p, pair, pair), 'p')];
+  }
+  apart();
   return [
     partOf('translate', mapProp(axisOf(p, 0), (v) => [v, 0]), 'x'),
     partOf('translate', mapProp(axisOf(p, 1), (v) => [0, v]), 'y'),
@@ -70,23 +81,23 @@ function skewParts(t: RawTransform, ctx: ReadCtx, what: string): Part[] {
   return [{ still: rotate(-sa.rest) }, partOf('skewX', mapProp(sk, (v) => [-v]), 'sk'), { still: rotate(sa.rest) }];
 }
 
-function partsOf(t: RawTransform, ctx: ReadCtx, what: string): Part[] {
+function partsOf(t: RawTransform, faces: boolean, ctx: ReadCtx, what: string): Part[] {
+  const back = (v: readonly number[]) => pair(v).map((n) => -n);
   const anchor = readVector(t.a, [0, 0], ctx, `${what}'s anchor`);
-  if (anchor.spatial) ctx.warn('an anchor moves along a curve between its keys, which the import does not carry yet; it moves in a straight line');
   const r = readScalar(t.r ?? t.rz, 0, ctx, `${what}'s rotation`);
   return [
-    ...positionParts(t.p, ctx, what),
+    ...positionParts(t.p, faces, ctx, what),
     partOf('rotate', mapProp(scalarAsVector(r), ([v]) => [v, 0, 0]), 'r'),
     ...skewParts(t, ctx, what),
     ...scaleParts(t.s, ctx, what),
-    partOf('translate', mapProp(anchor, (v) => [-(v[0] ?? 0), -(v[1] ?? 0)]), 'a'),
+    partOf('translate', mapProp(anchor, back, back), 'a'),
   ];
 }
 
 /** Whether `m` maps nothing to a line or a point. */
 const invertible = (m: Affine): boolean => Math.abs(m[0] * m[3] - m[1] * m[2]) > 1e-12;
 
-const NEUTRAL: Record<string, number[]> = { translate: [0, 0], rotate: [0, 0, 0], scale: [1, 1], skewX: [0] };
+const NEUTRAL: Record<string, number[]> = { translate: [0, 0], rotate: [0, 0, 0], scale: [1, 1], skewX: [0], motion: [0, 0, 0] };
 
 /** What a transform reads as: groups to wrap content in, and the matrix that content is drawn under. */
 export interface Chain {
@@ -102,9 +113,10 @@ export interface Chain {
  * group with an id from `owner`, recorded in `ctx.transforms`, with its track pushed to `tracks`.
  * A moving part is laid down at its first value, or where that cannot be inverted (a scale from 0),
  * at the type's neutral value, which the track moves away from on its first frame. A still part that
- * cannot be inverted collapses the chain, whose content the caller leaves out.
+ * cannot be inverted collapses the chain, whose content the caller leaves out. `faces` is a layer's
+ * auto-orient (`ao`).
  */
-export function chainOf(t: RawTransform | undefined, owner: string, above: Affine, ctx: ReadCtx, tracks: ClipTrack[], what: string): Chain {
+export function chainOf(t: RawTransform | undefined, owner: string, above: Affine, ctx: ReadCtx, tracks: ClipTrack[], what: string, faces = false): Chain {
   if (t) checkKeys(TRANSFORM_KEYS, t, what, ctx);
   const groups: { id?: string; transform: Affine }[] = [];
   let ctm = above;
@@ -118,7 +130,7 @@ export function chainOf(t: RawTransform | undefined, owner: string, above: Affin
     }
     still = null;
   };
-  for (const part of t ? partsOf(t, ctx, what) : []) {
+  for (const part of t ? partsOf(t, faces, ctx, what) : []) {
     if (collapsed) break;
     if ('still' in part) {
       still = still ? multiply(still, part.still) : part.still;
@@ -126,12 +138,15 @@ export function chainOf(t: RawTransform | undefined, owner: string, above: Affin
     }
     flush();
     const id = mintId(ctx, `${owner}~${part.label}`);
-    let own = MATRIX[part.type](part.prop.rest);
+    const track = trackOf(`${id}.transform.${part.type}`, part.prop as Prop<ClipValue>, ctx, `${what}'s ${part.type}`);
+    if (track && part.type === 'motion') track.face = {};
+    // A faced position opens turned the way it sets out.
+    const opens = track?.face ? sampleTrack({ kind: 'sampled', keys: track.keys, pace: track.pace, face: track.face } as SampledTrack<number[]>, track.keys[0].t) : undefined;
+    let own = MATRIX[part.type](opens ?? part.prop.rest);
     if (!invertible(own)) own = MATRIX[part.type](NEUTRAL[part.type]);
     groups.push({ id, transform: own });
-    setOwn(ctx.transforms, id, { above: ctm, own });
+    setOwn(ctx.transforms, id, { above: ctm, own, ...(part.type === 'motion' ? { moved: true } : {}) });
     ctm = multiply(ctm, own);
-    const track = trackOf(`${id}.transform.${part.type}`, part.prop as Prop<ClipValue>, ctx, `${what}'s ${part.type}`);
     if (track) tracks.push(track);
   }
   flush();

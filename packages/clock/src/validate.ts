@@ -35,6 +35,11 @@ export const checkKeep = (keep: number): void => {
   if (!(keep > 0)) throw new RangeError(`a clock keeps a positive span of history, not ${keep}`);
 };
 
+export const checkKeepEvery = (every: number): void => {
+  if (!(every > 0) || !Number.isFinite(every))
+    throw new RangeError(`a clock copies state every finite, positive number of ms, not ${every}`);
+};
+
 export const checkOrigin = (origin: number): void => {
   if (!Number.isFinite(origin)) throw new RangeError(`a clock's origin is finite, not ${origin}`);
 };

@@ -17,6 +17,8 @@ describe('listMode', () => {
     expect(listMode({})).toBe('list');
     expect(listMode({ selectionMode: 'single' })).toBe('listbox');
     expect(listMode({ selectionMode: 'multiple', activatable: true })).toBe('listbox');
+    expect(listMode({ selectionMode: 'single', split: true })).toBe('grid');
+    expect(listMode({ split: true })).toBe('list');
     expect(listMode({ activatable: true })).toBe('grid');
     expect(listMode({ selectionMode: 'single', controls: true })).toBe('grid');
   });

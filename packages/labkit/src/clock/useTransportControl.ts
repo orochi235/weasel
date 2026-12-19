@@ -22,14 +22,14 @@ export function useTransportControl(trialId?: string | null): TransportControl |
   const heldNow = () => hold?.get() ?? NO_HOLD;
   const held = useSyncExternalStore(hold?.subscribe ?? NO_SUBSCRIBE, heldNow, heldNow);
   if (!clock || !hold) return null;
-  const control = transportControl(clock, held, hold.set, hold.touch, handle?.reset);
+  const control = transportControl(clock, held, hold.set, hold.touch, handle?.restart);
   type Act = 'play' | 'pause' | 'toggle' | 'setSpeed' | 'stepSpeed' | 'setBackward' | 'seek';
   // Built from the hold as it stands when called, so another transport's change since this render is kept.
   const touching =
     <K extends Act>(name: K) =>
     (...args: Parameters<TransportControl[K]>): void => {
       const was = [clock.rate, clock.ramping, clock.elapsed, clock.pass, hold.get()];
-      const now = transportControl(clock, hold.get(), hold.set, hold.touch, handle?.reset);
+      const now = transportControl(clock, hold.get(), hold.set, hold.touch, handle?.restart);
       (now[name] as (...a: Parameters<TransportControl[K]>) => void)(...args);
       const after = [clock.rate, clock.ramping, clock.elapsed, clock.pass, hold.get()];
       if (after.some((v, i) => !Object.is(v, was[i]))) hold.touch();

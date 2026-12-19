@@ -5,7 +5,7 @@ import { resolveTheme, weaselTheme } from '@weasel-js/theme';
 import { createList, type ListOptions } from './list';
 import { createHud } from '../../hud';
 import { hudMeasureEnv } from '../../measureEnv';
-import type { HudKeyEvent } from '../../widget';
+import type { HudAccessibleNode, HudKeyEvent } from '../../widget';
 
 const tokens = resolveTheme(weaselTheme, { mode: 'dark' });
 const ctx = { dims: { width: 400, height: 400 }, defaultFont: 'D', color: () => '#000000', tokens };
@@ -26,6 +26,9 @@ function cutList(cuts: string[], extra: Partial<ListOptions> = {}) {
     l.draw(ctx) && measureRowList({ rows, cuts: face }, fixedWidth(200), hudMeasureEnv(ctx)).layout;
   return { l, heard, layout };
 }
+
+/** Every node of the tree under `n`, in order. */
+const nodesOf = (n: HudAccessibleNode): HudAccessibleNode[] => [n, ...(n.children ?? []).flatMap(nodesOf)];
 
 describe('a HUD list with cuts', () => {
   it('draws a bar between its groups, with its label, and grows by it', () => {
@@ -72,7 +75,7 @@ describe('a HUD list with cuts', () => {
     const { l, heard } = cutList(['c', 'e']);
     l.onFocusChange!(true);
     expect(l.onKey!(key('Tab'))).toBe(true);
-    const separators = () => l.accessibleTree!.read().children!.filter((c) => c.role === 'separator');
+    const separators = () => nodesOf(l.accessibleTree!.read()).filter((c) => c.role === 'separator');
     expect(separators()[0]).toMatchObject({ active: true, range: { now: 2, min: 1, max: 3 } });
     expect(l.onKey!(key('ArrowDown'))).toBe(true);
     expect(heard).toEqual([['d', 'e']]);
@@ -95,7 +98,7 @@ describe('a HUD list with cuts', () => {
       onActivate: () => {}, cuts: ['c', LIST_END], minGroup: 0, cutLabel: (g) => `cut ${g.index}`,
       onCutsChange: (next) => { heard.push(next); l.setCuts(next); },
     });
-    const at = () => l.accessibleTree!.read().children!.find((c) => c.active)?.label;
+    const at = () => nodesOf(l.accessibleTree!.read()).find((c) => c.active)?.label;
     // Drawn: A B |cut 1| C D(selected) E F |cut 2|, so the stops run cut 1, the rows at D, cut 2.
     hud.moveFocus('prev');
     expect(at()).toBe('cut 2');
@@ -127,7 +130,18 @@ describe('a HUD list with cuts', () => {
 
   it('lists each cut to assistive tech as a separator in its place among the rows', () => {
     const { l } = cutList(['c'], { cutLabel: () => 'Later' });
-    expect(l.accessibleTree!.read().children!.map((c) => c.label)).toEqual(['A', 'B', 'Later', 'C', 'D', 'E', 'F']);
+    const { children } = l.accessibleTree!.read();
+    expect(children!.map((c) => c.label ?? c.children![0]!.children![0]!.label)).toEqual(['A', 'B', 'Later', 'C', 'D', 'E', 'F']);
+  });
+
+  it('gives assistive tech only rows of cells in a grid, and only items in a list', () => {
+    const { l } = cutList(['c'], { selectionMode: 'single' });
+    const grid = l.accessibleTree!.read();
+    expect(grid.role).toBe('grid');
+    expect(new Set(grid.children!.map((c) => `${c.role} ${c.children?.map((d) => d.role)}`))).toEqual(new Set(['row gridcell']));
+    const fixed = createList({ id: 'l', x: 0, y: 0, width: 200, rows, cuts: ['c'] }).accessibleTree!.read();
+    expect(fixed.role).toBe('list');
+    expect(new Set(fixed.children!.map((c) => c.role))).toEqual(new Set(['listitem']));
   });
 
   it('draws fixed cuts with no grip, and moves none', () => {

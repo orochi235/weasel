@@ -253,7 +253,11 @@ describe('SMIL motion', () => {
     const ahead = along('0;0.25;1', '0;0.5;1');
     expect(about(ahead.warnings)).toEqual([]);
     expect(ahead.tracks[0].keys.map((k) => [Math.round(k.t), k.value])).toEqual([[0, [0, 0]], [500, [5, 0]], [667, [10, 0]], [1000, [20, 0]]]);
-    expect(keys(along('1;0', '0;1').tracks[0])).toEqual([[0, [20, 0]], [500, [10, 0]], [1000, [0, 0]]]);
+    const back = along('1;0', '0;1').tracks[0];
+    expect(keys(back)).toEqual([[0, [20, 0]], [500, [10, 0]], [1000, [0, 0]]]);
+    expect(back.keys.map((k) => k.back)).toEqual([undefined, true, true]);
+    // Two alike hold the point between their times.
+    expect(keys(along('0;0.5;0.5;1', '0;0.2;0.6;1').tracks[0])).toEqual([[0, [0, 0]], [200, [10, 0]], [600, [10, 0]], [1000, [20, 0]]]);
   });
 
   it('cuts a keySpline at the stops between two keyPoints', () => {

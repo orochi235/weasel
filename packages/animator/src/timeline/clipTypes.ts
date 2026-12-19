@@ -22,6 +22,8 @@ export interface ClipKey {
   easing?: EasingName | BezierEasing | BlitsEasing;
   /** `Keyframe.handles`. */
   handles?: KeyHandles;
+  /** `Keyframe.back`. */
+  back?: boolean;
 }
 
 /** A `SampledTrack` as data: what it moves and how it interpolates are names. */

@@ -167,6 +167,10 @@ plays once (`loop: false`) unless declared otherwise; `start` opens it elsewhere
   handed the trial clock's blits transport and makes its mix there, so the
   mix's time is `elapsed` and the clock's seeks, rate and reverse play move it
   directly. The transport keeps the history, so the mix takes none of its own.
+  Under `<HeldClock>` and `<ClockFrames>`, a clock that is not seekable plays
+  its mix once and each held time reads it back, so `useTrialMix` there gives a
+  mix to read only: `now`, `probe`, `assess`, and `project`. Read it there, not
+  from a variable `clock.mix` filled, which holds the run's mix.
 - **Named after blits** (`elapsed`, `rate`, `ramp`, `seek`, `sync`, `rebase`,
   `inert`, `onWake`), which is meant to replace weasel's animation engine: in
   its terms a trial clock is an owner whose voices play under it. Keep new

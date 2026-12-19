@@ -60,20 +60,31 @@ export interface ListWidget extends Widget {
 const SCROLLING_CLAIMS: readonly ClaimableGesture[] = [...DEFAULT_WIDGET_CLAIMS, 'wheel'];
 
 /** A list's rows and cuts as its assistive tech tree, in the order they are drawn: the container and row roles its
- *  mode gives, a separator for each cut, and the keyboard's row or cut active. */
+ *  mode gives, a separator for each cut in a row of its own, and the keyboard's row or cut active. */
 function listTree(
   opts: ListOptions, mode: ListMode, rows: readonly HudListRow[], active: number | null, layout: RowListLayout, cuts: ListCuts,
 ): HudAccessibleNode {
-  const roles = LIST_ROLES[mode];
+  // Cuts come and go with `setCuts`, and a listbox may own none.
+  const shown = mode === 'listbox' && layout.cuts.length > 0 ? 'grid' : mode;
+  const roles = LIST_ROLES[shown];
   const selects = opts.selectionMode !== undefined && mode !== 'list';
   const rowNode = (r: HudListRow, i: number): HudAccessibleNode => ({
     role: roles.row, key: r.id, label: r.label,
+    ...(shown === 'grid' ? { children: [{ role: 'gridcell', key: 'label', label: r.label }] } : {}),
     ...(i === active && cuts.focused === null ? { active: true } : {}),
     ...(selects ? { selected: !!r.selected } : {}),
   });
+  const cutNode = (bar: RowListLayout['cuts'][number]): HudAccessibleNode => {
+    const node = cuts.node(bar);
+    const key = `row:${node.key}`;
+    // A grid owns rows and a list items, never a separator.
+    return shown === 'grid'
+      ? { role: 'row', key, children: [{ role: 'gridcell', key: 'cut', children: [node] }] }
+      : { role: 'listitem', key, children: [node] };
+  };
   const drawn = [
     ...layout.rows.map((b, i) => ({ y: b.rect.y, node: rowNode(rows[i]!, i) })),
-    ...layout.cuts.map((b) => ({ y: b.rect.y, node: cuts.node(b) })),
+    ...layout.cuts.map((b) => ({ y: b.rect.y, node: cutNode(b) })),
   ].sort((a, b) => a.y - b.y);
   return {
     role: roles.container, key: 'list', label: opts.accessibleName ?? opts.id,
