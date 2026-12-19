@@ -23,7 +23,7 @@ describe('Split', () => {
   it('puts a labeled separator between the sidebar and the content', () => {
     renderBody({ width: 320 });
     const seam = screen.getByRole('separator');
-    expect(seam).toHaveAttribute('aria-orientation', 'horizontal');
+    expect(seam).toHaveAttribute('aria-orientation', 'vertical');
     expect(seam).toHaveAttribute('aria-valuenow', '320');
     expect(seam).toHaveAccessibleName(/sidebar/i);
   });
