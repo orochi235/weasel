@@ -172,12 +172,12 @@
     "earcut": "3.2.5",
     "polygon-clipping": "^0.15.7",
     "react-aria-components": "^1.23.0",
-    "windease": "^2.5.0",
+    "windease": "^3.0.0",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
-    "@msb235/blits": "2.0.0",
+    "@msb235/blits": "3.0.0",
     "@testing-library/jest-dom": "^8.0.0",
     "@types/three": "^0.187.0",
     "@weasel-js/animator": "2.1.0",
