@@ -92,31 +92,26 @@ function build<T>(track: SampledTrack<T>, cache: Map<number, (u: number) => T> |
   const { face } = track;
   if (face && (interpolator || interpolate)) throw new Error('sampleTrack: a track with face is sampled in axes, with no interpolate or interpolator');
   /** The patch's stops for keys at `values`, in axes: each with its value and, with a face, its point on the path that follows. */
-  const stopsFor = (values: readonly unknown[]) => {
+  const stopsFor = (values: readonly unknown[], curved = true) => {
     const faced = face ? facedPath(keys, values as number[][]) : null;
     return keys.map((k, i) => ({
       at: (k.t - t0) / span,
       delta: { v: values[i], ...(faced ? { p: faced[i].p } : {}) },
       ease: ease(k),
-      ...(k.handles ? { handles: { v: k.handles, ...(faced ? { p: faced[i].handles } : {}) } } : {}),
+      ...(curved && k.handles ? { handles: { v: k.handles, ...(faced ? { p: faced[i].handles } : {}) } } : {}),
     }));
   };
-  const pace = {
-    ...(track.pace === undefined ? {} : { pace: track.pace }),
-    ...(face ? { face: { channel: 'a', along: 'p', offset: face.offset ?? 0 } as const } : {}),
-  };
+  const facing = face ? { face: { channel: 'a', along: 'p', offset: face.offset ?? 0 } as const } : {};
+  const pace = { ...(track.pace === undefined ? {} : { pace: track.pace }), ...facing };
   const turnBy = (patch: Patch<number, Out, void>) => (t: number): number | undefined => patch.at((t - t0) / span, 0, NO_SETTING).a;
   if (onTarget) {
     const { axes, stops } = onTarget;
     // A rotation turns along the arc between keys; blits' own lerp would cut across the sphere.
-    const turns = axes.rotations?.length
-      ? { lerpBy: () => ((x: number[], y: number[], u: number) => lerpAxes(axes, x, y, u)) as (a: never, b: never, u: number) => unknown }
-      : undefined;
-    out.patch = keysPatch<number, Out>(
-      1,
-      stopsFor(stops),
-      { ...turns, ...pace },
-    );
+    const arc = ((x: number[], y: number[], u: number) => lerpAxes(axes, x, y, u)) as (a: never, b: never, u: number) => unknown;
+    out.patch = axes.rotations?.length
+      // The arc reads neither handles nor pace, so a face is given neither: it heads the way the value goes.
+      ? keysPatch<number, Out>(1, stopsFor(stops, false), { lerpBy: (channel) => (channel === 'v' ? arc : undefined), ...facing })
+      : keysPatch<number, Out>(1, stopsFor(stops), pace);
     out.read = (v) => axes.from(v as number[]);
     if (face) out.turn = turnBy(out.patch);
     return out;

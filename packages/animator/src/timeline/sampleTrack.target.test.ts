@@ -103,4 +103,21 @@ describe('sampling a track with a target', () => {
     expect(second).toEqual([6]);
     expect(sampleTrack(t, 100)).toEqual([expect.closeTo(6 - Math.PI * 2, 9)]);
   });
+
+  it('goes straight between keys with handles on a target that turns as a quaternion, and faces that way', () => {
+    let v = [0, 0, 0, 0, 0, 0, 1];
+    const target = createTarget<number[]>({
+      get: () => v,
+      set: (n) => { v = n; },
+      axes: { count: 7, to: (x) => [...x], from: (x) => Array.from(x), rotations: [3] },
+    });
+    const keys: Keyframe<number[]>[] = [
+      { t: 0, value: [0, 0, 0, 0, 0, 0, 1], handles: { out: [0, 9, 0, 0, 0, 0, 0] } },
+      { t: 100, value: [10, 10, 0, 0, 0, 1, 0] },
+    ];
+    const mid = [5, 5, 0, 0, 0, Math.SQRT1_2, Math.SQRT1_2];
+    const close = (xs: number[]) => xs.map((x) => expect.closeTo(x, 9));
+    expect(sampleTrack({ kind: 'sampled', target, keys }, 50)).toEqual(close(mid));
+    expect(sampleTrack({ kind: 'sampled', target, keys, pace: 'path', face: {} }, 50)).toEqual(close([5, 5, 45, ...mid.slice(3)]));
+  });
 });

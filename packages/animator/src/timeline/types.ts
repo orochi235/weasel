@@ -16,7 +16,8 @@ export interface Keyframe<T> {
   easing?: KeyEasing;
   /** Where a track of number lists travels a curve through this key: offsets, in the axes the
    *  track lerps in, of the control points it arrives by (`in`) and leaves by (`out`), as blits'
-   *  `Keyframe.handles` takes them. A segment with neither end's handle runs straight. */
+   *  `Keyframe.handles` takes them. A segment with neither end's handle runs straight, as
+   *  does every segment on a target with a quaternion among its axes. */
   handles?: KeyHandles;
   /** Reached going backward along the track's path, so a `face` keeps to the path's own way there rather than the
    *  track's, as SMIL's `keyPoints` run back. */
