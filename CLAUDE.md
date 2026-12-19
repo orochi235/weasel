@@ -356,6 +356,23 @@ Read the file for the area before changing anything in it:
 | package exports, `.d.ts`, vite config, dev servers | `docs/traps/build-dev.md` |
 
 
+## States every feature has to work in
+
+Most of weasel's recurring defects are a feature that works alone and fails in a state nobody tried it in. Before building or changing a feature, say what it does in each state below,
+and in two at once, and test the ones it can meet:
+
+- mid-gesture or mid-edit, including a second pointer, a cancel, and the target changing under it
+- nested, grouped, or cloned
+- replaced, remounted, or handed new props after mount
+- hidden, locked, disabled, or read-only, including becoming so partway through
+- zoomed, rotated, mirrored, or far from the origin
+- driven by keyboard, and where focus lands after
+- undone and redone
+- right-to-left, vertical, or non-Latin text
+
+Where several readers must agree, prefer one test over random scenes to a test per case, as the drawn-walk
+differential test does.
+
 ## Terminology
 
 UI words have specific referents — don't conflate them:
