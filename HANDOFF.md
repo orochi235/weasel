@@ -4,29 +4,43 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## In flight: working towards a release (2026-12-17)
+## In flight: working towards a release (2026-12-18)
 
-Mike's words (2026-12-17, evening): "push. anything in flight that we should wrap up? i want to start working towards a release. update
-all of our deps". He has not asked for the release itself.
+Mike's words: "ideally we're getting ready for a release" (2026-12-18). He has not asked for the release, a push, or a publish. His ruling of
+2026-12-16 is `--bump minor`; several pending changesets are `major`, and the flag overrides them.
 
-**Done and on `main`:** blits 2.0.0 (pushed) and the dependency update (`558ec601ea`, `f6bf2ff034`). `9120c979c9`, the scour batch, is
-`main`'s last green tip: full batch, browser project, gate and post-build. What is unpushed: `git log --oneline @{u}..HEAD`. The push he asked for went out
-before the update landed, so pushing the rest needs his word. Another session's vite security commit (`cf0e2c8e39`,
-GHSA-p4f5-76q4-ffq7) is among the unpushed; push it together with `f6bf2ff034`, whose prebundle fix its rolldown 1.5 needs for the
-browser tests to start.
+**Last green tip:** `c30fa1c0bb` (`batch/2026-12-18b`): full batch, browser project, gate, and post-build. What is unpushed:
+`git log --oneline @{u}..HEAD`; pushing needs his word.
 
-**Held back on purpose:** `typescript` 6.0 (CLAUDE.md), `@types/node` 24 (the Node in use), `fast-check` 4.11 (5 makes `assert` always async;
-its `docs/TODO.md` entry says what the move takes), and `jsdom` 31.2.0 (vitest 5.1.2 cannot read a Blob's bytes in 31.3.0, which
+**Order:** blits 3.0.0 and windease 3.0.0 go out first, in either order, then weasel. Each is ready or nearly so on its own `main` and waits for
+Mike. `npm view @msb235/blits version` and `npm view windease version` say whether they have.
+
+**Ready and waiting on those two:** branch `upstream-majors` (`.claude/worktrees/upstream-majors`) adapts animator, labkit, and ui to both, and its
+last commit raises the manifests. Once both are on npm: merge `main` into it, `npm install` for the lockfile, then a batch run. Tested against blits
+`82ad1c9d0` and windease `bf5ff3c1`; both repos have moved since, so rerun its `.upstream-tmp/try.sh` on fresh archives if the releases differ. No
+real browser has dragged a workspace tile under windease 3: the grip fix is covered in jsdom only.
+
+**Held back on purpose:** `typescript` 6.0 (CLAUDE.md), `@types/node` 24 (the Node in use), `fast-check` 4.11 (5 makes `assert` always async,
+about 610 files; `docs/TODO.md` says what the move takes; dev-only), and `jsdom` 31.2.0 (vitest 5.1.2 cannot read a Blob's bytes in 31.3.0, which
 `PdfDemo.test.tsx` catches; try again on the next vitest).
 
-**The main checkout's `node_modules` is older than its lockfile.** `npm install` there rebuilds every package across several cores for about a
+**The main checkout's `node_modules` may be older than its lockfile.** `npm install` there rebuilds every package across several cores for about a
 minute and a half; Mike was asked whether to run it and has not answered.
 
 **Trap when updating vitest:** npm refuses the bump (ERESOLVE) while the lockfile holds the `@vitest/*` family at the old version, since they
 peer on each other exactly. Drop the `vitest` and `@vitest/*` entries from `package-lock.json`, then install.
 
-**Next:** go through the calls waiting on Mike, listed in the sections below (q-1296 first), then the release when he asks for it. His ruling of
-2026-12-16 is `--bump minor`; `blits-2-peer.md` has since joined the `major` changesets, and he has been told.
+**Trap on the fleet:** alpo 0.5 links blits to a node's own `~/src/blits` as Vite starts, and teitou's is 0.11. `.onto/tests` sets `ALPO=npm`; an
+`onto do` running vitest or a typecheck needs `--env ALPO=npm` too, or it fails with blits exports missing.
+
+**Calls made unasked, for Mike to confirm or reverse:**
+- A rig reads and stores its nodes through their containers (`rig-in-containers.md`, breaking). Scenes that stored world poses under a rig node to
+  suit the old reading need `IDENTITY_POSE_COMPOSITION`.
+- Arrow keys now land on controls disabled for a reason.
+- A selectable `ItemList` with cuts or group heads is announced as a grid. No axe check was run.
+- `HeldClock`'s mix is read-only on a clock that can't seek (breaking).
+
+**Next:** Mike's word on the push and the two upstream releases, the highlight picks (`npm run release:pick`), and q-1296.
 
 ## Landed, calls not yet acknowledged: the architecture specs from the skulkr defects (2026-12-16)
 
