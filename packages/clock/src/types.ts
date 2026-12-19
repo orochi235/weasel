@@ -46,6 +46,10 @@ export interface ClockSpec {
    *  length when it ends, else two passes, else one minute; `Infinity` keeps
    *  it all. Ignored without a `mix`, which seeks anywhere. */
   keep?: number;
+  /** ms of the run between the copies a `mix`'s history keeps of a patch's state. A seek back restores the nearest
+   *  copy and steps on from it in one step, so a patch stepped by the frame's gap lands only near where it stood;
+   *  at or under the frame's length it lands exactly there, for a copy a frame. Default: blits' own, 200. */
+  keepEvery?: number;
 }
 
 /** What a clock needs of the blits `Mix` that `ClockSpec.mix` makes. */

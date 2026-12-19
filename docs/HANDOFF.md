@@ -30,7 +30,7 @@ tag, so it is not in that count.
 | Replaying a mix clock | committed |
 | Radio choice disabled with a reason | committed |
 | ItemList cuts and heads in ARIA | committed |
-| `ClockFrames` replays from 0 | not started; see below |
+| `ClockFrames` replays from 0 | committed; a held mix is read-only now, `HeldClock`'s included |
 | fast-check 5 | not started; last, in a commit of its own |
 
 ## Decisions not in the code
@@ -44,14 +44,6 @@ tag, so it is not in that count.
   his explicit permission. `ItemList.cuts.test.tsx` checks which roles each element owns instead. The report must say so.
 - `canvas-chrome-theme` landed on local `main` (`dc6657b192`, green batch) and is merged in here. Its light-mode values in
   `packages/theme/themes/weasel.json` may still change, so merge `main` again before the batch.
-
-## `ClockFrames`
-
-Only a clock with a `mix` still costs a run per frame. blits 2.0.0, the installed version, still has nothing that copies a
-live transport with its mixes: `project` only reads one ahead, and its own TODO says nothing turns a copy back into a live
-mix (`~/src/blits/docs/TODO.md`, "The re-evaluating seek"). Untried: one shared run with full history that each frame
-reads by seeking or projecting. If that cannot work, the entry waits on a blits change and release, which is Mike's to
-approve. Say that plainly rather than narrowing the entry.
 
 ## fast-check 5
 

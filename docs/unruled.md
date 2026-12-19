@@ -6249,3 +6249,11 @@ Calls the lanes made without a ruling:
   same name; Devtools is in neither; the toolbar and Globals menu are unchanged.
 - The sweep option is named `refill`, and a sweep fills as it ends, not mid-drag; `menu` and `radio` enums draw no ramp,
   as they draw no icon; a ramp is an enum leaf, not a new pref kind.
+
+## ClockFrames over one run (2026-12-18)
+
+- `<HeldClock>`'s mix is read-only too where its clock is not seekable, as a `<ClockFrames>` frame's is: the two open
+  the same way, and reading a run back is what fixes a frame-stepped patch's first read in both. Leaving it a live mix
+  that takes `cue`, with that read still wrong, was the alternative.
+- A subject whose state a patch steps by the frame costs a pass of its own after the first, since a mix cannot say
+  which subjects will be read. `stepMs` on the mix avoids it.

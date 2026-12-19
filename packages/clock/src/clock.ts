@@ -21,7 +21,7 @@ import {
 } from './run';
 import { runForward, syncTo } from './sync';
 import type { Clock, ClockHandle, ClockPosition, ClockSpec } from './types';
-import { checkDuration, checkLoop, checkOrigin, checkRampTime, checkKeep, checkRate, checkSpeed, speedsOf } from './validate';
+import { checkDuration, checkLoop, checkOrigin, checkRampTime, checkKeep, checkKeepEvery, checkRate, checkSpeed, speedsOf } from './validate';
 
 export { declaredSpeed } from './run';
 
@@ -168,7 +168,9 @@ function createClockView(run: Run, hub: Hub, seekable: boolean, speeds: readonly
 function openTransport(spec: ClockSpec, keep: number) {
   // A transport with no mix seeks and runs back as a clock alone. One with a mix seeks it by restoring, which needs
   // history with a tape reaching back `keep` ms; `jump` keeps a seek ahead from moving the rate or a ramp.
-  const t = createTransport(spec.mix ? { history: { ms: keep, tape: createHistory }, seek: 'jump' } : {});
+  if (spec.keepEvery !== undefined) checkKeepEvery(spec.keepEvery);
+  const every = spec.keepEvery === undefined ? {} : { every: spec.keepEvery };
+  const t = createTransport(spec.mix ? { history: { ms: keep, ...every, tape: createHistory }, seek: 'jump' } : {});
   const mix = spec.mix?.(t) ?? null;
   // Nothing seeks to before the first sync: the run's 0 is that sync's time.
   t.sync(0);

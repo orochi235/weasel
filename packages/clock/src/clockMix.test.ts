@@ -107,6 +107,42 @@ describe('the history a clock with a mix keeps', () => {
     expect(m.now).toBe(clock.elapsed);
   });
 
+  it('lands a seek back exactly where a patch stepped by the frame stood, with a copy a frame', () => {
+    const spring = patch<string, Pose, { x: number; v: number }>(2000, (_p, _s, { state }) => ({ x: state.x }), {
+      writes: ['x'],
+      state: () => ({ x: 0, v: 0 }),
+      step: (s, dt) => {
+        s.v += (100 - s.x) * dt * 1e-5 - s.v * dt * 1e-3;
+        s.x += s.v * dt;
+      },
+    });
+    const offBy = (keepEvery?: number): number => {
+      let m: Mix<string, Pose> | undefined;
+      const { clock } = createClock({
+        duration: 2000,
+        rate: 1,
+        ...(keepEvery ? { keepEvery } : {}),
+        mix: (transport) => (m = mix<string, Pose>(K, { transport })),
+      });
+      m!.cue({ patch: spring, loop: true });
+      let stood = 0;
+      for (let t = 0; t <= 1000; t += 10) {
+        clock.sync(t);
+        const { x } = m!.probe(part);
+        if (t === 590) stood = x;
+      }
+      clock.seek(590);
+      return Math.abs(m!.probe(part).x - stood);
+    };
+    expect(offBy()).toBeGreaterThan(0.01);
+    expect(offBy(5)).toBeLessThan(1e-9);
+  });
+
+  it('refuses a `keepEvery` that is not positive and finite', () => {
+    for (const keepEvery of [0, -1, Number.NaN, Number.POSITIVE_INFINITY])
+      expect(() => createClock({ duration: 100, keepEvery })).toThrow(RangeError);
+  });
+
   it('refuses a `keep` that is not positive', () => {
     for (const keep of [0, -1, Number.NaN])
       expect(() =>

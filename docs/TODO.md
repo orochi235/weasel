@@ -501,15 +501,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   or a rule that `mix` is a stable reference; both change the public `ClockSpec`. Closes when a changed mix reopens
   every clock, with a test.
 
-- **(P3) [agent] `ClockFrames` over a clock that is not seekable replays the run from 0 for every frame**
-  (2026-12-02). Each frame's `HeldClock` (`packages/labkit/src/clock/HeldClock.tsx`) opens its own clock and runs it
-  to its time (`runTo.ts`), so N frames cost O(N²) steps (scour labkit.clock_1 D1). One run carried forward across the
-  frames needs a way to hand each frame a clock at that moment, and a reopened `ClockPosition` drops a mix's history.
-  Measured 2026-12-16 over a 2,000 ms run in 10 ms steps, 5 frames 500 ms apart: 500 steps, where one pass is 200;
-  with no `mix` it is now 0, since such a clock opens at its time. A mix still costs the 500: blits 1.11.0 has no way to
-  copy a transport with the mixes on it as they stand (`project` only reads one back), which each frame needs.
-  Closes when the frames of one run cost one pass over it.
-
 - **(P3) [human] Should a Live lens copy get a document of its own?** (2026-12-02) An unframed root is cloned into the
   trial's own document under `.lk-lens-copy` (`packages/labkit/src/loupe/lens/cloneSource.ts`, `CloneCell.recopy`), so
   `stillCopy` strips ids and `#id` rules miss (D1), styles from the root's ancestors are lost (D2), `cloneNode` copies
