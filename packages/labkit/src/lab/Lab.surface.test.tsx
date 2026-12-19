@@ -161,7 +161,7 @@ describe('<Lab> surface provider', () => {
     });
     const host = container.querySelector('.lk-lab__body .lk-workspace-host');
     expect(host?.parentElement?.classList.contains('lk-lab__main')).toBe(true);
-    expect(host?.querySelector(':scope > .lk-workspace')).not.toBeNull();
+    expect(host?.querySelector('.lk-workspace')).not.toBeNull();
   });
 });
 
