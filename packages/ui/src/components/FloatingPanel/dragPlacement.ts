@@ -8,7 +8,7 @@ export const STRATEGY = floatingStrategy();
 
 /** A floating box, as windease's strategy takes it. */
 export function floatingItem(size: { w: number; h: number }, snapCorners?: readonly Corner[]) {
-  return { id: ITEM_ID, meta: { floating: true, ...(snapCorners ? { snapCorners: [...snapCorners] } : {}) }, natural: size };
+  return { id: ITEM_ID, placement: { floating: true, ...(snapCorners ? { snapCorners: [...snapCorners] } : {}) }, natural: size };
 }
 
 /** What {@link dragPlacement} reads: the box it moves within, the box's own item, and the inset. */
