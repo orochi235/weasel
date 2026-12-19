@@ -22,12 +22,13 @@ const ARM: Skeleton = {
   ],
 };
 const TURN = 0.5;
+const RIG: RectPose = { x: 100, y: 100, width: 200, height: 100 };
 
 function setup() {
   const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
-  const node = scene.add({ kind: 'group', layer: 'main', pose: { x: 100, y: 100, width: 200, height: 100 }, data: { skeleton: ARM } });
+  const node = scene.add({ kind: 'group', layer: 'main', pose: RIG, data: { skeleton: ARM } });
   const sleeve = scene.add({
-    kind: 'mark', layer: 'main', parent: node, pose: { x: 110, y: 120, width: 180, height: 20 },
+    kind: 'mark', layer: 'main', parent: node, pose: { x: 10, y: 20, width: 180, height: 20 },
     data: { path: polygonFromPoints([{ x: 110, y: 120 }, { x: 190, y: 120 }, { x: 290, y: 120 }, { x: 200, y: 140 }]) },
   });
   const state = createRigEditState();
@@ -58,7 +59,7 @@ function setup() {
   /** Where the sleeve's third point, at rest (290, 120), is on screen. */
   const third = (): [number, number] | undefined => {
     const path = scene.overrides.read(sleeve)?.path as PolygonPath | undefined;
-    return path && [path.coords[4], path.coords[5]];
+    return path && [RIG.x + path.coords[4], RIG.y + path.coords[5]];
   };
   return { scene, sleeve, state, press, end, third };
 }

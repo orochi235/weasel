@@ -1,5 +1,5 @@
 import type { PoseDescriptor } from '../../core/geometry/poseDescriptor';
-import type { NodeId, PoseOverride } from '../../core/scene/types';
+import type { NodeId } from '../../core/scene/types';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { mat3, type GlMat3 } from '@weasel-js/geom';
 import type { Target } from '@weasel-js/animator';
@@ -7,7 +7,9 @@ import { resolveSkeleton } from '@weasel-js/animator';
 import type { SkeletonPose, Skeleton } from '@weasel-js/animator';
 import type { Skin } from '@weasel-js/animator';
 import { createRigSeat, type RigBinding, type RigSeat } from './rigSeat';
-import { bindSkins, dataRestPath, type RestPath, type SkinScene } from './skinBinding';
+import { carryBoxPath } from '../../core/scene/depFrame';
+import { depthOf, rigFrames } from './rigFrames';
+import { dataRestPath, skinMembers, type RestPath, type SkinScene } from './skinBinding';
 
 /** The part of a scene a rig writes to. */
 export interface RigScene<TPose> extends SkinScene<TPose> {
@@ -19,8 +21,7 @@ export interface RigApplyContext<TPose> {
   /** The joint the node rides. */
   joint: string;
   node: NodeId;
-  /** The node's document pose when the rig was bound — where it sits at the
-   *  bind pose. */
+  /** The node's document pose in the scene's space when the rig was bound — where it sits at the bind pose. */
   rest: TPose;
   /** The joint's world transform at the bind pose. */
   restWorld: GlMat3;
@@ -29,8 +30,8 @@ export interface RigApplyContext<TPose> {
   fromRest: GlMat3;
 }
 
-/** Turns a joint's world transform into a pose for one bound node. The only
- *  part of a rig that knows the scene's pose shape. */
+/** Turns a joint's world transform into a pose for one bound node, in the scene's space: the rig stores it in
+ *  the frame of the node's container. The only part of a rig that knows the scene's pose shape. */
 export type RigApply<TPose> = (world: GlMat3, ctx: RigApplyContext<TPose>) => TPose;
 
 /** Options for `bindRig`. */
@@ -116,19 +117,10 @@ export function rigidRigApply<TPose>(descriptor: PoseDescriptor<TPose>): RigAppl
   };
 }
 
-interface Bound<TPose> {
-  node: NodeId;
-  joint: string;
-  rest: TPose;
-  restWorld: GlMat3;
-  entry: PoseOverride<TPose>;
-}
-
 /**
- * Bind a skeleton's joints to scene nodes. Nodes are written in world space
- * and the rig resolves its own hierarchy, so bound nodes are best left
- * unparented, or under containers whose pose does not compose into theirs;
- * the scene's tree stays free to order and group them for drawing.
+ * Bind a skeleton's joints to scene nodes. The rig resolves its own hierarchy and puts each node where its
+ * joints say in the scene's space, whatever containers it is under, so the scene's tree stays free to order
+ * and group nodes for drawing.
  */
 export function bindRig<TPose>(options: BindRigOptions<TPose>): Rig {
   const seat = createRigSeat(options.skeleton);
@@ -159,10 +151,8 @@ export function bindRigOn<TPose>(
     return inverse;
   };
 
-  const skins = bindSkins(scene, options.skins ?? {}, options.restPath ?? dataRestPath, descriptor);
-  skins.joints.forEach(requireRestInverse);
-
-  const bound: Bound<TPose>[] = [];
+  const frames = rigFrames(scene);
+  const members = skinMembers(scene, frames, options.skins ?? {}, options.restPath ?? dataRestPath, descriptor);
   const jointOf = new Map<NodeId, string>();
   for (const [joint, ids] of Object.entries(options.bindings ?? {})) {
     requireRestInverse(joint);
@@ -174,11 +164,21 @@ export function bindRigOn<TPose>(
       const had = jointOf.get(node);
       if (had !== undefined) throw new Error(`bindRig: node "${node}" is bound to joints "${had}" and "${joint}".`);
       jointOf.set(node, joint);
-      const n = scene.get(node);
-      if (!n) throw new Error(`bindRig: joint "${joint}" is bound to node "${node}", which the scene lacks.`);
-      bound.push({ node, joint, rest: n.pose, restWorld, entry: { pose: n.pose } });
+      if (!scene.get(node)) throw new Error(`bindRig: joint "${joint}" is bound to node "${node}", which the scene lacks.`);
+      const rest = frames.world(node);
+      members.push({
+        node,
+        entry: {},
+        joints: [joint],
+        at: (world, motions) => ({ pose: apply(world.get(joint)!, { joint, node, rest, restWorld, fromRest: motions.get(joint)! }) }),
+      });
     }
   }
+  const joints = new Set(members.flatMap((m) => m.joints));
+  joints.forEach(requireRestInverse);
+  // A container the rig moves goes before the nodes in it, which are stored in its frame.
+  const depths = new Map(members.map((m) => [m.node, depthOf(scene, m.node)]));
+  members.sort((a, b) => depths.get(a.node)! - depths.get(b.node)!);
 
   const placed = (pose: SkeletonPose): Map<string, GlMat3> => {
     const local = resolveSkeleton(skeleton, pose);
@@ -193,8 +193,7 @@ export function bindRigOn<TPose>(
   const drop = () => {
     if (!installed) return;
     installed = false;
-    for (const b of bound) scene.overrides.clear(b.node, b.entry);
-    skins.release();
+    for (const m of members) scene.overrides.clear(m.node, m.entry);
   };
   // A rig bound again on its seat acts through the binding the seat has now, never one dropped.
   const release = () => {
@@ -206,25 +205,20 @@ export function bindRigOn<TPose>(
   const show = (pose: SkeletonPose): void => {
     const local = placed(pose);
     world = local;
-    const fromRest = new Map<string, GlMat3>();
-    const motionOf = (joint: string): GlMat3 => {
-      let delta = fromRest.get(joint);
-      if (!delta) {
-        delta = mat3.multiply(local.get(joint)!, requireRestInverse(joint));
-        fromRest.set(joint, delta);
-      }
-      return delta;
-    };
-    for (const b of bound) {
+    const motions = new Map<string, GlMat3>();
+    for (const joint of joints) motions.set(joint, mat3.multiply(local.get(joint)!, requireRestInverse(joint)));
+    for (const m of members) {
       // A node deleted since binding has no override to show; one an undo brings back shows again.
-      if (!scene.get(b.node)) continue;
-      const w = local.get(b.joint)!;
-      b.entry.pose = apply(w, { joint: b.joint, node: b.node, rest: b.rest, restWorld: b.restWorld, fromRest: motionOf(b.joint) });
+      if (!scene.get(m.node)) continue;
+      const { pose: at, path } = m.at(local, motions);
+      const pose = frames.stored(m.node, at);
+      if (pose === null) continue;
+      m.entry.pose = pose;
+      // A shown path is read in the box of the pose beside it.
+      if (path) m.entry.path = carryBoxPath(path, at, pose);
       // Checked every frame: the table drops a node's overrides when the node goes.
-      if (!scene.overrides.has(b.node, b.entry)) scene.overrides.set(b.node, b.entry);
+      if (!scene.overrides.has(m.node, m.entry)) scene.overrides.set(m.node, m.entry);
     }
-    skins.joints.forEach(motionOf);
-    skins.show(fromRest);
     installed = true;
     seat.shown = true;
     scene.overrides.commit();
@@ -249,8 +243,12 @@ export function bindRigOn<TPose>(
     bake(label = 'Bake rig pose') {
       if (!installed) return;
       scene.batch(label, () => {
-        for (const b of bound) if (b.entry.pose !== undefined && scene.get(b.node)) scene.setPose(b.node, b.entry.pose);
-        skins.write();
+        for (const { node, entry: { path, pose } } of members) {
+          const held = scene.get(node);
+          if (pose === undefined || !held) continue;
+          if (path !== undefined) scene.update(node, { data: { ...(held.data as object), path } as never });
+          scene.setPose(node, pose);
+        }
       });
       release();
     },

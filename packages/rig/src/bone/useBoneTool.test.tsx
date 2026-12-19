@@ -24,7 +24,7 @@ function setup(settings?: KitSettingsOverrides, pose: RectPose = { x: 100, y: 10
   const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
   const rig = scene.add({ kind: 'group', layer: 'main', pose, data: { label: 'arm' } });
   const sleeve = scene.add({
-    kind: 'mark', layer: 'main', parent: rig, pose: { x: 100, y: 100, width: 10, height: 10 },
+    kind: 'mark', layer: 'main', parent: rig, pose: { x: 0, y: 0, width: 10, height: 10 },
     data: { skin: { joint: [1, 0], joint2: [0, 1] } },
   });
   let target: NodeId | null = rig;

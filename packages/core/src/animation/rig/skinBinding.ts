@@ -6,19 +6,21 @@ import {
 import type { PoseDescriptor } from '../../core/geometry/poseDescriptor';
 import type { NodeId, PoseOverride, PoseOverrides } from '../../core/scene/types';
 import { skinPath, type Skin } from '@weasel-js/animator';
+import type { RigFrames, RigNodeSource } from './rigFrames';
 
 /** The part of a scene a rig's skins read and write. */
-export interface SkinScene<TPose> {
-  get(id: NodeId): { pose: TPose; data?: unknown } | undefined;
+export interface SkinScene<TPose> extends RigNodeSource<TPose> {
   readonly overrides: PoseOverrides<TPose>;
   setPose(id: NodeId, pose: TPose): void;
   update(id: NodeId, patch: { data: never }): void;
 }
 
-/** Where a node's path is drawn, for a skin to bend: `null` for a node with none. */
+/** Where a node's path is drawn, for a skin to bend: `null` for a node with none. The node's `pose` is given
+ *  in the scene's space, whatever containers it is under. */
 export type RestPath<TPose> = (node: { pose: TPose; data?: unknown }) => Path | null;
 
-/** The path in a node's `data.path`, carried through its pose as `kit:path` paints it. */
+/** The path in a node's `data.path`, carried through its pose as `kit:path` paints it: in the scene's
+ *  space for a pose given there, and in its container's frame for one as the node stores it. */
 export function dataRestPath<TPose>(node: { pose: TPose; data?: unknown }): Path | null {
   const path = (node.data as { path?: Path } | null | undefined)?.path;
   return path ? pathInWorld(path, node.pose as PathInWorldPose) : null;
@@ -39,71 +41,42 @@ export function remapSkin(skin: Skin, origins: readonly (PointOrigin | null)[]):
   return next;
 }
 
-interface Skinned<TPose> {
+/** A node a rig moves. */
+export interface RigMember<TPose> {
   node: NodeId;
-  skin: Skin;
-  rest: Path;
-  restPose: TPose;
+  /** What the node is shown with, its `pose` as the node stores it. */
   entry: PoseOverride<TPose>;
-}
-
-/** A rig's skinned nodes, as `bindSkins` returns them. */
-export interface SkinBinding {
-  /** Every joint a skin weighs. */
-  readonly joints: readonly string[];
-  /** Bend each skinned path by `motions`, which holds every one of `joints`, into its node's
-   *  pose override. The caller commits the overrides. */
-  show(motions: ReadonlyMap<string, GlMat3>): void;
-  /** Write each bent path and its bounds into the document. */
-  write(): void;
-  release(): void;
+  /** The joints the node follows. */
+  joints: readonly string[];
+  /** Where the node goes, and its path if that bends, in the scene's space, with the joints at `world` and
+   *  moved by `motions` since the bind pose. */
+  at(world: ReadonlyMap<string, GlMat3>, motions: ReadonlyMap<string, GlMat3>): { pose: TPose; path?: Path };
 }
 
 /** Read each skinned node's rest path and ready an override for it. */
-export function bindSkins<TPose>(
+export function skinMembers<TPose>(
   scene: SkinScene<TPose>,
+  frames: RigFrames<TPose>,
   skins: Readonly<Record<NodeId, Skin>>,
   restPath: RestPath<TPose>,
   descriptor: PoseDescriptor<TPose>,
-): SkinBinding {
-  const skinned: Skinned<TPose>[] = [];
-  const joints = new Set<string>();
-  for (const [id, skin] of Object.entries(skins) as [NodeId, Skin][]) {
+): RigMember<TPose>[] {
+  return (Object.entries(skins) as [NodeId, Skin][]).map(([id, skin]) => {
     const node = scene.get(id);
     if (!node) throw new Error(`bindRig: a skin names node "${id}", which the scene lacks.`);
-    const rest = restPath(node);
+    const restPose = frames.world(id);
+    const rest = restPath({ ...node, pose: restPose });
     if (!rest) throw new Error(`bindRig: node "${id}" has no path to skin.`);
-    for (const joint in skin) joints.add(joint);
-    skinned.push({ node: id, skin, rest, restPose: node.pose, entry: {} });
-  }
-  let installed = false;
-  return {
-    joints: [...joints],
-    show(motions) {
-      for (const s of skinned) {
-        // A node deleted since binding has no override to show; one an undo brings back shows again.
-        if (!scene.get(s.node)) continue;
-        const path = skinPath(s.rest, s.skin, motions);
-        s.entry.path = path;
-        s.entry.pose = descriptor.fromBounds(boundsOfPath(path), s.restPose);
-        if (!scene.overrides.has(s.node, s.entry)) scene.overrides.set(s.node, s.entry);
-      }
-      installed = true;
-    },
-    write() {
-      for (const s of skinned) {
-        const { path, pose } = s.entry;
-        if (path === undefined || pose === undefined) continue;
-        const node = scene.get(s.node);
-        if (!node) continue;
-        scene.update(s.node, { data: { ...(node.data as object), path } as never });
-        scene.setPose(s.node, pose);
-      }
-    },
-    release() {
-      if (!installed) return;
-      installed = false;
-      for (const s of skinned) scene.overrides.clear(s.node, s.entry);
-    },
-  };
+    const joints: string[] = [];
+    for (const joint in skin) joints.push(joint);
+    return {
+      node: id,
+      entry: {},
+      joints,
+      at(_world, motions) {
+        const path = skinPath(rest, skin, motions);
+        return { path, pose: descriptor.fromBounds(boundsOfPath(path), restPose) };
+      },
+    };
+  });
 }

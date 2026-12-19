@@ -1,0 +1,44 @@
+import type { NodeId, Scene } from '../../core/scene/types';
+import { composeWorldPose, rebaseLocalPose, type PoseAdapter, type PoseComposition } from '../../core/scene/composePose';
+import { scenePoseAdapter } from '../../core/scene/scenePoseAdapter';
+
+/** The part of a scene a rig reads: its nodes, and how a container's pose carries what is in it. */
+export interface RigNodeSource<TPose> {
+  get(id: NodeId): { pose: TPose; parent: NodeId | null; data?: unknown } | undefined;
+  childrenOf(id: NodeId): readonly NodeId[];
+  readonly composition: PoseComposition<TPose>;
+}
+
+/** World reads and stored writes for the nodes a rig moves. */
+export interface RigFrames<TPose> {
+  /** `id`'s document pose in the scene's space. */
+  world(id: NodeId): TPose;
+  /** `pose`, in the scene's space, as `id` stores it: in the frame of the container above it, taken where
+   *  this last put that container if the rig moves it too, so containers go first. `null` under a container
+   *  flattened to nothing, where no stored pose reaches `pose`. */
+  stored(id: NodeId, pose: TPose): TPose | null;
+}
+
+/** {@link RigFrames} over the document, not what is shown: a gesture moving a container above the rig carries
+ *  the rig along instead of being undone by it. */
+export function rigFrames<TPose>(scene: RigNodeSource<TPose>): RigFrames<TPose> {
+  const { compose, decompose } = scene.composition;
+  const document = scenePoseAdapter(scene as unknown as Scene<unknown, string, unknown>) as PoseAdapter<TPose>;
+  const put = new Map<string, TPose>();
+  const moved: PoseAdapter<TPose> = { ...document, getPose: (id) => put.get(id) ?? document.getPose(id) };
+  return {
+    world: (id) => composeWorldPose(document, id, compose),
+    stored(id, pose) {
+      const at = rebaseLocalPose(moved, pose, document.getParent(id), compose, decompose);
+      if (at !== null) put.set(id, at);
+      return at;
+    },
+  };
+}
+
+/** How many containers `id` is under. */
+export function depthOf(scene: Pick<RigNodeSource<unknown>, 'get'>, id: NodeId): number {
+  let depth = 0;
+  for (let at = scene.get(id)?.parent ?? null; at !== null; at = scene.get(at)?.parent ?? null) depth++;
+  return depth;
+}
