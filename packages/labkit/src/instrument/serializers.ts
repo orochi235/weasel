@@ -1,3 +1,4 @@
+import type { AnswerSource } from '../config/asker';
 import { setOwn } from '../config/path';
 import { resolveConfigSchema } from '../config/resolve';
 import type { ResolvedConfig } from '../config/types';
@@ -40,6 +41,13 @@ export function configDefaultsOf(instruments: InstrumentList): Record<string, ()
   const out: Record<string, () => unknown> = {};
   for (const instrument of instruments)
     setOwn(out, instrument.name, () => defaultConfigOf(instrument));
+  return out;
+}
+
+/** Each instrument's `answers`, keyed by name, for those that declare one. */
+export function answersOf(instruments: InstrumentList): Record<string, AnswerSource> {
+  const out: Record<string, AnswerSource> = {};
+  for (const { name, answers } of instruments) if (answers) setOwn(out, name, answers);
   return out;
 }
 

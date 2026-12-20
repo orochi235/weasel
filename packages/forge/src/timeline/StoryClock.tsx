@@ -2,6 +2,7 @@ import { type ClockHandle, createClock, createClockRegistry } from '@weasel-js/c
 import { useClockLoop } from '@weasel-js/clock/react';
 import { useLatest } from '@weasel-js/core';
 import { type ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { StoryRoleContext } from '../csf/argsContext';
 import type { LoadedStory } from '../story/types';
 import { clockSpecOf } from './clockSpec';
 import { ClockContext } from './context';
@@ -41,11 +42,13 @@ export function useOwnClock(spec: TimelineSpec | null): ClockHandle | null {
   return current;
 }
 
-function OwnClock({ spec, children }: { spec: TimelineSpec | null; children: ReactNode }) {
-  const handle = useOwnClock(spec);
-  const registry = useMemo(() => createClockRegistry(handle), [handle]);
+/** Stays in the tree whether the clock is the one around it or its own, so a timeline coming or going under a running
+ *  story never remounts it. */
+function ClockHost({ outer, spec, children }: { outer: ClockHandle | null; spec: TimelineSpec | null; children: ReactNode }) {
+  const own = useOwnClock(spec);
+  const registry = useMemo(() => createClockRegistry(own), [own]);
   useClockLoop(registry);
-  return <ClockContext.Provider value={handle}>{children}</ClockContext.Provider>;
+  return <ClockContext.Provider value={outer ?? own}>{children}</ClockContext.Provider>;
 }
 
 /**
@@ -54,6 +57,12 @@ function OwnClock({ spec, children }: { spec: TimelineSpec | null; children: Rea
  */
 export function WithStoryClock({ story, config, children }: { story: LoadedStory; config: unknown; children: ReactNode }) {
   const outer = useContext(ClockContext);
-  if (outer || !story.timeline) return children;
-  return <OwnClock spec={story.timeline(config)}>{children}</OwnClock>;
+  const role = useContext(StoryRoleContext);
+  if (!story.timeline) return children;
+  const spec = outer ? null : story.timeline(config, role === 'copy' ? null : role.trialId);
+  return (
+    <ClockHost outer={outer} spec={spec}>
+      {children}
+    </ClockHost>
+  );
 }

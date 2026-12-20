@@ -96,7 +96,7 @@ export function createStorySession({
     onCommit();
   };
 
-  const offStale = story.onAnswersStale?.(() => {
+  const offStale = story.answers?.subscribe(null, () => {
     if (initialized) answer();
   });
 

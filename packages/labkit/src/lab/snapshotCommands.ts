@@ -40,7 +40,7 @@ export function snapshotCommands(
       const instrument = instruments.find((i) => i.name === trial?.instrumentName);
       // The record lags a playing clock, and holds nothing for one never moved.
       if (handle && trial && instrument) {
-        const spec = declaredClock(instrument, trial.config);
+        const spec = declaredClock(instrument, trial.config, trialId);
         current.updateTrialClock(
           trialId,
           clockPosition(handle.clock, spec?.duration, spec?.origin, spec?.loop),

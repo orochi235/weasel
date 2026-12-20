@@ -1,3 +1,4 @@
+import type { PrefGroup } from '@weasel-js/prefs';
 import { isDev } from '@weasel-js/react';
 import { createPart } from '@weasel-js/registry';
 import type { ResolvedConfig } from './types';
@@ -32,12 +33,13 @@ function grownFrom(short: string, long: string): boolean {
   });
 }
 
-const warned = createPart((_resolved: ResolvedConfig) => new Set<string>());
+// Keyed by the tree, which a schema shares with each copy of it asked for a trial.
+const warned = createPart((_group: PrefGroup) => new Set<string>());
 
 /** Warn of an authoring fault in `resolved` once per `key`, whichever surface meets it first. */
 export function warnOnce(resolved: ResolvedConfig, key: string, message: string): void {
   if (!isDev()) return;
-  const seen = warned(resolved);
+  const seen = warned(resolved.group);
   if (seen.has(key)) return;
   seen.add(key);
   console.warn(`[labkit] ${message}`);

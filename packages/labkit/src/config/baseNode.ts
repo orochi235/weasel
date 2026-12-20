@@ -1,5 +1,6 @@
 import type { IconSpec } from '@weasel-js/icons';
 import type { PrefCondition, PrefPair, PrefScopeSpec } from '@weasel-js/prefs';
+import type { ConfigAsker } from './asker';
 import { type Auto, isAuto } from './auto';
 import type {
   Annotations,
@@ -168,14 +169,12 @@ export abstract class BaseNode<T> implements ConfigNode<T> {
    * better start. Don't add a separate "Auto X" checkbox beside the lever.
    * Leave it pinned-only when `undefined` must never reach the instrument.
    */
-  auto(resolve?: (config: Record<string, unknown>) => T): this {
+  auto(resolve?: (config: Record<string, unknown>, asker?: ConfigAsker) => T): this {
     const { autoResolve: _replaced, ...options } = this.options;
     const auto = { ...this.options.auto };
     return this.with(
       this.annotations,
-      resolve === undefined
-        ? { ...options, auto }
-        : { ...options, auto, autoResolve: resolve as (c: Record<string, unknown>) => unknown },
+      resolve === undefined ? { ...options, auto } : { ...options, auto, autoResolve: resolve },
     );
   }
 

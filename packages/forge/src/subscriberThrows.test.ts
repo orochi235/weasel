@@ -43,7 +43,7 @@ describe('a subscriber that throws does not stop the ones after it', () => {
     const book = createAnswerBook();
     const config = { n: 1 };
     book.hold(config);
-    afterAThrow(book.subscribe, () => book.record({ configKey: JSON.stringify(config), hidden: ['a'], errors: {} } as never));
+    afterAThrow((fn) => book.subscribe(undefined, fn), () => book.record({ configKey: JSON.stringify(config), hidden: ['a'], errors: {} } as never));
   });
 
   it('on a channel', () => {

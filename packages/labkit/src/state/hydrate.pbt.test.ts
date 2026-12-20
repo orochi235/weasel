@@ -39,6 +39,7 @@ const hooks: InstrumentHooks = {
   configDefaults: configDefaultsOf([instrument]),
   configMigrations: configMigrationsOf([instrument]),
   configSchemas: configSchemasOf([instrument]),
+  answers: {},
 };
 
 const anything = fc.oneof(

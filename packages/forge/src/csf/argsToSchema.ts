@@ -1,4 +1,4 @@
-import { type ConfigNode, type ConfigSchema, type ConfigShape, f, ObjectNode, UnionNode } from '@weasel-js/labkit/config';
+import { type ConfigNode, type ConfigPredicate, type ConfigSchema, type ConfigShape, f, ObjectNode, UnionNode } from '@weasel-js/labkit/config';
 import { isPlainObject } from '@weasel-js/core';
 import { iconFromData } from '@weasel-js/ui/components/Icon';
 import { sameKnob } from '../route/url';
@@ -51,7 +51,7 @@ interface Leaf extends ConfigNode<unknown> {
   hidden(): Leaf;
   describe(description: string): Leaf;
   label(name: string): Leaf;
-  showIf(predicate: (config: Record<string, unknown>) => boolean): Leaf;
+  showIf(predicate: ConfigPredicate): Leaf;
 }
 
 interface Control {
@@ -308,14 +308,14 @@ function controlled(control: Control, key: string, argType: ArgType, has: boolea
 
 /** Reads one arg as the story sees it under `config`: config's value, as the option it stands for, or the story's own
  *  arg where config holds none — an arg with no control included. */
-type ArgReader = (config: Record<string, unknown>, arg: string) => unknown;
+type ArgReader = (config: Record<string, unknown>, arg: string, trialId: string | null) => unknown;
 
 /** The config predicate for an `if`; null for a condition on a global, which a story's config does not hold. */
-function conditionOf(condition: ArgCondition, read: ArgReader): ((config: Record<string, unknown>) => boolean) | null {
+function conditionOf(condition: ArgCondition, read: ArgReader): ConfigPredicate | null {
   if (!('arg' in condition)) return null;
   const { arg } = condition;
-  return (config) => {
-    const value = read(config, arg);
+  return (config, asker) => {
+    const value = read(config, arg, asker?.trialId ?? null);
     if (condition.exists !== undefined) return (value !== undefined) === condition.exists;
     // As Storybook's `testValue`: an `eq` or `neq` given as `undefined` is no test at all.
     if (condition.eq !== undefined) return sameKnob(value, condition.eq);
@@ -339,18 +339,18 @@ function matched(key: string, value: unknown, argType: ArgType | undefined, matc
 
 /**
  * A labkit schema for a CSF story's args, refined by its `argTypes`. `local` gives the args the story holds in its frame
- * over `config`, which an `if` reads first, as the render does.
+ * over `config` in a trial (`null` outside a lab), which an `if` reads first, as the render does.
  */
 export function argsToSchema(
   args: Readonly<Record<string, unknown>>,
   argTypes: Readonly<Record<string, ArgType | undefined>>,
   matchers: ControlMatchers = {},
-  local?: (config: Record<string, unknown>) => Readonly<Record<string, unknown>>,
+  local?: (config: Record<string, unknown>, trialId: string | null) => Readonly<Record<string, unknown>>,
 ): ConfigSchema<unknown> {
   const nodes: Record<string, Leaf> = {};
   const choices = argChoices(argTypes);
-  const read: ArgReader = (config, arg) => {
-    const own = local?.(config);
+  const read: ArgReader = (config, arg, trialId) => {
+    const own = local?.(config, trialId);
     if (own && Object.hasOwn(own, arg)) return own[arg];
     const held = getOwn(config, arg);
     return held === undefined ? getOwn(args, arg) : choiceValue(getOwn(choices, arg), held);

@@ -119,7 +119,7 @@ describe('useArgs with values that cannot cross the port', () => {
       },
     });
     const stale = vi.fn();
-    const off = story.onAnswersStale?.(stale);
+    const off = story.answers?.subscribe(null, stale);
     const { port } = mount(story);
     const shown = () => (story.config.nodes.label as { options: { showIf: (c: Args) => boolean } }).options.showIf(port.config);
     expect(shown()).toBe(true);

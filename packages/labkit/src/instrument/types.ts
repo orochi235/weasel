@@ -8,6 +8,7 @@ import type { CameraGestures } from '../canvas/cameraGestures';
 import type { ViewportSize, WorldSpec } from '../canvas/worldSpec';
 import type { TrialContribution } from '../chrome/types';
 import type { ClockCapability, TrialClock } from '../clock/trialClock';
+import type { AnswerSource, ConfigAsker } from '../config/asker';
 import type { OverAccess } from '../config/over';
 import type { ConfigPath, ConfigSchema } from '../config/types';
 import type { JobCapability, JobHandle } from '../job/types';
@@ -271,6 +272,9 @@ export interface Instrument<TS = unknown, TC = unknown, TItem = unknown> {
   /** The instrument's config, declared once: values, types and controls.
    *  Without it the instrument has no settings panel. */
   config?: ConfigSchema<TC>;
+  /** Says when the functions in `config` answer differently for a trial under the same config, as ones reading
+   *  something the instrument keeps per trial do. Its panel then asks them again. */
+  answers?: AnswerSource;
   /** The instrument's DOM. With `canvas`, this renders as an overlay above the
    *  layers rather than instead of them; return `null` for canvas only. It is
    *  called in a component of its own inside the trial, so the hooks it calls see
@@ -311,9 +315,9 @@ export interface Instrument<TS = unknown, TC = unknown, TItem = unknown> {
   /** Gives the trial a clock: playback time that layers, renderers and chrome
    *  read and drive. `'lab'` plays on the lab's own clock, which `<Lab clock>`
    *  declares, so every trial declaring it shares one time. A function is
-   *  called with the trial's config on every render: the clock follows it
+   *  called with the trial's config, and the trial asking, on every render: the clock follows it
    *  (`null` for none), keeping its place when the declaration changes. */
-  clock?: ClockCapability | 'lab' | ((config: TC) => ClockCapability | null);
+  clock?: ClockCapability | 'lab' | ((config: TC, asker?: ConfigAsker) => ClockCapability | null);
   /** Work too slow to do during a render. The runtime starts it, aborts it on
    *  unmount and on a `key` change, and renders progress into the trial. */
   job?: JobCapability<TS, TC, TItem>;

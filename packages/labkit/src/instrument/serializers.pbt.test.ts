@@ -60,6 +60,7 @@ function hooksFor(list: InstrumentList): InstrumentHooks {
     configDefaults: configDefaultsOf(list),
     configMigrations: configMigrationsOf(list),
     configSchemas: configSchemasOf(list),
+    answers: {},
   };
 }
 

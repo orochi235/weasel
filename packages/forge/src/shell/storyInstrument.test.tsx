@@ -256,7 +256,7 @@ describe('FrameView', () => {
     await flush();
     frame.send({ type: 'answers', answers: { configKey: stableStringify({ label: 'clicks' }), hidden: ['label'], errors: {} } });
     await flush();
-    expect(answers.hidden('label', { label: 'clicks' })).toBe(true);
+    expect(answers.hidden('label', { label: 'clicks' }, lab?.trials[0]?.id)).toBe(true);
   });
 
   it('shows a fault over the iframe until the next ready', async () => {

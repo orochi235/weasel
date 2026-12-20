@@ -71,7 +71,7 @@ describe('createAnswerBook', () => {
     const book = createAnswerBook();
     const fn = vi.fn();
     book.hold(config);
-    const off = book.subscribe(fn);
+    const off = book.subscribe(undefined, fn);
     book.record({ configKey: key, hidden: ['d'], errors: {} });
     off();
     book.record({ configKey: key, hidden: [], errors: {} });
@@ -82,7 +82,7 @@ describe('createAnswerBook', () => {
     const book = createAnswerBook();
     const fn = vi.fn();
     book.hold(config);
-    book.subscribe(fn);
+    book.subscribe(undefined, fn);
     book.record({ configKey: key, hidden: [], errors: {} });
     book.record({ configKey: key, hidden: ['d'], errors: { d: ['too big'] } });
     book.record({ configKey: key, hidden: ['d'], errors: { d: ['too big'] } });
@@ -92,7 +92,7 @@ describe('createAnswerBook', () => {
   it('keeps an answer for a config no trial holds without notifying, until one holds it', () => {
     const book = createAnswerBook();
     const fn = vi.fn();
-    book.subscribe(fn);
+    book.subscribe(undefined, fn);
     book.record({ configKey: key, hidden: ['d'], errors: {} });
     expect(fn).not.toHaveBeenCalled();
     expect(book.hidden('d', config)).toBe(true);
@@ -110,13 +110,32 @@ describe('createAnswerBook', () => {
   it("lets a release called twice take back only its own hold, not another trial's", () => {
     const book = createAnswerBook();
     const fn = vi.fn();
-    book.subscribe(fn);
+    book.subscribe(undefined, fn);
     const first = book.hold(config);
     book.hold(config);
     first();
     first();
     book.record({ configKey: key, hidden: ['d'], errors: {} });
     expect(fn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('two trials at one config', () => {
+  it('each read, hold, and hear their own answers', () => {
+    const book = createAnswerBook();
+    const [heardA, heardB] = [vi.fn(), vi.fn()];
+    book.hold(config, 'a');
+    book.hold(config, 'b');
+    book.subscribe('a', heardA);
+    book.subscribe('b', heardB);
+    const before = book.version();
+    book.record({ configKey: key, hidden: ['d'], errors: { d: ['bad'] }, disabled: ['d'], resolved: { d: 5 } }, 'a');
+    expect(book.version()).not.toBe(before);
+    expect([heardA.mock.calls.length, heardB.mock.calls.length]).toEqual([1, 0]);
+    expect([book.hidden('d', config, 'a'), book.hidden('d', config, 'b')]).toEqual([true, false]);
+    expect([book.errors('d', config, 'a'), book.errors('d', config, 'b')]).toEqual([['bad'], []]);
+    expect([book.disabled('d', config, 'a'), book.disabled('d', config, 'b')]).toEqual([true, false]);
+    expect([book.resolved('d', config, 'a'), book.resolved('d', config, 'b')]).toEqual([5, undefined]);
   });
 });
 

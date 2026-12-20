@@ -124,7 +124,7 @@ describe('createAnswerBook', () => {
       fc.property(fc.commands([record, record, record, hold, hold, release, release, fill], { maxCommands: 60 }), (cmds) => {
         const book = createAnswerBook();
         const real: Real = { book, emitted: 0, releases: new Map() };
-        book.subscribe(() => (real.emitted += 1));
+        book.subscribe(undefined, () => (real.emitted += 1));
         const model: Model = { kept: new Map(), held: new Map(), emitted: 0 };
         fc.modelRun(() => ({ model, real }), cmds);
       }),

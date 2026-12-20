@@ -1,4 +1,5 @@
 import {
+  answersOf,
   configDefaultsOf,
   configMigrationsOf,
   configSchemasOf,
@@ -15,6 +16,7 @@ export function initialHooks(options: CreateLabStoreOptions): InstrumentHooks {
     configDefaults: options.configDefaults ?? {},
     configMigrations: options.configMigrations ?? {},
     configSchemas: options.configSchemas ?? {},
+    answers: {},
   };
 }
 
@@ -25,6 +27,7 @@ function hooksOf(instruments: InstrumentList): InstrumentHooks {
     configDefaults: configDefaultsOf(instruments),
     configSchemas: configSchemasOf(instruments),
     configMigrations: configMigrationsOf(instruments),
+    answers: answersOf(instruments),
   };
 }
 
@@ -53,6 +56,7 @@ export function mergedHooks(old: InstrumentHooks, instruments: InstrumentList): 
     configDefaults: { ...unlisted(old.configDefaults), ...fresh.configDefaults },
     configSchemas: { ...unlisted(old.configSchemas), ...fresh.configSchemas },
     configMigrations: { ...unlisted(old.configMigrations), ...fresh.configMigrations },
+    answers: { ...unlisted(old.answers), ...fresh.answers },
   };
 }
 
