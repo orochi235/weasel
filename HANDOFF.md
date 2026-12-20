@@ -54,7 +54,7 @@ last commit raises the manifests. Once both are on npm: merge `main` into it, `n
 `82ad1c9d0` and windease `bf5ff3c1`; both repos have moved since, so rerun its `.upstream-tmp/try.sh` on fresh archives if the releases differ. No
 real browser has dragged a workspace tile under windease 3: the grip fix is covered in jsdom only.
 
-**Merge right after `upstream-majors`, never before:** branch `subscribe-blits` (`.worktrees/subscribe-blits`): alpo 0.5.0, and `subscribe: true` for
+**Merge right after `upstream-majors`, never before:** branch `subscribe-blits` (its worktree was gone on 2026-12-20, cause unknown; both commits are on the branch): alpo 0.5.0, and `subscribe: true` for
 blits, so local dev servers, vitest, and tsc follow `~/src/blits`. That checkout is already 3.0, which weasel is adapted to only on `upstream-majors`.
 Its second commit builds packages through `alpo released`; without it, forge's type build read the checkout's types, took 5.9 GB where it takes 2.1,
 and ran out of memory. `npm run build` passed on the fleet from that branch; its new `.onto/tests` line (`npx alpo released -- …`) has not run yet.
