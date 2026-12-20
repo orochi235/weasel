@@ -103,7 +103,7 @@
 }
 
 /* Composed with the fade a swatch laid along a ring takes as it slides off an end. */
-.swatch[aria-disabled] {
+.swatch[aria-disabled='true'] {
   opacity: calc(0.5 * var(--along-shown, 1));
   filter: var(--wzl-disabled-filter);
 }
