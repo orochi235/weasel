@@ -1,4 +1,4 @@
-import { bendSide, shiftTrack, trackRun, type RunAlign, type TrackRun, type TrackShape } from '@weasel-js/geom';
+import { bendSide, lerp, shiftTrack, trackRun, type RunAlign, type TrackRun, type TrackShape } from '@weasel-js/geom';
 import { rowRun } from '../Along/rowRun';
 
 /** One ring: the shape it lies on and the run its swatches read along. */
@@ -103,35 +103,50 @@ export function layRings(
 /**
  * `rings` with the palettes {@link ringsOf} folds onto one ring laid end to end along it, rather than each across all
  * of it: ring k's palette takes a stretch `lengths[k]` long, `between` from the next, the whole placed by `align`. On a
- * ring too short for them all, each takes a share of it as long as its own is of the whole. A length not yet measured
- * is 0.
+ * ring too short for them all, each takes `least`, a swatch's room, or its own length if less, and a share of what is
+ * left by how much longer it is; the space between them narrows first where it would leave one less than that. A length
+ * not yet measured is 0.
  */
-export function shareFoldedRings(rings: readonly SwatchRing[], lengths: readonly number[], align: RunAlign, between: number): SwatchRing[] {
+export function shareFoldedRings(
+  rings: readonly SwatchRing[], lengths: readonly number[], align: RunAlign, between: number, least = 0,
+): SwatchRing[] {
   const out: SwatchRing[] = [];
   for (let k = 0; k < rings.length;) {
     let m = k + 1;
     while (m < rings.length && rings[m] === rings[k]) m++;
-    out.push(...(m - k > 1 ? splitRing(rings[k]!, rings.slice(k, m).map((_, i) => lengths[k + i] ?? 0), align, between) : [rings[k]!]));
+    out.push(...(m - k > 1 ? splitRing(rings[k]!, rings.slice(k, m).map((_, i) => lengths[k + i] ?? 0), align, between, least) : [rings[k]!]));
     k = m;
   }
   return out;
 }
 
+const sum = (of: readonly number[]): number => of.reduce((a, b) => a + b, 0);
+
+/** How `room` px are shared among palettes `lengths` long, as {@link shareFoldedRings} says: the stretch each takes, and
+ *  the gap between each two. */
+function shareRoom(room: number, lengths: readonly number[], between: number, least: number): { stretches: number[]; gap: number } {
+  const gaps = lengths.length - 1;
+  if (sum(lengths) + between * gaps <= room) return { stretches: [...lengths], gap: between };
+  const floors = lengths.map((length) => Math.min(length, least));
+  const floor = sum(floors);
+  if (floor >= room) return { stretches: floors.map((f) => (f * room) / floor), gap: 0 };
+  const gap = Math.min(between, (room - floor) / gaps);
+  const share = (room - gap * gaps - floor) / (sum(lengths) - floor || 1);
+  return { stretches: lengths.map((length, i) => lerp(floors[i]!, length, share)), gap };
+}
+
 /** `ring` cut into one stretch per length, as {@link shareFoldedRings} lays them. */
-function splitRing(ring: SwatchRing, lengths: readonly number[], align: RunAlign, between: number): SwatchRing[] {
+function splitRing(ring: SwatchRing, lengths: readonly number[], align: RunAlign, between: number, least: number): SwatchRing[] {
   const { run } = ring;
   const room = run.length;
-  const content = lengths.reduce((a, b) => a + b, 0);
-  if (room <= 0 || content <= 0) return lengths.map(() => ring);
-  const fits = content + between * (lengths.length - 1) <= room;
-  const gap = fits || between * (lengths.length - 1) < room ? between : 0;
-  const scale = fits ? 1 : (room - gap * (lengths.length - 1)) / content;
-  const total = content * scale + gap * (lengths.length - 1);
+  if (room <= 0 || sum(lengths) <= 0) return lengths.map(() => ring);
+  const { stretches, gap } = shareRoom(room, lengths, between, least);
+  const total = sum(stretches) + gap * (lengths.length - 1);
   let at = align === 'start' ? 0 : align === 'end' ? room - total : (room - total) / 2;
   const side = run.flipped ? 'flipped' : 'path';
-  return lengths.map((length) => {
-    const [a, b] = [run.toShape(at / room), run.toShape((at + length * scale) / room)];
-    at += length * scale + gap;
+  return stretches.map((stretch) => {
+    const [a, b] = [run.toShape(at / room), run.toShape((at + stretch) / room)];
+    at += stretch + gap;
     return { shape: ring.shape, run: trackRun(ring.shape, Math.min(a, b), Math.max(a, b), { side, direction: run.direction }) };
   });
 }

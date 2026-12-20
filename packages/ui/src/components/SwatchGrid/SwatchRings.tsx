@@ -67,7 +67,7 @@ export function SwatchRings({ shape, align, groups, onSelect, onAltSelect, onHov
     next[k] = length;
     return next;
   }), []);
-  const laid = useMemo(() => shareFoldedRings(rings, spans, align, size + 2 * gap), [rings, spans, align, size, gap]);
+  const laid = useMemo(() => shareFoldedRings(rings, spans, align, size + 2 * gap, size), [rings, spans, align, size, gap]);
   const hold = useControlHold(own, { readonlyRole: false });
   const apply = hold.callbacks(useSwatchApply(onSelect, onAltSelect));
   const firsts = plan.map((_, i) => plan.slice(0, i).reduce((a, b) => a + b, 0));
