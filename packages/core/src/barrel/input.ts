@@ -75,6 +75,7 @@ export type {
   WarmRenderOptions,
   RasterSession,
   RasterSessionOptions,
+  RasterWindow,
   RasterRenderArgs,
   RasterImage,
   HeadlessCanvasLike,

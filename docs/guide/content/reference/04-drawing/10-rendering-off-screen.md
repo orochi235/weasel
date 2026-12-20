@@ -115,7 +115,7 @@ session creates nothing: the renderer is made on the first render.
 | `render(args)` | The contract of `renderSceneToPixels`, without `gl` and `createCanvas` (`RasterRenderArgs`). |
 | `renderIds(args, { minAlpha? })` | The same render's ids in place of its pixels: for each output pixel, the pick id of what painted it last, which `scenePickIds(scene).nodeOf` names. A fragment claims its pixel at `minAlpha` or more, 1/255 by default. |
 | `renderPlan(plan, { screen?, flattenTolerancePx? })` | Draw a plan `planPixelRender` made, for a caller that read the scene at one moment and draws later. |
-| `renderCommands(commands, { width, height }, { screen?, view?, flattenTolerancePx? })` | Draw commands with no scene, into a raster they are already placed in. `view` is where `'world'`-unit paint is measured; without it that paint is measured in screen space. |
+| `renderCommands(commands, { width, height }, { screen?, view?, flattenTolerancePx?, window? })` | Draw commands with no scene, into a raster they are already placed in. With `window` (`RasterWindow`) the raster is that part of a larger frame, and the commands are in the frame's CSS pixels. `view` is where `'world'`-unit paint is measured; without it that paint is measured in screen space. |
 | `dispose()` | Free every GL resource the session made and drop its own canvas. A caller's context stays open. Idempotent. |
 
 Every method but `dispose` throws once the session is disposed. A session's own canvas grows when a later

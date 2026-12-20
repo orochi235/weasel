@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { mat3 } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { LayerDims, RenderLayer } from 'core/layers/render';
 import { createViewportLayer } from 'domains/viewports/viewportLayer';
@@ -18,7 +17,7 @@ describe('planLayerRaster', () => {
     const plan = planLayerRaster({ layers: [probe], data: null, view: VIEW, size: { width: 120.4, height: 80 }, pixelRatio: 2 });
     expect([plan.width, plan.height]).toEqual([241, 160]);
     expect(seen.at(-1)).toMatchObject({ width: 120.4, height: 80, dpr: 2 });
-    expect(Array.from(plan.screen)).toEqual(Array.from(mat3.scaled(mat3.identity(), 2, 2)));
+    expect(plan.window).toEqual({ x: 0, y: 0, dims: { width: 120.4, height: 80, dpr: 2 } });
   });
 
   it('defaults to one output pixel per CSS pixel', () => {

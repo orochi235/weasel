@@ -9,6 +9,7 @@ import { opaqueHexOfBytes } from '@weasel-js/paint';
 import { cullDrawCommands, type DrawCommand } from '@weasel-js/renderer';
 import { drawOneLayer, type LayerDims, type RenderLayer } from 'core/layers/render';
 import type { View } from 'core/viewport/view';
+import type { RasterWindow } from './renderSceneToPixelsTypes';
 import { createRasterSession, type RasterSession, type RasterSessionOptions } from './renderSceneToPixels';
 
 /** Device pixels on a side of the region a sample draws; the color is its middle one. */
@@ -28,46 +29,50 @@ export interface LayerSampleArgs {
   point: { x: number; y: number };
 }
 
-/** The frame a sample draws: commands placed in a `width × height` raster, and
- *  the raster pixel holding the point. */
+/** The frame a sample draws: the canvas's own, of which only a few pixels are rasterized. */
 export interface LayerSamplePlan {
+  /** What can reach the raster, in the canvas's CSS pixels. */
   commands: DrawCommand[];
   width: number;
   height: number;
-  /** Canvas CSS px → raster pixels, which is also where `'screen'`-unit paint is measured. */
-  screen: GlMat3;
-  /** World → raster pixels: the canvas's view, in the raster's frame. */
+  /** The raster's place in the canvas's frame. */
+  window: RasterWindow;
+  /** World → the canvas's CSS pixels. */
   view: GlMat3;
+  /** The raster pixel holding the point. */
   center: { x: number; y: number };
 }
 
 /**
- * The frame that redraws `layers` into a small raster centered on the device
- * pixel under `point`. The raster's grid is the canvas's own, offset by whole
- * device pixels, so each pixel covers what the canvas's pixel there covers.
- * `null` for a point off the canvas, or not a number.
+ * The few pixels around `point` of the frame that draws `layers`, the device
+ * pixel under it in the middle. `null` for a point off the canvas, or not a
+ * number.
  */
 export function planLayerSample(args: LayerSampleArgs): LayerSamplePlan | null {
-  const { layers, data, view, dims, point } = args;
+  const { layers, data, view, dims } = args;
+  return planCommandSample(() => layers.flatMap((layer) => drawOneLayer(layer, data, view, dims)), args);
+}
+
+/** {@link planLayerSample} of a frame's commands, in canvas CSS px. `build` is not called for a point off the canvas. */
+export function planCommandSample(
+  build: () => DrawCommand[], at: Pick<LayerSampleArgs, 'view' | 'dims' | 'point'>,
+): LayerSamplePlan | null {
+  const { view, dims, point } = at;
+  const { dpr } = dims;
   if (!(point.x >= 0 && point.y >= 0 && point.x < dims.width && point.y < dims.height)) return null;
   const half = Math.floor(SPAN / 2);
   // The backing store is the CSS size rounded, so a point in the last CSS pixel can floor one column past it.
-  const ox = Math.min(Math.floor(point.x * dims.dpr), Math.round(dims.width * dims.dpr) - 1) - half;
-  const oy = Math.min(Math.floor(point.y * dims.dpr), Math.round(dims.height * dims.dpr) - 1) - half;
-  const screen = mat3.scaled(mat3.translated(mat3.identity(), -ox, -oy), dims.dpr, dims.dpr);
-  const children: DrawCommand[] = [];
-  for (const layer of layers) {
-    for (const c of drawOneLayer(layer, data, view, dims)) children.push(c);
-  }
+  const x = Math.min(Math.floor(point.x * dpr), Math.round(dims.width * dpr) - 1) - half;
+  const y = Math.min(Math.floor(point.y * dpr), Math.round(dims.height * dpr) - 1) - half;
   // Only what can reach the region is drawn: the rest of the picture is
   // a whole frame of work for pixels the read never looks at.
-  const region = { x: ox / dims.dpr, y: oy / dims.dpr, width: SPAN / dims.dpr, height: SPAN / dims.dpr };
+  const region = { x: x / dpr, y: y / dpr, width: SPAN / dpr, height: SPAN / dpr };
   return {
-    commands: [{ kind: 'group', transform: screen, children: cullDrawCommands(children, mat3.identity(), region, dims.dpr) }],
+    commands: cullDrawCommands(build(), mat3.identity(), region, dpr),
     width: SPAN,
     height: SPAN,
-    screen,
-    view: mat3.multiply(screen, viewToMat3(view)),
+    window: { x, y, dims: { width: dims.width, height: dims.height, dpr } },
+    view: viewToMat3(view),
     center: { x: half, y: half },
   };
 }
@@ -77,6 +82,8 @@ export interface LayerSampler {
   /** Straight RGBA at the point, or `null` off the canvas or where no WebGL2
    *  context can be had (jsdom). */
   rgba(args: LayerSampleArgs): Uint8ClampedArray | null;
+  /** {@link rgba} of a frame already planned. */
+  rgbaOf(plan: LayerSamplePlan | null): Uint8ClampedArray | null;
   /** {@link rgba} as `#rrggbb`; `null` too where nothing is drawn. */
   sample(args: LayerSampleArgs): string | null;
   /** Free the renderer. Idempotent; a later sample opens another. */
@@ -90,13 +97,12 @@ export interface LayerSampler {
  */
 export function createLayerSampler(options: RasterSessionOptions = {}): LayerSampler {
   let session: RasterSession | null = null;
-  const rgba = (args: LayerSampleArgs): Uint8ClampedArray | null => {
-    const plan = planLayerSample(args);
+  const rgbaOf = (plan: LayerSamplePlan | null): Uint8ClampedArray | null => {
     if (!plan) return null;
     session ??= createRasterSession(options);
     let image;
     try {
-      image = session.renderCommands(plan.commands, plan, { screen: plan.screen, view: plan.view });
+      image = session.renderCommands(plan.commands, plan, { window: plan.window, view: plan.view });
     } catch {
       // No WebGL2 here, or a context lost: there is nothing to read.
       session.dispose();
@@ -106,8 +112,10 @@ export function createLayerSampler(options: RasterSessionOptions = {}): LayerSam
     const i = (plan.center.y * plan.width + plan.center.x) * 4;
     return image.data.slice(i, i + 4);
   };
+  const rgba = (args: LayerSampleArgs) => rgbaOf(planLayerSample(args));
   return {
     rgba,
+    rgbaOf,
     sample(args) {
       const px = rgba(args);
       return px ? opaqueHexOfBytes(px) : null;

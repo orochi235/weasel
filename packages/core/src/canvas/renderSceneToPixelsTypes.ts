@@ -106,6 +106,15 @@ export interface PixelRenderPlan {
   screen?: GlMat3;
 }
 
+/** The part of a larger frame a raster shows. */
+export interface RasterWindow {
+  /** The raster's top-left, in device pixels from the frame's own. It may lie outside the frame. */
+  x: number;
+  y: number;
+  /** The frame's CSS size, and its device pixels to the CSS pixel. */
+  dims: { width: number; height: number; dpr: number };
+}
+
 /** Where a `RasterSession` draws. Pass `gl` or `createCanvas`, or
  *  neither for the default canvas source. */
 export interface RasterSessionOptions {

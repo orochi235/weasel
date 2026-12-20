@@ -3,11 +3,11 @@
  * pixel ratio the caller picks rather than the screen's: the export path for
  * what a canvas or a viewport layer shows, at whatever density the file wants.
  */
-import { mat3, viewToMat3, type GlMat3 } from '@weasel-js/geom';
+import { viewToMat3, type GlMat3 } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { layerStackCommands, type LayerStack } from 'core/layers/layerStack';
 import { createRasterSession, type RasterSession, type RasterSessionOptions } from './renderSceneToPixels';
-import type { RasterImage } from './renderSceneToPixelsTypes';
+import type { RasterImage, RasterWindow } from './renderSceneToPixelsTypes';
 
 /** A {@link LayerStack} and the density to draw it at. */
 export interface LayerRasterArgs<TData = unknown> extends LayerStack<TData> {
@@ -17,14 +17,15 @@ export interface LayerRasterArgs<TData = unknown> extends LayerStack<TData> {
   flattenTolerancePx?: number;
 }
 
-/** The frame a layer raster draws: commands placed in a `width × height` raster. */
+/** The frame a layer raster draws. */
 export interface LayerRasterPlan {
+  /** In the stack's CSS pixels. */
   commands: DrawCommand[];
   width: number;
   height: number;
-  /** CSS px → raster pixels, which is also where `'screen'`-unit paint is measured. */
-  screen: GlMat3;
-  /** World → raster pixels: the stack's view, in the raster's frame. */
+  /** The stack's whole frame, at the raster's pixel ratio. */
+  window: RasterWindow;
+  /** World → the stack's CSS pixels. */
   view: GlMat3;
 }
 
@@ -35,14 +36,12 @@ export function planLayerRaster<TData>(args: LayerRasterArgs<TData>): LayerRaste
     throw new RangeError(`planLayerRaster: pixelRatio must be a positive finite number, got ${ratio}`);
   }
   const { width, height } = args.size;
-  const children = layerStackCommands(args, ratio);
-  const screen = mat3.scaled(mat3.identity(), ratio, ratio);
   return {
-    commands: [{ kind: 'group', transform: screen, children }],
+    commands: layerStackCommands(args, ratio),
     width: Math.max(1, Math.round(width * ratio)),
     height: Math.max(1, Math.round(height * ratio)),
-    screen,
-    view: mat3.multiply(screen, viewToMat3(args.view)),
+    window: { x: 0, y: 0, dims: { width, height, dpr: ratio } },
+    view: viewToMat3(args.view),
   };
 }
 
@@ -61,7 +60,7 @@ export function renderLayersToPixels<TData>(
   const s = session && 'renderCommands' in session ? session : createRasterSession(session);
   try {
     return s.renderCommands(plan.commands, plan, {
-      screen: plan.screen, view: plan.view, flattenTolerancePx: args.flattenTolerancePx,
+      window: plan.window, view: plan.view, flattenTolerancePx: args.flattenTolerancePx,
     });
   } finally {
     if (owned) s.dispose();
