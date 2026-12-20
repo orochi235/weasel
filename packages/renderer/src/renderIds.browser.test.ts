@@ -127,7 +127,7 @@ describe('renderIds, in a real context', () => {
     const r = open();
     const read = (isolate: boolean, nested: boolean) => {
       const inner: DrawCommand = { kind: 'group', isolate, colorMatrix, alpha, children };
-      const ids = r.renderIds([nested ? { kind: 'group', isolate, alpha: 0.9, children: [inner] } : inner], { minAlpha: 0.4 });
+      const ids = r.renderIds([nested ? { kind: 'group', isolate, alpha: 0.9, children: [inner] } : inner], undefined, { minAlpha: 0.4 });
       return [5, 15, 25, 35].map((x) => at(ids, x, 10));
     };
     expect(read(true, false)).toEqual(read(false, false));
@@ -138,7 +138,7 @@ describe('renderIds, in a real context', () => {
     const raise = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0.6];
     const ids = open().renderIds([
       { kind: 'group', pickId: 8, isolate: true, colorMatrix: raise, children: [tagged(3, box(0, 0, 10, 20, '#ff000033'))] },
-    ], { minAlpha: 0.5 });
+    ], undefined, { minAlpha: 0.5 });
     expect([at(ids, 5, 10), at(ids, 15, 10)]).toEqual([3, 0]);
   });
 
