@@ -20,12 +20,14 @@ interface Held {
 }
 
 /**
- * What a palette reports to `report`: the swatch under the pointer or the one holding focus, whichever moved last, and
+ * What a palette whose own buttons are `swatches()` reports to `report`: the swatch under the pointer or the one holding focus, whichever moved last, and
  * the other once that one lets go, so the pointer leaving a swatch or focus leaving the palette shows what the other
  * still holds. `null` once neither holds one, a swatch removed with no blur or pointer leave included. Each change is
  * reported once.
  */
-export function useSwatchReadout(report: ((option: SwatchGridOption | null) => void) | undefined): SwatchReadout {
+export function useSwatchReadout(
+  report: ((option: SwatchGridOption | null) => void) | undefined, swatches: () => HTMLElement[],
+): SwatchReadout {
   const state = useRef({
     hovered: null as Held | null,
     focused: null as Held | null,
@@ -63,7 +65,8 @@ export function useSwatchReadout(report: ((option: SwatchGridOption | null) => v
       tell();
     },
     blur: (e) => {
-      if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+      // Focus on its way to another swatch is reported as it lands there; anywhere else, a lead included, holds none.
+      if (swatches().some((button) => button === e.relatedTarget)) return;
       state.focused = null;
       tell();
     },

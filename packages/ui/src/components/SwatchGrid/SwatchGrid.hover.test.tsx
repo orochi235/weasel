@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { arcShape } from '@weasel-js/geom';
 import { Along } from '../Along';
 import { SwatchGrid, type SwatchGridOption } from './SwatchGrid';
+import { SwatchRings } from './SwatchRings';
 
 const OPTIONS: SwatchGridOption[] = [
   { value: '#ff0000ff', label: 'Red' },
@@ -78,5 +79,17 @@ describe('SwatchGrid onHoverChange', () => {
     expect(lastCall(onHoverChange)).toBe(GREEN);
     rerender(view(OPTIONS.filter((o) => o !== GREEN)));
     expect(lastCall(onHoverChange)).toBe(RED);
+  });
+
+  it('on rings, reports null once focus moves from a swatch to the lead', () => {
+    const onHoverChange = vi.fn();
+    render(
+      <SwatchRings shape={ARC} align="center" onSelect={() => {}} onHoverChange={onHoverChange}
+        groups={[{ key: 'own', label: 'Own', options: OPTIONS, columns: 3, lead: <button>Pick</button> }]} />,
+    );
+    act(() => swatch('Red').focus());
+    expect(lastCall(onHoverChange)).toBe(RED);
+    act(() => swatch('Pick').focus());
+    expect(lastCall(onHoverChange)).toBeNull();
   });
 });

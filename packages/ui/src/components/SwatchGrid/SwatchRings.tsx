@@ -112,8 +112,8 @@ function RingGroup({ group, rings, align, apply, hold, hover, onSpan }: RingGrou
   const marks = swatchMarks(options, value);
   const keys = swatchKeys(options);
   const tab = useSwatchStop(marks.first, keys);
-  const readout = useSwatchReadout(hover);
   const swatches = () => swatchesIn(root.current);
+  const readout = useSwatchReadout(hover, swatches);
   const follow = useRingFocus(swatches, keys);
 
   const swatch = (i: number): RingEntry => ({
