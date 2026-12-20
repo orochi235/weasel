@@ -241,7 +241,8 @@ constraints' `onEnd` is not asked, and transform again forgets.
 Resize takes its options through the `resizePolicy` dep (`ResizePolicy`), not its binding.
 `useResizePolicyDepSource(options)` publishes it; `resizePolicyOptions(o)` turns `selectTool.resize`
 (`ResizeOptions`) into those options, and the `resize` preset's `ResizePolicyDeps` does that when
-`selectTool.resize` is given. With no dep there are no constraints and no expansion.
+`selectTool.resize` is given, then adds the presets' `resizeBehaviors` to the constraints. A source a child of the
+canvas publishes covers both. With no dep there are no constraints and no expansion.
 
 | `ResizeOptions` field | Policy field | Default | Meaning |
 |---|---|---|---|

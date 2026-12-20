@@ -10,7 +10,8 @@ export type { PresetDescription };
 const ROLE_KINDS: Record<keyof FeaturePreset, 'name' | 'bundle' | 'atom'> = {
   id: 'name', label: 'name',
   actions: 'bundle', tools: 'bundle', includes: 'bundle',
-  toolActions: 'atom', ambient: 'atom', moveBehaviors: 'atom', snapSources: 'atom', layers: 'atom', chrome: 'atom',
+  toolActions: 'atom', ambient: 'atom', moveBehaviors: 'atom', resizeBehaviors: 'atom',
+  snapSources: 'atom', layers: 'atom', chrome: 'atom',
   chromeRules: 'atom', pathEdit: 'atom', routing: 'atom', insertNodeFactories: 'atom', insertKinds: 'atom',
   shapes: 'atom', properties: 'atom', contributions: 'atom', components: 'atom', contentHandlers: 'atom',
   build: 'atom', selection: 'atom', selectionChrome: 'atom', refines: 'atom',

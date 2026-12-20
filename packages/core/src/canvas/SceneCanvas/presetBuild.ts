@@ -13,7 +13,8 @@ import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type { Tool } from 'tools/overlayBinding';
 import type { SceneCanvasAdapter } from '../sceneAdapter';
 import type { SurfaceContribution } from '../surfaceContribution';
-import { presetOwnToolPools, type EnabledPresets, type FeaturePreset, type PresetBuild } from './features';
+import type { BoundsConstraint } from 'interactions/gestures/types';
+import { presetOwnToolPools, presetResizeBehaviors, type EnabledPresets, type FeaturePreset, type PresetBuild } from './features';
 import { mergeByKey } from './presetMerge';
 import type { SceneCanvasSelectTool } from './selectToolProps';
 import type { SceneCanvasToolOptions } from './toolProps';
@@ -54,6 +55,8 @@ export interface PresetBuildContext {
   selection(): SelectionApi;
   /** `<SceneCanvas selectTool>`, with `extendClickLocked` set while a path's anchors are edited. */
   selectTool(): SceneCanvasSelectTool<unknown> & { extendClickLocked?: () => boolean };
+  /** The enabled presets' `resizeBehaviors`, in preset order. */
+  resizeBehaviors(): readonly BoundsConstraint<Bounds>[];
   /** Ask for a frame: for a tool whose preview changes between pointer events, as a polygon's side count does. */
   requestRedraw(): void;
   /** The insert factories the canvas builds with: its presets', then its `insertNodeFactories` prop by kind. */
@@ -96,6 +99,7 @@ export function usePresetBuilds(
   source: PresetBuildSource,
 ): { tools: Readonly<Record<string, Tool>>; contributions: readonly SurfaceContribution[]; ctx: PresetBuildContext } {
   const live = useLatest(source);
+  const livePresets = useLatest(enabled);
   const toolOptions = useStableToolOptions(source.toolOptions);
   const ctx = useMemo<PresetBuildContext>(() => ({
     scene: () => live.current.scene as ReturnType<PresetBuildContext['scene']>,
@@ -104,6 +108,7 @@ export function usePresetBuilds(
     toolOptions,
     selection: () => live.current.selection,
     selectTool: () => (live.current.selectTool ?? {}) as ReturnType<PresetBuildContext['selectTool']>,
+    resizeBehaviors: () => presetResizeBehaviors(livePresets.current),
     requestRedraw: () => { live.current.canvasApiRef.current?.requestRedraw(); },
     insertNodeFactories: () => live.current.insertNodeFactories,
     pick: {
@@ -121,7 +126,7 @@ export function usePresetBuilds(
         return pressTarget(tree, id, picking.enteredGroup.get());
       },
     },
-  }), [toolOptions, live]);
+  }), [toolOptions, live, livePresets]);
   const { presets, builds, buildOwners, refines } = enabled;
   return useMemo(() => {
     const offered: { preset: string; values: Readonly<Record<string, Tool>> | undefined }[] = [];

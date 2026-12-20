@@ -18,7 +18,7 @@ const IDENTITY_EXPAND = (ids: string[]) => ids;
 
 /** The `resizePolicy` dep's rules, or the defaults when it is unsourced. */
 export function resolvePolicy(dep: ResizePolicy<unknown> | undefined): {
-  constraints: BoundsConstraint<Bounds>[];
+  constraints: readonly BoundsConstraint<Bounds>[];
   expandIds: (ids: string[]) => string[];
 } {
   if (!dep) {
@@ -28,7 +28,7 @@ export function resolvePolicy(dep: ResizePolicy<unknown> | undefined): {
     };
   }
   return {
-    constraints: dep.constraints as unknown as BoundsConstraint<Bounds>[],
+    constraints: dep.constraints,
     expandIds: dep.expandIds,
   };
 }

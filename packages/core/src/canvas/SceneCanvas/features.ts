@@ -18,7 +18,8 @@
 import { toolIdsOf, type Action, type ToolEntry } from '@weasel-js/routing';
 import { never } from 'domains/chrome-caps/conditions';
 import type { ChromeId, VisibilityRules } from 'domains/chrome-caps/types';
-import type { MoveBehavior } from 'interactions/gestures/types';
+import type { BoundsConstraint, MoveBehavior } from 'interactions/gestures/types';
+import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { MoveOptions } from 'interactions/actions/moveOptions';
 import type { RotateOptions } from 'interactions/actions/rotateOptions';
 import type { Contribution, Tool } from 'tools/overlayBinding';
@@ -106,6 +107,11 @@ export interface FeaturePreset {
    *  after the select tool's own: a snap, a readout of the drag. They reach
    *  only a move some enabled preset binds, `move` or `draw`'s. */
   readonly moveBehaviors?: readonly MoveBehavior<unknown>[];
+  /** Constraints folded into every resize on the canvas, after `<SceneCanvas selectTool.resize>`'s own and those of
+   *  the presets before it: a smallest size, a fixed ratio. Each sees the box the drag shapes, whatever the pose.
+   *  They travel in the `resizePolicy` dep editing's `resize` preset publishes, so a source covering that dep drops
+   *  them. */
+  readonly resizeBehaviors?: readonly BoundsConstraint<Bounds>[];
   /** Snap sources every snap session on the canvas asks, after
    *  `<SceneCanvas snap.sources>` and the presets before it. */
   readonly snapSources?: readonly SnapSource[];
@@ -338,6 +344,11 @@ export function presetAmbient(enabled: EnabledPresets, options: FeatureBindingOp
     : { ...options.move, behaviors: [...(options.move?.behaviors ?? []), ...extra] };
   const opts = { ...options, move };
   return enabled.presets.flatMap((p) => (p.ambient ? [p.ambient(opts)] : []));
+}
+
+/** The given presets' resize constraints, in preset order. */
+export function presetResizeBehaviors(enabled: Pick<EnabledPresets, 'presets'>): BoundsConstraint<Bounds>[] {
+  return enabled.presets.flatMap((p) => p.resizeBehaviors ?? []);
 }
 
 /** The given presets' contributions, in preset order. */
