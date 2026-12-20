@@ -6,7 +6,7 @@ import { useEditingSession } from './useEditingSession';
 import { GATED_HISTORY_METHODS, GATED_SCENE_METHODS, HISTORY_WRITES, SCENE_WRITES } from './readOnlyGate';
 import { effectivePose } from './effectivePose';
 import { createSetPoseOp } from '../ops';
-import { defaultCommitAdapter } from '../../interactions/actions/defaultCommitAdapter';
+import { sceneMutators } from './sceneMutators';
 import type { RectPose } from './types';
 
 const box = (x: number): RectPose => ({ x, y: 0, width: 10, height: 10 });
@@ -72,7 +72,7 @@ describe('what a read-only session refuses', () => {
     const { scene, id } = makeScene();
     const viewer = createEditingSession(scene, { readOnly: true });
     const op = createSetPoseOp({ id, from: box(0), to: box(9) });
-    expect(viewer.applyBatch([op], 'Move', defaultCommitAdapter(viewer))).toBe(false);
+    expect(viewer.applyBatch([op], 'Move', sceneMutators(viewer))).toBe(false);
     expect(scene.get(id)!.pose).toEqual(box(0));
     expect([viewer.isLocked(id), scene.isLocked(id)]).toEqual([true, false]);
   });
