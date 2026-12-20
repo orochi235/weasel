@@ -88,6 +88,18 @@ describe('SwatchGrid along a curve', () => {
     expect(ring(0)[past]).toHaveFocus();
   });
 
+  test('right to left by a class of its own, the rings start at their right end', () => {
+    render(
+      <>
+        <style>{'.rtl { direction: rtl; }'}</style>
+        <Along shape={ARCS['top, clockwise'][0]}><SwatchGrid className="rtl" options={options(3)} columns={3} onSelect={() => {}} aria-label="Colors" /></Along>
+      </>,
+    );
+    const xs = ring(0).map((el) => at(el).x);
+    expect(xs[0]!).toBeGreaterThan(xs[1]!);
+    expect(xs[1]!).toBeGreaterThan(xs[2]!);
+  });
+
   test('outside a curve it is the grid it always was', () => {
     render(<Along shape={lineShape({ x: 0, y: 0 }, { x: 100, y: 0 })}><SwatchGrid options={options(6)} columns={3} onSelect={() => {}} aria-label="Colors" /></Along>);
     expect(document.querySelector('[data-ring]')).toBeNull();

@@ -31,7 +31,6 @@ export interface SwatchRingGroup {
   lead?: ReactNode;
   /** After the lead, when there are no swatches. */
   empty?: ReactNode;
-  className?: string;
 }
 
 /** Props of {@link SwatchRings}. */
@@ -42,6 +41,7 @@ export interface SwatchRingsProps extends HoldProps {
   onSelect: SwatchSelect;
   onAltSelect?: SwatchSelect;
   onHoverChange?: (option: SwatchGridOption | null) => void;
+  /** On the root, whose computed `direction` every ring reads in. */
   className?: string;
 }
 
@@ -153,7 +153,7 @@ function RingGroup({ group, rings, align, apply, hold, hover, onSpan }: RingGrou
   });
 
   return (
-    <div ref={root} className={group.className ? `${s.ringGroup} ${group.className}` : s.ringGroup} role="group" aria-label={group.label}
+    <div ref={root} className={s.ringGroup} role="group" aria-label={group.label}
       {...{ [PALETTE_ROOT]: '' }}
       onBlur={(e) => {
         tab.onBlur(e);

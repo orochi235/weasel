@@ -73,8 +73,12 @@
 }
 
 /* On a curved shape: every row a ring of its own, which `useRunRow` lays its items along. */
-.rings {
+/* Of no specificity, so a palette's own class sizes its swatches. */
+:where(.rings) {
   --swatch-size: 20px;
+}
+
+.rings {
   position: absolute;
   inset: 0;
   pointer-events: none;

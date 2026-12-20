@@ -82,7 +82,8 @@ export function SwatchGrid(props: SwatchGridProps): ReactElement {
         onSelect={onSelect}
         onAltSelect={onAltSelect}
         onHoverChange={onHoverChange}
-        groups={[{ key: 'grid', label: props['aria-label'], options, value, columns, className }]}
+        className={className}
+        groups={[{ key: 'grid', label: props['aria-label'], options, value, columns }]}
       />
     );
   }
