@@ -570,6 +570,18 @@ only story runner in the repo.
 
 ## Demos & visual regression
 
+- **(P2) [agent] [scour] Give Stoat's guide steps one source for the code they share** (2026-12-20). Scour
+  apps.guide-stoat.src.steps.17-presets D1 D2 D3 D4 D5 D6 D7 D9 D11 and 18-picking D1 D2 D3 D5 D6 D7 D8 D9 D10 D13,
+  ruled filed. `docs/guide/CHAPTER-BRIEF.md` has each step start as a copy of the one before, so a bug in `edits.ts`,
+  `commands.ts`, `file.ts`, `TreePanel.tsx`, or `Stoat.css` sits in every later step, and a fix to one step leaves the
+  rest: two versions of `edits.ts` account for 24 steps. Keep each step readable as a whole app, with its snippet
+  includes working, but write a file that does not change between steps once, from the step that introduces it, and
+  have later steps import it or be generated from it. Then fix the defects there: Add box's slot count, the failed
+  Open that has already replaced the scene, the list indent, the gradient Start color, and one undo step per Alt-click;
+  and put the lock test in one place every control reads, where seven of the nineteen are a control that forgot it.
+  Closes when no two steps hold identical copies of a source file, a check fails on a new one, and the nineteen
+  scenarios pass in every step that has the feature.
+
 - **(P3) [maintainer] Ten published packages have no badge on the site's Releases chips:** `export`, `lottie`,
   `paint-kinds`, `prefs-editor`, `prefs-schema`, `replay`, `scale`, `text-tools`, `tiles`, and `ui-canvas`. `PACKAGE_ICONS`
   (`apps/site/releaseIcons.ts`) has no entry for them, so their chips draw no glyph; the badges are drawn in
@@ -685,6 +697,15 @@ these entries are what is left of them.
   output (interpolation error < 1/255 per channel); revisit only if >8-bit output lands.
   Closes when output deeper than 8 bits lands and the ramp's error is measured under one step of it, or
   on 2027-01-01 with none, delete it.
+
+- **(P2) [agent] [scour] Read a WGSL module's declarations with one parser instead of regexes** (2026-12-20). Scour
+  renderer.gpu.webgpu.wgsl D6 D7 D8 D9 D10 D12 D13 D14 D15 D16 and renderer.gpu.webgpu.device D11, ruled filed: eleven
+  defects, each another valid spelling `wgslReflect.ts`, `wgslEntries.ts`, and `wgslLexical.ts` miss (a type alias, a
+  constant expression, `var <uniform>`, a Unicode name, a CR line ending, a comment holding a semicolon, one name in two
+  scopes). Tokenize the source once, parse its module-scope declarations and entry signatures into a small tree that
+  resolves aliases and evaluates integer constant expressions, and have directives, bindings, uniform layouts, and
+  entry inputs and outputs all read that. Closes when each of the eleven scenarios passes as a test and no regex
+  reads WGSL declarations in those three files; then re-read the defect count once both areas have been delved again.
 
 (WebGL1 fallback explicitly rejected — WebGL2 only.)
 
