@@ -18,6 +18,7 @@ import { diagramClusterOf } from '../clusterBox';
 import { diagramLabelOf } from '../labelTrait';
 import { portSitesOf, portsOf, type PortsOptions } from '../ports';
 import { diagramNodeOf } from '../trait';
+import { routedNodes } from './routedNodes';
 import { worldWith } from '../worldWith';
 import type { Port } from '../types';
 import type { AvoidEdge, AvoidInput, AvoidLabel, AvoidObstacle, AvoidPort } from './types';
@@ -80,7 +81,7 @@ export function avoidSceneInput<TPose>(
   const labelNodes = new Map<string, SceneNode[]>();
   /** Connectors the router does not route, split or on another router: their labels stand where they are. */
   const unrouted: string[] = [];
-  for (const node of sc.renderOrderNodes()) {
+  for (const node of routedNodes(sc, opts.read)) {
     const edge = diagramEdgeOf(node);
     if (edge !== null) {
       if (edge.router === key && edge.offPage === undefined) edgeNodes.push(node);

@@ -1,0 +1,10 @@
+{"date": "2026-12-20", "node": "teitou", "when": "before", "case": "move a shape", "others": 50000, "ms": 1.861, "aloneMs": 0.303}
+{"date": "2026-12-20", "node": "teitou", "when": "before", "case": "move a plain node", "others": 50000, "ms": 1.696, "aloneMs": null}
+{"date": "2026-12-20", "node": "teitou", "when": "before", "case": "data of a plain node", "others": 50000, "ms": 1.731, "aloneMs": null}
+{"date": "2026-12-20", "node": "teitou", "when": "before", "case": "add a plain node", "others": 50000, "ms": 3.278, "aloneMs": 0.133}
+{"date": "2026-12-20", "node": "teitou", "when": "before", "case": "drag frame", "others": 50000, "ms": 1.849, "aloneMs": 0.151}
+{"date": "2026-12-20", "node": "teitou", "when": "after", "case": "move a shape", "others": 50000, "ms": 0.26, "aloneMs": 0.317}
+{"date": "2026-12-20", "node": "teitou", "when": "after", "case": "move a plain node", "others": 50000, "ms": 0.126, "aloneMs": null}
+{"date": "2026-12-20", "node": "teitou", "when": "after", "case": "data of a plain node", "others": 50000, "ms": 0.131, "aloneMs": null}
+{"date": "2026-12-20", "node": "teitou", "when": "after", "case": "add a plain node", "others": 50000, "ms": 0.134, "aloneMs": 0.139}
+{"date": "2026-12-20", "node": "teitou", "when": "after", "case": "drag frame", "others": 50000, "ms": 0.138, "aloneMs": 0.152}
