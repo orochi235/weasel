@@ -1885,3 +1885,4 @@
 {"area":"renderer.gpu.webgpu.device","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D2","ruling":"fixed","why":"outsidePass and flush reopen the pass in a finally.","in":"c74aa5e7e2","date":"2026-12-20T18:38:40.246Z"}
 {"area":"renderer.gpu.webgpu.wgsl","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D2","ruling":"fixed","why":"A synthesized a_ alias no longer overrides a declared input.","in":"3392502b8a","date":"2026-12-20T18:38:46.897Z"}
 {"area":"renderer.shaders.programs","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D2","ruling":"fixed","why":"Merged struct members keep the larger array.","in":"897da19136","date":"2026-12-20T18:38:54.991Z"}
+{"area":"core.core.scene.poses","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D7","ruling":"fixed","why":"Claims are remembered per node.","in":"60e044535e","date":"2026-12-20T18:39:02.379Z"}
