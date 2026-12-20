@@ -4,6 +4,12 @@
   position: relative;
 }
 
+/* The swatches' stacking stays among themselves. */
+.grid,
+.rings {
+  isolation: isolate;
+}
+
 .swatch {
   composes: checker from '../checker.module.css';
   aspect-ratio: 1 / 1;
@@ -43,10 +49,12 @@
 .swatch:is([aria-current], [aria-pressed='true']) {
   border-color: var(--wzl-accent);
   box-shadow: 0 0 0 1px var(--wzl-accent);
+  /* Its ring reaches past it, over the swatches after it. */
+  z-index: 1;
 }
 
 .swatch:focus-visible {
-  position: relative;
+  z-index: 2;
   outline: 2px solid var(--wzl-focus-ring);
   outline-offset: 1px;
 }
@@ -86,11 +94,6 @@
 .ring > .swatch {
   inline-size: var(--swatch-size);
   block-size: var(--swatch-size);
-}
-
-/* A grid swatch goes relative to lift its focus ring; one on a ring stays where it was placed. */
-.ring > .swatch:focus-visible {
-  position: absolute;
 }
 
 /* A ring's drag band is a pitch wide, so it never takes a press meant for the ring beside it. */
