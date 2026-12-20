@@ -4,6 +4,7 @@ import { ownMatches } from '@weasel-js/gestures';
 import { inlineDirection } from '../../useRovingTabIndex';
 import { useRecordRecentColor } from '../RecentColors/RecentColorsProvider';
 import { describedBy, useHoldReason } from '../Disabled/HoldReason';
+import { DROPPED_PRESSES } from '../Tooltip/buttonTooltip';
 import { composeHandler, type DataAttributes } from '../../nativeProps';
 import type { SwatchGridOption } from './SwatchGrid';
 import { repeatKeys } from '../../repeatKeys';
@@ -131,7 +132,8 @@ export type SwatchButtonProps = Omit<
   /** Whether the swatch is a toggle, `current` read as `aria-pressed` rather than `aria-current`. */
   toggle?: boolean;
   /** What a click, a shift-click and a right-click apply to: {@link useSwatchApply}'s. A caller's `onClick` or
-   *  `onContextMenu` runs first, and one that calls `preventDefault()` applies nothing. */
+   *  `onContextMenu` runs first, and one that calls `preventDefault()` applies nothing. A `disabled` swatch runs none of a caller's
+   *  press, drag, or context-menu handlers. */
   apply: SwatchApply;
 };
 
@@ -159,18 +161,17 @@ export function SwatchButton(
       tabIndex={tabStop ? 0 : -1}
       aria-current={!toggle && current ? 'true' : undefined}
       aria-pressed={toggle ? current : undefined}
-      {...(off ? { 'aria-disabled': true, 'data-disabled': '' } : {})}
+      {...(off ? { ...DROPPED_PRESSES, onContextMenuCapture: undefined, draggable: undefined, 'aria-disabled': true, 'data-disabled': '' } : {})}
       aria-describedby={describedBy(native['aria-describedby'], reason.describedBy)}
       data-swatch=""
       {...(o.value === null ? { 'data-none': '' } : {})}
       style={paint}
-      onClick={composeHandler(onClick, (e) => {
-        if (off) return;
+      onClick={off ? undefined : composeHandler(onClick, (e) => {
         if (e.shiftKey && apply.onAltSelect) apply.onAltSelect(o);
         else apply.onSelect(o);
       })}
       onContextMenu={composeHandler(
-        onContextMenu,
+        off ? undefined : onContextMenu,
         apply.onAltSelect ? (e) => { e.preventDefault(); if (!off) apply.onAltSelect?.(o); } : undefined,
       )}
     >
