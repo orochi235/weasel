@@ -9,7 +9,8 @@ For the session picking this up: what is in flight and what has no other home. O
 Mike's words: "ideally we're getting ready for a release" (2026-12-18). He has not asked for the release or a publish. His ruling of
 2026-12-16 is `--bump minor`; several pending changesets are `major`, and the flag overrides them.
 
-**Last green tip:** `c30fa1c0bb` (`batch/2026-12-18b`): full batch, browser project, gate, and post-build. Pushed 2026-12-19.
+**Last green tip:** `a76963f2bd` (`batch/2026-12-19`): `test:fleet` with the gate and browser projects, and post-build. What is unpushed:
+`git log --oneline @{u}..HEAD`; pushing needs his word.
 
 **Order:** blits 3.0.0 and windease 3.0.0 go out first, in either order, then weasel. Each is ready or nearly so on its own `main` and waits for
 Mike. `npm view @msb235/blits version` and `npm view windease version` say whether they have.
@@ -18,6 +19,16 @@ Mike. `npm view @msb235/blits version` and `npm view windease version` say wheth
 last commit raises the manifests. Once both are on npm: merge `main` into it, `npm install` for the lockfile, then a batch run. Tested against blits
 `82ad1c9d0` and windease `bf5ff3c1`; both repos have moved since, so rerun its `.upstream-tmp/try.sh` on fresh archives if the releases differ. No
 real browser has dragged a workspace tile under windease 3: the grip fix is covered in jsdom only.
+
+**Merge right after `upstream-majors`, never before:** branch `subscribe-blits` (`.worktrees/subscribe-blits`): alpo 0.5.0, and `subscribe: true` for
+blits, so local dev servers, vitest, and tsc follow `~/src/blits`. That checkout is already 3.0, which weasel is adapted to only on `upstream-majors`.
+Its second commit builds packages through `alpo released`; without it, forge's type build read the checkout's types, took 5.9 GB where it takes 2.1,
+and ran out of memory. `npm run build` passed on the fleet from that branch; its new `.onto/tests` line (`npx alpo released -- …`) has not run yet.
+Its batch takes a full run, since it changes a dependency.
+
+**Next TODO work, offered to Mike 2026-12-19:** a read-only `SceneCanvas` or session (`docs/TODO.md`, "A viewer cannot be made from a `SceneCanvas`").
+It needs a design first: a session is a scene, and whatever is handed one can write through it, undo and redo included (`BASELINE_ACTIONS`).
+After it: the minimap with several views, avoid routing's walk (measure first), and fast-check 5, whose notes are in its entry.
 
 **Held back on purpose:** `typescript` 6.0 (CLAUDE.md), `@types/node` 24 (the Node in use), `fast-check` 4.11 (5 makes `assert` always async,
 about 610 files; `docs/TODO.md` says what the move takes; dev-only), and `jsdom` 31.2.0 (vitest 5.1.2 cannot read a Blob's bytes in 31.3.0, which
