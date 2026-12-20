@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { arcShape } from '@weasel-js/geom';
 import { Along } from '../Along';
 import { SwatchGrid, type SwatchGridOption } from './SwatchGrid';
@@ -53,5 +53,30 @@ describe('SwatchGrid onHoverChange', () => {
     expect(lastCall(onHoverChange)).toBe(RED);
     fireEvent.pointerOut(swatch('Red'), { relatedTarget: swatch('Red').parentElement });
     expect(lastCall(onHoverChange)).toBeNull();
+  });
+
+  it('lets go of the hovered swatch though a render rebuilt its option', () => {
+    const onHoverChange = vi.fn();
+    const view = () => <SwatchGrid options={OPTIONS.map((o) => ({ ...o }))} onSelect={() => {}} onHoverChange={onHoverChange} aria-label="Colors" />;
+    const { rerender } = render(view());
+    fireEvent.pointerEnter(swatch('Red'));
+    rerender(view());
+    fireEvent.pointerOut(swatch('Red'), { relatedTarget: screen.getByRole('group', { name: 'Colors' }) });
+    expect(lastCall(onHoverChange)).toBeNull();
+  });
+
+  const ARC = arcShape({ center: { x: 200, y: 200 }, radius: 100, start: 270, end: 90 });
+  it.each([['in a grid', false], ['on rings', true]])('%s, shows the hovered swatch once the focused one is removed', (_, curved) => {
+    const onHoverChange = vi.fn();
+    const view = (options: SwatchGridOption[]) => {
+      const grid = <SwatchGrid options={options} columns={3} onSelect={() => {}} onHoverChange={onHoverChange} aria-label="Colors" />;
+      return curved ? <Along shape={ARC}>{grid}</Along> : grid;
+    };
+    const { rerender } = render(view(OPTIONS));
+    fireEvent.pointerEnter(swatch('Red'));
+    act(() => swatch('Green').focus());
+    expect(lastCall(onHoverChange)).toBe(GREEN);
+    rerender(view(OPTIONS.filter((o) => o !== GREEN)));
+    expect(lastCall(onHoverChange)).toBe(RED);
   });
 });

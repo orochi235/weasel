@@ -131,10 +131,10 @@ function RingGroup({ group, rings, align, apply, hold, hover, onSpan }: RingGrou
         onFocus={(e) => {
           tab.focused(i);
           follow.focused(keys[i]!, e.currentTarget);
-          readout.focus(options[i]!);
+          readout.focus(options[i]!, e.currentTarget);
         }}
-        onPointerEnter={hover && (() => readout.enter(options[i]!))}
-        onPointerLeave={hover && (() => readout.leave(options[i]!))}
+        onPointerEnter={hover && ((e) => readout.enter(options[i]!, e.currentTarget))}
+        onPointerLeave={hover && ((e) => readout.leave(e.currentTarget))}
         className={place.className}
         style={place.style}
         data-ring-item={String(i)}

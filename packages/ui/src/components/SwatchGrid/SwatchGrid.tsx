@@ -129,12 +129,12 @@ function SwatchGridLine(props: SwatchGridProps): ReactElement {
           apply={apply}
           {...hold.focus}
           onKeyDown={swatchKeyDown(i, options, columns, apply, swatches, lastRow)}
-          onFocus={() => {
+          onFocus={(e) => {
             tab.focused(i);
-            readout.focus(o);
+            readout.focus(o, e.currentTarget);
           }}
-          onPointerEnter={hover && (() => readout.enter(o))}
-          onPointerLeave={hover && (() => readout.leave(o))}
+          onPointerEnter={hover && ((e) => readout.enter(o, e.currentTarget))}
+          onPointerLeave={hover && ((e) => readout.leave(e.currentTarget))}
           {...tiles.item(i)}
         />
       ))}
