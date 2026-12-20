@@ -78,7 +78,7 @@ describe('selectionFor', () => {
   it('picks the axis value a global names only where the axis offers it as its own, as the engine does', async () => {
     const seen = tally();
     await fc.assert(
-      fc.property(axisDefs, fc.dictionary(fc.constantFrom(...AXES, 'zoom'), fc.oneof(fc.constantFrom(...VALUES, 'auto', 'hasOwnProperty'), fc.boolean())), (axes, globals) => {
+      fc.property(axisDefs, fc.dictionary(fc.constantFrom<string>(...AXES, 'zoom'), fc.oneof(fc.constantFrom(...VALUES, 'auto', 'hasOwnProperty'), fc.boolean())), (axes, globals) => {
         const got = selectionFor(axes, globals);
         for (const [axis, def] of Object.entries(axes)) {
           const g = globals[axis];

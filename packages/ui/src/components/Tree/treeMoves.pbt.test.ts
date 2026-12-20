@@ -159,9 +159,9 @@ describe('resolveDrop', () => {
       const sibs = siblingsOf(s.nodes, target.parentId);
       expect(target.index >= 0 && target.index <= sibs.length).toBe(true);
       if (mark!.where === 'after' && rows.indexOf(row) < rows.length - 1 && row.level > 1 && indent?.indent) t.count('climbed');
-    }), runs(RUNS));
+    }), runs(2 * RUNS));
     for (const w of ['before', 'after', 'into']) t.atLeast(w, 30);
-  }, timeoutFor(RUNS, 2));
+  }, timeoutFor(2 * RUNS, 2));
 
   it('never moves a drop back up the list as the pointer moves down', async () => {
     const t = tally();

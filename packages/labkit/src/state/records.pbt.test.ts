@@ -71,28 +71,24 @@ describe('a lab stored as records', () => {
     async () => {
       const t = tally();
       await fc.assert(
-        fc.property(
-          doc,
-          fc.iterator(fc.nat(), { minLength: Infinity }),
-          (d, noise) => {
-            const records = recordsOfDocument(d);
-            const shuffled = [...records]
-              .map((r) => [noise.next().value as number, r] as const)
-              .sort(([a], [b]) => a - b)
-              .map(([, r]) => r);
-            const joined = documentOfRecords(shuffled);
-            expect(joined).not.toBeNull();
-            expect(joined?.doc).toEqual({
-              ...d,
-              saves: [...d.saves].sort((a, b) => a.savedAt - b.savedAt),
-            });
-            d.trials.forEach((tr, i) => {
-              expect(joined?.orders.get(tr.id)).toBe(i);
-            });
-            if (d.trials.length > 1) t.count('several trials');
-            if (d.trials.some((tr) => tr.id.includes(':'))) t.count('an id holding a colon');
-          },
-        ),
+        fc.property(doc, fc.iterator(fc.nat(), { minLength: Infinity }), (d, noise) => {
+          const records = recordsOfDocument(d);
+          const shuffled = [...records]
+            .map((r) => [noise.next().value as number, r] as const)
+            .sort(([a], [b]) => a - b)
+            .map(([, r]) => r);
+          const joined = documentOfRecords(shuffled);
+          expect(joined).not.toBeNull();
+          expect(joined?.doc).toEqual({
+            ...d,
+            saves: [...d.saves].sort((a, b) => a.savedAt - b.savedAt),
+          });
+          d.trials.forEach((tr, i) => {
+            expect(joined?.orders.get(tr.id)).toBe(i);
+          });
+          if (d.trials.length > 1) t.count('several trials');
+          if (d.trials.some((tr) => tr.id.includes(':'))) t.count('an id holding a colon');
+        }),
         runs(RUNS),
       );
       t.atLeast('several trials', 50);

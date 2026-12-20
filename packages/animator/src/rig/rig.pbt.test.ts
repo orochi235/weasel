@@ -115,7 +115,7 @@ describe('setJointWeights, property', () => {
     const t = tally();
     await fc.assert(fc.property(fc.integer({ min: 1, max: 6 }).chain((count) => fc.tuple(
       fc.constant(count),
-      fc.dictionary(fc.constantFrom('a', 'b', 'c'), weights(count)),
+      fc.dictionary(fc.constantFrom<string>('a', 'b', 'c'), weights(count)),
       fc.constantFrom('a', 'b', 'd'),
       fc.array(fc.tuple(fc.integer({ min: -1, max: count }), fc.oneof(fc.double({ min: -0.5, max: 1.5, noNaN: true }), fc.constantFrom(0, 1)))),
     )), ([count, skin, joint, edits]) => {

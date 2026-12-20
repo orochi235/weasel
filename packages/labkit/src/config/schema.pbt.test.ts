@@ -120,10 +120,17 @@ describe('a schema built with f', () => {
           ]);
           for (const { path, leaf, above } of leavesOf(spec)) {
             const chain = [...above, leaf];
-            const shown =
-              (showHidden || !leaf.hidden) &&
-              chain.every((n) => n.show === undefined || holds(n.show, config));
-            const enabled = chain.every((n) => n.enable === undefined || holds(n.enable, config));
+            const drawn = (nodes: typeof chain) =>
+              nodes.every((n) => n.show === undefined || holds(n.show, config));
+            const shown = (showHidden || !leaf.hidden) && drawn(chain);
+            // An `enableIf` function at or under a node its `showIf` hides is never asked: it may read config only a
+            // shown node has.
+            const enabled = chain.every(
+              (n, i) =>
+                n.enable === undefined ||
+                holds(n.enable, config) ||
+                (n.enable.form === 'fn' && !drawn(chain.slice(0, i + 1))),
+            );
             t.count(shown ? 'shown' : 'not shown');
             t.count(enabled ? 'enabled' : 'disabled');
             if (above.some((g) => g.show && !holds(g.show, config))) t.count('hidden by a group');

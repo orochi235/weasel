@@ -134,7 +134,7 @@ describe('variantRows', () => {
         if (rows.some((r) => r.path.includes('.'))) seen.count('nested');
         if (expectedRows(s).length > MAX_ROWS) seen.count('capped');
       }),
-      runs(RUNS),
+      runs(4 * RUNS),
     );
     seen.atLeast('nested', 20);
     seen.atLeast('capped', 3);

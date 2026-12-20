@@ -145,7 +145,7 @@ describe('an override on a registered action', () => {
   // Declared bindings, some with an id; tunings adding keys beside them, some with an id.
   const declared = fc.array(fc.record({ key: fc.constantFrom('a', 'b', 'c'), id: fc.option(fc.constantFrom('x.one', 'x.two'), { nil: undefined }) }), { minLength: 1, maxLength: 3 });
   const tunings = fc.array(fc.record({ key: fc.constantFrom('t', 'u'), id: fc.option(fc.constant('x.tuned'), { nil: undefined }), live: fc.boolean() }), { maxLength: 3 });
-  const named = fc.dictionary(fc.constantFrom('x@0', 'x@1', 'x@2', 'x@3', 'x@4', 'x.one', 'x.two', 'x.tuned'), fc.option(fc.constantFrom('p', 'q'), { nil: null }), { maxKeys: 3 });
+  const named = fc.dictionary(fc.constantFrom<string>('x@0', 'x@1', 'x@2', 'x@3', 'x@4', 'x.one', 'x.two', 'x.tuned'), fc.option(fc.constantFrom('p', 'q'), { nil: null }), { maxKeys: 3 });
   const bound = (k: string, id: string | undefined) => ({ spec: { kind: 'key' as const, key: k }, ...(id ? { opts: { id } } : {}) });
 
   it('replaces the declared binding it names, or a tuned one by its declared id, whichever tunings are live', async () => {

@@ -164,12 +164,12 @@ describe('fillConfigDefaults', () => {
             expect(configValueAt(out, p)).toEqual(configValueAt(defaults, p));
           }
         }),
-        runs(RUNS),
+        runs(2 * RUNS),
       );
       t.atLeast('kept', 30);
       t.atLeast('filled', 100);
       t.atLeast('filled over a stored leaf', 10);
     },
-    timeoutFor(RUNS, 2),
+    timeoutFor(2 * RUNS, 2),
   );
 });
