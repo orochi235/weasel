@@ -318,6 +318,29 @@ describe('RenderLayer.effects', () => {
     expect(drawOneLayer(layer, undefined, VIEW, DIMS)).toEqual(cmds);
   });
 
+  it('reads a function with the view and size drawn, on every frame whatever `deps` say', () => {
+    const effects = vi.fn((view: typeof VIEW, dims: { dpr: number }) => (view.scale.x * dims.dpr > 1 ? fx : []));
+    const layer: RenderLayer<undefined> = { id: 's', label: 's', space: 'screen', draw: () => cmds, deps: () => [], effects };
+    const cache: LayerCommandCache = new Map();
+    const frame = (scale: number, dpr: number) =>
+      drawLayers([layer], undefined, {}, undefined, { x: 0, y: 0, scale: { x: scale, y: scale } }, { ...DIMS, dpr }, cache);
+    expect(frame(1, 1)).toEqual(cmds);
+    expect(frame(1, 2)).toEqual([{ kind: 'group', effects: fx, children: cmds }]);
+    expect(frame(3, 1)).toEqual([{ kind: 'group', effects: fx, children: cmds }]);
+    expect(frame(1, 1)).toEqual(cmds);
+  });
+
+  it.each([undefined, {}])('draws without effects when the function throws, and reports the layer once (tiles: %j)', (tiles) => {
+    const layer: RenderLayer<undefined> = { id: 'w', label: 'w', draw: () => cmds, tiles, effects: () => { throw new Error('no blur yet'); } };
+    const onLayerError = vi.fn();
+    const host = { layerFrame: vi.fn(() => []) };
+    const out = drawOneLayer(layer, undefined, VIEW, DIMS, undefined, onLayerError, host);
+    expect(out).toMatchObject([{ kind: 'group', children: cmds }]);
+    expect('effects' in out[0]!).toBe(false);
+    expect(host.layerFrame).not.toHaveBeenCalled();
+    expect(onLayerError.mock.calls.map(([f]) => f.layerId)).toEqual(['w']);
+  });
+
   it('sets no `effects` key at all on a world layer that declares none', () => {
     const layer: RenderLayer<undefined> = { id: 'w', label: 'w', draw: () => cmds };
     const out = drawOneLayer(layer, undefined, VIEW, DIMS)[0] as unknown as Record<string, unknown>;

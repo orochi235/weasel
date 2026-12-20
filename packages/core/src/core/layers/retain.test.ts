@@ -37,6 +37,16 @@ describe('drawLayers retaining a layer', () => {
       .toEqual([undefined, 'big', 'big', undefined, 'big']);
   });
 
+  it('counts effects a function gives toward the lower minimum, and reads it on every frame', () => {
+    const seen: number[] = [];
+    const fx = [{ program: 'fx' }] as unknown as readonly never[];
+    const policy = { minCommands: 100, minCommandsWithEffects: 3 };
+    const twice = [{ data: 1 }, { data: 1 }];
+    expect(frames(layer({ effects: (_v, dims) => { seen.push(dims.dpr); return fx; } }), twice, policy)).toEqual([undefined, 'big']);
+    expect(seen).toEqual([1, 1]);
+    expect(frames(layer({ effects: () => [] }), twice, policy)).toEqual([undefined, undefined]);
+  });
+
   it('retains a world layer through a pan, which the renderer moves its surface with', () => {
     const moved = { x: 5, y: 0, scale: { x: 1, y: 1 } };
     expect(frames(layer(), [{ data: 1 }, { data: 1 }, { data: 1, view: moved }, { data: 1, view: moved }]))

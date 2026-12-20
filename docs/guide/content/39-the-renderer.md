@@ -140,9 +140,9 @@ example scales its CSS lengths by the pixel ratio:
 --8<-- "stoat/src/steps/39-renderer/shadow.ts:shadow-effect"
 ```
 
-The paper layer is Chapter 3's, wrapped in a group that names the pass. The group is built in `draw` rather than
-with the layer's `effects` field because `draw` is handed `dims.dpr`, which the field's fixed list cannot read. That
-is also why the shadow keeps its size on screen when you zoom: it is measured in pixels, not world units.
+The paper layer is Chapter 3's with an `effects` field. The field takes a list, or a function of the view and the
+size being drawn, read every frame; the example's is a function because the pass needs `dims.dpr`. The shadow keeps
+its size on screen when you zoom because it is measured in pixels, not world units.
 
 The engine also has a shadow that needs no pass. `dropShadowCommand(box, radius, shadow, color)` fills up to seven
 nested rounded rects whose overlap makes the falloff, and costs a few fills. The example uses an effect because an

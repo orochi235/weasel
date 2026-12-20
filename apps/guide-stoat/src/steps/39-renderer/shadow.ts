@@ -88,22 +88,17 @@ export function pageShadow(shadow: PageShadow, color: string, dpr: number): Effe
   }];
 }
 
-/** The document's paper, as Chapter 3's page layer draws it, inside a group that names the shadow pass: the pages
- *  draw into a buffer of their own, the pass adds the shadow under them, and the result joins the frame. */
+/** The document's paper, as Chapter 3's page layer draws it, with the shadow pass over it: the pages draw into a buffer of
+ *  their own, the pass adds the shadow under them, and the result joins the frame. */
 export function createShadowedPaperLayer(
   pages: readonly PlacedPage[],
   paper: string,
   shadow: PageShadow,
   color: string,
 ): RenderLayer<unknown> {
-  const sheets = createPagesLayer(pages, { fill: paper, id: 'paper', label: 'Paper' });
   return {
-    id: 'paper',
-    label: 'Paper',
-    deps: (_data, _view, dims) => [pages, paper, shadow, color, dims.dpr],
-    draw: (data, view, dims) => [
-      { kind: 'group', effects: pageShadow(shadow, color, dims.dpr), children: sheets.draw(data, view, dims) },
-    ],
+    ...createPagesLayer(pages, { fill: paper, id: 'paper', label: 'Paper' }),
+    effects: (_view, dims) => pageShadow(shadow, color, dims.dpr),
   };
 }
 // --8<-- [end:shadow-effect]

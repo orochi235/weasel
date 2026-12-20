@@ -571,6 +571,7 @@
     "LayerDims": "type",
     "LayerDrawFailure": "type",
     "LayerDrawSpan": "type",
+    "LayerEffects": "type",
     "LayerEnumerableAdapter": "type",
     "LayerFrameStats": "type",
     "LayerGroup": "type",
