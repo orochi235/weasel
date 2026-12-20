@@ -5,6 +5,7 @@ import { asNodeId } from 'core/scene/types';
 import { createMoveToIndexOp } from './reorder';
 import { createOpRegistry } from './registry';
 import { createInsertOp } from './create';
+import { createReparentOp } from './reparent';
 import { createSetPoseOp } from './setPose';
 import type { Op } from './types';
 import { writtenBy } from './writtenBy';
@@ -43,8 +44,19 @@ describe('writtenBy', () => {
       createInsertOp({ node: node('n') }), createInsertOp({ node: node('m') }),
       createSetPoseOp({ id: 'n', from: pose, to }),
     ]);
-    expect(written?.get('n')).toEqual({ pose: to, data: {} });
+    expect(written?.get('n')).toEqual({ pose: to, data: {}, parent: null });
     expect(written?.has('m')).toBe(false);
+  });
+
+  it('reads the parent a batch moves a node it poses into, whichever op comes first, and leaves out one only moved', () => {
+    const sc = scene();
+    const from = sc.get(asNodeId('a'))!.pose;
+    const to = { x: 5, y: 0, width: 1, height: 1 };
+    const into = (id: string) => createReparentOp({ id, fromParentId: null, toParentId: 'c' });
+    expect(writtenBy(sc as never, [into('a'), createSetPoseOp({ id: 'a', from, to }), into('b')]))
+      .toEqual(new Map([['a', { pose: to, data: {}, parent: 'c' }]]));
+    expect(writtenBy(sc as never, [createSetPoseOp({ id: 'a', from, to }), into('a')])?.get('a')?.parent).toBe('c');
+    expect(sc.get(asNodeId('a'))!.parent).toBe(null);
   });
 
   it('leaves an op its first apply, so its undo records the order the real apply finds', () => {

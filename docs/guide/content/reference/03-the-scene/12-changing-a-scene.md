@@ -143,7 +143,7 @@ rest:
   short name, except these: `ops.setPose` builds `'transform'`, `ops.insertNode` and `ops.deleteNode` build
   `'insert'` and `'delete'`, `ops.geometryData` builds `'setData'`, and `ops.swap` takes the name it is given.
 
-`writtenBy(scene, ops)` answers the pose and data each node would have after `ops`, by id, without changing
+`writtenBy(scene, ops)` answers the pose, data, and parent each node would have after `ops`, by id, without changing
 the scene, or `null` when the ops cannot be read that way. A node only reparented, relayered, inserted, or
 removed is not in it.
 

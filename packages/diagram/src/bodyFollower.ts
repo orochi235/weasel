@@ -17,7 +17,7 @@ import type { Bounds } from './outline';
 import { portsOf } from './ports';
 import { diagramNodeOf } from './trait';
 import type { DiagramNode } from './types';
-import { posesMovedBy } from './waypointFollower';
+import { movedBy } from './waypointFollower';
 import * as coreOps from '@weasel-js/core/ops';
 
 /** Each row node of every body `frame` resizes, at the pose the new size puts it in, and each port
@@ -78,8 +78,8 @@ export function bodyFollower<TPose>(
   return {
     preview: (frame) => restacked(sc, geo, frame),
     finish(ops, label) {
-      const moved = posesMovedBy(sc, ops);
-      if (moved === null || moved.size === 0) return [...ops];
+      const moved = movedBy(sc, ops)?.poses;
+      if (moved === undefined || moved.size === 0) return [...ops];
       const rows = restacked(sc, geo, moved).map((r) => coreOps.setPose({ id: r.id, from: sc.get(r.id as never)!.pose, to: r.pose, label }));
       return [...ops, ...rows];
     },

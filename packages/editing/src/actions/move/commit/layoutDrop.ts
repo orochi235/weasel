@@ -6,18 +6,19 @@ import type { MoveSession } from '../session';
 import { rebaseTransformOp } from './rebase';
 import { opInWorld } from '../layout/view';
 import { landOps } from './reparent';
+import { stayingOps } from '../landing';
 import * as coreOps from '@weasel-js/core/ops';
 
 /** The ops of a drop a layout container accepted: reparents, then each
  *  container's `commitDrop` for the whole drop, then the source containers' reflow, then the
  *  followers whose page the reparents change (`followerMoves`). `null` when a
  *  pose would land in a singular frame, so the drop refuses whole. */
-export function layoutDropOps(session: MoveSession, pass: LayoutPass): Op[] | null {
+export function layoutDropOps(session: MoveSession, pass: LayoutPass, delta: { dx: number; dy: number }): Op[] | null {
   const lp = pass;
   const pc = session.pc;
   const commitAdapter = sceneViewPoseAdapter(session.scene);
   const destId = lp.container.id;
-  const draggedIds = new Set<string>(session.ids.map((id) => id as string));
+  const draggedIds = new Set<string>(lp.drop.members.map((m) => m.id));
   // commitDrop answers in the strategy's space (`opInWorld` takes it to world).
   // Rebase each transform op to local: a dragged id lands under the
   // destination container; any other id keeps its current parent.
@@ -67,5 +68,5 @@ export function layoutDropOps(session: MoveSession, pass: LayoutPass): Op[] | nu
     }));
   }
   const followerOps = followerOpsFor(session.scene, landed, session.lifecycle.label);
-  return followerOps === null ? null : [...reparentOps, ...dropOps, ...reflowOps, ...followerOps];
+  return followerOps === null ? null : [...reparentOps, ...dropOps, ...reflowOps, ...followerOps, ...stayingOps(session, delta, followerOps)];
 }

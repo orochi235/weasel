@@ -14,6 +14,7 @@ import { moveGestureAdapter, type MoveGestureAdapter } from './gestureAdapter';
 import { beginDragSnap, type DragSnap } from './dragSnap';
 import type { CursorSpec } from '@weasel-js/cursor';
 import { outermost } from '@weasel-js/select';
+import { landingRoots } from './landing';
 
 
 /** What a move captured at press. Nothing here changes during the drag. */
@@ -25,6 +26,8 @@ export interface MoveSession extends DragSnap {
   readonly ids: readonly NodeId[];
   /** {@link ids} less each one another of them holds: what a drop places, the rest riding inside. */
   readonly outer: readonly NodeId[];
+  /** Those of {@link outer} a drop puts in a container ({@link landingRoots}); the rest stay in their parents. */
+  readonly landing: readonly NodeId[];
   /** Descendants of the roots, previewed along with them. */
   readonly cascadeIds: readonly NodeId[];
   /** Start pose of every root and descendant. */
@@ -57,7 +60,7 @@ export interface MoveSession extends DragSnap {
   readonly geometryProjection?: GeometryProjection;
   readonly lifecycle: RunLifecycle;
   readonly nodeAtPoint: NodeAtPointDep | undefined;
-  /** Whether a node takes the dragged roots; with no `canDropInto`, a group does and a mark does not. */
+  /** Whether a node takes the roots that land; with no `canDropInto`, a group does and a mark does not. */
   readonly verdict: (parent: NodeId) => DropVerdict;
   /** Whether {@link verdict} lets them land. */
   readonly admits: (parent: NodeId) => boolean;
@@ -166,12 +169,14 @@ export function beginMove(
   runBehaviorStart(behaviors, gestureCtx);
 
   const outer = outermost(ids, (id) => scene.get(id)?.parent ?? null);
-  const verdict = verdictOf(ctx.deps.canDropInto, outer, scene);
+  const landing = landingRoots(scene, outer);
+  const verdict = verdictOf(ctx.deps.canDropInto, landing, scene);
   const session: MoveSession = {
     startPoses,
     selected: asked,
     ids,
     outer,
+    landing,
     cascadeIds,
     carried,
     frames,

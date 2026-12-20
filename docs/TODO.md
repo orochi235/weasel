@@ -843,9 +843,3 @@ these entries are what is left of them.
   new package") can only be read on npmjs.com.
   Closes when the maintainer has read both packages' settings on npmjs.com and registered any that was
   missing.
-- **(P3) [design] Shapes dragged together with a connector cannot drop into a container** (scour
-  diagram.containers D9). `moveSources` keeps a selected connector among the drag's ids (it derives a path, not a
-  pose), and `diagramCanDropInto` (`containers/canDropInto.ts`) refuses the whole selection when one id is attached;
-  core's drop verdict is all-or-nothing, and loosening it alone would reparent the connector too. Needs a move that
-  reparents only the ids a container accepts and leaves connectors in place. Closes when such a drag drops its shapes
-  in and leaves its connectors where they were.

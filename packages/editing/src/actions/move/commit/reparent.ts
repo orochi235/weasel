@@ -3,6 +3,7 @@ import { isPageStructure, pageIdOf, planeToPlane, rebaseLocalPose, sceneViewPose
 import type { Op, NodeId, ReparentOnDrop } from '@weasel-js/core';
 import { draggedWorldPose, grabbedPoseAdapter } from '../delta';
 import type { MoveSession } from '../session';
+import { stayingOps } from '../landing';
 import { translateOps } from '../translate';
 import { worldBoundsOf, type MoveRefusal } from '../refusal';
 import * as coreOps from '@weasel-js/core/ops';
@@ -162,14 +163,15 @@ export function landOps(
 
 /** Reparent and reposition each moved root as ops, keeping the world pose the
  *  drag showed, then the ops that bring uncarried descendants along, and the
- *  followers whose page that changes (`followerMoves`). `null` when any of
+ *  followers whose page that changes (`followerMoves`), and the roots that do
+ *  not land, translated where they are. `null` when any of
  *  them would land in a singular frame, so the drop refuses whole. */
 export function reparentOps(
   session: MoveSession,
   target: DropTarget,
   mode: ReparentOnDrop,
   delta: { dx: number; dy: number },
-  outer: readonly NodeId[] = session.outer,
+  landing: readonly NodeId[] = session.landing,
 ): Op[] | null {
   const { scene } = session;
   const label = session.lifecycle.label;
@@ -178,7 +180,7 @@ export function reparentOps(
   // landing shifts where a later one goes.
   const siblings = [...(target.newParent === null ? scene.roots : scene.childrenOf(target.newParent))];
   const land = createAboveStack();
-  const roots = new Set(outer);
+  const roots = new Set(landing);
   for (const id of roots) {
     const node = scene.get(id);
     // A node removed mid-drag is skipped, as the translate commit skips it.
@@ -199,5 +201,5 @@ export function reparentOps(
     .map((id) => [id as string, page]));
   const cascade = landedCascadeOps(session, riders, target.newParent, delta, target.newLayer);
   const followers = followerOpsFor(scene, landed, label);
-  return cascade === null || followers === null ? null : [...ops, ...cascade, ...followers];
+  return cascade === null || followers === null ? null : [...ops, ...cascade, ...followers, ...stayingOps(session, delta, followers)];
 }

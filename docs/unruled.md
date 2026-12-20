@@ -6268,3 +6268,12 @@ Calls the lanes made without a ruling:
 - A drag bound on a read-only canvas still previews, then goes back when let go. Leaving out the editing presets
   avoids it.
 - A journal open when a session turns read-only may finish, since its edits are already in the document.
+
+## Minimap markers, resize behaviors, and drops beside connectors (2026-12-19)
+
+- A minimap's `markers` are its other views; the main one keeps the indicator rather than becoming a marker.
+- `FeaturePreset.resizeBehaviors` joins the `resizePolicy` dep rather than the resize binding, so `transform.again`
+  replays them, and a source a child of the canvas publishes for that dep drops them.
+- A dragged mark with `derivePath` and no `derivePose` never reparents on a drop, in any scene and into any container,
+  a plain group included. Before, a canvas with no `canDropInto` reparented one into a group. A page drop still moves
+  it to another page with what it follows.
