@@ -6,11 +6,10 @@ For the session picking this up: what is in flight and what has no other home. O
 
 ## In flight: working towards a release (2026-12-18)
 
-Mike's words: "ideally we're getting ready for a release" (2026-12-18). He has not asked for the release, a push, or a publish. His ruling of
+Mike's words: "ideally we're getting ready for a release" (2026-12-18). He has not asked for the release or a publish. His ruling of
 2026-12-16 is `--bump minor`; several pending changesets are `major`, and the flag overrides them.
 
-**Last green tip:** `c30fa1c0bb` (`batch/2026-12-18b`): full batch, browser project, gate, and post-build. What is unpushed:
-`git log --oneline @{u}..HEAD`; pushing needs his word.
+**Last green tip:** `c30fa1c0bb` (`batch/2026-12-18b`): full batch, browser project, gate, and post-build. Pushed 2026-12-19.
 
 **Order:** blits 3.0.0 and windease 3.0.0 go out first, in either order, then weasel. Each is ready or nearly so on its own `main` and waits for
 Mike. `npm view @msb235/blits version` and `npm view windease version` say whether they have.
@@ -40,12 +39,12 @@ peer on each other exactly. Drop the `vitest` and `@vitest/*` entries from `pack
 - A selectable `ItemList` with cuts or group heads is announced as a grid. No axe check was run.
 - `HeldClock`'s mix is read-only on a clock that can't seek (breaking).
 
-**Next:** Mike's word on the push and the two upstream releases, the highlight picks (`npm run release:pick`), and q-1296.
+**Next:** Mike's word on the two upstream releases, the highlight picks (`npm run release:pick`), and q-1296.
 
 ## Landed, calls not yet acknowledged: the architecture specs from the skulkr defects (2026-12-16)
 
 All four specs (`docs/superpowers/specs/2026-12-15-*-design.md`: `drawn-walk`, `edit-session`, `format-coverage`, `ownership-tokens`) are
-built and on `main`, unpushed. The last batch was `batch/2026-12-16l` (`7a90ed6513`), green. Nothing is in flight.
+built and on `main`, pushed 2026-12-19. The last batch was `batch/2026-12-16l` (`7a90ed6513`), green. Nothing is in flight.
 
 **For Mike to answer:** q-1296, whether a saved SVG should keep a page's own lock, hiding, units, level of detail and layout. Today it reports them as lost.
 
