@@ -117,8 +117,12 @@ export function useSwatchStop(current: number, keys: readonly string[]): {
  *  passes through: a palette's roving keys and focus, the data attributes a layout reads off the swatch, and the
  *  attributes its palette's hold puts on it (`aria-disabled`, `aria-describedby`). */
 export type SwatchButtonProps = Omit<
-  ButtonHTMLAttributes<HTMLButtonElement>, 'type' | 'aria-label' | 'aria-current' | 'tabIndex' | 'children'
+  ButtonHTMLAttributes<HTMLButtonElement>, 'type' | 'aria-label' | 'aria-current' | 'aria-pressed' | 'tabIndex' | 'children'
 > & DataAttributes & {
+  // Refused by name too: JSX takes a hyphenated attribute the props merely leave out.
+  'aria-label'?: never;
+  'aria-current'?: never;
+  'aria-pressed'?: never;
   option: SwatchGridOption;
   /** Whether this swatch is its palette's one tab stop. */
   tabStop: boolean;
