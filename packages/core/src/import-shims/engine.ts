@@ -72,7 +72,7 @@ export { drawnAsIn } from '../core/scene/drawnAs';
 export { DRAWS_CHILDREN, DRAWS_NOTHING, DRAWS_SELF, DRAWS_STAND_IN, drawnParts, partsAtRung } from '../core/scene/drawnParts';
 export type { DrawnParts, PartsNode } from '../core/scene/drawnParts';
 export { createEditingSession, isEditingSession } from '../core/scene/editingSession';
-export type { EditingSession, EditingSessionOptions } from '../core/scene/editingSession';
+export type { EditingSession } from '../core/scene/editingSession';
 export type { SceneEditPass, SceneEditPassOptions, SceneEditPasses, SceneEditSummary } from '../core/scene/editPass';
 export { definesFrame, derivedDepOf, derivedPose, documentDepOf, documentPose, effectivePose, isEnvelope } from '../core/scene/effectivePose';
 export type { PoseSource, PosedNode } from '../core/scene/effectivePose';

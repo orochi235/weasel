@@ -53,20 +53,23 @@ function refuse(what: string): never {
 }
 
 /** Descriptors answering each of `target`'s methods in `held` through it while `readOnly()` is true. */
-function gates(target: object, readOnly: () => boolean, held: Readonly<Record<string, Method>>): PropertyDescriptorMap {
+function gates<T extends object>(
+  target: T, readOnly: () => boolean, held: Readonly<Partial<Record<keyof T & string, Method>>>,
+): PropertyDescriptorMap {
   const out: PropertyDescriptorMap = {};
-  for (const [key, answer] of Object.entries(held)) {
-    const method = (target as Record<string, unknown>)[key];
-    if (typeof method !== 'function') continue;
+  for (const key of Object.keys(held) as (keyof T & string)[]) {
+    const method: unknown = target[key];
+    const answer = held[key];
+    if (typeof method !== 'function' || answer === undefined) continue;
     setOwn(out, key, { value: (...args: unknown[]) => (readOnly() ? answer(...args) : (method as Method)(...args)) });
   }
   return out;
 }
 
-const throwing = (owner: string, keys: readonly string[]): Record<string, Method> =>
-  Object.fromEntries(keys.map((key) => [key, () => refuse(`${owner}.${key}`)]));
-const answering = (answers: Readonly<Record<string, unknown>>): Record<string, Method> =>
-  Object.fromEntries(Object.entries(answers).map(([key, value]) => [key, () => value]));
+const throwing = <K extends string>(owner: string, keys: readonly K[]): Record<K, Method> =>
+  Object.fromEntries(keys.map((key) => [key, () => refuse(`${owner}.${key}`)])) as Record<K, Method>;
+const answering = <K extends string>(answers: Readonly<Record<K, unknown>>): Record<K, Method> =>
+  Object.fromEntries(Object.entries(answers).map(([key, value]) => [key, () => value])) as Record<K, Method>;
 
 /**
  * The members of `session` that refuse while `readOnly()` is true, and read through to it otherwise. Asked on
