@@ -3,7 +3,7 @@
  * and how far in each lies, and how many fit inside an arc before one would fold.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { arcShape } from '@weasel-js/geom';
 import { runs, tally, timeoutFor } from '../../pbt.fixture';
 import { ringDepths, ringPlan, ringThicknesses, viableRings } from './ringPlan';
@@ -12,9 +12,9 @@ const RUNS = 300;
 const rows = fc.array(fc.nat({ max: 6 }), { minLength: 1, maxLength: 6 });
 
 describe('ringPlan', () => {
-  it('gives every palette a ring, never more than its rows, and no more in all than the room past one each', () => {
+  it('gives every palette a ring, never more than its rows, and no more in all than the room past one each', async () => {
     const t = tally();
-    fc.assert(fc.property(rows, fc.nat({ max: 30 }), (rs, room) => {
+    await fc.assert(fc.property(rows, fc.nat({ max: 30 }), (rs, room) => {
       const plan = ringPlan(rs, room);
       expect(plan).toHaveLength(rs.length);
       plan.forEach((take, i) => {
@@ -35,9 +35,9 @@ describe('ringPlan', () => {
 });
 
 describe('ringThicknesses and ringDepths', () => {
-  it('give one ring per count, a lead widening only its first, and middles a half of each and a gap apart', () => {
+  it('give one ring per count, a lead widening only its first, and middles a half of each and a gap apart', async () => {
     const t = tally();
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       fc.array(fc.nat({ max: 4 }), { minLength: 1, maxLength: 5 }), fc.array(fc.nat({ max: 60 }), { maxLength: 5 }),
       fc.integer({ min: 1, max: 40 }), fc.nat({ max: 10 }),
       (counts, leads, size, gap) => {
@@ -62,9 +62,9 @@ describe('ringThicknesses and ringDepths', () => {
 });
 
 describe('viableRings', () => {
-  it('lays ring 0 always, and ring k inside an arc while its radius less the clearance stays above zero', () => {
+  it('lays ring 0 always, and ring k inside an arc while its radius less the clearance stays above zero', async () => {
     const t = tally();
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       fc.integer({ min: 20, max: 300 }), fc.integer({ min: 1, max: 12 }), fc.integer({ min: 1, max: 40 }), fc.nat({ max: 10 }),
       (radius, n, size, gap) => {
         const depths = ringDepths(Array.from({ length: n }, () => size), gap);

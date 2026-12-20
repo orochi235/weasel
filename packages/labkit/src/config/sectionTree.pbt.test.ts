@@ -4,7 +4,7 @@
  * `values`, and no leaf the panel hides is there.
  */
 import { isPrefLeaf, type PrefGroup } from '@weasel-js/prefs';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   FLAGS,
@@ -40,10 +40,10 @@ function railLeaves(group: PrefGroup, at = ''): string[] {
 describe('sectionTree', () => {
   it(
     'holds each shown leaf once, where pathAt maps it home, beside its value',
-    () => {
+    async () => {
       const t = tally();
       const flags = fc.tuple(...FLAGS.map(() => fc.boolean()));
-      fc.assert(
+      await fc.assert(
         fc.property(shapeSpec, flags, fc.boolean(), (spec, set, showHidden) => {
           const schema = schemaOf(spec);
           const resolved = resolveConfigSchema(schema);

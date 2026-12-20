@@ -4,7 +4,7 @@
  * stopped or closed cache writes nothing more; and `entries` reads what `has` and `get` do.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createMemoryAdapter } from './memory';
 import { key as anyKey, prefix as anyPrefix, runs, same, tally, timeoutFor } from './pbt.fixture';
 import { createRecordCache, openRecordsSync, type OwnedRecordCache } from './records';
@@ -60,7 +60,7 @@ describe('record caches as peers', () => {
 
   it('peers over one store settle on what it holds, whatever the interleaving', async () => {
     const t = tally();
-    await fc.assert(fc.asyncProperty(fc.integer({ min: 2, max: 3 }).chain((n) => fc.tuple(fc.constant(n), fc.array(step(n), { minLength: 1, maxLength: 40 }), fc.array(fc.constantFrom(0, 0, 5, 40), { minLength: n, maxLength: n }))), async ([n, steps, delays]) => {
+    await fc.assert(fc.property(fc.integer({ min: 2, max: 3 }).chain((n) => fc.tuple(fc.constant(n), fc.array(step(n), { minLength: 1, maxLength: 40 }), fc.array(fc.constantFrom(0, 0, 5, 40), { minLength: n, maxLength: n }))), async ([n, steps, delays]) => {
       const backing = new Map<string, unknown>();
       const caches = Array.from({ length: n }, (_, i) => openRecordsSync({ storage: late(backing, delays[i]!), prefix: PREFIX, debounceMs: 10, maxWaitMs: 30 }));
       const flushes: Promise<boolean>[] = [];
@@ -91,7 +91,7 @@ describe('record caches as peers', () => {
 
   it('a stopped or closed cache writes nothing more, and hears nothing more', async () => {
     const t = tally();
-    await fc.assert(fc.asyncProperty(fc.array(step(2), { maxLength: 20 }), fc.constantFrom('close', 'stop' as const), fc.array(step(2), { maxLength: 20 }), async (before, how, after) => {
+    await fc.assert(fc.property(fc.array(step(2), { maxLength: 20 }), fc.constantFrom('close', 'stop' as const), fc.array(step(2), { maxLength: 20 }), async (before, how, after) => {
       const backing = new Map<string, unknown>();
       const [a, b] = [0, 1].map(() => openRecordsSync({ storage: createMemoryAdapter(backing), prefix: PREFIX, debounceMs: 10, maxWaitMs: 30 })) as [OwnedRecordCache, OwnedRecordCache];
       const run = async (s: Step, ...peers: OwnedRecordCache[]) => {
@@ -124,8 +124,8 @@ describe('record caches as peers', () => {
 });
 
 describe('entries', () => {
-  it('lists what has and get read, for any prefix of names', () => {
-    fc.assert(fc.property(fc.array(fc.tuple(anyKey, fc.option(fc.integer(), { nil: undefined })), { maxLength: 12 }), anyPrefix, (writes, p) => {
+  it('lists what has and get read, for any prefix of names', async () => {
+    await fc.assert(fc.property(fc.array(fc.tuple(anyKey, fc.option(fc.integer(), { nil: undefined })), { maxLength: 12 }), anyPrefix, (writes, p) => {
       const cache = createRecordCache({ storage: createMemoryAdapter(), prefix: PREFIX });
       for (const [k, v] of writes) cache.set(k, v);
       const listed = cache.entries(p);

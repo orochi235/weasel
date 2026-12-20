@@ -5,7 +5,7 @@
  * when the coalescing rules say it should.
  */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createHistory } from './history';
 import type { History } from './historyTypes';
 import type { Journal } from './journal';
@@ -263,9 +263,9 @@ const commands = fc.commands([
 ], { maxCommands: 40, size: 'large' });
 
 describe('history engine, stateful property', () => {
-  it('undo, redo, goto, coalescing, eviction, restore, and journals all land on the states the model holds', () => {
+  it('undo, redo, goto, coalescing, eviction, restore, and journals all land on the states the model holds', async () => {
     const setup = fc.record({ limit: fc.constantFrom(Infinity, 1, 2, 4), windowMs: fc.constantFrom(0, 100) });
-    fc.assert(fc.property(setup, commands, ({ limit, windowMs }, cmds) => {
+    await fc.assert(fc.property(setup, commands, ({ limit, windowMs }, cmds) => {
       const store: Store = new Map();
       const clock = { t: 1000 };
       const real: Real = { store, history: makeHistory(store, clock, limit, windowMs), journal: null, clock, options: { limit, windowMs } };

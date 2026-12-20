@@ -4,7 +4,7 @@
  * away; swapping source and listener keeping the gain and mirroring the pan; and the length of `right` ignored.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { checkListener, spatialize, type SpatialOptions, type SpatialPoint } from './spatialize';
 import { anyFinite, runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -38,9 +38,9 @@ const accepts = (listener: SpatialPoint, opts: SpatialOptions): boolean => {
 };
 
 describe('spatialize', () => {
-  it('gives a finite gain in 0..1 and pan in -1..1 for anything checkListener accepts, and the same mirrored from the source', () => {
+  it('gives a finite gain in 0..1 and pan in -1..1 for anything checkListener accepts, and the same mirrored from the source', async () => {
     const seen = tally();
-    fc.assert(fc.property(point, point, options, (source, listener, opts) => {
+    await fc.assert(fc.property(point, point, options, (source, listener, opts) => {
       fc.pre(accepts(listener, opts));
       const { gain, pan } = spatialize(source, listener, opts);
       expect(Number.isFinite(gain), `gain ${gain}`).toBe(true);
@@ -58,9 +58,9 @@ describe('spatialize', () => {
     seen.atLeast('panned', RUNS / 4);
   }, timeoutFor(RUNS, 2));
 
-  it('holds gain at 1 within the reference distance and never raises it as the source moves away', () => {
+  it('holds gain at 1 within the reference distance and never raises it as the source moves away', async () => {
     const seen = tally();
-    fc.assert(fc.property(nearOrigin, point, sane, fc.double({ min: 1, max: 100, noNaN: true }), (listener, offset, opts, k) => {
+    await fc.assert(fc.property(nearOrigin, point, sane, fc.double({ min: 1, max: 100, noNaN: true }), (listener, offset, opts, k) => {
       const at = (s: number): SpatialPoint => ({ x: listener.x + offset.x * s, y: listener.y + offset.y * s, z: (listener.z ?? 0) + (offset.z ?? 0) * s });
       const near = spatialize(at(1), listener, opts).gain;
       const far = spatialize(at(k), listener, opts).gain;
@@ -77,8 +77,8 @@ describe('spatialize', () => {
     seen.atLeast('quieter', RUNS / 20);
   }, timeoutFor(RUNS, 2));
 
-  it('ignores the length of `right`', () => {
-    fc.assert(fc.property(point, point, sane, fc.double({ min: 1e-3, max: 1e3, noNaN: true }), (source, listener, opts, k) => {
+  it('ignores the length of `right`', async () => {
+    await fc.assert(fc.property(point, point, sane, fc.double({ min: 1e-3, max: 1e3, noNaN: true }), (source, listener, opts, k) => {
       const r = opts.right ?? { x: 1, y: 0, z: 0 };
       const scaled = { ...opts, right: { x: r.x * k, y: r.y * k, z: (r.z ?? 0) * k } };
       expect(spatialize(source, listener, scaled).pan).toBeCloseTo(spatialize(source, listener, opts).pan, 9);

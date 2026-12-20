@@ -1,7 +1,7 @@
 /**
  * fast-check arbitraries shared by pdf's property tests. Test-only: nothing in the package imports it.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { mat3, PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z, type Path } from '@weasel-js/geom';
 import type { CommandPaint, CommandStroke, GradStop } from '@weasel-js/paint';
 import type { DrawCommand, GroupDrawCommand, ImageDrawCommand } from '@weasel-js/renderer';

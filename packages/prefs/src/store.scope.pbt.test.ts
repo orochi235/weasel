@@ -5,7 +5,7 @@
  * leaf's value under every selection, the tree, and that subscribers heard every leaf whose value changed, with
  * the value it now reads.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createMemoryAdapter, createRecordCache } from '@weasel-js/storage';
 import { describe, expect, it } from 'vitest';
 import { type PrefGroup, PREF_ELSE } from '@weasel-js/prefs-schema';
@@ -187,8 +187,8 @@ const commands = fc.commands([
 ], { maxCommands: 30 });
 
 describe('split values in a store, against a model', () => {
-  it('reads, writes, resets, and notifies as the model says', () => {
-    fc.assert(
+  it('reads, writes, resets, and notifies as the model says', async () => {
+    await fc.assert(
       fc.property(commands, (cmds) => {
         const cache = createRecordCache({ storage: createMemoryAdapter(), prefix: 'p.' });
         const store = createPrefsStore(SCHEMA, cache);

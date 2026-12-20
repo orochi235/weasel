@@ -5,7 +5,7 @@
  * counts every kind once, in first-seen order.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { SceneNode } from '@weasel-js/core';
 import { key, runs, tally, timeoutFor } from '../../../pbt.fixture';
 import { MIXED, kindBreakdown, setAtPath, sharedValue } from '@weasel-js/ui/components/PanelCells';
@@ -56,9 +56,9 @@ function leaves(v: unknown, at: string[] = []): string[][] {
 const node = (data: unknown) => ({ id: 'n', kind: 'leaf', data, pose: { x: 1 } }) as unknown as SceneNode<unknown, string, unknown>;
 
 describe('setAtPath and nodeValueAt', () => {
-  it('write a copy holding the value at its path, everything not on the path as it was, and the root untouched', () => {
+  it('write a copy holding the value at its path, everything not on the path as it was, and the root untouched', async () => {
     const t = tally();
-    fc.assert(fc.property(rootAndPath, leafValue, ([root, segs], v) => {
+    await fc.assert(fc.property(rootAndPath, leafValue, ([root, segs], v) => {
       const before = structuredClone(root);
       const out = setAtPath(root, segs, v);
       expect(root).toEqual(before);
@@ -83,10 +83,10 @@ describe('setAtPath and nodeValueAt', () => {
     t.atLeast('array', 10);
   }, timeoutFor(RUNS, 1));
 
-  it('reads only what the node holds as its own', () => {
+  it('reads only what the node holds as its own', async () => {
     const t = tally();
     const dataAndPath = objectValue.chain((data) => fc.tuple(fc.constant(data), fc.oneof(path, fc.constantFrom(...leaves(data)).map((p) => (p.length > 0 ? p : ['x'])))));
-    fc.assert(fc.property(dataAndPath, ([data, segs]) => {
+    await fc.assert(fc.property(dataAndPath, ([data, segs]) => {
       const want = ownAt(data, segs);
       expect(nodeValueAt(node(data), ['data', ...segs].join('.'))).toBe(want);
       t.count(want === undefined ? 'absent' : 'held');
@@ -97,9 +97,9 @@ describe('setAtPath and nodeValueAt', () => {
 });
 
 describe('sharedValue and kindBreakdown', () => {
-  it('give the one value all agree on, else MIXED, whatever the order', () => {
+  it('give the one value all agree on, else MIXED, whatever the order', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.array(fc.oneof(value, fc.constant(1)), { minLength: 1, maxLength: 4 }), fc.nat(), (vs, rot) => {
+    await fc.assert(fc.property(fc.array(fc.oneof(value, fc.constant(1)), { minLength: 1, maxLength: 4 }), fc.nat(), (vs, rot) => {
       const got = sharedValue(vs);
       const agree = vs.every((v) => JSON.stringify(v) === JSON.stringify(vs[0]));
       expect(got === MIXED).toBe(!agree);
@@ -112,8 +112,8 @@ describe('sharedValue and kindBreakdown', () => {
     t.atLeast('mixed', 50);
   }, timeoutFor(RUNS, 1));
 
-  it('counts each kind once, in the order first seen', () => {
-    fc.assert(fc.property(fc.array(fc.constantFrom('rect', 'text', 'path', 'constructor', '__proto__'), { maxLength: 8 }), (kinds) => {
+  it('counts each kind once, in the order first seen', async () => {
+    await fc.assert(fc.property(fc.array(fc.constantFrom('rect', 'text', 'path', 'constructor', '__proto__'), { maxLength: 8 }), (kinds) => {
       const parts = kindBreakdown(kinds) === '' ? [] : kindBreakdown(kinds).split(' · ');
       const firsts = [...new Set(kinds)];
       expect(parts.map((p) => p.split(' ×')[0])).toEqual(firsts);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { coord, eighth, pitch, posEighth, runs, tally, timeoutFor } from '../pbt.fixture';
 import { cellOf, linesIn, linesNear, mapLines, nearestLine, resolveGridLines, type AxisLines } from './axes';
 import { roundToCell } from './roundToCell';
@@ -37,13 +37,13 @@ function brute(a: Periodic, v: number, reach: number): number[] {
 }
 
 describe('grid axes, property', () => {
-  it('linesNear answers the nearest line first, the upper on a tie, and a line either side inside the range', () => {
+  it('linesNear answers the nearest line first, the upper on a tie, and a line either side inside the range', async () => {
     const t = tally();
     // Half the points sit midway between two lines, so ties come up.
     const axisAndPoint = exactAxis.chain((a) => fc.tuple(fc.constant(a), fc.oneof(
       eighth(400), fc.integer({ min: -20, max: 20 }).map((k) => a.offset + (k + 0.5) * a.pitch),
     )));
-    fc.assert(fc.property(axisAndPoint, ([a, v]) => {
+    await fc.assert(fc.property(axisAndPoint, ([a, v]) => {
       const got = linesNear(a, v);
       const all = brute(a, v, a.pitch * 3 + 1000);
       if (all.length === 0) {
@@ -70,24 +70,24 @@ describe('grid axes, property', () => {
     t.atLeast('inside', 30);
   }, TIMEOUT);
 
-  it('nearestLine is idempotent, and moves a value no farther than half a pitch', () => {
-    fc.assert(fc.property(anyAxis, coord(1e4), (a, v) => {
+  it('nearestLine is idempotent, and moves a value no farther than half a pitch', async () => {
+    await fc.assert(fc.property(anyAxis, coord(1e4), (a, v) => {
       const n = nearestLine(a, v)!;
       expect(Math.abs(n - v)).toBeLessThanOrEqual(a.pitch / 2 + 1e-9 * Math.max(1, Math.abs(v)));
       expect(near(nearestLine(a, n)!, n, a.pitch)).toBe(true);
     }), RUNS);
   }, TIMEOUT);
 
-  it('a whole pitch of translation carries the nearest line along with it', () => {
-    fc.assert(fc.property(exactAxis.map((a) => ({ ...a, from: -Infinity, to: Infinity })), eighth(400), fc.integer({ min: -50, max: 50 }), (a, v, k) => {
+  it('a whole pitch of translation carries the nearest line along with it', async () => {
+    await fc.assert(fc.property(exactAxis.map((a) => ({ ...a, from: -Infinity, to: Infinity })), eighth(400), fc.integer({ min: -50, max: 50 }), (a, v, k) => {
       expect(nearestLine(a, v + k * a.pitch)).toBe(nearestLine(a, v)! + k * a.pitch);
       expect(nearestLine({ ...a, offset: a.offset + k * a.pitch }, v)).toBe(nearestLine(a, v));
     }), RUNS);
   }, TIMEOUT);
 
-  it('linesIn gives every line of the range in order, a pitch apart, and none beyond it', () => {
+  it('linesIn gives every line of the range in order, a pitch apart, and none beyond it', async () => {
     const t = tally();
-    fc.assert(fc.property(exactAxis, eighth(300), posEighth(300), (a, lo, len) => {
+    await fc.assert(fc.property(exactAxis, eighth(300), posEighth(300), (a, lo, len) => {
       const hi = lo + len;
       const got = linesIn(a, lo, hi);
       const want = brute(a, (lo + hi) / 2, len / 2 + a.pitch).filter((p) => p >= lo && p <= hi);
@@ -97,17 +97,17 @@ describe('grid axes, property', () => {
     t.atLeast('several', 50);
   }, TIMEOUT);
 
-  it('subdivision levels nest: every line of a pitch is a line of that pitch cut in n', () => {
-    fc.assert(fc.property(posEighth(5), fc.integer({ min: 2, max: 10 }), eighth(50), eighth(200), (fine, n, offset, lo) => {
+  it('subdivision levels nest: every line of a pitch is a line of that pitch cut in n', async () => {
+    await fc.assert(fc.property(posEighth(5), fc.integer({ min: 2, max: 10 }), eighth(50), eighth(200), (fine, n, offset, lo) => {
       const coarse: Periodic = { pitch: fine * n, offset, from: -Infinity, to: Infinity };
       const sub = linesIn({ ...coarse, pitch: fine }, lo, lo + 200);
       for (const l of linesIn(coarse, lo, lo + 200)) expect(sub).toContain(l);
     }), RUNS);
   }, TIMEOUT);
 
-  it('cellOf answers the cell holding a value, between two adjacent lines', () => {
+  it('cellOf answers the cell holding a value, between two adjacent lines', async () => {
     const t = tally();
-    fc.assert(fc.property(exactAxis, eighth(400), (a, v) => {
+    await fc.assert(fc.property(exactAxis, eighth(400), (a, v) => {
       const c = cellOf(a, v);
       const all = brute(a, v, 2 * a.pitch);
       const inside = all.some((l) => l <= v) && all.some((l) => l > v);
@@ -128,8 +128,8 @@ describe('grid axes, property', () => {
     t.atLeast('outside', 5);
   }, TIMEOUT);
 
-  it('explicit lines resolve sorted and once each, and cellOf and linesNear read them', () => {
-    fc.assert(fc.property(explicit, eighth(250), (at, v) => {
+  it('explicit lines resolve sorted and once each, and cellOf and linesNear read them', async () => {
+    await fc.assert(fc.property(explicit, eighth(250), (at, v) => {
       const lines = resolveGridLines({ x: { at } }, (l) => l as number).x!;
       if (!('at' in lines)) throw new Error('expected explicit lines');
       const want = [...new Set(at)].sort((p, q) => p - q);
@@ -144,9 +144,9 @@ describe('grid axes, property', () => {
     }), RUNS);
   }, TIMEOUT);
 
-  it('mapLines moves every line as it moves a point', () => {
+  it('mapLines moves every line as it moves a point', async () => {
     const t = tally();
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       fc.oneof(exactAxis, explicit.map((at) => ({ at: [...new Set(at)].sort((p, q) => p - q) }) as AxisLines)),
       fc.oneof(fc.double({ min: 0.01, max: 100, noNaN: true }), fc.double({ min: -100, max: -0.01, noNaN: true })),
       coord(500), eighth(200), posEighth(200),
@@ -170,8 +170,8 @@ describe('grid axes, property', () => {
     t.atLeast('kept', 20);
   }, TIMEOUT);
 
-  it('roundToCell is idempotent, lands on a multiple within half a cell, and never answers -0', () => {
-    fc.assert(fc.property(coord(1e4), fc.double({ min: 1e-3, max: 1e3, noNaN: true }), (v, cell) => {
+  it('roundToCell is idempotent, lands on a multiple within half a cell, and never answers -0', async () => {
+    await fc.assert(fc.property(coord(1e4), fc.double({ min: 1e-3, max: 1e3, noNaN: true }), (v, cell) => {
       const r = roundToCell(v, cell);
       expect(Object.is(r, -0)).toBe(false);
       expect(Math.abs(r - v)).toBeLessThanOrEqual(cell / 2 + 1e-9 * Math.max(1, Math.abs(v)));

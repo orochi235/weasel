@@ -2,7 +2,7 @@
  * Fonts written for property tests by opentype.js, which writes CFF (`OTTO`) faces: random glyphs of straight and
  * cubic contours, mapped from any code points, under any family name. Test-only: nothing in the package imports it.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import opentype from 'opentype.js';
 
 /** One contour: a start and the segments after it, in font units, y up. */

@@ -4,7 +4,7 @@
  * assistive tech the rows drawn, in order, with the keyboard's row active.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
 import type { TextDrawCommand } from '@weasel-js/core/renderer';
 import { runs, tally, timeoutFor } from '../../pbt.fixture';
@@ -32,9 +32,9 @@ const key = (k: string, shiftKey = false): HudKeyEvent => ({
 });
 
 describe('createList', () => {
-  it('activates the row drawn under a press', () => {
+  it('activates the row drawn under a press', async () => {
     const seen = tally();
-    fc.assert(fc.property(rowsArb.filter((r) => r.length > 0), fc.nat(), fc.integer({ min: -50, max: 50 }), fc.integer({ min: -50, max: 50 }),
+    await fc.assert(fc.property(rowsArb.filter((r) => r.length > 0), fc.nat(), fc.integer({ min: -50, max: 50 }), fc.integer({ min: -50, max: 50 }),
       (rows, pick, x0, y0) => {
         const got: [string, number][] = [];
         const l = createList({ id: 'l', x: x0, y: y0, width: 200, rows, selectionMode: 'single', onActivate: (id, i) => { got.push([id, i]); } });
@@ -52,7 +52,7 @@ describe('createList', () => {
     seen.atLeast('other', 20);
   });
 
-  it('keeps the keyboard and pointer on rows that exist through any input and row swaps', () => {
+  it('keeps the keyboard and pointer on rows that exist through any input and row swaps', async () => {
     const seen = tally();
     const op = fc.oneof(
       fc.record({ kind: fc.constant('down' as const), y: fc.integer({ min: -20, max: 300 }) }),
@@ -65,7 +65,7 @@ describe('createList', () => {
       fc.record({ kind: fc.constant('focus' as const), on: fc.boolean() }),
       fc.record({ kind: fc.constant('rows' as const), rows: rowsArb }),
     );
-    fc.assert(fc.property(rowsArb, fc.constantFrom('single', 'multiple', undefined), fc.oneof(fc.constant(true), fc.boolean()), fc.array(op, { maxLength: 30 }),
+    await fc.assert(fc.property(rowsArb, fc.constantFrom('single', 'multiple', undefined), fc.oneof(fc.constant(true), fc.boolean()), fc.array(op, { maxLength: 30 }),
       (initial, selectionMode, activates, ops) => {
         let rows = initial;
         const got: [string, number][] = [];

@@ -5,7 +5,7 @@
  * the cascade with its own theme's values, each declarable token landing as one custom property, and the sheet
  * holds no rule that no element holds.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyTheme, __resetThemeSheet } from './applyTheme';
 import { wzlValue } from './axes';
@@ -129,12 +129,12 @@ describe('applyTheme against a model', () => {
   });
   afterEach(() => warn.mockRestore());
 
-  it('every element shows its own theme, and the sheet holds just the rules in use', () => {
+  it('every element shows its own theme, and the sheet holds just the rules in use', async () => {
     const commands = [
       fc.tuple(elIndex, fc.integer({ min: 0, max: 2 }), fc.constantFrom(...MODES)).map(([e, th, mo]) => new Apply(e, th, mo)),
       fc.nat().map((k) => new Release(k)),
     ];
-    fc.assert(
+    await fc.assert(
       fc.property(fc.tuple(theme('a'), theme('a'), theme("b'\r\\\0")), fc.commands(commands, { maxCommands: 30, size: '+1' }), (themes, cmds) => {
         document.head.innerHTML = '';
         document.body.innerHTML = '';

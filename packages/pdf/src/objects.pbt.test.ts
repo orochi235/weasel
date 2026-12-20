@@ -5,7 +5,7 @@
  * each object where the xref says.
  */
 import { deflateSync } from 'node:zlib';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { ContentStream } from './content';
 import { latin1, latin1Bytes } from './latin1';
@@ -17,9 +17,9 @@ import { isDict, Lexer, Name, NUMBER, readPdf, Ref, Str, textOf, type Value } fr
 const RUNS = 300;
 
 describe('num', () => {
-  it('writes a finite number in PDF real syntax, within half its last place, and the same again when read back', () => {
+  it('writes a finite number in PDF real syntax, within half its last place, and the same again when read back', async () => {
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(anyFinite, (n) => {
         const s = num(n);
         expect(s).toMatch(NUMBER);
@@ -41,8 +41,8 @@ describe('num', () => {
 });
 
 describe('latin1', () => {
-  it('round-trips any bytes, and any string of one-byte chars', () => {
-    fc.assert(
+  it('round-trips any bytes, and any string of one-byte chars', async () => {
+    await fc.assert(
       fc.property(fc.uint8Array({ maxLength: 64 }), fc.string({ unit: fc.integer({ min: 0, max: 255 }).map((c) => String.fromCharCode(c)) }), (b, s) => {
         expect(latin1Bytes(latin1(b))).toEqual(b);
         expect(latin1(latin1Bytes(s))).toBe(s);
@@ -98,8 +98,8 @@ function same(got: Value, want: PdfValue): void {
 }
 
 describe('PdfObjects values', () => {
-  it('reads back every value it writes', () => {
-    fc.assert(
+  it('reads back every value it writes', async () => {
+    await fc.assert(
       fc.property(fc.dictionary(nameText, pdfValue(), { maxKeys: 5 }), (d) => {
         same(new Lexer(latin1Bytes(writeDict(d))).value(), d);
       }),
@@ -131,7 +131,7 @@ describe('PdfObjects table', () => {
   it('puts every object where the xref says, as last written, through any sequence of writes and rollbacks', async () => {
     const seen = tally();
     await fc.assert(
-      fc.asyncProperty(fc.array(step, { maxLength: 30 }), fc.boolean(), async (steps, compress) => {
+      fc.property(fc.array(step, { maxLength: 30 }), fc.boolean(), async (steps, compress) => {
         const o = new PdfObjects();
         const root = o.alloc();
         const model: (Body | undefined)[] = [{ value: null }];
@@ -193,14 +193,14 @@ describe('PdfObjects table', () => {
 });
 
 describe('ContentStream', () => {
-  it('after any rollback, writes what a fresh stream given only the operators kept writes', () => {
+  it('after any rollback, writes what a fresh stream given only the operators kept writes', async () => {
     const op = fc.oneof(
       fc.record({ op: fc.constantFrom('q', 'Q', 'cm', 're', 'f'), args: fc.array(fc.oneof(anyFinite, fc.constant('/GS1')), { maxLength: 6 }) }),
       fc.record({ op: fc.constant('cm'), args: fc.array(anyFinite, { minLength: 6, maxLength: 6 }) as fc.Arbitrary<(number | string)[]> }),
     );
     const act = fc.oneof(op.map((o) => ({ kind: 'op' as const, ...o })), fc.constant({ kind: 'mark' as const }), fc.nat().map((n) => ({ kind: 'rollback' as const, n })));
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(act, { maxLength: 20 }), (acts) => {
         const out = new ContentStream();
         const kept: { op: string; args: (number | string)[] }[] = [];

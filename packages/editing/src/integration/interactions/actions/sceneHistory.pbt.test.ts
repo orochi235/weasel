@@ -5,7 +5,7 @@
  * step.
  */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { ImmediateInvoker } from '@weasel-js/routing';
 import { createScene, defaultCommitAdapter } from '@weasel-js/core/engine';
 import type { NodeId, Scene, Op } from '@weasel-js/core';
@@ -352,8 +352,8 @@ const commands = fc.commands([
 ], { maxCommands: 40, size: 'large' });
 
 describe('scene ops through history, stateful property', () => {
-  it('every step keeps the tree whole, and undo and redo return exactly the states the edits left', () => {
-    fc.assert(fc.property(commands, (cmds) => {
+  it('every step keeps the tree whole, and undo and redo return exactly the states the edits left', async () => {
+    await fc.assert(fc.property(commands, (cmds) => {
       const real = makeReal();
       const model: Model = { entries: [{ state: snap(real.scene), before: [], after: [] }], cursor: 0 };
       fc.modelRun(() => ({ model, real }), cmds);

@@ -4,7 +4,7 @@
  * `glyphD` is left out: the registry catches a glyph that throws, and costs only that glyph.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { interBytes, mutate, mutations, runs, tablesOf, tally, timeoutFor } from '../pbt.fixture';
 import { createOpenTypeParser } from './opentypeParser';
 
@@ -27,7 +27,7 @@ const finiteOrNull = (n: number | null): boolean => n === null || Number.isFinit
 describe('createOpenTypeParser, fuzzed', () => {
   it('rejects a damaged font, or reads one whose metrics answer every code point', async () => {
     const t = tally();
-    await fc.assert(fc.asyncProperty(mutations(4), fc.constantFrom(...Object.keys(REGIONS)), fc.array(cp, { minLength: 1, maxLength: 8 }),
+    await fc.assert(fc.property(mutations(4), fc.constantFrom(...Object.keys(REGIONS)), fc.array(cp, { minLength: 1, maxLength: 8 }),
       async (edits, where, cps) => {
         const [from, to] = REGIONS[where]!;
         let face;

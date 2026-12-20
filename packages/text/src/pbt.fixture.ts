@@ -1,7 +1,7 @@
 /**
  * fast-check arbitraries shared by text's property tests. Test-only: nothing in the package imports it.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { vi } from 'vitest';
 import { registerFont, FIXTURE_FONT } from '@weasel-js/font';
 import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';

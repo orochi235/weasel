@@ -5,7 +5,7 @@
  * right to left left alone, and an isolate's contents resolving as their own paragraph would.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { analyze } from './index';
 import { resolveExplicit, MAX_DEPTH } from './explicit';
 import { bidiClassOf } from './tables';
@@ -19,9 +19,9 @@ const RUNS = 400;
 const RESOLVED = new Set<BidiClass>(['L', 'R', 'EN', 'AN']);
 
 describe('analyze, property', () => {
-  it('keeps every array aligned, explicit levels within BD2, and resolved ones within a step or two above', () => {
+  it('keeps every array aligned, explicit levels within BD2, and resolved ones within a step or two above', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.oneof(paragraph(), deepParagraph), direction, (cps, dir) => {
+    await fc.assert(fc.property(fc.oneof(paragraph(), deepParagraph), direction, (cps, dir) => {
       const a = analyze(cps, dir);
       const x = resolveExplicit(cps.map(bidiClassOf), a.paragraphLevel);
       expect(a.levels.length).toBe(cps.length);
@@ -56,9 +56,9 @@ describe('analyze, property', () => {
     t.atLeast('at MAX_DEPTH', 10);
   }, timeoutFor(RUNS, 5));
 
-  it('resolves under auto exactly as under the direction auto reports', () => {
+  it('resolves under auto exactly as under the direction auto reports', async () => {
     const t = tally();
-    fc.assert(fc.property(paragraph(), (cps) => {
+    await fc.assert(fc.property(paragraph(), (cps) => {
       const auto = analyze(cps, 'auto');
       const fixed = analyze(cps, auto.paragraphLevel === 1 ? 'rtl' : 'ltr');
       expect(auto).toEqual(fixed);
@@ -68,10 +68,10 @@ describe('analyze, property', () => {
     t.atLeast('ltr', 40);
   }, timeoutFor(RUNS, 2));
 
-  it('leaves text with nothing right to left, no Arabic number, and no formatting code at level 0', () => {
+  it('leaves text with nothing right to left, no Arabic number, and no formatting code at level 0', async () => {
     const ltrOnly = fc.array(ofClasses(['L', 'EN', 'ES', 'ET', 'CS', 'NSM', 'BN', 'B', 'S', 'WS', 'ON']), { maxLength: 40 });
     const t = tally();
-    fc.assert(fc.property(ltrOnly, fc.constantFrom('ltr' as const, 'auto' as const), (cps, dir) => {
+    await fc.assert(fc.property(ltrOnly, fc.constantFrom('ltr' as const, 'auto' as const), (cps, dir) => {
       const a = analyze(cps, dir);
       expect(a.paragraphLevel).toBe(0);
       expect([...a.levels]).toEqual(cps.map(() => 0));
@@ -80,9 +80,9 @@ describe('analyze, property', () => {
     t.atLeast('numbers', 40);
   }, timeoutFor(RUNS, 2));
 
-  it('puts right-to-left letters among neutrals all at level 1 in a right-to-left paragraph', () => {
+  it('puts right-to-left letters among neutrals all at level 1 in a right-to-left paragraph', async () => {
     const rtlOnly = fc.array(ofClasses(['R', 'AL', 'NSM', 'WS', 'ON', 'S', 'CS', 'ES', 'ET', 'BN', 'B']), { maxLength: 40 });
-    fc.assert(fc.property(rtlOnly, (cps) => {
+    await fc.assert(fc.property(rtlOnly, (cps) => {
       const a = analyze(cps, 'rtl');
       for (let i = 0; i < cps.length; i++) if (!a.removed[i]) expect(a.levels[i]).toBe(1);
     }), runs(RUNS));
@@ -128,10 +128,10 @@ function balanced(cps: readonly number[]): number[] {
 const nextOf = (level: number, rtl: boolean): number => (level + 1) % 2 === (rtl ? 1 : 0) ? level + 1 : level + 2;
 
 describe('analyze, isolates, property', () => {
-  it('resolves an isolate\'s contents as their own paragraph, moved up to the isolate\'s level', () => {
+  it('resolves an isolate\'s contents as their own paragraph, moved up to the isolate\'s level', async () => {
     const t = tally();
     const initiator = fc.constantFrom(0x2066, 0x2067, 0x2068);
-    fc.assert(fc.property(part, part, part, initiator, direction, (p, inner, q, open, dir) => {
+    await fc.assert(fc.property(part, part, part, initiator, direction, (p, inner, q, open, dir) => {
       const before = balanced(p);
       const body = balanced(inner);
       const after = q;
@@ -157,10 +157,10 @@ describe('analyze, isolates, property', () => {
     t.atLeast('nested deeper', 30);
   }, timeoutFor(RUNS, 4));
 
-  it('resolves the text around an isolate as if it were two neutrals', () => {
+  it('resolves the text around an isolate as if it were two neutrals', async () => {
     const t = tally();
     const initiator = fc.constantFrom(0x2066, 0x2067, 0x2068);
-    fc.assert(fc.property(part, part, part, initiator, direction, (p, inner, q, open, dir) => {
+    await fc.assert(fc.property(part, part, part, initiator, direction, (p, inner, q, open, dir) => {
       const before = balanced(p);
       const body = balanced(inner);
       const a = analyze([...before, open, ...body, PDI, ...q], dir);

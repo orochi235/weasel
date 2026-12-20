@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { C4_NOTATIONS } from './c4/read';
 import { docOf, graphData, idText, oddText, outcome, runs, timeoutFor } from '../pbt.fixture';
 import type { DataNode } from '@weasel-js/diagram';
@@ -16,8 +16,8 @@ const read = (text: string) => (DIAGRAM_MERMAID.read!(text) as ImportResult).doc
 
 describe('Mermaid graph kinds, property', () => {
   for (const notation of NOTATIONS) {
-    it(`writes any graph page as a ${notation} diagram it reads back, and writing is a fixed point after one read`, () => {
-      fc.assert(fc.property(graphData({ containers: true, endLabels: true, ports: true }), (data) => {
+    it(`writes any graph page as a ${notation} diagram it reads back, and writing is a fixed point after one read`, async () => {
+      await fc.assert(fc.property(graphData({ containers: true, endLabels: true, ports: true }), (data) => {
         const first = outcome(() => write(docOf(data, { notation })));
         if ('error' in first) throw new Error(`writing threw: ${first.error}`);
         const page = read(first.value).pages[0]!;
@@ -28,13 +28,13 @@ describe('Mermaid graph kinds, property', () => {
     }, TIMEOUT);
   }
 
-  it('reads back a mind map\'s text and shapes, and the ids it can hold', () => {
+  it('reads back a mind map\'s text and shapes, and the ids it can hold', async () => {
     const outline = fc.constantFrom(undefined, 'rect', 'roundRect', 'ellipse', 'cloud', 'hexagon');
     const chain = fc.uniqueArray(idText, { minLength: 1, maxLength: 6 }).chain((ids) => fc.tuple(
       ...ids.map((id) => fc.record({ lines: fc.array(oddText, { maxLength: 3 }), outline }).map(({ lines, outline: o }): DataNode =>
         ({ id, lines, ...(o !== undefined ? { outline: o } : {}) }))),
     ));
-    fc.assert(fc.property(chain, (nodes) => {
+    await fc.assert(fc.property(chain, (nodes) => {
       const edges = nodes.slice(1).map((n, i) => ({ from: nodes[i]!.id, to: n.id }));
       const page = read(write(docOf({ nodes, edges }, { notation: 'mindmap' }))).pages[0]!;
       if (page.kind !== 'graph') throw new Error('not a graph page');
@@ -46,7 +46,7 @@ describe('Mermaid graph kinds, property', () => {
     }), RUNS);
   }, TIMEOUT);
 
-  it('reads any text under any kind\'s header to a page, or throws an error naming the line', () => {
+  it('reads any text under any kind\'s header to a page, or throws an error naming the line', async () => {
     const tally = { read: 0, refused: 0 };
     const header = fc.constantFrom('flowchart TD', 'graph LR', 'classDiagram', 'stateDiagram-v2', 'erDiagram', 'mindmap', 'requirementDiagram',
       'sequenceDiagram', 'xychart-beta', 'gantt', 'timeline', 'pie showData', 'quadrantChart', 'journey', 'gitGraph', 'sankey-beta',
@@ -58,7 +58,7 @@ describe('Mermaid graph kinds, property', () => {
       'dateFormat', 'after', '3d', '2024-01-01', '1e400', '-1', 'NaN', '\t', ' ', '  ', '    ');
     const body = fc.array(fc.array(fc.oneof({ weight: 4, arbitrary: token }, { weight: 1, arbitrary: oddText }), { maxLength: 7 })
       .map((t) => t.join(' ')), { maxLength: 8 });
-    fc.assert(fc.property(header, body, fc.boolean(), (h, lines, indent) => {
+    await fc.assert(fc.property(header, body, fc.boolean(), (h, lines, indent) => {
       const text = [h, ...lines.map((l, i) => (indent ? '  '.repeat(1 + (i % 3)) : '  ') + l)].join('\n');
       const r = outcome(() => DIAGRAM_MERMAID.read!(text) as ImportResult);
       if ('error' in r) {

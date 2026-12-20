@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { Stroke } from '@weasel-js/paint';
 import { markerHeads } from './markerHeads';
 import { listMarkers } from './strokeMarkers';
@@ -10,10 +10,10 @@ const key = fc.constantFrom(...listMarkers().map((m) => m.id));
 const role = fc.option(key, { nil: undefined });
 
 describe('markerHeads, property', () => {
-  it('builds one finite head per site, and moves every head with a translated path', () => {
+  it('builds one finite head per site, and moves every head with a translated path', async () => {
     const built = tally();
     const shape = fc.boolean().chain((c) => polyline({ closed: c, maxLength: 6 }).map((pts) => ({ pts, closed: c })));
-    fc.assert(fc.property(shape, role, role, role, fc.integer({ min: 1, max: 40 }).map((n) => n / 4), eighth(), eighth(), (
+    await fc.assert(fc.property(shape, role, role, role, fc.integer({ min: 1, max: 40 }).map((n) => n / 4), eighth(), eighth(), (
       { pts, closed: c }, start, mid, end, width, tx, ty,
     ) => {
       const stroke: Stroke = { paint: { color: '#000' }, width, markerStart: start, markerMid: mid, markerEnd: end };

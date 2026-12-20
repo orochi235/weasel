@@ -5,7 +5,7 @@
  * level and swapped on an odd one.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { analyze, reorder, type BidiAnalysis } from './index';
 import { ofClasses, paragraph, direction, runs, tally, timeoutFor } from './pbt.fixture';
 import type { BidiClass } from './types';
@@ -30,9 +30,9 @@ function lines(len: number, cuts: readonly number[]): [number, number][] {
 }
 
 describe('reorder, property', () => {
-  it('orders each line as a permutation of its kept characters, with an inverse', () => {
+  it('orders each line as a permutation of its kept characters, with an inverse', async () => {
     const t = tally();
-    fc.assert(fc.property(wrapped, ({ cps, a, cuts }) => {
+    await fc.assert(fc.property(wrapped, ({ cps, a, cuts }) => {
       const seen: number[] = [];
       for (const [s, e] of lines(cps.length, cuts)) {
         const { order, levels } = reorder(a, s, e);
@@ -56,9 +56,9 @@ describe('reorder, property', () => {
     t.atLeast('wrapped', 100);
   }, timeoutFor(RUNS, 3));
 
-  it('resets only separators and the whitespace leading into one or ending the line, to the paragraph level', () => {
+  it('resets only separators and the whitespace leading into one or ending the line, to the paragraph level', async () => {
     const t = tally();
-    fc.assert(fc.property(wrapped, ({ cps, a, cuts }) => {
+    await fc.assert(fc.property(wrapped, ({ cps, a, cuts }) => {
       for (const [s, e] of lines(cps.length, cuts)) {
         const { levels } = reorder(a, s, e);
         const kept: number[] = [];
@@ -83,9 +83,9 @@ describe('reorder, property', () => {
     t.atLeast('reset moved', 50);
   }, timeoutFor(RUNS, 3));
 
-  it('keeps two logical neighbors at one level side by side, swapped when the level is odd', () => {
+  it('keeps two logical neighbors at one level side by side, swapped when the level is odd', async () => {
     const t = tally();
-    fc.assert(fc.property(wrapped, ({ cps, a, cuts }) => {
+    await fc.assert(fc.property(wrapped, ({ cps, a, cuts }) => {
       for (const [s, e] of lines(cps.length, cuts)) {
         const { order, levels } = reorder(a, s, e);
         const at = new Map(order.map((i, v) => [i, v]));
@@ -105,11 +105,11 @@ describe('reorder, property', () => {
     t.atLeast('even pair', 80);
   }, timeoutFor(RUNS, 4));
 
-  it('leaves a line with nothing right to left in logical order, and reverses one with nothing left to right', () => {
+  it('leaves a line with nothing right to left in logical order, and reverses one with nothing left to right', async () => {
     const ltr = fc.array(ofClasses(['L', 'EN', 'ES', 'ET', 'CS', 'NSM', 'BN', 'S', 'WS', 'ON']), { maxLength: 40 });
     const rtl = fc.array(ofClasses(['R', 'AL', 'NSM', 'WS', 'ON', 'S', 'CS', 'ES', 'ET', 'BN']), { maxLength: 40 });
     const keptOf = (x: BidiAnalysis) => x.levels.length === 0 ? [] : [...x.removed.keys()].filter((i) => !x.removed[i]);
-    fc.assert(fc.property(ltr, rtl, (l, r) => {
+    await fc.assert(fc.property(ltr, rtl, (l, r) => {
       const a = analyze(l, 'ltr');
       expect(reorder(a, 0, l.length).order).toEqual(keptOf(a));
       const b = analyze(r, 'rtl');

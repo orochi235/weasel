@@ -4,7 +4,7 @@
  * layer hides everything under it, which is never read; and every channel is a byte.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { opaqueHexOfBytes } from '@weasel-js/paint';
 import { compositeOver, createSampler, type PixelSource } from './sampler';
 import { rgbaBytes, runs, tally, timeoutFor } from './pbt.fixture';
@@ -21,7 +21,7 @@ const layer = fc.record({ px: fc.option(rgbaBytes, { nil: null, freq: 5 }), prem
 describe('createSampler', () => {
   it('composites a stack as compositeOver does, read now or later, and reads nothing under an opaque layer', async () => {
     const seen = tally();
-    await fc.assert(fc.asyncProperty(fc.array(layer, { maxLength: 6 }), async (stack) => {
+    await fc.assert(fc.property(fc.array(layer, { maxLength: 6 }), async (stack) => {
       const reads: number[] = [];
       const sources: PixelSource[] = stack.map((l, i) => ({
         premultiplied: l.premultiplied,
@@ -42,8 +42,8 @@ describe('createSampler', () => {
     seen.atLeast('later', RUNS / 2);
   }, timeoutFor(RUNS, 5));
 
-  it('reads one layer back as its own bytes', () => {
-    fc.assert(fc.property(rgbaBytes, fc.boolean(), (px, premultiplied) => {
+  it('reads one layer back as its own bytes', async () => {
+    await fc.assert(fc.property(rgbaBytes, fc.boolean(), (px, premultiplied) => {
       fc.pre(px[3] > 0);
       if (!premultiplied) {
         expect(compositeOver([px])).toEqual(px);

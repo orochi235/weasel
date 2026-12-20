@@ -7,7 +7,7 @@
  * names exactly the late ones; and once the clock passes everything, each event not canceled has fired once.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createScheduler, type Scheduler } from './scheduler';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -193,7 +193,7 @@ const commands = fc.commands([
 
 describe('createScheduler', () => {
   it('fires each event once, due and in order, none early and none lost, as its model does', async () => {
-    await fc.assert(fc.asyncProperty(commands, async (cmds) => {
+    await fc.assert(fc.property(commands, async (cmds) => {
       const model: Model = { now: 0, running: false, flushQueued: false, queue: [], booked: new Map(), dropped: new Set(), nextId: 0 };
       const real: Real = { scheduler: null as never, clock: { now: 0 }, armed: null, fired: [], late: [] };
       real.scheduler = createScheduler({

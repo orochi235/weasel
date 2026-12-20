@@ -4,7 +4,7 @@
  * moved by its offset and grown by its spread, and an inset one exactly the box less its inner box.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { pathContainsPoint, type Path } from '@weasel-js/geom';
 import { solid } from '@weasel-js/paint';
 import type { BoxShadow } from '@weasel-js/theme';
@@ -34,8 +34,8 @@ const paintOf = (cmd: unknown): { color: string; opacity?: number } => {
 const pathsOf = (cmd: unknown): Path[] => (cmd as { children: { path: Path }[] }).children.map((c) => c.path);
 
 describe('boxShadowCommands', () => {
-  it('puts outer layers under and inset ones over, last first, each in its color, all finite', () => {
-    fc.assert(fc.property(box, fc.integer({ min: 0, max: 12 }), fc.array(layer, { maxLength: 5 }), (b, radius, layers) => {
+  it('puts outer layers under and inset ones over, last first, each in its color, all finite', async () => {
+    await fc.assert(fc.property(box, fc.integer({ min: 0, max: 12 }), fc.array(layer, { maxLength: 5 }), (b, radius, layers) => {
       const { under, over } = boxShadowCommands(b, radius, layers, '#123456');
       const want = (inset: boolean) => [...layers].reverse().filter((s) => s.inset === inset)
         .map((s) => solid(s.color === 'currentColor' ? '#123456' : s.color));
@@ -45,9 +45,9 @@ describe('boxShadowCommands', () => {
     }), runs(RUNS));
   });
 
-  it('paints an inset layer of a square box on exactly the box less its offset, spread-shrunk inner box', () => {
+  it('paints an inset layer of a square box on exactly the box less its offset, spread-shrunk inner box', async () => {
     const seen = tally();
-    fc.assert(fc.property(box, layer.map((s) => ({ ...s, inset: true })), fc.nat(), fc.nat(), (b, s, i, j) => {
+    await fc.assert(fc.property(box, layer.map((s) => ({ ...s, inset: true })), fc.nat(), fc.nat(), (b, s, i, j) => {
       const [ring] = pathsOf(boxShadowCommands(b, 0, [s], 'black').over[0]);
       const px = b.x + (i % b.width) + 0.5, py = b.y + (j % b.height) + 0.5;
       const ix = b.x + s.x + s.spread, iy = b.y + s.y + s.spread, iw = b.width - 2 * s.spread, ih = b.height - 2 * s.spread;
@@ -59,9 +59,9 @@ describe('boxShadowCommands', () => {
     seen.atLeast('shadowed', 50);
   });
 
-  it('casts a hard outer layer of a square box as the box moved by its offset and grown by its spread, square too', () => {
+  it('casts a hard outer layer of a square box as the box moved by its offset and grown by its spread, square too', async () => {
     const seen = tally();
-    fc.assert(fc.property(box, layer.map((s) => ({ ...s, inset: false, blur: 0 })), fc.integer({ min: -20, max: 60 }), fc.integer({ min: -20, max: 60 }),
+    await fc.assert(fc.property(box, layer.map((s) => ({ ...s, inset: false, blur: 0 })), fc.integer({ min: -20, max: 60 }), fc.integer({ min: -20, max: 60 }),
       (b, s, i, j) => {
         const paths = pathsOf(boxShadowCommands(b, 0, [s], 'black').under[0]);
         const px = b.x + i + 0.5, py = b.y + j + 0.5;

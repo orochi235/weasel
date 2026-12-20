@@ -3,7 +3,7 @@
  * any run of inserts, removals, moves, and changes of width and start; and the packet always compiles finite.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { compilePlot } from '../plotData';
 import { measure, nonFinite, runs, tally, timeoutFor } from '../pbt.fixture';
 import { PLOT_THEME } from '../theme';
@@ -29,9 +29,9 @@ const op: fc.Arbitrary<Op> = fc.oneof(
 );
 
 describe('packet structure', () => {
-  it('keeps every field whole, in order, apart, and as wide as it was made', () => {
+  it('keeps every field whole, in order, apart, and as wide as it was made', async () => {
     const seen = tally();
-    fc.assert(fc.property(fc.array(op, { maxLength: 25, size: 'max' }), (ops) => {
+    await fc.assert(fc.property(fc.array(op, { maxLength: 25, size: 'max' }), (ops) => {
       let data: PacketData = { kind: 'packet', fields: [] };
       const widths = new Map<string, number>();
       for (const o of ops) {

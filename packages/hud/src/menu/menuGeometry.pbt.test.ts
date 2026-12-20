@@ -3,7 +3,7 @@
  * point, the topmost panel, a number row's step chips, and the caret a press in typed text lands on.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createMenuController, type MenuNumberEntry, type MenuRect } from '@weasel-js/menu';
 import { draftText, grapheme, menuLevel, openPath, runs, tally } from '../pbt.fixture';
 import { chipUnder, levelAt } from './chipRepeat';
@@ -26,9 +26,9 @@ const between = (lo: number, hi: number) => fc.integer({ min: 0, max: 10_000 }).
 const inside = (r: MenuRect, x: number, y: number) => x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height;
 
 describe('menu hit tests', () => {
-  it('finds the row drawn under a point, and none in the padding', () => {
+  it('finds the row drawn under a point, and none in the padding', async () => {
     const seen = tally();
-    fc.assert(fc.property(menuLevel(0, 12), menuTheme, between(-0.1, 1.1), (entries, { m, tokens }, f) => {
+    await fc.assert(fc.property(menuLevel(0, 12), menuTheme, between(-0.1, 1.1), (entries, { m, tokens }, f) => {
       const y = f * measurePanel(entries, envOf(tokens, () => 0)).height;
       const rows = menuRowSpans(entries, m);
       const i = rowAt(entries, m, y);
@@ -47,16 +47,16 @@ describe('menu hit tests', () => {
     seen.atLeast('row', 20);
   });
 
-  it('takes the topmost panel under a point', () => {
-    fc.assert(fc.property(fc.array(rect, { maxLength: 5 }), fc.integer({ min: -100, max: 900 }), fc.integer({ min: -100, max: 900 }), (panels, x, y) => {
+  it('takes the topmost panel under a point', async () => {
+    await fc.assert(fc.property(fc.array(rect, { maxLength: 5 }), fc.integer({ min: -100, max: 900 }), fc.integer({ min: -100, max: 900 }), (panels, x, y) => {
       const want = panels.map((p, i) => (inside(p, x, y) ? i : -1)).reduce((a, b) => Math.max(a, b), -1);
       expect(levelAt(panels, x, y)).toBe(want);
     }), runs(RUNS));
   });
 
-  it('steps a number row from a press inside its minus or plus chip only', () => {
+  it('steps a number row from a press inside its minus or plus chip only', async () => {
     const seen = tally();
-    fc.assert(fc.property(fc.integer({ min: 0, max: 400 }), menuTheme, between(-0.2, 1.2), (w, { m }, f) => {
+    await fc.assert(fc.property(fc.integer({ min: 0, max: 400 }), menuTheme, between(-0.2, 1.2), (w, { m }, f) => {
       const x = w - m.padX - f * 4 * m.rowHeight;
       const { minus, value, plus } = numberChips(w, m);
       expect(minus.x + minus.width).toBe(value.x);
@@ -70,9 +70,9 @@ describe('menu hit tests', () => {
     for (const k of ['1', '-1', 'null']) seen.atLeast(k, 10);
   });
 
-  it('finds a chip only on an enabled number row of the topmost panel under the point', () => {
+  it('finds a chip only on an enabled number row of the topmost panel under the point', async () => {
     const seen = tally();
-    fc.assert(fc.property(menuLevel(2), fc.array(fc.nat(), { maxLength: 3 }), menuTheme, fc.nat(), fc.nat(), (entries, path, { m, tokens }, px, py) => {
+    await fc.assert(fc.property(menuLevel(2), fc.array(fc.nat(), { maxLength: 3 }), menuTheme, fc.nat(), fc.nat(), (entries, path, { m, tokens }, px, py) => {
       const c = createMenuController({ entries, onClose: () => {} });
       openPath(c, path);
       const panels = c.stack().map((_, level) => {
@@ -107,9 +107,9 @@ const widths = fc.dictionary(grapheme, fc.integer({ min: 1, max: 14 }));
 const measureWith = (w: Record<string, number>) => (text: string) => Array.from(text).reduce((sum, ch) => sum + (w[ch] ?? 7), 0);
 
 describe('typed text', () => {
-  it('lands a press on the cluster stop nearest it, or on none left of the text', () => {
+  it('lands a press on the cluster stop nearest it, or on none left of the text', async () => {
     const seen = tally();
-    fc.assert(fc.property(draftText, fc.integer({ min: 60, max: 400 }), menuTheme, between(-1.5, 0.1), widths,
+    await fc.assert(fc.property(draftText, fc.integer({ min: 60, max: 400 }), menuTheme, between(-1.5, 0.1), widths,
       (draft, w, { m }, f, ws) => {
         const measure = measureWith(ws);
         const x = w - m.padX + f * Math.max(40, measure(draft) * 1.5);
@@ -128,13 +128,13 @@ describe('typed text', () => {
     seen.atLeast('caret', 10);
   });
 
-  it('draws finite typing, the selection between its ends, and the caret where caretX puts it', () => {
+  it('draws finite typing, the selection between its ends, and the caret where caretX puts it', async () => {
     const edits: fc.Arbitrary<HudTextEdit> = fc.tuple(draftText, fc.nat(), fc.nat(), fc.option(draftText, { nil: undefined })).map(([d, a, b, pre]) => {
       const n = Array.from(d).length;
       const e = startEdit({ kind: 'text', key: 't', label: 'T', value: d, set: () => {} }, d);
       return { ...e, caret: a % (n + 1), anchor: b % (n + 1), ...(pre ? { preedit: pre } : {}) };
     });
-    fc.assert(fc.property(edits, fc.integer({ min: 60, max: 400 }), menuTheme, widths, (edit, width, { m }, ws) => {
+    await fc.assert(fc.property(edits, fc.integer({ min: 60, max: 400 }), menuTheme, widths, (edit, width, { m }, ws) => {
       const measure = measureWith(ws);
       const b = { x: 10, y: 20, width, height: 200 };
       const cmds = typingCommands(b, { y: 4, height: m.rowHeight }, edit, m,

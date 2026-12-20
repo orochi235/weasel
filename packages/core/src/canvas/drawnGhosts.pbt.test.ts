@@ -6,7 +6,7 @@
  * group or one drawn as its box above does not swallow it.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { Rect } from '@weasel-js/geom';
 import { tally } from 'interactions/actions/pbtScene.fixture';
 import { intBox, nodeIdOf, runs, timeoutFor } from './pbt.fixture';
@@ -60,10 +60,10 @@ function countFeatures(spec: DrawnSpec, want: readonly DrawnItem[], seen: Return
 const COUNTED = ['in order', 'copied', 'faded', 'over children', 'shown data', 'consumes', 'rungs', 'operand ghosted', 'clips above a root', 'rungs above a root'];
 
 describe('the preview ghost', () => {
-  it('draws what the painter would with the dragged nodes where they are shown', () => {
+  it('draws what the painter would with the dragged nodes where they are shown', async () => {
     const seen = tally();
     const drag = fc.array(fc.record({ at: fc.nat(), pose: intBox, recolor: fc.boolean() }), { minLength: 1, maxLength: 3 });
-    fc.assert(fc.property(drawnSpec, drag, (spec, drags) => {
+    await fc.assert(fc.property(drawnSpec, drag, (spec, drags) => {
       const moved = new Map(drags.map((d) => [d.at % spec.nodes.length, d]));
       const roots = [...moved.keys()];
       const shown = { ...spec, nodes: spec.nodes.map((n, i) => {
@@ -84,9 +84,9 @@ describe('the preview ghost', () => {
 });
 
 describe('the departure ghost', () => {
-  it('draws what the painter drew of a node before it was removed', () => {
+  it('draws what the painter drew of a node before it was removed', async () => {
     const seen = tally();
-    fc.assert(fc.property(drawnSpec, fc.nat(), (spec, at) => {
+    await fc.assert(fc.property(drawnSpec, fc.nat(), (spec, at) => {
       const root = at % spec.nodes.length;
       const want = fromRoots(spec, [root], seen);
       const scene = buildDrawnScene(spec);

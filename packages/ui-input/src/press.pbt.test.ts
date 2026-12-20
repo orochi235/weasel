@@ -2,7 +2,7 @@
  * Property tests of pressing: `pressStep` against a model of a press through downs, moves, ups, cancels, and hovers.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 import { IDLE_PRESS, pressStep, type PressInput } from './press';
 
@@ -15,9 +15,9 @@ const input: fc.Arbitrary<PressInput> = fc.oneof(
 );
 
 describe('pressStep — model', () => {
-  it('completes a press only on a release over the control it went down on, holding only while over it', () => {
+  it('completes a press only on a release over the control it went down on, holding only while over it', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.array(input, { maxLength: 40 }), (inputs) => {
+    await fc.assert(fc.property(fc.array(input, { maxLength: 40 }), (inputs) => {
       let s = IDLE_PRESS;
       const m = { down: false, over: false, hovered: false };
       for (const i of inputs) {

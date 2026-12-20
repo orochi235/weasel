@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import {
   hexToOklchDeg, interpolateSrgb, lerpColorArray, lerpOklch, linearSrgbToOklab, linearToSrgb,
   oklabToLinearSrgb, oklabToOklch, oklabToSrgbU8, oklchDegToHex, oklchToOklab, srgbToLinear,
@@ -14,15 +14,15 @@ const SPACES: ColorInterpolationSpace[] = ['srgb', 'srgb-linear', 'oklab', 'oklc
 const space = fc.constantFrom(...SPACES);
 
 describe('sRGB transfer, property', () => {
-  it('linearToSrgb undoes srgbToLinear, either side of zero', () => {
-    fc.assert(fc.property(fc.double({ min: -2, max: 2, noNaN: true }), (c) => {
+  it('linearToSrgb undoes srgbToLinear, either side of zero', async () => {
+    await fc.assert(fc.property(fc.double({ min: -2, max: 2, noNaN: true }), (c) => {
       expect(Math.abs(linearToSrgb(srgbToLinear(c)) - c)).toBeLessThanOrEqual(1e-12 * Math.max(1, Math.abs(c)));
       expect(srgbToLinear(-c) === -srgbToLinear(c)).toBe(true);
     }), RUNS);
   });
 
-  it('is monotone', () => {
-    fc.assert(fc.property(fc.double({ min: -2, max: 2, noNaN: true }), fc.double({ min: -2, max: 2, noNaN: true }), (a, b) => {
+  it('is monotone', async () => {
+    await fc.assert(fc.property(fc.double({ min: -2, max: 2, noNaN: true }), fc.double({ min: -2, max: 2, noNaN: true }), (a, b) => {
       const [lo, hi] = a <= b ? [a, b] : [b, a];
       expect(srgbToLinear(lo)).toBeLessThanOrEqual(srgbToLinear(hi));
       expect(linearToSrgb(lo)).toBeLessThanOrEqual(linearToSrgb(hi));
@@ -31,22 +31,22 @@ describe('sRGB transfer, property', () => {
 });
 
 describe('OKLab, property', () => {
-  it('carries an in-gamut linear color through OKLab and back', () => {
-    fc.assert(fc.property(rgb, ([r, g, b]) => {
+  it('carries an in-gamut linear color through OKLab and back', async () => {
+    await fc.assert(fc.property(rgb, ([r, g, b]) => {
       const back = oklabToLinearSrgb(...linearSrgbToOklab(r, g, b));
       expect(maxDiff(back, [r, g, b])).toBeLessThan(1e-6);
     }), RUNS);
   });
 
-  it('carries every 8-bit color through OKLab and back to its own bytes', () => {
-    fc.assert(fc.property(byte, byte, byte, (r, g, b) => {
+  it('carries every 8-bit color through OKLab and back to its own bytes', async () => {
+    await fc.assert(fc.property(byte, byte, byte, (r, g, b) => {
       expect(oklabToSrgbU8(...srgbU8ToOklab(r, g, b))).toEqual([r, g, b]);
     }), { numRuns: RUNS.numRuns * 10 });
   }, timeoutFor(300, 0.5));
 
-  it('clips any OKLab color to whole bytes', () => {
+  it('clips any OKLab color to whole bytes', async () => {
     const wide = fc.double({ min: -2, max: 2, noNaN: true });
-    fc.assert(fc.property(wide, wide, wide, (L, A, B) => {
+    await fc.assert(fc.property(wide, wide, wide, (L, A, B) => {
       for (const v of oklabToSrgbU8(L, A, B)) {
         expect(Number.isInteger(v)).toBe(true);
         expect(v >= 0 && v <= 255).toBe(true);
@@ -54,9 +54,9 @@ describe('OKLab, property', () => {
     }), RUNS);
   });
 
-  it('turns OKLab into OKLCh and back', () => {
+  it('turns OKLab into OKLCh and back', async () => {
     const ab = fc.double({ min: -0.5, max: 0.5, noNaN: true });
-    fc.assert(fc.property(unit, ab, ab, (L, A, B) => {
+    await fc.assert(fc.property(unit, ab, ab, (L, A, B) => {
       const [l, C, h] = oklabToOklch(L, A, B);
       expect(C).toBeGreaterThanOrEqual(0);
       expect(Math.abs(h)).toBeLessThanOrEqual(Math.PI);
@@ -64,17 +64,17 @@ describe('OKLab, property', () => {
     }), RUNS);
   });
 
-  it('reads back the hex oklchDegToHex writes from hexToOklchDeg', () => {
-    fc.assert(fc.property(hexColor, ({ text }) => {
+  it('reads back the hex oklchDegToHex writes from hexToOklchDeg', async () => {
+    await fc.assert(fc.property(hexColor, ({ text }) => {
       const { L, C, H } = hexToOklchDeg(text);
       expect(H >= 0 && H < 360).toBe(true);
       expect(oklchDegToHex(L, C, H)).toBe(text.slice(0, 7).toLowerCase());
     }), RUNS);
   });
 
-  it('lerpOklch keeps both ends, and its hue moves by the shorter arc', () => {
+  it('lerpOklch keeps both ends, and its hue moves by the shorter arc', async () => {
     const lch = fc.tuple(unit, fc.double({ min: 0, max: 0.4, noNaN: true }), fc.double({ min: -Math.PI, max: Math.PI, noNaN: true }));
-    fc.assert(fc.property(lch, lch, unit, (a, b, t) => {
+    await fc.assert(fc.property(lch, lch, unit, (a, b, t) => {
       const at0 = lerpOklch(a, b, 0);
       const at1 = lerpOklch(a, b, 1);
       expect(at0[0]).toBe(a[0]);
@@ -89,9 +89,9 @@ describe('OKLab, property', () => {
 });
 
 describe('hue arcs, property', () => {
-  it('lerpHueDeg starts and ends at its hues, in [0, 360), along the arc it names', () => {
+  it('lerpHueDeg starts and ends at its hues, in [0, 360), along the arc it names', async () => {
     const t = tally();
-    fc.assert(fc.property(hueDeg, hueDeg, unit, fc.constantFrom('shorter', 'longer') as fc.Arbitrary<'shorter' | 'longer'>, (h1, h2, u, method) => {
+    await fc.assert(fc.property(hueDeg, hueDeg, unit, fc.constantFrom('shorter', 'longer') as fc.Arbitrary<'shorter' | 'longer'>, (h1, h2, u, method) => {
       const wrap = (h: number): number => ((h % 360) + 360) % 360;
       const near = (a: number, b: number): number => Math.abs(((a - b + 540) % 360) - 180);
       expect(near(lerpHueDeg(h1, h2, 0, method), wrap(h1))).toBeLessThan(1e-9);
@@ -109,8 +109,8 @@ describe('hue arcs, property', () => {
     t.atLeast('longer', 1);
   });
 
-  it('shortArc lands in [-π, π], a whole number of turns from where it started', () => {
-    fc.assert(fc.property(fc.double({ min: -100, max: 100, noNaN: true }), (dh) => {
+  it('shortArc lands in [-π, π], a whole number of turns from where it started', async () => {
+    await fc.assert(fc.property(fc.double({ min: -100, max: 100, noNaN: true }), (dh) => {
       const r = shortArc(dh);
       expect(Math.abs(r)).toBeLessThanOrEqual(Math.PI);
       const turns = (dh - r) / (2 * Math.PI);
@@ -120,28 +120,28 @@ describe('hue arcs, property', () => {
 });
 
 describe('interpolateSrgb, property', () => {
-  it('starts at from and ends at to, in every space', () => {
-    fc.assert(fc.property(rgb, rgb, space, (a, b, s) => {
+  it('starts at from and ends at to, in every space', async () => {
+    await fc.assert(fc.property(rgb, rgb, space, (a, b, s) => {
       expect(maxDiff(interpolateSrgb(a, b, 0, s), a)).toBeLessThan(1e-5);
       expect(maxDiff(interpolateSrgb(a, b, 1, s), b)).toBeLessThan(1e-5);
     }), RUNS);
   });
 
-  it('holds a color still when both ends are it', () => {
-    fc.assert(fc.property(rgb, unit, space, fc.constantFrom('shorter', 'longer') as fc.Arbitrary<'shorter' | 'longer'>, (a, t, s, hue) => {
+  it('holds a color still when both ends are it', async () => {
+    await fc.assert(fc.property(rgb, unit, space, fc.constantFrom('shorter', 'longer') as fc.Arbitrary<'shorter' | 'longer'>, (a, t, s, hue) => {
       expect(maxDiff(interpolateSrgb(a, a, t, s, hue), a)).toBeLessThan(1e-5);
     }), RUNS);
   });
 
-  it('stays in gamut between the ends', () => {
-    fc.assert(fc.property(rgb, rgb, unit, space, (a, b, t, s) => {
+  it('stays in gamut between the ends', async () => {
+    await fc.assert(fc.property(rgb, rgb, unit, space, (a, b, t, s) => {
       const c = interpolateSrgb(a, b, t, s);
       expect(c.every((v) => v >= -1e-9 && v <= 1 + 1e-9), `${s} ${c}`).toBe(true);
     }), RUNS);
   });
 
-  it('is linear per channel in srgb, and monotone per channel in srgb-linear', () => {
-    fc.assert(fc.property(rgb, rgb, unit, unit, (a, b, t, u) => {
+  it('is linear per channel in srgb, and monotone per channel in srgb-linear', async () => {
+    await fc.assert(fc.property(rgb, rgb, unit, unit, (a, b, t, u) => {
       const [lo, hi] = t <= u ? [t, u] : [u, t];
       const x = interpolateSrgb(a, b, lo, 'srgb-linear');
       const y = interpolateSrgb(a, b, hi, 'srgb-linear');
@@ -155,10 +155,10 @@ describe('interpolateSrgb, property', () => {
 });
 
 describe('lerpColorArray, property', () => {
-  it('answers from at 0 and to at 1, to the byte in the byte-precision spaces', () => {
+  it('answers from at 0 and to at 1, to the byte in the byte-precision spaces', async () => {
     const colors = (n: number) => fc.array(rgba, { minLength: n, maxLength: n }).map((cs) => cs.flat());
     const cs = fc.integer({ min: 1, max: 3 }).chain((n) => fc.tuple(colors(n), colors(n)));
-    fc.assert(fc.property(cs, fc.constantFrom('rgb', 'oklab', 'oklch') as fc.Arbitrary<'rgb' | 'oklab' | 'oklch'>, ([a, b], s) => {
+    await fc.assert(fc.property(cs, fc.constantFrom('rgb', 'oklab', 'oklch') as fc.Arbitrary<'rgb' | 'oklab' | 'oklch'>, ([a, b], s) => {
       const tol = s === 'rgb' ? 0 : 0.5 / 255 + 1e-12;
       expect(maxDiff(lerpColorArray(a, b, 0, s), a)).toBeLessThanOrEqual(tol);
       expect(maxDiff(lerpColorArray(a, b, 1, s), b)).toBeLessThanOrEqual(s === 'rgb' ? 1e-15 : tol);

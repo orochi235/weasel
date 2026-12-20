@@ -6,7 +6,7 @@
  * every row of the raster, in order, cut at each distinct dot inside it.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { parseLbx } from 'bil-lbx';
 import { mat3 } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
@@ -41,7 +41,7 @@ describe('writeLbx at the edges', () => {
   it('writes every number finite and reads back what it wrote, whatever the commands hold', async () => {
     let objects = 0;
     let skipped = 0;
-    await fc.assert(fc.asyncProperty(tape, fc.oneof(fc.constantFrom(1e-300, 1e308), fc.double({ min: 1, max: 3000, noNaN: true })),
+    await fc.assert(fc.property(tape, fc.oneof(fc.constantFrom(1e-300, 1e308), fc.double({ min: 1, max: 3000, noNaN: true })),
       fc.array(edgeCommand, { maxLength: 5 }), async (t, length, commands) => {
         const out = await writeLbx({ length, tape: t, commands });
         expect(finiteDeep(out.config)).toBe(true);
@@ -57,7 +57,7 @@ describe('writeLbx at the edges', () => {
   }, timeoutFor(200, 40));
 
   it('refuses a length that is not a positive finite number of points', async () => {
-    await fc.assert(fc.asyncProperty(tape, fc.constantFrom(0, -0, -1, -1e308, Number.NaN, Infinity, -Infinity), async (t, length) => {
+    await fc.assert(fc.property(tape, fc.constantFrom(0, -0, -1, -1e308, Number.NaN, Infinity, -Infinity), async (t, length) => {
       await expect(writeLbx({ length, tape: t, commands: [] })).rejects.toThrow(RangeError);
     }), runs(30));
   });
@@ -65,7 +65,7 @@ describe('writeLbx at the edges', () => {
 
 describe('writeLbx on every tape', () => {
   it('writes the same objects whichever tape the label is on, each read back on that tape', async () => {
-    await fc.assert(fc.asyncProperty(fc.double({ min: 10, max: 2000, noNaN: true }), fc.array(objectCommand, { maxLength: 5 }),
+    await fc.assert(fc.property(fc.double({ min: 10, max: 2000, noNaN: true }), fc.array(objectCommand, { maxLength: 5 }),
       async (length, commands) => {
         let first: unknown;
         for (const t of TAPES) {
@@ -82,8 +82,8 @@ describe('writeLbx on every tape', () => {
 });
 
 describe('sliceAtCuts', () => {
-  it('keeps every row in order, cut at each distinct dot inside the raster', () => {
-    fc.assert(fc.property(fc.nat({ max: 60 }), fc.array(fc.oneof(edge, fc.double({ min: -10, max: 80, noNaN: true })), { maxLength: 6 }),
+  it('keeps every row in order, cut at each distinct dot inside the raster', async () => {
+    await fc.assert(fc.property(fc.nat({ max: 60 }), fc.array(fc.oneof(edge, fc.double({ min: -10, max: 80, noNaN: true })), { maxLength: 6 }),
       fc.constantFrom(72, 180, 360), (lineCount, cuts, dpi) => {
         const rows = Array.from({ length: lineCount }, (_, i) => Uint8Array.of(i));
         const pages = sliceAtCuts({ lineBytes: 1, lineCount, rows }, cuts, dpi);

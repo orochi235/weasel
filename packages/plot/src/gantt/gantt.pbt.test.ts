@@ -4,7 +4,7 @@
  * plot.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { ganttData, measure, runs, tally, timeoutFor } from '../pbt.fixture';
 import { PLOT_THEME } from '../theme';
 import { compileGantt } from './compile';
@@ -31,9 +31,9 @@ const FORMATS: readonly { format: string; resolution: number }[] = [
 ];
 
 describe('gantt dates', () => {
-  it('reads back what it writes, to the format\'s resolution', () => {
+  it('reads back what it writes, to the format\'s resolution', async () => {
     const seen = tally();
-    fc.assert(fc.property(instant, fc.constantFrom(...FORMATS), (t, { format, resolution }) => {
+    await fc.assert(fc.property(instant, fc.constantFrom(...FORMATS), (t, { format, resolution }) => {
       const at = Math.floor(t / resolution) * resolution;
       const text = formatGanttDate(at, format);
       expect(parseGanttDate(text, format)).toBe(at);
@@ -42,8 +42,8 @@ describe('gantt dates', () => {
     for (const { format } of FORMATS) seen.atLeast(format, RUNS / 20);
   }, timeoutFor(RUNS, 1));
 
-  it('reads epoch milliseconds of any size a number holds, and refuses the rest', () => {
-    fc.assert(fc.property(fc.bigInt({ min: -(10n ** 320n), max: 10n ** 320n }), (n) => {
+  it('reads epoch milliseconds of any size a number holds, and refuses the rest', async () => {
+    await fc.assert(fc.property(fc.bigInt({ min: -(10n ** 320n), max: 10n ** 320n }), (n) => {
       const read = parseGanttDate(n.toString(), 'x');
       const value = Number(n);
       expect(read).toBe(Number.isFinite(value) ? value : null);
@@ -66,9 +66,9 @@ describe('gantt start and end text', () => {
     fc.record({ kind: fc.constant('date' as const), date: fc.constantFrom('2024-01-05', '05/01/2024', '1700000000000') }),
   );
 
-  it('reads back a start and an end as written', () => {
+  it('reads back a start and an end as written', async () => {
     const seen = tally();
-    fc.assert(fc.property(start, end, (s, e) => {
+    await fc.assert(fc.property(start, end, (s, e) => {
       expect(parseGanttStart(formatGanttStart(s))).toEqual(s);
       expect(parseGanttEnd(formatGanttEnd(e))).toEqual(e);
       seen.count(e.kind);
@@ -91,9 +91,9 @@ describe('scheduleGantt', () => {
     })),
   });
 
-  it('schedules each task forward inside the domain, as its start and end are written', () => {
+  it('schedules each task forward inside the domain, as its start and end are written', async () => {
     const seen = tally();
-    fc.assert(fc.property(fc.oneof(ganttData, ganttData.map(unlinked)), (data) => {
+    await fc.assert(fc.property(fc.oneof(ganttData, ganttData.map(unlinked)), (data) => {
       const { spans, domain } = scheduleGantt(data, Date.UTC(2024, 0, 1));
       expect(spans.map((s) => s.length)).toEqual(data.sections.map((s) => s.tasks.length));
       expect(domain[0]).toBeLessThan(domain[1]);
@@ -123,9 +123,9 @@ describe('scheduleGantt', () => {
     seen.atLeast('hours', RUNS / 20);
   }, timeoutFor(RUNS, 3));
 
-  it('draws every bar inside the plot, along its span', () => {
+  it('draws every bar inside the plot, along its span', async () => {
     const seen = tally();
-    fc.assert(fc.property(ganttData, fc.integer({ min: 0, max: 1500 }), fc.integer({ min: 0, max: 1500 }), (data, width, height) => {
+    await fc.assert(fc.property(ganttData, fc.integer({ min: 0, max: 1500 }), fc.integer({ min: 0, max: 1500 }), (data, width, height) => {
       const { marks, layout } = compileGantt(data, { width, height }, PLOT_THEME, measure);
       const { plot } = layout;
       data.sections.forEach((section, s) => section.tasks.forEach((task, t) => {

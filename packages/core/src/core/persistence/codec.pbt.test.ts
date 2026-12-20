@@ -4,7 +4,7 @@
  * `Object.is`, and a path an older save wrote untagged reads as typed arrays.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
 import { decodeSnapshot, parseSnapshot, stringifySnapshot } from './codec';
 import { dataValue, same } from './pbt.fixture';
@@ -14,9 +14,9 @@ const RUNS = 300;
 const hop = (v: unknown): unknown => parseSnapshot(stringifySnapshot(v));
 
 describe('the snapshot codec', () => {
-  it('read back whatever they write, at any depth, under any key', () => {
+  it('read back whatever they write, at any depth, under any key', async () => {
     const seen = tally();
-    fc.assert(fc.property(dataValue, (v) => {
+    await fc.assert(fc.property(dataValue, (v) => {
       const text = stringifySnapshot(v);
       if (/"__ta"|"commands"|"coords"|"__raw"/.test(text)) seen.count('lookalike or tagged');
       if (text.includes('"__num"')) seen.count('number by name');
@@ -26,8 +26,8 @@ describe('the snapshot codec', () => {
     seen.atLeast('number by name', RUNS / 6);
   }, timeoutFor(RUNS, 5));
 
-  it('still read a path an older save wrote untagged', () => {
-    fc.assert(fc.property(fc.array(fc.integer({ min: 0, max: 255 }), { maxLength: 5 }), fc.array(fc.float({ noNaN: true, noDefaultInfinity: true }).map((n) => n + 0), { maxLength: 5 }), fc.boolean(),
+  it('still read a path an older save wrote untagged', async () => {
+    await fc.assert(fc.property(fc.array(fc.integer({ min: 0, max: 255 }), { maxLength: 5 }), fc.array(fc.float({ noNaN: true, noDefaultInfinity: true }).map((n) => n + 0), { maxLength: 5 }), fc.boolean(),
       (cmds, coords, asObject) => {
         const legacy = (a: number[]) => (asObject ? Object.fromEntries(a.map((n, i) => [String(i), n])) : a);
         const got = decodeSnapshot(JSON.parse(JSON.stringify({ path: { commands: legacy(cmds), coords: legacy(coords) } }))) as { path: { commands: Uint8Array; coords: Float32Array } };

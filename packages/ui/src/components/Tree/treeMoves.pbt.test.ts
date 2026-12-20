@@ -4,7 +4,7 @@
  * checked against a plain model of the move. Also `filterTree`.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { resolveDrop } from '../../dropTarget';
 import { runs, tally, timeoutFor, uniform } from '../../pbt.fixture';
 import { filterTree, treeBranchIds } from './treeFilter';
@@ -33,9 +33,9 @@ const ancestors = (parents: Map<string, string | null>, id: string): string[] =>
 };
 
 describe('draggedIdsFor', () => {
-  it('carries the selection in tree order, less what travels with a selected ancestor, or the one node', () => {
+  it('carries the selection in tree order, less what travels with a selected ancestor, or the one node', async () => {
     const t = tally();
-    fc.assert(fc.property(scene, ({ nodes, selected, from }) => {
+    await fc.assert(fc.property(scene, ({ nodes, selected, from }) => {
       const out = draggedIdsFor(nodes, selected, from);
       if (!selected.has(from)) { expect(out).toEqual([from]); t.count('alone'); return; }
       const parents = parentsOf(nodes);
@@ -58,9 +58,9 @@ const targetsOf = (nodes: readonly TreeNode[]) => [null, ...branchIds(nodes)].fl
   Array.from({ length: siblingsOf(nodes, parentId).length + 1 }, (_, index) => ({ parentId, index })));
 
 describe('landsInside and isNoopMove', () => {
-  it('match the model: inside a carried node, and a move that leaves the tree as it was', () => {
+  it('match the model: inside a carried node, and a move that leaves the tree as it was', async () => {
     const t = tally();
-    fc.assert(fc.property(scene.chain((s) => fc.record({ s: fc.constant(s), target: fc.constantFrom(...targetsOf(s.nodes)) })), ({ s, target }) => {
+    await fc.assert(fc.property(scene.chain((s) => fc.record({ s: fc.constant(s), target: fc.constantFrom(...targetsOf(s.nodes)) })), ({ s, target }) => {
       const ids = draggedIdsFor(s.nodes, s.selected, s.from);
       const parents = parentsOf(s.nodes);
       const inside = target.parentId !== null && (ids.includes(target.parentId) || ancestors(parents, target.parentId).some((a) => ids.includes(a)));
@@ -77,7 +77,7 @@ describe('landsInside and isNoopMove', () => {
 });
 
 describe('keyboardTarget', () => {
-  it('moves siblings one place, out after their parent, or into the end of the branch before them', () => {
+  it('moves siblings one place, out after their parent, or into the end of the branch before them', async () => {
     const t = tally();
     const arb = scene.chain((s) => {
       const parents = parentsOf(s.nodes);
@@ -85,7 +85,7 @@ describe('keyboardTarget', () => {
       const sibs = siblingsOf(s.nodes, p).map((n) => n.id);
       return fc.record({ s: fc.constant(s), ids: fc.oneof(fc.subarray(sibs, { minLength: 1 }), fc.constantFrom(...sibs).map((id) => [id])), move: fc.constantFrom('up', 'down', 'out', 'in' as const) });
     });
-    fc.assert(fc.property(arb, ({ s, ids, move }) => {
+    await fc.assert(fc.property(arb, ({ s, ids, move }) => {
       const parents = parentsOf(s.nodes);
       const parentId = parents.get(ids[0]!) ?? null;
       const sibs = siblingsOf(s.nodes, parentId).map((n) => n.id);
@@ -135,7 +135,7 @@ function before(list: readonly string[], ids: readonly string[]): string[] {
 }
 
 describe('resolveDrop', () => {
-  it('names a real gap, marked on the row it is drawn against', () => {
+  it('names a real gap, marked on the row it is drawn against', async () => {
     const t = tally();
     const arb = scene.chain((s) => fc.record({
       s: fc.constant(s),
@@ -143,7 +143,7 @@ describe('resolveDrop', () => {
       x: uniform(-20, 120),
       indent: fc.option(fc.record({ originX: fc.constantFrom(0, 8), indent: fc.constantFrom(0, 16, 24) }), { nil: undefined }),
     }));
-    fc.assert(fc.property(arb, ({ s, x, y, indent }) => {
+    await fc.assert(fc.property(arb, ({ s, x, y, indent }) => {
       const rows = rowsOf(s.nodes, s.expanded);
       const { target, mark } = resolveDrop(rows, { x, y }, indent);
       expect(mark).not.toBeNull();
@@ -163,10 +163,10 @@ describe('resolveDrop', () => {
     for (const w of ['before', 'after', 'into']) t.atLeast(w, 30);
   }, timeoutFor(RUNS, 2));
 
-  it('never moves a drop back up the list as the pointer moves down', () => {
+  it('never moves a drop back up the list as the pointer moves down', async () => {
     const t = tally();
     const arb = scene.chain((s) => fc.record({ s: fc.constant(s), ys: fc.array(uniform(-10, rowsOf(s.nodes, s.expanded).length * 20 + 10), { minLength: 2, maxLength: 6 }) }));
-    fc.assert(fc.property(arb, ({ s, ys }) => {
+    await fc.assert(fc.property(arb, ({ s, ys }) => {
       const rows = rowsOf(s.nodes, s.expanded);
       // Where a drop draws, as a place in the list: before a row is its top, into it its middle, after it its bottom.
       const place = (y: number) => {
@@ -196,9 +196,9 @@ function lastShown(rows: readonly { level: number }[], i: number): number {
 }
 
 describe('filterTree', () => {
-  it('keeps each match whole and the branches above it, drops the rest, and hands back the tree untouched', () => {
+  it('keeps each match whole and the branches above it, drops the rest, and hands back the tree untouched', async () => {
     const t = tally();
-    fc.assert(fc.property(forest, fc.func(fc.boolean()), (nodes, pick) => {
+    await fc.assert(fc.property(forest, fc.func(fc.boolean()), (nodes, pick) => {
       const match = (n: TreeNode) => pick(n.id);
       const out = filterTree(nodes, match);
       const kept = new Set(idsOf(out));

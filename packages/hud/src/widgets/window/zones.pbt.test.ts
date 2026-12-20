@@ -3,7 +3,7 @@
  * drag from each zone does to the bounds.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally } from '../../pbt.fixture';
 import { applyWindowDrag, cursorForZone, windowContentRect, zoneAt, type WindowMetrics, type WindowZone } from './zones';
 
@@ -32,11 +32,11 @@ const ALL_ZONES: WindowZone[] = [...EDGE_ZONES, 'title', 'close', 'content'];
 const mirrorX: Record<string, string> = { e: 'w', w: 'e', ne: 'nw', nw: 'ne', se: 'sw', sw: 'se', n: 'n', s: 's' };
 
 describe('zoneAt', () => {
-  it('names a zone for each pixel inside the window and none outside, edges and corners by distance to the frame', () => {
+  it('names a zone for each pixel inside the window and none outside, edges and corners by distance to the frame', async () => {
     const seen = tally();
     const near = (n: number) => fc.oneof(fc.integer({ min: -3, max: 24 }), fc.integer({ min: n - 24, max: n + 2 }), fc.integer({ min: 0, max: n - 1 }));
     const at = framed.chain((f) => fc.tuple(fc.constant(f), near(f.b.width), near(f.b.height)));
-    fc.assert(fc.property(at, ([{ m, b }, i, j]) => {
+    await fc.assert(fc.property(at, ([{ m, b }, i, j]) => {
       const x = b.x + i + 0.5, y = b.y + j + 0.5;
       const z = zoneAt(b, m, x, y);
       if (i < 0 || j < 0 || i >= b.width || j >= b.height) { expect(z).toBeNull(); seen.hit('outside'); return; }
@@ -54,8 +54,8 @@ describe('zoneAt', () => {
     for (const z of [...ALL_ZONES, 'outside']) seen.atLeast(z, 5);
   });
 
-  it('is the same under a translation, and mirrored across the vertical center line for the frame zones', () => {
-    fc.assert(fc.property(framed, fc.nat(), fc.nat(), fc.integer({ min: -300, max: 300 }), fc.integer({ min: -300, max: 300 }),
+  it('is the same under a translation, and mirrored across the vertical center line for the frame zones', async () => {
+    await fc.assert(fc.property(framed, fc.nat(), fc.nat(), fc.integer({ min: -300, max: 300 }), fc.integer({ min: -300, max: 300 }),
       ({ m, b }, ii, jj, tx, ty) => {
         const i = ii % b.width, j = jj % b.height;
         const z = zoneAt(b, m, b.x + i + 0.5, b.y + j + 0.5);
@@ -65,8 +65,8 @@ describe('zoneAt', () => {
       }), runs(RUNS * 3));
   });
 
-  it('puts every content pixel inside the content rect, and every pixel of the rect below the titlebar in content', () => {
-    fc.assert(fc.property(framed, fc.nat(), fc.nat(), ({ m, b }, ii, jj) => {
+  it('puts every content pixel inside the content rect, and every pixel of the rect below the titlebar in content', async () => {
+    await fc.assert(fc.property(framed, fc.nat(), fc.nat(), ({ m, b }, ii, jj) => {
       const i = ii % b.width, j = jj % b.height;
       const x = b.x + i + 0.5, y = b.y + j + 0.5;
       const r = windowContentRect(b, m);
@@ -95,9 +95,9 @@ const delta = fc.oneof(fc.integer({ min: -600, max: 600 }), fc.double({ min: -60
 const zone = fc.constantFrom(...ALL_ZONES);
 
 describe('applyWindowDrag', () => {
-  it('holds the edge opposite the one dragged, keeps the size at its minimum, and moves on the title', () => {
+  it('holds the edge opposite the one dragged, keeps the size at its minimum, and moves on the title', async () => {
     const seen = tally();
-    fc.assert(fc.property(box, zone, delta, delta, fc.integer({ min: 0, max: 200 }), fc.integer({ min: 0, max: 200 }),
+    await fc.assert(fc.property(box, zone, delta, delta, fc.integer({ min: 0, max: 200 }), fc.integer({ min: 0, max: 200 }),
       (start, z, dx, dy, minW, minH) => {
         const out = applyWindowDrag(start, z, dx, dy, minW, minH);
         expect([out.x, out.y, out.width, out.height].every(Number.isFinite)).toBe(true);
@@ -124,8 +124,8 @@ describe('applyWindowDrag', () => {
     for (const z of ['clamped', ...EDGE_ZONES, 'title']) seen.atLeast(z, 5);
   });
 
-  it('adds up: two drags from one zone that never reach the minimum land where one drag of their sum does', () => {
-    fc.assert(fc.property(box, zone, fc.integer({ min: -300, max: 300 }), fc.integer({ min: -300, max: 300 }),
+  it('adds up: two drags from one zone that never reach the minimum land where one drag of their sum does', async () => {
+    await fc.assert(fc.property(box, zone, fc.integer({ min: -300, max: 300 }), fc.integer({ min: -300, max: 300 }),
       fc.integer({ min: -300, max: 300 }), fc.integer({ min: -300, max: 300 }),
       (start, z, dx1, dy1, dx2, dy2) => {
         const once = applyWindowDrag(start, z, dx1, dy1, 0, 0);

@@ -3,7 +3,7 @@
  * native range input laid over a linear, log, or square-root scale.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { linearScale, logScale, powScale, type ContinuousScaleFactory } from '@weasel-js/scale';
 import { catchStop } from './components/Properties/sliderStops';
 import { trackPlace } from './components/Properties/sliderScale';
@@ -12,9 +12,9 @@ import { finite, runs, tally, timeoutFor } from './pbt.fixture';
 const RUNS = 300;
 
 describe('catchStop', () => {
-  it('lands on the first stop the move crosses, else where it was headed', () => {
+  it('lands on the first stop the move crosses, else where it was headed', async () => {
     const t = tally();
-    fc.assert(fc.property(finite, finite, fc.array(finite, { maxLength: 8 }), (from, to, stops) => {
+    await fc.assert(fc.property(finite, finite, fc.array(finite, { maxLength: 8 }), (from, to, stops) => {
       const out = catchStop(from, to, stops);
       const [lo, hi] = from < to ? [from, to] : [to, from];
       expect(out >= lo && out <= hi).toBe(true);
@@ -48,9 +48,9 @@ const track = fc.record({
 });
 
 describe('trackPlace', () => {
-  it('keeps the input on 0..1 and values back in min..max, and puts a stop back where it sat', () => {
+  it('keeps the input on 0..1 and values back in min..max, and puts a stop back where it sat', async () => {
     const t = tally();
-    fc.assert(fc.property(track, fc.double({ min: -0.5, max: 1.5, noNaN: true }), (tr, raw) => {
+    await fc.assert(fc.property(track, fc.double({ min: -0.5, max: 1.5, noNaN: true }), (tr, raw) => {
       const place = trackPlace(tr.scale, tr.min, tr.max, tr.step, tr.stops);
       // A linear track runs in value units, and the native input holds it to min..max itself.
       if (!tr.scale) { expect(place.fromInput(tr.min + raw)).toBe(tr.min + raw); t.count('linear'); return; }
@@ -73,9 +73,9 @@ describe('trackPlace', () => {
     t.atLeast('stop', 40);
   }, timeoutFor(RUNS, 2));
 
-  it('steps a key within min..max, the way the key heads, catching a stop it crosses, Home and End to the ends', () => {
+  it('steps a key within min..max, the way the key heads, catching a stop it crosses, Home and End to the ends', async () => {
     const t = tally();
-    fc.assert(fc.property(track, fc.double({ min: 0, max: 1, noNaN: true }), fc.constantFrom(...KEYS), fc.constantFrom<'ltr' | 'rtl'>('ltr', 'rtl'), (tr, f, key, dir) => {
+    await fc.assert(fc.property(track, fc.double({ min: 0, max: 1, noNaN: true }), fc.constantFrom(...KEYS), fc.constantFrom<'ltr' | 'rtl'>('ltr', 'rtl'), (tr, f, key, dir) => {
       fc.pre(tr.scale !== undefined);
       const place = trackPlace(tr.scale, tr.min, tr.max, tr.step, tr.stops);
       const v = tr.min + f * (tr.max - tr.min);

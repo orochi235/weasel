@@ -3,7 +3,7 @@
  * other, and each takes the first row, counted from the top, where it clears those placed before it.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from '../../pbt.fixture';
 import { staggerRows } from './staggerRows';
 
@@ -11,9 +11,9 @@ const RUNS = 400;
 const span = fc.tuple(fc.integer({ min: -100, max: 300 }), fc.integer({ min: 0, max: 80 })).map(([start, w]) => ({ start, end: start + w }));
 
 describe('staggerRows', () => {
-  it('keeps every two readouts on one row a gap apart, each on the first row that clears it', () => {
+  it('keeps every two readouts on one row a gap apart, each on the first row that clears it', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.array(span, { maxLength: 8 }), fc.nat({ max: 8 }), (spans, gap) => {
+    await fc.assert(fc.property(fc.array(span, { maxLength: 8 }), fc.nat({ max: 8 }), (spans, gap) => {
       const rows = staggerRows(spans, gap);
       expect(rows).toHaveLength(spans.length);
       const clear = (a: { start: number; end: number }, b: { start: number; end: number }) => b.start >= a.end + gap || a.start >= b.end + gap;

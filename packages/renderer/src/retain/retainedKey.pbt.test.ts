@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { mat3, type GlMat3 } from '@weasel-js/geom';
 import type { DrawCommand } from '../DrawCommand';
 import { affine, runs, spread, tally } from '../pbt.fixture';
@@ -32,8 +32,8 @@ function shifted(k: RetainedKey, dx: number, dy: number): RetainedKey {
 }
 
 describe('retained keys, property', () => {
-  it('keeps a copy equal to the key that no later write to its matrices reaches', () => {
-    fc.assert(fc.property(key, (k) => {
+  it('keeps a copy equal to the key that no later write to its matrices reaches', async () => {
+    await fc.assert(fc.property(key, (k) => {
       const kept = keepKey(k);
       expect(sameKey(kept, k)).toBe(true);
       expect(keyShift(kept, k)).toEqual([0, 0]);
@@ -45,9 +45,9 @@ describe('retained keys, property', () => {
     }), runs(300));
   });
 
-  it('measures the move between a key and itself moved, either way round', () => {
+  it('measures the move between a key and itself moved, either way round', async () => {
     const t = tally();
-    fc.assert(fc.property(key, spread(-500, 500), spread(-500, 500), (k, dx, dy) => {
+    await fc.assert(fc.property(key, spread(-500, 500), spread(-500, 500), (k, dx, dy) => {
       const b = shifted(k, dx, dy);
       const there = keyShift(k, b), back = keyShift(b, k);
       t.count(k.viewMatrix || k.clips.length > 0 ? 'with view or clips' : 'bare');
@@ -64,9 +64,9 @@ describe('retained keys, property', () => {
     t.atLeast('bare', 20);
   });
 
-  it('finds no move between keys that differ in anything but a common translation', () => {
+  it('finds no move between keys that differ in anything but a common translation', async () => {
     const t = tally();
-    fc.assert(fc.property(key, fc.constantFrom('children', 'alpha', 'linear', 'view only', 'clip only', 'isolate'), spread(1, 50), (k, what, d) => {
+    await fc.assert(fc.property(key, fc.constantFrom('children', 'alpha', 'linear', 'view only', 'clip only', 'isolate'), spread(1, 50), (k, what, d) => {
       let b: RetainedKey = shifted(k, d, 0);
       if (what === 'children') b = { ...b, children: k.children === CHILDREN[0] ? CHILDREN[1]! : CHILDREN[0]! };
       if (what === 'alpha') b = { ...b, alpha: k.alpha === 1 ? 0.5 : 1 };

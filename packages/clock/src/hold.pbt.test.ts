@@ -4,7 +4,7 @@
  * position brings a clock back where the recorded one stood. The registry against a plain model of each id's stack of registrations.
  */
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { clockPosition, createClock } from './clock';
 import { holdAt, holdPosition, shownInPass } from './hold';
 import { duration, near, rate, reading, runs, spec, tally, timeoutFor } from './pbt.fixture';
@@ -25,9 +25,9 @@ const heldAt = (h: ClockHandle, shown: number | null): number => {
 };
 
 describe('holdAt', () => {
-  it('pauses at the shown time in the first pass, follows the span, and lets go when something else moves it', () => {
+  it('pauses at the shown time in the first pass, follows the span, and lets go when something else moves it', async () => {
     const t = tally();
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       finite, fc.option(fc.oneof(fc.double({ min: -200, max: 5000, noNaN: true }), fc.constantFrom(0, 100, 250)), { nil: null }),
       fc.array(fc.oneof(
         fc.record({ kind: fc.constant('declare' as const), duration: fc.option(duration, { nil: undefined }), origin: fc.option(fc.constantFrom(0, 50, -10), { nil: undefined }) }),
@@ -68,10 +68,10 @@ describe('holdAt', () => {
 });
 
 describe('holdPosition', () => {
-  it('brings a clock back where a recorded one stood, pass and all', () => {
+  it('brings a clock back where a recorded one stood, pass and all', async () => {
     const t = tally();
     const looping: fc.Arbitrary<ClockSpec> = fc.oneof({ weight: 1, arbitrary: spec }, { weight: 3, arbitrary: fc.record({ duration: fc.constantFrom(100, 250, 0.1), loop: fc.constantFrom<boolean | number>(2, 3, 2.5, true), origin: fc.option(fc.constantFrom(0, 30), { nil: undefined }) }) });
-    fc.assert(fc.property(looping, fc.array(fc.double({ min: 0, max: 400, noNaN: true }), { maxLength: 6 }), fc.option(fc.oneof(fc.constantFrom(150, 350, 200, 500), fc.double({ min: 0, max: 5000, noNaN: true })), { nil: undefined }), (s, frames, seek) => {
+    await fc.assert(fc.property(looping, fc.array(fc.double({ min: 0, max: 400, noNaN: true }), { maxLength: 6 }), fc.option(fc.oneof(fc.constantFrom(150, 350, 200, 500), fc.double({ min: 0, max: 5000, noNaN: true })), { nil: undefined }), (s, frames, seek) => {
       let a: ClockHandle;
       try { a = createClock({ ...s, rate: s.rate ?? 1 }); } catch { return; }
       let now = 0;
@@ -148,11 +148,11 @@ describe('createClockRegistry — stateful model', () => {
     })),
   ], { maxCommands: 25 });
 
-  it('holds each id\'s newest registration until its own release, and reports every change', () => {
+  it('holds each id\'s newest registration until its own release, and reports every change', async () => {
     // Registrations under one id stack on purpose; the registry's clash warning is tested in @weasel-js/registry.
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     onTestFinished(() => warn.mockRestore());
-    fc.assert(fc.property(fc.boolean(), commands, (withShared, cmds) => {
+    await fc.assert(fc.property(fc.boolean(), commands, (withShared, cmds) => {
       const handles = [createClock({}), createClock({ duration: 100 }), createClock({ rate: 1 })];
       const shared = withShared ? handles[0]! : null;
       const reg = createClockRegistry(shared);

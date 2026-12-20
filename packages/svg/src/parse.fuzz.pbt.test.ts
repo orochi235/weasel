@@ -4,7 +4,7 @@
  * serialize and parse again. Deep runs (WEASEL_PBT_RUNS) go to the fleet.
  */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { parseSvg } from './parse';
 import { serializeSvg } from './serialize';
 import { escapeAttr, escapeText } from '@weasel-js/registry';
@@ -87,16 +87,16 @@ const doc = fc.tuple(attrs, defs, style, fc.array(tree, { maxLength: 4 })).map((
   `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"${attrText(root)}>${d}${s}${kids.join('')}</svg>`);
 
 describe('parseSvg as a fuzz target, property', () => {
-  it('never throws on arbitrary text, and says why when it reads nothing', () => {
-    fc.assert(fc.property(fc.oneof(fc.string({ maxLength: 200 }), fc.string({ unit: 'binary', maxLength: 80 })), (text) => {
+  it('never throws on arbitrary text, and says why when it reads nothing', async () => {
+    await fc.assert(fc.property(fc.oneof(fc.string({ maxLength: 200 }), fc.string({ unit: 'binary', maxLength: 80 })), (text) => {
       const out = parseSvg(text);
       if (out.nodes.length === 0 && out.error === undefined) return;
       expectFinite(out);
     }), { numRuns: RUNS });
   }, TIMEOUT);
 
-  it('reads any well-formed document without throwing, every number finite, and its output round-trips', () => {
-    fc.assert(fc.property(doc, (xml) => {
+  it('reads any well-formed document without throwing, every number finite, and its output round-trips', async () => {
+    await fc.assert(fc.property(doc, (xml) => {
       const out = parseSvg(xml);
       expect(out.error, xml).toBeUndefined();
       expectFinite(out.nodes);

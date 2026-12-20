@@ -3,7 +3,7 @@
  * infinities included, for a point, a value, a pitch, a cell size, and a tolerance.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { eighth, posEighth, runs, tally, timeoutFor } from '../pbt.fixture';
 import { cellOf, linesNear, resolveGridLines, type AxisLines } from './axes';
 import { gridFit } from './fit';
@@ -27,9 +27,9 @@ const axisLines: fc.Arbitrary<AxisLines> = fc.oneof(
 );
 
 describe('grid readers at the edges, property', () => {
-  it('gridFit counts a point a miss unless a line lies within the tolerance on each axis with lines', () => {
+  it('gridFit counts a point a miss unless a line lies within the tolerance on each axis with lines', async () => {
     const t = tally();
-    fc.assert(fc.property(axisLines, fc.array(fc.record({ x: anyDouble, y: anyDouble }), { maxLength: 4 }), fc.oneof(anyDouble, fc.constantFrom(0, 1e-6, 0.5, 3)), (a, points, tolerance) => {
+    await fc.assert(fc.property(axisLines, fc.array(fc.record({ x: anyDouble, y: anyDouble }), { maxLength: 4 }), fc.oneof(anyDouble, fc.constantFrom(0, 1e-6, 0.5, 3)), (a, points, tolerance) => {
       const { fits, misses } = gridFit(points, { x: a, y: null }, tolerance);
       points.forEach((p, index) => {
         const lines = 'at' in a ? a.at : linesNear(a, p.x);
@@ -48,9 +48,9 @@ describe('grid readers at the edges, property', () => {
     t.atLeast('non-finite', 20);
   }, TIMEOUT);
 
-  it('roundToCell lands a finite value within half a cell of it on a multiple, and leaves it be for a cell that is no length', () => {
+  it('roundToCell lands a finite value within half a cell of it on a multiple, and leaves it be for a cell that is no length', async () => {
     const t = tally();
-    fc.assert(fc.property(anyDouble, anyDouble, (v, cell) => {
+    await fc.assert(fc.property(anyDouble, anyDouble, (v, cell) => {
       const r = roundToCell(v, cell);
       expect(Object.is(r, -0)).toBe(false);
       if (!(cell > 0 && Number.isFinite(cell)) || !Number.isFinite(v)) {
@@ -67,8 +67,8 @@ describe('grid readers at the edges, property', () => {
     t.atLeast('rounded', 50);
   }, TIMEOUT);
 
-  it('no cell holds a non-finite value, and a point in no cell has none', () => {
-    fc.assert(fc.property(axisLines, fc.constantFrom(NaN, Infinity, -Infinity), fc.boolean(), (a, v, onX) => {
+  it('no cell holds a non-finite value, and a point in no cell has none', async () => {
+    await fc.assert(fc.property(axisLines, fc.constantFrom(NaN, Infinity, -Infinity), fc.boolean(), (a, v, onX) => {
       expect(cellOf(a, v)).toBeNull();
       expect(cellOf(null, v)).toBeNull();
       expect(linesNear(a, v).every(Number.isFinite)).toBe(true);
@@ -77,9 +77,9 @@ describe('grid readers at the edges, property', () => {
     }), RUNS);
   }, TIMEOUT);
 
-  it('linesNear answers finite lines either side of any finite value, however fine the pitch', () => {
+  it('linesNear answers finite lines either side of any finite value, however fine the pitch', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.oneof(fc.double({ min: Number.MIN_VALUE, max: 1e-200, noNaN: true }), posEighth(10)), fc.double({ min: -1e300, max: 1e300, noNaN: true }), (pitch, v) => {
+    await fc.assert(fc.property(fc.oneof(fc.double({ min: Number.MIN_VALUE, max: 1e-200, noNaN: true }), posEighth(10)), fc.double({ min: -1e300, max: 1e300, noNaN: true }), (pitch, v) => {
       const a = resolveGridLines(pitch, (l) => l as number).x!;
       const got = linesNear(a, v);
       for (const l of got) expect(Number.isFinite(l)).toBe(true);

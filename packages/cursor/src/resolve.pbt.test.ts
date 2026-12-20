@@ -4,7 +4,7 @@
  * in its fallback keyword, and the memoized `cursorFor` agreeing with a fresh bake.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { bakeCursor, quantizeCursorAngle } from './bake';
 import { worldCursorPx } from './paint';
 import { cursorFor, cursorGlyph, cursorVariants } from './registry';
@@ -41,9 +41,9 @@ function model(spec: CursorGlyphSpec): ResolvedCursor | null {
 }
 
 describe('resolveCursor', () => {
-  it('resolves in the documented order, and every baked cursor ends in its fallback keyword', () => {
+  it('resolves in the documented order, and every baked cursor ends in its fallback keyword', async () => {
     const t = tally();
-    fc.assert(fc.property(glyphSpec, (spec) => {
+    await fc.assert(fc.property(glyphSpec, (spec) => {
       const want = model(spec);
       if (want === null) {
         expect(() => resolveCursor(spec)).toThrow(RangeError);
@@ -62,8 +62,8 @@ describe('resolveCursor', () => {
     for (const k of ['css', 'world', 'big', 'threw']) t.atLeast(k, 30);
   }, timeoutFor(RUNS, 2));
 
-  it('passes a bare string through, and answers nothing for nothing', () => {
-    fc.assert(fc.property(fc.string(), (css) => {
+  it('passes a bare string through, and answers nothing for nothing', async () => {
+    await fc.assert(fc.property(fc.string(), (css) => {
       expect(resolveCursor(css)).toEqual({ kind: 'css', css });
       expect(cursorCss(css)).toBe(css);
     }), runs(RUNS));
@@ -72,9 +72,9 @@ describe('resolveCursor', () => {
 });
 
 describe('cursorFor', () => {
-  it('answers what a fresh bake of the same glyph draws, for every angle in the same step', () => {
+  it('answers what a fresh bake of the same glyph draws, for every angle in the same step', async () => {
     const t = tally();
-    fc.assert(fc.property(variant, bakedSize, angle, angle, (v, size, turnA, turnB) => {
+    await fc.assert(fc.property(variant, bakedSize, angle, angle, (v, size, turnA, turnB) => {
       const [a, b] = turns(v) ? [turnA, turnB] : [0, 0];
       const opts = { ...(v.mark ? { mark: v.mark } : {}), size };
       const css = cursorFor(v.glyph, { ...opts, angle: a });
@@ -94,8 +94,8 @@ describe('cursorFor', () => {
     }
   });
 
-  it("throws for a name the set lacks, an own-key lookup, never Object.prototype's", () => {
-    fc.assert(fc.property(fc.oneof(fc.string(), fc.constantFrom('__proto__', 'constructor', 'toString', 'hasOwnProperty')), (name) => {
+  it("throws for a name the set lacks, an own-key lookup, never Object.prototype's", async () => {
+    await fc.assert(fc.property(fc.oneof(fc.string(), fc.constantFrom('__proto__', 'constructor', 'toString', 'hasOwnProperty')), (name) => {
       fc.pre(!(cursorVariants().some((v) => v.glyph === name)));
       expect(() => cursorGlyph(name as never)).toThrow(/unknown cursor glyph/);
       expect(() => cursorGlyph('crosshair', { mark: name as never })).toThrow(/unknown cursor mark/);

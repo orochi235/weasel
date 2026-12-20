@@ -2,7 +2,7 @@
  * fast-check arbitraries and checks shared by path-tools' property tests. Test-only: nothing in the package imports it.
  */
 import { expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import {
   anchorsToPath, PATH_C, PATH_CMD_LENGTHS, PATH_L, PATH_M, PATH_Q, PATH_Z, worldCoords, type PenAnchor, type PolygonPath,
 } from '@weasel-js/geom';

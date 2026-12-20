@@ -4,7 +4,7 @@
  * draws a non-finite, non-rigid, or uncapped copy.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { transformPoint, multiply, translate, type Affine } from '@weasel-js/geom';
 import { SYMMETRY_KINDS, symmetryTransforms, wedges, type SymmetrySpec } from './kinds';
 import { MAX_WALLPAPER_COPIES } from './wallpaper';
@@ -25,9 +25,9 @@ function order(s: SymmetrySpec): number {
 }
 
 describe('a kind that turns or reflects about its center', () => {
-  it('is a group of its documented order: the identity, closed, inverses, all distinct', () => {
+  it('is a group of its documented order: the identity, closed, inverses, all distinct', async () => {
     const t = tally();
-    fc.assert(fc.property(spec({ kinds: FINITE_KINDS }), point(), (s, c) => {
+    await fc.assert(fc.property(spec({ kinds: FINITE_KINDS }), point(), (s, c) => {
       const ms = symmetryTransforms(s, c);
       const group = [ID, ...ms];
       expect(group).toHaveLength(order(s));
@@ -51,9 +51,9 @@ describe('a kind that turns or reflects about its center', () => {
     for (const n of [1, 2, 4, 5]) t.atLeast(`order ${n}`, 10);
   }, timeoutFor(RUNS, 10));
 
-  it('reflects by involutions: every mirror and the half turn applied twice is the identity', () => {
+  it('reflects by involutions: every mirror and the half turn applied twice is the identity', async () => {
     const t = tally();
-    fc.assert(fc.property(spec({ kinds: FINITE_KINDS }), point(), (s, c) => {
+    await fc.assert(fc.property(spec({ kinds: FINITE_KINDS }), point(), (s, c) => {
       for (const m of symmetryTransforms(s, c)) {
         const flip = det(m) < 0;
         const half = Math.abs(m[0] + 1) < 1e-12 && Math.abs(m[3] + 1) < 1e-12;
@@ -68,9 +68,9 @@ describe('a kind that turns or reflects about its center', () => {
 });
 
 describe('a repeat', () => {
-  it('is the powers of its first step, as many as its count less one, and turns about nothing', () => {
+  it('is the powers of its first step, as many as its count less one, and turns about nothing', async () => {
     const t = tally();
-    fc.assert(fc.property(spec({ kinds: ['repeat'], maxCount: 40 }), point(), (s, c) => {
+    await fc.assert(fc.property(spec({ kinds: ['repeat'], maxCount: 40 }), point(), (s, c) => {
       const ms = symmetryTransforms(s, c);
       const places = Math.round(s.count);
       expect(ms).toHaveLength(places > 1 ? places - 1 : 0);
@@ -86,9 +86,9 @@ describe('a repeat', () => {
 });
 
 describe('every kind', () => {
-  it('moves its copies with the center: centered at c + v, each copy is the one at c conjugated by the move', () => {
+  it('moves its copies with the center: centered at c + v, each copy is the one at c conjugated by the move', async () => {
     const t = tally();
-    fc.assert(fc.property(spec(), point(), point(), (s, c, v) => {
+    await fc.assert(fc.property(spec(), point(), point(), (s, c, v) => {
       const at = symmetryTransforms(s, c);
       const moved = symmetryTransforms(s, { x: c.x + v.x, y: c.y + v.y });
       expect(moved).toHaveLength(at.length);
@@ -100,14 +100,14 @@ describe('every kind', () => {
     for (const k of ['mirror', 'radial', 'repeat', 'wallpaper']) t.atLeast(k, 10);
   }, timeoutFor(RUNS, 20));
 
-  it('draws only finite, rigid copies, never more than the cap, however far out the center or fine the steps', () => {
+  it('draws only finite, rigid copies, never more than the cap, however far out the center or fine the steps', async () => {
     const wild = fc.record({
       s: spec({ maxCount: 5000 }),
       fine: fc.option(fc.double({ min: 1e-3, max: 20, noNaN: true }), { freq: 4 }),
       c: fc.record({ x: coord(1e300), y: coord(1e300) }),
     });
     const t = tally();
-    fc.assert(fc.property(wild, ({ s, fine, c }) => {
+    await fc.assert(fc.property(wild, ({ s, fine, c }) => {
       const sp = fine === null ? s : { ...s, spacing: fine, rowSpacing: fine };
       const ms = symmetryTransforms(sp, c);
       expect(ms.length).toBeLessThanOrEqual(MAX_WALLPAPER_COPIES);
@@ -122,8 +122,8 @@ describe('every kind', () => {
     t.atLeast('repeat', 5);
   }, timeoutFor(60, 400));
 
-  it("gives a wallpaper the point group of its cell, its axis turned by the cell's angle", () => {
-    fc.assert(fc.property(spec({ kinds: ['wallpaper'] }), point(), (s, c) => {
+  it("gives a wallpaper the point group of its cell, its axis turned by the cell's angle", async () => {
+    await fc.assert(fc.property(spec({ kinds: ['wallpaper'] }), point(), (s, c) => {
       const cell = s.cell === 'none' ? [] : symmetryTransforms({ ...s, kind: s.cell, angle: s.angle + s.cellAngle }, c);
       expect(SYMMETRY_KINDS.wallpaper.pointGroup(s, c)).toEqual(cell);
     }), runs(RUNS));

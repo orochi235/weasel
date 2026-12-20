@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { Bounds } from '@weasel-js/core';
 import { eighth, runs, tally, timeoutFor } from '../../pbt.fixture';
 import type { SpacingGap } from '../types';
@@ -100,9 +100,9 @@ const scene = layout.chain((targets) => fc.record({
 }));
 
 describe('equal spacing, property', () => {
-  it('measureGaps finds the documented gaps, whatever order the boxes come in', () => {
+  it('measureGaps finds the documented gaps, whatever order the boxes come in', async () => {
     const t = tally();
-    fc.assert(fc.property(layout, fc.constantFrom<Axis>('x', 'y'), fc.integer(), (boxes, axis, seed) => {
+    await fc.assert(fc.property(layout, fc.constantFrom<Axis>('x', 'y'), fc.integer(), (boxes, axis, seed) => {
       const want = sortedKeys(oracle(boxes, axis));
       expect(sortedKeys(measureGaps(boxes, axis))).toEqual(want);
       const shuffled = [...boxes].sort((p, q) => ((boxes.indexOf(p) * 7919 + seed) % 13) - ((boxes.indexOf(q) * 7919 + seed) % 13));
@@ -114,10 +114,10 @@ describe('equal spacing, property', () => {
     t.atLeast('several', 20);
   }, TIMEOUT);
 
-  it('a match moves the box no farther than the tolerance, and only the edges it may move', () => {
+  it('a match moves the box no farther than the tolerance, and only the edges it may move', async () => {
     const t = tally();
     const edge = fc.constantFrom<SpacingEdge | null>('both', 'both', 'min', 'max', null);
-    fc.assert(fc.property(scene, fc.integer({ min: 0, max: 80 }).map((n) => n / 8), edge, edge, ({ b, targets }, tol, mx, my) => {
+    await fc.assert(fc.property(scene, fc.integer({ min: 0, max: 80 }).map((n) => n / 8), edge, edge, ({ b, targets }, tol, mx, my) => {
       const m = matchSpacing(b, targets, { x: tol, y: tol }, { x: mx, y: my });
       expect(Math.abs(m.dx)).toBeLessThanOrEqual(tol);
       expect(Math.abs(m.dy)).toBeLessThanOrEqual(tol);
@@ -129,9 +129,9 @@ describe('equal spacing, property', () => {
     t.atLeast('nothing', 10);
   }, TIMEOUT);
 
-  it('a translate snapped to a gap lands with that gap beside the box, and marks it', () => {
+  it('a translate snapped to a gap lands with that gap beside the box, and marks it', async () => {
     const t = tally();
-    fc.assert(fc.property(scene, ({ b, targets }) => {
+    await fc.assert(fc.property(scene, ({ b, targets }) => {
       if (targets.some((t) => shared(t, b, 'x') && shared(t, b, 'y'))) t.count('overlapping');
       const m = matchSpacing(b, targets, { x: 5, y: 5 });
       const final = applyEdges(b, m.dx, m.dy, { x: 'both', y: 'both' });
@@ -151,9 +151,9 @@ describe('equal spacing, property', () => {
     t.atLeast('overlapping', 5);
   }, TIMEOUT);
 
-  it('translating the whole layout carries the match with it', () => {
+  it('translating the whole layout carries the match with it', async () => {
     const t = tally();
-    fc.assert(fc.property(scene, eighth(500), eighth(500), ({ b, targets }, sx, sy) => {
+    await fc.assert(fc.property(scene, eighth(500), eighth(500), ({ b, targets }, sx, sy) => {
       const move = (r: Bounds): Bounds => ({ ...r, x: r.x + sx, y: r.y + sy });
       const a = matchSpacing(b, targets, { x: 8, y: 8 });
       const m = matchSpacing(move(b), targets.map(move), { x: 8, y: 8 });

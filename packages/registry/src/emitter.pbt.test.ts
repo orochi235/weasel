@@ -5,7 +5,7 @@
  * pass exactly when some subscription to it, live when the pass began, has kept it held since, and then once.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createEmitter, type Emitter } from './emitter';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -153,8 +153,8 @@ describe('createEmitter, against a model', () => {
   beforeEach(() => { vi.spyOn(console, 'error').mockImplementation(() => {}); });
   afterEach(() => { vi.restoreAllMocks(); });
 
-  it('calls each held listener once per emit, in order, whatever listeners do mid-pass', () => {
-    fc.assert(fc.property(fc.commands(commands, { maxCommands: 30 }), (cmds) => {
+  it('calls each held listener once per emit, in order, whatever listeners do mid-pass', async () => {
+    await fc.assert(fc.property(fc.commands(commands, { maxCommands: 30 }), (cmds) => {
       fc.modelRun(() => ({ model: { held: [], gen: 0, handles: [] }, real: makeReal() }), cmds);
     }), runs(RUNS));
     t.atLeast('emit heard', RUNS / 4);

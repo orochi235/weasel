@@ -6,7 +6,7 @@
  * reopening where it stood, and a duration write keeping the pass and phase.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { clockPosition, createClock } from './clock';
 import { shownInPass } from './hold';
 import { duration, emptyMix, loop, near, rate, reading, runs, spec, tally, timeoutFor } from './pbt.fixture';
@@ -237,8 +237,8 @@ const playing: fc.Arbitrary<ClockSpec> = fc.oneof(
 );
 
 describe('createClock — stateful model', () => {
-  it('stands inside its run, reads back as pass and phase, and moves as the model says', () => {
-    fc.assert(fc.property(playing, commands, (s, cmds) => {
+  it('stands inside its run, reads back as pass and phase, and moves as the model says', async () => {
+    await fc.assert(fc.property(playing, commands, (s, cmds) => {
       let handle: ClockHandle;
       try { handle = createClock({ ...s, mix: emptyMix, keep: Number.POSITIVE_INFINITY }); } catch (e) { expect(e).toBeInstanceOf(RangeError); return; }
       const mix = handle.mix!;
@@ -282,8 +282,8 @@ describe('clock laws', () => {
   const lawSpec = finiteSpec.map((s) => ({ ...s, rate: tiny(s.rate) }));
   const lawTo = fc.double({ min: 0, max: 5000, noNaN: true }).map((v) => tiny(v) ?? 0);
 
-  it('a seek lands in the same place whatever came before it, and the same frames then play out alike', () => {
-    fc.assert(fc.property(lawSpec, lawOps, lawOps, lawTo, fc.constantFrom('start', 'end' as const), lawOps, (s, a, b, to, line, after) => {
+  it('a seek lands in the same place whatever came before it, and the same frames then play out alike', async () => {
+    await fc.assert(fc.property(lawSpec, lawOps, lawOps, lawTo, fc.constantFrom('start', 'end' as const), lawOps, (s, a, b, to, line, after) => {
       const x = createClock(s);
       const y = createClock(s);
       const seen = Math.max(apply(x, a), apply(y, b));
@@ -310,9 +310,9 @@ describe('clock laws', () => {
     }), runs(RUNS));
   }, timeoutFor(RUNS, 3));
 
-  it('time scaling composes: many frames move the clock as one frame over the same time does', () => {
+  it('time scaling composes: many frames move the clock as one frame over the same time does', async () => {
     const t2 = tally();
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       rate, fc.option(fc.tuple(rate, fc.constantFrom(10, 100, 700)), { nil: undefined }),
       fc.array(fc.double({ min: 0, max: 200, noNaN: true }), { minLength: 1, maxLength: 12 }),
       (r, ramp, frames) => {
@@ -335,8 +335,8 @@ describe('clock laws', () => {
     t2.atLeast('ramp', RUNS / 4);
   }, timeoutFor(RUNS, 3));
 
-  it('a ramp reaches its rate exactly once its time is up, passing only between its ends', () => {
-    fc.assert(fc.property(rate, rate, fc.double({ min: 1, max: 1000, noNaN: true }), fc.array(fc.double({ min: 0, max: 100, noNaN: true }), { minLength: 1, maxLength: 30 }), (from, to, over, frames) => {
+  it('a ramp reaches its rate exactly once its time is up, passing only between its ends', async () => {
+    await fc.assert(fc.property(rate, rate, fc.double({ min: 1, max: 1000, noNaN: true }), fc.array(fc.double({ min: 0, max: 100, noNaN: true }), { minLength: 1, maxLength: 30 }), (from, to, over, frames) => {
       const { clock } = createClock({ rate: from, start: 1e7 });
       clock.sync(0);
       clock.ramp(to, over);
@@ -354,9 +354,9 @@ describe('clock laws', () => {
     }), runs(RUNS));
   }, timeoutFor(RUNS, 3));
 
-  it('a recorded position reopens where the clock stood', () => {
+  it('a recorded position reopens where the clock stood', async () => {
     const t3 = tally();
-    fc.assert(fc.property(spec, ops, fc.option(duration, { nil: undefined }), (s, list, d) => {
+    await fc.assert(fc.property(spec, ops, fc.option(duration, { nil: undefined }), (s, list, d) => {
       let h: ClockHandle;
       try { h = createClock(s); } catch { return; }
       apply(h, list);
@@ -370,7 +370,7 @@ describe('clock laws', () => {
     t3.atLeast('redurated', RUNS / 10);
   }, timeoutFor(RUNS, 3));
 
-  it('refuses a declaration it cannot run with a RangeError, never another error', () => {
+  it('refuses a declaration it cannot run with a RangeError, never another error', async () => {
     const bad = fc.record({
       duration: fc.option(fc.constantFrom(0, -1, Number.NaN, Infinity, 5), { nil: undefined }),
       loop: fc.option(fc.constantFrom<boolean | number>(Number.NaN, 2, true), { nil: undefined }),
@@ -381,7 +381,7 @@ describe('clock laws', () => {
       start: fc.option(fc.constantFrom<number | 'end'>('end', Number.NaN, 5), { nil: undefined }),
       seekable: fc.option(fc.boolean(), { nil: undefined }),
     }, { requiredKeys: [] });
-    fc.assert(fc.property(bad, (s) => {
+    await fc.assert(fc.property(bad, (s) => {
       try { checkInvariants(createClock(s as ClockSpec)); } catch (e) { expect(e).toBeInstanceOf(RangeError); }
     }), runs(RUNS));
   }, timeoutFor(RUNS, 3));

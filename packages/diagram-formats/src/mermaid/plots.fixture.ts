@@ -2,7 +2,7 @@
  * fast-check arbitraries for Mermaid's charts past pie, sankey, and timeline, shared by its property tests. Test-only:
  * nothing in the package imports it.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type {
   GanttData, GitGraphData, JourneyData, PacketData, PlotData, QuadrantData, RadarData, XyChartData,
 } from '@weasel-js/plot';

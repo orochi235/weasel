@@ -6,7 +6,7 @@
  */
 import type { AxisDefs, AxisChoice, ThemeDefinition } from '@weasel-js/theme';
 import { axisDependencies, derive } from '@weasel-js/theme/engine';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { PROTO_KEYS, runs, tally, timeoutFor } from '../../pbt.fixture';
 import { selectionFor } from './saveScales';
@@ -75,9 +75,9 @@ const valueOf = (def: ThemeDefinition, s: AxisChoice, token: string): unknown =>
   Object.hasOwn(derive(def, s).tokens, token) ? derive(def, s).tokens[token]!.value : undefined;
 
 describe('selectionFor', () => {
-  it('picks the axis value a global names only where the axis offers it as its own, as the engine does', () => {
+  it('picks the axis value a global names only where the axis offers it as its own, as the engine does', async () => {
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(axisDefs, fc.dictionary(fc.constantFrom(...AXES, 'zoom'), fc.oneof(fc.constantFrom(...VALUES, 'auto', 'hasOwnProperty'), fc.boolean())), (axes, globals) => {
         const got = selectionFor(axes, globals);
         for (const [axis, def] of Object.entries(axes)) {
@@ -101,9 +101,9 @@ describe('selectionFor', () => {
 });
 
 describe('applyTokenEdits', () => {
-  it('derives the edited value at its selection, and changes nothing else anywhere', () => {
+  it('derives the edited value at its selection, and changes nothing else anywhere', async () => {
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(
         theme.chain((t) => fc.tuple(fc.constant(t), fc.constantFrom(...TOKENS, 'nowhere'), fc.constantFrom(...selections(t.axes ?? {})), literal)),
         ([t, token, at, value]) => {

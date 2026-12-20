@@ -5,7 +5,7 @@
  * as `'ltr'` does in a mirrored viewport.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { placeMenu, placeMenuUnder, placeSubmenu, type MenuDirection, type MenuSide, type Point, type MenuRect, type MenuSize } from './placement';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -37,9 +37,9 @@ function inside(p: Point, s: MenuSize, b: MenuRect, d: MenuDirection, t: ReturnT
 const mirrorRect = (r: MenuRect): MenuRect => ({ ...r, x: -(r.x + r.width) });
 
 describe('placeMenu', () => {
-  it('stays inside the viewport, opens down and forward where that fits, and mirrors under rtl', () => {
+  it('stays inside the viewport, opens down and forward where that fits, and mirrors under rtl', async () => {
     const t = tally();
-    fc.assert(fc.property(size, point, bounds, dir, (s, a, b, d) => {
+    await fc.assert(fc.property(size, point, bounds, dir, (s, a, b, d) => {
       const p = placeMenu(s, a, b, d);
       inside(p, s, b, d, t);
       const forward = d === 'ltr' ? a.x >= b.x && a.x + s.width <= b.x + b.width : a.x <= b.x + b.width && a.x - s.width >= b.x;
@@ -56,9 +56,9 @@ describe('placeMenu', () => {
 });
 
 describe('placeSubmenu', () => {
-  it('stays inside the viewport, opens beside its row on the forward side where that fits, and mirrors under rtl', () => {
+  it('stays inside the viewport, opens beside its row on the forward side where that fits, and mirrors under rtl', async () => {
     const t = tally();
-    fc.assert(fc.property(size, rect, bounds, dir, (s, row, b, d) => {
+    await fc.assert(fc.property(size, rect, bounds, dir, (s, row, b, d) => {
       const p = placeSubmenu(s, row, b, d);
       inside(p, s, b, d, t);
       const after = row.x + row.width;
@@ -74,9 +74,9 @@ describe('placeSubmenu', () => {
 });
 
 describe('placeMenuUnder', () => {
-  it('stays inside the viewport, on its side of the button where that fits', () => {
+  it('stays inside the viewport, on its side of the button where that fits', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.oneof(size, small), rect, bounds, side, dir, (s, under, b, sd, d) => {
+    await fc.assert(fc.property(fc.oneof(size, small), rect, bounds, side, dir, (s, under, b, sd, d) => {
       const p = placeMenuUnder(s, under, b, sd, d);
       inside(p, s, b, d, t);
       const lo = { x: b.x, y: b.y }, hi = { x: b.x + b.width, y: b.y + b.height };

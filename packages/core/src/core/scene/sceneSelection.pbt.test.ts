@@ -5,7 +5,7 @@
  * reach, and never one held by a selected ancestor.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
 import { createScene } from './scene';
 import type { NodeId } from './types';
@@ -176,8 +176,8 @@ const commands = fc.commands([
 ], { maxCommands: 40, size: 'large' });
 
 describe('scene selection, stateful property', () => {
-  it('every write keeps exactly the legal ids, and every edit only takes ids out, each for a reason', () => {
-    fc.assert(fc.property(commands, (cmds) => {
+  it('every write keeps exactly the legal ids, and every edit only takes ids out, each for a reason', async () => {
+    await fc.assert(fc.property(commands, (cmds) => {
       fc.modelRun(() => ({ model: {}, real: { scene: make() } }), cmds);
     }), runs(N));
     for (const what of ['Add', 'Remove', 'Move', 'Nest', 'Flag', 'Select', 'Select:narrowed', 'Undo', 'Redo', 'dropped:gone', 'dropped:locked', 'dropped:hidden', 'dropped:held']) {

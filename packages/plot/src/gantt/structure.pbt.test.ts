@@ -4,7 +4,7 @@
  * did not mean to, and the chart still schedules to finite instants.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { ganttData, runs, tally, timeoutFor } from '../pbt.fixture';
 import { ganttTasks, scheduleGantt } from './schedule';
 import {
@@ -59,9 +59,9 @@ const edit = fc.tuple(fc.integer({ min: 0, max: 7 }), fc.nat(), fc.nat(), fc.nat
   });
 
 describe('gantt structure, any sequence', () => {
-  it('keeps every dependency naming a task while a task holds its id, and drops it once none does', () => {
+  it('keeps every dependency naming a task while a task holds its id, and drops it once none does', async () => {
     const seen = tally();
-    fc.assert(fc.property(ganttData, fc.array(edit, { maxLength: 10 }), (data, edits) => {
+    await fc.assert(fc.property(ganttData, fc.array(edit, { maxLength: 10 }), (data, edits) => {
       let d = data;
       for (const e of edits) {
         const before = d;

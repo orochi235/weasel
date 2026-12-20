@@ -6,7 +6,7 @@
  * non-finite point.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { normalizeZoom } from '@weasel-js/geom';
 import { createLoupeModel, type LoupeMode, type LoupeSurface } from './model';
 import { loupeSourcePoint, type LoupePoint, type LoupeRect } from './geometry';
@@ -73,9 +73,9 @@ const bounds = fc.option(fc.tuple(fc.double({ min: 0.5, max: 8, noNaN: true }), 
   .map(([lo, k]) => ({ minFactor: lo, maxFactor: lo * k })), { nil: undefined });
 
 describe('createLoupeModel', () => {
-  it('holds what a model of it holds through any run of aims, picks, writes, and surface changes', () => {
+  it('holds what a model of it holds through any run of aims, picks, writes, and surface changes', async () => {
     const seen = tally();
-    fc.assert(fc.property(fc.boolean(), fc.option(factor, { nil: undefined }), bounds, fc.array(opArb, { minLength: 15, maxLength: 40 }),
+    await fc.assert(fc.property(fc.boolean(), fc.option(factor, { nil: undefined }), bounds, fc.array(opArb, { minLength: 15, maxLength: 40 }),
       (framed, initial, range, ops) => {
         const world: World = { hidden: false, gone: false, covered: null, palette: 0, lens: { x: 0, y: 0, width: 100, height: 100 } };
         const frameFns = new Set<() => void>();

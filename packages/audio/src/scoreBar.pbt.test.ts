@@ -4,7 +4,7 @@
  * pulsed bar's ostinato takes every chord tone.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { SCORE_BAR_STEPS, scoreBar, scoreChord } from './scoreBar';
 import { resolveScoreMood, type ScoreMood } from './scoreMood';
 import { runs, tally, timeoutFor } from './pbt.fixture';
@@ -25,9 +25,9 @@ const opts = fc.record({
 const midiOf = (pitch: unknown): number => (pitch as { midi: number }).midi;
 
 describe('scoreBar', () => {
-  it('writes the same bar from the same arguments, inside the bar, at no more than its gain on any step', () => {
+  it('writes the same bar from the same arguments, inside the bar, at no more than its gain on any step', async () => {
     const seen = tally();
-    fc.assert(fc.property(mood, fc.integer({ min: 0, max: 64 }), opts, (m, bar, o) => {
+    await fc.assert(fc.property(mood, fc.integer({ min: 0, max: 64 }), opts, (m, bar, o) => {
       const params = resolveScoreMood(m);
       const events = scoreBar(params, bar, o);
       expect(scoreBar(params, bar, o)).toEqual(events);
@@ -58,8 +58,8 @@ describe('scoreBar', () => {
     seen.atLeast('pulsed', RUNS / 4);
   }, timeoutFor(RUNS, 3));
 
-  it('changes chord only on the harmonic rhythm', () => {
-    fc.assert(fc.property(mood, fc.integer({ min: 0, max: 64 }), fc.integer({ min: -12, max: 12 }), (m, bar, tonic) => {
+  it('changes chord only on the harmonic rhythm', async () => {
+    await fc.assert(fc.property(mood, fc.integer({ min: 0, max: 64 }), fc.integer({ min: -12, max: 12 }), (m, bar, tonic) => {
       const params = resolveScoreMood(m);
       const first = bar - (bar % params.harmonicRhythm);
       expect(scoreChord(params, Math.floor(bar / params.harmonicRhythm), tonic)).toEqual(scoreChord(params, Math.floor(first / params.harmonicRhythm), tonic));

@@ -4,7 +4,7 @@
  * throw, and dispose the button while it is reporting, which must leave its press and its frame agreeing.
  */
 import { describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
 import type { PathDrawCommand } from '@weasel-js/core/renderer';
 import { createButton, type ButtonEvent, type ButtonHandler } from './button';
@@ -71,9 +71,9 @@ function apply(b: ReturnType<typeof createButton>, c: Cmd): void {
 const fillOf = (b: ReturnType<typeof createButton>) => ((b.draw(ctx)[0] as PathDrawCommand).fill!.paint as { color: string }).color;
 
 describe('createButton', () => {
-  it('reports presses, hovers, and leaves, and goes stale, as a model of its press does', () => {
+  it('reports presses, hovers, and leaves, and goes stale, as a model of its press does', async () => {
     const seen = tally();
-    fc.assert(fc.property(fc.array(cmd, { maxLength: 60 }), (cmds) => {
+    await fc.assert(fc.property(fc.array(cmd, { maxLength: 60 }), (cmds) => {
       const m: Model = { held: false, down: false, hovered: false, b: { x: 10, y: 10, width: 80, height: 24 } };
       const onChange = vi.fn();
       const b = createButton({ id: 'b', ...m.b, label: 'Go', fill: FILL, hoverFill: HOVER, pressedFill: PRESSED, onChange });
@@ -98,8 +98,8 @@ describe('createButton', () => {
     seen.atLeast('leave', 20);
   }, timeoutFor(RUNS, 10));
 
-  it('reports translated presses alike when the button and every point move together', () => {
-    fc.assert(fc.property(fc.array(cmd, { maxLength: 40 }), pt, pt, (cmds, tx, ty) => {
+  it('reports translated presses alike when the button and every point move together', async () => {
+    await fc.assert(fc.property(fc.array(cmd, { maxLength: 40 }), pt, pt, (cmds, tx, ty) => {
       const run = (dx: number, dy: number) => {
         const b = createButton({ id: 'b', x: 10 + dx, y: 10 + dy, width: 80, height: 24, label: 'Go' });
         const heard: ButtonEvent[] = [];
@@ -125,14 +125,14 @@ describe('createButton', () => {
   const removedDuring = (acts: readonly Act[], got: readonly [number, ButtonEvent][], i: number, e: ButtonEvent) =>
     got.some(([j]) => { const x = acts[j]!; return (x.a === 'off' || x.a === 'reon') && x.i === i && x.e === e; });
 
-  it('reports to the listeners held when the report began, through listeners acting mid-report, and keeps its frame current', () => {
+  it('reports to the listeners held when the report began, through listeners acting mid-report, and keeps its frame current', async () => {
     const seen = tally();
     const spec = fc.record({
       acts: fc.array(act, { minLength: 4, maxLength: 4 }),
       subs: fc.array(fc.tuple(fc.nat({ max: 3 }), fc.constantFrom(...EVENTS)), { minLength: 1, maxLength: 8 }),
       cmds: fc.array(cmd, { maxLength: 30 }),
     });
-    fc.assert(fc.property(spec, ({ acts, subs, cmds }) => {
+    await fc.assert(fc.property(spec, ({ acts, subs, cmds }) => {
       const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
       try {
         const b = createButton({ id: 'b', x: 10, y: 10, width: 80, height: 24, label: 'Go', fill: FILL, hoverFill: HOVER, pressedFill: PRESSED });

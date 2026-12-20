@@ -5,7 +5,7 @@
  * for a held touch or pen, and nothing bound without modifiers when one is held.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { act, cleanup, render } from '@testing-library/react';
 import { useRef, type ReactNode } from 'react';
 import { LONG_PRESS_MS, type GestureSpec } from '@weasel-js/gestures';
@@ -93,9 +93,9 @@ const mods: fc.Arbitrary<Mods> = fc.oneof(
 );
 
 describe('every device routes as the spec says', () => {
-  it('fires the binding for the gesture made, whichever device made it, and none bound bare under a modifier', () => {
+  it('fires the binding for the gesture made, whichever device made it, and none bound bare under a modifier', async () => {
     const t = tally();
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       fc.constantFrom<Device>('mouse', 'touch', 'pen'), fc.constantFrom<Motion>('tap', 'drag', 'hold', 'key'), mods,
       (device, motion, held) => {
         cleanup();

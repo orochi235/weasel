@@ -6,7 +6,7 @@
  * it alone, and a landed variant resolves to itself, cached or not.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { FIXTURE_FONT } from './FontAtlas';
 import {
   _resetFontRegistryForTests, isFontPending, getAtlasFont, registerFont,
@@ -189,7 +189,7 @@ beforeEach(() => {
 describe('atlas registry, stateful', () => {
   it('holds each variant as the model does, and answers for each family alone', async () => {
     const t = tally();
-    await fc.assert(fc.asyncProperty(commands, async (cmds) => {
+    await fc.assert(fc.property(commands, async (cmds) => {
       _resetFontRegistryForTests();
       await fc.asyncModelRun(() => ({ model: { registered: new Set<string>(), variants: new Map(), failed: new Map() }, real: { t } }), cmds);
       await release();

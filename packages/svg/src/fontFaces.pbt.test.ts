@@ -2,7 +2,7 @@
  * An embedded face's family survives the trip through the `@font-face` rule `fontFacesXml` writes: the document
  * parses as XML, and the rule's CSS string reads back as the family.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { fontFacesXml, type EmbeddedFace } from './textModes';
 
@@ -62,8 +62,8 @@ describe('fontFacesXml', () => {
     expect(familyRead(family)).toBe(family);
   });
 
-  it('writes every family so it reads back as itself', () => {
-    fc.assert(fc.property(fc.string({ unit: 'binary', maxLength: 24 }), (family) => {
+  it('writes every family so it reads back as itself', async () => {
+    await fc.assert(fc.property(fc.string({ unit: 'binary', maxLength: 24 }), (family) => {
       expect(familyRead(family)).toBe(asCssKeeps(family));
     }));
   });

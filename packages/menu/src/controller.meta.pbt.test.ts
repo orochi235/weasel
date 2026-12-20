@@ -5,7 +5,7 @@
  * rows, repeating one letter visits every row that starts with it, in order from the highlight, wrapping.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createMenuController, SUBMENU_OPEN_MS, type MenuController, type Scheduler } from './controller';
 import type { MenuEntry } from './entries';
 import { withLinks } from './links';
@@ -88,8 +88,8 @@ function apply(d: Driven, s: Step, dir: MenuDirection, swap: boolean): void {
 }
 
 describe('menu controller, metamorphic', () => {
-  it('moves the same laid out right to left with Left and Right swapped', () => {
-    fc.assert(fc.property(entries.filter((xs) => xs.length > 0), fc.boolean(), fc.array(step, { maxLength: 40 }), (root, first, steps) => {
+  it('moves the same laid out right to left with Left and Right swapped', async () => {
+    await fc.assert(fc.property(entries.filter((xs) => xs.length > 0), fc.boolean(), fc.array(step, { maxLength: 40 }), (root, first, steps) => {
       const a = drive(bound(root, [], 1), [], first);
       const ltrLog = a.log;
       const b = drive(bound(root, [], 1), [], first);
@@ -104,8 +104,8 @@ describe('menu controller, metamorphic', () => {
     t.atLeast('rtl submenu', RUNS / 5);
   }, timeoutFor(RUNS, 10));
 
-  it('moves the same through withLinks, and navigates to each href right after its item runs', () => {
-    fc.assert(fc.property(entries.filter((xs) => xs.length > 0), fc.boolean(), fc.integer({ min: 1, max: 3 }), fc.array(step, { maxLength: 40 }),
+  it('moves the same through withLinks, and navigates to each href right after its item runs', async () => {
+    await fc.assert(fc.property(entries.filter((xs) => xs.length > 0), fc.boolean(), fc.integer({ min: 1, max: 3 }), fc.array(step, { maxLength: 40 }),
       (root, first, every, steps) => {
         const plainLog: string[] = [];
         const plain = drive(bound(root, plainLog, every), plainLog, first);
@@ -138,10 +138,10 @@ describe('menu controller, metamorphic', () => {
 });
 
 describe('menu controller, long menus', () => {
-  it('repeating a letter visits each row that starts with it, in order from the highlight, wrapping', () => {
+  it('repeating a letter visits each row that starts with it, in order from the highlight, wrapping', async () => {
     const row = fc.tuple(fc.constantFrom('Apple', 'apricot', 'Banana', 'Ápex', '', 'Ab'), fc.constantFrom('item', 'item', 'item', 'separator', 'submenu', 'number'), fc.boolean());
     const many = fc.oneof(fc.array(row, { minLength: 1, maxLength: 12 }), fc.array(row, { minLength: 1000, maxLength: 3000, size: 'max' }));
-    fc.assert(fc.property(many, fc.constantFrom('a', 'A', 'b'), fc.nat(),
+    await fc.assert(fc.property(many, fc.constantFrom('a', 'A', 'b'), fc.nat(),
       (rows, letter, start) => {
         const root: MenuEntry[] = rows.map(([label, kind, disabled], i): MenuEntry => {
           const key = `r${i}`;

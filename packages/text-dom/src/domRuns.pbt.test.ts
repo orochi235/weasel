@@ -4,7 +4,7 @@
  * `runsToDom` wrote.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { DEFAULT_TEXT_STYLE, runsToPlainText } from '@weasel-js/text';
 import { appendOverlayText, domToRuns, normalizeSmallCaps, runsToDom, type OverlayRunBase } from './domRuns';
 import { applyOverlayStyle } from './overlayStyle';
@@ -26,9 +26,9 @@ beforeEach(() => {
 });
 
 describe('runsToDom and domToRuns (property)', () => {
-  it('reads back the runs written, normalized', () => {
+  it('reads back the runs written, normalized', async () => {
     const t = tally();
-    fc.assert(fc.property(runsArb(), baseArb, (rs, base) => {
+    await fc.assert(fc.property(runsArb(), baseArb, (rs, base) => {
       runsToDom(rs, parent, base);
       if (parent.querySelector('[data-small-caps]')) t.count('small caps');
       if (parent.querySelector('[data-break]')) t.count('break');
@@ -40,9 +40,9 @@ describe('runsToDom and domToRuns (property)', () => {
     t.atLeast('several', 50);
   }, timeoutFor(RUNS, 10));
 
-  it('writes nothing for normalizeSmallCaps to change, and normalizeSmallCaps writes what runsToDom does', () => {
+  it('writes nothing for normalizeSmallCaps to change, and normalizeSmallCaps writes what runsToDom does', async () => {
     const t = tally();
-    fc.assert(fc.property(runsArb(), baseArb, (rs, base) => {
+    await fc.assert(fc.property(runsArb(), baseArb, (rs, base) => {
       // The node's own small caps reach `normalizeSmallCaps` through the overlay's CSS.
       applyOverlayStyle(parent, base);
       runsToDom(rs, parent, base);
@@ -62,8 +62,8 @@ describe('runsToDom and domToRuns (property)', () => {
     t.atLeast('flattened', 20);
   }, timeoutFor(RUNS, 10));
 
-  it('keeps every code unit of the text through any base', () => {
-    fc.assert(fc.property(runsArb(), baseArb, (rs, base) => {
+  it('keeps every code unit of the text through any base', async () => {
+    await fc.assert(fc.property(runsArb(), baseArb, (rs, base) => {
       runsToDom(rs, parent, base);
       expect(runsToPlainText(domToRuns(parent))).toBe(runsToPlainText(rs));
     }), runs(RUNS));

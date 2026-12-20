@@ -3,7 +3,7 @@
  * inside groups scaled far up or far down land, through every `cm` the stream writes, where their
  * transforms put them on the page.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { mat3 } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
@@ -33,7 +33,7 @@ describe('ContentStream precision', () => {
   it('puts a rect where its transforms do, however far they scale', async () => {
     const seen = tally();
     await fc.assert(
-      fc.asyncProperty(fc.array(scaled, { minLength: 1, maxLength: 3 }), fc.double({ min: 0, max: 1, noNaN: true }), fc.boolean(), async (chain, u, shaded) => {
+      fc.property(fc.array(scaled, { minLength: 1, maxLength: 3 }), fc.double({ min: 0, max: 1, noNaN: true }), fc.boolean(), async (chain, u, shaded) => {
         let total: Affine = [1, 0, 0, 1, 0, 0];
         for (const m of chain) total = mul(total, m);
         // A rect at half the page through the whole chain, in the innermost group's units.

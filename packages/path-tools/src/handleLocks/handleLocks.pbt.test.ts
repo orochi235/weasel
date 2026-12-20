@@ -3,7 +3,7 @@
  * its length, or both, and nothing else on the path moves. Driven through the real `editAnchors` dep and drag.
  */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { anchorsToPath, pathToAnchors, type PenAnchor } from '@weasel-js/geom';
 import type { ImmediateInvoker, InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
 import { editAnchorsAction } from '../pathEdit/editAnchors/editAnchors';
@@ -35,8 +35,8 @@ function dragOutHandle(h: EditHarness, from: { x: number; y: number }, to: { x: 
 const anchors = (h: EditHarness): PenAnchor[] => pathToAnchors(h.path()).anchors[0]!;
 
 describe('handle locks, property', () => {
-  it('hold a dragged handle to its angle, its length, or both, and move nothing else', () => {
-    fc.assert(fc.property(
+  it('hold a dragged handle to its angle, its length, or both, and move nothing else', async () => {
+    await fc.assert(fc.property(
       fc.tuple(at, at), fc.tuple(at, at), offset, offset, fc.tuple(at, at), fc.boolean(), fc.boolean(), fc.boolean(),
       ([x0, y0], [x1, y1], out, inn, [tx, ty], angle, length, alt) => {
         const mid: PenAnchor = { x: x1, y: y1, outHandle: { x: x1 + out[0], y: y1 + out[1] }, inHandle: { x: x1 + inn[0], y: y1 + inn[1] } };
@@ -71,8 +71,8 @@ describe('handle locks, property', () => {
     ), RUNS);
   });
 
-  it('toggle: running a lock twice gives back the locks it started from', () => {
-    fc.assert(fc.property(fc.array(fc.boolean(), { maxLength: 6 }), (which) => {
+  it('toggle: running a lock twice gives back the locks it started from', async () => {
+    await fc.assert(fc.property(fc.array(fc.boolean(), { maxLength: 6 }), (which) => {
       const h = editHarness(anchorsToPath([[{ x: 0, y: 0 }, { x: 10, y: 0 }]], [false]));
       try {
         const want = { angle: false, length: false };

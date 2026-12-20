@@ -4,7 +4,7 @@
  * graphs shows.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { graphOf, type Graph, type GraphEdge, type GraphNode } from './graph';
 import { sameGraph } from './livePlan';
 import { runs, tally, timeoutFor } from './pbt.fixture';
@@ -53,9 +53,9 @@ const pairArb: fc.Arbitrary<[Graph, Graph]> = fc.oneof(
 );
 
 describe('sameGraph', () => {
-  it('answers whether two graphs hold the same nodes, edges, and boxes', () => {
+  it('answers whether two graphs hold the same nodes, edges, and boxes', async () => {
     const seen = tally();
-    fc.assert(fc.property(pairArb, ([a, b]) => {
+    await fc.assert(fc.property(pairArb, ([a, b]) => {
       const want = modelSame(a, b);
       seen.count(want ? 'same' : 'different');
       expect(sameGraph(a, b)).toBe(want);
@@ -64,8 +64,8 @@ describe('sameGraph', () => {
     seen.atLeast('different', RUNS / 4);
   }, timeoutFor(RUNS, 1));
 
-  it('reads a graph as itself in any order', () => {
-    fc.assert(fc.property(graphArb, fc.nat(), (g, seed) => {
+  it('reads a graph as itself in any order', async () => {
+    await fc.assert(fc.property(graphArb, fc.nat(), (g, seed) => {
       expect(sameGraph(g, shuffled(g, seed))).toBe(true);
     }), runs(RUNS));
   }, timeoutFor(RUNS, 1));

@@ -3,7 +3,7 @@
  * where a seekable clock of the same declaration would seek to, on the same side of a pass's line, never in a frame
  * longer than its step, and the same wherever it was declared to open, short of opening past that time.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { createClock } from './clock';
 import { emptyMix, reading, runs, tally, timeoutFor } from './pbt.fixture';
@@ -33,9 +33,9 @@ const at = fc.oneof(
 );
 
 describe('running a clock to a time', () => {
-  it('lands paused where a seek would put it, in frames no longer than its step', () => {
+  it('lands paused where a seek would put it, in frames no longer than its step', async () => {
     const t = tally();
-    fc.assert(fc.property(spec, step, line, at, (s, dt, side, target) => {
+    await fc.assert(fc.property(spec, step, line, at, (s, dt, side, target) => {
       const to = target(s.duration);
       const h = createClock({ ...s, seekable: false, step: dt });
       const sought = createClock({ ...s, rate: 0, speed: h.clock.speed, seekable: true }).clock;

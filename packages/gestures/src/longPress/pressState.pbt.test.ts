@@ -3,7 +3,7 @@
  * are no number among them, it reads between 0 and 1, and never goes back as the clock goes on.
  */
 import { expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs } from '../pbt.fixture';
 import { createLongPressStore, type PendingLongPress } from './pressState';
 
@@ -13,8 +13,8 @@ const pending = (startedAt: number, duration: number): PendingLongPress => ({
   viewId: null, startedAt, duration, armed: true,
 });
 
-it('reads a held press\'s progress between 0 and 1, never going back as the clock goes on', () => {
-  fc.assert(fc.property(time, time, fc.array(time, { minLength: 1, maxLength: 6 }), (startedAt, duration, nows) => {
+it('reads a held press\'s progress between 0 and 1, never going back as the clock goes on', async () => {
+  await fc.assert(fc.property(time, time, fc.array(time, { minLength: 1, maxLength: 6 }), (startedAt, duration, nows) => {
     const store = createLongPressStore();
     expect(store.progress(0)).toBe(0);
     store.set(pending(startedAt, duration));

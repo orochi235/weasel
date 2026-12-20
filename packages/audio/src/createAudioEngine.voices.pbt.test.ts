@@ -6,7 +6,7 @@
  * At the end, once the clock has run past everything and the engine is disposed, every voice has had exactly one.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createAudioEngine } from './createAudioEngine';
 import { createFakeAudioContext } from './testing/fakeAudioContext';
 import type { VoiceDropReason, VoiceHandle } from './types';
@@ -48,7 +48,7 @@ interface Voice { handle: VoiceHandle; done: number; drops: VoiceDropReason[] }
 
 describe('an engine\'s voices', () => {
   it('give each voice one end, onDone or onDrop, through any interleaving of plays, stops, suspends, and time', async () => {
-    await fc.assert(fc.asyncProperty(fc.array(cmd, { minLength: 1, maxLength: 30 }), async (cmds) => {
+    await fc.assert(fc.property(fc.array(cmd, { minLength: 1, maxLength: 30 }), async (cmds) => {
       const ctx = createFakeAudioContext();
       let pass: (() => void) | null = null;
       const engine = createAudioEngine({

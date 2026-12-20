@@ -4,7 +4,7 @@
  * play backward retracing play forward, and tweens on one target adding.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { SpringPresetName } from '@weasel-js/geom';
 import { createTarget } from '../target';
 import { clocked, runs, tally, timeoutFor } from '../pbt.fixture';
@@ -20,9 +20,9 @@ const duration = fc.integer({ min: 1, max: 800 });
 const lerp = (a: number, b: number, u: number): number => a + (b - a) * Math.min(1, Math.max(0, u));
 
 describe('animator.tween, property', () => {
-  it('shows at each frame the value its elapsed time gives, and ends exactly at `to`', () => {
+  it('shows at each frame the value its elapsed time gives, and ends exactly at `to`', async () => {
     const t = tally();
-    fc.assert(fc.property(value, value, duration, frameTimes, (from, to, ms, times) => {
+    await fc.assert(fc.property(value, value, duration, frameTimes, (from, to, ms, times) => {
       const h = clocked();
       const seen: number[] = [];
       let done = 0;
@@ -41,9 +41,9 @@ describe('animator.tween, property', () => {
     t.atLeast('midway', 50);
   }, timeoutFor(RUNS, 5));
 
-  it('runs at the product of its own and the animator time scale', () => {
+  it('runs at the product of its own and the animator time scale', async () => {
     const scale = fc.constantFrom(0.25, 0.5, 1, 2, 4);
-    fc.assert(fc.property(value, value, duration, scale, scale, frameTimes, (from, to, ms, own, global, times) => {
+    await fc.assert(fc.property(value, value, duration, scale, scale, frameTimes, (from, to, ms, own, global, times) => {
       const h = clocked();
       let last = Number.NaN;
       const handle = h.animator.tween({ from, to, ms, easing: 'linear', onTick: (v) => { last = v; } });
@@ -57,9 +57,9 @@ describe('animator.tween, property', () => {
     }), runs(RUNS));
   }, timeoutFor(RUNS, 5));
 
-  it('retraces its values played backward on a followed clock', () => {
+  it('retraces its values played backward on a followed clock', async () => {
     const t = tally();
-    fc.assert(fc.property(value, value, fc.integer({ min: 50, max: 800 }), fc.array(fc.integer({ min: -100, max: 100 }), { minLength: 1, maxLength: 30 }),
+    await fc.assert(fc.property(value, value, fc.integer({ min: 50, max: 800 }), fc.array(fc.integer({ min: -100, max: 100 }), { minLength: 1, maxLength: 30 }),
       (from, to, ms, moves) => {
         const h = clocked();
         let last = Number.NaN;
@@ -82,11 +82,11 @@ describe('animator.tween, property', () => {
 interface Start { at: number; to: number; ms: number }
 
 describe('tweens on one target, property', () => {
-  it('add: what shows is the committed value plus what each has left to travel', () => {
+  it('add: what shows is the committed value plus what each has left to travel', async () => {
     const t = tally();
     const starts = fc.array(fc.record({ at: fc.integer({ min: 0, max: 600 }), to: value, ms: duration }), { minLength: 1, maxLength: 5 })
       .map((ss) => ss.sort((a, b) => a.at - b.at));
-    fc.assert(fc.property(value, starts, fc.integer({ min: 1, max: 60 }), (initial, ss, step) => {
+    await fc.assert(fc.property(value, starts, fc.integer({ min: 1, max: 60 }), (initial, ss, step) => {
       const h = clocked();
       let committed = initial;
       const target = createTarget<number>({ get: () => committed, set: (v) => { committed = v; } });
@@ -114,8 +114,8 @@ describe('tweens on one target, property', () => {
     t.atLeast('overlapping', 30);
   }, timeoutFor(RUNS, 30));
 
-  it('stop leaves what shows where it was, and commits it', () => {
-    fc.assert(fc.property(value, value, value, duration, duration, fc.integer({ min: 0, max: 900 }), (initial, a, b, msA, msB, when) => {
+  it('stop leaves what shows where it was, and commits it', async () => {
+    await fc.assert(fc.property(value, value, value, duration, duration, fc.integer({ min: 0, max: 900 }), (initial, a, b, msA, msB, when) => {
       const h = clocked();
       let committed = initial;
       const target = createTarget<number>({ get: () => committed, set: (v) => { committed = v; } });
@@ -136,8 +136,8 @@ describe('tweens on one target, property', () => {
 });
 
 describe('animator.spring on a target, property', () => {
-  it('comes to rest exactly on `to`', () => {
-    fc.assert(fc.property(value, value, fc.constantFrom<SpringPresetName | undefined>(undefined, 'gentle', 'wobbly', 'stiff', 'slow'), fc.integer({ min: 4, max: 40 }),
+  it('comes to rest exactly on `to`', async () => {
+    await fc.assert(fc.property(value, value, fc.constantFrom<SpringPresetName | undefined>(undefined, 'gentle', 'wobbly', 'stiff', 'slow'), fc.integer({ min: 4, max: 40 }),
       (initial, to, preset, step) => {
         const h = clocked();
         let committed = initial;
@@ -156,9 +156,9 @@ describe('animator.spring on a target, property', () => {
 });
 
 describe('animator.stagger, property', () => {
-  it('starts each item once, on the first frame at or past its delay, and finishes after the last', () => {
+  it('starts each item once, on the first frame at or past its delay, and finishes after the last', async () => {
     const t = tally();
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       fc.array(fc.integer({ min: -50, max: 500 }), { maxLength: 8 }),
       fc.integer({ min: 1, max: 80 }), duration,
       (delays, step, ms) => {
@@ -195,8 +195,8 @@ describe('animator.stagger, property', () => {
 });
 
 describe('animator.tweenLoop, property', () => {
-  it('runs `count` passes and ends where its direction puts the last', () => {
-    fc.assert(fc.property(value, value, fc.integer({ min: 1, max: 5 }), fc.constantFrom<'restart' | 'reverse' | 'alternate'>('restart', 'reverse', 'alternate'),
+  it('runs `count` passes and ends where its direction puts the last', async () => {
+    await fc.assert(fc.property(value, value, fc.integer({ min: 1, max: 5 }), fc.constantFrom<'restart' | 'reverse' | 'alternate'>('restart', 'reverse', 'alternate'),
       fc.integer({ min: 10, max: 200 }), fc.integer({ min: 1, max: 60 }),
       (from, to, count, direction, ms, step) => {
         const h = clocked();

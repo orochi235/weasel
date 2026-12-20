@@ -1,7 +1,7 @@
 /**
  * fast-check arbitraries shared by stroke's property tests. Test-only: nothing in the package imports it.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { PathBuilder, type PolygonPath } from '@weasel-js/geom';
 
 export interface Pt { x: number; y: number }

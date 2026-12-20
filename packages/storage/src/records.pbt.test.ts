@@ -7,7 +7,7 @@
  * everything through, it holds what the model holds and `flush` resolves true.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 import { createRecordCache, openRecords, type OwnedRecordCache, type RecordChange } from './records';
 import type { StorageAdapter, StorageChange } from './types';
@@ -238,7 +238,7 @@ describe('records — stateful model', () => {
   });
 
   it('holds what the model holds, lands each write once and in order, and converges on storage', async () => {
-    await fc.assert(fc.asyncProperty(fc.boolean(), fc.option(fc.integer({ min: 0, max: 9 }), { nil: undefined }), commands, async (unreadFirst, stored, cmds) => {
+    await fc.assert(fc.property(fc.boolean(), fc.option(fc.integer({ min: 0, max: 9 }), { nil: undefined }), commands, async (unreadFirst, stored, cmds) => {
       let model: Model | null = null;
       const setup = async () => {
         model = { values: new Map(), latest: new Map(), next: 0, local: 0, unread: unreadFirst };

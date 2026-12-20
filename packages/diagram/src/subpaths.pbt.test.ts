@@ -1,6 +1,6 @@
 /** `subpathOf`: a path's subpaths, taken in turn until the first null, are the path cut at each move. */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { PATH_M, PathBuilder, worldCoords, type PolygonPath } from '@weasel-js/geom';
 import { gridCoord, runs, tally, timeoutFor } from './pbt.fixture';
 import { subpathOf } from './subpaths';
@@ -30,9 +30,9 @@ const path = fc.tuple(fc.array(gridCoord, { minLength: 2, maxLength: 2 }), fc.ar
   });
 
 describe('subpathOf', () => {
-  it('cuts a path at each move into subpaths that rejoin as the path', () => {
+  it('cuts a path at each move into subpaths that rejoin as the path', async () => {
     const seen = tally();
-    fc.assert(fc.property(path, (p) => {
+    await fc.assert(fc.property(path, (p) => {
       const parts: PolygonPath[] = [];
       for (let i = 0; ; i++) {
         const part = subpathOf(p, i);

@@ -5,7 +5,7 @@
  * stay on the grid, each named for where it falls on it.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createAudioEngine } from './createAudioEngine';
 import { createPatternPlayer, patternLength, type PatternNote } from './patternPlayer';
 import { createFakeAudioContext } from './testing/fakeAudioContext';
@@ -52,7 +52,7 @@ const gaps = fc.array(fc.integer({ min: 1, max: LOOKAHEAD }), { minLength: 1, ma
 describe('createPatternPlayer', () => {
   it('sounds each note on a step of the pass once a pass, at its own time', async () => {
     const seen = tally();
-    await fc.assert(fc.asyncProperty(pattern, fc.integer({ min: 60, max: 300 }), fc.option(fc.integer({ min: 1, max: 12 }), { nil: undefined }), fc.boolean(), fc.integer({ min: 0, max: 500 }), gaps, async (events, tempo, length, loop, start, pace) => {
+    await fc.assert(fc.property(pattern, fc.integer({ min: 60, max: 300 }), fc.option(fc.integer({ min: 1, max: 12 }), { nil: undefined }), fc.boolean(), fc.integer({ min: 0, max: 500 }), gaps, async (events, tempo, length, loop, start, pace) => {
       const h = await harness();
       const stepMs = 60_000 / tempo / 4;
       const len = length ?? patternLength(events);
@@ -81,7 +81,7 @@ describe('createPatternPlayer', () => {
 
   it('reports steps in order, each a step after the last at the tempo in force', async () => {
     const seen = tally();
-    await fc.assert(fc.asyncProperty(fc.integer({ min: 1, max: 16 }), fc.array(fc.tuple(fc.integer({ min: 60, max: 300 }), fc.integer({ min: 1, max: 6 })), { minLength: 1, maxLength: 4 }), gaps, async (length, legs, pace) => {
+    await fc.assert(fc.property(fc.integer({ min: 1, max: 16 }), fc.array(fc.tuple(fc.integer({ min: 60, max: 300 }), fc.integer({ min: 1, max: 6 })), { minLength: 1, maxLength: 4 }), gaps, async (length, legs, pace) => {
       const h = await harness();
       const reported: { step: number; when: number; tempo: number; retimes: number }[] = [];
       let tempo = legs[0]![0];
@@ -113,7 +113,7 @@ describe('createPatternPlayer', () => {
 
   it('keeps steps on the grid when passes stall, naming each for where it falls', async () => {
     const seen = tally();
-    await fc.assert(fc.asyncProperty(fc.integer({ min: 1, max: 16 }), fc.integer({ min: 60, max: 300 }), fc.array(fc.integer({ min: 1, max: 1500 }), { minLength: 1, maxLength: 8 }), async (length, tempo, pace) => {
+    await fc.assert(fc.property(fc.integer({ min: 1, max: 16 }), fc.integer({ min: 60, max: 300 }), fc.array(fc.integer({ min: 1, max: 1500 }), { minLength: 1, maxLength: 8 }), async (length, tempo, pace) => {
       const h = await harness();
       const stepMs = 60_000 / tempo / 4;
       const reported: { step: number; when: number }[] = [];

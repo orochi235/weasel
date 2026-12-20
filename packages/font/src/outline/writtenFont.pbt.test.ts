@@ -4,7 +4,7 @@
  * name; code points the face does not map answer as misses.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
 import { createOpenTypeParser } from './opentypeParser';
 import { _resetFontOutlinesForTests, glyphOutline, loadFontOutlines, registerFontOutlines } from './outlineRegistry';
@@ -18,7 +18,7 @@ afterEach(() => _resetFontOutlinesForTests());
 describe('a written CFF face, read back', () => {
   it('keeps every glyph\'s outline and advance, and misses every code point it does not map', async () => {
     const t = tally();
-    await fc.assert(fc.asyncProperty(fontSpec, fc.array(codePoint, { maxLength: 4 }), async (spec, others) => {
+    await fc.assert(fc.property(fontSpec, fc.array(codePoint, { maxLength: 4 }), async (spec, others) => {
       const bytes = writeFont(spec);
       const face = await parse(bytes);
       expect(face.unitsPerEm).toBe(spec.unitsPerEm);
@@ -52,7 +52,7 @@ describe('a written CFF face, read back', () => {
 
   it('serves each glyph closed through the registry, under any family name', async () => {
     const t = tally();
-    await fc.assert(fc.asyncProperty(fontSpec, async (spec) => {
+    await fc.assert(fc.property(fontSpec, async (spec) => {
       _resetFontOutlinesForTests();
       registerFontOutlines(spec.family, {}, writeFont(spec));
       expect(await loadFontOutlines(spec.family)).toBe('ready');

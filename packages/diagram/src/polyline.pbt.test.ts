@@ -4,7 +4,7 @@
  * nothing a second time.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { Vec2 } from '@weasel-js/core/math';
 import { coord, point, runs, tally, timeoutFor } from './pbt.fixture';
 import { simplifyStops } from './polyline';
@@ -30,9 +30,9 @@ function distToSegment(p: Vec2, a: Vec2, b: Vec2): number {
 }
 
 describe('simplifyStops', () => {
-  it('keeps the ends and a subsequence of the points, with no repeat and no stop between its neighbors', () => {
+  it('keeps the ends and a subsequence of the points, with no repeat and no stop between its neighbors', async () => {
     const seen = tally();
-    fc.assert(fc.property(walk, (points) => {
+    await fc.assert(fc.property(walk, (points) => {
       const out = simplifyStops(points);
       if (out.length < points.length) seen.count('dropped');
       expect(out[0]).toBe(points[0]);
@@ -57,8 +57,8 @@ describe('simplifyStops', () => {
     seen.atLeast('dropped', RUNS / 6);
   }, timeoutFor(RUNS, 1));
 
-  it('runs over every point it dropped, and changes nothing a second time', () => {
-    fc.assert(fc.property(walk, (points) => {
+  it('runs over every point it dropped, and changes nothing a second time', async () => {
+    await fc.assert(fc.property(walk, (points) => {
       const out = simplifyStops(points);
       for (const p of points) {
         const near = out.length === 1 ? Math.hypot(p.x - out[0]!.x, p.y - out[0]!.y)

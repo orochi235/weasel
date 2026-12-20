@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { IMPERIAL_INCHES, METRIC_MM, PIXELS, scaleBar, type UnitScope } from '@weasel-js/quantity';
 import { coord, runs, tally, timeoutFor } from '../pbt.fixture';
 import { rulerTicks, type RulerTicksOptions } from './ticks';
@@ -35,9 +35,9 @@ const roundingPx = (o: RulerTicksOptions): number =>
   1e-14 * (Math.abs(o.start) + Math.abs(o.origin ?? 0) + o.length / Math.abs(o.pxPerUnit)) * Math.abs(o.pxPerUnit);
 
 describe('rulerTicks, property', () => {
-  it('lays ticks along the ruler in screen order, evenly, labeling exactly the majors', () => {
+  it('lays ticks along the ruler in screen order, evenly, labeling exactly the majors', async () => {
     const t = tally();
-    fc.assert(fc.property(options, (o) => {
+    await fc.assert(fc.property(options, (o) => {
       const r = rulerTicks(o);
       const bar = scaleBar({ pxPerUnit: Math.abs(o.pxPerUnit), scopes: o.scopes, maxPx: o.majorPx! });
       if (r.ticks.length === 0) {
@@ -78,9 +78,9 @@ describe('rulerTicks, property', () => {
     t.atLeast('subdivided', 50);
   }, TIMEOUT);
 
-  it('labels each major tick with the reading of where it sits, and no two alike', () => {
+  it('labels each major tick with the reading of where it sits, and no two alike', async () => {
     const t = tally();
-    fc.assert(fc.property(options, (o) => {
+    await fc.assert(fc.property(options, (o) => {
       const r = rulerTicks(o);
       const bar = scaleBar({ pxPerUnit: Math.abs(o.pxPerUnit), scopes: o.scopes, maxPx: o.majorPx! });
       const system = o.scopes[o.scopes.length - 1]!.system;
@@ -99,9 +99,9 @@ describe('rulerTicks, property', () => {
     t.atLeast('major', 300);
   }, TIMEOUT);
 
-  it('a flipped axis lays out the same ticks as the upright one over the same stretch, mirrored', () => {
+  it('a flipped axis lays out the same ticks as the upright one over the same stretch, mirrored', async () => {
     const t = tally();
-    fc.assert(fc.property(options, (o) => {
+    await fc.assert(fc.property(options, (o) => {
       const p = Math.abs(o.pxPerUnit);
       const up = rulerTicks({ ...o, pxPerUnit: p });
       // The flipped ruler starts at the upright one's far end and runs back over it.
@@ -120,9 +120,9 @@ describe('rulerTicks, property', () => {
     t.atLeast('compared', 100);
   }, TIMEOUT);
 
-  it('moving the origin and the view together changes nothing', () => {
+  it('moving the origin and the view together changes nothing', async () => {
     const t = tally();
-    fc.assert(fc.property(options, coord(1e3), (o, by) => {
+    await fc.assert(fc.property(options, coord(1e3), (o, by) => {
       const a = rulerTicks(o);
       const b = rulerTicks({ ...o, start: o.start + by, origin: o.origin! + by });
       // A shift rounds each world position, so ticks at the ends may come and go.

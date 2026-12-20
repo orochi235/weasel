@@ -3,7 +3,7 @@
  * `serializeSvg` and `parseSvg`. Geometry has its own property in `roundtrip.geometry.pbt.test.ts`.
  */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { boundsOfPath, multiply, transformPath, type Affine, type Path } from '@weasel-js/geom';
 import type { Paint } from '@weasel-js/core';
 import { parseSvg } from './parse';
@@ -93,9 +93,9 @@ function drawn(nodes: readonly SvgNode[], parsed: boolean, m: Affine = IDENTITY_
 }
 
 describe('serializeSvg, property', () => {
-  it('draws what it was given: every leaf keeps its paints, opacity, clips, and visibility', () => {
+  it('draws what it was given: every leaf keeps its paints, opacity, clips, and visibility', async () => {
     let leaves = 0;
-    fc.assert(fc.property(tree(), (nodes) => {
+    await fc.assert(fc.property(tree(), (nodes) => {
       const xml = serializeSvg(nodes);
       const back = parseSvg(xml, { keepHidden: true });
       const want = drawn(nodes, false), got = drawn(back.nodes, true);

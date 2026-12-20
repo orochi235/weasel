@@ -4,7 +4,7 @@
  * pair, the same each time, without throwing.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { interBytes, mutate, mutations, runs, tablesOf, tally, timeoutFor } from '../pbt.fixture';
 import { gposPairKerning } from './gposKerning';
 
@@ -31,9 +31,9 @@ describe('gposPairKerning, fuzzed', () => {
     expect(nonzero).toBeGreaterThan(50);
   });
 
-  it('answers null or a function that kerns any pair by a whole number, without throwing', () => {
+  it('answers null or a function that kerns any pair by a whole number, without throwing', async () => {
     const t = tally();
-    fc.assert(fc.property(mutations(), region, fc.array(fc.tuple(glyph, glyph), { minLength: 1, maxLength: 12 }),
+    await fc.assert(fc.property(mutations(), region, fc.array(fc.tuple(glyph, glyph), { minLength: 1, maxLength: 12 }),
       (edits, where, pairs) => {
         const [from, to] = bounds(where);
         const kern = gposPairKerning(mutate(INTER, edits, from, to));

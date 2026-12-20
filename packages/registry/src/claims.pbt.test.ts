@@ -4,7 +4,7 @@
  * call notifies at most once, exactly when the owners or their values changed.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createClaims, type Claim } from './claims';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -18,8 +18,8 @@ const op: fc.Arbitrary<Op> = fc.record({
 });
 
 describe('createClaims, against a model', () => {
-  it('shows the last owner, keeps every other in place, and notifies once for each change', () => {
-    fc.assert(fc.property(fc.array(op, { maxLength: 40, size: 'max' }), (ops) => {
+  it('shows the last owner, keeps every other in place, and notifies once for each change', async () => {
+    await fc.assert(fc.property(fc.array(op, { maxLength: 40, size: 'max' }), (ops) => {
       const claims = createClaims<number>();
       let heard = 0;
       claims.subscribe(() => { heard++; });

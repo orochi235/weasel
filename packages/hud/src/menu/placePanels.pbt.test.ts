@@ -4,7 +4,7 @@
  * as it stays open.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createMenuController, type MenuRect } from '@weasel-js/menu';
 import { menuLevel, openPath, runs, tally, timeoutFor } from '../pbt.fixture';
 import { menuRowSpans } from '@weasel-js/ui-logic';
@@ -49,9 +49,9 @@ function placeAll(s: Scene) {
 const fits = (len: number, span: number) => len <= span;
 
 describe('createPlacer', () => {
-  it('sizes each panel to its rows and keeps it inside the canvas when it fits', () => {
+  it('sizes each panel to its rows and keeps it inside the canvas when it fits', async () => {
     const seen = tally();
-    fc.assert(fc.property(scene, (s) => {
+    await fc.assert(fc.property(scene, (s) => {
       const { c, rects, sized } = placeAll(s);
       expect(rects).toHaveLength(c.stack().length);
       rects.forEach((r, level) => {
@@ -68,9 +68,9 @@ describe('createPlacer', () => {
     for (const k of ['fits x', 'fits y', 'submenu']) seen.atLeast(k, 20);
   }, timeoutFor(RUNS, 10));
 
-  it('opens the first panel down and right of the anchor, flipping an axis that does not fit', () => {
+  it('opens the first panel down and right of the anchor, flipping an axis that does not fit', async () => {
     const seen = tally();
-    fc.assert(fc.property(scene.filter((s) => s.under === undefined), (s) => {
+    await fc.assert(fc.property(scene.filter((s) => s.under === undefined), (s) => {
       const { rects: [r], anchor } = placeAll(s);
       const { width: W, height: H } = s.canvas;
       const axis = (at: number, len: number, span: number, got: number, name: string) => {
@@ -83,9 +83,9 @@ describe('createPlacer', () => {
     for (const k of ['x down', 'x flipped', 'y down', 'y flipped']) seen.atLeast(k, 10);
   }, timeoutFor(RUNS, 10));
 
-  it('opens the first panel below its button, left-aligned, else above it or right-aligned', () => {
+  it('opens the first panel below its button, left-aligned, else above it or right-aligned', async () => {
     const seen = tally();
-    fc.assert(fc.property(scene.filter((s) => s.under !== undefined), (s) => {
+    await fc.assert(fc.property(scene.filter((s) => s.under !== undefined), (s) => {
       const { rects: [r], under } = placeAll(s);
       const u = under!;
       const { width: W, height: H } = s.canvas;
@@ -97,9 +97,9 @@ describe('createPlacer', () => {
     for (const k of ['below', 'above', 'left-aligned', 'right-aligned']) seen.atLeast(k, 10);
   }, timeoutFor(RUNS, 10));
 
-  it('sets each submenu beside the row it hangs from, top-aligned with it, on the side it fits', () => {
+  it('sets each submenu beside the row it hangs from, top-aligned with it, on the side it fits', async () => {
     const seen = tally();
-    fc.assert(fc.property(scene, (s) => {
+    await fc.assert(fc.property(scene, (s) => {
       const { c, rects } = placeAll(s);
       const stack = c.stack();
       for (let level = 1; level < rects.length; level++) {
@@ -114,9 +114,9 @@ describe('createPlacer', () => {
     for (const k of ['right', 'left']) seen.atLeast(k, 10);
   }, timeoutFor(RUNS, 10));
 
-  it('keeps the rect of each level that stays open while deeper ones open and close', () => {
+  it('keeps the rect of each level that stays open while deeper ones open and close', async () => {
     const seen = tally();
-    fc.assert(fc.property(scene, fc.array(fc.nat(), { maxLength: 3 }), (s, more) => {
+    await fc.assert(fc.property(scene, fc.array(fc.nat(), { maxLength: 3 }), (s, more) => {
       const { c, rects, place } = placeAll(s);
       expect(place(c, s.family, s.theme.tokens).map((p) => p.rect)).toEqual(rects);
       const depth = c.stack().length;

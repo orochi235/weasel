@@ -3,7 +3,7 @@
  * the title and name are refused with Storybook's error, no story id reads as an index page's, and index pages are
  * one per title with the tags every story of it carries, the input left as it was.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
 import { sanitize, storyId, storyNameFromExport } from './ids';
@@ -20,9 +20,9 @@ const part = fc.oneof(
 );
 
 describe('ids', () => {
-  it('sanitize settles in one pass, to lower case with single inner dashes', () => {
+  it('sanitize settles in one pass, to lower case with single inner dashes', async () => {
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(part, (p) => {
         const s = sanitize(p);
         expect(sanitize(s)).toBe(s);
@@ -35,9 +35,9 @@ describe('ids', () => {
     seen.atLeast('changed', 50);
   }, timeoutFor(RUNS, 1));
 
-  it("a story id splits back into its title's and name's sanitized parts, or Storybook's error names the empty one", () => {
+  it("a story id splits back into its title's and name's sanitized parts, or Storybook's error names the empty one", async () => {
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(part, part, (title, name) => {
         const [t, n] = [sanitize(title), sanitize(storyNameFromExport(name))];
         if (t === '' || n === '') {
@@ -57,8 +57,8 @@ describe('ids', () => {
     seen.atLeast('id', 100);
   }, timeoutFor(RUNS, 1));
 
-  it('a name from an export settles in one pass, trimmed and single-spaced', () => {
-    fc.assert(
+  it('a name from an export settles in one pass, trimmed and single-spaced', async () => {
+    await fc.assert(
       fc.property(fc.string({ unit: fc.constantFrom('a', 'B', 'c', 'D', '1', '_', '-', '.', ' ', 'é'), maxLength: 12 }), (exportName) => {
         const name = storyNameFromExport(exportName);
         expect(name).toBe(name.trim());
@@ -79,8 +79,8 @@ const entries: fc.Arbitrary<IndexEntry[]> = fc
   .map((rows) => rows.map((r, i) => ({ id: `s${i}`, exportName: r.name, ...r, ...(r.tags === undefined ? { tags: undefined } : {}) })).map(({ tags: t, ...rest }) => (t === undefined ? rest : { ...rest, tags: t })));
 
 describe('index pages', () => {
-  it('byComponent groups each title together, in first-seen order, the primary file first, losing nothing', () => {
-    fc.assert(
+  it('byComponent groups each title together, in first-seen order, the primary file first, losing nothing', async () => {
+    await fc.assert(
       fc.property(entries, (list) => {
         const grouped = byComponent(list);
         expect([...grouped].sort((a, b) => a.id.localeCompare(b.id))).toEqual([...list].sort((a, b) => a.id.localeCompare(b.id)));
@@ -98,9 +98,9 @@ describe('index pages', () => {
     );
   }, timeoutFor(RUNS, 1));
 
-  it('one page per title, tagged with what every story of it carries, the input untouched', () => {
+  it('one page per title, tagged with what every story of it carries, the input untouched', async () => {
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(entries, (list) => {
         const before = structuredClone(list);
         const pages = indexEntries(list);
@@ -124,9 +124,9 @@ describe('index pages', () => {
     seen.atLeast('shared tags', 20);
   }, timeoutFor(RUNS, 1));
 
-  it("a story's library is the first whose path its file holds, else its title's first segment", () => {
+  it("a story's library is the first whose path its file holds, else its title's first segment", async () => {
     const library = fc.record({ path: fc.constantFrom('/p/ui/', '/p/', '/lab/', '/nowhere/'), label: fc.constantFrom('UI', 'All', 'Lab', 'None') });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(library, { maxLength: 3 }), file, title, (table, f, t) => {
         const label = librariesFrom(table).of({ file: f, title: t });
         const hit = table.find((l) => f.replaceAll('\\', '/').includes(l.path));

@@ -6,7 +6,7 @@
  */
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createIndexedDbAdapter } from './indexedDb';
 import { createMemoryAdapter } from './memory';
 import { isJsonSafe, toJson } from './json';
@@ -95,7 +95,7 @@ describe('adapters — stateful model', () => {
     it(`${h.name} reads back what the model holds`, async () => {
       t = tally();
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-      await fc.assert(fc.asyncProperty(commands(h.json ? jsonValue : fc.oneof(jsonValue, cloneValue)), async (cmds) => {
+      await fc.assert(fc.property(commands(h.json ? jsonValue : fc.oneof(jsonValue, cloneValue)), async (cmds) => {
         await fc.asyncModelRun(() => ({ model: new Map(), real: { adapter: h.make() } }), cmds);
       }), runs(h.runs));
       if (h.json) expect(warn).not.toHaveBeenCalled();
@@ -111,7 +111,7 @@ describe('JSON substrates — values JSON changes', () => {
   for (const h of harnesses.filter((x) => x.json)) {
     it(`${h.name} stores what JSON keeps of any structured-clone value, warning as each key's value starts to lose data`, async () => {
       const seen = tally();
-      await fc.assert(fc.asyncProperty(fc.array(fc.tuple(key, cloneValue), { minLength: 1, maxLength: 5 }), async (writes) => {
+      await fc.assert(fc.property(fc.array(fc.tuple(key, cloneValue), { minLength: 1, maxLength: 5 }), async (writes) => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         // Restored however the case ends: a failing one would leave its calls on the spy the next reads.
         try {
@@ -145,7 +145,7 @@ describe('urlHashAdapter — a fragment it did not write', () => {
     const t = tally();
     // Empty, or an empty record map: a fragment the adapter reads as its own, holding nothing.
     const ours = ['', 'e30='];
-    await fc.assert(fc.asyncProperty(
+    await fc.assert(fc.property(
       fc.uniqueArray(key, { maxLength: 3 }), fc.oneof(fc.webFragments(), fc.constantFrom('section-2', ...ours)), key,
       async (held, fragment, k) => {
         window.history.replaceState(null, '', '#');

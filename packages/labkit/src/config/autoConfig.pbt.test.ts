@@ -3,7 +3,7 @@
  * other in any order, a cycle among them named rather than run, and `applyConfigWrite` against a plain model of
  * the unpinned set.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { own, runs, tally, timeoutFor } from '../pbt.fixture';
 import { AUTO } from './auto';
@@ -70,9 +70,9 @@ function expected(leaves: readonly LeafPlan[]): Map<string, number | undefined> 
 describe('resolveAutoConfig', () => {
   it(
     'gives each unpinned leaf what its resolver makes of the others, whatever order they read in',
-    () => {
+    async () => {
       const t = tally();
-      fc.assert(
+      await fc.assert(
         fc.property(plan, (leaves) => {
           const schema = f.schema(
             own(
@@ -132,7 +132,7 @@ describe('resolveAutoConfig', () => {
 describe('applyConfigWrite', () => {
   it(
     'unpins a path written auto and pins one written a value, writing nothing for auto',
-    () => {
+    async () => {
       const writes = fc.array(
         fc.tuple(
           fc.constantFrom('a', 'b', 'g.c'),
@@ -140,7 +140,7 @@ describe('applyConfigWrite', () => {
         ),
         { maxLength: 12 },
       );
-      fc.assert(
+      await fc.assert(
         fc.property(writes, (list) => {
           let config: Record<string, unknown> = { a: 0, b: 0, g: { c: 0 } };
           let autoPaths: readonly string[] = [];

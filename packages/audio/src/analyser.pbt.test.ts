@@ -5,7 +5,7 @@
  * RMS of the window it reads.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createAnalyserTap } from './analyser';
 import { createFakeAudioContext } from './testing/fakeAudioContext';
 import { runs, timeoutFor } from './pbt.fixture';
@@ -21,8 +21,8 @@ function tapOver(size: number, pattern: number[]) {
 }
 
 describe('the analyser tap', () => {
-  it('reads bands in 0..1 whose evenly split means agree, a band per bin as the bin and one band as the mean', () => {
-    fc.assert(fc.property(fft, bytes, fc.integer({ min: 1, max: 2048 }), (size, pattern, n) => {
+  it('reads bands in 0..1 whose evenly split means agree, a band per bin as the bin and one band as the mean', async () => {
+    await fc.assert(fc.property(fft, bytes, fc.integer({ min: 1, max: 2048 }), (size, pattern, n) => {
       const { tap } = tapOver(size, pattern);
       const bins = Array.from(tap.frequencies());
       const mean = bins.reduce((a, b) => a + b, 0) / bins.length / 255;
@@ -37,8 +37,8 @@ describe('the analyser tap', () => {
     }), runs(300));
   }, timeoutFor(300, 10));
 
-  it('reads a level in 0..1 that is the RMS of its window, after any fftSize change under it', () => {
-    fc.assert(fc.property(fft, fft, bytes, (size, later, pattern) => {
+  it('reads a level in 0..1 that is the RMS of its window, after any fftSize change under it', async () => {
+    await fc.assert(fc.property(fft, fft, bytes, (size, later, pattern) => {
       const { tap } = tapOver(size, pattern);
       tap.level();
       tap.node.fftSize = later;

@@ -5,7 +5,7 @@
  * press changing nothing hands back the state itself; every write checks what the store holds and who heard.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { rangeOf, select, type SelectIntent, type Selection } from './select';
 import { createSelectionStore } from './store';
 import { holderOf, outermost } from './tree';
@@ -32,11 +32,11 @@ function model(order: readonly unknown[], s: Selection<unknown>, at: unknown, in
 }
 
 describe('select over ids of any kind', () => {
-  it('toggles, ranges, and replaces as membership says, and hands back the state when nothing changes', () => {
+  it('toggles, ranges, and replaces as membership says, and hands back the state when nothing changes', async () => {
     const t = tally();
     const order = fc.uniqueArray(id, { minLength: 1, comparator: (a, b) => same(a, b) });
     const presses = fc.array(fc.tuple(id, fc.constantFrom<SelectIntent>('replace', 'toggle', 'toggle', 'range', 'alone')), { maxLength: 30 });
-    fc.assert(fc.property(order, presses, (ord, ps) => {
+    await fc.assert(fc.property(order, presses, (ord, ps) => {
       let s: Selection<unknown> = { ids: [], anchor: null };
       for (const [at, intent] of ps) {
         const want = model(ord, s, at, intent);
@@ -52,8 +52,8 @@ describe('select over ids of any kind', () => {
     for (const what of ['toggle off', 'unchanged', 'changed', 'NaN']) t.atLeast(what, RUNS / 10);
   }, timeoutFor(RUNS, 2));
 
-  it('ranges from either end over an order holding them, as a Set finds them', () => {
-    fc.assert(fc.property(fc.uniqueArray(id, { minLength: 1, comparator: (a, b) => same(a, b) }), id, id, (ord, from, to) => {
+  it('ranges from either end over an order holding them, as a Set finds them', async () => {
+    await fc.assert(fc.property(fc.uniqueArray(id, { minLength: 1, comparator: (a, b) => same(a, b) }), id, id, (ord, from, to) => {
       const i = ord.findIndex((x) => same(x, from)), j = ord.findIndex((x) => same(x, to));
       const want = i < 0 || j < 0 ? [] : ord.slice(Math.min(i, j), Math.max(i, j) + 1);
       expect(sameIds(rangeOf(ord, from, to), want)).toBe(true);
@@ -63,9 +63,9 @@ describe('select over ids of any kind', () => {
 });
 
 describe('createSelectionStore over ids of any kind', () => {
-  it('holds each id once, and tells its listener exactly when the ids change', () => {
+  it('holds each id once, and tells its listener exactly when the ids change', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.array(fc.array(id, { maxLength: 4 }), { minLength: 1, maxLength: 12 }), (writes) => {
+    await fc.assert(fc.property(fc.array(fc.array(id, { maxLength: 4 }), { minLength: 1, maxLength: 12 }), (writes) => {
       const store = createSelectionStore<unknown>();
       let heard = 0;
       store.subscribe(() => { heard++; });
@@ -91,10 +91,10 @@ describe('createSelectionStore over ids of any kind', () => {
 });
 
 describe('tree selection over ids of any kind', () => {
-  it('finds the holder and the outermost ids as a Set reads ids, and outermost is idempotent', () => {
+  it('finds the holder and the outermost ids as a Set reads ids, and outermost is idempotent', async () => {
     // A chain: each id's parent is the one before it in the pool.
     const parentOf = (x: unknown) => { const i = POOL.findIndex((y) => same(y, x)); return i > 0 ? POOL[i - 1] : null; };
-    fc.assert(fc.property(fc.array(id, { maxLength: 5 }), id, (ids, at) => {
+    await fc.assert(fc.property(fc.array(id, { maxLength: 5 }), id, (ids, at) => {
       const set = new Set(ids);
       let want: unknown = null;
       for (let i = POOL.findIndex((y) => same(y, at)); i >= 0; i--) if (set.has(POOL[i])) { want = POOL[i]; break; }

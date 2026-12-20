@@ -3,7 +3,7 @@
  * `scaleEdges`, which rescales the range with locked bands held to their lengths.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally, timeoutFor, uniform } from './pbt.fixture';
 import { bandBounds, bandIndexAt, edgeReach, mergeBand, normalizeBands, scaleEdges, splitBands, toggleLock, type Band } from './bands';
 
@@ -38,9 +38,9 @@ const tiles = (bands: readonly Band<string>[], min: number, max: number): void =
 };
 
 describe('band edits', () => {
-  it('split a band strictly inside it, else hand back the list', () => {
+  it('split a band strictly inside it, else hand back the list', async () => {
     const t = tally();
-    fc.assert(fc.property(partition, fc.oneof(uniform(-0.2, 1.2), fc.constantFrom(0, 1)), ({ min, max, bands }, f) => {
+    await fc.assert(fc.property(partition, fc.oneof(uniform(-0.2, 1.2), fc.constantFrom(0, 1)), ({ min, max, bands }, f) => {
       const at = f < 0.5 && bands.length > 1 && f > 0.4 ? bands[1]!.from : min + f * (max - min);
       const out = splitBands(bands, at, min, max, (_, from) => `${from}+`);
       const inside = bands.findIndex((_, i) => { const [a, b] = bandBounds(bands, i, min, max); return at > a && at < b; });
@@ -55,9 +55,9 @@ describe('band edits', () => {
     t.atLeast('split', 50);
   }, timeoutFor(RUNS, 2));
 
-  it('merge a band into its left neighbor, never the first, and lock and unlock back to where it began', () => {
+  it('merge a band into its left neighbor, never the first, and lock and unlock back to where it began', async () => {
     const t = tally();
-    fc.assert(fc.property(partition, fc.integer({ min: -1, max: 7 }), ({ min, max, bands }, i) => {
+    await fc.assert(fc.property(partition, fc.integer({ min: -1, max: 7 }), ({ min, max, bands }, i) => {
       const merged = mergeBand(bands, i);
       if (i <= 0 || i >= bands.length) expect(merged).toBe(bands);
       else {
@@ -77,8 +77,8 @@ describe('band edits', () => {
     t.atLeast('locked', 50);
   }, timeoutFor(RUNS, 2));
 
-  it('normalize the first start onto min and keep a partition tiled', () => {
-    fc.assert(fc.property(partition, uniform(-5, 5), ({ min, max, bands }, off) => {
+  it('normalize the first start onto min and keep a partition tiled', async () => {
+    await fc.assert(fc.property(partition, uniform(-5, 5), ({ min, max, bands }, off) => {
       const moved = bands.map((b, i) => (i === 0 ? { ...b, from: b.from + off } : b));
       const out = normalizeBands(moved, min);
       expect(out[0]!.from).toBe(min);
@@ -93,8 +93,8 @@ describe('band edits', () => {
 });
 
 describe('bandIndexAt', () => {
-  it('finds the band whose bounds hold the value, the later one on a seam, clamped at the ends', () => {
-    fc.assert(fc.property(partition, uniform(-0.5, 1.5), ({ min, max, bands }, f) => {
+  it('finds the band whose bounds hold the value, the later one on a seam, clamped at the ends', async () => {
+    await fc.assert(fc.property(partition, uniform(-0.5, 1.5), ({ min, max, bands }, f) => {
       const value = min + f * (max - min);
       const i = bandIndexAt(bands, value, min, max);
       const [from, to] = bandBounds(bands, i, min, max);
@@ -126,9 +126,9 @@ const track = fc.tuple(partition, fc.boolean()).map(([{ bands, min, max }, squee
 }));
 
 describe('scaleEdges', () => {
-  it('holds the other end and every locked length, scales the free bands alike, and stays within reach', () => {
+  it('holds the other end and every locked length, scales the free bands alike, and stays within reach', async () => {
     const t = tally();
-    fc.assert(fc.property(track, ({ tr: { edges, locked }, edge, to, limits }) => {
+    await fc.assert(fc.property(track, ({ tr: { edges, locked }, edge, to, limits }) => {
       const n = edges.length - 1;
       const [lo, hi] = edgeReach(edges, locked, edge, limits);
       expect(lo).toBeLessThanOrEqual(hi);
@@ -168,8 +168,8 @@ describe('scaleEdges', () => {
     t.atLeast('shared equally', 10);
   }, timeoutFor(RUNS, 2));
 
-  it('hands back the edges themselves for a move to where the edge already is', () => {
-    fc.assert(fc.property(track, ({ tr: { edges, locked }, edge }) => {
+  it('hands back the edges themselves for a move to where the edge already is', async () => {
+    await fc.assert(fc.property(track, ({ tr: { edges, locked }, edge }) => {
       const at = edge === 'min' ? edges[0]! : edges.at(-1)!;
       expect(scaleEdges(edges, locked, edge, at)).toBe(edges);
     }), runs(RUNS));

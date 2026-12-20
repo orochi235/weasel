@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { cubicPointAt, pathContainsPoint, pathSignedArea, pathToAnchors, resolveCorners, type Path, type PolygonPath } from '@weasel-js/geom';
 import { offsetPath } from './offsetPath';
 import { strokeToPath } from './strokeToPath';
@@ -24,8 +24,8 @@ function samples(p: PolygonPath): Pt[] {
 }
 
 describe('offsetPath, property', () => {
-  it('grows a regular polygon with mitered corners into the regular polygon its inradius plus the distance makes', () => {
-    fc.assert(fc.property(ngon, fc.double({ min: 0.5, max: 50, noNaN: true }), (g, d) => {
+  it('grows a regular polygon with mitered corners into the regular polygon its inradius plus the distance makes', async () => {
+    await fc.assert(fc.property(ngon, fc.double({ min: 0.5, max: 50, noNaN: true }), (g, d) => {
       const out = offsetPath(pathOf(g.pts, true), d);
       const want = ngonArea(g.n, g.inradius + d);
       expect(Math.abs(area(out) - want)).toBeLessThanOrEqual(1e-4 * want);
@@ -33,8 +33,8 @@ describe('offsetPath, property', () => {
     }), RUNS);
   }, timeoutFor(60, 60));
 
-  it('shrinks a regular polygon by its inradius less the distance, and leaves nothing past its middle', () => {
-    fc.assert(fc.property(ngon, fc.double({ min: 0.02, max: 1.5, noNaN: true }), (g, f) => {
+  it('shrinks a regular polygon by its inradius less the distance, and leaves nothing past its middle', async () => {
+    await fc.assert(fc.property(ngon, fc.double({ min: 0.02, max: 1.5, noNaN: true }), (g, f) => {
       const d = g.inradius * f;
       const out = offsetPath(pathOf(g.pts, true), -d);
       if (f >= 1.001) {
@@ -47,9 +47,9 @@ describe('offsetPath, property', () => {
     }), RUNS);
   }, timeoutFor(60, 60));
 
-  it('grows a convex polygon with round joins by its perimeter times the distance and the disc, everywhere at the distance', () => {
+  it('grows a convex polygon with round joins by its perimeter times the distance and the disc, everywhere at the distance', async () => {
     const checked = tally();
-    fc.assert(fc.property(ngon, fc.double({ min: 0.5, max: 30, noNaN: true }), (g, d) => {
+    await fc.assert(fc.property(ngon, fc.double({ min: 0.5, max: 30, noNaN: true }), (g, d) => {
       const tolerance = 0.01;
       const out = offsetPath(pathOf(g.pts, true), d, { join: 'round', tolerance });
       const want = g.area + g.perimeter * d + Math.PI * d * d;
@@ -63,8 +63,8 @@ describe('offsetPath, property', () => {
     checked.atLeast(1, RUNS.numRuns);
   }, timeoutFor(60, 100));
 
-  it('comes back to a convex polygon offset out by a distance and in by the same', () => {
-    fc.assert(fc.property(ngon, fc.double({ min: 0.5, max: 30, noNaN: true }), fc.boolean(), (g, d, outFirst) => {
+  it('comes back to a convex polygon offset out by a distance and in by the same', async () => {
+    await fc.assert(fc.property(ngon, fc.double({ min: 0.5, max: 30, noNaN: true }), fc.boolean(), (g, d, outFirst) => {
       const source = pathOf(g.pts, true);
       const dd = outFirst ? d : Math.min(d, g.inradius * 0.9);
       const back = offsetPath(offsetPath(source, outFirst ? dd : -dd), outFirst ? -dd : dd);
@@ -79,9 +79,9 @@ describe('offsetPath, property', () => {
 });
 
 describe('strokeToPath aligned, property', () => {
-  it('inks a closed regular polygon outside it, or inside it, by the width', () => {
+  it('inks a closed regular polygon outside it, or inside it, by the width', async () => {
     const align = fc.constantFrom('inner', 'outer') as fc.Arbitrary<'inner' | 'outer'>;
-    fc.assert(fc.property(ngon, fraction, align, (g: Ngon, f, side) => {
+    await fc.assert(fc.property(ngon, fraction, align, (g: Ngon, f, side) => {
       const w = g.inradius * f;
       const out = strokeToPath(pathOf(g.pts, true), { paint: { color: '#000' }, width: w, align: side });
       const want = side === 'outer'

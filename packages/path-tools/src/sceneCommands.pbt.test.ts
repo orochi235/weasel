@@ -5,7 +5,7 @@
  * enabled and recorded one undo step; and undo and redo land on the scenes the model recorded.
  */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { pathToAnchors, type PolygonPath } from '@weasel-js/geom';
 import type { Action, ImmediateInvoker, InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
 import { asNodeId, createScene, defaultCommitAdapter, IDENTITY_POSE_COMPOSITION, type NodeId, type Op, type AnyScene } from '@weasel-js/core';
@@ -156,8 +156,8 @@ const strokes = fc.array(fc.oneof(penPath, penPath, densePath), { minLength: 2, 
   .filter((ps) => ps.some((p) => pathToAnchors(p).closed.some((c) => !c)));
 
 describe('scene stroke commands on a real scene, stateful property', () => {
-  it('keep every stroke well formed, run exactly when enabled, and undo and redo exactly', () => {
-    fc.assert(fc.property(strokes, commands, (ps, cmds) => {
+  it('keep every stroke well formed, run exactly when enabled, and undo and redo exactly', async () => {
+    await fc.assert(fc.property(strokes, commands, (ps, cmds) => {
       const h = sceneOf(ps);
       const model: Model = { states: [sceneSnap(h)], cursor: 0, base: h.scene.historyIndex() };
       fc.modelRun(() => ({ model, real: h }), cmds);

@@ -4,7 +4,7 @@
  * picture; and nothing drawn carries a non-finite number, at a depth of 0, of 1, or past the double range.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { drawOneLayer, viewportWorldRect, type View } from '@weasel-js/core';
 import { tileRange } from './tileRange';
 import { createTiledLayer } from './createTiledLayer';
@@ -15,9 +15,9 @@ import { coord, dims, nonFinite, offsetOf, period, recordingSource, runs, tally,
 const RUNS = 300;
 
 describe('tileRange', () => {
-  it('names every cell the widened range touches, and no other', () => {
+  it('names every cell the widened range touches, and no other', async () => {
     const seen = tally();
-    fc.assert(fc.property(coord(1e6), fc.double({ min: 0, max: 1e5, noNaN: true }), period, fc.double({ min: 0, max: 1e3, noNaN: true }),
+    await fc.assert(fc.property(coord(1e6), fc.double({ min: 0, max: 1e5, noNaN: true }), period, fc.double({ min: 0, max: 1e3, noNaN: true }),
       (start, span, p, bleed) => {
         const end = start + span;
         const { from, to } = tileRange(start, end, p, bleed);
@@ -34,8 +34,8 @@ describe('tileRange', () => {
     seen.atLeast('one', RUNS / 20);
   }, timeoutFor(RUNS, 2));
 
-  it('moves by whole cells as the range moves by whole periods', () => {
-    fc.assert(fc.property(fc.integer({ min: -1e6, max: 1e6 }), fc.integer({ min: 0, max: 1e5 }), fc.integer({ min: 1, max: 5000 }),
+  it('moves by whole cells as the range moves by whole periods', async () => {
+    await fc.assert(fc.property(fc.integer({ min: -1e6, max: 1e6 }), fc.integer({ min: 0, max: 1e5 }), fc.integer({ min: 1, max: 5000 }),
       fc.integer({ min: 0, max: 1000 }), fc.integer({ min: -1000, max: 1000 }),
       (start, span, p, bleed, n) => {
         const a = tileRange(start, start + span, p, bleed);
@@ -48,9 +48,9 @@ describe('tileRange', () => {
 const bleedArb = fc.oneof(fc.constant(0), fc.double({ min: 0, max: 500, noNaN: true }));
 
 describe('createTiledLayer', () => {
-  it('draws each cell over the view once, with no gap, at any offset, zoom, and bleed', () => {
+  it('draws each cell over the view once, with no gap, at any offset, zoom, and bleed', async () => {
     const seen = tally();
-    fc.assert(fc.property(view, dims, period, period, bleedArb, bleedArb, (v, d, px, py, bx, by) => {
+    await fc.assert(fc.property(view, dims, period, period, bleedArb, bleedArb, (v, d, px, py, bx, by) => {
       const { layer } = recordingSource();
       const tiled = createTiledLayer({ id: 't', label: 't', source: [layer], period: { x: px, y: py }, bleed: { x: bx, y: by } });
       const out = tiled.draw(undefined, v, d);
@@ -77,13 +77,13 @@ describe('createTiledLayer', () => {
     seen.atLeast('too many', RUNS / 50);
   }, timeoutFor(RUNS, 20));
 
-  it('draws the same picture with the view moved by one period', () => {
+  it('draws the same picture with the view moved by one period', async () => {
     const seen = tally();
     const intView = fc.record({
       x: fc.integer({ min: -1e6, max: 1e6 }), y: fc.integer({ min: -1e6, max: 1e6 }),
       sx: fc.constantFrom(0.25, 0.5, 1, 2, 4, -1, -2), sy: fc.constantFrom(0.25, 0.5, 1, 2, -1, -0.5),
     }).map(({ x, y, sx, sy }): View => ({ x, y, scale: { x: sx, y: sy } }));
-    fc.assert(fc.property(intView, dims, fc.integer({ min: 1, max: 3000 }), fc.integer({ min: 1, max: 3000 }),
+    await fc.assert(fc.property(intView, dims, fc.integer({ min: 1, max: 3000 }), fc.integer({ min: 1, max: 3000 }),
       fc.integer({ min: -3, max: 3 }), fc.integer({ min: -3, max: 3 }), fc.integer({ min: 0, max: 300 }),
       (v, d, px, py, nx, ny, bleed) => {
         const draw = (at: View) => {
@@ -108,9 +108,9 @@ describe('createParallaxLayer', () => {
     fc.constantFrom(0, 1, -1, 1e-300, 1e300, -1e300, Number.MAX_VALUE),
     fc.double({ min: -10, max: 10, noNaN: true }),
   );
-  it('draws only finite numbers at any depth, a tiled lattice and a screen source inside it', () => {
+  it('draws only finite numbers at any depth, a tiled lattice and a screen source inside it', async () => {
     const seen = tally();
-    fc.assert(fc.property(view, dims, depth, depth, fc.option(depth, { nil: undefined }), period, fc.record({ x: coord(1e6), y: coord(1e6) }),
+    await fc.assert(fc.property(view, dims, depth, depth, fc.option(depth, { nil: undefined }), period, fc.record({ x: coord(1e6), y: coord(1e6) }),
       (v, d, panX, panY, z, p, anchor) => {
         const world = recordingSource('world');
         const screen = recordingSource('screen');
@@ -132,9 +132,9 @@ describe('createParallaxPlane', () => {
   const xy = fc.record({ x: fc.integer({ min: -3, max: 3 }), y: fc.integer({ min: -3, max: 3 }) });
   const scalarOrXY = fc.oneof(fc.integer({ min: -3, max: 3 }), xy);
   const patch = fc.record({ pan: scalarOrXY, zoom: scalarOrXY, anchor: xy }, { requiredKeys: [] });
-  it('reads back every write merged over the last, and notifies exactly when the opts change', () => {
+  it('reads back every write merged over the last, and notifies exactly when the opts change', async () => {
     const seen = tally();
-    fc.assert(fc.property(fc.record({ pan: scalarOrXY }), fc.array(fc.oneof(patch, fc.constant('again' as const)), { maxLength: 12 }), (initial, writes) => {
+    await fc.assert(fc.property(fc.record({ pan: scalarOrXY }), fc.array(fc.oneof(patch, fc.constant('again' as const)), { maxLength: 12 }), (initial, writes) => {
       const plane = createParallaxPlane(initial);
       let model: Record<string, unknown> = structuredClone(initial);
       let heard = 0;

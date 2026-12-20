@@ -5,7 +5,7 @@
  * they cannot use and throw only for a reference cycle or a dangling reference; `axisDependencies` answers for
  * anything.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { AxisChoice } from '../axes';
 import type { ThemeDefinition } from '../definition';
@@ -67,9 +67,9 @@ const malformed: fc.Arbitrary<ThemeDefinition> = fc.record({
 }, { requiredKeys: ['name'] }) as fc.Arbitrary<ThemeDefinition>;
 
 describe('the engine on malformed definitions', () => {
-  it('derive and bake report what they cannot use, throwing only for a cycle or a dangling reference', () => {
+  it('derive and bake report what they cannot use, throwing only for a cycle or a dangling reference', async () => {
     const t = tally();
-    fc.assert(fc.property(malformed, fc.constantFrom<AxisChoice>({}, { mode: 'light' }, { density: 'roomy', mode: 'toString' }), (def, sel) => {
+    await fc.assert(fc.property(malformed, fc.constantFrom<AxisChoice>({}, { mode: 'light' }, { density: 'roomy', mode: 'toString' }), (def, sel) => {
       for (const [what, run] of [['derive', () => derive(def, sel)], ['bake', () => bake(def)]] as [string, () => unknown][]) {
         const got = outcome(run);
         if (typeof got === 'string' && got.startsWith('throws:')) {
@@ -82,10 +82,10 @@ describe('the engine on malformed definitions', () => {
     t.atLeast('bake', RUNS / 4);
   }, timeoutFor(RUNS, 30));
 
-  it('a categorical ramp takes only gates the generator can read, reporting the rest', () => {
+  it('a categorical ramp takes only gates the generator can read, reporting the rest', async () => {
     const t = tally();
     const gate = fc.constantFrom('minContrast', 'hueFloor', 'minDistance', 'surface', 'order', 'equalize');
-    fc.assert(fc.property(fc.dictionary(gate, fc.oneof(scalar, fc.constantFrom('hue', 'farthest', '#000000', '#fff')), { noNullPrototype: true }), fc.integer({ min: 0, max: 4 }), (gates, n) => {
+    await fc.assert(fc.property(fc.dictionary(gate, fc.oneof(scalar, fc.constantFrom('hue', 'farthest', '#000000', '#fff')), { noNullPrototype: true }), fc.integer({ min: 0, max: 4 }), (gates, n) => {
       const steps = ['a', 'b', 'c', 'd'].slice(0, n);
       const { tokens, issues } = derive({ name: 't', ramps: { c: { kind: 'categorical', steps, gates } } } as ThemeDefinition);
       const bad = issues.filter((i) => i.kind === 'invalid');
@@ -97,8 +97,8 @@ describe('the engine on malformed definitions', () => {
     t.atLeast('derived', 30);
   }, timeoutFor(RUNS, 20));
 
-  it('axisDependencies answers for any definition', () => {
-    fc.assert(fc.property(malformed, (def) => {
+  it('axisDependencies answers for any definition', async () => {
+    await fc.assert(fc.property(malformed, (def) => {
       const deps = axisDependencies(def);
       for (const d of Object.values(deps)) for (const a of d.own) expect(d.all).toContain(a);
     }), runs(RUNS));

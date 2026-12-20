@@ -3,7 +3,7 @@
  * through exactly its own instrument's migration, defaults, and deserializer, and goes out through exactly its own
  * serializer, whatever the instruments are called, keys every object inherits among them.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { f } from '../config/builder';
 import { KEYS, runs, tally, timeoutFor } from '../pbt.fixture';
@@ -80,9 +80,9 @@ const expectedConfig = (s: Spec, i: number) => ({
 describe("an instrument's hooks, by its name", () => {
   it(
     'are each own entries, present exactly for the instruments that declare them',
-    () => {
+    async () => {
       const t = tally();
-      fc.assert(
+      await fc.assert(
         fc.property(specs, (list) => {
           const hooks = hooksFor(list.map(instrumentOf));
           const own = (r: object) => Object.keys(r).sort();
@@ -108,9 +108,9 @@ describe("an instrument's hooks, by its name", () => {
 
   it(
     "bring a stored trial and snapshot back through exactly their own instrument's, and send them out the same way",
-    () => {
+    async () => {
       const t = tally();
-      fc.assert(
+      await fc.assert(
         fc.property(specs, (list) => {
           const hooks = hooksFor(list.map(instrumentOf));
           const failed: unknown[] = [];

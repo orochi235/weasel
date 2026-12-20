@@ -4,7 +4,7 @@
  * leaf remapped inside a group resize is drawn where the group's map puts its old drawing.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { transformPoint, poseFrameOf } from '@weasel-js/geom';
 import { close, coord, positive, runs, tally, timeoutFor } from '../pbt.fixture';
 import { axisAlignedBounds, positiveBox, unionAabb, unionBounds } from './unionBounds';
@@ -47,8 +47,8 @@ function expectHolds(outer: Bounds, x: number, y: number): void {
 }
 
 describe('unions', () => {
-  it('unionBounds holds every corner of every box, has no negative size, and each edge touches one', () => {
-    fc.assert(fc.property(fc.array(box, { minLength: 1, maxLength: 6 }), (boxes) => {
+  it('unionBounds holds every corner of every box, has no negative size, and each edge touches one', async () => {
+    await fc.assert(fc.property(fc.array(box, { minLength: 1, maxLength: 6 }), (boxes) => {
       const u = unionBounds(boxes)!;
       expect(u.width).toBeGreaterThanOrEqual(0);
       expect(u.height).toBeGreaterThanOrEqual(0);
@@ -63,9 +63,9 @@ describe('unions', () => {
     }), runs(N));
   }, T);
 
-  it('unionAabb holds every drawn corner of every part, tightly, skipping holes, and never reports a rotation', () => {
+  it('unionAabb holds every drawn corner of every part, tightly, skipping holes, and never reports a rotation', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.array(fc.option(framed, { nil: undefined, freq: 5 }), { maxLength: 6 }), (parts) => {
+    await fc.assert(fc.property(fc.array(fc.option(framed, { nil: undefined, freq: 5 }), { maxLength: 6 }), (parts) => {
       const u = unionAabb(parts);
       const real = parts.filter((p): p is Bounds => p !== undefined);
       if (real.length === 0) return void expect(u).toBeNull();
@@ -81,8 +81,8 @@ describe('unions', () => {
     t.atLeast('turned', N / 4);
   }, T);
 
-  it('axisAlignedBounds of a plain box is that box made positive, and of a drawn one covers the ink exactly', () => {
-    fc.assert(fc.property(framed, (b) => {
+  it('axisAlignedBounds of a plain box is that box made positive, and of a drawn one covers the ink exactly', async () => {
+    await fc.assert(fc.property(framed, (b) => {
       const a = axisAlignedBounds(b);
       expect(a.width).toBeGreaterThanOrEqual(0);
       expect(a.height).toBeGreaterThanOrEqual(0);
@@ -100,8 +100,8 @@ describe('unions', () => {
 });
 
 describe('the rect descriptor', () => {
-  it('remapBounds takes src onto dst, and remapping a then b is remapping straight from the first box to the last', () => {
-    fc.assert(fc.property(posBox, posBox, posBox, posBox, (p, a, b, c) => {
+  it('remapBounds takes src onto dst, and remapping a then b is remapping straight from the first box to the last', async () => {
+    await fc.assert(fc.property(posBox, posBox, posBox, posBox, (p, a, b, c) => {
       const s = (...more: number[]) => 1e-7 * Math.max(1, ...[p, a, b, c].flatMap((q) => [q.x, q.y, q.width, q.height]).map(Math.abs), ...more.map(Math.abs));
       if (a.width < 1e-3 || a.height < 1e-3 || b.width < 1e-3 || b.height < 1e-3) return;
       const onto = RECT_POSE_DESCRIPTOR.remapBounds(a, a, b);
@@ -115,8 +115,8 @@ describe('the rect descriptor', () => {
     }), runs(N));
   }, T);
 
-  it('lerp starts at a, ends at b up to a whole turn, and takes the short way round', () => {
-    fc.assert(fc.property(framed, framed, fc.double({ min: 0, max: 1, noNaN: true }), (a, b, k) => {
+  it('lerp starts at a, ends at b up to a whole turn, and takes the short way round', async () => {
+    await fc.assert(fc.property(framed, framed, fc.double({ min: 0, max: 1, noNaN: true }), (a, b, k) => {
       const lerp = RECT_POSE_DESCRIPTOR.lerp!;
       const z = lerp(a, b, 1);
       for (const key of ['x', 'y', 'width', 'height'] as const) {
@@ -134,7 +134,7 @@ describe('the rect descriptor', () => {
 });
 
 describe('remapRotatedLeaf', () => {
-  it('draws the leaf where the group\'s map takes its old drawing', () => {
+  it('draws the leaf where the group\'s map takes its old drawing', async () => {
     const t = tally();
     const leaf = fc.record({
       x: coord(500), y: coord(500), width: positive(0.1, 200), height: positive(0.1, 200), rotation: angle,
@@ -144,7 +144,7 @@ describe('remapRotatedLeaf', () => {
       return (transform ? { ...rest, transform } : rest) as RotatedPose;
     });
     const groupBox = fc.record({ x: coord(500), y: coord(500), width: fc.integer({ min: 1, max: 500 }), height: fc.integer({ min: 1, max: 500 }) });
-    fc.assert(fc.property(leaf, groupBox, groupBox, (p, src, dst) => {
+    await fc.assert(fc.property(leaf, groupBox, groupBox, (p, src, dst) => {
       const next = remapRotatedLeaf(p, src, dst);
       const sx = dst.width / src.width;
       const sy = dst.height / src.height;

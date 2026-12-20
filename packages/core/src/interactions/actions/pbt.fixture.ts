@@ -1,7 +1,7 @@
 /**
  * fast-check helpers shared by the interaction actions' property tests. Test-only: nothing in the package imports it.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { RectPose } from 'core/geometry/rectPose';
 
 export { depsOf, makeScene, runs, tally, timeoutFor, type TestScene } from './pbtScene.fixture';

@@ -4,7 +4,7 @@
  * every step the open levels, the verdict, and the change notifications must agree with the model.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
 import { createKeymapStack, KEYMAP_HOLD, type KeymapStack, type KeymapVerdict } from './keymapStack';
 
@@ -169,12 +169,12 @@ function play(steps: readonly Step[]): void {
 }
 
 describe('createKeymapStack', () => {
-  it('keeps the levels, verdict, and notifications a model of the stack predicts', () => {
-    fc.assert(fc.property(fc.array(stepOver(IDS), { maxLength: 25 }), play), runs(300));
+  it('keeps the levels, verdict, and notifications a model of the stack predicts', async () => {
+    await fc.assert(fc.property(fc.array(stepOver(IDS), { maxLength: 25 }), play), runs(300));
     t.expectHit('open', 'used', 'stacked');
   }, timeoutFor(300, 5));
 
-  it('keeps to the model through runs of up to 200 steps over ids named like Object.prototype members', () => {
-    fc.assert(fc.property(fc.array(stepOver(['__proto__', 'toString', 'constructor', 'a']), { maxLength: 200 }), play), runs(60));
+  it('keeps to the model through runs of up to 200 steps over ids named like Object.prototype members', async () => {
+    await fc.assert(fc.property(fc.array(stepOver(['__proto__', 'toString', 'constructor', 'a']), { maxLength: 200 }), play), runs(60));
   }, timeoutFor(60, 40));
 });

@@ -5,7 +5,7 @@
  * once, and that the store never holds the caller's own array.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createSelectionStore, type SelectionStore } from './store';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -62,8 +62,8 @@ const ids = fc.array(fc.integer({ min: 0, max: 4 }), { maxLength: 6 });
 const who = fc.integer({ min: 0, max: 2 });
 
 describe('createSelectionStore, against a model', () => {
-  it('holds each id once, and notifies each listener once per change and never otherwise', () => {
-    fc.assert(fc.property(ids, fc.commands([
+  it('holds each id once, and notifies each listener once per change and never otherwise', async () => {
+    await fc.assert(fc.property(ids, fc.commands([
       ids.map((xs) => new SetIds(xs, false)),
       fc.constant(new SetIds([], true)),
       who.map((w) => new Subscribe(w)),

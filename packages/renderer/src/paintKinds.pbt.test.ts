@@ -4,7 +4,7 @@
  * latest entry still registered under its id.
  */
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import {
   _resetPaintDrawKindsForTests, getPaintDrawKind, isPaintKindKnown, registerPaintDrawKind, registerPaintDrawKindLoader,
   type PaintDrawKind,
@@ -93,11 +93,11 @@ const disposeLoader = fc.nat().map((n): Cmd => ({
 afterEach(() => _resetPaintDrawKindsForTests());
 
 describe('paint draw-kind registry, stateful property', () => {
-  it('answers the latest entry still registered under each id', () => {
+  it('answers the latest entry still registered under each id', async () => {
     // Registrations under one key stack on purpose; @weasel-js/registry tests the clash warning.
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     onTestFinished(() => warn.mockRestore());
-    fc.assert(fc.property(fc.commands([register, register, dispose, dispose, loader, disposeLoader], { size: 'large', maxCommands: 40 }), (cmds) => {
+    await fc.assert(fc.property(fc.commands([register, register, dispose, dispose, loader, disposeLoader], { size: 'large', maxCommands: 40 }), (cmds) => {
       _resetPaintDrawKindsForTests();
       fc.modelRun(() => ({ model: { stacks: new Map(), loaders: new Map() }, real: { disposers: [], loaderDisposers: [] } }), cmds);
     }), runs(200));

@@ -7,7 +7,7 @@
  * wet and dry routes and no others, and every effect taken out has been disposed once.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createBusGraph } from './buses';
 import type { InsertEffect, InsertSlot, InsertChain } from './inserts';
 import { createFakeAudioContext, type FakeNode } from './testing/fakeAudioContext';
@@ -232,8 +232,8 @@ const commands = fc.commands([
 ], { maxCommands: 40, size: '+1' });
 
 describe('insert chain', () => {
-  it('follows its model through any edits, mid-fade or settled, and disposes each effect once', () => {
-    fc.assert(fc.property(fc.boolean(), commands, (running, cmds) => {
+  it('follows its model through any edits, mid-fade or settled, and disposes each effect once', async () => {
+    await fc.assert(fc.property(fc.boolean(), commands, (running, cmds) => {
       const model: Model = { order: [], all: [], disposed: false };
       const real = makeReal(running);
       fc.modelRun(() => ({ model, real }), cmds);

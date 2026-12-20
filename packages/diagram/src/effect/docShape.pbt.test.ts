@@ -3,7 +3,7 @@
  * sample with one field swapped for anything, is either read or refused with an `EffectDocShapeError`. What it reads
  * the pipeline checker and the looks then take without throwing.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { checkPipeline } from './check';
 import { EffectDocShapeError, readEffectDoc } from './docShape';
@@ -49,12 +49,12 @@ describe('readEffectDoc', () => {
     expect(() => readEffectDoc(value)).toThrow(expect.objectContaining({ path }));
   });
 
-  it('refuses anything that is not a document with its own error', () => {
-    fc.assert(fc.property(fc.anything(), (value) => { reads(value); }));
+  it('refuses anything that is not a document with its own error', async () => {
+    await fc.assert(fc.property(fc.anything(), (value) => { reads(value); }));
   });
 
-  it('reads or refuses a sample with any one field swapped, and what it reads every look draws', () => {
-    fc.assert(fc.property(
+  it('reads or refuses a sample with any one field swapped, and what it reads every look draws', async () => {
+    await fc.assert(fc.property(
       fc.constantFrom(...docs), fc.array(fc.nat(), { maxLength: 6 }), fc.anything({ maxDepth: 2 }),
       (doc, path, swap) => {
         const read = reads(poke(doc, path, swap));

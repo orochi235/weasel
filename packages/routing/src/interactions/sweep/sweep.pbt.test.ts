@@ -4,7 +4,7 @@
  * and a move to a point that is no number, or one a long way off, neither stalls it nor ends what it can reach.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { InvocationCtx, OngoingInvoker } from '../actions/invoker';
 import { runs, tally, timeoutFor } from '../../pbt.fixture';
 import { createSweepAction } from './sweep';
@@ -99,28 +99,28 @@ function expectFollows(g: Grid, path: readonly { x: number; y: number }[], { ent
 }
 
 describe('createSweepAction', () => {
-  it('stands on the cell under the pointer after every move, entering none twice running without leaving the grid', () => {
-    fc.assert(fc.property(drag, ([g, first, rest]) => {
+  it('stands on the cell under the pointer after every move, entering none twice running without leaving the grid', async () => {
+    await fc.assert(fc.property(drag, ([g, first, rest]) => {
       const path = [first, ...rest];
       expectFollows(g, path, sweep(g, path));
     }), runs(300));
   });
 
-  it('enters the same cells wherever on the page the grid and the drag sit', () => {
-    fc.assert(fc.property(drag, fc.integer({ min: -1e9, max: 1e9 }), fc.integer({ min: -1e9, max: 1e9 }), ([g, first, rest], dx, dy) => {
+  it('enters the same cells wherever on the page the grid and the drag sit', async () => {
+    await fc.assert(fc.property(drag, fc.integer({ min: -1e9, max: 1e9 }), fc.integer({ min: -1e9, max: 1e9 }), ([g, first, rest], dx, dy) => {
       const path = [first, ...rest];
       const moved = { ...g, ox: g.ox + dx, oy: g.oy + dy };
       expect(sweep(moved, path.map((p) => ({ x: p.x + dx, y: p.y + dy }))).entered).toEqual(sweep(g, path).entered);
     }), runs(300));
   });
 
-  it('carries on past a move to a point that is no number, or one a long way off', () => {
+  it('carries on past a move to a point that is no number, or one a long way off', async () => {
     const t = tally();
     const odd = fc.record({
       x: fc.constantFrom(NaN, Infinity, -Infinity, 1e12, -1e300, 0),
       y: fc.constantFrom(NaN, Infinity, 1e15, 0),
     });
-    fc.assert(fc.property(drag, fc.array(fc.tuple(fc.nat(12), odd), { minLength: 1, maxLength: 3 }), ([g, first, rest], spliced) => {
+    await fc.assert(fc.property(drag, fc.array(fc.tuple(fc.nat(12), odd), { minLength: 1, maxLength: 3 }), ([g, first, rest], spliced) => {
       const moves = [...rest];
       for (const [at, p] of spliced) moves.splice(Math.min(at, moves.length), 0, p);
       if (moves.some((p) => !Number.isFinite(p.x) || !Number.isFinite(p.y))) t.hit('no number');

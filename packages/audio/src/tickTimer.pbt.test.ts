@@ -5,7 +5,7 @@
  * dispose, and a timer the failure handed over fires when its delay, counted from its booking, ends.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createTickTimer, type TickTimer } from './tickTimer';
 import { stubWorkerGlobals, type FakeWorker } from './testing/fakeWorker';
 import { runs, tally, timeoutFor } from './pbt.fixture';
@@ -149,8 +149,8 @@ const commands = fc.commands([
 describe('createTickTimer', () => {
   afterEach(() => { vi.useRealTimers(); });
 
-  it('runs each callback once at most, never after its clear or the dispose, through a worker failure', () => {
-    fc.assert(fc.property(commands, (cmds) => {
+  it('runs each callback once at most, never after its clear or the dispose, through a worker failure', async () => {
+    await fc.assert(fc.property(commands, (cmds) => {
       vi.useFakeTimers();
       const env = stubWorkerGlobals();
       try {

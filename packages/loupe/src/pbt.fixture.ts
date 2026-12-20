@@ -1,7 +1,7 @@
 /**
  * fast-check arbitraries shared by loupe's property tests. Test-only: nothing in the package imports it.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { View } from '@weasel-js/geom';
 import type { LoupePoint, LoupeRect } from './geometry';
 

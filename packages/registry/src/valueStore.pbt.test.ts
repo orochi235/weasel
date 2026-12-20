@@ -4,15 +4,15 @@
  * the store's `equal` reads it as a change, and `set(get())` notifies nobody.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createValueStore } from './valueStore';
 import { sameList } from './sameList';
 
 const num = fc.constantFrom(Number.NaN, 0, -0, 1, Infinity);
 
 describe('createValueStore', () => {
-  it('notifies once for a write Object.is reads as a change, and never for one it does not', () => {
-    fc.assert(fc.property(num, fc.array(num, { maxLength: 30 }), (first, writes) => {
+  it('notifies once for a write Object.is reads as a change, and never for one it does not', async () => {
+    await fc.assert(fc.property(num, fc.array(num, { maxLength: 30 }), (first, writes) => {
       const store = createValueStore(first);
       let calls = 0;
       store.subscribe(() => { calls++; });
@@ -28,8 +28,8 @@ describe('createValueStore', () => {
     }));
   });
 
-  it('keeps the list it holds for a fresh list sameList reads as equal', () => {
-    fc.assert(fc.property(fc.array(fc.array(fc.integer({ min: 0, max: 2 }), { maxLength: 2 }), { maxLength: 20 }), (writes) => {
+  it('keeps the list it holds for a fresh list sameList reads as equal', async () => {
+    await fc.assert(fc.property(fc.array(fc.array(fc.integer({ min: 0, max: 2 }), { maxLength: 2 }), { maxLength: 20 }), (writes) => {
       const store = createValueStore<readonly number[]>([], sameList);
       let calls = 0;
       store.subscribe(() => { calls++; });

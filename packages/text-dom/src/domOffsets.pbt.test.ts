@@ -4,7 +4,7 @@
  * offset reaches a position that reads back as itself, and every boundary point reads in document order.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runsToPlainText } from '@weasel-js/text';
 import { charOffsetToDomPosition, domPositionToCharOffset } from './domOffsets';
 import { domToRuns } from './domRuns';
@@ -74,9 +74,9 @@ beforeEach(() => {
 const forest = fc.array(shape, { maxLength: 4 });
 
 describe('overlay offsets (property)', () => {
-  it('sends every offset to a position that reads back as it, clamping past the end', () => {
+  it('sends every offset to a position that reads back as it, clamping past the end', async () => {
     const t = tally();
-    fc.assert(fc.property(forest, fc.nat(4), (shapes, past) => {
+    await fc.assert(fc.property(forest, fc.nat(4), (shapes, past) => {
       parent.replaceChildren();
       for (const s of shapes) build(parent, s);
       const text = runsToPlainText(domToRuns(parent));
@@ -98,9 +98,9 @@ describe('overlay offsets (property)', () => {
     t.atLeast('long', 50);
   }, timeoutFor(RUNS, 20));
 
-  it('reads every boundary point in document order, inside the text', () => {
+  it('reads every boundary point in document order, inside the text', async () => {
     const t = tally();
-    fc.assert(fc.property(forest, (shapes) => {
+    await fc.assert(fc.property(forest, (shapes) => {
       parent.replaceChildren();
       for (const s of shapes) build(parent, s);
       const length = runsToPlainText(domToRuns(parent)).length;

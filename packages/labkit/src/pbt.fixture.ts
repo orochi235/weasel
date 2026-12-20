@@ -5,7 +5,7 @@
  * Test-only: nothing in the package imports it.
  */
 import type { PrefCondition } from '@weasel-js/prefs';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { f } from './config/builder';
 import type { ConfigEntry, ConfigPredicate, ConfigShape } from './config/types';
 

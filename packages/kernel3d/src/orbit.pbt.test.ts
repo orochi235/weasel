@@ -4,7 +4,7 @@
  * middle of the pane; and the picture is the same under moving, scaling, and offsetting the whole world and pane.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { add, len, scale, sub, type Vec3 } from '@weasel-js/geom/3d';
 import { dollyBy, dollyToward, orbitBy, panBy, type Camera3d } from './camera';
 import { camera, isFinite3, maxDiff3, paneAt, paneFractions, runs, tally, timeoutFor, v3, viewport } from './pbt.fixture';
@@ -43,9 +43,9 @@ function apply(c: Camera3d, s: Step, size: { width: number; height: number }): C
 const near = (a: number, b: number, tol: number) => expect(Math.abs(a - b)).toBeLessThanOrEqual(tol);
 
 describe('orbit camera gestures, property', () => {
-  it('leave a finite camera finite through any sequence of inputs, or as it was', () => {
+  it('leave a finite camera finite through any sequence of inputs, or as it was', async () => {
     const seen = tally();
-    fc.assert(fc.property(camera, pane, fc.array(step, { maxLength: 40 }), (c0, size, steps) => {
+    await fc.assert(fc.property(camera, pane, fc.array(step, { maxLength: 40 }), (c0, size, steps) => {
       let c = c0;
       for (const s of steps) {
         const next = apply(c, s, size);
@@ -57,9 +57,9 @@ describe('orbit camera gestures, property', () => {
     seen.atLeast('unchanged', 20);
   }, T);
 
-  it('compose two pans into the pan by their sum', () => {
+  it('compose two pans into the pan by their sum', async () => {
     const d = fc.double({ min: -1000, max: 1000, noNaN: true });
-    fc.assert(fc.property(camera, pane, d, d, d, d, (c, size, ax, ay, bx, by) => {
+    await fc.assert(fc.property(camera, pane, d, d, d, d, (c, size, ax, ay, bx, by) => {
       const twice = panBy(panBy(c, ax, ay, size.height), bx, by, size.height);
       const once = panBy(c, ax + bx, ay + by, size.height);
       const reach = c.distance * (1 + Math.abs(ax) + Math.abs(ay) + Math.abs(bx) + Math.abs(by));
@@ -67,10 +67,10 @@ describe('orbit camera gestures, property', () => {
     }), runs(RUNS));
   }, T);
 
-  it('compose two dollies about one point into the dolly by their product, inside the limits', () => {
+  it('compose two dollies about one point into the dolly by their product, inside the limits', async () => {
     const seen = tally();
     const f = fc.double({ min: 0.5, max: 2, noNaN: true });
-    fc.assert(fc.property(camera, pane, fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }), f, f,
+    await fc.assert(fc.property(camera, pane, fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }), f, f,
       (c, size, fx, fy, a, b) => {
         const at = { x: fx * size.width, y: fy * size.height };
         if (dollyBy(dollyBy(c, a), b).distance !== c.distance * a * b || dollyBy(c, a).distance !== c.distance * a) return;
@@ -83,9 +83,9 @@ describe('orbit camera gestures, property', () => {
     seen.atLeast('inside', 100);
   }, T);
 
-  it('keeps the target at the middle of the pane through any turn', () => {
+  it('keeps the target at the middle of the pane through any turn', async () => {
     const angle = fc.double({ min: -10, max: 10, noNaN: true });
-    fc.assert(fc.property(viewport, angle, angle, (vp, dy, dp) => {
+    await fc.assert(fc.property(viewport, angle, angle, (vp, dy, dp) => {
       const turned = { ...vp, camera: orbitBy(vp.camera, dy, dp) };
       const s = projectPoint(turned.camera.target, turned)!;
       const tol = 1e-9 * (vp.width + vp.height);
@@ -96,9 +96,9 @@ describe('orbit camera gestures, property', () => {
 });
 
 describe('the picture, metamorphic', () => {
-  it('is the same with the world and the camera moved together, however far, and casts the same rays moved', () => {
+  it('is the same with the world and the camera moved together, however far, and casts the same rays moved', async () => {
     const far = fc.oneof(v3(1e4), v3(1e9));
-    fc.assert(fc.property(viewport, v3(200), far, paneFractions(), (vp, p, by, f) => {
+    await fc.assert(fc.property(viewport, v3(200), far, paneFractions(), (vp, p, by, f) => {
       const moved = { ...vp, camera: { ...vp.camera, target: add(vp.camera.target, by) } };
       const reach = 1 + Math.abs(by.x) + Math.abs(by.y) + Math.abs(by.z);
       const a = projectPoint(p, vp);
@@ -118,9 +118,9 @@ describe('the picture, metamorphic', () => {
     }), runs(RUNS));
   }, T);
 
-  it('is the same with the world, the camera\'s distance, and its planes scaled together', () => {
+  it('is the same with the world, the camera\'s distance, and its planes scaled together', async () => {
     const k = fc.oneof(fc.double({ min: 1e-6, max: 1e6, noNaN: true }), fc.constantFrom(1e-100, 1e100));
-    fc.assert(fc.property(viewport, v3(200), k, (vp, p, s) => {
+    await fc.assert(fc.property(viewport, v3(200), k, (vp, p, s) => {
       const c = vp.camera;
       const scaled = { ...vp, camera: { ...c, target: scale(c.target, s), distance: c.distance * s, near: c.near * s, far: c.far * s } };
       const a = projectPoint(p, vp);
@@ -133,9 +133,9 @@ describe('the picture, metamorphic', () => {
     }), runs(RUNS));
   }, T);
 
-  it('moves with the pane on the page, and casts the same ray from the same place on the pane', () => {
+  it('moves with the pane on the page, and casts the same ray from the same place on the pane', async () => {
     const o = fc.integer({ min: -5000, max: 5000 });
-    fc.assert(fc.property(viewport, v3(200), o, o, fc.record({ fx: fc.double({ min: 0, max: 1, noNaN: true }), fy: fc.double({ min: 0, max: 1, noNaN: true }) }),
+    await fc.assert(fc.property(viewport, v3(200), o, o, fc.record({ fx: fc.double({ min: 0, max: 1, noNaN: true }), fy: fc.double({ min: 0, max: 1, noNaN: true }) }),
       (vp, p, ox, oy, f) => {
         const moved = { ...vp, originX: (vp.originX ?? 0) + ox, originY: (vp.originY ?? 0) + oy };
         const a = projectPoint(p, vp);

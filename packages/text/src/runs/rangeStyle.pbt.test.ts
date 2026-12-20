@@ -5,7 +5,7 @@
  * own values.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { MIXED, applyStyleToRange, styleAtRange, type RunStylePatch, type StyleKey } from './rangeStyle';
 import { setFlagOverRange, type FlagKey } from './flagRange';
 import { isBoldWeight, resolveRuns } from './resolveRuns';
@@ -146,8 +146,8 @@ const startRuns = fc.record({
 }));
 
 describe('range styling, stateful', () => {
-  it('renders every unit as the writes so far say, keeping the text and coalescing the runs', () => {
-    fc.assert(fc.property(startRuns, nodeStyle, fc.commands(commands, { maxCommands: 12 }), (rs, style, cmds) => {
+  it('renders every unit as the writes so far say, keeping the text and coalescing the runs', async () => {
+    await fc.assert(fc.property(startRuns, nodeStyle, fc.commands(commands, { maxCommands: 12 }), (rs, style, cmds) => {
       const real: Real = { runs: applyStyleToRange(rs, 0, 0, {}), style };
       const model: Model = { text: runsToPlainText(rs), units: rendered({ runs: rs, style }) };
       check(model, real);

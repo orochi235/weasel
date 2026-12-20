@@ -4,7 +4,7 @@
  * matches no modified input, whatever its kind. A press matches alike from a mouse, a finger or a pen.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { NO_MODS, modifiers, runs, timeoutFor } from '../pbt.fixture';
 import type { InputEvent } from './inputEvent';
 import { matchModifiers, matchSpec } from './match';
@@ -58,8 +58,8 @@ const held = (e: Bare<InputEvent>, m: typeof NO_MODS) => ({ ...e, ...m }) as Inp
 const anyHeld = (m: typeof NO_MODS) => m.altKey || m.ctrlKey || m.metaKey || m.shiftKey;
 
 describe('modifiers in a match', () => {
-  it('match apart from everything else a spec names, so a spec without mods matches no modified input', () => {
-    fc.assert(fc.property(fc.constantFrom(...SPECS), fc.constantFrom(...EVENTS), modSpec, modifiers, fc.boolean(), (spec, e, mods, m, apple) => {
+  it('match apart from everything else a spec names, so a spec without mods matches no modified input', async () => {
+    await fc.assert(fc.property(fc.constantFrom(...SPECS), fc.constantFrom(...EVENTS), modSpec, modifiers, fc.boolean(), (spec, e, mods, m, apple) => {
       const got = matchSpec(held(e, m), withMods(spec, mods), apple);
       expect(got).toBe(matchSpec(held(e, NO_MODS), spec, apple) && matchModifiers(m, mods, apple));
       if (mods === undefined && anyHeld(m)) expect(got).toBe(false);

@@ -4,7 +4,7 @@
  * with either quote as a minifier may respell it; and `variantOf` reads back the id of any name.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { parseModule } from './parse.ts';
 import { RESOLVED, markedVariant, variantMarker, variantOf } from './virtual.ts';
 import { runs, timeoutFor } from './pbt.fixture.ts';
@@ -18,8 +18,8 @@ const name = fc.oneof(
 const { moduleFor, pattern: MARKER } = variantMarker();
 
 describe('the virtual module marker', () => {
-  it('reads back the name the module was written for, under any quote', () => {
-    fc.assert(fc.property(name, fc.constantFrom('"', "'", '`'), (variant, quote) => {
+  it('reads back the name the module was written for, under any quote', async () => {
+    await fc.assert(fc.property(name, fc.constantFrom('"', "'", '`'), (variant, quote) => {
       const code = moduleFor(variant);
       expect('error' in parseModule(code, 'v.js')).toBe(false);
       const literal = /JSON\.parse\((["'`])(.*)\1\)/.exec(code)!;

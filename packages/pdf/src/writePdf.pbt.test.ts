@@ -4,7 +4,7 @@
  * with operands in range, balanced q/Q, and resources the stream names.
  */
 import { deflateSync } from 'node:zlib';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { afterAll, describe, expect, it } from 'vitest';
 import { type DrawCommand, registerTexture, unregisterTexture } from '@weasel-js/renderer';
 import { checkPdf } from './pdfCheck.fixture';
@@ -13,7 +13,7 @@ import { NO_FONTS } from './testing/noFonts';
 import { type PdfPage, writePdfWith, type WritePdfOptions } from './writePdf';
 
 const RUNS = 120;
-const texture = registerTexture(fc.sample(fakeImage, { numRuns: 1, seed: 7 })[0] as unknown as ImageBitmap);
+const texture = registerTexture((await fc.sample(fakeImage, { numRuns: 1, seed: 7 }))[0] as unknown as ImageBitmap);
 afterAll(() => unregisterTexture(texture));
 const fills = texturePaint(texture.id);
 const zlib = async (d: Uint8Array) => new Uint8Array(deflateSync(d));
@@ -39,7 +39,7 @@ describe('writePdf', () => {
   it('writes a well-formed file for any finite drawing, and drops nothing as non-finite', async () => {
     const seen = tally();
     await fc.assert(
-      fc.asyncProperty(fc.array(page(commands(coord, 2, fills)), { minLength: 1, maxLength: 2 }), options, async (pages, opts) => {
+      fc.property(fc.array(page(commands(coord, 2, fills)), { minLength: 1, maxLength: 2 }), options, async (pages, opts) => {
         const { bytes, skipped } = await write(pages, opts);
         const { seen: s } = checkPdf(bytes);
         expect(skipped.filter((k) => k.detail.includes('non-finite'))).toEqual([]);
@@ -57,7 +57,7 @@ describe('writePdf', () => {
   it('writes a well-formed file when coordinates are not finite, dropping and reporting the commands that hold them', async () => {
     const seen = tally();
     await fc.assert(
-      fc.asyncProperty(fc.array(page(commands(wildCoord, 2, texturePaint(texture.id, wildCoord))), { minLength: 1, maxLength: 2 }), options, async (pages, opts) => {
+      fc.property(fc.array(page(commands(wildCoord, 2, texturePaint(texture.id, wildCoord))), { minLength: 1, maxLength: 2 }), options, async (pages, opts) => {
         const { bytes, skipped } = await write(pages, opts);
         checkPdf(bytes);
         if (skipped.some((k) => k.detail.includes('non-finite'))) seen.count('dropped');

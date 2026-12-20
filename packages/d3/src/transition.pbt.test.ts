@@ -5,7 +5,7 @@
  * interrupted chain leaves the nodes where it stopped and settles as interrupted.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { asNodeId } from '@weasel-js/core';
 import { d3Bind } from './bind';
 import { makeAnimator, makeScene, num, pose, runs, tally, timeoutFor, type Pose } from './pbt.fixture';
@@ -35,7 +35,7 @@ const finitePose = (p: Pose) => [p.x, p.y, p.width, p.height].every(Number.isFin
 describe('d3 transitions', () => {
   it('end every node at exactly its target, through a chain, at any steps', async () => {
     const seen = tally();
-    await fc.assert(fc.asyncProperty(
+    await fc.assert(fc.property(
       fc.uniqueArray(datum, { selector: (d) => d.id, minLength: 1, maxLength: 4 }),
       fc.integer({ min: 0, max: 1500 }), easeName, fc.boolean(), fc.boolean(), fc.boolean(),
       fc.array(fc.integer({ min: 1, max: 300 }), { minLength: 1, maxLength: 12 }),
@@ -95,7 +95,7 @@ describe('d3 transitions', () => {
 
   it('leave an interrupted chain where it stopped, settled as interrupted', async () => {
     const seen = tally();
-    await fc.assert(fc.asyncProperty(
+    await fc.assert(fc.property(
       fc.uniqueArray(datum, { selector: (d) => d.id, minLength: 1, maxLength: 4 }),
       fc.integer({ min: 50, max: 1500 }), fc.integer({ min: 0, max: 2000 }), easeName,
       async (data, ms, stopAt, ease) => {

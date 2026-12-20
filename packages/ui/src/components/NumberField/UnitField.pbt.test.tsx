@@ -5,7 +5,7 @@
  */
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { clampToBounds, decimal, parseAs, parseNumber, qty, spinKey } from '@weasel-js/quantity';
 import { runs, tally, timeoutFor } from '../../pbt.fixture';
@@ -148,9 +148,9 @@ const boundsArb: fc.Arbitrary<Bounds> = fc.record({
 });
 
 describe('UnitField against a model', () => {
-  it('shows and commits what the model does through typing, Enter, Escape, and spin keys', () => {
+  it('shows and commits what the model does through typing, Enter, Escape, and spin keys', async () => {
     const seen = tally();
-    fc.assert(fc.property(boundsArb, fc.oneof(nice, fc.constant(Number.NaN)), commands, (bounds, start, cmds) => {
+    await fc.assert(fc.property(boundsArb, fc.oneof(nice, fc.constant(Number.NaN)), commands, (bounds, start, cmds) => {
       const begin = Number.isNaN(start) ? start : settle(start, bounds);
       fc.pre(!Number.isNaN(begin) || Number.isNaN(start));
       let current = begin;

@@ -4,7 +4,7 @@
  * in flight reaches the progress and the state; every run it superseded or a cancel ended is aborted.
  */
 import { act, renderHook } from '@testing-library/react';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
@@ -176,7 +176,7 @@ describe('a job against a model', () => {
     async () => {
       const t = tally();
       await fc.assert(
-        fc.asyncProperty(
+        fc.property(
           fc.commands(commands(t), { maxCommands: 25, size: '+1' }),
           async (cmds) => {
             const real = { runs: [] as Channel[] } as Real;

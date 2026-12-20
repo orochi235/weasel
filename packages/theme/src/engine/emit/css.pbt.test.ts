@@ -4,7 +4,7 @@
  * tie, and expands every `var()`. For random definitions, a default theme and a theme extending it, what the sheet
  * gives each token at each selection is what the baked chain says, written as `cssValue` writes it.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { enumerateAxisChoices, type AxisChoice } from '../../axes';
 import { tokensAt } from '../../chainTokens';
@@ -102,9 +102,9 @@ const pair = fc.tuple(definition('root'), definition('kid')).map(([root, kid]) =
 });
 
 describe('emitCss against a model of the cascade', () => {
-  it('gives every token, at every selection of either theme, the value its baked chain holds there', () => {
+  it('gives every token, at every selection of either theme, the value its baked chain holds there', async () => {
     const t = tally();
-    fc.assert(fc.property(pair, ({ defs, lookup }) => {
+    await fc.assert(fc.property(pair, ({ defs, lookup }) => {
       const inputs = outcome(() => defs.map((d, i) => ({ chain: bakeChain(d, lookup), deps: axisDependencies(d, lookup), isDefault: i === 0 })));
       if (typeof inputs === 'string') return;
       const sheet = emitCss(inputs.map(({ chain, deps, isDefault }) => ({ baked: chain.at(-1)!, deps, isDefault })));

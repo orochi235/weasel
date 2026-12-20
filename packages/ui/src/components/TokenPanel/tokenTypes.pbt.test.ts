@@ -4,7 +4,7 @@
  * hex a color input takes; and no text throws.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { finite, hex6, byte, runs, tally, timeoutFor } from '../../pbt.fixture';
 import { bezierPoints, inferTokenType, shownAlike, splitUnit } from './tokenTypes';
 import { parsesAsColor } from '@weasel-js/paint';
@@ -15,9 +15,9 @@ const DIMENSIONS = ['px', 'rem', 'em', '%', 'ch', 'vh', 'pt', 'mm'];
 const amount = fc.oneof(finite, fc.constantFrom(1e21, 1e-7, -2.5e-9, 123456789012345680000));
 
 describe('splitUnit and inferTokenType', () => {
-  it('read an amount written with its unit back as that amount and unit, typed by the unit', () => {
+  it('read an amount written with its unit back as that amount and unit, typed by the unit', async () => {
     const t = tally();
-    fc.assert(fc.property(amount, fc.constantFrom('', 'ms', 's', ...DIMENSIONS), (n, unit) => {
+    await fc.assert(fc.property(amount, fc.constantFrom('', 'ms', 's', ...DIMENSIONS), (n, unit) => {
       const text = `${n}${unit}`;
       expect(splitUnit(text)).toEqual({ amount: n === 0 ? 0 : n, unit });
       expect(inferTokenType(text)).toBe(unit === '' ? 'number' : unit === 'ms' || unit === 's' ? 'duration' : 'dimension');
@@ -26,17 +26,17 @@ describe('splitUnit and inferTokenType', () => {
     t.atLeast('exponent', 30);
   }, timeoutFor(RUNS, 1));
 
-  it('read a cubic-bezier() back as its four points', () => {
+  it('read a cubic-bezier() back as its four points', async () => {
     const time = fc.double({ min: 0, max: 1, noNaN: true });
-    fc.assert(fc.property(fc.tuple(time, amount, time, amount), fc.constantFrom(',', ', ', ' , '), ([a, b, c, d], sep) => {
+    await fc.assert(fc.property(fc.tuple(time, amount, time, amount), fc.constantFrom(',', ', ', ' , '), ([a, b, c, d], sep) => {
       const text = `cubic-bezier(${[a, b, c, d].join(sep)})`;
       expect(inferTokenType(text)).toBe('cubicBezier');
       expect(bezierPoints(text)).toEqual([a, b, c, d].map((v) => (v === 0 ? 0 : v)));
     }), runs(RUNS));
   }, timeoutFor(RUNS, 1));
 
-  it('type any text without throwing, and call shownAlike the same both ways', () => {
-    fc.assert(fc.property(fc.string({ maxLength: 30 }), finite, finite, (s, a, b) => {
+  it('type any text without throwing, and call shownAlike the same both ways', async () => {
+    await fc.assert(fc.property(fc.string({ maxLength: 30 }), finite, finite, (s, a, b) => {
       expect(typeof inferTokenType(s)).toBe('string');
       splitUnit(s);
       bezierPoints(s);
@@ -58,16 +58,16 @@ describe('toHex and parsesAsColor', () => {
     })),
   );
 
-  it('convert a hex or rgb() color to the hex it names, and the small parser calls it a color', () => {
-    fc.assert(fc.property(css, fc.constantFrom('', ' '), ({ text, hex }, pad) => {
+  it('convert a hex or rgb() color to the hex it names, and the small parser calls it a color', async () => {
+    await fc.assert(fc.property(css, fc.constantFrom('', ' '), ({ text, hex }, pad) => {
       expect(toHex(`${pad}${text}${pad}`)).toBe(hex);
       expect(parsesAsColor(`${pad}${text}${pad}`, null)).toBe(true);
       expect(toHex(hex)).toBe(hex);
     }), runs(RUNS));
   }, timeoutFor(RUNS, 1));
 
-  it('refuse a var() or a CSS-wide keyword whatever the browser says, and never throw', () => {
-    fc.assert(fc.property(fc.string({ maxLength: 20 }), fc.constantFrom('inherit', 'initial', 'unset', 'revert', 'revert-layer', 'INHERIT'), (s, wide) => {
+  it('refuse a var() or a CSS-wide keyword whatever the browser says, and never throw', async () => {
+    await fc.assert(fc.property(fc.string({ maxLength: 20 }), fc.constantFrom('inherit', 'initial', 'unset', 'revert', 'revert-layer', 'INHERIT'), (s, wide) => {
       expect(parsesAsColor(`var(--${s})`, () => true)).toBe(false);
       expect(parsesAsColor(wide, () => true)).toBe(false);
       parsesAsColor(s, null);

@@ -3,7 +3,7 @@
  * keeps each child its subtree filter keeps, as its own key.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { filterPrefSubtree } from '@weasel-js/prefs';
 import { prefGroup, runs, tally, timeoutFor } from '../../pbt.fixture';
 import { filterPrefRoot } from './schema';
@@ -11,9 +11,9 @@ import { filterPrefRoot } from './schema';
 const RUNS = 300;
 
 describe('filterPrefRoot', () => {
-  it('keeps exactly the children whose subtree the query leaves, as own keys, and the root itself for no query', () => {
+  it('keeps exactly the children whose subtree the query leaves, as own keys, and the root itself for no query', async () => {
     const t = tally();
-    fc.assert(fc.property(prefGroup(), fc.constantFrom('', ' ', 'grid', 'SNAP', 'si', 'zz'), (root, q) => {
+    await fc.assert(fc.property(prefGroup(), fc.constantFrom('', ' ', 'grid', 'SNAP', 'si', 'zz'), (root, q) => {
       const out = filterPrefRoot(root, q, root);
       if (q.trim() === '') { expect(out).toBe(root); return; }
       const want = Object.keys(root.children).filter((k) => filterPrefSubtree(root.children[k]!, q, k, root) !== null);

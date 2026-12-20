@@ -1,6 +1,6 @@
 /** The token panel's readers of a token's value answer in time linear in the text, on very long values. */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { LONG, longText, quick } from '@weasel-js/registry/testing/hostile.fixture';
 import { bezierPoints, inferTokenType, splitUnit } from './tokenTypes';
 import { runs } from '../../pbt.fixture';
@@ -9,9 +9,9 @@ const RUNS = runs(40).numRuns;
 const TIMEOUT = Math.max(5_000, RUNS * 300);
 
 describe('token value readers on very long text, property', () => {
-  it('inferTokenType, splitUnit and bezierPoints answer in bounded time', () => {
+  it('inferTokenType, splitUnit and bezierPoints answer in bounded time', async () => {
     const value = longText().chain((run) => fc.constantFrom(run, `cubic-bezier(${run}, 0, 0, 1)`, `${run}px`));
-    fc.assert(fc.property(value, (text) => {
+    await fc.assert(fc.property(value, (text) => {
       expect(typeof quick(() => inferTokenType(text))).toBe('string');
       quick(() => splitUnit(text));
       quick(() => bezierPoints(text));

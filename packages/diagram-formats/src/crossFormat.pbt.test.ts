@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { DataContainer, DiagramData } from '@weasel-js/diagram';
 import { asGraph } from './testing/asGraph';
 import { docOf, graphData, idText, oddText, runs, timeoutFor } from './pbt.fixture';
@@ -35,14 +35,14 @@ const shared = (page: GraphPage) => ({
 
 describe('formats, across formats', () => {
   it('reads what any format wrote the same after the native JSON format holds it between', async () => {
-    await fc.assert(fc.asyncProperty(anyGraph, fc.constantFrom(...TEXT_FORMATS), async (data, format) => {
+    await fc.assert(fc.property(anyGraph, fc.constantFrom(...TEXT_FORMATS), async (data, format) => {
       const doc = await readWith(format, format.write!(docOf(data)).text);
       expect(format.write!(throughJson(doc)).text).toBe(format.write!(doc).text);
     }), RUNS);
   }, TIMEOUT);
 
   it('keeps ids, text, and edges from DOT to draw-style XML and back to DOT', async () => {
-    await fc.assert(fc.asyncProperty(graphData({ placed: true }), async (data) => {
+    await fc.assert(fc.property(graphData({ placed: true }), async (data) => {
       const once = await readWith(DIAGRAM_DOT, DIAGRAM_DOT.write!(docOf(data)).text);
       const xml = await readWith(DIAGRAM_DRAW_XML, DIAGRAM_DRAW_XML.write!(once).text);
       const twice = await readWith(DIAGRAM_DOT, DIAGRAM_DOT.write!(xml).text);
@@ -52,7 +52,7 @@ describe('formats, across formats', () => {
 
   it('writes each page of a document as the one-page format writes that page alone, and draw-style XML keeps every page', async () => {
     const pages = fc.array(fc.tuple(graphData({ placed: true }), fc.option(oddText, { nil: undefined })), { minLength: 1, maxLength: 3 });
-    await fc.assert(fc.asyncProperty(pages, async (ps) => {
+    await fc.assert(fc.property(pages, async (ps) => {
       const ids = ps.flatMap(([data]) => data.nodes.map((n) => n.id));
       fc.pre(new Set(ids).size === ids.length);
       const doc: DiagramDocument = { pages: ps.map(([data, name], i) => ({ ...docOf(data).pages[0] as GraphPage, id: `p${i}`, ...(name !== undefined ? { name } : {}) })) };
@@ -78,15 +78,15 @@ describe('formats, across formats', () => {
       }));
       return { nodes: nodes.map((id) => ({ id, lines: [id] })), edges: [], containers };
     });
-    await fc.assert(fc.asyncProperty(looped, fc.constantFrom(...TEXT_FORMATS), async (data, format) => {
+    await fc.assert(fc.property(looped, fc.constantFrom(...TEXT_FORMATS), async (data, format) => {
       const page = asGraph((await readWith(format, format.write!(docOf(data)).text)).pages[0]!);
       expect(page.data.nodes.length).toBe(data.nodes.length);
     }), RUNS);
   }, TIMEOUT);
 
-  it('detects what each format writes as that format whatever the file is named', () => {
+  it('detects what each format writes as that format whatever the file is named', async () => {
     const names = fc.constantFrom(undefined, 'a.json', 'a.drawio', 'a.xml', 'a.mmd', 'a.dot', 'a.gv', 'a.txt', 'a', '.DOT', 'A.MMD');
-    fc.assert(fc.property(anyGraph, names, (data, name) => {
+    await fc.assert(fc.property(anyGraph, names, (data, name) => {
       for (const format of DIAGRAM_FORMATS) expect(detectFormat(format.write!(docOf(data)).text, name)).toBe(format);
     }), RUNS);
   }, TIMEOUT);

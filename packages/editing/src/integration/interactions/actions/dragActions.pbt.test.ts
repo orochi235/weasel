@@ -6,7 +6,7 @@
  * redo land on the states the model holds.
  */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { Action, ImmediateInvoker } from '@weasel-js/routing';
 import type { NodeId } from '@weasel-js/core';
 import type { RectPose } from '@weasel-js/core/engine';
@@ -258,8 +258,8 @@ const commands = fc.commands([
 ], { maxCommands: 80, size: 'max' });
 
 describe('ongoing actions on a real scene, stateful property', () => {
-  it('each gesture never throws, cancels without a trace, keeps locks and finiteness, and undoes exactly', () => {
-    fc.assert(fc.property(fc.array(fc.tuple(startId, pose), { minLength: 3, maxLength: 6 }), commands, (start, cmds) => {
+  it('each gesture never throws, cancels without a trace, keeps locks and finiteness, and undoes exactly', async () => {
+    await fc.assert(fc.property(fc.array(fc.tuple(startId, pose), { minLength: 3, maxLength: 6 }), commands, (start, cmds) => {
       const real: Real = { scene: makeScene() };
       real.scene.untracked(() => {
         for (const [id, p] of start) {

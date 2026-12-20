@@ -4,7 +4,7 @@
  * can spell on its own.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import {
   markdownToRuns, runsToMarkdown, runsToPlainText, toRuns, MARKDOWN_RUN_GRAMMAR, type RunFlag, type RunGrammar, type RunMarker,
   type StyledRun,
@@ -87,9 +87,9 @@ function perUnit(rs: readonly StyledRun[]): RunFlag[][] {
 }
 
 describe('run grammar under any grammar, property', () => {
-  it('reads back the text and as many of each run\'s flags as markers reach, in any grammar whose markers fuse cleanly', () => {
+  it('reads back the text and as many of each run\'s flags as markers reach, in any grammar whose markers fuse cleanly', async () => {
     const t = tally();
-    fc.assert(fc.property(grammar.filter(fusesCleanly), styledRuns, (g, rs) => {
+    await fc.assert(fc.property(grammar.filter(fusesCleanly), styledRuns, (g, rs) => {
       const md = runsToMarkdown(rs, g);
       const back = markdownToRuns(md, g);
       expect(runsToPlainText(back), md).toBe(runsToPlainText(rs));
@@ -107,9 +107,9 @@ describe('run grammar under any grammar, property', () => {
     t.atLeast('only by combining', 5);
   });
 
-  it('never reads back a flag a run lacks, in any grammar, and keeps the text', () => {
+  it('never reads back a flag a run lacks, in any grammar, and keeps the text', async () => {
     const t = tally();
-    fc.assert(fc.property(grammar, styledRuns, (g, rs) => {
+    await fc.assert(fc.property(grammar, styledRuns, (g, rs) => {
       const md = runsToMarkdown(rs, g);
       const back = markdownToRuns(md, g);
       expect(runsToPlainText(back), md).toBe(runsToPlainText(rs));
@@ -121,9 +121,9 @@ describe('run grammar under any grammar, property', () => {
     t.atLeast('ambiguous', 40);
   });
 
-  it('reads any text without throwing, keeping its characters in order', () => {
+  it('reads any text without throwing, keeping its characters in order', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.oneof(grammar, fc.constant(MARKDOWN_RUN_GRAMMAR)), fc.oneof(delimitedText, fc.string({ unit: 'binary' })), (g, input) => {
+    await fc.assert(fc.property(fc.oneof(grammar, fc.constant(MARKDOWN_RUN_GRAMMAR)), fc.oneof(delimitedText, fc.string({ unit: 'binary' })), (g, input) => {
       const read = markdownToRuns(input, g);
       const plain = runsToPlainText(read);
       let at = 0;
@@ -142,8 +142,8 @@ describe('run grammar under any grammar, property', () => {
     t.atLeast('consumed', 12);
   });
 
-  it('reads text holding no delimiter or backslash as one plain run', () => {
-    fc.assert(fc.property(grammar, mixedText(8), (g, raw) => {
+  it('reads text holding no delimiter or backslash as one plain run', async () => {
+    await fc.assert(fc.property(grammar, mixedText(8), (g, raw) => {
       const banned = new Set(['\\', ...g.markers.map((m) => m.delimiter)]);
       const text = [...raw].filter((c) => !banned.has(c)).join('');
       expect(markdownToRuns(text, g)).toEqual(text ? [{ text }] : []);

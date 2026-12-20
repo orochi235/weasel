@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
 import { alphaToSdf } from './distanceTransform';
 
@@ -46,9 +46,9 @@ const bitmap = fc.record({ width: fc.integer({ min: 1, max: 9 }), height: fc.int
   }));
 
 describe('alphaToSdf, property', () => {
-  it('matches the distance transform done by brute force, within a byte', () => {
+  it('matches the distance transform done by brute force, within a byte', async () => {
     const t = tally();
-    fc.assert(fc.property(bitmap, fc.integer({ min: 1, max: 8 }), fc.constantFrom(0.25, 0.5, 0.75), ({ width, height, alpha }, radius, cutoff) => {
+    await fc.assert(fc.property(bitmap, fc.integer({ min: 1, max: 8 }), fc.constantFrom(0.25, 0.5, 0.75), ({ width, height, alpha }, radius, cutoff) => {
       const got = alphaToSdf(alpha, width, height, radius, cutoff);
       const want = oracle(alpha, width, radius, cutoff);
       expect(got.length).toBe(width * height);

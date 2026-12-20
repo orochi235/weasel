@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
 import { ShelfPacker, type ShelfAlloc } from './shelfPack';
 
@@ -11,9 +11,9 @@ const sizes = (pageSize: number) => fc.array(
 );
 
 describe('ShelfPacker, property', () => {
-  it('places every rect inside a page and apart from the rest, and places one that fits while pages are left', () => {
+  it('places every rect inside a page and apart from the rest, and places one that fits while pages are left', async () => {
     const t = tally();
-    fc.assert(fc.property(config.chain((c) => fc.tuple(fc.constant(c), sizes(c.pageSize))), ([{ pageSize, maxPages }, rects]) => {
+    await fc.assert(fc.property(config.chain((c) => fc.tuple(fc.constant(c), sizes(c.pageSize))), ([{ pageSize, maxPages }, rects]) => {
       const packer = new ShelfPacker(pageSize, maxPages);
       const placed: (ShelfAlloc & { width: number; height: number })[] = [];
       for (const [w, h] of rects) {
@@ -45,8 +45,8 @@ describe('ShelfPacker, property', () => {
     t.atLeast('too big', 50);
   }, timeoutFor(RUNS, 2));
 
-  it('places every rect that fits, in any order, given a page for each', () => {
-    fc.assert(fc.property(fc.integer({ min: 1, max: 64 }).chain((pageSize) => fc.tuple(
+  it('places every rect that fits, in any order, given a page for each', async () => {
+    await fc.assert(fc.property(fc.integer({ min: 1, max: 64 }).chain((pageSize) => fc.tuple(
       fc.constant(pageSize),
       sizes(pageSize).chain((rects) => fc.tuple(fc.constant(rects), fc.shuffledSubarray(rects, { minLength: rects.length }))),
     )), ([pageSize, [rects, shuffled]]) => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { EASINGS, type EasingName } from '@weasel-js/geom';
 import { createTarget } from '../target';
 import { bindClip, toClip, type Clip, type ClipBinder, type ClipTrack } from './clip';
@@ -65,9 +65,9 @@ function binder(): ClipBinder {
 const viaJson = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
 describe('clips, property', () => {
-  it('read back through bindClip and toClip as they were', () => {
+  it('read back through bindClip and toClip as they were', async () => {
     const tl = tally();
-    fc.assert(fc.property(clip, (c) => {
+    await fc.assert(fc.property(clip, (c) => {
       const live = bindClip(c, binder());
       expect(viaJson(toClip(live))).toEqual(viaJson(c));
       if (JSON.stringify(c).includes('"timeline"')) tl.count('nested');
@@ -77,13 +77,13 @@ describe('clips, property', () => {
     tl.atLeast('typed array', 20);
   });
 
-  it('bind from their JSON as from themselves', () => {
-    fc.assert(fc.property(clip, (c) => {
+  it('bind from their JSON as from themselves', async () => {
+    await fc.assert(fc.property(clip, (c) => {
       expect(viaJson(toClip(bindClip(viaJson(c), binder())))).toEqual(viaJson(toClip(bindClip(c, binder()))));
     }), RUNS);
   });
 
-  it('refuse a clip with any one field swapped for anything with their own error, never a TypeError', () => {
+  it('refuse a clip with any one field swapped for anything with their own error, never a TypeError', async () => {
     const poke = (value: unknown, path: readonly number[], swap: unknown): unknown => {
       if (path.length === 0 || typeof value !== 'object' || value === null) return swap;
       const keys = Object.keys(value);
@@ -93,7 +93,7 @@ describe('clips, property', () => {
       copy[key] = poke((value as Record<string, unknown>)[key], path.slice(1), swap);
       return copy;
     };
-    fc.assert(fc.property(clip, fc.array(fc.nat(), { maxLength: 7 }), fc.anything({ maxDepth: 2 }), (c, path, swap) => {
+    await fc.assert(fc.property(clip, fc.array(fc.nat(), { maxLength: 7 }), fc.anything({ maxDepth: 2 }), (c, path, swap) => {
       try {
         bindClip(poke(viaJson(c), path, swap) as Clip, binder());
       } catch (err) {

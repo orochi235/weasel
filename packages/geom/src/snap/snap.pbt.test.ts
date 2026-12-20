@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { nearestOnFlat, flatDim, intersectFlats, orthonormalize, solveLeastSquares, type Flat, type Vec } from './flat';
 import { resolveSnap, type SnapCandidate, type SnapProblem } from './resolve';
 import { createPathSnapIndex, findPathSnap, findPathSnaps, PATH_SNAP_KINDS } from './pathSnap';
@@ -30,8 +30,8 @@ describe('flats, a direction whose square underflows (shrunk counterexample)', (
 });
 
 describe('flats, property', () => {
-  it('orthonormalize gives orthonormal vectors spanning what it was given', () => {
-    fc.assert(fc.property(dimension.chain((n) => fc.array(vecOf(n, 10), { maxLength: n + 1 })), (vecs) => {
+  it('orthonormalize gives orthonormal vectors spanning what it was given', async () => {
+    await fc.assert(fc.property(dimension.chain((n) => fc.array(vecOf(n, 10), { maxLength: n + 1 })), (vecs) => {
       const q = orthonormalize(vecs);
       for (let i = 0; i < q.length; i++) {
         for (let j = 0; j < q.length; j++) {
@@ -48,10 +48,10 @@ describe('flats, property', () => {
     }), RUNS);
   }, TIMEOUT);
 
-  it('solveLeastSquares combines the columns to the projection onto their span, at any magnitude', () => {
+  it('solveLeastSquares combines the columns to the projection onto their span, at any magnitude', async () => {
     const magnitude = fc.double({ min: -310, max: 300, noNaN: true }).map((k) => 10 ** k);
     const cols = (n: number) => fc.array(fc.tuple(vecOf(n, 10), magnitude).map(([v, m]) => v.map((x) => x * m)), { maxLength: n });
-    fc.assert(fc.property(dimension.chain((n) => fc.tuple(cols(n), vecOf(n))), ([cs, rhs]) => {
+    await fc.assert(fc.property(dimension.chain((n) => fc.tuple(cols(n), vecOf(n))), ([cs, rhs]) => {
       const x = solveLeastSquares(cs, rhs);
       // A column so short its coefficient passes the double range has no answer to compare.
       fc.pre(x.every(Number.isFinite));
@@ -72,8 +72,8 @@ describe('flats, property', () => {
     }), RUNS);
   }, TIMEOUT);
 
-  it('nearestOnFlat is a projection: on the flat, idempotent, and nearer than any other point of it', () => {
-    fc.assert(fc.property(dimension.chain((n) => fc.tuple(flatOf(n), vecOf(n), fc.array(coord(10), { minLength: n + 1, maxLength: n + 1 }))), ([f, p, c]) => {
+  it('nearestOnFlat is a projection: on the flat, idempotent, and nearer than any other point of it', async () => {
+    await fc.assert(fc.property(dimension.chain((n) => fc.tuple(flatOf(n), vecOf(n), fc.array(coord(10), { minLength: n + 1, maxLength: n + 1 }))), ([f, p, c]) => {
       const q = nearestOnFlat(f, p);
       const scale = Math.hypot(...p) + Math.hypot(...f.at) + 1;
       expect(dist(nearestOnFlat(f, q), q)).toBeLessThan(scale * 1e-12);
@@ -82,9 +82,9 @@ describe('flats, property', () => {
     }), RUNS);
   }, TIMEOUT);
 
-  it('intersectFlats holds only points of both, and is as large as the two allow', () => {
+  it('intersectFlats holds only points of both, and is as large as the two allow', async () => {
     const tally = { met: 0 };
-    fc.assert(fc.property(dimension.chain((n) => fc.tuple(flatOf(n), flatOf(n), fc.array(coord(10), { minLength: n, maxLength: n }))), ([a, b, c]) => {
+    await fc.assert(fc.property(dimension.chain((n) => fc.tuple(flatOf(n), flatOf(n), fc.array(coord(10), { minLength: n, maxLength: n }))), ([a, b, c]) => {
       const x = intersectFlats(a, b);
       if (!x) return;
       tally.met++;
@@ -139,9 +139,9 @@ const shifted = (prob: SnapProblem<number>, t: Vec): SnapProblem<number> => {
 };
 
 describe('resolveSnap, property', () => {
-  it('moves within the input, onto every candidate it reports, and nowhere when nothing snaps', () => {
+  it('moves within the input, onto every candidate it reports, and nowhere when nothing snaps', async () => {
     const tally = { snapped: 0, required: 0 };
-    fc.assert(fc.property(problemOf(fc.oneof(locus, slanted)), (prob) => {
+    await fc.assert(fc.property(problemOf(fc.oneof(locus, slanted)), (prob) => {
       const r = resolveSnap(prob);
       const scale = 100;
       expect(dist(nearestOnFlat(prob.input, r.delta), r.delta)).toBeLessThan(1e-9 * scale);
@@ -172,16 +172,16 @@ describe('resolveSnap, property', () => {
     expect(tally.required).toBeGreaterThan(RUNS.numRuns / 20);
   }, TIMEOUT);
 
-  it('answers the same move when the scene moves whole, the view with it', () => {
-    fc.assert(fc.property(problemOf(locus), fc.tuple(eighth(500), eighth(500)), (prob, t) => {
+  it('answers the same move when the scene moves whole, the view with it', async () => {
+    await fc.assert(fc.property(problemOf(locus), fc.tuple(eighth(500), eighth(500)), (prob, t) => {
       const a = resolveSnap(prob), b = resolveSnap(shifted(prob, t));
       expect(b.delta).toEqual(a.delta);
       expect(b.members.map((c) => c.order)).toEqual(a.members.map((c) => c.order));
     }), RUNS);
   }, TIMEOUT);
 
-  it('ignores the order candidates are listed in, and a candidate out of reach', () => {
-    fc.assert(fc.property(problemOf(fc.oneof(locus, slanted)), fc.nat(), (prob, seed) => {
+  it('ignores the order candidates are listed in, and a candidate out of reach', async () => {
+    await fc.assert(fc.property(problemOf(fc.oneof(locus, slanted)), fc.nat(), (prob, seed) => {
       const a = resolveSnap(prob);
       const shuffled = [...prob.candidates].sort((x, y) => ((x.order * 7919 + seed) % 13) - ((y.order * 7919 + seed) % 13));
       const far: SnapCandidate<number> = {
@@ -201,9 +201,9 @@ describe('path snapping, property', () => {
     kinds: fc.constantFrom(undefined, ['nearest' as const], ['anchor' as const, 'nearest' as const]),
   });
 
-  it('finds every hit within its radius, measured as it says, and the nearest of them first', () => {
+  it('finds every hit within its radius, measured as it says, and the nearest of them first', async () => {
     const tally = { hits: 0, nearest: 0 };
-    fc.assert(fc.property(paths, fc.tuple(coord(80), coord(80)), query, (ps, [x, y], { radius, sx, sy, kinds }) => {
+    await fc.assert(fc.property(paths, fc.tuple(coord(80), coord(80)), query, (ps, [x, y], { radius, sx, sy, kinds }) => {
       const index = createPathSnapIndex(ps);
       const q = { radius, scale: { x: sx, y: sy }, kinds };
       const hits = findPathSnaps(index, { x, y }, q);
@@ -231,8 +231,8 @@ describe('path snapping, property', () => {
     expect(tally.nearest).toBeGreaterThan(RUNS.numRuns / 10);
   }, TIMEOUT);
 
-  it('moves its hits with the paths and the probe', () => {
-    fc.assert(fc.property(paths, fc.tuple(coord(80), coord(80)), query, fc.tuple(eighth(200), eighth(200)), (ps, [x, y], { radius, sx, sy }, [tx, ty]) => {
+  it('moves its hits with the paths and the probe', async () => {
+    await fc.assert(fc.property(paths, fc.tuple(coord(80), coord(80)), query, fc.tuple(eighth(200), eighth(200)), (ps, [x, y], { radius, sx, sy }, [tx, ty]) => {
       const q = { radius, scale: { x: sx, y: sy }, kinds: PATH_SNAP_KINDS.filter((k) => k !== 'tangent' && k !== 'perpendicular') };
       const a = findPathSnap(createPathSnapIndex(ps), { x, y }, q);
       const moved: Path[] = ps.map((p) => transformPath(p, translate(tx, ty)));

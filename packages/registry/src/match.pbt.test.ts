@@ -4,7 +4,7 @@
  * a query no field holds, in any case, matches nothing.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { hasTag, matchQuery } from './match';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -20,9 +20,9 @@ const flip = (s: string, how: number) => (how === 0 ? s : how === 1 ? s.toUpperC
 const startsWithMark = (s: string) => /^\p{M}/u.test(s);
 
 describe('matchQuery', () => {
-  it('matches a text field holding the query, in its case or another', () => {
+  it('matches a text field holding the query, in its case or another', async () => {
     const t = tally();
-    fc.assert(fc.property(anyWord, word(caseLetter, 1), anyWord, fc.integer({ min: 0, max: 2 }), fc.array(anyWord, { maxLength: 2 }),
+    await fc.assert(fc.property(anyWord, word(caseLetter, 1), anyWord, fc.integer({ min: 0, max: 2 }), fc.array(anyWord, { maxLength: 2 }),
       (pre, q, post, how, others) => {
         if (q.trim() === '') return;
         const text = `${pre}${flip(q, how)}${post}`;
@@ -34,8 +34,8 @@ describe('matchQuery', () => {
     t.atLeast('other', RUNS / 10);
   }, timeoutFor(RUNS, 1));
 
-  it('matches a field holding the query exactly, whatever its letters', () => {
-    fc.assert(fc.property(anyWord, anyWord, anyWord, (pre, q, post) => {
+  it('matches a field holding the query exactly, whatever its letters', async () => {
+    await fc.assert(fc.property(anyWord, anyWord, anyWord, (pre, q, post) => {
       // A leading combining mark can compose with the letter before it, and the text then no longer holds it: with the
       // last letter `ß` folds to as well, where `ß` itself composes with nothing.
       if (startsWithMark(q) || startsWithMark(post)) return;
@@ -44,11 +44,11 @@ describe('matchQuery', () => {
     }), runs(RUNS));
   }, timeoutFor(RUNS, 1));
 
-  it('reports text before tags, then the first matching tag, and null when nothing holds the query', () => {
+  it('reports text before tags, then the first matching tag, and null when nothing holds the query', async () => {
     const t = tally();
     const lower = (s: string) => s.toLowerCase();
     const ascii = word(fc.constantFrom('a', 'b', 'A', 'B', 'c'));
-    fc.assert(fc.property(word(fc.constantFrom('a', 'b', 'A', 'B'), 1), fc.array(fc.option(ascii, { nil: undefined }), { maxLength: 3 }), fc.option(fc.array(ascii, { maxLength: 3 }), { nil: undefined }),
+    await fc.assert(fc.property(word(fc.constantFrom('a', 'b', 'A', 'B'), 1), fc.array(fc.option(ascii, { nil: undefined }), { maxLength: 3 }), fc.option(fc.array(ascii, { maxLength: 3 }), { nil: undefined }),
       (q, text, tags) => {
         const got = matchQuery(q, { text, tags });
         const byText = text.some((x) => x !== undefined && lower(x).includes(lower(q)));
@@ -61,8 +61,8 @@ describe('matchQuery', () => {
     t.atLeast('none', RUNS / 10);
   }, timeoutFor(RUNS, 1));
 
-  it('matches everything on a blank query', () => {
-    fc.assert(fc.property(fc.stringMatching(/^[ \t\n  ]*$/), fc.array(anyWord, { maxLength: 2 }), (q, text) => {
+  it('matches everything on a blank query', async () => {
+    await fc.assert(fc.property(fc.stringMatching(/^[ \t\n  ]*$/), fc.array(anyWord, { maxLength: 2 }), (q, text) => {
       expect(matchQuery(q, { text })).toEqual({ by: 'text' });
     }), runs(RUNS));
   }, timeoutFor(RUNS, 1));
@@ -74,9 +74,9 @@ const form = fc.constantFrom<'NFC' | 'NFD' | 'none'>('NFC', 'NFD', 'none');
 const written = (s: string, f: 'NFC' | 'NFD' | 'none') => (f === 'none' ? s : s.normalize(f));
 
 describe('matchQuery across normalization forms', () => {
-  it('answers the same for a query and text written composed or decomposed', () => {
+  it('answers the same for a query and text written composed or decomposed', async () => {
     const t = tally();
-    fc.assert(fc.property(word(composable, 1), word(composable), word(composable), form, form, form, fc.boolean(),
+    await fc.assert(fc.property(word(composable, 1), word(composable), word(composable), form, form, form, fc.boolean(),
       (q, pre, post, qf, tf, gf, holds) => {
         const text = holds ? `${pre}${q}${post}` : `${pre}${post}`;
         const base = matchQuery(q.normalize('NFC'), { text: [text.normalize('NFC')], tags: [text.normalize('NFC')] });
@@ -90,8 +90,8 @@ describe('matchQuery across normalization forms', () => {
 });
 
 describe('hasTag', () => {
-  it('is true exactly when a tag equals the one asked for', () => {
-    fc.assert(fc.property(fc.option(fc.array(anyWord, { maxLength: 3 }), { nil: undefined }), anyWord, (tags, tag) => {
+  it('is true exactly when a tag equals the one asked for', async () => {
+    await fc.assert(fc.property(fc.option(fc.array(anyWord, { maxLength: 3 }), { nil: undefined }), anyWord, (tags, tag) => {
       expect(hasTag(tags, tag)).toBe(tags?.some((x) => x === tag) ?? false);
     }), runs(RUNS));
   }, timeoutFor(RUNS, 1));

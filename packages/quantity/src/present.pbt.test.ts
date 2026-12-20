@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { compact, decimal, integer } from './kinds/plain';
 import { fraction, multiplier, nearestFraction, percent, ratio, readableFraction, zoom } from './kinds/proportion';
 import { bytes, currency, duration, unit } from './kinds/measure';
@@ -90,8 +90,8 @@ const CASES: Case[] = [
 
 describe('present then parseAs, property', () => {
   for (const c of CASES) {
-    it(`${c.name}: reads back the value it shows, to the precision it shows it`, () => {
-      fc.assert(fc.property(c.value, c.display, c.locales, (v, d, loc) => {
+    it(`${c.name}: reads back the value it shows, to the precision it shows it`, async () => {
+      await fc.assert(fc.property(c.value, c.display, c.locales, (v, d, loc) => {
         const text = present(v, d, { locale: loc }).text;
         const got = parseAs(text, d, { locale: loc });
         expect(Math.abs(got - v), `${text} under ${JSON.stringify(d)} in ${loc}`).toBeLessThanOrEqual(c.within(v, d));
@@ -99,28 +99,28 @@ describe('present then parseAs, property', () => {
     }, TIMEOUT);
   }
 
-  it('integer and ordinal read back exactly the whole number they round to', () => {
-    fc.assert(fc.property(value, fc.constantFrom(...LOCALES), (v, loc) => {
+  it('integer and ordinal read back exactly the whole number they round to', async () => {
+    await fc.assert(fc.property(value, fc.constantFrom(...LOCALES), (v, loc) => {
       expect(parseAs(present(v, integer(), { locale: loc }).text, integer(), { locale: loc })).toBe(roundWhole(v));
       expect(parseAs(present(v, ordinal()).text, ordinal())).toBe(roundWhole(v));
     }), RUNS);
   }, TIMEOUT);
 
-  it('roman reads back every whole number it can write, in either case', () => {
-    fc.assert(fc.property(fc.integer({ min: 1, max: 3999 }), fc.boolean(), (n, lower) => {
+  it('roman reads back every whole number it can write, in either case', async () => {
+    await fc.assert(fc.property(fc.integer({ min: 1, max: 3999 }), fc.boolean(), (n, lower) => {
       const d = roman({ lower });
       expect(parseAs(present(n, d).text, d)).toBe(n);
     }), RUNS);
   });
 
-  it('fraction and ratio read back the very fraction they show', () => {
+  it('fraction and ratio read back the very fraction they show', async () => {
     const tally = { mixed: 0, constant: 0 };
     const display = fc.record({
       max: fc.integer({ min: 1, max: 1000 }),
       form: fc.constantFrom('inline', 'diagonal', 'stacked') as fc.Arbitrary<'inline' | 'diagonal' | 'stacked'>,
       shape: fc.constantFrom('plain', 'mixed', 'π', 'τ', 'e'),
     });
-    fc.assert(fc.property(finite(1e4), display, locale, (v, { max, form, shape }, loc) => {
+    await fc.assert(fc.property(finite(1e4), display, locale, (v, { max, form, shape }, loc) => {
       const of = shape === 'π' || shape === 'τ' || shape === 'e' ? shape : undefined;
       const d = of ? fraction({ maxDenominator: max, form, of }) : fraction({ maxDenominator: max, form, mixed: shape === 'mixed' });
       const k = of === 'π' ? Math.PI : of === 'τ' ? 2 * Math.PI : of === 'e' ? Math.E : 1;
@@ -140,8 +140,8 @@ describe('present then parseAs, property', () => {
     expect(tally.constant).toBeGreaterThan(0);
   }, TIMEOUT);
 
-  it('zoom reads back a whole percent at 2x and below, a tenth above, and a whole number past 100x', () => {
-    fc.assert(fc.property(fc.double({ min: 0.001, max: 1e5, noNaN: true }), locale, (z, loc) => {
+  it('zoom reads back a whole percent at 2x and below, a tenth above, and a whole number past 100x', async () => {
+    await fc.assert(fc.property(fc.double({ min: 0.001, max: 1e5, noNaN: true }), locale, (z, loc) => {
       const text = present(z, zoom(), { locale: loc }).text;
       const got = parseAs(text, zoom(), { locale: loc });
       const tol = z <= 2 ? 0.005 : z >= 100 ? 0.5 : 0.05;
@@ -149,10 +149,10 @@ describe('present then parseAs, property', () => {
     }), RUNS);
   });
 
-  it('reads back ±Infinity from the word any display shows it with', () => {
+  it('reads back ±Infinity from the word any display shows it with', async () => {
     const word = fc.option(fc.constantFrom('never', 'unlimited', 'Forever', { text: 'no limit', spoken: 'without limit', negative: 'none' }), { nil: undefined });
     const kind = fc.constantFrom<Display>(decimal(), integer(), percent(), unit('ms'), duration(), fraction(), scientific(), compact(), zoom(), currency('USD'));
-    fc.assert(fc.property(kind, word, fc.constantFrom(Infinity, -Infinity), locale, (d, w, inf, loc) => {
+    await fc.assert(fc.property(kind, word, fc.constantFrom(Infinity, -Infinity), locale, (d, w, inf, loc) => {
       const shown = w === undefined ? d : withInfinity(d, w);
       const p = present(inf, shown, { locale: loc });
       expect(parseAs(p.text, shown, { locale: loc }), p.text).toBe(inf);
@@ -160,19 +160,19 @@ describe('present then parseAs, property', () => {
     }), RUNS);
   });
 
-  it('never throws while reading, whatever the text and the display', () => {
+  it('never throws while reading, whatever the text and the display', async () => {
     const d = fc.constantFrom<Display>(
       decimal(), integer(), percent(), unit('ft', { accepts: { ft: 12, in: 1 } }), duration(), bytes(), fraction(), fraction({ of: 'π' }),
       ratio(), multiplier(), zoom(), compact(), scientific(), roman(), ordinal(), currency('EUR'), { kind: 'no-such-kind' },
     );
-    fc.assert(fc.property(numberish, d, locale, (text, display, loc) => {
+    await fc.assert(fc.property(numberish, d, locale, (text, display, loc) => {
       const n = parseAs(text, display, { locale: loc });
       expect(typeof n).toBe('number');
     }), { numRuns: RUNS.numRuns * 3 });
   }, TIMEOUT * 3);
 
-  it('nearestFraction is never beaten by a smaller denominator', () => {
-    fc.assert(fc.property(finite(100), fc.integer({ min: 1, max: 50 }), (x, max) => {
+  it('nearestFraction is never beaten by a smaller denominator', async () => {
+    await fc.assert(fc.property(finite(100), fc.integer({ min: 1, max: 50 }), (x, max) => {
       const [n, den] = nearestFraction(x, max);
       expect(den).toBeGreaterThanOrEqual(1);
       expect(den).toBeLessThanOrEqual(max);

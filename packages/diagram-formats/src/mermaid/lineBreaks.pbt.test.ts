@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { C4_NOTATIONS } from './c4/read';
 import { brokenText, docOf, graphData, oddText, outcome, runs, timeoutFor } from '../pbt.fixture';
 import type { DiagramDocument, ImportResult, PlotPage } from '../document';
@@ -32,8 +32,8 @@ function split(text: string): { head: string[]; body: string[] } {
 
 describe('Mermaid, line ends and comments', () => {
   for (const notation of NOTATIONS) {
-    it(`writes a ${notation ?? 'flowchart'} page whose text breaks across lines as text it reads back, a fixed point after one read`, () => {
-      fc.assert(fc.property(graphData({ containers: true, endLabels: true, text: broken }), (data) => {
+    it(`writes a ${notation ?? 'flowchart'} page whose text breaks across lines as text it reads back, a fixed point after one read`, async () => {
+      await fc.assert(fc.property(graphData({ containers: true, endLabels: true, text: broken }), (data) => {
         const first = outcome(() => write(docOf(data, notation !== undefined ? { notation } : {})));
         if ('error' in first) throw new Error(`writing threw: ${first.error}`);
         const back = outcome(() => read(first.value));
@@ -44,25 +44,25 @@ describe('Mermaid, line ends and comments', () => {
     }, TIMEOUT);
   }
 
-  it('reads the same document with its lines ended by "\\r\\n" or "\\r"', () => {
-    fc.assert(fc.property(anyText, fc.constantFrom('\r\n', '\r'), (text, end) => {
+  it('reads the same document with its lines ended by "\\r\\n" or "\\r"', async () => {
+    await fc.assert(fc.property(anyText, fc.constantFrom('\r\n', '\r'), (text, end) => {
       expect(read(text.replace(/\n/g, end))).toEqual(read(text));
     }), RUNS);
   }, TIMEOUT);
 
-  it('reads the same document with comments and blank lines between the lines after its header', () => {
+  it('reads the same document with comments and blank lines between the lines after its header', async () => {
     const filler = fc.constantFrom('', '   ', '\t', '%% a comment', '  %% indented', '%%');
-    fc.assert(fc.property(anyText, fc.array(filler, { minLength: 1, maxLength: 6 }), (text, between) => {
+    await fc.assert(fc.property(anyText, fc.array(filler, { minLength: 1, maxLength: 6 }), (text, between) => {
       const { head, body } = split(text);
       const dressed = [...head, ...body.flatMap((line, i) => [between[i % between.length]!, line])].join('\n');
       expect(read(dressed)).toEqual(read(text));
     }), RUNS);
   }, TIMEOUT);
 
-  it('reads text holding a line or paragraph separator, or a next-line character, to a document, or throws an error naming the line', () => {
+  it('reads text holding a line or paragraph separator, or a next-line character, to a document, or throws an error naming the line', async () => {
     const tally = { read: 0, refused: 0 };
     const mark = fc.constantFrom('\u2028', '\u2029', '\u0085', '\v', '\f');
-    fc.assert(fc.property(anyText, fc.array(fc.tuple(fc.nat(), mark), { minLength: 1, maxLength: 3 }), (text, marks) => {
+    await fc.assert(fc.property(anyText, fc.array(fc.tuple(fc.nat(), mark), { minLength: 1, maxLength: 3 }), (text, marks) => {
       const { head, body } = split(text);
       const at = body.join('\n');
       let out = at;

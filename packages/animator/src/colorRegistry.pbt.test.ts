@@ -5,7 +5,7 @@
  * length and none.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { ColorOverride, ColorOverrideRegistry, VertexColorChannel } from './colorRegistry';
 import { clocked, runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -138,8 +138,8 @@ const commands = [
 const RUNS = 150;
 
 describe('ColorOverrideRegistry, stateful', () => {
-  it('paints what a plain model of its overrides, commits, and moves says', () => {
-    fc.assert(fc.property(fc.commands(commands, { maxCommands: 40, size: 'medium' }), (cmds) => {
+  it('paints what a plain model of its overrides, commits, and moves says', async () => {
+    await fc.assert(fc.property(fc.commands(commands, { maxCommands: 40, size: 'medium' }), (cmds) => {
       const h = clocked();
       h.at(0);
       const real: Real = { h, reg: h.animator.colorOverrides, now: 0 };

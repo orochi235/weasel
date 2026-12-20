@@ -5,7 +5,7 @@
  * node to the world pose its chain of frames composes, with its rotation still unit length.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createScene, type NodeId } from '@weasel-js/core';
 import { multiply, quatFromAxisAngle, quatRotate, type Mat4, type Quat, type Vec3 } from '@weasel-js/geom/3d';
 import { POSE3_COMPOSITION } from './composePose3';
@@ -39,15 +39,15 @@ const extreme = fc.tuple(
 const extremeScale = fc.tuple(extreme, extreme, extreme).map(([x, y, z]) => ({ x, y, z }));
 
 describe('POSE3_COMPOSITION inverted, property', () => {
-  it('composes a frame with the local pose it reads any world pose as, back to that world pose', () => {
-    fc.assert(fc.property(pose(scale3), pose(), (p, w) => {
+  it('composes a frame with the local pose it reads any world pose as, back to that world pose', async () => {
+    await fc.assert(fc.property(pose(scale3), pose(), (p, w) => {
       const back = compose(p, decompose(p, w)!);
       expect(poseGap(back, w)).toBeLessThanOrEqual(1e-10 * size(p) * shrink(p) * size(w) * 10);
     }), runs(RUNS));
   }, T);
 
-  it('reads a frame in itself as the identity', () => {
-    fc.assert(fc.property(pose(scale3), (p) => {
+  it('reads a frame in itself as the identity', async () => {
+    await fc.assert(fc.property(pose(scale3), (p) => {
       const self = decompose(p, p)!;
       expect(maxDiff3(self.position, { x: 0, y: 0, z: 0 })).toBeLessThanOrEqual(1e-12 * size(p) * shrink(p));
       expect(maxDiff3(self.scale, { x: 1, y: 1, z: 1 })).toBeLessThanOrEqual(1e-15);
@@ -55,8 +55,8 @@ describe('POSE3_COMPOSITION inverted, property', () => {
     }), runs(RUNS));
   }, T);
 
-  it('peels the frames of a chain off one at a time, under uniformly scaled frames', () => {
-    fc.assert(fc.property(pose(uniformScale3), pose(uniformScale3), pose(), (a, b, c) => {
+  it('peels the frames of a chain off one at a time, under uniformly scaled frames', async () => {
+    await fc.assert(fc.property(pose(uniformScale3), pose(uniformScale3), pose(), (a, b, c) => {
       const world = compose(a, compose(b, c));
       const tol = 1e-10 * size(a) * size(b) * size(c) * shrink(a) * shrink(b);
       expect(poseGap(decompose(compose(a, b), world)!, c)).toBeLessThanOrEqual(tol);
@@ -64,9 +64,9 @@ describe('POSE3_COMPOSITION inverted, property', () => {
     }), runs(RUNS));
   }, T);
 
-  it('reads a world pose in a frame scaled anywhere in the double range as a finite local one, or refuses it', () => {
+  it('reads a world pose in a frame scaled anywhere in the double range as a finite local one, or refuses it', async () => {
     const seen = tally();
-    fc.assert(fc.property(fc.record({ position: v3(50), rotation: quat, scale: extremeScale }), pose(), (p, w) => {
+    await fc.assert(fc.property(fc.record({ position: v3(50), rotation: quat, scale: extremeScale }), pose(), (p, w) => {
       const local = decompose(p, w);
       const s = [p.scale.x, p.scale.y, p.scale.z].map(Math.abs);
       const conditioned = Math.max(...s) / Math.min(...s) < 1e12;
@@ -84,9 +84,9 @@ describe('POSE3_COMPOSITION inverted, property', () => {
 type Data = Record<string, never>;
 
 describe('nested containers, property', () => {
-  it('fold each node to the world pose its chain composes, its rotation unit length, its matrix the product', () => {
+  it('fold each node to the world pose its chain composes, its rotation unit length, its matrix the product', async () => {
     const chain = fc.array(fc.record({ position: v3(5), rotation: quat, scale: uniformScale3 }), { minLength: 1, maxLength: 12 });
-    fc.assert(fc.property(chain, pose(), (frames, leaf) => {
+    await fc.assert(fc.property(chain, pose(), (frames, leaf) => {
       const scene = createScene<Data, 'solids', Pose3>({ composition: POSE3_COMPOSITION, systemLayers: [{ id: 'solids' }] });
       let parent: NodeId | undefined;
       let folded: Pose3 | null = null;
@@ -107,9 +107,9 @@ describe('nested containers, property', () => {
 });
 
 describe('quatFromAxisAngle, property', () => {
-  it('is unit length for an axis of any length, subnormal and near the double range included', () => {
+  it('is unit length for an axis of any length, subnormal and near the double range included', async () => {
     const k = fc.constantFrom(1, 1e-321, 1e-310, 1e-160, 1e160, 1e306);
-    fc.assert(fc.property(direction, k, fc.double({ min: -1e6, max: 1e6, noNaN: true }), (axis, s, angle) => {
+    await fc.assert(fc.property(direction, k, fc.double({ min: -1e6, max: 1e6, noNaN: true }), (axis, s, angle) => {
       const q = quatFromAxisAngle({ x: axis.x * s, y: axis.y * s, z: axis.z * s }, angle);
       expect(Math.abs(quatLen(q) - 1)).toBeLessThanOrEqual(4e-16);
       // A subnormal axis keeps only a few bits of its direction, so only a normal one is held to it.

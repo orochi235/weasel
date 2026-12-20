@@ -4,7 +4,7 @@
  * a module of any exports yields one story per story export under Storybook's ids, or the one error Storybook gives.
  */
 import { createElement } from 'react';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { storyId, storyNameFromExport } from '../story/ids';
 import { json, key, runs, tally, text, timeoutFor } from '../pbt.fixture';
@@ -91,9 +91,9 @@ function holdsUnsafe(v: unknown): boolean {
 }
 
 describe('isPortSafe', () => {
-  it('holds exactly for a value structuredClone copies as itself', () => {
+  it('holds exactly for a value structuredClone copies as itself', async () => {
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(tree, (v) => {
         const safe = isPortSafe(v);
         expect(safe).toBe(!holdsUnsafe(v));
@@ -110,9 +110,9 @@ describe('isPortSafe', () => {
 });
 
 describe('portSafePart and withUnsent', () => {
-  it('send a part the port carries, and put back what it left behind', () => {
+  it('send a part the port carries, and put back what it left behind', async () => {
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(tree, (v) => {
         const part = portSafePart(v);
         if (part === null) {
@@ -131,8 +131,8 @@ describe('portSafePart and withUnsent', () => {
     seen.atLeast('nothing sent', 8);
   }, timeoutFor(RUNS, 2));
 
-  it('keep an edit made to the sent part of an object, with only unsent parts put back under it', () => {
-    fc.assert(
+  it('keep an edit made to the sent part of an object, with only unsent parts put back under it', async () => {
+    await fc.assert(
       fc.property(fc.array(fc.tuple(key, tree), { minLength: 1, maxLength: 4 }), key, json, (entries, edited, value) => {
         const original = own(entries);
         const part = portSafePart(original);
@@ -150,10 +150,10 @@ describe('portSafePart and withUnsent', () => {
 });
 
 describe('argsToSchema', () => {
-  it('gives each arg a leaf defaulting to the part of it a port carries, prototype-named args included', () => {
+  it('gives each arg a leaf defaulting to the part of it a port carries, prototype-named args included', async () => {
     const seen = tally();
     const value = fc.oneof(text, fc.double({ noNaN: true }), fc.boolean(), json, tree);
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(fc.tuple(key, value), { maxLength: 5 }), (entries) => {
         const args = own(entries);
         const schema = argsToSchema(args, {});
@@ -173,7 +173,7 @@ describe('argsToSchema', () => {
     seen.atLeast('prototype-named', 20);
   }, timeoutFor(RUNS, 2));
 
-  it('gives an argTypes-only key a leaf, and labels only from its own argType', () => {
+  it('gives an argTypes-only key a leaf, and labels only from its own argType', async () => {
     const argType = fc.oneof(
       fc.constant<ArgType>({ control: 'text' }),
       fc.constant<ArgType>({ control: 'boolean' }),
@@ -181,7 +181,7 @@ describe('argsToSchema', () => {
       fc.constant<ArgType>({ control: 'select', options: ['a', 'b'] }),
       fc.constant<ArgType>({ options: ['x', 'y'] }),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(fc.uniqueArray(fc.tuple(key, argType), { selector: ([k]) => k, maxLength: 4 }), fc.array(fc.tuple(key, text), { maxLength: 3 }), (types, argEntries) => {
         const args = own(argEntries);
         const argTypes = own<Record<string, ArgType>>(types);
@@ -214,9 +214,9 @@ const exportValue = fc.oneof(
 );
 
 describe('loadCsfModule', () => {
-  it("lists one story per story export, in order, under Storybook's id and name, or throws Storybook's error", () => {
+  it("lists one story per story export, in order, under Storybook's id and name, or throws Storybook's error", async () => {
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(fc.uniqueArray(fc.tuple(exportName, exportValue), { selector: ([n]) => n, maxLength: 5 }), fc.constantFrom('ui/Button', 'Kit', 'a b/c'), (exports, title) => {
         const mod = own(exports);
         const expected = exports.filter(([n, v]) => !['default', '__namedExportsOrder', '__esModule'].includes(n) && v !== null && (typeof v === 'object' || typeof v === 'function'));

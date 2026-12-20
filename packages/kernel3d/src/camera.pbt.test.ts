@@ -4,7 +4,7 @@
  * under the pointer.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { distance, transformPoint4, type Vec3 } from '@weasel-js/geom/3d';
 import {
   cameraEye, cameraViewProjection, clampCamera, createCamera, DEFAULT_ORBIT_LIMITS, dollyBy, dollyToward, MAX_PITCH, orbitBy, panBy,
@@ -33,19 +33,19 @@ function onScreen(c: Camera3d, p: Vec3, size: { width: number; height: number })
 }
 
 describe('orbit camera, property', () => {
-  it('puts the eye its distance from the target', () => {
-    fc.assert(fc.property(camera, (c) => {
+  it('puts the eye its distance from the target', async () => {
+    await fc.assert(fc.property(camera, (c) => {
       expect(Math.abs(distance(cameraEye(c), c.target) - c.distance)).toBeLessThanOrEqual(1e-12 * (c.distance + 100));
     }), runs(RUNS));
   }, T);
 
-  it('holds pitch inside ±MAX_PITCH and inside the limits asked for, and settles in one step', () => {
+  it('holds pitch inside ±MAX_PITCH and inside the limits asked for, and settles in one step', async () => {
     const seen = tally();
     const wild = fc.record({
       pitch: fc.double({ min: -10, max: 10, noNaN: true }),
       distance: fc.double({ min: 0, max: 2000, noNaN: true }),
     });
-    fc.assert(fc.property(camera, wild, limits, (c0, { pitch, distance: d }, l) => {
+    await fc.assert(fc.property(camera, wild, limits, (c0, { pitch, distance: d }, l) => {
       const c = { ...c0, pitch, distance: d };
       const out = clampCamera(c, l);
       expect(Math.abs(out.pitch)).toBeLessThanOrEqual(MAX_PITCH);
@@ -72,8 +72,8 @@ describe('orbit camera, property', () => {
     expect(out.pitch).toBe(MAX_PITCH);
   });
 
-  it('adds turns to yaw exactly, keeping target and distance', () => {
-    fc.assert(fc.property(camera, angle, angle, (c, dy, dp) => {
+  it('adds turns to yaw exactly, keeping target and distance', async () => {
+    await fc.assert(fc.property(camera, angle, angle, (c, dy, dp) => {
       const out = orbitBy(c, dy, dp);
       expect(out.yaw).toBe(c.yaw + dy);
       expect(out.target).toEqual(c.target);
@@ -82,9 +82,9 @@ describe('orbit camera, property', () => {
     }), runs(RUNS));
   }, T);
 
-  it('carries the point at the target with the pointer, and the opposite pan undoes it', () => {
+  it('carries the point at the target with the pointer, and the opposite pan undoes it', async () => {
     const d = fc.double({ min: -1000, max: 1000, noNaN: true });
-    fc.assert(fc.property(camera, pane, d, d, (c, size, dx, dy) => {
+    await fc.assert(fc.property(camera, pane, d, d, (c, size, dx, dy) => {
       const moved = panBy(c, dx, dy, size.height);
       const p = onScreen(moved, c.target, size);
       const tol = 1e-7 * (1 + Math.abs(dx) + Math.abs(dy) + size.width + size.height);
@@ -96,9 +96,9 @@ describe('orbit camera, property', () => {
     }), runs(RUNS));
   }, T);
 
-  it('keeps the point in the target plane under the pointer under it through a dolly', () => {
+  it('keeps the point in the target plane under the pointer under it through a dolly', async () => {
     const seen = tally();
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       camera, pane, fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }),
       fc.double({ min: 0.05, max: 20, noNaN: true }),
       (c, size, fx, fy, factor) => {

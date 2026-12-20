@@ -4,7 +4,7 @@
  * and is a fixed point; and a legacy document's records arrive as the trials of the current one.
  */
 import { isPlainObject } from '@weasel-js/registry';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
 import { CURRENT_DOCUMENT_VERSION, MIGRATIONS, normalizeDocument, runMigrations } from './document';
@@ -62,9 +62,9 @@ describe('a stored document', () => {
 
   it(
     'migrates from any version to the current shape, or is refused, and normalizes to a fixed point',
-    () => {
+    async () => {
       const t = tally();
-      fc.assert(
+      await fc.assert(
         fc.property(
           doc,
           fc.constantFrom('light', 'dark', 'auto') as fc.Arbitrary<'light'>,

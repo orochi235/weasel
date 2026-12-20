@@ -5,7 +5,7 @@
  * reported ended once, and adds nothing after; and nothing sounds before a voice's start or from its stop on.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { ToProcessor } from './protocol';
 import { createVoiceMixer } from './voiceMixer';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
@@ -69,8 +69,8 @@ function render(p: Plan, sizes: readonly number[]) {
 }
 
 describe('the voice mixer', () => {
-  it('renders the same samples and ends the same voices in blocks of any size as in quanta of 128', () => {
-    fc.assert(fc.property(plan, fc.array(fc.integer({ min: 1, max: 300 }), { minLength: 1, maxLength: 8 }), (p, sizes) => {
+  it('renders the same samples and ends the same voices in blocks of any size as in quanta of 128', async () => {
+    await fc.assert(fc.property(plan, fc.array(fc.integer({ min: 1, max: 300 }), { minLength: 1, maxLength: 8 }), (p, sizes) => {
       const a = render(p, [128]);
       const b = render(p, sizes);
       expect(a.left.every(Number.isFinite) && a.right.every(Number.isFinite)).toBe(true);
@@ -87,8 +87,8 @@ describe('the voice mixer', () => {
     seen.atLeast('sounded', 20);
   }, timeoutFor(150, 30));
 
-  it('is silent before each voice starts and from where it is stopped', () => {
-    fc.assert(fc.property(plan, (p) => {
+  it('is silent before each voice starts and from where it is stopped', async () => {
+    await fc.assert(fc.property(plan, (p) => {
       const starts = new Map<number, number>();
       let stopAt = Infinity;
       for (const e of p.events) if (e.kind === 'note' || e.kind === 'noise') starts.set(e.id, Math.round(e.at * p.rate));

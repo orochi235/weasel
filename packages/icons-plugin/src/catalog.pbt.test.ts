@@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { IconTable } from '@weasel-js/icons';
 import { iconCatalog } from './catalog.ts';
 import { USED } from './virtual.ts';
@@ -67,10 +67,10 @@ const useArb = fc.uniqueArray(fc.record({
 }), { selector: (u) => u.id, minLength: 1, maxLength: 5 });
 
 describe('icon catalog', () => {
-  it('settles the same tables, and writes every variant alike, whatever order modules were recorded in', () => {
+  it('settles the same tables, and writes every variant alike, whatever order modules were recorded in', async () => {
     let errors = 0;
     let built = 0;
-    fc.assert(fc.property(useArb.chain((uses) => fc.tuple(fc.constant(uses), fc.shuffledSubarray(uses, { minLength: uses.length }))),
+    await fc.assert(fc.property(useArb.chain((uses) => fc.tuple(fc.constant(uses), fc.shuffledSubarray(uses, { minLength: uses.length }))),
       ([uses, shuffled]) => {
         const a = build(uses);
         expect(build(shuffled)).toBe(a);
@@ -81,8 +81,8 @@ describe('icon catalog', () => {
     expect(built).toBeGreaterThan(20);
   }, timeoutFor(200, 5));
 
-  it('refuses a ref exactly when no recorded table holds it as its own glyph', () => {
-    fc.assert(fc.property(useArb, (uses) => {
+  it('refuses a ref exactly when no recorded table holds it as its own glyph', async () => {
+    await fc.assert(fc.property(useArb, (uses) => {
       const held = new Map<string, Set<string>>();
       for (const i of new Set(uses.flatMap((u) => u.gens))) {
         const t = TABLES[i]!;

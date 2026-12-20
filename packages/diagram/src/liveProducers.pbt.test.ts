@@ -4,7 +4,7 @@
  * moves nothing; `forceProducer` finishes, stays finite, and answers a graph the same way twice.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { NodeId, RectPose } from '@weasel-js/core';
 import { graphOf, type Graph, type GraphEdge, type GraphNode } from './graph';
 import type { LayoutFn } from './layout';
@@ -38,9 +38,9 @@ const easedCase = (c: fc.Arbitrary<number>) => graphArb(c).chain((graph) => fc.r
 const between = (v: number, a: number, b: number) => v >= Math.min(a, b) && v <= Math.max(a, b);
 
 describe('easedProducer', () => {
-  it.each([['grid', coord], ['any size', anyCoord]] as const)('walks each node toward its target and lands on it, %s', (_, c) => {
+  it.each([['grid', coord], ['any size', anyCoord]] as const)('walks each node toward its target and lands on it, %s', async (_, c) => {
     const seen = tally();
-    fc.assert(fc.property(easedCase(c), ({ graph, targets, pinned, frames }) => {
+    await fc.assert(fc.property(easedCase(c), ({ graph, targets, pinned, frames }) => {
       const pins = new Map(pinned.map((id) => [id as NodeId, { x: 0, y: 0, width: 1, height: 1 } as RectPose]));
       const produce = easedProducer<RectPose>(graph, fixed(targets), { frames });
       const start = new Map(graph.nodes.map((n) => [n.id, n.bounds]));
@@ -70,8 +70,8 @@ describe('easedProducer', () => {
     seen.atLeast('moved', RUNS / 2);
   }, timeoutFor(RUNS, 2));
 
-  it('moves nothing on a graph that already stands at its target', () => {
-    fc.assert(fc.property(graphArb(anyCoord), fc.integer({ min: 1, max: 30 }), fc.integer({ min: 0, max: 40 }), (graph, frames, frame) => {
+  it('moves nothing on a graph that already stands at its target', async () => {
+    await fc.assert(fc.property(graphArb(anyCoord), fc.integer({ min: 1, max: 30 }), fc.integer({ min: 0, max: 40 }), (graph, frames, frame) => {
       const here = new Map(graph.nodes.map((n) => [n.id, { x: n.bounds.x, y: n.bounds.y }]));
       const { result } = easedProducer<RectPose>(graph, fixed(here), { frames })({ pinned: new Map(), frame });
       expect(result).toEqual(here);
@@ -81,9 +81,9 @@ describe('easedProducer', () => {
 
 describe('forceProducer', () => {
   const FORCE_RUNS = 40;
-  it('finishes finite, and answers the same graph the same way twice', () => {
+  it('finishes finite, and answers the same graph the same way twice', async () => {
     const seen = tally();
-    fc.assert(fc.property(graphArb(coord), (graph) => {
+    await fc.assert(fc.property(graphArb(coord), (graph) => {
       const play = () => {
         const produce = forceProducer<RectPose>(graph);
         const frames: [string, { x: number; y: number }][][] = [];

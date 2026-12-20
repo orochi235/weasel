@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { parseColor, rgbaToHex } from './color';
 import {
   gradientForBounds, gradientGeometry, resolveGradientStops, sampleGradientStops, sampleResolvedStops, withGradientKind,
@@ -33,8 +33,8 @@ const byteTol = (s: ColorSpace): number => (s === 'rgb' ? 1e-12 : 0.5 / 255 + 1e
 const shuffled = <T,>(xs: readonly T[]): fc.Arbitrary<T[]> => fc.shuffledSubarray([...xs], { minLength: xs.length, maxLength: xs.length });
 
 describe('sampleResolvedStops, property', () => {
-  it('sorts its stops by offset, keeping coincident ones in the order given', () => {
-    fc.assert(fc.property(stops(0, 6), (ss) => {
+  it('sorts its stops by offset, keeping coincident ones in the order given', async () => {
+    await fc.assert(fc.property(stops(0, 6), (ss) => {
       const r = resolveGradientStops(ss);
       for (let i = 1; i < r.length; i++) expect(r[i - 1]!.offset).toBeLessThanOrEqual(r[i]!.offset);
       const order = (list: readonly { offset: number }[], o: number) => list.filter((s) => s.offset === o);
@@ -42,15 +42,15 @@ describe('sampleResolvedStops, property', () => {
     }), RUNS);
   });
 
-  it('answers each stop\'s own color at its offset', () => {
-    fc.assert(fc.property(distinctStops, space, (ss, s) => {
+  it('answers each stop\'s own color at its offset', async () => {
+    await fc.assert(fc.property(distinctStops, space, (ss, s) => {
       const r = resolveGradientStops(ss);
       for (const stop of r) expect(maxDiff(sampleResolvedStops(r, stop.offset, s), stop.rgba)).toBeLessThanOrEqual(byteTol(s));
     }), RUNS);
   });
 
-  it('extends the end stops flat past either end, NaN reading as the first', () => {
-    fc.assert(fc.property(stops(), fc.double({ min: 0, max: 100, noNaN: true }), space, (ss, d, s) => {
+  it('extends the end stops flat past either end, NaN reading as the first', async () => {
+    await fc.assert(fc.property(stops(), fc.double({ min: 0, max: 100, noNaN: true }), space, (ss, d, s) => {
       const r = resolveGradientStops(ss);
       const before = r[0]!.offset - d;
       if (before < r[0]!.offset) expect(sampleResolvedStops(r, before, s)).toBe(r[0]!.rgba);
@@ -59,8 +59,8 @@ describe('sampleResolvedStops, property', () => {
     }), RUNS);
   });
 
-  it('lands between its neighbors per channel in rgb, and in 0..1 in every space', () => {
-    fc.assert(fc.property(distinctStops, unit, space, (ss, t, s) => {
+  it('lands between its neighbors per channel in rgb, and in 0..1 in every space', async () => {
+    await fc.assert(fc.property(distinctStops, unit, space, (ss, t, s) => {
       const r = resolveGradientStops(ss);
       const c = sampleResolvedStops(r, t, s);
       expect(c.every((v) => v >= 0 && v <= 1)).toBe(true);
@@ -75,14 +75,14 @@ describe('sampleResolvedStops, property', () => {
     }), RUNS);
   });
 
-  it('reads the same whatever order the list holds its stops in', () => {
-    fc.assert(fc.property(distinctStops.chain((ss) => fc.tuple(fc.constant(ss), shuffled(ss))), unit, space, ([ss, mixed], t, s) => {
+  it('reads the same whatever order the list holds its stops in', async () => {
+    await fc.assert(fc.property(distinctStops.chain((ss) => fc.tuple(fc.constant(ss), shuffled(ss))), unit, space, ([ss, mixed], t, s) => {
       expect(sampleGradientStops(mixed, t, s)).toBe(sampleGradientStops(ss, t, s));
     }), RUNS);
   });
 
-  it('writes, as hex, the color it samples', () => {
-    fc.assert(fc.property(stops(), unit, space, (ss, t, s) => {
+  it('writes, as hex, the color it samples', async () => {
+    await fc.assert(fc.property(stops(), unit, space, (ss, t, s) => {
       expect(sampleGradientStops(ss, t, s)).toBe(rgbaToHex(sampleResolvedStops(resolveGradientStops(ss), t, s)));
     }), RUNS);
   });
@@ -91,8 +91,8 @@ describe('sampleResolvedStops, property', () => {
 describe('withGradientKind, property', () => {
   const sameAngle = (a: number, b: number): number => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 
-  it('keeps stops, units, interpolate and opacity, and the center, through any change of kind', () => {
-    fc.assert(fc.property(gradient, kind, (g, k) => {
+  it('keeps stops, units, interpolate and opacity, and the center, through any change of kind', async () => {
+    await fc.assert(fc.property(gradient, kind, (g, k) => {
       const next = withGradientKind(g, k);
       expect(next.kind).toBe(k);
       expect(next.stops).toBe(g.stops);
@@ -103,8 +103,8 @@ describe('withGradientKind, property', () => {
     }), RUNS);
   });
 
-  it('keeps a radial gradient\'s radius, and a conic one\'s angle, through a linear one and back', () => {
-    fc.assert(fc.property(gradient, (g) => {
+  it('keeps a radial gradient\'s radius, and a conic one\'s angle, through a linear one and back', async () => {
+    await fc.assert(fc.property(gradient, (g) => {
       const back = withGradientKind(withGradientKind(g, 'linear-gradient'), g.kind);
       const a = gradientGeometry(g), b = gradientGeometry(back);
       if (g.kind === 'radial-gradient') expect(Math.abs(a.radius - b.radius)).toBeLessThan(1e-9);
@@ -113,9 +113,9 @@ describe('withGradientKind, property', () => {
     }), RUNS);
   });
 
-  it('spans a box\'s width through its middle, or fills it', () => {
+  it('spans a box\'s width through its middle, or fills it', async () => {
     const size = fc.double({ min: 0, max: 1000, noNaN: true });
-    fc.assert(fc.property(coord, coord, size, size, kind, (x, y, width, height, k) => {
+    await fc.assert(fc.property(coord, coord, size, size, kind, (x, y, width, height, k) => {
       const g = gradientForBounds(k, { x, y, width, height }, [] as GradStop[]);
       const { center, radius } = gradientGeometry(g);
       expect(Math.abs(center.x - (x + width / 2))).toBeLessThan(1e-9);
@@ -127,8 +127,8 @@ describe('withGradientKind, property', () => {
 });
 
 describe('resolveGradientStops, colors', () => {
-  it('parses each stop as parseColor does', () => {
-    fc.assert(fc.property(stops(), (ss) => {
+  it('parses each stop as parseColor does', async () => {
+    await fc.assert(fc.property(stops(), (ss) => {
       for (const r of resolveGradientStops(ss)) {
         expect(ss.some((s) => s.offset === r.offset && maxDiff(parseColor(s.color), r.rgba) === 0)).toBe(true);
       }

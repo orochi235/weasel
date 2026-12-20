@@ -10,7 +10,7 @@ import { _resetFontOutlinesForTests } from '@weasel-js/font/test-seams';
 import type { TextDrawCommand } from '@weasel-js/renderer';
 import type { ResolvedRun } from '@weasel-js/text';
 import { _resetLayoutCacheForTests } from '@weasel-js/text/test-seams';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -98,7 +98,7 @@ describe('text beyond Latin', () => {
       { minLength: 1, maxLength: 3 },
     );
     await fc.assert(
-      fc.asyncProperty(parts, async (list) => {
+      fc.property(parts, async (list) => {
         const cmd: TextDrawCommand = { kind: 'text', x: 5, y: 30, style: STYLE, runs: list.map((p) => run(p.text, { fontFamily: p.family })) };
         const { bytes, skipped } = await writePdf([{ width: 400, height: 80, commands: [cmd] }], { fonts: registryFontSource, compress: false });
         const { pdf } = checkPdf(bytes);
@@ -122,7 +122,7 @@ describe('languages', () => {
     const lang = fc.constantFrom(undefined, 'en', 'EN', 'fr-CA', 'de', '(x)\\', 'é', '__proto__');
     const parts = fc.array(fc.record({ text: fc.string({ unit: fc.constantFrom(...'abcxyz'), minLength: 1, maxLength: 5 }), lang }), { minLength: 1, maxLength: 4 });
     await fc.assert(
-      fc.asyncProperty(parts, fc.option(lang, { nil: undefined }), async (list, docLang) => {
+      fc.property(parts, fc.option(lang, { nil: undefined }), async (list, docLang) => {
         const cmd: TextDrawCommand = { kind: 'text', x: 5, y: 30, style: STYLE, runs: list.map((p) => run(p.text, { lang: p.lang })) };
         const { bytes } = await writePdf([{ width: 400, height: 80, commands: [cmd] }], { fonts: registryFontSource, compress: false, lang: docLang });
         const { pdf } = checkPdf(bytes);

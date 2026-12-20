@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs } from './pbt.fixture';
 import { frameRect, type SpriteSheet } from './spriteSheet';
 
@@ -9,8 +9,8 @@ const sheet: fc.Arbitrary<SpriteSheet> = fc.record({
 });
 
 describe('frameRect, property', () => {
-  it('lays frames out row by row, none overlapping, each a gutter from the next', () => {
-    fc.assert(fc.property(sheet, fc.integer({ min: 0, max: 200 }), fc.integer({ min: 0, max: 200 }), (s, i, j) => {
+  it('lays frames out row by row, none overlapping, each a gutter from the next', async () => {
+    await fc.assert(fc.property(sheet, fc.integer({ min: 0, max: 200 }), fc.integer({ min: 0, max: 200 }), (s, i, j) => {
       const a = frameRect(s, i), b = frameRect(s, j);
       const m = s.margin ?? 0, g = s.spacing ?? 0;
       expect([a.width, a.height]).toEqual([s.frameWidth, s.frameHeight]);

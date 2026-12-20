@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { resolveOrder } from './order';
 import { runs, tally, timeoutFor } from './testing/pbt.fixture';
@@ -6,9 +6,9 @@ import { runs, tally, timeoutFor } from './testing/pbt.fixture';
 const name: fc.Arbitrary<string> = fc.constantFrom('a', 'b', 'c', 'd', 'e', '__proto__', 'constructor');
 
 describe('resolveOrder, properties', () => {
-  it('resolves to every item once, the stored keys in their stored order and the rest in their own', () => {
+  it('resolves to every item once, the stored keys in their stored order and the rest in their own', async () => {
     const t = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(name, { maxLength: 6 }), fc.option(fc.array(name, { maxLength: 8 }), { nil: undefined }), fc.constantFrom<'schema' | 'end'>('schema', 'end'), (keys, stored, missing) => {
         const items = keys.map((key, i) => ({ key, i }));
         const out = resolveOrder(items, stored, missing, (it) => it.key);

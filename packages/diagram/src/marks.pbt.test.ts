@@ -4,7 +4,7 @@
  * either builds or is refused with an error naming the node and the mark, never a `TypeError`.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { RectPose } from '@weasel-js/core';
 import { anchorDerivePose } from './clusterBox';
 import { diagramMarkOf, markSpecs, type DataMark } from './marks';
@@ -36,9 +36,9 @@ const ctx = { style: DEFAULT_NODE_STYLE, textStyle: () => ({ fontFamily: 'sans-s
 const near = (a: number, b: number) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
 
 describe('markSpecs', () => {
-  it('pins each text mark\'s self point to its node\'s at point, where it derives to again', () => {
+  it('pins each text mark\'s self point to its node\'s at point, where it derives to again', async () => {
     const derive = anchorDerivePose<RectPose>();
-    fc.assert(fc.property(fc.array(textMark, { maxLength: 4 }), box, (marks, b) => {
+    await fc.assert(fc.property(fc.array(textMark, { maxLength: 4 }), box, (marks, b) => {
       const specs = markSpecs('n', marks, b, ctx);
       expect(specs.map((s) => s.id)).toEqual(marks.map((_, i) => `n/mark:${i}`));
       specs.forEach((spec, i) => {
@@ -55,9 +55,9 @@ describe('markSpecs', () => {
     }), runs(RUNS));
   }, timeoutFor(RUNS, 1));
 
-  it('builds a drawn mark or refuses its path data by node and mark, never with a TypeError', () => {
+  it('builds a drawn mark or refuses its path data by node and mark, never with a TypeError', async () => {
     const seen = tally();
-    fc.assert(fc.property(fc.array(fc.oneof(drawnMark, textMark), { minLength: 1, maxLength: 3 }), box, (marks, b) => {
+    await fc.assert(fc.property(fc.array(fc.oneof(drawnMark, textMark), { minLength: 1, maxLength: 3 }), box, (marks, b) => {
       let specs;
       try {
         specs = markSpecs('n', marks, b, ctx);
@@ -83,8 +83,8 @@ describe('markSpecs', () => {
 });
 
 describe('diagramMarkOf', () => {
-  it('reads a mark off any data without throwing, and only a string `d`', () => {
-    fc.assert(fc.property(fc.anything(), fc.anything(), (data, mark) => {
+  it('reads a mark off any data without throwing, and only a string `d`', async () => {
+    await fc.assert(fc.property(fc.anything(), fc.anything(), (data, mark) => {
       expect(diagramMarkOf({ data })).toSatisfy((m: unknown) => m === null || typeof (m as { d: unknown }).d === 'string');
       const wrapped = diagramMarkOf({ data: { diagram: { mark } } });
       expect(wrapped === null).toBe(!(mark !== null && typeof mark === 'object' && typeof (mark as { d?: unknown }).d === 'string'));

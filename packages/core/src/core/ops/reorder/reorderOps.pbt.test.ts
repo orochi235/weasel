@@ -7,7 +7,7 @@
  * the integers lands where the integer it truncates to does.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { History } from '@weasel-js/history';
 import { runs, tally, timeoutFor } from '../../pbt.fixture';
 import { createHistory } from '../createHistory';
@@ -156,8 +156,8 @@ const commands = fc.commands([
 ], { maxCommands: 80, size: 'large' });
 
 describe('z-order ops through history', () => {
-  it('every undo, redo, and reload lands on the state the model holds', () => {
-    fc.assert(fc.property(commands, (cmds) => {
+  it('every undo, redo, and reload lands on the state the model holds', async () => {
+    await fc.assert(fc.property(commands, (cmds) => {
       const a = makeAdapter();
       fc.modelRun(() => ({ model: { states: [copy(a.tree)] }, real: { a, h: createHistory(a.self) } }), cmds);
     }), runs(N));
@@ -169,8 +169,8 @@ describe('z-order ops through history', () => {
 describe('z-order laws', () => {
   const list = fc.integer({ min: 1, max: 10 }).chain((n) => fc.shuffledSubarray(Array.from({ length: n }, (_, i) => `n${i}`), { minLength: n, maxLength: n }));
 
-  it('one id brought forward and sent back returns the list, and the other way round', () => {
-    fc.assert(fc.property(list, fc.nat(), (l, k) => {
+  it('one id brought forward and sent back returns the list, and the other way round', async () => {
+    await fc.assert(fc.property(list, fc.nat(), (l, k) => {
       const id = l[k % l.length]!;
       if (canBringForward(l, [id])) expect(sendBackward(bringForward(l, [id]), [id])).toEqual(l);
       if (canSendBackward(l, [id])) expect(bringForward(sendBackward(l, [id]), [id])).toEqual(l);
@@ -179,8 +179,8 @@ describe('z-order laws', () => {
     }), runs(N * 2));
   });
 
-  it('moveToIndex at an index that is not an integer, or not finite, lands where its truncated integer does', () => {
-    fc.assert(fc.property(list, fc.array(fc.nat({ max: 9 }), { maxLength: 4 }), fc.constantFrom(NaN, Infinity, -Infinity, 0.5, 1.5, 2.999, -0.5, -0), (l, ks, i) => {
+  it('moveToIndex at an index that is not an integer, or not finite, lands where its truncated integer does', async () => {
+    await fc.assert(fc.property(list, fc.array(fc.nat({ max: 9 }), { maxLength: 4 }), fc.constantFrom(NaN, Infinity, -Infinity, 0.5, 1.5, 2.999, -0.5, -0), (l, ks, i) => {
       const ids = ks.map((k) => l[k % l.length]!);
       const at = Number.isNaN(i) ? 0 : i === Infinity ? l.length : i === -Infinity ? 0 : Math.trunc(i);
       expect(moveToIndex(l, ids, i)).toEqual(moveToIndex(l, ids, at));

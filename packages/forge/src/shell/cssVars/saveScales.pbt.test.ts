@@ -6,7 +6,7 @@
  */
 import type { AxisDefs, AxisChoice, ThemeDefinition } from '@weasel-js/theme';
 import { derive } from '@weasel-js/theme/engine';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { runs, tally, timeoutFor } from '../../pbt.fixture';
 import { applyScaleEdits, type ScaleEdit } from './saveScales';
@@ -101,9 +101,9 @@ const plain = (e: ScaleEdit) => ({
 });
 
 describe('applyScaleEdits', () => {
-  it('derives a saved scale as written out plainly, saves idempotently, and leaves scales on other seeds alone', () => {
+  it('derives a saved scale as written out plainly, saves idempotently, and leaves scales on other seeds alone', async () => {
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(
         theme.chain((g) =>
           fc.tuple(fc.constant(g), fc.dictionary(fc.oneof({ weight: 6, arbitrary: fc.constantFrom(...g.seedsOf.keys()) }, { weight: 1, arbitrary: fc.constantFrom(...SCALES, 'nowhere') }), edit, { minKeys: 1, maxKeys: 2 }), fc.constantFrom(...selections(g.def.axes ?? {}))),

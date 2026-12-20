@@ -6,7 +6,7 @@
  * it, and a gesture nothing else wrote during ends where one move to its last input would have put it.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { ActionDeps, ImmediateInvoker, InvocationCtx, OngoingInvoker } from '@weasel-js/core';
 import { createCamera, dollyToward, orbitBy, panBy, type Camera3d } from './camera';
 import type { Camera3dDep } from './cameraDep';
@@ -86,9 +86,9 @@ const ctxOf = (deps: ActionDeps, more: Partial<InvocationCtx> = {}) =>
   ({ world: { x: 0, y: 0 }, screen: { x: 0, y: 0 }, modifiers: NO_MODS, deps, ...more }) as InvocationCtx;
 
 describe('the camera actions through long runs of gestures, stateful', () => {
-  it('write each move\'s step of the camera they began on or rebased onto, against a model', () => {
+  it('write each move\'s step of the camera they began on or rebased onto, against a model', async () => {
     const seen = tally();
-    fc.assert(fc.property(camera, camera, fc.boolean(), fc.array(cmd, { minLength: 10, maxLength: 80 }), (c0, homeCam, lagging, cmds) => {
+    await fc.assert(fc.property(camera, camera, fc.boolean(), fc.array(cmd, { minLength: 10, maxLength: 80 }), (c0, homeCam, lagging, cmds) => {
       const host = hostOf(c0, lagging, homeCam);
       const deps = { camera3d: host.dep } as unknown as ActionDeps;
       let handle: Handle | null = null;
@@ -153,8 +153,8 @@ describe('the camera actions through long runs of gestures, stateful', () => {
     for (const k of ['start orbit', 'start pan', 'start pinch', 'rebased', 'untouched move']) seen.atLeast(k, 20);
   }, T);
 
-  it('dolly by the wheel about the point under it, at the rate asked for', () => {
-    fc.assert(fc.property(camera, fc.double({ min: -300, max: 300, noNaN: true }), point, (c0, deltaY, at) => {
+  it('dolly by the wheel about the point under it, at the rate asked for', async () => {
+    await fc.assert(fc.property(camera, fc.double({ min: -300, max: 300, noNaN: true }), point, (c0, deltaY, at) => {
       const host = hostOf(c0, false, createCamera({}));
       const out = (cameraDollyAction.invoker as ImmediateInvoker).run({ camera3d: host.dep } as unknown as ActionDeps, { deltaY, clientX: at.x, clientY: at.y });
       const factor = Math.exp(deltaY * DOLLY_RATE);

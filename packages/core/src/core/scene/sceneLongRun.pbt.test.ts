@@ -8,7 +8,7 @@
  * is a forest, the render order lists each node once, and the snapshot reads back to itself after one round.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
 import { createScene, loadScene } from './scene';
 import { asNodeId, type NodeId, type Scene } from './types';
@@ -268,8 +268,8 @@ const commands = fc.commands([
 ], { maxCommands: 100, size: 'max' });
 
 describe('a scene through long runs of edits, z-order, layers, pages, and history', () => {
-  it('every step keeps the model, the tree, and the snapshot fixed point', () => {
-    fc.assert(fc.property(commands, (cmds) => {
+  it('every step keeps the model, the tree, and the snapshot fixed point', async () => {
+    await fc.assert(fc.property(commands, (cmds) => {
       const scene = make();
       fc.modelRun(() => ({ model: { states: [json(scene)] }, real: { scene } }), cmds);
       if ([...cmds].length >= 50) t.count('long');

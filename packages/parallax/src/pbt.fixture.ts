@@ -1,7 +1,7 @@
 /**
  * fast-check arbitraries shared by parallax's property tests. Test-only: nothing in the package imports it.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { DrawCommand, RenderLayer, View } from '@weasel-js/core';
 
 /** `{ numRuns: n }`, or the count in `WEASEL_PBT_RUNS` when it is a positive whole number: a deep run on the fleet raises every property's at once. */

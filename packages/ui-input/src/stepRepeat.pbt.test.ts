@@ -4,7 +4,7 @@
  * and that exactly one timer waits while something is held.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { fakeScheduler, runs, tally, timeoutFor } from './pbt.fixture';
 import { createStepRepeat, type StepRepeat } from './stepRepeat';
 
@@ -72,8 +72,8 @@ const commands = (cfg: Config) => fc.commands([
 ], { maxCommands: 30 });
 
 describe('createStepRepeat — stateful model', () => {
-  it('steps at once, then after the delay every interval, until stopped, replaced, or spent', () => {
-    fc.assert(fc.property(
+  it('steps at once, then after the delay every interval, until stopped, replaced, or spent', async () => {
+    await fc.assert(fc.property(
       fc.record({ max: fc.integer({ min: 0, max: 40 }), delayMs: fc.integer({ min: 0, max: 500 }), everyMs: fc.integer({ min: 1, max: 120 }) })
         .chain((cfg) => fc.tuple(fc.constant(cfg), fc.integer({ min: 0, max: cfg.max }), commands(cfg))),
       ([cfg, start, cmds]) => {

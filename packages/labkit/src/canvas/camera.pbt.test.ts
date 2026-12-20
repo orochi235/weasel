@@ -4,7 +4,7 @@
  * and back, a zoom held to its range about its anchor, and a client point restated in a scaled host's layout pixels.
  */
 import type { View } from '@weasel-js/core';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { Point, ViewTransform2D } from '../instrument/types';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
@@ -36,8 +36,8 @@ const close = (a: number, b: number, ...scale: number[]) =>
 describe('the 2D camera', () => {
   it(
     'unprojects a projected world point to itself under any frame',
-    () => {
-      fc.assert(
+    async () => {
+      await fc.assert(
         fc.property(pt, view, frame, (world, v, fr) => {
           const back = labScreenToWorld(labWorldToScreen(world, v, fr), v, fr);
           const reach = [
@@ -57,9 +57,9 @@ describe('the 2D camera', () => {
 
   it(
     'zooms about a screen point, keeping the world under it there and the zoom inside its bounds',
-    () => {
+    async () => {
       const t = tally();
-      fc.assert(
+      await fc.assert(
         fc.property(
           view,
           fc.double({ min: 0.01, max: 100, noNaN: true }),
@@ -96,8 +96,8 @@ describe('the 2D camera', () => {
 
   it(
     'centers on a world point: the point lands in the middle of the viewport',
-    () => {
-      fc.assert(
+    async () => {
+      await fc.assert(
         fc.property(
           pt,
           zoom,
@@ -125,8 +125,8 @@ describe('the 2D camera', () => {
 
   it(
     "as a weasel View places each frame-local point where labkit's camera places the world point, and comes back unchanged",
-    () => {
-      fc.assert(
+    async () => {
+      await fc.assert(
         fc.property(pt, view, frame, (world, v, fr) => {
           const wv = toCameraView(v, fr);
           const local = frameLocalToWorld(world, fr);
@@ -155,14 +155,14 @@ describe('the 2D camera', () => {
 
   it(
     'holds a zoom step to its range about the screen point the step was anchored on',
-    () => {
+    async () => {
       const t = tally();
       const weaselView = (s: number, x: number, y: number): View => ({
         x,
         y,
         scale: { x: s, y: s },
       });
-      fc.assert(
+      await fc.assert(
         fc.property(
           fc.record({ s: zoom, x: coord, y: coord }),
           fc.double({ min: 0.05, max: 20, noNaN: true }),
@@ -215,7 +215,7 @@ describe('the 2D camera', () => {
 
   it(
     "restates a client point in a scaled host's layout pixels and back",
-    () => {
+    async () => {
       const scale = fc.double({ min: 0.1, max: 10, noNaN: true });
       const box: fc.Arbitrary<HostBox> = fc.record({
         left: coord,
@@ -225,7 +225,7 @@ describe('the 2D camera', () => {
         scaleX: scale,
         scaleY: scale,
       });
-      fc.assert(
+      await fc.assert(
         fc.property(box, pt, (b, c) => {
           const host = clientToHost(b, c.x, c.y);
           const back = hostToClient(b, host.x, host.y);

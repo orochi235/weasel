@@ -4,7 +4,7 @@
  * exactly the field shift each side.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { ResolveResult } from '@weasel-js/font';
 import { syntheticBoldGrowth } from '@weasel-js/font';
 import { boundsOfPath, pathFromD, pathSignedArea, pathToCubicContours, pathContainsPoint, type PolygonPath } from '@weasel-js/geom';
@@ -70,8 +70,8 @@ function edgesInsideFill(p: PolygonPath, e: number): number {
 const near = (a: number, b: number, scale: number) => Math.abs(a - b) <= 2e-6 * Math.max(1, scale);
 
 describe('glyph geometry, property', () => {
-  it('turns by a unit rotation that repeats every full turn and composes', () => {
-    fc.assert(fc.property(angle, angle, (a, b) => {
+  it('turns by a unit rotation that repeats every full turn and composes', async () => {
+    await fc.assert(fc.property(angle, angle, (a, b) => {
       const [c, s] = glyphTurn(a);
       expect(Number.isFinite(c) && Number.isFinite(s)).toBe(true);
       expect(c * c + s * s).toBeCloseTo(1, 12);
@@ -87,9 +87,9 @@ describe('glyph geometry, property', () => {
     expect(glyphTurn(undefined)).toEqual([1, 0]);
   });
 
-  it('sets a glyph as its em outline scaled from the pen, an italic sheared about the baseline, then turned', () => {
+  it('sets a glyph as its em outline scaled from the pen, an italic sheared about the baseline, then turned', async () => {
     const t = tally();
-    fc.assert(fc.property(rect, fc.boolean(), fc.option(angle, { nil: undefined }), fc.double({ min: 1, max: 400, noNaN: true }),
+    await fc.assert(fc.property(rect, fc.boolean(), fc.option(angle, { nil: undefined }), fc.double({ min: 1, max: 400, noNaN: true }),
       fc.double({ min: -500, max: 500, noNaN: true }), fc.double({ min: -500, max: 500, noNaN: true }), (r, italic, rotate, size, x, baselineY) => {
         const d = rectD(r);
         const g = placed({ resolved: resolvedAs('outline', false, italic), fontSize: size, x, baselineY, ...(rotate === undefined ? {} : { rotate }) });
@@ -114,8 +114,8 @@ describe('glyph geometry, property', () => {
     t.atLeast('both', 20);
   });
 
-  it('winds every placed outline positive, whichever way its data runs', () => {
-    fc.assert(fc.property(rect, fc.boolean(), fc.boolean(), (r, reversed, italic) => {
+  it('winds every placed outline positive, whichever way its data runs', async () => {
+    await fc.assert(fc.property(rect, fc.boolean(), fc.boolean(), (r, reversed, italic) => {
       const d = reversed
         ? `M${r.x} ${r.y}L${r.x} ${r.y + r.height}L${r.x + r.width} ${r.y + r.height}L${r.x + r.width} ${r.y}Z`
         : rectD(r);
@@ -126,9 +126,9 @@ describe('glyph geometry, property', () => {
     }), runs(RUNS));
   });
 
-  it('grows a synthetic bold outline by the field shift on every side, corners mitered on the atlas and rounded on a bake', () => {
+  it('grows a synthetic bold outline by the field shift on every side, corners mitered on the atlas and rounded on a bake', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.array(rect, { minLength: 1, maxLength: 3 }), fc.constantFrom('atlas' as const, 'canvas' as const), (rs, source) => {
+    await fc.assert(fc.property(fc.array(rect, { minLength: 1, maxLength: 3 }), fc.constantFrom('atlas' as const, 'canvas' as const), (rs, source) => {
       const d = rs.map(rectD).join('');
       const em = pathFromD(d);
       const resolved = resolvedAs(source, true, false);

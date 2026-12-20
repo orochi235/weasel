@@ -3,7 +3,7 @@
  * in time linear in its length, answering a number or NaN (or `resolveUnitExpr`'s named error), never hanging.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { parseAs } from './present';
 import { resolveUnitExpr } from './unitExpr';
 import { decimal, integer } from './kinds/plain';
@@ -34,14 +34,14 @@ function timed<T>(read: () => T): T {
 }
 
 describe('quantity readers on very long text, property', () => {
-  it('parseAs answers a number in bounded time', () => {
-    fc.assert(fc.property(long, display, locale, (text, d, loc) => {
+  it('parseAs answers a number in bounded time', async () => {
+    await fc.assert(fc.property(long, display, locale, (text, d, loc) => {
       expect(typeof timed(() => parseAs(text, d, { locale: loc }))).toBe('number');
     }), RUNS);
   }, timeoutFor(30, 3 * BUDGET_MS));
 
-  it('resolveUnitExpr answers a number or its own named error in bounded time', () => {
-    fc.assert(fc.property(long, (text) => {
+  it('resolveUnitExpr answers a number or its own named error in bounded time', async () => {
+    await fc.assert(fc.property(long, (text) => {
       timed(() => {
         try {
           return resolveUnitExpr(text, { unitSystem: { base: 'in', units: { ft: 12, in: 1 } } });

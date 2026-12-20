@@ -6,7 +6,7 @@
  * long as either is infinite, settles when interrupted, and writes only finite poses.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { asNodeId } from '@weasel-js/core';
 import { d3Bind } from './bind';
 import { makeAnimator, makeScene, runs, tally, timeoutFor } from './pbt.fixture';
@@ -24,7 +24,7 @@ const delay = fc.oneof(fc.integer({ min: 0, max: 1000 }), fc.constantFrom(-5, Na
 describe('a transition at any duration and delay', () => {
   it('waits out its delay, ends at its target after its duration, or is refused for a NaN duration or delay', async () => {
     const seen = tally();
-    await fc.assert(fc.asyncProperty(duration, delay, fc.boolean(), async (ms, wait, perItem) => {
+    await fc.assert(fc.property(duration, delay, fc.boolean(), async (ms, wait, perItem) => {
       // A fresh fake clock each run: one advanced by many runs' long waits holds a time too coarse for a 16 ms step.
       vi.useRealTimers();
       vi.useFakeTimers();

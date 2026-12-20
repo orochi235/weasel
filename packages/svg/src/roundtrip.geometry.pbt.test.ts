@@ -5,7 +5,7 @@
  * world. Points near an outline are skipped, where flattening and float32 coordinates can move it.
  */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import {
   PathBuilder, boundsOfPath, multiply, pathContainsPoint, rotate, rotateAboutPoint, scale, strokeHitTest, transformPath,
   translate, type Affine, type Path,
@@ -103,16 +103,16 @@ function treeOf(drafts: ReturnType<typeof svgNodesToKitDrafts>): SvgKitTree {
 }
 
 describe('SVG round trips keep what each leaf draws, property', () => {
-  it('through serialize and parse, the first pass included', () => {
+  it('through serialize and parse, the first pass included', async () => {
     let checked = 0;
-    fc.assert(fc.property(fc.array(node, { minLength: 1, maxLength: 3 }), probes, (nodes, pts) => {
+    await fc.assert(fc.property(fc.array(node, { minLength: 1, maxLength: 3 }), probes, (nodes, pts) => {
       checked += sameDrawing(nodes, parseSvg(serializeSvg(nodes)).nodes, pts);
     }), RUNS);
     expect(checked).toBeGreaterThan(RUNS.numRuns * 10);
   }, TIMEOUT);
 
-  it('through the kit: parsed, drafted as scene nodes, and walked back out', () => {
-    fc.assert(fc.property(fc.array(node, { minLength: 1, maxLength: 3 }), probes, (nodes, pts) => {
+  it('through the kit: parsed, drafted as scene nodes, and walked back out', async () => {
+    await fc.assert(fc.property(fc.array(node, { minLength: 1, maxLength: 3 }), probes, (nodes, pts) => {
       const parsed = parseSvg(serializeSvg(nodes));
       let n = 0;
       const back = svgNodesFromKit(treeOf(svgNodesToKitDrafts(parsed, () => `n${n++}`)));

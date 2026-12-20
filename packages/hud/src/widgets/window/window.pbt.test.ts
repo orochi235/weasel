@@ -5,7 +5,7 @@
  * and every point move together.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
 import { runs, tally, timeoutFor } from '../../pbt.fixture';
 import type { WidgetBounds } from '../../widget';
@@ -206,9 +206,9 @@ function run(c: Config, raws: readonly Raw[], seen?: ReturnType<typeof tally>) {
 }
 
 describe('createWindow', () => {
-  it('moves, resizes, closes, and reports clicks as a model of its drag does', () => {
+  it('moves, resizes, closes, and reports clicks as a model of its drag does', async () => {
     const seen = tally();
-    fc.assert(fc.property(config, cmdsFor, (c, raws) => { run(c, raws as Raw[], seen); }), runs(RUNS));
+    await fc.assert(fc.property(config, cmdsFor, (c, raws) => { run(c, raws as Raw[], seen); }), runs(RUNS));
     seen.atLeast('moved', 5);
     seen.atLeast('resized', 20);
     seen.atLeast('put back', 2);
@@ -216,9 +216,9 @@ describe('createWindow', () => {
     seen.atLeast('close', 1);
   }, timeoutFor(RUNS, 20));
 
-  it('drags alike when the window and every point move together, with no canvas to keep it on', () => {
+  it('drags alike when the window and every point move together, with no canvas to keep it on', async () => {
     const noDraws = cmdsFor.map((cs) => cs.filter((c) => c.t !== 'draw'));
-    fc.assert(fc.property(config, noDraws, pt, pt, (c, raws, tx, ty) => {
+    await fc.assert(fc.property(config, noDraws, pt, pt, (c, raws, tx, ty) => {
       const shift = (r: Raw): Raw => {
         if (r.t === 'down') return r.rel ? r : { ...r, x: r.x + tx, y: r.y + ty };
         if (r.t === 'move' || r.t === 'up') return r.rel ? r : { ...r, x: r.x + tx, y: r.y + ty };

@@ -4,7 +4,7 @@
  * holds, is idempotent, and hands back the list itself when it drops nothing.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { holderOf, outermost, type ParentOf } from './tree';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -23,9 +23,9 @@ const ancestors = (ps: readonly (number | null)[], id: number): number[] => {
 };
 
 describe('holderOf', () => {
-  it('is the id itself when selected, else its nearest selected ancestor, else null', () => {
+  it('is the id itself when selected, else its nearest selected ancestor, else null', async () => {
     const t = tally();
-    fc.assert(fc.property(forest, fc.subarray([...Array(N).keys()]), fc.nat(N - 1), (ps, sel, id) => {
+    await fc.assert(fc.property(forest, fc.subarray([...Array(N).keys()]), fc.nat(N - 1), (ps, sel, id) => {
       const selected = new Set(sel);
       const want = selected.has(id) ? id : ancestors(ps, id).find((a) => selected.has(a)) ?? null;
       expect(holderOf(selected, id, parentOfIn(ps))).toBe(want);
@@ -37,9 +37,9 @@ describe('holderOf', () => {
 });
 
 describe('outermost', () => {
-  it('keeps the ids no other listed id holds, in order, and covers what the list covers', () => {
+  it('keeps the ids no other listed id holds, in order, and covers what the list covers', async () => {
     const t = tally();
-    fc.assert(fc.property(forest, fc.shuffledSubarray([...Array(N).keys()]), (ps, ids) => {
+    await fc.assert(fc.property(forest, fc.shuffledSubarray([...Array(N).keys()]), (ps, ids) => {
       const parentOf = parentOfIn(ps);
       const kept = outermost(ids, parentOf);
       const listed = new Set(ids);

@@ -2,7 +2,7 @@
  * A stored trial's config, whatever an older or foreign build left in it, loads: each value its schema describes
  * reads as a prefs store would read it, and a key no leaf describes is kept.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { f } from '../config/builder';
 import { configValueAt } from '../config/path';
@@ -79,9 +79,9 @@ function expectAdmitted(config: unknown, stored: Record<string, unknown>): void 
 describe('a stored config, against its schema', () => {
   it(
     'loads whatever it holds, each leaf reading a value the leaf admits and every other key kept',
-    () => {
+    async () => {
       const t = tally();
-      fc.assert(
+      await fc.assert(
         fc.property(storedConfig, (stored) => {
           const failed: unknown[] = [];
           const trials = hydrateTrials([trialOf(stored)], hooks.serializers, hooks, (r) =>

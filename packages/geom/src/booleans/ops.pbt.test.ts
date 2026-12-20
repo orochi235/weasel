@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { pathExclude, pathIntersect, pathSubtract, pathUnion } from './ops';
 import { pathContainsPoint, strokeHitTest } from '../pathHitTest';
 import type { Path } from '../path';
@@ -34,9 +34,9 @@ describe('path booleans, near-coincident vertices (shrunk counterexample)', () =
 });
 
 describe('path booleans, property', () => {
-  it('agree, point by point, with the logic they are named for', () => {
+  it('agree, point by point, with the logic they are named for', async () => {
     const tally = { checked: 0, both: 0 };
-    fc.assert(fc.property(shape, shape, probes, (a, b, pts) => {
+    await fc.assert(fc.property(shape, shape, probes, (a, b, pts) => {
       const results = {
         union: pathUnion(a, b), intersect: pathIntersect(a, b), subtract: pathSubtract(a, b), exclude: pathExclude(a, b),
       };
@@ -53,8 +53,8 @@ describe('path booleans, property', () => {
     expect(tally.both).toBeGreaterThan(0);
   }, TIMEOUT);
 
-  it('union and intersection do not care about the order of their inputs', () => {
-    fc.assert(fc.property(shape, shape, probes, (a, b, pts) => {
+  it('union and intersection do not care about the order of their inputs', async () => {
+    await fc.assert(fc.property(shape, shape, probes, (a, b, pts) => {
       const ab = pathIntersect(a, b), ba = pathIntersect(b, a);
       const uab = pathUnion(a, b), uba = pathUnion(b, a);
       for (const [x, y] of clear([a, b, ab, ba, uab, uba], pts)) {

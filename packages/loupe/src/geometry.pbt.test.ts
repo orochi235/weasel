@@ -5,7 +5,7 @@
  * lens on the host, showing the band whole, with every number finite.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { loupeInnerView, loupeSourcePoint, placeBand } from './geometry';
 import { sourceRegion } from './canvasSource';
 import { canvasPixelSource } from './sampler';
@@ -16,8 +16,8 @@ import { coord, factor, lensRect, near, point, runs, tally, timeoutFor, view } f
 const RUNS = 400;
 
 describe('loupeInnerView and loupeSourcePoint', () => {
-  it('agree on where a point in the lens looks, at any outer view and factor', () => {
-    fc.assert(fc.property(point, view, lensRect, factor, point, (target, outer, rect, f, at) => {
+  it('agree on where a point in the lens looks, at any outer view and factor', async () => {
+    await fc.assert(fc.property(point, view, lensRect, factor, point, (target, outer, rect, f, at) => {
       const p = { x: rect.x + ((at.x / 1e4 + 1) / 2) * rect.width, y: rect.y + ((at.y / 1e4 + 1) / 2) * rect.height };
       const inner = loupeInnerView(target, outer, rect, f);
       const world = { x: inner.x + (p.x - rect.x) / inner.scale.x, y: inner.y + (p.y - rect.y) / inner.scale.y };
@@ -31,8 +31,8 @@ describe('loupeInnerView and loupeSourcePoint', () => {
     }), runs(RUNS));
   }, timeoutFor(RUNS, 2));
 
-  it('shows the aim at the lens center exactly, and a point maps back into the lens where it was', () => {
-    fc.assert(fc.property(lensRect, point, factor, point, (rect, aim, f, src) => {
+  it('shows the aim at the lens center exactly, and a point maps back into the lens where it was', async () => {
+    await fc.assert(fc.property(lensRect, point, factor, point, (rect, aim, f, src) => {
       const c = loupeSourcePoint({ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }, rect, aim, f);
       expect([c.x + 0, c.y + 0]).toEqual([aim.x + 0, aim.y + 0]);
       const inLens = { x: rect.x + rect.width / 2 + (src.x - aim.x) * f, y: rect.y + rect.height / 2 + (src.y - aim.y) * f };
@@ -50,9 +50,9 @@ describe('sourceRegion', () => {
     width: fc.double({ min: 1, max: 4000, noNaN: true }), height: fc.double({ min: 1, max: 4000, noNaN: true }),
   });
   const backing = fc.record({ width: fc.integer({ min: 1, max: 8000 }), height: fc.integer({ min: 1, max: 8000 }) });
-  it('shows under each lens point the backing pixel a sample there reads', () => {
+  it('shows under each lens point the backing pixel a sample there reads', async () => {
     const seen = tally();
-    fc.assert(fc.property(point, factor, fc.integer({ min: 8, max: 600 }), box, backing, fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }),
+    await fc.assert(fc.property(point, factor, fc.integer({ min: 8, max: 600 }), box, backing, fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }),
       (aim, f, size, b, back, u, v) => {
         const r = sourceRegion(aim, f, size, b, back);
         const rect = { x: 0, y: 0, width: size, height: size };
@@ -87,9 +87,9 @@ describe('placeBand', () => {
     height: fc.oneof(fc.constant(0), fc.double({ min: 0, max: 5000, noNaN: true })),
   });
   const extent = fc.oneof(fc.constant(0), fc.double({ min: 0, max: 4000, noNaN: true }));
-  it('fits the band whole on the host, magnified no more than asked, with a lens that can be read', () => {
+  it('fits the band whole on the host, magnified no more than asked, with a lens that can be read', async () => {
     const seen = tally();
-    fc.assert(fc.property(band, factor, extent, fc.option(extent, { nil: undefined }), (b, f, maxWidth, maxHeight) => {
+    await fc.assert(fc.property(band, factor, extent, fc.option(extent, { nil: undefined }), (b, f, maxWidth, maxHeight) => {
       const got = placeBand({ band: b, factor: f, maxWidth, ...(maxHeight !== undefined ? { maxHeight } : {}) });
       expect(Object.values(got).flatMap((v) => (typeof v === 'number' ? [v] : [v.x, v.y])).every(Number.isFinite)).toBe(true);
       expect(got.factor).toBeGreaterThan(0);

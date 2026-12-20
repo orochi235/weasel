@@ -6,7 +6,7 @@
  * browser.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createScene, pathFromD, pixelRenderSize, planPixelRender, loadScene, type RectPose, type SavedScene } from '@weasel-js/core';
 import { tagTypedArrays } from '@weasel-js/geom';
 import { MAX_RESULT_BYTES, readPageRequest, sceneFromWire, sceneToWire } from './protocol';
@@ -48,8 +48,8 @@ function sceneOf(marks: Mark[]) {
 const rect = { sourceRect: { x: -50, y: -50, width: 300, height: 200 }, scale: { x: 0.75, y: 1.25 } };
 
 describe('a scene sent to the page', () => {
-  it('plans the render the scene itself plans, alike every time, and sends as the same bytes again', () => {
-    fc.assert(fc.property(fc.array(mark, { maxLength: 6 }), (marks) => {
+  it('plans the render the scene itself plans, alike every time, and sends as the same bytes again', async () => {
+    await fc.assert(fc.property(fc.array(mark, { maxLength: 6 }), (marks) => {
       const scene = sceneOf(marks);
       const before = JSON.stringify(sceneToWire(scene));
       const wire = JSON.parse(before) as object;
@@ -64,8 +64,8 @@ describe('a scene sent to the page', () => {
     }), runs(100));
   }, timeoutFor(100, 30));
 
-  it('leaves the snapshot it is handed as it was', () => {
-    fc.assert(fc.property(fc.array(mark, { maxLength: 4 }), (marks) => {
+  it('leaves the snapshot it is handed as it was', async () => {
+    await fc.assert(fc.property(fc.array(mark, { maxLength: 4 }), (marks) => {
       const snapshot = sceneOf(marks).toJSON();
       const written = JSON.stringify(tagTypedArrays(snapshot));
       sceneToWire(snapshot);
@@ -84,12 +84,12 @@ describe('a request Node sends', () => {
   // for one result (sd 4.4), well clear of the counts asked for below.
   const side = fc.oneof(edge, fc.integer({ min: 1, max: 20_000 }));
   const factor = fc.oneof(edge, fc.integer({ min: -50, max: 50 }));
-  it('is refused exactly when the page would refuse its rect and scale', () => {
+  it('is refused exactly when the page would refuse its rect and scale', async () => {
     let refused = 0;
     let read = 0;
     let big = 0;
     const empty = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
-    fc.assert(fc.property(fc.record({ x: edge, y: edge, width: side, height: side }), fc.record({ x: factor, y: factor }), (sourceRect, scale) => {
+    await fc.assert(fc.property(fc.record({ x: edge, y: edge, width: side, height: side }), fc.record({ x: factor, y: factor }), (sourceRect, scale) => {
       let page: unknown;
       try {
         planPixelRender({ scene: empty, sourceRect, scale });

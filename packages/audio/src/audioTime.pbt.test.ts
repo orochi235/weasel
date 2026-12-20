@@ -5,7 +5,7 @@
  * Every delay it asks a timer for is one a timer takes: finite, at least 1 ms, and within a 32-bit count of ms.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { atAudioTime } from './audioTime';
 import { createFakeAudioContext } from './testing/fakeAudioContext';
 import { runs, tally } from './pbt.fixture';
@@ -26,8 +26,8 @@ const cmd = fc.oneof(
 );
 
 describe('atAudioTime', () => {
-  it('runs its callback once, on the first check that finds the clock at its time or stopped, unless canceled', () => {
-    fc.assert(fc.property(at, fc.constantFrom('running' as const, 'running' as const, 'suspended' as const), fc.array(cmd, { maxLength: 30 }), (when, state, cmds) => {
+  it('runs its callback once, on the first check that finds the clock at its time or stopped, unless canceled', async () => {
+    await fc.assert(fc.property(at, fc.constantFrom('running' as const, 'running' as const, 'suspended' as const), fc.array(cmd, { maxLength: 30 }), (when, state, cmds) => {
       const ctx = createFakeAudioContext();
       ctx.state = state;
       let pending: (() => void) | null = null;

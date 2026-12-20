@@ -4,7 +4,7 @@
  * as the whole stack does, within a byte's rounding; and a layer's premultiplied bytes read as its straight ones do.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { compositeOver, type Rgba } from './sampler';
 import { byte, rgbaBytes, runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -17,24 +17,24 @@ const within = (a: Rgba | null, b: Rgba | null, d: number): boolean =>
   a === null || b === null ? a === b : a.every((v, i) => Math.abs(v - b[i]!) <= d);
 
 describe('compositeOver', () => {
-  it('reads the same with a transparent layer put anywhere in the stack', () => {
-    fc.assert(fc.property(stack, fc.nat(), fc.tuple(byte, byte, byte), (s, at, rgb) => {
+  it('reads the same with a transparent layer put anywhere in the stack', async () => {
+    await fc.assert(fc.property(stack, fc.nat(), fc.tuple(byte, byte, byte), (s, at, rgb) => {
       const i = at % (s.length + 1);
       const clear: [number, number, number, number] = [...rgb, 0];
       expect(compositeOver([...s.slice(0, i), clear, ...s.slice(i)])).toEqual(compositeOver(s));
     }), runs(RUNS));
   }, timeoutFor(RUNS, 1));
 
-  it('hides everything beneath an opaque layer', () => {
-    fc.assert(fc.property(stack, fc.tuple(byte, byte, byte), stack, (above, rgb, below) => {
+  it('hides everything beneath an opaque layer', async () => {
+    await fc.assert(fc.property(stack, fc.tuple(byte, byte, byte), stack, (above, rgb, below) => {
       const opaque: [number, number, number, number] = [...rgb, 255];
       expect(compositeOver([...above, opaque, ...below])).toEqual(compositeOver([...above, opaque]));
     }), runs(RUNS));
   }, timeoutFor(RUNS, 1));
 
-  it('reads the top of a stack composited first, then laid over the rest, as the whole stack, within rounding', () => {
+  it('reads the top of a stack composited first, then laid over the rest, as the whole stack, within rounding', async () => {
     const seen = tally();
-    fc.assert(fc.property(stack, stack, (top, rest) => {
+    await fc.assert(fc.property(stack, stack, (top, rest) => {
       const whole = compositeOver([...top, ...rest]);
       const first = compositeOver(top);
       const split = compositeOver([first, ...rest]);
@@ -47,8 +47,8 @@ describe('compositeOver', () => {
     seen.atLeast('translucent over something', RUNS / 5);
   }, timeoutFor(RUNS, 1));
 
-  it('reads a layer written premultiplied as its straight bytes, within rounding', () => {
-    fc.assert(fc.property(rgbaBytes, stack, (px, rest) => {
+  it('reads a layer written premultiplied as its straight bytes, within rounding', async () => {
+    await fc.assert(fc.property(rgbaBytes, stack, (px, rest) => {
       const [r, g, b, a] = px;
       const pre: [number, number, number, number] = [Math.round((r * a) / 255), Math.round((g * a) / 255), Math.round((b * a) / 255), a];
       const straight = compositeOver([px, ...rest]);

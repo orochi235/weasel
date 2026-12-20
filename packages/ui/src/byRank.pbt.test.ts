@@ -3,7 +3,7 @@
  * the order named and keeps everything else where it was, after them.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { Tool } from '@weasel-js/core';
 import { byRank } from './byRank';
 import { groupTools } from './components/ToolPalette/order';
@@ -12,9 +12,9 @@ import { key, runs, tally, timeoutFor } from './pbt.fixture';
 const RUNS = 300;
 
 describe('byRank', () => {
-  it('is a stable permutation ranked by the first place `order` names each key', () => {
+  it('is a stable permutation ranked by the first place `order` names each key', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.array(key, { maxLength: 12 }), fc.array(key, { maxLength: 8 }), (keys, order) => {
+    await fc.assert(fc.property(fc.array(key, { maxLength: 12 }), fc.array(key, { maxLength: 8 }), (keys, order) => {
       const items = keys.map((k, i) => ({ k, i }));
       const out = byRank(items, (x) => x.k, order);
       expect([...out].sort((a, b) => a.i - b.i)).toEqual(items);
@@ -30,8 +30,8 @@ describe('byRank', () => {
     t.atLeast('tie', 5);
   }, timeoutFor(RUNS, 2));
 
-  it('is idempotent', () => {
-    fc.assert(fc.property(fc.array(key, { maxLength: 12 }), fc.array(key, { maxLength: 8 }), (keys, order) => {
+  it('is idempotent', async () => {
+    await fc.assert(fc.property(fc.array(key, { maxLength: 12 }), fc.array(key, { maxLength: 8 }), (keys, order) => {
       const once = byRank(keys, (k) => k, order);
       expect(byRank(once, (k) => k, order)).toEqual(once);
     }), runs(RUNS));
@@ -42,10 +42,10 @@ describe('groupTools', () => {
   const tool = (id: string, group: string | undefined): Tool =>
     ({ id, ...(group === undefined ? {} : { presentation: { group } }) }) as unknown as Tool;
 
-  it('holds every tool once, grouped by key, misc last, named groups and tools in their order', () => {
+  it('holds every tool once, grouped by key, misc last, named groups and tools in their order', async () => {
     const t = tally();
     const arb = fc.array(fc.tuple(key, fc.option(fc.constantFrom('draw', 'edit', 'misc', 'view', '__proto__', 'toString'), { nil: undefined })), { maxLength: 12 });
-    fc.assert(fc.property(arb, fc.array(fc.constantFrom('draw', 'edit', 'view', 'misc', 'toString'), { maxLength: 4 }), fc.array(key, { maxLength: 6 }), (spec, groupOrder, toolOrder) => {
+    await fc.assert(fc.property(arb, fc.array(fc.constantFrom('draw', 'edit', 'view', 'misc', 'toString'), { maxLength: 4 }), fc.array(key, { maxLength: 6 }), (spec, groupOrder, toolOrder) => {
       const list = spec.map(([id, g]) => tool(id, g));
       const out = groupTools(list, groupOrder, toolOrder);
       expect(out.flatMap((g) => g.tools).length).toBe(list.length);

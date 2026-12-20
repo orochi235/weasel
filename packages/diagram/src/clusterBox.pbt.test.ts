@@ -6,7 +6,7 @@
  * on, every title on its cluster, and undo puts every node back exactly.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createScene, effectivePose, type RectPose, type Scene } from '@weasel-js/core';
 import { boxAround, diagramAnchorOf, diagramClusterOf, clusterDerivePose, anchorDerivePose } from './clusterBox';
 import { insetOf } from './cluster';
@@ -32,9 +32,9 @@ const anchor = fc.record({ u: fc.constantFrom(0, 0.5, 1), v: fc.constantFrom(0, 
 const near = (a: number, b: number) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
 
 describe('boxAround', () => {
-  it('holds the union grown by the inset, and widens evenly to its minimum', () => {
+  it('holds the union grown by the inset, and widens evenly to its minimum', async () => {
     const seen = tally();
-    fc.assert(fc.property(rect(), clusterArb, (u, cluster) => {
+    await fc.assert(fc.property(rect(), clusterArb, (u, cluster) => {
       const box = boxAround(u, cluster);
       const inset = insetOf(cluster.inset);
       const width = u.width + inset.left + inset.right;
@@ -57,9 +57,9 @@ const marginArb = fc.option(fc.record({ top: fc.nat(20), right: fc.nat(20), bott
 describe('clusterDerivePose', () => {
   const derive = clusterDerivePose<Rect>();
 
-  it('draws the box around the members there are, and moves it whole with them', () => {
+  it('draws the box around the members there are, and moves it whole with them', async () => {
     const seen = tally();
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       clusterArb, fc.array(fc.option(fc.tuple(rect(gridCoord), marginArb), { freq: 4 }), { maxLength: 5 }), gridCoord, gridCoord,
       (cluster, deps, dx, dy) => {
         const node = { pose: { x: 1, y: 2, width: 3, height: 4 }, data: { diagram: { cluster } } };
@@ -85,8 +85,8 @@ describe('clusterDerivePose', () => {
     seen.atLeast('boxed', RUNS / 2);
   }, timeoutFor(RUNS, 1));
 
-  it('stands aside for a node that is not a cluster', () => {
-    fc.assert(fc.property(fc.anything(), (data) => {
+  it('stands aside for a node that is not a cluster', async () => {
+    await fc.assert(fc.property(fc.anything(), (data) => {
       fc.pre(diagramClusterOf({ data }) === null);
       expect(derive({ pose: { x: 0, y: 0, width: 0, height: 0 }, data }, [member({ x: 0, y: 0, width: 1, height: 1 })] as never)).toBeNull();
     }), runs(RUNS));
@@ -95,8 +95,8 @@ describe('clusterDerivePose', () => {
 
 describe('anchorDerivePose', () => {
   const derive = anchorDerivePose<Rect>();
-  it('puts the node\'s self point on its target\'s at point, and follows the target', () => {
-    fc.assert(fc.property(
+  it('puts the node\'s self point on its target\'s at point, and follows the target', async () => {
+    await fc.assert(fc.property(
       rect(), rect(), anchor, fc.option(anchor, { nil: undefined }), fc.option(fc.record({ x: gridCoord, y: gridCoord }), { nil: undefined }), gridCoord, gridCoord,
       (target, own, at, self, offset, dx, dy) => {
         const node = { pose: own, data: { diagram: { anchor: { at, ...(self ? { self } : {}), ...(offset ? { offset } : {}) } } } };
@@ -215,9 +215,9 @@ const commands = [
 
 describe('a scene of nested clusters', () => {
   const SCENE_RUNS = 60;
-  it('keeps every box around its members and every title on its box through moves, undos, and redos', () => {
+  it('keeps every box around its members and every title on its box through moves, undos, and redos', async () => {
     const seen = tally();
-    fc.assert(fc.property(dataArb, fc.commands(commands, { maxCommands: 25 }), (data, cmds) => {
+    await fc.assert(fc.property(dataArb, fc.commands(commands, { maxCommands: 25 }), (data, cmds) => {
       const scene = createScene<unknown, 'main', RectPose>({
         systemLayers: [{ id: 'main' }], initial: diagramScene(data, { layout: 'none' }) as never, registry: withDiagramRegistry(),
       }) as AnyScene;

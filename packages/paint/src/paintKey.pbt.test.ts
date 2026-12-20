@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { parseColor } from './color';
 import type { Paint, Stroke } from './paint';
 import { paintKey, strokeHasInk, strokeKey } from './paintKey';
@@ -58,16 +58,16 @@ const plain = (v: unknown): string => JSON.stringify(v, (_k, x: unknown) => (x &
   : x));
 
 describe('paintKey, property', () => {
-  it('keys a paint and its copy, respelled, alike', () => {
-    fc.assert(fc.property(paint, (p) => {
+  it('keys a paint and its copy, respelled, alike', async () => {
+    await fc.assert(fc.property(paint, (p) => {
       expect(paintKey(respelled(p))).toBe(paintKey(p));
       expect(paintKey(p)).toBe(paintKey(p));
     }), RUNS);
   });
 
-  it('keys two paints alike exactly when they draw the same', () => {
+  it('keys two paints alike exactly when they draw the same', async () => {
     const t = tally();
-    fc.assert(fc.property(pair, ([a, b]) => {
+    await fc.assert(fc.property(pair, ([a, b]) => {
       const same = paintKey(a) === paintKey(b);
       const aSolid = !('stops' in a), bSolid = !('stops' in b);
       if (aSolid && bSolid) {
@@ -83,8 +83,8 @@ describe('paintKey, property', () => {
     for (const k of ['solids alike', 'solids apart', 'gradients alike', 'gradients apart']) t.atLeast(k, 1);
   });
 
-  it('keeps a key off every other kind\'s, and none for no paint', () => {
-    fc.assert(fc.property(paint, (p) => {
+  it('keeps a key off every other kind\'s, and none for no paint', async () => {
+    await fc.assert(fc.property(paint, (p) => {
       expect(paintKey(p)).not.toBe('none');
       expect(paintKey(null)).toBe('none');
       expect(paintKey(undefined)).toBe('none');
@@ -116,10 +116,10 @@ describe('strokeKey, property', () => {
     align: s.align ?? 'center', dash: s.dash ?? [],
   });
 
-  it('keys strokes alike exactly when they put down the same ink, defaults spelled out or not', () => {
+  it('keys strokes alike exactly when they put down the same ink, defaults spelled out or not', async () => {
     const t = tally();
     const strokes = fc.oneof(fc.tuple(stroke, stroke), stroke.map((s) => [s, filledOut(s)] as [Stroke, Stroke]));
-    fc.assert(fc.property(strokes, ([a, b]) => {
+    await fc.assert(fc.property(strokes, ([a, b]) => {
       const ka = strokeKey(a), kb = strokeKey(b);
       expect(ka === 'none').toBe(!strokeHasInk(a));
       if (!strokeHasInk(a) || !strokeHasInk(b)) return;

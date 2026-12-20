@@ -1,6 +1,6 @@
 /** `parseColor` on very long text: it reads a color or throws its own error, in time linear in the text. */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { LONG, longText, quick } from '@weasel-js/registry/testing/hostile.fixture';
 import { parseColor } from './color';
 import { runs } from './pbt.fixture';
@@ -19,9 +19,9 @@ function read(text: string): 'read' | 'refused' {
 }
 
 describe('parseColor on very long text, property', () => {
-  it('reads or refuses in bounded time', () => {
+  it('reads or refuses in bounded time', async () => {
     const wrap = (run: string) => fc.constantFrom(run, `rgb(${run} 0 0)`, `hsl(0 ${run} 50%)`, `#${run}`, `oklch(${run})`);
-    fc.assert(fc.property(longText().chain(wrap), (text) => {
+    await fc.assert(fc.property(longText().chain(wrap), (text) => {
       quick(() => read(text));
     }), { numRuns: RUNS });
   }, TIMEOUT);

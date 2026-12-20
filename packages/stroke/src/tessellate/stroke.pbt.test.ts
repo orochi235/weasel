@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { PathBuilder } from '@weasel-js/geom';
 import { extractPolylines } from '@weasel-js/geom/tessellate';
 import type { Stroke } from '@weasel-js/paint';
@@ -37,11 +37,11 @@ function inkArea(m: { vertices: ArrayLike<number>; indices: ArrayLike<number> })
 }
 
 describe('tessellateStroke, property', () => {
-  it('builds whole, finite triangles from any finite path, curves, dashes and trims included', () => {
+  it('builds whole, finite triangles from any finite path, curves, dashes and trims included', async () => {
     const seg = fc.tuple(fc.constantFrom('L', 'Q', 'C'), fc.array(point(), { minLength: 3, maxLength: 3 }));
     const dash = fc.option(fc.array(fc.integer({ min: 0, max: 40 }).map((n) => n / 4), { minLength: 1, maxLength: 4 }), { nil: undefined });
     const trim = fc.option(fc.record({ start: fc.double({ min: -0.2, max: 1.2, noNaN: true }), end: fc.double({ min: -0.2, max: 1.2, noNaN: true }) }), { nil: undefined });
-    fc.assert(fc.property(point(), fc.array(seg, { minLength: 1, maxLength: 5 }), closed, style, dash, trim, (p0, segs, close, s, d, t) => {
+    await fc.assert(fc.property(point(), fc.array(seg, { minLength: 1, maxLength: 5 }), closed, style, dash, trim, (p0, segs, close, s, d, t) => {
       const b = new PathBuilder().moveTo(p0.x, p0.y);
       for (const [kind, [a, c, e]] of segs) {
         if (kind === 'L') b.lineTo(a!.x, a!.y);
@@ -58,9 +58,9 @@ describe('tessellateStroke, property', () => {
     }), RUNS);
   }, timeoutFor(200, 75));
 
-  it('keeps every vertex within the reach its miter limit and cap allow', () => {
+  it('keeps every vertex within the reach its miter limit and cap allow', async () => {
     const checked = tally();
-    fc.assert(fc.property(shape, style, ({ pts, closed: c }, s) => {
+    await fc.assert(fc.property(shape, style, ({ pts, closed: c }, s) => {
       const mesh = tessellateStroke(pathOf(pts, c), s);
       const half = (s.width as number) / 2;
       const reach = half * Math.max(s.join === 'miter' ? s.miterLimit! : 1, s.cap === 'square' ? Math.SQRT2 : 1) * (1 + 1e-4) + 1e-3;
@@ -73,8 +73,8 @@ describe('tessellateStroke, property', () => {
     checked.atLeast(0.9, RUNS.numRuns);
   }, timeoutFor(200, 10));
 
-  it('moves its mesh with the path it is given, translated or turned a quarter', () => {
-    fc.assert(fc.property(shape, style, eighth(), eighth(), fc.boolean(), ({ pts, closed: c }, s, tx, ty, turn) => {
+  it('moves its mesh with the path it is given, translated or turned a quarter', async () => {
+    await fc.assert(fc.property(shape, style, eighth(), eighth(), fc.boolean(), ({ pts, closed: c }, s, tx, ty, turn) => {
       const move = (p: Pt): Pt => (turn ? { x: -p.y, y: p.x } : { x: p.x + tx, y: p.y + ty });
       const a = tessellateStroke(pathOf(pts, c), s);
       const b = tessellateStroke(pathOf(pts.map(move), c), s);
@@ -120,11 +120,11 @@ const lengthOf = (pts: readonly number[]): number => {
 };
 
 describe('splitForDash, property', () => {
-  it('turns on as much of the line as its pattern says, each dash lying on the line', () => {
+  it('turns on as much of the line as its pattern says, each dash lying on the line', async () => {
     const pattern = fc.array(fc.integer({ min: 0, max: 80 }).map((n) => n / 4), { minLength: 1, maxLength: 5 })
       .filter((p) => p.some((v) => v > 0));
     const checked = tally();
-    fc.assert(fc.property(shape, pattern, fc.integer({ min: 0, max: 400 }).map((n) => n / 4), ({ pts, closed: c }, dash, phase) => {
+    await fc.assert(fc.property(shape, pattern, fc.integer({ min: 0, max: 400 }).map((n) => n / 4), ({ pts, closed: c }, dash, phase) => {
       const [pl] = extractPolylines(pathOf(pts, c));
       const total = lengthOf([...pl!.points, ...(c ? pl!.points.slice(0, 2) : [])]);
       const pieces = splitForDash(pl!, dash, phase);

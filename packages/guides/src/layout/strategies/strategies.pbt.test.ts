@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dropOf } from './testing/drops';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { LayoutChild, LayoutStrategy, RectPose } from '@weasel-js/core';
 import { eighth, posEighth, runs, tally, timeoutFor } from '../../pbt.fixture';
 import { gridSlots, ringSlots, rowSlots } from './arrangements';
@@ -37,9 +37,9 @@ function expectFixedPoint(layout: LayoutStrategy<P>, c: { id: string; bounds: P 
 }
 
 describe('layout strategies, property', () => {
-  it('pack shelves every child at its own size inside the width, overlapping none, and is a fixed point', () => {
+  it('pack shelves every child at its own size inside the width, overlapping none, and is a fixed point', async () => {
     const t = tally();
-    fc.assert(fc.property(container.chain((c) => fc.tuple(fc.constant(c), children(Math.min(c.bounds.width, 60)))), fc.integer({ min: 0, max: 16 }).map((n) => n / 2), ([c, kids], gap) => {
+    await fc.assert(fc.property(container.chain((c) => fc.tuple(fc.constant(c), children(Math.min(c.bounds.width, 60)))), fc.integer({ min: 0, max: 16 }).map((n) => n / 2), ([c, kids], gap) => {
       const layout = pack<P>({ gap, overflow: 'scroll' });
       const poses = expectFixedPoint(layout, c, kids);
       const placed = kids.map((k) => poses.get(k.id)!);
@@ -56,9 +56,9 @@ describe('layout strategies, property', () => {
     t.atLeast('wrapped', 30);
   }, TIMEOUT);
 
-  it('a pack drop at each offered index lands there, and the result is a fixed point', () => {
+  it('a pack drop at each offered index lands there, and the result is a fixed point', async () => {
     const t = tally();
-    fc.assert(fc.property(container.filter((c) => c.bounds.width >= 20), children(20, 6), posEighth(20), fc.nat(), (c, kidsOf, size, pick) => {
+    await fc.assert(fc.property(container.filter((c) => c.bounds.width >= 20), children(20, 6), posEighth(20), fc.nat(), (c, kidsOf, size, pick) => {
       const layout = pack<P>({ gap: 2, overflow: 'scroll' });
       const kids = rearranged(kidsOf, layout.childPoses(c, kidsOf));
       const dragged = dropOf({ id: 'z', originPose: { x: -999, y: -999, width: size, height: size }, pose: { x: c.bounds.x, y: c.bounds.y, width: size, height: size }, sourceContainerId: null });
@@ -73,9 +73,9 @@ describe('layout strategies, property', () => {
     t.atLeast('dropped', 100);
   }, TIMEOUT);
 
-  it('quadtree gives each child a cell that fits it, no two cells nesting, and is a fixed point', () => {
+  it('quadtree gives each child a cell that fits it, no two cells nesting, and is a fixed point', async () => {
     const t = tally();
-    fc.assert(fc.property(container.chain((c) => fc.tuple(fc.constant(c), children(Math.max(1, Math.min(c.bounds.width, c.bounds.height) / 2), 10))), fc.integer({ min: 0, max: 4 }), ([c, kids], maxDepth) => {
+    await fc.assert(fc.property(container.chain((c) => fc.tuple(fc.constant(c), children(Math.max(1, Math.min(c.bounds.width, c.bounds.height) / 2), 10))), fc.integer({ min: 0, max: 4 }), ([c, kids], maxDepth) => {
       const layout = quadtree<P>({ maxDepth });
       expectFixedPoint(layout, c, kids);
       const cells = layout.cells(c, kids);
@@ -92,14 +92,14 @@ describe('layout strategies, property', () => {
     t.atLeast('refused', 10);
   }, TIMEOUT);
 
-  it('slots in a row, a grid, or a ring hold one child each and are a fixed point', () => {
+  it('slots in a row, a grid, or a ring hold one child each and are a fixed point', async () => {
     const t = tally();
     const arrangement = fc.oneof(
       fc.record({ axis: fc.constantFrom<'x' | 'y'>('x', 'y'), pitch: fc.option(posEighth(40), { nil: undefined }) }).map((o) => ({ name: 'row', a: rowSlots(o) })),
       fc.record({ cols: fc.integer({ min: 1, max: 5 }), rows: fc.option(fc.integer({ min: 1, max: 4 }), { nil: undefined }) }).map((o) => ({ name: 'grid', a: gridSlots(o) })),
       fc.record({ start: fc.double({ min: -4, max: 4, noNaN: true }), sweep: fc.option(fc.double({ min: 0.5, max: 7, noNaN: true }), { nil: undefined }) }).map((o) => ({ name: 'ring', a: ringSlots(o) })),
     );
-    fc.assert(fc.property(container, arrangement, children(10), ({ bounds: b, id }, { name, a }, kids) => {
+    await fc.assert(fc.property(container, arrangement, children(10), ({ bounds: b, id }, { name, a }, kids) => {
       const c = { id, bounds: { ...b, width: b.width + 50, height: b.height + 50 } };
       const layout = slots<P>({ arrangement: a });
       const poses = expectFixedPoint(layout, c, kids);
@@ -114,8 +114,8 @@ describe('layout strategies, property', () => {
     t.atLeast('ring', 30);
   }, TIMEOUT);
 
-  it('a row of slots is evenly spaced and centered in its container', () => {
-    fc.assert(fc.property(bounds, fc.integer({ min: 1, max: 12 }), fc.option(posEighth(40), { nil: undefined }), fc.constantFrom<'x' | 'y'>('x', 'y'), (b, n, pitch, axis) => {
+  it('a row of slots is evenly spaced and centered in its container', async () => {
+    await fc.assert(fc.property(bounds, fc.integer({ min: 1, max: 12 }), fc.option(posEighth(40), { nil: undefined }), fc.constantFrom<'x' | 'y'>('x', 'y'), (b, n, pitch, axis) => {
       const s = rowSlots({ axis, ...(pitch === undefined ? {} : { pitch }) })(b, n);
       expect(s).toHaveLength(n);
       const along = s.map((p) => p[axis]);
@@ -126,8 +126,8 @@ describe('layout strategies, property', () => {
     }), RUNS);
   }, TIMEOUT);
 
-  it('grid and ring slots sit inside their container', () => {
-    fc.assert(fc.property(bounds, fc.integer({ min: 0, max: 20 }), fc.integer({ min: 1, max: 6 }), (b, n, cols) => {
+  it('grid and ring slots sit inside their container', async () => {
+    await fc.assert(fc.property(bounds, fc.integer({ min: 0, max: 20 }), fc.integer({ min: 1, max: 6 }), (b, n, cols) => {
       const inside = (p: { x: number; y: number }) =>
         p.x >= b.x - 1e-9 && p.x <= b.x + b.width + 1e-9 && p.y >= b.y - 1e-9 && p.y <= b.y + b.height + 1e-9;
       expect(gridSlots({ cols })(b, n).every(inside)).toBe(true);

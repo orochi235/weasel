@@ -9,7 +9,7 @@
  * a listener and none otherwise, and the next mode switch reaches each listener it holds exactly once.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createModeDecorations, type ModeDecorations } from './decorations';
 import type { ModeDefinition } from './modeDefinition';
 import { createModeRegistry, type ModeRegistry } from './registry';
@@ -24,8 +24,8 @@ const mode = (id: string): ModeDefinition => ({ id, kind: 'soft', allows: [], sc
 const ids = fc.constantFrom(...MODE_IDS, 'toString', 'hasOwnProperty');
 
 describe('createModeRegistry, construction', () => {
-  it('builds exactly when ids are distinct and initial names one, then lists, reflects, and finds each', () => {
-    fc.assert(fc.property(fc.array(ids, { maxLength: 5 }), ids, (list, initial) => {
+  it('builds exactly when ids are distinct and initial names one, then lists, reflects, and finds each', async () => {
+    await fc.assert(fc.property(fc.array(ids, { maxLength: 5 }), ids, (list, initial) => {
       const ms = list.map(mode);
       const distinct = new Set(list).size === list.length;
       const known = list.includes(initial);
@@ -179,8 +179,8 @@ function probe(w: World): void {
 }
 
 describe('mode readers, subscriptions under reentrant listeners', () => {
-  it('hold one registry subscription while listened to, none otherwise, and reach each listener once', () => {
-    fc.assert(fc.property(fc.array(op, { minLength: 1, maxLength: 60 }), (ops) => {
+  it('hold one registry subscription while listened to, none otherwise, and reach each listener once', async () => {
+    await fc.assert(fc.property(fc.array(op, { minLength: 1, maxLength: 60 }), (ops) => {
       const w = world();
       for (const o of ops) {
         if (o.kind === 'sub') subscribe(w, o.surface, o.who);

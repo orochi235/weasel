@@ -3,7 +3,7 @@
  * ordered, evenly stepped, about as many as asked, and labeled apart; nice domains holding the data on whole steps.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { anyFinite, runs, tally, timeoutFor } from './pbt.fixture';
 import { bandScale } from './band';
 import { linearScale, niceDomain } from './linear';
@@ -31,9 +31,9 @@ const lerp = (a: number, b: number, t: number): number => (Number.isFinite(b - a
 const halfSpan = (a: number, b: number): number => Math.abs(b / 2 - a / 2);
 
 describe('linearScale', () => {
-  it('sends the domain\'s ends to the range\'s exactly, stays inside it, and inverts back', () => {
+  it('sends the domain\'s ends to the range\'s exactly, stays inside it, and inverts back', async () => {
     const seen = tally();
-    fc.assert(fc.property(end, end, range, share, (d0, d1, [r0, r1], t) => {
+    await fc.assert(fc.property(end, end, range, share, (d0, d1, [r0, r1], t) => {
       fc.pre(d0 !== d1);
       const s = linearScale({ domain: [d0, d1], range: [r0, r1] });
       expect(s.position(d0)).toBe(r0);
@@ -53,8 +53,8 @@ describe('linearScale', () => {
     seen.atLeast('wide', 2);
   }, timeoutFor(RUNS, 1));
 
-  it('keeps the order of any two values, either way round, and stays finite past the domain', () => {
-    fc.assert(fc.property(end, end, range, anyFinite, anyFinite, (d0, d1, [r0, r1], a, b) => {
+  it('keeps the order of any two values, either way round, and stays finite past the domain', async () => {
+    await fc.assert(fc.property(end, end, range, anyFinite, anyFinite, (d0, d1, [r0, r1], a, b) => {
       fc.pre(d0 !== d1 && r0 !== r1);
       const s = linearScale({ domain: [d0, d1], range: [r0, r1] });
       const [ma, mb] = [s.position(a), s.position(b)];
@@ -64,9 +64,9 @@ describe('linearScale', () => {
     }), runs(RUNS));
   }, timeoutFor(RUNS, 1));
 
-  it('ticks inside the domain, ascending its way, on an even 1/2/5 step, about as many as asked, labeled apart', () => {
+  it('ticks inside the domain, ascending its way, on an even 1/2/5 step, about as many as asked, labeled apart', async () => {
     const seen = tally();
-    fc.assert(fc.property(end, end, count, (d0, d1, n) => {
+    await fc.assert(fc.property(end, end, count, (d0, d1, n) => {
       fc.pre(d0 !== d1 && Number.isFinite(d1 - d0));
       const s = linearScale({ domain: [d0, d1], range: [0, 1] });
       const ticks = s.ticks(n);
@@ -97,9 +97,9 @@ describe('linearScale', () => {
     seen.atLeast('counted', RUNS / 3);
   }, timeoutFor(RUNS, 2));
 
-  it('widens a nice domain to hold the data on whole steps', () => {
+  it('widens a nice domain to hold the data on whole steps', async () => {
     const seen = tally();
-    fc.assert(fc.property(end, end, count, (d0, d1, n) => {
+    await fc.assert(fc.property(end, end, count, (d0, d1, n) => {
       const [a, b] = niceDomain([d0, d1], n);
       expect(Number.isFinite(a) && Number.isFinite(b)).toBe(true);
       expect(a).not.toBe(b);
@@ -120,9 +120,9 @@ describe('logScale', () => {
   const positive = fc.oneof(fc.double({ min: 1e-12, max: 1e12, noNaN: true }), fc.constantFrom(5e-324, Number.MAX_VALUE, 1, 10, 100));
   const base = fc.oneof(fc.constant(10), fc.constantFrom(2, Math.E, 0.5), fc.double({ min: 1.1, max: 100, noNaN: true }));
 
-  it('sends the ends exactly, inverts back, and ticks inside the domain in order, labeled apart', () => {
+  it('sends the ends exactly, inverts back, and ticks inside the domain in order, labeled apart', async () => {
     const seen = tally();
-    fc.assert(fc.property(positive, positive, range, base, share, (d0, d1, [r0, r1], b, t) => {
+    await fc.assert(fc.property(positive, positive, range, base, share, (d0, d1, [r0, r1], b, t) => {
       fc.pre(d0 !== d1);
       const s = logScale({ domain: [d0, d1], range: [r0, r1], base: b });
       expect(s.position(d0)).toBe(r0);
@@ -151,9 +151,9 @@ describe('logScale', () => {
 });
 
 describe('powScale', () => {
-  it('sends the ends exactly and inverts back', () => {
+  it('sends the ends exactly and inverts back', async () => {
     const exponent = fc.oneof(fc.constantFrom(0.5, 2, 3, 1 / 3), fc.double({ min: 0.1, max: 4, noNaN: true }));
-    fc.assert(fc.property(fc.integer({ min: -1000, max: 1000 }), fc.integer({ min: -1000, max: 1000 }), range, exponent, share, (d0, d1, [r0, r1], k, t) => {
+    await fc.assert(fc.property(fc.integer({ min: -1000, max: 1000 }), fc.integer({ min: -1000, max: 1000 }), range, exponent, share, (d0, d1, [r0, r1], k, t) => {
       fc.pre(d0 !== d1 && r0 !== r1);
       const s = powScale({ domain: [d0, d1], range: [r0, r1], exponent: k });
       expect(s.position(d0)).toBeCloseTo(r0, 9);
@@ -171,9 +171,9 @@ describe('timeScale', () => {
   );
   const span = fc.oneof(fc.integer({ min: 1, max: 1000 }), fc.integer({ min: 1000, max: 1e9 }), fc.integer({ min: 1e9, max: 1e14 }));
 
-  it('ticks on its grid inside the domain in order, a neighbor never labeled as the one before', () => {
+  it('ticks on its grid inside the domain in order, a neighbor never labeled as the one before', async () => {
     const seen = tally();
-    fc.assert(fc.property(instant, span, fc.boolean(), count, (at, length, backward, n) => {
+    await fc.assert(fc.property(instant, span, fc.boolean(), count, (at, length, backward, n) => {
       const [d0, d1] = backward ? [at + length, at] : [at, at + length];
       const s = timeScale({ domain: [d0, d1], range: [0, 800] });
       const ticks = s.ticks(n);
@@ -195,9 +195,9 @@ describe('timeScale', () => {
 
 describe('bandScale', () => {
   const pad = fc.oneof(fc.constantFrom(0, 0.2, 1), fc.double({ min: -1, max: 2, noNaN: true }));
-  it('lays bands in order within the range, each found again by its center', () => {
+  it('lays bands in order within the range, each found again by its center', async () => {
     const seen = tally();
-    fc.assert(fc.property(fc.uniqueArray(fc.string({ maxLength: 3 }), { maxLength: 12 }), range, pad, fc.option(pad, { nil: undefined }), (keys, [r0, r1], inner, outer) => {
+    await fc.assert(fc.property(fc.uniqueArray(fc.string({ maxLength: 3 }), { maxLength: 12 }), range, pad, fc.option(pad, { nil: undefined }), (keys, [r0, r1], inner, outer) => {
       const s = bandScale({ domain: keys, range: [r0, r1], paddingInner: inner, ...(outer !== undefined ? { paddingOuter: outer } : {}) });
       expect(s.bandwidth).toBeGreaterThanOrEqual(0);
       expect(s.bandwidth).toBeLessThanOrEqual(Math.abs(r1 - r0) + 1e-9);
@@ -220,8 +220,8 @@ describe('bandScale', () => {
 });
 
 describe('polarScale', () => {
-  it('reads a value back from where it sits on its spoke', () => {
-    fc.assert(fc.property(
+  it('reads a value back from where it sits on its spoke', async () => {
+    await fc.assert(fc.property(
       fc.integer({ min: -1000, max: 1000 }), fc.integer({ min: -1000, max: 1000 }), fc.integer({ min: 1, max: 12 }), fc.nat(11),
       fc.integer({ min: 1, max: 500 }), share, fc.double({ min: -7, max: 7, noNaN: true }),
       (d0, d1, axes, spoke, outer, t, start) => {

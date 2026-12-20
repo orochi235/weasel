@@ -5,7 +5,7 @@
  * or the edges changes no spec's id, nor what an edge's spec holds.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createScene, type RectPose } from '@weasel-js/core';
 import type { DataEdge, DataNode, DiagramData } from './dataTypes';
 import { withDiagramRegistry } from './edge';
@@ -35,9 +35,9 @@ const dataArb: fc.Arbitrary<DiagramData> = fc.uniqueArray(ID, { minLength: 1, ma
 const build = (data: DiagramData) => diagramScene(data, { layout: 'none' });
 
 describe('diagramScene', () => {
-  it('names every node and edge once, or refuses the data with its own error', () => {
+  it('names every node and edge once, or refuses the data with its own error', async () => {
     const seen = tally();
-    fc.assert(fc.property(dataArb, (data) => {
+    await fc.assert(fc.property(dataArb, (data) => {
       let specs;
       try {
         specs = build(data);
@@ -64,9 +64,9 @@ describe('diagramScene', () => {
     seen.atLeast('dropped', RUNS / 10);
   }, timeoutFor(RUNS, 10));
 
-  it('gives every spec the same id and every edge the same spec in any order of nodes and edges', () => {
+  it('gives every spec the same id and every edge the same spec in any order of nodes and edges', async () => {
     const seen = tally();
-    fc.assert(fc.property(dataArb, fc.nat(), (data, seed) => {
+    await fc.assert(fc.property(dataArb, fc.nat(), (data, seed) => {
       const turn = <T,>(xs: readonly T[]) => xs.map((x, i) => ({ x, k: (i * 7919 + seed) % 97 })).sort((p, q) => p.k - q.k).map(({ x }) => x);
       let specs;
       try { specs = build(data); } catch { return; }

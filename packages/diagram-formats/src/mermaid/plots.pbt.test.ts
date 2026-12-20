@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { JourneyData, PacketData, PlotData, QuadrantData, RadarData, XyChartData } from '@weasel-js/plot';
 import { outcome, runs, timeoutFor } from '../pbt.fixture';
 import { CHARTS, journey, packet, quadrant, radar, xychart } from './plots.fixture';
@@ -20,8 +20,8 @@ const flat = (t: string) => t.split(/\r\n?|\n|\u2028|\u2029/).map((l) => l.trim(
 
 describe('Mermaid charts beyond pie, sankey, and timeline, property', () => {
   for (const [kind, chart] of Object.entries(CHARTS)) {
-    it(`writes any ${kind} as text it reads back as a ${kind}, and writing is a fixed point after one read`, () => {
-      fc.assert(fc.property(chart, (data) => {
+    it(`writes any ${kind} as text it reads back as a ${kind}, and writing is a fixed point after one read`, async () => {
+      await fc.assert(fc.property(chart, (data) => {
         const first = outcome(() => write(docOf(data)));
         if ('error' in first) throw new Error(`writing threw: ${first.error}`);
         const page = read(first.value).pages[0] as PlotPage;
@@ -32,8 +32,8 @@ describe('Mermaid charts beyond pie, sankey, and timeline, property', () => {
     }, TIMEOUT);
   }
 
-  it('reads back an xychart\'s series values and kinds, and a range axis\'s ends', () => {
-    fc.assert(fc.property(xychart, (data) => {
+  it('reads back an xychart\'s series values and kinds, and a range axis\'s ends', async () => {
+    await fc.assert(fc.property(xychart, (data) => {
       const p = back(data) as XyChartData;
       expect(p.series.map((s) => [s.kind, s.values])).toEqual(data.series.map((s) => [s.kind, s.values]));
       if (data.x?.kind === 'range') expect(p.x).toMatchObject({ kind: 'range', min: data.x.min, max: data.x.max });
@@ -41,23 +41,23 @@ describe('Mermaid charts beyond pie, sankey, and timeline, property', () => {
     }), RUNS);
   }, TIMEOUT);
 
-  it('reads back a quadrant chart\'s points where they were', () => {
-    fc.assert(fc.property(quadrant, (data) => {
+  it('reads back a quadrant chart\'s points where they were', async () => {
+    await fc.assert(fc.property(quadrant, (data) => {
       const p = back(data) as QuadrantData;
       expect(p.points.map((q) => [q.x, q.y])).toEqual(data.points.map((q) => [q.x, q.y]));
     }), RUNS);
   }, TIMEOUT);
 
-  it('reads back a radar\'s axes and each curve\'s values', () => {
-    fc.assert(fc.property(radar, (data) => {
+  it('reads back a radar\'s axes and each curve\'s values', async () => {
+    await fc.assert(fc.property(radar, (data) => {
       const p = back(data) as RadarData;
       expect(p.axes.map((a) => a.id)).toEqual(data.axes.map((a) => a.id));
       expect(p.curves.map((c) => [c.id, c.values])).toEqual(data.curves.map((c) => [c.id, c.values]));
     }), RUNS);
   }, TIMEOUT);
 
-  it('reads back a journey\'s sections, steps, and scores', () => {
-    fc.assert(fc.property(journey, (data) => {
+  it('reads back a journey\'s sections, steps, and scores', async () => {
+    await fc.assert(fc.property(journey, (data) => {
       const p = back(data) as JourneyData;
       // A step named for a statement is dropped, as Mermaid would read it as that statement.
       const kept = (name: string) => !/^(?:title|section)\s/.test(flat(name).replace(/[#:;]/g, '').trim().replace(/^(?:%%+\s*)+/, ''));
@@ -67,16 +67,16 @@ describe('Mermaid charts beyond pie, sankey, and timeline, property', () => {
     }), RUNS);
   }, TIMEOUT);
 
-  it('reads back a packet\'s fields, bits and labels, a field with no label as the gap Mermaid writes the same way', () => {
-    fc.assert(fc.property(packet, (data) => {
+  it('reads back a packet\'s fields, bits and labels, a field with no label as the gap Mermaid writes the same way', async () => {
+    await fc.assert(fc.property(packet, (data) => {
       const p = back(data) as PacketData;
       expect(p.fields.map((f) => [f.start, f.end, f.label])).toEqual(data.fields.filter((f) => f.label !== '').map((f) => [f.start, f.end, f.label]));
     }), RUNS);
   }, TIMEOUT);
 
-  it('reads back a title broken across lines as one line, its words kept', () => {
+  it('reads back a title broken across lines as one line, its words kept', async () => {
     const tally = { broken: 0 };
-    fc.assert(fc.property(fc.oneof(...Object.values(CHARTS)), (data) => {
+    await fc.assert(fc.property(fc.oneof(...Object.values(CHARTS)), (data) => {
       if (data.title === undefined || flat(data.title) === '') return;
       if (/[\r\n\u2028\u2029]/.test(data.title)) tally.broken++;
       const t = back(data).title;

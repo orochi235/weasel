@@ -4,7 +4,7 @@
  * never acts on the focus it moved past.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createHud } from './hud';
 import type { Widget } from './widget';
 import { runs, tally } from './pbt.fixture';
@@ -16,7 +16,7 @@ const plain = (i: number): Widget => ({
 });
 
 describe('Hud focus reports', () => {
-  it("leaves every listener's last report naming the focused widget, through listeners that move focus mid-report", () => {
+  it("leaves every listener's last report naming the focused widget, through listeners that move focus mid-report", async () => {
     const seen = tally();
     /** For each listener: on hearing widget `on`, focus `to` (null blurs), at most once a step. */
     const listener = fc.record({ on: fc.option(fc.nat({ max: POOL - 1 }), { nil: null }), to: fc.option(fc.nat({ max: POOL - 1 }), { nil: null }) });
@@ -24,7 +24,7 @@ describe('Hud focus reports', () => {
       fc.record({ t: fc.constant('focus' as const), i: fc.option(fc.nat({ max: POOL - 1 }), { nil: null }) }),
       fc.record({ t: fc.constant('tab' as const), next: fc.boolean() }),
     );
-    fc.assert(fc.property(fc.array(listener, { minLength: 1, maxLength: 5 }), fc.array(step, { minLength: 1, maxLength: 20 }), (ls, steps) => {
+    await fc.assert(fc.property(fc.array(listener, { minLength: 1, maxLength: 5 }), fc.array(step, { minLength: 1, maxLength: 20 }), (ls, steps) => {
       const hud = createHud();
       const pool = Array.from({ length: POOL }, (_, i) => plain(i));
       for (const w of pool) hud.add(w);

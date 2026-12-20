@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { parseColor } from './color';
 import { lerpFill, lerpPaint, lerpStroke } from './lerpPaint';
 import type { GradientPaint, Paint, Stroke } from './paint';
@@ -39,21 +39,21 @@ const gradientPair: fc.Arbitrary<[GradientPaint, GradientPaint]> = fc.integer({ 
 });
 
 describe('lerpPaint, property', () => {
-  it('draws a at 0 and b at 1, for two solids', () => {
-    fc.assert(fc.property(solid, solid, (a, b) => {
+  it('draws a at 0 and b at 1, for two solids', async () => {
+    await fc.assert(fc.property(solid, solid, (a, b) => {
       expect(maxDiff(drawn(lerpPaint(a, b, 0)), drawn(a))).toBeLessThan(1e-12);
       expect(maxDiff(drawn(lerpPaint(a, b, 1)), drawn(b))).toBeLessThan(1e-12);
     }), RUNS);
   });
 
-  it('holds a solid still between itself and itself', () => {
-    fc.assert(fc.property(solid, unit, (a, t) => {
+  it('holds a solid still between itself and itself', async () => {
+    await fc.assert(fc.property(solid, unit, (a, t) => {
       expect(maxDiff(drawn(lerpPaint(a, a, t)), drawn(a))).toBeLessThan(1e-12);
     }), RUNS);
   });
 
-  it('moves opacity monotonically in t between two solids', () => {
-    fc.assert(fc.property(solid, solid, unit, unit, (a, b, t, u) => {
+  it('moves opacity monotonically in t between two solids', async () => {
+    await fc.assert(fc.property(solid, solid, unit, unit, (a, b, t, u) => {
       const [lo, hi] = t <= u ? [t, u] : [u, t];
       const x = drawn(lerpPaint(a, b, lo))[3], y = drawn(lerpPaint(a, b, hi))[3];
       if (drawn(b)[3] >= drawn(a)[3]) expect(y).toBeGreaterThanOrEqual(x - 1e-12);
@@ -61,8 +61,8 @@ describe('lerpPaint, property', () => {
     }), RUNS);
   });
 
-  it('fades a solid in from nothing and out to nothing, in its own color', () => {
-    fc.assert(fc.property(solid, unit, (p, t) => {
+  it('fades a solid in from nothing and out to nothing, in its own color', async () => {
+    await fc.assert(fc.property(solid, unit, (p, t) => {
       expect(drawn(lerpPaint(undefined, p, 0))[3]).toBe(0);
       expect(maxDiff(drawn(lerpPaint(undefined, p, 1)), drawn(p))).toBeLessThan(1e-12);
       expect(maxDiff(drawn(lerpPaint(p, undefined, 0)), drawn(p))).toBeLessThan(1e-12);
@@ -71,8 +71,8 @@ describe('lerpPaint, property', () => {
     }), RUNS);
   });
 
-  it('interpolates two like gradients from a\'s geometry and stops to b\'s', () => {
-    fc.assert(fc.property(gradientPair, ([a, b]) => {
+  it('interpolates two like gradients from a\'s geometry and stops to b\'s', async () => {
+    await fc.assert(fc.property(gradientPair, ([a, b]) => {
       for (const [t, end] of [[0, a], [1, b]] as const) {
         const got = lerpPaint(a, b, t) as GradientPaint;
         expect(got.kind).toBe(end.kind);
@@ -87,9 +87,9 @@ describe('lerpPaint, property', () => {
     }), RUNS);
   }, timeoutFor(300, 0.5));
 
-  it('snaps at the halfway mark between paints it cannot blend', () => {
+  it('snaps at the halfway mark between paints it cannot blend', async () => {
     const t = tally();
-    fc.assert(fc.property(gradientPair, solid, unit, ([g], s, u) => {
+    await fc.assert(fc.property(gradientPair, solid, unit, ([g], s, u) => {
       for (const [a, b] of [[g, s], [s, g]] as const) {
         expect(lerpPaint(a, b, u)).toBe(u < 0.5 ? a : b);
         t.count(u < 0.5 ? 'a' : 'b');
@@ -124,8 +124,8 @@ describe('lerpStroke and lerpFill, property', () => {
     return typeof w === 'object' ? w.px : w;
   };
 
-  it('keeps each end\'s width, dash offset, and fields', () => {
-    fc.assert(fc.property(stroke, stroke, (a, b) => {
+  it('keeps each end\'s width, dash offset, and fields', async () => {
+    await fc.assert(fc.property(stroke, stroke, (a, b) => {
       for (const [t, end] of [[0, a], [1, b]] as const) {
         const got = lerpStroke(a, b, t)!;
         expect(got.cap).toBe(end.cap);
@@ -139,8 +139,8 @@ describe('lerpStroke and lerpFill, property', () => {
     }), RUNS);
   });
 
-  it('thins and fades a stroke in from none', () => {
-    fc.assert(fc.property(stroke, unit, fc.constantFrom(null, undefined), (s, t, none) => {
+  it('thins and fades a stroke in from none', async () => {
+    await fc.assert(fc.property(stroke, unit, fc.constantFrom(null, undefined), (s, t, none) => {
       const got = lerpStroke(none, s, t)!;
       expect(Math.abs(widthOf(got) - widthOf(s) * t)).toBeLessThan(1e-12);
       expect(typeof got.width).toBe(typeof (s.width ?? 1));
@@ -148,8 +148,8 @@ describe('lerpStroke and lerpFill, property', () => {
     }), RUNS);
   });
 
-  it('fades a fill in from none', () => {
-    fc.assert(fc.property(solid, unit, fc.constantFrom(null, undefined), (p, t, none) => {
+  it('fades a fill in from none', async () => {
+    await fc.assert(fc.property(solid, unit, fc.constantFrom(null, undefined), (p, t, none) => {
       const got = lerpFill(none, { paint: p }, t)!;
       expect(drawn(got.paint)[3]).toBeLessThanOrEqual(drawn(p)[3] + 1e-12);
       expect(lerpFill(none, none, t)).toBe(none);

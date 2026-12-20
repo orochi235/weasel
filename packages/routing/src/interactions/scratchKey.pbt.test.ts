@@ -3,7 +3,7 @@
  * deletes over names of any spelling, `Object.prototype`'s member names among them.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally } from '../pbt.fixture';
 import { deleteScratch, getScratch, scratchKey, setScratch, type ScratchStore } from './scratchKey';
 
@@ -15,9 +15,9 @@ const op = fc.oneof(
 );
 
 describe('scratch store', () => {
-  it('holds what each name was last given, by that name alone', () => {
+  it('holds what each name was last given, by that name alone', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.array(op, { maxLength: 80 }), (ops) => {
+    await fc.assert(fc.property(fc.array(op, { maxLength: 80 }), (ops) => {
       const store: ScratchStore = {};
       const model = new Map<string, unknown>();
       for (const o of ops) {

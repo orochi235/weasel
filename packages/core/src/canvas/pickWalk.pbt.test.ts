@@ -5,7 +5,7 @@
  * one, and both against the scene moved by a whole-number offset.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { rectRegion } from 'core/geometry/regionHit';
 import { pickWalk, scenePickSource, type PickQuery } from './pickWalk';
@@ -79,8 +79,8 @@ function modelMarquee(spec: SceneSpec, order: number[], m: Rect): string[] {
 const tally = { picked: 0, missed: 0, clipped: 0, locked: 0, gated: 0, marquee: 0 };
 
 describe('pickWalk against a brute-force walk', () => {
-  it('a point pick returns every gated node whose box and ancestor clips hold the point, back to front', () => {
-    fc.assert(fc.property(withPoints, ([spec, points]) => {
+  it('a point pick returns every gated node whose box and ancestor clips hold the point, back to front', async () => {
+    await fc.assert(fc.property(withPoints, ([spec, points]) => {
       const scene = buildScene(spec);
       const order = orderOf(scene, spec);
       for (const p of points) {
@@ -103,9 +103,9 @@ describe('pickWalk against a brute-force walk', () => {
     expect(tally.gated).toBeGreaterThan(20);
   }, timeoutFor(RUNS, 20));
 
-  it('a marquee takes every gated leaf its box meets, inside every ancestor clip', () => {
+  it('a marquee takes every gated leaf its box meets, inside every ancestor clip', async () => {
     let hit = 0;
-    fc.assert(fc.property(withPoints, halfBox, ([spec, [p]], m0) => {
+    await fc.assert(fc.property(withPoints, halfBox, ([spec, [p]], m0) => {
       const m = { ...m0, x: p!.x - Math.floor(m0.width / 2), y: p!.y - Math.floor(m0.height / 2) };
       const scene = buildScene(spec);
       const want = modelMarquee(spec, orderOf(scene, spec), m);
@@ -119,10 +119,10 @@ describe('pickWalk against a brute-force walk', () => {
 });
 
 describe('pickWalk under translation', () => {
-  it('moving the scene and the query by the same whole offset picks the same nodes', () => {
+  it('moving the scene and the query by the same whole offset picks the same nodes', async () => {
     let hit = 0;
     const offset = fc.integer({ min: -5000, max: 5000 });
-    fc.assert(fc.property(withPoints, halfBox, offset, offset, ([spec, [p]], m, dx, dy) => {
+    await fc.assert(fc.property(withPoints, halfBox, offset, offset, ([spec, [p]], m, dx, dy) => {
       const a = buildScene(spec);
       const b = buildScene(spec, dx, dy);
       for (const indexed of [false, true]) {

@@ -3,7 +3,7 @@
  * clip's corners snapped to the sixteenth-pixel grid, ties going toward +x, or toward +y along a horizontal edge.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { mat3, type GlMat3, type Path } from '@weasel-js/geom';
 import { cornersOf, hullOf, meetHulls, snappedRectOf, windowMap, type HullSet, type WindowMap } from './batchHull';
 import { HULL_ORIGIN_BIAS, HULL_ORIGIN_SPAN, HULL_UNITS } from './testing/batch';
@@ -132,9 +132,9 @@ function pixels(t: { ox: number; oy: number; width: number; height: number }, co
 }
 
 describe('hullOf, property', () => {
-  it('holds a pixel exactly when its center is inside the clip snapped to the grid', () => {
+  it('holds a pixel exactly when its center is inside the clip snapped to the grid', async () => {
     const t = tally();
-    fc.assert(fc.property(clip, transform, target, fc.integer(), (path, m, tg, seed) => {
+    await fc.assert(fc.property(clip, transform, target, fc.integer(), (path, m, tg, seed) => {
       const hull = hullOf(path, m, tg.map);
       if (hull === null) { t.count('null'); return; }
       const ring = snapped(path, m, tg.map);
@@ -152,8 +152,8 @@ describe('hullOf, property', () => {
     t.atLeast('null', 10);
   }, timeoutFor(600, 10));
 
-  it('draws its stencil polygon through the same snapped corners', () => {
-    fc.assert(fc.property(clip, transform, target, (path, m, tg) => {
+  it('draws its stencil polygon through the same snapped corners', async () => {
+    await fc.assert(fc.property(clip, transform, target, (path, m, tg) => {
       const hull = hullOf(path, m, tg.map);
       if (hull === null) return;
       const ring = new Set<string>();
@@ -173,8 +173,8 @@ describe('hullOf, property', () => {
     }), runs(300));
   });
 
-  it('answers a path again under a new transform as it answers a fresh copy of it', () => {
-    fc.assert(fc.property(clip, transform, transform, target, (path, m1, m2, tg) => {
+  it('answers a path again under a new transform as it answers a fresh copy of it', async () => {
+    await fc.assert(fc.property(clip, transform, transform, target, (path, m1, m2, tg) => {
       const first = hullOf(path, m1, tg.map);
       expect(hullOf(path, m1, tg.map)).toBe(first);
       const again = hullOf(path, m2, tg.map), fresh = hullOf(structuredClone(path), m2, tg.map);
@@ -184,9 +184,9 @@ describe('hullOf, property', () => {
 });
 
 describe('meetHulls, property', () => {
-  it('holds a pixel exactly when both hulls do', () => {
+  it('holds a pixel exactly when both hulls do', async () => {
     const t = tally();
-    fc.assert(fc.property(nested, transform, fc.option(transform, { nil: undefined, freq: 2 }), target, fc.integer(), ([p1, p2], m1, other, tg, seed) => {
+    await fc.assert(fc.property(nested, transform, fc.option(transform, { nil: undefined, freq: 2 }), target, fc.integer(), ([p1, p2], m1, other, tg, seed) => {
       const m2 = other ?? m1;
       const a = hullOf(p1, m1, tg.map), b = hullOf(p2, m2, tg.map);
       if (a === null || b === null) return;
@@ -211,9 +211,9 @@ describe('meetHulls, property', () => {
 });
 
 describe('snappedRectOf, property', () => {
-  it('is the box of the snapped corners, for a rect the window does not turn', () => {
+  it('is the box of the snapped corners, for a rect the window does not turn', async () => {
     const t = tally();
-    fc.assert(fc.property(rectPath, axisAffine, target, (path, m, tg) => {
+    await fc.assert(fc.property(rectPath, axisAffine, target, (path, m, tg) => {
       const got = snappedRectOf(path, m, tg.map);
       if (tg.map.bx !== 0 || tg.map.ay !== 0) { expect(got).toBeNull(); return; }
       const hull = hullOf(path, m, tg.map);

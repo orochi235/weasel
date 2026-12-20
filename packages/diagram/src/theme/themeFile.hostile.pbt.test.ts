@@ -4,7 +4,7 @@
  * neither reaches `Object.prototype`.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { junk, prototypePolluted } from '@weasel-js/registry/testing/hostile.fixture';
 import { parseDiagramTheme } from './themeFile';
 import { readEffectDoc } from '../effect/docShape';
@@ -15,18 +15,18 @@ const TIMEOUT = Math.max(5_000, RUNS * 10);
 const ENGINE_ERRORS = [TypeError, RangeError, ReferenceError];
 
 describe('diagram JSON readers as fuzz targets', () => {
-  it('parseDiagramTheme answers a theme or errors for any text', () => {
+  it('parseDiagramTheme answers a theme or errors for any text', async () => {
     const text = fc.oneof(fc.string(), fc.json(), junk.map((j) => JSON.stringify(j) ?? ''),
       junk.map((j) => JSON.stringify({ colors: j, fonts: j, edges: j, nodes: j }) ?? ''));
-    fc.assert(fc.property(text, (t) => {
+    await fc.assert(fc.property(text, (t) => {
       const got = parseDiagramTheme(t);
       expect('theme' in got || ('errors' in got && got.errors.length > 0)).toBe(true);
       expect(prototypePolluted()).toBe(false);
     }), { numRuns: RUNS });
   }, TIMEOUT);
 
-  it('readEffectDoc reads or refuses junk with an error saying what is wrong', () => {
-    fc.assert(fc.property(fc.oneof(junk, junk.map((j) => ({ nodes: j, edges: j, clusters: j }))), (value) => {
+  it('readEffectDoc reads or refuses junk with an error saying what is wrong', async () => {
+    await fc.assert(fc.property(fc.oneof(junk, junk.map((j) => ({ nodes: j, edges: j, clusters: j }))), (value) => {
       try {
         readEffectDoc(value);
       } catch (err) {

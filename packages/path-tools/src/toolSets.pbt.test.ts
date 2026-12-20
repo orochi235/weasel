@@ -4,7 +4,7 @@
  * stack still one stack.
  */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { renderHook } from '@testing-library/react';
 import { toolIdsOf, toolStacksOf, withoutTools } from '@weasel-js/routing';
 import { PATH_EDIT_TOOLS, PATH_TOOLS_TOOLS, RESHAPE_TOOLS, usePathEditTools, usePathToolsTools, WARP_TOOLS, type PathToolId } from './toolSets';
@@ -24,8 +24,8 @@ describe('path-tools tool sets, property', () => {
     }
   });
 
-  it('cut any ids and keep the rest in order, the warp tools still one stack', () => {
-    fc.assert(fc.property(fc.subarray(ALL), (omit) => {
+  it('cut any ids and keep the rest in order, the warp tools still one stack', async () => {
+    await fc.assert(fc.property(fc.subarray(ALL), (omit) => {
       for (const set of [PATH_TOOLS_TOOLS, RESHAPE_TOOLS, WARP_TOOLS]) {
         const cut = withoutTools(set, ...omit);
         const kept = toolIdsOf([set]).filter((id) => !omit.includes(id));

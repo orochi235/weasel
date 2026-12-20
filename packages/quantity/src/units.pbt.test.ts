@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { formatUnit, IMPERIAL_INCHES, METRIC_MM, ANGLE_RADIANS, resolveAxes, resolveUnit, unitScale, type UnitEntry, type UnitSystem } from './units';
 import { formatScoped, fromRoot, resolveScoped, toRoot, type UnitScope } from './scope';
 import { scaleBar } from './scaleBar';
@@ -28,8 +28,8 @@ const close = (a: number, b: number, size: number, hops: number, shown = 0) =>
   expect(Math.abs(a - b), `${a} vs ${b}`).toBeLessThanOrEqual(Math.max(1, Math.abs(size)) * 1e-15 * 64 * hops + shown);
 
 describe('unit conversion, property', () => {
-  it('converts a value to another unit and back to where it started', () => {
-    fc.assert(fc.property(system.chain((s) => fc.tuple(fc.constant(s), unitIn(s), unitIn(s))), finite(1e6), ([s, a, b], v) => {
+  it('converts a value to another unit and back to where it started', async () => {
+    await fc.assert(fc.property(system.chain((s) => fc.tuple(fc.constant(s), unitIn(s), unitIn(s))), finite(1e6), ([s, a, b], v) => {
       const there = qty({ value: v, unit: a }).to(b, s);
       const back = there.to(a, s);
       const { factor: fa, offset: oa } = unitScale(s, a);
@@ -39,8 +39,8 @@ describe('unit conversion, property', () => {
     }), RUNS);
   });
 
-  it('converts a→b→c to the same value as a→c', () => {
-    fc.assert(fc.property(system.chain((s) => fc.tuple(fc.constant(s), unitIn(s), unitIn(s), unitIn(s))), finite(1e6), ([s, a, b, c], v) => {
+  it('converts a→b→c to the same value as a→c', async () => {
+    await fc.assert(fc.property(system.chain((s) => fc.tuple(fc.constant(s), unitIn(s), unitIn(s), unitIn(s))), finite(1e6), ([s, a, b, c], v) => {
       const via = qty({ value: v, unit: a }).to(b, s).to(c, s).value;
       const direct = qty({ value: v, unit: a }).to(c, s).value;
       const base = Math.abs(resolveUnit({ value: v, unit: a }, s)) + Math.abs(resolveUnit({ value: via, unit: c }, s));
@@ -49,11 +49,11 @@ describe('unit conversion, property', () => {
     }), RUNS);
   });
 
-  it('agrees with scaling the value by the ratio of two pure-scale units', () => {
+  it('agrees with scaling the value by the ratio of two pure-scale units', async () => {
     const pure: [UnitSystem, string, string][] = [
       [IMPERIAL_INCHES, 'ft', 'in'], [IMPERIAL_INCHES, 'mi', 'yd'], [METRIC_MM, 'km', 'cm'], [METRIC_MM, 'm', 'mm'], [ANGLE_RADIANS, 'turn', 'deg'],
     ];
-    fc.assert(fc.property(fc.constantFrom(...pure), typed, ([s, big, small], { value }) => {
+    await fc.assert(fc.property(fc.constantFrom(...pure), typed, ([s, big, small], { value }) => {
       const k = unitScale(s, big).factor / unitScale(s, small).factor;
       const a = resolveUnit({ value, unit: big }, s);
       const b = resolveUnit({ value: value * k, unit: small }, s);
@@ -61,8 +61,8 @@ describe('unit conversion, property', () => {
     }), RUNS);
   });
 
-  it('formats a base value that reads back to within half its last place', () => {
-    fc.assert(fc.property(system.chain((s) => fc.tuple(fc.constant(s), unitIn(s))), finite(1e6), fc.integer({ min: 0, max: 6 }), fc.boolean(), ([s, u], base, places, pad) => {
+  it('formats a base value that reads back to within half its last place', async () => {
+    await fc.assert(fc.property(system.chain((s) => fc.tuple(fc.constant(s), unitIn(s))), finite(1e6), fc.integer({ min: 0, max: 6 }), fc.boolean(), ([s, u], base, places, pad) => {
       const { factor: f, offset } = unitScale(s, u);
       const shown = (base - offset) / f;
       if (Math.abs(shown) > 1e15) return;
@@ -76,9 +76,9 @@ describe('unit conversion, property', () => {
     }), RUNS);
   });
 
-  it('names an unknown unit rather than reading a property every object has', () => {
+  it('names an unknown unit rather than reading a property every object has', async () => {
     const name = fc.oneof(fc.constantFrom('toString', 'constructor', '__proto__', 'hasOwnProperty', 'valueOf', ''), fc.string({ maxLength: 6 }));
-    fc.assert(fc.property(system, name, finite(), (s, n, v) => {
+    await fc.assert(fc.property(system, name, finite(), (s, n, v) => {
       if (Object.hasOwn(s.units, n)) return;
       expect(() => resolveUnit({ value: v, unit: n }, s)).toThrow(/unknown unit/);
       expect(() => formatUnit(v, n, s)).toThrow(/unknown unit/);
@@ -94,8 +94,8 @@ const scopes: fc.Arbitrary<UnitScope[]> = fc.array(
 ).chain((inner) => system.map((root) => [{ system: root }, ...inner.map(({ system, scale, drawnAt }) => (drawnAt === undefined ? { system, scale } : { system, scale, drawnAt }))]));
 
 describe('unit scopes, property', () => {
-  it('fromRoot undoes toRoot across the whole chain', () => {
-    fc.assert(fc.property(scopes, finite(1e6), (chain, v) => {
+  it('fromRoot undoes toRoot across the whole chain', async () => {
+    await fc.assert(fc.property(scopes, finite(1e6), (chain, v) => {
       const root = toRoot(v, chain);
       const back = fromRoot(root, chain);
       // Every boundary may scale by up to 10^6, so the error is relative to the largest intermediate.
@@ -111,8 +111,8 @@ describe('unit scopes, property', () => {
     }), RUNS);
   });
 
-  it('a value resolved in a scope and formatted there reads back as written', () => {
-    fc.assert(fc.property(scopes.chain((c) => fc.tuple(fc.constant(c), unitIn(c[c.length - 1]!.system))), typed, ([chain, u], { value }) => {
+  it('a value resolved in a scope and formatted there reads back as written', async () => {
+    await fc.assert(fc.property(scopes.chain((c) => fc.tuple(fc.constant(c), unitIn(c[c.length - 1]!.system))), typed, ([chain, u], { value }) => {
       const inner = chain[chain.length - 1]!.system;
       const root = resolveScoped({ value, unit: u }, chain);
       const text = formatScoped(root, u, chain, { places: 12 });
@@ -141,9 +141,9 @@ describe('scaleBar, property', () => {
     ...(nested === 'inches' ? [] : [{ system: METRIC_MM, scale: 1 / 25.4, ...(nested === 'mm at 0.4' ? { drawnAt: 0.4 } : {}) }]),
   ];
 
-  it('is the longest round length that fits, or the shortest when none does', () => {
+  it('is the longest round length that fits, or the shortest when none does', async () => {
     const tally = { fits: 0, shortest: 0 };
-    fc.assert(fc.property(bar, ({ pxPerUnit, maxPx, nested }) => {
+    await fc.assert(fc.property(bar, ({ pxPerUnit, maxPx, nested }) => {
       const chain = chainOf(nested);
       const max = maxPx ?? 140;
       const got = scaleBar({ pxPerUnit, scopes: chain, ...(maxPx === undefined ? {} : { maxPx }) });
@@ -163,8 +163,8 @@ describe('scaleBar, property', () => {
     expect(tally.shortest).toBeGreaterThan(0);
   });
 
-  it('labels the length in a unit it reads back to', () => {
-    fc.assert(fc.property(bar, ({ pxPerUnit, maxPx, nested }) => {
+  it('labels the length in a unit it reads back to', async () => {
+    await fc.assert(fc.property(bar, ({ pxPerUnit, maxPx, nested }) => {
       const chain = chainOf(nested);
       const got = scaleBar({ pxPerUnit, scopes: chain, ...(maxPx === undefined ? {} : { maxPx }) });
       const system = chain[chain.length - 1]!.system;
@@ -176,8 +176,8 @@ describe('scaleBar, property', () => {
     }), RUNS);
   });
 
-  it('never grows as the view zooms in', () => {
-    fc.assert(fc.property(bar, fc.double({ min: 1, max: 1000, noNaN: true }), ({ pxPerUnit, maxPx, nested }, k) => {
+  it('never grows as the view zooms in', async () => {
+    await fc.assert(fc.property(bar, fc.double({ min: 1, max: 1000, noNaN: true }), ({ pxPerUnit, maxPx, nested }, k) => {
       const chain = chainOf(nested);
       const opts = maxPx === undefined ? {} : { maxPx };
       const near = scaleBar({ pxPerUnit: pxPerUnit * k, scopes: chain, ...opts });

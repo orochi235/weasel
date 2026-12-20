@@ -4,7 +4,7 @@
  * names each one; and naming a comparison never throws, whatever its globals and the mode are called, names every
  * `Object.prototype` member answers to included.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { PROTO_KEYS, key, runs, tally, text } from '../../pbt.fixture';
 import { FOLLOW_APP, type GlobalDeclarations } from '../globals';
@@ -36,9 +36,9 @@ function setOwn(target: Record<string, string>, k: string, value: string): Recor
 }
 
 describe('opposite mode', () => {
-  it('flips light and dark as the story shows them, is its own inverse, and leaves any other mode alone', () => {
+  it('flips light and dark as the story shows them, is its own inverse, and leaves any other mode alone', async () => {
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(context, modeValue, (ctx, mode) => {
         const base = setOwn({ theme: 'paper' }, ctx.modeGlobal, mode);
         const { from, to } = oppositeMode(base, ctx);
@@ -71,8 +71,8 @@ describe('custom comparison', () => {
     { requiredKeys: ['kind'] },
   );
 
-  it('lays its globals over the base and keeps its args and DPR', () => {
-    fc.assert(
+  it('lays its globals over the base and keeps its args and DPR', async () => {
+    await fc.assert(
       fc.property(comparison, globals, context, (c, base, ctx) => {
         if (c.kind !== 'custom') return;
         const got = resolveComparison(c, base, ctx);
@@ -87,8 +87,8 @@ describe('custom comparison', () => {
     );
   });
 
-  it('names every global, arg, and DPR it sets, and never throws on any name', () => {
-    fc.assert(
+  it('names every global, arg, and DPR it sets, and never throws on any name', async () => {
+    await fc.assert(
       fc.property(comparison, context, modeValue, fc.boolean(), (c, ctx, mode, pixels) => {
         const base = setOwn({}, ctx.modeGlobal, mode);
         const name = describeComparison(c, DECLARATIONS, { base, ctx, pixels });

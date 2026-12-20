@@ -1,7 +1,7 @@
 /**
  * fast-check arbitraries for the snapshot codec's property tests. Test-only: nothing in the package imports it.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 
 /** Keys a document's data can hold: the ones a path's typed arrays sit under, the ones a tagged typed array or number
  *  is written with, prototype names, and plain ones. */

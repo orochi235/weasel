@@ -3,7 +3,7 @@
  * written out as markdown, its text escaped, reads back as itself.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from '../../pbt.fixture';
 import { inlineMarkdownText, parseInline, type InlineToken } from './parseInline';
 
@@ -25,9 +25,9 @@ function tidy(tokens: readonly InlineToken[]): void {
 const mdChars = fc.constantFrom(...'ab *_~`[]()\\<>/#.:!'.split(''), '**', '~~', '<kbd>', '</kbd>', '](', 'http:', 'javascript:');
 
 describe('parseInline', () => {
-  it('reads any line into tidy tokens without throwing', () => {
+  it('reads any line into tidy tokens without throwing', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.oneof(fc.string(), { arbitrary: fc.array(mdChars, { maxLength: 24 }).map((a) => a.join('')), weight: 4 }), (src) => {
+    await fc.assert(fc.property(fc.oneof(fc.string(), { arbitrary: fc.array(mdChars, { maxLength: 24 }).map((a) => a.join('')), weight: 4 }), (src) => {
       const tokens = parseInline(src);
       tidy(tokens);
       if (tokens.some((x) => x.type !== 'text')) t.count('marked');
@@ -125,9 +125,9 @@ const flat = (ts: readonly InlineToken[]): string =>
   ts.map((t) => (t.type === 'text' || t.type === 'code' ? t.text : t.type === 'keys' ? t.chord : flat(t.children))).join('');
 
 describe('parseInline, read back', () => {
-  it('reads a written token tree back as itself', () => {
+  it('reads a written token tree back as itself', async () => {
     const t = tally();
-    fc.assert(fc.property(line, (tokens) => {
+    await fc.assert(fc.property(line, (tokens) => {
       const src = write(tokens);
       expect(parseInline(src)).toEqual(tokens);
       expect(inlineMarkdownText(src)).toBe(flat(tokens));
@@ -138,8 +138,8 @@ describe('parseInline, read back', () => {
     for (const k of ['text', 'code', 'keys', 'strong', 'em', 'del', 'link', 'escape in a mark']) t.atLeast(k, 20);
   }, timeoutFor(RUNS, 2));
 
-  it('writes a link to an address it refuses as its label alone', () => {
-    fc.assert(fc.property(fc.constantFrom('javascript:alert(1)', 'data:x', 'vbscript:x', 'file:a'), word, (h, label) => {
+  it('writes a link to an address it refuses as its label alone', async () => {
+    await fc.assert(fc.property(fc.constantFrom('javascript:alert(1)', 'data:x', 'vbscript:x', 'file:a'), word, (h, label) => {
       const text = label.replace(ESCAPED, (c) => `\\${c}`);
       expect(inlineMarkdownText(`[${text}](${h.replace(/[()]/g, '')})`)).toBe(label);
     }), runs(RUNS));

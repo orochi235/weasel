@@ -3,7 +3,7 @@
  * holds nowhere and each group left holding one, and `unplacedAt` finds a node by own keys alone.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { isPrefLeaf, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs';
 import { prefGroup, runs, segment, tally, timeoutFor } from '@weasel-js/prefs-schema/testing/pbt.fixture';
 import { stillUnplaced, unplacedAt } from './unplaced';
@@ -29,9 +29,9 @@ function cut(g: PrefGroup, keep: (k: string) => boolean): PrefGroup | null {
 }
 
 describe('stillUnplaced', () => {
-  it('keeps the leaves the schema holds no leaf of, under the groups that hold them', () => {
+  it('keeps the leaves the schema holds no leaf of, under the groups that hold them', async () => {
     const t = tally();
-    fc.assert(fc.property(prefGroup(), prefGroup(), (unplaced, schema) => {
+    await fc.assert(fc.property(prefGroup(), prefGroup(), (unplaced, schema) => {
       const held = new Set(leafKeys(schema));
       const out = stillUnplaced(unplaced, schema);
       const want = cut(unplaced, (k) => !held.has(k));
@@ -51,9 +51,9 @@ describe('stillUnplaced', () => {
 });
 
 describe('unplacedAt', () => {
-  it('walks own keys only', () => {
+  it('walks own keys only', async () => {
     const t = tally();
-    fc.assert(fc.property(prefGroup(), fc.array(segment, { maxLength: 3 }), (root, keys) => {
+    await fc.assert(fc.property(prefGroup(), fc.array(segment, { maxLength: 3 }), (root, keys) => {
       let at: PrefGroup | PrefLeaf | undefined = root;
       for (const k of keys) at = at === undefined || isPrefLeaf(at) || !Object.hasOwn(at.children, k) ? undefined : at.children[k];
       expect(unplacedAt(root, keys)).toBe(at);

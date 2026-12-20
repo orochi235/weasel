@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { canSpin, clampToBounds, snapToStep, spinKey, COARSE_STEPS, type SpinBounds } from './spin';
 import { decimalPlaces } from './places';
 import type { Endless } from './endless';
@@ -61,7 +61,7 @@ const valueOf = (g: Grid, i: number) =>
   up(g) && g.max !== undefined && i > g.max ? Infinity : down(g) && g.min !== undefined && i < g.min ? -Infinity : at(i, g.step);
 
 describe('spinKey, property', () => {
-  it('moves along the step grid as a count of steps would, through any run of keys', () => {
+  it('moves along the step grid as a count of steps would, through any run of keys', async () => {
     const tally = new Map<string, number>();
     const count = (what: string) => tally.set(what, (tally.get(what) ?? 0) + 1);
     const start = grid.chain((g) => fc.tuple(
@@ -69,7 +69,7 @@ describe('spinKey, property', () => {
       fc.integer({ min: g.min === undefined ? -300 : g.min, max: g.max === undefined ? 300 : g.max }),
       fc.array(fc.constantFrom(...KEYS), { minLength: 1, maxLength: 40 }),
     ));
-    fc.assert(fc.property(start, ([g, i0, keys]) => {
+    await fc.assert(fc.property(start, ([g, i0, keys]) => {
       const bounds = boundsOf(g);
       let i = i0;
       let v = at(i0, g.step);
@@ -93,16 +93,16 @@ describe('spinKey, property', () => {
     for (const what of ['infinity', 'moved', 'held']) expect(tally.get(what) ?? 0, what).toBeGreaterThan(RUNS.numRuns / 20);
   }, TIMEOUT);
 
-  it('returns where it started after a step up and a step down, away from the bounds', () => {
-    fc.assert(fc.property(step, fc.integer({ min: -1e6, max: 1e6 }), fc.constantFrom(['ArrowUp', 'ArrowDown'], ['PageUp', 'PageDown']), (s, i, [there, back]) => {
+  it('returns where it started after a step up and a step down, away from the bounds', async () => {
+    await fc.assert(fc.property(step, fc.integer({ min: -1e6, max: 1e6 }), fc.constantFrom(['ArrowUp', 'ArrowDown'], ['PageUp', 'PageDown']), (s, i, [there, back]) => {
       const v = at(i, s);
       const next = spinKey(there!, v, { step: s })!;
       expect(spinKey(back!, next, { step: s }), `${there} from ${v}, step ${s}`).toBe(v);
     }), RUNS);
   });
 
-  it('keeps any value within its bounds, off the grid or not', () => {
-    fc.assert(fc.property(grid, finite(1e4), fc.constantFrom(...KEYS), (g, from, key) => {
+  it('keeps any value within its bounds, off the grid or not', async () => {
+    await fc.assert(fc.property(grid, finite(1e4), fc.constantFrom(...KEYS), (g, from, key) => {
       const bounds = boundsOf(g);
       const got = spinKey(key, from, bounds);
       if (got === null || !Number.isFinite(got)) return;
@@ -113,8 +113,8 @@ describe('spinKey, property', () => {
 });
 
 describe('snapToStep and clampToBounds, property', () => {
-  it('snaps to the nearest grid point, and a snapped value stays put', () => {
-    fc.assert(fc.property(finite(1e5), step, fc.constantFrom(0, 0.05, 1, -0.3, 2.5), (n, s, origin) => {
+  it('snaps to the nearest grid point, and a snapped value stays put', async () => {
+    await fc.assert(fc.property(finite(1e5), step, fc.constantFrom(0, 0.05, 1, -0.3, 2.5), (n, s, origin) => {
       const got = snapToStep(n, s, origin);
       expect(snapToStep(got, s, origin), `${n} at ${s} from ${origin}`).toBe(got);
       expect(Math.abs(got - n), `${n} at ${s} from ${origin}`).toBeLessThanOrEqual(s / 2 * (1 + 1e-9) + Math.abs(n) * 1e-12);
@@ -123,8 +123,8 @@ describe('snapToStep and clampToBounds, property', () => {
     }), RUNS);
   });
 
-  it('snaps a value and its mirror about the origin to mirrored grid points', () => {
-    fc.assert(fc.property(fc.integer({ min: -1e6, max: 1e6 }), step, (i, s) => {
+  it('snaps a value and its mirror about the origin to mirrored grid points', async () => {
+    await fc.assert(fc.property(fc.integer({ min: -1e6, max: 1e6 }), step, (i, s) => {
       const n = at(i, s / 4);
       const a = snapToStep(n, s);
       const b = snapToStep(-n, s);
@@ -132,10 +132,10 @@ describe('snapToStep and clampToBounds, property', () => {
     }), RUNS);
   });
 
-  it('clamps idempotently into the bounds, keeping only the infinity an endless end allows', () => {
+  it('clamps idempotently into the bounds, keeping only the infinity an endless end allows', async () => {
     const bound = fc.option(finite(1e4), { nil: undefined });
     const value = fc.oneof(finite(1e5), fc.constantFrom(Infinity, -Infinity));
-    fc.assert(fc.property(bound, bound, fc.constantFrom<Endless | undefined>(undefined, 'min', 'max', 'both'), value, (a, b, endless, n) => {
+    await fc.assert(fc.property(bound, bound, fc.constantFrom<Endless | undefined>(undefined, 'min', 'max', 'both'), value, (a, b, endless, n) => {
       const min = a !== undefined && b !== undefined ? Math.min(a, b) : a;
       const max = a !== undefined && b !== undefined ? Math.max(a, b) : b;
       const bounds = { step: 1, min, max, endless };

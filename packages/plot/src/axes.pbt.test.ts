@@ -3,7 +3,7 @@
  * inside the range, and as much room reported as the labels and title take.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { axisMarks, axisRoom, type AxisSide } from './axes';
 import { anyFinite, duplicateKeys, measure, nonFinite, runs, tally, timeoutFor } from './pbt.fixture';
 import { bandScale } from '@weasel-js/scale';
@@ -29,9 +29,9 @@ const scale: fc.Arbitrary<Scale<unknown>> = fc.oneof(
 const side = fc.constantFrom<AxisSide>('top', 'bottom', 'left', 'right');
 
 describe('axisMarks', () => {
-  it('draws finite marks under distinct keys, a tick and a label per tick along the range', () => {
+  it('draws finite marks under distinct keys, a tick and a label per tick along the range', async () => {
     const seen = tally();
-    fc.assert(fc.property(scale, side, fc.integer({ min: -500, max: 500 }), fc.option(fc.constantFrom('Title', ''), { nil: undefined }), fc.option(fc.integer({ min: 0, max: 20 }), { nil: undefined }), fc.boolean(), (s, where, at, title, ticks, grid) => {
+    await fc.assert(fc.property(scale, side, fc.integer({ min: -500, max: 500 }), fc.option(fc.constantFrom('Title', ''), { nil: undefined }), fc.option(fc.integer({ min: 0, max: 20 }), { nil: undefined }), fc.boolean(), (s, where, at, title, ticks, grid) => {
       const opts = { scale: s, side: where, at, theme: PLOT_THEME, measure, ...(title !== undefined ? { title } : {}), ...(ticks !== undefined ? { ticks } : {}), ...(grid ? { gridTo: at + 100 } : {}) };
       const marks = axisMarks(opts);
       expect(marks.flatMap((m) => nonFinite(m, m.key))).toEqual([]);

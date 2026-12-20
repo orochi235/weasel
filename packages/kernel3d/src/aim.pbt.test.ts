@@ -5,7 +5,7 @@
  * what its end showed.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { aimSpace2d, type AimPoint } from '@weasel-js/core';
 import { dot, normalize, sub } from '@weasel-js/geom/3d';
 import { aimOf3d, aimSpace3d, type Aim3d } from './aim';
@@ -30,9 +30,9 @@ const downView: fc.Arbitrary<Viewport3d> = fc.tuple(viewport, fc.double({ min: 0
   .map(([vp, pitch, far]) => ({ ...vp, camera: { ...vp.camera, pitch, far, target: { ...vp.camera.target, y: Math.abs(vp.camera.target.y) / 4 } } }));
 
 describe('aimOf3d drawn into 2D, property', () => {
-  it('outlines a convex footprint wound one way, no corner twice, holding the ground the pane shows', () => {
+  it('outlines a convex footprint wound one way, no corner twice, holding the ground the pane shows', async () => {
     const seen = tally();
-    fc.assert(fc.property(downView, fc.array(paneFractions(), { minLength: 1, maxLength: 6 }), (vp, fs) => {
+    await fc.assert(fc.property(downView, fc.array(paneFractions(), { minLength: 1, maxLength: 6 }), (vp, fs) => {
       const out = aimOf3d(vp, 'v').outlineIn(FLAT);
       if (!out) {
         seen.count('none');
@@ -73,8 +73,8 @@ describe('aimOf3d drawn into 2D, property', () => {
     seen.atLeast('corner drawn', 300);
   }, T);
 
-  it('pans its camera by the move in the 2D world, and back by the opposite one', () => {
-    fc.assert(fc.property(downView, fc.record({ x: fc.double({ min: -500, max: 500, noNaN: true }), y: fc.double({ min: -500, max: 500, noNaN: true }) }),
+  it('pans its camera by the move in the 2D world, and back by the opposite one', async () => {
+    await fc.assert(fc.property(downView, fc.record({ x: fc.double({ min: -500, max: 500, noNaN: true }), y: fc.double({ min: -500, max: 500, noNaN: true }) }),
       fc.record({ x: fc.double({ min: -500, max: 500, noNaN: true }), y: fc.double({ min: -500, max: 500, noNaN: true }) }),
       (vp, from, to) => {
         const aim = aimOf3d(vp, 'v');
@@ -88,9 +88,9 @@ describe('aimOf3d drawn into 2D, property', () => {
       }), runs(RUNS));
   }, T);
 
-  it('pans its camera by a move on its own pane so the ground at the move\'s start is what its end showed', () => {
+  it('pans its camera by a move on its own pane so the ground at the move\'s start is what its end showed', async () => {
     const seen = tally();
-    fc.assert(fc.property(downView, paneFractions(), paneFractions(), (vp, a, b) => {
+    await fc.assert(fc.property(downView, paneFractions(), paneFractions(), (vp, a, b) => {
       const space = aimSpace3d(vp, 'v');
       const from = { x: a.fx * vp.width, y: a.fy * vp.height };
       const to = { x: b.fx * vp.width, y: b.fy * vp.height };

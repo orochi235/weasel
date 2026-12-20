@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { mat3 } from '@weasel-js/geom';
 import { affine, runs, spread, tally } from '../pbt.fixture';
 import { patternTileSpace } from './patternSpace';
@@ -12,9 +12,9 @@ const tileTransform = fc.oneof(
 );
 
 describe('patternTileSpace, property', () => {
-  it('takes a screen point to the tile point that origin + transform places there, or is null for a singular tile', () => {
+  it('takes a screen point to the tile point that origin + transform places there, or is null for a singular tile', async () => {
     const t = tally();
-    fc.assert(fc.property(affine, fc.record({ x: spread(-500, 500), y: spread(-500, 500) }), tileTransform, spread(-500, 500), spread(-500, 500),
+    await fc.assert(fc.property(affine, fc.record({ x: spread(-500, 500), y: spread(-500, 500) }), tileTransform, spread(-500, 500), spread(-500, 500),
       (space, origin, tr, sx, sy) => {
         const got = patternTileSpace(space, origin, tr);
         const T = tr ?? [1, 0, 0, 1];

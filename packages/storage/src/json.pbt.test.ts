@@ -4,7 +4,7 @@
  * and the URL fragment encoding round-trips any string and refuses any fragment with `null`, never a throw.
  */
 import { describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { isJsonSafe, parse } from './json';
 import { cloneValue, jsonValue, runs, same, tally, timeoutFor } from './pbt.fixture';
 import { decodeUrlHash, encodeUrlHash } from './urlHash';
@@ -40,9 +40,9 @@ const anyValue = fc.oneof(
 );
 
 describe('isJsonSafe', () => {
-  it('is true exactly when JSON gives the value back unchanged', () => {
+  it('is true exactly when JSON gives the value back unchanged', async () => {
     const t = tally();
-    fc.assert(fc.property(anyValue, (v) => {
+    await fc.assert(fc.property(anyValue, (v) => {
       let back: unknown;
       try { back = JSON.parse(JSON.stringify(v) ?? 'undefined'); } catch { back = Symbol('unwritable'); }
       const kept = same(back, withoutUndefinedFields(v));
@@ -55,11 +55,11 @@ describe('isJsonSafe', () => {
 });
 
 describe('parse', () => {
-  it('reads back what JSON.stringify wrote, and any other text as itself', () => {
-    fc.assert(fc.property(jsonValue, (v) => {
+  it('reads back what JSON.stringify wrote, and any other text as itself', async () => {
+    await fc.assert(fc.property(jsonValue, (v) => {
       expect(same(parse(JSON.stringify(v)), v)).toBe(true);
     }), runs(RUNS));
-    fc.assert(fc.property(fc.string(), (raw) => {
+    await fc.assert(fc.property(fc.string(), (raw) => {
       let want: unknown;
       try { want = JSON.parse(raw); } catch { want = raw; }
       expect(same(parse(raw), want)).toBe(true);
@@ -68,27 +68,27 @@ describe('parse', () => {
 });
 
 describe('URL fragment encoding', () => {
-  it('round-trips any well-formed string', () => {
-    fc.assert(fc.property(fc.string({ unit: 'grapheme' }), (s) => {
+  it('round-trips any well-formed string', async () => {
+    await fc.assert(fc.property(fc.string({ unit: 'grapheme' }), (s) => {
       const encoded = encodeUrlHash(s);
       expect(encoded).toMatch(/^[A-Za-z0-9+/=]*$/);
       expect(decodeUrlHash(encoded)).toBe(s);
     }), runs(RUNS));
   }, timeoutFor(RUNS, 3));
 
-  it('writes a lone surrogate as U+FFFD with a warning, rather than throwing', () => {
+  it('writes a lone surrogate as U+FFFD with a warning, rather than throwing', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const surrogate = fc.integer({ min: 0xd800, max: 0xdfff }).map((c) => String.fromCharCode(c));
     const withSurrogates = fc.array(fc.oneof(surrogate, fc.string({ maxLength: 2 })), { minLength: 1, maxLength: 6 }).map((a) => a.join(''));
-    fc.assert(fc.property(withSurrogates, (s) => {
+    await fc.assert(fc.property(withSurrogates, (s) => {
       expect(decodeUrlHash(encodeUrlHash(s))).toBe(wellFormed(s));
     }), runs(RUNS));
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
   }, timeoutFor(RUNS, 3));
 
-  it('answers a string or null for any fragment, never throwing', () => {
-    fc.assert(fc.property(fc.oneof(fc.string(), fc.base64String(), fc.string({ unit: 'binary' }), fc.constantFrom('JUQ4MDA=', '%', 'JQ==')), (hash) => {
+  it('answers a string or null for any fragment, never throwing', async () => {
+    await fc.assert(fc.property(fc.oneof(fc.string(), fc.base64String(), fc.string({ unit: 'binary' }), fc.constantFrom('JUQ4MDA=', '%', 'JQ==')), (hash) => {
       const got = decodeUrlHash(hash);
       expect(got === null || typeof got === 'string').toBe(true);
     }), runs(RUNS));

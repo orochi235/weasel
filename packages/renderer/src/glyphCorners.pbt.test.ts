@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { GlMat3 } from '@weasel-js/geom';
 import { glyphCorners, placeGlyph } from './glyphCorners';
 import { affine, runs, spread, tally } from './pbt.fixture';
@@ -34,8 +34,8 @@ const place = (q: number[], ox: number, oy: number, k: number, m: GlMat3, grow: 
 };
 
 describe('glyphCorners, property', () => {
-  it('places a parallelogram, the box itself when upright, each corner as far from the pen as unturned', () => {
-    fc.assert(fc.property(glyph, spread(-50, 50), spread(-50, 50), tan, (q, ox, oy, k) => {
+  it('places a parallelogram, the box itself when upright, each corner as far from the pen as unturned', async () => {
+    await fc.assert(fc.property(glyph, spread(-50, 50), spread(-50, 50), tan, (q, ox, oy, k) => {
       const c = new Array<number>(8).fill(0);
       glyphCorners(q, 0, ox, oy, k, c);
       const tol = 1e-9 * 1000;
@@ -55,9 +55,9 @@ describe('glyphCorners, property', () => {
 });
 
 describe('placeGlyph, property', () => {
-  it('grows the quad by `grow` screen units across each pair of opposite edges, its texels staying put', () => {
+  it('grows the quad by `grow` screen units across each pair of opposite edges, its texels staying put', async () => {
     const t = tally();
-    fc.assert(fc.property(glyph, spread(-50, 50), spread(-50, 50), tan, affine, spread(0, 4), (q, ox, oy, k, m, grow) => {
+    await fc.assert(fc.property(glyph, spread(-50, 50), spread(-50, 50), tan, affine, spread(0, 4), (q, ox, oy, k, m, grow) => {
       const bare = place(q, ox, oy, k, m, 0), grown = place(q, ox, oy, k, m, grow);
       const size = Math.max(...bare.xy.map(Math.abs), 1);
       const tol = 1e-9 * size;

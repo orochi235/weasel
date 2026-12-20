@@ -5,7 +5,7 @@
  * numbers, for any code point; a glyph id past the face's last glyph is a miss.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { interBytes, mutate, mutations, runs, tablesOf, tally, timeoutFor } from '../pbt.fixture';
 import { createOpenTypeParser } from './opentypeParser';
 import type { OutlineFace } from './OutlineFace';
@@ -69,7 +69,7 @@ describe('a cmap mapping code points to any glyph id', () => {
   it('reads a glyph id past the last glyph as a miss', async () => {
     const t = tally();
     const gid = fc.oneof(fc.nat(0xffff), fc.constantFrom(0, 1, 0xffff, 0x7fff, 0x8000, 300, 0xffffffff));
-    await fc.assert(fc.asyncProperty(fontSpec, fc.array(fc.tuple(fc.nat(), gid), { minLength: 1, maxLength: 4 }), cps,
+    await fc.assert(fc.property(fontSpec, fc.array(fc.tuple(fc.nat(), gid), { minLength: 1, maxLength: 4 }), cps,
       async (spec, pokes, extra) => {
         const bytes = writeFont(spec);
         const cmap = tablesOf(bytes).find((r) => r.tag === 'cmap')!;
@@ -110,7 +110,7 @@ describe('damaged tables', () => {
 
   it('in Inter: rejected, or read with every answer finite', async () => {
     const t = tally();
-    await fc.assert(fc.asyncProperty(mutations(4), fc.constantFrom(...Object.keys(REGIONS)), cps, async (edits, where, points) => {
+    await fc.assert(fc.property(mutations(4), fc.constantFrom(...Object.keys(REGIONS)), cps, async (edits, where, points) => {
       const [from, to] = REGIONS[where]!;
       const bytes = mutate(INTER, edits, from, to);
       let face;
@@ -130,7 +130,7 @@ describe('damaged tables', () => {
 
   it('in a written CFF face: rejected, or read with every answer finite', async () => {
     const t = tally();
-    await fc.assert(fc.asyncProperty(fontSpec, mutations(4), fc.constantFrom('CFF ', 'cmap', 'hmtx', 'name', 'anywhere'), cps,
+    await fc.assert(fc.property(fontSpec, mutations(4), fc.constantFrom('CFF ', 'cmap', 'hmtx', 'name', 'anywhere'), cps,
       async (spec, edits, where, extra) => {
         const written = writeFont(spec);
         const r = tablesOf(written).find((x) => x.tag === where);

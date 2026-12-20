@@ -4,7 +4,7 @@
  * round-trip, and folding shift pairs keeps the set of shift states each route accepts.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, timeoutFor } from '../pbt.fixture';
 import { GESTURE_DESCRIPTORS, getGestureDescriptor, isKeyGesture, type GestureName } from './gestures';
 import { collapseShiftPairs } from './collapseShiftPairs';
@@ -82,27 +82,27 @@ function messy(r: ParsedRoute, spaces: readonly string[]): string {
 }
 
 describe('formatRoute and parseRoute', () => {
-  it('a parsed route formats to a string that parses back to it', () => {
-    fc.assert(fc.property(route, (r) => {
+  it('a parsed route formats to a string that parses back to it', async () => {
+    await fc.assert(fc.property(route, (r) => {
       expect(parseRoute(formatRoute(r))).toEqual(r);
     }), runs(RUNS));
   }, timeoutFor(RUNS, 2));
 
-  it('whitespace between the slots changes nothing', () => {
+  it('whitespace between the slots changes nothing', async () => {
     const spaces = fc.array(fc.constantFrom('', ' ', '  ', '\t', ' \n '), { minLength: 1, maxLength: 20 });
-    fc.assert(fc.property(route, spaces, (r, ws) => {
+    await fc.assert(fc.property(route, spaces, (r, ws) => {
       expect(parseRoute(messy(r, ws))).toEqual(r);
     }), runs(RUNS));
   }, timeoutFor(RUNS, 2));
 
-  it('any string that parses is a fixpoint of format-then-parse, and junk throws an Error', () => {
+  it('any string that parses is a fixpoint of format-then-parse, and junk throws an Error', async () => {
     const piece = fc.constantFrom(
       '[', ']', '[initial]', '[*:*]', '[rect:engaged,*]', ',', ':', '&', '*', ' ', 'click', 'keyDown', 'hover', 'wheel',
       'multiTouch', 'drop', '(', ')', '(a)', '(up)', '(2)', '=>', ' => ', 'empty', 'kind:x', '+shift', '?mod', '+held',
       '?alt', '+meta', '!', '@', 'held', 'x', '|',
     );
     let parsed = 0;
-    fc.assert(fc.property(fc.array(piece, { maxLength: 9 }), (pieces) => {
+    await fc.assert(fc.property(fc.array(piece, { maxLength: 9 }), (pieces) => {
       const s = pieces.join('');
       let r: ParsedRoute;
       try {
@@ -121,8 +121,8 @@ describe('formatRoute and parseRoute', () => {
 describe('key routes', () => {
   const optional = fc.shuffledSubarray([...VALID_MOD_NAMES] as OptionalMod[]);
 
-  it('parse back from their canonical form', () => {
-    fc.assert(fc.property(keyName, optional, (k, optionalMods) => {
+  it('parse back from their canonical form', async () => {
+    await fc.assert(fc.property(keyName, optional, (k, optionalMods) => {
       const r = { key: k, optionalMods };
       expect(parseKeyRoute(formatKeyRoute(r))).toEqual(r);
     }), runs(RUNS));
@@ -145,11 +145,11 @@ function shiftStates(routes: readonly string[]): Map<string, Set<boolean>> {
 }
 
 describe('collapseShiftPairs', () => {
-  it('accepts exactly the shift states its input did, in no more routes', () => {
+  it('accepts exactly the shift states its input did, in no more routes', async () => {
     const base = fc.constantFrom('[initial] keyDown(a)', '[initial] keyDown(a) +mod', '[*] click => empty', '[engaged] keyDown(b) ?alt');
     const shift = fc.constantFrom('', ' +shift', ' ?shift');
     let folded = 0;
-    fc.assert(fc.property(fc.array(fc.tuple(base, shift), { maxLength: 8 }), (pairs) => {
+    await fc.assert(fc.property(fc.array(fc.tuple(base, shift), { maxLength: 8 }), (pairs) => {
       const input = pairs.map(([b, s]) => formatRoute(parseRoute(b + s)));
       const output = collapseShiftPairs(input);
       expect(output.length).toBeLessThanOrEqual(input.length);

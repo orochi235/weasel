@@ -4,7 +4,7 @@
  * handlers that cancel or start tweens while the animator is notifying them.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { AnimationHandle } from '../types';
 import { clocked, runs, tally, timeoutFor } from '../pbt.fixture';
 
@@ -161,9 +161,9 @@ function commands(t: ReturnType<typeof tally>): fc.Arbitrary<Cmd>[] {
 }
 
 describe('animator playback, stateful property', () => {
-  it('keeps each tween at the value its own clock gives, through any mix of frames, scales, pauses, and cancels', () => {
+  it('keeps each tween at the value its own clock gives, through any mix of frames, scales, pauses, and cancels', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.commands(commands(t), { maxCommands: 80, size: 'large' }), (cmds) => {
+    await fc.assert(fc.property(fc.commands(commands(t), { maxCommands: 80, size: 'large' }), (cmds) => {
       const h = clocked();
       h.at(0);
       const w: World = { h, now: 0, paused: false, scale: 1, tws: [], fresh: new Set() };

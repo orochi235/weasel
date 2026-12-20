@@ -5,7 +5,7 @@
  * no node in the tree leaves the render order as it was.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { rectRegion } from 'core/geometry/regionHit';
 import { IDENTITY_POSE_COMPOSITION, RIGID_POSE_COMPOSITION } from 'core/scene/composePose';
@@ -159,9 +159,9 @@ const commands = [
 ];
 
 describe('pickWalk over a run of edits, views, and picks', () => {
-  it('the indexed walk answers every pick as the full walk does, and edits in place keep the render order', () => {
+  it('the indexed walk answers every pick as the full walk does, and edits in place keep the render order', async () => {
     const total = { picks: 0, hits: 0, indexed: 0 };
-    fc.assert(fc.property(fc.boolean(), fc.commands([commands[0]!, commands[0]!, commands[0]!, ...commands, commands.at(-3)!, commands.at(-2)!, commands.at(-2)!, commands.at(-1)!], { maxCommands: 80, size: 'large' }), (rigid, cmds) => {
+    await fc.assert(fc.property(fc.boolean(), fc.commands([commands[0]!, commands[0]!, commands[0]!, ...commands, commands.at(-3)!, commands.at(-2)!, commands.at(-2)!, commands.at(-1)!], { maxCommands: 80, size: 'large' }), (rigid, cmds) => {
       // Rigid composition makes a member's pose local to its group's, so a turned or squashed group carries it.
       const scene = createScene<unknown, Layer, Pose>({
         systemLayers: LAYERS.map((l) => ({ id: l })),

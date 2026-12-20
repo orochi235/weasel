@@ -7,7 +7,7 @@
 import { parseColor, rgbaToHex } from '@weasel-js/paint';
 import { openPrefsSync, prefLeaves, type PrefGroup } from '@weasel-js/prefs';
 import { createMemoryAdapter } from '@weasel-js/storage';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { enumerateAxisChoices } from '../axes';
 import { chainTheme, outcome, runs, tally, timeoutFor } from '../pbt.fixture';
@@ -45,9 +45,9 @@ function resolvedEverywhere(theme: Theme): Map<string, Record<string, string>> |
 }
 
 describe('themePrefsSchema and a store over it', () => {
-  it('builds for any theme that resolves, and a store nothing was written to reads the theme and pins nothing', () => {
+  it('builds for any theme that resolves, and a store nothing was written to reads the theme and pins nothing', async () => {
     const t = tally();
-    fc.assert(fc.property(chainTheme, (theme) => {
+    await fc.assert(fc.property(chainTheme, (theme) => {
       const base = resolvedEverywhere(theme);
       if (!base) return;
       t.count('resolves');
@@ -71,9 +71,9 @@ describe('themePrefsSchema and a store over it', () => {
     t.atLeast('leaf', 100);
   }, timeoutFor(RUNS, 40));
 
-  it('writing back what an unscoped leaf reads changes nothing the theme resolves', () => {
+  it('writing back what an unscoped leaf reads changes nothing the theme resolves', async () => {
     const t = tally();
-    fc.assert(fc.property(chainTheme, fc.infiniteStream(fc.boolean()), (theme, pickLeaf) => {
+    await fc.assert(fc.property(chainTheme, fc.iterator(fc.boolean(), { minLength: Infinity }), (theme, pickLeaf) => {
       const base = resolvedEverywhere(theme);
       if (!base) return;
       const schema = themePrefsSchema(theme);

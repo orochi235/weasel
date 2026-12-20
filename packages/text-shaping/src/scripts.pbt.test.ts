@@ -4,7 +4,7 @@
  * exactly when its script's first strong letter so far does.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { bidiClassOf, pairedBracket } from '@weasel-js/bidi';
 import { scriptPieces, SCRIPT_NAMES } from './scripts';
 import { mixedText, runs, tally, timeoutFor } from './pbt.fixture';
@@ -38,9 +38,9 @@ function chars(text: string, from = 0, to = text.length): [number, string][] {
 }
 
 describe('scriptPieces, property', () => {
-  it('tiles the text exactly, cutting only between code points', () => {
+  it('tiles the text exactly, cutting only between code points', async () => {
     const t = tally();
-    fc.assert(fc.property(mixedText, (text) => {
+    await fc.assert(fc.property(mixedText, (text) => {
       const pieces = scriptPieces(text);
       if (text.length === 0) { expect(pieces).toEqual([]); return; }
       expect(pieces[0]!.start).toBe(0);
@@ -58,9 +58,9 @@ describe('scriptPieces, property', () => {
     t.atLeast('whole', 30);
   }, timeoutFor(RUNS, 2));
 
-  it('holds one script\'s letters per piece and cuts only where the script changes', () => {
+  it('holds one script\'s letters per piece and cuts only where the script changes', async () => {
     const t = tally();
-    fc.assert(fc.property(mixedText, (text) => {
+    await fc.assert(fc.property(mixedText, (text) => {
       const pieces = scriptPieces(text);
       const scriptsOf = pieces.map(({ start, end }) => [...new Set(chars(text, start, end).map(([, ch]) => scriptOf(ch)).filter((s) => s !== null))]);
       for (const [k, p] of pieces.entries()) {
@@ -83,9 +83,9 @@ describe('scriptPieces, property', () => {
     t.atLeast('bracket cut', 40);
   }, timeoutFor(RUNS, 3));
 
-  it('reads a piece right to left exactly when its script\'s first strong letter so far does', () => {
+  it('reads a piece right to left exactly when its script\'s first strong letter so far does', async () => {
     const t = tally();
-    fc.assert(fc.property(mixedText, (text) => {
+    await fc.assert(fc.property(mixedText, (text) => {
       const firstStrong = new Map<string, boolean>();
       const all = chars(text);
       let next = 0;

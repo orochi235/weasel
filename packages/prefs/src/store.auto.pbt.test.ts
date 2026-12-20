@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
 import { prefLeafAt } from '@weasel-js/prefs-schema';
 import { prefAutoValue, prefCanAuto, prefIsAtReset, prefResetOf, prefResets } from './autoReset';
@@ -22,8 +22,8 @@ const step: fc.Arbitrary<Step> = fc.oneof(
 );
 
 describe('a prefs store against the one rule', () => {
-  it('reads each leaf as `prefAutoValue` while auto, and as `prefResetOf` after a reset', () => {
-    fc.assert(
+  it('reads each leaf as `prefAutoValue` while auto, and as `prefResetOf` after a reset', async () => {
+    await fc.assert(
       fc.property(fc.array(step, { maxLength: 12 }), (steps) => {
         const { store } = make();
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});

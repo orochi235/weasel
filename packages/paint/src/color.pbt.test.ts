@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { normalizeHex, parseColor, parseColorBytes, rgbaToHex, tryNormalizeHex } from './color';
 import { linearToSrgb, linearSrgbToOklab, oklabToLinearSrgb, srgbToLinear } from './colorSpaces';
 import { hslToSrgb } from './hsl';
@@ -70,21 +70,21 @@ const hexForm: fc.Arbitrary<Form> = hexColor.map(({ text, bytes }) => ({
 const form = fc.oneof(rgbForm, hslForm, colorFnForm, okForm, hexForm);
 
 describe('parseColor, property', () => {
-  it('reads every form it documents as the color it names', () => {
-    fc.assert(fc.property(form, ({ text, want, tol }) => {
+  it('reads every form it documents as the color it names', async () => {
+    await fc.assert(fc.property(form, ({ text, want, tol }) => {
       expect(maxDiff(parseColor(text), want), text).toBeLessThanOrEqual(tol);
     }), { numRuns: RUNS.numRuns * 3 });
   }, timeoutFor(300, 0.3));
 
-  it('ignores case and surrounding whitespace', () => {
+  it('ignores case and surrounding whitespace', async () => {
     const pad = fc.constantFrom('', ' ', '\t', '\n ');
-    fc.assert(fc.property(form, pad, pad, ({ text }, l, r) => {
+    await fc.assert(fc.property(form, pad, pad, ({ text }, l, r) => {
       expect(parseColor(`${l}${text.toUpperCase()}${r}`)).toEqual(parseColor(text));
     }), RUNS);
   });
 
-  it('reads the hex it writes back to the same bytes', () => {
-    fc.assert(fc.property(hexColor, ({ text, bytes }) => {
+  it('reads the hex it writes back to the same bytes', async () => {
+    await fc.assert(fc.property(hexColor, ({ text, bytes }) => {
       expect(parseColorBytes(text)).toEqual(bytes);
       const written = rgbaToHex(parseColor(text));
       expect(parseColorBytes(written)).toEqual(bytes);
@@ -92,22 +92,22 @@ describe('parseColor, property', () => {
     }), RUNS);
   });
 
-  it('writes a float color as the hex nearest it', () => {
-    fc.assert(fc.property(rgba, (c) => {
+  it('writes a float color as the hex nearest it', async () => {
+    await fc.assert(fc.property(rgba, (c) => {
       const back = parseColor(rgbaToHex(c));
       const want = c[3] >= 1 ? [...c.slice(0, 3), 1] : c;
       expect(maxDiff(back, want)).toBeLessThanOrEqual(0.5 / 255 + 1e-12);
     }), RUNS);
   });
 
-  it('never throws but to refuse, and never answers a channel outside 0..1, whatever the text', () => {
+  it('never throws but to refuse, and never answers a channel outside 0..1, whatever the text', async () => {
     const t = tally();
     const piece = fc.constantFrom(
       'rgb(', 'rgba(', 'hsl(', 'hsla(', 'color(', 'srgb ', 'srgb-linear ', 'oklab(', 'oklch(', '#', ')', ',', '/',
       ' ', '%', 'deg', 'rad', 'grad', 'turn', 'e', '-', '+', '.', '0', '1', '5', '9', '255', '1e400', 'f', 'a',
       'none', 'red', 'nan', 'infinity', '0x1', '\t',
     );
-    fc.assert(fc.property(fc.array(piece, { maxLength: 14 }), (parts) => {
+    await fc.assert(fc.property(fc.array(piece, { maxLength: 14 }), (parts) => {
       const text = parts.join('');
       let got: readonly number[];
       try {
@@ -125,8 +125,8 @@ describe('parseColor, property', () => {
     t.atLeast('read', 1);
   }, timeoutFor(300, 1));
 
-  it('reads an out-of-gamut oklab color as a color in gamut', () => {
-    fc.assert(fc.property(
+  it('reads an out-of-gamut oklab color as a color in gamut', async () => {
+    await fc.assert(fc.property(
       fc.double({ min: -0.5, max: 1.5, noNaN: true }),
       fc.double({ min: -1, max: 1, noNaN: true }),
       fc.double({ min: -1, max: 1, noNaN: true }),
@@ -141,8 +141,8 @@ describe('parseColor, property', () => {
 });
 
 describe('normalizeHex, property', () => {
-  it('is idempotent, and takes a hex with or without its #', () => {
-    fc.assert(fc.property(hexColor, fc.constantFrom(undefined, 'rgb', 'rgba'), ({ text }, f) => {
+  it('is idempotent, and takes a hex with or without its #', async () => {
+    await fc.assert(fc.property(hexColor, fc.constantFrom(undefined, 'rgb', 'rgba'), ({ text }, f) => {
       const once = normalizeHex(text, f);
       expect(normalizeHex(once, f)).toBe(once);
       expect(tryNormalizeHex(text.slice(1), f)).toBe(once);
@@ -150,17 +150,17 @@ describe('normalizeHex, property', () => {
     }), RUNS);
   });
 
-  it('reads #rgb and #rgba as each digit doubled', () => {
+  it('reads #rgb and #rgba as each digit doubled', async () => {
     const digit = fc.constantFrom(...'0123456789abcdefABCDEF'.split(''));
-    fc.assert(fc.property(fc.array(digit, { minLength: 3, maxLength: 4 }), (ds) => {
+    await fc.assert(fc.property(fc.array(digit, { minLength: 3, maxLength: 4 }), (ds) => {
       expect(normalizeHex(`#${ds.join('')}`)).toBe(`#${ds.map((d) => d + d).join('').toLowerCase()}`);
     }), RUNS);
   });
 });
 
 describe('byteHex, property', () => {
-  it('writes any number as two hex digits, rounded and clamped, NaN as 0', () => {
-    fc.assert(fc.property(fc.oneof(fc.double(), fc.integer({ min: -10, max: 300 })), (v) => {
+  it('writes any number as two hex digits, rounded and clamped, NaN as 0', async () => {
+    await fc.assert(fc.property(fc.oneof(fc.double(), fc.integer({ min: -10, max: 300 })), (v) => {
       const hex = byteHex(v);
       expect(hex).toMatch(/^[0-9a-f]{2}$/);
       const want = Number.isNaN(v) ? 0 : Math.max(0, Math.min(255, Math.round(v)));

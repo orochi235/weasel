@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { Paint } from '@weasel-js/paint';
 import type { Rect } from '@weasel-js/geom';
 import { paintToLocalUnits, paintToBoundsUnits } from './paintToLocalUnits';
@@ -87,9 +87,9 @@ const points = (f: Paint): { x: number; y: number }[] => {
 const withOrigin = (f: Paint): Paint => (f.kind === 'hatch' && !('origin' in f) ? { ...f, origin: { x: 0, y: 0 } } as Paint : f);
 
 describe('paintToLocalUnits, property', () => {
-  it('round-trips a bounds fill through the box\'s frame and back', () => {
+  it('round-trips a bounds fill through the box\'s frame and back', async () => {
     const t = tally();
-    fc.assert(fc.property(fill('bounds'), box, (f, b) => {
+    await fc.assert(fc.property(fill('bounds'), box, (f, b) => {
       const posed = paintToLocalUnits(f, b);
       t.count(f.kind!);
       expect((posed as { units?: string }).units).toBe('local');
@@ -100,8 +100,8 @@ describe('paintToLocalUnits, property', () => {
     for (const k of ['linear-gradient', 'radial-gradient', 'conic-gradient', 'hatch']) t.atLeast(k, 30);
   });
 
-  it('round-trips a fill in the box\'s frame through bounds and back', () => {
-    fc.assert(fc.property(fill('local'), box, (f, b) => {
+  it('round-trips a fill in the box\'s frame through bounds and back', async () => {
+    await fc.assert(fc.property(fill('local'), box, (f, b) => {
       const scaled = structuredClone(f);
       for (const q of points(scaled)) Object.assign(q, { x: b.x + q.x * 100, y: b.y + q.y * 100 });
       const mid = paintToBoundsUnits(scaled, b);
@@ -109,8 +109,8 @@ describe('paintToLocalUnits, property', () => {
     }), runs(300));
   });
 
-  it('moves every point with the box, and keeps a radius, however the box moves', () => {
-    fc.assert(fc.property(fill('bounds'), box, spread(-1000, 1000), spread(-1000, 1000), (f, b, dx, dy) => {
+  it('moves every point with the box, and keeps a radius, however the box moves', async () => {
+    await fc.assert(fc.property(fill('bounds'), box, spread(-1000, 1000), spread(-1000, 1000), (f, b, dx, dy) => {
       const at = paintToLocalUnits(f, b), moved = paintToLocalUnits(f, { ...b, x: b.x + dx, y: b.y + dy });
       const pa = points(at as Paint), pb = points(moved as Paint);
       pa.forEach((q, i) => {
@@ -121,8 +121,8 @@ describe('paintToLocalUnits, property', () => {
     }), runs(300));
   });
 
-  it('hands back any fill in another space untouched, by identity', () => {
-    fc.assert(fc.property(fc.oneof(fill('local'), fill('world'), fill('screen'), fill(undefined)), box, (f, b) => {
+  it('hands back any fill in another space untouched, by identity', async () => {
+    await fc.assert(fc.property(fc.oneof(fill('local'), fill('world'), fill('screen'), fill(undefined)), box, (f, b) => {
       expect(paintToLocalUnits(f, b)).toBe(f);
     }), runs(300));
   });

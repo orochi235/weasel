@@ -5,7 +5,7 @@
  * redo land on the states the model recorded.
  */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { pathToAnchors, PATH_Z, type PolygonPath } from '@weasel-js/geom';
 import type { Action, ImmediateInvoker } from '@weasel-js/routing';
 import { deleteAnchorsAction } from './pathEdit/anchorEditing';
@@ -124,8 +124,8 @@ const commands = fc.commands([
 ], { maxCommands: 25, size: 'large' });
 
 describe('reshape actions on a real scene, stateful property', () => {
-  it('keep the path well formed, run exactly when enabled, and undo and redo exactly', () => {
-    fc.assert(fc.property(path, commands, (p, cmds) => {
+  it('keep the path well formed, run exactly when enabled, and undo and redo exactly', async () => {
+    await fc.assert(fc.property(path, commands, (p, cmds) => {
       const h = harness(p);
       try {
         checkPath(h.path());

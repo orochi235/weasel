@@ -4,7 +4,7 @@
  * painted as the kit resolves it: whatever the walk leaves to SVG's own cascade has to arrive there intact.
  */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { INHERIT, type Fill, type Inherit, type Paint, type Stroke } from '@weasel-js/core';
 import { parseSvg } from './parse';
 import { serializeSvg } from './serialize';
@@ -108,9 +108,9 @@ function read(nodes: readonly SvgNode[]): unknown[] {
 }
 
 describe('svgNodesFromKit through serialize and parse, property', () => {
-  it('paints every leaf as the kit resolves it, inherited fills and strokes included', () => {
+  it('paints every leaf as the kit resolves it, inherited fills and strokes included', async () => {
     let inherited = 0, leaves = 0;
-    fc.assert(fc.property(fc.array(spec, { minLength: 1, maxLength: 3 }), (specs) => {
+    await fc.assert(fc.property(fc.array(spec, { minLength: 1, maxLength: 3 }), (specs) => {
       const want = model(specs);
       const xml = serializeSvg(svgNodesFromKit(treeOf(specs)));
       const out = parseSvg(xml);

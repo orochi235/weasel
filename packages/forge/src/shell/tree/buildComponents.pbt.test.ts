@@ -4,7 +4,7 @@
  * the list as tree nodes holding every story once. Titles share segments, repeat them at different depths, and
  * carry empty and non-ASCII segments.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { runs, tally } from '../../pbt.fixture';
 import { librariesFrom } from '../../story/library';
@@ -32,8 +32,8 @@ function storiesOf(nodes: readonly TreeNode[]): IndexEntry[] {
 }
 
 describe('buildComponents', () => {
-  it('holds one row per title with exactly its stories, sorted by label, library, then title', () => {
-    fc.assert(
+  it('holds one row per title with exactly its stories, sorted by label, library, then title', async () => {
+    await fc.assert(
       fc.property(entries, (list) => {
         const rows = buildComponents(list, LIBRARIES);
         expect(rows.map((r) => r.path).sort()).toEqual([...new Set(list.map((e) => e.title))].sort());
@@ -49,9 +49,9 @@ describe('buildComponents', () => {
     );
   });
 
-  it("labels each row with a suffix of its title that no other row of its library shares", () => {
+  it("labels each row with a suffix of its title that no other row of its library shares", async () => {
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(entries, (list) => {
         const rows = buildComponents(list, LIBRARIES);
         for (const row of rows) {
@@ -70,9 +70,9 @@ describe('buildComponents', () => {
 });
 
 describe('filterComponents', () => {
-  it('keeps a matching row whole and only the matching stories of the rest, ignoring case', () => {
+  it('keeps a matching row whole and only the matching stories of the rest, ignoring case', async () => {
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(entries, fc.constantFrom('', '  ', 'ui', 'UI', 'x', 'button', 'one', 'big', 'i̇', 'İ', 'zzz', '/'), (list, query) => {
         const rows = buildComponents(list, LIBRARIES);
         const kept = filterComponents(rows, query);
@@ -107,9 +107,9 @@ describe('filterComponents', () => {
 });
 
 describe('componentNodes', () => {
-  it("holds every story once, under a top-level node tagged with its library, folder paths unique within one", () => {
+  it("holds every story once, under a top-level node tagged with its library, folder paths unique within one", async () => {
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(entries, (list) => {
         const nodes = componentNodes(buildComponents(list, LIBRARIES));
         expect(storiesOf(nodes).map((e) => e.id).sort()).toEqual(list.map((e) => e.id).sort());

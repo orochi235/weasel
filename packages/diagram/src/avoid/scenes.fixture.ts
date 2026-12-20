@@ -4,7 +4,7 @@
  * route the router answers must pass. Test-only: nothing in the package imports it.
  */
 import { expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { Vec2 } from '@weasel-js/core/math';
 import { nonFinite, type tally } from '../pbt.fixture';
 import { edgeBetween, entersBox, isOrthogonal, rectShape } from './avoidFixture';

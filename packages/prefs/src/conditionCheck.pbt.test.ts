@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { isPrefCondition, prefConditionHolds, type PrefCondition, type PrefConditionValue, type PrefTest, type PrefGroup, prefValueAt, type PrefList, type PrefMap, type PrefLeaf, type PrefObject, type PrefUnion } from '@weasel-js/prefs-schema';
 import { checkPrefCondition, checkPrefConditions } from './conditionCheck';
@@ -43,9 +43,9 @@ const asTest = ({ path, op, value }: { path: string; op: string; value: PrefCond
   op === 'in' ? { path, in: [value] } : op === 'above' || op === 'atMost' ? { path, [op]: typeof value === 'number' ? value : 0 } : { path, [op]: value };
 
 describe('checkPrefCondition, properties', () => {
-  it('reports a test as never matching only where no value the schema admits matches it', () => {
+  it('reports a test as never matching only where no value the schema admits matches it', async () => {
     const t = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(world, ([schema, trees, spec]) => {
         const test = asTest(spec);
         const problems = checkPrefCondition(test, schema);
@@ -65,7 +65,7 @@ describe('checkPrefCondition, properties', () => {
     for (const code of ['no-leaf', 'no-value', 'value', 'option', 'clean']) t.atLeast(code, 4);
   }, timeoutFor(500, 5));
 
-  it('calls a condition malformed exactly where isPrefCondition rejects it', () => {
+  it('calls a condition malformed exactly where isPrefCondition rejects it', async () => {
     const t = tally();
     const part = fc.oneof(
       fc.record({ path: fc.constantFrom('l0', 1, undefined), is: fc.constantFrom('x', 1, {}, undefined), from: fc.constantFrom(undefined, 'item', 'root') }, { requiredKeys: [] }),
@@ -83,7 +83,7 @@ describe('checkPrefCondition, properties', () => {
       ),
     })).c;
     const schema: PrefGroup = { name: 'S', children: { l0: { kind: 'string', name: 'L', description: '', default: '' } } };
-    fc.assert(
+    await fc.assert(
       fc.property(condition, (c) => {
         const malformed = checkPrefCondition(c, schema).some((p) => p.code === 'malformed');
         t.count(malformed ? 'malformed' : 'well-formed');
@@ -95,13 +95,13 @@ describe('checkPrefCondition, properties', () => {
     t.atLeast('well-formed', 50);
   }, timeoutFor(500, 2));
 
-  it('reaches every problem code over a schema, each naming where its node sits', () => {
+  it('reaches every problem code over a schema, each naming where its node sits', async () => {
     const t = tally();
     const cond = fc.oneof(
       fc.constantFrom<PrefCondition>({ path: 'l0' }, { path: 'nope' }, { path: 'note' }, { path: 'l0', in: [] }, { path: 'l0', is: 'zz' }, { path: '', from: 'item' }, { path: 'a', from: 'item' }),
       fc.constantFrom({ path: 3 }, 'bad'),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(leaf(1), cond, cond, cond, (item, onList, onItem, onLeaf) => {
         const list: PrefList = { kind: 'list', name: 'L', description: '', default: [], item: { ...item, showIf: onItem as PrefCondition }, enableIf: onList as PrefCondition };
         const map: PrefMap = { kind: 'map', name: 'M', description: '', default: {}, item: { ...item, enableIf: onItem as PrefCondition } };

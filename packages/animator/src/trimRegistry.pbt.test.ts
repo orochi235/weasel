@@ -4,7 +4,7 @@
  * model of each node's overrides and each edge's committed value and moves.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { TrimEdge, TrimOverride, TrimOverrideRegistry } from './trimRegistry';
 import { clocked, runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -117,8 +117,8 @@ const commands = [
 const RUNS = 200;
 
 describe('TrimOverrideRegistry, stateful', () => {
-  it('paints what a plain model of its overrides, commits, and moves says', () => {
-    fc.assert(fc.property(fc.commands(commands, { maxCommands: 40, size: 'medium' }), (cmds) => {
+  it('paints what a plain model of its overrides, commits, and moves says', async () => {
+    await fc.assert(fc.property(fc.commands(commands, { maxCommands: 40, size: 'medium' }), (cmds) => {
       const h = clocked();
       h.at(0);
       const real: Real = { h, reg: h.animator.trimOverrides, now: 0 };

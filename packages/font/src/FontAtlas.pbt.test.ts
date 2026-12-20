@@ -4,7 +4,7 @@
  * kerning layout reads is a finite number, every glyph on page 0, indexed by code point as the document gives it.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { FIXTURE_FONT, parseBmFont } from './FontAtlas';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -33,9 +33,9 @@ const doc = fc.record({
 }, { requiredKeys: ['common'] });
 
 describe('parseBmFont, property', () => {
-  it('refuses a malformed document by name, or reads every glyph and kerning as finite numbers', () => {
+  it('refuses a malformed document by name, or reads every glyph and kerning as finite numbers', async () => {
     const t = tally();
-    fc.assert(fc.property(doc, (raw) => {
+    await fc.assert(fc.property(doc, (raw) => {
       let font;
       try {
         font = parseBmFont(raw);

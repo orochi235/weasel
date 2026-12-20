@@ -4,7 +4,7 @@
  * range included); linear samples lie on their chord; and monotone samples never leave their segment's box.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { finite, runs, tally, timeoutFor } from '../pbt.fixture';
 import { sampleByInterpolation, type InterpolationMode } from './interpolation';
 import type { Point } from '../paths/cubicMath';
@@ -22,9 +22,9 @@ const tame = fc.array(fc.record({ x: fc.integer({ min: -1000, max: 1000 }), y: f
 const per = fc.integer({ min: 1, max: 8 });
 
 describe('sampleByInterpolation', () => {
-  it('passes through every anchor at its slot, with one finite point per sample', () => {
+  it('passes through every anchor at its slot, with one finite point per sample', async () => {
     const t = tally();
-    fc.assert(fc.property(anchors, per, fc.constantFrom(...MODES), (as, n, mode) => {
+    await fc.assert(fc.property(anchors, per, fc.constantFrom(...MODES), (as, n, mode) => {
       const out = sampleByInterpolation(as, n, mode);
       expect(out).toHaveLength((as.length - 1) * n + 1);
       as.forEach((a, i) => expect(out[i * n]).toEqual(a));
@@ -40,9 +40,9 @@ describe('sampleByInterpolation', () => {
     t.atLeast('huge', 30);
   }, timeoutFor(RUNS, 2));
 
-  it('takes a fractional or non-finite sample count as the whole count below it, and at least one', () => {
+  it('takes a fractional or non-finite sample count as the whole count below it, and at least one', async () => {
     const t = tally();
-    fc.assert(fc.property(tame, fc.oneof(fc.double({ min: -3, max: 9, noNaN: true }), fc.constantFrom(Number.NaN, Infinity, -Infinity)), fc.constantFrom(...MODES), (as, n, mode) => {
+    await fc.assert(fc.property(tame, fc.oneof(fc.double({ min: -3, max: 9, noNaN: true }), fc.constantFrom(Number.NaN, Infinity, -Infinity)), fc.constantFrom(...MODES), (as, n, mode) => {
       const whole = Number.isFinite(n) ? Math.max(1, Math.floor(n)) : 1;
       expect(sampleByInterpolation(as, n, mode)).toEqual(sampleByInterpolation(as, whole, mode));
       t.count(Number.isInteger(n) ? 'whole' : 'fraction');
@@ -50,8 +50,8 @@ describe('sampleByInterpolation', () => {
     t.atLeast('fraction', 50);
   }, timeoutFor(RUNS, 2));
 
-  it('lays linear samples on their chord, evenly', () => {
-    fc.assert(fc.property(tame, per, (as, n) => {
+  it('lays linear samples on their chord, evenly', async () => {
+    await fc.assert(fc.property(tame, per, (as, n) => {
       const out = sampleByInterpolation(as, n, 'linear');
       for (let i = 0; i < as.length - 1; i++) {
         const a = as[i]!, b = as[i + 1]!;
@@ -64,9 +64,9 @@ describe('sampleByInterpolation', () => {
     }), runs(RUNS));
   }, timeoutFor(RUNS, 1));
 
-  it('keeps monotone samples inside each segment\'s box, so a run of rising anchors rises throughout', () => {
+  it('keeps monotone samples inside each segment\'s box, so a run of rising anchors rises throughout', async () => {
     const t = tally();
-    fc.assert(fc.property(tame, per, (as, n) => {
+    await fc.assert(fc.property(tame, per, (as, n) => {
       const out = sampleByInterpolation(as, n, 'monotone');
       const within = (v: number, a: number, b: number) =>
         v >= Math.min(a, b) - 1e-9 * (1 + Math.abs(a) + Math.abs(b)) && v <= Math.max(a, b) + 1e-9 * (1 + Math.abs(a) + Math.abs(b));

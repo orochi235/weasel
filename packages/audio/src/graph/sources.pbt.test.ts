@@ -5,7 +5,7 @@
  * stops, rate ramps, and time of any length, resumes where a model integrating its rate says it stopped.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createAudioGraph } from './createAudioGraph';
 import { createPlayhead } from './playhead';
 import { createMixNode } from './processors';
@@ -19,8 +19,8 @@ const PROTO = ['__proto__', 'constructor', 'toString', 'hasOwnProperty', 'valueO
 const name = fc.oneof(fc.string({ maxLength: 4 }), fc.constantFrom(...PROTO));
 
 describe('a mix node', () => {
-  it('has an own port and level param for each name, and the graph connects to each', () => {
-    fc.assert(fc.property(fc.uniqueArray(name, { minLength: 1, maxLength: 6 }), (names) => {
+  it('has an own port and level param for each name, and the graph connects to each', async () => {
+    await fc.assert(fc.property(fc.uniqueArray(name, { minLength: 1, maxLength: 6 }), (names) => {
       const ctx = createFakeAudioContext();
       const def = createMixNode(ctx as never, { inputs: names });
       expect(Object.keys(def.inputs).sort()).toEqual([...names].sort());
@@ -50,14 +50,14 @@ const value = fc.oneof(
 const ramp = fc.oneof(fc.constant(0), fc.double({ min: 0, max: 100, noNaN: true }), fc.constantFrom(NaN, Infinity));
 
 describe('a source node in a graph', () => {
-  it('refuses a non-finite param write whether or not it plays, and always starts again', () => {
+  it('refuses a non-finite param write whether or not it plays, and always starts again', async () => {
     const step = fc.oneof(
       fc.constant({ kind: 'start' as const }),
       fc.constant({ kind: 'stop' as const }),
       fc.constant({ kind: 'settle' as const }),
       fc.record({ kind: fc.constant('set' as const), param: fc.nat(2), value, ramp }),
     );
-    fc.assert(fc.property(fc.constantFrom(...SOURCES), fc.array(step, { maxLength: 25 }), (src, steps) => {
+    await fc.assert(fc.property(fc.constantFrom(...SOURCES), fc.array(step, { maxLength: 25 }), (src, steps) => {
       const ctx = createFakeAudioContext();
       ctx.state = 'running';
       const timers = new Map<number, () => void>();
@@ -106,14 +106,14 @@ function integrate(m: PlayModel, t0: number, t1: number): number {
 }
 
 describe('the file source playhead', () => {
-  it('starts where integrating its rate over the time it played says it stopped', () => {
+  it('starts where integrating its rate over the time it played says it stopped', async () => {
     const cmd = fc.oneof(
       fc.record({ kind: fc.constant('wait' as const), s: fc.oneof(fc.double({ min: 0, max: 5, noNaN: true }), fc.constantFrom(0, 1e-9)) }),
       fc.constant({ kind: 'start' as const }),
       fc.constant({ kind: 'stop' as const }),
       fc.record({ kind: fc.constant('rate' as const), value: fc.double({ min: -4, max: 4, noNaN: true }), ms: fc.oneof(fc.constant(0), fc.double({ min: 0, max: 3000, noNaN: true })) }),
     );
-    fc.assert(fc.property(fc.double({ min: 0.01, max: 50, noNaN: true }), fc.boolean(), fc.double({ min: -2, max: 2, noNaN: true }), fc.array(cmd, { maxLength: 40 }), (duration, loop, initial, cmds) => {
+    await fc.assert(fc.property(fc.double({ min: 0.01, max: 50, noNaN: true }), fc.boolean(), fc.double({ min: -2, max: 2, noNaN: true }), fc.array(cmd, { maxLength: 40 }), (duration, loop, initial, cmds) => {
       const head = createPlayhead(duration, loop, initial);
       const m: PlayModel = { now: 0, playing: false, pos: 0, a: 0, ra: initial, b: 0, rb: initial };
       const wrap = (p: number): number => (loop ? ((p % duration) + duration) % duration : Math.min(Math.max(p, 0), duration));

@@ -4,7 +4,7 @@
  * the axes, leaving along its first port's axis and arriving along its last's wherever a leg turns.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { Vec2 } from '@weasel-js/core/math';
 import { anyCoord, coord, gridCoord, nonFinite, point, port, runs, samePointsWithin, tally, timeoutFor, translate } from './pbt.fixture';
 import { avoid, bezier, orthogonal, straight, type RouteRequest, type Router } from './routers';
@@ -29,8 +29,8 @@ const moved = (p: Port, dx: number, dy: number): Port => ({ ...p, point: transla
 const horizontal = (n: Vec2 | null) => Math.abs(n?.x ?? 1) >= Math.abs(n?.y ?? 0);
 
 describe.each(ROUTERS)('%s', (_name, router) => {
-  it('runs from `from` to `to` through every waypoint, finite', () => {
-    fc.assert(fc.property(request(), (req) => {
+  it('runs from `from` to `to` through every waypoint, finite', async () => {
+    await fc.assert(fc.property(request(), (req) => {
       const out = router(req);
       const same = (p: Vec2 | undefined, q: Vec2) => p !== undefined && p.x === q.x && p.y === q.y;
       expect(same(out[0], req.from.point)).toBe(true);
@@ -40,15 +40,15 @@ describe.each(ROUTERS)('%s', (_name, router) => {
     }), runs(RUNS));
   }, timeoutFor(RUNS, 2));
 
-  it('stays finite from ports and waypoints anywhere in the double range', () => {
-    fc.assert(fc.property(request(anyCoord), (req) => {
+  it('stays finite from ports and waypoints anywhere in the double range', async () => {
+    await fc.assert(fc.property(request(anyCoord), (req) => {
       expect(nonFinite(router(req))).toEqual([]);
     }), runs(RUNS));
   }, timeoutFor(RUNS, 2));
 
-  it('moves with its input', () => {
+  it('moves with its input', async () => {
     const dist = fc.integer({ min: -100, max: 100 }).map((n) => n * 10);
-    fc.assert(fc.property(request(gridCoord), dist, dist, (req, dx, dy) => {
+    await fc.assert(fc.property(request(gridCoord), dist, dist, (req, dx, dy) => {
       const shifted = router({ from: moved(req.from, dx, dy), to: moved(req.to, dx, dy), waypoints: req.waypoints.map((w) => translate(w, dx, dy)) });
       expect(samePointsWithin(shifted, router(req).map((p) => translate(p, dx, dy)), 1e-9)).toBe(true);
     }), runs(RUNS));
@@ -56,9 +56,9 @@ describe.each(ROUTERS)('%s', (_name, router) => {
 });
 
 describe('orthogonal', () => {
-  it('runs along the axes, leaving and arriving along its ports\' axes wherever a leg turns', () => {
+  it('runs along the axes, leaving and arriving along its ports\' axes wherever a leg turns', async () => {
     const seen = tally();
-    fc.assert(fc.property(request(), (req) => {
+    await fc.assert(fc.property(request(), (req) => {
       const out = orthogonal(req);
       const segs = out.slice(1).map((p, i) => ({ a: out[i]!, b: p })).filter((s) => s.a.x !== s.b.x || s.a.y !== s.b.y);
       for (const { a, b } of segs) expect(a.x === b.x || a.y === b.y).toBe(true);

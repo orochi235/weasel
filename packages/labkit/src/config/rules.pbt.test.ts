@@ -3,7 +3,7 @@
  * author's annotations beat every rule and an earlier rule beats a later one; and `titleCase`, the label a key
  * gets, is a fixed point of itself.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
 import { applyRules, titleCase } from './rules';
@@ -26,9 +26,9 @@ const patch = fc.record(
 describe('applyRules', () => {
   it(
     'settles each field from the seed, else from the first rule to say it, and shows each rule what is settled',
-    () => {
+    async () => {
       const t = tally();
-      fc.assert(
+      await fc.assert(
         fc.property(
           patch,
           fc.array(fc.option(patch, { nil: null }), { maxLength: 5 }),
@@ -69,9 +69,9 @@ describe('applyRules', () => {
 describe('titleCase', () => {
   it(
     'labels a key with one capital and no separators, and leaves its own label alone',
-    () => {
+    async () => {
       const key = fc.stringMatching(/^[a-zA-Z0-9_-]{0,12}$/);
-      fc.assert(
+      await fc.assert(
         fc.property(key, (k) => {
           const label = titleCase(k);
           expect(titleCase(label)).toBe(label);

@@ -3,7 +3,7 @@
  * typeahead against "the first match after the highlight", and `treeKey` on trees drawn as their shown rows.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { firstStop, rovingKey, rowKey, stepStop, type ListShape } from './list';
 import { at, items, runs, tally, timeoutFor, type Item } from './pbt.fixture';
 import { treeKey, type TreeShape } from './tree';
@@ -25,9 +25,9 @@ function modelStep(list: readonly Item[], from: number | null, dir: 1 | -1, wrap
 }
 
 describe('stepStop and rovingKey', () => {
-  it('step to the next stop each way, wrapping or holding at an end, as the stops say', () => {
+  it('step to the next stop each way, wrapping or holding at an end, as the stops say', async () => {
     const t = tally();
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       items.chain((list) => fc.tuple(fc.constant(list), at(list.length), fc.constantFrom<1 | -1>(1, -1), fc.boolean())),
       ([list, from, dir, wrap]) => {
         const got = stepStop(list, from, dir, shapeOf(wrap));
@@ -43,10 +43,10 @@ describe('stepStop and rovingKey', () => {
     t.atLeast('wrapped', 10);
   }, timeoutFor(RUNS, 3));
 
-  it('Home and End land on the first and last stop; arrows step along the orientation only', () => {
+  it('Home and End land on the first and last stop; arrows step along the orientation only', async () => {
     const t = tally();
     const keys = ['Home', 'End', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'a', 'Enter'];
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       items.chain((list) => fc.tuple(fc.constant(list), at(list.length))),
       fc.constantFrom(...keys), fc.constantFrom('vertical', 'horizontal', 'both' as const), fc.constantFrom('ltr', 'rtl' as const),
       ([list, from], key, orientation, dir) => {
@@ -69,9 +69,9 @@ describe('stepStop and rovingKey', () => {
     t.atLeast('unhandled', RUNS / 4);
   }, timeoutFor(RUNS, 3));
 
-  it('rowKey moves where rovingKey does, extending with Shift, and takes Mod+A only on its own platform', () => {
+  it('rowKey moves where rovingKey does, extending with Shift, and takes Mod+A only on its own platform', async () => {
     const t = tally();
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       items.filter((l) => l.length > 0).chain((list) => fc.tuple(fc.constant(list), fc.integer({ min: 0, max: list.length - 1 }))),
       fc.constantFrom('ArrowUp', 'ArrowDown', 'Home', 'End', 'a', 'A', 'Enter', ' ', 'x', 'Tab'),
       fc.record({ shiftKey: fc.boolean(), ctrlKey: fc.boolean(), metaKey: fc.boolean(), altKey: fc.boolean() }),
@@ -104,9 +104,9 @@ const labelShape = { canStop: (i: Item) => i.stop, label: (i: Item) => i.label }
 const matches = (it: Item, q: string): boolean => it.stop && it.label.toLowerCase().startsWith(q.toLowerCase());
 
 describe('typeahead', () => {
-  it('lands on the first match from the highlight, after it for one character', () => {
+  it('lands on the first match from the highlight, after it for one character', async () => {
     const t = tally();
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       items.chain((list) => fc.tuple(fc.constant(list), at(list.length))),
       fc.constantFrom('a', 'A', 'ap', 'b', 'bl', 'é', 'É', 'c', 'z', '😀', 'İ', 'i'),
       ([list, from], query) => {
@@ -123,9 +123,9 @@ describe('typeahead', () => {
     t.atLeast('same', 10);
   }, timeoutFor(RUNS, 3));
 
-  it('a buffer grows inside the pause, starts over past it, and a repeated letter cycles', () => {
+  it('a buffer grows inside the pause, starts over past it, and a repeated letter cycles', async () => {
     const t = tally();
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       items,
       fc.array(fc.record({ key: fc.constantFrom('a', 'A', 'p', 'b', 'l', 'e', '😀'), wait: fc.constantFrom(0, 100, 499, 500, 900) }), { minLength: 1, maxLength: 8 }),
       (list, keys) => {
@@ -173,9 +173,9 @@ const shownRows: fc.Arbitrary<Row[]> = fc.array(
 });
 
 describe('treeKey', () => {
-  it('opens, closes, and walks the WAI-ARIA tree way, mirrored under rtl', () => {
+  it('opens, closes, and walks the WAI-ARIA tree way, mirrored under rtl', async () => {
     const t = tally();
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       shownRows.filter((r) => r.length > 0).chain((rows) => fc.tuple(fc.constant(rows), fc.integer({ min: 0, max: rows.length - 1 }))),
       fc.constantFrom('ArrowRight', 'ArrowLeft', 'ArrowUp'), fc.constantFrom('ltr', 'rtl' as const),
       ([rows, i], key, dir) => {

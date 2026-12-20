@@ -21,7 +21,7 @@ import { usePrefsState } from '@weasel-js/prefs/react';
 import { createMemoryAdapter } from '@weasel-js/storage';
 import { themePrefsSchema } from '@weasel-js/theme/prefs';
 import { PrefsForm } from '@weasel-js/ui/components/Prefs';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { type ReactElement, useState } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ThemePrefs } from './ThemePrefs';
@@ -207,18 +207,18 @@ describe('one leaf, every surface', () => {
     ['that starts auto at an auto value', { on: true, value: false }],
   ];
   for (const [name, spec] of PREFS) {
-    it(`behaves alike through a prefs store, for a leaf ${name}`, () => {
+    it(`behaves alike through a prefs store, for a leaf ${name}`, async () => {
       expect(prefsSurface(spec).leaf.auto).toEqual(spec);
-      fc.assert(fc.property(steps, (run) => check(prefsSurface(spec), run)), { numRuns: 12 });
+      await fc.assert(fc.property(steps, (run) => check(prefsSurface(spec), run)), { numRuns: 12 });
     });
   }
 
-  it('repairs a stored auto mark for a leaf that does not opt in to nothing stored, on every run', () => {
+  it('repairs a stored auto mark for a leaf that does not opt in to nothing stored, on every run', async () => {
     const marked = () => new Map<string, unknown>([['t.view.grid', { $at: 0, $auto: true }]]);
     const surface = prefsSurface(undefined, marked());
     expect(surface.store.isAuto('view.grid')).toBe(false);
     expect(surface.store.isSet('view.grid')).toBe(false);
-    fc.assert(fc.property(steps, (run) => check(prefsSurface(undefined, marked()), run)), { numRuns: 12 });
+    await fc.assert(fc.property(steps, (run) => check(prefsSurface(undefined, marked()), run)), { numRuns: 12 });
   });
 
   const LABS: readonly [string, LabSpec][] = [
@@ -228,12 +228,12 @@ describe('one leaf, every surface', () => {
     ['with an auto value', { value: false }],
   ];
   for (const [name, spec] of LABS) {
-    it(`behaves alike through labkit's ControlPanel, for a leaf ${name}`, () => {
-      fc.assert(fc.property(steps, (run) => check(labSurface(spec), run)), { numRuns: 12 });
+    it(`behaves alike through labkit's ControlPanel, for a leaf ${name}`, async () => {
+      await fc.assert(fc.property(steps, (run) => check(labSurface(spec), run)), { numRuns: 12 });
     });
   }
 
-  it('behaves alike through the theme editor, whose tokens start auto at what the theme computes', () => {
-    fc.assert(fc.property(steps, (run) => check(themeSurface(), run)), { numRuns: 5 });
+  it('behaves alike through the theme editor, whose tokens start auto at what the theme computes', async () => {
+    await fc.assert(fc.property(steps, (run) => check(themeSurface(), run)), { numRuns: 5 });
   });
 });

@@ -7,7 +7,7 @@
 import { Suspense, StrictMode, startTransition, useLayoutEffect, useState, type ReactNode } from 'react';
 import { act, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { assignRef } from './assignRef';
 import { Hang } from './testing/abandonRender';
 import { useLatest } from './useLatest';
@@ -18,14 +18,14 @@ interface Value { k: number }
 const same = (a: Value, b: Value) => a.k === b.k;
 
 describe('useLatest and useStableByContent against a model', () => {
-  it('hold what the last committed render had, never an abandoned one', () => {
+  it('hold what the last committed render had, never an abandoned one', async () => {
     const seen = tally();
     const step = fc.record({
       abandon: fc.boolean(),
       k: fc.integer({ min: 0, max: 2 }),
       reuse: fc.boolean(),
     });
-    fc.assert(fc.property(fc.boolean(), fc.integer({ min: 0, max: 2 }), fc.array(step, { minLength: 1, maxLength: 12 }), (strict, k0, steps) => {
+    await fc.assert(fc.property(fc.boolean(), fc.integer({ min: 0, max: 2 }), fc.array(step, { minLength: 1, maxLength: 12 }), (strict, k0, steps) => {
       let next!: (s: { v: Value; hang: boolean }) => void;
       let latest!: { readonly current: Value };
       const committed: Value[] = [];
@@ -70,8 +70,8 @@ describe('useLatest and useStableByContent against a model', () => {
 });
 
 describe('assignRef', () => {
-  it('calls a callback ref, sets an object ref, and ignores none, for any value', () => {
-    fc.assert(fc.property(fc.anything(), fc.constantFrom('fn', 'object', 'null', 'undefined'), (value, shape) => {
+  it('calls a callback ref, sets an object ref, and ignores none, for any value', async () => {
+    await fc.assert(fc.property(fc.anything(), fc.constantFrom('fn', 'object', 'null', 'undefined'), (value, shape) => {
       if (shape === 'fn') {
         const fn = vi.fn();
         assignRef(fn, value);

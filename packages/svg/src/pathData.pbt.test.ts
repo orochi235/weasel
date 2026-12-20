@@ -4,7 +4,7 @@
  * the document's viewBox stays finite.
  */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { PATH_C, PATH_L, PATH_Q, PathBuilder, trimNumber, worldCoords } from '@weasel-js/geom';
 import { parseSvg } from './parse';
 import { serializeSvg } from './serialize';
@@ -29,9 +29,9 @@ const segment = fc.oneof(
 const subpath = fc.record({ start: pt, segs: fc.array(segment, { minLength: 1, maxLength: 4 }), closed: fc.boolean() });
 
 describe('path data at any magnitude, property', () => {
-  it('reads back every command, and every coordinate as written to six decimals', () => {
+  it('reads back every command, and every coordinate as written to six decimals', async () => {
     let exponents = 0;
-    fc.assert(fc.property(fc.array(subpath, { minLength: 1, maxLength: 3 }), (subs) => {
+    await fc.assert(fc.property(fc.array(subpath, { minLength: 1, maxLength: 3 }), (subs) => {
       const b = new PathBuilder();
       for (const s of subs) {
         b.moveTo(...s.start);

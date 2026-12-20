@@ -6,7 +6,7 @@
  * reroutes nothing, whether routed or seeded, and a scene moved whole routes the same, moved.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { Vec2 } from '@weasel-js/core/math';
 import { runs, samePointsWithin, tally, timeoutFor } from '../pbt.fixture';
 import { createAvoidRouter } from './router';
@@ -16,9 +16,9 @@ import type { AvoidInput } from './types';
 const RUNS = 60;
 
 describe('createAvoidRouter', () => {
-  it('routes every connector along the axes, fitting its ports and waypoints, clear of every shape', () => {
+  it('routes every connector along the axes, fitting its ports and waypoints, clear of every shape', async () => {
     const seen = tally();
-    fc.assert(fc.property(scene, (input) => {
+    await fc.assert(fc.property(scene, (input) => {
       checkRoutes(input, createAvoidRouter().update(input), seen);
       if (input.obstacles.some((o) => o.kind === 'region')) seen.count('region');
     }), runs(RUNS));
@@ -27,9 +27,9 @@ describe('createAvoidRouter', () => {
     seen.atLeast('region', RUNS / 4);
   }, timeoutFor(RUNS, 100));
 
-  it('previews a dragged shape with routes that fit, then commits the frame', () => {
+  it('previews a dragged shape with routes that fit, then commits the frame', async () => {
     const seen = tally();
-    fc.assert(fc.property(sceneSpec.chain((spec) => fc.tuple(fc.constant(spec), fc.nat(spec.shapes.length - 1),
+    await fc.assert(fc.property(sceneSpec.chain((spec) => fc.tuple(fc.constant(spec), fc.nat(spec.shapes.length - 1),
       fc.integer({ min: 0, max: 100 }), fc.integer({ min: 0, max: 100 }))), ([spec, k, jx, jy]) => {
       const input = build(spec);
       const router = createAvoidRouter();
@@ -46,8 +46,8 @@ describe('createAvoidRouter', () => {
     seen.atLeast('previewed', RUNS / 2);
   }, timeoutFor(RUNS, 200));
 
-  it('reroutes nothing in a scene that has not changed, routed or seeded', () => {
-    fc.assert(fc.property(scene, (input) => {
+  it('reroutes nothing in a scene that has not changed, routed or seeded', async () => {
+    await fc.assert(fc.property(scene, (input) => {
       const router = createAvoidRouter();
       const routed = stored(input, router.update(input));
       expect([...router.update(routed).keys()]).toEqual([]);
@@ -60,12 +60,12 @@ describe('createAvoidRouter', () => {
     }), runs(RUNS));
   }, timeoutFor(RUNS, 200));
 
-  it('routes a scene moved whole the same, moved', () => {
+  it('routes a scene moved whole the same, moved', async () => {
     const dist = fc.integer({ min: -40, max: 40 }).map((n) => n * 10);
     // A label stands on its connector's first route, a slanted line until routed, at an irrational point a
     // translation moves by an ulp or so; equal-cost routes tie, and that ulp breaks the tie.
     const unlabeled = sceneSpec.map((spec) => build({ ...spec, edges: spec.edges.map((e) => ({ ...e, label: false })) }));
-    fc.assert(fc.property(unlabeled, dist, dist, (input, dx, dy) => {
+    await fc.assert(fc.property(unlabeled, dist, dist, (input, dx, dy) => {
       const at = (p: Vec2) => ({ x: p.x + dx, y: p.y + dy });
       const moved: AvoidInput = {
         obstacles: input.obstacles.map((o) => ({ ...o, box: { ...o.box, ...at(o.box) } })),

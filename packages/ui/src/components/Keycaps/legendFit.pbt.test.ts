@@ -3,7 +3,7 @@
  * best by the stated order.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { key, runs, tally, timeoutFor, uniform } from '../../pbt.fixture';
 import { KEY_SPELLINGS, pickSpelling, spellingsOf } from './legendFit';
 
@@ -13,8 +13,8 @@ const short = uniform(0, 0.99);
 const fit = fc.record({ label: fc.string({ maxLength: 3 }), lines: fc.constantFrom(1, 1, 2), scale });
 
 describe('spellingsOf', () => {
-  it('gives the legend first, then its own alternates, for any legend, prototype names included', () => {
-    fc.assert(fc.property(fc.oneof(key, fc.constantFrom(...Object.keys(KEY_SPELLINGS))), (label) => {
+  it('gives the legend first, then its own alternates, for any legend, prototype names included', async () => {
+    await fc.assert(fc.property(fc.oneof(key, fc.constantFrom(...Object.keys(KEY_SPELLINGS))), (label) => {
       const got = spellingsOf(label, KEY_SPELLINGS);
       expect(got[0]).toBe(label);
       expect(got.slice(1)).toEqual(Object.hasOwn(KEY_SPELLINGS, label) ? KEY_SPELLINGS[label] : []);
@@ -23,9 +23,9 @@ describe('spellingsOf', () => {
 });
 
 describe('pickSpelling', () => {
-  it('picks an offered form: the first whole one, else the largest allowed two-line one at minScale or more, else the largest', () => {
+  it('picks an offered form: the first whole one, else the largest allowed two-line one at minScale or more, else the largest', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.array(fc.oneof(fit, fc.record({ label: fc.string({ maxLength: 3 }), lines: fc.constantFrom(1, 2), scale: short })), { minLength: 1, maxLength: 5 }), fc.boolean(), uniform(0.3, 1), (forms, wrap, minScale) => {
+    await fc.assert(fc.property(fc.array(fc.oneof(fit, fc.record({ label: fc.string({ maxLength: 3 }), lines: fc.constantFrom(1, 2), scale: short })), { minLength: 1, maxLength: 5 }), fc.boolean(), uniform(0.3, 1), (forms, wrap, minScale) => {
       const got = pickSpelling(forms, { wrap, minScale });
       expect(forms).toContain(got);
       const allowed = wrap ? forms : forms.filter((f, i) => i === 0 || f.lines === 1);

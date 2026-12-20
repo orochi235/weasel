@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { pathFromD } from './pathFromD';
 import { pathToD } from './pathToD';
 import { PathBuilder } from './builder';
@@ -156,15 +156,15 @@ function same(a: PolygonPath, b: PolygonPath): void {
 }
 
 describe('pathFromD / pathToD, property', () => {
-  it('parses every spelling of the same path to the same path', () => {
-    fc.assert(fc.property(subpaths, style, (subs, st) => {
+  it('parses every spelling of the same path to the same path', async () => {
+    await fc.assert(fc.property(subpaths, style, (subs, st) => {
       const d = write(subs, st);
       same(pathFromD(d, (w) => { throw new Error(`${w} in ${JSON.stringify(d)}`); }), expected(subs));
     }), RUNS);
   });
 
-  it('round-trips a path through its d text exactly', () => {
-    fc.assert(fc.property(subpaths, (subs) => {
+  it('round-trips a path through its d text exactly', async () => {
+    await fc.assert(fc.property(subpaths, (subs) => {
       const path = expected(subs);
       const d = pathToD(path);
       const back = pathFromD(d);
@@ -173,7 +173,7 @@ describe('pathFromD / pathToD, property', () => {
     }), RUNS);
   });
 
-  it('reaches a fixed point after one round trip of any path data, arcs included', () => {
+  it('reaches a fixed point after one round trip of any path data, arcs included', async () => {
     const n = fc.double({ min: -1e4, max: 1e4, noNaN: true }).map((v) => String(v));
     const flag = fc.constantFrom('0', '1');
     const cmd = fc.oneof(
@@ -184,7 +184,7 @@ describe('pathFromD / pathToD, property', () => {
       fc.tuple(fc.constantFrom('A', 'a'), n, n, n, flag, flag, n, n).map(([c, ...a]) => `${c}${a.join(' ')}`),
       fc.constantFrom('Z', 'z'),
     );
-    fc.assert(fc.property(n, n, fc.array(cmd, { maxLength: 8 }), (x, y, cmds) => {
+    await fc.assert(fc.property(n, n, fc.array(cmd, { maxLength: 8 }), (x, y, cmds) => {
       const once = pathToD(pathFromD(`M${x} ${y}${cmds.join('')}`));
       const twice = pathToD(pathFromD(once));
       const a = pathFromD(once), b = pathFromD(twice);
@@ -197,9 +197,9 @@ describe('pathFromD / pathToD, property', () => {
     }), RUNS);
   });
 
-  it('never throws, and never yields a non-finite coordinate, on arbitrary text', () => {
+  it('never throws, and never yields a non-finite coordinate, on arbitrary text', async () => {
     const text = fc.string({ unit: fc.constantFrom(...'MmLlHhVvCcSsQqTtAaZzEe0123456789.-+, \n'.split('')), maxLength: 60 });
-    fc.assert(fc.property(text, (d) => {
+    await fc.assert(fc.property(text, (d) => {
       const path = pathFromD(d);
       for (const v of worldCoords(path)) expect(Number.isFinite(v)).toBe(true);
     }), runs(500));

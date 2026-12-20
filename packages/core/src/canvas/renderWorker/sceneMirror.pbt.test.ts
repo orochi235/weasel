@@ -5,7 +5,7 @@
  * same render order, numbers each node as the page does, and picks what the page picks.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { AUTO_POSE_DESCRIPTOR as d } from 'core/geometry/autoPoseDescriptor';
 import { createScene } from 'core/scene/scene';
 import { asNodeId, type RectPose } from 'core/scene/types';
@@ -96,9 +96,9 @@ const commands = [
 ];
 
 describe('the render worker scene copy over a run of edits', () => {
-  it('matches the page after every sync', () => {
+  it('matches the page after every sync', async () => {
     let syncs = 0;
-    fc.assert(fc.property(fc.commands([...commands, commands.at(-1)!, commands.at(-1)!, commands[0]!], { maxCommands: 60, size: 'large' }), (cmds) => {
+    await fc.assert(fc.property(fc.commands([...commands, commands.at(-1)!, commands.at(-1)!, commands[0]!], { maxCommands: 60, size: 'large' }), (cmds) => {
       const page = createScene<unknown, string, RectPose>({ systemLayers: LAYERS.map((l) => ({ id: l })) }) as unknown as AnyScene;
       const real: Real = { page, diff: createSceneDiff(), mirror: createSceneMirror(), syncs: 0 };
       sync(real);

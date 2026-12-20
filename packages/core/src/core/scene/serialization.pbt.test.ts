@@ -5,7 +5,7 @@
  * or read into a well-formed tree.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
 import { createScene, loadScene } from './scene';
 import { isSerializedScene } from './serialization';
@@ -88,9 +88,9 @@ const sceneArb = fc.record({ steps: fc.array(step, { maxLength: 14 }), paged: fc
 });
 
 describe('scene snapshot round trip', () => {
-  it('a snapshot read back, through JSON text, writes the same snapshot and the same tree', () => {
+  it('a snapshot read back, through JSON text, writes the same snapshot and the same tree', async () => {
     const t = tally();
-    fc.assert(fc.property(sceneArb, (scene) => {
+    await fc.assert(fc.property(sceneArb, (scene) => {
       const snap = json(scene);
       expect(isSerializedScene(snap)).toBe(true);
       const back = loadScene(snap as never) as S;
@@ -111,8 +111,8 @@ describe('scene snapshot round trip', () => {
     t.atLeast('depends', N / 10);
   }, T);
 
-  it('loadState puts a snapshot in place of whatever the scene held, history cleared, selection kept to what survives', () => {
-    fc.assert(fc.property(sceneArb, sceneArb, (from, into) => {
+  it('loadState puts a snapshot in place of whatever the scene held, history cleared, selection kept to what survives', async () => {
+    await fc.assert(fc.property(sceneArb, sceneArb, (from, into) => {
       const snap = json(from);
       const before = [...into.nodes.keys()];
       into.setSelection(before.slice(0, 2) as NodeId[]);
@@ -129,9 +129,9 @@ describe('document values', () => {
   const docKey = fc.constantFrom('core:x', 'diagram:theme', '__proto__', 'constructor', 'toString', 'valueOf');
   const values = fc.uniqueArray(fc.tuple(docKey, fc.oneof(fc.integer(), fc.string({ maxLength: 3 }), fc.array(fc.integer(), { maxLength: 2 }))), { maxLength: 4, selector: ([k]) => k });
 
-  it('replaceDoc leaves exactly the keys it is given, as one undo step that restores the old ones', () => {
+  it('replaceDoc leaves exactly the keys it is given, as one undo step that restores the old ones', async () => {
     const t = tally();
-    fc.assert(fc.property(values, values, (a, b) => {
+    await fc.assert(fc.property(values, values, (a, b) => {
       const scene = make();
       scene.batch('a', () => replaceDoc(scene, own(a)));
       const was = json(scene);
@@ -207,9 +207,9 @@ function expectOnPurpose(e: unknown, how: string): void {
 }
 
 describe('reading a broken snapshot', () => {
-  it('is refused with a scene error, never a TypeError, and a refused loadState leaves the scene as it was', () => {
+  it('is refused with a scene error, never a TypeError, and a refused loadState leaves the scene as it was', async () => {
     const t = tally();
-    fc.assert(fc.property(sceneArb, fc.constantFrom(...Object.keys(BREAKERS)), fc.nat(), sceneArb, (from, how, k, target) => {
+    await fc.assert(fc.property(sceneArb, fc.constantFrom(...Object.keys(BREAKERS)), fc.nat(), sceneArb, (from, how, k, target) => {
       const broken = BREAKERS[how]!(json(from) as Record<string, any>, k);
       let read: S | null = null;
       try {

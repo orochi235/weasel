@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createMemoryAdapter, createRecordCache } from '@weasel-js/storage';
 import { describe, expect, it, vi } from 'vitest';
 import { type PrefGroup, prefLeaves, PREF_ELSE, type PrefScope, type PrefLeaf, type PrefScopeSpec } from '@weasel-js/prefs-schema';
@@ -59,9 +59,9 @@ const selectionsOf = (selectors: readonly string[]): fc.Arbitrary<Record<string,
   fc.tuple(...selectors.map((s) => fc.constantFrom(...OPTIONS).map((o) => [s, o] as const))).map((pairs) => Object.fromEntries(pairs));
 
 describe('checkPrefScopes, properties', () => {
-  it('names each refused selector with its own code, and keeps only the plain enums as selectors', () => {
+  it('names each refused selector with its own code, and keeps only the plain enums as selectors', async () => {
     const t = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(schemaArb, (schema) => {
         const problems = checkPrefScopes(schema);
         for (const p of problems) t.count(p.code);
@@ -87,11 +87,11 @@ describe('checkPrefScopes, properties', () => {
     for (const code of ['valueless', 'no-leaf', 'not-enum', 'encoded', 'clearable', 'auto', 'split', 'twice', 'default', 'per', 'admits']) t.atLeast(code, 5);
   }, timeoutFor(400, 3));
 
-  it('lets a store over a schema it passes warn of nothing, read each split value as it was written, and read it the same once stored', () => {
+  it('lets a store over a schema it passes warn of nothing, read each split value as it was written, and read it the same once stored', async () => {
     const t = tally();
     const clean = schemaArb.filter((schema) => checkPrefScopes(schema).length === 0);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    fc.assert(
+    await fc.assert(
       fc.property(clean, fc.array(fc.tuple(fc.constantFrom('p0', 'p1'), selectionsOf(['s0', 's1', 'adm']), fc.integer({ min: 0, max: 100 })), { minLength: 1, maxLength: 8 }), (schema, writes) => {
         warn.mockClear();
         const cache = createRecordCache({ storage: createMemoryAdapter(), prefix: 'p.' });

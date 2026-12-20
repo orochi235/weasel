@@ -5,7 +5,7 @@
  * or a pointer move with nothing painted, does not notify.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createPaintedCursorState, type PaintedCursor, type PaintedCursorFrame } from './paintedCursorState';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -35,9 +35,9 @@ const op: fc.Arbitrary<Op> = fc.oneof(
 const value = (f: PaintedCursorFrame | null) => (f === null ? null : JSON.stringify({ ...f.cursor, at: f.at }));
 
 describe('createPaintedCursorState, against a model of what it draws', () => {
-  it('draws the override over the base while the pointer is in, and notifies exactly when that may change', () => {
+  it('draws the override over the base while the pointer is in, and notifies exactly when that may change', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.array(op, { maxLength: 30 }), (ops) => {
+    await fc.assert(fc.property(fc.array(op, { maxLength: 30 }), (ops) => {
       const state = createPaintedCursorState();
       let notes = 0;
       state.subscribe(() => { notes++; });

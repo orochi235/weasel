@@ -4,7 +4,7 @@
  * a turn backward undone before a frame leaves playback as it was.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { clocked, runs, tally, timeoutFor } from '../pbt.fixture';
 import { build, plan, type Built, type Plan } from './timeline.fixture';
 
@@ -28,9 +28,9 @@ function started(p: Plan) {
 }
 
 describe('timeline playhead, property', () => {
-  it('lands, samples, and fires the same in one frame as in many frames to the same time', () => {
+  it('lands, samples, and fires the same in one frame as in many frames to the same time', async () => {
     const t = tally();
-    fc.assert(fc.property(plan, fc.integer({ min: 1, max: 700 }).chain((T) => fc.tuple(fc.constant(T), cuts(T))), (p, [T, times]) => {
+    await fc.assert(fc.property(plan, fc.integer({ min: 1, max: 700 }).chain((T) => fc.tuple(fc.constant(T), cuts(T))), (p, [T, times]) => {
       const one = started(p), many = started(p);
       one.h.at(T);
       for (const at of times) many.h.at(at);
@@ -43,9 +43,9 @@ describe('timeline playhead, property', () => {
     t.atLeast('split firing', 30);
   }, timeoutFor(RUNS, 10));
 
-  it('sought to `s` and played on, stands, samples, and fires as one played from the start through `s`', () => {
+  it('sought to `s` and played on, stands, samples, and fires as one played from the start through `s`', async () => {
     const t = tally();
-    fc.assert(fc.property(plan, fc.integer({ min: 0, max: 600 }), fc.integer({ min: 1, max: 400 }), cuts(400),
+    await fc.assert(fc.property(plan, fc.integer({ min: 0, max: 600 }), fc.integer({ min: 1, max: 400 }), cuts(400),
       (p, s, run, steps) => {
         const from0 = started(p), sought = started(p);
         const d = from0.tl.duration();
@@ -64,8 +64,8 @@ describe('timeline playhead, property', () => {
     t.atLeast('fired past the seek', 30);
   }, timeoutFor(RUNS, 10));
 
-  it('turned backward and forward again with no frame between, plays on as if never turned', () => {
-    fc.assert(fc.property(plan, fc.integer({ min: 0, max: 400 }), cuts(400), fc.constantFrom(-0.5, -1, -2), fc.boolean(),
+  it('turned backward and forward again with no frame between, plays on as if never turned', async () => {
+    await fc.assert(fc.property(plan, fc.integer({ min: 0, max: 400 }), cuts(400), fc.constantFrom(-0.5, -1, -2), fc.boolean(),
       (p, first, steps, back, global) => {
         const plain = started(p), turned = started(p);
         plain.h.at(first); turned.h.at(first);
@@ -79,9 +79,9 @@ describe('timeline playhead, property', () => {
       }), runs(RUNS));
   }, timeoutFor(RUNS, 10));
 
-  it('played back a while and forward as long, stands where it turned, firing again just what it passed back over', () => {
+  it('played back a while and forward as long, stands where it turned, firing again just what it passed back over', async () => {
     const t = tally();
-    fc.assert(fc.property(plan, fc.integer({ min: 1, max: 400 }), fc.integer({ min: 1, max: 400 }), (p, first, back) => {
+    await fc.assert(fc.property(plan, fc.integer({ min: 1, max: 400 }), fc.integer({ min: 1, max: 400 }), (p, first, back) => {
       const { b, h, tl } = started(p);
       h.at(first);
       const there = tl.time();

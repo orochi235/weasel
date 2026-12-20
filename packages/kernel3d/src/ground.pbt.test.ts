@@ -4,7 +4,7 @@
  * and an insert's footprint spanning exactly the ground its drag swept.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { NodeId } from '@weasel-js/routing';
 import { dot, type Vec3 } from '@weasel-js/geom/3d';
 import { aimSpace3d } from './aim';
@@ -42,8 +42,8 @@ const grounded = (vp: Viewport3d, u: Vec3): Viewport3d => ({
 });
 
 describe('ground axes and aim points, property', () => {
-  it('name three distinct axes, and convert world points both ways, exactly for an exact axis `up`', () => {
-    fc.assert(fc.property(up, v3(1e6), (u, p) => {
+  it('name three distinct axes, and convert world points both ways, exactly for an exact axis `up`', async () => {
+    await fc.assert(fc.property(up, v3(1e6), (u, p) => {
       const axes = groundAxes(u);
       expect(new Set([axes.u, axes.v, axes.up]).size).toBe(3);
       expect(axes.sign).toBe(Math.sign(u[axes.up]));
@@ -63,9 +63,9 @@ describe('ground axes and aim points, property', () => {
 });
 
 describe('groundHit, property', () => {
-  it('lies on the ground under the pointer, or there is none', () => {
+  it('lies on the ground under the pointer, or there is none', async () => {
     const seen = tally();
-    fc.assert(fc.property(viewport, paneFractions(), up, (free, f, u) => {
+    await fc.assert(fc.property(viewport, paneFractions(), up, (free, f, u) => {
       const vp = grounded(free, u);
       const s = pointOf(vp, f);
       const hit = groundHit(vp, s, u);
@@ -97,9 +97,9 @@ describe('aimSpace3d, property', () => {
     expect(space.unproject({ x: 0, y: 0 })!.z).toBe(0);
   });
 
-  it('unprojects a pane point onto the ground and projects it back to the same pixel', () => {
+  it('unprojects a pane point onto the ground and projects it back to the same pixel', async () => {
     const seen = tally();
-    fc.assert(fc.property(viewport, paneFractions(), up, (free, { fx, fy }, u) => {
+    await fc.assert(fc.property(viewport, paneFractions(), up, (free, { fx, fy }, u) => {
       const vp = grounded(free, u);
       const space = aimSpace3d(vp, null, { up: u });
       const px = { x: fx * vp.width, y: fy * vp.height };
@@ -117,8 +117,8 @@ describe('aimSpace3d, property', () => {
     seen.atLeast('round trip', 50);
   }, T);
 
-  it('projects a 2D point at the height it is given along `up`', () => {
-    fc.assert(fc.property(viewport, up, coord(50), coord(50), coord(20), (vp, u, x, y, z) => {
+  it('projects a 2D point at the height it is given along `up`', async () => {
+    await fc.assert(fc.property(viewport, up, coord(50), coord(50), coord(20), (vp, u, x, y, z) => {
       const axes = groundAxes(u);
       const space = aimSpace3d(vp, null, { up: u });
       const world = fromAimPoint({ x, y, z }, axes);
@@ -141,9 +141,9 @@ function footprintOf(vp: Viewport3d, u: Vec3, minExtent: number, ...commit: Para
 }
 
 describe('createInsert3dDep, property', () => {
-  it('spans the ground between a drag\'s ends, either way round, on the ground and no smaller than its minimum', () => {
+  it('spans the ground between a drag\'s ends, either way round, on the ground and no smaller than its minimum', async () => {
     const seen = tally();
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       viewport, paneFractions(), paneFractions(), up, fc.double({ min: 0, max: 2, noNaN: true }), fc.boolean(),
       (free, a, b, u, minExtent, fromCenter) => {
         const vp = grounded(free, u);
@@ -185,9 +185,9 @@ describe('createInsert3dDep, property', () => {
     seen.atLeast('corner to corner', 30);
   }, T);
 
-  it('without ends, covers every corner of the dragged box cast onto the ground', () => {
+  it('without ends, covers every corner of the dragged box cast onto the ground', async () => {
     const seen = tally();
-    fc.assert(fc.property(viewport, paneFractions(), paneFractions(), up, (free, a, b, u) => {
+    await fc.assert(fc.property(viewport, paneFractions(), paneFractions(), up, (free, a, b, u) => {
       const vp = grounded(free, u);
       const p = pointOf(vp, a);
       const q = pointOf(vp, b);

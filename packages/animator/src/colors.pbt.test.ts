@@ -3,7 +3,7 @@
  * colors, and a staggered change anchor by anchor against its own delay.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { ColorSpace } from '@weasel-js/paint';
 import { rainbowVertexColors, solidVertexColors } from './colorArrays';
 import { cycleVertexColors } from './colorCycle';
@@ -22,8 +22,8 @@ const space = fc.constantFrom<ColorSpace>('rgb', 'oklab', 'oklch');
 const lerp = (a: number, b: number, u: number): number => a + (b - a) * u;
 
 describe('the default color interpolator, property', () => {
-  it('answers `from` at 0 and `to` at 1 exactly in rgb, and finite colors in 0..1 between in any space', () => {
-    fc.assert(fc.property(pair, space, unit, ([from, to], s, u) => {
+  it('answers `from` at 0 and `to` at 1 exactly in rgb, and finite colors in 0..1 between in any space', async () => {
+    await fc.assert(fc.property(pair, space, unit, ([from, to], s, u) => {
       const interp = resolveInterpolator({ interpolation: s });
       if (s === 'rgb') {
         expect(interp(from, to, 0)).toEqual(from);
@@ -47,8 +47,8 @@ describe('the default color interpolator, shrunk', () => {
 });
 
 describe('rainbowVertexColors and solidVertexColors, property', () => {
-  it('give n anchors of colors in 0..1', () => {
-    fc.assert(fc.property(fc.integer({ min: 0, max: 40 }), unit, unit, unit, (n, s, l, a) => {
+  it('give n anchors of colors in 0..1', async () => {
+    await fc.assert(fc.property(fc.integer({ min: 0, max: 40 }), unit, unit, unit, (n, s, l, a) => {
       for (const out of [rainbowVertexColors(n, { saturation: s, lightness: l, alpha: a }), solidVertexColors(n, s, l, a, a)]) {
         expect(out).toHaveLength(4 * n);
         for (const c of out) {
@@ -73,9 +73,9 @@ const rotated = (base: readonly number[], k: number): number[] => {
 };
 
 describe('cycleVertexColors, property', () => {
-  it('shows its base at the start of every cycle, and the base turned k anchors k nths of the way round', () => {
+  it('shows its base at the start of every cycle, and the base turned k anchors k nths of the way round', async () => {
     const t = tally();
-    fc.assert(fc.property(anchors.chain((n) => rgbaArray(n)), fc.integer({ min: 1, max: 5000 }), fc.integer({ min: -50, max: 50 }), fc.integer({ min: 0, max: 5 }),
+    await fc.assert(fc.property(anchors.chain((n) => rgbaArray(n)), fc.integer({ min: 1, max: 5000 }), fc.integer({ min: -50, max: 50 }), fc.integer({ min: 0, max: 5 }),
       (base, ms, laps, k) => {
         const n = base.length / 4;
         const f = cycleOf({ msPerCycle: ms });
@@ -88,16 +88,16 @@ describe('cycleVertexColors, property', () => {
     t.atLeast('turned', 50);
   });
 
-  it('turns the other way under direction -1 as time run back', () => {
-    fc.assert(fc.property(anchors.chain((n) => rgbaArray(n)), fc.integer({ min: 1, max: 5000 }), fc.integer({ min: -20_000, max: 20_000 }), (base, ms, tMs) => {
+  it('turns the other way under direction -1 as time run back', async () => {
+    await fc.assert(fc.property(anchors.chain((n) => rgbaArray(n)), fc.integer({ min: 1, max: 5000 }), fc.integer({ min: -20_000, max: 20_000 }), (base, ms, tMs) => {
       const back = cycleOf({ msPerCycle: ms, direction: -1 })(base, tMs);
       const fwd = cycleOf({ msPerCycle: ms })(base, -tMs);
       fwd.forEach((c, i) => expect(back[i]).toBeCloseTo(c, 9));
     }), RUNS);
   });
 
-  it('answers finite colors in 0..1, as long as its base, at any time and in any space', () => {
-    fc.assert(fc.property(anchors.chain((n) => rgbaArray(n)), fc.integer({ min: 1, max: 5000 }), fc.double({ min: -1e9, max: 1e9, noNaN: true }), space,
+  it('answers finite colors in 0..1, as long as its base, at any time and in any space', async () => {
+    await fc.assert(fc.property(anchors.chain((n) => rgbaArray(n)), fc.integer({ min: 1, max: 5000 }), fc.double({ min: -1e9, max: 1e9, noNaN: true }), space,
       (base, ms, tMs, s) => {
         const out = cycleOf({ msPerCycle: ms, interpolation: s })(base, tMs);
         expect(out).toHaveLength(base.length);
@@ -111,9 +111,9 @@ describe('cycleVertexColors, property', () => {
 });
 
 describe('staggerVertexColors, property', () => {
-  it('moves each anchor on its own clock from the origin out, and lets go at the end', () => {
+  it('moves each anchor on its own clock from the origin out, and lets go at the end', async () => {
     const t = tally();
-    fc.assert(fc.property(pair, fc.integer({ min: 1, max: 300 }), fc.integer({ min: 0, max: 200 }), fc.oneof(fc.constantFrom<'first' | 'last'>('first', 'last'), fc.integer({ min: -2, max: 8 })),
+    await fc.assert(fc.property(pair, fc.integer({ min: 1, max: 300 }), fc.integer({ min: 0, max: 200 }), fc.oneof(fc.constantFrom<'first' | 'last'>('first', 'last'), fc.integer({ min: -2, max: 8 })),
       fc.integer({ min: 1, max: 60 }),
       ([from, to], anchorMs, delay, origin, step) => {
         const h = clocked();

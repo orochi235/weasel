@@ -3,7 +3,7 @@
  * with no trailing zero after a point and no exponent, within half its last place of the number, and
  * the same again when that is written back.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { num } from './num';
 import { anyFinite, runs, tally, timeoutFor } from './pbt.fixture';
@@ -12,9 +12,9 @@ import { NUMBER } from './pdfReader.fixture';
 const RUNS = 400;
 
 describe('num at any precision', () => {
-  it('writes within half its last place, in PDF syntax, and reads back to itself', () => {
+  it('writes within half its last place, in PDF syntax, and reads back to itself', async () => {
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(anyFinite, fc.integer({ min: 0, max: 40 }), (n, decimals) => {
         const s = num(n, decimals);
         expect(s).toMatch(NUMBER);

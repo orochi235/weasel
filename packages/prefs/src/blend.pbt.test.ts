@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { blendPref } from './blend';
 import { runs, tally, timeoutFor } from '@weasel-js/prefs-schema/testing/pbt.fixture';
@@ -11,9 +11,9 @@ const weight = fc.oneof(fc.double({ min: 1e-6, max: 1e6, noNaN: true }), fc.cons
 const finite = fc.double({ min: -1e12, max: 1e12, noNaN: true, noDefaultInfinity: true });
 
 describe('blendPref, properties', () => {
-  it('folds numbers into a value between the least and the greatest, and equal numbers into that number', () => {
+  it('folds numbers into a value between the least and the greatest, and equal numbers into that number', async () => {
     const t = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(fc.record({ value: finite, weight }), { minLength: 2, maxLength: 5 }), fc.boolean(), (members, equal) => {
         const held = equal ? members.map((m) => ({ ...m, value: members[0]!.value })) : members;
         const read = blendPref(NUMBER, held) as number;
@@ -48,10 +48,10 @@ describe('blendPref, properties', () => {
     expect(blendPref(COLOR, [{ value: '#ff0000', weight: Infinity }, { value: '#0000ff', weight: 1 }])).toBe('#ff0000');
   });
 
-  it('folds colors into a color, and one color into itself', () => {
+  it('folds colors into a color, and one color into itself', async () => {
     const t = tally();
     const hex = fc.tuple(fc.nat(255), fc.nat(255), fc.nat(255)).map((c) => `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}`);
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(fc.record({ value: hex, weight }), { minLength: 2, maxLength: 4 }), fc.boolean(), (members, equal) => {
         const held = equal ? members.map((m) => ({ ...m, value: members[0]!.value })) : members;
         const read = blendPref(COLOR, held);

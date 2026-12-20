@@ -5,7 +5,7 @@
  * a hand-off goes to the next one that has not passed it, and nothing else ever sees the gesture.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from '../../pbt.fixture';
 import type { Action } from '../actions/action';
 import type { OngoingHandle } from '../actions/invoker';
@@ -129,9 +129,9 @@ function model(cands: readonly Candidate[], moves: number): string[] {
 }
 
 describe('a drag has one owner', () => {
-  it('runs one action at a time, hands the gesture on only when its owner passes, and never back', () => {
+  it('runs one action at a time, hands the gesture on only when its owner passes, and never back', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.array(candidate, { minLength: 1, maxLength: 5 }), fc.integer({ min: 0, max: 5 }), (cands, moves) => {
+    await fc.assert(fc.property(fc.array(candidate, { minLength: 1, maxLength: 5 }), fc.integer({ min: 0, max: 5 }), (cands, moves) => {
       const { log, maxInFlight } = observe(cands, moves);
       expect(log).toEqual(model(cands, moves));
       expect(maxInFlight).toBeLessThanOrEqual(1);

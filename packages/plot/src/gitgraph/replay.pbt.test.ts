@@ -6,7 +6,7 @@
  * commit holds.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { gitData, runs, tally, timeoutFor } from '../pbt.fixture';
 import { replayGitGraph } from './replay';
 import type { GitCommit } from './replay';
@@ -36,9 +36,9 @@ function byCommand(data: GitGraphData, commits: readonly GitCommit[]): GitCommit
 }
 
 describe('replayGitGraph', () => {
-  it('replays a history whose every commit follows its branch\'s head, on one branch, in order', () => {
+  it('replays a history whose every commit follows its branch\'s head, on one branch, in order', async () => {
     const seen = tally();
-    fc.assert(fc.property(anyGit, (data) => {
+    await fc.assert(fc.property(anyGit, (data) => {
       const h = replayGitGraph(data);
       const main = data.mainBranch ?? 'main';
       const ids = h.commits.map((c) => c.id);
@@ -73,8 +73,8 @@ describe('replayGitGraph', () => {
     seen.atLeast('clean', RUNS / 10);
   }, timeoutFor(RUNS, 1));
 
-  it('replays a prefix of the commands to a prefix of the history, and stops at the first that cannot run', () => {
-    fc.assert(fc.property(anyGit, fc.nat(), (data, cut) => {
+  it('replays a prefix of the commands to a prefix of the history, and stops at the first that cannot run', async () => {
+    await fc.assert(fc.property(anyGit, fc.nat(), (data, cut) => {
       const whole = replayGitGraph(data);
       const k = data.commands.length === 0 ? 0 : cut % (data.commands.length + 1);
       const part = replayGitGraph({ ...data, commands: data.commands.slice(0, k) });
@@ -89,9 +89,9 @@ describe('replayGitGraph', () => {
     }), runs(RUNS));
   }, timeoutFor(RUNS, 1));
 
-  it('never fails a commit given no id over an id another commit holds', () => {
+  it('never fails a commit given no id over an id another commit holds', async () => {
     const seen = tally();
-    fc.assert(fc.property(withAutoIds, (data) => {
+    await fc.assert(fc.property(withAutoIds, (data) => {
       const h = replayGitGraph(data);
       if (h.error === undefined) return;
       const cmd = data.commands[h.error.command]!;
@@ -101,10 +101,10 @@ describe('replayGitGraph', () => {
     }), runs(RUNS));
   }, timeoutFor(RUNS, 1));
 
-  it('lays branches out in one order, by their order else their place of creation, whatever orders they hold', () => {
+  it('lays branches out in one order, by their order else their place of creation, whatever orders they hold', async () => {
     const order = fc.oneof(fc.integer({ min: -2, max: 6 }), fc.constantFrom(Number.NaN, Infinity, -Infinity, 0.5));
     const names = ['a', 'b', 'c', 'd', 'e'];
-    fc.assert(fc.property(fc.array(fc.option(order, { nil: undefined }), { minLength: 5, maxLength: 5 }), (orders) => {
+    await fc.assert(fc.property(fc.array(fc.option(order, { nil: undefined }), { minLength: 5, maxLength: 5 }), (orders) => {
       const commands: GitCommand[] = [{ kind: 'commit' }];
       names.forEach((name, i) => commands.push({ kind: 'branch', name, ...(orders[i] !== undefined ? { order: orders[i] } : {}) }, { kind: 'checkout', name: 'main' }));
       const lanes = replayGitGraph({ kind: 'gitgraph', commands }).branches.map((b) => b.name);

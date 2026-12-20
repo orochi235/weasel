@@ -3,7 +3,7 @@
  * never moves a pinned node, keeps the boxes of a layout that promises it apart, and moves nothing on a second run.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { chain } from './chain';
 import { grid } from './grid';
 import { graphOf as buildGraphOf } from './graph';
@@ -49,9 +49,9 @@ const overlap = (a: Box, b: Box) =>
   a[0] < b[0] + b[2]! - 1e-6 && b[0] < a[0] + a[2]! - 1e-6 && a[1] < b[1] + b[3]! - 1e-6 && b[1] < a[1] + a[3]! - 1e-6;
 
 describe.each(LAYOUTS)('%s', (_name, layout, apart) => {
-  it('places movable nodes at finite points, leaves pins, and moves nothing on a second run', () => {
+  it('places movable nodes at finite points, leaves pins, and moves nothing on a second run', async () => {
     const seen = tally();
-    fc.assert(fc.property(spec, ({ boxes, edges, pins, direction }) => {
+    await fc.assert(fc.property(spec, ({ boxes, edges, pins, direction }) => {
       const opts: LayoutOptions = { direction };
       const first = layout(graphOf(boxes, edges, pins), opts);
       expect(nonFinite([...first.values()])).toEqual([]);

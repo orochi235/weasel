@@ -2,7 +2,7 @@
  * Property tests of the palette generator: a palette holds one swatch per color asked for, its first anchors by name and
  * exactly as previewed, and a palette it calls feasible meets every gate it was given, measured as its stats measure.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { runs, tally, timeoutFor } from '../../pbt.fixture';
 import { DEFAULT_CONSTRAINTS, floorDegrees, generate, toHexPreview, type Constraints } from './generate';
@@ -30,8 +30,8 @@ const constraints: fc.Arbitrary<Constraints> = fc.record({
 }).map((c) => ({ ...DEFAULT_CONSTRAINTS, ...c }));
 
 describe('generate', () => {
-  it('holds a swatch per color asked for, each anchor as previewed under its own name, every name distinct', () => {
-    fc.assert(fc.property(constraints, (c) => {
+  it('holds a swatch per color asked for, each anchor as previewed under its own name, every name distinct', async () => {
+    await fc.assert(fc.property(constraints, (c) => {
       const { swatches } = generate(c);
       expect(swatches).toHaveLength(c.count);
       const kept = c.anchors.slice(0, c.count);
@@ -44,9 +44,9 @@ describe('generate', () => {
     }), runs(RUNS));
   }, timeoutFor(RUNS, 400));
 
-  it('a feasible palette meets every gate, as its stats measure it', () => {
+  it('a feasible palette meets every gate, as its stats measure it', async () => {
     const t = tally();
-    fc.assert(fc.property(constraints, (c) => {
+    await fc.assert(fc.property(constraints, (c) => {
       const { swatches, stats, feasible } = generate(c);
       if (!feasible || swatches.length === 0) return;
       t.count('feasible');

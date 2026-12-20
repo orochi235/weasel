@@ -5,7 +5,7 @@
  */
 import { act, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { DEFAULT_COLOR_SCHEME, systemColorScheme, useSystemColorScheme, type ColorScheme } from './colorScheme';
 import { prefersReducedMotion, usePrefersReducedMotion } from './reducedMotion';
 import { type MediaSetter, stubColorScheme, stubReducedMotion } from './testing/stubMatchMedia';
@@ -69,9 +69,9 @@ function check<T>(
 }
 
 describe('system preference hooks against a model', () => {
-  it('useSystemColorScheme shows the scheme each reader last heard, and holds one subscription per follower', () => {
+  it('useSystemColorScheme shows the scheme each reader last heard, and holds one subscription per follower', async () => {
     const seen = tally();
-    fc.assert(fc.property(fc.boolean(), ops, (light, steps) => {
+    await fc.assert(fc.property(fc.boolean(), ops, (light, steps) => {
       const scheme = (l: boolean): ColorScheme => (l ? 'light' : 'dark');
       check(steps, light, (l) => {
         const set = stubColorScheme(scheme(l));
@@ -82,18 +82,18 @@ describe('system preference hooks against a model', () => {
     for (const k of ['set-flip', 'set-same', 'mount-follow', 'mount-still', 'unmount']) expect(seen.get(k), k).toBeGreaterThan(30);
   }, timeoutFor(100, 30));
 
-  it('usePrefersReducedMotion shows the preference, and holds one subscription per reader', () => {
+  it('usePrefersReducedMotion shows the preference, and holds one subscription per reader', async () => {
     const seen = tally();
     const always = ops.map((steps) => steps.map((s) => (s.op === 'mount' ? { ...s, follow: true } : s)));
-    fc.assert(fc.property(fc.boolean(), always, (reduce, steps) => {
+    await fc.assert(fc.property(fc.boolean(), always, (reduce, steps) => {
       check(steps, reduce, stubReducedMotion, () => usePrefersReducedMotion(), prefersReducedMotion, (r) => r, seen);
       vi.unstubAllGlobals();
     }), runs(100));
     for (const k of ['set-flip', 'mount-follow', 'unmount']) expect(seen.get(k), k).toBeGreaterThan(30);
   }, timeoutFor(100, 30));
 
-  it('reads the default, and subscribes to nothing, wherever there is no matchMedia', () => {
-    fc.assert(fc.property(fc.boolean(), (follow) => {
+  it('reads the default, and subscribes to nothing, wherever there is no matchMedia', async () => {
+    await fc.assert(fc.property(fc.boolean(), (follow) => {
       vi.stubGlobal('matchMedia', undefined);
       let scheme: ColorScheme | undefined;
       let reduce: boolean | undefined;

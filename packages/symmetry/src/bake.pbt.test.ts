@@ -4,7 +4,7 @@
  * holding a symmetry group bakes both, each copy of a copy where the two drew it, and leaves no symmetry group behind.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { boxFrameOf, multiply, rotate, translate, type Affine } from '@weasel-js/geom';
 import { asNodeId, createScene, worldPoseOf, type NodeId, type RectPose } from '@weasel-js/core';
 import { carryPose, bakeSymmetry, type BoxPose } from './bake';
@@ -34,9 +34,9 @@ const rigid: fc.Arbitrary<Affine> = fc.tuple(angle, fc.boolean(), point()).map((
   multiply(translate(v.x, v.y), multiply(rotate(t), flip ? [1, 0, 0, -1, 0, 0] : [1, 0, 0, 1, 0, 0])));
 
 describe('carryPose', () => {
-  it("lands the box where `m` takes it: the carried pose's frame is `m` after the pose's own", () => {
+  it("lands the box where `m` takes it: the carried pose's frame is `m` after the pose's own", async () => {
     const t = tally();
-    fc.assert(fc.property(boxPose, rigid, (pose, m) => {
+    await fc.assert(fc.property(boxPose, rigid, (pose, m) => {
       const out = carryPose(pose, m);
       expect(out.width).toBe(pose.width);
       expect(out.height).toBe(pose.height);
@@ -91,9 +91,9 @@ describe('bakeSymmetry', () => {
     nest: fc.boolean(),
   });
 
-  it('holds every shape the live copies drew, where they drew it, and one undo puts the scene back', () => {
+  it('holds every shape the live copies drew, where they drew it, and one undo puts the scene back', async () => {
     const t = tally();
-    fc.assert(fc.property(world, ({ s, center, parent, leaves, nest }) => {
+    await fc.assert(fc.property(world, ({ s, center, parent, leaves, nest }) => {
       const scene = setupScene();
       const sym = createSymmetry(scene as never);
       const host = parent === null ? null : scene.add({
@@ -137,9 +137,9 @@ describe('bakeSymmetry of a symmetry group inside another', () => {
   const small = spec({ maxCount: 4 }).filter((s) => symmetryTransforms(s, { x: 0, y: 0 }).length <= 6);
   const world = fc.record({ outer: small, inner: small, co: point(300), ci: point(300), leaves: fc.array(boxPose, { minLength: 1, maxLength: 2 }) });
 
-  it('draws every copy of a copy where the outer copy took the inner one, and leaves no symmetry group to bake again', () => {
+  it('draws every copy of a copy where the outer copy took the inner one, and leaves no symmetry group to bake again', async () => {
     const t = tally();
-    fc.assert(fc.property(world, ({ outer, inner, co, ci, leaves }) => {
+    await fc.assert(fc.property(world, ({ outer, inner, co, ci, leaves }) => {
       const scene = setupScene();
       const sym = createSymmetry(scene as never);
       const g = sym.create({ center: co, symmetry: outer });

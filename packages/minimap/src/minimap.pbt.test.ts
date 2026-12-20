@@ -5,7 +5,7 @@
  * cursor where it was; and a touch pinch keeps the point between the fingers where the first one sat.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createScene, normalizeView, RECT_POSE_DESCRIPTOR, viewportWorldRect, type PoseDescriptor, type View, type ViewApi } from '@weasel-js/core';
 import { viewScreenToWorld, viewWorldToScreen } from '@weasel-js/core';
 import type { ActionDeps, InvocationCtx } from '@weasel-js/routing';
@@ -51,9 +51,9 @@ function rootOf(get: () => View, set: (v: View) => void, size: { width: number; 
 }
 
 describe('computeFitView, property', () => {
-  it('is finite for any scene, empty and huge included, and the fallback for an empty one', () => {
+  it('is finite for any scene, empty and huge included, and the fallback for an empty one', async () => {
     const seen = tally();
-    fc.assert(fc.property(fc.array(anyPose, { maxLength: 6 }), dims, (poses, d) => {
+    await fc.assert(fc.property(fc.array(anyPose, { maxLength: 6 }), dims, (poses, d) => {
       const v = computeFitView(sceneOf(poses), d, 'scene', descriptor);
       expect(finiteView(v)).toBe(true);
       if (poses.length === 0) expect(v).toEqual(FALLBACK_FIT_VIEW);
@@ -64,9 +64,9 @@ describe('computeFitView, property', () => {
     seen.atLeast('empty', 10);
   }, timeoutFor(300, 3));
 
-  it('frames every mark inside the padded minimap, centered on the content', () => {
+  it('frames every mark inside the padded minimap, centered on the content', async () => {
     const seen = tally();
-    fc.assert(fc.property(fc.array(nearPose, { minLength: 1, maxLength: 6 }), measured, (poses, d) => {
+    await fc.assert(fc.property(fc.array(nearPose, { minLength: 1, maxLength: 6 }), measured, (poses, d) => {
       const v = computeFitView(sceneOf(poses), d, 'scene', descriptor);
       const minX = Math.min(...poses.map((p) => p.x));
       const maxX = Math.max(...poses.map((p) => p.x + p.width));
@@ -96,8 +96,8 @@ describe('computeFitView, property', () => {
     seen.atLeast('framed', 150);
   }, timeoutFor(300, 3));
 
-  it('frames a mark too small for any scale at the largest one, centered on it', () => {
-    fc.assert(fc.property(fc.double({ min: -1e4, max: 1e4, noNaN: true }), fc.double({ min: -1e4, max: 1e4, noNaN: true }),
+  it('frames a mark too small for any scale at the largest one, centered on it', async () => {
+    await fc.assert(fc.property(fc.double({ min: -1e4, max: 1e4, noNaN: true }), fc.double({ min: -1e4, max: 1e4, noNaN: true }),
       fc.constantFrom(5e-324, 1e-320, 1e-310, 1e-305), fc.boolean(), measured, (x, y, size, wide, d) => {
         const pose = wide ? { x: 0, y, width: size, height: 0 } : { x, y: 0, width: 0, height: size };
         const v = computeFitView(sceneOf([pose]), d, 'scene', descriptor);
@@ -107,9 +107,9 @@ describe('computeFitView, property', () => {
       }), runs(200));
   }, timeoutFor(200, 3));
 
-  it('frames a lone mark wherever it is, centered on it', () => {
+  it('frames a lone mark wherever it is, centered on it', async () => {
     const seen = tally();
-    fc.assert(fc.property(anyPose, measured, (pose, d) => {
+    await fc.assert(fc.property(anyPose, measured, (pose, d) => {
       fc.pre(Number.isFinite(pose.x + pose.width / 2) && Number.isFinite(pose.y + pose.height / 2));
       const v = computeFitView(sceneOf([pose]), d, 'scene', descriptor);
       expect(finiteView(v)).toBe(true);
@@ -122,8 +122,8 @@ describe('computeFitView, property', () => {
     seen.atLeast('far', 10);
   }, timeoutFor(300, 3));
 
-  it('frames a world rect as the scene fit frames a mark at that rect', () => {
-    fc.assert(fc.property(anyPose, dims, (rect, d) => {
+  it('frames a world rect as the scene fit frames a mark at that rect', async () => {
+    await fc.assert(fc.property(anyPose, dims, (rect, d) => {
       // A union of one rect reads its far edges back, so it is that rect only where they round-trip.
       fc.pre(rect.x + rect.width - rect.x === rect.width && rect.y + rect.height - rect.y === rect.height);
       const world = computeFitView(sceneOf([]), d, { kind: 'world', rect }, descriptor);
@@ -134,8 +134,8 @@ describe('computeFitView, property', () => {
 });
 
 describe('minimap mapping and indicator, property', () => {
-  it('round-trips a minimap point through the world and back', () => {
-    fc.assert(fc.property(fc.array(nearPose, { minLength: 1, maxLength: 4 }), measured, fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }),
+  it('round-trips a minimap point through the world and back', async () => {
+    await fc.assert(fc.property(fc.array(nearPose, { minLength: 1, maxLength: 4 }), measured, fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }),
       (poses, d, u, w) => {
         const fit = computeFitView(sceneOf(poses), d, 'scene', descriptor);
         const s = { x: u * d.width, y: w * d.height };
@@ -145,8 +145,8 @@ describe('minimap mapping and indicator, property', () => {
       }), runs(300));
   }, timeoutFor(300, 3));
 
-  it('draws the indicator over the main view\'s world rect, its stroke in CSS px at any fit scale', () => {
-    fc.assert(fc.property(view, measured, view, fc.double({ min: 0.5, max: 8, noNaN: true }), (main, d, fit, px) => {
+  it('draws the indicator over the main view\'s world rect, its stroke in CSS px at any fit scale', async () => {
+    await fc.assert(fc.property(view, measured, view, fc.double({ min: 0.5, max: 8, noNaN: true }), (main, d, fit, px) => {
       const cmd = computeIndicatorCommand(main, d, { width: px, dash: [2, 3] }, fit);
       expect(cmd.path).toEqual({ kind: 'rect', ...viewportWorldRect(main, d) });
       expect(cmd.stroke!.width).toEqual({ px });
@@ -158,9 +158,9 @@ describe('minimap mapping and indicator, property', () => {
 describe('minimap actions, property', () => {
   const MODS = { alt: false, ctrl: false, meta: false, shift: false };
 
-  it('a press centers the main view on the pressed point, keeping its scale, and the indicator lands there', () => {
+  it('a press centers the main view on the pressed point, keeping its scale, and the indicator lands there', async () => {
     const seen = tally();
-    fc.assert(fc.property(fc.array(nearPose, { minLength: 1, maxLength: 4 }), measured, view, measured, fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }),
+    await fc.assert(fc.property(fc.array(nearPose, { minLength: 1, maxLength: 4 }), measured, view, measured, fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }),
       (poses, d, start, host, u, w) => {
         const fit = computeFitView(sceneOf(poses), d, 'scene', descriptor);
         const s = { x: u * d.width, y: w * d.height };
@@ -186,8 +186,8 @@ describe('minimap actions, property', () => {
     seen.atLeast('indicator', 100);
   }, timeoutFor(300, 3));
 
-  it('a drag keeps the main view centered on the pointer', () => {
-    fc.assert(fc.property(view, measured, fc.array(fc.record({ x: anyFinite, y: anyFinite }), { minLength: 1, maxLength: 5 }), (start, host, moves) => {
+  it('a drag keeps the main view centered on the pointer', async () => {
+    await fc.assert(fc.property(view, measured, fc.array(fc.record({ x: anyFinite, y: anyFinite }), { minLength: 1, maxLength: 5 }), (start, host, moves) => {
       let main = start;
       const root = rootOf(() => main, (v) => { main = v; }, host);
       const deps = { rootView: root } as unknown as ActionDeps;
@@ -209,9 +209,9 @@ describe('minimap actions, property', () => {
     }), runs(300));
   }, timeoutFor(300, 2));
 
-  it('a wheel zoom keeps the point under the cursor where it was, and stays finite', () => {
+  it('a wheel zoom keeps the point under the cursor where it was, and stays finite', async () => {
     const seen = tally();
-    fc.assert(fc.property(fc.record({ x: fc.double({ min: -1e4, max: 1e4, noNaN: true }), y: fc.double({ min: -1e4, max: 1e4, noNaN: true }), scale: fc.record({ x: scale, y: scale }) }),
+    await fc.assert(fc.property(fc.record({ x: fc.double({ min: -1e4, max: 1e4, noNaN: true }), y: fc.double({ min: -1e4, max: 1e4, noNaN: true }), scale: fc.record({ x: scale, y: scale }) }),
       measured, fc.record({ x: fc.double({ min: -1e4, max: 1e4, noNaN: true }), y: fc.double({ min: -1e4, max: 1e4, noNaN: true }) }),
       fc.oneof(fc.double({ min: -500, max: 500, noNaN: true }), fc.constantFrom(-1e308, 1e308, 1, -1)), (start, host, world, deltaY) => {
         let main = start;
@@ -230,14 +230,14 @@ describe('minimap actions, property', () => {
     seen.atLeast('zoomed', 100);
   }, timeoutFor(300, 1));
 
-  it('a touch pinch holds the point between the fingers where the first one sat, within the clamp', () => {
+  it('a touch pinch holds the point between the fingers where the first one sat, within the clamp', async () => {
     const seen = tally();
     const coord = fc.double({ min: -1e4, max: 1e4, noNaN: true });
     const step = fc.record({ spread: fc.double({ min: 1, max: 500, noNaN: true }), x: coord, y: coord });
     // Scales inside the clamp: a camera far outside it lands on it at the first step, and only then holds its point.
     const k = fc.double({ min: 0.01, max: 100, noNaN: true });
     const cam = fc.record({ x: coord, y: coord, scale: fc.record({ x: k, y: k }) });
-    fc.assert(fc.property(cam, measured, cam, step, fc.array(step, { minLength: 1, maxLength: 5 }),
+    await fc.assert(fc.property(cam, measured, cam, step, fc.array(step, { minLength: 1, maxLength: 5 }),
       (start, host, minimap, first, moves) => {
         let main = start;
         const root = rootOf(() => main, (v) => { main = v; }, host);

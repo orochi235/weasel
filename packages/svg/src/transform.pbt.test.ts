@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { multiply, rotate, rotateAboutPoint, scale, translate, type Affine, DEG_TO_RAD } from '@weasel-js/geom';
 import { formatMatrix, parseTransform } from './transform';
 import { IDENTITY_MATRIX } from './types';
@@ -38,8 +38,8 @@ function close(a: Affine, b: Affine): void {
 }
 
 describe('parseTransform, property', () => {
-  it('reads a transform list as the product of its functions, left to right', () => {
-    fc.assert(fc.property(fc.array(fn, { minLength: 1, maxLength: 4 }), sep, between, (fns, s, b) => {
+  it('reads a transform list as the product of its functions, left to right', async () => {
+    await fc.assert(fc.property(fc.array(fn, { minLength: 1, maxLength: 4 }), sep, between, (fns, s, b) => {
       const text = fns.map((f) => f.text(s)).join(b);
       const warns: string[] = [];
       const got = parseTransform(text, (w) => warns.push(w));
@@ -48,8 +48,8 @@ describe('parseTransform, property', () => {
     }), RUNS);
   });
 
-  it('reads back what formatMatrix writes, to its six decimals', () => {
-    fc.assert(fc.property(fc.tuple(num, num, num, num, num, num), (m) => {
+  it('reads back what formatMatrix writes, to its six decimals', async () => {
+    await fc.assert(fc.property(fc.tuple(num, num, num, num, num, num), (m) => {
       const text = formatMatrix(m);
       if (text === null) return;
       const got = parseTransform(text);
@@ -57,17 +57,17 @@ describe('parseTransform, property', () => {
     }), RUNS);
   });
 
-  it('never throws, and always answers a finite matrix, whatever the text', () => {
+  it('never throws, and always answers a finite matrix, whatever the text', async () => {
     const unit = fc.constantFrom(...'translatescalerotateskewXYmatrix(),. -+e0123456789\t'.split(''));
-    fc.assert(fc.property(fc.string({ unit, maxLength: 60 }), (text) => {
+    await fc.assert(fc.property(fc.string({ unit, maxLength: 60 }), (text) => {
       const got = parseTransform(text);
       for (const v of got) expect(Number.isFinite(v)).toBe(true);
     }), { numRuns: RUNS.numRuns * 3 });
   });
 
-  it('ignores the whole list when one function in it is malformed', () => {
+  it('ignores the whole list when one function in it is malformed', async () => {
     const bad = fc.constantFrom('translate()', 'scale(1 2 3)', 'rotate(1 2)', 'skewX(a)', 'matrix(1 2 3)', 'spin(3)', 'x');
-    fc.assert(fc.property(fc.array(fn, { maxLength: 2 }), bad, fc.array(fn, { maxLength: 2 }), sep, (head, wrong, tail, s) => {
+    await fc.assert(fc.property(fc.array(fn, { maxLength: 2 }), bad, fc.array(fn, { maxLength: 2 }), sep, (head, wrong, tail, s) => {
       const text = [...head.map((f) => f.text(s)), wrong, ...tail.map((f) => f.text(s))].join(' ');
       expect(parseTransform(text, () => {})).toEqual(IDENTITY_MATRIX);
     }), RUNS);

@@ -4,7 +4,7 @@
  * names, never a `TypeError`.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { asNodeId, createScene, parseSnapshot, stringifySnapshot, type SerializedScene } from '@weasel-js/core';
 import { docFromSnapshot, nodeSpecsFromSnapshot, snapshotRebuildsTree } from './snapshot';
 import { dataKey, dataValue, runs, tally, timeoutFor } from './pbt.fixture';
@@ -48,9 +48,9 @@ const tree = fc.array(fc.record({
 }), { maxLength: 8 });
 
 describe('a scene saved and read back', () => {
-  it('rebuilds the same nodes, nesting, poses, and data', () => {
+  it('rebuilds the same nodes, nesting, poses, and data', async () => {
     const seen = tally();
-    fc.assert(fc.property(tree, (specs) => {
+    await fc.assert(fc.property(tree, (specs) => {
       const scene = createScene<Record<string, unknown>, 'main', Pose>({ systemLayers: [{ id: 'main' }] });
       const groups: string[] = [];
       specs.forEach((s, i) => {
@@ -94,13 +94,13 @@ const junk: fc.Arbitrary<unknown> = fc.letrec((tie) => ({
 })).v;
 
 describe('a fuzzed snapshot', () => {
-  it('loads, or is refused with an error the reader names, never a TypeError', () => {
+  it('loads, or is refused with an error the reader names, never a TypeError', async () => {
     const seen = tally();
     const page = fc.record({ id: fc.oneof(fc.constantFrom('p', 'q'), fc.jsonValue({ maxDepth: 1 })), width: fc.oneof(fc.integer({ min: 1, max: 500 }), fc.jsonValue({ maxDepth: 1 })), height: fc.oneof(fc.integer({ min: 1, max: 500 }), fc.jsonValue({ maxDepth: 1 })) }, { requiredKeys: [], noNullPrototype: true });
     const pagesValue = fc.oneof(fc.record({ pages: fc.array(page, { maxLength: 3 }) }, { noNullPrototype: true }), fc.jsonValue({ maxDepth: 2 }));
     const doc = fc.oneof(fc.jsonValue({ maxDepth: 2 }), pagesValue.map((v) => ({ 'core:pages': v })));
     const wellFormed = fc.array(fc.record({ id: fc.constantFrom('a', 'b', 'c'), kind: fc.constantFrom('mark', 'group'), layer: fc.constant('main'), pose: rect, data: fc.constant({}) }, { noNullPrototype: true }), { maxLength: 3 });
-    fc.assert(fc.property(fc.constantFrom(1, 2, 3), fc.oneof(fc.array(junk, { maxLength: 4 }), { weight: 2, arbitrary: wellFormed }), fc.option(fc.jsonValue({ maxDepth: 2 }), { freq: 2 }), fc.option(doc, { freq: 2 }),
+    await fc.assert(fc.property(fc.constantFrom(1, 2, 3), fc.oneof(fc.array(junk, { maxLength: 4 }), { weight: 2, arbitrary: wellFormed }), fc.option(fc.jsonValue({ maxDepth: 2 }), { freq: 2 }), fc.option(doc, { freq: 2 }),
       fc.option(fc.record({ pages: fc.array(fc.record({ id: fc.constantFrom('p', 'q'), width: fc.integer({ min: 1, max: 500 }), height: fc.integer({ min: 1, max: 500 }) }, { noNullPrototype: true }), { maxLength: 2 }) }, { noNullPrototype: true }), { nil: undefined }),
       (version, nodes, systemLayers, doc, pages) => {
         const json = { version, nodes, ...(systemLayers !== null ? { systemLayers } : { systemLayers: [{ id: 'main' }] }), ...(doc !== null ? { doc } : {}) } as unknown as SerializedScene<unknown, 'main', Pose>;

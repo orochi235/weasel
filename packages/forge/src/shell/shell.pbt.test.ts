@@ -3,7 +3,7 @@
  * keeping exactly the matching stories and their ancestors; breadcrumbs walk a title's prefixes; and the lab's
  * globals always settle on an offered value, settle once, and take only pins naming a global the lab has.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { key, runs, tally, timeoutFor } from '../pbt.fixture';
 import { indexId } from '../story/indexPages';
@@ -40,9 +40,9 @@ function checkSorted(nodes: readonly TreeNode[]): void {
 }
 
 describe('buildTree', () => {
-  it("holds every story once, under its title's folders, folders sorted ahead of stories", () => {
+  it("holds every story once, under its title's folders, folders sorted ahead of stories", async () => {
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(entries, (list) => {
         const tree = buildTree(list);
         const stories = storiesOf(tree);
@@ -66,9 +66,9 @@ describe('buildTree', () => {
     seen.atLeast('hoisted', 30);
   }, timeoutFor(RUNS, 1));
 
-  it('search keeps exactly the matching stories, under the same folders', () => {
+  it('search keeps exactly the matching stories, under the same folders', async () => {
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(entries, fc.constantFrom('', '  ', 'ui', 'BUTTON', 'bar/', 'big one', 'ä', 'nothing', 'i/b'), (list, query) => {
         const tree = buildTree(list);
         const kept = filterTree(tree, query);
@@ -90,8 +90,8 @@ describe('buildTree', () => {
 });
 
 describe('crumbs', () => {
-  it("walk the title's prefixes with no `index` folder after the first, ending at the story unless it is the index page", () => {
-    fc.assert(
+  it("walk the title's prefixes with no `index` folder after the first, ending at the story unless it is the index page", async () => {
+    await fc.assert(
       fc.property(title, fc.constantFrom('Primary', 'Button', 'Bar', 'index', 'Index'), fc.boolean(), (t, name, page) => {
         const entry = { id: page ? indexId(t) : 's0', title: t, name };
         const steps = crumbs(entry);
@@ -145,9 +145,9 @@ const stored = fc.oneof(
 );
 
 describe('globals', () => {
-  it("the lab's values: declared keys only, each offered, settled in one pass", () => {
+  it("the lab's values: declared keys only, each offered, settled in one pass", async () => {
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(declarations, stored, (decls, from) => {
         const values = labGlobals(decls, from);
         expect(Object.keys(values)).toEqual(Object.keys(decls));
@@ -164,9 +164,9 @@ describe('globals', () => {
     seen.atLeast('fell back', 6);
   }, timeoutFor(RUNS, 1));
 
-  it("a trial's pins override only globals the lab has, and following the lab is no pin", () => {
+  it("a trial's pins override only globals the lab has, and following the lab is no pin", async () => {
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(declarations, stored, stored, (decls, from, pins) => {
         const lab = labGlobals(decls, from);
         const effective = effectiveGlobals(lab, pins);
@@ -182,8 +182,8 @@ describe('globals', () => {
     seen.atLeast('pinned', 5);
   }, timeoutFor(RUNS, 1));
 
-  it("a story's config leaves out forge's keys, and is the previous one when nothing else changed", () => {
-    fc.assert(
+  it("a story's config leaves out forge's keys, and is the previous one when nothing else changed", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.tuple(fc.oneof(key, fc.constantFrom(GLOBALS_KEY, PLAYHEAD_KEY)), fc.integer({ min: 0, max: 2 })), { maxLength: 5 }), fc.integer({ min: 0, max: 2 }), (e, pin) => {
         const config: Record<string, unknown> = {};
         for (const [k, v] of e) setOwn(config, k, v);

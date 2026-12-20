@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { SeqMessage, SeqNote, SeqParticipant, SeqStep, SequenceData } from '@weasel-js/diagram';
 import { idText, oddText, runs, timeoutFor } from '../../pbt.fixture';
 import type { SequencePage } from '../../document';
@@ -60,8 +60,8 @@ function shape(steps: readonly SeqStep[]): unknown[] {
 const plainIds = fc.uniqueArray(fc.stringMatching(/^[A-Za-z][0-9_]{0,5}$/), { minLength: 1, maxLength: 4 });
 
 describe('Mermaid sequence, property', () => {
-  it('reads back what it writes: participants, labels, outlines, messages, notes, and fragments', () => {
-    fc.assert(fc.property(sequence(plainIds), (data) => {
+  it('reads back what it writes: participants, labels, outlines, messages, notes, and fragments', async () => {
+    await fc.assert(fc.property(sequence(plainIds), (data) => {
       const p = back(pageOf(data));
       expect(p.data.participants.map((x) => [x.id, x.label, x.outline])).toEqual(
         data.participants.map((x) => {
@@ -73,8 +73,8 @@ describe('Mermaid sequence, property', () => {
     }), RUNS);
   }, TIMEOUT);
 
-  it('writes any participant ids so they read back, and writing is a fixed point after one read', () => {
-    fc.assert(fc.property(sequence(fc.uniqueArray(idText, { minLength: 1, maxLength: 4 })), oddText, (data, name) => {
+  it('writes any participant ids so they read back, and writing is a fixed point after one read', async () => {
+    await fc.assert(fc.property(sequence(fc.uniqueArray(idText, { minLength: 1, maxLength: 4 })), oddText, (data, name) => {
       const first = back(pageOf(data, name));
       const shown = (p: SeqParticipant) => [p.label, p.id].find((t) => t !== undefined && t.trim() !== '')?.trim();
       expect(first.data.participants.map((p) => p.label ?? p.id)).toEqual(data.participants.map((p, i) => shown(p) ?? first.data.participants[i]!.id));

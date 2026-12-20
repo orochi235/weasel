@@ -4,7 +4,7 @@
  * container, never an out-of-range read.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { interBytes, mutate, mutations, runs, tally, timeoutFor } from '../pbt.fixture';
 import { dataFork, synthesizeCollection, tinyFont } from './fontFiles.fixture';
 import { isDataForkFont, isFontCollection, sfntFromCollection } from './sfnt';
@@ -55,28 +55,28 @@ function unpack(bytes: ArrayBuffer, name: string | undefined): string {
 }
 
 describe('sfntFromCollection, fuzzed', () => {
-  it('unpacks a damaged collection or refuses it by name', () => {
+  it('unpacks a damaged collection or refuses it by name', async () => {
     const t = tally();
-    fc.assert(fc.property(mutations(), fc.boolean(), NAMES, (edits, headOnly, name) => {
+    await fc.assert(fc.property(mutations(), fc.boolean(), NAMES, (edits, headOnly, name) => {
       t.count(unpack(mutate(COLLECTION, edits, 0, headOnly ? COLLECTION_HEAD : COLLECTION.byteLength), name));
     }), runs(RUNS));
     t.atLeast('collection', 20);
     t.atLeast('collection-refused', 20);
   }, timeoutFor(RUNS, 3));
 
-  it('unpacks a damaged resource fork or refuses it by name', () => {
+  it('unpacks a damaged resource fork or refuses it by name', async () => {
     const t = tally();
-    fc.assert(fc.property(mutations(), NAMES, (edits, name) => {
+    await fc.assert(fc.property(mutations(), NAMES, (edits, name) => {
       t.count(unpack(mutate(FORK, edits), name));
     }), runs(RUNS));
     t.atLeast('dfont', 20);
     t.atLeast('dfont-refused', 5);
   }, timeoutFor(RUNS, 2));
 
-  it('unpacks arbitrary bytes behind a collection signature or refuses them by name', () => {
+  it('unpacks arbitrary bytes behind a collection signature or refuses them by name', async () => {
     const t = tally();
     const ttcf = [0x74, 0x74, 0x63, 0x66];
-    fc.assert(fc.property(fc.uint8Array({ maxLength: 96 }), fc.boolean(), NAMES, (tail, signed, name) => {
+    await fc.assert(fc.property(fc.uint8Array({ maxLength: 96 }), fc.boolean(), NAMES, (tail, signed, name) => {
       const bytes = new Uint8Array([...(signed ? ttcf : []), ...tail]).buffer;
       t.count(unpack(bytes, name));
     }), runs(RUNS));
@@ -98,11 +98,11 @@ describe('sfntFromCollection, shrunk', () => {
 });
 
 describe('sfntFromCollection, by name', () => {
-  it('hands back the first member of the name asked for, named like Object.prototype members or not', () => {
+  it('hands back the first member of the name asked for, named like Object.prototype members or not', async () => {
     const t = tally();
     const ascii = fc.string({ unit: fc.integer({ min: 1, max: 0x7f }).map((c) => String.fromCharCode(c)), minLength: 1, maxLength: 12 });
     const name = fc.oneof(fc.constantFrom('__proto__', 'toString', 'constructor', 'hasOwnProperty'), ascii);
-    fc.assert(fc.property(fc.array(name, { minLength: 1, maxLength: 6 }), fc.option(name, { nil: undefined }), (names, asked) => {
+    await fc.assert(fc.property(fc.array(name, { minLength: 1, maxLength: 6 }), fc.option(name, { nil: undefined }), (names, asked) => {
       const fonts = names.map((n) => tinyFont(n));
       const out = sfntFromCollection(dataFork(fonts.map((data) => ({ type: 'sfnt', data }))), asked);
       expect(out.names).toEqual(names);

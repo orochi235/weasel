@@ -3,7 +3,7 @@
  * kept beside them, a config's pins and playhead no part of its key, a path hidden under a hidden branch, errors read
  * as own keys only, and subscribers told only of a changed answer to a config some trial holds.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { stableStringify } from '../protocol/messages';
 import { key, runs, tally, timeoutFor } from '../pbt.fixture';
@@ -119,8 +119,8 @@ const release = fc.nat().map((pick): Cmd => ({
 }));
 
 describe('createAnswerBook', () => {
-  it('keeps, reads, and announces answers as the model does', () => {
-    fc.assert(
+  it('keeps, reads, and announces answers as the model does', async () => {
+    await fc.assert(
       fc.property(fc.commands([record, record, record, hold, hold, release, release, fill], { maxCommands: 60 }), (cmds) => {
         const book = createAnswerBook();
         const real: Real = { book, emitted: 0, releases: new Map() };
@@ -135,8 +135,8 @@ describe('createAnswerBook', () => {
     t.atLeast('evicted', 200);
   }, timeoutFor(RUNS, 20));
 
-  it('reads no errors for a leaf named like a prototype member', () => {
-    fc.assert(
+  it('reads no errors for a leaf named like a prototype member', async () => {
+    await fc.assert(
       fc.property(key, (k) => {
         const book = createAnswerBook();
         book.record({ configKey: keyOf({}), hidden: [], errors: {} });

@@ -3,7 +3,7 @@
  * are the model's five newest, newest first, and an id names at most one toast.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from '../../pbt.fixture';
 import { createToastQueue, racQueueOf, type ToastQueue } from './queue';
 
@@ -65,9 +65,9 @@ const commands = fc.commands([
 ], { maxCommands: 30, size: 'max' });
 
 describe('the toast queue against a model', () => {
-  it('shows the five newest live toasts, newest first, one per id', () => {
+  it('shows the five newest live toasts, newest first, one per id', async () => {
     const seen = tally();
-    fc.assert(fc.property(commands, (cmds) => {
+    await fc.assert(fc.property(commands, (cmds) => {
       fc.modelRun(() => ({ model: { live: [], seen }, real: createToastQueue() }), cmds);
     }), runs(RUNS));
     for (const k of ['replaced', 'overflow', 'dismissed']) seen.atLeast(k, 20);

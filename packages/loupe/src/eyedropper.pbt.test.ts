@@ -6,7 +6,7 @@
  * a dispose.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createEyedropperModel, type EyedropperModel } from './eyedropper';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -104,7 +104,7 @@ function setup(): { model: Model; real: Real } {
 
 describe('createEyedropperModel', () => {
   it('holds the latest hover\'s color through answers arriving in any order, failures, leaves, picks, and a dispose', async () => {
-    await fc.assert(fc.asyncProperty(fc.commands(commands, { maxCommands: 40, size: 'large' }), async (cmds) => {
+    await fc.assert(fc.property(fc.commands(commands, { maxCommands: 40, size: 'large' }), async (cmds) => {
       await fc.asyncModelRun(setup, cmds);
     }), runs(RUNS));
     for (const what of ['hover', 'leave', 'pick', 'answer', 'dispose', 'stale answered', 'latest answered', 'pick answered later']) seen.atLeast(what, RUNS / 10);

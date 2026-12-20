@@ -4,7 +4,7 @@
  * target with none of its own, and whether a mark has gone stale under its target's config.
  */
 import { deepEqual } from '@weasel-js/registry';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { labWorldToScreen } from '../canvas/canvasCoords';
 import { configValueAt, hasConfigPath, withConfigValueAt } from '../config/path';
@@ -48,9 +48,9 @@ const near = (a: number, b: number, scale = 1) =>
 describe('fractions of a content box', () => {
   it(
     'go to world units and back unchanged, and a side with no length reads 0, never NaN',
-    () => {
+    async () => {
       const t = tally();
-      fc.assert(
+      await fc.assert(
         fc.property(rect, content, (f, c) => {
           const back = worldToFrac(fracToWorld(f, c), c);
           for (const v of Object.values(back)) expect(Number.isFinite(v)).toBe(true);
@@ -74,8 +74,8 @@ describe('fractions of a content box', () => {
 
   it(
     'round to the nearest 4 decimal places, once',
-    () => {
-      fc.assert(
+    async () => {
+      await fc.assert(
         fc.property(rect, (f) => {
           const r = roundFrac(f);
           expect(roundFrac(r)).toEqual(r);
@@ -92,9 +92,9 @@ describe('fractions of a content box', () => {
 describe("a mark's shape", () => {
   it(
     'follows its bounds: a shape taken in one box and placed in another lands where the affine map between them puts it',
-    () => {
+    async () => {
       const t = tally();
-      fc.assert(
+      await fc.assert(
         fc.property(fc.array(point, { maxLength: 6 }), rect, rect, (pts, from, to) => {
           const moved = fromShape(toShape(pts, from), to);
           expect(moved).toHaveLength(pts.length);
@@ -131,8 +131,8 @@ describe("a mark's shape", () => {
 
   it(
     "has bounds that hold every point, touch each extreme, and contain the shape's own corners",
-    () => {
-      fc.assert(
+    async () => {
+      await fc.assert(
         fc.property(fc.array(point, { maxLength: 6 }), (pts) => {
           const b = boundsOf(pts);
           if (pts.length === 0) {
@@ -167,13 +167,13 @@ describe("a mark's shape", () => {
 describe('containment', () => {
   it(
     'a box encloses another exactly when it contains all four of its corners',
-    () => {
+    async () => {
       const t = tally();
       // A quarter grid, so edges coincide often.
       const q = fc.integer({ min: -4, max: 4 }).map((n) => n / 4);
       const qs = fc.integer({ min: 0, max: 8 }).map((n) => n / 4);
       const qRect = fc.record({ x: q, y: q, width: qs, height: qs });
-      fc.assert(
+      await fc.assert(
         fc.property(qRect, qRect, (outer, inner) => {
           const corners = [
             { x: inner.x, y: inner.y },
@@ -195,8 +195,8 @@ describe('containment', () => {
 
   it(
     'a tolerance widens a box on every side by exactly that much',
-    () => {
-      fc.assert(
+    async () => {
+      await fc.assert(
         fc.property(rect, point, fc.double({ min: 0, max: 1, noNaN: true }), (box, p, tol) => {
           const widened = {
             x: box.x - tol,
@@ -223,9 +223,9 @@ describe('the fitted camera', () => {
   const window = fc.record({ x: coord, y: coord, width: side, height: side });
   it(
     'shows the window it is given inside the pane, filling it along one axis, and stays finite on an unmeasured pane',
-    () => {
+    async () => {
       const t = tally();
-      fc.assert(
+      await fc.assert(
         fc.property(content, content, fc.option(window, { nil: undefined }), (c, pane, shown) => {
           const view = fitView(c, pane, shown);
           expect(Number.isFinite(view.zoom) && view.zoom > 0).toBe(true);
@@ -290,9 +290,9 @@ describe('staleness', () => {
   const keys = fc.uniqueArray(path, { maxLength: 4 });
   it(
     'a mark is stale exactly when a dependency it saw now reads differently, and never against the config it was made under',
-    () => {
+    async () => {
       const t = tally();
-      fc.assert(
+      await fc.assert(
         fc.property(
           configTree.chain((tree) => fc.tuple(fc.constant(tree), depsAndEdits(tree))),
           ([before, [deps, edits]]) => {
@@ -321,8 +321,8 @@ describe('staleness', () => {
 
   it(
     'a dependency a target declares after the mark was made never makes it stale',
-    () => {
-      fc.assert(
+    async () => {
+      await fc.assert(
         fc.property(configTree, keys, path, leafValue, (config, deps, added, value) => {
           const seen = seenValues(
             config,

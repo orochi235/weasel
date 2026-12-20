@@ -4,7 +4,7 @@
  * `isCanvasFont`, `isExplicitCanvasFont`, `listCanvasFonts`, and that a face lives until its family is unregistered.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { _resetFallbackForTests, setFontFallbackPolicy, type FontFallbackPolicy } from '../fallback';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
 import {
@@ -32,9 +32,9 @@ beforeEach(() => {
 });
 
 describe('canvas font enrollment, stateful', () => {
-  it('serves an explicit family under every policy and an auto-enrolled one under canvas alone', () => {
+  it('serves an explicit family under every policy and an auto-enrolled one under canvas alone', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.array(cmd, { minLength: 1, maxLength: 40 }), (cmds) => {
+    await fc.assert(fc.property(fc.array(cmd, { minLength: 1, maxLength: 40 }), (cmds) => {
       _resetDynamicFontsForTests();
       _resetFallbackForTests();
       __setGlyphRasterizerForTests({

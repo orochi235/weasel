@@ -3,7 +3,7 @@
  * core's `canvas/drawnScene.pbt.test.ts`.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { AUTO_POSE_DESCRIPTOR, type PoseDescriptor } from '@weasel-js/core';
 import type { Rect } from '@weasel-js/geom';
 import {
@@ -22,9 +22,9 @@ const fitted = (scene: unknown, fit: 'scene' | 'live' | { kind: 'world'; rect: R
 const line = (v: { x: number; y: number; scale: { x: number; y: number } }) => [v.x, v.y, v.scale.x, v.scale.y].map((n) => n.toFixed(6)).join(' ');
 
 describe('a minimap', () => {
-  it.each(['scene', 'live'] as const)('fits the union of what is drawn, cut to the clips above it, read as "%s"', (fit) => {
+  it.each(['scene', 'live'] as const)('fits the union of what is drawn, cut to the clips above it, read as "%s"', async (fit) => {
     const seen = tally();
-    fc.assert(fc.property(drawnSpec, (full) => {
+    await fc.assert(fc.property(drawnSpec, (full) => {
       const spec = without(full, 'grid');
       const doc = without(spec, 'lod', 'faded', ...(fit === 'scene' ? ['poseOverrides'] as const : []));
       const painted = (s: DrawnSpec) => itemsOf(buildDrawnScene(s), s, { camera: null });

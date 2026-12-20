@@ -9,7 +9,7 @@
 import { StrictMode, useRef } from 'react';
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { useVisibleRaf, type VisibleRaf, type VisibleRafOptions } from './useVisibleRaf';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -208,7 +208,7 @@ afterEach(() => {
 });
 
 describe('useVisibleRaf against a model of its gate', () => {
-  it('queues, runs, suspends, and resumes as the model does through long runs', () => {
+  it('queues, runs, suspends, and resumes as the model does through long runs', async () => {
     const jump = fc.oneof(fc.constantFrom(0, 16, 1000, 3_600_000, 86_400_000 * 365), fc.double({ min: 0, max: 100, noNaN: true }));
     const commands = fc.commands([
       fc.constant(request), fc.constant(request), fc.constant(cancel),
@@ -217,7 +217,7 @@ describe('useVisibleRaf against a model of its gate', () => {
       jump.map(flush), jump.map(flush), jump.map(flush),
       fc.nat({ max: 4 }).map(unmount),
     ], { maxCommands: 80 });
-    fc.assert(fc.property(fc.boolean(), commands, (strict, cmds) => {
+    await fc.assert(fc.property(fc.boolean(), commands, (strict, cmds) => {
       cleanup();
       const m: Model = {
         hidden: false, intersecting: true, escape: false, pending: false, alive: true, unmountedSuspended: false, frameAct: 'request',

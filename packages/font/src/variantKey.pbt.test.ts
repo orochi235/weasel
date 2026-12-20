@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { FontStyle } from './fontStyle';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 import { textureCacheKey } from './textureCacheKey';
@@ -18,11 +18,11 @@ type Variant = [string, number, FontStyle];
 const same = (a: Variant, b: Variant): boolean => a[0] === b[0] && (a[1] === b[1] || (a[1] !== a[1] && b[1] !== b[1])) && a[2] === b[2];
 
 describe('variant and texture keys, property', () => {
-  it('key equal variants alike and distinct ones apart, through any order of asks', () => {
+  it('key equal variants alike and distinct ones apart, through any order of asks', async () => {
     const t = tally();
     const asked = fc.array(variant, { minLength: 1, maxLength: 6 }).chain((pool) =>
       fc.array(fc.constantFrom(...pool), { minLength: 1, maxLength: 30 }));
-    fc.assert(fc.property(asked, (asks) => {
+    await fc.assert(fc.property(asked, (asks) => {
       const keys = asks.map(([f, w, s]) => ({ texture: textureCacheKey(f, w, s), variant: variantKey(w, s) }));
       for (let i = 0; i < asks.length; i++) {
         expect(keys[i]!.texture).toBe(textureCacheKey(asks[i]![0], asks[i]![1], asks[i]![2]));

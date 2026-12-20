@@ -4,7 +4,7 @@
  * it hands back, and that no more voices are live than the limit allows.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createVoicePool, type StealPolicy, type VoicePool } from './voicePool';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -86,16 +86,16 @@ const commands = fc.commands([
 ], { maxCommands: 60, size: '+1' });
 
 describe('createVoicePool', () => {
-  it('hands out and steals voices as its model does, never more than the limit', () => {
-    fc.assert(fc.property(fc.integer({ min: 1, max: 5 }), fc.constantFrom<StealPolicy>('oldest', 'quietest'), commands, (limit, steal, cmds) => {
+  it('hands out and steals voices as its model does, never more than the limit', async () => {
+    await fc.assert(fc.property(fc.integer({ min: 1, max: 5 }), fc.constantFrom<StealPolicy>('oldest', 'quietest'), commands, (limit, steal, cmds) => {
       const model: Model = { limit, steal, live: [], free: [], nextSlot: 0, nextToken: 1, tokens: [] };
       fc.modelRun(() => ({ model, real: { pool: createVoicePool({ limit, steal }) } }), cmds);
     }), runs(RUNS));
     for (const what of ['acquired', 'stole oldest', 'stole quietest', 'released', 'stale release']) seen.atLeast(what, RUNS / 4);
   }, timeoutFor(RUNS, 5));
 
-  it('refuses a limit below 1', () => {
-    fc.assert(fc.property(fc.oneof(fc.double({ max: 0.999, noNaN: true }), fc.constant(Number.NaN)), (limit) => {
+  it('refuses a limit below 1', async () => {
+    await fc.assert(fc.property(fc.oneof(fc.double({ max: 0.999, noNaN: true }), fc.constant(Number.NaN)), (limit) => {
       expect(() => createVoicePool({ limit })).toThrow(RangeError);
     }), runs(RUNS));
   });

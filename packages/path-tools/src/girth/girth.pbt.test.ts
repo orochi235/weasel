@@ -6,7 +6,7 @@
  * measures along: unit length, and turning with the path.
  */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { anchorsToPath, pathToAnchors, type PolygonPath } from '@weasel-js/geom';
 import { vertexHalfWidths, type Stroke } from '@weasel-js/paint';
 import type { ImmediateInvoker, InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
@@ -184,8 +184,8 @@ const commands = fc.commands([
 const strokes = fc.array(fc.record({ path: fc.oneof(penPath, densePath), width: fc.constantFrom(1, 4, 10, 25) }), { minLength: 1, maxLength: 3 });
 
 describe('Girth actions on a real scene, stateful property', () => {
-  it('keep paths and widths well formed, record a step exactly when they change the scene, and undo, redo, and replay exactly', () => {
-    fc.assert(fc.property(strokes, commands, (ss, cmds) => {
+  it('keep paths and widths well formed, record a step exactly when they change the scene, and undo, redo, and replay exactly', async () => {
+    await fc.assert(fc.property(strokes, commands, (ss, cmds) => {
       const h = sceneOf(ss);
       const model: Model = { states: [sceneSnap(h)], cursor: 0, base: h.scene.historyIndex() };
       fc.modelRun(() => ({ model, real: h }), cmds);
@@ -198,8 +198,8 @@ describe('Girth actions on a real scene, stateful property', () => {
 const rot90 = (p: { x: number; y: number }) => ({ x: -p.y, y: p.x });
 
 describe('anchorNormals, property', () => {
-  it('gives every anchor a finite unit normal, which turns and moves with the path', () => {
-    fc.assert(fc.property(fc.oneof(penPath, densePath), fc.integer({ min: -50, max: 50 }), fc.integer({ min: -50, max: 50 }), (path, dx, dy) => {
+  it('gives every anchor a finite unit normal, which turns and moves with the path', async () => {
+    await fc.assert(fc.property(fc.oneof(penPath, densePath), fc.integer({ min: -50, max: 50 }), fc.integer({ min: -50, max: 50 }), (path, dx, dy) => {
       const normals = anchorNormals(path);
       const set = pathToAnchors(path);
       expect(normals.length).toBe(set.anchors.flat().length);
@@ -222,8 +222,8 @@ describe('anchorNormals, property', () => {
     expect(t.get('normals:turned'), `${t}`).toBeGreaterThan(100);
   }, timeoutFor(300, 5));
 
-  it("at an open end, stands square to the curve's own tangent there, a retracted handle included", () => {
-    fc.assert(fc.property(penPath, (path) => {
+  it("at an open end, stands square to the curve's own tangent there, a retracted handle included", async () => {
+    await fc.assert(fc.property(penPath, (path) => {
       const normals = anchorNormals(path);
       const set = pathToAnchors(path);
       let flat = 0;

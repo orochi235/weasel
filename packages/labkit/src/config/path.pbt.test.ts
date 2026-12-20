@@ -3,7 +3,7 @@
  * beside its path, the input is never changed, a copy is equal and shares no branch, and a fill keeps what was
  * stored and is idempotent. Keys every object inherits are drawn as often as ordinary ones.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { configTree, key, leafValue, path, runs, tally, timeoutFor } from '../pbt.fixture';
 import {
@@ -50,9 +50,9 @@ const prefixes = (p: string): string[] =>
 describe('withConfigValueAt', () => {
   it(
     'reads back at its path, changes no path beside it, and leaves its input alone',
-    () => {
+    async () => {
       const t = tally();
-      fc.assert(
+      await fc.assert(
         fc.property(configTree, path, leafValue, path, (tree, p, v, q) => {
           const before = structuredClone(tree);
           const out = withConfigValueAt(tree, p, v);
@@ -77,8 +77,8 @@ describe('withConfigValueAt', () => {
 
   it(
     'writing a path again replaces the first write, and writing what it reads changes nothing',
-    () => {
-      fc.assert(
+    async () => {
+      await fc.assert(
         fc.property(configTree, path, leafValue, leafValue, (tree, p, v, w) => {
           const twice = withConfigValueAt(withConfigValueAt(tree, p, v), p, w);
           expect(twice).toEqual(withConfigValueAt(tree, p, w));
@@ -95,9 +95,9 @@ describe('withConfigValueAt', () => {
 describe('configValueAt and hasConfigPath', () => {
   it(
     'reach every leaf of a tree at its path, and nothing an object inherits',
-    () => {
+    async () => {
       const t = tally();
-      fc.assert(
+      await fc.assert(
         fc.property(configTree, key, (tree, k) => {
           for (const p of leafPaths(tree)) {
             expect(hasConfigPath(tree, p)).toBe(true);
@@ -122,8 +122,8 @@ describe('configValueAt and hasConfigPath', () => {
 describe('copyTree', () => {
   it(
     'is equal to its input, own keys and all, and shares none of its branches',
-    () => {
-      fc.assert(
+    async () => {
+      await fc.assert(
         fc.property(configTree, (tree) => {
           const copy = copyTree(tree);
           expect(copy).toEqual(tree);
@@ -141,9 +141,9 @@ describe('copyTree', () => {
 describe('fillConfigDefaults', () => {
   it(
     'keeps every value stored, fills every gap from the defaults, and is idempotent',
-    () => {
+    async () => {
       const t = tally();
-      fc.assert(
+      await fc.assert(
         fc.property(configTree, configTree, (stored, defaults) => {
           const out = fillConfigDefaults(stored, defaults);
           expect(fillConfigDefaults(out, defaults)).toEqual(out);

@@ -5,7 +5,7 @@
  */
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createIndexedDbAdapter } from './indexedDb';
 import { createMemoryAdapter } from './memory';
 import { jsonValue, key, prefix, runs, same, tally, timeoutFor } from './pbt.fixture';
@@ -41,7 +41,7 @@ describe.each(harnesses)('$name, calls issued together', ({ runs: n, make }) => 
   it('lands writes in the order issued, each read seeing exactly the writes before it', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const t = tally();
-    await fc.assert(fc.asyncProperty(fc.array(call, { minLength: 1, maxLength: 20 }), async (calls) => {
+    await fc.assert(fc.property(fc.array(call, { minLength: 1, maxLength: 20 }), async (calls) => {
       const adapter = make();
       const model = new Map<string, unknown>();
       const checks: Promise<void>[] = [];

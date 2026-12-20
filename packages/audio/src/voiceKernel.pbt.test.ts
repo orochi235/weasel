@@ -4,7 +4,7 @@
  * called partway), and the same samples whether a block is rendered whole or in pieces.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createNoiseKernel, createNoteKernel, type KernelNoise, type KernelNote, type VoiceKernel } from './voiceKernel';
 import { resolveEnvelope } from './envelope';
 import { runs, tally, timeoutFor } from './pbt.fixture';
@@ -59,9 +59,9 @@ function lifetime(gate: number, release: number, sr: number): number {
 }
 
 describe('voice kernels', () => {
-  it('render finite samples, a sine within its gain, and end on the first sample past gate and release', () => {
+  it('render finite samples, a sine within its gain, and end on the first sample past gate and release', async () => {
     const seen = tally();
-    fc.assert(fc.property(voice, rate, fc.option(fc.integer({ min: 0, max: 1200 }), { nil: undefined }), (v, sr, releaseAt) => {
+    await fc.assert(fc.property(voice, rate, fc.option(fc.integer({ min: 0, max: 1200 }), { nil: undefined }), (v, sr, releaseAt) => {
       const k = make(v, sr);
       const release = resolveEnvelope(v.patch.envelope).release;
       const cap = Math.ceil(sr * 0.06);
@@ -98,8 +98,8 @@ describe('voice kernels', () => {
     for (const what of ['ended', 'sine', 'filtered']) seen.atLeast(what, RUNS / 20);
   }, timeoutFor(RUNS, 40));
 
-  it('render the same samples whole or in blocks', () => {
-    fc.assert(fc.property(voice, rate, fc.array(fc.integer({ min: 1, max: 300 }), { minLength: 1, maxLength: 6 }), (v, sr, blocks) => {
+  it('render the same samples whole or in blocks', async () => {
+    await fc.assert(fc.property(voice, rate, fc.array(fc.integer({ min: 1, max: 300 }), { minLength: 1, maxLength: 6 }), (v, sr, blocks) => {
       const n = Math.ceil(sr * 0.03);
       const whole = new Float32Array(n);
       make(v, sr).render(whole);

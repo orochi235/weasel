@@ -4,7 +4,7 @@
  * box never makes more lines.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { layoutRuns, type LaidOutRuns } from './layoutRuns';
 import { NO_BREAK, isHardLineBreak, lineBreakOpportunities } from './lineBreak/lineBreaks';
 import { RUN_PLAIN } from './testing/fontFixtures';
@@ -48,9 +48,9 @@ function offsets(text: string): { cps: number[]; at: number[]; index: Map<number
 const isHang = (cp: number): boolean => cp === 32 || cp === 9;
 
 describe('layoutRuns, property', () => {
-  it('gives every source code point but the hard breaks one cell, in order, on its own source span', () => {
+  it('gives every source code point but the hard breaks one cell, in order, on its own source span', async () => {
     const t = tally();
-    fc.assert(fc.property(styledRuns, fc.integer({ min: 20, max: 400 }), ({ text, runs: rs }, maxWidth) => {
+    await fc.assert(fc.property(styledRuns, fc.integer({ min: 20, max: 400 }), ({ text, runs: rs }, maxWidth) => {
       const { cps, at } = offsets(text);
       const laid = lay(rs, maxWidth);
       // A soft hyphen closing a line the wrap ended there draws as a hyphen.
@@ -84,9 +84,9 @@ describe('layoutRuns, property', () => {
     expect(laid.lines.flatMap((l) => l.cells).map((c) => [c.cp, c.srcIndex, c.srcEnd])).toEqual([[0x10000, 0, 2]]);
   });
 
-  it('keeps each line within the box unless it holds no break opportunity', () => {
+  it('keeps each line within the box unless it holds no break opportunity', async () => {
     const t = tally();
-    fc.assert(fc.property(styledRuns, fc.integer({ min: 20, max: 400 }), ({ text, runs: rs }, maxWidth) => {
+    await fc.assert(fc.property(styledRuns, fc.integer({ min: 20, max: 400 }), ({ text, runs: rs }, maxWidth) => {
       const { cps, index } = offsets(text);
       const breaks = lineBreakOpportunities(cps);
       for (const l of lay(rs, maxWidth).lines) {
@@ -108,13 +108,13 @@ describe('layoutRuns, property', () => {
     t.atLeast('overfull', 5);
   }, timeoutFor(RUNS, 20));
 
-  it('never makes more lines for a wider box', () => {
+  it('never makes more lines for a wider box', async () => {
     const t = tally();
     // A tab runs to a stop counted from the line's start, so a line starting later can be wider: no tabs here.
     const noTabs = styledRuns.map(({ text, runs: rs }) => ({
       text: text.replace(/\t/g, ' '), runs: rs.map((r) => ({ ...r, text: r.text.replace(/\t/g, ' ') })),
     }));
-    fc.assert(fc.property(noTabs, fc.integer({ min: 20, max: 300 }), fc.integer({ min: 0, max: 200 }), ({ runs: rs }, w, more) => {
+    await fc.assert(fc.property(noTabs, fc.integer({ min: 20, max: 300 }), fc.integer({ min: 0, max: 200 }), ({ runs: rs }, w, more) => {
       const narrow = lay(rs, w);
       const wide = lay(rs, w + more);
       expect(wide.lines.length).toBeLessThanOrEqual(narrow.lines.length);

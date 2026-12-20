@@ -6,7 +6,7 @@
  * `color`).
  */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { parseSvg } from './parse';
 import type { SvgNode, SvgPaint } from './types';
 import { runs, timeoutFor } from './pbt.fixture';
@@ -61,9 +61,9 @@ function paintOf(nodes: readonly SvgNode[]): SvgPaint {
 const read = (p: SvgPaint): string => (p.kind === 'solid' ? p.color : p.kind);
 
 describe('the style cascade, property', () => {
-  it('takes the declaration that ranks highest of attribute, rules, and style="", skipping any CSS rejects', () => {
+  it('takes the declaration that ranks highest of attribute, rules, and style="", skipping any CSS rejects', async () => {
     let fromRule = 0, fromInline = 0, fromAttr = 0, skipped = 0;
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       fc.option(value, { nil: undefined }), fc.array(rule, { maxLength: 4 }), fc.array(decl, { maxLength: 2 }),
       (attr, rules, inline) => {
         const candidates: { v: Value; w: number[]; origin: string }[] = [];
@@ -103,9 +103,9 @@ describe('the style cascade, property', () => {
     inStyle: fc.boolean(),
   });
 
-  it('inherits fill and color down any chain of groups, currentColor used as each element\'s own color', () => {
+  it('inherits fill and color down any chain of groups, currentColor used as each element\'s own color', async () => {
     let current = 0, inherited = 0;
-    fc.assert(fc.property(fc.array(level, { minLength: 1, maxLength: 5 }), (levels) => {
+    await fc.assert(fc.property(fc.array(level, { minLength: 1, maxLength: 5 }), (levels) => {
       // Computed values, root first: `fill` keeps `currentColor` as a keyword, `color` is a color.
       let fill = 'black', color = 'black';
       for (const l of levels) {

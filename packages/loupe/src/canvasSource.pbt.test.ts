@@ -5,7 +5,7 @@
  * subscribers told, and the warnings about a missing `capture()` and a missing `retain()` are the model's.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createCanvasSource, type CanvasSource } from './canvasSource';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -122,8 +122,8 @@ function setup(kind: Kind): () => { model: Model; real: Real } {
 }
 
 describe('createCanvasSource', () => {
-  it('hands readers the model\'s frame through any run of retains, releases, captures, resizes, and reads', () => {
-    fc.assert(fc.property(fc.constantFrom<Kind>('canvas', 'kept', 'cleared'), fc.commands(commands, { maxCommands: 40, size: 'large' }), (kind, cmds) => {
+  it('hands readers the model\'s frame through any run of retains, releases, captures, resizes, and reads', async () => {
+    await fc.assert(fc.property(fc.constantFrom<Kind>('canvas', 'kept', 'cleared'), fc.commands(commands, { maxCommands: 40, size: 'large' }), (kind, cmds) => {
       vi.restoreAllMocks();
       fc.modelRun(setup(kind), cmds);
     }), runs(RUNS));

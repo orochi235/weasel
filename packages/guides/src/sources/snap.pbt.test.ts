@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { Guide } from '../guides/types';
 import { deriveAlignmentGuides } from '../guides/alignment/derive';
 import { eighth, posEighth, runs, tally, timeoutFor } from '../pbt.fixture';
@@ -54,9 +54,9 @@ function expectLanding(gs: readonly Guide[], p: { x: number; y: number }, got: {
 }
 
 describe('snap sources through a session, property', () => {
-  it('a pointer lands on the nearest guide in reach on each axis, and stays put on an axis with none', () => {
+  it('a pointer lands on the nearest guide in reach on each axis, and stays put on an axis with none', async () => {
     const t = tally();
-    fc.assert(fc.property(guides, view, eighth(60), eighth(60), (gs, { scale, reachPx }, x, y) => {
+    await fc.assert(fc.property(guides, view, eighth(60), eighth(60), (gs, { scale, reachPx }, x, y) => {
       const out = drive({ sources: [guideSnapSource({ getGuides: () => gs })], scale, reachPx }).at({ x, y });
       expectLanding(gs, { x, y }, out.point, reachPx / scale, (axis) => [axis === 'x' ? x : y], t);
       expect(Math.hypot(out.point.x - x, out.point.y - y)).toBeLessThanOrEqual(reachPx / scale + 1e-9);
@@ -66,9 +66,9 @@ describe('snap sources through a session, property', () => {
     t.atLeast('crossing', 10);
   }, TIMEOUT);
 
-  it('the grid holds every axis a guide in reach does not, and never displaces one', () => {
+  it('the grid holds every axis a guide in reach does not, and never displaces one', async () => {
     const t = tally();
-    fc.assert(fc.property(guides, view, posEighth(10), eighth(60), eighth(60), (gs, { scale, reachPx }, pitch, x, y) => {
+    await fc.assert(fc.property(guides, view, posEighth(10), eighth(60), eighth(60), (gs, { scale, reachPx }, pitch, x, y) => {
       const out = drive({ sources: [guideSnapSource({ getGuides: () => gs }), gridSnapSource({ spacing: pitch })], scale, reachPx }).at({ x, y });
       // The grid line nearest, either on a tie.
       const grid = (axis: Axis): number[] => {
@@ -83,13 +83,13 @@ describe('snap sources through a session, property', () => {
     t.atLeast('one axis', 25);
   }, TIMEOUT);
 
-  it('a moved box snaps to a sibling line within reach, with an edge or its center on it', () => {
+  it('a moved box snaps to a sibling line within reach, with an edge or its center on it', async () => {
     const t = tally();
     const shapes = fc.array(
       fc.record({ x: eighth(60), y: eighth(60), width: posEighth(30), height: posEighth(30) }),
       { minLength: 1, maxLength: 5 },
     );
-    fc.assert(fc.property(fc.record({ x: eighth(30), y: eighth(30), width: posEighth(30), height: posEighth(30) }), shapes, view, eighth(40), eighth(40), (box, others, { scale, reachPx }, dx, dy) => {
+    await fc.assert(fc.property(fc.record({ x: eighth(30), y: eighth(30), width: posEighth(30), height: posEighth(30) }), shapes, view, eighth(40), eighth(40), (box, others, { scale, reachPx }, dx, dy) => {
       const { scene, ids } = sceneOf([box, ...others]);
       const out = moveBy({ sources: [alignmentSnapSource()], scene, ids: [ids[0]!], scale, reachPx }).by(dx, dy);
       const reach = reachPx / scale;

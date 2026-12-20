@@ -4,7 +4,7 @@
  * a pool's lane or a fitted container carried by a region around it; a pool reports its lanes when they changed.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 import { regionChanges, type RegionStanding } from './regionSync';
 
@@ -40,13 +40,13 @@ const pairArb = standingArb.chain((was) => fc.tuple(fc.constant(was), fc.tuple(.
 const same = (a: { x: number; y: number; width: number; height: number }, b: typeof a) => JSON.stringify(a) === JSON.stringify(b);
 
 describe('regionChanges', () => {
-  it('reports nothing for a standing against itself', () => {
-    fc.assert(fc.property(standingArb, (s) => { expect(regionChanges(s, s)).toEqual([]); }), runs(RUNS));
+  it('reports nothing for a standing against itself', async () => {
+    await fc.assert(fc.property(standingArb, (s) => { expect(regionChanges(s, s)).toEqual([]); }), runs(RUNS));
   }, timeoutFor(RUNS, 1));
 
-  it('reports each region that moved, once, and a pool whose lanes changed', () => {
+  it('reports each region that moved, once, and a pool whose lanes changed', async () => {
     const seen = tally();
-    fc.assert(fc.property(pairArb, ([was, now]) => {
+    await fc.assert(fc.property(pairArb, ([was, now]) => {
       const out = regionChanges(was, now);
       const changed = IDS.filter((id) => !same(was.regions.get(id)!.box, now.regions.get(id)!.box) || was.regions.get(id)!.parent !== now.regions.get(id)!.parent);
       const carried = (id: string) => {

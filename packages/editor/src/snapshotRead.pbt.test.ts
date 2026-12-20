@@ -5,7 +5,7 @@
  * saved node, root, and data value.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { asNodeId, createScene, parseSnapshot, stringifySnapshot, type PagesDoc, type SerializedScene } from '@weasel-js/core';
 import { adoptSnapshotPages, docFromSnapshot, nodeSpecsFromSnapshot, snapshotRebuildsTree } from './snapshot';
 import { dataKey, dataValue, runs, tally, timeoutFor } from './pbt.fixture';
@@ -61,9 +61,9 @@ function hasTyped(v: unknown): boolean {
 const shown = (v: unknown): string => JSON.stringify(v, (_k, x: unknown) => (ArrayBuffer.isView(x) ? { typed: Object.prototype.toString.call(x), v: Array.from(x as Uint8Array) } : x));
 
 describe('reading a saved snapshot', () => {
-  it('leaves the parsed snapshot as it was, and reads it the same every time', () => {
+  it('leaves the parsed snapshot as it was, and reads it the same every time', async () => {
     const seen = tally();
-    fc.assert(fc.property(saved, fc.option(pagesDoc, { nil: undefined, freq: 2 }), (text, pages) => {
+    await fc.assert(fc.property(saved, fc.option(pagesDoc, { nil: undefined, freq: 2 }), (text, pages) => {
       const json = parseSnapshot(text) as Snap;
       const opts = pages ? { pages } : {};
       const first = { specs: shown(nodeSpecsFromSnapshot(json, {}, undefined, opts)), doc: shown(docFromSnapshot(json)) };
@@ -77,9 +77,9 @@ describe('reading a saved snapshot', () => {
     seen.atLeast('rebuilt', RUNS / 4);
   }, timeoutFor(RUNS, 20));
 
-  it('adopts pages once: an adopted snapshot no longer rebuilds, and adopting it again changes nothing', () => {
+  it('adopts pages once: an adopted snapshot no longer rebuilds, and adopting it again changes nothing', async () => {
     const seen = tally();
-    fc.assert(fc.property(saved, fc.option(pagesDoc, { nil: undefined, freq: 2 }), (text, pages) => {
+    await fc.assert(fc.property(saved, fc.option(pagesDoc, { nil: undefined, freq: 2 }), (text, pages) => {
       const json = parseSnapshot(text) as Snap;
       const opts = pages ? { pages } : {};
       const once = adoptSnapshotPages(json, {}, opts);

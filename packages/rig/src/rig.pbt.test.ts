@@ -6,7 +6,7 @@
  * that every weight is finite, in 0..1, and each point sums to 1 or to nothing.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { Action, ActionDeps, InvocationCtx } from '@weasel-js/routing';
 import { createScene, placeSkeleton, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
 import { jointPositions, type Skeleton, type Skin } from '@weasel-js/animator';
@@ -360,8 +360,8 @@ const commands = [
 ];
 
 describe('bone and weight actions, stateful', () => {
-  it('edit the joint tree and the weights as a plain model does, and undo restores each step exactly', () => {
-    fc.assert(fc.property(skinArb, fc.commands(commands, { maxCommands: 40, size: '+1' }), (skin, cmds) => {
+  it('edit the joint tree and the weights as a plain model does, and undo restores each step exactly', async () => {
+    await fc.assert(fc.property(skinArb, fc.commands(commands, { maxCommands: 40, size: '+1' }), (skin, cmds) => {
       const real = makeReal(skin);
       const model: Model = { doc: { joints: [], skin }, past: [], future: [], active: null };
       fc.modelRun(() => ({ model, real }), cmds);

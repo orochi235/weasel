@@ -5,7 +5,7 @@
  * where it draws it.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { cross, len, normalize, sub, type Aabb } from '@weasel-js/geom/3d';
 import { createCamera, MAX_PITCH, type Camera3d } from './camera';
 import { isFinite3, runs, tally, timeoutFor, v3 } from './pbt.fixture';
@@ -57,8 +57,8 @@ const box: fc.Arbitrary<Aabb> = fc.tuple(v3(50), v3(5)).map(([at, r]) => ({
 }));
 
 describe('degenerate cameras and panes, property', () => {
-  it('cast either no ray or a finite one with a direction', () => {
-    fc.assert(fc.property(wildViewport, screenPoint, (vp, s) => {
+  it('cast either no ray or a finite one with a direction', async () => {
+    await fc.assert(fc.property(wildViewport, screenPoint, (vp, s) => {
       const ray = rayAt(vp, s);
       if (ray === null) return;
       expect(isFinite3(ray.origin) && isFinite3(ray.direction)).toBe(true);
@@ -68,9 +68,9 @@ describe('degenerate cameras and panes, property', () => {
     }), runs(RUNS));
   }, T);
 
-  it('project a point to nothing or to a finite pixel, and a box to nothing or a finite box', () => {
+  it('project a point to nothing or to a finite pixel, and a box to nothing or a finite box', async () => {
     const seen = tally();
-    fc.assert(fc.property(wildViewport, v3(100), box, (vp, p, b) => {
+    await fc.assert(fc.property(wildViewport, v3(100), box, (vp, p, b) => {
       const s = projectPoint(p, vp);
       if (s !== null) expect(Number.isFinite(s.x) && Number.isFinite(s.y)).toBe(true);
       const r = projectAabbToScreen(b, viewProjectionOf(vp), rectOf(vp));
@@ -84,9 +84,9 @@ describe('degenerate cameras and panes, property', () => {
     seen.atLeast('sound', 60);
   }, T);
 
-  it('draw nothing through a pane with no area, or a camera whose planes leave no depth between them', () => {
+  it('draw nothing through a pane with no area, or a camera whose planes leave no depth between them', async () => {
     const seen = tally();
-    fc.assert(fc.property(wildViewport, v3(100), box, fc.boolean(), (vp0, p, b, flat) => {
+    await fc.assert(fc.property(wildViewport, v3(100), box, fc.boolean(), (vp0, p, b, flat) => {
       const vp = flat
         ? { ...vp0, ...(vp0.width > 0 ? { height: 0 } : { width: 0 }) }
         : { ...vp0, camera: { ...vp0.camera, far: vp0.camera.near } };
@@ -98,9 +98,9 @@ describe('degenerate cameras and panes, property', () => {
     seen.atLeast('no depth', 50);
   }, T);
 
-  it('names a ray through where a sound camera draws a point, passing through it', () => {
+  it('names a ray through where a sound camera draws a point, passing through it', async () => {
     const seen = tally();
-    fc.assert(fc.property(wildViewport.filter(sound), v3(100), (vp, p) => {
+    await fc.assert(fc.property(wildViewport.filter(sound), v3(100), (vp, p) => {
       const s = projectPoint(p, vp);
       if (s === null) return;
       seen.count('drawn');

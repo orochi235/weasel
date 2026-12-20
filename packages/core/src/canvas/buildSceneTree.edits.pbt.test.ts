@@ -4,7 +4,7 @@
  * hiding one node takes out exactly it and what it holds.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { View } from 'core/viewport/view';
 import { buildSceneTree } from './buildSceneTree';
@@ -56,9 +56,9 @@ function apply(scene: BoxScene, e: Edit, count: number): void {
 }
 
 describe('buildSceneTree under edits in place', () => {
-  it('paints in the order it did before', () => {
+  it('paints in the order it did before', async () => {
     let edits = 0;
-    fc.assert(fc.property(sceneSpec, fc.array(anEdit, { minLength: 1, maxLength: 12 }), (spec, list) => {
+    await fc.assert(fc.property(sceneSpec, fc.array(anEdit, { minLength: 1, maxLength: 12 }), (spec, list) => {
       const scene = buildScene(spec);
       const before = painted(scene);
       for (const e of list) {
@@ -70,9 +70,9 @@ describe('buildSceneTree under edits in place', () => {
     expect(edits).toBeGreaterThan(600);
   }, timeoutFor(RUNS, 30));
 
-  it('hiding a node takes out it and what it holds, and nothing else', () => {
+  it('hiding a node takes out it and what it holds, and nothing else', async () => {
     let took = 0;
-    fc.assert(fc.property(sceneSpec, fc.nat(), (spec, at) => {
+    await fc.assert(fc.property(sceneSpec, fc.nat(), (spec, at) => {
       const scene = buildScene(spec);
       const i = at % spec.nodes.length;
       const before = painted(scene);

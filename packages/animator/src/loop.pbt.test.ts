@@ -4,7 +4,7 @@
  * and stagger delays at the edges of the number line start where they say.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { clocked, runs, tally, timeoutFor } from './pbt.fixture';
 
 const RUNS = 150;
@@ -20,8 +20,8 @@ function looped(h: ReturnType<typeof clocked>, from: number, to: number, ms: num
 }
 
 describe('loops and staggers, property', () => {
-  it('a tween loop turned backward and forward again with no frame between plays on as if never turned', () => {
-    fc.assert(fc.property(value, value, fc.integer({ min: 10, max: 200 }), fc.integer({ min: 1, max: 5 }), direction, fc.integer({ min: 1, max: 300 }), frameTimes, fc.boolean(),
+  it('a tween loop turned backward and forward again with no frame between plays on as if never turned', async () => {
+    await fc.assert(fc.property(value, value, fc.integer({ min: 10, max: 200 }), fc.integer({ min: 1, max: 5 }), direction, fc.integer({ min: 1, max: 300 }), frameTimes, fc.boolean(),
       (from, to, ms, count, dir, first, times, own) => {
         const plain = clocked(), turned = clocked();
         plain.at(0); turned.at(0);
@@ -35,8 +35,8 @@ describe('loops and staggers, property', () => {
       }), runs(RUNS));
   }, timeoutFor(RUNS, 10));
 
-  it('an outside clock played forward drives tweens, springs, loops, and staggers as their own frames do', () => {
-    fc.assert(fc.property(value, value, fc.integer({ min: 10, max: 300 }), direction, fc.array(fc.integer({ min: 0, max: 400 }), { maxLength: 5 }), frameTimes,
+  it('an outside clock played forward drives tweens, springs, loops, and staggers as their own frames do', async () => {
+    await fc.assert(fc.property(value, value, fc.integer({ min: 10, max: 300 }), direction, fc.array(fc.integer({ min: 0, max: 400 }), { maxLength: 5 }), frameTimes,
       (from, to, ms, dir, delays, times) => {
         const run = (drive: (h: ReturnType<typeof clocked>, t: number) => void): number[] => {
           const h = clocked();
@@ -57,10 +57,10 @@ describe('loops and staggers, property', () => {
       }), runs(RUNS));
   }, timeoutFor(RUNS, 10));
 
-  it('starts each stagger item on the first frame at or past its delay, whatever the delay', () => {
+  it('starts each stagger item on the first frame at or past its delay, whatever the delay', async () => {
     const t = tally();
     const delay = fc.oneof(fc.integer({ min: -100, max: 1000 }), fc.constantFrom(-0, 5e-324, 0.5, 1e15, 1e300, Number.MAX_VALUE, -Number.MAX_VALUE));
-    fc.assert(fc.property(fc.array(delay, { minLength: 1, maxLength: 6 }), frameTimes, fc.constantFrom('wave', '__proto__', 'constructor'),
+    await fc.assert(fc.property(fc.array(delay, { minLength: 1, maxLength: 6 }), frameTimes, fc.constantFrom('wave', '__proto__', 'constructor'),
       (delays, times, key) => {
         const h = clocked();
         h.at(0);

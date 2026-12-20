@@ -3,7 +3,7 @@
  * at any selection, as the runtime reads it, holds what `derive` produces there and otherwise only what falls through
  * from above; and a baked theme survives JSON.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { enumerateAxisChoices } from '../axes';
 import { tokensAt } from '../chainTokens';
@@ -29,9 +29,9 @@ const chain = fc.tuple(definition('root'), definition('kid'), fc.boolean()).map(
 });
 
 describe('bake', () => {
-  it('a baked chain read at any selection holds what derive produces there', () => {
+  it('a baked chain read at any selection holds what derive produces there', async () => {
     const t = tally();
-    fc.assert(fc.property(chain, ({ top, lookup }) => {
+    await fc.assert(fc.property(chain, ({ top, lookup }) => {
       const baked = outcome(() => bakeChain(top, lookup));
       if (typeof baked === 'string') return;
       for (const sel of SELECTIONS) {
@@ -54,8 +54,8 @@ describe('bake', () => {
     t.atLeast('child', 100);
   }, timeoutFor(RUNS, 80));
 
-  it('a baked theme is plain data: JSON reads it back unchanged', () => {
-    fc.assert(fc.property(definition(), (def) => {
+  it('a baked theme is plain data: JSON reads it back unchanged', async () => {
+    await fc.assert(fc.property(definition(), (def) => {
       const baked = outcome(() => bake(def));
       if (typeof baked === 'string') return;
       expect(JSON.parse(JSON.stringify(baked))).toEqual(baked);

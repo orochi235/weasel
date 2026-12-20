@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { boundsOfPath, multiply, pathContainsPoint, pathSignedArea, rotate, translate, type Path } from '@weasel-js/geom';
 import type { Stroke } from '@weasel-js/paint';
 import { strokeToPath } from './strokeToPath';
@@ -30,17 +30,17 @@ function along(pts: readonly Pt[], closed: boolean): Pt[] {
 }
 
 describe('strokeToPath, property', () => {
-  it('covers its centerline', () => {
-    fc.assert(fc.property(shape, sharp, ({ pts, closed: c }, s) => {
+  it('covers its centerline', async () => {
+    await fc.assert(fc.property(shape, sharp, ({ pts, closed: c }, s) => {
       const out = strokeToPath(pathOf(pts, c), s);
       for (const v of out.coords) expect(Number.isFinite(v)).toBe(true);
       for (const p of along(pts, c)) expect(pathContainsPoint(out, p.x, p.y), `${p.x},${p.y}`).toBe(true);
     }), RUNS);
   }, timeoutFor(100, 40));
 
-  it('outlines one segment as its width times its length, plus what its cap adds', () => {
+  it('outlines one segment as its width times its length, plus what its cap adds', async () => {
     const cap = fc.constantFrom('butt', 'square', 'round') as fc.Arbitrary<'butt' | 'square' | 'round'>;
-    fc.assert(fc.property(polyline({ maxLength: 2 }), width, cap, (pts, w, k) => {
+    await fc.assert(fc.property(polyline({ maxLength: 2 }), width, cap, (pts, w, k) => {
       const [a, b] = pts as [Pt, Pt];
       const len = Math.hypot(b.x - a.x, b.y - a.y);
       const out = strokeToPath(pathOf(pts), { paint: PAINT, width: w, cap: k }, { flattenTolerance: 1e-3 });
@@ -50,18 +50,18 @@ describe('strokeToPath, property', () => {
     }), RUNS);
   }, timeoutFor(100, 10));
 
-  it('scales its area by k² when the path and the width scale by k', () => {
+  it('scales its area by k² when the path and the width scale by k', async () => {
     const k = fc.integer({ min: 2, max: 8 }).map((n) => n / 4);
-    fc.assert(fc.property(shape, sharp, k, ({ pts, closed: c }, s, f) => {
+    await fc.assert(fc.property(shape, sharp, k, ({ pts, closed: c }, s, f) => {
       const a = area(strokeToPath(pathOf(pts, c), s));
       const b = area(strokeToPath(pathOf(pts.map((p) => ({ x: p.x * f, y: p.y * f })), c), { ...s, width: (s.width as number) * f }));
       expect(Math.abs(b - a * f * f)).toBeLessThanOrEqual(1e-4 * a * f * f + 1e-3);
     }), RUNS);
   }, timeoutFor(100, 60));
 
-  it('draws the same outline in a frame that only turns and moves it', () => {
+  it('draws the same outline in a frame that only turns and moves it', async () => {
     const angle = fc.double({ min: -Math.PI, max: Math.PI, noNaN: true });
-    fc.assert(fc.property(shape, sharp, angle, eighth(), eighth(), ({ pts, closed: c }, s, t, tx, ty) => {
+    await fc.assert(fc.property(shape, sharp, angle, eighth(), eighth(), ({ pts, closed: c }, s, t, tx, ty) => {
       const path = pathOf(pts, c);
       const plain = strokeToPath(path, s);
       const framed = strokeToPath(path, s, { frame: multiply(translate(tx, ty), rotate(t)) });
@@ -77,11 +77,11 @@ describe('strokeToPath, property', () => {
 });
 
 describe('nearestStrokeEdge, property', () => {
-  it('agrees with the outline: a point it finds inside is inked, and one outside every edge is not', () => {
+  it('agrees with the outline: a point it finds inside is inked, and one outside every edge is not', async () => {
     // Round caps and joins make the ink exactly the points within half the width of the path.
     const inside = tally(), outside = tally();
     const probe = fc.record({ x: fc.double({ min: -120, max: 120, noNaN: true }), y: fc.double({ min: -120, max: 120, noNaN: true }) });
-    fc.assert(fc.property(shape, width, fc.array(probe, { minLength: 8, maxLength: 8 }), ({ pts, closed: c }, w, probes) => {
+    await fc.assert(fc.property(shape, width, fc.array(probe, { minLength: 8, maxLength: 8 }), ({ pts, closed: c }, w, probes) => {
       const path = pathOf(pts, c);
       const s: Stroke = { paint: PAINT, width: w, cap: 'round', join: 'round' };
       const out = strokeToPath(path, s, { flattenTolerance: 1e-3 });
@@ -103,8 +103,8 @@ describe('nearestStrokeEdge, property', () => {
   }, timeoutFor(100, 60));
 
   // Round caps: past a butt or square end the edge is the cap's, not a distance from the path.
-  it('measures a centered stroke of one width as the distance to its path less half the width', () => {
-    fc.assert(fc.property(shape, width, eighth(150), eighth(150), ({ pts, closed: c }, w, x, y) => {
+  it('measures a centered stroke of one width as the distance to its path less half the width', async () => {
+    await fc.assert(fc.property(shape, width, eighth(150), eighth(150), ({ pts, closed: c }, w, x, y) => {
       const hit = nearestStrokeEdge(pathOf(pts, c), { paint: PAINT, width: w, cap: 'round' }, x, y)!;
       const d = polylineDistance({ x, y }, pts, c);
       // The nearest edge, not the nearest segment: a point between two can sit nearer the far one's edge.

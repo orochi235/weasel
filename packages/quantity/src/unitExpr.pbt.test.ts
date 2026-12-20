@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { parseUnitExpr, resolveUnitExpr, type UnitExpr, type UnitExprContext } from './unitExpr';
 import { IMPERIAL_INCHES, type UnitSystem } from './units';
 import { runs, timeoutFor } from './pbt.fixture';
@@ -68,17 +68,17 @@ const picks = fc.array(fc.nat(), { minLength: 1, maxLength: 64 }).map((xs) => {
 });
 
 describe('parseUnitExpr and resolveUnitExpr, property', () => {
-  it('reads a printed expression back to the same tree, up to folded signs', () => {
-    fc.assert(fc.property(tree, picks, (e, pick) => {
+  it('reads a printed expression back to the same tree, up to folded signs', async () => {
+    await fc.assert(fc.property(tree, picks, (e, pick) => {
       const text = print(e, pick);
       const parsed = parseUnitExpr(text);
       expect(parseUnitExpr(print(parsed)), text).toEqual(parsed);
     }), RUNS);
   }, TIMEOUT);
 
-  it('resolves printed text to what the tree it was printed from resolves to', () => {
+  it('resolves printed text to what the tree it was printed from resolves to', async () => {
     const tally = { value: 0, error: 0 };
-    fc.assert(fc.property(tree, picks, (e, pick) => {
+    await fc.assert(fc.property(tree, picks, (e, pick) => {
       const text = print(e, pick);
       const want = outcome(() => resolveUnitExpr(e, CTX));
       const got = outcome(() => resolveUnitExpr(text, CTX));
@@ -92,9 +92,9 @@ describe('parseUnitExpr and resolveUnitExpr, property', () => {
     expect(tally.error).toBeGreaterThan(0);
   }, TIMEOUT);
 
-  it('reads adjacent terms as one sum, and a leading sign across all of them', () => {
+  it('reads adjacent terms as one sum, and a leading sign across all of them', async () => {
     const term = fc.tuple(fc.integer({ min: 0, max: 1000 }), fc.constantFrom('in', 'ft', 'yd'));
-    fc.assert(fc.property(fc.array(term, { minLength: 1, maxLength: 4 }), fc.constantFrom('', '-', '−', '+'), (terms, sign) => {
+    await fc.assert(fc.property(fc.array(term, { minLength: 1, maxLength: 4 }), fc.constantFrom('', '-', '−', '+'), (terms, sign) => {
       const text = sign + terms.map(([n, u]) => `${n}${u}`).join(' ');
       const total = terms.reduce((sum, [n, u]) => sum + n * (IMPERIAL_INCHES.units[u] as number), 0);
       const got = resolveUnitExpr(text, CTX);
@@ -102,11 +102,11 @@ describe('parseUnitExpr and resolveUnitExpr, property', () => {
     }), RUNS);
   });
 
-  it('throws only errors it names, and otherwise answers a finite number, whatever the text', () => {
+  it('throws only errors it names, and otherwise answers a finite number, whatever the text', async () => {
     const unit = fc.constantFrom(...'0123456789.+-−*×/÷() %inftydegCK"\'′e '.split(''));
     const ctx = fc.constantFrom<UnitExprContext>(CTX, {}, { unitSystem: TEMPERATURE }, { percentOf: 10 });
     const tally = { read: 0 };
-    fc.assert(fc.property(fc.string({ unit, maxLength: 30 }), ctx, (text, c) => {
+    await fc.assert(fc.property(fc.string({ unit, maxLength: 30 }), ctx, (text, c) => {
       const got = outcome(() => resolveUnitExpr(text, c));
       if ('error' in got) {
         expect(got.error, JSON.stringify(text)).toMatch(/^unitExpr: /);

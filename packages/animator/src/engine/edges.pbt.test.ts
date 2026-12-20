@@ -4,7 +4,7 @@
  * constants; and keys and labels named like `Object.prototype` members.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { clocked, runs, tally, timeoutFor } from '../pbt.fixture';
 
 const RUNS = 200;
@@ -23,9 +23,9 @@ const edgeTimes = fc.array(fc.oneof(
 ), { minLength: 1, maxLength: 12 }).map((ds) => ds.reduce<number[]>((out, d) => [...out, Math.min(Number.MAX_VALUE, (out.at(-1) ?? 0) + d)], []));
 
 describe('animator edges, property', () => {
-  it('a tween of any length shows its elapsed share of the way, finite, and ends once, exactly on `to`, when its time is up', () => {
+  it('a tween of any length shows its elapsed share of the way, finite, and ends once, exactly on `to`, when its time is up', async () => {
     const t = tally();
-    fc.assert(fc.property(value, value, edgeMs, edgeTimes, (from, to, ms, times) => {
+    await fc.assert(fc.property(value, value, edgeMs, edgeTimes, (from, to, ms, times) => {
       const h = clocked();
       h.at(0);
       const seen: number[] = [];
@@ -49,8 +49,8 @@ describe('animator edges, property', () => {
     t.atLeast('ended', 50);
   }, timeoutFor(RUNS, 5));
 
-  it('keeps every animation finite on frames anywhere on the clock, the largest jumps included', () => {
-    fc.assert(fc.property(value, value, fc.integer({ min: 1, max: 800 }), fc.constantFrom(-Number.MAX_VALUE, -1e300, 0, 1e300), edgeTimes,
+  it('keeps every animation finite on frames anywhere on the clock, the largest jumps included', async () => {
+    await fc.assert(fc.property(value, value, fc.integer({ min: 1, max: 800 }), fc.constantFrom(-Number.MAX_VALUE, -1e300, 0, 1e300), edgeTimes,
       (from, to, ms, origin, times) => {
         const h = clocked();
         h.at(origin);
@@ -67,10 +67,10 @@ describe('animator edges, property', () => {
       }), runs(RUNS));
   }, timeoutFor(RUNS, 5));
 
-  it('a spring at any finite constants stays finite and, given time, comes to rest on `to`', () => {
+  it('a spring at any finite constants stays finite and, given time, comes to rest on `to`', async () => {
     const t = tally();
     const constant = fc.oneof(fc.double({ min: 1e-6, max: 1e6, noNaN: true }), fc.constantFrom(5e-324, 1e-300, 1e9, 1e300));
-    fc.assert(fc.property(value, value, constant, constant, constant, (from, to, stiffness, damping, mass) => {
+    await fc.assert(fc.property(value, value, constant, constant, constant, (from, to, stiffness, damping, mass) => {
       const h = clocked();
       h.at(0);
       let last = from;
@@ -85,9 +85,9 @@ describe('animator edges, property', () => {
     t.atLeast('rested', 50);
   }, timeoutFor(RUNS, 20));
 
-  it('keys and labels named like Object.prototype members are keys like any other', () => {
+  it('keys and labels named like Object.prototype members are keys like any other', async () => {
     const names = fc.constantFrom('__proto__', 'constructor', 'toString', 'hasOwnProperty', 'valueOf', '');
-    fc.assert(fc.property(names, names, (a, b) => {
+    await fc.assert(fc.property(names, names, (a, b) => {
       const h = clocked();
       h.at(0);
       expect(h.animator.isActive(a)).toBe(false);

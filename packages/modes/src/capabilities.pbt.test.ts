@@ -5,7 +5,7 @@
  * `isContributionEligible` alike.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { capabilitiesAllowed, isShippedTag, SHIPPED_TAGS } from './capabilities';
 import { isContributionEligible, isToolEligible } from './eligibility';
 import { eligibleForMode } from './modeDefinition';
@@ -15,9 +15,9 @@ import { allowsTag, modes, runs, tag, tags, tally, timeoutFor } from './pbt.fixt
 const RUNS = 400;
 
 describe('capabilitiesAllowed', () => {
-  it('is true exactly when every tag is allowed, and for no tags at all', () => {
+  it('is true exactly when every tag is allowed, and for no tags at all', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.uniqueArray(tag, { maxLength: 4 }), fc.option(tags, { nil: undefined }), (allowed, want) => {
+    await fc.assert(fc.property(fc.uniqueArray(tag, { maxLength: 4 }), fc.option(tags, { nil: undefined }), (allowed, want) => {
       const got = capabilitiesAllowed(new Set(allowed), want);
       expect(got).toBe(want === undefined || want.every((x) => allowed.includes(x)));
       if (want !== undefined && want.length > 0) t.count(got ? 'allowed' : 'refused');
@@ -28,9 +28,9 @@ describe('capabilitiesAllowed', () => {
 });
 
 describe('eligibility in the active mode', () => {
-  it('admits an entry exactly when each of its tags matches allows or IMPLICIT_CAPABILITIES, by every reader', () => {
+  it('admits an entry exactly when each of its tags matches allows or IMPLICIT_CAPABILITIES, by every reader', async () => {
     const t = tally();
-    fc.assert(fc.property(modes, fc.nat(), fc.option(tags, { nil: undefined }), (ms, pick, want) => {
+    await fc.assert(fc.property(modes, fc.nat(), fc.option(tags, { nil: undefined }), (ms, pick, want) => {
       const mode = ms[pick % ms.length]!;
       const reg = createModeRegistry({ modes: ms, initial: mode.id });
       const expected = (want ?? []).every((x) => allowsTag(mode, x));
@@ -44,8 +44,8 @@ describe('eligibility in the active mode', () => {
     t.atLeast('not', RUNS / 5);
   }, timeoutFor(RUNS, 1));
 
-  it('reads a shipped tag as one, and any other string as not', () => {
-    fc.assert(fc.property(fc.oneof(fc.constantFrom(...SHIPPED_TAGS), tag, fc.string({ maxLength: 6 })), (s) => {
+  it('reads a shipped tag as one, and any other string as not', async () => {
+    await fc.assert(fc.property(fc.oneof(fc.constantFrom(...SHIPPED_TAGS), tag, fc.string({ maxLength: 6 })), (s) => {
       expect(isShippedTag(s)).toBe((SHIPPED_TAGS as readonly string[]).includes(s));
     }), runs(RUNS));
   }, timeoutFor(RUNS, 1));

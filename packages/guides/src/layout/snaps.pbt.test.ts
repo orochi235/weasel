@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { dropOf } from './strategies/testing/drops';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { DropTarget, RectPose } from '@weasel-js/core';
 import { eighth, posEighth, runs, tally, timeoutFor } from '../pbt.fixture';
 import { containedThenNearest, nearestSnap, nearestWithin } from './snaps';
@@ -22,19 +22,19 @@ const anyTolerance = fc.oneof(posEighth(40), fc.constantFrom(0, -0, -1, -40, NaN
 const d2 = (a: P, b: P) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 const pick = (snap: { pickTarget: (t: DropTarget<P>[], p: P) => DropTarget<P> | null }, ts: DropTarget<P>[], p: P) => snap.pickTarget(ts, p);
 
-function shuffle<T>(xs: readonly T[], picks: fc.Stream<number>): T[] {
+function shuffle<T>(xs: readonly T[], picks: IteratorObject<number, undefined>): T[] {
   const out = [...xs];
   for (let i = out.length - 1; i > 0; i--) {
-    const j = picks.next().value % (i + 1);
+    const j = picks.next().value! % (i + 1);
     [out[i], out[j]] = [out[j]!, out[i]!];
   }
   return out;
 }
 
 describe('drop-target pickers, property', () => {
-  it('nearestWithin picks the nearest target exactly when it lies within the tolerance', () => {
+  it('nearestWithin picks the nearest target exactly when it lies within the tolerance', async () => {
     const t = tally();
-    fc.assert(fc.property(targets, point, anyTolerance, (ts, p, tol) => {
+    await fc.assert(fc.property(targets, point, anyTolerance, (ts, p, tol) => {
       const got = pick(nearestWithin<P>({ tolerance: tol }), ts, p);
       const best = ts.length ? Math.min(...ts.map((x) => Math.sqrt(d2(x.origin, p)))) : Infinity;
       const within = ts.length > 0 && best <= tol;
@@ -46,8 +46,8 @@ describe('drop-target pickers, property', () => {
     t.atLeast('refused', 50);
   }, TIMEOUT);
 
-  it('the order targets come in decides only between targets as near', () => {
-    fc.assert(fc.property(targets, point, fc.infiniteStream(fc.nat()), (ts, p, picks) => {
+  it('the order targets come in decides only between targets as near', async () => {
+    await fc.assert(fc.property(targets, point, fc.iterator(fc.nat(), { minLength: Infinity }), (ts, p, picks) => {
       const shuffled = shuffle(ts, picks);
       for (const snap of [nearestSnap<P>(), containedThenNearest<P>()]) {
         const a = pick(snap, ts, p);
@@ -58,9 +58,9 @@ describe('drop-target pickers, property', () => {
     }), RUNS);
   }, TIMEOUT);
 
-  it('containedThenNearest picks a target whose bounds hold the pointer, else the nearest', () => {
+  it('containedThenNearest picks a target whose bounds hold the pointer, else the nearest', async () => {
     const t = tally();
-    fc.assert(fc.property(targets, point, (ts, p) => {
+    await fc.assert(fc.property(targets, point, (ts, p) => {
       const got = pick(containedThenNearest<P>(), ts, p);
       const holding = ts.filter((x) => x.hitBounds && p.x >= x.hitBounds.x && p.x < x.hitBounds.x + x.hitBounds.width && p.y >= x.hitBounds.y && p.y < x.hitBounds.y + x.hitBounds.height);
       if (holding.length) {
@@ -78,9 +78,9 @@ describe('point and slot arrangements at the edges, property', () => {
   const bounds = fc.record({ x: eighth(200), y: eighth(200), width: posEighth(200), height: posEighth(200) });
   const anyCount = fc.oneof(fc.integer({ min: 0, max: 12 }), fc.constantFrom(-1, 0.5, 2.5, NaN, Infinity));
 
-  it('every slot an arrangement gives is a finite point inside its container, at any count or column count', () => {
+  it('every slot an arrangement gives is a finite point inside its container, at any count or column count', async () => {
     const t = tally();
-    fc.assert(fc.property(bounds, fc.integer({ min: 0, max: 12 }), anyCount, fc.option(anyCount, { nil: undefined }), (b, n, cols, rows) => {
+    await fc.assert(fc.property(bounds, fc.integer({ min: 0, max: 12 }), anyCount, fc.option(anyCount, { nil: undefined }), (b, n, cols, rows) => {
       const inside = (s: P) => Number.isFinite(s.x) && Number.isFinite(s.y)
         && s.x >= b.x - 1e-9 && s.x <= b.x + b.width + 1e-9 && s.y >= b.y - 1e-9 && s.y <= b.y + b.height + 1e-9;
       const grid = gridSlots({ cols, ...(rows === undefined ? {} : { rows }) })(b, n);
@@ -93,10 +93,10 @@ describe('point and slot arrangements at the edges, property', () => {
     t.atLeast('no columns', 30);
   }, TIMEOUT);
 
-  it('snapPoint\'s grid offers finite points inside its container a spacing apart, at any spacing', () => {
+  it('snapPoint\'s grid offers finite points inside its container a spacing apart, at any spacing', async () => {
     const t = tally();
     const spacing = fc.oneof(posEighth(50), fc.constantFrom(0, -5, NaN, Infinity, Number.MIN_VALUE, 1e-300, 1e300));
-    fc.assert(fc.property(bounds, spacing, point, (b, gridSpacing, at) => {
+    await fc.assert(fc.property(bounds, spacing, point, (b, gridSpacing, at) => {
       const layout = snapPoint<RectPose>({ pattern: 'grid', gridSpacing });
       const dragged = dropOf({ id: 'z', originPose: { x: 0, y: 0, width: 1, height: 1 }, pose: { ...at, width: 1, height: 1 }, sourceContainerId: null });
       const got = layout.getDropTargets({ id: 'C', bounds: b }, [], dragged);

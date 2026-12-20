@@ -4,7 +4,7 @@
  * left and keeps to its limits.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { mat3, type GlMat3 } from '@weasel-js/geom';
 import { mirrorPose } from './mirrorPose';
 import { compose, resolveSkeleton } from './resolveSkeleton';
@@ -36,8 +36,8 @@ const origin = (m: GlMat3): [number, number] => mat3.transformPoint(m, 0, 0);
 const near = (a: number, b: number): void => { expect(Math.abs(a - b)).toBeLessThanOrEqual(2e-3 * Math.max(1, Math.abs(a), Math.abs(b))); };
 
 describe('mirrorPose, property', () => {
-  it('resolves to the mirror image across the y axis, and back again applied twice', () => {
-    fc.assert(fc.property(skeleton.chain((s) => fc.tuple(fc.constant(s), poseOf(s))), ([s, pose]) => {
+  it('resolves to the mirror image across the y axis, and back again applied twice', async () => {
+    await fc.assert(fc.property(skeleton.chain((s) => fc.tuple(fc.constant(s), poseOf(s))), ([s, pose]) => {
       const flipped = resolveSkeleton(s, mirrorPose(s, pose));
       const world = resolveSkeleton(s, pose);
       for (const [name, m] of world) {
@@ -65,9 +65,9 @@ describe('mirrorPose, property', () => {
 const invertible = skeleton.map((s) => ({ joints: s.joints.map((j) => ({ ...j, bind: { ...j.bind, scaleX: Math.abs(j.bind.scaleX) || 1, scaleY: Math.abs(j.bind.scaleY) || 1 } })) }));
 
 describe('skeleton edits, property', () => {
-  it('addJoint and moveJoint put the joint where asked, and moveJoint carries its subtree with it', () => {
+  it('addJoint and moveJoint put the joint where asked, and moveJoint carries its subtree with it', async () => {
     const t = tally();
-    fc.assert(fc.property(invertible, fc.nat(), coord, coord, fc.boolean(), (s, pick, x, y, root) => {
+    await fc.assert(fc.property(invertible, fc.nat(), coord, coord, fc.boolean(), (s, pick, x, y, root) => {
       const parent = root ? null : s.joints[pick % s.joints.length]!.name;
       const added = addJoint(s, parent, x, y);
       const at = jointPositions(added.skeleton).get(added.name)!;
@@ -92,8 +92,8 @@ describe('skeleton edits, property', () => {
     t.atLeast('subtree', 30);
   });
 
-  it('removeJoint takes the joint and everything under it, and leaves no joint without its parent', () => {
-    fc.assert(fc.property(skeleton, fc.nat(), (s, pick) => {
+  it('removeJoint takes the joint and everything under it, and leaves no joint without its parent', async () => {
+    await fc.assert(fc.property(skeleton, fc.nat(), (s, pick) => {
       const name = s.joints[pick % s.joints.length]!.name;
       const { skeleton: rest, removed } = removeJoint(s, name);
       const names = new Set(rest.joints.map((j) => j.name));
@@ -111,9 +111,9 @@ describe('skeleton edits, property', () => {
 
 describe('setJointWeights, property', () => {
   const weights = (count: number) => fc.array(fc.constantFrom(0, 0.25, 0.5, 1, 2), { maxLength: count + 2 });
-  it('gives the joint its weight on each point named and leaves each such point summing to 1', () => {
+  it('gives the joint its weight on each point named and leaves each such point summing to 1', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.integer({ min: 1, max: 6 }).chain((count) => fc.tuple(
+    await fc.assert(fc.property(fc.integer({ min: 1, max: 6 }).chain((count) => fc.tuple(
       fc.constant(count),
       fc.dictionary(fc.constantFrom('a', 'b', 'c'), weights(count)),
       fc.constantFrom('a', 'b', 'd'),
@@ -155,9 +155,9 @@ describe('solveIk, property', () => {
       return { skeleton: { joints }, n, tip: { x: lengths[n - 1]!, y: 0 }, limits: Object.fromEntries(limits.slice(0, n).flatMap((l, i) => (l ? [[`j${i}`, l]] : []))) };
     });
 
-  it('reports the distance its pose leaves, and keeps each joint within its limit', () => {
+  it('reports the distance its pose leaves, and keeps each joint within its limit', async () => {
     const t = tally();
-    fc.assert(fc.property(chain, coord, coord, fc.boolean(), ({ skeleton: s, n, tip, limits }, x, y, limited) => {
+    await fc.assert(fc.property(chain, coord, coord, fc.boolean(), ({ skeleton: s, n, tip, limits }, x, y, limited) => {
       const joints = s.joints.map((j) => j.name);
       const r = solveIk(s, {}, { joints, tip, target: { x, y }, ...(limited ? { limits } : {}) });
       const [tx, ty] = mat3.transformPoint(resolveSkeleton(s, r.pose).get(`j${n - 1}`)!, tip.x, tip.y);
@@ -177,8 +177,8 @@ describe('solveIk, property', () => {
     t.atLeast('reached', 30);
   });
 
-  it('reaches a target inside a free two-joint chain\'s annulus', () => {
-    fc.assert(fc.property(fc.integer({ min: 5, max: 60 }), fc.integer({ min: 5, max: 60 }), fc.double({ min: 0.05, max: 0.95, noNaN: true }), angle,
+  it('reaches a target inside a free two-joint chain\'s annulus', async () => {
+    await fc.assert(fc.property(fc.integer({ min: 5, max: 60 }), fc.integer({ min: 5, max: 60 }), fc.double({ min: 0.05, max: 0.95, noNaN: true }), angle,
       (a, b, along, heading) => {
         const s: Skeleton = { joints: [
           { name: 'j0', parent: null, bind: { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 } },

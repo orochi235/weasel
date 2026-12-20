@@ -4,7 +4,7 @@
  * delivers what the other end sent and turns away anything that is not an envelope of its version.
  */
 import { type ConfigEntry, type ConfigSchema, f } from '@weasel-js/labkit/config';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { anyFinite, json, key, runs, tally, text, timeoutFor } from '../pbt.fixture';
 import { type Mismatch, openChannel, type PortLike } from './channel';
@@ -67,9 +67,9 @@ const configFor = (s: ConfigSchema<unknown>): fc.Arbitrary<unknown> =>
   });
 
 describe('schema descriptions', () => {
-  it('clone whole, rebuild to the same description, and answer as the original once served its answers', () => {
+  it('clone whole, rebuild to the same description, and answer as the original once served its answers', async () => {
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(schema.chain((s) => fc.tuple(fc.constant(s), fc.array(configFor(s), { minLength: 1, maxLength: 3 }))), ([original, configs]) => {
         const description = describeSchema(original);
         expect(structuredClone(description)).toEqual(description);
@@ -132,7 +132,7 @@ function portPair(): [PortLike & { deliver(data: unknown): void }, PortLike & { 
 }
 
 describe('channel', () => {
-  it('delivers each message sent, in order, and refuses anything not an envelope of its version', () => {
+  it('delivers each message sent, in order, and refuses anything not an envelope of its version', async () => {
     const seen = tally();
     const message = fc.record({ type: fc.constantFrom('config', 'state', 'scroll'), value: json });
     const junk = fc.oneof(
@@ -140,7 +140,7 @@ describe('channel', () => {
       fc.record({ v: fc.oneof(fc.integer(), fc.constant(undefined), text), msg: json }).filter((e) => e.v !== PROTOCOL_VERSION),
     );
     const step = fc.oneof(message.map((m) => ({ send: m })), junk.map((j) => ({ junk: j })));
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(step, { maxLength: 8 }), (steps) => {
         const [a, b] = portPair();
         const mismatches: Mismatch[] = [];

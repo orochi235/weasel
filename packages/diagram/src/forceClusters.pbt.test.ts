@@ -5,7 +5,7 @@
  * two overlapping clusters, or a cluster and one outsider.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { insetOf } from './cluster';
 import type { ForceBody } from './force';
 import { clusterCohesion, separateClusters } from './forceClusters';
@@ -64,9 +64,9 @@ const holds = (outer: GraphCluster, inner: GraphCluster, clusters: readonly Grap
 const stepped = (bodies: readonly ForceBody[]) => bodies.map((b) => ({ ...b, x: b.x + b.vx!, y: b.y + b.vy!, vx: 0, vy: 0 }));
 
 describe('clusterCohesion', () => {
-  it('pulls each member at its cluster\'s centroid and moves no cluster\'s center of mass', () => {
+  it('pulls each member at its cluster\'s centroid and moves no cluster\'s center of mass', async () => {
     const seen = tally();
-    fc.assert(fc.property(bodiesArb, clustersArb, fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }), (bodies, clusters, strength, alpha) => {
+    await fc.assert(fc.property(bodiesArb, clustersArb, fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }), (bodies, clusters, strength, alpha) => {
       for (const g of clusters) {
         const fresh = bodies.map((b) => ({ ...b }));
         const byId = byIdOf(fresh);
@@ -90,9 +90,9 @@ describe('clusterCohesion', () => {
 });
 
 describe('separateClusters', () => {
-  it('leaves clear boxes alone and never pushes a cluster against one it holds', () => {
+  it('leaves clear boxes alone and never pushes a cluster against one it holds', async () => {
     const seen = tally();
-    fc.assert(fc.property(bodiesArb, clustersArb, fc.nat(20), (drawn, clusters, padding) => {
+    await fc.assert(fc.property(bodiesArb, clustersArb, fc.nat(20), (drawn, clusters, padding) => {
       const bodies = drawn.map((b) => ({ ...b }));
       const byId = byIdOf(bodies);
       separateClusters(clusters, bodies, byId, padding)(1);
@@ -122,9 +122,9 @@ describe('separateClusters', () => {
     seen.atLeast('nested', RUNS / 10);
   }, timeoutFor(RUNS, 1));
 
-  it('clears two sibling clusters, or a cluster and one outsider, in one tick taken as a move', () => {
+  it('clears two sibling clusters, or a cluster and one outsider, in one tick taken as a move', async () => {
     const seen = tally();
-    fc.assert(fc.property(bodiesArb, clustersArb, fc.nat(20), (bodies, clusters, padding) => {
+    await fc.assert(fc.property(bodiesArb, clustersArb, fc.nat(20), (bodies, clusters, padding) => {
       for (let i = 0; i < clusters.length; i++) {
         const g = clusters[i]!;
         for (const h of clusters.slice(i + 1)) {

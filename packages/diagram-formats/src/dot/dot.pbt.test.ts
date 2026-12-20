@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { DiagramData } from '@weasel-js/diagram';
 import { asGraph } from '../testing/asGraph';
 import { docOf, graphData, outcome, runs, timeoutFor, tokenSoup } from '../pbt.fixture';
@@ -17,8 +17,8 @@ const back = (data: DiagramData, name?: string) =>
 const dotLines = (lines: readonly string[]): readonly string[] => (lines.length === 1 && lines[0] === '' ? [] : lines);
 
 describe('DOT, property', () => {
-  it('reads back what it writes: ids, lines, outlines, edges, and labels', () => {
-    fc.assert(fc.property(graphData(), (data) => {
+  it('reads back what it writes: ids, lines, outlines, edges, and labels', async () => {
+    await fc.assert(fc.property(graphData(), (data) => {
       const p = back(data);
       expect(p.data.nodes.map((n) => [n.id, n.lines, n.outline])).toEqual(data.nodes.map((n) => [n.id, dotLines(n.lines!), n.outline]));
       expect(p.data.edges.map((e) => [e.from, e.to, e.label])).toEqual(
@@ -27,9 +27,9 @@ describe('DOT, property', () => {
     }), RUNS);
   }, TIMEOUT);
 
-  it('reads back clusters as the containers they were written from, and edges\' ports and end labels', () => {
+  it('reads back clusters as the containers they were written from, and edges\' ports and end labels', async () => {
     const tally = { containers: 0, ports: 0, endLabels: 0 };
-    fc.assert(fc.property(graphData({ containers: true, ports: true, endLabels: true }), (data) => {
+    await fc.assert(fc.property(graphData({ containers: true, ports: true, endLabels: true }), (data) => {
       const p = back(data);
       tally.containers += data.containers?.length ?? 0;
       tally.ports += data.edges.filter((e) => e.fromPort !== undefined || e.toPort !== undefined).length;
@@ -50,22 +50,22 @@ describe('DOT, property', () => {
     expect(tally.endLabels).toBeGreaterThan(0);
   }, TIMEOUT);
 
-  it('keeps a page name and places', () => {
-    fc.assert(fc.property(graphData({ placed: true }), fc.string({ minLength: 1, maxLength: 8 }), (data, name) => {
+  it('keeps a page name and places', async () => {
+    await fc.assert(fc.property(graphData({ placed: true }), fc.string({ minLength: 1, maxLength: 8 }), (data, name) => {
       const p = back(data, name);
       expect(p.name).toBe(name);
       expect(p.data.nodes.map((n) => [n.at, n.width, n.height])).toEqual(data.nodes.map((n) => [n.at, n.width, n.height]));
     }), RUNS);
   }, TIMEOUT);
 
-  it('writes what it read as it was written: writing is a fixed point after one read', () => {
-    fc.assert(fc.property(fc.boolean().chain((placed) => graphData({ placed, containers: true, ports: true, endLabels: true })), (data) => {
+  it('writes what it read as it was written: writing is a fixed point after one read', async () => {
+    await fc.assert(fc.property(fc.boolean().chain((placed) => graphData({ placed, containers: true, ports: true, endLabels: true })), (data) => {
       const once = writeDot(readDot(writeDot(docOf(data)).text).document).text;
       expect(writeDot(readDot(once).document).text).toBe(once);
     }), RUNS);
   }, TIMEOUT);
 
-  it('reads any text to a diagram, or throws an error naming the line', () => {
+  it('reads any text to a diagram, or throws an error naming the line', async () => {
     const tally = { read: 0, refused: 0 };
     const text = fc.oneof(
       fc.string({ maxLength: 60 }),
@@ -74,7 +74,7 @@ describe('DOT, property', () => {
       tokenSoup(['{', '}', '[', ']', ';', '=', '->', 'a', 'b', 'label="x"', 'subgraph cluster_x', 'pos="1,2"', 'width=1'])
         .map((body) => `digraph {\n${body}\n}`),
     );
-    fc.assert(fc.property(text, (t) => {
+    await fc.assert(fc.property(text, (t) => {
       const r = outcome(() => readDot(t));
       if ('error' in r) {
         tally.refused++;
@@ -94,8 +94,8 @@ describe('DOT, property', () => {
     expect(tally.refused).toBeGreaterThan(0);
   }, TIMEOUT);
 
-  it('detects what it writes', () => {
-    fc.assert(fc.property(graphData(), fc.option(fc.string({ maxLength: 8 }), { nil: undefined }), (data, name) => {
+  it('detects what it writes', async () => {
+    await fc.assert(fc.property(graphData(), fc.option(fc.string({ maxLength: 8 }), { nil: undefined }), (data, name) => {
       expect(DIAGRAM_DOT.detect(writeDot(docOf(data, name !== undefined ? { name } : {})).text)).toBe(true);
     }), RUNS);
   }, TIMEOUT);

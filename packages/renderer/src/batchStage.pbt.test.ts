@@ -4,7 +4,7 @@
  * every attribute affinely to the cut corners, and stages nothing for an item it refuses.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { batchCut, cutKeeps, ringPlanes, type BatchCut, type ClipBox } from './batchClip';
 import { BatchStage, FLOATS_PER_VERTEX as F } from './batchStage';
 import { runs, spread, tally, timeoutFor, type Pt } from './pbt.fixture';
@@ -116,9 +116,9 @@ const op = fc.oneof(
 );
 
 describe('BatchStage cut to a clip, property', () => {
-  it('stages each item in order, inside the clip, covering what it covers there, its attributes carried affinely', () => {
+  it('stages each item in order, inside the clip, covering what it covers there, its attributes carried affinely', async () => {
     const t = tally();
-    fc.assert(fc.property(cut, fc.array(op, { minLength: 1, maxLength: 6 }), (c, ops) => {
+    await fc.assert(fc.property(cut, fc.array(op, { minLength: 1, maxLength: 6 }), (c, ops) => {
       const stage = new Stage();
       stage.clip = c;
       ops.forEach((o, id) => {
@@ -164,8 +164,8 @@ describe('BatchStage cut to a clip, property', () => {
     for (const k of ['no clip', 'dropped', 'cut', 'kept whole', 'refused quad', 'refused mesh']) t.atLeast(k, 10);
   }, timeoutFor(300, 10));
 
-  it('cutKeeps agrees with the clip\'s half-planes', () => {
-    fc.assert(fc.property(cut.filter((c) => c !== null), pt, (c, p) => {
+  it('cutKeeps agrees with the clip\'s half-planes', async () => {
+    await fc.assert(fc.property(cut.filter((c) => c !== null), pt, (c, p) => {
       expect(cutKeeps(c!, p.x, p.y)).toBe(halfPlanes(c!).every(([a, b, k]) => a * p.x + b * p.y + k >= 0));
     }), runs(300));
   });

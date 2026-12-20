@@ -3,7 +3,7 @@
  * conformance file pins each opportunity; these check what the wrap promises about the lines it makes.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { BREAK_ALLOWED, BREAK_MANDATORY, NO_BREAK, isHardLineBreak, lineBreakOpportunities } from './lineBreaks';
 import { wrapOpportunities } from './wordBreaks';
 import { hangs, wrapLines, type WrappedLine } from './wrapLines';
@@ -38,9 +38,9 @@ function wordInk(cps: readonly number[], breaks: Uint8Array, from: number): numb
 }
 
 describe('lineBreakOpportunities, property', () => {
-  it('ends a line after every hard break and at the end, and nowhere else must', () => {
+  it('ends a line after every hard break and at the end, and nowhere else must', async () => {
     const t = tally();
-    fc.assert(fc.property(mixedText(), (text) => {
+    await fc.assert(fc.property(mixedText(), (text) => {
       const cps = codePoints(text);
       const b = lineBreakOpportunities(cps);
       expect(b.length).toBe(cps.length + 1);
@@ -57,9 +57,9 @@ describe('lineBreakOpportunities, property', () => {
     t.atLeast('hard', 20);
   });
 
-  it('decides each side of a newline as it would alone', () => {
+  it('decides each side of a newline as it would alone', async () => {
     const t = tally();
-    fc.assert(fc.property(mixedText(10), mixedText(10), (a, b) => {
+    await fc.assert(fc.property(mixedText(10), mixedText(10), (a, b) => {
       fc.pre(!a.endsWith('\r'));
       const ca = codePoints(a);
       const cb = codePoints(b);
@@ -75,9 +75,9 @@ describe('lineBreakOpportunities, property', () => {
     t.atLeast('both', 50);
   });
 
-  it('never breaks inside a grapheme cluster that opens on a letter', () => {
+  it('never breaks inside a grapheme cluster that opens on a letter', async () => {
     const t = tally();
-    fc.assert(fc.property(oneLineText(), (text) => {
+    await fc.assert(fc.property(oneLineText(), (text) => {
       const cps = codePoints(text);
       const b = lineBreakOpportunities(cps);
       const ends = new Set(segmenterEnds(text));
@@ -102,13 +102,13 @@ describe('lineBreakOpportunities, property', () => {
 });
 
 describe('wrapOpportunities, property', () => {
-  it('adds to the UAX #14 opportunities only a break at a word boundary between two letters of an unspaced script', () => {
+  it('adds to the UAX #14 opportunities only a break at a word boundary between two letters of an unspaced script', async () => {
     const t = tally();
     const words = new Intl.Segmenter(undefined, { granularity: 'word' });
     const unspaced = /^[\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]+$/u;
     const word = fc.constantFrom('ไทย', 'ภาษา', 'ພາສາ', 'ລາວ', 'ភាសា', 'ខ្មែរ', 'မြန်မာ', 'ဘာသာ');
     const text = fc.array(fc.oneof({ weight: 3, arbitrary: word }, { weight: 1, arbitrary: mixedText(2) }), { maxLength: 8 }).map((a) => a.join(''));
-    fc.assert(fc.property(text, (text) => {
+    await fc.assert(fc.property(text, (text) => {
       const cps = codePoints(text);
       const untailored = lineBreakOpportunities(cps);
       const tailored = wrapOpportunities(cps);
@@ -135,8 +135,8 @@ describe('wrapLines, property', () => {
   const text = fc.tuple(fc.constantFrom('', '', ' ', '\t ', '\n  '), mixedText(20)).map(([lead, t]) => lead + t);
   const input = fc.record({ text, adv: advances, maxWidth: fc.integer({ min: 1, max: 300 }) });
 
-  it('tiles the text with its lines, leaving out only the hard breaks', () => {
-    fc.assert(fc.property(input, ({ text, adv, maxWidth }) => {
+  it('tiles the text with its lines, leaving out only the hard breaks', async () => {
+    await fc.assert(fc.property(input, ({ text, adv, maxWidth }) => {
       const cps = codePoints(text);
       const lines = wrapLines(cps, maxWidth, additive(cps, adv));
       let at = 0;
@@ -154,9 +154,9 @@ describe('wrapLines, property', () => {
     }), runs(RUNS));
   });
 
-  it('wraps only at an opportunity, fits each line unless one word is too wide, and fills it greedily', () => {
+  it('wraps only at an opportunity, fits each line unless one word is too wide, and fills it greedily', async () => {
     const t = tally();
-    fc.assert(fc.property(input, ({ text, adv, maxWidth }) => {
+    await fc.assert(fc.property(input, ({ text, adv, maxWidth }) => {
       const cps = codePoints(text);
       const width = additive(cps, adv);
       const breaks = wrapOpportunities(cps);
@@ -184,8 +184,8 @@ describe('wrapLines, property', () => {
     t.atLeast('overfull', 10);
   });
 
-  it('never makes more lines for a wider box', () => {
-    fc.assert(fc.property(input, fc.integer({ min: 0, max: 200 }), ({ text, adv, maxWidth }, more) => {
+  it('never makes more lines for a wider box', async () => {
+    await fc.assert(fc.property(input, fc.integer({ min: 0, max: 200 }), ({ text, adv, maxWidth }, more) => {
       const cps = codePoints(text);
       const width = additive(cps, adv);
       const narrow = wrapLines(cps, maxWidth, width).length;
@@ -193,8 +193,8 @@ describe('wrapLines, property', () => {
     }), runs(RUNS));
   });
 
-  it('breaks only at hard breaks in an unbounded box', () => {
-    fc.assert(fc.property(input, ({ text, adv }) => {
+  it('breaks only at hard breaks in an unbounded box', async () => {
+    await fc.assert(fc.property(input, ({ text, adv }) => {
       const cps = codePoints(text);
       const lines = wrapLines(cps, Infinity, additive(cps, adv));
       expect(lines.every((l) => !l.wrapped)).toBe(true);

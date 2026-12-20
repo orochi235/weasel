@@ -6,7 +6,7 @@
  * texels name their glyph; `distanceTransform.pbt.test.ts` holds the real one to its definition.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { BmFontChar } from '../FontAtlas';
 import { _resetFallbackForTests } from '../fallback';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
@@ -121,9 +121,9 @@ afterEach(() => {
 });
 
 describe('dynamic atlas, stateful', () => {
-  it('keeps every glyph a face holds inside a page, apart from the rest, and on its own texels', () => {
+  it('keeps every glyph a face holds inside a page, apart from the rest, and on its own texels', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.array(cmd, { minLength: 30, maxLength: 100 }), (cmds) => {
+    await fc.assert(fc.property(fc.array(cmd, { minLength: 30, maxLength: 100 }), (cmds) => {
       _resetDynamicFontsForTests();
       _resetFallbackForTests();
       __setGlyphRasterizerForTests(rasterizer());
@@ -152,10 +152,10 @@ describe('dynamic atlas, stateful', () => {
     t.atLeast('every page opened', 5);
   }, timeoutFor(RUNS, 60));
 
-  it('bakes every glyph a face holds once the frames and ticks run out, when they fit together', () => {
+  it('bakes every glyph a face holds once the frames and ticks run out, when they fit together', async () => {
     const t = tally();
     const small = fc.integer({ min: 32, max: 90 });
-    fc.assert(fc.property(fc.array(fc.tuple(family, small, fc.boolean()), { minLength: 1, maxLength: 60 }), fc.constantFrom(0, 1, 4, 16),
+    await fc.assert(fc.property(fc.array(fc.tuple(family, small, fc.boolean()), { minLength: 1, maxLength: 60 }), fc.constantFrom(0, 1, 4, 16),
       (asks, budget) => {
         _resetDynamicFontsForTests();
         _resetFallbackForTests();

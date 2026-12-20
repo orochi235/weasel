@@ -5,7 +5,7 @@
  * guides and non-finite ones. After every step the store holds the list a model of snapshots says it should.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { act, renderHook } from '@testing-library/react';
 import { createHistory, type History } from '@weasel-js/history';
 import { eighth, runs, tally, timeoutFor } from '../pbt.fixture';
@@ -137,8 +137,8 @@ function setup(): Real {
 }
 
 describe('guide ops through a history, stateful', () => {
-  it('every undo, redo, and jump returns the list the history stood on, whatever the ops were handed', () => {
-    fc.assert(fc.property(fc.commands([
+  it('every undo, redo, and jump returns the list the history stood on, whatever the ops were handed', async () => {
+    await fc.assert(fc.property(fc.commands([
       fc.tuple(guide, fc.option(fc.integer({ min: -2, max: 8 }), { nil: undefined })).map(([g, i]) => new Add(g, i)),
       fc.tuple(guide, fc.option(fc.integer({ min: -2, max: 8 }), { nil: undefined })).map(([g, i]) => new Add(g, i)),
       fc.tuple(fc.nat(), offset, fc.boolean(), ID).map(([p, o, s, id]) => new Move(p, o, s, id)),

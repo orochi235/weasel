@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import {
   TYPED_ARRAY_CONSTRUCTORS, reviveTypedArrays, tagTypedArrays, typedArrayReplacer, type TypedArrayTag,
 } from './typedArrayJson';
@@ -49,9 +49,9 @@ function same(a: unknown, b: unknown): boolean {
 }
 
 describe('typed arrays through JSON, property', () => {
-  it('come back as they went, whatever holds them and whatever else is there', () => {
+  it('come back as they went, whatever holds them and whatever else is there', async () => {
     const tally = { lookalikes: 0 };
-    fc.assert(fc.property(value, (v) => {
+    await fc.assert(fc.property(value, (v) => {
       const text = JSON.stringify(tagTypedArrays(v));
       if (text?.includes('"__')) tally.lookalikes++;
       if (text === undefined) return;
@@ -61,7 +61,7 @@ describe('typed arrays through JSON, property', () => {
     expect(tally.lookalikes).toBeGreaterThan(RUNS.numRuns / 4);
   }, TIMEOUT);
 
-  it('write what the first version of the encoding wrote, wherever that could hold the value, and read its files', () => {
+  it('write what the first version of the encoding wrote, wherever that could hold the value, and read its files', async () => {
     // The writer as it stood on 2026-10-12 (126116b48): a tag and `Array.from` of the numbers, nothing escaped.
     const first = (v: unknown): unknown => {
       if (ArrayBuffer.isView(v)) {
@@ -78,7 +78,7 @@ describe('typed arrays through JSON, property', () => {
       .filter((a) => Array.from(a as Float64Array).every((n) => Number.isFinite(n) && !Object.is(n, -0)));
     const saved = fc.dictionary(fc.string({ maxLength: 4 }).filter((k) => !k.startsWith('__') && k !== 'constructor'),
       fc.oneof(finiteArray, fc.array(finiteArray, { maxLength: 3 }), fc.integer(), fc.string({ maxLength: 4 })), { maxKeys: 5 });
-    fc.assert(fc.property(saved, (v) => {
+    await fc.assert(fc.property(saved, (v) => {
       const old = JSON.stringify(first(v));
       expect(JSON.stringify(tagTypedArrays(v))).toBe(old);
       expect(same(reviveTypedArrays(JSON.parse(old)), v)).toBe(true);

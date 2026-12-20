@@ -3,7 +3,7 @@
  * owners standing. The element shows the last owner's value after every step, and once all have left, in whatever
  * order, it has what it had before the first.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { Claim } from '@weasel-js/registry';
 import { describe, expect, it } from 'vitest';
 import { claimAttribute } from './claimAttribute';
@@ -15,9 +15,9 @@ const value = fc.constantFrom('', 'a', 'b', 'c');
 const op = fc.record({ kind: fc.constantFrom('claim', 'claim', 'set', 'raise', 'release'), at: fc.nat(20), value });
 
 describe('claimAttribute, against a model', () => {
-  it('shows the last owner, and ends as it began for any order of claims and releases', () => {
-    fc.assert(fc.property(
-      fc.option(value, { nil: null }), fc.array(op, { maxLength: 30, size: 'max' }), fc.infiniteStream(fc.nat(20)),
+  it('shows the last owner, and ends as it began for any order of claims and releases', async () => {
+    await fc.assert(fc.property(
+      fc.option(value, { nil: null }), fc.array(op, { maxLength: 30, size: 'max' }), fc.iterator(fc.nat(20), { minLength: Infinity }),
       (before, ops, order) => {
         const el = document.createElement('div');
         if (before !== null) el.setAttribute(NAME, before);

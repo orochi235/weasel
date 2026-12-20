@@ -4,7 +4,7 @@
  * and shorter than 180 s); a refused setter changes nothing it reports, and an accepted one reports what was set.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createDelayEffect, createReverbEffect } from './effects';
 import { createDelayNode } from './graph/processors';
 import { createFakeAudioContext } from './testing/fakeAudioContext';
@@ -32,9 +32,9 @@ function refusedOurs(f: () => void): boolean {
 }
 
 describe('the delay insert', () => {
-  it('makes a line a DelayNode takes or refuses its options itself, and setters change only what they accept', () => {
+  it('makes a line a DelayNode takes or refuses its options itself, and setters change only what they accept', async () => {
     const setter = fc.record({ which: fc.constantFrom('time' as const, 'feedback' as const, 'mix' as const), value: fc.oneof(ms, unit), ramp });
-    fc.assert(fc.property(ms, ms, unit, unit, fc.boolean(), fc.array(setter, { maxLength: 8 }), (time, maxTime, feedback, mix, asNode, calls) => {
+    await fc.assert(fc.property(ms, ms, unit, unit, fc.boolean(), fc.array(setter, { maxLength: 8 }), (time, maxTime, feedback, mix, asNode, calls) => {
       const ctx = createFakeAudioContext();
       const made: number[] = [];
       const createDelay = ctx.createDelay;
@@ -75,8 +75,8 @@ describe('the delay insert', () => {
 });
 
 describe('the reverb insert', () => {
-  it('refuses a mix outside 0..1 itself and keeps the last mix it accepted', () => {
-    fc.assert(fc.property(unit, fc.array(fc.tuple(unit, ramp), { maxLength: 6 }), (mix, calls) => {
+  it('refuses a mix outside 0..1 itself and keeps the last mix it accepted', async () => {
+    await fc.assert(fc.property(unit, fc.array(fc.tuple(unit, ramp), { maxLength: 6 }), (mix, calls) => {
       const ctx = createFakeAudioContext();
       const impulse = ctx.createBuffer(2, 64, 48000) as never;
       let fx: ReturnType<typeof createReverbEffect> | null = null;

@@ -4,7 +4,7 @@
  * the same state draws, and its deps move exactly when a setter runs.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
 import { draftText, runs, tally } from '../pbt.fixture';
 import { createLabel } from './label';
@@ -26,13 +26,13 @@ const cmd: fc.Arbitrary<Cmd> = fc.oneof(
 );
 
 describe('createText', () => {
-  it('draws what a fresh widget in the same state draws, whatever it drew before', () => {
+  it('draws what a fresh widget in the same state draws, whatever it drew before', async () => {
     const seen = tally();
     const spec = fc.record({
       label: fc.boolean(), color: fc.option(fc.constantFrom('#ff0000', '#00ff00'), { nil: undefined }),
       family: fc.option(fc.constant('F'), { nil: undefined }), fontSize: fc.integer({ min: 6, max: 40 }),
     });
-    fc.assert(fc.property(spec, fc.array(cmd, { maxLength: 30 }), (s, cmds) => {
+    await fc.assert(fc.property(spec, fc.array(cmd, { maxLength: 30 }), (s, cmds) => {
       const make = (text: string, x: number, y: number) => (s.label
         ? createLabel({ id: 't', x, y, text, fontSize: s.fontSize, color: s.color })
         : createText({ id: 't', x, y, text, fontSize: s.fontSize, color: s.color, fontFamily: s.family }));

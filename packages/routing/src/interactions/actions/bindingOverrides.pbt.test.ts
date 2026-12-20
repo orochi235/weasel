@@ -4,7 +4,7 @@
  * (`keySpecRoute`) matching every keystroke the spec it was written from matches.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { keySpecRoute, matchSpec, type GestureSpec, type KeySpec, type PhaseSpec } from '@weasel-js/gestures';
 import { keyEvents, modSpec, runs, tally, timeoutFor } from '../../pbt.fixture';
 import { actionBindings, type GestureBinding } from './binding';
@@ -47,9 +47,9 @@ describe('resolveBindingOverrides', () => {
   );
   const map: fc.Arbitrary<BindingOverrides> = fc.dictionary(fc.constantFrom(...ID_POOL), input, { maxKeys: 4 });
 
-  it('lets a later map win per id, and a route that does not parse leave the earlier value', () => {
+  it('lets a later map win per id, and a route that does not parse leave the earlier value', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.array(map, { maxLength: 4 }), (maps) => {
+    await fc.assert(fc.property(fc.array(map, { maxLength: 4 }), (maps) => {
       const got = resolveBindingOverrides(maps);
       const want = new Map<string, unknown>();
       for (const m of maps) {
@@ -71,9 +71,9 @@ describe('resolveBindingOverrides', () => {
 describe('overriddenBindings', () => {
   const owned = fc.record({ owner: fc.constantFrom<string | null>('o', null), bindings: fc.array(binding, { maxLength: 4 }) });
 
-  it('leaves the bindings alone under no override, drops exactly the unbound ones, and rebinds in place', () => {
+  it('leaves the bindings alone under no override, drops exactly the unbound ones, and rebinds in place', async () => {
     const t = tally();
-    fc.assert(fc.property(owned, fc.dictionary(fc.constantFrom(...ID_POOL), fc.option(keySpec, { nil: null }), { maxKeys: 4 }), ({ owner, bindings }, raw) => {
+    await fc.assert(fc.property(owned, fc.dictionary(fc.constantFrom(...ID_POOL), fc.option(keySpec, { nil: null }), { maxKeys: 4 }), ({ owner, bindings }, raw) => {
       expect(overriddenBindings(bindings, owner)).toEqual(bindings);
       const overrides = new Map(Object.entries(raw) as [string, GestureSpec | null][]);
       const got = overriddenBindings(bindings, owner, overrides);
@@ -97,9 +97,9 @@ describe('overrideActionBindings', () => {
   const overrides = fc.dictionary(fc.constantFrom('x@0', 'x@1', 'x@2', 'x@3'), fc.option(keySpec, { nil: null }), { maxKeys: 3 })
     .map((raw) => new Map(Object.entries(raw) as [string, GestureSpec | null][]));
 
-  it('binds what overriddenBindings routes, keeps each binding its id, and applied again changes nothing', () => {
+  it('binds what overriddenBindings routes, keeps each binding its id, and applied again changes nothing', async () => {
     const t = tally();
-    fc.assert(fc.property(action, overrides, (a, o) => {
+    await fc.assert(fc.property(action, overrides, (a, o) => {
       const once = overrideActionBindings(a, o);
       const routed = overriddenBindings(actionBindings(a), null, o);
       expect(actionBindings(once).map((b) => b.spec)).toEqual(routed.map((b) => b.spec));
@@ -117,9 +117,9 @@ describe('overrideActionBindings', () => {
 describe('an override persisted as a route', () => {
   const engaged = [new Set<string>(), new Set(['own']), new Set(['tool']), new Set(['own', 'tool'])];
 
-  it('matches every keystroke, on both platforms and in every phase, that the spec it was written from matches', () => {
+  it('matches every keystroke, on both platforms and in every phase, that the spec it was written from matches', async () => {
     const t = tally();
-    fc.assert(fc.property(keySpec, (spec) => {
+    await fc.assert(fc.property(keySpec, (spec) => {
       const route = keySpecRoute(spec);
       if (route === null) { t.hit('unroutable'); return; }
       t.hit('routed');
@@ -148,9 +148,9 @@ describe('an override on a registered action', () => {
   const named = fc.dictionary(fc.constantFrom('x@0', 'x@1', 'x@2', 'x@3', 'x@4', 'x.one', 'x.two', 'x.tuned'), fc.option(fc.constantFrom('p', 'q'), { nil: null }), { maxKeys: 3 });
   const bound = (k: string, id: string | undefined) => ({ spec: { kind: 'key' as const, key: k }, ...(id ? { opts: { id } } : {}) });
 
-  it('replaces the declared binding it names, or a tuned one by its declared id, whichever tunings are live', () => {
+  it('replaces the declared binding it names, or a tuned one by its declared id, whichever tunings are live', async () => {
     const t = tally();
-    fc.assert(fc.property(declared, tunings, named, (own, tuned, raw) => {
+    await fc.assert(fc.property(declared, tunings, named, (own, tuned, raw) => {
       const { registry } = new ActionsNode(null, true, () => null);
       registry.register({ id: 'x', label: 'X', defaultBinding: own.map((b) => bound(b.key, b.id)), invoker: { timing: 'immediate', run: () => {} } });
       for (const tn of tuned) if (tn.live) registry.tune('x', { bindings: [bound(tn.key, tn.id)] });

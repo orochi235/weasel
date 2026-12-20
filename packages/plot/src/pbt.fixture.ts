@@ -2,7 +2,7 @@
  * fast-check arbitraries shared by plot's property tests: every chart kind's data, drawn from small name pools so
  * collisions happen, and numbers reaching the double range's ends. Test-only: nothing in the package imports it.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { GanttData, GanttEnd, GanttStart, GanttTask } from './gantt/types';
 import type { GitCommand, GitGraphData } from './gitgraph/types';
 import type { JourneyData } from './journey/types';

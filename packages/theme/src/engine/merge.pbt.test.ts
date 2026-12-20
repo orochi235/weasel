@@ -3,7 +3,7 @@
  * child's value where it has one and the parent's merged value where it leaves the axis value out; and any
  * `extends` graph, loops and missing names included, merges or is refused with an error, never a stack overflow.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { enumerateAxisChoices, isByAxis, pick, type AxisDefs, type Varying } from '../axes';
 import type { PinValue, ThemeDefinition } from '../definition';
@@ -32,9 +32,9 @@ const pin: fc.Arbitrary<Varying<PinValue>> = fc.oneof(
 const pins = fc.dictionary(tokenName, pin, { maxKeys: 5 });
 
 describe('mergeChain', () => {
-  it('a merged pin reads the child where it has a value and the parent where it leaves one out', () => {
+  it('a merged pin reads the child where it has a value and the parent where it leaves one out', async () => {
     const t = tally();
-    fc.assert(fc.property(pins, pins, pins, (rootPins, midPins, kidPins) => {
+    await fc.assert(fc.property(pins, pins, pins, (rootPins, midPins, kidPins) => {
       const defs: Record<string, ThemeDefinition> = {
         root: { name: 'root', axes: AXES, pins: rootPins },
         mid: { name: 'mid', extends: 'root', pins: midPins },
@@ -61,11 +61,11 @@ describe('mergeChain', () => {
     t.atLeast('filled', 100);
   });
 
-  it('merges any extends graph or refuses it with an error', () => {
+  it('merges any extends graph or refuses it with an error', async () => {
     const t = tally();
     const names = ['a', 'b', 'c', 'd'];
     const graph = fc.record({ a: fc.constantFrom(...names, 'nope', null), b: fc.constantFrom(...names, 'nope', null), c: fc.constantFrom(...names, null), d: fc.constantFrom(...names, null) });
-    fc.assert(fc.property(graph, fc.constantFrom(...names), (ext, start) => {
+    await fc.assert(fc.property(graph, fc.constantFrom(...names), (ext, start) => {
       const defs = Object.fromEntries(names.map((n) => [n, { name: n, extends: ext[n as keyof typeof ext], pins: { [n]: '1px' } }])) as Record<string, ThemeDefinition>;
       const lookup = (n: string) => (Object.hasOwn(defs, n) ? defs[n] : undefined);
       try {

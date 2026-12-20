@@ -4,7 +4,7 @@
  * `MAX_STEPS_PER_FRAME` a frame. Rates, frame lengths, and steps are dyadic, so the model's sums are exact.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { createClock, type ClockHandle } from '@weasel-js/clock';
 import { useSimulation } from './useSimulation';
@@ -97,8 +97,8 @@ const commands = [
 afterEach(() => { cleanup(); });
 
 describe('useSimulation on a clock', () => {
-  it('steps once per step of clock time it runs for, however frames, rates, pauses, and stops fall', () => {
-    fc.assert(fc.property(
+  it('steps once per step of clock time it runs for, however frames, rates, pauses, and stops fall', async () => {
+    await fc.assert(fc.property(
       fc.constantFrom(1, 2.5, 8, 16, undefined),
       fc.constantFrom(0, 0.5, 1, 2),
       fc.commands(commands, { maxCommands: 30 }),

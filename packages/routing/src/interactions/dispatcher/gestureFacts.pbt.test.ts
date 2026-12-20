@@ -4,7 +4,7 @@
  * make, which reads the same whichever way round its angles are measured from and skips an angle that is no number.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { DragSample } from '../actions/invoker';
 import { runs, tally } from '../../pbt.fixture';
 import { createGestureFacts, type GestureFactsStore } from './gestureFacts';
@@ -72,8 +72,8 @@ const commands = [
 ];
 
 describe('gesture facts', () => {
-  it('remember each gesture apart, through long runs of begins, samples, turns, hand-offs, and drops', () => {
-    fc.assert(fc.property(fc.commands(commands, { maxCommands: 120 }), (cmds) => {
+  it('remember each gesture apart, through long runs of begins, samples, turns, hand-offs, and drops', async () => {
+    await fc.assert(fc.property(fc.commands(commands, { maxCommands: 120 }), (cmds) => {
       fc.modelRun(() => ({ model: new Map(), real: createGestureFacts() }), cmds);
     }), runs(300));
   });
@@ -86,8 +86,8 @@ describe('gesture facts', () => {
   };
   const angles = fc.array(angle, { minLength: 1, maxLength: 40 });
 
-  it('turns the same with every angle offset alike, or any one of them by whole turns', () => {
-    fc.assert(fc.property(angles, fc.integer({ min: -1e6, max: 1e6 }), fc.array(fc.integer({ min: -50, max: 50 })), (as, c, turns) => {
+  it('turns the same with every angle offset alike, or any one of them by whole turns', async () => {
+    await fc.assert(fc.property(angles, fc.integer({ min: -1e6, max: 1e6 }), fc.array(fc.integer({ min: -50, max: 50 })), (as, c, turns) => {
       const total = turnOf(as)!;
       expect(Math.abs(total)).toBeLessThanOrEqual(180 * (as.length - 1));
       expect(turnOf(as.map((a) => a + c))).toBe(total);
@@ -95,10 +95,10 @@ describe('gesture facts', () => {
     }), runs(500));
   });
 
-  it('skips an angle that is not a finite number, as if it never came', () => {
+  it('skips an angle that is not a finite number, as if it never came', async () => {
     const t = tally();
     const bad = fc.constantFrom(NaN, Infinity, -Infinity);
-    fc.assert(fc.property(angles, fc.array(fc.tuple(fc.nat(40), bad), { minLength: 1, maxLength: 3 }), (as, spliced) => {
+    await fc.assert(fc.property(angles, fc.array(fc.tuple(fc.nat(40), bad), { minLength: 1, maxLength: 3 }), (as, spliced) => {
       const withBad: number[] = [...as];
       for (const [at, v] of spliced) withBad.splice(Math.min(at, withBad.length), 0, v);
       if (!Number.isFinite(withBad[0])) t.hit('opens on a bad angle');

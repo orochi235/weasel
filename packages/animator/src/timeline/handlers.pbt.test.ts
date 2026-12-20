@@ -3,7 +3,7 @@
  * it, at any event of any plan, on any frames.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { clocked, runs, tally, timeoutFor } from '../pbt.fixture';
 import { build, plan } from './timeline.fixture';
 import type { TimelineHandle } from './types';
@@ -13,9 +13,9 @@ const frames = fc.array(fc.integer({ min: 1, max: 120 }), { minLength: 1, maxLen
 type Act = 'cancel' | 'pause' | 'seek';
 
 describe('timeline handlers, property', () => {
-  it('a handler that cancels, pauses, or seeks its timeline leaves it where that act puts it', () => {
+  it('a handler that cancels, pauses, or seeks its timeline leaves it where that act puts it', async () => {
     const t = tally();
-    fc.assert(fc.property(plan, fc.nat(), fc.constantFrom<Act>('cancel', 'pause', 'seek'), fc.integer({ min: 0, max: 500 }), frames,
+    await fc.assert(fc.property(plan, fc.nat(), fc.constantFrom<Act>('cancel', 'pause', 'seek'), fc.integer({ min: 0, max: 500 }), frames,
       (p, which, act, to, ds) => {
         const b = build(p);
         const h = clocked();

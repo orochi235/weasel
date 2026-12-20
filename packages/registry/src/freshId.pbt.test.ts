@@ -3,7 +3,7 @@
  * fed back into the set, never repeats over a run of calls, `from` past 2^53 included.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { freshId } from './freshId';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -16,9 +16,9 @@ const from = fc.option(fc.oneof(
 ), { nil: undefined });
 
 describe('freshId', () => {
-  it('never repeats an id taken, over a run of calls each fed back into the set', () => {
+  it('never repeats an id taken, over a run of calls each fed back into the set', async () => {
     const t = tally();
-    fc.assert(fc.property(base, sep, from, fc.boolean(), fc.array(fc.string({ maxLength: 4 }), { maxLength: 4 }), fc.integer({ min: 1, max: 12 }),
+    await fc.assert(fc.property(base, sep, from, fc.boolean(), fc.array(fc.string({ maxLength: 4 }), { maxLength: 4 }), fc.integer({ min: 1, max: 12 }),
       (b, s, f, bare, seed, count) => {
         const taken = new Set(seed);
         for (let i = 0; i < count; i++) {
@@ -32,9 +32,9 @@ describe('freshId', () => {
     t.atLeast('small', RUNS / 4);
   }, timeoutFor(RUNS, 2));
 
-  it('gives the first free id counting up from `from`', () => {
+  it('gives the first free id counting up from `from`', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.integer({ min: -5, max: 5 }), fc.uniqueArray(fc.integer({ min: -5, max: 12 }), { minLength: 4, maxLength: 14 }), fc.boolean(), (f, nums, bare) => {
+    await fc.assert(fc.property(fc.integer({ min: -5, max: 5 }), fc.uniqueArray(fc.integer({ min: -5, max: 12 }), { minLength: 4, maxLength: 14 }), fc.boolean(), (f, nums, bare) => {
       const taken = new Set(nums.map((n) => (n === 12 ? 'x' : `x-${n}`)));
       let want = bare && !taken.has('x') ? 'x' : null;
       for (let n = f; want === null; n++) if (!taken.has(`x-${n}`)) want = `x-${n}`;

@@ -4,7 +4,7 @@
  * the classes the other property files take them for.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { bidiClassOf, mirrorOf, pairedBracket } from './tables';
 import { BY_CLASS, anyCodePoint, runs, tally, timeoutFor } from './pbt.fixture';
 import type { BidiClass } from './types';
@@ -23,9 +23,9 @@ describe('bidi tables, property', () => {
     }
   });
 
-  it('mirrors as an involution with no fixed point, and pairs a bracket with its mirror', () => {
+  it('mirrors as an involution with no fixed point, and pairs a bracket with its mirror', async () => {
     const t = tally();
-    fc.assert(fc.property(someCodePoint, (cp) => {
+    await fc.assert(fc.property(someCodePoint, (cp) => {
       const m = mirrorOf(cp);
       expect(m).toBe(mirrorOf(cp));
       const b = pairedBracket(cp);
@@ -49,8 +49,8 @@ describe('bidi tables, property', () => {
     t.atLeast('bracket', 20);
   }, timeoutFor(RUNS, 1));
 
-  it('classes anything handed over, a non-code point as L', () => {
-    fc.assert(fc.property(fc.oneof(anyCodePoint, fc.double()), (cp) => {
+  it('classes anything handed over, a non-code point as L', async () => {
+    await fc.assert(fc.property(fc.oneof(anyCodePoint, fc.double()), (cp) => {
       const c = bidiClassOf(cp);
       expect(typeof c).toBe('string');
       if (!Number.isInteger(cp) || cp < 0 || cp > 0x10ffff) expect(c).toBe('L');

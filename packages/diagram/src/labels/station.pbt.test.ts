@@ -4,7 +4,7 @@
  * where reading it again changes nothing.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { polylineFromPoints, type Vec2 } from '@weasel-js/core/math';
 import { measurePath } from '@weasel-js/geom';
 import type { DiagramLabel } from '../labelTrait';
@@ -39,17 +39,17 @@ const placement: fc.Arbitrary<DiagramLabel> = fc.record({
 const close = (a: Vec2, b: Vec2, eps: number) => Math.hypot(a.x - b.x, a.y - b.y) <= eps * Math.max(1, Math.hypot(a.x, a.y));
 
 describe('labelCenter', () => {
-  it('stands a label at a finite point on any route', () => {
-    fc.assert(fc.property(route, placement, size, (points, label, sz) => {
+  it('stands a label at a finite point on any route', async () => {
+    await fc.assert(fc.property(route, placement, size, (points, label, sz) => {
       const c = labelCenter(polylineFromPoints(points), label, sz);
       expect(c).not.toBeNull();
       expect(nonFinite(c)).toEqual([]);
     }), runs(RUNS));
   }, timeoutFor(RUNS, 2));
 
-  it('puts a label with no offset on the route, at its fraction of the length', () => {
+  it('puts a label with no offset on the route, at its fraction of the length', async () => {
     const seen = tally();
-    fc.assert(fc.property(route, fc.double({ min: 0, max: 1, noNaN: true }), size, (points, at, sz) => {
+    await fc.assert(fc.property(route, fc.double({ min: 0, max: 1, noNaN: true }), size, (points, at, sz) => {
       const path = polylineFromPoints(points);
       const c = labelCenter(path, { at }, sz)!;
       const m = measurePath(path)!;
@@ -64,9 +64,9 @@ describe('labelCenter', () => {
 });
 
 describe('labelSpotAt', () => {
-  it('reads back a spot that stands the label where reading it again changes nothing, nearest its station', () => {
+  it('reads back a spot that stands the label where reading it again changes nothing, nearest its station', async () => {
     const seen = tally();
-    fc.assert(fc.property(route, point(coord), size, (points, c, sz) => {
+    await fc.assert(fc.property(route, point(coord), size, (points, c, sz) => {
       const path = polylineFromPoints(points);
       const spot = labelSpotAt(path, c, sz)!;
       expect(nonFinite(spot)).toEqual([]);

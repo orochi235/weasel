@@ -4,7 +4,7 @@
  * selects the key before, and every edit leaves the caller's tree untouched and every other track as it was.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { resolveKeyEasing, sampleTrack, type EventTrack, type SampledTrack, type Track } from '@weasel-js/animator';
 import { runs, tally, timeoutFor, uniform } from '../../pbt.fixture';
 import { deleteKey, insertKey, moveKey, setKeyEasing } from './keys';
@@ -70,9 +70,9 @@ function othersKept(before: readonly Track[], after: readonly Track[], path: rea
 }
 
 describe('moveKey', () => {
-  it('keeps the entries sorted and selects the one it moved, at its new time', () => {
+  it('keeps the entries sorted and selects the one it moved, at its new time', async () => {
     const t = tally();
-    fc.assert(fc.property(pick(true), ({ tracks, path, keyIndex, to }) => {
+    await fc.assert(fc.property(pick(true), ({ tracks, path, keyIndex, to }) => {
       fc.pre(keyIndex >= 0);
       const was = snap(tracks);
       const before = entries(trackAtPath(tracks, path));
@@ -96,9 +96,9 @@ describe('moveKey', () => {
 });
 
 describe('insertKey', () => {
-  it('adds a key where the track already reads, leaving its linear motion as it was', () => {
+  it('adds a key where the track already reads, leaving its linear motion as it was', async () => {
     const t = tally();
-    fc.assert(fc.property(pick(false), uniform(-50, 1100), ({ tracks, path }, at) => {
+    await fc.assert(fc.property(pick(false), uniform(-50, 1100), ({ tracks, path }, at) => {
       const track = trackAtPath(tracks, path)!;
       const r = insertKey(tracks, path, at);
       if (track.kind !== 'sampled') { expect(r.selection).toBeNull(); return; }
@@ -119,9 +119,9 @@ describe('insertKey', () => {
 });
 
 describe('deleteKey and setKeyEasing', () => {
-  it('delete one key and select the one before it; easing set and cleared leaves the key as it was', () => {
+  it('delete one key and select the one before it; easing set and cleared leaves the key as it was', async () => {
     const t = tally();
-    fc.assert(fc.property(pick(true), fc.constantFrom('easeInQuad', 'easeOutBack', 'linear'), ({ tracks, path, keyIndex }, easing) => {
+    await fc.assert(fc.property(pick(true), fc.constantFrom('easeInQuad', 'easeOutBack', 'linear'), ({ tracks, path, keyIndex }, easing) => {
       fc.pre(keyIndex >= 0);
       const track = trackAtPath(tracks, path)!;
       const was = snap(tracks);

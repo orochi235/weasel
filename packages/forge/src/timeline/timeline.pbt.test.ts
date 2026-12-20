@@ -4,7 +4,7 @@
  * follow a model through any sequence.
  */
 import { type ClockHandle, createClock, seekInPass } from '@weasel-js/clock';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { anyFinite, runs, tally, timeoutFor } from '../pbt.fixture';
 import { clockSpecOf, spanOverrideOf } from './clockSpec';
@@ -17,9 +17,9 @@ const RUNS = 300;
 const anyNumber = fc.oneof({ weight: 6, arbitrary: anyFinite }, { weight: 1, arbitrary: fc.constantFrom(Number.NaN, Infinity, -Infinity) });
 
 describe('playhead seconds', () => {
-  it('read back as the whole ms written, for any finite ms', () => {
+  it('read back as the whole ms written, for any finite ms', async () => {
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(anyFinite, (ms) => {
         const text = formatSeconds(ms);
         const back = parseSeconds(text);
@@ -34,13 +34,13 @@ describe('playhead seconds', () => {
     seen.atLeast('huge', 10);
   }, timeoutFor(RUNS, 1));
 
-  it('parse any text as a finite whole ms or refuse it', () => {
+  it('parse any text as a finite whole ms or refuse it', async () => {
     const text = fc.oneof(
       fc.string({ maxLength: 8 }),
       fc.stringMatching(/^-?\d{0,400}(\.\d{0,3})?$/),
       fc.constantFrom('1e3', '1e400', 'Infinity', 'NaN', ' 1.5 ', '.5', '5.', '-0', '0x10', '', '9'.repeat(400)),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(text, (t) => {
         const ms = parseSeconds(t);
         if (ms === null) return;
@@ -53,8 +53,8 @@ describe('playhead seconds', () => {
 });
 
 describe('clockSpecOf', () => {
-  it('gives a clock that can be made from any declared span', () => {
-    fc.assert(
+  it('gives a clock that can be made from any declared span', async () => {
+    await fc.assert(
       fc.property(anyNumber, fc.option(anyNumber, { nil: undefined }), fc.option(fc.boolean(), { nil: undefined }), fc.option(anyNumber, { nil: undefined }), (duration, start, loop, rate) => {
         const spec = clockSpecOf({ duration, ...(start === undefined ? {} : { start }), ...(loop === undefined ? {} : { loop }), ...(rate === undefined ? {} : { rate }) });
         expect(Number.isFinite(spec.duration) && spec.duration! > 0).toBe(true);
@@ -78,9 +78,9 @@ const span = fc.record({
 });
 
 describe("a story's seek", () => {
-  it('stands the playhead at the time asked for, clamped to the span', () => {
+  it('stands the playhead at the time asked for, clamped to the span', async () => {
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(span, fc.array(anyNumber, { minLength: 1, maxLength: 4 }), ({ duration, start, loop }, times) => {
         const { clock } = createClock(clockSpecOf({ duration, start, loop }));
         for (const t of times) {
@@ -155,7 +155,7 @@ class Frame implements fc.Command<Model, Real> {
 }
 
 describe('ownMoves', () => {
-  it('play, pause and speed follow the model through any sequence', () => {
+  it('play, pause and speed follow the model through any sequence', async () => {
     const seen = tally();
     const commands = fc.commands(
       [
@@ -166,7 +166,7 @@ describe('ownMoves', () => {
       ],
       { maxCommands: 25 },
     );
-    fc.assert(
+    await fc.assert(
       fc.property(span, fc.option(fc.constantFrom(...SPEEDS), { nil: undefined }), commands, ({ duration, start, loop }, rate, cmds) => {
         const handle = createClock({ ...clockSpecOf({ duration, start, loop, ...(rate === undefined ? {} : { rate }) }) });
         const moves = ownMoves(handle.clock);

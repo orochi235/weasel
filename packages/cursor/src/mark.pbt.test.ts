@@ -4,7 +4,7 @@
  * writing only finite numbers at any magnitude; and a marked glyph's paths and hotspot moved by its slot.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { tokenizePathData } from '@weasel-js/geom';
 import { markedGlyph, placeCursorPath } from './mark';
 import { GLYPHS, MARKS } from './glyphs';
@@ -39,14 +39,14 @@ function polyline(pts: readonly (readonly [number, number])[], hows: readonly nu
 const glyphOf = (box: number, ds: readonly string[]): CursorGlyph => ({ box, hotspot: [0, 0], paths: ds.map((d) => ({ role: 'ink' as const, d })) });
 
 describe('the fit guards', () => {
-  it('judge a polyline glyph by its points, however its numbers are spelled', () => {
+  it('judge a polyline glyph by its points, however its numbers are spelled', async () => {
     const t = tally();
     const input = fc.integer({ min: 8, max: 48 }).chain((box) => fc.record({
       box: fc.constant(box),
       paths: fc.array(points(Math.round(box / 3)).map((p) => p.map(([x, y]) => [x + box * 0.3, y + box * 0.3] as const)), { minLength: 1, maxLength: 3 }),
       hows: fc.array(fc.nat(), { minLength: 1, maxLength: 8 }),
     }));
-    fc.assert(fc.property(input, ({ box, paths, hows }) => {
+    await fc.assert(fc.property(input, ({ box, paths, hows }) => {
       // The guards allow a millionth of a unit for authored decimals, so a point at 1.2999999999999998 fits.
       const m = CURSOR_HALO_WIDTH / 2 - 1e-6;
       const all = paths.flat();
@@ -63,9 +63,9 @@ describe('the fit guards', () => {
     t.atLeast('clipped', 30);
   });
 
-  it('judge every built-in glyph and mark alike once its numbers are spelled another way', () => {
+  it('judge every built-in glyph and mark alike once its numbers are spelled another way', async () => {
     const glyphs = Object.values(GLYPHS) as CursorGlyph[];
-    fc.assert(fc.property(fc.constantFrom(...glyphs), fc.array(fc.nat(), { minLength: 1, maxLength: 8 }), (g, hows) => {
+    await fc.assert(fc.property(fc.constantFrom(...glyphs), fc.array(fc.nat(), { minLength: 1, maxLength: 8 }), (g, hows) => {
       let k = 0;
       // An arc's flags are one digit each in SVG's grammar, so they keep their spelling.
       const flag = (cmd: string, i: number) => cmd.toUpperCase() === 'A' && (i % 7 === 3 || i % 7 === 4);
@@ -86,9 +86,9 @@ describe('placeCursorPath', () => {
   const shift = fc.oneof(fc.double({ min: -100, max: 100, noNaN: true }), fc.double({ min: -1e308, max: 1e308, noNaN: true }));
   const anyNumber = fc.oneof(scale, shift, fc.constantFrom(Number.NaN, Infinity, -Infinity, Number.MIN_VALUE, Number.MAX_VALUE));
 
-  it('writes only finite numbers that read back as themselves, or refuses with a RangeError, at any magnitude', () => {
+  it('writes only finite numbers that read back as themselves, or refuses with a RangeError, at any magnitude', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.constantFrom('M 1 2 L 3 4 Z', ARC_D, 'M .5 1e1 L -2.5 +3'), anyNumber, anyNumber, anyNumber, (d, k, dx, dy) => {
+    await fc.assert(fc.property(fc.constantFrom('M 1 2 L 3 4 Z', ARC_D, 'M .5 1e1 L -2.5 +3'), anyNumber, anyNumber, anyNumber, (d, k, dx, dy) => {
       let out: string;
       try {
         out = placeCursorPath(d, k, dx, dy);
@@ -105,10 +105,10 @@ describe('placeCursorPath', () => {
     t.atLeast('placed', 100);
   });
 
-  it('composes: placed twice is placed once by the product, to its rounding', () => {
+  it('composes: placed twice is placed once by the product, to its rounding', async () => {
     const small = fc.double({ min: -8, max: 8, noNaN: true });
     const move = fc.double({ min: -100, max: 100, noNaN: true });
-    fc.assert(fc.property(fc.constantFrom('M 1 2 L 3 4 Z', ARC_D), small, move, move, small, move, move, (d, k1, a1, b1, k2, a2, b2) => {
+    await fc.assert(fc.property(fc.constantFrom('M 1 2 L 3 4 Z', ARC_D), small, move, move, small, move, move, (d, k1, a1, b1, k2, a2, b2) => {
       const twice = numbersOf(placeCursorPath(placeCursorPath(d, k1, a1, b1), k2, a2, b2));
       const once = numbersOf(placeCursorPath(d, k1 * k2, a1 * k2 + a2, b1 * k2 + b2));
       expect(twice).toHaveLength(once.length);
@@ -122,8 +122,8 @@ describe('markedGlyph', () => {
   const slotted = (Object.entries(GLYPHS) as [string, CursorGlyph][]).filter(([, g]) => g.mark);
   const marks = Object.values(MARKS);
 
-  it('moves the glyph and its hotspot by the slot\'s shift, and scales the mark into the slot', () => {
-    fc.assert(fc.property(fc.constantFrom(...slotted), fc.constantFrom(...marks), ([, g], mark) => {
+  it('moves the glyph and its hotspot by the slot\'s shift, and scales the mark into the slot', async () => {
+    await fc.assert(fc.property(fc.constantFrom(...slotted), fc.constantFrom(...marks), ([, g], mark) => {
       const out = markedGlyph(g, mark);
       const slot = g.mark!;
       const [sx, sy] = slot.shift ?? [0, 0];

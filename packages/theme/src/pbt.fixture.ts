@@ -2,7 +2,7 @@
  * fast-check arbitraries shared by theme's property tests: themes over small pools of token names, axis
  * values, and literal values, so references hit, miss, and loop. Test-only: nothing in the package imports it.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { mergeAxes, type AxisDef, type AxisDefs, type Varying } from './axes';
 import type { RawToken } from './dtcg/types';
 import { themeAxes } from './resolveTheme';

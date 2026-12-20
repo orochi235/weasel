@@ -4,7 +4,7 @@
  * and start against a model, and the style shortcuts against their table.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { act, renderHook } from '@testing-library/react';
 import { DEFAULT_TEXT_STYLE, isHardLineBreak, runsToPlainText } from '@weasel-js/text';
 import { domToRuns } from './domRuns';
@@ -24,15 +24,15 @@ beforeEach(() => {
 });
 
 describe('overlayDraft (property)', () => {
-  it('drafts a freshly seeded node as it was: its text, and its runs when it had any', () => {
+  it('drafts a freshly seeded node as it was: its text, and its runs when it had any', async () => {
     const t = tally();
-    fc.assert(fc.property(textOf(CHARS), (text) => {
+    await fc.assert(fc.property(textOf(CHARS), (text) => {
       overlay.replaceChildren();
       const holder = seedOverlay(overlay, text, undefined, DEFAULT_TEXT_STYLE);
       expect(overlayDraft(domToRuns(overlay), holder, undefined)).toEqual({ text });
       if (text.length > 0 && isHardLineBreak(text.charCodeAt(text.length - 1))) t.count('ends in a break');
     }), runs(RUNS));
-    fc.assert(fc.property(runsArb(), (rs) => {
+    await fc.assert(fc.property(runsArb(), (rs) => {
       overlay.replaceChildren();
       const holder = seedOverlay(overlay, runsToPlainText(rs), rs, DEFAULT_TEXT_STYLE);
       const want = fromUnits(toUnits(rs));
@@ -43,9 +43,9 @@ describe('overlayDraft (property)', () => {
     t.atLeast('ends in a break', 20);
   }, timeoutFor(RUNS, 10));
 
-  it('drops the holder a write leaves after a trailing break, and only that', () => {
+  it('drops the holder a write leaves after a trailing break, and only that', async () => {
     const t = tally();
-    fc.assert(fc.property(textOf(CHARS), textOf(['\n', ' ', 'a'], 3), (text, typed) => {
+    await fc.assert(fc.property(textOf(CHARS), textOf(['\n', ' ', 'a'], 3), (text, typed) => {
       overlay.replaceChildren();
       const holder = seedOverlay(overlay, text, [{ text }], DEFAULT_TEXT_STYLE);
       // A write appends `typed` and leaves the caret at the end, as a paste does.
@@ -60,8 +60,8 @@ describe('overlayDraft (property)', () => {
     t.atLeast('holder', 20);
   }, timeoutFor(RUNS, 10));
 
-  it('reports a draft changed once, and again only when it changes', () => {
-    fc.assert(fc.property(fc.array(fc.constantFrom('a', 'b', 'ab'), { maxLength: 8 }), (texts) => {
+  it('reports a draft changed once, and again only when it changes', async () => {
+    await fc.assert(fc.property(fc.array(fc.constantFrom('a', 'b', 'ab'), { maxLength: 8 }), (texts) => {
       const sent = { current: JSON.stringify({ text: '' }) };
       let last = '';
       for (const text of texts) {
@@ -74,8 +74,8 @@ describe('overlayDraft (property)', () => {
 });
 
 describe('useEditingId (stateful)', () => {
-  it('reports the end of each edit it closes, then the start of the one it opens, once each', () => {
-    fc.assert(fc.property(fc.array(fc.constantFrom(null, 'a', 'b'), { maxLength: 10 }), (ids) => {
+  it('reports the end of each edit it closes, then the start of the one it opens, once each', async () => {
+    await fc.assert(fc.property(fc.array(fc.constantFrom(null, 'a', 'b'), { maxLength: 10 }), (ids) => {
       const events: string[] = [];
       const opts = { current: { onStart: (id: string) => events.push(`start ${id}`), onEnd: (id: string) => events.push(`end ${id}`) } };
       const { result, unmount } = renderHook(() => useEditingId(opts));
@@ -99,9 +99,9 @@ describe('useEditingId (stateful)', () => {
 describe('toggleForKey (property)', () => {
   const TABLE: Record<string, string> = { 'b/': 'bold', 'i/': 'italic', 'u/': 'underline', 'x/s': 'strikethrough', '=/s': 'super', '-/s': 'sub' };
   const UNSHIFT: Record<string, string> = { '+': '=', _: '-' };
-  it('answers the table, under Cmd or Ctrl without Alt, matched on the unshifted key', () => {
+  it('answers the table, under Cmd or Ctrl without Alt, matched on the unshifted key', async () => {
     const t = tally();
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       fc.constantFrom('b', 'B', 'i', 'u', 'x', 'X', 'c', 'v', 'z', '=', '+', '-', '_', 'Enter'),
       fc.boolean(), fc.boolean(), fc.boolean(), fc.boolean(),
       (key, metaKey, ctrlKey, shiftKey, altKey) => {

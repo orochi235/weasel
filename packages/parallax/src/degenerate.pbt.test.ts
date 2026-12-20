@@ -8,7 +8,7 @@
  * A plane's listeners hear every source and plane change until they unsubscribe, and nothing after.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { drawOneLayer, type View } from '@weasel-js/core';
 import { createTiledLayer, type TilePeriod } from './createTiledLayer';
 import { createParallaxLayer } from './createParallaxLayer';
@@ -36,9 +36,9 @@ const everyCommand = (cmds: readonly unknown[]): Cmd[] => (cmds as Cmd[]).flatMa
 const invertible = (v: View) => [1 / v.scale.x, 1 / v.scale.y].every(Number.isFinite) && v.scale.x !== 0 && v.scale.y !== 0;
 
 describe('a tiled layer at a degenerate view', () => {
-  it('draws only finite numbers, and a screen source where it lands drawn alone', () => {
+  it('draws only finite numbers, and a screen source where it lands drawn alone', async () => {
     const seen = tally();
-    fc.assert(fc.property(drawableView, dims, tilePeriod, fc.boolean(), (view, d, period, perDraw) => {
+    await fc.assert(fc.property(drawableView, dims, tilePeriod, fc.boolean(), (view, d, period, perDraw) => {
       const world = recordingSource('world');
       const screen = recordingSource('screen');
       const tiled = createTiledLayer({ id: 't', label: 't', source: [world.layer, screen.layer], period: perDraw ? () => period : period });
@@ -61,8 +61,8 @@ describe('a tiled layer at a degenerate view', () => {
 });
 
 describe('a parallax plane at a degenerate view', () => {
-  it('draws only finite numbers over a tiled lattice, whatever the camera', () => {
-    fc.assert(fc.property(degenerateView, dims, tilePeriod, fc.double({ min: -4, max: 4, noNaN: true }), fc.option(scale, { nil: undefined }), (view, d, period, pan, zoom) => {
+  it('draws only finite numbers over a tiled lattice, whatever the camera', async () => {
+    await fc.assert(fc.property(degenerateView, dims, tilePeriod, fc.double({ min: -4, max: 4, noNaN: true }), fc.option(scale, { nil: undefined }), (view, d, period, pan, zoom) => {
       const world = recordingSource('world');
       const screen = recordingSource('screen');
       const tiled = createTiledLayer({ id: 't', label: 't', source: [world.layer, screen.layer], period });
@@ -71,7 +71,7 @@ describe('a parallax plane at a degenerate view', () => {
     }), runs(RUNS));
   }, timeoutFor(RUNS, 10));
 
-  it('tells its listeners of every source and plane change until they unsubscribe', () => {
+  it('tells its listeners of every source and plane change until they unsubscribe', async () => {
     const seen = tally();
     type Op = { op: 'plane'; pan: number } | { op: 'source' } | { op: 'listen' } | { op: 'drop'; n: number };
     const op: fc.Arbitrary<Op> = fc.oneof(
@@ -80,7 +80,7 @@ describe('a parallax plane at a degenerate view', () => {
       fc.constant({ op: 'listen' as const }),
       fc.nat().map((n) => ({ op: 'drop' as const, n })),
     );
-    fc.assert(fc.property(fc.array(op, { maxLength: 30 }), (ops) => {
+    await fc.assert(fc.property(fc.array(op, { maxLength: 30 }), (ops) => {
       const sourceListeners = new Set<() => void>();
       const src = { ...recordingSource('world').layer, subscribe: (fn: () => void) => { sourceListeners.add(fn); return () => sourceListeners.delete(fn); } };
       const live = createParallaxPlane({ pan: 0 });

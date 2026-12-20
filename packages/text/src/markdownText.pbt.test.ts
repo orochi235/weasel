@@ -4,7 +4,7 @@
  * came from, a line past the width only where no break was to be had, and one line per paragraph unwrapped.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { layoutCanvasRuns, type MarkdownFont, type CanvasPositionedRun } from './markdownText';
 import type { StyledRun } from './runs';
 import { trackedClusterCount } from './measure/graphemes';
@@ -57,9 +57,9 @@ const close = (a: number, b: number) => Math.abs(a - b) <= 1e-9 * Math.max(1, Ma
 const lineText = (rs: readonly CanvasPositionedRun[]) => rs.map((r) => r.text).join('');
 
 describe('layoutCanvasRuns, property', () => {
-  it('lays every run out finite, each line tiled from 0 by its runs', () => {
+  it('lays every run out finite, each line tiled from 0 by its runs', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.array(anyRun, { maxLength: 5 }), width, opts, (rs, w, o) => {
+    await fc.assert(fc.property(fc.array(anyRun, { maxLength: 5 }), width, opts, (rs, w, o) => {
       const out = layoutCanvasRuns(rs, w, SIZE, measure, o);
       let height = 0;
       let widest = 0;
@@ -87,9 +87,9 @@ describe('layoutCanvasRuns, property', () => {
     t.atLeast('several', 100);
   }, timeoutFor(RUNS, 5));
 
-  it('holds the source in order, each piece styled as its run, with only hanging white space and breaks between lines', () => {
+  it('holds the source in order, each piece styled as its run, with only hanging white space and breaks between lines', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.array(plainRun, { maxLength: 5 }), width, opts, (rs, w, o) => {
+    await fc.assert(fc.property(fc.array(plainRun, { maxLength: 5 }), width, opts, (rs, w, o) => {
       const out = layoutCanvasRuns(rs, w, SIZE, measure, o);
       const source = rs.map((r) => r.text).join('');
       const runAt: StyledRun[] = rs.flatMap((r) => [...r.text].flatMap((ch) => Array<StyledRun>(ch.length).fill(r)));
@@ -118,9 +118,9 @@ describe('layoutCanvasRuns, property', () => {
     t.atLeast('hyphen', 5);
   }, timeoutFor(RUNS, 5));
 
-  it('runs a line past the width only where no break opportunity with ink after it falls inside', () => {
+  it('runs a line past the width only where no break opportunity with ink after it falls inside', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.array(plainRun, { minLength: 1, maxLength: 5 }), fc.integer({ min: 1, max: 120 }), opts, (rs, w, o) => {
+    await fc.assert(fc.property(fc.array(plainRun, { minLength: 1, maxLength: 5 }), fc.integer({ min: 1, max: 120 }), opts, (rs, w, o) => {
       const out = layoutCanvasRuns(rs, w, SIZE, measure, o);
       const source = rs.map((r) => r.text).join('');
       const cps = [...source].map((c) => c.codePointAt(0)!);
@@ -150,8 +150,8 @@ describe('layoutCanvasRuns, property', () => {
     t.atLeast('over', 30);
   }, timeoutFor(RUNS, 5));
 
-  it('sets one line per paragraph at no width limit', () => {
-    fc.assert(fc.property(fc.array(plainRun, { maxLength: 5 }), (rs) => {
+  it('sets one line per paragraph at no width limit', async () => {
+    await fc.assert(fc.property(fc.array(plainRun, { maxLength: 5 }), (rs) => {
       const cps = [...rs.map((r) => r.text).join('')].map((c) => c.codePointAt(0)!);
       let paragraphs = cps.length > 0 ? 1 : 0;
       cps.forEach((cp, i) => {
@@ -161,8 +161,8 @@ describe('layoutCanvasRuns, property', () => {
     }), runs(RUNS));
   });
 
-  it('raises a superscript and lowers a subscript, measured against the inherited size', () => {
-    fc.assert(fc.property(fc.constantFrom('super' as const, 'sub' as const), fc.option(fc.constantFrom(0.3, -0.2), { nil: undefined }), (script, shift) => {
+  it('raises a superscript and lowers a subscript, measured against the inherited size', async () => {
+    await fc.assert(fc.property(fc.constantFrom('super' as const, 'sub' as const), fc.option(fc.constantFrom(0.3, -0.2), { nil: undefined }), (script, shift) => {
       const out = layoutCanvasRuns([{ text: 'A', script, ...(shift === undefined ? {} : { baselineShift: shift }) }], Infinity, SIZE, measure);
       const r = out.lines[0]!.runs[0]!;
       const want = shift ?? (script === 'super' ? 1 : -1);

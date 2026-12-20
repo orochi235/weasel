@@ -4,7 +4,7 @@
  * series' values, the labels, and that the chart compiles to finite geometry.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { compilePlot } from '../plotData';
 import { measure, nonFinite, runs, tally, timeoutFor } from '../pbt.fixture';
 import { PLOT_THEME } from '../theme';
@@ -126,8 +126,8 @@ const commands = [
 ];
 
 describe('xychart structure, against a table', () => {
-  it('keeps every row, series, value, and label where the edits put them', () => {
-    fc.assert(fc.property(fc.commands(commands, { maxCommands: 50, size: 'max' }), (cmds) => {
+  it('keeps every row, series, value, and label where the edits put them', async () => {
+    await fc.assert(fc.property(fc.commands(commands, { maxCommands: 50, size: 'max' }), (cmds) => {
       fc.modelRun(() => ({ model: { labels: [], numbered: 0, series: [] }, real: { data: { kind: 'xychart' as const, series: [] } } }), cmds);
     }), runs(RUNS));
     for (const name of ['insertRow', 'removeRow', 'moveRow', 'setCategory', 'insertSeries', 'removeSeries', 'moveSeries', 'setValue', 'setKind']) {
