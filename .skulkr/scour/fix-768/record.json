@@ -1,0 +1,294 @@
+{
+ "run": 768,
+ "areas": [
+  {
+   "area": "ui.components.SwatchGrid",
+   "ledgerCommit": "06357968c5b341784454ff90e6aff468da00330b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4c8f1bf565f507491c79b7c4b96716a78f8ec8b4",
+     "defects": [
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/SwatchGrid/SwatchRings.tsx"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/SwatchGrid/SwatchRings.tsx"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/SwatchGrid/SwatchRings.tsx",
+        "packages/ui/src/components/SwatchGrid/ringFocus.ts",
+        "packages/ui/src/components/SwatchGrid/SwatchGrid.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/SwatchGrid/SwatchRings.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/SwatchGrid/SwatchGrid.tsx",
+        "packages/ui/src/components/SwatchGrid/SwatchRings.tsx"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/SwatchGrid/SwatchGrid.tsx",
+        "packages/ui/src/components/SwatchGrid/SwatchRings.tsx"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/SwatchGrid/SwatchRings.tsx"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/SwatchGrid/SwatchGrid.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/SwatchGrid/SwatchRings.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/SwatchGrid/ringPlan.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/SwatchGrid/ringPlan.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/SwatchGrid/ringPlan.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/SwatchGrid/SwatchButton.tsx"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/SwatchGrid/SwatchButton.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/SwatchGrid/SwatchGrid.module.css"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/SwatchGrid/SwatchGrid.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] fixed 5bee15c405: applying a recent color leaves focus on a swatch that is out of view (scour)",
+       "sha": "5bee15c405"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "- [D4] fixed c2747bfd55: adding a recent-colors store makes the preset palette disappear (scour)",
+       "sha": "c2747bfd55"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- [D14] fixed b05bfc9c66: a focused palette disabled without a reason still roves by arrow key, or refocuses a swatch that moved rings (scour)",
+       "sha": "b05bfc9c66"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "- [D11] fixed e53355499c: a theme change that only alters the gap leaves ring spacing at the old value (scour)",
+       "sha": "e53355499c"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "- [D6] fixed 62826527e5: removing a focused swatch leaves its name in the readout (scour)",
+       "sha": "62826527e5"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "- [D3] fixed 62826527e5: the hover readout keeps a swatch after the pointer has left it, once options are rebuilt (scour)",
+       "sha": "62826527e5"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "- [D9] fixed 74df2cf173: focusing a curved palette's lead leaves the previous swatch in the readout (scour). It has no changeset, because no exported component pairs a lead with `onHoverChange`.",
+       "sha": "74df2cf173"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] fixed 8bdeedf242: ring layout ignores a direction set by the palette's class (scour). On a curve, `className` now lands on the rings' root, not on the inner `role=\"group\"` element.",
+       "sha": "8bdeedf242"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "- [D5] fixed cd45e0ac0c: arrow keys reverse at a clipped swatch on an RTL ring (scour)",
+       "sha": "cd45e0ac0c"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] fixed 156027d0db: a fold puts a palette on a ring too small for one swatch (scour)",
+       "sha": "156027d0db"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- [D13] fixed fa360ebc1d: folded palettes reserve nearly the whole arc for the gap between them (scour). How a short ring is shared was my call, and it is recorded in `docs/unruled.md`.",
+       "sha": "fa360ebc1d"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] fixed 156027d0db: palettes are given rings the clearance check had rejected (scour)",
+       "sha": "156027d0db"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "- [D8] fixed 919afef9bc: `SwatchButton` accepts `aria-pressed` and overwrites it (scour). `Omit` alone does not refuse a hyphenated attribute in JSX, so `aria-pressed`, `aria-label`, and `aria-current` are now also typed `never`.",
+       "sha": "919afef9bc"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] fixed ca75f31057: a disabled `SwatchButton` runs the press handlers passed to it (scour)",
+       "sha": "ca75f31057"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "- [D7] fixed 00044bb907: neighboring swatches paint over the focus outline (scour). The current swatch's ring had the same problem and is fixed too. This is CSS only, with no test, and I have not looked at it in a browser.",
+       "sha": "00044bb907"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- [D12] fixed bbd059207d: a swatch with `aria-disabled={false}` is styled as disabled (scour). This is CSS only, with no test, and I have not looked at it in a browser. Only the dimming rule still matched on the attribute's presence; the cursor and hover rules no longer did.",
+       "sha": "bbd059207d"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour768-ui.components.SwatchGrid-b1",
+     "verify": {
+      "ok": true,
+      "files": 33,
+      "testFiles": {
+       "failed": 1,
+       "passed": 1511,
+       "total": 1512
+      },
+      "gui": true,
+      "baseline": [
+       "scripts/audit/config.test.ts"
+      ],
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.2930144,
+     "minutes": 22.810783333333333
+    },
+    {
+     "n": 2,
+     "on": "17385054cb56a5c29be0584865d9765de84cff03",
+     "defects": [
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/SwatchGrid/SwatchGrid.stories.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "- [D10] The Pinned story disables pinned swatches when options have explicit ids (scour): fixed 3b2a0a3df8. The story now decides what is pinned, and what the limit disables, by `swatchId`. A swatch with no paint counts toward the limit like any other.",
+       "sha": "3b2a0a3df8"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour768-ui.components.SwatchGrid-b2",
+     "verify": {
+      "ok": true,
+      "files": 1,
+      "testFiles": {
+       "failed": 1,
+       "passed": 6,
+       "total": 7
+      },
+      "gui": true,
+      "baseline": [
+       "scripts/audit/config.test.ts"
+      ],
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.3951498,
+     "minutes": 8.072016666666666
+    }
+   ]
+  }
+ ],
+ "commit": "4c8f1bf565f507491c79b7c4b96716a78f8ec8b4",
+ "on": "main",
+ "started": "2026-12-20T03:03:03.271Z"
+}

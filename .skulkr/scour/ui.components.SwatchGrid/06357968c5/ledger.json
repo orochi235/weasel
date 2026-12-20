@@ -1,0 +1,880 @@
+{
+ "area": "ui.components.SwatchGrid",
+ "commit": "06357968c5b341784454ff90e6aff468da00330b",
+ "files": [
+  "packages/ui/src/components/SwatchGrid/SwatchButton.tsx",
+  "packages/ui/src/components/SwatchGrid/SwatchGrid.module.css",
+  "packages/ui/src/components/SwatchGrid/SwatchGrid.stories.tsx",
+  "packages/ui/src/components/SwatchGrid/SwatchGrid.tsx",
+  "packages/ui/src/components/SwatchGrid/SwatchRings.tsx",
+  "packages/ui/src/components/SwatchGrid/index.ts",
+  "packages/ui/src/components/SwatchGrid/ringFocus.ts",
+  "packages/ui/src/components/SwatchGrid/ringPlan.ts",
+  "packages/ui/src/components/SwatchGrid/swatchMetrics.ts",
+  "packages/ui/src/components/SwatchGrid/swatchReadout.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.5492897999999999,
+   "minutes": 2.7255666666666665,
+   "at": "2026-12-11T22:23:13.487Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.5155642,
+   "minutes": 2.785083333333333,
+   "at": "2026-12-11T22:26:02.746Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.432873,
+   "minutes": 1.7879333333333332,
+   "at": "2026-12-11T22:27:54.584Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5424214,
+   "minutes": 2.55125,
+   "at": "2026-12-11T22:30:28.573Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 12
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4498982,
+   "minutes": 1.8776833333333334,
+   "at": "2026-12-11T22:32:22.089Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A standalone `SwatchButton` with a glyph draws the glyph over an ancestor, not the swatch",
+   "where": "packages/ui/src/components/SwatchGrid/SwatchGrid.module.css:2 (.grid > .swatch / .glyph)",
+   "severity": "medium",
+   "scenario": "`SwatchButton` is public (`SwatchGrid/index.ts` exports it, and its CHANGELOG shows it used on its own with `data-slot`). Rendered outside a `SwatchGrid` grid or ring with `option.glyph` set, the button is `position: static` (only `.grid > .swatch` and `.ring > .swatch` are positioned), so `.glyph { position: absolute; inset: 0 }` resolves against the nearest positioned ancestor and covers that box instead of the swatch. When the swatch takes keyboard focus, `.swatch:focus-visible { position: relative }` kicks in and the glyph jumps back onto it, then jumps away again on blur. The glyph should always sit centered on its own swatch.",
+   "fix": [
+    "packages/ui/src/components/SwatchGrid/SwatchGrid.module.css"
+   ],
+   "size": "line",
+   "cause": "containing block given only by the parent selector, not by `.swatch` itself",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Removing a focused swatch can leave the palette's tab stop on the wrong color.",
+   "where": "packages/ui/src/components/SwatchGrid/SwatchButton.tsx:105 (useSwatchStop)",
+   "severity": "medium",
+   "scenario": "Arrow onto the second swatch in a four-color palette, then remove that swatch while keeping the first selected. When the browser removes the focused element without a blur event, the saved index 1 stays in range and the third color takes the palette's tab stop even though focus is outside. Tab should reenter on the selected first color.",
+   "fix": [
+    "packages/ui/src/components/SwatchGrid/SwatchGrid.tsx",
+    "packages/ui/src/components/SwatchGrid/SwatchRings.tsx"
+   ],
+   "size": "design",
+   "cause": "focus ownership is stored as an index and cleared only on blur",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D22",
+    "sightings": [
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The hover readout keeps showing a swatch after the pointer has left it",
+   "where": "packages/ui/src/components/SwatchGrid/swatchReadout.ts:41 (useSwatchReadout)",
+   "severity": "medium",
+   "scenario": "In the theme editor's SwatchPanel, hover a color, then move into the gap between crayons. The readout update rerenders the panel, which rebuilds every option object. The leave handler supplies the replacement object for the same button, so the readout keeps the old hovered color instead of clearing or falling back to the focused color.",
+   "fix": [
+    "packages/ui/src/components/SwatchGrid/SwatchGrid.tsx",
+    "packages/ui/src/components/SwatchGrid/SwatchRings.tsx"
+   ],
+   "size": "function",
+   "cause": "pointer ownership compared by option object identity",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Adding a recent-colors store can make the preset palette disappear",
+   "where": "packages/ui/src/components/SwatchGrid/ringPlan.ts:100 (shareFoldedRings)",
+   "severity": "medium",
+   "scenario": "Render a curved SwatchStrip with one preset row, no recent store, and a 15 px radius. After its one span is measured, supply a recent store. Both groups need the same physical ring, but the split receives only the one cached span and returns only one run. The preset group gets an empty slice, so its Ring never mounts to measure the missing span and its swatches stay gone.",
+   "size": "function",
+   "cause": "measured span count determines render count",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/SwatchGrid/SwatchRings.tsx"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Arrow keys reverse direction at a clipped swatch on an RTL ring",
+   "where": "packages/ui/src/components/SwatchGrid/SwatchRings.tsx:264 (ringSpotOf)",
+   "severity": "medium",
+   "scenario": "Put a six-column palette on a short upper arc in RTL so a neighbor falls fully past the run near its horizontal end. Press toward the clipped neighbor. ringStep uses the CSS rotation as the forward vector, but TrackRun's reading tangent in RTL is the negative of that vector. The key pointing toward the neighbor fails and the opposite key can focus it.",
+   "size": "function",
+   "cause": "visual rotation used as reading tangent",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Removing a focused swatch can leave its name in the readout indefinitely",
+   "where": "packages/ui/src/components/SwatchGrid/swatchReadout.ts:21 (useSwatchReadout)",
+   "severity": "medium",
+   "scenario": "Focus a color with the keyboard, then remove it from the palette's options while the readout stays mounted. A browser that emits no blur on removal leaves state.focused pointing at the removed color. The readout continues showing that color instead of clearing or reporting the hovered swatch. The roving tab stop already accounts for this removal separately.",
+   "fix": [
+    "packages/ui/src/components/SwatchGrid/SwatchGrid.tsx",
+    "packages/ui/src/components/SwatchGrid/SwatchRings.tsx"
+   ],
+   "size": "function",
+   "cause": "readout only releases focus from blur events",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Neighboring grid swatches can paint over the keyboard focus outline",
+   "where": "packages/ui/src/components/SwatchGrid/SwatchGrid.module.css:48 (.swatch:focus-visible)",
+   "severity": "low",
+   "scenario": "Tab into the Default story with its gapless grid. The focus outline extends past the button into neighboring cells. Every swatch already has relative positioning, so the focus rule does not raise the focused button above the later siblings whose backgrounds can cover the outline on the right and below.",
+   "size": "line",
+   "cause": "focused swatch shares sibling stacking order",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "SwatchButton accepts a native aria-pressed prop and silently overwrites it",
+   "where": "packages/ui/src/components/SwatchGrid/SwatchButton.tsx:124 (SwatchButtonProps)",
+   "severity": "low",
+   "scenario": "An app using the exported standalone SwatchButton supplies the standard native aria-pressed prop to expose its own pressed state. The prop type accepts it, but output always takes aria-pressed from toggle and current, so with no toggle prop the pressed state is lost. The component owns this attribute and its native-prop type should exclude it, as it does for aria-current.",
+   "size": "design",
+   "cause": "owned ARIA attribute retained in pass-through type",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Focusing the lead of a curved palette leaves the previous swatch showing in the readout",
+   "where": "packages/ui/src/components/SwatchGrid/swatchReadout.ts:50 (useSwatchReadout)",
+   "severity": "medium",
+   "scenario": "In a ring group with an interactive lead and a readout, focus a swatch and Shift+Tab back to the lead with the pointer outside. The blur sees a target within the group and leaves the old swatch in the readout, while lead focus never replaces it. The readout should clear once no swatch holds focus or hover.",
+   "fix": [
+    "packages/ui/src/components/SwatchGrid/SwatchRings.tsx"
+   ],
+   "size": "function",
+   "cause": "group containment treated as swatch focus",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The Pinned story disables pinned swatches when options have explicit ids",
+   "where": "packages/ui/src/components/SwatchGrid/SwatchGrid.stories.tsx:79 (Pinned)",
+   "severity": "low",
+   "scenario": "Set the story's options to its glyph swatches, whose ids differ from their paint strings. Pin a tape to reach the limit. onSelect adds its id, then the disabled predicate compares the tape's paint against the pinned ids and disables the tape that was just pinned. The pressed tape should stay enabled so a click can unpin it. The same predicate also exempts the unpinned No tape option because its paint is null, so its non-null id can be added as a fourth pin.",
+   "size": "line",
+   "cause": "limit predicate uses paint instead of selection id",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Changing the theme gap can leave ring spacing at the old value",
+   "where": "packages/ui/src/components/SwatchGrid/swatchMetrics.ts:24 (readMetrics)",
+   "severity": "low",
+   "scenario": "Render a curved grid with one swatch per ring, then change the ancestor theme's --wzl-space-2 override through its class or style without rerendering the palette. The CSS drag band immediately uses the new gap and each Ring's useRunGap observes the ancestor attribute change. A single swatch's measured row length excludes the gap, so the change does not propagate through onLength. The metrics observer watches the swatch and leads, whose sizes have not changed, and the rings keep the old pitch. The radial pitch and drag band should use the same gap.",
+   "fix": [
+    "packages/ui/src/components/SwatchGrid/SwatchRings.tsx"
+   ],
+   "size": "function",
+   "cause": "ring plan misses gap-only style changes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A swatch that is explicitly enabled is styled as disabled",
+   "where": "packages/ui/src/components/SwatchGrid/SwatchGrid.module.css:111 (disabled swatch selector)",
+   "severity": "low",
+   "scenario": "Render the public SwatchButton with a native aria-disabled={false}, for example when forwarding a boolean from the surrounding control, and an enabled option. React renders aria-disabled=\"false\". The attribute-presence selectors dim it, show a forbidden cursor, and suppress its hover treatment while the button remains operable. An enabled swatch should have the normal appearance.",
+   "size": "line",
+   "cause": "attribute presence matched without checking its value",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Folded palettes can reserve nearly the entire arc for the gap between them",
+   "where": "packages/ui/src/components/SwatchGrid/ringPlan.ts:113 (splitRing)",
+   "severity": "medium",
+   "scenario": "Use the two single-color palettes from SwatchRings.fold.test.tsx on a 10 px radius semicircle with the standard 20 px swatches and 4 px gap. The 31.4 px arc keeps a 28 px separator and gives each palette roughly 1.7 px of run. Each swatch stays nearly transparent even when scrolled into view. The separator should shrink to preserve usable swatch space on the short arc.",
+   "size": "function",
+   "cause": "fixed separator reserved before allocating visible content",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A focused palette disabled without a reason still responds to arrow-key navigation",
+   "where": "packages/ui/src/components/SwatchGrid/SwatchGrid.tsx:130 (SwatchGridLine)",
+   "severity": "medium",
+   "scenario": "Focus Red in the enabled palette from SwatchGrid.hold.test.tsx, then set disabled without a reason. Red remains focused because only its tab index and ARIA state change. ArrowRight still moves focus to Green. The documented exception for a reasonless disabled palette should stop its roving keyboard navigation. The curved path also leaves the key handler installed and can restore focus to a remounted button even while unreachable.",
+   "fix": [
+    "packages/ui/src/components/SwatchGrid/SwatchRings.tsx",
+    "packages/ui/src/components/SwatchGrid/ringFocus.ts",
+    "packages/ui/src/components/SwatchGrid/SwatchGrid.tsx"
+   ],
+   "size": "function",
+   "cause": "reachability applied only to the tab stop",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Palettes can be given rings that the clearance check already rejected",
+   "where": "packages/ui/src/components/SwatchGrid/SwatchRings.tsx:63 (SwatchRings)",
+   "severity": "medium",
+   "scenario": "With 20px swatches, a 4px gap and a radius-50px arc, show a recent palette and a regular palette with multiple colors. The clearance test allows only one ring, but the plan reserves one slot per palette and ringsOf emits the second at a radius of about 26px because the track still exists there. At that radius adjacent square swatches 24px apart along the arc intersect at their inner corners. The palettes should share a viable ring as the SwatchRings contract describes.",
+   "fix": [
+    "packages/ui/src/components/SwatchGrid/ringPlan.ts"
+   ],
+   "size": "function",
+   "cause": "final ring placement tests track folding without the swatch clearance used by the planner",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Applying a recent color can leave keyboard focus on a swatch that is no longer visible",
+   "where": "packages/ui/src/components/SwatchGrid/ringFocus.ts:19 (useRingFocus)",
+   "severity": "medium",
+   "scenario": "With RecentColorsProvider and a curved SwatchStrip whose recents overflow a single ring, navigate toward the end until the ring scrolls, then press Enter. Applying the color promotes it to index 0 within the same ring. Its keyed button can keep DOM focus, and the unchanged content length preserves the scroll offset, so the now-focused button is held past the start and fades out. The ring should reveal the moved swatch.",
+   "fix": [
+    "packages/ui/src/components/SwatchGrid/SwatchRings.tsx"
+   ],
+   "size": "function",
+   "cause": "focus recovery only checks for a disconnected element and scrolling only reveals new focus",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A disabled standalone SwatchButton still runs the press handlers passed to it",
+   "where": "packages/ui/src/components/SwatchGrid/SwatchButton.tsx:168 (SwatchButton)",
+   "severity": "medium",
+   "scenario": "Use the public SwatchButton with a disabled option and an onClick that updates application state, just as an enabled SwatchButton accepts a caller-supplied click handler. The caller's handler runs before the disabled check, so clicking the disabled swatch can still perform the action. The same path exists for onContextMenu. The primitive hold rules require disabled controls to suppress forwarded press handlers.",
+   "size": "function",
+   "cause": "disabled guard is inside the second composed handler",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Ring layout ignores a text direction set by the palette's class and uses the wrong direction",
+   "where": "packages/ui/src/components/SwatchGrid/SwatchRings.tsx:57 (SwatchRings)",
+   "severity": "low",
+   "scenario": "In an otherwise left-to-right page, give SwatchGrid a class that sets direction: rtl. The flat grid reads the direction on its buttons, while the curved version puts the class on the inner ring group and measures direction on the outer wrapper. Move the same palette inside a curved Along and its swatch order now starts at the shape's left-to-right end despite the palette's computed right-to-left direction.",
+   "fix": [
+    "packages/ui/src/components/SwatchGrid/SwatchGrid.tsx"
+   ],
+   "size": "function",
+   "cause": "direction measured upstream of the styled palette",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A fold can put a palette on a ring too small to show even one swatch",
+   "where": "packages/ui/src/components/SwatchGrid/ringPlan.ts:84 (ringsOf)",
+   "severity": "medium",
+   "scenario": "Put recent colors and a preset palette on a 30 px radius semicircle with 20 px swatches, a 4 px gap, and leads no thicker than the swatches. The viability check rejects the second ring, but the plan must retain one row per palette. Ring construction then accepts the second row at radius 6 because it has not geometrically folded. Its semicircle is shorter than one swatch, so the preset scrolls through a run that cannot show a whole swatch even though the outer ring has space to share. It should fold onto the last usable ring.",
+   "size": "function",
+   "cause": "mandatory rows use geometric collapse instead of the swatch clearance test",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Ring arrow keys include swatches from nested palettes.",
+   "where": "packages/ui/src/components/SwatchGrid/SwatchRings.tsx:129 (RingGroup)",
+   "severity": "medium",
+   "scenario": "Put a small SwatchGrid in a group's supported lead slot before the group's own colors. The descendant query returns the lead palette's buttons first, but ring indices count only the group's options, so arrow navigation measures the wrong centers and can focus a lead swatch.",
+   "fix": [
+    "packages/ui/src/components/SwatchGrid/SwatchButton.tsx"
+   ],
+   "size": "function",
+   "cause": "descendant query crosses palette boundaries",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part8_2",
+     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+     "id": "D17",
+     "sightings": [
+      7,
+      8,
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Swatch previews stay active after the pointer moves off the swatch.",
+   "where": "packages/ui/src/components/SwatchGrid/SwatchGrid.tsx:117 (SwatchGridLine)",
+   "severity": "medium",
+   "scenario": "Hover a swatch in an incomplete final row, then move sideways into the blank part of the grid. The pointer has left the swatch, but the callback only clears on leaving the enclosing grid. A ring has the same problem when moving onto its lead or drag band. The caller still shows the former swatch as hovered.",
+   "fix": [
+    "packages/ui/src/components/SwatchGrid/SwatchRings.tsx",
+    "packages/ui/src/components/SwatchGrid/SwatchGrid.tsx"
+   ],
+   "size": "function",
+   "cause": "pointer exit is tracked at group level",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part8_2",
+     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+     "id": "D14",
+     "sightings": [
+      7,
+      9,
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Leaving the swatch palette with one input clears a preview still held by the other.",
+   "where": "packages/ui/src/components/SwatchGrid/SwatchGrid.tsx:115 (SwatchGridLine)",
+   "severity": "low",
+   "scenario": "Tab to a swatch, hover it, then move the pointer off the palette without moving keyboard focus. The unconditional pointer-leave callback clears the readout although the swatch still has focus. Likewise, tabbing away clears the readout with a stationary pointer over a swatch. The rendered preview should reflect the source still active.",
+   "fix": [
+    "packages/ui/src/components/SwatchGrid/SwatchRings.tsx"
+   ],
+   "size": "function",
+   "cause": "hover and focus independently clear the same callback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part8_2",
+     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+     "id": "D15",
+     "sightings": [
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Ring spacing stays stale when a palette lead resizes on its own.",
+   "where": "packages/ui/src/components/SwatchGrid/SwatchRings.tsx:57 (useSwatchMetrics)",
+   "severity": "medium",
+   "scenario": "A lead changes its own height when an image loads or a child expands without rerendering SwatchRings. The ring's item observer measures width in the child, while the parent only reads lead height during its own commits. The next ring keeps its old depth and can overlap the now-taller lead.",
+   "size": "function",
+   "cause": "radial metrics are measured only on parent commits",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part8_2",
+     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+     "id": "D16",
+     "sightings": [
+      7,
+      8,
+      9,
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Arrow navigation can stall on an overflowing closed ring.",
+   "where": "packages/ui/src/components/SwatchGrid/SwatchRings.tsx:231 (ringKeyDown)",
+   "severity": "low",
+   "scenario": "Start-align two 20 px swatches with a 4 px gap on a closed circular run of length 21 px. The first center is 10 px along the run and the second swatch starts at 24 px, wholly past the end. The second's DOM center is held at the seam, more than half a turn forward from the first center. An arrow pointing along the first swatch's forward tangent fails the screen-direction test, leaving the second swatch unreachable by that arrow even though moving focus would scroll it into view.",
+   "size": "function",
+   "cause": "directional navigation uses clipped presentation coordinates",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part8_2",
+     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+     "id": "D18",
+     "sightings": [
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Moving from a swatch onto its ring's scroll band leaves a stale hover readout.",
+   "where": "packages/ui/src/components/SwatchGrid/SwatchRings.tsx:148 (RingGroup)",
+   "severity": "low",
+   "scenario": "Hover an unfocused swatch on a scrollable ring, then move onto an exposed part of that ring's drag band. The band is still a hit target inside the same group, so its pointer-leave handler does not run. The caller keeps displaying the old color while the pointer is over no swatch.",
+   "size": "function",
+   "cause": "clearing hover only on exit from the group",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D26",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part8_2",
+     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+     "id": "D24",
+     "sightings": [
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Inner-ring swatches can lose their only keyboard route back to the preceding ring.",
+   "where": "packages/ui/src/components/SwatchGrid/SwatchRings.tsx:209 (ringStep)",
+   "severity": "medium",
+   "scenario": "Fit two rings with three columns and seven swatches. The last ring holds indices 3 through 6. From index 6, the i-minus-columns candidate is index 3 on the same ring, so it fails the adjacent-ring test. An arrow aimed at an outer-ring swatch cannot move there from this position even when that swatch is the only candidate in the arrow's direction.",
+   "size": "function",
+   "cause": "fixed column offset on the overflow ring",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D27",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part8_2",
+     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+     "id": "D25",
+     "sightings": [
+      8,
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A tight curve causes separate palette groups to overlap.",
+   "where": "packages/ui/src/components/SwatchGrid/ringPlan.ts:85 (ringsOf)",
+   "severity": "medium",
+   "scenario": "Two one-swatch groups are centered on a circular arc with radius smaller than one swatch pitch. Planning reserves one ring per group, but shifting by the second ring's depth folds the curve. Reusing the first ring puts the two equally sized, centered swatches at the same position, where the latter intercepts clicks meant for the former.",
+   "fix": [
+    "packages/ui/src/components/SwatchGrid/ringPlan.ts",
+    "packages/ui/src/components/SwatchGrid/SwatchRings.tsx"
+   ],
+   "size": "design",
+   "cause": "folded rings reuse an occupied run without sharing its layout",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D29",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part8_2",
+     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+     "id": "D28",
+     "sightings": [
+      10
+     ]
+    }
+   }
+  }
+ ],
+ "target": null,
+ "carried": {
+  "area": "ui.components.part8_2",
+  "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 1.1211602,
+    "minutes": 3.0845166666666666,
+    "at": "2026-12-04T05:08:41.623Z",
+    "findings": 4
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 0.8352580000000001,
+    "minutes": 2.3795333333333333,
+    "at": "2026-12-04T05:11:10.367Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.342076,
+    "minutes": 2.7982833333333335,
+    "at": "2026-12-04T05:14:16.128Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.0296374,
+    "minutes": 3.1294,
+    "at": "2026-12-04T05:17:53.132Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.9455479999999999,
+    "minutes": 2.78755,
+    "at": "2026-12-04T05:20:42.328Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.0151956,
+    "minutes": 0.13195,
+    "at": "2026-12-05T17:56:14.451Z",
+    "matcher": "gpt-6.2-sol",
+    "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "findings": 1
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.38265000000000005,
+    "minutes": 2.5782166666666666,
+    "at": "2026-12-05T17:58:51.090Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 15
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.20345000000000002,
+    "minutes": 1.5720166666666666,
+    "at": "2026-12-05T18:00:25.874Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 12
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.277446,
+    "minutes": 2.100983333333333,
+    "at": "2026-12-05T18:02:32.348Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 15
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.23935120000000001,
+    "minutes": 1.9352333333333334,
+    "at": "2026-12-05T18:04:28.872Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 13
+   }
+  ],
+  "after": 10,
+  "lines": 1565
+ },
+ "lines": 1129
+}
