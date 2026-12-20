@@ -38,7 +38,7 @@ const refuse = (e: SyntheticEvent) => e.preventDefault();
 
 /** The press and drag handlers a held button drops, in both phases: a capture handler runs before `onClick` refuses. */
 const PRESSES = ['PointerDown', 'PointerUp', 'MouseDown', 'MouseUp', 'TouchStart', 'TouchMove', 'TouchEnd', 'DoubleClick', 'AuxClick', 'DragStart'];
-const DROPPED = Object.fromEntries(
+export const DROPPED_PRESSES: Readonly<Record<string, undefined>> = Object.fromEntries(
   [...PRESSES, 'Click'].flatMap((name) => [`on${name}`, `on${name}Capture`]).map((key) => [key, undefined]),
 );
 
@@ -51,7 +51,7 @@ function stillReachable(button: ButtonElement, access: ControlAccess): ButtonEle
     disabled: false,
     ...(access.state === 'disabled' ? { 'aria-disabled': true, 'data-disabled': '' } : { 'data-readonly': '' }),
     'aria-description': access.reason,
-    ...DROPPED,
+    ...DROPPED_PRESSES,
     onClick: refuse,
     draggable: undefined,
   }) as ButtonElement;

@@ -4,6 +4,12 @@
   position: relative;
 }
 
+/* The swatches' stacking stays among themselves. */
+.grid,
+.rings {
+  isolation: isolate;
+}
+
 .swatch {
   composes: checker from '../checker.module.css';
   aspect-ratio: 1 / 1;
@@ -43,10 +49,12 @@
 .swatch:is([aria-current], [aria-pressed='true']) {
   border-color: var(--wzl-accent);
   box-shadow: 0 0 0 1px var(--wzl-accent);
+  /* Its ring reaches past it, over the swatches after it. */
+  z-index: 1;
 }
 
 .swatch:focus-visible {
-  position: relative;
+  z-index: 2;
   outline: 2px solid var(--wzl-focus-ring);
   outline-offset: 1px;
 }
@@ -65,8 +73,12 @@
 }
 
 /* On a curved shape: every row a ring of its own, which `useRunRow` lays its items along. */
-.rings {
+/* Of no specificity, so a palette's own class sizes its swatches. */
+:where(.rings) {
   --swatch-size: 20px;
+}
+
+.rings {
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -88,11 +100,6 @@
   block-size: var(--swatch-size);
 }
 
-/* A grid swatch goes relative to lift its focus ring; one on a ring stays where it was placed. */
-.ring > .swatch:focus-visible {
-  position: absolute;
-}
-
 /* A ring's drag band is a pitch wide, so it never takes a press meant for the ring beside it. */
 .ring > svg > path {
   stroke-width: calc(var(--swatch-size) + var(--wzl-space-2));
@@ -103,7 +110,7 @@
 }
 
 /* Composed with the fade a swatch laid along a ring takes as it slides off an end. */
-.swatch[aria-disabled] {
+.swatch[aria-disabled='true'] {
   opacity: calc(0.5 * var(--along-shown, 1));
   filter: var(--wzl-disabled-filter);
 }

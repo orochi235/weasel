@@ -9,6 +9,7 @@ import {
 import { tiling } from '../../tiling';
 import { SwatchRings } from './SwatchRings';
 import { useSwatchReadout } from './swatchReadout';
+import s from './SwatchGrid.module.css';
 
 /** One swatch. `value: null` is the "no paint" swatch. */
 export interface SwatchGridOption {
@@ -81,7 +82,8 @@ export function SwatchGrid(props: SwatchGridProps): ReactElement {
         onSelect={onSelect}
         onAltSelect={onAltSelect}
         onHoverChange={onHoverChange}
-        groups={[{ key: 'grid', label: props['aria-label'], options, value, columns, className }]}
+        className={className}
+        groups={[{ key: 'grid', label: props['aria-label'], options, value, columns }]}
       />
     );
   }
@@ -100,13 +102,13 @@ function SwatchGridLine(props: SwatchGridProps): ReactElement {
   const marks = swatchMarks(options, value);
   const keys = swatchKeys(options);
   const tab = useSwatchStop(marks.first, keys);
-  const readout = useSwatchReadout(hover);
   const swatches = () => swatchesIn(rootRef.current);
+  const readout = useSwatchReadout(hover, swatches);
 
   return hold.wrap(
     <div
       ref={rootRef}
-      className={[tiles.className, className].filter(Boolean).join(' ')}
+      className={[s.grid, tiles.className, className].filter(Boolean).join(' ')}
       role="group"
       aria-label={props['aria-label']}
       style={tiles.style}
@@ -127,13 +129,13 @@ function SwatchGridLine(props: SwatchGridProps): ReactElement {
           toggle={marks.toggles}
           apply={apply}
           {...hold.focus}
-          onKeyDown={swatchKeyDown(i, options, columns, apply, swatches, lastRow)}
-          onFocus={() => {
+          onKeyDown={hold.unreachable ? undefined : swatchKeyDown(i, options, columns, apply, swatches, lastRow)}
+          onFocus={(e) => {
             tab.focused(i);
-            readout.focus(o);
+            readout.focus(o, e.currentTarget);
           }}
-          onPointerEnter={hover && (() => readout.enter(o))}
-          onPointerLeave={hover && (() => readout.leave(o))}
+          onPointerEnter={hover && ((e) => readout.enter(o, e.currentTarget))}
+          onPointerLeave={hover && ((e) => readout.leave(e.currentTarget))}
           {...tiles.item(i)}
         />
       ))}

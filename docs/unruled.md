@@ -6277,3 +6277,9 @@ Calls the lanes made without a ruling:
 - A dragged mark with `derivePath` and no `derivePose` never reparents on a drop, in any scene and into any container,
   a plain group included. Before, a canvas with no `canDropInto` reparented one into a group. A page drop still moves
   it to another page with what it follows.
+
+## Audit scour fix 768 (2026-12-19): SwatchGrid
+
+- 2026-12-19 (the fixer's call): palettes sharing one ring too short for them all each take a swatch's room first, and
+  the rest goes by how much longer each is; the space between them narrows, to nothing if it must, before either has less
+  than a swatch. Each taking a share in proportion to its length alone, with the space held fixed, was the alternative.

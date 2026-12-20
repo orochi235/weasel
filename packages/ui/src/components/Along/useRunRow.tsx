@@ -52,6 +52,8 @@ export interface RunRow {
     onFocusCapture: (e: ReactFocusEvent) => void;
   };
   scrolls: boolean;
+  /** Scrolls the item holding `target` into view, as focus reaching it does: for one that moved along the row focused. */
+  reveal: (target: Node) => void;
   /** Whether items lie past the run's start and its end, so {@link RunEnds} marks them. */
   past: { start: boolean; end: boolean };
   /** The {@link RunBand}, which pointers and text are mapped through. */
@@ -86,6 +88,7 @@ export function useRunRow({ root, keyOf, itemsOf, run, lengths, gap, align, over
     place,
     rootProps: { [SCROLLS]: scrolls ? '' : undefined, onFocusCapture: scroll.onFocusCapture },
     scrolls,
+    reveal: scroll.reveal,
     past: { start: scroll.offset > 0, end: total - scroll.offset > run.length },
     band,
   };
