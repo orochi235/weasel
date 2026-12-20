@@ -971,6 +971,7 @@
     "RasterRenderArgs": "type",
     "RasterSession": "type",
     "RasterSessionOptions": "type",
+    "RasterWindow": "type",
     "ReachDamage": "type",
     "ReachQuery": "type",
     "ReachRay": "type",

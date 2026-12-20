@@ -3,6 +3,7 @@
  * diagram in a large document costs its own size and not the document's.
  */
 import type { AnyScene } from '@weasel-js/core';
+import { createPart } from '@weasel-js/registry';
 import { diagramContainerOf } from '../containers/trait';
 import { diagramEdgeOf } from '../edgeTrait';
 import { diagramLabelOf } from '../labelTrait';
@@ -17,7 +18,8 @@ interface Held {
   ids: Set<string>;
 }
 
-const HELD = new WeakMap<AnyScene, WeakMap<DiagramNodeReader, Held>>();
+/** What each reader holds of a scene. */
+const heldOf = createPart((_scene: AnyScene) => new WeakMap<DiagramNodeReader, Held>());
 
 /** Whether the router reads `node`: a connector, a label, a participant, or a lane. */
 const isRouted = (node: SceneNode, read: DiagramNodeReader): boolean =>
@@ -52,8 +54,7 @@ function bringUpTo(held: Held, scene: AnyScene, read: DiagramNodeReader, touched
  * the whole scene.
  */
 export function routedNodes(scene: AnyScene, read: DiagramNodeReader = dataKeyReader): SceneNode[] {
-  let byReader = HELD.get(scene);
-  if (byReader === undefined) HELD.set(scene, byReader = new WeakMap());
+  const byReader = heldOf(scene);
   let held = byReader.get(read);
   const since = scene.changesSince(held?.token);
   if (held === undefined || since.ids === 'unknown' || !bringUpTo(held, scene, read, since.ids, since.structural)) {

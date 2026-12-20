@@ -57,9 +57,9 @@ const walked = (scene: TestScene): string[] => scene.renderOrderNodes()
   .map((n) => n.id);
 
 describe('routedNodes', () => {
-  it('holds what a walk of the whole scene finds, in its order', () => {
+  it('holds what a walk of the whole scene finds, in its order', async () => {
     // A read between two edits is what leaves a list to bring up to date; several edits between reads reach it at once.
-    fc.assert(fc.property(fc.array(fc.tuple(edit, fc.boolean()), { maxLength: 40 }), (steps) => {
+    await fc.assert(fc.property(fc.array(fc.tuple(edit, fc.boolean()), { maxLength: 40 }), (steps) => {
       const scene = makeScene();
       // Every id in the scene to begin with, so few edits name a node that is not there.
       IDS.forEach((i, n) => run(scene, { op: 'add', id: i, data: n % 2 ? 'plain' : 'shape', layer: 'under', parent: null }));
