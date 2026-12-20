@@ -15,7 +15,7 @@ import { createStatusRelay } from './statusRelay';
 import { joinLodSkips } from '../lod/lodSkips';
 import type { WorkerAnimationHandle, WorkerAnimator } from './workerAnimator';
 import {
-  paintPageRun, paintWorkerRun, readStackIds, snapshotStack,
+  paintPageRun, paintWorkerRun, readStackIds, sampleStack, snapshotStack,
   type CanvasWorkerSurface, type StackFrame, type StackMemory, type StackSurface,
 } from './workerStack';
 import type { WorkerCanvasHandle } from './WorkerSceneView';
@@ -195,13 +195,14 @@ export function useWorkerStack(
           const { width, height } = frameRef.current.dims();
           return snapshotStack(surfaces(), width, height);
         },
+        colorAt: (point) => sampleStack(surfaces(), point, surfaceRef.current?.ghosted?.() ?? []),
         lodSkips: () => joinLodSkips([...clients.current.values()].map((c) => c.lodSkips?.() ?? null)),
         get status() { return relay.status(); },
         subscribeStatus: relay.subscribe,
         restart: () => setGeneration((g) => g + 1),
       },
     };
-  }, [runsRef, top.canvas, top.lease, frameRef, relay]);
+  }, [runsRef, top.canvas, top.lease, frameRef, relay, surfaceRef]);
   const present = surface !== undefined;
   return useMemo(() => (present ? { ...stack, runs, generation } : null), [present, stack, runs, generation]);
 }

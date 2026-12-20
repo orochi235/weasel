@@ -14,6 +14,8 @@ import type { CanvasPaintOptions, CanvasRendererLease } from '../canvasRenderer'
 import type { LayerRun } from './layerRuns';
 import type { AnyRenderWorker } from './liveClients';
 import type { SceneRenderInputs } from './startSceneRenderWorker';
+import { composeSamples } from './sampleScene';
+import { opaqueHexOfBytes } from '@weasel-js/paint';
 import { setOwn } from '@weasel-js/registry';
 import type { Rect } from '@weasel-js/geom';
 import type { TimedRun } from '../../debug/frameStats';
@@ -26,6 +28,8 @@ export interface CanvasWorkerSurface {
   paints(id: string): boolean;
   /** Milliseconds each worker's requests wait; see `RenderWorkerOptions`. Read when a worker starts. */
   timeout?: number;
+  /** The nodes the page hides from the worker to paint their ghosts, each with the alpha it has as committed. */
+  ghosted?(): [string, number][];
   /** Read once a frame. */
   inputs(): Omit<SceneRenderInputs<unknown, string, unknown>, 'view' | 'width' | 'height' | 'dpr' | 'layerOrder' | 'layerVisibility'>;
 }
@@ -162,6 +166,17 @@ export async function readStackIds(
     for (let i = 0; i < data.length; i++) if (data[i] === 0) data[i] = under.data[i]!;
   }
   return { ...top, data };
+}
+
+/** The document's color at `point`, `#rrggbb`: each worker canvas's own answer, laid over the ones under it. The page's
+ *  canvases hold no scene layer. `null` where nothing is drawn, or when a worker gives no answer. */
+export async function sampleStack(
+  surfaces: readonly StackSurface[], point: { x: number; y: number }, alpha: readonly (readonly [string, number])[],
+): Promise<string | null> {
+  const answers = await Promise.all(surfaces.flatMap((s) =>
+    (s.by === 'worker' ? [s.client?.sampleColor(point, alpha) ?? Promise.resolve(null)] : [])));
+  const colors = answers.filter((c) => c !== null);
+  return colors.length < answers.length ? null : opaqueHexOfBytes(composeSamples(colors));
 }
 
 /** Every canvas of the stack composed bottom first, as the page shows it. `null` when any canvas

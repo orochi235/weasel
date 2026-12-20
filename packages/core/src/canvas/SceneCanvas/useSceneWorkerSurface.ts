@@ -77,6 +77,7 @@ export function useSceneWorkerSurface(
     start: () => latest.current.worker!(),
     paints: isSceneLayer,
     inputs: () => workerInputs(latest.current),
+    ghosted: () => [...(latest.current.previewIds() ?? [])].map((id) => [id, latest.current.alphaFor?.(id) ?? 1]),
     ...(timeout !== undefined ? { timeout } : {}),
   } : undefined), [painting, latest, timeout]);
 }

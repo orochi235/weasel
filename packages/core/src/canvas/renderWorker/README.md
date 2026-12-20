@@ -75,6 +75,7 @@ A host that is not React calls `startSceneRenderWorker(worker, canvas, inputs)` 
 | `dirty` | an image or glyph landed in the worker, its context came back, its animator has something running, or a node is between two level-of-detail rungs |
 | an image request | for an SVG source or a `bitmapSrc` name |
 | a snapshot | on request |
+| The document's color at a point | on request, for `colorAt` |
 
 **Scene changes, not draw commands.** Sending draw commands would keep the scene walk, every
 painter, tessellation and text layout on the page, and offload only the GL calls — the cheap
@@ -221,6 +222,10 @@ since each scene delta carries the page's numbers for the nodes it introduces, s
 part of the stack, as it does on a WebGPU canvas, so `geometry.picking: 'pixels'` walks the shapes
 instead. Caching a whole id frame per frame would cost an id render every frame to save a round trip
 a pick rarely needs, so the reads stay on demand.
+
+**So are colors.** The `colorAt` dep, and `ref.worker.colorAt(point)`, have each worker draw its scene layers again around
+the point with its own `drawOne`, offscreen, as its last frame had them, and the page lays the answers over each
+other. Annotation layers are left out, as on the page, and a node a gesture is ghosting is sampled where the scene holds it.
 
 **Every prop either works or is a type error.** The props are a union (`SceneCanvas/workerProps.ts`),
 with `worker` required in its branch: ruled over an optional `worker` (2026-11-06), so `clock` without

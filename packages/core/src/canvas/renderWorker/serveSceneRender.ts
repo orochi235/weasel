@@ -26,6 +26,7 @@ import type { AnimationOp, FrameInputs, FromWorker, ToWorker } from './protocol'
 import { createSceneMirror, type SceneMirror, type SceneMirrorOptions } from './sceneMirror';
 import { createWorkerAnimations, type WorkerAnimation } from './workerAnimations';
 import { loadFromPage } from './workerImages';
+import { createSceneSampler, type SampledFrame, type SceneSampler } from './sampleScene';
 
 /** How a render worker paints. Everything here is code, so it is the worker module's to give:
  *  a function cannot cross from the page. */
@@ -197,6 +198,7 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
   /** Animator calls that arrived before the scene loaded, run once it has. */
   const held: AnimationOp[] = [];
   const skips = createLodSkipsDiff();
+  const sampler = createSceneSampler();
 
   /** Take in what `msg` carries and paint it. `false` when an input failed to land, so the page
    *  counts the frame lost and sends everything next. */
@@ -243,13 +245,12 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
       case 'init':
         painting = openPainting(msg, options, post, dirty);
         return;
-      case 'frame':
-        {
-          const landed = frame(msg);
-          const lod = painting ? skips.next(painting.lodState) : undefined;
-          post({ type: 'drawn', id: msg.id, ...(landed ? {} : { lost: true }), ...(lod ? { lod } : {}) });
-        }
+      case 'frame': {
+        const landed = frame(msg);
+        const lod = painting ? skips.next(painting.lodState) : undefined;
+        post({ type: 'drawn', id: msg.id, ...(landed ? {} : { lost: true }), ...(lod ? { lod } : {}) });
         return;
+      }
       case 'ping':
         post({ type: 'pong', id: msg.id });
         return;
@@ -259,6 +260,9 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
         return;
       case 'image':
         images.answer(msg);
+        return;
+      case 'sample':
+        post({ type: 'color', id: msg.id, rgba: sample(painting, mirror.scene, sampler, { drawOne, paintBounds, alphaFor, overrides: animations.animator }, msg) });
         return;
       case 'readIds': {
         const ids = readIds(painting, msg);
@@ -272,9 +276,8 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
     try {
       receive(msg);
     } catch (e) {
-      // The page waits on these answers.
-      if (msg.type === 'frame') post({ type: 'drawn', id: msg.id, lost: true });
-      else if (msg.type === 'readIds') post({ type: 'ids', id: msg.id, ids: null });
+      const answer = noAnswerTo(msg);
+      if (answer) post(answer);
       report(e);
     }
   };
@@ -286,10 +289,18 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
     port.removeEventListener?.('message', listener);
     for (const off of offs) off();
     images.dispose();
+    sampler.dispose();
     painting?.canvas.removeEventListener('webglcontextrestored', dirty);
     painting?.renderer.dispose();
     painting = null;
   };
+}
+
+/** What tells the page that `msg` failed, where it waits on an answer. */
+function noAnswerTo(msg: ToWorker): FromWorker | null {
+  if (msg.type === 'frame') return { type: 'drawn', id: msg.id, lost: true };
+  if (msg.type === 'readIds') return { type: 'ids', id: msg.id, ids: null };
+  return msg.type === 'sample' ? { type: 'color', id: msg.id, rgba: null } : null;
 }
 
 function readIds(painting: Painting | null, msg: Extract<ToWorker, { type: 'readIds' }>): IdBuffer | null {
@@ -298,6 +309,22 @@ function readIds(painting: Painting | null, msg: Extract<ToWorker, { type: 'read
   return painting.renderer.renderIds(last.commands(), viewToMat3(last.view), {
     rect: msg.rect, minAlpha: msg.minAlpha, ...(msg.exclude ? { exclude: new Set(msg.exclude) } : {}),
   });
+}
+
+/** The document's color where `msg` asks, drawn again as `painting`'s last frame had it. */
+function sample(
+  painting: Painting | null, scene: AnyScene | null, sampler: SceneSampler,
+  how: Pick<SampledFrame, 'drawOne' | 'alphaFor' | 'overrides'> & { paintBounds: PaintBoundsFn<AnyNode, unknown> | undefined },
+  msg: Extract<ToWorker, { type: 'sample' }>,
+): Uint8ClampedArray | null {
+  if (!painting?.last || !scene) return null;
+  const { layers, cull, lod } = painting.inputs;
+  const own = new Map(msg.alpha);
+  return sampler.sample({
+    scene, view: painting.last.view, size: painting.size, layers, drawOne: how.drawOne,
+    alphaFor: (id) => own.get(id) ?? how.alphaFor(id), overrides: how.overrides,
+    ...(cull ? { cull: { paintBounds: how.paintBounds } } : {}), lod: { state: painting.lodState, ...(lod ? { options: lod } : {}) },
+  }, msg.point);
 }
 
 /** What `canvas` shows, or `null` when it shows nothing or cannot be read: the page waits on it. */
