@@ -22,13 +22,28 @@ awaiting a ruling, from `node ~/src/skulkr/bin/skulkr.mjs scour rule`.
   fix drain running that night was started with skulkr's `examples/weasel.config.mjs`, a frozen copy, so it reads no edit to
   `.skulkr/config.mjs` until it is restarted with that path.
 
+## Three TODO picks, and Codex's permissions (2026-12-20)
+
+Mike, word for word (2026-12-20): "tidy. any todos to pick up?", then "pick up those todos. explain why we're splitting those packages",
+then "make sure codex has permissions to start running guided fix rounds in weasel". The number the first two move: open entries, from
+`grep -cE '^- \*\*\(P[0-9]\)' docs/TODO.md docs/PERF.md`.
+
+- **Done, on `main`:** avoid routing costs what the diagram does; `colorAt` answers with a render worker's pixels; a CSF `if` control
+  answers per trial. All three entries are retired. A custom shader drawn through the sampler, `renderLayersToPixels`, or `commandRasterizer` also
+  landed in the wrong place, and now draws through `RasterWindow`.
+- **Codex:** `skulkr grant` left out the gate queue a landing waits in. Fixed on skulkr's `main` and granted for weasel only, so blits, windease,
+  perch, and astv still need `node ~/src/skulkr/bin/skulkr.mjs grant --tenant <name>`. The sandbox was probed; no real guided round has been run
+  under it. Codex reads its config at start, so a session open before the grant lacks it.
+- **Calls made unasked, for Mike to confirm or reverse:** under a worker, a node being dragged is sampled where the scene holds it, not at its ghost;
+  a lens's copy of a story never drives its trial's controls; a newly opened isolated trial shows every control until its own frame answers.
+- **Package splits:** explained to him, not yet decided. See "Next TODO work" below.
+
 ## In flight: working towards a release (2026-12-18)
 
 Mike's words: "ideally we're getting ready for a release" (2026-12-18). He has not asked for the release or a publish. His ruling of
 2026-12-16 is `--bump minor`; several pending changesets are `major`, and the flag overrides them.
 
-**Last green tip:** `78401384cd` (`batch/2026-12-19c`, fast-check 5): a full run with the gate and browser projects, and post-build.
-Every property test also passed there on demand. What is unpushed:
+**Last green tip:** `c7a811bd4d` (`batch/2026-12-20`): the suite, the gate and browser projects, and post-build. What is unpushed:
 `git log --oneline @{u}..HEAD`; pushing needs his word.
 
 **Order:** blits 3.0.0 and windease 3.0.0 go out first, in either order, then weasel. Each is ready or nearly so on its own `main` and waits for
