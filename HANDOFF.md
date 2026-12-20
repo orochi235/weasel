@@ -9,7 +9,8 @@ For the session picking this up: what is in flight and what has no other home. O
 Mike's words: "ideally we're getting ready for a release" (2026-12-18). He has not asked for the release or a publish. His ruling of
 2026-12-16 is `--bump minor`; several pending changesets are `major`, and the flag overrides them.
 
-**Last green tip:** `942e3ef17d` (`batch/2026-12-19b`): `test:fleet` with the gate and browser projects, and post-build. What is unpushed:
+**Last green tip:** `78401384cd` (`batch/2026-12-19c`, fast-check 5): a full run with the gate and browser projects, and post-build.
+Every property test also passed there on demand. What is unpushed:
 `git log --oneline @{u}..HEAD`; pushing needs his word.
 
 **Order:** blits 3.0.0 and windease 3.0.0 go out first, in either order, then weasel. Each is ready or nearly so on its own `main` and waits for
