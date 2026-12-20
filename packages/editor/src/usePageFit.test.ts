@@ -15,6 +15,18 @@ describe('usePageFit', () => {
     expect(setView).toHaveBeenCalledWith({ x: 0, y: 0, scale: { x: 1, y: 1 } });
   });
 
+  it('zooms out past a tenth only as far as minScale allows', () => {
+    const setView = vi.fn();
+    const page = { x: 0, y: 0, width: 4000, height: 4000 };
+    const fit = (minScale?: number) => {
+      renderHook(() => usePageFit({ width: 200, height: 200 }, 'doc', page, setView, { padding: 0, minScale }));
+      return setView.mock.lastCall![0].scale.x;
+    };
+    expect(fit()).toBe(0.1);
+    expect(fit(0.01)).toBe(0.05);
+    expect(fit(0.08)).toBe(0.08);
+  });
+
   it('keeps one refit across a padding change, and the refit fits with the latest padding', () => {
     const setView = vi.fn();
     const page = { x: 0, y: 0, width: 100, height: 100 };

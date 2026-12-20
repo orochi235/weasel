@@ -8,6 +8,9 @@ const NOT_FIT = Symbol('not fit yet');
 export interface PageFitOptions {
   /** What the fit leaves around the page, in screen pixels. Default 24. */
   padding?: number;
+  /** The smallest scale the fit may zoom out to, `fitViewToBounds`' default (0.1) if unset. Lower it for a page wider
+   *  than ten views. A host using `usePages` too gives it the same one. */
+  minScale?: number;
 }
 
 /**
@@ -21,13 +24,13 @@ export function usePageFit(
   fitKey: unknown,
   page: (PageSize & { x?: number; y?: number }) | null,
   setView: (view: View) => void,
-  { padding = 24 }: PageFitOptions = {},
+  { padding = 24, minScale }: PageFitOptions = {},
 ): () => void {
   const lastFitKeyRef = useRef<unknown>(NOT_FIT);
   const workspaceRef = useLatest(workspace);
   const pageRef = useLatest(page);
   const setViewRef = useLatest(setView);
-  const paddingRef = useLatest(padding);
+  const optionsRef = useLatest({ padding, minScale });
   const recenter = useCallback(() => {
     const dims = workspaceRef.current;
     if (dims.width === 0 || dims.height === 0) return;
@@ -40,9 +43,9 @@ export function usePageFit(
       { x: p.x ?? 0, y: p.y ?? 0, width: p.width, height: p.height },
       dims,
       HOME_VIEW,
-      { padding: paddingRef.current },
+      optionsRef.current,
     ) ?? HOME_VIEW);
-  }, [workspaceRef, pageRef, setViewRef, paddingRef]);
+  }, [workspaceRef, pageRef, setViewRef, optionsRef]);
   useEffect(() => {
     if (workspace.width === 0 || workspace.height === 0) return;
     if (lastFitKeyRef.current === fitKey) return;

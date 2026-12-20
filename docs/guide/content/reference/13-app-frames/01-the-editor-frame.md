@@ -254,6 +254,7 @@ going to a page and the settle.
 |---|---|---|
 | `paging` | `'continuous'` | Passed to `usePageSettle`. |
 | `padding` | `24` | What fitting the view to a page leaves around it, in screen pixels. |
+| `minScale` | `0.1` | The smallest scale that fit may zoom out to. Give `usePageFit` the same one. |
 | `firstPage` | `DEFAULT_PAPER`, portrait | The size `add` gives the first page of a scene without any. |
 
 | `DocPages` member | Meaning |
@@ -272,8 +273,8 @@ going to a page and the settle.
 
 | Name | Meaning |
 |---|---|
-| `usePageFit(workspace, fitKey, page, setView, { padding = 24 }?)` | Fits `page` (at the world origin unless it has `x` and `y`) to the workspace on its first measured size and whenever `fitKey` changes, never on a later resize. With `page` `null`, the fit is `HOME_VIEW`. Returns the refit, of stable identity, for `viewport.recenter`. |
-| `usePageSettle(pages, view, dims, setView, { paging, padding = 24 })` | With `'single'`, `PAGE_SETTLE_MS` after the view last moved and never while a pointer is down, fits the view to the page it shows most of, or the nearest. A view zoomed in more than 1% past that page's fit is left to pan freely, unless it was fitted before the host resized. Does nothing with `'continuous'`. `usePages` calls it. |
+| `usePageFit(workspace, fitKey, page, setView, { padding = 24, minScale = 0.1 }?)` | Fits `page` (at the world origin unless it has `x` and `y`) to the workspace on its first measured size and whenever `fitKey` changes, never on a later resize. With `page` `null`, the fit is `HOME_VIEW`. Returns the refit, of stable identity, for `viewport.recenter`. |
+| `usePageSettle(pages, view, dims, setView, { paging, padding = 24, minScale = 0.1 })` | With `'single'`, `PAGE_SETTLE_MS` after the view last moved and never while a pointer is down, fits the view to the page it shows most of, or the nearest. A view zoomed in more than 1% past that page's fit is left to pan freely, unless it was fitted before the host resized. Does nothing with `'continuous'`. `usePages` calls it. |
 | `PAGE_SETTLE_MS` | `150`. |
 | `Paging` | `'continuous' | 'single'`. |
 | `ViewSink` | `((view: View) => void) | { set(view): void; animate?(to: View): void }`. |
