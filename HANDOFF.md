@@ -33,10 +33,9 @@ changed most visibly, since its minimap moved into the left view's corner.
 
 **Next TODO work:** the runtime/authoring splits of `text-tools` (`TEXT_PAINTER`), `plot`, and `diagram` (`withDiagramRegistry`) are one
 arc: each needs a new npm package, so the names and the first publish are Mike's, best done in one 2FA window. An agent can start on avoid
-routing's walk (`docs/PERF.md`, measure first), the CSF argType `if`, or worker-mode `colorAt`. Fast-check 5 is under way in another session, on branch `fast-check-5`.
+routing's walk (`docs/PERF.md`, measure first), the CSF argType `if`, or worker-mode `colorAt`.
 
-**Held back on purpose:** `typescript` 6.0 (CLAUDE.md), `@types/node` 24 (the Node in use), `fast-check` 4.11 (5 makes `assert` always async,
-about 610 files; `docs/TODO.md` says what the move takes; dev-only), and `jsdom` 31.2.0 (vitest 5.1.2 cannot read a Blob's bytes in 31.3.0, which
+**Held back on purpose:** `typescript` 6.0 (CLAUDE.md), `@types/node` 24 (the Node in use), and `jsdom` 31.2.0 (vitest 5.1.2 cannot read a Blob's bytes in 31.3.0, which
 `PdfDemo.test.tsx` catches; try again on the next vitest).
 
 **The main checkout's `node_modules` may be older than its lockfile.** `npm install` there rebuilds every package across several cores for about a

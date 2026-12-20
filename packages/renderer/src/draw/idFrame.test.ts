@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { applyColorMatrix } from '../state/colorMatrix';
 import { IDENTITY_COLOR_MATRIX } from '../state/GroupState';
@@ -19,10 +19,10 @@ describe('the alpha an id is claimed from', () => {
     expect([claimsFrom(0, undefined), claimsFrom(0.25, undefined)]).toEqual([0, 0.25]);
   });
 
-  it('claims exactly where the mapped alpha reaches minAlpha and is not 0', () => {
+  it('claims exactly where the mapped alpha reaches minAlpha and is not 0', async () => {
     const unit = fc.double({ min: 0, max: 1, noNaN: true });
     const coef = fc.double({ min: -2, max: 2, noNaN: true });
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       fc.tuple(unit, unit, unit, fc.double({ min: 0.01, max: 1, noNaN: true })),
       fc.tuple(coef, coef, coef, coef, coef), unit, unit,
       (rgba, row, alpha, minAlpha) => {

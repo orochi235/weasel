@@ -697,16 +697,6 @@ these entries are what is left of them.
 
 ## Release-gate & build hygiene
 
-- **(P3) [agent] Move the property tests to fast-check 5** (2026-12-17). 610 files import fast-check, held at 4.11 by the
-  dependency update because in 5 `assert` always returns a promise: an unawaited one lets its test pass before the property
-  has run, and neither the typecheck nor the suite reliably says so. `sample` is async too, the default export is gone,
-  `infiniteStream` is renamed, and `timeout` is no longer an `assert` parameter. Wants a codemod that awaits every `assert` and
-  `sample`, and a check that fails on an unawaited one. Closes when fast-check is on 5 with that check in the gate.
-  Cases a codemod misses: `fc.sample` at module scope (`packages/pdf/src/roundtrip.pbt.test.ts` and `writePdf.pbt.test.ts`)
-  and through a helper (`packages/prefs-schema/src/testing/pbt.fixture.pbt.test.ts`), and `timeout` passed to `assert`
-  (`packages/animator/src/timeline/timeline.pbt.test.ts`). 5 is ESM only. Update the lockfile with
-  `npm install --package-lock-only --ignore-scripts`; a dependency change means the batch takes a full run.
-
 - **(P3) [design] Split `@weasel-js/plot`'s authoring half (`PlotView`, editing integrations, structure setters) from
   its compiler entry, so a player installs neither editing nor text-tools** (2026-12-05). Scour plot.part1_3 D13, ruled
   filed: CLAUDE.md ("What gets its own package") puts a feature's runtime and authoring halves in separate packages or
