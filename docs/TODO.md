@@ -691,13 +691,6 @@ these entries are what is left of them.
   custom `drawOne` in the worker, and the page ghosts, sample wrong. A true answer comes from the worker, which makes
   `colorAt` asynchronous. Closes when worker-mode `colorAt` returns the worker's pixels, proven by a browser test with a
   custom `drawOne`.
-
-- **(P3) [design] An isolated group tests its children's pick ids before its alpha and color matrix map them**
-  (scour renderer.draw_2 D9 D13). Inside the buffer, `idDrawn` (`idFrame.ts`) holds each child to `minAlpha` under
-  the identity `pushIsolated` puts on the stack, so a child that qualifies only after the group's mapping loses its id
-  to the group's, or to none when the group has none (`idComposite.ts`). Lowering the inner threshold would let a faint
-  child over an opaque sibling take the pick. Closes when an isolated child picks as it would un-isolated, proven by
-  `idComposite` tests with a mapping that raises alpha.
 (WebGL1 fallback explicitly rejected — WebGL2 only.)
 
 ---

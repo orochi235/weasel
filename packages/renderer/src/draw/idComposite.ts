@@ -7,7 +7,7 @@ import type { GpuDevice, GpuStencilState, GpuTexture } from '../gpu/types';
 import type { DrawContext } from './drawContext';
 import { compositeOver } from './effects';
 import type { BlendFactor, BlendFactors } from '../effects/compositeOp';
-import type { IdFrame } from './idFrame';
+import { composeMapping, type GroupMapping, type IdFrame } from './idFrame';
 import type { Rect } from '@weasel-js/geom';
 
 /**
@@ -15,7 +15,8 @@ import type { Rect } from '@weasel-js/geom';
  * pixel the composite claims takes the id the group's children wrote there,
  * or, where an effect painted past them, the group's own, unless the group
  * carries none. A pixel it does not claim keeps the parent's. Its alpha is the
- * one the color composite lands, under the same `composite`.
+ * one the color composite lands, under the same `composite`, then mapped by
+ * what the groups around it owe (`IdFrame.owed`).
  *
  * Under `blend`, an operator that draws none of the group (`destination-out`,
  * `destination-in`) claims nothing, and takes the parent's id away, leaving 0,
@@ -23,7 +24,7 @@ import type { Rect } from '@weasel-js/geom';
  */
 export function compositeIds(
   ctx: DrawContext, ids: IdFrame, color: GpuTexture, own: GpuTexture, rect: Rect,
-  composite: { alpha: number; colorMatrix: Float32Array }, groupId: number, stencil: GpuStencilState | null,
+  composite: GroupMapping, groupId: number, stencil: GpuStencilState | null,
   blend: Readonly<BlendFactors> | undefined,
 ): void {
   const program = ids.composite;
@@ -33,9 +34,10 @@ export function compositeIds(
   // A negative red channel says the group carries no id of its own.
   const [r, g, b]: [number, number, number] = claims ? idChannels(groupId) : [-1, 0, 0];
   program.set4f('u_groupId', r, g, b, ids.minAlpha);
-  const [erases, left, perAlpha] = blend?.source === 'zero' ? [1, ...PARENT_LEFT[blend.destination]] : [0, 0, 0];
+  const erasing = blend?.source === 'zero';
+  const [erases, left, perAlpha] = erasing ? [1, ...PARENT_LEFT[blend.destination]] : [0, 0, 0];
   program.set4f('u_idErase', erases, left, perAlpha, 0);
-  compositeOver(ctx, program, color, rect, composite, { stencil, colorWrite: false, ids: true });
+  compositeOver(ctx, program, color, rect, erasing ? composite : composeMapping(ids.owed, composite), { stencil, colorWrite: false, ids: true });
 }
 
 /** How much of the parent a destination factor leaves, as `left + perAlpha * a` of the group's alpha `a`. A factor

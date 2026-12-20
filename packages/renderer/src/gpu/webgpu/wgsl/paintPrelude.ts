@@ -22,6 +22,7 @@ struct PaintKit {
   model: mat3x3f,
   worldInv: mat3x3f,
   weaselId: vec4f,
+  weaselIdMap: vec4f,
   origin: vec2f,
 }
 @group(0) @binding(0) var<uniform> kit: PaintKit;
@@ -52,6 +53,7 @@ export const PAINT_KIT_WGSL_NAMES: Readonly<Record<string, string>> = {
   u_model: 'model',
   u_worldInv: 'worldInv',
   u_weaselId: 'weaselId',
+  u_weaselIdMap: 'weaselIdMap',
   u_origin: 'origin',
 };
 
@@ -71,7 +73,7 @@ ${vert}
 }
 
 @fragment fn weasel_fs(in: PaintVaryings) -> WeaselOut {
-  return weasel_out(fragment(in), kit.weaselId);
+  return weasel_out(fragment(in), kit.weaselId, kit.weaselIdMap);
 }
 `;
 }

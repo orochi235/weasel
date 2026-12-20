@@ -24,6 +24,7 @@ struct Kit {
   colorBias: vec4f,
   bounds: vec4f,
   weaselId: vec4f,
+  weaselIdMap: vec4f,
   worldOrigin: vec2f,
   fragOrigin: vec2f,
   fade: f32,
@@ -80,6 +81,7 @@ export const CUSTOM_KIT_WGSL_NAMES: Readonly<Record<string, string>> = {
   u_worldOrigin: 'worldOrigin',
   u_fragOriginTop: 'fragOrigin',
   u_weaselId: 'weaselId',
+  u_weaselIdMap: 'weaselIdMap',
   weasel_fade: 'fade',
   weasel_colorDelta: 'colorDelta',
   weasel_colorBias: 'colorBias',
@@ -111,7 +113,7 @@ ${vert}
 }
 
 @fragment fn weasel_fs(in: Varyings) -> WeaselOut {
-  return weasel_out(weasel_kitColor(fragment(in)), kit.weaselId);
+  return weasel_out(weasel_kitColor(fragment(in)), kit.weaselId, kit.weaselIdMap);
 }
 `;
 }

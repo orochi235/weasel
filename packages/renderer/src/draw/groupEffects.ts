@@ -15,6 +15,7 @@ import type { DrawOptions } from './drawTriangles';
 import { flushForOwnDraw } from './clip';
 import { flushBatch } from './flushBatch';
 import { compositeIds } from './idComposite';
+import { idsWithin } from './idFrame';
 import { growRect, unionRects } from '@weasel-js/geom';
 
 type Dispatch = (ctx: DrawContext, cmd: DrawCommand) => void;
@@ -153,6 +154,7 @@ export function drawGroupWithEffects(
     colorMatrix: cmd.colorMatrix,
     pickId: cmd.pickId,
   });
+  if (ids) ctx.ids = idsWithin(ids, composited);
   ctx.clipDepth = 0;
   ctx.clipStack = [];
   ctx.drawBatch.clip = null;
@@ -195,6 +197,7 @@ export function drawGroupWithEffects(
       }
       // Back to the parent's buffer, and back under its rules.
       ctx.state.pop();
+      ctx.ids = ids;
       ctx.clipDepth = parentClipDepth;
       ctx.clipStack = parentClipStack;
       ctx.drawBatch.clip = parentBatchClip;

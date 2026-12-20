@@ -29,7 +29,7 @@ ${ID_OUT_WGSL}${textureWgsl('u_source', 0)}${SOURCE_QUAD_WGSL}
   let rgb = select(vec3f(0.0), src.rgb / a, a > 0.0);
   var c = saturate(u.u_colorMatrix * vec4f(rgb, a) + u.u_colorBias);
   c.a *= select(0.0, u.u_alpha, a > 0.0);
-  return weasel_out(vec4f(c.rgb * c.a, c.a), u.u_weaselId);
+  return weasel_out(vec4f(c.rgb * c.a, c.a), u.u_weaselId, u.u_weaselIdMap);
 }
 `;
 

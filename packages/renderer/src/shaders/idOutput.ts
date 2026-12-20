@@ -9,7 +9,9 @@
  * still discards both outputs, and an early `return` still reaches the write.
  *
  * The id is a uniform, `u_weaselId`, its `rgb` the id's three bytes and its
- * `a` the least alpha a fragment claims its pixel with. A fragment that claims
+ * `a` the least alpha a fragment claims its pixel with. Inside a group drawn
+ * into a buffer of its own, that alpha is the one the group's composite will
+ * land it at, which `u_weaselIdMap` gives. A fragment that claims
  * writes `(rgb, 1)` to color attachment 1, one that does not writes zero.
  * Under the renderer's premultiplied blend that is a replace or a no-op, so the
  * one blend state WebGL2 gives every attachment serves both. A draw that carries
@@ -25,6 +27,10 @@ export const MAX_PICK_ID = 0xffffff;
 
 /** The uniform the id rides. */
 export const ID_UNIFORM = 'u_weaselId';
+
+/** What a fragment's straight rgba adds to its alpha before the claim: the alpha row of a color matrix less the
+ *  identity's, so a draw that never sets it claims at the alpha painted. */
+export const ID_MAP_UNIFORM = 'u_weaselIdMap';
 
 const MAIN = /\bvoid\s+main\s*\(\s*(?:void\s*)?\)/g;
 /** Where a global declaration can start: not inside a parameter list, which is the only other place `out` goes, and
@@ -90,10 +96,12 @@ export function withIdOutput(vert: string, source: string): { vert: string; frag
     vert,
     frag: `${frag}
 uniform highp vec4 ${ID_UNIFORM};
+uniform highp vec4 ${ID_MAP_UNIFORM};
 layout(location = 1) out highp vec4 ${idOut};
 void main() {
   ${main}();
-  ${idOut} = ${color}.a > 0.0 && ${color}.a >= ${ID_UNIFORM}.a ? vec4(${ID_UNIFORM}.rgb, 1.0) : vec4(0.0);
+  ${idOut} = ${color}.a > 0.0
+    && ${color}.a + dot(${ID_MAP_UNIFORM}, vec4(${color}.rgb / ${color}.a, ${color}.a)) >= ${ID_UNIFORM}.a ? vec4(${ID_UNIFORM}.rgb, 1.0) : vec4(0.0);
 }
 `,
   };
