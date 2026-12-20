@@ -142,6 +142,10 @@ const config = {
       // The checks are skipped where the fixer's own `checks:gate`, the same checks, passed at this commit (2026-11-24).
       // `check:size` is advisory and no longer fails the verify (Mike, 2026-12-03).
       command: `${VITEST} related --run --maxWorkers=4 ${['!gate', ...BROWSER_PROJECTS.map((p) => `!${p}`)].map((p) => `--project='${p}'`).join(' ')} {files}; s=$?; if [ -n "$VERIFY_PROVEN" ]; then echo "skulkr: checks:gate passed at this commit in the fixer's own run; not run again"; else ${CHECKS} || s=1; fi; npm run -s check:unnameable -- --build {files} || s=1; exit $s`,
+      // Whether a failing test file fails without the fixer's commits too: that file alone, not the checks and the
+      // build after the tests (a 36-check gate and a build to ask about one test file, 2026-12-19). The gate's file
+      // still runs its checks where it is the one failing.
+      baseline: { command: `${VITEST} run --maxWorkers=4 ${BROWSER_PROJECTS.map((p) => `--project='!${p}'`).join(' ')} {files}` },
       gui: {
         // vitest 5's `list` has no `--related`; `--changed` takes the same files from git (2026-11-30).
         probe: `npx vitest list --filesOnly ${BROWSER_PROJECTS.map((p) => `--project='${p}'`).join(' ')} --changed {base}`,
