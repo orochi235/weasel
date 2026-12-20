@@ -15,7 +15,7 @@ import {
 import type { SwatchGridOption } from './SwatchGrid';
 import { useSwatchMetrics } from './swatchMetrics';
 import { useSwatchReadout } from './swatchReadout';
-import { useRingFocus } from './ringFocus';
+import { useFocusInView, useRingFocus } from './ringFocus';
 import { fittedRingPlan, inwardSign, ringDepths, ringsOf, ringThicknesses, shareFoldedRings, type SwatchRing } from './ringPlan';
 import s from './SwatchGrid.module.css';
 
@@ -293,6 +293,7 @@ function Ring({ ring, align, entries, index, onLength }: RingProps): ReactElemen
   const full = runLength(itemLengths, gap);
   useLayoutEffect(() => onLength(full), [full, onLength]);
   const row = useRunRow({ root, keyOf: ringKeyOf, run: ring.run, lengths: itemLengths, gap, align });
+  useFocusInView(root, row.reveal);
   return (
     <div ref={root} {...row.rootProps} className={s.ring} data-ring={index}>
       <RunBand row={row} run={ring.run} />

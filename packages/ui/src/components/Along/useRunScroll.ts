@@ -44,6 +44,8 @@ export interface RunScrollArgs {
 export interface RunScroll {
   offset: number;
   onFocusCapture: (e: ReactFocusEvent) => void;
+  /** Scrolls the item holding `target` into view, as focus reaching it does. */
+  reveal: (target: Node) => void;
 }
 
 /**
@@ -126,11 +128,11 @@ export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, l
   const [drags] = useState((): readonly ControlDrag[] => [scrollDrag(() => host.current)]);
   useControlDrags(root, max > 0 ? drags : NO_DRAGS);
 
-  const onFocusCapture = (e: ReactFocusEvent): void => {
+  const reveal = (target: Node): void => {
     const el = root.current;
     const { max: most, offset: placed, run: along, spots: where, lengths: sizes, keyOf: keyed, itemsOf: found } = latest.current;
     if (most <= 0 || el === null) return;
-    const index = runIndex(el, keyed, e.target as Node, found);
+    const index = runIndex(el, keyed, target, found);
     const spot = index < 0 ? undefined : where()[index];
     if (spot === undefined) return;
     const half = (sizes[index] ?? 0) / 2;
@@ -142,7 +144,7 @@ export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, l
     else if (hi > along.length) scrollTo(now() + hi - along.length);
   };
 
-  return { offset, onFocusCapture };
+  return { offset, onFocusCapture: (e) => reveal(e.target as Node), reveal };
 }
 
 /** What a run's drag works with, as last rendered. */

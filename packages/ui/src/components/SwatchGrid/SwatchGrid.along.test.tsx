@@ -210,6 +210,25 @@ describe('SwatchStrip along a curve', () => {
     expect(document.activeElement).toBe(moved);
   });
 
+  test('a focused recent applied on a ring that scrolls is brought into view as it moves to the head', () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduced-motion'), addEventListener() {}, removeEventListener() {} }));
+    try {
+      const store = createRecentColorsStore({ storage: null });
+      store.record(options(10).map((o) => o.value!));
+      render(<Along shape={arc({ radius: 40 })}><SwatchStrip store={store} palettes={[]} columns={10} onSelect={() => {}} /></Along>);
+      const last = ring(0).at(-1) as HTMLElement;
+      act(() => last.focus());
+      expect(last).toHaveAttribute('data-clipped', 'none');
+      expect(ring(0)[0]).not.toHaveAttribute('data-clipped', 'none');
+      fireEvent.click(last);
+      expect(ring(0)[0]).toBe(last);
+      expect(last).toHaveFocus();
+      expect(last).toHaveAttribute('data-clipped', 'none');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   test('switching palettes keeps the palette picker leading the ring mounted', () => {
     const view = (palette: string) => (
       <Along shape={ARCS['top, clockwise'][0]}><SwatchStrip palettes={[WARM, COOL]} palette={palette} onSelect={() => {}} /></Along>
