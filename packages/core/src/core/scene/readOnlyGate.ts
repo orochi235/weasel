@@ -67,7 +67,7 @@ function gates<T extends object>(
 }
 
 const throwing = <K extends string>(owner: string, keys: readonly K[]): Record<K, Method> =>
-  Object.fromEntries(keys.map((key) => [key, () => refuse(`${owner}.${key}`)])) as Record<K, Method>;
+  Object.fromEntries(keys.map((key): [K, Method] => [key, () => refuse(`${owner}.${key}`)])) as Record<K, Method>;
 const answering = <K extends string>(answers: Readonly<Record<K, unknown>>): Record<K, Method> =>
   Object.fromEntries(Object.entries(answers).map(([key, value]) => [key, () => value])) as Record<K, Method>;
 
