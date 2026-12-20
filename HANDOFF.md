@@ -4,6 +4,22 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## Scour questions (2026-12-19): one batch ruled, four newer ones waiting
+
+Mike, word for word (2026-12-19, about 22:35 EST): "let's ingest new questions", then "skulkr". The number it moves: defects
+awaiting a ruling, from `node ~/src/skulkr/bin/skulkr.mjs scour rule`.
+
+- **Done:** 17 of the 19 waiting are ruled `fix`, each with a direction for the fixer. He has asked for no fix run.
+- **On Mike's form** (https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd): q78 is `apps.theme-editor.src.editor` D9, q79 is
+  `diagram.effect.runner` D14. His answers are in its `answers` collection; record each with `skulkr scour rule`.
+- **Next:** a delve filed `diagram.sequence.authoring` D4, D8, D12, and D14 during that triage. Rule what the code settles, and
+  add the rest to the form from q80.
+- **Method:** the claims and scenarios are in `~/.local/state/weasel-skulkr/scour/<area>/ledger.json`; the ledgers committed
+  under `.skulkr/scour/` are older. `scour rule` takes about 10 s a call, so run a batch in the background.
+- **Told him:** D18 of `core.core.scene.poses` is ruled against its write-up, each canvas reporting what it showed itself. The
+  fix drain running that night was started with skulkr's `examples/weasel.config.mjs`, a frozen copy, so it reads no edit to
+  `.skulkr/config.mjs` until it is restarted with that path.
+
 ## In flight: working towards a release (2026-12-18)
 
 Mike's words: "ideally we're getting ready for a release" (2026-12-18). He has not asked for the release or a publish. His ruling of
