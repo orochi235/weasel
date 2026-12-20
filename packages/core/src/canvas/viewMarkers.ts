@@ -10,7 +10,7 @@ import type { View } from 'core/viewport/view';
 import {
   createViewMarkerLayer, grabViewMarker, type ViewMarkerHost, type ViewMarkerProps,
 } from 'domains/viewports/viewMarker';
-import { layerAffordance } from './affordanceAt';
+import { viewMarkerAffordance } from 'domains/viewports/viewMarkerDrag';
 
 /** @internal Composed into `ViewRegistry`. */
 export interface ViewMarkerRegistry {
@@ -101,7 +101,7 @@ export function createViewMarkerRegistry(
         const { props, registered } = drawn[i]!;
         if (registered !== target) continue;
         const grab = grabViewMarker(props, deps.host, space, at);
-        if (grab) return layerAffordance(`view-marker:${props.id}`, { initialScratch: grab });
+        if (grab) return viewMarkerAffordance(grab);
       }
       return null;
     },

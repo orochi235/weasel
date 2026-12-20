@@ -4,7 +4,7 @@ Stoat has drawn one document in two canvases since Chapter 15: the main canvas, 
 chapter says what two canvases on one scene keep apart and what they share, whether they share a selection, how one
 canvas holds several views of its own, what a minimap is made of, and how parallax and DOM work across views. Its
 example leaves Stoat for a small app of its own: two full, editable views of Stoat's first document side by side,
-and a minimap under them. Chapter 40 picks Stoat up again where Chapter 36 left it.
+and a minimap in the corner of the left one. Chapter 40 picks Stoat up again where Chapter 36 left it.
 
 ```weasel-embed
 chapter: 37
@@ -14,8 +14,8 @@ height: 540
 
 Drag a box in the left view: the right view and the minimap follow it while it moves. Scroll in either view to pan
 it, or hold Cmd (Ctrl off a Mac) and scroll to zoom it, and the other stays where it was. Drag the seam between them
-to share the width another way. In the minimap each view is an outline in the color of its header; drag one and its
-view goes with it. Press R in either view and both have the box tool.
+to share the width another way. In the minimap each view is an outline in the color of its header: drag the right
+view's and it goes with it, or press anywhere else to center the left. Press R in either view and both have the box tool.
 
 ## Two canvases, one scene
 
@@ -48,20 +48,19 @@ What a canvas keeps for itself, and what it shares because it is the scene's:
 |---|---|
 | The nodes and their history | An edit in either view shows in both, and Undo in either undoes it. |
 | The overrides a drag publishes | Chapter 14's `publishPreviews` copies each drag's proposals into `scene.overrides`, so every other view follows a drag while it runs, not only once it lands. |
-| The painters a preset installs | A preset's `shapes` go in the scene's own registry while any canvas runs it, so the minimap, which runs no preset, still draws Stoat's boxes and labels. |
+| The painters a preset installs | A preset's `shapes` go in the scene's own registry while any canvas runs it, so every canvas on the scene draws Stoat's boxes and labels, one that runs no preset included. |
 | The selection, when each canvas is handed the scene's | The next section. |
 
 A yoke shares input on purpose: one active tool for every member, and a change of tool cancels any gesture a member
 has in flight (Chapter 15). The palette is inside `<Yoke value={yoke}>`, so it shows and sets the yoke's tool
-whichever view was used last. The minimap does not join: it has no tools to share. [Input
-scopes](reference/05-input/10-input-scopes.md) has the rest of what a yoke carries.
+whichever view was used last. [Input scopes](reference/05-input/10-input-scopes.md) has the rest of what a yoke
+carries.
 
 A second view that nobody edits can be lighter than a `<SceneCanvas>`. **`<SceneViewCanvas>`** is a read-only render
 of a scene at a view, with a GL context of its own: it takes `scene` and `view`, repaints when the scene or its
 overrides change, and attaches no listeners, so it has no dispatcher, scope, tools, or presets. It also takes
-`cull`, `layerVisibility`, and a `drawOne` of its own. The minimap package's own canvas is built on one. The
-example's minimap is not, for a reason the minimap section gives. [Canvases](reference/04-drawing/03-canvases.md)
-lists its props.
+`cull`, `layerVisibility`, and a `drawOne` of its own. The minimap package's own canvas is built on one.
+[Canvases](reference/04-drawing/03-canvases.md) lists its props.
 
 ## Selection across views
 
@@ -118,10 +117,9 @@ ships it in two forms that share one set of actions:
 | `<MinimapCanvas>` | A canvas of its own beside the main one, on `<SceneViewCanvas>`. | A component, given `scene`, `mainView`, `mainViewDims`, and `onMainViewChange`. |
 
 In either, a press centers the main camera on the point pressed, a drag keeps it centered on the pointer, and, with
-`zoom` on, the wheel or a pinch zooms it. Every one of those actions moves `rootView`. That is the limit that
-matters here: each form marks and steers one camera, the canvas's own, and the example has two views, each the
-camera of a canvas of its own. So it builds its minimap from what the contribution is made of: a canvas framed on
-the document, and an outline for each view.
+`zoom` on, the wheel or a pinch zooms it. Every one of those actions moves `rootView`, the camera of one canvas, whose
+extent the minimap's indicator shows. The example has two views, each the camera of a canvas of its own, so the other
+one goes in the minimap's `markers`: an outline for each further view, which a drag moves.
 
 That outline is a **view marker**: one view's **aim**, what it shows as a world rect, drawn inside another view's
 frame. Declare one as a `<ViewMarker>` child of a canvas or in a contribution's `markers`, the role Chapter 17 named
@@ -139,22 +137,25 @@ A drag on a marker runs `view-marker.drag`, which every `<SceneCanvas>` installs
 the pointer. A press grabs a marker inside its outline or within 4 pixels of it, or only near its rim when it covers
 more than three quarters of its frame, so the frame keeps its presses.
 
-The example's views live on other canvases, so each marker's source is an aim source. The canvas handle answers
+The right view lives on another canvas, so its marker's source is an aim source. The canvas handle answers
 `aimOf(null)` with what its own camera shows, and `setAim(null, aim)` moves the camera to show it, through the
 canvas's own camera writer. A subscription repaints the marker after each frame the view paints:
 
 ```tsx
---8<-- "stoat/src/steps/37-views/Minimap.tsx:create-aim-source"
+--8<-- "stoat/src/steps/37-views/minimap.ts:create-aim-source"
 ```
 
-A marker is drawn and grabbed by the view registry a `<SceneCanvas>` keeps, which `<SceneViewCanvas>` has none of.
-So the minimap is a third `<SceneCanvas>`. It has no presets, and nothing on it reacts to a press but the outlines.
-Its camera fits the pages, and each outline takes its color from the theme, read as a value by `useColorHex`
-(Chapter 31) since a canvas paints plain colors:
+The minimap itself is one entry on the left view. Its `fit` frames the pages, its rect follows the canvas's corner as
+the seam moves, and each outline takes its color from the theme, read as a value by `useColorHex` (Chapter 31) since a
+canvas paints plain colors:
 
-```tsx
---8<-- "stoat/src/steps/37-views/Minimap.tsx:minimap"
+```ts
+--8<-- "stoat/src/steps/37-views/minimap.ts:minimap"
 ```
+
+A press on the right view's outline is the marker's, and moves the right view alone. A press anywhere else in the
+minimap is the minimap's, and centers the left. `<MinimapCanvas>` takes `markers` too, each with an aim source, since
+a canvas of its own has no view ids to name.
 
 The site's `MinimapDemo` shows both of the package's forms: the contribution in a corner of its canvas, and a
 `<MinimapCanvas>` beside it. [The
@@ -196,9 +197,9 @@ The example is Stoat's first document in a small app of its own, with no session
 
 | File | Holds |
 |---|---|
-| `Views.tsx` | The theme and the kit's providers, the scene, its selection, the yoke, the palette, the seam, the two views, and the minimap. |
+| `Views.tsx` | The theme and the kit's providers, the scene, its selection, the yoke, the palette, the seam, and the two views. |
 | `Pane.tsx` | One view: a header naming it, and a canvas that fills its pane. |
-| `Minimap.tsx` | The minimap's camera, the aim source for a view on another canvas, and the minimap with a marker for each view. |
+| `minimap.ts` | The minimap's camera and place, the aim source for a view on another canvas, and the entry the left view carries. |
 | `Views.css` | The layout, in the theme's tokens. The left pane's width is the seam's, carried in a custom property. |
 
 From step 36 it imports, unchanged, `createFirstScene` from `document.ts`, Stoat's preset with its painters, box
@@ -218,6 +219,6 @@ from `theme.ts`. Each view opens at a fixed camera, so the test knows where ever
 Each test waits for both views to paint, then reads pixels with `pixelAt` at points worked out from each view's
 opening camera. The first drags Work in the left view and waits for the right view to paint it where it landed. The
 second pans the left view with the wheel and finds four points of the right view unchanged. The third grabs the right
-view's outline in the minimap and drags it 31 pixels left, which moves the right view by that distance over the
+view's outline in the minimap and drags it 13 pixels left, which moves the right view by that distance over the
 minimap's scale, and waits for Start to appear where Work was. They run in a real browser because the canvases need
 WebGL and the dispatcher measures real pointer events against each canvas's rect.

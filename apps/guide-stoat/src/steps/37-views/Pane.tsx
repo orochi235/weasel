@@ -1,5 +1,5 @@
 import {
-  SceneCanvas, type RenderLayer, type Scene, type SceneCanvasApi, type SelectionApi, type View, type Yoke,
+  SceneCanvas, type RenderLayer, type Scene, type SceneCanvasApi, type SelectionApi, type SurfaceContribution, type View, type Yoke,
 } from '@weasel-js/core';
 import * as presets from '@weasel-js/editing/presets';
 import type { StoatLayer } from '../36-large/Stoat';
@@ -22,7 +22,9 @@ interface PaneProps {
   /** Where the view opens. The canvas holds its camera from then on. */
   defaultView: View;
   yoke: Yoke;
-  canvasRef: (canvas: SceneCanvasApi | null) => void;
+  canvasRef?: (canvas: SceneCanvasApi | null) => void;
+  /** What the view carries besides its presets: the minimap, on the left one. */
+  ambient?: readonly SurfaceContribution[];
   /** Whether this view takes the keys on mount. */
   claimKeys?: boolean;
 }
@@ -30,7 +32,7 @@ interface PaneProps {
 // --8<-- [start:pane]
 /** One editable view of the document: a canvas of its own, under a header naming it. */
 export function Pane(props: PaneProps) {
-  const { name, side, scene, selection, paper, defaultView, yoke, canvasRef, claimKeys } = props;
+  const { name, side, scene, selection, paper, defaultView, yoke, canvasRef, ambient, claimKeys } = props;
   return (
     <section className={`views-pane views-pane--${side}`} aria-label={`${name} view`}>
       <header className="views-name">{name}</header>
@@ -44,6 +46,7 @@ export function Pane(props: PaneProps) {
           scene={scene}
           selection={selection}
           features={FEATURES}
+          ambient={ambient}
           layers={{ page: { layer: paper, before: 'scene' } }}
           defaultView={defaultView}
           yoke={yoke}

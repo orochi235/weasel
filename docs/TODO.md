@@ -343,14 +343,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   can't hold one. Closes when a preset carries resize constraints in a role of its own, merged across presets as
   `moveBehaviors` are, and Chapter 48's `MinSize` component is deleted for it.
 
-- **(P3) The minimap marks and moves one view only** (2026-12-13, read from source; the guide's Chapter 37).
-  `createMinimapContribution` draws its outline from `rootView` and every action in `packages/minimap/src/actions.ts`
-  moves `rootView`; `<MinimapCanvas>` takes one `mainView`. A `<ViewMarker>` added inside the contribution's view
-  cannot be dragged, since its view-scoped bindings outrank `view-marker.drag`. So Chapter 37's split view builds its
-  minimap from a third `SceneCanvas` and a `ViewMarker` per pane. Closes when both forms take more marker sources
-  (`AimSource[]`) and a grab on a marker outranks `minimap.center` and `minimap.pan`, and the chapter's example
-  uses the package.
-
 - **(P2) [maintainer] Design the UI and schema for a job queue** (2026-12-10). Long-running work (exports,
   renders, imports, batch ops) has no shared way to queue, report progress, cancel or retry. The logic
   presumably becomes a new package with no React in it (job record, states, progress, cancel, persistence

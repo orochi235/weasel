@@ -1,5 +1,5 @@
 import { hitPredicate } from '@weasel-js/gestures';
-import type { Action, InvocationCtx } from '@weasel-js/routing';
+import type { Action, AffordanceHit, InvocationCtx } from '@weasel-js/routing';
 import type { SurfaceContribution } from 'canvas/surfaceContribution';
 import type { ViewMarkerGrab } from './viewMarker';
 
@@ -10,6 +10,17 @@ export const VIEW_MARKER_DRAG = 'view-marker.drag';
 export const VIEW_MARKER_ENTRY_ID = 'view-marker';
 
 const MARKER_KIND_PREFIX = 'layer:view-marker:';
+
+/** The affordance a press holding `grab` routes as, which the marker drag starts from. What a canvas with no views
+ *  answers from its `affordanceAt` for a marker it hit-tests itself. */
+export function viewMarkerAffordance(grab: ViewMarkerGrab): AffordanceHit {
+  return { kind: `${MARKER_KIND_PREFIX}${grab.markerId}`, owner: `view-marker:${grab.markerId}`, strength: 'shared', payload: grab };
+}
+
+/** Whether an affordance hit is on a view marker: for a binding that leaves a marker's press to its drag. */
+export function isViewMarkerHit(hit: unknown): boolean {
+  return (hit as { kind?: string } | null | undefined)?.kind?.startsWith(MARKER_KIND_PREFIX) ?? false;
+}
 
 function grabIn(affordance: unknown): ViewMarkerGrab | null {
   return (affordance as { payload?: ViewMarkerGrab } | null | undefined)?.payload ?? null;
@@ -47,7 +58,7 @@ export function createViewMarkerContribution(): SurfaceContribution {
     bindings: [{
       spec: {
         kind: 'drag',
-        target: { kindOf: hitPredicate((hit) => (hit as { kind?: string } | null | undefined)?.kind?.startsWith(MARKER_KIND_PREFIX) ?? false) },
+        target: { kindOf: hitPredicate(isViewMarkerHit) },
       },
       actionId: VIEW_MARKER_DRAG,
       opts: { id: 'view-marker.drag' },

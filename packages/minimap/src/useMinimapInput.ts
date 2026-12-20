@@ -4,12 +4,18 @@ import { useActionsRegistry, useDepSource, useGestureDispatcher } from '@weasel-
 import { clientToCanvasRect, contentBoxOf } from '@weasel-js/routing';
 import { useLatest } from '@weasel-js/react';
 import type { Tool } from '@weasel-js/routing';
-import { viewScreenToWorld, type View, type ViewApi, type ZoomClampOptions } from '@weasel-js/core';
+import {
+  createViewMarkerContribution, viewMarkerAffordance, viewScreenToWorld, type View, type ViewApi, type ZoomClampOptions,
+} from '@weasel-js/core';
+import { detachedMarkerAt, type DetachedMinimapMarker } from './markers';
 import { minimapBindings, createMinimapCenterAction, createMinimapPanAction, createMinimapTouchZoomAction, createMinimapZoomAction } from './actions';
 
 // Unscoped: this dispatcher routes no views, so every input on it is the minimap's.
-const toolsById = (zoom: boolean): ReadonlyMap<string, Tool> =>
-  new Map([['minimap', { id: 'minimap', eligibility: { always: true }, bindings: minimapBindings('minimap', zoom) }]]);
+const MARKER_DRAG = createViewMarkerContribution();
+const toolsById = (zoom: boolean): ReadonlyMap<string, Tool> => new Map<string, Tool>([
+  ['minimap', { id: 'minimap', eligibility: { always: true }, bindings: minimapBindings('minimap', zoom) }],
+  [MARKER_DRAG.id, { id: MARKER_DRAG.id, eligibility: { always: true }, bindings: MARKER_DRAG.bindings }],
+]);
 const PAN_TOOLS = toolsById(false);
 const PAN_ZOOM_TOOLS = toolsById(true);
 const PAN_CHANNELS = { wheel: false, pinch: false, contextMenu: false, ingest: false } as const;
@@ -26,6 +32,8 @@ export interface MinimapInputOptions {
   /** The minimap's CSS-pixel size, its camera's host. */
   size: { width: number; height: number };
   zoom: boolean | ZoomClampOptions;
+  /** Other views outlined in the minimap, which a press on takes ahead of the main camera. */
+  markers: readonly DetachedMinimapMarker[];
 }
 
 /** Wire `<MinimapCanvas>`'s dispatcher: its actions, bound unscoped, moving the
@@ -39,6 +47,7 @@ export function useMinimapInput(opts: MinimapInputOptions): (cx: number, cy: num
   const onMainViewChangeRef = useLatest(opts.onMainViewChange);
   const fitViewRef = useLatest(opts.fitView);
   const sizeRef = useLatest(opts.size);
+  const markersRef = useLatest(opts.markers);
 
   // The main canvas's camera, which is what the minimap's actions move. Samples arriving before the host
   // re-renders compound off the last view written; the next commit hands the camera back to the prop.
@@ -65,7 +74,8 @@ export function useMinimapInput(opts: MinimapInputOptions): (cx: number, cy: num
   const actions = useActionsRegistry();
   useEffect(() => {
     if (!actions) return;
-    const off = [actions.register(createMinimapCenterAction()), actions.register(createMinimapPanAction())];
+    const off = [actions.register(createMinimapCenterAction()), actions.register(createMinimapPanAction()),
+      ...(MARKER_DRAG.actions ?? []).map((a) => actions.register(a))];
     return () => { for (const u of off) u(); };
   }, [actions]);
 
@@ -99,12 +109,18 @@ export function useMinimapInput(opts: MinimapInputOptions): (cx: number, cy: num
     return viewScreenToWorld(fitViewRef.current, clientToLocal(cx, cy));
   }, [clientToLocal, fitViewRef]);
 
+  const affordanceAt = useCallback((at: { x: number; y: number }) => {
+    const grab = detachedMarkerAt(markersRef.current, fitViewRef.current, sizeRef.current, at);
+    return grab && viewMarkerAffordance(grab);
+  }, [markersRef, fitViewRef, sizeRef]);
+
   useGestureDispatcher({
     canvasRef: canvasRef,
     actions: actions!,
     entriesById: zoomOn ? PAN_ZOOM_TOOLS : PAN_TOOLS,
     clientToWorld,
     clientToLocal,
+    affordanceAt,
     keyboard: false,
     channels: zoomOn ? PAN_ZOOM_CHANNELS : PAN_CHANNELS,
   });
