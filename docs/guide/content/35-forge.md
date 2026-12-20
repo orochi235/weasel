@@ -118,10 +118,10 @@ seen in every mode and density the workshop offers. The host is also where the k
 under Style in a story, and the paint editor opens inside that trial's host, not over the whole workshop. It
 contains its fixed-position descendants too. `vw`, `vh`, and media queries still read the workshop's page.
 
-Glyphs are the other half of what Chapter 31 said a host must provide. The workshop's root mounts `kitIcons` and the
-tables its frame config lists, but a story test's root mounts none, so the meta's decorator mounts the tables Stoat
-does. A **decorator** wraps a story; the story's own run innermost, then the meta's, then the frame config's. The
-tables are one list now, which Stoat and the stories both import:
+Glyphs are the other half of what Chapter 31 said a host must provide. The workshop's root and a story
+test's both mount `kitIcons` and the tables the frame config lists, and the inspector draws only the kit's glyphs. A
+story whose component draws its app's own mounts those tables in a **decorator**, which wraps a story; the story's own
+run innermost, then the meta's, then the frame config's. Stoat's tables are one list now, ready to import there:
 
 ```ts
 --8<-- "stoat/src/steps/35-forge/icons.ts"
@@ -190,7 +190,7 @@ test of the app's own can call it too.
 |---|---|
 | `Inspector.tsx`, `Inspector.css` | New: the inspector as a component, taking the scene, the selection's ids, and the presets as props. Its two rules moved out of `Stoat.css`. |
 | `Inspector.stories.tsx`, `Inspector.stories.css` | New: the meta, the wrapper that builds a document from args, and three stories with their plays. |
-| `icons.ts` | New: the icon tables, moved out of `Stoat.tsx` so the stories mount the same list. |
+| `icons.ts` | New: the icon tables, moved out of `Stoat.tsx` so a story can mount the same list. |
 | `Panels.tsx` | The Inspector tab holds `<Inspector>`. |
 | `StylePanel.tsx` | Takes the selection's ids alone. |
 | `Stoat.tsx`, `Stoat.css` | Import the tables, and lose the two rules. |

@@ -2,11 +2,9 @@ import { useMemo } from 'react';
 import { asNodeId, type FeaturePreset, type Scene } from '@weasel-js/core';
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { expect, within } from '@weasel-js/forge/play';
-import { IconRegistryProvider } from '@weasel-js/icons/react';
 import { ID, createFirstScene } from './document';
 import type { StoatData } from './drawBox';
 import type { StoatLayer } from './Stoat';
-import { ICONS } from './icons';
 import { Inspector } from './Inspector';
 import { stoatPreset } from './preset';
 import './Inspector.stories.css';
@@ -53,8 +51,6 @@ function InspectorStory({ selected, startFill }: InspectorArgs) {
 const meta: Meta<typeof InspectorStory> = {
   title: 'boxes/Inspector',
   component: InspectorStory,
-  // The glyphs Stoat mounts, around every story: a story test's host mounts no registry of its own.
-  decorators: [(Story) => <IconRegistryProvider icons={ICONS}><Story /></IconRegistryProvider>],
   args: { startFill: START_FILL },
   argTypes: {
     // A list of ids has no control to draw it, so each story fixes its own.

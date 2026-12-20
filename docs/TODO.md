@@ -358,12 +358,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   (`AimSource[]`) and a grab on a marker outranks `minimap.center` and `minimap.pan`, and the chapter's example
   uses the package.
 
-- **(P3) `usePageFit` cannot fit below 10%** (2026-12-13, read from source; the guide's step 36).
-  `fitViewToBounds` takes `minScale` (default 0.1, `packages/core/src/core/viewport/fitViewToBounds.ts`), but
-  `usePageFit` (`packages/editor/src/usePageFit.ts`) passes none through, so a page wider than ten views is
-  never fitted whole; step 36 splits its 50,000 boxes over ten pages for it. Closes when `usePageFit` takes
-  `minScale` and passes it on.
-
 - **(P2) [maintainer] Design the UI and schema for a job queue** (2026-12-10). Long-running work (exports,
   renders, imports, batch ops) has no shared way to queue, report progress, cancel or retry. The logic
   presumably becomes a new package with no React in it (job record, states, progress, cancel, persistence
@@ -557,7 +551,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   `bindRowPointer` (`treeRowPointer.ts`), and `useTreeFold` (`treeUtils.ts`). Closes when the keys are confirmed and
   it lands.
 
-
 ## forge
 
 `@weasel-js/forge` is the component workshop built on labkit: each story renders
@@ -711,12 +704,6 @@ these entries are what is left of them.
 
 ## Backends (WebGL future)
 
-- **(P3) A layer's `effects` cannot depend on the view** (2026-12-13, read from source; the guide's Chapter 39).
-  `RenderLayer.effects` is a fixed list (`packages/core/src/core/layers/render.ts`), while `LayerGroup.effects` also
-  takes `(view, dims) => Effect[]` (`layerGroup.ts`), so an effect sized in CSS pixels on one layer needs `dims.dpr`
-  and Chapter 39's page shadow builds its group by hand inside `draw`. Closes when `RenderLayer.effects` takes the
-  same function form and the example uses it.
-
 - **(P3) [waiting] Gradient ramp resolution at print scale** — 1×256 LINEAR ramps verified adequate for 8-bit
   output (interpolation error < 1/255 per channel); revisit only if >8-bit output lands.
   Closes when output deeper than 8 bits lands and the ramp's error is measured under one step of it, or
@@ -804,13 +791,6 @@ these entries are what is left of them.
   Live lens copies hold their own, and a way to have the in-page panel's predicates rerun on a change that is not
   the config's (the frame path can resend its answers for the same config key). Closes when a control gated by `if`
   shows and hides by a frame-local value, in page and isolated.
-
-- **(P3) A story test mounts no icon registry, though the workshop does** (2026-12-13, the guide's step 35). The
-  workshop's root wraps every story in `kitIcons` plus the frame config's tables (`kitIcons.tsx`), but `runStory`
-  renders into a plain React root (`test/runStory.tsx`), so a story drawing a glyph logs "no icon … is registered"
-  under `forge-stories` unless its meta brings a registry decorator, as `Inspector.stories.tsx` in step 35 does. Read
-  from source, not run without the decorator. Closes when `runStory` mounts the same registry the workshop does and
-  that decorator goes.
 
 - **(P3) forge's axe sweep skips `ClockFrames.stories.tsx`, and knows `Field`'s unnamed slider thumbs** (2026-11-20,
   `apps/forge/a11y.known.ts`). Both failed every full run from 2026-11-19 on. ClockFrames throws "usePlayhead: this

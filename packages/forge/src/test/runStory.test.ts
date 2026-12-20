@@ -2,6 +2,8 @@ import { f } from '@weasel-js/labkit/config';
 import { createElement, useEffect } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { meta, story } from '../story/define';
+import type { IconTable } from '@weasel-js/icons';
+import { useIconGlyph } from '@weasel-js/icons/react';
 import { runStory } from './runStory';
 
 const FILE = '/repo/x.stories.tsx';
@@ -26,9 +28,16 @@ function Renamer({ label, setConfig }: { label: string; setConfig: (path: string
   return createElement('button', { type: 'button' }, label);
 }
 
+/** Says which of `names` the icon registry above it holds. */
+function Glyphs({ names }: { names: readonly string[] }) {
+  const [kit, own] = [useIconGlyph(names[0]), useIconGlyph(names[1])];
+  return createElement('p', null, `${kit !== undefined} ${own !== undefined}`);
+}
+
 const mod = {
   default: meta({ title: 'Test/Run' }),
   Plain: story({ render: () => null }),
+  Glyphs: story({ render: () => createElement(Glyphs, { names: ['ui:page', 'own:dot'] }) }),
   Seen: story({
     config: f.schema({ label: f.string('hello') }),
     render: ({ config, setConfig }) => createElement(Renamer, { label: config.label, setConfig }),
@@ -91,6 +100,17 @@ describe('runStory', () => {
   it('runs a story that renders and has no play', async () => {
     await expect(runStory(mod, 'Plain', FILE, AUTO_TITLE)).resolves.toBeUndefined();
     expect(document.body.children).toHaveLength(0);
+  });
+
+  it("draws the story's icons from the kit's tables and the setup's, as the workshop does", async () => {
+    const own: IconTable = { namespace: 'own', owner: 'test', icons: { dot: { body: '<circle cx="10" cy="10" r="4"/>', group: 'test', tags: [] } } };
+    const read = async (setup: { icons?: readonly IconTable[] }) => {
+      let text: string | null = null;
+      await runStory(mod, 'Glyphs', FILE, AUTO_TITLE, { setup, check: (host) => { text = host.textContent; } });
+      return text;
+    };
+    expect(await read({})).toBe('true false');
+    expect(await read({ icons: [own] })).toBe('true true');
   });
 
   it('renders the story in the page, and plays it against its host with the config it wrote', async () => {
