@@ -96,10 +96,10 @@ otherwise. A viewer has no `select`, and `presets.view` mounts the hand through 
 wheel, a middle-button drag, or Space held down. The palette has no `include`, so it lists every tool the canvas
 mounts, and it is the evidence that nothing else is mounted.
 
-**Undo has nothing to undo.** Chapter 38 noted that every `<SceneCanvas>` registers undo and redo whatever its
-presets. The viewer's scene starts with an empty history, and nothing the viewer runs records an entry: a pan changes
-the view, which is never an edit, and the selection takes no write. Chapter 37's `<SceneViewCanvas>` registers
-neither, and is the choice for a view that takes no input at all.
+**The session refuses to write.** The canvas is handed a read-only session over the scene, Chapter 38's
+`useEditingSession` with `readOnly: true`, so no preset added later can make the viewer change its document, and the
+undo and redo every `<SceneCanvas>` registers have nothing to step. Chapter 37's `<SceneViewCanvas>` registers neither,
+and is the choice for a view that takes no input at all.
 
 The document is a file, held as data in the example. It is a scene-document envelope, the form Stoat's Save has
 written since Chapter 11, saved here without its history. Its opening lines hold the envelope, the layers, and Start

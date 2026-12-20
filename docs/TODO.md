@@ -343,13 +343,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   can't hold one. Closes when a preset carries resize constraints in a role of its own, merged across presets as
   `moveBehaviors` are, and Chapter 48's `MinSize` component is deleted for it.
 
-- **(P3) A viewer cannot be made from a `SceneCanvas`** (2026-12-13, read from source; the guide's Chapter 38).
-  Every canvas registers undo and redo with their keys whatever its presets (`BASELINE_ACTIONS`,
-  `packages/core/src/canvas/SceneCanvas/presets/baseline.ts`), and an editing session has no read-only form, so a
-  canvas meant only to show a document can still undo it; only `<SceneViewCanvas>` never writes. Chapter 51's
-  skeleton plans a viewer as a canvas with `presets.view`, which would undo. Closes when a canvas or a session can
-  be made read-only (undo and redo included) and Chapter 38's viewer section uses it.
-
 - **(P3) The minimap marks and moves one view only** (2026-12-13, read from source; the guide's Chapter 37).
   `createMinimapContribution` draws its outline from `rootView` and every action in `packages/minimap/src/actions.ts`
   moves `rootView`; `<MinimapCanvas>` takes one `mainView`. A `<ViewMarker>` added inside the contribution's view

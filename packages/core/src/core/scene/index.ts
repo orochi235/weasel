@@ -1,7 +1,7 @@
 export { createScene, loadScene, type LoadSceneOptions } from './scene';
 export { sceneHistorySelection } from './sceneSelection';
 export { useScene } from './useScene';
-export { createEditingSession, isEditingSession, type EditingSession } from './editingSession';
+export { createEditingSession, isEditingSession, type EditingSession, type EditingSessionOptions } from './editingSession';
 export { useEditingSession } from './useEditingSession';
 export { asNodeId } from './types';
 export { hasChildren, isLeaf } from './treeShape';

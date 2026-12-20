@@ -6257,3 +6257,14 @@ Calls the lanes made without a ruling:
   that takes `cue`, with that read still wrong, was the alternative.
 - A subject whose state a patch steps by the frame costs a pass of its own after the first, since a mix cannot say
   which subjects will be read. `stepMs` on the mix avoids it.
+
+## Read-only editing sessions (2026-12-19)
+
+- Read-only is an option on an editing session, not a `<SceneCanvas>` prop, so a 3D host and an action's `scene` dep
+  get it the same way. A prop would have been a second switch that a panel over the same scene could not see.
+- A read-only session throws from a named edit and answers `false` from `applyBatch`, as a locked node and a refused
+  batch do. Ignoring edits silently was the alternative; it would hide a viewer wired to editing code.
+- Every node answers `isLocked` in one, so a panel over it shows its nodes as locked.
+- A drag bound on a read-only canvas still previews, then goes back when let go. Leaving out the editing presets
+  avoids it.
+- A journal open when a session turns read-only may finish, since its edits are already in the document.
