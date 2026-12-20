@@ -230,6 +230,8 @@ the view's own bindings, and passing the contribution in `ambient` turns draggin
 |---|---|
 | `createViewMarkerLayer(props, host)` | The marker's screen-space layer, id `view-marker:<id>`. `host` is a `ViewMarkerHost` (`aimOf`, `setAim`). |
 | `grabViewMarker(props, host, space, at)` | The `ViewMarkerGrab` for a press at frame pixel `at`, or `null`. A canvas with no views, such as a detached minimap, calls it to route a press to its marker. |
+| `viewMarkerAffordance(grab)` | The affordance that routes a press holding `grab` to the marker drag, for the `affordanceAt` of a canvas with no views. |
+| `isViewMarkerHit(hit)` | Whether an affordance hit is on a marker, for a binding that leaves markers their presses. |
 | `createViewMarkerDragAction()` | The ongoing action behind `VIEW_MARKER_DRAG`. A cancel ends where a release does. |
 
 ## Parallax
@@ -346,6 +348,7 @@ Two forms share one set of actions.
 | `layers` | all | Which surface layers the minimap paints. |
 | `background` | `'#18181c'` | Ground under the minimap's layers. |
 | `indicatorStyle` | | `IndicatorStyle`: `stroke` (default: the theme's accent), `width` 1, `dash` `[2, 3]`, in CSS pixels. |
+| `markers` | none | Other views to outline: `MinimapMarker`s, which are `ViewMarkerProps` less `target`. A press on one drags its view; a press off them all is the minimap's. |
 | `zoom` | `true` | Bind wheel, trackpad pinch, and touch pinch to zoom the main camera. `ZoomClampOptions` clamps to the main view's limits; `false` binds none. |
 
 The contribution adds the view, the actions, bindings scoped with `views: [id]`, an overlay holding the
@@ -354,7 +357,7 @@ visible-rect indicator (painted in the minimap only) and the linked crosshair, a
 
 `<MinimapCanvas>` takes `scene`, `mainView`, `mainViewDims`, and `onMainViewChange` (all required), and
 optionally `drawOne`, `fit`, `poseDescriptor`, `alphaFor`, `layerVisibility`, `layerOrder`, `animator`,
-`indicatorStyle`, `zoom`, `className`, `canvasRef`, `id` (default `'minimap'`, the view id it publishes its
+`indicatorStyle`, `zoom`, `markers` (each `source` an `AimSource`), `className`, `canvasRef`, `id` (default `'minimap'`, the view id it publishes its
 pointer under), and the size props. Pass the main canvas's `alphaFor`, layer maps, and `animator` to keep both
 in step. Its bindings are unscoped, since its dispatcher routes no views. Its `view` dep answers the fit
 camera and drops writes; its `rootView` answers `mainView` and writes through `onMainViewChange`.
@@ -376,7 +379,7 @@ and `opts.layers`; an empty scene gives a copy of `FALLBACK_FIT_VIEW`.
 | `createMinimapZoomAction(clamp?)` | `minimap.zoom` | `wheel`, ctrl+`wheel`, `pinch` | Zooms `rootView` about the world point under the cursor. |
 | `createMinimapTouchZoomAction(clamp?)` | `minimap.touchZoom` | two-finger `multiTouch` | Zooms about the point between the fingers, read through `view`. |
 
-Every action moves `rootView`. `centerRootOn(root, x, y)` is the centering they share, and does nothing while
+Every action here moves `rootView`; a marker's view is moved by `view-marker.drag`. `centerRootOn(root, x, y)` is the centering they share, and does nothing while
 the host is unmeasured. A `MinimapZoomClamp` is `ZoomClampOptions` or a getter read on each sample; absent,
 the kit's default zoom limits.
 

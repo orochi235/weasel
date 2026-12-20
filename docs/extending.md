@@ -62,6 +62,7 @@ interface FeaturePreset {
   chrome?: ChromeId[];                 // selection chrome drawn only while it is on
   chromeRules?: VisibilityRules;       // default visibility for chrome of its own
   moveBehaviors?: MoveBehavior[];      // folded into every move the ambient bindings run
+  resizeBehaviors?: BoundsConstraint[]; // folded into every resize, after the canvas's own
   snapSources?: SnapSource[];          // asked by every snap session on the canvas
   layers?: Record<string, CustomLayerEntry>; // render-stack slots, under `<SceneCanvas layers>`
   pathEdit?: PathEditExtension[];      // what it adds to path edit
@@ -429,7 +430,7 @@ Each action pins the proposed/result shape; pick the matching alias
 **Reference behaviors in the source:**
 
 - `packages/editing/src/actions/move/behaviors/snapToContainer.ts` — scratch state, dwell timer, custom `onEnd`.
-- `packages/core/src/interactions/actions/resize/behaviors/clampMinSize.ts` — width/height clamp.
+- `packages/editing/src/actions/resize/behaviors/clampMinSize.ts` — width/height clamp.
 
 ### Move behaviors
 

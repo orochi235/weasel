@@ -12,6 +12,7 @@ export {
 export {
   createIndicatorLayer, createLinkedCursorLayer, crosshairRects, CROSSHAIR_HALO, type CrosshairRect,
 } from './layers';
+export type { MinimapMarker, DetachedMinimapMarker } from './markers';
 export { MinimapCanvas, type MinimapCanvasProps } from './MinimapCanvas';
 export {
   FALLBACK_FIT_VIEW,

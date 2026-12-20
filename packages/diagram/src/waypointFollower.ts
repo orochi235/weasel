@@ -36,11 +36,14 @@ function carried(edge: DiagramEdge, d: Vec2): DiagramEdge {
 
 /** Each edge whose two ends `frame` moves by one offset, with its data as
  *  that offset leaves it, but for a locked edge, whose route stays put.
- *  `frame` holds the poses the transform gives the nodes it moves. */
-function followers(sc: AnyScene, plane: LayoutFrame<unknown>, frame: ReadonlyMap<string, unknown>): TransformPreviewNode[] {
+ *  `frame` holds the poses the transform gives the nodes it moves, and
+ *  `parents` the parent each of those poses is stored under, where the transform changes it. */
+function followers(
+  sc: AnyScene, plane: LayoutFrame<unknown>, frame: ReadonlyMap<string, unknown>, parents?: ReadonlyMap<string, string | null>,
+): TransformPreviewNode[] {
   const out: TransformPreviewNode[] = [];
   const before = worldWith(sc);
-  const after = worldWith(sc, frame);
+  const after = worldWith(sc, frame, undefined, parents);
   for (const node of sc.renderOrderNodes()) {
     const edge = diagramEdgeOf(node);
     const ends = node.dependsOn;
@@ -55,13 +58,20 @@ function followers(sc: AnyScene, plane: LayoutFrame<unknown>, frame: ReadonlyMap
   return out;
 }
 
-/** The poses `ops` change, by node id. */
-export function posesMovedBy(sc: AnyScene, ops: Parameters<TransformFollower['finish']>[0]): Map<string, unknown> | null {
+/** The poses `ops` change, by node id, and the parent each is stored under once they have applied. */
+export function movedBy(
+  sc: AnyScene, ops: Parameters<TransformFollower['finish']>[0],
+): { poses: Map<string, unknown>; parents: Map<string, string | null> } | null {
   const written = writtenBy(sc, ops);
   if (written === null) return null;
-  const moved = new Map<string, unknown>();
-  for (const [id, w] of written) if (w.pose !== sc.get(id as never)?.pose) moved.set(id, w.pose);
-  return moved;
+  const poses = new Map<string, unknown>();
+  const parents = new Map<string, string | null>();
+  for (const [id, w] of written) {
+    if (w.pose === sc.get(id as never)?.pose) continue;
+    poses.set(id, w.pose);
+    parents.set(id, w.parent);
+  }
+  return { poses, parents };
 }
 
 /**
@@ -78,9 +88,9 @@ export function waypointFollower<TPose>(
   return {
     preview: (frame) => (frame.size === 0 ? [] : followers(sc, geo, frame)),
     finish(ops, label) {
-      const moved = posesMovedBy(sc, ops);
-      if (moved === null || moved.size === 0) return [...ops];
-      const changes = followers(sc, geo, moved).map((c) => coreOps.setData({
+      const moved = movedBy(sc, ops);
+      if (moved === null || moved.poses.size === 0) return [...ops];
+      const changes = followers(sc, geo, moved.poses, moved.parents).map((c) => coreOps.setData({
         id: c.id, from: sc.get(c.id as never)!.data, to: c.data, label,
       }));
       return [...ops, ...changes];

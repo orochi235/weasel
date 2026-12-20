@@ -5,7 +5,7 @@
  * on a compile or link failure, with the GL info log embedded.
  */
 import { ShaderCompileError, POSITION_ATTRIBUTE_LOCATION } from '../../shaders/ShaderProgram';
-import { ID_UNIFORM, withIdOutput } from '../../shaders/idOutput';
+import { ID_MAP_UNIFORM, ID_UNIFORM, withIdOutput } from '../../shaders/idOutput';
 import { withKitColor } from '../../shaders/kitColor';
 import type {
   GpuProgram, GpuProgramOptions, GpuTexture, GpuUniformArray, GpuUniformData, GpuUniformType,
@@ -81,7 +81,7 @@ export class GlProgram implements GpuProgram {
     gl.linkProgram(program);
     this.handle = program;
     this.stages = [vs, fs];
-    if (rewritten) this.lookupUniforms([ID_UNIFORM]);
+    if (rewritten) this.lookupUniforms([ID_UNIFORM, ID_MAP_UNIFORM]);
     // Unflushed, the compile waits in the client until the next call that syncs, usually the first draw.
     if (host.completionStatus === null) this.settle();
     else gl.flush();

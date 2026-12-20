@@ -113,6 +113,35 @@ describe('renderIds, in a real context', () => {
     expect(at(ids, 30, 10)).toBe(0);
   });
 
+  it.each([
+    ['raises it', [0, 0, 0, 1, 0.6], 1],
+    ['lowers it', [0, 0, 0, 1, -0.3], 1],
+    ['scales it by a channel', [1, 0, 0, 0, 0], 1],
+    ['fades it', [0, 0, 0, 1, 0], 0.5],
+  ])('picks an isolated group\'s children as it would were the group not isolated, where its mapping %s', (_name, row, alpha) => {
+    const colorMatrix = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, ...row];
+    const children = [
+      tagged(1, box(0, 0, 10, 20, '#ff000033')), tagged(2, box(10, 0, 10, 20, '#00ff0099')),
+      tagged(3, box(20, 0, 10, 20, '#0000ff')),
+    ];
+    const r = open();
+    const read = (isolate: boolean, nested: boolean) => {
+      const inner: DrawCommand = { kind: 'group', isolate, colorMatrix, alpha, children };
+      const ids = r.renderIds([nested ? { kind: 'group', isolate, alpha: 0.9, children: [inner] } : inner], undefined, { minAlpha: 0.4 });
+      return [5, 15, 25, 35].map((x) => at(ids, x, 10));
+    };
+    expect(read(true, false)).toEqual(read(false, false));
+    expect(read(true, true)).toEqual(read(false, true));
+  });
+
+  it('gives a child an isolated group\'s color matrix makes visible its own id, over the group\'s', () => {
+    const raise = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0.6];
+    const ids = open().renderIds([
+      { kind: 'group', pickId: 8, isolate: true, colorMatrix: raise, children: [tagged(3, box(0, 0, 10, 20, '#ff000033'))] },
+    ], undefined, { minAlpha: 0.5 });
+    expect([at(ids, 5, 10), at(ids, 15, 10)]).toEqual([3, 0]);
+  });
+
   it('takes the id away where a destination-out group erases, and claims none for the eraser', () => {
     const ids = open().renderIds([
       tagged(1, box(0, 0, 40, 20)),

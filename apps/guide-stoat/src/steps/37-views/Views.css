@@ -1,4 +1,4 @@
-/* The example: the palette, the two views side by side, and the minimap under them, in one column spaced on the
+/* The example: the palette, the two views side by side, in one column spaced on the
    kit's scale. This is the element the theme is applied to, so the surface, the ink, and the text size are set here
    from the theme's tokens. */
 .views {
@@ -56,18 +56,4 @@
 .views-workspace {
   display: block;
   background: var(--wzl-workspace);
-}
-
-/* The minimap, with its hint beside it. */
-.views-minimap {
-  display: flex;
-  flex-shrink: 0;
-  align-items: flex-end;
-  gap: var(--wzl-space-3);
-}
-
-.views-hint {
-  margin: 0;
-  color: var(--wzl-fg-subtle);
-  font-size: var(--wzl-font-size-xs);
 }

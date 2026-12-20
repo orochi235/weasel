@@ -156,7 +156,7 @@ export function fragmentWgsl({ matrices, hulls, area }: BatchBuild): string {
   let src = mix(texel, vec4f(1.0), isGlyph) * u.u_color * in.v_vertexColor;
   let mapped = saturate(u.u_colorMatrix[${m}] * src + u.u_colorBias[${m}]);
   let a = mapped.a * u.u_alpha[${m}].v * mix(in.v_post, 1.0, max(isGrad, isGlyph)) * mix(1.0, coverage, isGlyph)${hulls ? ' * hullCoverage(in.position.xy, in.v_hullStart, in.v_hullCount)' : ''};
-  return weasel_out(vec4f(mapped.rgb * a, a), u.u_weaselId);
+  return weasel_out(vec4f(mapped.rgb * a, a), u.u_weaselId, u.u_weaselIdMap);
 }
 `;
 }

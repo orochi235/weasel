@@ -15,7 +15,7 @@ ${PAINT_VERTEX_WGSL}${textureWgsl('u_sampler', 0)}${SHADE_MAPPED_WGSL}${STRAIGHT
   let texel = textureSample(u_sampler, u_sampler_sampler, uv);
   let outside = any(t < vec2f(0.0)) || any(t > vec2f(1.0));
   let shaded = shadeMapped(vec4f(straightRgb(texel), texel.a)) * u.u_opacity;
-  return weasel_out(select(shaded, vec4f(0.0), outside), u.u_weaselId);
+  return weasel_out(select(shaded, vec4f(0.0), outside), u.u_weaselId, u.u_weaselIdMap);
 }
 `;
 

@@ -527,6 +527,8 @@ drawn inside a container or a lane becomes its member (`diagramDropParentAt`).
 What a region admits is the `canDropInto` dep's call, and `diagramCanDropInto(scene, canReparent?)`
 is the one for a diagram: containers and lanes take shapes and containers, a
 pool takes only lanes, and a stencil body, an edge, or a label takes nothing.
+A drag that holds connectors beside shapes drops the shapes and leaves the
+connectors in their parent.
 `createDiagramContainersContribution` returns the entry to pass as `ambient`, which carries the
 lane layer, the boundary drag (`diagram.resizeLane`), the
 add-lane click (`diagram.addLane`), and the `diagram.releaseMembers` command.

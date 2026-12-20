@@ -6,7 +6,7 @@
  */
 import { defineAction, type Action, type InvocationCtx, type OngoingHandle, type Tool } from '@weasel-js/routing';
 import {
-  viewScreenToWorld, viewWorldToScreen, wheelZoomFactor, zoomAt, type View, type ViewApi, type ZoomClampOptions,
+  isViewMarkerHit, viewScreenToWorld, viewWorldToScreen, wheelZoomFactor, zoomAt, type TargetPredicate, type View, type ViewApi, type ZoomClampOptions,
 } from '@weasel-js/core';
 import type {} from './actionParamSchema';
 
@@ -189,14 +189,18 @@ export function createMinimapTouchZoomAction(clamp?: MinimapZoomClamp): Action {
   };
 }
 
-/** The minimap's bindings, each id prefixed with `id`: press to center, drag to pan, and with `zoom` the wheel, a
+/** Anywhere but a view marker, whose press is its own drag's. It stays barred by an exclusive claim, as a binding
+ *  with no target is. */
+const OFF_MARKERS: TargetPredicate = Object.assign((hit: unknown) => !isViewMarkerHit(hit), { readsAffordance: false });
+
+/** The minimap's bindings, each id prefixed with `id`: press to center, drag to pan, either off any view marker, and with `zoom` the wheel, a
  *  trackpad pinch (as `viewport.zoom` takes them) and a two-finger touch pinch (as `viewport.touchZoom` does) to
  *  zoom. `views` scopes them to the minimap's view on a surface that routes several. */
 export function minimapBindings(id: string, zoom: boolean, views?: readonly string[]): Tool['bindings'] {
   const scope = views ? { views: [...views] } : {};
   return [
-    { spec: { kind: 'pointerDown' }, actionId: MINIMAP_CENTER_ACTION_ID, opts: { id: `${id}.pointerDown`, ...scope } },
-    { spec: { kind: 'drag' }, actionId: MINIMAP_PAN_ACTION_ID, opts: { id: `${id}.drag`, ...scope } },
+    { spec: { kind: 'pointerDown', target: { kindOf: OFF_MARKERS } }, actionId: MINIMAP_CENTER_ACTION_ID, opts: { id: `${id}.pointerDown`, ...scope } },
+    { spec: { kind: 'drag', target: { kindOf: OFF_MARKERS } }, actionId: MINIMAP_PAN_ACTION_ID, opts: { id: `${id}.drag`, ...scope } },
     // A trackpad pinch arrives as ctrl+wheel, which a bare-wheel spec rejects, and in Safari as WebKit's pinch.
     ...(zoom ? [
       { spec: { kind: 'wheel' as const }, actionId: MINIMAP_ZOOM_ACTION_ID, opts: { id: `${id}.wheel`, ...scope } },

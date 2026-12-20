@@ -47,7 +47,7 @@ const isOwner = (v: unknown): v is Owner =>
   isObject(v) && typeof v.id === 'string' && (Array.isArray(v.bindings) || Array.isArray(v.actions) || isObject(v.eligibility));
 const isPreset = (v: unknown): v is core.FeaturePreset =>
   isObject(v) && typeof v.id === 'string' && !('invoker' in v)
-  && ['ambient', 'tools', 'includes', 'contributions', 'moveBehaviors', 'chrome', 'pathEdit', 'snapSources']
+  && ['ambient', 'tools', 'includes', 'contributions', 'moveBehaviors', 'resizeBehaviors', 'chrome', 'pathEdit', 'snapSources']
     .some((k) => Object.hasOwn(v, k));
 
 function firstPerId(found: readonly FoundEntry[]): Contribution<unknown>[] {

@@ -23,6 +23,14 @@ members are its own, and `session.document` is the scene. Given a session, `crea
 another over the same document. A session is held weakly: drop every reference and it is gone, with nothing
 to close. A `documentOf` reading holds no session state, so a session cannot be opened over one.
 
+### Read-only sessions
+
+`createEditingSession(scene, { readOnly: true })` keeps selection, previews and scroll, and refuses the document
+(`readOnlyGate.ts`). It answers in terms callers already handle for a locked node or a refused batch, so no action has
+a read-only case of its own: named edits throw, `applyBatch` is `false`, every node is `isLocked`, and there is nothing
+to undo. Edit passes added through it sit out, since a pass runs on every session's edits and a viewer's would rewrite
+its editor's document. `setReadOnly` turns a live session, gestures under way included.
+
 ## Canvases and views
 
 The canvas is the unit that holds a session: everything a `<SceneCanvas>` paints, picks and dispatches reads

@@ -31,8 +31,9 @@ function drag(
   deps: object,
   params: Record<string, unknown> = {},
   to = 200,
+  ids: NodeId[] = [A],
 ) {
-  const base = { world: { x: 5, y: 5 }, modifiers: MODS, deps: { operands: { get: () => [A] }, scene, ...deps } };
+  const base = { world: { x: 5, y: 5 }, modifiers: MODS, deps: { operands: { get: () => ids }, scene, ...deps } };
   const invoker = moveAction.invoker!;
   if (invoker.timing !== 'ongoing') throw new Error('expected ongoing');
   const handle = invoker.start(base as unknown as InvocationCtx, { params } as BindingOptions);
@@ -111,5 +112,36 @@ describe('moveAction — canDropInto', () => {
     handle.onEnd!(at, 'commit');
     expect(scene.get(asNodeId('home'))!.parent).toBe(INNER);
     expect(asked.every((ids) => !ids.includes(A))).toBe(true);
+  });
+
+  describe('with a node that derives only its path in the drag', () => {
+    const LINE = asNodeId('line');
+    const withLine = (dependsOn: NodeId[]) => {
+      const scene = makeScene();
+      scene.add({ id: LINE, kind: 'mark', layer: 'main', data: {}, pose: { x: 0, y: 0, width: 0, height: 0 }, dependsOn, derivePath: () => null });
+      return scene;
+    };
+    const asking = (asked: string[][]) => (_parent: string, ids: readonly string[]) => {
+      asked.push([...ids]);
+      return !ids.includes(LINE);
+    };
+
+    it.each([['following what it is dragged with', [A]], ['following nothing', []]])('%s, reparents the rest and asks about them alone', (_name, dependsOn) => {
+      const scene = withLine(dependsOn);
+      const asked: string[][] = [];
+      drag(scene, { nodeAtPoint: () => INNER, canDropInto: asking(asked) }, { reparentOnDrop: 'top' }, 200, [LINE, A]);
+      expect([scene.get(A)!.parent, scene.get(LINE)!.parent]).toEqual([INNER, null]);
+      expect(asked.every((ids) => ids.length === 1 && ids[0] === A)).toBe(true);
+      // Its stored pose takes the drag, as it does where nothing is dropped into.
+      expect(scene.get(LINE)!.pose).toMatchObject({ x: 195, y: 195 });
+    });
+
+    it('alone, translates it where it is and asks nothing', () => {
+      const scene = withLine([A]);
+      const asked: string[][] = [];
+      drag(scene, { nodeAtPoint: () => INNER, canDropInto: asking(asked) }, { reparentOnDrop: 'top' }, 200, [LINE]);
+      expect(scene.get(LINE)!.parent).toBe(null);
+      expect(asked).toEqual([]);
+    });
   });
 });

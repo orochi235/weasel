@@ -98,9 +98,9 @@ export interface ViewApi {
  * the call site.
  */
 export interface ResizePolicy<TPose> extends RunLifecycleOptions {
-  /** Bounds-frame constraints. Constrained to `TPose extends Bounds` since
-   *  constraints read/write `{x,y,width,height}`. For non-rect TPose pass `[]`. */
-  constraints: TPose extends Bounds ? BoundsConstraint<TPose>[] : never[];
+  /** Bounds-frame constraints: each reads and rewrites the box the drag shapes, `{x,y,width,height}`, whatever
+   *  the pose. */
+  constraints: readonly BoundsConstraint<TPose extends Bounds ? TPose : Bounds>[];
   /** Group-expansion at gesture start. Identity (`ids => ids`) when group
    *  resize isn't wanted. */
   expandIds: (ids: string[]) => string[];

@@ -27,7 +27,7 @@ fn trimmedAway(len: f32, span: vec2f) -> bool {
 
 @fragment fn fs(in: VOut) -> WeaselOut {
   if (trimmedAway(in.v_length, in.v_span)) { discard; }
-  return weasel_out(shadeMapped(u.u_color), u.u_weaselId);
+  return weasel_out(shadeMapped(u.u_color), u.u_weaselId, u.u_weaselIdMap);
 }
 `;
 

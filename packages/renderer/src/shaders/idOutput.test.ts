@@ -17,7 +17,7 @@ describe('withIdOutput', () => {
     const out = withIdOutput(CUSTOM_VERT_SRC, FRAG)!;
     expect(out.frag).toContain('layout(location = 0) out vec4 fragColor;');
     expect(out.frag).toContain('layout(location = 1) out highp vec4 weasel_idOut;');
-    expect(out.frag).toContain('fragColor.a >= u_weaselId.a');
+    expect(out.frag).toContain('fragColor.a + dot(u_weaselIdMap, vec4(fragColor.rgb / fragColor.a, fragColor.a)) >= u_weaselId.a');
     expect(out.frag).toContain('uniform highp vec4 u_weaselId;');
     expect(out.frag.startsWith('#version 300 es')).toBe(true);
   });
@@ -29,7 +29,7 @@ out vec4 oldColor; */
 // void main() {}`);
     const out = withIdOutput(CUSTOM_VERT_SRC, frag)!;
     expect(out).not.toBeNull();
-    expect(out.frag).toContain('fragColor.a >= u_weaselId.a');
+    expect(out.frag).toContain('fragColor.a + dot(u_weaselIdMap, vec4(fragColor.rgb / fragColor.a, fragColor.a)) >= u_weaselId.a');
     expect(out.frag.split('\n').indexOf('void weasel_main() {')).toBe(frag.split('\n').indexOf('void main() {'));
   });
 

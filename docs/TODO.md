@@ -335,29 +335,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
-- **(P3) [design] A preset has no role for resize behavior, and the `resizePolicy` dep can't be written without a
-  cast** (2026-12-13, seen in the guide's Chapter 48 example). `FeaturePreset` folds `moveBehaviors` into every move
-  (`SceneCanvas/features.ts`), but a resize reads its constraints only from the `resizePolicy` dep, so a packaged
-  feature publishes it from a preset component calling `useResizePolicyDepSource`; and that dep is typed
-  `ResizePolicy<unknown>` (`engineDeps.ts`), whose `constraints` resolve to `never[]`, so a contribution's `deps`
-  can't hold one. Closes when a preset carries resize constraints in a role of its own, merged across presets as
-  `moveBehaviors` are, and Chapter 48's `MinSize` component is deleted for it.
-
-- **(P3) A viewer cannot be made from a `SceneCanvas`** (2026-12-13, read from source; the guide's Chapter 38).
-  Every canvas registers undo and redo with their keys whatever its presets (`BASELINE_ACTIONS`,
-  `packages/core/src/canvas/SceneCanvas/presets/baseline.ts`), and an editing session has no read-only form, so a
-  canvas meant only to show a document can still undo it; only `<SceneViewCanvas>` never writes. Chapter 51's
-  skeleton plans a viewer as a canvas with `presets.view`, which would undo. Closes when a canvas or a session can
-  be made read-only (undo and redo included) and Chapter 38's viewer section uses it.
-
-- **(P3) The minimap marks and moves one view only** (2026-12-13, read from source; the guide's Chapter 37).
-  `createMinimapContribution` draws its outline from `rootView` and every action in `packages/minimap/src/actions.ts`
-  moves `rootView`; `<MinimapCanvas>` takes one `mainView`. A `<ViewMarker>` added inside the contribution's view
-  cannot be dragged, since its view-scoped bindings outrank `view-marker.drag`. So Chapter 37's split view builds its
-  minimap from a third `SceneCanvas` and a `ViewMarker` per pane. Closes when both forms take more marker sources
-  (`AimSource[]`) and a grab on a marker outranks `minimap.center` and `minimap.pan`, and the chapter's example
-  uses the package.
-
 - **(P2) [maintainer] Design the UI and schema for a job queue** (2026-12-10). Long-running work (exports,
   renders, imports, batch ops) has no shared way to queue, report progress, cancel or retry. The logic
   presumably becomes a new package with no React in it (job record, states, progress, cancel, persistence
@@ -714,13 +691,6 @@ these entries are what is left of them.
   custom `drawOne` in the worker, and the page ghosts, sample wrong. A true answer comes from the worker, which makes
   `colorAt` asynchronous. Closes when worker-mode `colorAt` returns the worker's pixels, proven by a browser test with a
   custom `drawOne`.
-
-- **(P3) [design] An isolated group tests its children's pick ids before its alpha and color matrix map them**
-  (scour renderer.draw_2 D9 D13). Inside the buffer, `idDrawn` (`idFrame.ts`) holds each child to `minAlpha` under
-  the identity `pushIsolated` puts on the stack, so a child that qualifies only after the group's mapping loses its id
-  to the group's, or to none when the group has none (`idComposite.ts`). Lowering the inner threshold would let a faint
-  child over an opaque sibling take the pick. Closes when an isolated child picks as it would un-isolated, proven by
-  `idComposite` tests with a mapping that raises alpha.
 (WebGL1 fallback explicitly rejected — WebGL2 only.)
 
 ---
@@ -866,9 +836,3 @@ these entries are what is left of them.
   new package") can only be read on npmjs.com.
   Closes when the maintainer has read both packages' settings on npmjs.com and registered any that was
   missing.
-- **(P3) [design] Shapes dragged together with a connector cannot drop into a container** (scour
-  diagram.containers D9). `moveSources` keeps a selected connector among the drag's ids (it derives a path, not a
-  pose), and `diagramCanDropInto` (`containers/canDropInto.ts`) refuses the whole selection when one id is attached;
-  core's drop verdict is all-or-nothing, and loosening it alone would reparent the connector too. Needs a move that
-  reparents only the ids a container accepts and leaves connectors in place. Closes when such a drag drops its shapes
-  in and leaves its connectors where they were.

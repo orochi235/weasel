@@ -17,7 +17,7 @@ import { swapArmed } from '../sessionOf';
 export function reparentOnDrop(move: MoveGesture, claimed: () => boolean = () => false): MoveBehavior<unknown> {
   const dropAt = (at: { x: number; y: number }) => {
     const session = move.session();
-    return session.reparentOnDrop() === 'off' ? null : resolveDrop(session, at);
+    return session.reparentOnDrop() === 'off' || session.landing.length === 0 ? null : resolveDrop(session, at);
   };
   return {
     onMove(ctx) {

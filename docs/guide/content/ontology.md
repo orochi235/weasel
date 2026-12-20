@@ -1070,7 +1070,8 @@ Written up: [Behaviors](reference/05-input/08-behaviors.md).
 - **Typed per action.** `MoveBehavior` (with `MoveEnd`'s `translateOps` and `pointer`), `BoundsConstraint`,
   `RotateBehavior`, `InsertBehavior`, `LassoSelectBehavior`, `CloneBehavior` (with `CloneEnd.copyOps`).
     - How each arrives: from the binding's `opts.behaviors`, except resize, which reads its constraints from
-      the `resizePolicy` dep (`useResizePolicyDepSource`); `FeaturePreset.moveBehaviors`.
+      the `resizePolicy` dep (`useResizePolicyDepSource`); `FeaturePreset.moveBehaviors` and
+      `resizeBehaviors`.
 - **Built in.** `clampMove`, `snapToContainer`, `snapBackOrDelete`, `swapOnDrop`, `clampMinSize`,
   `selectFromLasso` (editing), and `momentum` (core).
     - The move action appends its own after the binding's: swap, layout drop, page drop, and
@@ -1184,8 +1185,8 @@ Written up: [Contributions](reference/05-input/13-contributions.md).
 Written up: [Presets](reference/05-input/14-presets.md).
 
 - **`FeaturePreset`.** What the `features` prop takes: actions, tools, includes, and other roles.
-    - Its roles: `label`, `refines`, `toolActions`, `moveBehaviors`, `snapSources`, `layers`, `chrome`,
-      `chromeRules`, `pathEdit`, `routing`, `insertNodeFactories`, `insertKinds`, `shapes`, `properties`,
+    - Its roles: `label`, `refines`, `toolActions`, `moveBehaviors`, `resizeBehaviors`, `snapSources`, `layers`,
+      `chrome`, `chromeRules`, `pathEdit`, `routing`, `insertNodeFactories`, `insertKinds`, `shapes`, `properties`,
       `components` (`PresetComponentProps`), `contentHandlers`, `selection`, and `selectionChrome`. Two presets
       giving one key different values throw unless one `refines` the other.
 - **Bundles and atoms.** A preset of actions, built-in tools, and includes can be split; one with any other role,
