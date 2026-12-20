@@ -74,17 +74,30 @@ export function fittedRingPlan(
 }
 
 /** Rings in from `shape`, their middles `depths` in, each laid from the shape's own start, or from its end under `'rtl'`.
- *  A ring that would fold lies on the last one that does not. */
-export function ringsOf(shape: TrackShape, depths: readonly number[], direction: 'ltr' | 'rtl' = 'ltr'): SwatchRing[] {
+ *  Only the first `room` ({@link viableRings}) are laid: one past there, or one that would fold, lies on the last that is. */
+export function ringsOf(
+  shape: TrackShape, depths: readonly number[], direction: 'ltr' | 'rtl' = 'ltr', room: number = depths.length,
+): SwatchRing[] {
   const run = rowRun(shape, direction);
   const sign = inwardSign(shape, run);
   const side = run.flipped ? 'flipped' : 'path';
   const rings: SwatchRing[] = [];
   depths.forEach((depth, k) => {
-    const moved = k === 0 ? shape : shiftTrack(shape, sign * depth);
+    const moved = k === 0 ? shape : k < room ? shiftTrack(shape, sign * depth) : null;
     rings.push(moved ? { shape: moved, run: k === 0 ? run : rowRun(moved, direction, { side }) } : rings[k - 1]!);
   });
   return rings;
+}
+
+/** The rings palettes of `rows` rows each take on `shape`, and those rings laid. Each palette takes at least one, and
+ *  those past where the curve keeps two swatches apart lie on the last ring before it. */
+export function layRings(
+  shape: TrackShape, rows: readonly number[], leads: readonly number[], size: number, gap: number, direction: 'ltr' | 'rtl',
+): { plan: number[]; rings: SwatchRing[] } {
+  const sign = inwardSign(shape, trackRun(shape));
+  const plan = fittedRingPlan(shape, sign, rows, leads, size, gap);
+  const depths = ringDepths(ringThicknesses(plan, leads, size), gap);
+  return { plan, rings: ringsOf(shape, depths, direction, viableRings(shape, sign, depths, size, gap)) };
 }
 
 /**

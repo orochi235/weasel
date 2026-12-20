@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
-import { runLength, trackRun, type RunAlign, type TrackShape } from '@weasel-js/geom';
+import { runLength, type RunAlign, type TrackShape } from '@weasel-js/geom';
 import { getOwn } from '@weasel-js/registry';
 import { wholeColumns } from '@weasel-js/ui-input';
 import { RunScope } from '../Run';
@@ -16,7 +16,7 @@ import type { SwatchGridOption } from './SwatchGrid';
 import { useSwatchMetrics } from './swatchMetrics';
 import { useSwatchReadout } from './swatchReadout';
 import { useFocusInView, useRingFocus } from './ringFocus';
-import { fittedRingPlan, inwardSign, ringDepths, ringsOf, ringThicknesses, shareFoldedRings, type SwatchRing } from './ringPlan';
+import { layRings, shareFoldedRings, type SwatchRing } from './ringPlan';
 import s from './SwatchGrid.module.css';
 
 /** One palette laid on rings: its swatches, a row of `columns` to a ring, after what leads its first ring. */
@@ -58,10 +58,7 @@ export function SwatchRings({ shape, align, groups, onSelect, onAltSelect, onHov
   // Keyed by its numbers, so the rings are rebuilt only when a palette's row count changes.
   const rowsKey = groups.map((g) => Math.max(1, Math.ceil(g.options.length / wholeColumns(g.columns)))).join();
   const rows = useMemo(() => rowsKey.split(',').map(Number), [rowsKey]);
-  const { plan, rings } = useMemo(() => {
-    const kept = fittedRingPlan(shape, inwardSign(shape, trackRun(shape)), rows, leads, size, gap);
-    return { plan: kept, rings: ringsOf(shape, ringDepths(ringThicknesses(kept, leads, size), gap), direction) };
-  }, [shape, rows, leads, size, gap, direction]);
+  const { plan, rings } = useMemo(() => layRings(shape, rows, leads, size, gap, direction), [shape, rows, leads, size, gap, direction]);
   // How long each ring's row is, so palettes folded onto one ring are laid end to end on it, a swatch's room apart.
   const [spans, setSpans] = useState<readonly number[]>([]);
   const spanAt = useCallback((k: number, length: number) => setSpans((prev) => {

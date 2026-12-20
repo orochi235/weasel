@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { arcShape, lineShape, trackRun } from '@weasel-js/geom';
-import { fittedRingPlan, inwardSign, ringDepths, ringPlan, ringsOf, ringThicknesses, shareFoldedRings, viableRings } from './ringPlan';
+import { fittedRingPlan, inwardSign, layRings, ringDepths, ringPlan, ringsOf, ringThicknesses, shareFoldedRings, viableRings } from './ringPlan';
 
 const center = { x: 0, y: 0 };
 
@@ -70,6 +70,19 @@ describe('ringsOf', () => {
     expect(rings.map((r) => r.run.flipped)).toEqual([true, true, true]);
     expect(rings.map((r) => Math.round(Math.hypot(r.run.at(0).point.x, r.run.at(0).point.y)))).toEqual([100, 80, 60]);
     expect(rings.map((r) => Math.sign(r.run.at(1).point.x - r.run.at(0).point.x))).toEqual([1, 1, 1]);
+  });
+});
+
+describe('layRings', () => {
+  test.each([30, 50])('on a %d px arc lays a palette past the clearance on the last ring that keeps it', (radius) => {
+    const arc = arcShape({ center, radius, start: 270, end: 90 });
+    const { plan, rings } = layRings(arc, [1, 1], [0, 0], 20, 4, 'ltr');
+    expect(plan).toEqual([1, 1]);
+    expect(rings[1]).toBe(rings[0]);
+  });
+  test('gives each palette a ring of its own where there is room', () => {
+    const { rings } = layRings(arcShape({ center, radius: 100, start: 270, end: 90 }), [1, 1], [0, 0], 20, 4, 'ltr');
+    expect(rings[1]).not.toBe(rings[0]);
   });
 });
 
