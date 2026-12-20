@@ -51,8 +51,7 @@ The calls made in them are the last two sections of `docs/unruled.md`. None has 
 changed most visibly, since its minimap moved into the left view's corner.
 
 **Next TODO work:** the runtime/authoring splits of `text-tools` (`TEXT_PAINTER`), `plot`, and `diagram` (`withDiagramRegistry`) are one
-arc: each needs a new npm package, so the names and the first publish are Mike's, best done in one 2FA window. An agent can start on avoid
-routing's walk (`docs/PERF.md`, measure first), the CSF argType `if`, or worker-mode `colorAt`.
+arc: each needs a new npm package, so the names and the first publish are Mike's, best done in one 2FA window.
 
 **Held back on purpose:** `typescript` 6.0 (CLAUDE.md), `@types/node` 24 (the Node in use), and `jsdom` 31.2.0 (vitest 5.1.2 cannot read a Blob's bytes in 31.3.0, which
 `PdfDemo.test.tsx` catches; try again on the next vitest).
