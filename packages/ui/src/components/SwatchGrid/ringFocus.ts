@@ -10,14 +10,15 @@ export interface RingFocus {
  * Focus kept on a swatch that moves to another ring. Each ring is its own subtree, so a swatch moved across rings, as
  * applying a recent color moves it to the head of the row, is a new button and the focused one is gone; after such a
  * render, with focus left nowhere, the swatch with the same key takes it back. `swatches` lists the group's swatch
- * buttons in the order of `keys`.
+ * buttons in the order of `keys`; while they are not `reachable`, none takes focus.
  */
-export function useRingFocus(swatches: () => HTMLElement[], keys: readonly string[]): RingFocus {
+export function useRingFocus(swatches: () => HTMLElement[], keys: readonly string[], reachable: boolean): RingFocus {
   const held = useRef<{ key: string; el: HTMLElement } | null>(null);
   useLayoutEffect(() => {
     const h = held.current;
     if (h === null || h.el.isConnected) return;
     held.current = null;
+    if (!reachable) return;
     const active = h.el.ownerDocument.activeElement;
     if (active !== null && active !== h.el.ownerDocument.body) return;
     const i = keys.indexOf(h.key);

@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import type { ReactElement } from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { arcShape } from '@weasel-js/geom';
 import { describeHold, type HoldSubject } from '../Disabled/testing/holdCases.fixtures';
 import { Along } from '../Along';
@@ -43,4 +43,17 @@ it('read-only, the arrows still move among the swatches', () => {
   red!.focus();
   fireEvent.keyDown(red!, { key: 'ArrowRight' });
   expect(green).toHaveFocus();
+});
+
+it.each([['in a grid', false], ['on rings', true]])('%s, disabled with no reason while focused, the arrows move nothing', (_, curved) => {
+  const view = (disabled: boolean) => {
+    const grid = <SwatchGrid aria-label="Colors" options={OPTIONS} onSelect={() => {}} disabled={disabled} />;
+    return curved ? <Along shape={ARC}>{grid}</Along> : grid;
+  };
+  const { rerender } = render(view(false));
+  const red = screen.getByRole('button', { name: 'Red' });
+  act(() => red.focus());
+  rerender(view(true));
+  for (const key of ['ArrowRight', 'End']) fireEvent.keyDown(red, { key });
+  expect(red).toHaveFocus();
 });

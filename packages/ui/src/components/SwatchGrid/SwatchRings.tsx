@@ -113,8 +113,9 @@ function RingGroup({ group, rings, align, apply, hold, hover, onSpan }: RingGrou
   const keys = swatchKeys(options);
   const tab = useSwatchStop(marks.first, keys);
   const swatches = () => swatchesIn(root.current);
+  // Before the readout, which lets go of a swatch that moved rings unless its focus has followed it.
+  const follow = useRingFocus(swatches, keys, !hold.unreachable);
   const readout = useSwatchReadout(hover, swatches);
-  const follow = useRingFocus(swatches, keys);
 
   const swatch = (i: number): RingEntry => ({
     key: String(i),
@@ -127,7 +128,7 @@ function RingGroup({ group, rings, align, apply, hold, hover, onSpan }: RingGrou
         toggle={marks.toggles}
         apply={apply}
         {...hold.focus}
-        onKeyDown={ringKeyDown(i, columns, rings.length, swatches, swatchKeyDown(i, options, columns, apply, swatches))}
+        onKeyDown={hold.unreachable ? undefined : ringKeyDown(i, columns, rings.length, swatches, swatchKeyDown(i, options, columns, apply, swatches))}
         onFocus={(e) => {
           tab.focused(i);
           follow.focused(keys[i]!, e.currentTarget);

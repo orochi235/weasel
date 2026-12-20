@@ -128,7 +128,7 @@ function SwatchGridLine(props: SwatchGridProps): ReactElement {
           toggle={marks.toggles}
           apply={apply}
           {...hold.focus}
-          onKeyDown={swatchKeyDown(i, options, columns, apply, swatches, lastRow)}
+          onKeyDown={hold.unreachable ? undefined : swatchKeyDown(i, options, columns, apply, swatches, lastRow)}
           onFocus={(e) => {
             tab.focused(i);
             readout.focus(o, e.currentTarget);
