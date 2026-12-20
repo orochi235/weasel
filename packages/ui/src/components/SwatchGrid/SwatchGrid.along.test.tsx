@@ -75,6 +75,19 @@ describe('SwatchGrid along a curve', () => {
     }
   });
 
+  test.each(['ltr', 'rtl'] as const)('in %s, the arrow pointing on along a ring reaches a swatch clipped past its end', (dir) => {
+    render(<div dir={dir}><Along shape={arc({ radius: 40 })}><SwatchGrid options={options(10)} columns={10} onSelect={() => {}} aria-label="Colors" /></Along></div>);
+    const past = ring(0).findIndex((el) => el.getAttribute('data-clipped') === 'past');
+    expect(past).toBeGreaterThan(0);
+    const from = ring(0)[past - 1] as HTMLElement;
+    from.focus();
+    // The ring ends at the arc's horizontal end, where it runs down the screen.
+    fireEvent.keyDown(from, { key: 'ArrowUp' });
+    expect(from).toHaveFocus();
+    fireEvent.keyDown(from, { key: 'ArrowDown' });
+    expect(ring(0)[past]).toHaveFocus();
+  });
+
   test('outside a curve it is the grid it always was', () => {
     render(<Along shape={lineShape({ x: 0, y: 0 }, { x: 100, y: 0 })}><SwatchGrid options={options(6)} columns={3} onSelect={() => {}} aria-label="Colors" /></Along>);
     expect(document.querySelector('[data-ring]')).toBeNull();
