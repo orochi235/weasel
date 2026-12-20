@@ -90,14 +90,15 @@ export function ringsOf(shape: TrackShape, depths: readonly number[], direction:
 /**
  * `rings` with the palettes {@link ringsOf} folds onto one ring laid end to end along it, rather than each across all
  * of it: ring k's palette takes a stretch `lengths[k]` long, `between` from the next, the whole placed by `align`. On a
- * ring too short for them all, each takes a share of it as long as its own is of the whole.
+ * ring too short for them all, each takes a share of it as long as its own is of the whole. A length not yet measured
+ * is 0.
  */
 export function shareFoldedRings(rings: readonly SwatchRing[], lengths: readonly number[], align: RunAlign, between: number): SwatchRing[] {
   const out: SwatchRing[] = [];
   for (let k = 0; k < rings.length;) {
     let m = k + 1;
     while (m < rings.length && rings[m] === rings[k]) m++;
-    out.push(...(m - k > 1 ? splitRing(rings[k]!, lengths.slice(k, m), align, between) : [rings[k]!]));
+    out.push(...(m - k > 1 ? splitRing(rings[k]!, rings.slice(k, m).map((_, i) => lengths[k + i] ?? 0), align, between) : [rings[k]!]));
     k = m;
   }
   return out;

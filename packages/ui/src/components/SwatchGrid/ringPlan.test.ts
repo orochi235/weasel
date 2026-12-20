@@ -106,6 +106,12 @@ describe('shareFoldedRings', () => {
     expect(b!.run.length).toBeCloseTo((room * 3) / 4);
   });
 
+  test('lays a palette whose length is not yet measured too', () => {
+    const rings = folded();
+    expect(shareFoldedRings(rings, [20], 'center', 10)).toHaveLength(2);
+    expect(shareFoldedRings(rings, [], 'center', 10)).toHaveLength(2);
+  });
+
   test('leaves rings that are not shared as they are', () => {
     const rings = ringsOf(arcShape({ center, radius: 100, start: 270, end: 90 }), [0, 20]);
     expect(shareFoldedRings(rings, [20, 20], 'center', 10)).toEqual(rings);
