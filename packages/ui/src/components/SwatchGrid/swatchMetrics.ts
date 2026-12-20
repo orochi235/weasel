@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { cssPx } from '@weasel-js/react';
+import { watchStyled } from '../Along/useItemLengths';
 import { swatchesIn } from './SwatchButton';
 
 /** What the rings are spaced by: a swatch's size across and the gap between two along a ring, read off the first
@@ -26,7 +27,8 @@ function readMetrics(root: HTMLElement | null): { metrics: SwatchMetrics; read: 
 }
 
 /** {@link SwatchMetrics} under `root`, read after every commit and again when a swatch or lead it was read off
- *  resizes on its own, as a lead does when an image in it loads. */
+ *  resizes on its own, as a lead does when an image in it loads, or an attribute changes on `root` or an ancestor, as a
+ *  theme switch that changes only the gap does. */
 export function useSwatchMetrics(root: RefObject<HTMLElement | null>): SwatchMetrics {
   const [metrics, setMetrics] = useState<SwatchMetrics>({ size: 0, gap: 0, leads: [] });
   const observer = useRef<ResizeObserver | null>(null);
@@ -41,6 +43,13 @@ export function useSwatchMetrics(root: RefObject<HTMLElement | null>): SwatchMet
       watch.disconnect();
       observer.current = null;
     };
+  }, [root]);
+  useLayoutEffect(() => {
+    if (root.current === null) return;
+    return watchStyled(root.current, () => {
+      const { metrics: next } = readMetrics(root.current);
+      setMetrics((prev) => (sameMetrics(prev, next) ? prev : next));
+    });
   }, [root]);
   // A lead like the palette picker changes thickness with no prop saying so, so every commit looks again.
   useLayoutEffect(() => {

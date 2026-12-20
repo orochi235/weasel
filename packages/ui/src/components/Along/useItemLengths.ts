@@ -87,6 +87,15 @@ export function useItemLengths(root: RefObject<HTMLElement | null>, keys: readon
   return lengths;
 }
 
+/** Calls `read` when an attribute changes on `el` or an ancestor, as a theme or density switch does: what its computed
+ *  style may follow. Answers the stop. */
+export function watchStyled(el: Element, read: () => void): () => void {
+  if (typeof MutationObserver === 'undefined') return () => {};
+  const styled = new MutationObserver(read);
+  for (let at: Element | null = el; at !== null; at = at.parentElement) styled.observe(at, { attributes: true });
+  return () => styled.disconnect();
+}
+
 /**
  * The gap `root`'s stylesheet sets between two items along its line, read after every commit, when it resizes, and when
  * an attribute changes on it or an ancestor, as a theme or density switch does.
@@ -104,12 +113,10 @@ export function useRunGap(root: RefObject<HTMLElement | null>): number {
     if (el === null) return;
     const read = (): void => latest.current();
     const stop = watchResize(el, read);
-    if (typeof MutationObserver === 'undefined') return stop;
-    const styled = new MutationObserver(read);
-    for (let at: Element | null = el; at !== null; at = at.parentElement) styled.observe(at, { attributes: true });
+    const unstyled = watchStyled(el, read);
     return () => {
       stop();
-      styled.disconnect();
+      unstyled();
     };
   }, [root, latest]);
   return gap;
