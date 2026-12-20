@@ -9,7 +9,7 @@ For the session picking this up: what is in flight and what has no other home. O
 Mike's words: "ideally we're getting ready for a release" (2026-12-18). He has not asked for the release or a publish. His ruling of
 2026-12-16 is `--bump minor`; several pending changesets are `major`, and the flag overrides them.
 
-**Last green tip:** `a76963f2bd` (`batch/2026-12-19`): `test:fleet` with the gate and browser projects, and post-build. What is unpushed:
+**Last green tip:** `942e3ef17d` (`batch/2026-12-19b`): `test:fleet` with the gate and browser projects, and post-build. What is unpushed:
 `git log --oneline @{u}..HEAD`; pushing needs his word.
 
 **Order:** blits 3.0.0 and windease 3.0.0 go out first, in either order, then weasel. Each is ready or nearly so on its own `main` and waits for
@@ -26,9 +26,14 @@ Its second commit builds packages through `alpo released`; without it, forge's t
 and ran out of memory. `npm run build` passed on the fleet from that branch; its new `.onto/tests` line (`npx alpo released -- …`) has not run yet.
 Its batch takes a full run, since it changes a dependency.
 
-**Next TODO work, offered to Mike 2026-12-19:** a read-only `SceneCanvas` or session (`docs/TODO.md`, "A viewer cannot be made from a `SceneCanvas`").
-It needs a design first: a session is a scene, and whatever is handed one can write through it, undo and redo included (`BASELINE_ACTIONS`).
-After it: the minimap with several views, avoid routing's walk (measure first), and fast-check 5, whose notes are in its entry.
+**Landed 2026-12-19 in `batch/2026-12-19b`, five TODO entries:** read-only editing sessions, minimap markers for other views,
+`FeaturePreset.resizeBehaviors`, dropping shapes into a container beside their connectors, and picking an isolated group's children.
+The calls made in them are the last two sections of `docs/unruled.md`. None has been looked at in a browser; Chapter 37's split view
+changed most visibly, since its minimap moved into the left view's corner.
+
+**Next TODO work:** the runtime/authoring splits of `text-tools` (`TEXT_PAINTER`), `plot`, and `diagram` (`withDiagramRegistry`) are one
+arc: each needs a new npm package, so the names and the first publish are Mike's, best done in one 2FA window. An agent can start on avoid
+routing's walk (`docs/PERF.md`, measure first), the CSF argType `if`, or worker-mode `colorAt`. Fast-check 5 is under way in another session, on branch `fast-check-5`.
 
 **Held back on purpose:** `typescript` 6.0 (CLAUDE.md), `@types/node` 24 (the Node in use), `fast-check` 4.11 (5 makes `assert` always async,
 about 610 files; `docs/TODO.md` says what the move takes; dev-only), and `jsdom` 31.2.0 (vitest 5.1.2 cannot read a Blob's bytes in 31.3.0, which
