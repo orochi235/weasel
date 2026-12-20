@@ -159,7 +159,7 @@ export function TrialChrome({
   if (!storeCtx) throw new Error('[labkit] TrialChrome requires <LabStoreProvider>');
   const { store } = storeCtx;
 
-  const configSchema = useConfigSchema(instrument);
+  const configSchema = useConfigSchema(instrument, trialId);
   const { config: settled, auto } = useResolvedConfig(configSchema, record.config, record.auto);
   const ownWrites = useChromeWrites({ store, trialId, instrument, schema: configSchema });
   const setConfig = setConfigProp ?? ownWrites.setConfig;

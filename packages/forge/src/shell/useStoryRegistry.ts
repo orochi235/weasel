@@ -1,5 +1,5 @@
 import type { InstrumentList } from '@weasel-js/labkit';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FrameSetup } from '../frame/FrameController';
 import type { FrameImporters } from '../frame/mountFrame';
 import { type Libraries, TITLE_LIBRARIES } from '../story/library';
@@ -53,9 +53,6 @@ export function useStoryRegistry(index: readonly IndexEntry[], options: StoryReg
   const { frameUrl, globals = NO_GLOBALS, importers, setup = NO_SETUP, libraries = TITLE_LIBRARIES, load = loadStories, hosts } = options;
   const [readies, setReadies] = useState<ReadonlyMap<string, FrameReady>>(() => new Map());
   const { loaded, faults, generations, request, reload, prune } = useStoryLoads({ index, importers, setup, load, libraries });
-  // Bumped when a story's frame answers something new. labkit's panel re-reads the answer book only when
-  // the trial's config changes, and replacing the instrument is what refills it.
-  const [revisions, setRevisions] = useState<ReadonlyMap<string, number>>(() => new Map());
 
   const onReady = useCallback((entry: IndexEntry, ready: FrameReady) => {
     setReadies((prev) => {
@@ -75,7 +72,6 @@ export function useStoryRegistry(index: readonly IndexEntry[], options: StoryReg
     const ids = new Set(index.map((entry) => entry.id));
     setReadies((prev) => pruned(prev, ids));
     prune(index);
-    setRevisions((prev) => pruned(prev, ids));
   }
 
   // What a frame reported holds only for that frame: a new frame URL replaces every one, and a reload the entry's.
@@ -93,24 +89,15 @@ export function useStoryRegistry(index: readonly IndexEntry[], options: StoryReg
       buildInstruments(
         committed.current,
         index,
-        { readies, loaded, faults, generations, revisions },
+        { readies, loaded, faults, generations },
         { frameUrl, globals, setup, hosts, inDocument: importers !== undefined, onReady, request },
       ),
-    [index, readies, loaded, faults, generations, revisions, frameUrl, globals, setup, hosts, importers, onReady, request],
+    [index, readies, loaded, faults, generations, frameUrl, globals, setup, hosts, importers, onReady, request],
   );
 
   useLayoutEffect(() => {
     committed.current = cache;
   }, [cache]);
-
-  useEffect(() => {
-    const offs = [...cache.books].map(([id, book]) =>
-      book.subscribe(() => setRevisions((prev) => new Map(prev).set(id, (prev.get(id) ?? 0) + 1))),
-    );
-    return () => {
-      for (const off of offs) off();
-    };
-  }, [cache.books]);
 
   const byId = useMemo(() => new Map(index.map((entry) => [entry.id, entry])), [index]);
   // Asked as the instrument is built: a story in a frame is ready once its frame reports, whatever its file loaded.

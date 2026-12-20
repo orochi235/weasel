@@ -87,10 +87,14 @@ export const spanOf = (clock: Pick<TrialClock, 'duration' | 'loop'>): number =>
       ? 1
       : Math.max(1, clock.loop));
 
-/** The clock `instrument` declares for `config`: null for none, and for one
+/** The clock `instrument` declares for trial `trialId` at `config`: null for none, and for one
  *  playing on the lab's clock. */
-export function declaredClock(instrument: Instrument, config: unknown): ClockCapability | null {
+export function declaredClock(
+  instrument: Instrument,
+  config: unknown,
+  trialId: string,
+): ClockCapability | null {
   const raw = instrument.clock;
   if (raw === undefined || raw === 'lab') return null;
-  return typeof raw === 'function' ? raw(config) : raw;
+  return typeof raw === 'function' ? raw(config, { trialId }) : raw;
 }

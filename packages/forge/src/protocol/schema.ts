@@ -67,14 +67,14 @@ export interface SchemaDescription {
   nodes: DescribedShape;
 }
 
-/** Answers the workshop has for the rebuilt schema's predicates. */
+/** Answers the workshop has for the rebuilt schema's predicates, each for the trial asking. */
 export interface SchemaAnswers {
-  hidden(path: string, config: unknown): boolean;
-  errors(path: string, config: unknown): string[];
+  hidden(path: string, config: unknown, trialId?: string): boolean;
+  errors(path: string, config: unknown, trialId?: string): string[];
   /** Whether the frame answered that the node at `path`'s own `.enableIf` does not hold. Absent, none is disabled. */
-  disabled?(path: string, config: unknown): boolean;
+  disabled?(path: string, config: unknown, trialId?: string): boolean;
   /** What the frame answered the auto leaf at `path` computes under `config`. Absent, an auto leaf computes nothing. */
-  resolved?(path: string, config: unknown): unknown;
+  resolved?(path: string, config: unknown, trialId?: string): unknown;
   /** Asks the frame of the panel that pressed it, which `ctx` names, to run its action at `path`. Without it, the
    *  rebuilt action's button does nothing. */
   run?(path: string, ctx: ConfigActionContext): void;
@@ -179,8 +179,8 @@ function rebuildShape(shape: DescribedShape, at: string, answers: SchemaAnswers)
     const path = joinPath(at, key);
     const options: NodeOptions = {
       ...(entry.section === undefined ? {} : { section: entry.section }),
-      ...(entry.conditional ? { showIf: (config) => !answers.hidden(path, config) } : {}),
-      ...(entry.gated ? { enableIf: (config) => !(answers.disabled?.(path, config) ?? false) } : {}),
+      ...(entry.conditional ? { showIf: (config, asker) => !answers.hidden(path, config, asker?.trialId) } : {}),
+      ...(entry.gated ? { enableIf: (config, asker) => !(answers.disabled?.(path, config, asker?.trialId) ?? false) } : {}),
     };
     if (entry.branch) {
       const branch: ConfigBranch = {
@@ -192,10 +192,10 @@ function rebuildShape(shape: DescribedShape, at: string, answers: SchemaAnswers)
     } else {
       const leafOptions: NodeOptions = {
         ...options,
-        ...(entry.validated ? { validate: (_leaf, config) => answers.errors(path, config) } : {}),
+        ...(entry.validated ? { validate: (_leaf, config, asker) => answers.errors(path, config, asker?.trialId) } : {}),
         ...(entry.auto === undefined ? {} : { auto: entry.auto }),
         ...(entry.autoQuote ? { autoQuote: true } : {}),
-        ...(entry.resolves ? { autoResolve: (config) => answers.resolved?.(path, config) } : {}),
+        ...(entry.resolves ? { autoResolve: (config, asker) => answers.resolved?.(path, config, asker?.trialId) } : {}),
       };
       const node: ConfigNode = {
         kind: entry.kind,

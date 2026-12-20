@@ -183,9 +183,12 @@ describe('startFrame', () => {
     const moving: LoadedStory = {
       ...counter,
       config: f.schema({ label: f.string('clicks').showIf(() => !hidden) }),
-      onAnswersStale: (listener) => {
-        listeners.add(listener);
-        return () => listeners.delete(listener);
+      answers: {
+        subscribe: (_trialId, listener) => {
+          listeners.add(listener);
+          return () => listeners.delete(listener);
+        },
+        version: () => hidden,
       },
     };
     const { shell, of } = start(moving);

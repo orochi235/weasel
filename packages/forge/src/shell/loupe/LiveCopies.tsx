@@ -10,6 +10,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { StoryRoleContext } from '../../csf/argsContext';
 import type { FrameSetup } from '../../frame/FrameController';
 import type { StoryGlobals, StoryLayout } from '../../protocol/messages';
 import type { ClockHandle } from '@weasel-js/clock';
@@ -49,9 +50,11 @@ export interface StoryCopyProps {
 export function StoryCopy({ body, clock, globals, args }: StoryCopyProps) {
   const { config, setConfig } = useCopyConfig(body.config, body.setConfig, args);
   return (
-    <ClockContext.Provider value={clock}>
-      <StoryBody {...body} config={config} setConfig={setConfig} globals={globals} />
-    </ClockContext.Provider>
+    <StoryRoleContext.Provider value="copy">
+      <ClockContext.Provider value={clock}>
+        <StoryBody {...body} config={config} setConfig={setConfig} globals={globals} />
+      </ClockContext.Provider>
+    </StoryRoleContext.Provider>
   );
 }
 

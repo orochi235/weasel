@@ -1,4 +1,5 @@
 import { withoutMarkHistory } from '../annotations/history';
+import { askedBy } from '../config/asker';
 import { isAuto } from '../config/auto';
 import { resolveAutoConfig, startAutoPathsOf } from '../config/autoConfig';
 import { copyTree, fillConfigDefaults, isRecord, setOwn } from '../config/path';
@@ -91,13 +92,16 @@ function openingAutoPaths(
 /** The state a trial opens on: `initialState` handed its config as the instrument reads it, auto paths resolved,
  *  so the state agrees with the config its first render reads. */
 function openingState(
+  trialId: string,
   instrument: Instrument,
   config: unknown,
   autoPaths: readonly string[],
 ): unknown {
   const schema = unruledConfigSchema(instrument);
   const resolved =
-    schema && autoPaths.length > 0 ? resolveAutoConfig(schema, config, new Set(autoPaths)) : config;
+    schema && autoPaths.length > 0
+      ? resolveAutoConfig(askedBy(schema, trialId), config, new Set(autoPaths))
+      : config;
   return instrument.initialState(resolved);
 }
 
@@ -119,9 +123,10 @@ export function addTrial(
     defaultConfigOf(instrument),
     options.config ? seeded.config : undefined,
   );
-  const state = openingState(instrument, config, autoPaths);
+  const id = newId();
+  const state = openingState(id, instrument, config, autoPaths);
   const record: TrialRecord = {
-    id: newId(),
+    id,
     instrumentName,
     config,
     state,
@@ -190,7 +195,7 @@ export function resetTrial(
     current.configSeed as Record<string, unknown> | undefined,
     current.autoSeed,
   );
-  const state = openingState(instrument, config, autoPaths);
+  const state = openingState(id, instrument, config, autoPaths);
   const { auto: _unpinnedNow, ...kept } = withoutUndo(current);
   const reset: TrialRecord = {
     ...kept,

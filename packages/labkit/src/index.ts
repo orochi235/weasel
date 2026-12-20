@@ -209,6 +209,7 @@ export {
 } from './canvas';
 export * from './chrome';
 export * from './clock';
+export { type AnswerSource, type ConfigAsker, useAnswersVersion } from './config/asker';
 export { AUTO, type Auto, isAuto } from './config/auto';
 export { resolveAutoConfig, startAutoPathsOf } from './config/autoConfig';
 export type { AutoReports } from './config/autoReports';

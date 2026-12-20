@@ -1,6 +1,7 @@
 import { type RenderContext, TrialIdContext, useTrialClockHandle } from '@weasel-js/labkit';
 import { useLatest } from '@weasel-js/core';
-import { type RefObject, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { type RefObject, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { StoryRoleContext } from '../csf/argsContext';
 import type { FrameSetup } from '../frame/FrameController';
 import type { StoryGlobals } from '../protocol/messages';
 import type { LoadedStory } from '../story/types';
@@ -58,9 +59,10 @@ export function StoryTrial({ story, setup, ctx, hostRef, onRendered, onError }: 
 
   // The story's clock is the one labkit made for its trial from the timeline the instrument declares.
   const trialId = useContext(TrialIdContext);
+  const role = useMemo(() => ({ trialId }), [trialId]);
   const ownHost = useRef<HTMLElement | null>(null);
   const host = hostRef ?? ownHost;
-  const spec = story.timeline?.(config) ?? null;
+  const spec = story.timeline?.(config, trialId) ?? null;
   const trialClock = useTrialClockHandle();
   const clock = spec ? trialClock : null;
 
@@ -78,9 +80,11 @@ export function StoryTrial({ story, setup, ctx, hostRef, onRendered, onError }: 
     onError: reportError,
   };
   const render = (globals: StoryGlobals) => (
-    <ClockContext.Provider value={clock}>
-      <StoryBody {...body} globals={globals} />
-    </ClockContext.Provider>
+    <StoryRoleContext.Provider value={role}>
+      <ClockContext.Provider value={clock}>
+        <StoryBody {...body} globals={globals} />
+      </ClockContext.Provider>
+    </StoryRoleContext.Provider>
   );
 
   return (

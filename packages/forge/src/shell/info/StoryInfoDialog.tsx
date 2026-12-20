@@ -1,5 +1,5 @@
 import { breadcrumb } from '../breadcrumb';
-import { useLabContext } from '@weasel-js/labkit';
+import { useAnswersVersion, useLabContext } from '@weasel-js/labkit';
 import { Dialog } from '@weasel-js/ui/components/Dialog';
 import { useContext, useEffect, useMemo } from 'react';
 import { LibrariesContext } from '../../story/library';
@@ -34,9 +34,12 @@ export function StoryInfoDialog({ index, isReady, open, onOpenChange }: StoryInf
   const ready = entry ? isReady(entry.id) : false;
   const config = trial?.config;
   const auto = trial?.auto;
-  const dossier = useMemo(
-    () => entry && storyDossier({ entry, libraries, instrument, config, auto, ready }),
-    [entry, libraries, instrument, config, auto, ready],
+  const trialId = trial?.id;
+  const version = useAnswersVersion(instrument?.answers, trialId ?? null);
+  // Held beside the dossier, so the trial's answers moving under the same config makes a new one.
+  const { dossier } = useMemo(
+    () => ({ version, dossier: entry && storyDossier({ entry, libraries, instrument, config, trialId, auto, ready }) }),
+    [entry, libraries, instrument, config, trialId, version, auto, ready],
   );
   if (!dossier) return null;
   return (

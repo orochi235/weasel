@@ -133,7 +133,9 @@ export function useLabPresentation(
     const instrument = record && s.instruments?.find((i) => i.name === record.instrumentName);
     if (!record || !instrument) return false;
     // A function is asked under the trial's config: one resolving to no clock never registers one to wait for.
-    return instrument.clock === 'lab' || declaredClock(instrument, record.config) !== null;
+    return (
+      instrument.clock === 'lab' || declaredClock(instrument, record.config, record.id) !== null
+    );
   });
   usePresentationMessages(
     presenting && !start.still && options.messages !== false,

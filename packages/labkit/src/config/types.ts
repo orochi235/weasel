@@ -19,6 +19,7 @@ import type { Display, InfinityText } from '@weasel-js/quantity';
 import type { Motif } from '@weasel-js/ui/components/MotifFrame';
 import type { LeafRenderer } from '@weasel-js/ui/components/PrefsSource';
 import type { ReactNode } from 'react';
+import type { ConfigAsker } from './asker';
 
 export type { LeafRenderer };
 
@@ -188,6 +189,8 @@ export interface ResolvedConfig {
   motifs?: ReadonlyMap<string, Motif>;
   /** The schema this one was resolved over, which its aliases point into and its conditions may read. */
   over?: PrefGroup | PrefSection;
+  /** Who the functions beside and in this schema are asked for. Absent outside a trial. */
+  asker?: ConfigAsker;
 }
 
 /** Options for a row drawn as a button that opens a dialog. */
@@ -233,7 +236,7 @@ export interface NodeOptions extends BranchOptions {
    *  config entry records it, and `ControlPanel` draws it. */
   dialog?: DialogSpec;
   /** Errors for this leaf under `config`, the instrument's whole config. */
-  validate?: (leaf: PrefLeaf, config: Record<string, unknown>) => string[];
+  validate?: (leaf: PrefLeaf, config: Record<string, unknown>, asker?: ConfigAsker) => string[];
   /** The leaf may be auto, and its row's label toggles it: `.auto()` sets
    *  it, and `.initial(AUTO)` sets it with `on`. It becomes the resolved
    *  leaf's `auto`; a leaf without it is always pinned. */
@@ -241,13 +244,14 @@ export interface NodeOptions extends BranchOptions {
   /** Computes this leaf's value while it is auto. Attaching one is what gives
    *  the row a real value to pin back to and keeps the instrument off
    *  `?? compute()`. */
-  autoResolve?: (config: Record<string, unknown>) => unknown;
+  autoResolve?: (config: Record<string, unknown>, asker?: ConfigAsker) => unknown;
   /** The auto row reads out its value beside the word, where one is known. Set by `.quote()`. */
   autoQuote?: boolean;
 }
 
-/** A `.showIf` or `.enableIf` written as code, for what a condition cannot say. */
-export type ConfigPredicate = (config: Record<string, unknown>) => boolean;
+/** A `.showIf` or `.enableIf` written as code, for what a condition cannot say. One whose answer depends on more
+ *  than the config says when it moves through `Instrument.answers`. */
+export type ConfigPredicate = (config: Record<string, unknown>, asker?: ConfigAsker) => boolean;
 
 /** What a branch can say about itself, beyond its children. */
 export interface BranchOptions {

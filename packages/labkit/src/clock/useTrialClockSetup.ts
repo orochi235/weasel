@@ -159,7 +159,7 @@ export function useTrialClockSetup({ instrument, config, record, store, target }
   const clocks = useContext(ClockRegistryContext);
   const updateTrialClock = useStore(store, (s) => s.updateTrialClock);
   const onLab = instrument.clock === 'lab';
-  const spec = declaredClock(instrument, config);
+  const spec = declaredClock(instrument, config, record.id);
   if (onLab && !clocks?.shared)
     throw new Error(
       `[labkit] instrument "${instrument.name}" plays on the lab's clock, and its <Lab> declares no \`clock\``,

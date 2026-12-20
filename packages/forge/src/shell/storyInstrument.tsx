@@ -43,6 +43,7 @@ export function storyInstrument(options: StoryInstrumentOptions): Instrument<unk
     name: entry.id,
     ...crumbTitle(entry),
     config,
+    answers,
     initialState: () => null,
     render: (ctx) => (
       <>
