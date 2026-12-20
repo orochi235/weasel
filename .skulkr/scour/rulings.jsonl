@@ -1882,3 +1882,4 @@
 {"area":"renderer.testing_2","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D2","ruling":"fixed","why":"The tracker reads only ARRAY_BUFFER uploads.","in":"63adffb2db","date":"2026-12-20T18:38:19.844Z"}
 {"area":"renderer.testing.parity","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D2","ruling":"fixed","why":"Readbacks of different sizes are refused.","in":"2897438992","date":"2026-12-20T18:38:26.560Z"}
 {"area":"renderer.api","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D2","ruling":"fixed","why":"idFrame reclaims the effect target pool before it draws.","in":"4af8a41dd7","date":"2026-12-20T18:38:33.314Z"}
+{"area":"renderer.gpu.webgpu.device","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D2","ruling":"fixed","why":"outsidePass and flush reopen the pass in a finally.","in":"c74aa5e7e2","date":"2026-12-20T18:38:40.246Z"}
