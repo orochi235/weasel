@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { boxForContent, contentBox } from '../outline';
 import { outlinePolyline } from '../onOutline';
+import { turnedOutline } from '../outlines/table';
 import { BRANCH_SYMBOLS, branchNode, symbolNameFor, thrownToSecond } from './symbols';
 import type { EffectPipeline, EffectStage } from './types';
 
@@ -83,7 +84,7 @@ describe('branch symbols', () => {
     const along = branchNode(bands, P, 'bar');
     expect([bar.width, bar.height]).toEqual([along.height, along.width]);
     expect(branchNode(yesNo, P, 'diamond', { direction: 'down' }).outline).toBe('diamond');
-    expect(typeof branchNode(yesNo, P, 'demux', { direction: 'down' }).outline).toBe('object');
+    expect(branchNode(yesNo, P, 'demux', { direction: 'down' }).outline).toBe(turnedOutline('trapezoid'));
   });
 
   it('turns a hexagon\'s content box and its sizing for content with its silhouette', () => {
