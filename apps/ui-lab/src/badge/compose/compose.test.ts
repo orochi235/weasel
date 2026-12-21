@@ -1,3 +1,4 @@
+import { badgeShapeComposition } from '@weasel-js/ui/components/Badge';
 import { describe, expect, it } from 'vitest';
 import { addEffect } from '../effects';
 import { type ComposeConfig, composeConfig, composedBaseParams, composedLabelStyle, composedPadding } from './composeConfig';
@@ -51,7 +52,18 @@ describe('presets', () => {
   it('keep every other base at its defaults', () => {
     const hexagon = presetShape(LAB_PRESETS.find((p) => p.name === 'hexagon')!);
     expect(hexagon.params['rounded-rect']).toEqual(defaults().shape.params['rounded-rect']);
-    expect(composedBaseParams(hexagon)).toEqual({ vertices: [[50, 0], [100, 25], [100, 75], [50, 100], [0, 75], [0, 25]] });
+    expect(composedBaseParams(hexagon)).toEqual(badgeShapeComposition('hexagon')!.baseParams);
+  });
+
+  it('draw a preset named for a Badge shape from the base and effects that shape composes', () => {
+    for (const name of ['plaque', 'postage', 'hexagon', 'house', 'quatrefoil', 'scalloped', 'cloud'] as const) {
+      const composed = badgeShapeComposition(name)!;
+      const shape = presetShape(LAB_PRESETS.find((p) => p.name === name)!);
+      expect(shape.base, name).toBe(composed.base);
+      expect(composedBaseParams(shape), name).toMatchObject(composed.baseParams);
+      expect(shape.effects.map((e) => e.type), name).toEqual(composed.effects.map((e) => e.type));
+      shape.effects.forEach((e, i) => expect(e.params, name).toMatchObject(composed.effects[i]!.params ?? {}));
+    }
   });
 });
 

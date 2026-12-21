@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   BADGE_BASES, BADGE_EFFECTS, BADGE_SHAPES, badgeBaseDefaults, badgeEffectDefaults, badgeEffectZone,
-  badgeShapeDefaults, badgeShapeRendering,
+  badgeShapeComposition, badgeShapeDefaults, badgeShapeRendering,
 } from '@weasel-js/ui/components/Badge';
 
 describe('the badge catalog', () => {
@@ -10,6 +10,19 @@ describe('the badge catalog', () => {
     expect(BADGE_SHAPES).toContain('pill');
     expect(BADGE_BASES).toContain('octant-bspline');
     expect(BADGE_EFFECTS).toContain('metal');
+  });
+
+  it('gives what a composed shape is drawn from, at its defaults or the params given, and nothing for another shape', () => {
+    expect(badgeShapeComposition('postage')).toEqual({
+      base: 'rounded-rect',
+      baseParams: { erosion: 0 },
+      effects: [{ type: 'bites', params: { biteRadius: 3, biteSpacing: 8, irregularity: 0 } }],
+    });
+    expect(badgeShapeComposition('plaque', { sheenIntensity: 0.5 })!.effects.map((e) => e.type)).toEqual(['bevel', 'sheen', 'rivets']);
+    expect(badgeShapeComposition('plaque', { sheenIntensity: 0.5 })!.effects[1]!.params).toMatchObject({ intensity: 0.5 });
+    for (const shape of BADGE_SHAPES) {
+      expect(badgeShapeComposition(shape) !== undefined, shape).toBe(badgeShapeRendering(shape) === 'composed');
+    }
   });
 
   it('says how each shape is drawn', () => {
