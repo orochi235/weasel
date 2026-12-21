@@ -33,5 +33,7 @@ describe('the effects row', () => {
     const loaded = addEffect(addEffect([], a!), b!);
     rerender(row(loaded));
     expect(second()).toHaveAttribute('aria-pressed', 'false');
+    rerender(row(stack));
+    expect(second()).toHaveAttribute('aria-pressed', 'false');
   });
 });
