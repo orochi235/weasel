@@ -239,11 +239,7 @@ export const DEFAULT_CONSTRAINTS: Constraints = {
  * have chosen its lightness. `name` defaults to the hue's {@link hueName}.
  */
 export function anchorFromHex(hex: string, name?: string): Anchor {
+  // Unrounded, so the anchor contributes `hex` itself: a whole-degree hue moves a digit of about one color in four.
   const { L, C, H } = toLch(hex);
-  return {
-    name: name ?? hueName(H),
-    hue: Math.round(H),
-    lightness: Number(L.toFixed(3)),
-    chroma: Number(C.toFixed(4)),
-  };
+  return { name: name ?? hueName(H), hue: H, lightness: L, chroma: C };
 }
