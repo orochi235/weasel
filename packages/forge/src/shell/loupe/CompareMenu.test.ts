@@ -13,6 +13,7 @@ import {
   compareChoices,
   compareMenuDef,
   type CompareMenuRequest,
+  OPTION_DISABLED,
   PIXELS_ONLY,
 } from './CompareMenu';
 import type { ForgeComparison } from './conditions';
@@ -133,6 +134,30 @@ describe('the compare menu', () => {
     expect(onLive?.variants?.map((v) => v.key)).toEqual(['dpr.1', 'dpr.2', 'dpr.3']);
     expect(onLive?.enabled?.({})).toBe(PIXELS_ONLY);
     expect(onPixels?.enabled?.({})).toBe(true);
+  });
+
+  it('disables a row whose global or arg option is disabled, with its reason, and never applies it', () => {
+    const { api, lensId } = createSettledLensApi();
+    const declarations: GlobalDeclarations = {
+      light: {
+        label: 'Light',
+        default: 'soft',
+        options: [
+          { value: 'soft', label: 'Soft' },
+          { value: 'glare', label: 'Glare', disabled: true, disabledReason: 'Needs dark mode' },
+        ],
+      },
+    };
+    const args = f.schema({ size: f.enum('m', ['m', 'xl']).labels([{ value: 'm', label: 'M' }, { value: 'xl', label: 'XL', disabled: true }]) });
+    const [withAction] = compareActions(api, requestFor(lensId, true, compareChoices(declarations, args)));
+    const enabledOf = (key: string) => withAction?.enabled?.({}, undefined, undefined, withAction.variants?.find((v) => v.key === key)?.params);
+    expect(enabledOf('global.light.0')).toBe(true);
+    expect(enabledOf('global.light.1')).toBe('Needs dark mode');
+    expect(enabledOf('arg.size.1')).toBe(OPTION_DISABLED);
+    const glare = withAction?.variants?.find((v) => v.key === 'global.light.1');
+    if (withAction?.invoker?.timing !== 'immediate' || !glare) throw new Error('an immediate action with a glare row');
+    withAction.invoker.run({}, glare.params);
+    expect(settingsOf(api.scene, lensId)?.compare).toBeNull();
   });
 
   it('sets the comparison on the lens the menu opened on, even after another lens takes the focus', () => {
