@@ -1,0 +1,108 @@
+{
+ "run": 781,
+ "areas": [
+  {
+   "area": "core.domains.chromeCaps",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "75b071ce4c1fbc8ae25f8b1e02ea5f55d2ce8a4e",
+     "defects": [
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/chrome-caps/useChromeCaps.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 746975bab7 (guided)",
+       "sha": "746975bab7"
+      }
+     ],
+     "commits": 6,
+     "branch": "scour781-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 30,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4213,
+       "total": 4213
+      },
+      "gui": true,
+      "tip": "b0c8e2fcf11eafb7c6c48382689e824af655aa1f"
+     },
+     "repairs": 0,
+     "costUsd": 4.5132242000000025,
+     "minutes": 74.44633333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "forge.shell.loupe.capture",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "75b071ce4c1fbc8ae25f8b1e02ea5f55d2ce8a4e",
+     "defects": [
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/conditions.ts",
+        "packages/forge/src/shell/loupe/CaptureInputs.tsx",
+        "packages/forge/src/shell/loupe/captureContext.ts",
+        "packages/forge/src/shell/documentInstrument.tsx",
+        "packages/forge/src/shell/storyInstrument.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed e26c4690e2 (guided)",
+       "sha": "e26c4690e2"
+      }
+     ],
+     "commits": 6,
+     "branch": "scour781-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 30,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4213,
+       "total": 4213
+      },
+      "gui": true,
+      "tip": "b0c8e2fcf11eafb7c6c48382689e824af655aa1f"
+     },
+     "repairs": 0,
+     "costUsd": 4.5132242000000025,
+     "minutes": 74.44845,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "75b071ce4c1fbc8ae25f8b1e02ea5f55d2ce8a4e",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-21T15:36:44.948Z",
+ "verifyRefused": "2026-12-21T16:42:17.015Z",
+ "relanded": "2026-12-21T16:51:12.462Z"
+}
