@@ -1,4 +1,4 @@
-import { clamp } from '@weasel-js/geom';
+import { clamp, lerp } from '@weasel-js/geom';
 import type { BadgeBase, BadgeOctantSplineBaseParams } from '@weasel-js/ui/components/Badge';
 import {
   type BadgeSplineAnchor as Anchor, OCTANT_SPLINE_DEFAULTS, OCTANT_SPLINE_MAX_ANCHORS, OCTANT_SPLINE_MIN_ANCHORS,
@@ -71,7 +71,7 @@ function weightAt(anchors: readonly SplineAnchor[], s: number): number {
   const a = anchors[k - 1]!;
   const b = anchors[k] ?? a;
   const t = b.s > a.s ? (s - a.s) / (b.s - a.s) : 0;
-  return Math.round((a.w + (b.w - a.w) * t) * 10) / 10;
+  return Math.round(lerp(a.w, b.w, t) * 10) / 10;
 }
 
 /**

@@ -62,7 +62,9 @@ describe('presets', () => {
       expect(shape.base, name).toBe(composed.base);
       expect(composedBaseParams(shape), name).toMatchObject(composed.baseParams);
       expect(shape.effects.map((e) => e.type), name).toEqual(composed.effects.map((e) => e.type));
-      shape.effects.forEach((e, i) => expect(e.params, name).toMatchObject(composed.effects[i]!.params ?? {}));
+      shape.effects.forEach((e, i) => {
+        expect(e.params, name).toMatchObject(composed.effects[i]!.params ?? {});
+      });
     }
   });
 });
