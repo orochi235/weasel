@@ -122,10 +122,10 @@ export const twoExits = (stage: EffectStage): boolean => (stage.outputs ?? []).l
 export const bandExits = (exits: readonly EffectPort[]): PortSpec[] =>
   exits.map((p, i) => ({ id: p.id, type: p.type, at: { u: 1, v: 1 - (i + 0.5) / exits.length } }));
 
-/** A banded symbol's cut values, beside each cut on the exit edge, between the exits that leave
- *  at the bands' middles: the signal edge has an inlet wherever its ports land, a cut's height too. */
+/** A banded symbol's cut values, at the left edge, each sitting on its cut rather than across it: a
+ *  signal inlet can land at a cut's height, and its wire then runs under the label, not through it. */
 export const cutLabels = (cuts: readonly number[], n: number): DataMark[] => cuts.map((cut, k) => ({
-  text: String(cut), at: { u: 1, v: 1 - (k + 1) / n }, self: { u: 0, v: 0.5 }, offset: { x: 10, y: 0 },
+  text: String(cut), at: { u: 0, v: 1 - (k + 1) / n }, self: { u: 1, v: 1 }, offset: { x: -10, y: -2 },
 }));
 
 /** A filled dot of radius `r` at (`cx`, `cy`), in the unit square. */
