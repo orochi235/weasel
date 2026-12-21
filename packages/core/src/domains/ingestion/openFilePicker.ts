@@ -28,11 +28,12 @@ export function openFilePicker(opts: OpenFilePickerOptions = {}): Promise<File[]
     if (opts.accept) input.accept = opts.accept;
     if (opts.multiple) input.multiple = true;
     document.body.appendChild(input);
+    const page = input.ownerDocument.defaultView;
     let settle: ReturnType<typeof setTimeout> | undefined;
     const chosen = () => Array.from(input.files ?? []);
     const finish = (files: File[]) => {
       if (!input.isConnected) return;
-      window.removeEventListener('focus', onFocus);
+      page?.removeEventListener('focus', onFocus);
       clearTimeout(settle);
       input.remove();
       resolve(files);
@@ -45,7 +46,7 @@ export function openFilePicker(opts: OpenFilePickerOptions = {}): Promise<File[]
     };
     input.addEventListener('change', () => finish(chosen()), { once: true });
     input.addEventListener('cancel', () => finish([]), { once: true });
-    window.addEventListener('focus', onFocus);
+    page?.addEventListener('focus', onFocus);
     input.click();
   });
 }

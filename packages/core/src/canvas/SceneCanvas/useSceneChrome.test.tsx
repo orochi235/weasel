@@ -53,9 +53,9 @@ describe('useSceneCanvasChrome', () => {
     result.current.trackHoverOn(el);
     fireEvent.pointerMove(el, { clientX: 5, clientY: 5 });
     under = null;
-    viewHeard.forEach((fn) => fn());
+    for (const fn of viewHeard) fn();
     under = 'm';
-    sceneHeard.forEach((fn) => fn());
+    for (const fn of sceneHeard) fn();
     expect(seen).toEqual(['n', null, 'm']);
   });
 });

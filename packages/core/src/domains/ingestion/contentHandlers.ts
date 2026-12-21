@@ -139,7 +139,7 @@ export function admitHandlerMimes(entries: readonly ContentHandlerEntry[]): () =
   return () => {
     if (released) return;
     released = true;
-    releases.forEach((release) => release());
+    for (const release of releases) release();
   };
 }
 
@@ -171,11 +171,11 @@ export function registerContentHandler(entry: ContentHandlerEntry, options: { re
     held?.delete(remove);
     if (held?.size === 0) BY_ID.delete(entry.id);
     release();
-    admits.forEach((r) => r());
+    for (const r of admits) r();
   };
   REGISTERED.add(remove);
-  let held = BY_ID.get(entry.id);
-  if (!held) BY_ID.set(entry.id, (held = new Set()));
+  const held = BY_ID.get(entry.id) ?? new Set<() => void>();
+  BY_ID.set(entry.id, held);
   held.add(remove);
   return remove;
 }
