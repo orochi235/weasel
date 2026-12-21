@@ -30,15 +30,14 @@ const countOf = (n: number): number => Math.min(COUNT_RANGE.max, Math.max(COUNT_
 
 export const INITIAL: LabState = { c: DEFAULT_CONSTRAINTS, surfaceKey: 'dark', anchors: [] };
 
-export const BUILTIN_PRESETS: readonly Preset[] = [
-  { name: 'Default', state: INITIAL, builtin: true },
+const SHIPPED: readonly Pick<Preset, 'name' | 'state'>[] = [
+  { name: 'Default', state: INITIAL },
   {
     name: 'Vivid, dark only',
     state: {
       ...INITIAL,
       c: { ...DEFAULT_CONSTRAINTS, chromaFraction: 1, lightnessPull: 0.25, minContrast: 4 },
     },
-    builtin: true,
   },
   {
     name: 'Readable on both surfaces',
@@ -55,7 +54,6 @@ export const BUILTIN_PRESETS: readonly Preset[] = [
       },
       surfaceKey: 'light',
     },
-    builtin: true,
   },
   {
     name: 'Eight, well separated',
@@ -63,9 +61,11 @@ export const BUILTIN_PRESETS: readonly Preset[] = [
       ...INITIAL,
       c: { ...DEFAULT_CONSTRAINTS, count: 8, hueFloor: 1, minDistance: 0.3 },
     },
-    builtin: true,
   },
 ];
+
+/** The presets that ship with the app, each marked built-in by being listed here, so an entry `toSource` copies needs no flag. */
+export const BUILTIN_PRESETS: readonly Preset[] = SHIPPED.map((p) => ({ ...p, builtin: true }));
 
 const KEY = 'weasel.theme-editor.presets';
 const LIVE_KEY = 'weasel.theme-editor.live';
@@ -173,7 +173,7 @@ export const storedPresets = (presets: readonly Preset[]): Preset[] => presets.f
 /** Store `presets`; resolves whether the browser took them, under the same refusals as {@link persistLive}. */
 export const persist = (presets: readonly Preset[]): Promise<boolean> => writeSession([KEY, storedPresets(presets)]);
 
-/** A preset as the TS literal that would make it a built-in. */
+/** A preset as the TS literal that, added to the shipped list, makes it a built-in. */
 export function toSource(preset: Preset): string {
   return `{\n  name: ${JSON.stringify(preset.name)},\n  state: ${JSON.stringify(preset.state, null, 2)
     .split('\n')
