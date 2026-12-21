@@ -2,7 +2,8 @@ import { type Action, ActionDisabledReason, ANY_MODS, defineAction, type Immedia
 import { OCTANT_SPLINE_MAX_ANCHORS, OCTANT_SPLINE_MIN_ANCHORS } from '@weasel-js/ui/components/Badge/geometry';
 import type { SplineAnchor, SplineMode } from './splineAnchors';
 import {
-  dotRadius, DOT_STROKE, dragEnd, dragInterior, insertionAt, normalAxisAt, polarPoint, projectOntoAxis, wheelWeight, type Point,
+  dotRadius, DOT_STROKE, dragEnd, dragInterior, insertionAt, normalAxisAt, polarPoint, projectOntoAxis, sToTheta, wheelWeight,
+  type Point,
 } from './splineGeometry';
 
 declare module '@weasel-js/routing' {
@@ -38,19 +39,31 @@ export interface SplineEditorInput {
   setActive(idx: number | null): void;
 }
 
-/** The dot under `at`, nearest first, or -1. */
+/** How close two dots' distances from a press are to count as a tie, as for dots drawn at one point. */
+const TIE = 1e-9;
+
+/**
+ * The dot under `at`, nearest first, or -1. Dots as near as each other, as several at the center are, go to the one
+ * whose curve angle is nearest the press's angle about the center, so a press on its side reaches each; the later
+ * index where those tie too.
+ */
 export function anchorAt(input: Pick<SplineEditorInput, 'mode' | 'anchors'>, at: WorldPoint | undefined): number {
   if (!at) return -1;
+  const pressAngle = Math.atan2(-at.y, at.x);
   let best = -1;
   let bestD = Infinity;
+  let bestTurn = Infinity;
   input.anchors.forEach((anchor, idx) => {
     const p = polarPoint(input.mode, anchor.s, anchor.r);
     const d = Math.hypot(p.x - at.x, p.y - at.y);
     // A heavy dot is drawn wider than the hit radius, and its whole drawn ring takes the press.
     const reach = Math.max(HIT_RADIUS, dotRadius(anchor.w) + DOT_STROKE / 2);
-    if (d <= reach && d <= bestD) {
+    if (d > reach || d > bestD + TIE) return;
+    const turn = Math.abs(sToTheta(input.mode, anchor.s) - pressAngle);
+    if (d < bestD - TIE || turn <= bestTurn) {
       best = idx;
       bestD = d;
+      bestTurn = turn;
     }
   });
   return best;
