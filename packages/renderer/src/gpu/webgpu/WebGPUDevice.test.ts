@@ -52,6 +52,30 @@ describe('a WebGPU device drawing with a program the GPU refuses', () => {
     error.mockRestore();
   });
 
+  it('still draws with its other pipelines once one of them is refused', async () => {
+    const fake = fakeGpuDevice();
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    const program = gpu.createProgram({ wgsl: KIT_WGSL.pathFill.code });
+    const vertices = gpu.createBuffer('vertex', new Float32Array(6), 'static');
+    const geometry = gpu.createGeometry({
+      vertexBuffers: [{ buffer: vertices, stride: 8, attributes: [{ location: 0, components: 2, offset: 0 }] }],
+      indexBuffer: gpu.createBuffer('index', new Uint32Array([0, 1, 2]), 'static'), indexFormat: 'uint32',
+    });
+    drawOnce(gpu, program, geometry);
+    await new Promise((r) => setTimeout(r, 0));
+    fake.failPipelines = true;
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const blended = { program, blend: { source: 'one', destination: 'one-minus-source-alpha' }, colorWrite: true, stencil: null, ids: false } as const;
+    gpu.beginPass({ target: null, viewport: { x: 0, y: 0, width: 64, height: 64 } });
+    gpu.draw(blended, geometry, 3);
+    gpu.endPass();
+    await new Promise((r) => setTimeout(r, 0));
+    fake.passCalls.length = 0;
+    drawOnce(gpu, program, geometry);
+    error.mockRestore();
+    expect(fake.passCalls.filter(([m]) => m === 'drawIndexed')).toHaveLength(1);
+  });
+
   it('draws with it in a submit of its own until the GPU answers, so the draws beside it survive a refusal', async () => {
     const fake = fakeGpuDevice();
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);

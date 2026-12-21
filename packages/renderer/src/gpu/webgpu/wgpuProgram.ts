@@ -92,9 +92,10 @@ export class WgpuProgram implements GpuProgram {
   readonly pipelines = new Map<string, GPURenderPipeline | null>();
   /** Pipelines whose error scope has not settled, each drawn in a submit of its own until it does. */
   readonly unsettled = new Set<GPURenderPipeline>();
-  /** The GPU refused the module or a pipeline of it, which was reported:
-   *  a draw with it would void every command submitted beside it. */
+  /** The GPU refused the module, which was reported: a draw with it would
+   *  void every command submitted beside it. */
   refused = false;
+  private reportedPipeline = false;
   private readonly groupLayouts: GPUBindGroupLayout[];
   /** Each block member by name; WGSL lets two blocks' structs share a member name. */
   private readonly members = new Map<string, Member[]>();
@@ -167,12 +168,13 @@ export class WgpuProgram implements GpuProgram {
   }
 
   /** Stop drawing with the pipeline of `key` once the GPU's refusal of it
-   *  arrives, reporting the first refusal. */
+   *  arrives, reporting the program's first refusal. The program's other
+   *  pipelines, made for other geometry or state, still draw. */
   refusePipeline(key: string, message: string): void {
     this.pipelines.set(key, null);
-    if (this.refused) return;
-    this.refused = true;
-    console.error(`weasel: the GPU refused a WGSL program's pipeline, which then draws nothing: ${message}`);
+    if (this.reportedPipeline) return;
+    this.reportedPipeline = true;
+    console.error(`weasel: the GPU refused a pipeline of a WGSL program, whose draws with that layout and state then draw nothing: ${message}`);
   }
 
   /** The member `name` names: a kit name's member of the prelude's group-0 block, else the program's own
