@@ -136,7 +136,18 @@ export function createAnimatorCore(host: CoreHost): AnimatorCore {
       if (!frame.framing()) host.requestFrame();
     },
     wake: () => { if (!frame.framing()) host.requestFrame(); },
-    afterFrame: (cb) => { afterTicks.push(cb); if (!frame.framing()) host.requestFrame(); },
+    afterFrame: (cb) => {
+      afterTicks.push(cb);
+      if (!frame.framing()) host.requestFrame();
+      return () => {
+        const at = afterTicks.indexOf(cb);
+        if (at >= 0) afterTicks.splice(at, 1);
+      };
+    },
+    paused: (id) => {
+      const a = table.animations.get(id);
+      return clock.paused || (a !== undefined && table.rateOf(a) === 0);
+    },
     tripwire: host.tripwire,
     fail,
   };

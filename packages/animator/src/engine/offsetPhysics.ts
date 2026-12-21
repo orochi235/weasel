@@ -22,12 +22,25 @@ type Along = readonly number[];
 
 /** When a spring or a coast can next have landed, from blits. Until then its tick reads no voice:
  *  one with no `onTick` is not ticked, and one with is only shows its value. */
-function restWaits(ctx: AnimationContext, id: number, quiet: boolean, voices: () => SpringVoices) {
+function restWaits(
+  ctx: AnimationContext, id: number, quiet: boolean, voices: () => SpringVoices, land: () => void,
+) {
   /** On its own clock, the soonest it can have landed; 0 asks the next tick to read it. */
   let from = 0;
+  /** Takes back the check a write queued for after the frame; null where none waits. */
+  let queued: (() => void) | null = null;
   /** One that never lands is ticked every frame: a sleep of Infinity would leave it unticked
    *  played backward too, where it ends at its start. */
   const sleep = (ms: number): void => { if (ms < Infinity) ctx.sleep(id, ms); };
+  /** Once a frame has read a write: lands it if that frame landed it, or waits again. Paused,
+   *  it leaves that to its own tick, which runs once it plays again. */
+  const check = (): void => {
+    queued = null;
+    if (!ctx.has(id)) return;
+    if (ctx.paused(id)) sleep(0);
+    else if (voices().landed()) land();
+    else sleep(voices().landsIn());
+  };
   return {
     /** Whether a tick at `nowMs` can tell nothing yet. Played backward, every tick reads. */
     early: (nowMs: number, scale: number): boolean => scale >= 0 && nowMs < from,
@@ -38,13 +51,16 @@ function restWaits(ctx: AnimationContext, id: number, quiet: boolean, voices: ()
       else from = scale > 0 ? nowMs + left : 0;
       return false;
     },
-    /** A write has moved it. One with no `onTick` is ticked on the next frame its clock runs,
-     *  which reads the move and lands it or waits again: so it never lands while paused, and a
-     *  cancel leaves nothing queued behind it. */
+    /** A write has moved it. One with no `onTick` waits on, unticked, until a frame has read the
+     *  move, then checks once however many writes came in between. */
     moved(): void {
       from = 0;
-      if (!quiet) return;
-      ctx.sleep(id, 0);
+      if (quiet && !queued) queued = ctx.afterFrame(check);
+    },
+    /** It has left: a check still queued goes with it. */
+    drop(): void {
+      queued?.();
+      queued = null;
     },
   };
 }
@@ -116,7 +132,10 @@ export function startOffsetPhysics<T>(
   const zeros = (): number[] => new Array<number>(ax.count).fill(0);
 
   const id = interrupted?.id ?? ctx.nextId();
-  const waits = restWaits(ctx, id, !o.onTick, () => voices);
+  const waits = restWaits(ctx, id, !o.onTick, () => voices, () => {
+    // An `onDone` that throws still takes it off the table, as it does from a tick.
+    try { finish(); } finally { ctx.finish(id); }
+  });
   const interrupts = o.interrupt !== false;
   const seed = {
     id, kind, cancelKey: o.cancelKey, label: o.label, target: s, keepExisting: !interrupts, targetOnly: o.interrupt === 'target',
@@ -156,6 +175,7 @@ export function startOffsetPhysics<T>(
   const leave = (commit: boolean): void => {
     if (left) return;
     left = true;
+    waits.drop();
     const moved = voices.moved();
     const shown = comeOut(s, behind, moved);
     const commits = taken ? zeroOffset(ax) : shown;
