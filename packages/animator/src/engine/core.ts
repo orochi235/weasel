@@ -175,7 +175,21 @@ export function createAnimatorCore(host: CoreHost): AnimatorCore {
 /** How a start registers and interrupts its key: the voices the interrupt stops play on until
  *  the start registers, having cued its own, which may take them over. */
 function createClaims(table: Pick<Table, 'register' | 'cancelByKey' | 'under'>, codec: Pick<Codec, 'park' | 'flush'>, registered: (id: number) => void) {
+  /** The interrupts the innermost `claim` running has made; null outside one. */
+  let opened: number[] | null = null;
   return {
+    claim<R>(start: () => R): R {
+      const outer = opened;
+      const mine: number[] = [];
+      opened = mine;
+      try {
+        return start();
+      } finally {
+        opened = outer;
+        // A start that threw between its interrupt and its registration leaves nothing parked.
+        for (const id of mine) codec.flush(id);
+      }
+    },
     register(seed: AnimationSeed): AnimationHandle {
       let handle: AnimationHandle;
       try { handle = table.register(seed); } finally { codec.flush(seed.id); }
@@ -184,6 +198,7 @@ function createClaims(table: Pick<Table, 'register' | 'cancelByKey' | 'under'>, 
     },
     interrupt(key: string, by: AnimationSeed): void {
       codec.park(by.id);
+      opened?.push(by.id);
       try {
         table.cancelByKey(key, by as ActiveAnimation);
       } catch (error) {

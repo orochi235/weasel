@@ -112,6 +112,9 @@ export interface AnimationContext {
    *  voices they stop play on until `by` registers, so a spring of `by`'s cued first can take them
    *  over with blits' `replaces`. */
   interrupt(key: string, by: AnimationSeed): void;
+  /** Runs `start`, a call that may interrupt and then register, and ends whatever its interrupts
+   *  left parked once it returns or throws: registering flushes them, and a throw before then must too. */
+  claim<R>(start: () => R): R;
   /** The axes `s` would stand at, as {@link takeUp} reads them, once `interrupt(key)` had stopped what holds `key`;
    *  null where nothing does. Stops nothing. What an `onCancel` or the target's setter makes of it is not foreseen. */
   standing(key: string, s: TargetState): number[] | null;
