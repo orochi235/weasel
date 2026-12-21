@@ -42,6 +42,13 @@ describe('clampMove', () => {
     });
     expect(b.onMove!(c, t(100, 0))).toEqual({ transform: t(30, 0) });
   });
+
+  it('holds a span wider than the bounds where it started along that axis', () => {
+    const b = clampMove<Pose>({ bounds: BOX });
+    const wide = ctx({ a: { x: -10, y: 10, width: 120, height: 10 } });
+    expect(b.onMove!(wide, t(0, 20))).toBeUndefined();
+    expect(b.onMove!(wide, t(30, 20))).toEqual({ transform: t(0, 20) });
+  });
 });
 
 describe('clampMove with turned boxes', () => {

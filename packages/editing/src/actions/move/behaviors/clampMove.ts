@@ -13,6 +13,7 @@ export interface ClampMoveOptions<TPose> {
 /** The shift along one axis that keeps `[lo, hi]` moved by `d` inside `[min, max]`; a span wider
  *  than the range is held to its start. */
 function clampAxis(d: number, lo: number, hi: number, min: number, max: number): number {
+  if (hi - lo > max - min) return 0;
   if (hi + d > max) d = max - hi;
   if (lo + d < min) d = min - lo;
   return d;
