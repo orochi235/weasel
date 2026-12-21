@@ -131,7 +131,10 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
       getHiddenChrome: () => hiddenChromeOf(tools.tools),
     },
     rules: { enabled, selectable, chromeVisibility: props.chromeVisibility },
-    hover: { canvasApiRef, nodeAtPointRef: getNodeAtPointRef, ...(props.onHover ? { onChange: props.onHover } : {}) },
+    hover: {
+      canvasApiRef, nodeAtPointRef: getNodeAtPointRef, scene, subscribeView: viewState.subscribeView,
+      ...(props.onHover ? { onChange: props.onHover } : {}),
+    },
     selection: selection.current as readonly NodeId[], viewRef, dispatcher,
   });
 
