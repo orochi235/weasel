@@ -40,6 +40,11 @@ describe('anchorKeyEdit', () => {
     expect(anchorKeyEdit(fewest, 1, 'Delete', false)).toEqual({ kind: 'none' });
   });
 
+  it('removes once per press, taking a held key\'s repeats as the editor\'s and doing nothing with them', () => {
+    expect(anchorKeyEdit(input, 1, 'Delete', false, true)).toEqual({ kind: 'none' });
+    expect(anchorKeyEdit(input, 1, 'Backspace', false, true)).toEqual({ kind: 'none' });
+  });
+
   it('leaves every other key to the page', () => {
     expect(anchorKeyEdit(input, 1, 'Tab', false)).toBeUndefined();
     expect(anchorKeyEdit(input, 1, 'toString', false)).toBeUndefined();

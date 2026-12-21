@@ -18,11 +18,11 @@ export type AnchorKeyEdit = { kind: 'commit'; anchor: SplineAnchor } | { kind: '
 /**
  * What `key` does to anchor `idx`: Left and Right move an interior anchor along the curve, Up and Down move any
  * anchor out or in, +/- and Page Up/Down change a weight the curve bends by, and Delete or Backspace removes an
- * interior anchor while the curve has more than its fewest. Shift takes the larger step. `undefined` for a key that
- * is not the editor's, which the page keeps.
+ * interior anchor while the curve has more than its fewest, once per press however long the key is held. Shift takes
+ * the larger step. `undefined` for a key that is not the editor's, which the page keeps.
  */
 export function anchorKeyEdit(
-  input: Pick<SplineEditorInput, 'anchors' | 'weighsEnds'>, idx: number, key: string, shift: boolean,
+  input: Pick<SplineEditorInput, 'anchors' | 'weighsEnds'>, idx: number, key: string, shift: boolean, repeat = false,
 ): AnchorKeyEdit | undefined {
   const { anchors } = input;
   const anchor = anchors[idx];
@@ -39,6 +39,8 @@ export function anchorKeyEdit(
   if (heavier !== undefined) {
     return weighable(input, idx) ? settled({ ...anchor, w: steppedWeight(anchor.w, heavier * STEPS.w[step]) }) : undefined;
   }
-  if (REMOVE_KEYS.has(key) && interior) return anchors.length > OCTANT_SPLINE_MIN_ANCHORS ? { kind: 'remove' } : { kind: 'none' };
+  if (REMOVE_KEYS.has(key) && interior) {
+    return !repeat && anchors.length > OCTANT_SPLINE_MIN_ANCHORS ? { kind: 'remove' } : { kind: 'none' };
+  }
   return undefined;
 }

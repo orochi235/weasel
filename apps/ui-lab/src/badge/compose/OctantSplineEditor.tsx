@@ -153,7 +153,7 @@ export function OctantSplineEditor({
   const box = viewBoxOf(mode);
   const keyed = (idx: number) => (e: KeyboardEvent<SVGGElement>) => {
     const now = input.current;
-    const edit = now.disabled ? undefined : anchorKeyEdit(now, idx, e.key, e.shiftKey);
+    const edit = now.disabled ? undefined : anchorKeyEdit(now, idx, e.key, e.shiftKey, e.repeat);
     if (!edit) return;
     e.preventDefault();
     if (edit.kind === 'commit') now.commit(idx, edit.anchor);
