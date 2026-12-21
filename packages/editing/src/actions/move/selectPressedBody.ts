@@ -1,6 +1,6 @@
 import { asNodeId, type NodeId } from '@weasel-js/core';
 import { pressTarget } from '@weasel-js/core/engine';
-import type { InvocationCtx } from '@weasel-js/routing';
+import type { InvocationCtx, OngoingHandle } from '@weasel-js/routing';
 import type {} from '@weasel-js/core';
 
 const NO_MODS = { alt: false, ctrl: false, meta: false, shift: false };
@@ -27,3 +27,21 @@ export function selectPressedBody(ctx: InvocationCtx): () => void {
 }
 
 const NOTHING = (): void => {};
+
+/**
+ * Runs `start` with the pressed body selected ({@link selectPressedBody}). When `start` declines, answering `null`,
+ * or throws, the selection goes back to what it was before the press: no gesture is left to own the change.
+ */
+export function startOnPressedBody(ctx: InvocationCtx, start: () => OngoingHandle | null): OngoingHandle {
+  const restore = selectPressedBody(ctx);
+  let handle: OngoingHandle | null;
+  try {
+    handle = start();
+  } catch (err) {
+    restore();
+    throw err;
+  }
+  if (handle !== null) return handle;
+  restore();
+  return {};
+}
