@@ -235,6 +235,13 @@ function PrefsFormBody(props: PrefsFormProps) {
   const own = useMemo(() => prefFieldChoices(schema), [schema]);
   const fields = props.fields ?? own;
   const selected = props.selected ?? NO_SELECTION;
+  // A selection the filter hides clears the filter, so the row selected comes into view.
+  const selectedKey = selected.join('\n');
+  const [revealed, setRevealed] = useState(selectedKey);
+  if (revealed !== selectedKey) {
+    setRevealed(selectedKey);
+    if (query !== '' && selected.some((p) => shownPath(root, p) === null && shownPath(conditioned, p) !== null)) setQuery('');
+  }
   const shown = useMemo(
     () => selected.map((p) => shownPath(root, p)).filter((p): p is string => p !== null),
     [root, selected],
