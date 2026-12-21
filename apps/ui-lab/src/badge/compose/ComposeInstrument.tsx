@@ -1,8 +1,6 @@
 import { defineInstrument, type RenderContext, type ViewportSize } from '@weasel-js/labkit';
-import { Badge, lookProps } from '@weasel-js/ui/components/Badge';
-import {
-  type ComposeConfig, composeConfig, composedLabelStyle, composedPadding, composedShapeProps, migrateComposeConfig,
-} from './composeConfig';
+import { Badge } from '@weasel-js/ui/components/Badge';
+import { type ComposeConfig, composeConfig, composedBadgeProps, migrateComposeConfig } from './composeConfig';
 import { PresetsPanel } from './PresetsPanel';
 import s from './Compose.module.css';
 
@@ -19,20 +17,9 @@ function opening(viewport: ViewportSize) {
 }
 
 function Preview({ config }: { config: ComposeConfig }) {
-  const { shape, look } = config;
   return (
     <div className={s.stage}>
-      <Badge
-        {...composedShapeProps(shape)}
-        {...lookProps(look.look, look.tint)}
-        variant={look.variant}
-        bloat={look.bloat}
-        size={look.size}
-        padding={composedPadding(config.padding)}
-        crawl={look.crawl ? look.crawlSpeed : undefined}
-      >
-        <span style={composedLabelStyle(config)}>{look.label}</span>
-      </Badge>
+      <Badge {...composedBadgeProps(config)} />
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { OctantSplineEditor } from './OctantSplineEditor';
 import type { SplineAnchor } from './splineAnchors';
-import { polarPoint } from './splineGeometry';
+import { dragInterior, polarPoint } from './splineGeometry';
 
 // jsdom lays nothing out, so the editor's view box is the client space: an identity screen matrix.
 const realCTM = SVGSVGElement.prototype.getScreenCTM;
@@ -56,6 +56,39 @@ describe('the spline curve editor', () => {
     });
     const [, settled] = onAnchorChange.mock.calls[0]!;
     expect(settled.r).toBeGreaterThan(onAnchorDraft.mock.calls.at(-1)![1].r);
+  });
+
+  it('moves a dot grabbed off its center by the drag, not to the pointer', () => {
+    const { host, onAnchorChange } = mount();
+    const at = polarPoint('octant', 0.5, 30);
+    act(() => {
+      fire(host, 'pointerdown', { clientX: at.x, clientY: at.y + 2 });
+      fire(host, 'pointermove', { clientX: at.x + 6, clientY: at.y + 2 });
+      fire(host, 'pointerup', { clientX: at.x + 6, clientY: at.y + 2, buttons: 0 });
+    });
+    expect(onAnchorChange.mock.calls[0]![1]).toEqual(dragInterior('octant', ANCHORS, 1, { x: at.x + 6, y: at.y }));
+  });
+
+  it('ends a drag whose anchor the count replaced mid-drag, writing nothing more', () => {
+    const handlers = { onAnchorDraft: vi.fn(), onAnchorChange: vi.fn(), onAnchorDelete: vi.fn(), onAnchorAdd: vi.fn() };
+    const five: SplineAnchor[] = [0, 0.25, 0.5, 0.75, 1].map((s) => ({ s, r: 30, w: 1 }));
+    const view = (anchors: SplineAnchor[]) => <OctantSplineEditor anchors={anchors} mode="octant" evalAtS={() => 30} {...handlers} />;
+    const { container, rerender } = render(view(five));
+    const host = container.querySelector('svg')!.parentElement!;
+    const at = polarPoint('octant', 0.75, 30);
+    act(() => {
+      fire(host, 'pointerdown', { clientX: at.x, clientY: at.y });
+      fire(host, 'pointermove', { clientX: at.x + 5, clientY: at.y });
+    });
+    expect(handlers.onAnchorDraft).toHaveBeenCalled();
+    handlers.onAnchorDraft.mockClear();
+    rerender(view([five[0]!, five[2]!, five[4]!]));
+    act(() => {
+      fire(host, 'pointermove', { clientX: at.x + 8, clientY: at.y });
+      fire(host, 'pointerup', { clientX: at.x + 8, clientY: at.y, buttons: 0 });
+    });
+    expect(handlers.onAnchorDraft).not.toHaveBeenCalled();
+    expect(handlers.onAnchorChange).not.toHaveBeenCalled();
   });
 
   it("takes a press anywhere on a heavy dot's drawn ring", () => {
@@ -171,6 +204,15 @@ describe('the spline curve editor', () => {
     expect(onAnchorChange.mock.calls).toEqual([[1, { s: 0.5, r: 30, w: 1.1 }]]);
   });
 
+  it('steps twice for two Firefox notches the browser coalesced into one event', () => {
+    const { host, onAnchorChange } = mount();
+    const mid = polarPoint('octant', 0.5, 30);
+    act(() => {
+      host.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: mid.x, clientY: mid.y, deltaY: 6, deltaMode: 1 }));
+    });
+    expect(onAnchorChange.mock.calls).toEqual([[1, { s: 0.5, r: 30, w: 0.8 }]]);
+  });
+
   it('weighs a trackpad scroll by how far it turned, not by how many events it sent', () => {
     const { host, onAnchorChange } = mount();
     const mid = polarPoint('octant', 0.5, 30);
@@ -245,6 +287,21 @@ describe('the spline curve editor', () => {
       [2, { s: 0.75, r: 35, w: 1.1 }],
     ]);
     expect(onAnchorDelete).toHaveBeenCalledWith(2);
+  });
+
+  it('inserts an anchor midway to the next from the keyboard, on the curve, and focuses it', () => {
+    const handlers = { onAnchorDraft: vi.fn(), onAnchorChange: vi.fn(), onAnchorDelete: vi.fn(), onAnchorAdd: vi.fn() };
+    const view = (anchors: SplineAnchor[]) => (
+      <OctantSplineEditor anchors={anchors} mode="octant" evalAtS={() => 33.3} {...handlers} />
+    );
+    const { container, rerender } = render(view(ANCHORS));
+    const dot = (n: number, of: number) => container.querySelector<SVGGElement>(`[aria-label^="Anchor ${n} of ${of}:"]`)!;
+    act(() => {
+      fireEvent.keyDown(dot(2, 3), { key: 'Insert' });
+    });
+    expect(handlers.onAnchorAdd).toHaveBeenCalledWith(0.75, 33.5);
+    rerender(view([ANCHORS[0]!, ANCHORS[1]!, { s: 0.75, r: 33.5, w: 1 }, ANCHORS[2]!]));
+    expect(document.activeElement).toBe(dot(3, 4));
   });
 
   it('takes no keys, and no focus, while disabled', () => {

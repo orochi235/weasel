@@ -71,9 +71,11 @@ function EffectsEditor({ effects, onChange, onDraft, disabled }: {
   /** The stack an edit is passing through, which the edit's settled `onChange` makes one undo step with. */
   onDraft: (next: LabEffect[]) => void;
 }) {
-  // The open card holds only while the stack is one this editor made: a preset load or an undo reuses its id.
+  // The open card holds only while the stack is one this editor made: a preset load or an undo reuses its id. A
+  // stack it did not make closes the card for good, so an undo back to the old stack does not reopen it.
   const [opened, setOpened] = useState<{ id: string; stack: string } | null>(null);
   const shape = stackShape(effects);
+  if (opened && opened.stack !== shape) setOpened(null);
   const selected = opened?.stack === shape ? opened.id : null;
   const setSelected = (id: string | null) => setOpened(id === null ? null : { id, stack: shape });
   const emit = (send: (next: LabEffect[]) => void) => (next: LabEffect[]) => {

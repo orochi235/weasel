@@ -1,10 +1,11 @@
-import { clamp } from '@weasel-js/geom';
+import { clamp, lerp } from '@weasel-js/geom';
 import type { BadgeBase, BadgeOctantSplineBaseParams } from '@weasel-js/ui/components/Badge';
 import {
   type BadgeSplineAnchor as Anchor, OCTANT_SPLINE_DEFAULTS, OCTANT_SPLINE_MAX_ANCHORS, OCTANT_SPLINE_MIN_ANCHORS,
   octantBSplineRadius, octantSplineRadius,
 } from '@weasel-js/ui/components/Badge/geometry';
 import type { Params } from '../params';
+import { heldR, snapBetween } from './splineGeometry';
 
 export type SplineAnchor = Anchor;
 export type SplineMode = 'octant' | 'quadrant';
@@ -64,16 +65,34 @@ export function readAnchors(bag: SplineParams): SplineAnchor[] {
   });
 }
 
-/** A new anchor count, with the active anchors spread evenly along the curve and the far end's radius and weight kept. */
-export function withAnchorCount(bag: SplineParams, newCount: number): SplineParams {
+/** The weight between the two of `anchors` either side of `s`, in proportion to where `s` falls between them. */
+function weightAt(anchors: readonly SplineAnchor[], s: number): number {
+  const k = Math.max(1, anchors.findIndex((anchor) => anchor.s >= s));
+  const a = anchors[k - 1]!;
+  const b = anchors[k] ?? a;
+  const t = b.s > a.s ? (s - a.s) / (b.s - a.s) : 0;
+  return Math.round(lerp(a.w, b.w, t) * 10) / 10;
+}
+
+/**
+ * A new anchor count, with the active anchors spread evenly along the curve and the far end's radius and weight kept
+ * in the last slot. Growing, each slot that becomes interior takes the radius `base` draws the current curve at its new
+ * position, and the weight its old neighbors have there.
+ */
+export function withAnchorCount(bag: SplineParams, newCount: number, base: BadgeBase): SplineParams {
   const params = inOrder(bag);
   const n = clamp(Math.floor(newCount), OCTANT_SPLINE_MIN_ANCHORS, OCTANT_SPLINE_MAX_ANCHORS);
   const next: SplineParams = { ...params, count: n };
   for (let i = 0; i < n; i++) next[`s${i}`] = i / (n - 1);
   const end = anchorCount(params) - 1;
-  if (end !== n - 1) {
-    next[`r${n - 1}`] = slot(params, 'r', end);
-    next[`w${n - 1}`] = slot(params, 'w', end);
+  if (end === n - 1) return next;
+  next[`r${n - 1}`] = slot(params, 'r', end);
+  next[`w${n - 1}`] = slot(params, 'w', end);
+  const old = readAnchors(params);
+  const radius = splineEvaluator(base, old, splineMode(params));
+  for (let i = end; i < n - 1; i++) {
+    next[`r${i}`] = heldR(radius(i / (n - 1)));
+    next[`w${i}`] = weightAt(old, i / (n - 1));
   }
   return next;
 }
@@ -122,16 +141,15 @@ export function withInsertedAnchor(bag: SplineParams, s: number, r: number): Spl
   let at = 1;
   while (at < count && anchors[at].s < s) at++;
   if (at >= count) at = count - 1;
-  const before = anchors[at - 1].s;
-  const after = anchors[at].s;
-  if (after - before < 2 * INSERT_GAP) return bag;
+  const placed = snapBetween(s, anchors[at - 1].s + INSERT_GAP, anchors[at].s - INSERT_GAP);
+  if (placed === null) return bag;
   const next: SplineParams = { ...params };
   for (let i = count; i > at; i--) {
     next[`s${i}`] = slot(params, 's', i - 1);
     next[`r${i}`] = slot(params, 'r', i - 1);
     next[`w${i}`] = slot(params, 'w', i - 1);
   }
-  next[`s${at}`] = Math.round(clamp(s, before + INSERT_GAP, after - INSERT_GAP) * 1000) / 1000;
+  next[`s${at}`] = placed;
   next[`r${at}`] = r;
   next[`w${at}`] = 1;
   next.count = count + 1;

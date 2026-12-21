@@ -2,6 +2,7 @@ import { type ConfigSchema, f } from '@weasel-js/labkit';
 import {
   BADGE_LOOKS, BADGE_SHAPES, type BadgeLook, type BadgeShape, type BadgeVariant,
 } from '@weasel-js/ui/components/Badge';
+import { getOwn } from '@weasel-js/registry';
 import { changedParams, literal, type Params } from '../params';
 import { SHAPE_PARAMS } from '../shapeParams';
 
@@ -39,18 +40,44 @@ export function changedShapeParams(params: ShapesConfig['params']): Partial<Reco
 
 /** Where a shape's drawing defaults live: the `DEFAULTS` of its file in Badge's `shapes/`. */
 const SHAPES_DIR = 'packages/ui/src/components/Badge/shapes';
+/** Where the lab's fields for each shape live, whose defaults mirror the shape's `DEFAULTS`. */
+const SHAPE_PARAMS_FILE = 'apps/ui-lab/src/badge/shapeParams.ts';
+
+interface FieldNode {
+  kind?: string;
+  annotations?: { min?: number; max?: number; step?: number; options?: readonly { value: string }[] };
+}
+
+/** The field `field` as `SHAPE_PARAMS` declares it, with `value` for its default. */
+function fieldSource(field: unknown, value: unknown): string {
+  const { kind, annotations: a = {} } = (field ?? {}) as FieldNode;
+  const v = literal(value);
+  if (kind === 'number') {
+    if (a.min !== undefined && a.max !== undefined && a.step !== undefined) return `num(${v}, ${a.min}, ${a.max}, ${a.step})`;
+    const bounds = `${a.min !== undefined ? `.min(${a.min})` : ''}${a.max !== undefined ? `.max(${a.max})` : ''}`;
+    return `f.number(${v})${bounds}${a.step !== undefined ? `.step(${a.step})` : ''}`;
+  }
+  if (kind === 'enum') return `f.enum(${v}, ${literal((a.options ?? []).map((option) => option.value))})`;
+  return `f.${kind ?? 'value'}(${v})`;
+}
 
 /**
- * The changed params as source to paste over each shape's `DEFAULTS`, which the shape draws with. `SHAPE_PARAMS`
- * holds the panel's fields, whose defaults mirror those and are edited by hand.
+ * The changed params as source to paste in each place that holds them, each in that place's own form: over each
+ * shape's `DEFAULTS`, which the shape draws with, and over its fields in `SHAPE_PARAMS`, the panel's, whose defaults
+ * mirror those.
  */
 export function shapeParamsSnippet(params: ShapesConfig['params']): string {
   const diff = changedShapeParams(params);
   if (Object.keys(diff).length === 0) return '// (no changes from defaults)';
-  const lines: string[] = [`// New defaults, for each shape's DEFAULTS in ${SHAPES_DIR}/ and its SHAPE_PARAMS field in the lab:`];
+  const lines: string[] = [`// New defaults for the renderer, in each shape's DEFAULTS in ${SHAPES_DIR}/:`];
   for (const [shape, changed] of Object.entries(diff)) {
     lines.push(`// ${shape[0]!.toUpperCase()}${shape.slice(1)}.tsx`);
     for (const [k, v] of Object.entries(changed)) lines.push(`${k}: ${literal(v)},`);
+  }
+  lines.push('', `// The same defaults for the lab, in each shape's fields in SHAPE_PARAMS in ${SHAPE_PARAMS_FILE}:`);
+  for (const [shape, changed] of Object.entries(diff)) {
+    lines.push(`// ${shape}`);
+    for (const [k, v] of Object.entries(changed)) lines.push(`${k}: ${fieldSource(getOwn(getOwn(SHAPE_PARAMS, shape) ?? {}, k), v)},`);
   }
   return lines.join('\n');
 }

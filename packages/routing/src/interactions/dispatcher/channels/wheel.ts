@@ -43,6 +43,7 @@ export function wheelInput(core: DispatchCore, pinchLive: () => boolean, first: 
       kind: 'wheel',
       deltaX: px.x,
       deltaY: px.y,
+      deltaMode: e.deltaMode,
       clientX: local.x,
       clientY: local.y,
       screen: { x: e.clientX, y: e.clientY },
