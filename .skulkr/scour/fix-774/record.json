@@ -1,0 +1,291 @@
+{
+ "run": 774,
+ "areas": [
+  {
+   "area": "forge.shell.loupe.capture",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 10,
+   "batches": [
+    {
+     "n": 1,
+     "on": "5a72e2faf38ee1bcedff3d8ee4d518d4f694d141",
+     "defects": [
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/captureContext.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/CaptureInputs.tsx"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/conditions.ts",
+        "packages/forge/src/shell/loupe/CaptureInputs.tsx",
+        "packages/forge/src/shell/loupe/captureContext.ts",
+        "packages/forge/src/shell/documentInstrument.tsx",
+        "packages/forge/src/shell/storyInstrument.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/captureClient.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/captureClient.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/CompareMenu.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/CompareMenu.tsx"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/LiveCopies.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/LiveCopies.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/ForgeLoupe.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 6ae1ff6844 (guided)",
+       "sha": "6ae1ff6844"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 8f56a54fbe (guided)",
+       "sha": "8f56a54fbe"
+      },
+      {
+       "id": "D12",
+       "verdict": "question",
+       "line": "[D12] (scour): question (The ruling says to resolve and name opposite mode over the story's declared globals. But every render path lays a story's declared globals over whatever a copy or capture asks for (TrialHost for in-shell trials and copies, csfContext in loadCsfModule, storySession in the frame, and CaptureView), so a comparison of a declared global is never rendered. Following the ruling alone would make a story declaring mode=dark name 'Opposite mode' while its copy still renders dark. Which is it: (a) a lens comparison overrides a story's declared globals, so all four layering sites take the copy's or capture's resolved globals as final, with the shared helper in shell/globals.ts and the trial registry carrying story globals to describeLens and trialPayload (a cross-cutting change through csf, frame and capture); or (b) declared globals win, and the lens names the conflict ('Opposite mode: the story sets mode dark')?)",
+       "sha": null
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 6875a47cc3 (guided)",
+       "sha": "6875a47cc3"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed f46af84ed4 (guided)",
+       "sha": "f46af84ed4"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 788afd61c9 (guided)",
+       "sha": "788afd61c9"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 6f1b3403d7 (guided)",
+       "sha": "6f1b3403d7"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 00f6bb4a66 (guided)",
+       "sha": "00f6bb4a66"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 1b4d0169d8 (guided)",
+       "sha": "1b4d0169d8"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 230535537e (guided)",
+       "sha": "230535537e"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour774-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 35,
+      "testFiles": {
+       "failed": 0,
+       "passed": 273,
+       "total": 273
+      },
+      "gui": true,
+      "tip": "fd7585071337841fe0f690c473a93c0a36a3f3d6"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 44.14151666666667,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "forge.shell.loupe.pixels",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 6,
+   "batches": [
+    {
+     "n": 1,
+     "on": "5a72e2faf38ee1bcedff3d8ee4d518d4f694d141",
+     "defects": [
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/readouts.tsx",
+        "packages/labkit/src/loupe/sources/lensSource.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/readouts.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/readouts.tsx"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/tokenChain.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/tokenChain.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/pixelsSource.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 9a6f7cbd33 (guided)",
+       "sha": "9a6f7cbd33"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed b455036d7e (guided)",
+       "sha": "b455036d7e"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed b455036d7e (guided)",
+       "sha": "b455036d7e"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 0a4d0e90aa (guided)",
+       "sha": "0a4d0e90aa"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 8bb06dc7f6 (guided)",
+       "sha": "8bb06dc7f6"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed 9a6f7cbd33 (guided)",
+       "sha": "9a6f7cbd33"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour774-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 35,
+      "testFiles": {
+       "failed": 0,
+       "passed": 273,
+       "total": 273
+      },
+      "gui": true,
+      "tip": "fd7585071337841fe0f690c473a93c0a36a3f3d6"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 44.14276666666667,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "5a72e2faf38ee1bcedff3d8ee4d518d4f694d141",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-21T03:56:15.668Z",
+ "stopped": true,
+ "relanded": "2026-12-21T04:40:25.113Z"
+}
