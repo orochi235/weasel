@@ -7,6 +7,7 @@ import {
 import type { Scene } from 'core/scene/types';
 import { isAnnotationLayer } from 'core/scene/annotation';
 import { nodeGates } from 'core/scene/nodeGates';
+import { DRAWS_SELF } from 'core/scene/drawnParts';
 import { drawnNodeOf, nodeFramesOf, shownIn } from '../nodeFrame';
 import type { SnapGeometry } from 'interactions/actions/snapDep';
 import { nodeSnapGeometry } from './snapGeometry';
@@ -22,8 +23,8 @@ export interface SceneSnapIndex {
   index: PathSnapIndex;
 }
 
-/** Indexes every leaf of `scene` with geometry (`nodeSnapGeometry`), but
- *  hidden ones (`nodeGates`) and those on an annotation layer, each at the
+/** Indexes every leaf of `scene` with geometry (`nodeSnapGeometry`) that draws itself (`nodeGates` `parts`:
+ *  not hidden, nor consumed by a Boolean group above it) and is on no annotation layer, each at the
  *  pose it is drawn at, once per scene version and override write, and again when a query brings geometry of its own. The scene
  *  alone and the scene with the last `also` are cached apart, so a query
  *  without geometry does not evict a gesture's. */
@@ -56,7 +57,7 @@ export function createSceneSnapIndexer(scene: SnapScene): (also?: SnapGeometry) 
     const frameOf = nodeFramesOf(scene);
     const painters = nodeShapesOf(scene);
     for (const node of scene.nodes.values()) {
-      if (node.kind !== 'mark' || notes.has(node.layer) || gates.hidden(node.id)) continue;
+      if (node.kind !== 'mark' || notes.has(node.layer) || (gates.parts(node.id) & DRAWS_SELF) === 0) continue;
       const g = nodeSnapGeometry(nodeAsShown(scene.overrides, node), shownIn(frameOf(node), drawnNodeOf(scene, node)).pose, painters);
       if (!g) continue;
       for (const p of g.points) extra.push({ ...p, paths: [paths.length] });

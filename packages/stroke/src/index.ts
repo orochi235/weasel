@@ -26,11 +26,13 @@ export type { ClipRibbon, ClipRibbonOptions, ClipSubpath } from './trim/clipRibb
 export { clipWindow } from './trim/clipWindow';
 export type { ClipRange, ClipWindow } from './trim/clipWindow';
 export type { InsetLength, MeasuredLength } from './tessellate/insets';
+export { headInset } from './tessellate/insets';
 export {
   screenSpaceKey, strokeMetricOf, metricKey, polylineIntoMetric, polylineOutOfMetric, sameMetric,
   worldWidthInMetric, worldWidthInMetricAlongWorld, coordsOutOfMetric, metricKeepsRects, rectIntoMetric,
 } from './tessellate/metric';
 export type { StrokeMetric, ScreenSpace, StrokeSpaces } from './tessellate/metric';
+export { strokeSpacesOf } from './strokeSpaces';
 
 export { markerRegistry, markerGeneration, registerMarker, getMarker, listMarkers, markerFromDrawing, markerOf } from './strokeMarkers';
 export type { MarkerCtx, MarkerEntry } from './strokeMarkers';

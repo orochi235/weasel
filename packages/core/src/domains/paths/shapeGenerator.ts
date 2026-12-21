@@ -115,7 +115,10 @@ function pathMatches(path: unknown, g: ShapeGenerator): boolean {
   const p = path as PolygonPath | undefined;
   if (p?.kind !== 'polygon') return false;
   const unit = shapeGeneratorPath(g);
-  if (p.coords.length !== unit.coords.length) return false;
+  // The commands say whether it closes and how it runs; a corner cut changes the drawn outline.
+  if (p.coords.length !== unit.coords.length || p.commands.length !== unit.commands.length) return false;
+  if (p.commands.some((c, i) => c !== unit.commands[i])) return false;
+  if (p.corners?.some((c) => c != null)) return false;
   const u = boundsOfPath(unit);
   const b = boundsOfPath(p);
   const m = rectToRect(u.x, u.y, u.width, u.height, b.x, b.y, b.width, b.height);
@@ -173,7 +176,10 @@ export function settleShapeGenerator<N extends { pose: unknown; data: unknown }>
   if (data === null || typeof data !== 'object' || !('generator' in data)) return next;
   const raw = data.generator;
   const held = shapeGeneratorOf(prev.data);
-  if (held !== null && deepEqual(raw, held)) return next;
+  // The generator kept as it was must still describe the path written beside it.
+  if (held !== null && deepEqual(raw, held)) {
+    return pathMatches(data.path, held) ? next : { ...next, data: withoutShapeGenerator(next.data) };
+  }
   const regenerated = held !== null && isShapeGenerator(raw) && raw.kind === held.kind
     ? regenerateShape({ pose: next.pose as PathInWorldPose, data: { ...data, generator: held } }, raw)
     : null;

@@ -10,7 +10,7 @@
  */
 import { type Polyline, trimPolyline } from '@weasel-js/geom/tessellate';
 import {
-  type StrokeMetric, polylineIntoMetric, polylineOutOfMetric, sameMetric,
+  type ScreenSpace, type StrokeMetric, polylineIntoMetric, polylineOutOfMetric, sameMetric,
 } from './metric';
 
 /** A length along the line measured in `metric`'s space, or in world where
@@ -22,6 +22,12 @@ export interface MeasuredLength {
 
 /** A plain number is a length in the ribbon's own space. */
 export type InsetLength = number | MeasuredLength;
+
+/** A head's inset `length` as the ribbon's trim takes it: plain where the head is built in the ribbon's space,
+ *  else measured in the head's own, world where it has none. */
+export function headInset(length: number, head: ScreenSpace | undefined, ribbon: ScreenSpace | undefined): InsetLength {
+  return head?.metric === ribbon?.metric ? length : { length, metric: head?.metric ?? null };
+}
 
 interface Trim {
   length: number;

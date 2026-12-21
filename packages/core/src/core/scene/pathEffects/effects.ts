@@ -8,6 +8,7 @@ import {
   bendAlongPath, puckerBloatPath, repeatAlongPath, roughenPath, zigzagPath, type BendAlongPathOptions,
   type PuckerBloatPathOptions, type RepeatAlongPathOptions, type RoughenPathOptions, type ZigzagPathOptions,
 } from '@weasel-js/geom';
+import { getOwn } from '@weasel-js/registry';
 import type { DerivedPart } from '../derivedParts';
 import { tweenParts, type TweenEffect } from './tween';
 import type { EffectSource, PathEffectOptions } from './source';
@@ -45,10 +46,15 @@ export interface PuckerBloatEffect extends PuckerBloatPathOptions, PathEffectOpt
 export type PathEffect =
   | TweenEffect | BendAlongEffect | RepeatAlongEffect | TextAlongEffect | RoughenEffect | ZigzagEffect | PuckerBloatEffect;
 
-// Keyed by every kind, so a kind added to `PathEffect` fails to compile until it is listed here.
-const KINDS: Readonly<Record<PathEffect['kind'], true>> = {
-  textAlong: true, tween: true, bendAlong: true, repeatAlong: true, roughen: true, zigzag: true, puckerBloat: true,
+// Keyed by every kind, so a kind added to `PathEffect` fails to compile until it is listed here. The value is
+// whether the kind lays its first source out as items (`EffectSource.items`) rather than reading its whole path.
+const KINDS: Readonly<Record<PathEffect['kind'], boolean>> = {
+  textAlong: true, tween: false, bendAlong: false, repeatAlong: false, roughen: false, zigzag: false, puckerBloat: false,
 };
+
+/** Whether an effect of `kind` lays its first source out as items, as `textAlong` lays text's glyphs, rather than
+ *  deriving from that source's whole path. */
+export const effectLaysItems = (kind: PathEffect['kind']): boolean => getOwn(KINDS, kind) === true;
 
 /** Every path effect kind this build knows, in menu order. */
 export const PATH_EFFECT_KINDS = Object.keys(KINDS) as readonly PathEffect['kind'][];

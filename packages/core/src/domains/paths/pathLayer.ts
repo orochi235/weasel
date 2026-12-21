@@ -80,6 +80,13 @@ function strokeWith(
   };
 }
 
+/** The id overrides key `node` by: its string `id` where it has one, else its index. A token is opaque, so
+ *  `null` or a primitive is as good as an object. */
+function tokenId(node: unknown, idx: number): string {
+  const id = node == null ? undefined : (node as { id?: unknown }).id;
+  return typeof id === 'string' ? id : String(idx);
+}
+
 /** Build a `RenderLayer` that fills/strokes `Path` instances enumerated from a node list. */
 export function createPathLayer<T>(opts: CreatePathLayerOptions<T>): RenderLayer<unknown> {
   const {
@@ -116,7 +123,7 @@ export function createPathLayer<T>(opts: CreatePathLayerOptions<T>): RenderLayer
         const baseStrokeVColors = getStrokeVertexColors?.(node);
         const strokeVWidths = getStrokeVertexWidths?.(node);
 
-        const nodeId = (node as { id?: string }).id ?? String(idx);
+        const nodeId = tokenId(node, idx);
         const tMs = colorOverrides ? now() : 0;
 
         const vColors = colorOverrides

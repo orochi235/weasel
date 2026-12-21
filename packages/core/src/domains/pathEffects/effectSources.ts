@@ -4,6 +4,7 @@
  */
 import { findNodeShape, nodeShapesOf } from 'canvas/NodeShape';
 import { pathEffectOf } from 'core/scene/pathEffects/derive';
+import { effectLaysItems } from 'core/scene/pathEffects/effects';
 import { sourcesOf } from 'core/scene/dependents';
 import type { NodeId, Scene } from 'core/scene/types';
 
@@ -12,7 +13,7 @@ export type EffectSourceRole = 'items' | 'path';
 
 /**
  * For a path-effect node with `hideSources`, the source an edit of `role`
- * goes to: `'items'`, its first source when its painter lays it out as items
+ * goes to: `'items'`, its first source when the effect lays it out as items and its painter can
  * (`NodeShapeEntry.effectItems`, as text's does); `'path'`, the
  * path it lays along — the second source of an along kind, a tween's spine.
  * `null` otherwise. The one answer every edit route asks. It takes a source
@@ -30,7 +31,9 @@ export function effectSourceFor<TData, TLayer extends string, TPose>(
   const source = sourcesOf(node)[at];
   const found = source === undefined ? undefined : scene.get(source);
   if (found === undefined) return null;
-  return role === 'items' && !findNodeShape(found, nodeShapesOf(scene))?.effectItems ? null : source!;
+  if (role === 'path') return source!;
+  // Only an effect that lays its source out as items shows those items; any other draws the source's whole path.
+  return effectLaysItems(effect.kind) && findNodeShape(found, nodeShapesOf(scene))?.effectItems ? source! : null;
 }
 
 /**

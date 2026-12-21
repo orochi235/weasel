@@ -13,7 +13,8 @@ import { strokeInsets } from './markerInset';
 import { strokeAtScale } from './strokeAtScale';
 import { alignedRibbonStroke } from './alignedRibbonStroke';
 import { ribbonAligns, strokeOutlineRings, widthHasInk } from './tessellate/stroke';
-import type { StrokeMetric } from './tessellate/metric';
+import type { StrokeMetric, StrokeSpaces } from './tessellate/metric';
+import { headInset } from './tessellate/insets';
 import { markerHeads } from './markerHeads';
 
 /** Options for {@link strokeToPath}. */
@@ -37,6 +38,13 @@ export interface StrokeToPathOptions {
    * whole path, it leaves those where they were. Marker heads are not built in it.
    */
   metric?: StrokeMetric;
+  /**
+   * Where the ribbon and each head are built, as `tessellateStroke`'s callers pass them (`strokeSpacesOf`): a part
+   * given a screen space is built in its metric, each end stopped short of its head in that head's own space, and a
+   * part given none in the path's coordinates. Every `{ px }` length resolves at `scale`, so give the scale the
+   * spaces' metric was split from. Takes the place of `metric`.
+   */
+  spaces?: StrokeSpaces;
   /**
    * Which marker heads' ink the outline holds: `'all'` (the default), or `'line'`, only the fills
    * and outlines painted in the line's own paint, for a caller drawing the rest as their own commands.
@@ -84,21 +92,28 @@ function outlineOf(path: Path, stroke: Stroke, opts: StrokeToPathOptions): Polyg
   const tolerance = opts.flattenTolerance;
   const insets = strokeInsets(sized, width);
   const align = stroke.align ?? 'center';
+  const { spaces } = opts;
+  const metric = spaces ? spaces.ribbon?.metric : opts.metric;
   // A rect's aligned ribbon is built in place. Any other path gets a centered
   // ribbon twice as wide, cut to the side of the path it belongs on.
-  const cut = !ribbonAligns(path, sized, opts.metric);
+  const cut = !ribbonAligns(path, sized, metric);
   const ribbonStroke = cut ? alignedRibbonStroke(sized) : sized;
   let ribbon = ringsToPath(strokeOutlineRings(path, ribbonStroke, {
-    flattenTolerance: tolerance, startInset: insets.start, endInset: insets.end, metric: opts.metric,
+    flattenTolerance: tolerance,
+    startInset: spaces ? headInset(insets.start, spaces.start, spaces.ribbon) : insets.start,
+    endInset: spaces ? headInset(insets.end, spaces.end, spaces.ribbon) : insets.end,
+    metric,
   }));
   if (cut) ribbon = align === 'inner' ? pathIntersect(ribbon, path) : pathSubtract(ribbon, path);
 
   const heads: PolygonPath[] = [];
   const holds = (paint: MarkerPaint) => (opts.markers === 'line' ? paint === 'line' : paint !== 'none');
-  for (const { entry, path: head, size } of markerHeads(path, sized, width, tolerance)) {
+  for (const { entry, path: head, size, space } of markerHeads(path, sized, width, tolerance, spaces)) {
     if (holds(entry.fill ?? 'line')) heads.push(head);
     if (entry.outline && holds(entry.outline.paint ?? 'line')) {
-      heads.push(strokeToPath(head, { width: entry.outline.width * size, cap: 'round', join: 'round' }, opts));
+      // A head's outline is as wide as the head is sized, so it is built in the head's space.
+      const ring = spaces ? { flattenTolerance: tolerance, ...(space ? { metric: space.metric } : {}) } : opts;
+      heads.push(strokeToPath(head, { width: entry.outline.width * size, cap: 'round', join: 'round' }, ring));
     }
   }
   return heads.length === 0 ? ribbon : pathUnion(ribbon, ...heads);

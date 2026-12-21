@@ -9,9 +9,8 @@
 import type { Path } from '@weasel-js/geom';
 import { resolveScreenLength, strokeTrimKey, type Stroke, type VertexWidth } from '@weasel-js/paint';
 import { clipRibbon, tessellateStroke, type ClipRibbon } from '@weasel-js/stroke';
-import { strokeInsets } from '@weasel-js/stroke';
-import { metricKey, type ScreenSpace, type StrokeSpaces } from '@weasel-js/stroke';
-import type { InsetLength } from '@weasel-js/stroke';
+import { headInset, strokeInsets } from '@weasel-js/stroke';
+import { metricKey, type StrokeSpaces } from '@weasel-js/stroke';
 import type { Mesh } from '@weasel-js/geom/tessellate';
 
 /**
@@ -90,8 +89,8 @@ export function strokeMesh(
     const insets = strokeInsets(stroke, resolveScreenLength(stroke.width ?? 1, 1));
     return tessellateStroke(path, stroke, {
       flattenTolerance,
-      startInset: insetIn(insets.start, spaces.start, spaces.ribbon),
-      endInset: insetIn(insets.end, spaces.end, spaces.ribbon),
+      startInset: headInset(insets.start, spaces.start, spaces.ribbon),
+      endInset: headInset(insets.end, spaces.end, spaces.ribbon),
       metric: spaces.ribbon?.metric,
     });
   });
@@ -131,11 +130,6 @@ function cached<T>(
   if (entry === undefined && byConfig.size >= STROKE_CONFIGS_PER_PATH) byConfig.clear();
   byConfig.set(key, { mesh, vertexWidths: stroke.vertexWidths });
   return mesh;
-}
-
-/** `length`, measured in `head`'s space, as the tessellator reads it. */
-function insetIn(length: number, head: ScreenSpace | undefined, ribbon: ScreenSpace | undefined): InsetLength {
-  return head?.metric === ribbon?.metric ? length : { length, metric: head?.metric ?? null };
 }
 
 /** Test helper. Do not call from product code. */

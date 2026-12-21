@@ -17,7 +17,7 @@
  * `INGEST_STRING_MIMES` order: text/plain, text/html, text/uri-list, then
  * the admitted ones in the order they were first admitted.
  */
-import { UNKNOWN_MIME, type IngestItem } from '@weasel-js/gestures';
+import { mimeEssence, UNKNOWN_MIME, type IngestItem } from '@weasel-js/gestures';
 import { createHolds } from '@weasel-js/registry';
 
 export type { IngestItem };
@@ -34,8 +34,7 @@ const FALLBACK_MIME = 'application/octet-stream';
 
 /** Normalize a raw MIME to bare lowercase `type/subtype`. */
 function normalizeMime(raw: string): string {
-  const bare = raw.split(';')[0].trim().toLowerCase();
-  return bare || FALLBACK_MIME;
+  return mimeEssence(raw) || FALLBACK_MIME;
 }
 
 const admitted = createHolds<string>();

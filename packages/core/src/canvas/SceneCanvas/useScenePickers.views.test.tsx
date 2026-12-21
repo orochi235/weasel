@@ -61,6 +61,7 @@ describe('useSceneCanvasChrome hover in a declared view', () => {
         hover: {
           canvasApiRef: { current: { clientToWorld: (x: number, y: number) => [x, y] } as never },
           nodeAtPointRef: { current: ((_w: unknown, view: unknown) => { asked.push(view); return { id: 'n' }; }) as never },
+          scene: { subscribe: () => () => {} }, subscribeView: () => () => {},
         },
         selection: [] as readonly NodeId[],
         viewRef: { current: SURFACE },
@@ -94,6 +95,7 @@ describe('useSceneCanvasChrome hover in a declared view', () => {
           hover: {
             canvasApiRef: { current: { clientToWorld: (x: number, y: number) => [x, y] } as never },
             nodeAtPointRef: { current: ((_w: unknown, view: never) => { asked.push(view); return null; }) as never },
+            scene, subscribeView: () => () => {},
           },
           selection: [] as readonly NodeId[],
           viewRef: { current: SURFACE },

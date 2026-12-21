@@ -96,6 +96,13 @@ describe('findPathSnaps', () => {
     expect(findPathSnaps(line, { x: 5, y: 1 }, { radius: 6 }).map((h) => h.kind).sort()).toEqual(['anchor', 'anchor', 'midpoint']);
     expect(findPathSnaps(line, { x: 3, y: 1 }, { radius: 1.5 }).map((h) => h.kind)).toEqual(['nearest']);
   });
+
+  it('offers no target on the origin, and lets nearest stand where only that one was in range', () => {
+    const line = createPathSnapIndex([pathFromD('M0 0 L100 0')]);
+    const hits = findPathSnaps(line, { x: 4, y: 1 }, { radius: 6, origin: { x: 0, y: 0 }, kinds: ['anchor', 'nearest'] });
+    expect(hits.map((h) => h.kind)).toEqual(['nearest']);
+    expect(hits[0]).toMatchObject({ x: expect.closeTo(4, 9), y: expect.closeTo(0, 9) });
+  });
 });
 
 describe('findPathSnaps over many paths', () => {

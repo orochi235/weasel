@@ -23,6 +23,14 @@ describe('createPathLayer', () => {
     expect(tree[1]).toMatchObject({ kind: 'path', path, fill });
   });
 
+  it('draws a node token that is null or a primitive, keyed by its index', () => {
+    const path: Path = rectPath(0, 0, 10, 10);
+    const fill: CommandFill = { paint: { kind: 'solid', color: '#fff' } };
+    const layer = createPathLayer<null | number>({ getNodes: () => [null, 7], getPath: () => path, getFill: () => fill });
+    const tree = layer.draw(null, { x: 0, y: 0, scale: { x: 1, y: 1 } }, { width: 100, height: 100, dpr: 1 });
+    expect(tree).toHaveLength(2);
+  });
+
   it('skips hidden nodes', () => {
     const path: Path = rectPath(0, 0, 10, 10);
     const layer = createPathLayer({
