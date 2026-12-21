@@ -2,7 +2,7 @@ import { act, render } from '@testing-library/react';
 import { type ActionsRegistry, ActionsProvider, type MenuHost, useActionsRegistry, useMenuHost } from '@weasel-js/core';
 import { f } from '@weasel-js/labkit/config';
 import { createLensScene, settingsOf } from '@weasel-js/labkit/loupe';
-import { createElement } from 'react';
+import { createElement, useLayoutEffect } from 'react';
 import { describe, expect, it } from 'vitest';
 import { FOLLOW_APP, type GlobalDeclarations, GLOBALS_KEY } from '../globals';
 import {
@@ -197,5 +197,37 @@ describe('CompareMenu', () => {
     expect(got.host?.current()).not.toBeNull();
     await act(async () => got.host?.close());
     expect(ids()).toEqual([]);
+  });
+
+  it('stops listening to the menu host once its menu closes', async () => {
+    const { api, lensId } = createSettledLensApi();
+    let listening = 0;
+    const Probe = () => {
+      const host = useMenuHost();
+      // Rendered before CompareMenu's effect runs, so every subscription it makes is counted.
+      if (host && !('counted' in host)) {
+        const subscribe = host.subscribe.bind(host);
+        Object.assign(host, {
+          counted: true,
+          subscribe: (fn: () => void) => {
+            listening += 1;
+            const off = subscribe(fn);
+            return () => {
+              listening -= 1;
+              off();
+            };
+          },
+        });
+      }
+      useLayoutEffect(() => {
+        hostRef.current = host;
+      });
+      return null;
+    };
+    const hostRef: { current: MenuHost | null } = { current: null };
+    render(createElement(ActionsProvider, null, createElement(Probe), createElement(CompareMenu, { api, request: requestFor(lensId, true) })));
+    expect(listening).toBe(1);
+    await act(async () => hostRef.current?.close());
+    expect(listening).toBe(0);
   });
 });

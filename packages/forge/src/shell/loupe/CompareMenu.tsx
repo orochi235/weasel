@@ -169,9 +169,11 @@ export function CompareMenu({ api, request }: CompareMenuProps) {
     if (!registry || !host || !request) return;
     const offs = compareActions(api, request).map((a) => registry.register(a));
     let held = true;
+    let unsubscribe = () => {};
     const drop = () => {
       if (!held) return;
       held = false;
+      unsubscribe();
       for (const off of offs) off();
     };
     // Opened after the registrations, which its rows resolve against.
@@ -181,13 +183,10 @@ export function CompareMenu({ api, request }: CompareMenuProps) {
       return;
     }
     // A menu closes before it runs the row picked, so the actions stay until that run has happened.
-    const unsubscribe = host.subscribe(() => {
+    unsubscribe = host.subscribe(() => {
       if (host.current()?.seq !== opened) queueMicrotask(drop);
     });
-    return () => {
-      unsubscribe();
-      drop();
-    };
+    return drop;
   }, [registry, host, api, request]);
   return null;
 }
