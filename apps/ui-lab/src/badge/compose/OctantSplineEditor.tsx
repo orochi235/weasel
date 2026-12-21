@@ -4,11 +4,11 @@ import {
 } from '@weasel-js/core';
 import { trimNumber } from '@weasel-js/geom';
 import { useLatest } from '@weasel-js/react';
-import { type KeyboardEvent, type RefObject, useMemo, useRef, useState } from 'react';
+import { type KeyboardEvent, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { type SplineEditorInput, splineEditorActions, weighable } from './splineActions';
 import type { SplineAnchor, SplineMode } from './splineAnchors';
 import {
-  ANCHOR_LABEL_SIZE, anchorLabelAt, dotRadius, DOT_STROKE, maxAngle, polarPoint, sampleCurve, viewBoxOf,
+  ANCHOR_LABEL_SIZE, anchorLabelAt, dotRadius, DOT_STROKE, heldR, maxAngle, polarPoint, sampleCurve, viewBoxOf,
 } from './splineGeometry';
 import { toViewBox, useAnchorTouchClaim } from './splineInput';
 import { anchorKeyEdit } from './splineKeys';
@@ -122,6 +122,23 @@ function AnchorDot({ anchor, name, mode, pinned, weighs, active, onKeyDown }: {
   );
 }
 
+/**
+ * Moves focus to the anchor dot a key inserted once it arrives: call the returned function with the index the new anchor
+ * will take before inserting it. The next change of `anchors` focuses that dot, or nothing when the insert was refused.
+ */
+function useFocusOnArrival(svgRef: RefObject<SVGSVGElement | null>, anchors: readonly SplineAnchor[]) {
+  const awaited = useRef<{ idx: number; count: number } | null>(null);
+  useEffect(() => {
+    const want = awaited.current;
+    awaited.current = null;
+    if (!want || anchors.length !== want.count) return;
+    svgRef.current?.querySelectorAll<SVGGElement>('g[role="group"]')[want.idx]?.focus();
+  }, [svgRef, anchors]);
+  return (idx: number) => {
+    awaited.current = { idx, count: anchors.length + 1 };
+  };
+}
+
 /** One octant (or quadrant) of a spline base, drawn in polar form with its anchors as dots its actions edit. */
 export function OctantSplineEditor({
   anchors, mode, evalAtS, disabled = false, weighsEnds = true, onAnchorDraft, onAnchorChange, onAnchorDelete, onAnchorAdd,
@@ -151,6 +168,7 @@ export function OctantSplineEditor({
   useAnchorTouchClaim(hostRef, svgRef, input);
   const last = anchors.length - 1;
   const box = viewBoxOf(mode);
+  const focusOnArrival = useFocusOnArrival(svgRef, anchors);
   const keyed = (idx: number) => (e: KeyboardEvent<SVGGElement>) => {
     const now = input.current;
     const edit = now.disabled ? undefined : anchorKeyEdit(now, idx, e.key, e.shiftKey, e.repeat);
@@ -158,6 +176,10 @@ export function OctantSplineEditor({
     e.preventDefault();
     if (edit.kind === 'commit') now.commit(idx, edit.anchor);
     else if (edit.kind === 'remove') now.remove(idx);
+    else if (edit.kind === 'insert') {
+      focusOnArrival(idx < last ? idx + 1 : idx);
+      now.insert(edit.s, heldR(evalAtS(edit.s)));
+    }
   };
   return (
     <div className={s.editor} data-disabled={disabled || undefined}>
@@ -205,7 +227,8 @@ function SplineHelp({ mode, weighsEnds }: { mode: SplineMode; weighsEnds: boolea
       the keyboard, <strong>Tab</strong> to a dot: <strong>Left</strong> and <strong>Right</strong> move it along the
       curve, <strong>Up</strong> and <strong>Down</strong> move it out and in, <strong>+</strong> and{' '}
       <strong>−</strong> (or <strong>Page Up</strong> and <strong>Page Down</strong>) change its weight, and{' '}
-      <strong>Delete</strong> removes it; <strong>Shift</strong> takes a larger step. The end anchors (cream) stay on
+      <strong>Delete</strong> removes it, and <strong>Insert</strong> (or <strong>I</strong>) adds one midway to the next;{' '}
+      <strong>Shift</strong> takes a larger step. The end anchors (cream) stay on
       the cardinal and {mode === 'octant' ? 'diagonal axes' : 'next cardinal axis'}.
     </p>
   );

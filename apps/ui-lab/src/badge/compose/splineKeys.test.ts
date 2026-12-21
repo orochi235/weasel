@@ -45,6 +45,15 @@ describe('anchorKeyEdit', () => {
     expect(anchorKeyEdit(input, 1, 'Backspace', false, true)).toEqual({ kind: 'none' });
   });
 
+  it('inserts midway to the next anchor, or to the one before from the last, once per press while there is room', () => {
+    expect(anchorKeyEdit(input, 1, 'Insert', false)).toEqual({ kind: 'insert', s: 0.51 });
+    expect(anchorKeyEdit(input, 0, 'i', false)).toEqual({ kind: 'insert', s: 0.25 });
+    expect(anchorKeyEdit(input, 3, 'Insert', false)).toEqual({ kind: 'insert', s: 0.76 });
+    expect(anchorKeyEdit(input, 1, 'Insert', false, true)).toEqual({ kind: 'none' });
+    const full = { anchors: Array.from({ length: 12 }, (_, i) => ({ s: i / 11, r: 30, w: 1 })) };
+    expect(anchorKeyEdit(full, 1, 'Insert', false)).toEqual({ kind: 'none' });
+  });
+
   it('leaves every other key to the page', () => {
     expect(anchorKeyEdit(input, 1, 'Tab', false)).toBeUndefined();
     expect(anchorKeyEdit(input, 1, 'toString', false)).toBeUndefined();

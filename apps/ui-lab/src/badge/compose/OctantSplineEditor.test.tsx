@@ -247,6 +247,21 @@ describe('the spline curve editor', () => {
     expect(onAnchorDelete).toHaveBeenCalledWith(2);
   });
 
+  it('inserts an anchor midway to the next from the keyboard, on the curve, and focuses it', () => {
+    const handlers = { onAnchorDraft: vi.fn(), onAnchorChange: vi.fn(), onAnchorDelete: vi.fn(), onAnchorAdd: vi.fn() };
+    const view = (anchors: SplineAnchor[]) => (
+      <OctantSplineEditor anchors={anchors} mode="octant" evalAtS={() => 33.3} {...handlers} />
+    );
+    const { container, rerender } = render(view(ANCHORS));
+    const dot = (n: number, of: number) => container.querySelector<SVGGElement>(`[aria-label^="Anchor ${n} of ${of}:"]`)!;
+    act(() => {
+      fireEvent.keyDown(dot(2, 3), { key: 'Insert' });
+    });
+    expect(handlers.onAnchorAdd).toHaveBeenCalledWith(0.75, 33.5);
+    rerender(view([ANCHORS[0]!, ANCHORS[1]!, { s: 0.75, r: 33.5, w: 1 }, ANCHORS[2]!]));
+    expect(document.activeElement).toBe(dot(3, 4));
+  });
+
   it('takes no keys, and no focus, while disabled', () => {
     const { host, onAnchorChange } = mount(ANCHORS, true);
     const dot = host.querySelector('[aria-label^="Anchor 2 of 3:"]')!;
