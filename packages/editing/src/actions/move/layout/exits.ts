@@ -37,6 +37,15 @@ export function resolveLayoutExits(
     if (layout?.contains) return layout.contains(pose, at);
     return poseHoldsPoint(pc, poseDescriptorForNode(d, node), pose, at);
   };
+  // The roots whose layout container no longer holds the drop: what every container and page here is asked to take.
+  const leaving: NodeId[] = [];
+  for (const id of ids) {
+    const parent = scene.get(id)?.parent ?? null;
+    if (parent === null) continue;
+    const layout = layoutDep.getLayout(parent as string);
+    if (layout && !holds(parent, layout)) leaving.push(id);
+  }
+  if (leaving.length === 0) return out;
   const landings = new Map<string, NodeId | null | { refused: MoveRefusal }>();
   const landingOn = (layer: string): NodeId | null | { refused: MoveRefusal } => {
     if (landings.has(layer)) return landings.get(layer)!;
@@ -50,7 +59,7 @@ export function resolveLayoutExits(
         const node = scene.get(id);
         if (!node) continue;
         if (node.layer === layer && depth >= bestDepth && layoutDep.getLayout(id as string) === null && holds(id, null)) {
-          const verdict = session.verdict(id);
+          const verdict = session.verdict(id, leaving);
           const refused = refusalOf(verdict);
           if (verdict === true || refused !== null) {
             best = id;
@@ -69,25 +78,20 @@ export function resolveLayoutExits(
     return found;
   };
   const placed = placedPagesOf(scene);
-  const under = placed.length === 0 ? null : pageUnder(session, placed, center);
+  const under = placed.length === 0 ? null : pageUnder(session, placed, center, leaving);
   const grabbed = grabbedPoseAdapter(session, poseAdapter);
   const onPage = (id: NodeId): NodeId | null | { refused: MoveRefusal } => {
     if (placed.length === 0) return null;
     if (under !== null && 'refused' in under) return under;
     const own = pageIdOf(scene, id);
     const bounds = session.descriptorOf(id).getBounds(draggedWorldPose(session, grabbed, id, delta));
-    const page = landingPage(session, placed, under, own, bounds);
+    const page = landingPage(session, placed, under, own, bounds, leaving);
     if (page !== null) return pageNodeOf(scene, page.id) ?? null;
     if (pasteboardOn(scene) || own === null) return null;
     return pageNodeOf(scene, own) ?? null;
   };
-  for (const id of ids) {
-    const node = scene.get(id);
-    const parent = node?.parent ?? null;
-    if (!node || parent === null) continue;
-    const layout = layoutDep.getLayout(parent as string);
-    if (!layout || holds(parent, layout)) continue;
-    const to = landingOn(node.layer) ?? onPage(id);
+  for (const id of leaving) {
+    const to = landingOn(scene.get(id)!.layer) ?? onPage(id);
     if (to !== null && typeof to === 'object') return to;
     out.set(id, to);
   }

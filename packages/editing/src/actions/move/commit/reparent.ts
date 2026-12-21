@@ -26,6 +26,7 @@ export interface DropTarget {
 export function resolveDrop(
   session: MoveSession,
   at: { x: number; y: number },
+  roots: readonly NodeId[] = session.landing,
 ): DropTarget | { refused: MoveRefusal } | null {
   const dep = session.nodeAtPoint;
   if (!dep) return null;
@@ -46,7 +47,7 @@ export function resolveDrop(
   let newParent: NodeId | null = hit;
   let hitSibling: NodeId | null = null;
   while (newParent !== null) {
-    const verdict = session.verdict(newParent);
+    const verdict = session.verdict(newParent, roots);
     if (verdict === true) break;
     const reason = refusalOf(verdict);
     if (reason !== null) return { refused: { id: newParent, bounds: worldBoundsOf(session, newParent), reason } };

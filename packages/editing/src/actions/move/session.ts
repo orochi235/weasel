@@ -60,8 +60,9 @@ export interface MoveSession extends DragSnap {
   readonly geometryProjection?: GeometryProjection;
   readonly lifecycle: RunLifecycle;
   readonly nodeAtPoint: NodeAtPointDep | undefined;
-  /** Whether a node takes the roots that land; with no `canDropInto`, a group does and a mark does not. */
-  readonly verdict: (parent: NodeId) => DropVerdict;
+  /** Whether a node takes `roots`, by default the roots that land, when a drop sends exactly those there; with
+   *  no `canDropInto`, a group does and a mark does not. */
+  readonly verdict: (parent: NodeId, roots?: readonly NodeId[]) => DropVerdict;
   /** Whether {@link verdict} lets them land. */
   readonly admits: (parent: NodeId) => boolean;
   /** Whether a `canDropInto` dep is there to refuse with a reason. */
@@ -109,9 +110,8 @@ function verdictOf(
   canDropInto: CanDropIntoDep | undefined,
   ids: readonly NodeId[],
   scene: Scene<unknown, string, unknown>,
-): (parent: NodeId) => DropVerdict {
-  const roots = ids as readonly string[];
-  return (parent) => childVerdict(scene, parent, roots, canDropInto);
+): (parent: NodeId, roots?: readonly NodeId[]) => DropVerdict {
+  return (parent, roots = ids) => childVerdict(scene, parent, roots as readonly string[], canDropInto);
 }
 
 /** Capture a drag at press. Null when there is nothing to move. Runs each
