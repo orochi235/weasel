@@ -45,7 +45,6 @@ function restWaits(ctx: AnimationContext, id: number, quiet: boolean, voices: ()
       from = 0;
       if (!quiet) return;
       ctx.sleep(id, 0);
-      ctx.wake();
     },
   };
 }
