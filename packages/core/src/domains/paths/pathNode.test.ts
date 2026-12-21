@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { solid } from '@weasel-js/paint';
-import { pathFromD, rectPath } from '@weasel-js/geom';
+import { pathFromD, rectPath, type Path, type RectPath } from '@weasel-js/geom';
 import { createScene } from 'core/scene/scene';
 import type { RectPose } from 'core/geometry/rectPose';
 import { pathNode } from './pathNode';
@@ -34,6 +34,13 @@ describe('pathNode', () => {
     expect(pathNode('q', D, {}, { pose: { x: 0, y: 0, width: 4, height: 4 } }).pose).toEqual({ x: 0, y: 0, width: 4, height: 4 });
     const skewed = { x: 0, y: 0, width: 4, height: 4, transform: [1, 0, 0.5, 1] as const };
     expect(pathNode('s', D, {}, { pose: skewed }).pose).toEqual(skewed);
+  });
+
+  it('types the data path as the one it stored, not the one it replaced', () => {
+    const node = pathNode('a', D, { path: rectPath(0, 0, 1, 1), tag: 'x' });
+    expectTypeOf(node.data.path).toEqualTypeOf<Path>();
+    expectTypeOf(node.data.path).not.toMatchTypeOf<RectPath>();
+    expectTypeOf(node.data.tag).toEqualTypeOf<string>();
   });
 
   it('is what a scene takes as an initial node', () => {

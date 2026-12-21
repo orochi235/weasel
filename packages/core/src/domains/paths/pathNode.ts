@@ -18,7 +18,7 @@ export interface PathNodePlacement<TLayer extends string> extends StatedNodeFiel
 
 /** A path node as {@link pathNode} builds it: what `createScene`'s `initial` and `Scene.add` take. */
 export type PathNodeSpec<TData, TLayer extends string, TPath extends Path = Path> =
-  AddNodeSpec<{ path: TPath } & TData, TLayer, RectPose> & { kind: 'mark'; id: NodeId };
+  AddNodeSpec<{ path: TPath } & Omit<TData, 'path'>, TLayer, RectPose> & { kind: 'mark'; id: NodeId };
 
 /**
  * A mark holding its geometry in `data.path`, as the kit's shape tools store
@@ -52,7 +52,7 @@ export function pathNode<TData extends object, TLayer extends string>(
       ...(turn ? { rotation: turn } : {}),
       ...(pose?.transform ? { transform: pose.transform } : {}),
     },
-    data: { ...(data ?? ({} as TData)), path },
+    data: { ...(data ?? ({} as TData)), path } as { path: Path } & Omit<TData, 'path'>,
     ...(parent !== undefined ? { parent: parent === null ? null : asNodeId(parent) } : {}),
     ...stated,
   };
