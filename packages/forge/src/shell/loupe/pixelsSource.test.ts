@@ -216,6 +216,53 @@ describe('createPixelsSource', () => {
     await vi.waitFor(() => expect(source.status()).toBe('this server takes no captures'));
   });
 
+  describe('keeps a finished capture only while it is its side’s newest request and the side is held', () => {
+    const from = (got: LensCapture | { reason: string }) => ((got as LensCapture).bitmap as unknown as Bitmap).from;
+
+    it('hands an older capture that finishes last to its caller without replacing the newer one', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      hosts();
+      const { fetch, posts } = endpoint();
+      const source = createPixelsSource({ base: '/', payloadFor, fetch, ...revisions() });
+      const older = source.capture!(request(50));
+      await settle();
+      const newer = source.capture!(request(150));
+      await settle();
+      posts[1]!.answer();
+      expect(from(await newer)).toBe('png story-of-trial-b #2');
+      posts[0]!.answer();
+      expect(from(await older)).toBe('png story-of-trial-a #1');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(closed).toEqual(['png story-of-trial-a #1']);
+      // The newer side's shot still serves its payload, with no capture taken again.
+      expect(from(await source.capture!(request(150)))).toBe('png story-of-trial-b #2');
+      expect(posts).toHaveLength(2);
+    });
+
+    it('lets go of a capture that finishes after the last lens on its side detached', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      hosts();
+      const { fetch, posts } = endpoint();
+      const source = createPixelsSource({ base: '/', payloadFor, fetch, ...revisions() });
+      const handle = source.attach(document.createElement('div'), request(50));
+      await vi.advanceTimersByTimeAsync(0);
+      posts[0]!.answer();
+      await settle();
+      handle.update(request(150));
+      // A readout on the lens asks for its side while the lens is still up, and the lens closes before the answer.
+      const reading = source.capture!(request(150));
+      await settle();
+      handle.detach();
+      posts.at(-1)!.answer();
+      await reading;
+      await vi.advanceTimersByTimeAsync(0);
+      expect(closed).toContain('png story-of-trial-b #2');
+      source.capture!(request(150));
+      await settle();
+      expect(posts).toHaveLength(3);
+    });
+  });
+
   describe('closes each bitmap it lets go of, once, and none it still holds', () => {
     const from = (got: LensCapture | { reason: string }) => ((got as LensCapture).bitmap as unknown as Bitmap).from;
     const once = () => expect(new Set(closed).size).toBe(closed.length);
