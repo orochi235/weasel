@@ -50,6 +50,7 @@ export function documentInstrument(options: DocumentInstrumentOptions): Instrume
           layout={loaded.kind === 'story' ? loaded.story.layout : 'fullscreen'}
           config={ctx.config}
           state={ctx.state}
+          storyGlobals={loaded.kind === 'story' ? loaded.story.globals : undefined}
           timed={timeline !== null}
         />
       </>

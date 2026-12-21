@@ -90,7 +90,8 @@ export type ToFrame =
 
 /** A message a story's frame sends the workshop. */
 export type FromFrame =
-  | { type: 'ready'; schema: SchemaDescription; layout: StoryLayout; viewport: StoryViewport | null }
+  /** `globals` are the ones the story declares for itself, which win over the workshop's; absent where it declares none. */
+  | { type: 'ready'; schema: SchemaDescription; layout: StoryLayout; viewport: StoryViewport | null; globals?: StoryGlobals }
   /** Sent once, when the story's first render after `init` has committed. */
   | { type: 'rendered' }
   | { type: 'answers'; answers: ConfigAnswers }
