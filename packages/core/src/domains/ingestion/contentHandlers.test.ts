@@ -217,6 +217,15 @@ describe('a registered handler\'s own MIME', () => {
     expect(itemTypesFromDataTransfer(dragOf('text/csv'))).toEqual([]);
   });
 
+  it('is released when a replacement under the same id takes the handler\'s place', () => {
+    registerContentHandler({ id: 'app:clip', match: 'application/x-app-old', handle: () => {} });
+    const off = registerContentHandler({ id: 'app:clip', match: 'application/x-app-new', handle: () => {} }, { replace: true });
+    expect(itemTypesFromDataTransfer(dragOf('application/x-app-old'))).toEqual([]);
+    expect(itemTypesFromDataTransfer(dragOf('application/x-app-new'))).toEqual([{ pending: 'string', mime: 'application/x-app-new' }]);
+    off();
+    expect(itemTypesFromDataTransfer(dragOf('application/x-app-new'))).toEqual([]);
+  });
+
   it('admits no glob and no application/octet-stream', () => {
     const off = registerContentHandler({
       id: 'app:any', match: () => true, types: ['image/*', 'application/octet-stream', '*/*'], handle: () => {},

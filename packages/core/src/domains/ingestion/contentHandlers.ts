@@ -100,6 +100,8 @@ export interface ContentHandlerEntry {
 const HANDLERS = createReflectable<ContentHandlerEntry>({ name: 'content handlers' });
 /** Every registration's removal, for the test reset. */
 const REGISTERED = new Set<() => void>();
+/** Each id's live registrations, by their removal, so a replacement retires them all. */
+const BY_ID = new Map<string, Set<() => void>>();
 
 /** The handlers {@link registerContentHandler} put in for every canvas, by id; one entry may hold an id at
  *  a time, registered once or more. */
@@ -138,7 +140,8 @@ export function registerContentHandler(entry: ContentHandlerEntry, options: { re
   const displaces = live !== undefined && live !== entry;
   if (displaces && !options.replace) throw new ExtensionConflictError('content handler', entry.id);
   const release = HANDLERS.batch(() => {
-    if (displaces) HANDLERS.delete(entry.id);
+    // A displaced registration is retired whole, its admissions with it; its disposer then does nothing.
+    if (displaces) for (const retire of [...(BY_ID.get(entry.id) ?? [])]) retire();
     return HANDLERS.push(entry.id, entry);
   });
   const admits = namedMimes(entry).map(admitIngestMime);
@@ -147,10 +150,16 @@ export function registerContentHandler(entry: ContentHandlerEntry, options: { re
     if (removed) return;
     removed = true;
     REGISTERED.delete(remove);
+    const held = BY_ID.get(entry.id);
+    held?.delete(remove);
+    if (held?.size === 0) BY_ID.delete(entry.id);
     release();
     admits.forEach((r) => r());
   };
   REGISTERED.add(remove);
+  let held = BY_ID.get(entry.id);
+  if (!held) BY_ID.set(entry.id, (held = new Set()));
+  held.add(remove);
   return remove;
 }
 
