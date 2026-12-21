@@ -10,18 +10,12 @@ import { ShaderStage } from './flags';
 import { reflectWgsl, type WgslType } from './wgslReflect';
 import { createUniformBlock, type UniformBlock } from './wgslUniforms';
 import { reflectEntries, type WgslEntries } from './wgslEntries';
-import { CUSTOM_KIT_WGSL_NAMES } from './wgsl/customPrelude';
-import { EFFECT_KIT_WGSL_NAMES } from './wgsl/effectPrelude';
-import { PAINT_KIT_WGSL_NAMES } from './wgsl/paintPrelude';
+import { KIT_WGSL_ALIASES as ALIASES } from './wgslNames';
 import { HULL_COVERAGE_WGSL } from './wgsl/hullCoverage';
 import type { WgpuTexture } from './wgpuResources';
 import { getOwn } from '@weasel-js/registry';
 import { checkSamplerIndex } from '../samplerIndex';
-
-/** The kit names a draw sets, and what the custom, effect and paint preludes call them. */
-const ALIASES: Readonly<Record<string, string>> = {
-  ...CUSTOM_KIT_WGSL_NAMES, ...EFFECT_KIT_WGSL_NAMES, ...PAINT_KIT_WGSL_NAMES,
-};
+import { ID_MAP_UNIFORM, ID_UNIFORM } from '../../shaders/idOutput';
 
 /** The group the viewport fold binds, which the device fills. */
 export const NDC_GROUP = 2;
@@ -98,6 +92,8 @@ export class WgpuProgram implements GpuProgram {
   refused = false;
   private reportedPipeline = false;
   private readonly targetHeight: Member | null;
+  /** The names `lookupUniforms` and `lookupUniformArrays` were given: the only ones the program is written through. */
+  private readonly lookedUp = new Set<string>();
   private readonly groupLayouts: GPUBindGroupLayout[];
   /** Each block member by name; WGSL lets two blocks' structs share a member name. */
   private readonly members = new Map<string, Member[]>();
@@ -218,17 +214,36 @@ export class WgpuProgram implements GpuProgram {
     return this.textures.has(slot) ? slot : undefined;
   }
 
-  lookupUniforms(): void {}
-  lookupUniformArrays(): void {}
+  lookupUniforms(names: readonly string[]): void {
+    for (const name of names) this.lookedUp.add(name);
+  }
+
+  lookupUniformArrays(decls: ReadonlyMap<string, { type: string; size: number }>): void {
+    for (const name of decls.keys()) this.lookedUp.add(name);
+  }
+
   lookupAttributes(): void {}
   ready(): boolean { return true; }
   settle(): void {}
 
+  /** Whether `name` was looked up, as `GpuProgram` asks of every setter: by itself, or as the array a slot of it
+   *  is in. The id uniforms count where the program writes ids, as a GL program looks them up when adding them. */
+  private lookedUpName(name: string): boolean {
+    if (this.lookedUp.has(name)) return true;
+    if (this.writesIds && (name === ID_UNIFORM || name === ID_MAP_UNIFORM)) return true;
+    const slot = /^(\w+)\[\d+\]$/.exec(name);
+    return slot !== null && this.lookedUp.has(slot[1]);
+  }
+
   has(name: string): boolean {
-    return this.resolve(name) !== undefined || this.textureName(name, 0) !== undefined;
+    return this.lookedUpName(name) && (this.resolve(name) !== undefined || this.textureName(name, 0) !== undefined);
   }
 
   array(name: string): GpuUniformArray | undefined {
+    return this.lookedUpName(name) ? this.reflectedArray(name) : undefined;
+  }
+
+  private reflectedArray(name: string): GpuUniformArray | undefined {
     const member = this.member(name);
     if (member) return member.array;
     const alias = getOwn(ALIASES, name);
@@ -240,6 +255,7 @@ export class WgpuProgram implements GpuProgram {
   }
 
   private write(name: string, value: number | ArrayLike<number>): void {
+    if (!this.lookedUpName(name)) return;
     const at = this.resolve(name);
     if (at && at.slot.block.set(at.member, value)) at.slot.dirty = true;
   }
@@ -276,7 +292,7 @@ export class WgpuProgram implements GpuProgram {
       this.textures.set(slot, texture as WgpuTexture | null);
       return;
     }
-    const array = this.array(name);
+    const array = this.reflectedArray(name);
     if (array || this.textureName(name, 0) !== undefined) checkSamplerIndex(name, index, array?.size ?? 1);
   }
 

@@ -133,6 +133,7 @@ describe('a WGSL program written by array slot', () => {
       '@vertex fn vs(@location(0) a_position: vec2f) -> @builtin(position) vec4f { return vec4f(a_position, 0.0, 1.0); }',
       '@fragment fn fs() -> @location(0) vec4f { return u.u_ripples[2]; }',
     ].join('\n') }) as WgpuProgram;
+    program.lookupUniforms(['u_ripples']);
     expect(program.has('u_ripples[2]')).toBe(true);
     program.set('u_ripples[2]', 'vec4', [1, 2, 3, 4]);
     const mirror = new Uint8Array(program.uploadBytes(0, 256));
@@ -149,6 +150,7 @@ describe('a WGSL program written by array slot', () => {
       '@vertex fn vs(@location(0) a_position: vec2f) -> @builtin(position) vec4f { return vec4f(a_position, 0.0, 1.0); }',
       '@fragment fn fs() -> @location(0) vec4f { return u.u_ripples[2] + u.after; }',
     ].join('\n') }) as WgpuProgram;
+    program.lookupUniforms(['u_ripples']);
     program.set('u_ripples[2]', 'vec4', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     const mirror = new Uint8Array(program.uploadBytes(0, 256));
     program.upload(mirror, 0, 0, 256);
@@ -168,12 +170,33 @@ describe('a WGSL program whose own struct shares a member name with the kit bloc
       '@vertex fn vs(@location(0) a_position: vec2f) -> @builtin(position) vec4f { return vec4f(a_position, 0.0, 1.0); }',
       '@fragment fn fs() -> @location(0) vec4f { return kit.bounds + params.bounds; }',
     ].join('\n') }) as WgpuProgram;
+    program.lookupUniforms(['u_bounds', 'bounds']);
     program.set4f('u_bounds', 1, 2, 3, 4);
     program.set4f('bounds', 5, 6, 7, 8);
     const mirror = new Uint8Array(program.uploadBytes(0, 256));
     program.upload(mirror, 0, 0, 256);
     expect(Array.from(new Float32Array(mirror.buffer, 0, 4))).toEqual([1, 2, 3, 4]);
     expect(Array.from(new Float32Array(mirror.buffer, 256, 4))).toEqual([5, 6, 7, 8]);
+  });
+});
+
+describe('a WGSL program looked up through some of its uniforms', () => {
+  it('ignores the names left out, as the GpuProgram contract and a GL program do', () => {
+    const fake = fakeGpuDevice();
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    const program = gpu.createProgram({ wgsl: [
+      'struct Params { tint: vec4f, opacity: f32, ramp: array<vec4f, 2> }',
+      '@group(1) @binding(0) var<uniform> params: Params;',
+      '@vertex fn vs(@location(0) a_position: vec2f) -> @builtin(position) vec4f { return vec4f(a_position, 0.0, 1.0); }',
+      '@fragment fn fs() -> @location(0) vec4f { return params.tint * params.opacity + params.ramp[1]; }',
+    ].join('\n') }) as WgpuProgram;
+    program.lookupUniforms(['tint']);
+    program.set4f('tint', 1, 2, 3, 4);
+    program.set1f('opacity', 5);
+    expect([program.has('tint'), program.has('opacity'), program.array('ramp')]).toEqual([true, false, undefined]);
+    const mirror = new Uint8Array(program.uploadBytes(0, 256));
+    program.upload(mirror, 0, 0, 256);
+    expect(Array.from(new Float32Array(mirror.buffer, 0, 5))).toEqual([1, 2, 3, 4, 0]);
   });
 });
 
@@ -187,6 +210,7 @@ describe('a WGSL program with a member of its own named u_targetHeight', () => {
       '@vertex fn vs(@location(0) a_position: vec2f) -> @builtin(position) vec4f { return vec4f(a_position, 0.0, 1.0); }',
       '@fragment fn fs() -> @location(0) vec4f { return vec4f(f32(params.u_targetHeight)); }',
     ].join('\n') }) as WgpuProgram;
+    program.lookupUniforms(['u_targetHeight']);
     const geometry = gpu.createGeometry({
       vertexBuffers: [{ buffer: gpu.createBuffer('vertex', new Float32Array(6), 'static'), stride: 8, attributes: [{ location: 0, components: 2, offset: 0 }] }],
       indexBuffer: gpu.createBuffer('index', new Uint32Array([0, 1, 2]), 'static'), indexFormat: 'uint32',

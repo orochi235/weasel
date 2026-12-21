@@ -4,6 +4,7 @@ import { CUSTOM_ATTRIBUTES, CUSTOM_KIT_UNIFORMS, CUSTOM_VERT_SRC } from './custo
 import { extractUniformArrays, extractUniformNames } from './extractUniformNames';
 import { getProgramSource, sameProgramSource, type ProgramSource } from './registerProgram';
 import { wgslModuleOf } from '../gpu/webgpu/wgsl/customPrelude';
+import { wgslUniformNames } from '../gpu/webgpu/wgslNames';
 import { warnMissingProgram } from '../warnOnce';
 import { KIT_COLOR_UNIFORMS } from './kitColor';
 
@@ -19,7 +20,10 @@ function customUniformNames(vertSrc: string, fragSrc: string): string[] {
 function compileCustomProgram(gpu: GpuDevice, id: string, src: ProgramSource): ShaderProgram {
   if (gpu.language === 'wgsl') {
     if (!src.wgsl) throw new MissingSourceError(id, 'wgsl');
-    return gpu.createProgram({ wgsl: wgslModuleOf(src.wgsl) });
+    const module = wgslModuleOf(src.wgsl);
+    const program = gpu.createProgram({ wgsl: module });
+    program.lookupUniforms(wgslUniformNames(module));
+    return program;
   }
   if (!src.glsl) throw new MissingSourceError(id, 'glsl');
   const { frag } = src.glsl;
