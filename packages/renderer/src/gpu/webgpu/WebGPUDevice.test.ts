@@ -278,6 +278,44 @@ describe('a WebGPU target whose color texture is replaced', () => {
   });
 });
 
+describe('a mipmapped WebGPU target written by a pass', () => {
+  function setup() {
+    const fake = fakeGpuDevice();
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    const target = gpu.createTarget({ width: 4, height: 4, ids: true }) as WgpuTarget;
+    const program = gpu.createProgram({ wgsl: KIT_WGSL.pathFill.code });
+    const geometry = gpu.createGeometry({
+      vertexBuffers: [{ buffer: gpu.createBuffer('vertex', new Float32Array(6), 'static'), stride: 8, attributes: [{ location: 0, components: 2, offset: 0 }] }],
+      indexBuffer: gpu.createBuffer('index', new Uint32Array([0, 1, 2]), 'static'), indexFormat: 'uint32',
+    });
+    const mipmapped = () => [target.color!.mipmapped, target.ids!.mipmapped];
+    return { gpu, target, program, geometry, mipmapped };
+  }
+  const viewport = { x: 0, y: 0, width: 4, height: 4 };
+
+  it('samples level 0 alone of its color and its ids once a clear writes them', () => {
+    const { gpu, target, mipmapped } = setup();
+    gpu.generateMipmaps(target.color!);
+    gpu.generateMipmaps(target.ids!);
+    gpu.beginPass({ target, viewport, clear: { color: true } });
+    expect(mipmapped()).toEqual([false, false]);
+    gpu.endPass();
+  });
+
+  it('keeps the mipmaps a pass made until a draw after them writes level 0', () => {
+    const { gpu, target, program, geometry, mipmapped } = setup();
+    gpu.beginPass({ target, viewport });
+    gpu.generateMipmaps(target.color!);
+    gpu.generateMipmaps(target.ids!);
+    expect(mipmapped()).toEqual([true, true]);
+    gpu.draw({ program, blend: null, colorWrite: true, stencil: null, ids: false }, geometry, 3);
+    expect(mipmapped()).toEqual([false, true]);
+    gpu.draw({ program, blend: null, colorWrite: false, stencil: null, ids: true }, geometry, 3);
+    expect(mipmapped()).toEqual([false, false]);
+    gpu.endPass();
+  });
+});
+
 describe('WebGPU renderers built and freed on one shared device', () => {
   /** `fake`, with each reaction registered on its `device.lost` counted. A reaction on a promise that
    *  never settles holds what it closes over for as long as the device lives. */

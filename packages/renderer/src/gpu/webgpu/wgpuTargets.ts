@@ -27,6 +27,9 @@ export interface PassAttachments {
   idsView(): GPUTextureView | undefined;
   depthView(): GPUTextureView | undefined;
   markUsed(serial: number): void;
+  /** Sample level 0 alone of the textures a write to its color, its ids, or both leaves with stale mipmaps; absent
+   *  where nothing drawn into is sampled. */
+  dropMips?(color: boolean, ids: boolean): void;
   /** Encode what has to follow every pass over it. */
   finish?(encoder: GPUCommandEncoder): void;
 }
@@ -103,6 +106,10 @@ export function createTarget(host: ResourceHost, desc: GpuTargetDesc): WgpuTarge
       this.usedIn = serial;
       if (color) color.usedIn = serial;
       if (ids) ids.usedIn = serial;
+    },
+    dropMips(writesColor, writesIds) {
+      if (writesColor && color) dropMips(color);
+      if (writesIds && ids) dropMips(ids);
     },
   };
   return target;

@@ -154,9 +154,7 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
   }
 
   beginPass(desc: GpuPassDesc): void {
-    const target = desc.target as WgpuTarget | null;
-    if (target?.color) res.dropMips(target.color);
-    this.frame.begin(desc, target ?? this.canvas);
+    this.frame.begin(desc, (desc.target as WgpuTarget | null) ?? this.canvas);
   }
 
   endPass(): void {
@@ -196,6 +194,7 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
     if (unsettled) frame.flush();
     const pass = frame.pass;
     const { target, encoder } = pass;
+    target.dropMips?.(state.colorWrite, state.ids);
     if (pass.pipeline !== pipeline) {
       encoder.setPipeline(pipeline);
       pass.pipeline = pipeline;
