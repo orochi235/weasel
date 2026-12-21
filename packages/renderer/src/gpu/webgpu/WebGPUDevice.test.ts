@@ -535,6 +535,19 @@ describe('a WebGPU resource deleted', () => {
     gpu.endPass();
     expect(color.destroyed).toBe(true);
   });
+
+  it('keeps the texture mipmap generation copied from until the copy is submitted', () => {
+    const fake = fakeGpuDevice();
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    const before = fake.textures.length;
+    const texture = gpu.createTexture('rgba8', sampling, { width: 4, height: 4, data: null });
+    const first = fake.textures[before]!;
+    gpu.generateMipmaps(texture);
+    expect(fake.textures.length).toBeGreaterThan(before + 1);
+    expect(first.destroyed).toBe(false);
+    void gpu.readCanvas({ x: 0, y: 0, width: 1, height: 1 });
+    expect(first.destroyed).toBe(true);
+  });
 });
 
 describe('a WebGPU buffer write', () => {
