@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  dragEnd, dragInterior, insertionAt, maxAngle, normalAxisAt, polarPoint, projectOntoAxis, sampleCurve, sToTheta,
+  dragEnd, dragInterior, insertionAt, maxAngle, normalAxisAt, pointToPolar, polarPoint, projectOntoAxis, sampleCurve, sToTheta,
   thetaToS, wheelWeight,
 } from './splineGeometry';
 
@@ -73,6 +73,17 @@ describe('dragInterior', () => {
   it('stops short of each neighbor', () => {
     expect(dragInterior('quadrant', anchors, 1, { x: 40, y: 0 })).toEqual({ s: 0.005, r: 40, w: 1.5 });
     expect(dragInterior('quadrant', anchors, 1, { x: 0, y: -40 })).toEqual({ s: 0.995, r: 40, w: 1.5 });
+  });
+});
+
+describe('pointToPolar', () => {
+  it('takes a point outside the sector to the nearest point of it, never farther out than the point', () => {
+    expect(pointToPolar('octant', { x: 0, y: 8 })).toEqual({ s: 0, r: 0 });
+    expect(pointToPolar('octant', { x: 10, y: 3 })).toEqual({ s: 0, r: 10 });
+    const past = pointToPolar('octant', { x: -5, y: -10 });
+    expect(past.s).toBeCloseTo(1, 12);
+    expect(past.r).toBeCloseTo(5 * Math.SQRT1_2, 12);
+    expect(pointToPolar('quadrant', { x: -6, y: 2 })).toEqual({ s: 0, r: 0 });
   });
 });
 

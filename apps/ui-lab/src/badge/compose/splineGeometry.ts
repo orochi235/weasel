@@ -67,10 +67,22 @@ export function sampleCurve(mode: SplineMode, evalAtS: (s: number) => number, st
   });
 }
 
-/** The curve position and radius under an editor point, clamped to the editor's sector. */
+/**
+ * The curve position and radius of the point of the editor's sector nearest an editor point: the point itself inside
+ * the sector, and outside it the nearer of its two rays' closest points, the center for a point behind both.
+ */
 export function pointToPolar(mode: SplineMode, point: Point): { s: number; r: number } {
-  const theta = clamp(Math.atan2(-point.y, Math.max(0.001, point.x)), 0, maxAngle(mode));
-  return { s: thetaToS(mode, theta), r: clamp(Math.hypot(point.x, point.y), 0, MAX_RADIUS) };
+  const theta = Math.atan2(-point.y, point.x);
+  const end = maxAngle(mode);
+  if (theta >= 0 && theta <= end) return { s: thetaToS(mode, theta), r: clamp(Math.hypot(point.x, point.y), 0, MAX_RADIUS) };
+  const onRay = (angle: number) => {
+    const along = Math.max(0, point.x * Math.cos(angle) - point.y * Math.sin(angle));
+    return { angle, along, d: Math.hypot(point.x - along * Math.cos(angle), point.y + along * Math.sin(angle)) };
+  };
+  const first = onRay(0);
+  const last = onRay(end);
+  const near = first.d <= last.d ? first : last;
+  return { s: thetaToS(mode, near.angle), r: clamp(near.along, 0, MAX_RADIUS) };
 }
 
 /** Where an alt-click at `point` would insert an anchor. */
