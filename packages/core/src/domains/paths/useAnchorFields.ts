@@ -10,14 +10,12 @@ import type { ActionDeps } from '@weasel-js/routing';
 import { useActionsRegistry, useOptionalDepRegistry } from '@weasel-js/routing/react';
 import type {} from '../../interactions/actions/actionParamSchema';
 
-/** What `setAnchorField` takes: the field, and either the value every
+/** What `setAnchorField` takes: the field, and exactly one of the value every
  *  selected anchor gets (`to`) or the amount added to each one's own (`by`).
  *  `@weasel-js/path-tools` registers the action. */
-export interface SetAnchorFieldParams {
-  field: AnchorField;
-  to?: number;
-  by?: number;
-}
+export type SetAnchorFieldParams =
+  | { field: AnchorField; to: number; by?: never }
+  | { field: AnchorField; by: number; to?: never };
 
 /** What the anchor fields show for the path being edited in `deps`: `{}`
  *  outside path edit or with no anchor selected. */

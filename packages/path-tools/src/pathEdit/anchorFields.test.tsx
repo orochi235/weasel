@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import {
@@ -105,5 +105,20 @@ describe('setAnchorField', () => {
     expect(enabled()).toBe(true);
     t.select(9);
     expect(enabled({ field: 'x', to: 150 })).toBe(ActionDisabledReason.NotApplicable);
+  });
+
+  it('warns and changes nothing for params naming both a value and an offset, or neither', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const t = setup();
+      t.select(1);
+      const before = t.corners();
+      t.run({ field: 'x', to: 150, by: 5 });
+      t.run({ field: 'y' });
+      expect(t.corners()).toEqual(before);
+      expect(warn).toHaveBeenCalledWith(expect.stringMatching(/exactly one of `to` and `by`/));
+    } finally {
+      warn.mockRestore();
+    }
   });
 });
