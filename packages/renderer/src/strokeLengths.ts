@@ -2,7 +2,7 @@ import { resolveScreenLength, scaledDash, type CommandPaint, type MarkerRef, typ
 import type { PathDrawCommand } from './DrawCommand';
 import type { GlMat3 } from '@weasel-js/geom';
 import {
-  strokeMetricOf, type ScreenSpace, type StrokeSpaces,
+  strokeMetricOf, strokeSpacesOf, type StrokeSpaces,
 } from '@weasel-js/stroke';
 import { quantizeStrokeScale } from './cache/strokeMeshCache';
 import { resolveMarkerSize } from '@weasel-js/stroke';
@@ -49,22 +49,12 @@ export function resolveStrokeLengths<C extends StrokeCommand>(
   }
   let resolved: C['stroke'] = { ...stroke };
   const { scale, metric } = strokeMetricOf(transform[0], transform[1], transform[3], transform[4]);
-  const screen = (pxPerUnit: number): ScreenSpace | undefined =>
-    metric === null ? undefined : { metric, pxPerUnit };
-  let ribbon: ScreenSpace | undefined;
   if (typeof stroke.width === 'object') {
-    const pxPerUnit = snap(stroke.width.px, scale);
-    resolved.width = resolveScreenLength(stroke.width, pxPerUnit);
+    resolved.width = resolveScreenLength(stroke.width, snap(stroke.width.px, scale));
     // Dashes run the length of the path, so the width's snapped scale would stretch them.
     resolved = scaledDash(resolved, resolveScreenLength({ px: 1 }, scale));
-    ribbon = screen(pxPerUnit);
   }
-  const head = (ref: MarkerRef | undefined): ScreenSpace | undefined => {
-    if (ref === undefined || typeof ref === 'string' || ref.size === undefined) return ribbon;
-    if (typeof ref.size === 'number') return undefined;
-    return screen(snap(ref.size.px, scale));
-  };
-  const spaces = { ribbon, start: head(markerStart), mid: head(markerMid), end: head(markerEnd) };
+  const spaces = strokeSpacesOf(stroke, metric, (px) => snap(px, scale));
   if (isPxMarker(markerStart)) resolved.markerStart = resolvedMarker(markerStart, scale, snap);
   if (isPxMarker(markerMid)) resolved.markerMid = resolvedMarker(markerMid, scale, snap);
   if (isPxMarker(markerEnd)) resolved.markerEnd = resolvedMarker(markerEnd, scale, snap);
