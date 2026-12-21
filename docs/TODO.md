@@ -838,6 +838,15 @@ these entries are what is left of them.
 
 Defects a triage pass found too big for one fix run, each with the scour defects it answers for.
 
+- **(P3) [agent] A spring interrupting another spring carries the row move's whole velocity (carried.ts
+  `velocityFor`), including the part a hold keeps from showing: the same fault scour animator.engine.offsets D44 fixed
+  for the switch to coast, on the interrupt path.** Read it through `SpringVoices.velocityShowing` as the coast switch
+  now does. Closes when a test interrupting a held row move's spring starts the new one from the shown velocity.
+- **(P3) [agent] A compositor-run target tween or spring whose setter rounds its destination ends its run at the
+  requested value, then commits the rounded one, so the last frame jumps (found beside scour animator.engine.offsets
+  D46, which fixed the start).** End the compositor run at the value the setter stored. Closes when a test with a
+  rounding setter sees no jump between the run's last frame and the commit.
+
 - **(P2) [agent] Target offsets on quaternion axes recompose their move and rest in the wrong order: retargeting a
   spring (offsetPhysics setTarget's shift), canceling a split spring under a hold (offsets.ts commitOffset/keep), and
   switching a spring to a coast (setTarget(null)) each treat rotation factors as commuting, so the visible orientation
