@@ -1,18 +1,12 @@
-import { copyText } from '@weasel-js/react';
 import { Badge } from '@weasel-js/ui/components/Badge';
 import { Button } from '@weasel-js/ui/components/Button';
 import { PropertyPanel } from '@weasel-js/ui/components/Properties';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { CopyNote, useClipboardCopy } from '../clipboardCopy';
 import { type ComposeConfig, composedBadgeProps } from './composeConfig';
 import { LAB_PRESETS, presetShape } from './presets';
 import { composeSnippet } from './snippet';
 import s from './Compose.module.css';
-
-/** The last Copy press: the JSX it wrote, and how its clipboard write went. */
-interface CopyState {
-  text: string;
-  status: 'pending' | 'copied' | 'failed';
-}
 
 /**
  * Every preset, drawn as the stage would draw it once loaded; one press loads one as a single undo step. Copy writes the
@@ -20,20 +14,12 @@ interface CopyState {
  */
 export function PresetsPanel({ config, setConfig }: { config: ComposeConfig; setConfig: (path: string, value: unknown) => void }) {
   const [shown, setShown] = useState(false);
-  const [copy, setCopy] = useState<CopyState | null>(null);
-  // Which press the newest clipboard write is, so a slower, older write cannot settle the newer one's message.
-  const presses = useRef(0);
+  const copy = useClipboardCopy();
   const snippet = shown ? composeSnippet(config) : null;
   const press = () => {
-    const text = composeSnippet(config);
-    const id = ++presses.current;
     setShown(true);
-    setCopy({ text, status: 'pending' });
-    void copyText(text).then((ok) => {
-      if (id === presses.current) setCopy({ text, status: ok ? 'copied' : 'failed' });
-    });
+    copy.write(composeSnippet(config));
   };
-  const status = copy?.text === snippet ? copy.status : null;
   // Each thumbnail draws the shape its press loads, through the stage's own pathway.
   const thumbnails = useMemo(() => LAB_PRESETS.map((preset) => ({ preset, shape: presetShape(preset) })), []);
   return (
@@ -41,8 +27,7 @@ export function PresetsPanel({ config, setConfig }: { config: ComposeConfig; set
       {snippet !== null && (
         <>
           <textarea readOnly aria-label="Badge JSX" className={s.snippet} value={snippet} rows={Math.min(20, snippet.split('\n').length + 1)} />
-          {status === 'copied' && <p role="status" className={s.note}>Copied to the clipboard.</p>}
-          {status === 'failed' && <p role="status" className={s.note}>Could not copy to the clipboard. Copy it from the box above.</p>}
+          <CopyNote status={copy.statusOf(snippet)} className={s.note} />
         </>
       )}
       <ul className={s.presets}>

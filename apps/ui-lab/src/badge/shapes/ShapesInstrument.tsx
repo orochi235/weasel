@@ -1,10 +1,10 @@
 import { defineInstrument, type RenderContext } from '@weasel-js/labkit';
-import { copyText } from '@weasel-js/react';
 import {
   Badge, type BadgeShape, badgeShapeRendering, lookProps,
 } from '@weasel-js/ui/components/Badge';
 import { Button } from '@weasel-js/ui/components/Button';
 import { useState } from 'react';
+import { CopyNote, useClipboardCopy } from '../clipboardCopy';
 import { badgeParams } from '../params';
 import { SHAPE_PARAMS } from '../shapeParams';
 import { type ShapesConfig, shapesConfig, shapeParamsSnippet } from './shapesConfig';
@@ -48,10 +48,11 @@ function ShapeCard({ shape, ctx }: { shape: BadgeShape; ctx: Ctx }) {
 
 function Gallery({ ctx }: { ctx: Ctx }) {
   const [shown, setShown] = useState(false);
+  const copy = useClipboardCopy();
   const snippet = shown ? shapeParamsSnippet(ctx.config.params) : null;
   const exportParams = () => {
     setShown(true);
-    void copyText(shapeParamsSnippet(ctx.config.params));
+    copy.write(shapeParamsSnippet(ctx.config.params));
   };
   return (
     <div className={s.gallery}>
@@ -59,7 +60,10 @@ function Gallery({ ctx }: { ctx: Ctx }) {
         <Button size="sm" onClick={exportParams}>Copy changed params</Button>
       </div>
       {snippet !== null && (
-        <textarea readOnly aria-label="Changed params" className={s.snippet} value={snippet} rows={Math.min(20, snippet.split('\n').length + 1)} />
+        <>
+          <textarea readOnly aria-label="Changed params" className={s.snippet} value={snippet} rows={Math.min(20, snippet.split('\n').length + 1)} />
+          <CopyNote status={copy.statusOf(snippet)} className={s.copyNote} />
+        </>
       )}
       {CATEGORIES.map((category) => (
         <section key={category.title}>
