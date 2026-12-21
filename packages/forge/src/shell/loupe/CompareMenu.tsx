@@ -1,6 +1,6 @@
 import { type Action, defineAction, type MenuDef, useActionsRegistry, useMenuHost, useMenus } from '@weasel-js/core';
 import { type ConfigEntry, type ConfigSchema, isConfigBranch } from '@weasel-js/labkit/config';
-import { type LensActionApi, type LoupePoint, setLensOps } from '@weasel-js/labkit/loupe';
+import { type LensActionApi, type LensSettings, type LensSources, type LoupePoint, resolveSource, setLensOps } from '@weasel-js/labkit/loupe';
 import { type PrefGroup, type PrefLeaf, pref } from '@weasel-js/prefs-schema';
 import { useEffect, useMemo } from 'react';
 import { type GlobalDeclarations, isForgePath } from '../globals';
@@ -30,7 +30,16 @@ export interface CompareChoice {
   group: string;
   label: string;
   compare: ForgeComparison;
+  /** Why the row cannot be chosen, where its option is disabled: the option's own reason, or `OPTION_DISABLED`. */
+  unavailable?: string;
 }
+
+/** Why a row is disabled whose option is, where the option gives no reason of its own. */
+export const OPTION_DISABLED = 'Disabled';
+
+/** What a disabled option leaves its row: why it cannot be chosen. */
+const availability = (o: { disabled?: boolean; disabledReason?: string }): { unavailable?: string } =>
+  o.disabled ? { unavailable: o.disabledReason ?? OPTION_DISABLED } : {};
 
 /** Each leaf of `shape` a comparison can set, by its dotted path: a boolean, or one with options. */
 function argChoices(shape: Readonly<Record<string, ConfigEntry>>, at: string): CompareChoice[] {
@@ -38,7 +47,7 @@ function argChoices(shape: Readonly<Record<string, ConfigEntry>>, at: string): C
     const path = at === '' ? key : `${at}.${key}`;
     if (isForgePath(path)) return [];
     if (isConfigBranch(entry)) return argChoices(entry.children, path);
-    const options: readonly { value: unknown; label: string }[] =
+    const options: readonly { value: unknown; label: string; disabled?: boolean; disabledReason?: string }[] =
       entry.kind === 'boolean'
         ? [
             { value: true, label: 'On' },
@@ -52,6 +61,7 @@ function argChoices(shape: Readonly<Record<string, ConfigEntry>>, at: string): C
       group: `Arg ${path}`,
       label: o.label,
       compare: { kind: 'custom', args: { [path]: o.value } } as const,
+      ...availability(o),
     }));
   });
 }
@@ -67,6 +77,7 @@ export function compareChoices(declarations: GlobalDeclarations, schema: ConfigS
       group: declaration.label,
       label: o.label,
       compare: { kind: 'custom', globals: { [key]: o.value } } as const,
+      ...availability(o),
     })),
   );
   const dprs = DPRS.map((dpr): CompareChoice => ({
@@ -85,7 +96,10 @@ export function compareMenuDef(choices: readonly CompareChoice[]): MenuDef {
   const groups = new Map<string, { label: string; rows: Record<string, PrefLeaf> }>();
   for (const choice of choices) {
     let group = groups.get(choice.groupKey);
-    if (!group) groups.set(choice.groupKey, (group = { label: choice.group, rows: {} }));
+    if (!group) {
+      group = { label: choice.group, rows: {} };
+      groups.set(choice.groupKey, group);
+    }
     group.rows[`c${Object.keys(group.rows).length}`] = pref.action(`${choice.action}:${choice.key}`);
   }
   const submenus: Record<string, PrefGroup> = {};
@@ -106,25 +120,42 @@ export interface CompareMenuRequest {
   choices: readonly CompareChoice[];
 }
 
+/**
+ * Whether a lens with `settings` shows a Pixels capture, the only thing a DPR changes: its source resolves to Pixels,
+ * or its view is Difference, which compares two Pixels captures whatever its source, and the workshop has a Pixels
+ * source to take them.
+ */
+export function showsPixels(settings: LensSettings<ForgeComparison> | null, sources: LensSources<ForgeComparison>): boolean {
+  if (settings === null || !sources.pixels) return false;
+  return settings.view === 'difference' || resolveSource(settings.source, sources).source?.kind === 'pixels';
+}
+
 /** The compare menu's two actions, a variant per row, each setting the comparison on the lens `request` opened on. */
 export function compareActions(api: LensActionApi<ForgeComparison>, request: CompareMenuRequest): Action[] {
-  const one = (id: CompareChoice['action'], label: string, enabled: () => true | string): Action => defineAction({
-    id,
-    label,
-    group: 'loupe',
-    enabled,
-    variants: request.choices
-      .filter((c) => c.action === id)
-      .map((c) => ({ key: c.key, label: `${c.group}: ${c.label}`, params: { compare: c.compare, lensId: request.lensId } })),
-    invoker: {
-      timing: 'immediate',
-      run(_deps, params) {
-        const lensId = params?.lensId ?? api.current();
-        const compare = params?.compare;
-        if (lensId !== null && compare) api.apply(setLensOps(api.scene, lensId, { compare }));
+  const one = (id: CompareChoice['action'], label: string, enabledAll: () => true | string): Action => {
+    const choices = request.choices.filter((c) => c.action === id);
+    // A row's params carry its choice's comparison, by which its option's availability is found.
+    const enabled = (params?: Readonly<Record<string, unknown>>): true | string => {
+      const all = enabledAll();
+      if (all !== true) return all;
+      return choices.find((c) => c.compare === params?.compare)?.unavailable ?? true;
+    };
+    return defineAction({
+      id,
+      label,
+      group: 'loupe',
+      enabled: (_deps, _at, _carried, params) => enabled(params),
+      variants: choices.map((c) => ({ key: c.key, label: `${c.group}: ${c.label}`, params: { compare: c.compare, lensId: request.lensId } })),
+      invoker: {
+        timing: 'immediate',
+        run(_deps, params) {
+          const lensId = params?.lensId ?? api.current();
+          const compare = params?.compare;
+          if (lensId !== null && compare && enabled(params) === true) api.apply(setLensOps(api.scene, lensId, { compare }));
+        },
       },
-    },
-  });
+    });
+  };
   return [
     one(COMPARE_WITH_ID, 'Compare with', () => true),
     one(COMPARE_DPR_ID, 'Compare at DPR', () => (request.pixels ? true : PIXELS_ONLY)),
@@ -151,9 +182,11 @@ export function CompareMenu({ api, request }: CompareMenuProps) {
     if (!registry || !host || !request) return;
     const offs = compareActions(api, request).map((a) => registry.register(a));
     let held = true;
+    let unsubscribe = () => {};
     const drop = () => {
       if (!held) return;
       held = false;
+      unsubscribe();
       for (const off of offs) off();
     };
     // Opened after the registrations, which its rows resolve against.
@@ -163,13 +196,10 @@ export function CompareMenu({ api, request }: CompareMenuProps) {
       return;
     }
     // A menu closes before it runs the row picked, so the actions stay until that run has happened.
-    const unsubscribe = host.subscribe(() => {
+    unsubscribe = host.subscribe(() => {
       if (host.current()?.seq !== opened) queueMicrotask(drop);
     });
-    return () => {
-      unsubscribe();
-      drop();
-    };
+    return drop;
   }, [registry, host, api, request]);
   return null;
 }

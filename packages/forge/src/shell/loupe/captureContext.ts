@@ -45,19 +45,21 @@ export interface CaptureTrials {
 }
 
 export function createCaptureTrials(): CaptureTrials {
-  const trials = new Map<string, TrialInputs>();
+  // Each publish is its own entry, so withdrawing one leaves a later publish of the same inputs standing.
+  const trials = new Map<string, { inputs: TrialInputs }>();
   const changed = createEmitter<[]>();
   return {
     publish(trialId, inputs) {
-      trials.set(trialId, inputs);
+      const published = { inputs };
+      trials.set(trialId, published);
       changed.emit();
       return () => {
-        if (trials.get(trialId) !== inputs) return;
+        if (trials.get(trialId) !== published) return;
         trials.delete(trialId);
         changed.emit();
       };
     },
-    get: (trialId) => trials.get(trialId) ?? null,
+    get: (trialId) => trials.get(trialId)?.inputs ?? null,
     subscribe: changed.subscribe,
   };
 }

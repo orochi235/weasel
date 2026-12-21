@@ -58,9 +58,9 @@ export function StoryCopy({ body, clock, globals, args }: StoryCopyProps) {
   );
 }
 
-/** Whether a write to `path` would land on, inside or over the arg at `arg`. */
+/** Whether a write to `path` would land on, inside or over the arg at `arg`. The empty path is the whole config. */
 const covers = (arg: string, path: string) =>
-  path === arg || path.startsWith(`${arg}.`) || arg.startsWith(`${path}.`);
+  path === arg || path === '' || arg === '' || path.startsWith(`${arg}.`) || arg.startsWith(`${path}.`);
 
 const px = (n: number) => `${n}px`;
 

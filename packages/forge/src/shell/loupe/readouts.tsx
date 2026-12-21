@@ -16,7 +16,6 @@ import { revealVar } from '../cssVars/reveal';
 import type { ForgeComparison } from './conditions';
 import { backgroundOf, colorAt, tokenChain } from './tokenChain';
 import { trialAt } from './trialAt';
-import { varRefs } from '../../frame/cssVarUse';
 
 export const NO_TEXT = 'No text under the aim';
 export const NO_BACKGROUND = 'No opaque background behind the text';
@@ -86,7 +85,7 @@ export function contrastAt(
   const background = backgroundOf(text.element, at.within);
   if (background === null) return { unavailable: NO_BACKGROUND };
   if ('unreadable' in background) return { unavailable: unreadable(background.unreadable) };
-  const ratio = contrastRatio(style.color, background.color);
+  const ratio = contrastRatio(style.color, background.painted);
   if (ratio === null) return { unavailable: unreadable(style.color) };
   const large = isLarge(style);
   return { ratio, ...wcagLevels(ratio, large), large };
@@ -180,6 +179,13 @@ export function ContrastReadout({ lens, settings, sources, reticle, size, interi
 /** A Token reading: the color's property, each custom property it passes through, and the value they end at. */
 export type TokenReading = { steps: readonly string[] } | { unavailable: string };
 
+/** Whether `declared` parses as `computed`, to within a byte per channel, the rounding a computed color takes. */
+function sameColor(declared: string, computed: string): boolean {
+  const a = tryParseColor(declared);
+  const b = tryParseColor(computed);
+  return a !== null && b !== null && a.every((v, i) => Math.abs(v - (b[i] as number)) <= 1 / 255 + 1e-9);
+}
+
 /**
  * How the color under a lens's aim is declared, read from the DOM: the lens's compared copy, or the main story when
  * nothing is compared. A Pixels capture of changed conditions has no DOM to read.
@@ -198,9 +204,10 @@ export function tokenAt(
   if (!at) return { unavailable: NO_COLOR };
   if (!tryParseColor(at.value)) return { unavailable: unreadable(at.value) };
   const chain = tokenChain(at);
-  // A value naming several tokens branches, and its last branch's literal is not the color: end on what it computes to.
-  const branches = chain.some((l) => varRefs(l.declared).size > 1);
-  const end = branches ? at.value : (chain.at(-1)?.declared ?? at.value);
+  // The last declaration is the color only where it reads as the one computed: a `color-mix()`, a `var()` falling back
+  // to a literal, or a value naming several tokens transforms what it names, so the chain ends on the computed color.
+  const last = chain.at(-1)?.declared;
+  const end = last !== undefined && sameColor(last, at.value) ? last : at.value;
   return { steps: [at.property, ...chain.slice(1).map((l) => l.property), end] };
 }
 
@@ -220,7 +227,7 @@ export function TokenReadout({ settings, sources, reticle, interior }: LensReado
   return (
     <span className="fg-lens-token">
       {reading.steps.map((step, i) => (
-        <Fragment key={i}>
+        <Fragment key={step}>
           {i > 0 ? ' ← ' : null}
           {isToken(step) && i < reading.steps.length - 1 ? (
             <button type="button" className="fg-lens-token__link" onClick={() => revealVar(step)}>

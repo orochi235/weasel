@@ -41,15 +41,6 @@ export function StoryTrial({ story, setup, ctx, hostRef, onRendered, onError }: 
     ctx.setState(story.initialState(config));
   }, [ctx, story, config]);
 
-  // Each new input retries a render the boundary caught, as the frame did on each message.
-  // State, not a ref: a render React throws away takes its bump with it.
-  const [input, setInput] = useState({ config, state: ctx.state, key: 0 });
-  let resetKey = input.key;
-  if (input.config !== config || input.state !== ctx.state) {
-    resetKey = input.key + 1;
-    setInput({ config, state: ctx.state, key: resetKey });
-  }
-
   // Stable, as the frame's were: a story may list them as effect dependencies.
   // The pins belong to the trial; a story cannot see them, so it cannot set them either.
   const setConfig = useCallback((path: string, value: unknown) => {
@@ -76,7 +67,6 @@ export function StoryTrial({ story, setup, ctx, hostRef, onRendered, onError }: 
     state: ctx.state,
     setState,
     decorators,
-    resetKey,
     onError: reportError,
   };
   const render = (globals: StoryGlobals) => (
