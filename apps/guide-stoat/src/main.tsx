@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { registerDefaultFont } from '@shared/defaultFont';
 import { Select } from '@weasel-js/ui/components/Select';
 import { STEPS } from './steps';
+import { StepBoundary } from './StepBoundary';
 import './page.css';
 
 /** The step a `?chapter=N` query names, or the latest step of Stoat itself. */
@@ -29,7 +30,7 @@ function showStep(index: number) {
 }
 
 function StepPicker() {
-  const step = <div className="stoat-step"><Suspense fallback={null}><App /></Suspense></div>;
+  const step = <div className="stoat-step"><StepBoundary><Suspense fallback={null}><App /></Suspense></StepBoundary></div>;
   if (EMBEDDED) return <div className="stoat-app">{step}</div>;
   return (
     <div className="stoat-app">

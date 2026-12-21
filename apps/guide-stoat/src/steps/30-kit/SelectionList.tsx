@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import {
   asNodeId, isPageStructure, pageIdOf, pageName, type NodeId, type PlacedPage, type Scene, type SceneNode,
   type SelectionApi,
@@ -8,6 +9,9 @@ import type { StoatLayer } from './Stoat';
 
 type StoatScene = Scene<StoatData, StoatLayer>;
 type StoatNode = SceneNode<StoatData, StoatLayer>;
+
+/** A row's depth, which the stylesheet indents it by: a step for each ancestor. */
+const depthProps = (depth: number) => ({ 'data-depth': depth, style: { '--stoat-depth': depth } as CSSProperties });
 
 /** Whether a node is a picture: one holding the kit's image data, which a dropped image file becomes. */
 function isPicture(node: StoatNode): boolean {
@@ -67,7 +71,7 @@ export function SelectionList({ scene, selection, pages }: SelectionListProps) {
           </span>
         ),
         selected: selection.contains(node.id),
-        rowProps: { 'data-depth': depthOf(scene, node.id) },
+        rowProps: depthProps(depthOf(scene, node.id)),
       }))}
       onAction={(id, _index, mods) => selection.applyClick(asNodeId(id), { shift: mods.shiftKey, meta: mods.metaKey, ctrl: mods.ctrlKey })}
     />
