@@ -2,6 +2,6 @@
 "@weasel-js/diagram": patch
 ---
 
-The `bar` and `crossover` branch symbols set each cut value just above its cut, so a signal wire entering at the cut's height runs under the label rather than through it.
+The `bar` and `crossover` branch symbols move a cut value above or below its cut where a signal wire entering beside it would otherwise run through the label.
 
 <!-- entry: fix visual -->

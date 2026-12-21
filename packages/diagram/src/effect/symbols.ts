@@ -35,14 +35,16 @@ const bar: BranchSymbol = (stage, pipeline, options) => {
     marks.push({ d: `M0 ${top} H1 V${1 - i / n} H0 Z`, fill: tints[i % tints.length]!, opacity: 0.3 });
   });
   cuts.forEach((_, k) => marks.push({ d: `M-0.25 ${1 - (k + 1) / n} H1.25`, stroke: ink }));
-  marks.push(...cutLabels(cuts, n), title(stage, options));
+  const height = Math.max(72, 30 * n);
+  const ins = inputs(stage, pipeline, options, stage.split.input);
+  marks.push(...cutLabels(cuts, n, height, ins), title(stage, options));
   return {
     outline: 'rect',
     lines: [],
     padding: 0,
     width: 24,
-    height: Math.max(72, 30 * n),
-    ports: [...inputs(stage, pipeline, options, stage.split.input), ...bandExits(exits)],
+    height,
+    ports: [...ins, ...bandExits(exits)],
     marks,
   };
 };
