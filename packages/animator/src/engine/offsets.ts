@@ -297,9 +297,10 @@ export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBo
       for (const s of showing) shown(s, readTarget);
       for (const s of rested) shown(s, committedOf);
       rested.clear();
-      for (const [t, moving] of tables) {
+      for (const t of tables.keys()) {
         t.fill(owner.columns);
-        if (moving === 0) tables.delete(t);
+        // Read after the fill: a table's `show` may start a row moving.
+        if (tables.get(t) === 0) tables.delete(t);
       }
       publish();
     },
