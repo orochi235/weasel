@@ -115,6 +115,16 @@ describe('branch symbols', () => {
     expect(marks.filter((d) => thrownToSecond(d) !== undefined)).toHaveLength(3);
   });
 
+  it('leads every signal inlet of a switch to its lever, wherever the inlets land', () => {
+    const wetDry: EffectStage = { ...yesNo, inputs: [{ id: 'wet', type: 'image' }, { id: 'dry', type: 'image' }, { id: 'when', type: 'bool' }] };
+    const node = branchNode(wetDry, P, 'switch');
+    const lines = node.marks!.flatMap((m) => ('d' in m && m.fill === undefined && m.strokeWidth === undefined ? [m.d] : []));
+    for (const id of ['wet', 'dry']) {
+      const { v } = node.ports!.find((p) => p.id === id)!.at;
+      expect(lines.join(' ')).toContain(`M0 ${v} L0.2 0.5`);
+    }
+  });
+
   it('keeps a diamond\'s second exit on the bottom vertex when control comes from below', () => {
     // On the vertex, the exit would have to leave by the top, and its wire to a stage below
     // would cross the diamond.

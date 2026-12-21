@@ -85,6 +85,9 @@ const switchSymbol: BranchSymbol = (stage, pipeline, options) => {
   if (!twoExits(stage)) return diamond(stage, pipeline, options);
   const exits = stage.outputs ?? [];
   const ink = styleOf(stage, options).text;
+  const ins = inputs(stage, pipeline, options);
+  // A lead from each signal inlet, wherever it lands on the left edge, to the lever's pivot.
+  const leads = ins.filter((p) => p.at.u === 0).map((p) => (p.at.v === 0.5 ? 'M0 0.5 H0.2' : `M0 ${p.at.v} L0.2 0.5`));
   return {
     outline: 'rect',
     lines: [],
@@ -92,11 +95,11 @@ const switchSymbol: BranchSymbol = (stage, pipeline, options) => {
     width: 48,
     height: 48,
     ports: [
-      ...inputs(stage, pipeline, options),
+      ...ins,
       ...exits.map((p, i): PortSpec => ({ id: p.id, type: p.type, at: { u: 1, v: i === 0 ? 0.25 : 0.75 } })),
     ],
     marks: [
-      { d: 'M0 0.5 H0.2 M0.8 0.25 H1 M0.8 0.75 H1', stroke: ink },
+      { d: [...leads, 'M0.8 0.25 H1 M0.8 0.75 H1'].join(' '), stroke: ink },
       { d: LEVER_FIRST, stroke: ink, strokeWidth: 2.5 },
       { d: dot(0.2, 0.5, 0.07), fill: ink },
       { d: CONTACT_FIRST, fill: ink },
