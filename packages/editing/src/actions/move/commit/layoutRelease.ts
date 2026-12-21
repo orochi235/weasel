@@ -95,7 +95,7 @@ function plainRootOps(
   const mode = session.reparentOnDrop();
   const landing = roots.filter((id) => session.landing.includes(id));
   if (mode === 'off' || landing.length === 0) return undefined;
-  const drop = resolveDrop(session, at);
+  const drop = resolveDrop(session, at, landing);
   if (drop === null) return undefined;
   return 'refused' in drop ? null : reparentOps(session, drop, mode, delta, landing);
 }

@@ -1,8 +1,8 @@
-import { translatePoseViaDescriptor, childFrameAt, type PoseAdapter, type PoseDescriptor } from '@weasel-js/core/engine';
-import { rectContainsPointHalfOpen } from '@weasel-js/geom';
-import type { Op } from '@weasel-js/core';
+import { translatePoseViaDescriptor, childFrameAt, composeWorldPose, type PoseAdapter, type PoseDescriptor } from '@weasel-js/core/engine';
+import { pathContainsPoint, rectContainsPointHalfOpen } from '@weasel-js/geom';
+import type { ClipBearing, NodeId, Op, Scene } from '@weasel-js/core';
 import type { PoseComposition, ContainerBounds, LayoutDragged } from '@weasel-js/core/engine';
-import { strategyView, type StrategyView } from '@weasel-js/core';
+import { ownClipOf, strategyView, type StrategyView } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
 
 /** `pose`'s box as `g` measures it, and nothing else of it. */
@@ -68,4 +68,16 @@ export function poseHoldsPoint(
   if (view === null) return false;
   const at = viewContainsPoint(view, g, pose, point);
   return rectContainsPointHalfOpen(view.bounds, at.x, at.y);
+}
+
+/** Whether what node `id` holds can be seen at world `point`, in `id`'s plane: true unless its own clip
+ *  (`clip: 'outline'`, `clipFromPose`) leaves the point out. A drop hit test that passes a node failing this
+ *  passes over its whole subtree, which is not drawn there. */
+export function clipShows(
+  scene: Scene<unknown, string, unknown>, adapter: PoseAdapter<unknown>, id: NodeId, point: { x: number; y: number },
+): boolean {
+  const node = scene.get(id);
+  if (node === undefined) return false;
+  const clip = ownClipOf(node as ClipBearing<unknown>, composeWorldPose(adapter, id as string, scene.composition.compose));
+  return clip === null || pathContainsPoint(clip, point.x, point.y);
 }

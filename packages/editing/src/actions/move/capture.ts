@@ -79,17 +79,19 @@ export function captureFrames(
   return { carried, frames };
 }
 
-/** For each layer on another plane: a point of its first root, in its own world and the edited one. */
+/** For each layer on another plane: a point of the first moved id on it, roots before descendants, in its own
+ *  world and the edited one. An id its moving frame carries is not translated, so it measures nothing. */
 export function capturePlaneRefs(
   scene: Scene<unknown, string, unknown>,
-  ids: readonly NodeId[],
+  carried: ReadonlySet<NodeId>,
   view: unknown,
   frames: ReadonlyMap<NodeId, { world: unknown }>,
   startPoses: ReadonlyMap<NodeId, unknown>,
   projection: PoseDescriptor<unknown>,
 ): Map<string, { own: { x: number; y: number }; edited: { x: number; y: number } }> {
   const planeRefs = new Map<string, { own: { x: number; y: number }; edited: { x: number; y: number } }>();
-  for (const id of ids) {
+  for (const id of startPoses.keys()) {
+    if (carried.has(id)) continue;
     const node = scene.get(id);
     const layer = node?.layer;
     if (node === undefined || layer === undefined || planeRefs.has(layer)) continue;

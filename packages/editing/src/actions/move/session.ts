@@ -38,7 +38,7 @@ export interface MoveSession extends DragSnap {
   readonly frames: ReadonlyMap<NodeId, { world: unknown; frameWorld: unknown }>;
   /** Ids grabbed mid-glide, with how far the pose shown stood from the document's. */
   readonly caught: ReadonlyMap<NodeId, { dx: number; dy: number }>;
-  /** Per layer on another plane than the edited one: a point of its first root, in both. */
+  /** Per layer on another plane than the edited one: a point of the first moved id on it, in both. */
   readonly planeRefs: ReadonlyMap<string, { own: { x: number; y: number }; edited: { x: number; y: number } }>;
   readonly view: unknown;
   readonly projection: PoseDescriptor<unknown>;
@@ -60,8 +60,9 @@ export interface MoveSession extends DragSnap {
   readonly geometryProjection?: GeometryProjection;
   readonly lifecycle: RunLifecycle;
   readonly nodeAtPoint: NodeAtPointDep | undefined;
-  /** Whether a node takes the roots that land; with no `canDropInto`, a group does and a mark does not. */
-  readonly verdict: (parent: NodeId) => DropVerdict;
+  /** Whether a node takes `roots`, by default the roots that land, when a drop sends exactly those there; with
+   *  no `canDropInto`, a group does and a mark does not. */
+  readonly verdict: (parent: NodeId, roots?: readonly NodeId[]) => DropVerdict;
   /** Whether {@link verdict} lets them land. */
   readonly admits: (parent: NodeId) => boolean;
   /** Whether a `canDropInto` dep is there to refuse with a reason. */
@@ -79,6 +80,9 @@ export interface MoveSession extends DragSnap {
 /** What one `onMove` produced. Replaced, not mutated, by the next. */
 export interface MoveFrame {
   readonly delta: { dx: number; dy: number };
+  /** Whether the pointer stands off its press, whatever {@link delta} the behaviors made of it: a drop the
+   *  pointer decides still resolves when a behavior holds the pose. */
+  readonly dragged: boolean;
   /** Stored-frame pose of every displaced id, roots and descendants, and of
    *  any other id a behavior posed. */
   readonly previews: Map<NodeId, unknown>;
@@ -97,24 +101,26 @@ export interface MoveGesture {
   session(): MoveSession;
   /** The latest frame: the previous one while an `onMove` is running. */
   frame(): MoveFrame;
+  /** How many frames the drag has tried, a refused or throwing one included: state a behavior keeps from
+   *  its `onMove` is the latest frame's only while this reads what it did then. */
+  tries(): number;
 }
 
 function verdictOf(
   canDropInto: CanDropIntoDep | undefined,
   ids: readonly NodeId[],
   scene: Scene<unknown, string, unknown>,
-): (parent: NodeId) => DropVerdict {
-  const roots = ids as readonly string[];
-  return (parent) => childVerdict(scene, parent, roots, canDropInto);
+): (parent: NodeId, roots?: readonly NodeId[]) => DropVerdict {
+  return (parent, roots = ids) => childVerdict(scene, parent, roots as readonly string[], canDropInto);
 }
 
 /** Capture a drag at press. Null when there is nothing to move. Runs each
- *  behavior's `onStart`. `frame` reads the drag's latest frame, for the
- *  behaviors appended to the binding's own. */
+ *  behavior's `onStart`. `reads` tells the behaviors appended to the
+ *  binding's own about the drag's frames. */
 export function beginMove(
   ctx: InvocationCtx<MoveParams>,
   opts: BindingOptions<Partial<MoveParams>> | undefined,
-  frame: () => MoveFrame,
+  reads: Omit<MoveGesture, 'session'>,
 ): { session: MoveSession; readers: GestureReaders } | null {
   const selection = ctx.deps.operands;
   const scene = ctx.deps.scene;
@@ -147,7 +153,7 @@ export function beginMove(
   // reparent-on-drop. On release the first to
   // answer owns the commit, so each preempts the ones after it. A swap the
   // `swapOnDrop` param turns on comes ahead of the drops, which it preempts.
-  const gesture: MoveGesture = { session: () => session, frame };
+  const gesture: MoveGesture = { session: () => session, ...reads };
   const layoutBehavior = layout ? layoutDrop(gesture) : null;
   const layoutClaims = () => layoutBehavior?.claimsDrop() ?? false;
   const pageBehavior = isPaged(scene) ? pageDrop(gesture, layoutClaims) : null;
@@ -182,7 +188,7 @@ export function beginMove(
     frames,
     scene,
     view: ctx.deps.view,
-    planeRefs: capturePlaneRefs(scene, ids, ctx.deps.view, frames, startPoses, projection),
+    planeRefs: capturePlaneRefs(scene, carried, ctx.deps.view, frames, startPoses, projection),
     caught,
     projection,
     descriptorOf: nodeDescriptors(scene, projection),

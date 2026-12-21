@@ -5,7 +5,7 @@ import { layoutReleaseOps } from '../commit/layoutRelease';
 import { runDropPass } from '../layout/dropPass';
 import { landReleased, releasedPoses, stepGlide, type Released } from '../layout/glide';
 import type { DropPass } from '../layout/types';
-import type { MoveGesture } from '../session';
+import type { MoveFrame, MoveGesture } from '../session';
 import { swapArmed } from '../sessionOf';
 import { refusalOverlays } from '../refusal';
 
@@ -22,8 +22,14 @@ export function layoutDrop(move: MoveGesture): MoveBehavior<unknown> & {
   /** Whether this frame's pass answers the drop: a container takes it or refuses it. */
   claimsDrop(): boolean;
 } {
-  // This frame's pass; reset by every move, a throwing one included.
+  // The pass the last onMove made, the try it made it in, and the frame that try started from.
   let drop: DropPass | null = null;
+  let dropTry = -1;
+  let basis: MoveFrame | null = null;
+  // The pass while its frame runs, or once that frame was accepted and nothing has been tried since:
+  // a frame that failed before reaching this behavior's onMove withdraws the drop of the one before it.
+  const live = (): DropPass | null => (dropTry === move.tries() ? drop : null);
+  const held = (): DropPass | null => (move.frame() !== basis ? live() : null);
   const gliding = new Set<NodeId>();
   let released: Map<NodeId, Released> | null = null;
   // Before the commit: where each dragged id is shown as the gesture closes.
@@ -33,10 +39,15 @@ export function layoutDrop(move: MoveGesture): MoveBehavior<unknown> & {
   };
 
   return {
-    claimsDrop: () => drop?.pass != null || drop?.refused !== undefined,
+    claimsDrop: () => {
+      const d = live();
+      return d?.pass != null || d?.refused !== undefined;
+    },
 
     onMove(ctx, proposed): BehaviorResult<unknown> | void {
       drop = null;
+      dropTry = move.tries();
+      basis = move.frame();
       const session = move.session();
       const reflow = session.layout?.reflow;
       if (swapArmed(ctx)) {
@@ -58,20 +69,21 @@ export function layoutDrop(move: MoveGesture): MoveBehavior<unknown> & {
     onEnd(_ctx, end): Op[] | null | void {
       noteReleased();
       if (end.answered) return;
+      const resolved = held();
       // Released over a container that refuses the drop: the drag goes home.
-      if (drop?.refused) return null;
+      if (resolved?.refused) return null;
       const session = move.session();
-      const { delta } = move.frame();
-      // No-op if no movement (sub-threshold drag or zero delta).
-      if (delta.dx === 0 && delta.dy === 0) return;
+      const { delta, dragged } = move.frame();
+      // A pointer that never left the press drops nothing, though a behavior holding the pose still lets it drop.
+      if (!dragged) return;
       // A drop or a release that claims the selection and writes nothing
       // commits nothing: the translate must not run in its place.
       const orAbort = (ops: Op[] | null): Op[] | null => (ops !== null && ops.length > 0 ? ops : null);
       // Layout drop commit — takes precedence over reparent-on-drop when a
       // layout container accepted the drag this gesture. One placement per
       // dragged child, replayed in the order the preview resolved them.
-      if (drop?.pass) return orAbort(layoutDropOps(session, drop.pass, delta));
-      const release = layoutReleaseOps(session, delta, drop?.dropCenter ?? null, end.pointer);
+      if (resolved?.pass) return orAbort(layoutDropOps(session, resolved.pass, delta));
+      const release = layoutReleaseOps(session, delta, resolved?.dropCenter ?? null, end.pointer);
       return release === undefined ? undefined : orAbort(release);
     },
 

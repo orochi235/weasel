@@ -56,4 +56,14 @@ describe('a start that declines after selecting the pressed body', () => {
     expect(selection.applyClick).toHaveBeenCalledOnce();
     expect(operands()).toEqual(['a']);
   });
+
+  it.each([['move', moveAction], ['clone', cloneAction]])('puts the selection back when %s throws while starting', (_name, action) => {
+    const { ctx, selection, operands } = pressOnB();
+    const invoker = action.invoker;
+    if (invoker?.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+    const throwing = { onStart: () => { throw new Error('behavior failed'); } };
+    expect(() => invoker.start(ctx, { behaviors: [throwing] } as never)).toThrow('behavior failed');
+    expect(selection.applyClick).toHaveBeenCalledOnce();
+    expect(operands()).toEqual(['a']);
+  });
 });

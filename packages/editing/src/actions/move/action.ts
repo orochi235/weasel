@@ -7,7 +7,7 @@ import { beginMove, type MoveFrame } from './session';
 import type { ReparentOnDrop } from '@weasel-js/core';
 import { nextFrame } from './frame';
 import { worldLeadOf } from './delta';
-import { selectPressedBody } from './selectPressedBody';
+import { startOnPressedBody } from './selectPressedBody';
 import { commitMove } from './commit';
 import { SNAP_ROLES } from '@weasel-js/core/engine';
 import type {} from '@weasel-js/core';
@@ -43,90 +43,92 @@ export const moveAction: Action = inPlane(defineAction({
   requires: ['operands', 'scene', 'poseDescriptor', 'layout', 'applyOps', 'geometryProjection', 'nodeAtPoint', 'canDropInto', 'canSwap', 'view', 'boundsIncludeStroke', 'drawnBoxes', 'kitSettings', 'snap', 'transformFollowers', 'hitAt', 'selection', 'enteredGroup'],
   invoker: {
     timing: 'ongoing',
-    start(ctx, opts) {
-      const restore = selectPressedBody(ctx);
-      let frame: MoveFrame = { delta: { dx: 0, dy: 0 }, previews: new Map(), opaque: new Set(), overlays: [] };
-      const begun = beginMove(ctx, opts, () => frame);
-      if (!begun) { restore(); return {}; }
-      const { session, readers } = begun;
-      const subject = [...(ctx.deps.operands?.get() ?? [])] as string[];
-      const hold = session.scene.overrides.hold();
-      const preview = createTransformPreview(ctx.deps, session.scene, () => frame.previews);
-      // Whether a move came since the press.
-      let engaged = false;
-      // Where the last frame accepted put the pointer, and its move; null until one is accepted.
-      let at: { x: number; y: number } | null = null;
-      // The move the last frame was tried for, accepted or not: a release there runs no frame again.
-      let tried = ctx;
-      let lastMove: InvocationCtx | null = null;
-      const shown = createEmitter();
-      const show = (moveCtx: InvocationCtx): void => {
-        tried = moveCtx;
-        const next = acceptFrame(frame, session.gestureCtx, moveCtx, () => nextFrame(session, readers, moveCtx), (f) => f.previews);
-        if (next !== frame) {
-          at = moveCtx.world;
-          lastMove = moveCtx;
-        }
-        frame = next;
-        hold.set(preview.poses());
-      };
-      session.gestureCtx.refresh = () => {
-        if (!lastMove) return;
-        show(lastMove);
-        shown.emit();
-      };
-      return {
-        kind: 'move',
-        autoPan: true,
-        onMove(moveCtx: InvocationCtx): void {
-          if (!moveCtx.drag) return;
-          if (!engaged) session.lifecycle.start(session.ids as unknown as string[]);
-          engaged = true;
-          show(moveCtx);
-        },
-        subscribe: (changed) => shown.subscribe(changed),
-        cursor: () => frame.cursor,
-        onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
-          let committed = false;
-          // Whether the behaviors were told the gesture ended, by onEnd or onCancel.
-          let told = false;
-          try {
-            // A press that never moved was never a move: its behaviors
-            // started, so they are canceled, not asked to commit.
-            if (reason === 'commit' && engaged) {
-              // Every behavior judges the point and the modifiers of the release.
-              if (endCtx.drag && releaseMoved(tried, endCtx, true)) show(endCtx);
-              // With no frame accepted the delta is zero, so the press is where the pointer stands.
-              const commit = commitMove({ session, delta: frame.delta, at: at ?? ctx.world, told: () => { told = true; } });
-              committed = commit.committed;
-              // A swap, a delete, or a slot or page placement moved nothing by the delta, so it cannot repeat as one.
-              if (commit.translated) {
-                const lead = worldLeadOf(session, frame.delta.dx, frame.delta.dy);
-                recordTransform(session.scene, { kind: 'translate', ...frame.delta, ...(lead ? { lead } : {}) }, subject, ctx.deps);
-              }
-              else if (committed) forgetTransform(session.scene);
-            } else {
-              told = true;
-              runBehaviorCancel(session.behaviors, session.gestureCtx);
-            }
-          } catch (err) {
-            // A release that threw before the behaviors heard of it cancels them, so their timers end with the gesture.
-            if (!told) cancelQuietly(session.behaviors, session.gestureCtx);
-            throw err;
-          } finally {
-            session.gestureCtx.refresh = undefined;
-            // After the commit, so no frame can paint the pre-drag pose between
-            // the override going away and the document catching up.
-            closeSnappedRun(session.snap, { hold, previews: frame.previews, behaviors: session.behaviors, ctx: session.gestureCtx, lifecycle: session.lifecycle }, committed);
+    start: (ctx, opts) => startOnPressedBody(ctx, () => {
+        let frame: MoveFrame = { delta: { dx: 0, dy: 0 }, dragged: false, previews: new Map(), opaque: new Set(), overlays: [] };
+        // How many frames were tried, a refused or throwing one included.
+        let tries = 0;
+        const begun = beginMove(ctx, opts, { frame: () => frame, tries: () => tries });
+        if (!begun) return null;
+        const { session, readers } = begun;
+        const subject = [...(ctx.deps.operands?.get() ?? [])] as string[];
+        const hold = session.scene.overrides.hold();
+        const preview = createTransformPreview(ctx.deps, session.scene, () => frame.previews);
+        // Whether a move came since the press.
+        let engaged = false;
+        // Where the last frame accepted put the pointer, and its move; null until one is accepted.
+        let at: { x: number; y: number } | null = null;
+        // The move the last frame was tried for, accepted or not: a release there runs no frame again.
+        let tried = ctx;
+        let lastMove: InvocationCtx | null = null;
+        const shown = createEmitter();
+        const show = (moveCtx: InvocationCtx): void => {
+          tried = moveCtx;
+          tries += 1;
+          const next = acceptFrame(frame, session.gestureCtx, moveCtx, () => nextFrame(session, readers, moveCtx), (f) => f.previews);
+          if (next !== frame) {
+            at = moveCtx.world;
+            lastMove = moveCtx;
           }
-        },
-        previewIds: preview.previewIds,
-        previewData: preview.previewData,
-        previewAdds: preview.previewAdds,
-        previewOpaqueIds: () => (frame.opaque.size === 0 ? null : frame.opaque),
-        overlay: () => (frame.overlays.length === 0 ? null : frame.overlays),
-      };
-    },
+          frame = next;
+          hold.set(preview.poses());
+        };
+        session.gestureCtx.refresh = () => {
+          if (!lastMove) return;
+          show(lastMove);
+          shown.emit();
+        };
+        return {
+          kind: 'move',
+          autoPan: true,
+          onMove(moveCtx: InvocationCtx): void {
+            if (!moveCtx.drag) return;
+            if (!engaged) session.lifecycle.start(session.ids as unknown as string[]);
+            engaged = true;
+            show(moveCtx);
+          },
+          subscribe: (changed) => shown.subscribe(changed),
+          cursor: () => frame.cursor,
+          onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
+            let committed = false;
+            // Whether the behaviors were told the gesture ended, by onEnd or onCancel.
+            let told = false;
+            try {
+              // A press that never moved was never a move: its behaviors
+              // started, so they are canceled, not asked to commit.
+              if (reason === 'commit' && engaged) {
+                // Every behavior judges the point and the modifiers of the release.
+                if (endCtx.drag && releaseMoved(tried, endCtx, true)) show(endCtx);
+                // With no frame accepted the delta is zero, so the press is where the pointer stands.
+                const commit = commitMove({ session, delta: frame.delta, at: at ?? ctx.world, told: () => { told = true; } });
+                committed = commit.committed;
+                // A swap, a delete, or a slot or page placement moved nothing by the delta, so it cannot repeat as one.
+                if (commit.translated) {
+                  const lead = worldLeadOf(session, frame.delta.dx, frame.delta.dy);
+                  recordTransform(session.scene, { kind: 'translate', ...frame.delta, ...(lead ? { lead } : {}) }, subject, ctx.deps);
+                }
+                else if (committed) forgetTransform(session.scene);
+              } else {
+                told = true;
+                runBehaviorCancel(session.behaviors, session.gestureCtx);
+              }
+            } catch (err) {
+              // A release that threw before the behaviors heard of it cancels them, so their timers end with the gesture.
+              if (!told) cancelQuietly(session.behaviors, session.gestureCtx);
+              throw err;
+            } finally {
+              session.gestureCtx.refresh = undefined;
+              // After the commit, so no frame can paint the pre-drag pose between
+              // the override going away and the document catching up.
+              closeSnappedRun(session.snap, { hold, previews: frame.previews, behaviors: session.behaviors, ctx: session.gestureCtx, lifecycle: session.lifecycle }, committed);
+            }
+          },
+          previewIds: preview.previewIds,
+          previewData: preview.previewData,
+          previewAdds: preview.previewAdds,
+          previewOpaqueIds: () => (frame.opaque.size === 0 ? null : frame.opaque),
+          overlay: () => (frame.overlays.length === 0 ? null : frame.overlays),
+        };
+    }),
   },
   /**
    * Always enabled: the dispatcher treats anything `!== true` as "fall

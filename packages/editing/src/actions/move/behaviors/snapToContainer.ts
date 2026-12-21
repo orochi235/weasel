@@ -162,12 +162,13 @@ export function snapToContainer<TPose>(args: {
   };
 }
 
-/** The container a drag is let go into, if any; its dwell timer stops either way. */
+/** The container this behavior's own snap lets a drag go into, if any: another behavior's snap, a container
+ *  removed since it was found, or one inside the drag is none. Its dwell timer stops either way. */
 function released<TPose>(ctx: GestureContext<TPose>, key: StateKey): SnapTarget<TPose> | null {
   const s = getState<TPose>(ctx, key);
   clearTimer(s);
-  const snap = s.committedSnap ?? ctx.snap;
-  return snap && !intoDragged(ctx, snap) ? snap : null;
+  const snap = s.committedSnap;
+  return snap && ctx.adapter.getNode(snap.parentId) !== undefined && !intoDragged(ctx, snap) ? snap : null;
 }
 
 /** A move's commit into `snap`: each node with a slot goes there, the rest

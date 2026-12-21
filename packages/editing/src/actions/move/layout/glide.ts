@@ -1,7 +1,7 @@
 import type { NodeId, Scene } from '@weasel-js/core';
 import type { PoseDescriptor, ReflowTransition } from '@weasel-js/core/engine';
-import { documentPose, poseDescriptorForNode, sceneViewPoseAdapter } from '@weasel-js/core/engine';
-import { composeChildFrame, frameAtOrAbove, rebaseLocalPose } from '@weasel-js/core';
+import { documentPose, planeToPlane, poseDescriptorForNode, sceneViewPoseAdapter } from '@weasel-js/core/engine';
+import { carryPose, composeChildFrame, frameAtOrAbove, planeOf, rebaseLocalPose } from '@weasel-js/core';
 import type { MoveSession } from '../session';
 
 /** Hold a node still gliding from an earlier reflow where it is shown. Returns
@@ -35,12 +35,11 @@ export function stepGlide(reflow: ReflowTransition, gliding: Set<NodeId>, target
   }
 }
 
-/** Where a dragged id was shown when the gesture ended: its stored pose then,
- *  the parent that pose was stored under, and the same pose in world. */
+/** Where a dragged id was shown when the gesture ended: that pose in world, in
+ *  the plane of the layer it was on then. */
 export interface Released {
-  local: unknown;
-  parent: NodeId | null;
   world: unknown;
+  layer: string;
 }
 
 export function releasedPoses(session: MoveSession, previews: ReadonlyMap<NodeId, unknown>): Map<NodeId, Released> {
@@ -49,18 +48,20 @@ export function releasedPoses(session: MoveSession, previews: ReadonlyMap<NodeId
   const adapter = sceneViewPoseAdapter(scene);
   for (const id of session.startPoses.keys()) {
     const local = previews.get(id);
-    if (local === undefined) continue;
-    const parent = scene.get(id)?.parent ?? null;
-    const frame = frameAtOrAbove(adapter, parent);
+    const node = scene.get(id);
+    if (local === undefined || node === undefined) continue;
+    const frame = frameAtOrAbove(adapter, node.parent ?? null);
     const world = frame === null ? local : pc.compose(composeChildFrame(adapter, frame, pc.compose), local);
-    out.set(id, { local, parent, world });
+    out.set(id, { world, layer: node.layer });
   }
   return out;
 }
 
 /** Hand every dragged id to the reflow transition to glide from where it was
- *  let go onto the pose the document now holds. An id caught mid-glide that
- *  never moved resumes settling from where it was held. */
+ *  let go onto the pose the document now holds, that release pose carried into
+ *  the plane of the layer it landed on and stored in the frame it landed in,
+ *  whichever parent that is. An id caught mid-glide that never moved resumes
+ *  settling from where it was held. */
 export function landReleased(
   session: MoveSession,
   reflow: ReflowTransition,
@@ -74,10 +75,11 @@ export function landReleased(
       if (session.caught.has(id)) reflow.settle(id as string);
       continue;
     }
-    const parent = scene.get(id)?.parent ?? null;
-    const from = parent === r.parent
-      ? r.local
-      : rebaseLocalPose(adapter, r.world, parent, pc.compose, pc.decompose);
+    const node = scene.get(id);
+    if (node === undefined) { reflow.settle(id as string); continue; }
+    const world = node.layer === r.layer ? r.world
+      : carryPose(session.descriptorOf(id), r.world, planeToPlane(planeOf(session.view, r.layer), planeOf(session.view, node.layer)));
+    const from = rebaseLocalPose(adapter, world, node.parent ?? null, pc.compose, pc.decompose);
     if (from === null) reflow.settle(id as string);
     else reflow.settle(id as string, { from });
   }

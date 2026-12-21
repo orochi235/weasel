@@ -111,16 +111,16 @@ export function planeDelta(
   return { dx: p.x - ref.own.x, dy: p.y - ref.own.y };
 }
 
-/** `adapter`, except that an id caught mid-glide answers with the pose it was
- *  grabbed at — where the drag measures it from. */
+/** `adapter`, except that every moved id answers with the pose it was shown at
+ *  when grabbed — mid-glide or held by an override — which is where the drag
+ *  and its preview measure it from. */
 export function grabbedPoseAdapter(
   session: MoveSession,
   adapter: PoseAdapter<unknown>,
 ): PoseAdapter<unknown> {
-  if (session.caught.size === 0) return adapter;
   return {
     ...adapter,
-    getPose: (id) => (session.caught.has(id as NodeId)
+    getPose: (id) => (session.startPoses.has(id as NodeId)
       ? session.startPoses.get(id as NodeId)
       : adapter.getPose(id)),
   };
