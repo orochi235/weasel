@@ -45,7 +45,9 @@ export const moveAction: Action = inPlane(defineAction({
     timing: 'ongoing',
     start: (ctx, opts) => startOnPressedBody(ctx, () => {
         let frame: MoveFrame = { delta: { dx: 0, dy: 0 }, dragged: false, previews: new Map(), opaque: new Set(), overlays: [] };
-        const begun = beginMove(ctx, opts, () => frame);
+        // How many frames were tried, a refused or throwing one included.
+        let tries = 0;
+        const begun = beginMove(ctx, opts, { frame: () => frame, tries: () => tries });
         if (!begun) return null;
         const { session, readers } = begun;
         const subject = [...(ctx.deps.operands?.get() ?? [])] as string[];
@@ -61,6 +63,7 @@ export const moveAction: Action = inPlane(defineAction({
         const shown = createEmitter();
         const show = (moveCtx: InvocationCtx): void => {
           tried = moveCtx;
+          tries += 1;
           const next = acceptFrame(frame, session.gestureCtx, moveCtx, () => nextFrame(session, readers, moveCtx), (f) => f.previews);
           if (next !== frame) {
             at = moveCtx.world;

@@ -100,6 +100,9 @@ export interface MoveGesture {
   session(): MoveSession;
   /** The latest frame: the previous one while an `onMove` is running. */
   frame(): MoveFrame;
+  /** How many frames the drag has tried, a refused or throwing one included: state a behavior keeps from
+   *  its `onMove` is the latest frame's only while this reads what it did then. */
+  tries(): number;
 }
 
 function verdictOf(
@@ -112,12 +115,12 @@ function verdictOf(
 }
 
 /** Capture a drag at press. Null when there is nothing to move. Runs each
- *  behavior's `onStart`. `frame` reads the drag's latest frame, for the
- *  behaviors appended to the binding's own. */
+ *  behavior's `onStart`. `reads` tells the behaviors appended to the
+ *  binding's own about the drag's frames. */
 export function beginMove(
   ctx: InvocationCtx<MoveParams>,
   opts: BindingOptions<Partial<MoveParams>> | undefined,
-  frame: () => MoveFrame,
+  reads: Omit<MoveGesture, 'session'>,
 ): { session: MoveSession; readers: GestureReaders } | null {
   const selection = ctx.deps.operands;
   const scene = ctx.deps.scene;
@@ -150,7 +153,7 @@ export function beginMove(
   // reparent-on-drop. On release the first to
   // answer owns the commit, so each preempts the ones after it. A swap the
   // `swapOnDrop` param turns on comes ahead of the drops, which it preempts.
-  const gesture: MoveGesture = { session: () => session, frame };
+  const gesture: MoveGesture = { session: () => session, ...reads };
   const layoutBehavior = layout ? layoutDrop(gesture) : null;
   const layoutClaims = () => layoutBehavior?.claimsDrop() ?? false;
   const pageBehavior = isPaged(scene) ? pageDrop(gesture, layoutClaims) : null;
