@@ -838,6 +838,18 @@ these entries are what is left of them.
 
 Defects a triage pass found too big for one fix run, each with the scour defects it answers for.
 
+- **(P2) [agent] WebGL keeps stale mipmaps where WebGPU now drops them: `WebGLDevice.beginPass` drops only
+  `target.color`'s mips, never the id texture's, and misses draws made after `generateMipmaps` (found beside scour
+  renderer.gpu.webgpu.device fix 775, which settled the rule on WebGPU).** Apply WebGPU's rule: a pass that clears or
+  draws drops every mip it touches. Closes when the WebGPU mip browser tests (`passMips`, `mipmaps`) run on WebGL too and
+  pass.
+- **(P3) [agent] A `WeaselRenderer` constructor that throws after `openWebGPU` returns leaves the canvas claimed until
+  the page reloads (found beside scour fix 775).** Release the claim (`releaseCanvasContext`) on that path. Closes when a
+  test that makes the constructor throw can open the same canvas again.
+- **(P3) [agent] A hot-replaced shader shows on WebGPU only at the next frame the host happens to draw: nothing asks
+  for a redraw (found beside scour fix 775).** Have registering with `replace: true` request a frame. Closes when a
+  test sees an idle renderer draw after a replacement.
+
 - **(P3) [agent] A spring interrupting another spring carries the row move's whole velocity (carried.ts
   `velocityFor`), including the part a hold keeps from showing: the same fault scour animator.engine.offsets D44 fixed
   for the switch to coast, on the interrupt path.** Read it through `SpringVoices.velocityShowing` as the coast switch
