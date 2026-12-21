@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import {
   asNodeId, isPageStructure, pageIdOf, pageName, type NodeId, type PlacedPage, type Scene, type SceneNode,
   type SelectionApi,
@@ -8,6 +9,9 @@ import type { StoatLayer } from './Stoat';
 
 type StoatScene = Scene<StoatData, StoatLayer>;
 type StoatNode = SceneNode<StoatData, StoatLayer>;
+
+/** A row's depth, which the stylesheet indents it by: a step for each ancestor. */
+const depthProps = (depth: number) => ({ 'data-depth': depth, style: { '--stoat-depth': depth } as CSSProperties });
 
 /** The list's rows: every box, lane, and group, in the order they paint. A page and the page run are groups too,
  *  but they are structure, which is never selected, so they get no row. */
@@ -63,7 +67,7 @@ export function SelectionList({ scene, selection, pages }: SelectionListProps) {
           </span>
         ),
         selected: selection.contains(node.id),
-        rowProps: { 'data-depth': depthOf(scene, node.id) },
+        rowProps: depthProps(depthOf(scene, node.id)),
       }))}
       onAction={(id, _index, mods) => selection.applyClick(asNodeId(id), { shift: mods.shiftKey, meta: mods.metaKey, ctrl: mods.ctrlKey })}
     />

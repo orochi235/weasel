@@ -101,16 +101,8 @@
 }
 
 /* The list of boxes, lanes, and groups: a row is indented a step for each ancestor it has. */
-.stoat-list [data-depth='1'] {
-  padding-inline-start: calc(var(--wzl-space-4) + var(--wzl-space-7));
-}
-
-.stoat-list [data-depth='2'] {
-  padding-inline-start: calc(var(--wzl-space-4) + 2 * var(--wzl-space-7));
-}
-
-.stoat-list [data-depth='3'] {
-  padding-inline-start: calc(var(--wzl-space-4) + 3 * var(--wzl-space-7));
+.stoat-list [data-depth]:not([data-depth='0']) {
+  padding-inline-start: calc(var(--wzl-space-4) + var(--stoat-depth) * var(--wzl-space-7));
 }
 
 /* The canvas, with the dispatch log under it, no wider than the canvas. The log takes the height the canvas leaves. */

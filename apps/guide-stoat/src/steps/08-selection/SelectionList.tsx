@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { asNodeId, type Scene, type SceneNode, type SelectionApi } from '@weasel-js/core';
 import { ItemList } from '@weasel-js/ui/components/ItemList';
 import type { StoatData } from './drawBox';
@@ -5,6 +6,9 @@ import type { StoatLayer } from './Stoat';
 
 type StoatScene = Scene<StoatData, StoatLayer>;
 type StoatNode = SceneNode<StoatData, StoatLayer>;
+
+/** A row's depth, which the stylesheet indents it by: a step for each ancestor. */
+const depthProps = (depth: number) => ({ 'data-depth': depth, style: { '--stoat-depth': depth } as CSSProperties });
 
 /** The list's rows: every box and group, in the order they paint. */
 export function listedOf(scene: StoatScene): StoatNode[] {
@@ -31,7 +35,7 @@ export function SelectionList({ scene, selection }: { scene: StoatScene; selecti
         id: node.id,
         label: nameOf(scene, node),
         selected: selection.contains(node.id),
-        rowProps: { 'data-depth': scene.ancestorsOf(node.id).length },
+        rowProps: depthProps(scene.ancestorsOf(node.id).length),
       }))}
       onAction={(id, _index, mods) => selection.applyClick(asNodeId(id), { shift: mods.shiftKey, meta: mods.metaKey, ctrl: mods.ctrlKey })}
     />
