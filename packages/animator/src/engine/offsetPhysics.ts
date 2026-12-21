@@ -232,7 +232,7 @@ export function startOffsetPhysics<T>(
         // The committed value stops where the spring had brought it; the coast carries the rest,
         // at the speed of what showed: none of the move a hold covered.
         const moved = voices.moved();
-        const velocity = voices.velocityShowing(showingOfMove(s, behind));
+        const velocity = voices.velocityShowing(showingOfMove(s as never, behind));
         taken = true;
         try {
           absorb(s, behind.kept ? scaleOffsetBy(ax, moved, behind.kept) : moved);
