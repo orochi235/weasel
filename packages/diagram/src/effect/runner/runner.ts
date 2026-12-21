@@ -75,10 +75,12 @@ function drop(stepping: Stepping): void {
 
 /** Evaluates the next stage of the pass `stepping` holds, made by `make` when none is, and returns
  *  the run to show: after the last stage it starts over, and a pass dropped while its stage was
- *  under way frees what that stage made and the step goes on with a new one. */
-async function stepRun(stepping: Stepping, make: () => EffectPass): Promise<EffectRun> {
+ *  under way frees what that stage made and the step goes on with a new one, unless `signal` has
+ *  aborted: then there is no run to show. */
+async function stepRun(stepping: Stepping, make: () => EffectPass, signal: AbortSignal): Promise<EffectRun | undefined> {
   let wrapped = false;
   for (;;) {
+    if (signal.aborted) return undefined;
     const pass = stepping.pass ??= make();
     const before = new Set(previewsOf(pass.run));
     let at: string | undefined;
@@ -140,8 +142,9 @@ export function createEffectRunner(opts: EffectRunnerOptions): EffectRunner {
     else publish(run);
   };
 
-  const stepOnce = (time: number) => async () => {
-    publish(await stepRun(stepping, () => createPass(pipeline, passOptions(time))));
+  const stepOnce = (time: number) => async (signal: AbortSignal) => {
+    const run = await stepRun(stepping, () => createPass(pipeline, passOptions(time)), signal);
+    if (run !== undefined) publish(run);
   };
   const reset = () => {
     controller.abort();
