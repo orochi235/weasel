@@ -139,6 +139,16 @@ describe('pathSnapSource', () => {
     expect(run(live, { kinds: { nearest: false, midpoint: false } }, {}, { x: 51, y: 50 }).held).toBe(false);
   });
 
+  it('offers nothing from the operands a Boolean group consumes, which it draws only through itself', () => {
+    const live = sceneOf({ a: 'M0 0 L100 100', b: 'M0 100 L100 0' });
+    const nodes = (live as unknown as { nodes: Map<unknown, Record<string, unknown>> }).nodes;
+    const b = nodes.get(asNodeId('b'))!;
+    nodes.set(asNodeId('g'), { ...b, id: asNodeId('g'), kind: 'group', consumesChildren: true });
+    nodes.set(asNodeId('b'), { ...b, parent: asNodeId('g') });
+    expect(run(live, { kinds: { nearest: false, midpoint: false } }, {}, { x: 51, y: 50 }).held).toBe(false);
+    expect(ownGeometryAt(live, { x: 1, y: 99 }, ['g', 'b'], ONE)).toBeNull();
+  });
+
   it('skips the nodes a gesture moves', () => {
     const skipped = run(cross, { kinds: { nearest: false, midpoint: false } }, { ids: [asNodeId('b')] }, { x: 51, y: 50 });
     expect(skipped.held).toBe(false);
