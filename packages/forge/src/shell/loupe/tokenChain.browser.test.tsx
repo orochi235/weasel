@@ -110,6 +110,16 @@ describe('tokenChain', () => {
     }
   });
 
+  it('reads text that takes no pointer, as it is drawn over what does', () => {
+    const root = story();
+    const text = root.querySelector<HTMLElement>('.fg-tc-text')!;
+    text.style.pointerEvents = 'none';
+    const at = colorAt(centerOf(rangeOf(text)), root);
+    expect(at).toMatchObject({ property: 'color', element: text });
+    expect(text.style.pointerEvents).toBe('none');
+    expect(root.hasAttribute('data-fg-color-probe')).toBe(false);
+  });
+
   it('finds no color where nothing inside the host is under the point', () => {
     const root = story();
     expect(colorAt({ x: 5, y: 5 }, root)).toBeNull();

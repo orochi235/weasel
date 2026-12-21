@@ -3,6 +3,7 @@ import { type LoupePoint, probeUnderLens } from '@weasel-js/labkit/loupe';
 import { compareSpecificity, type Specificity, specificity, splitTopLevel } from '@weasel-js/svg';
 import { createPart, getOwn } from '@weasel-js/registry';
 import { cssRulesOf, sheetsOf, varRefs } from '../../frame/cssVarUse';
+import './loupe.css';
 
 /** A color an element shows, and the property it shows it through. */
 export interface ColorAt {
@@ -23,14 +24,24 @@ export interface ChainLink {
 /** The selector a link reports for a declaration in an element's `style` attribute. */
 export const INLINE = 'style attribute';
 
+/** Set on the element a color probe hit-tests inside, for as long as the hit test runs. */
+const PROBE_ATTR = 'data-fg-color-probe';
+
 /**
  * The topmost element under a client point inside `within`, `within` itself included. Inside a lens the layer takes
  * no pointer, so the hit test runs under labkit's `interior` probe, which stands the lens's interior up for it.
  */
 export function topmostIn(within: Element, client: LoupePoint): Element | undefined {
-  return probeUnderLens(within, 'interior', () =>
-    (within.ownerDocument.elementsFromPoint?.(client.x, client.y) ?? []).find((el) => within.contains(el)),
-  );
+  return probeUnderLens(within, 'interior', () => {
+    // Hit testing skips `pointer-events: none`, which still paints: loupe.css stands every element inside up meanwhile.
+    const held = within.hasAttribute(PROBE_ATTR);
+    within.setAttribute(PROBE_ATTR, '');
+    try {
+      return (within.ownerDocument.elementsFromPoint?.(client.x, client.y) ?? []).find((el) => within.contains(el));
+    } finally {
+      if (!held) within.removeAttribute(PROBE_ATTR);
+    }
+  });
 }
 
 type Rgba = readonly [number, number, number, number];
