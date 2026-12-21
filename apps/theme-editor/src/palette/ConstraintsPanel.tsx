@@ -18,6 +18,8 @@ export interface ConstraintsPanelProps {
 
 /** The palette generator's constraints as property groups, for a `PropertyPanel`. */
 export function ConstraintsPanel({ c, onSet, fixedCount = false, setRows, held = {} }: ConstraintsPanelProps) {
+  // The hue gap is held as a share of this spacing and edited in degrees.
+  const even = 360 / Math.max(1, c.count);
   const field = (key: keyof Constraints, label: string, control: ReactNode) =>
     Object.hasOwn(held, key) ? (
       <PropertyRow key={key} label={label}>
@@ -69,15 +71,14 @@ export function ConstraintsPanel({ c, onSet, fixedCount = false, setRows, held =
             kind="number"
             control="slider"
             label="Min hue gap"
-            value={c.hueFloor}
+            value={c.hueFloor * even}
             min={0}
-            max={1}
-            step={0.01}
-            onChange={(v) => onSet('hueFloor', v)}
-            onInput={(v) => onSet('hueFloor', v)}
-            format={(v) => ((v * 360) / Math.max(1, c.count)).toFixed(0)}
+            max={even}
+            step={1}
+            onChange={(v) => onSet('hueFloor', v / even)}
+            onInput={(v) => onSet('hueFloor', v / even)}
             unit="°"
-            description={`A share of the even ${(360 / Math.max(1, c.count)).toFixed(1)}° this many colors would get. Held as a share so the floor means the same thing at any count. 0 turns it off.`}
+            description={`Out of the even ${even.toFixed(1)}° this many colors would get, and held as a share of it, so the floor means the same thing at any count. 0 turns it off.`}
           />,
         )}
         {field(
