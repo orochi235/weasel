@@ -98,12 +98,14 @@
   padding-inline-start: calc(var(--wzl-space-4) + var(--stoat-depth) * var(--wzl-space-7));
 }
 
-/* The canvas, with the dispatch log under it, no wider than the canvas. The log takes the height the canvas leaves. */
+/* The canvas, with the dispatch log under it, no wider than the canvas. The log takes the height the canvas leaves.
+   The room the column leaves goes after it, so the sidebar sits at the right edge and its seam moves as it widens. */
 .stoat-main {
   display: flex;
   flex-direction: column;
   gap: var(--wzl-space-2);
   width: min-content;
+  margin-inline-end: auto;
   min-height: 0;
 }
 
