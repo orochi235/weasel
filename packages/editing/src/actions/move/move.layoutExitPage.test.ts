@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import type { BindingOptions, InvocationCtx } from '@weasel-js/routing';
 import { asNodeId, type RectPose } from '@weasel-js/core';
 import { PAGE_AForTests as PAGE_A, PAGE_BForTests as PAGE_B, pagedSceneForTests as pagedScene } from '@weasel-js/core/test-seams';
-import type { LayoutStrategy } from '@weasel-js/core/engine';
+import { createPageRun, createScene, type LayoutStrategy } from '@weasel-js/core/engine';
 import { moveAction } from './action';
 
 const MODS = { alt: false, ctrl: false, meta: false, shift: false };
@@ -81,5 +81,30 @@ describe('moveAction — a layout child let go outside its container in a paged 
     expect(scene.get(first)!.parent).toBe(PAGE_A);
     expect((scene.get(first)!.pose as RectPose).x).toBe(99);
     expect(scene.childrenOf(PAGE_A)).toEqual(before);
+  });
+});
+
+describe('moveAction — layout children let go across pages on the pages\' own layer', () => {
+  it('lands each by its own dragged box, not all on the page under the drop', () => {
+    const scene = createScene<object, 'paper', RectPose>({ systemLayers: [{ id: 'paper' }] });
+    createPageRun(scene, [{ id: PAGE_A, width: 100, height: 50 }, { id: PAGE_B, width: 100, height: 50 }], { direction: 'row', gap: 10 });
+    const n1 = asNodeId('n1');
+    const n2 = asNodeId('n2');
+    scene.add({ id: G, kind: 'group', layer: 'paper', parent: PAGE_A, pose: { x: 0, y: 0, width: 100, height: 50 }, data: {} });
+    scene.add({ id: n1, kind: 'mark', layer: 'paper', parent: G, pose: { x: 0, y: 10, width: 20, height: 10 }, data: {} });
+    scene.add({ id: n2, kind: 'mark', layer: 'paper', parent: G, pose: { x: 80, y: 10, width: 20, height: 10 }, data: {} });
+    const from = { x: 10, y: 15 };
+    const deps = { operands: { get: () => [n1, n2] }, scene, layout: { getLayout: (id: string) => (id === G ? stack : null) } };
+    const base = { world: from, modifiers: MODS, deps };
+    const invoker = moveAction.invoker!;
+    if (invoker.timing !== 'ongoing') throw new Error('expected ongoing');
+    const handle = invoker.start(base as unknown as InvocationCtx, { params: {} } as BindingOptions);
+    // The selection's center lands on page b; n1's box, at x 70..90, is still wholly on page a.
+    const to = { x: from.x + 70, y: from.y };
+    const at = { ...base, world: to, drag: { start: from, current: to, delta: { x: 70, y: 0 } } } as unknown as InvocationCtx;
+    handle.onMove!(at);
+    handle.onEnd!(at, 'commit');
+    expect(scene.get(n1)!.parent).toBe(PAGE_A);
+    expect(scene.get(n2)!.parent).toBe(PAGE_B);
   });
 });

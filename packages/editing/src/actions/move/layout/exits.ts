@@ -1,5 +1,5 @@
 import type { NodeId } from '@weasel-js/core';
-import { poseDescriptorForNode, toPlane, composeWorldPose, sceneViewPoseAdapter, pageIdOf, pageNodeOf, placedPagesOf, refusalOf } from '@weasel-js/core/engine';
+import { poseDescriptorForNode, toPlane, composeWorldPose, sceneViewPoseAdapter, pageIdOf, pageNodeOf, placedPagesOf, refusalOf, isPageStructure } from '@weasel-js/core/engine';
 import type { LayoutStrategy } from '@weasel-js/core/engine';
 import { planeOf, pasteboardOn } from '@weasel-js/core';
 import type { MoveSession } from '../session';
@@ -58,7 +58,8 @@ export function resolveLayoutExits(
         if (excluded.has(id)) continue;
         const node = scene.get(id);
         if (!node) continue;
-        if (node.layer === layer && depth >= bestDepth && layoutDep.getLayout(id as string) === null && holds(id, null)) {
+        // A page is not a plain container: which page takes a root is the page rule's, applied by `onPage`.
+        if (node.layer === layer && depth >= bestDepth && !isPageStructure(node) && layoutDep.getLayout(id as string) === null && holds(id, null)) {
           const verdict = session.verdict(id, leaving);
           const refused = refusalOf(verdict);
           if (verdict === true || refused !== null) {
