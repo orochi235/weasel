@@ -53,6 +53,11 @@ Mike. `npm view @msb235/blits version` and `npm view windease version` say wheth
 last commit raises the manifests. Once both are on npm: merge `main` into it, `npm install` for the lockfile, then a batch run. Tested against blits
 `82ad1c9d0` and windease `bf5ff3c1`; both repos have moved since, so rerun its `.upstream-tmp/try.sh` on fresh archives if the releases differ. No
 real browser has dragged a workspace tile under windease 3: the grip fix is covered in jsdom only.
+On 2026-12-21 `.upstream-tmp`'s archives were refreshed to blits `d818ea0a2` and windease `ab4458cf` and `try.sh` rerun on the fleet: every
+animator, clock, labkit, react, and ui test passed except four pbt files, which, with the typecheck's 65 errors, are the node's
+fast-check (its install failed setup and has no default export), not the branch. blits `d818ea0a2` (unreleased, in 3.0) scales
+`mix.velocity` by each voice's clock speed (scour `animator.engine.codec` D5, ruled `filed`); `0fecb08fff` on the branch pins it from
+animator's side.
 
 **Merge right after `upstream-majors`, never before:** branch `subscribe-blits` (its worktree was gone on 2026-12-20, cause unknown; both commits are on the branch): alpo 0.5.0, and `subscribe: true` for
 blits, so local dev servers, vitest, and tsc follow `~/src/blits`. That checkout is already 3.0, which weasel is adapted to only on `upstream-majors`.
