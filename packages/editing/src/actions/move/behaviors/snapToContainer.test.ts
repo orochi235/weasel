@@ -18,7 +18,7 @@ function makeCtx(): GestureContext<Pose> {
     pointer: { worldX: 5, worldY: 5, clientX: 100, clientY: 100 },
     view: null,
     offset: (from, to) => ({ dx: to.x - from.x, dy: to.y - from.y }),
-    adapter: { getParent: (id: string) => (id === 'oldParent' ? null : 'oldParent'), getPose: () => ({ x: 0, y: 0 }), getNode: () => undefined } as any,
+    adapter: { getParent: (id: string) => (id === 'oldParent' ? null : 'oldParent'), getPose: () => ({ x: 0, y: 0 }), getNode: (id: string) => ({ id }) } as any,
     scratch: {},
   };
 }
@@ -105,7 +105,7 @@ describe('snapToContainer', () => {
     const b = snapToContainer<Pose>({ dwellMs: 0, findTarget: () => target });
     const ctx = makeCtx();
     b.onMove!(ctx, tt(1, 1));
-    ctx.snap = target;
+    vi.advanceTimersByTime(0);
     const ops = b.onEnd!(ctx, moveEnd()) as any[];
     expect(ops.map((op) => op.name)).toEqual(['transform', 'reparent']);
     expect(ops[0].args).toMatchObject({ id: 'p1', to: { x: 2, y: 3 } });
@@ -117,7 +117,7 @@ describe('snapToContainer', () => {
     const b = snapToContainer<Pose>({ dwellMs: 0, findTarget: () => target });
     const ctx = makeCtx();
     b.onMove!(ctx, tt(1, 1));
-    ctx.snap = target;
+    vi.advanceTimersByTime(0);
     const ops = b.onEnd!(ctx, moveEnd());
     expect(ops!.length).toBe(1);
   });
@@ -167,6 +167,15 @@ describe('snapToContainer', () => {
     b.onMove!(ctx, tt(1, 1));
     const ops = b.onEnd!(ctx, moveEnd()) as any[];
     expect(ops[0].args).toMatchObject({ id: 'p1', from: { x: 4, y: 4 }, to: { x: 2, y: 3 } });
+  });
+
+  it('withdraws a snap whose container was removed before the release', () => {
+    const target: SnapTarget<Pose> = { parentId: 'box', slotPose: { x: 2, y: 3 } };
+    const b = snapToContainer<Pose>({ dwellMs: 0, findTarget: () => target, isInstant: () => true });
+    const ctx = makeCtx();
+    b.onMove!(ctx, tt(1, 1));
+    ctx.adapter = { ...ctx.adapter, getNode: (id: string) => (id === 'box' ? undefined : { id }) } as any;
+    expect(b.onEnd!(ctx, moveEnd())).toBeUndefined();
   });
 
   it('onEnd defers (returns undefined) when no snap is active', () => {
