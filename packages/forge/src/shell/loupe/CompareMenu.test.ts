@@ -169,6 +169,24 @@ describe('the compare menu', () => {
     expect(settingsOf(api.scene, lensId)?.compare).toBeNull();
   });
 
+  it('disables every row of a global the story declares, naming the story’s value, and leaves the rest', () => {
+    const { api, lensId } = createSettledLensApi();
+    const declarations: GlobalDeclarations = {
+      ...DECLARATIONS,
+      mode: { label: 'Mode', default: 'light', options: [{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark', disabled: true }] },
+    };
+    const choices = compareChoices(declarations, null, { mode: 'dark' });
+    const [withAction] = compareActions(api, requestFor(lensId, true, choices));
+    const enabledOf = (key: string) => withAction?.enabled?.({}, undefined, undefined, withAction.variants?.find((v) => v.key === key)?.params);
+    expect(enabledOf('global.mode.0')).toBe('The story declares mode=dark');
+    expect(enabledOf('global.mode.1')).toBe('The story declares mode=dark');
+    expect(enabledOf('global.theme.1')).toBe(true);
+    const light = withAction?.variants?.find((v) => v.key === 'global.mode.0');
+    if (withAction?.invoker?.timing !== 'immediate' || !light) throw new Error('an immediate action with a light row');
+    withAction.invoker.run({}, light.params);
+    expect(settingsOf(api.scene, lensId)?.compare).toBeNull();
+  });
+
   it('sets the comparison on the lens the menu opened on, even after another lens takes the focus', () => {
     const { api, lensId } = createSettledLensApi();
     const other = api.add() as string;

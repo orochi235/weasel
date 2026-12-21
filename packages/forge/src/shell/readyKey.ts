@@ -1,6 +1,6 @@
 import { type FromFrame, taggedClone } from '../protocol/messages';
 
-/** A frame's `ready` message: the story's schema, layout and viewport. */
+/** A frame's `ready` message: the story's schema, layout, viewport, and the globals it declares. */
 export type FrameReady = Extract<FromFrame, { type: 'ready' }>;
 
 /** JSON of `value` in its own key order, a bigint and a cycle tagged as `stableStringify` tags them. */
@@ -25,4 +25,4 @@ function orderedKey(value: unknown): string {
  * key order is its controls' order, and a default's Map, Set, RegExp, or buffer contents count.
  */
 export const readyKey = (ready: FrameReady): string =>
-  orderedKey(taggedClone({ schema: ready.schema, layout: ready.layout, viewport: ready.viewport }));
+  orderedKey(taggedClone({ schema: ready.schema, layout: ready.layout, viewport: ready.viewport, globals: ready.globals ?? null }));

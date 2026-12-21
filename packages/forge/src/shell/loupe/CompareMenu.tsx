@@ -4,7 +4,8 @@ import { type LensActionApi, type LensSettings, type LensSources, type LoupePoin
 import { type PrefGroup, type PrefLeaf, pref } from '@weasel-js/prefs-schema';
 import { useEffect, useMemo } from 'react';
 import { type GlobalDeclarations, isForgePath } from '../globals';
-import type { ForgeComparison } from './conditions';
+import { declaredGlobal, type ForgeComparison } from './conditions';
+import type { StoryGlobals } from '../../protocol/messages';
 import type {} from '../../actionParamSchema';
 
 /** The actions whose variants are the compare menu's rows, each setting the comparison of the lens it opened on.
@@ -66,20 +67,28 @@ function argChoices(shape: Readonly<Record<string, ConfigEntry>>, at: string): C
   });
 }
 
-/** What a lens can be compared against: every declared global's options, DPR 1×, 2× and 3×, and the args of the
- *  story under it that are booleans or have options. */
-export function compareChoices(declarations: GlobalDeclarations, schema: ConfigSchema<unknown> | null): CompareChoice[] {
-  const globals = Object.entries(declarations).flatMap(([key, declaration]) =>
-    declaration.options.map((o, i): CompareChoice => ({
+/**
+ * What a lens can be compared against: every declared global's options, DPR 1×, 2× and 3×, and the args of the
+ * story under it that are booleans or have options. A global the story sets for itself wins over any copy's, so its
+ * rows are disabled, naming the story's value.
+ */
+export function compareChoices(
+  declarations: GlobalDeclarations,
+  schema: ConfigSchema<unknown> | null,
+  storyGlobals?: StoryGlobals,
+): CompareChoice[] {
+  const globals = Object.entries(declarations).flatMap(([key, declaration]) => {
+    const declared = declaredGlobal(storyGlobals, key);
+    return declaration.options.map((o, i): CompareChoice => ({
       action: COMPARE_WITH_ID,
       key: `global.${key}.${i}`,
       groupKey: `global:${key}`,
       group: declaration.label,
       label: o.label,
       compare: { kind: 'custom', globals: { [key]: o.value } } as const,
-      ...availability(o),
-    })),
-  );
+      ...(declared === undefined ? availability(o) : { unavailable: `The story declares ${declared}` }),
+    }));
+  });
   const dprs = DPRS.map((dpr): CompareChoice => ({
     action: COMPARE_DPR_ID,
     key: `dpr.${dpr}`,

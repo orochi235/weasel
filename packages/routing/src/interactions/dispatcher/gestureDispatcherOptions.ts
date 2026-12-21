@@ -50,8 +50,7 @@ export interface DispatcherViewTarget {
    * This view's chrome-caps rule context, for the eligibility filter. The rule
    * table is the surface's, but a rule keyed on selection or the in-flight
    * action answers per view — so an action hidden in one panel must not
-   * decline a gesture in another. `undefined` means "nothing gates here", the
-   * same answer a surface with no mode registry gives.
+   * decline a gesture in another. `undefined` means "nothing gates here".
    */
   getRuleCtx?: () => import('../../eligibility').RuleCtx | undefined;
 }

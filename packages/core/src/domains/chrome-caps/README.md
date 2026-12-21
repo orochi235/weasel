@@ -95,7 +95,10 @@ their own ids and gate their own overlays through the same table.
   rule keeps working when a new mode is added that allows the same
   capability; a mode rule has to be found and edited. `defaults.ts` follows
   this: transform chrome gates on `capability: 'selection.transform'`, and
-  the selection outline on `capability: { not: 'anchors.edit' }`.
+  the selection outline on `{ not: { editingAnchors: true } }`, the state
+  the anchor overlay draws on. A `capability: { not: … }` rule would hide
+  the outline on every canvas with no mode registry, which allows every
+  capability.
   **`defaults.ts` no longer contains a single `mode:` rule.** The
   `path-edit.*` ids used to be the exception, on the theory that they're the
   visual signature of one mode; that was wrong twice over. Consumers with no
@@ -111,10 +114,11 @@ their own ids and gate their own overlays through the same table.
   existing selector fits, add one — it's an additive change that costs
   nothing to existing rules, and it beats the `when` escape hatch, whose
   closure is opaque to introspection.
-- **An empty capability set is not a safe default.** "No modes wired" means
-  *everything the default mode permits*; the empty set would make every
-  `capability:` rule false and silently hide the chrome it gates. `surfaceRuleCtx`
-  uses `DEFAULT_ALLOWED_CAPABILITIES` when the surface has no mode.
+- **A canvas with no mode registry allows every capability.** It has nothing
+  to gate on, so `surfaceRuleCtx` uses `DEFAULT_ALLOWED_CAPABILITIES`, which
+  permits every tag, when the surface has no mode. The rule context is built
+  either way, so selection, hover and the other state selectors gate actions
+  on a modeless canvas exactly as they gate chrome.
 - **`when` is the escape hatch, not the default.** Its closure is opaque to
   introspection, which costs the Bundle Inspector and any future rule-diffing
   its ability to explain *why* something is hidden. Reach for a declarative
