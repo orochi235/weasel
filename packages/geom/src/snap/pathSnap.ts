@@ -66,7 +66,8 @@ export interface PathSnapQuery {
   /** Kinds to consider. Absent, all of them. */
   kinds?: Iterable<PathSnapKind>;
   /** Where the line being drawn starts. Tangent and perpendicular targets are
-   *  measured from it, and there are none without it. */
+   *  measured from it, and there are none without it. No target on it is
+   *  offered, so one there holds back no `nearest`. */
   origin?: Point;
   /** Paths by index that offer no targets — the ones a drag is moving. */
   skip?: (path: number) => boolean;
@@ -225,7 +226,10 @@ export function findPathSnaps(index: PathSnapIndex, probe: Point, query: PathSna
   const metric = (dx: number, dy: number) => Math.hypot(dx * sx, dy * sy);
   const skip = query.skip ?? (() => false);
   const hits: PathSnapHit[] = [];
+  const o = query.origin;
   const offer = (kind: PathSnapKind, x: number, y: number, paths: readonly number[]) => {
+    // A target on the origin is where the line starts, so it is no target, and it holds no other kind back.
+    if (o !== undefined && onPoint(x, o.x) && onPoint(y, o.y)) return;
     const distance = metric(x - probe.x, y - probe.y);
     if (distance <= r) hits.push({ kind, x, y, distance, paths });
   };
@@ -242,7 +246,6 @@ export function findPathSnaps(index: PathSnapIndex, probe: Point, query: PathSna
     }
   }
 
-  const o = query.origin;
   const tangents = o !== undefined && (kinds.has('tangent') || kinds.has('perpendicular'));
   if (!tangents && !kinds.has('nearest')) return hits;
   const near = segmentsIn(index, box).filter(([path]) => !skip(path));
@@ -267,6 +270,11 @@ export function findPathSnaps(index: PathSnapIndex, probe: Point, query: PathSna
     offer('nearest', n.x, n.y, [path]);
   }
   return hits;
+}
+
+/** Whether coordinate `v` is the origin's `at`: within 1e-9, or two ulps of a large one. */
+function onPoint(v: number, at: number): boolean {
+  return Math.abs(v - at) <= Math.max(1e-9, 2 * Number.EPSILON * Math.abs(at));
 }
 
 /** The point of `pts` nearest `probe` under the distance `radius` is measured in: axes scaled by `sx` and `sy`. */
