@@ -75,6 +75,7 @@ export function ConstraintsPanel({ c, onSet, fixedCount = false, setRows, held =
             min={0}
             max={even}
             step={1}
+            valueRange={{ min: 0 }}
             onChange={(v) => onSet('hueFloor', v / even)}
             onInput={(v) => onSet('hueFloor', v / even)}
             unit="°"

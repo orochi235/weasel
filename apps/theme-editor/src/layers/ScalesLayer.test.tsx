@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ThemeDefinition } from '@weasel-js/theme';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -67,6 +67,18 @@ describe('<ScalesLayer>', () => {
       [...within(space).getByText(`space-${step}`).closest('tr')!.querySelectorAll<HTMLElement>('[class*="ladderBar"]')].map((b) => b.style.width);
     expect(bars('sm')).toEqual(['100%', '87.5%']);
     expect(bars('md')).toEqual([]);
+  });
+
+  it('keeps a value typed past the slider, which the engine takes', () => {
+    const tracked: ThemeDefinition = { name: 'tracked', scales: { tracking: { steps: ['xs', 'sm'], base: -1, step: -1 } } };
+    const lookup = lookupOf(tracked);
+    const onChange = vi.fn();
+    render(<ScalesLayer draft={tracked} derived={deriveDraft(tracked, lookup, {})} lookup={lookup} highlight={[]} onChange={onChange} />);
+    const readout = within(screen.getByRole('region', { name: 'tracking scale' })).getByRole('spinbutton', { name: 'Base' });
+    fireEvent.focus(readout);
+    fireEvent.change(readout, { target: { value: '-2' } });
+    fireEvent.blur(readout);
+    expect((onChange.mock.calls.at(-1)![0] as ThemeDefinition).scales!.tracking!.base).toBe(-2);
   });
 
   it('draws a negative length as long as its magnitude', () => {

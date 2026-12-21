@@ -35,6 +35,9 @@ const pxOf = (v: string | undefined): number | undefined => {
 
 type Param = (typeof PARAMS)[number];
 
+/** A scale parameter holds any number the engine takes; the track is only where its slider starts. */
+const OPEN = {} as const;
+
 /**
  * A parameter's slider, its bounds widened to reach the theme's own value. They only grow, so a drag back toward
  * the default range does not pull the track out from under the pointer.
@@ -51,6 +54,7 @@ function ScaleParam({ param, value, onWrite }: { param: Param; value: number; on
       min={Math.min(reach.min, value)}
       max={Math.max(reach.max, value)}
       step={param.step}
+      valueRange={OPEN}
       onChange={onWrite}
       onInput={onWrite}
     />
