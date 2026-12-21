@@ -11,6 +11,7 @@ export function claimCanvasContext(context: GPUCanvasContext): void {
   claimed.add(context);
 }
 
+/** Give `context` up, for the next renderer to take. */
 export function releaseCanvasContext(context: GPUCanvasContext): void {
   claimed.delete(context);
 }
