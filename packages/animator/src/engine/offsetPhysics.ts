@@ -92,6 +92,34 @@ function startVoices(
   return { voices, behind };
 }
 
+/** Commits `to` on `s`, where there is one, and starts the voices by `begin` from the offset at
+ *  its start and the move its destination makes in the committed value, both taken from the
+ *  destination as `s` stored it, which its setter may have rounded. */
+function place<R>(
+  ctx: AnimationContext, s: TargetState, to: unknown, given: number[] | null,
+  begin: (start: number[], move: number[]) => R,
+): R & { dest: number[] | null } {
+  const ax = s.axes;
+  const before = ax.to(s.get());
+  const committed = takeUp(s);
+  ctx.targets.attach(s);
+  if (to != null) commitOver(ctx, s, to);
+  const dest = to == null ? null : ax.to(s.get());
+  const start = offsetBetween(ax, given ?? committed, dest ?? committed);
+  const move = dest ? offsetBetween(ax, before, dest) : zeroOffset(ax);
+  ctx.seedClock();
+  return { ...begin(start, move), dest };
+}
+
+/** Folds into the move the share of it a released hold kept, so a later destination's shift
+ *  shows whole rather than at that share. */
+function unkeep(s: TargetState, voices: SpringVoices, behind: Behind): void {
+  voices.scaleMove(behind.kept!);
+  behind.kept = null;
+  behind.move?.kept(new Array<number>(s.axes.count).fill(1));
+  s.dimmed = s.behind.some((b) => b.kept !== null);
+}
+
 /** Interrupts what holds `key` for `seed`. Without a `velocity` of its own the call's rest takes the
  *  key's voices on `s` over through blits' `replaces`, and `carried` is what that cannot reach,
  *  read ahead of the interrupt, which takes it off the target; `starts` is the whole velocity it
@@ -129,7 +157,6 @@ export function startOffsetPhysics<T>(
   const given = o.from === undefined ? null : axesFor(ax, o.from, 'from');
   const velocity = o.velocity === undefined ? interrupted?.velocity ?? null : axesFor(ax, o.velocity, 'velocity');
   const restThreshold = o.restThreshold ?? 0.01;
-  const zeros = (): number[] => new Array<number>(ax.count).fill(0);
 
   const id = interrupted?.id ?? ctx.nextId();
   const waits = restWaits(ctx, id, !o.onTick, () => voices, () => {
@@ -144,30 +171,12 @@ export function startOffsetPhysics<T>(
   const { replaces, carried, starts } = !interrupted && o.cancelKey != null && interrupts
     ? claimKey(ctx, s as never, o.cancelKey, seed, velocity) : { replaces: undefined, carried: velocity, starts: velocity };
   s.handoff?.release();
-  const before = ax.to(s.get());
-  const committed = takeUp(s);
-
-  ctx.targets.attach(s as never);
-  if (o.to != null) commitOver(ctx, s as never, o.to);
-  // As the target stored it, which its setter may have rounded: what every offset is from.
-  if (dest) dest = ax.to(s.get());
-  const start = offsetBetween(ax, given ?? committed, dest ?? committed);
-  /** The move the destination makes in the committed value; the rest of `start` rides on top. */
-  const move = dest ? offsetBetween(ax, before, dest) : zeroOffset(ax);
-  ctx.seedClock();
-  const { voices, behind } = startVoices(
+  const placed = place(ctx, s as never, o.to, given, (start, move) => startVoices(
     ctx, s as never, { id, nextId: ctx.nextId, ...constants, threshold: restThreshold, tag: o.cancelKey },
-    move, start, carried ?? zeros(), dest == null, replaces,
-  );
-
-  /** Folds into the move the share of it a released hold kept, so a later destination's shift
-   *  shows whole rather than at that share. */
-  const unkeep = (): void => {
-    voices.scaleMove(behind.kept!);
-    behind.kept = null;
-    behind.move?.kept(new Array<number>(ax.count).fill(1));
-    s.dimmed = s.behind.some((b) => b.kept !== null);
-  };
+    move, start, carried ?? new Array<number>(ax.count).fill(0), o.to == null, replaces,
+  ));
+  dest = placed.dest;
+  const { voices, behind } = placed;
 
   let left = false;
   /** The committed value has taken what is left of the move, which its voice still plays. */
@@ -260,7 +269,7 @@ export function startOffsetPhysics<T>(
       if (beside) setBeside(s as never, null);
       if (dest == null) voices.rest(own.value, own.velocity, false);
       dest = to;
-      if (behind.kept) unkeep();
+      if (behind.kept) unkeep(s as never, voices, behind);
       voices.move(shift);
       if (beside) voices.lift(beside);
       waits.moved();
