@@ -39,10 +39,13 @@ describe('surfaceRuleCtx', () => {
     expect(surfaceRuleCtx(SURFACE, view({ selection: [A, B] })).multiActive).toBe(true);
   });
 
-  it('behaves as normal mode, capabilities included, when the surface has no mode', () => {
+  it('reports normal mode and allows every capability when the surface has no mode', () => {
     const ctx = surfaceRuleCtx(SURFACE, view());
     expect(ctx.mode).toBe('normal');
     expect(ctx.allowedCapabilities).toBe(DEFAULT_ALLOWED_CAPABILITIES);
+    for (const tag of ['anchors.edit', 'text.edit', 'selection.transform', 'app.create'] as const) {
+      expect(ctx.allowedCapabilities.has(tag)).toBe(true);
+    }
   });
 
   it('carries the active mode and what it allows', () => {
@@ -85,11 +88,12 @@ describe('useChromeCaps', () => {
     expect(first.isVisible(view({ selection: [A] }))('selection.outline')).toBe(false);
   });
 
-  it('gives no rule context until a mode registry is wired, and visibility either way', () => {
+  it('gives the rule context the paint gate reads whether or not a mode registry is wired', () => {
     const normal = activeModeOf(NORMAL);
     const { result, rerender } = renderHook((s: ChromeCapsSource) => useChromeCaps(s), { initialProps: source() });
-    expect(result.current.ruleCtx(view())).toBeUndefined();
+    expect(result.current.ruleCtx(view({ selection: [A] }))).toMatchObject({ mode: 'normal', selection: [A], allowedCapabilities: DEFAULT_ALLOWED_CAPABILITIES });
     expect(result.current.isVisible(view({ selection: [A] }))('selection.resize-handles')).toBe(true);
+    expect(result.current.isVisible(view({ selection: [A] }))('selection.outline')).toBe(true);
 
     rerender(source({ getMode: () => normal }));
     expect(result.current.ruleCtx(view())).toMatchObject({ mode: normal.id, allowedCapabilities: normal.allowedCapabilities });
@@ -107,7 +111,7 @@ describe('useChromeCaps', () => {
     expect(result.current.ruleCtx(view())).toMatchObject({ hover: A, editingAnchors: true });
 
     rerender(source({ getMode: () => EDIT, getFocused: () => false }));
-    expect(result.current.ruleCtx(view())!.focused).toBe(false);
+    expect(result.current.ruleCtx(view()).focused).toBe(false);
   });
 
   it('hides the chrome the active tool hides, whatever its rules say, in paint and hit-test alike', () => {

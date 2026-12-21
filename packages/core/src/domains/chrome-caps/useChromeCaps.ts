@@ -35,7 +35,7 @@ export interface SurfaceRuleInputs {
   /** The modifier keys held. Absent means none, so `modifierHeld` never matches. */
   modifiers?: ModifierState | undefined;
   hover: NodeId | null;
-  /** Absent on a surface with no mode registry, which behaves as normal mode. */
+  /** Absent on a surface with no mode registry, which reports mode `'normal'` and allows every capability. */
   mode: ActiveMode | undefined;
   /** Whether one node may be resized. Absent means every node may. */
   resizable: ((id: string) => boolean) | undefined;
@@ -59,8 +59,6 @@ export function surfaceRuleCtx(surface: SurfaceRuleInputs, view: ViewRuleInputs)
     hover: surface.hover,
     zoom: viewZoom(view.view),
     mode: surface.mode?.id ?? 'normal',
-    // An empty set would make every `capability:` rule false and hide the
-    // chrome those rules gate.
     allowedCapabilities: surface.mode?.allowedCapabilities ?? DEFAULT_ALLOWED_CAPABILITIES,
     // Left undefined without a predicate, which `resizable:` reads as resizable.
     selectionResizable: resizable ? view.selection.every((id) => resizable(id)) : undefined,
@@ -97,8 +95,7 @@ export interface ChromeCapsSource {
  * eligibility filter read the same context.
  */
 export interface ChromeCaps {
-  /** `undefined` when the surface gates nothing: no mode registry is wired. */
-  ruleCtx(inputs: ViewRuleInputs): RuleCtx | undefined;
+  ruleCtx(inputs: ViewRuleInputs): RuleCtx;
   isVisible(inputs: ViewRuleInputs): (id: string) => boolean;
 }
 
@@ -121,7 +118,7 @@ export function useChromeCaps(source: ChromeCapsSource): ChromeCaps {
       }, inputs);
     };
     return {
-      ruleCtx: (inputs) => (live.current.getMode ? build(inputs) : undefined),
+      ruleCtx: build,
       isVisible: (inputs) => resolveVisibility(live.current.rules, build(inputs)),
     };
   }, [live]);

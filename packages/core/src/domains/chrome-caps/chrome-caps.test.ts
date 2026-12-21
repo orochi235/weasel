@@ -248,8 +248,8 @@ describe('chrome-caps / defaults table', () => {
 describe('mode-gated defaults', () => {
   const baseCtx = ctx;
 
-  it('selection.outline is off in path-edit mode even with selection', () => {
-    const c = baseCtx({ selection: [NID('n1')], mode: 'path-edit' });
+  it('selection.outline is off while a path is anchor-edited, even with selection', () => {
+    const c = baseCtx({ selection: [NID('n1')], mode: 'path-edit', editingAnchors: true });
     const isVisible = resolveVisibility(undefined, c);
     expect(isVisible('selection.outline')).toBe(false);
   });
@@ -289,16 +289,17 @@ describe('mode-gated defaults', () => {
     expect(isVisible('selection.rotation-handle')).toBe(shown);
   });
 
-  // The outline is suppressed by *anchor editing owning the visuals*, not by
-  // the literal id 'path-edit' — so a future anchor-editing mode inherits the
-  // behavior for free.
-  it('selection.outline follows anchors.edit, not the path-edit id', () => {
-    const anchorish = baseCtx({
+  // The outline gives way to the anchor overlay, so it follows the same state
+  // the overlay draws on: not a mode id, and not the `anchors.edit`
+  // capability, which a canvas with no mode registry always allows.
+  it('selection.outline follows the edited path, not the mode or the capability', () => {
+    const editing = baseCtx({ selection: [NID('n1')], mode: 'some-future-anchor-mode', editingAnchors: true });
+    expect(resolveVisibility(undefined, editing)('selection.outline')).toBe(false);
+    const allowedOnly = baseCtx({
       selection: [NID('n1')],
-      mode: 'some-future-anchor-mode',
       allowedCapabilities: new Set(['anchors.edit']),
     });
-    expect(resolveVisibility(undefined, anchorish)('selection.outline')).toBe(false);
+    expect(resolveVisibility(undefined, allowedOnly)('selection.outline')).toBe(true);
   });
 
   // path-edit chrome follows the edit target, not the mode id. It used to

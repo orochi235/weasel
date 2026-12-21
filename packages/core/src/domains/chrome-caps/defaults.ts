@@ -14,7 +14,7 @@ export const defaultVisibilityRules: VisibilityRules = {
   'selection.outline': {
     all: [
       { selection: { atLeast: 1 } },
-      { capability: { not: 'anchors.edit' } },
+      { not: { editingAnchors: true } },
     ],
   } as Rule,
 
