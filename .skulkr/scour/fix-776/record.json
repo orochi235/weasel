@@ -1,0 +1,239 @@
+{
+ "run": 776,
+ "areas": [
+  {
+   "area": "animator.engine.codec",
+   "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a7ef16b7d418d4444db133ade76ac911c583e6bb",
+     "defects": [
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/engine/codecVoice.ts",
+        "packages/animator/src/engine/codec.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D5",
+       "verdict": "question",
+       "line": "[D5] (scour): question (The ruling puts the fix in blits first: velocityUnder (src/values/motion/easing/velocity.ts) must scale each voice's lent velocity by its handle rate before summing, with a blits test and a release; weasel then bumps blits and scales the path voice's slopeAt by v.handle.rate in codecVoice.ts ownOf. A blits release needs Mike's npm 2FA window and is outside this fixer's worktree, so neither half landed (no weasel-only stopgap, per the ruling). Who makes and publishes the blits change?)",
+       "sha": null
+      }
+     ],
+     "commits": 13,
+     "branch": "scour776-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 23,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3151,
+       "total": 3151
+      },
+      "gui": true,
+      "tip": "6168cd7af8f744d820ba7725fa21d2bd8c97048c"
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 20.956633333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "animator.engine.offsets",
+   "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "size": 11,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a7ef16b7d418d4444db133ade76ac911c583e6bb",
+     "defects": [
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/engine/offsetPhysics.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/engine/core.ts",
+        "packages/animator/src/engine/context.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/engine/offsetTween.ts",
+        "packages/animator/src/engine/context.ts",
+        "packages/animator/src/engine/core.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": true,
+       "files": [
+        "packages/animator/src/engine/offsetPhysics.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/engine/offsetPhysics.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/engine/offsetPhysics.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/engine/offsetPhysics.ts",
+        "packages/animator/src/engine/core.ts",
+        "packages/animator/src/engine/context.ts",
+        "packages/animator/src/engine/codec.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/engine/offsetTween.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/engine/lanes.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/engine/springVoices.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/engine/offsets.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] (scour): fixed e64948c7f7 (guided)",
+       "sha": "e64948c7f7"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] (scour): fixed e64948c7f7 (guided)",
+       "sha": "e64948c7f7"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed 03f1b70e5c (guided)",
+       "sha": "03f1b70e5c"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed 0c747ab595 (guided)",
+       "sha": "0c747ab595"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] (scour): fixed 123562bffe (guided)",
+       "sha": "123562bffe"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed 4ce2e09b5c (guided)",
+       "sha": "4ce2e09b5c"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed 03f1b70e5c (guided)",
+       "sha": "03f1b70e5c"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] (scour): fixed b3648b4640 (guided)",
+       "sha": "b3648b4640"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed 3a553390a1 (guided)",
+       "sha": "3a553390a1"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] (scour): fixed 4ce2e09b5c (guided)",
+       "sha": "4ce2e09b5c"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed b4ed4a4475 (guided)",
+       "sha": "b4ed4a4475"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour776-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 23,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3151,
+       "total": 3151
+      },
+      "gui": true,
+      "tip": "6168cd7af8f744d820ba7725fa21d2bd8c97048c"
+     },
+     "repairs": 0,
+     "costUsd": 6.693508799999997,
+     "minutes": 20.957933333333333,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "a7ef16b7d418d4444db133ade76ac911c583e6bb",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-21T04:19:22.050Z"
+}

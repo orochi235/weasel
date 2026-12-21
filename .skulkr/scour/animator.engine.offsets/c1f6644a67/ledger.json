@@ -3,9 +3,11 @@
  "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
  "files": [
   "packages/animator/src/engine/lanes.ts",
+  "packages/animator/src/engine/offsetMath.ts",
   "packages/animator/src/engine/offsetPhysics.ts",
   "packages/animator/src/engine/offsetTween.ts",
   "packages/animator/src/engine/offsets.ts",
+  "packages/animator/src/engine/parks.ts",
   "packages/animator/src/engine/physicsAnimation.ts"
  ],
  "occasions": [
@@ -142,6 +144,61 @@
    "at": "2026-12-05T19:30:41.907Z",
    "matcher": "gpt-6.2-sol",
    "findings": 13
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.385855,
+   "minutes": 1.4049500000000001,
+   "at": "2026-12-20T16:26:10.354Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.3685079,
+   "minutes": 1.43435,
+   "at": "2026-12-20T16:27:37.381Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.36120019999999997,
+   "minutes": 1.4306166666666666,
+   "at": "2026-12-20T16:29:04.164Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.3546389,
+   "minutes": 1.2758833333333333,
+   "at": "2026-12-20T16:30:21.504Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.36666129999999997,
+   "minutes": 1.3839666666666666,
+   "at": "2026-12-20T16:31:45.435Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
   }
  ],
  "defects": [
@@ -789,6 +846,467 @@
      11
     ]
    }
+  },
+  {
+   "id": "D27",
+   "claim": "A throw from a just-rested target's publish is swallowed with no log and the target is not stopped",
+   "where": "packages/animator/src/engine/offsets.ts:233 (createTargetBook publish, via show/showNow)",
+   "severity": "low",
+   "scenario": "a target with `show` and `publish` comes to rest (its last animation detaches, so `detach` moves it from `showing` to `rested`). The next frame's `show()` calls `shown(s, s.get())` for it, which queues `s.publish`, then runs `rested.clear()` **before** `publish()`. If that `publish` throws, the catch looks for its owner in `[...showing, ...rested]`. The target is in neither set any more, so `stop` never runs and, since only `stop` logs, nothing is logged. The error disappears without a trace. `showNow` has the same hole: `rested.delete(s)` runs before `publish()`, so a rested target whose publish throws there is also swallowed silently. What should happen: the throw is logged (`console.error`) like any other failed show or publish, whether or not some target still owns that function.",
+   "fix": [
+    "packages/animator/src/engine/offsets.ts"
+   ],
+   "size": "function",
+   "cause": "owner lookup runs after `rested` was cleared; logging happens only inside `stop`",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "animator.engine",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D9",
+    "sightings": [
+     4,
+     6,
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A compositor run never claims its target, so another animator can take the target back before it is refused",
+   "where": "packages/animator/src/engine/offsets.ts:262 (createTargetBook → check)",
+   "severity": "medium",
+   "scenario": "animator A hands a tween on an element target to the compositor. `launch` sets `s.handoff` but never calls `targets.attach`, so `s.owner` stays null. Animator B then starts `tween({ target })`. `startOffsetTween` → `check(s)` passes because the owner is null, and `s.handoff?.release()` takes A's run back onto A's main thread, where A's continuation attaches and makes A the owner. B's `attach` then throws \"being moved by another animator\". B's call is refused, but by then it has already turned A's compositor run into a main-thread tween, and has already interrupted B's own cancelKey. `refusal` in eligible.ts does treat `s.handoff` with no row of its own as another animator, so the two checks answer the same question differently.",
+   "fix": [
+    "packages/animator/src/engine/offsets.ts",
+    "packages/animator/src/engine/handoff/run.ts"
+   ],
+   "size": "function",
+   "cause": "ownership check ignores s.handoff",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "animator.engine",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D10",
+    "sightings": [
+     5,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "axesFor accepts ±Infinity, which turns a target's offsets into NaN",
+   "where": "packages/animator/src/engine/offsets.ts:8 (axesFor)",
+   "severity": "low",
+   "scenario": "`animator.tween({ target, to: { x: Infinity }, ms: 300 })`. The check refuses only NaN, so `to` is committed as Infinity. `travel(base, to)` is −Infinity, and the codec's voice from −Infinity to 0 (and `plus(to, offset)` in `onTick`) produces Infinity − Infinity = NaN. The target then shows NaN, and `shareBehind` divides Infinity by Infinity. The same goes for `from`, `velocity` and `setTarget`. The frame-time check (`checkFrame`) and `timeScaleOf` both refuse non-finite values, so this is the one entry point that lets them in.",
+   "size": "line",
+   "cause": "NaN-only guard instead of Number.isFinite",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "animator.engine",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D11",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A coast started with an explicit `from` on a target with holds is shifted by the pending offset beside those holds, so it starts from the wrong place",
+   "where": "packages/animator/src/engine/offsetPhysics.ts:95 (startOffsetPhysics, committed/start)",
+   "severity": "low",
+   "scenario": "a target is held by a hold covering some axes, and an earlier animation stopped while held, which left `s.beside` nonzero. A decay or coast (`to` null) then starts on the target with `from: F`. Because `dest` is null, `committed = before` leaves `beside` out (the spring branch uses `takeUp`, which includes it), and nothing clears `beside` (no `commitOver`). So `start = F - before`, while `readTarget` still adds `beside` (target.ts:261). The target shows `F + beside`, not `F`, and when the coast ends `keep` folds the offset into `beside` again. A spring, or a tween started with the same `from`, starts at `F`.",
+   "size": "line",
+   "cause": "the coast branch reads the committed value without `beside`",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "animator.engine",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D16",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A closed-form spring played back to its start emits its voice's reading instead of `from`",
+   "where": "packages/animator/src/engine/physicsAnimation.ts:101 (startPhysics tick)",
+   "severity": "low",
+   "scenario": "The comment promises \"Played backward, it ends where it started, as a tween does.\" On the axes path it emits `axes.from(reader.motion().value)` instead. When `nowMs <= 0` arrives before the voice is rewound, that reading is one frame's step short of `from`. After a `setTarget` that switches held↔free, `codec.retarget` re-cues the voice, `spring.from` becomes the re-cue point, and a fully rewound voice reports that point instead of `o.from`. The tween path emits `o.from` exactly. The non-axes path emits `o.from` too, so the two paths answer the same question differently.",
+   "size": "line",
+   "cause": "end value read from voice, not from o.from",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "animator.engine",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D19",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A same-key coast stops on its first tick despite inheriting velocity",
+   "where": "packages/animator/src/engine/offsetPhysics.ts:167 (startOffsetPhysics)",
+   "severity": "medium",
+   "scenario": "Replace a moving scalar coast on a normal target with another coast of the same key and omit velocity. The replacement rest voice inherits the old velocity through blits, but carried excludes the target's own subject, so still is true and the first forward tick ends the coast while it is moving.",
+   "size": "function",
+   "cause": "early completion checks only the separately carried velocity",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A failed replacement leaves its interrupt parked",
+   "where": "packages/animator/src/engine/offsetTween.ts:48 (startOffsetTween)",
+   "severity": "medium",
+   "scenario": "Start a keyed tween and replace it on the same target with a destination that the target setter rejects, while accepting the previous tween's stop value. The interrupt parks the old voices, commitOver detaches and throws, and register never runs its flush. A later unrelated cancellation can also park its voices under the abandoned claim. The same sequence works with a spring replacement.",
+   "fix": [
+    "packages/animator/src/engine/offsetPhysics.ts",
+    "packages/animator/src/engine/core.ts",
+    "packages/animator/src/engine/context.ts",
+    "packages/animator/src/engine/codec.ts"
+   ],
+   "size": "design",
+   "cause": "interrupt cleanup tied to successful passage to registration",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Canceling before the next frame retains empty table lanes",
+   "where": "packages/animator/src/engine/lanes.ts:188 (createLanes)",
+   "severity": "medium",
+   "scenario": "On a persistent animator, create a fresh target table, start a row animation and call cancelAll before a frame. The sweep clears departed slot values but keeps the empty lane keyed by the table's group. Repeating this with new tables and immediate cancelAll grows the retained group map indefinitely because only frame retires lanes.",
+   "size": "function",
+   "cause": "sweep omits empty group retirement",
+   "confidence": "sure",
+   "recurs": "D15",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Spring retargeting can jump between noncommuting rotations",
+   "where": "packages/animator/src/engine/offsetPhysics.ts:226 (startOffsetPhysics.setTarget)",
+   "severity": "medium",
+   "scenario": "On a standalone quaternion target, run a spring toward identity while its current move offset M is a nonzero X rotation. Retarget to a Y rotation Y. The shift is inverse(Y), and move prepends it to M, so the new visible value is inverse(Y) * M * Y instead of M. The axis visibly changes at the retarget.",
+   "fix": [
+    "packages/animator/src/engine/springVoices.ts"
+   ],
+   "size": "function",
+   "cause": "destination compensation composed on the wrong end",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Canceling from a setter during the switch to coast commits the move twice",
+   "where": "packages/animator/src/engine/offsetPhysics.ts:205 (startOffsetPhysics.setTarget)",
+   "severity": "medium",
+   "scenario": "With a scalar spring traveling toward 100 and currently showing 60, call setTarget(null). A setter stores 60 and, as a one-shot reaction, cancels the spring. Cancellation still sees the old move offset of -40 and absorbs it into the just-written 60, leaving 20 instead of 60. The left check only runs after this second commit.",
+   "size": "function",
+   "cause": "setter runs before the move being committed is retired",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Canceling a split quaternion spring under a hold reverses its offset order",
+   "where": "packages/animator/src/engine/offsets.ts:128 (commitOffset)",
+   "severity": "medium",
+   "scenario": "On a standalone quaternion target with an additive hold, use an explicit spring from whose offset has a noncommuting remainder R beside the destination move M. Immediately after cue, the two voices show M * R over the held base. Cancel while the hold remains. The move goes into committed and the remainder goes into beside, which reads on the outside of committed. Even an additive hold of identity then sees R * M instead of M * R.",
+   "fix": [
+    "packages/animator/src/engine/targetRead.ts",
+    "packages/animator/src/engine/offsetTween.ts",
+    "packages/animator/src/engine/offsetPhysics.ts"
+   ],
+   "size": "design",
+   "cause": "additive commit split assumes rotations commute",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Starting a row animation from a table's final show loses its table registration",
+   "where": "packages/animator/src/engine/offsets.ts:299 (createTargetBook.show)",
+   "severity": "medium",
+   "scenario": "A table's show callback starts a follow-up row tween when the last preceding row tween completes. show captured the count of zero before invoking fill, and deletes the table after the callback increments the count. Subsequent frames skip updates to the table's shown columns, and detach subtracts from a missing count.",
+   "size": "line",
+   "cause": "stale count used after user callback",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A rejected replacement path can stop the animation it was replacing",
+   "where": "packages/animator/src/engine/offsetTween.ts:43 (startOffsetTween)",
+   "severity": "medium",
+   "scenario": "Use the rounding target setter from interpolatorThrow.test.ts, leaving a keyed tween at 22.22 before replacement. A replacement factory accepting fractional starts but throwing at 22 succeeds in the preflight, then throws when called again with the rounded committed start. The previous tween has already been interrupted, violating the preflight's promise to leave it running if the path throws.",
+   "size": "design",
+   "cause": "preflight and actual start can differ after setter normalization",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Switching a rotating spring to a coast can jump to a different orientation",
+   "where": "packages/animator/src/engine/offsetPhysics.ts:206 (startOffsetPhysics.setTarget)",
+   "severity": "medium",
+   "scenario": "Spring a quaternion target with an explicit from that differs from its committed rotation, so that a move about X and a rest about Y both remain. Without a hold, the spring's own offset is move ⊗ rest. On setTarget(null) the target absorbs move into its committed rotation and the new coast shows rest on top, swapping the two factors. The orientation should stay continuous when the spring force is removed.",
+   "size": "function",
+   "cause": "rotation factors are reordered when the move is committed",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A failed target spring or coast start leaves the voices it interrupted parked",
+   "where": "packages/animator/src/engine/offsetPhysics.ts:127 (startOffsetPhysics)",
+   "severity": "medium",
+   "scenario": "Start a keyed spring, then replace it with another target spring whose destination setter throws. The interrupt parks the old voices, but the failed commit exits before registration can flush them. Future stops can also accumulate in the abandoned park. The old voices should be released when the replacement fails. The target tween has the same registration gap.",
+   "fix": [
+    "packages/animator/src/engine/offsetTween.ts",
+    "packages/animator/src/engine/context.ts",
+    "packages/animator/src/engine/core.ts"
+   ],
+   "size": "design",
+   "cause": "park cleanup tied to successful registration",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A quiet target spring can finish while paused",
+   "where": "packages/animator/src/engine/offsetPhysics.ts:48 (restWaits)",
+   "severity": "medium",
+   "scenario": "Pause a target spring without an onTick, then set its target to its current resting destination while its voice is still within the settle threshold. Alternatively, set a paused coast's velocity to zero. The after-frame callback checks landed and finishes the handle without checking whether it is paused. The callback should honor the same pause state as the regular tick.",
+   "size": "function",
+   "cause": "after-frame completion bypasses animation timing",
+   "confidence": "likely",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Canceling all before a frame retains quiet springs' steering callbacks",
+   "where": "packages/animator/src/engine/offsetPhysics.ts:48 (restWaits)",
+   "severity": "medium",
+   "scenario": "In one synchronous loop, start a quiet target spring on a fresh target, call setVelocity, then call cancelAll. Each steering call appends a closure over the spring and target to afterTicks, and cancelAll halts the requested frame without removing it. Repeating the sequence retains each canceled spring and target until a later frame runs. Canceling the spring should also release its queued steering work.",
+   "fix": [
+    "packages/animator/src/engine/core.ts",
+    "packages/animator/src/engine/context.ts"
+   ],
+   "size": "design",
+   "cause": "queued steering callbacks have no cancellation path",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Retargeting a spring to a coast feeds the move's velocity into the coast",
+   "where": "packages/animator/src/engine/offsetPhysics.ts:209 (startOffsetPhysics.setTarget)",
+   "severity": "medium",
+   "scenario": "Start a spring under a full-weight row hold with no explicit from or velocity. Its move is entirely covered, so the row stays still. Call `setTarget(null)` mid-flight. The newly exposed coast receives the whole spring's velocity, including the covered move, so the previously stationary row starts drifting over the hold. The transition should preserve the velocity of the visible contribution.",
+   "fix": [
+    "packages/animator/src/engine/springVoices.ts"
+   ],
+   "size": "function",
+   "cause": "transfer ignores the hold's weight on the move velocity",
+   "confidence": "likely",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Reasserting coast mode in onTick prevents a settled coast from completing",
+   "where": "packages/animator/src/engine/offsetPhysics.ts:198 (startOffsetPhysics.setTarget)",
+   "severity": "medium",
+   "scenario": "Use a physics onTick callback to apply the current control state with setTarget(null) every frame while in coast mode. Even once the voice lands, the no-op marks the coast as steered and suppresses finish every frame, leaving the handle active and onDone unfired.",
+   "size": "line",
+   "cause": "steering revision advances before detecting a no-op",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A destination rounded by the target's setter shifts the starting value of an offset animation",
+   "where": "packages/animator/src/engine/offsetTween.ts:48 (startOffsetTween), packages/animator/src/engine/offsetPhysics.ts:131 (startOffsetPhysics)",
+   "severity": "medium",
+   "scenario": "Use a scalar target whose setter rounds as in interpolatorThrow.test.ts. Start at 0 and tween or spring to 10.4 without an explicit from. The setter commits 10 but the initial offset is -10.4, so the target immediately reads -0.4. Starting without from should preserve the starting display.",
+   "size": "function",
+   "cause": "offsets use the requested destination even when the stored destination differs",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -906,7 +1424,8 @@
     "matcher": "claude-opus-5-5",
     "findings": 5
    }
-  ]
+  ],
+  "lines": 4511
  },
  "lines": 911,
  "spotFixes": [
@@ -925,8 +1444,35 @@
    "after": 5,
    "from": "8dfaea70335ce4353fba3595107c5fd97c0f7597",
    "to": "45340e8228adc5b982073666be4ccd8aacd14790"
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "0103f31646c0306bfe8e6c15852217cb174c5148",
+   "to": "a69d9b1cb792da82307d4694e059b7d3c1389f84",
+   "changed": false
   }
  ],
- "reviewAt": "45340e8228adc5b982073666be4ccd8aacd14790",
- "firstArea": "animator.engine_4"
+ "reviewAt": "2c53016b6ac1663471e5bd20c222fdf4106ce2fd",
+ "firstArea": "animator.engine_4",
+ "fixMoves": [
+  {
+   "run": 311,
+   "after": 12,
+   "from": "45340e8228adc5b982073666be4ccd8aacd14790",
+   "to": "0103f31646c0306bfe8e6c15852217cb174c5148",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 12,
+   "from": "a69d9b1cb792da82307d4694e059b7d3c1389f84",
+   "to": "2c53016b6ac1663471e5bd20c222fdf4106ce2fd",
+   "kept": 0.981,
+   "gained": 2
+  }
+ ]
 }

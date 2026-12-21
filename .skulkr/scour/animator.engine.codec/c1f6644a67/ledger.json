@@ -543,11 +543,12 @@
     "matcher": "claude-opus-5-5",
     "findings": 5
    }
-  ]
+  ],
+  "lines": 4511
  },
  "lines": 786,
  "firstArea": "animator.engine_1",
- "reviewAt": "9c6fe69c90c7b0e589e7cf31fee96ca591cf7c9a",
+ "reviewAt": "b35a8c6c384a2e0ff7c9bf5b1ee0dbecfb0ead8d",
  "fixMoves": [
   {
    "run": 473,
@@ -562,6 +563,13 @@
    "from": "8f97e17500fc112eff855cc53bffbbb391f27062",
    "to": "9c6fe69c90c7b0e589e7cf31fee96ca591cf7c9a",
    "changed": true
+  },
+  {
+   "run": 767,
+   "after": 11,
+   "from": "9c6fe69c90c7b0e589e7cf31fee96ca591cf7c9a",
+   "to": "b35a8c6c384a2e0ff7c9bf5b1ee0dbecfb0ead8d",
+   "changed": false
   }
  ]
 }
