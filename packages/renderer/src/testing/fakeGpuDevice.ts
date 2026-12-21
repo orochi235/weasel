@@ -141,12 +141,12 @@ function fakeContexts(make: (width: number, height: number) => Made) {
       current = null;
     };
     presents.push(drop);
-    const context = {
+    const state = {
       canvas,
       configured: false,
-      configure() { this.configured = true; },
+      configure() { state.configured = true; },
       unconfigure() {
-        this.configured = false;
+        state.configured = false;
         drop();
       },
       getCurrentTexture: () => {
@@ -154,7 +154,8 @@ function fakeContexts(make: (width: number, height: number) => Made) {
         current ??= make(canvas.width, canvas.height);
         return current.texture;
       },
-    } as unknown as GPUCanvasContext;
+    };
+    const context = state as unknown as GPUCanvasContext;
     contexts.set(canvas, context);
     return context;
   };
