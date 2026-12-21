@@ -28,6 +28,13 @@ const centerOf = (el: Element | Range) => {
   return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
 };
 
+/** The range of `el`'s own text, whose rects are where it is drawn. */
+function rangeOf(el: Element): Range {
+  const range = document.createRange();
+  range.selectNodeContents(el.firstChild!);
+  return range;
+}
+
 function boxColor(root: HTMLElement): ColorAt {
   const at = colorAt(centerOf(root.querySelector('.fg-tc-box')!), root);
   expect(at).not.toBeNull();
@@ -150,6 +157,22 @@ describe('TokenReadout', () => {
     } finally {
       off();
     }
+  });
+
+  it('ends on the color a color-mix() of one token computes to, not on the token’s literal', () => {
+    const root = story();
+    const text = root.querySelector<HTMLElement>('.fg-tc-text')!;
+    text.style.color = 'color-mix(in srgb, var(--wzl-gray-900), white 50%)';
+    mountReadout({}, 'live', centerOf(rangeOf(text)));
+    expect(document.querySelector('.fg-lens-token')!.textContent).toBe(`color ← --wzl-gray-900 ← ${getComputedStyle(text).color}`);
+  });
+
+  it('ends on the color a var() with a literal fallback paints, where its token is unset', () => {
+    const root = story();
+    const text = root.querySelector<HTMLElement>('.fg-tc-text')!;
+    text.style.color = 'var(--wzl-optional, black)';
+    mountReadout({}, 'live', centerOf(rangeOf(text)));
+    expect(document.querySelector('.fg-lens-token')!.textContent).toBe(`color ← ${getComputedStyle(text).color}`);
   });
 
   it('reads the main story through a Pixels lens that changes nothing', () => {
