@@ -42,21 +42,25 @@ function layerRow(scene: StoatScene, layer: StoatScene['layers'][number]): Layer
  *  of what the row stands for: a layer's through the layer edits, a node's through the node edits. */
 export function TreePanel({ scene }: { scene: StoatScene }) {
   const write = (
+    label: string,
     changes: Readonly<Record<string, boolean>>,
     layer: (id: StoatLayer, on: boolean) => void,
     node: (id: NodeId, on: boolean) => void,
   ) => {
-    for (const [row, on] of Object.entries(changes)) {
-      if (row.startsWith(LAYER_ROW)) layer(row.slice(LAYER_ROW.length) as StoatLayer, on);
-      else node(asNodeId(row), on);
-    }
+    // One click can change several rows, as a solo does, and one batch makes them one undo entry.
+    scene.batch(label, () => {
+      for (const [row, on] of Object.entries(changes)) {
+        if (row.startsWith(LAYER_ROW)) layer(row.slice(LAYER_ROW.length) as StoatLayer, on);
+        else node(asNodeId(row), on);
+      }
+    });
   };
   return (
     <LayerList
       aria-label="Paint order"
       items={scene.layers.map((layer) => layerRow(scene, layer))}
-      onVisibilityChange={(changes) => write(changes, scene.setLayerVisible, (id, on) => scene.setHidden(id, !on))}
-      onLockChange={(changes) => write(changes, scene.setLayerLocked, scene.setLocked)}
+      onVisibilityChange={(changes) => write('Visibility', changes, scene.setLayerVisible, (id, on) => scene.setHidden(id, !on))}
+      onLockChange={(changes) => write('Lock', changes, scene.setLayerLocked, scene.setLocked)}
     />
   );
 }
