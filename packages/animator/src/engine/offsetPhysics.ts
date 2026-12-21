@@ -22,9 +22,7 @@ type Along = readonly number[];
 
 /** When a spring or a coast can next have landed, from blits. Until then its tick reads no voice:
  *  one with no `onTick` is not ticked, and one with is only shows its value. */
-function restWaits(
-  ctx: AnimationContext, id: number, quiet: boolean, voices: () => SpringVoices, land: () => void,
-) {
+function restWaits(ctx: AnimationContext, id: number, quiet: boolean, voices: () => SpringVoices) {
   /** On its own clock, the soonest it can have landed; 0 asks the next tick to read it. */
   let from = 0;
   /** One that never lands is ticked every frame: a sleep of Infinity would leave it unticked
@@ -40,16 +38,14 @@ function restWaits(
       else from = scale > 0 ? nowMs + left : 0;
       return false;
     },
-    /** A write has moved it. One with no `onTick` waits on once a frame has read the move, unticked
-     *  meanwhile, and lands then if that frame landed it. */
+    /** A write has moved it. One with no `onTick` is ticked on the next frame its clock runs,
+     *  which reads the move and lands it or waits again: so it never lands while paused, and a
+     *  cancel leaves nothing queued behind it. */
     moved(): void {
       from = 0;
       if (!quiet) return;
-      ctx.afterFrame(() => {
-        if (!ctx.has(id)) return;
-        if (voices().landed()) land();
-        else sleep(voices().landsIn());
-      });
+      ctx.sleep(id, 0);
+      ctx.wake();
     },
   };
 }
@@ -109,10 +105,7 @@ export function startOffsetPhysics<T>(
   const zeros = (): number[] => new Array<number>(ax.count).fill(0);
 
   const id = interrupted?.id ?? ctx.nextId();
-  const waits = restWaits(ctx, id, !o.onTick, () => voices, () => {
-    // An `onDone` that throws still takes it off the table, as it does from a tick.
-    try { finish(); } finally { ctx.finish(id); }
-  });
+  const waits = restWaits(ctx, id, !o.onTick, () => voices);
   const interrupts = o.interrupt !== false;
   const seed = {
     id, kind, cancelKey: o.cancelKey, label: o.label, target: s, keepExisting: !interrupts, targetOnly: o.interrupt === 'target',
