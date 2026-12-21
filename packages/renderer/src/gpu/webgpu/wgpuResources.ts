@@ -21,8 +21,9 @@ export interface ResourceHost {
   readonly device: GPUDevice;
   /** Submit the open encoder first if it uses `resource`. */
   beforeWrite(resource: Tracked): void;
-  /** Destroy `object` once nothing submitted or pending can still use it. */
-  retire(object: { destroy(): void }): void;
+  /** Destroy `object` once nothing pending can still use it: at once where `usedIn`, the serial of the last encoder
+   *  that used it, is not the open encoder's, and after the open encoder is submitted otherwise or when unknown. */
+  retire(object: { destroy(): void }, usedIn?: number): void;
   /** The open encoder's serial, which `Tracked.usedIn` holds for what it uses. */
   readonly serial: number;
   /** Run `encode` outside the open pass, which resumes after it with its attachments asked for again. */
@@ -96,7 +97,7 @@ export function createBuffer(
 }
 
 export function resizeBuffer(host: ResourceHost, buffer: WgpuBuffer, init: number | ArrayBufferView): void {
-  host.retire(buffer.gpu);
+  host.retire(buffer.gpu, buffer.usedIn);
   buffer.size = typeof init === 'number' ? init : init.byteLength;
   buffer.gpu = allocate(host, buffer.kind, buffer.size);
   buffer.usedIn = -1;
@@ -178,7 +179,7 @@ function createFilledTexture(
 
 /** Point `texture` at a new GPU texture, retiring the old one. */
 export function replaceTexture(host: ResourceHost, texture: WgpuTexture, gpu: GPUTexture, width: number, height: number, mipLevels: number): void {
-  host.retire(texture.gpu);
+  host.retire(texture.gpu, texture.usedIn);
   texture.gpu = gpu;
   texture.view = gpu.createView({ mipLevelCount: 1 });
   texture.mipmapped = false;

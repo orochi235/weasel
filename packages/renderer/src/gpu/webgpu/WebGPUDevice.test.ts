@@ -433,6 +433,33 @@ describe('a WGSL program given a texture index outside its sampler', () => {
   });
 });
 
+describe('a WebGPU resource deleted', () => {
+  const sampling = { min: 'nearest', mag: 'nearest', wrapS: 'clamp', wrapT: 'clamp' } as const;
+
+  it('is destroyed at once when no unsubmitted command uses it, even with no frame after', () => {
+    const fake = fakeGpuDevice();
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    const before = { textures: fake.textures.length, buffers: fake.buffers.length };
+    gpu.deleteTexture(gpu.createTexture('rgba8', sampling, { width: 2, height: 2, data: null }));
+    gpu.deleteBuffer(gpu.createBuffer('vertex', 16, 'static'));
+    gpu.deleteTarget(gpu.createTarget({ width: 2, height: 2, ids: true, stencil: true }));
+    const kept = [...fake.textures.slice(before.textures), ...fake.buffers.slice(before.buffers)].filter((o) => !o.destroyed);
+    expect(kept).toEqual([]);
+  });
+
+  it('waits for the submit when the open encoder uses it', () => {
+    const fake = fakeGpuDevice();
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    const target = gpu.createTarget({ width: 2, height: 2 }) as WgpuTarget;
+    gpu.beginPass({ target, viewport: { x: 0, y: 0, width: 2, height: 2 } });
+    const color = fake.textures.find((t) => t.label === 'rgba8 2x2')!;
+    gpu.deleteTarget(target);
+    expect(color.destroyed).toBe(false);
+    gpu.endPass();
+    expect(color.destroyed).toBe(true);
+  });
+});
+
 describe('a WebGPU buffer write', () => {
   it('refuses one running past the buffer, which would drop the write with a device error', () => {
     const fake = fakeGpuDevice();

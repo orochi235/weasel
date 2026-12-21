@@ -109,8 +109,12 @@ export function createTarget(host: ResourceHost, desc: GpuTargetDesc): WgpuTarge
 }
 
 export function deleteTarget(host: ResourceHost, target: WgpuTarget): void {
-  for (const t of [target.color, target.ids]) if (t) t.deleted = true;
-  for (const t of [target.color?.gpu, target.ids?.gpu, target.msaa, target.depth, target.resolved]) if (t) host.retire(t);
+  for (const t of [target.color, target.ids]) {
+    if (!t) continue;
+    t.deleted = true;
+    host.retire(t.gpu, t.usedIn);
+  }
+  for (const t of [target.msaa, target.depth, target.resolved]) if (t) host.retire(t, target.usedIn);
 }
 
 /** The canvas: drawn into a color buffer of its own with a stencil, 4×

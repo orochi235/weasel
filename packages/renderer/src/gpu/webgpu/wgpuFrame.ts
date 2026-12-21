@@ -89,8 +89,9 @@ export class Frame implements ResourceHost {
     if (resource.usedIn === this.serial) this.flush();
   }
 
-  retire(object: { destroy(): void }): void {
-    this.retired.push(object);
+  retire(object: { destroy(): void }, usedIn = this.serial): void {
+    if (usedIn === this.serial) this.retired.push(object);
+    else object.destroy();
   }
 
   /** Submit everything encoded so far, the open pass resuming after. */

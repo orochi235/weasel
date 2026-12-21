@@ -105,7 +105,8 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
   }
 
   deleteBuffer(buffer: GpuBuffer): void {
-    this.frame.retire((buffer as res.WgpuBuffer).gpu);
+    const b = buffer as res.WgpuBuffer;
+    this.frame.retire(b.gpu, b.usedIn);
   }
 
   createGeometry(desc: GpuGeometryDesc): GpuGeometry {
@@ -141,7 +142,7 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
   deleteTexture(texture: GpuTexture): void {
     const t = texture as res.WgpuTexture;
     t.deleted = true;
-    this.frame.retire(t.gpu);
+    this.frame.retire(t.gpu, t.usedIn);
   }
 
   createTarget(desc: GpuTargetDesc): GpuTarget {
