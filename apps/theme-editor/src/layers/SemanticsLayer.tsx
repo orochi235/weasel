@@ -18,8 +18,9 @@ export interface SemanticsLayerProps {
   readonly onChange: (next: ThemeDefinition, key: string, label?: string) => void;
 }
 
-function contrastText({ ratio, min, pass, unmeasured }: NonNullable<SemanticRowView['worst']>): string {
-  const measured = ratio === null ? [] : [`${ratio.toFixed(2)} of ${min} ${pass ? 'pass' : 'fail'}`];
+/** The closest check with its own verdict, and how many were not measured: the row's `pass` also counts those. */
+function contrastText({ ratio, min, unmeasured }: NonNullable<SemanticRowView['worst']>): string {
+  const measured = ratio === null || min === null ? [] : [`${ratio.toFixed(2)} of ${min} ${ratio >= min ? 'pass' : 'fail'}`];
   return [...measured, ...(unmeasured > 0 ? [`${unmeasured} unmeasured`] : [])].join(', ');
 }
 
