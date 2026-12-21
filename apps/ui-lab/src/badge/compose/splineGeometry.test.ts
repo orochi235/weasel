@@ -88,19 +88,29 @@ describe('normalAxisAt and projectOntoAxis', () => {
   const line = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }];
 
   it('takes the normal at the nearest sample, through the anchor and pointing away from the curve', () => {
-    const above = normalAxisAt(line, { x: 1, y: -3 });
+    const above = normalAxisAt(line, { x: 1, y: -3 }, 0);
     expect(above.nx).toBeCloseTo(0, 12);
     expect(above.ny).toBeCloseTo(-1, 12);
     expect(above.ox).toBe(1);
     expect(above.oy).toBe(-3);
-    expect(normalAxisAt(line, { x: 1.9, y: 3 }).ny).toBeCloseTo(1, 12);
+    expect(normalAxisAt(line, { x: 1.9, y: 3 }, 0).ny).toBeCloseTo(1, 12);
   });
 
   it('leaves an anchor off the curve where it is, as a B-spline draws one', () => {
     const anchor = { x: 1.9, y: 3 };
-    const p = projectOntoAxis(normalAxisAt(line, anchor), { x: 1.92, y: 3.01 });
+    const p = projectOntoAxis(normalAxisAt(line, anchor, 0), { x: 1.92, y: 3.01 });
     expect(p.x).toBeCloseTo(1.9, 12);
     expect(p.y).toBeCloseTo(3.01, 12);
+  });
+
+  it('finds a direction where the curve near the anchor collapses to a point', () => {
+    const collapsed = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: -4 }];
+    const axis = normalAxisAt(collapsed, { x: 0, y: 0 }, Math.PI / 4);
+    expect(Math.hypot(axis.nx, axis.ny)).toBeCloseTo(1, 12);
+    expect(axis.ny).toBeCloseTo(0, 12);
+    const point = normalAxisAt([{ x: 0, y: 0 }, { x: 0, y: 0 }], { x: 0, y: 0 }, Math.PI / 4);
+    expect(point.nx).toBeCloseTo(Math.SQRT1_2, 12);
+    expect(point.ny).toBeCloseTo(-Math.SQRT1_2, 12);
   });
 
   it('drops a point onto the axis', () => {

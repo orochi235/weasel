@@ -102,7 +102,7 @@ export function splineEditorActions(input: { readonly current: SplineEditorInput
         const original = now.anchors[idx]!;
         const end = pinned(now, idx) ? (idx === 0 ? 'first' : 'last') : null;
         const center = polarPoint(now.mode, original.s, original.r);
-        const axis = ctx.modifiers.shift && !end ? normalAxisAt(now.samples, center) : null;
+        const axis = ctx.modifiers.shift && !end ? normalAxisAt(now.samples, center, sToTheta(now.mode, original.s)) : null;
         /** Where the anchor lands with the pointer at `world`: moved by the drag's travel from the press. */
         const placed = (world: WorldPoint) => {
           const live = input.current;

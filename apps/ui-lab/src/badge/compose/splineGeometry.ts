@@ -107,10 +107,30 @@ export function projectOntoAxis(axis: Axis, point: Point): Point {
 }
 
 /**
- * The line through `point` along the curve's normal at the sample nearest it, pointing away from the curve. It passes
- * through `point` itself, which a B-spline's anchor is off the curve from.
+ * The curve's unit tangent about sample `k`, between the nearest samples on either side that differ, so a stretch
+ * collapsed to one point (radii of zero) still has the direction the curve leaves it in; `null` where every sample is
+ * the same point.
  */
-export function normalAxisAt(samples: readonly Point[], point: Point): Axis {
+function tangentAt(samples: readonly Point[], k: number): Point | null {
+  let lo = Math.max(0, k - 1);
+  let hi = Math.min(samples.length - 1, k + 1);
+  for (;;) {
+    const tx = samples[hi].x - samples[lo].x;
+    const ty = samples[hi].y - samples[lo].y;
+    const length = Math.hypot(tx, ty);
+    if (length > 1e-9) return { x: tx / length, y: ty / length };
+    if (lo === 0 && hi === samples.length - 1) return null;
+    lo = Math.max(0, lo - 1);
+    hi = Math.min(samples.length - 1, hi + 1);
+  }
+}
+
+/**
+ * The line through `point` along the curve's normal at the sample nearest it, pointing away from the curve. It passes
+ * through `point` itself, which a B-spline's anchor is off the curve from. A curve drawn as a single point has no
+ * normal, and the line runs out along the ray at angle `radial` instead.
+ */
+export function normalAxisAt(samples: readonly Point[], point: Point, radial: number): Axis {
   let closest = 0;
   let best = Infinity;
   samples.forEach((sample, k) => {
@@ -120,14 +140,11 @@ export function normalAxisAt(samples: readonly Point[], point: Point): Axis {
       closest = k;
     }
   });
-  const prev = samples[Math.max(0, closest - 1)];
-  const next = samples[Math.min(samples.length - 1, closest + 1)];
-  const tx = next.x - prev.x;
-  const ty = next.y - prev.y;
-  const length = Math.hypot(tx, ty) || 1;
+  const t = tangentAt(samples, closest);
+  if (!t) return { nx: Math.cos(radial), ny: -Math.sin(radial), ox: point.x, oy: point.y };
   const origin = samples[closest];
-  const flip = (point.x - origin.x) * (-ty / length) + (point.y - origin.y) * (tx / length) < 0 ? -1 : 1;
-  return { nx: (flip * -ty) / length, ny: (flip * tx) / length, ox: point.x, oy: point.y };
+  const flip = (point.x - origin.x) * -t.y + (point.y - origin.y) * t.x < 0 ? -1 : 1;
+  return { nx: flip * -t.y, ny: flip * t.x, ox: point.x, oy: point.y };
 }
 
 /** The wheel's `deltaY` for one mouse-wheel notch in Chrome, which moves a weight a tenth. */
