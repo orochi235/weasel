@@ -1,7 +1,7 @@
 import { type ConfigSchema, f } from '@weasel-js/labkit';
-import type { CSSProperties } from 'react';
+import { createElement, type CSSProperties } from 'react';
 import {
-  BADGE_BASES, BADGE_LOOKS, type BadgeBase, type BadgeLook, type BadgeVariant,
+  BADGE_BASES, BADGE_LOOKS, type BadgeBase, type BadgeLook, type BadgeVariant, lookProps,
 } from '@weasel-js/ui/components/Badge';
 import { baseParams, SPLINE_CURVE, SPLINE_CURVE_DEFAULTS, type SplineCurve } from '../baseParams';
 import { effectSpecs, knownEffects, type LabEffect } from '../effects';
@@ -110,6 +110,24 @@ export function composedBaseParams(shape: Pick<ComposeShape, 'base' | 'params'>)
 /** The `<Badge>` props that draw `shape`: its base, that base's params, and the effects that are on. */
 export function composedShapeProps(shape: ComposeShape) {
   return { base: shape.base, baseParams: composedBaseParams(shape) as never, effects: effectSpecs(shape.effects) };
+}
+
+/**
+ * Every `<Badge>` prop, children included, that draws `config`: what the stage draws, and each preset's thumbnail with
+ * the preset's shape in place of the stage's, so a thumbnail draws what loading its preset puts on the stage.
+ */
+export function composedBadgeProps(config: ComposeConfig) {
+  const { shape, look } = config;
+  return {
+    ...composedShapeProps(shape),
+    ...lookProps(look.look, look.tint),
+    variant: look.variant,
+    bloat: look.bloat,
+    size: look.size,
+    padding: composedPadding(config.padding),
+    crawl: look.crawl ? look.crawlSpeed : undefined,
+    children: createElement('span', { style: composedLabelStyle(config) }, look.label),
+  };
 }
 
 /** The padding as `<Badge padding>` takes it, a linked axis drawing its leading side on both. */

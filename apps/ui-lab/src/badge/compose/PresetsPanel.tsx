@@ -1,9 +1,9 @@
 import { copyText } from '@weasel-js/react';
-import { Badge, lookProps } from '@weasel-js/ui/components/Badge';
+import { Badge } from '@weasel-js/ui/components/Badge';
 import { Button } from '@weasel-js/ui/components/Button';
 import { PropertyPanel } from '@weasel-js/ui/components/Properties';
 import { useMemo, useRef, useState } from 'react';
-import { type ComposeConfig, composedShapeProps } from './composeConfig';
+import { type ComposeConfig, composedBadgeProps } from './composeConfig';
 import { LAB_PRESETS, presetShape } from './presets';
 import { composeSnippet } from './snippet';
 import s from './Compose.module.css';
@@ -15,7 +15,7 @@ interface CopyState {
 }
 
 /**
- * Every preset, drawn in the lab's colors and label; one press loads one as a single undo step. Copy writes the
+ * Every preset, drawn as the stage would draw it once loaded; one press loads one as a single undo step. Copy writes the
  * `<Badge>` JSX for the badge on the stage.
  */
 export function PresetsPanel({ config, setConfig }: { config: ComposeConfig; setConfig: (path: string, value: unknown) => void }) {
@@ -23,7 +23,6 @@ export function PresetsPanel({ config, setConfig }: { config: ComposeConfig; set
   const [copy, setCopy] = useState<CopyState | null>(null);
   // Which press the newest clipboard write is, so a slower, older write cannot settle the newer one's message.
   const presses = useRef(0);
-  const { look } = config;
   const snippet = shown ? composeSnippet(config) : null;
   const press = () => {
     const text = composeSnippet(config);
@@ -50,15 +49,7 @@ export function PresetsPanel({ config, setConfig }: { config: ComposeConfig; set
         {thumbnails.map(({ preset, shape }) => (
           <li key={preset.name} className={s.preset}>
             <Button variant="ghost" aria-label={`Load ${preset.name}`} onClick={() => setConfig('shape', presetShape(preset))}>
-              <Badge
-                {...composedShapeProps(shape)}
-                {...lookProps(look.look, look.tint)}
-                variant={look.variant}
-                bloat={look.bloat}
-                size={look.size}
-              >
-                {look.label}
-              </Badge>
+              <Badge {...composedBadgeProps({ ...config, shape })} />
             </Button>
             <code className={s.presetName}>{preset.name}</code>
           </li>
