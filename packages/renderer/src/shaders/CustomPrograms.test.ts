@@ -181,7 +181,7 @@ describe('CustomPrograms re-registered with WGSL the GPU answers for later', () 
     registerProgram('fx', source('vec4f(1.0)'));
     const working = programs.ensure('fx');
     made[0].ready = true;
-    registerProgram('fx', source('undeclared'));
+    registerProgram('fx', source('undeclared'), { replace: true });
     programs.refresh();
     expect(programs.ensure('fx')).toBe(working);
     made[1].ready = true;
@@ -197,7 +197,7 @@ describe('CustomPrograms re-registered with WGSL the GPU answers for later', () 
     const programs = new CustomPrograms(gpu);
     registerProgram('fx', source('vec4f(1.0)'));
     programs.ensure('fx');
-    registerProgram('fx', source('vec4f(0.5)'));
+    registerProgram('fx', source('vec4f(0.5)'), { replace: true });
     programs.refresh();
     const epoch = programs.epoch;
     made[1].ready = true;
