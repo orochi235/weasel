@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { createCaptureClient } from './captureClient';
+import { createCaptureClient, NO_ENDPOINT, POLL_DEADLINE_MS } from './captureClient';
 import { payload } from './pixels.fixture';
 
 const answering = (status: number, body: string) =>
@@ -24,6 +24,25 @@ it('says captures are unavailable where a 503 or a status answer gives a reason 
   const polled = createCaptureClient('/', answering(200, JSON.stringify({ available: false, reason: 42 })));
   polled.poll();
   await vi.waitFor(() => expect(polled.status()).toBe('captures are unavailable'));
+});
+
+it('gives up on a status ask with no answer by its deadline, so a later poll can ask again', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  let asks = 0;
+  const send = (() => {
+    asks += 1;
+    return asks === 1 ? new Promise<Response>(() => {}) : Promise.resolve(new Response(JSON.stringify({ available: true })));
+  }) as typeof fetch;
+  const client = createCaptureClient('/', send);
+  client.poll();
+  client.poll();
+  expect(asks).toBe(1);
+  await vi.advanceTimersByTimeAsync(POLL_DEADLINE_MS);
+  expect(client.status()).toBe(`${NO_ENDPOINT}: no answer within ${POLL_DEADLINE_MS / 1000} s`);
+  client.poll();
+  expect(asks).toBe(2);
+  await vi.waitFor(() => expect(client.status()).toBe(true));
+  vi.useRealTimers();
 });
 
 it('reports itself available again once a capture after a 503 succeeds', async () => {

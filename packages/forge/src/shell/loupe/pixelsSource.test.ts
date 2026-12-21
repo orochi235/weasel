@@ -205,7 +205,7 @@ describe('createPixelsSource', () => {
     off();
     source.subscribe(changed);
     await vi.waitFor(() => expect(source.status()).toBe(true));
-    expect(fetch).toHaveBeenCalledWith('/base/__forge/capture');
+    expect(fetch).toHaveBeenCalledWith('/base/__forge/capture', expect.anything());
     expect(changed).toHaveBeenCalledTimes(2);
   });
 

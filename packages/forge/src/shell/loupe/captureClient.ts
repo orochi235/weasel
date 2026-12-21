@@ -7,6 +7,13 @@ export const CHECKING = 'checking for a capture browser';
 const UNAVAILABLE = 'captures are unavailable';
 /** A built workshop, served without the dev server, has no endpoint to ask. */
 export const NO_ENDPOINT = 'this server takes no captures';
+/** How long a status ask waits for its whole answer before it gives up and frees the way for the next. */
+export const POLL_DEADLINE_MS = 10_000;
+const NO_ANSWER = `no answer within ${POLL_DEADLINE_MS / 1000} s`;
+
+/** Rejects once `signal` aborts. */
+const aborted = (signal: AbortSignal) =>
+  new Promise<never>((_, reject) => signal.addEventListener('abort', () => reject(new Error(NO_ANSWER)), { once: true }));
 
 /** The dev server's capture endpoint as a Pixels source talks to it. */
 export interface CaptureClient {
@@ -53,17 +60,24 @@ export function createCaptureClient(base: string, send: typeof fetch): CaptureCl
     status = next;
     listeners.emit();
   };
+  const ask = async (signal: AbortSignal): Promise<LensSourceStatus> => {
+    const res = await send(url, { signal });
+    if (!res.ok) return NO_ENDPOINT;
+    const body = answerOf(await res.json());
+    return body.available ? true : (body.reason ?? UNAVAILABLE);
+  };
   const poll = () => {
     polling ??= (async () => {
       const at = ++asked;
+      const deadline = new AbortController();
+      const timer = setTimeout(() => deadline.abort(), POLL_DEADLINE_MS);
       try {
-        const res = await send(url);
-        if (!res.ok) return answer(at, NO_ENDPOINT);
-        const body = answerOf(await res.json());
-        answer(at, body.available ? true : (body.reason ?? UNAVAILABLE));
+        // Raced as well as aborted: a stalled body, or a `send` that ignores the signal, still frees the slot.
+        answer(at, await Promise.race([ask(deadline.signal), aborted(deadline.signal)]));
       } catch (err) {
-        answer(at, `${NO_ENDPOINT}: ${messageOf(err)}`);
+        answer(at, `${NO_ENDPOINT}: ${deadline.signal.aborted ? NO_ANSWER : messageOf(err)}`);
       } finally {
+        clearTimeout(timer);
         polling = null;
       }
     })();
