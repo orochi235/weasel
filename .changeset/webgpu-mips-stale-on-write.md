@@ -2,6 +2,8 @@
 '@weasel-js/renderer': patch
 ---
 
-On WebGPU, a render target's mipmaps, for its ids as well as its color, are dropped when a clear or a draw writes level 0, including a draw that follows `generateMipmaps` in the same pass, so minified sampling never shows the image from before the write.
+On WebGPU, drawing into or clearing a render target drops the mipmaps of its color and its ids.
+
+They are dropped at the write, so a draw after `generateMipmaps` in the same pass leaves no stale chain behind.
 
 <!-- entry: fix visual -->
