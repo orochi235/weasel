@@ -128,12 +128,14 @@ export function startOffsetPhysics<T>(
   s.handoff?.release();
   const before = ax.to(s.get());
   const committed = takeUp(s);
-  const start = offsetBetween(ax, given ?? committed, dest ?? committed);
-  /** The move the destination makes in the committed value; the rest of `start` rides on top. */
-  const move = dest ? offsetBetween(ax, before, dest) : zeroOffset(ax);
 
   ctx.targets.attach(s as never);
   if (o.to != null) commitOver(ctx, s as never, o.to);
+  // As the target stored it, which its setter may have rounded: what every offset is from.
+  if (dest) dest = ax.to(s.get());
+  const start = offsetBetween(ax, given ?? committed, dest ?? committed);
+  /** The move the destination makes in the committed value; the rest of `start` rides on top. */
+  const move = dest ? offsetBetween(ax, before, dest) : zeroOffset(ax);
   ctx.seedClock();
   const { voices, behind } = startVoices(
     ctx, s as never, { id, nextId: ctx.nextId, ...constants, threshold: restThreshold, tag: o.cancelKey },
@@ -226,14 +228,16 @@ export function startOffsetPhysics<T>(
         waits.moved();
         return;
       }
-      const to = axesFor(ax, next, 'setTarget');
+      axesFor(ax, next, 'setTarget');
       if (!(constants.stiffness > 0)) throw new Error(`${kind}: setTarget needs a positive stiffness`);
       // The committed value moves under the voices, which shift back; what waited beside it
       // goes on showing on top of the holds, in the rest.
       const beside = s.beside;
-      const shift = offsetBetween(ax, ax.to(s.get()), to);
+      const was = ax.to(s.get());
       s.set(next);
       if (left) return;
+      const to = ax.to(s.get());
+      const shift = offsetBetween(ax, was, to);
       if (beside) setBeside(s as never, null);
       if (dest == null) voices.rest(own.value, own.velocity, false);
       dest = to;
