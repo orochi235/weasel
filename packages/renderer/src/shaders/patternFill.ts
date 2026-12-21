@@ -40,7 +40,7 @@ uniform mat4  u_colorMatrix;
 uniform vec4  u_colorBias;
 ${STRAIGHT_RGB_GLSL}
 vec4 shadePaint(vec2 world) {
-  vec2 uv = world / max(u_tileSize, vec2(0.0001));
+  vec2 uv = world / u_tileSize;
   vec4 texel = texture(u_sampler, uv);
   vec4 mapped = clamp(u_colorMatrix * vec4(straightRgb(texel), texel.a) + u_colorBias, 0.0, 1.0);
   float a = mapped.a * u_opacity * u_alpha;
