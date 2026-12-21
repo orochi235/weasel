@@ -374,7 +374,7 @@ describe('a WebGPU canvas with no area', () => {
   });
 });
 
-describe('a WebGPU canvas read back after a resize and before the next frame', () => {
+describe('a WebGPU canvas read back before and after a resize', () => {
   function copies(fake: ReturnType<typeof fakeGpuDevice>) {
     const calls: unknown[][] = [];
     const make = fake.device.createCommandEncoder.bind(fake.device);
@@ -386,26 +386,26 @@ describe('a WebGPU canvas read back after a resize and before the next frame', (
     return calls;
   }
 
-  it('reads the bottom rows of what the last frame drew, counted from that frame\'s height', () => {
+  it('reads the bottom rows of the frame drawn while the size is unchanged', () => {
     const fake = fakeGpuDevice(64, 64);
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     gpu.beginPass({ target: null, viewport: { x: 0, y: 0, width: 64, height: 64 } });
     gpu.endPass();
     const calls = copies(fake);
-    fake.canvas.height = 32;
     void gpu.readCanvas({ x: 0, y: 0, width: 2, height: 2 });
     expect((calls[0][0] as GPUTexelCopyTextureInfo).origin).toEqual([0, 62]);
   });
 
-  it('copies only the part of the rect the smaller frame holds', () => {
+  it.each([[64, 32], [128, 128]])('reads transparent pixels once resized to %ix%i, as a resized WebGL canvas holds', async (width, height) => {
     const fake = fakeGpuDevice(64, 64);
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     gpu.beginPass({ target: null, viewport: { x: 0, y: 0, width: 64, height: 64 } });
     gpu.endPass();
     const calls = copies(fake);
-    fake.canvas.width = fake.canvas.height = 128;
-    void gpu.readCanvas({ x: 60, y: 60, width: 8, height: 8 });
-    expect(calls[0][2]).toEqual([4, 4]);
+    fake.canvas.width = width;
+    fake.canvas.height = height;
+    await expect(gpu.readCanvas({ x: 0, y: 0, width: 2, height: 2 })).resolves.toEqual(new Uint8Array(16));
+    expect(calls).toEqual([]);
   });
 });
 

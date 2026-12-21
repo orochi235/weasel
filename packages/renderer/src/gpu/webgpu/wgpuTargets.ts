@@ -173,8 +173,14 @@ export class CanvasTarget implements PassAttachments {
     return this.views;
   }
 
-  /** What the last frame drew, single-sampled; null before the first. */
-  frameTexture(): GPUTexture | null { return this.resolved ?? this.color; }
+  /** What the last frame drew, single-sampled; null before the first, and once the canvas is resized after it, as
+   *  resizing a WebGL canvas clears its buffer. */
+  frameTexture(): GPUTexture | null {
+    const drawn = this.drawn();
+    return drawn && drawn.width === this.width && drawn.height === this.height ? drawn : null;
+  }
+
+  private drawn(): GPUTexture | null { return this.resolved ?? this.color; }
 
   colorView(): GPUTextureView { return this.ensure().color; }
   resolveView(): GPUTextureView | undefined { return this.ensure().resolved; }
@@ -183,7 +189,7 @@ export class CanvasTarget implements PassAttachments {
   markUsed(): void {}
 
   finish(encoder: GPUCommandEncoder): void {
-    const frame = this.frameTexture();
+    const frame = this.drawn();
     // A canvas with no area has no valid current texture, and copying into one voids the submit.
     if (!frame || this.width === 0 || this.height === 0) return;
     const into = this.context.getCurrentTexture();
