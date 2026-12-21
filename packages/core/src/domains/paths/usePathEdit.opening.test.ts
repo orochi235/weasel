@@ -15,4 +15,25 @@ describe('usePathEditState opening', () => {
     rerender();
     expect(result.current.getEditingId()).toBe('p');
   });
+
+  it("opens a host's path once the mount commits, never from inside a render", () => {
+    let id: string | null = null;
+    let rendering = false;
+    const writes: { id: string | null; duringRender: boolean }[] = [];
+    const host = {
+      editingId: () => id,
+      setEditingId: (next: string | null) => { writes.push({ id: next, duringRender: rendering }); id = next; },
+    };
+    const extensions: never[] = [];
+    const { result } = renderHook(() => {
+      rendering = true;
+      try {
+        return usePathEditState({ host, isAllowed: undefined, isSelectedNode: () => true, extensions, opening: { id: 'p' } });
+      } finally {
+        rendering = false;
+      }
+    });
+    expect(writes).toEqual([{ id: 'p', duringRender: false }]);
+    expect(result.current.getEditingId()).toBe('p');
+  });
 });
