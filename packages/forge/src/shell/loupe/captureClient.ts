@@ -20,12 +20,22 @@ export interface CaptureClient {
   take(payload: CapturePayload): Promise<ImageBitmap | null>;
 }
 
-/** An error answer's JSON body, or nothing where a proxy or a restarting server answered with something else. */
-const errorBody = (res: Response): Promise<{ reason?: string; error?: string }> =>
-  res.json().then(
-    (body: unknown) => (typeof body === 'object' && body !== null ? body : {}),
-    () => ({}),
-  );
+/** What the endpoint's JSON body says, each field kept only where it has the type the endpoint sends. */
+interface Answer {
+  available: boolean;
+  reason: string | undefined;
+  error: string | undefined;
+}
+
+const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
+
+function answerOf(body: unknown): Answer {
+  const fields = typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {};
+  return { available: fields.available === true, reason: text(fields.reason), error: text(fields.error) };
+}
+
+/** An error answer's body, or nothing where a proxy or a restarting server answered with something other than JSON. */
+const errorBody = (res: Response): Promise<Answer> => res.json().then(answerOf, () => answerOf(null));
 
 export function createCaptureClient(base: string, send: typeof fetch): CaptureClient {
   const url = `${base}${CAPTURE_PATH}`;
@@ -49,8 +59,8 @@ export function createCaptureClient(base: string, send: typeof fetch): CaptureCl
       try {
         const res = await send(url);
         if (!res.ok) return answer(at, NO_ENDPOINT);
-        const body = (await res.json()) as { available?: boolean; reason?: string };
-        answer(at, body.available === true ? true : (body.reason ?? UNAVAILABLE));
+        const body = answerOf(await res.json());
+        answer(at, body.available ? true : (body.reason ?? UNAVAILABLE));
       } catch (err) {
         answer(at, `${NO_ENDPOINT}: ${messageOf(err)}`);
       } finally {

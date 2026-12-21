@@ -17,6 +17,15 @@ it("takes a 503's reason as its status", async () => {
   expect(client.status()).toBe('install playwright');
 });
 
+it('says captures are unavailable where a 503 or a status answer gives a reason that is not text', async () => {
+  const refused = createCaptureClient('/', answering(503, JSON.stringify({ reason: { code: 'unavailable' } })));
+  await expect(refused.take(payload('s'))).resolves.toBeNull();
+  expect(refused.status()).toBe('captures are unavailable');
+  const polled = createCaptureClient('/', answering(200, JSON.stringify({ available: false, reason: 42 })));
+  polled.poll();
+  await vi.waitFor(() => expect(polled.status()).toBe('captures are unavailable'));
+});
+
 it('reports itself available again once a capture after a 503 succeeds', async () => {
   vi.stubGlobal('createImageBitmap', async () => ({}) as ImageBitmap);
   let down = true;
