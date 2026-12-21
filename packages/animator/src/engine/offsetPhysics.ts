@@ -69,14 +69,16 @@ function startVoices(
 
 /** Interrupts what holds `key` for `seed`. Without a `velocity` of its own the call's rest takes the
  *  key's voices on `s` over through blits' `replaces`, and `carried` is what that cannot reach,
- *  read ahead of the interrupt, which takes it off the target. */
+ *  read ahead of the interrupt, which takes it off the target; `starts` is the whole velocity it
+ *  starts with, those voices' included. */
 function claimKey(
   ctx: AnimationContext, s: TargetState, key: string, seed: AnimationSeed, velocity: number[] | null,
-): { replaces: string | undefined; carried: number[] | null } {
+): { replaces: string | undefined; carried: number[] | null; starts: number[] | null } {
   const replaces = velocity == null ? key : undefined;
   const carried = replaces === undefined ? velocity : velocityFor(ctx.codec, s, key, false);
+  const starts = replaces === undefined ? velocity : velocityFor(ctx.codec, s, key, true);
   ctx.interrupt(key, seed);
-  return { replaces, carried };
+  return { replaces, carried, starts };
 }
 
 /** A call whose interrupt ran already, by `id`, and the velocity it read ahead of it. */
@@ -111,8 +113,8 @@ export function startOffsetPhysics<T>(
     id, kind, cancelKey: o.cancelKey, label: o.label, target: s, keepExisting: !interrupts, targetOnly: o.interrupt === 'target',
   } as AnimationSeed;
   ctx.targets.check(s as never);
-  const { replaces, carried } = !interrupted && o.cancelKey != null && interrupts
-    ? claimKey(ctx, s as never, o.cancelKey, seed, velocity) : { replaces: undefined, carried: velocity };
+  const { replaces, carried, starts } = !interrupted && o.cancelKey != null && interrupts
+    ? claimKey(ctx, s as never, o.cancelKey, seed, velocity) : { replaces: undefined, carried: velocity, starts: velocity };
   s.handoff?.release();
   const before = ax.to(s.get());
   const committed = takeUp(s);
@@ -157,7 +159,7 @@ export function startOffsetPhysics<T>(
   const shows = (own: readonly number[]): T => ax.from(applyOffset(ax, dest ?? ax.to(s.get()), own));
 
   /** A coast too slow to move, which ends on its first tick rather than emit one and wait a frame. */
-  let still = dest == null && lengthOf(carried ?? []) < restThreshold;
+  let still = dest == null && lengthOf(starts ?? []) < restThreshold;
   /** Counts each `setTarget` and `setVelocity`, so a tick can tell its `onTick` steered it. */
   let steered = 0;
   if (!o.onTick) seed.due = 0;
