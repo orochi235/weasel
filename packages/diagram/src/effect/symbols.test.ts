@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { boxForContent, contentBox } from '../outline';
+import { outlinePolyline } from '../onOutline';
 import { BRANCH_SYMBOLS, branchNode, symbolNameFor, thrownToSecond } from './symbols';
 import type { EffectPipeline, EffectStage } from './types';
 
@@ -82,6 +84,16 @@ describe('branch symbols', () => {
     expect([bar.width, bar.height]).toEqual([along.height, along.width]);
     expect(branchNode(yesNo, P, 'diamond', { direction: 'down' }).outline).toBe('diamond');
     expect(typeof branchNode(yesNo, P, 'demux', { direction: 'down' }).outline).toBe('object');
+  });
+
+  it('turns a hexagon\'s content box and its sizing for content with its silhouette', () => {
+    const turned = branchNode(yesNo, P, 'hexagon', { direction: 'down' }).outline!;
+    const bounds = { x: 10, y: 20, width: 40, height: 100 };
+    expect(contentBox(turned, bounds)).toEqual({ x: 10, y: expect.closeTo(40), width: 40, height: expect.closeTo(60) });
+    expect(boxForContent(turned, { width: 40, height: 60 })).toEqual({ width: 40, height: expect.closeTo(100) });
+    const flat = outlinePolyline(turned, bounds);
+    const points = flat.flatMap((x, i) => (i % 2 === 0 ? [`${x},${flat[i + 1]}`] : []));
+    expect(points).toEqual(expect.arrayContaining(['30,20', '30,120', '10,40', '50,100']));
   });
 
   it('sets a turned step\'s title out past its cut labels, which share its side, and leaves the row form alone', () => {
