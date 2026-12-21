@@ -4,7 +4,7 @@ import { asNodeId, RECT_POSE_DESCRIPTOR, scenePoseFrame, pressTarget } from '@we
 import { ON_PAGEForTests as R, PAGE_AForTests as A, PAGE_BForTests as B, pagedSceneForTests as pagedScene } from '@weasel-js/core/test-seams';
 import { sceneToAdapter, hitTestRect } from '@weasel-js/core';
 import { duplicateSelection, flipAction, selectAllAction, clipboardCutAction, groupAction, ungroupAction, makeBooleanGroupAction, deleteAction } from '@weasel-js/editing';
-import { pickContainer } from '../../../actions/move/layout/container';
+import { rankedContainers } from '../../../actions/move/layout/container';
 import type { RectPose } from '@weasel-js/core/engine';
 import { areaSelectAction } from '../../../actions/select/areaSelect';
 import type { InvocationCtx } from '@weasel-js/routing';
@@ -48,7 +48,7 @@ describe('scene actions in a paged scene', () => {
       scene, pc: scene.composition, projection: RECT_POSE_DESCRIPTOR, view: undefined, verdict: () => true,
       layout: { getLayout: (id: string) => scene.get(asNodeId(id))?.layout ?? null }, layoutDropTarget: () => 'innermost',
     };
-    expect(pickContainer(session as never, [], { x: 20, y: 20 }, { x: 0, y: 0 })).toBeNull();
+    expect(rankedContainers(session as never, [], { x: 20, y: 20 }, { x: 0, y: 0 })).toEqual([]);
   });
 
   it('group and ungroup with a page or the run forced into the selection change nothing', () => {
