@@ -31,6 +31,17 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "de0cefd2b21863013c47074631217af414c4082a",
    "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4430419,
+   "minutes": 1.2620833333333332,
+   "at": "2026-12-20T03:21:06.967Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
   }
  ],
  "defects": [
@@ -122,6 +133,130 @@
    "sources": {
     "codex": [
      2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Turning off variation can leave the rule still varying",
+   "where": "apps/theme-editor/src/layers/SemanticDrawer.tsx:190 (SemanticDrawer)",
+   "severity": "medium",
+   "scenario": "Edit a mode-varying rule whose dark branch itself varies by density, select dark, and turn off “Varies by mode” → the density wrapper becomes the top-level rule, so the switch stays on with a different label. Turning it off again overwrites the saved mode branches with the density branches, so enabling variation cannot recover the original mode rules through the switch.",
+   "fix": [
+    "apps/theme-editor/src/layers/SemanticsLayer.tsx"
+   ],
+   "size": "design",
+   "cause": "flattening assumes every selected branch is a leaf",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The rule-kind picker offers choices that silently write a different rule from the one picked",
+   "where": "apps/theme-editor/src/layers/SemanticDrawer.tsx:225 (SemanticDrawer)",
+   "severity": "medium",
+   "scenario": "Open the only semantic in a theme with a gray ramp and choose Contrast or Offset → the picker offers each choice, but defaultRule receives no other semantics and writes a Step rule, potentially replacing the current value. The unavailable choices should be disabled or explained before writing.",
+   "fix": [
+    "apps/theme-editor/src/theme/semantics.ts"
+   ],
+   "size": "function",
+   "cause": "picker options ignore rule prerequisites",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "An unmeasured contrast check makes a measured passing ratio display as a failure",
+   "where": "apps/theme-editor/src/layers/SemanticsLayer.tsx:22 (contrastText)",
+   "severity": "low",
+   "scenario": "A semantic has one check measuring 5 against a minimum of 4.5 and another check against a non-solid value → the summary prints “5.00 of 4.5 fail, 1 unmeasured”. The displayed ratio cleared its minimum and the other check is unknown.",
+   "size": "line",
+   "cause": "aggregate pass flag used as the individual ratio verdict",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The hue-gap readout interprets typed degrees as a share",
+   "where": "apps/theme-editor/src/palette/ConstraintsPanel.tsx:78 (ConstraintsPanel)",
+   "severity": "medium",
+   "scenario": "With 12 colors, type 15 in the editable Min hue gap readout labeled in degrees → the generic number editor parses 15 as the raw share and clamps it to 1, yielding 30°. The same readout displays a share of 0.5 as 15°, so entering that displayed number should set a share of 0.5.",
+   "size": "function",
+   "cause": "share-to-degree conversion applied only on display",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Scale sliders prevent entering valid values beyond the current track",
+   "where": "apps/theme-editor/src/layers/ScalesLayer.tsx:51 (ScaleParam)",
+   "severity": "medium",
+   "scenario": "The scale tests include an editable tracking scale with base and step both -1. Enter -2 for either field → the readout clamps the entry to its current minimum of -1 even though the engine supports -2. The track widens for negative values already in the definition, but entering one through this editor cannot extend it.",
+   "size": "function",
+   "cause": "track endpoints also constrain typed values",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The semantic editor offers ramp steps that do not exist in the edited mode",
+   "where": "apps/theme-editor/src/layers/SemanticsLayer.tsx:31 (SemanticsLayer)",
+   "severity": "medium",
+   "scenario": "A ramp declares steps [500, 700] in light and [500, 300] in dark. Edit the light branch of a semantic that uses step 500 → the picker offers 300 and writes it into the light rule even though that step only exists in dark. The ramp-switch path also uses the union when deciding whether to preserve a step.",
+   "fix": [
+    "apps/theme-editor/src/layers/SemanticDrawer.tsx"
+   ],
+   "size": "design",
+   "cause": "union of steps across axis choices used as branch-specific choices",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
     ]
    }
   }
@@ -273,8 +408,27 @@
     "matcher": "claude-opus-5-5",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 5879
  },
  "lines": 804,
- "firstArea": "apps.theme-editor.src_4"
+ "firstArea": "apps.theme-editor.src_4",
+ "reviewAt": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+ "fixMoves": [
+  {
+   "run": 453,
+   "after": 2,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "2d4120344667e75b8b4b8446a2a14e30db00ce35",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 2,
+   "from": "2d4120344667e75b8b4b8446a2a14e30db00ce35",
+   "to": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "kept": 1
+  }
+ ]
 }
