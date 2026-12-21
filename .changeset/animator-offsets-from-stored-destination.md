@@ -2,6 +2,6 @@
 '@weasel-js/animator': patch
 ---
 
-A tween or spring on a target whose setter rounds or otherwise adjusts its destination starts from what the target shows, and `setTarget` on such a spring no longer shifts it.
+A target tween or spring whose setter rounds its destination starts, and is steered, from what the target shows.
 
 <!-- entry: fix -->
