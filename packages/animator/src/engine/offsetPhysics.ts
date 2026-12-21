@@ -187,12 +187,12 @@ export function startOffsetPhysics<T>(
   return {
     ...base,
     setTarget(next) {
-      if (left) return;
+      // Let go to coast where it coasts already, nothing changes: it has not been steered.
+      if (left || (next == null && dest == null)) return;
       steered += 1;
       still = false;
       const own = voices.own();
       if (next == null) {
-        if (dest == null) return;
         // The committed value stops where the spring had brought it; the coast carries the rest.
         const moved = voices.moved();
         absorb(s, behind.kept ? scaleOffsetBy(ax, moved, behind.kept) : moved);
