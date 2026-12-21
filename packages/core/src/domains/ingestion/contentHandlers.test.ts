@@ -19,6 +19,11 @@ const txt: IngestItem = { kind: 'string', mime: 'text/plain', text: 'hi' };
 
 const ctx = { point: null } as unknown as IngestCtx;
 
+function Registers() {
+  useEffect(() => registerContentHandler({ id: 'app:csv', match: 'text/csv', handle: () => {} }), []);
+  return null;
+}
+
 beforeEach(() => _resetContentHandlersForTests());
 afterEach(() => vi.restoreAllMocks());
 
@@ -60,10 +65,6 @@ describe('registerContentHandler', () => {
 
   it('a component registering in an effect under StrictMode mounts without a clash', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    function Registers() {
-      useEffect(() => registerContentHandler({ id: 'app:csv', match: 'text/csv', handle: () => {} }), []);
-      return null;
-    }
     const { unmount } = render(createElement(StrictMode, null, createElement(Registers)));
     expect(contentHandlerRegistry.entries().map((e) => [e.key, e.shadowed.length])).toEqual([['app:csv', 0]]);
     expect(warn).not.toHaveBeenCalled();

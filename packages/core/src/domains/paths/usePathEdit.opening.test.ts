@@ -27,11 +27,9 @@ describe('usePathEditState opening', () => {
     const extensions: never[] = [];
     const { result } = renderHook(() => {
       rendering = true;
-      try {
-        return usePathEditState({ host, isAllowed: undefined, isSelectedNode: () => true, extensions, opening: { id: 'p' } });
-      } finally {
-        rendering = false;
-      }
+      const state = usePathEditState({ host, isAllowed: undefined, isSelectedNode: () => true, extensions, opening: { id: 'p' } });
+      rendering = false;
+      return state;
     });
     expect(writes).toEqual([{ id: 'p', duringRender: false }]);
     expect(result.current.getEditingId()).toBe('p');
