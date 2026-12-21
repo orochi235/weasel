@@ -16,7 +16,7 @@ html, body, #root {
 }
 
 .stoat-steps {
-  width: 280px;
+  max-width: 280px;
   padding: var(--wzl-space-2) var(--wzl-space-3);
 }
 
