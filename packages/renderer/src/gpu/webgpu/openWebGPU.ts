@@ -1,5 +1,6 @@
 import { TextureUsage } from './flags';
 import { WebGPUDevice } from './WebGPUDevice';
+import { claimCanvasContext, releaseCanvasContext } from './canvasClaims';
 
 /** What a WebGPU renderer is built from: a device the caller already holds
  *  (`requestRendererDevice`), and the canvas it draws to. */
@@ -27,13 +28,20 @@ export function configureCanvas(context: GPUCanvasContext, device: GPUDevice): G
 }
 
 /** The device over `surface`, its canvas configured premultiplied. A lost device does not come
- *  back: a renderer on it draws nothing until it is rebuilt on a new one. */
+ *  back: a renderer on it draws nothing until it is rebuilt on a new one. One canvas takes one WebGPU renderer
+ *  at a time, until it is disposed: each presents the whole canvas. */
 export function openWebGPU(surface: WebGPUSurface): { device: WebGPUDevice } {
   const context = surface.context ?? (surface.canvas.getContext('webgpu') as GPUCanvasContext | null);
   if (!context) throw new Error('WeaselRenderer: the canvas would not open a WebGPU context');
   if (context.canvas !== surface.canvas) {
     throw new Error('WeaselRenderer: the WebGPU context given is another canvas\'s; pass the context of the canvas it draws to');
   }
-  const format = configureCanvas(context, surface.device);
-  return { device: new WebGPUDevice(surface.device, surface.canvas, context, format, surface.antialias ?? true) };
+  claimCanvasContext(context);
+  try {
+    const format = configureCanvas(context, surface.device);
+    return { device: new WebGPUDevice(surface.device, surface.canvas, context, format, surface.antialias ?? true) };
+  } catch (err) {
+    releaseCanvasContext(context);
+    throw err;
+  }
 }

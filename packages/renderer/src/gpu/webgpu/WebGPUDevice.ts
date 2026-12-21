@@ -19,6 +19,7 @@ import {
 } from './wgpuTargets';
 import { UtilityDraws } from './wgpuUtility';
 import { deviceIsLost, watchDeviceLoss } from './deviceLoss';
+import { releaseCanvasContext } from './canvasClaims';
 
 const RING_BYTES = 4 << 20;
 
@@ -41,7 +42,7 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
   constructor(
     readonly device: GPUDevice,
     private readonly surface: HTMLCanvasElement | OffscreenCanvas,
-    context: GPUCanvasContext,
+    private readonly context: GPUCanvasContext,
     format: GPUTextureFormat,
     antialias: boolean,
   ) {
@@ -272,6 +273,7 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
   dispose(): void {
     this.frame.end();
     this.canvas.release();
+    releaseCanvasContext(this.context);
     for (const object of [this.ringBuffer, this.defaultAttribute, this.dummyTexture.gpu]) this.frame.retire(object);
     this.frame.flush();
   }

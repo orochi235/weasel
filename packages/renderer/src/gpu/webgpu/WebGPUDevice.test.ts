@@ -28,6 +28,20 @@ describe('a WebGPU renderer given the context of another canvas', () => {
   });
 });
 
+describe('a second WebGPU renderer on a canvas', () => {
+  it('is refused while the first draws there, naming WebGL as the way to share one, and taken once it is disposed', () => {
+    const fake = fakeGpuDevice();
+    const open = () => new WeaselRenderer({
+      gpu: { device: fake.device, canvas: fake.canvas as unknown as HTMLCanvasElement, context: fake.context },
+      width: 64, height: 64, dpr: 1,
+    });
+    const first = open();
+    expect(open).toThrow(/WebGL/);
+    first.dispose();
+    open().dispose();
+  });
+});
+
 describe('a WebGPU renderer', () => {
   it('destroys every buffer and texture it made when disposed', () => {
     const { fake, r } = renderer();
