@@ -74,6 +74,23 @@ describe('<SemanticDrawer>', () => {
     expect(onRule.mock.calls.at(-1)![0]).toEqual({ by: 'density', comfortable: { value: 'c' }, compact });
   });
 
+  it('turns off and on again a variation whose branch itself varies, losing nothing', async () => {
+    const density = { by: 'density', comfortable: { value: 'a' }, compact: { value: 'b' } } as Varying<SemanticRule>;
+    const original = { by: 'mode', light: { value: 'l' }, dark: density } as Varying<SemanticRule>;
+    const { onRule, rerender } = renderDrawer(original);
+    const toggle = async (label: string) => {
+      await userEvent.click(screen.getByRole('checkbox', { name: label }));
+      const next = onRule.mock.calls.at(-1)![0] as Varying<SemanticRule>;
+      rerender(next);
+      return next;
+    };
+    expect(await toggle('Varies by mode')).toEqual(density);
+    expect(screen.getByRole('checkbox', { name: 'Varies by density' })).toBeChecked();
+    expect(await toggle('Varies by density')).toEqual({ value: 'a' });
+    expect(await toggle('Varies by density')).toEqual(density);
+    expect(await toggle('Varies by mode')).toEqual(original);
+  });
+
   it('edits a branch of the rule again after Varies by is turned off and on', () => {
     const comfortable = { value: 'a' } as SemanticRule;
     const { onRule, rerender } = renderDrawer({ by: 'density', comfortable, compact: { value: 'b' } } as Varying<SemanticRule>);

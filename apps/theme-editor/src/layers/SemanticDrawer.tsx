@@ -15,6 +15,12 @@ type Where = Readonly<Record<string, string>>;
 /** Each ramp's steps wherever a rule applies. */
 type RampsWhere = (where: Where) => Ramps;
 
+/** A variation Varies by turned off, and the branch whose rule took its place. */
+interface Shelved {
+  readonly variation: Varying<SemanticRule> & { by: string };
+  readonly branch: string;
+}
+
 const plus = (where: Where, axis: string, value: string): Where => ({ ...where, ...Object.fromEntries([[axis, value]]) });
 
 export interface SemanticDrawerProps {
@@ -182,9 +188,10 @@ function RuleFields({
 export function SemanticDrawer({ name, rule, row, axes, ramps, semantics, issues, onRule, onRevert, onClose }: SemanticDrawerProps) {
   const modeValues = Object.keys(axes.mode?.values ?? {});
   const varies = isByAxis(rule);
-  // The variation Varies by last turned off, and the branch the flat rule came from, so turning it on restores both.
-  const [shelved, setShelved] = useState<{ readonly variation: Varying<SemanticRule> & { by: string }; readonly branch: string }>();
-  const axis = varies ? rule.by : (shelved?.variation.by ?? 'mode');
+  // The variations Varies by turned off, newest last, each with the branch kept in its place, so turning them on again
+  // in turn restores each one whole.
+  const [shelf, setShelf] = useState<readonly Shelved[]>([]);
+  const top = shelf.at(-1);
   const values = varies ? Object.keys(getOwn(axes, rule.by)?.values ?? rule).filter((k) => k !== 'by') : modeValues;
   // A pick the rule's axis no longer offers (Varies by turned off and on again) falls back to a branch it has.
   const [picked, setBranch] = useState<string>();
@@ -203,15 +210,19 @@ export function SemanticDrawer({ name, rule, row, axes, ramps, semantics, issues
       varies ? ({ ...(rule as object), [branch]: next } as Varying<SemanticRule>) : next,
       `semantics.${name}.${varies ? `${branch}.` : ''}${field}`,
     );
-  const setVaries = (on: boolean) => {
-    if (on) {
-      const restored = shelved ? { ...shelved.variation, [shelved.branch]: rule } : { by: 'mode', ...Object.fromEntries(modeValues.map((m) => [m, rule])) };
-      onRule(restored as Varying<SemanticRule>, `semantics.${name}.by`);
-      return;
-    }
+  // Turning a variation on puts the rule as it stands back in the branch the newest shelved one kept.
+  const vary = () => {
+    const restored = top
+      ? { ...top.variation, ...Object.fromEntries([[top.branch, rule]]) }
+      : { by: 'mode', ...Object.fromEntries(modeValues.map((m) => [m, rule])) };
+    if (top) setShelf(shelf.slice(0, -1));
+    onRule(restored as Varying<SemanticRule>, `semantics.${name}.by`);
+  };
+  // Turning one off keeps the branch being edited, flat or varying itself, and shelves the rest.
+  const flatten = () => {
     const keep = current ?? (present as Varying<SemanticRule> | undefined);
     if (!keep || !varies) return;
-    setShelved({ variation: rule, branch: current !== undefined ? branch : presentEntry![0] });
+    setShelf([...shelf, { variation: rule, branch: current !== undefined ? branch : presentEntry![0] }]);
     onRule(keep, `semantics.${name}.by`);
   };
 
@@ -241,7 +252,10 @@ export function SemanticDrawer({ name, rule, row, axes, ramps, semantics, issues
       )}
       <PropertyPanel title="Rule">
         <PropertyGroup title="Kind">
-          {(varies || shelved !== undefined || modeValues.length > 1) && <PropertyField kind="boolean" label={`Varies by ${axis}`} value={varies} onChange={setVaries} />}
+          {varies && <PropertyField kind="boolean" label={`Varies by ${rule.by}`} value onChange={(on) => !on && flatten()} />}
+          {(top !== undefined || (!varies && modeValues.length > 1)) && (
+            <PropertyField kind="boolean" label={`Varies by ${top?.variation.by ?? 'mode'}`} value={false} onChange={(on) => on && vary()} />
+          )}
           {varies && <PropertyField kind="enum" control="toggle" label="Editing" value={branch} options={values.map((v) => ({ value: v, label: v }))} onChange={setBranch} />}
           {current !== undefined && !isByAxis(current) && (
             <PropertyField kind="enum" label="Rule" value={ruleKind(current)} options={ruleKindOptions(here, others)} onChange={(kind) => write(defaultRule(kind, current, here, others), 'kind')} />
