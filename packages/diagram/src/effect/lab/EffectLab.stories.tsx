@@ -48,6 +48,12 @@ const readBy = (control: LookControl) => (c: Record<string, unknown>): boolean =
 function LabView({ config }: { config: LabConfig }) {
   const [problems, setProblems] = useState<readonly EffectProblem[]>([]);
   const [picked, setPicked] = useState<string | null>(null);
+  // A pick belongs to the sample it was made in: a new sample starts with none.
+  const [pickedIn, setPickedIn] = useState(config.sample);
+  if (pickedIn !== config.sample) {
+    setPickedIn(config.sample);
+    setPicked(null);
+  }
   const onSelect = setPicked;
   // Every look takes one bag; each reads the keys it knows.
   const options = useMemo((): NodeGraphOptions & RackOptions & LanesOptions & CompactOptions => ({
