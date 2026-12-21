@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { type ActionsRegistry, ActionsProvider, type MenuHost, useActionsRegistry, useMenuHost } from '@weasel-js/core';
 import { f } from '@weasel-js/labkit/config';
-import { createLensScene, settingsOf } from '@weasel-js/labkit/loupe';
+import { createLensScene, type LensSource, settingsOf } from '@weasel-js/labkit/loupe';
 import { createElement, useLayoutEffect } from 'react';
 import { describe, expect, it } from 'vitest';
 import { FOLLOW_APP, type GlobalDeclarations, GLOBALS_KEY } from '../globals';
@@ -15,6 +15,7 @@ import {
   type CompareMenuRequest,
   OPTION_DISABLED,
   PIXELS_ONLY,
+  showsPixels,
 } from './CompareMenu';
 import type { ForgeComparison } from './conditions';
 import { createLensApi } from '@weasel-js/labkit/loupe';
@@ -134,6 +135,14 @@ describe('the compare menu', () => {
     expect(onLive?.variants?.map((v) => v.key)).toEqual(['dpr.1', 'dpr.2', 'dpr.3']);
     expect(onLive?.enabled?.({})).toBe(PIXELS_ONLY);
     expect(onPixels?.enabled?.({})).toBe(true);
+  });
+
+  it('counts a Difference lens as showing Pixels only where the workshop has a Pixels source', () => {
+    const { api, lensId } = createSettledLensApi();
+    const difference = { ...settingsOf(api.scene, lensId)!, view: 'difference' as const };
+    expect(showsPixels(difference, {})).toBe(false);
+    expect(showsPixels(difference, { pixels: {} as LensSource<ForgeComparison> })).toBe(true);
+    expect(showsPixels(null, { pixels: {} as LensSource<ForgeComparison> })).toBe(false);
   });
 
   it('disables a row whose global or arg option is disabled, with its reason, and never applies it', () => {

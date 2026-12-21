@@ -1,6 +1,6 @@
 import { type Action, defineAction, type MenuDef, useActionsRegistry, useMenuHost, useMenus } from '@weasel-js/core';
 import { type ConfigEntry, type ConfigSchema, isConfigBranch } from '@weasel-js/labkit/config';
-import { type LensActionApi, type LoupePoint, setLensOps } from '@weasel-js/labkit/loupe';
+import { type LensActionApi, type LensSettings, type LensSources, type LoupePoint, resolveSource, setLensOps } from '@weasel-js/labkit/loupe';
 import { type PrefGroup, type PrefLeaf, pref } from '@weasel-js/prefs-schema';
 import { useEffect, useMemo } from 'react';
 import { type GlobalDeclarations, isForgePath } from '../globals';
@@ -115,6 +115,16 @@ export interface CompareMenuRequest {
   /** Whether the lens shows Pixels, the only source a DPR changes. */
   pixels: boolean;
   choices: readonly CompareChoice[];
+}
+
+/**
+ * Whether a lens with `settings` shows a Pixels capture, the only thing a DPR changes: its source resolves to Pixels,
+ * or its view is Difference, which compares two Pixels captures whatever its source, and the workshop has a Pixels
+ * source to take them.
+ */
+export function showsPixels(settings: LensSettings<ForgeComparison> | null, sources: LensSources<ForgeComparison>): boolean {
+  if (settings === null || !sources.pixels) return false;
+  return settings.view === 'difference' || resolveSource(settings.source, sources).source?.kind === 'pixels';
 }
 
 /** The compare menu's two actions, a variant per row, each setting the comparison on the lens `request` opened on. */

@@ -8,7 +8,6 @@ import {
   LensOverlay,
   type LensSources,
   lensClient,
-  resolveSource,
   settingsOf,
   useFrameSchedule,
   useLabBody,
@@ -20,7 +19,7 @@ import { KeymapHint } from '@weasel-js/ui/components/KeymapHint';
 import { useCallback, useContext, useMemo, useReducer, useState, useSyncExternalStore } from 'react';
 import type { GlobalDeclarations } from '../globals';
 import { StoryGlobalsContext } from '../StoryGlobalsContext';
-import { CompareMenu, type CompareMenuRequest, compareChoices } from './CompareMenu';
+import { CompareMenu, type CompareMenuRequest, compareChoices, showsPixels } from './CompareMenu';
 import { describeLens, type ForgeComparison, type LabConditions, resolveComparison, resolveContextOf } from './conditions';
 import { LiveLensesContext } from './liveLenses';
 import { createLiveSource } from './liveSource';
@@ -76,11 +75,7 @@ export function ForgeLoupe({ declarations, modeGlobal }: ForgeLoupeProps) {
     const trialId = trialAt(at.reticle)?.trialId;
     const name = trials.find((t) => t.id === trialId)?.instrumentName;
     const schema = instruments.find((i) => i.name === name)?.config ?? null;
-    const settings = settingsOf(scene, lensId);
-    // Difference compares two Pixels captures whatever the lens's source.
-    const pixels =
-      settings !== null &&
-      (settings.view === 'difference' || resolveSource(settings.source, sourcesRef.current).source?.kind === 'pixels');
+    const pixels = showsPixels(settingsOf(scene, lensId), sourcesRef.current);
     const choices = compareChoices(declarations, schema);
     setMenu((last) => ({ seq: (last?.seq ?? 0) + 1, client: at.body, lensId, pixels, choices }));
   });
