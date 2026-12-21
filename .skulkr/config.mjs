@@ -119,9 +119,9 @@ const config = {
 
   // weasel's briefs name its own rules (CLAUDE.md, docs/unruled.md, changesets, checks:gate) outright.
   briefs: {
-    reviewer: '../scripts/audit/briefs/reviewer.md',
-    matcher: '../scripts/audit/briefs/matcher.md',
-    fixer: '../scripts/audit/briefs/fixer.md',
+    reviewer: 'scripts/audit/briefs/reviewer.md',
+    matcher: 'scripts/audit/briefs/matcher.md',
+    fixer: 'scripts/audit/briefs/fixer.md',
   },
 
   // How the fixer brief's checks show in its stream: one vitest file, a package's lint, and `checks:gate`.
