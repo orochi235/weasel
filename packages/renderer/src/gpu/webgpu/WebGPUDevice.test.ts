@@ -177,6 +177,30 @@ describe('a WGSL program whose own struct shares a member name with the kit bloc
   });
 });
 
+describe('a WGSL program with a member of its own named u_targetHeight', () => {
+  it('keeps the value it was given across a draw, which writes the target height only for the kit hull stage', () => {
+    const fake = fakeGpuDevice();
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    const program = gpu.createProgram({ wgsl: [
+      'struct Params { u_targetHeight: i32 }',
+      '@group(1) @binding(0) var<uniform> params: Params;',
+      '@vertex fn vs(@location(0) a_position: vec2f) -> @builtin(position) vec4f { return vec4f(a_position, 0.0, 1.0); }',
+      '@fragment fn fs() -> @location(0) vec4f { return vec4f(f32(params.u_targetHeight)); }',
+    ].join('\n') }) as WgpuProgram;
+    const geometry = gpu.createGeometry({
+      vertexBuffers: [{ buffer: gpu.createBuffer('vertex', new Float32Array(6), 'static'), stride: 8, attributes: [{ location: 0, components: 2, offset: 0 }] }],
+      indexBuffer: gpu.createBuffer('index', new Uint32Array([0, 1, 2]), 'static'), indexFormat: 'uint32',
+    });
+    program.set1i('u_targetHeight', 7);
+    gpu.beginPass({ target: null, viewport: { x: 0, y: 0, width: 64, height: 64 } });
+    gpu.draw({ program, blend: null, colorWrite: true, stencil: null, ids: false }, geometry, 3);
+    gpu.endPass();
+    const mirror = new Uint8Array(program.uploadBytes(99, 256));
+    program.upload(mirror, 0, 99, 256);
+    expect(new Int32Array(mirror.buffer, 0, 1)[0]).toBe(7);
+  });
+});
+
 describe('a WebGPU buffer written off a 4-byte boundary', () => {
   function device() {
     const fake = fakeGpuDevice();

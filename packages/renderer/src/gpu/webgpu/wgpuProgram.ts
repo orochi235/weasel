@@ -13,6 +13,7 @@ import { reflectEntries, type WgslEntries } from './wgslEntries';
 import { CUSTOM_KIT_WGSL_NAMES } from './wgsl/customPrelude';
 import { EFFECT_KIT_WGSL_NAMES } from './wgsl/effectPrelude';
 import { PAINT_KIT_WGSL_NAMES } from './wgsl/paintPrelude';
+import { HULL_COVERAGE_WGSL } from './wgsl/hullCoverage';
 import type { WgpuTexture } from './wgpuResources';
 import { getOwn } from '@weasel-js/registry';
 import { checkSamplerIndex } from '../samplerIndex';
@@ -96,6 +97,7 @@ export class WgpuProgram implements GpuProgram {
    *  void every command submitted beside it. */
   refused = false;
   private reportedPipeline = false;
+  private readonly targetHeight: Member | null;
   private readonly groupLayouts: GPUBindGroupLayout[];
   /** Each block member by name; WGSL lets two blocks' structs share a member name. */
   private readonly members = new Map<string, Member[]>();
@@ -155,6 +157,16 @@ export class WgpuProgram implements GpuProgram {
       bindGroupLayouts: usesNdc ? [...this.groupLayouts, host.ndcLayout] : this.groupLayouts,
     });
     this.writesIds = this.resolve('u_weaselId') !== undefined;
+    this.targetHeight = code.includes(HULL_COVERAGE_WGSL)
+      ? this.members.get('u_targetHeight')?.find((m) => m.slot.group === 0) ?? null
+      : null;
+  }
+
+  /** Give the kit's hull coverage stage the height of the target drawn into. A program without that stage keeps
+   *  whatever its own member of the name holds. */
+  setTargetHeight(height: number): void {
+    const at = this.targetHeight;
+    if (at && at.slot.block.set(at.member, height)) at.slot.dirty = true;
   }
 
   /** `u_samplers_0`… answer to `u_samplers` as GLSL's sampler array does. */

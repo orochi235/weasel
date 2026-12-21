@@ -186,7 +186,7 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
     const program = state.program as WgpuProgram;
     if (program.refused) return;
     const geom = geometry as res.WgpuGeometry;
-    program.set1i('u_targetHeight', frame.pass.target.height);
+    program.setTargetHeight(frame.pass.target.height);
     this.uploadUniforms(program);
     const pipeline = ensurePipeline(this.device, program, geom, frame.pass.target, state);
     if (!pipeline) return;
