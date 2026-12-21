@@ -227,7 +227,7 @@ export function TokenReadout({ settings, sources, reticle, interior }: LensReado
   return (
     <span className="fg-lens-token">
       {reading.steps.map((step, i) => (
-        <Fragment key={i}>
+        <Fragment key={step}>
           {i > 0 ? ' ← ' : null}
           {isToken(step) && i < reading.steps.length - 1 ? (
             <button type="button" className="fg-lens-token__link" onClick={() => revealVar(step)}>

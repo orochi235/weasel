@@ -2,7 +2,7 @@ import { act, render } from '@testing-library/react';
 import { type ActionsRegistry, ActionsProvider, type MenuHost, useActionsRegistry, useMenuHost } from '@weasel-js/core';
 import { f } from '@weasel-js/labkit/config';
 import { createLensScene, type LensSource, settingsOf } from '@weasel-js/labkit/loupe';
-import { createElement, useLayoutEffect } from 'react';
+import { createElement } from 'react';
 import { describe, expect, it } from 'vitest';
 import { FOLLOW_APP, type GlobalDeclarations, GLOBALS_KEY } from '../globals';
 import {
@@ -191,16 +191,25 @@ describe('the compare menu', () => {
   });
 });
 
+/** Hands its render the actions registry and menu host in scope, before any effect below it in the tree runs. */
+function Probe({ onRender }: { onRender: (registry: ActionsRegistry | null, host: MenuHost | null) => void }) {
+  onRender(useActionsRegistry(), useMenuHost());
+  return null;
+}
+
 describe('CompareMenu', () => {
   it('registers its actions while its menu is open, and drops them once the menu closes', async () => {
     const { api, lensId } = createSettledLensApi();
     const got: { registry: ActionsRegistry | null; host: MenuHost | null } = { registry: null, host: null };
-    const Probe = () => {
-      got.registry = useActionsRegistry();
-      got.host = useMenuHost();
-      return null;
-    };
-    render(createElement(ActionsProvider, null, createElement(CompareMenu, { api, request: requestFor(lensId, true) }), createElement(Probe)));
+    const onRender = (registry: ActionsRegistry | null, host: MenuHost | null) => Object.assign(got, { registry, host });
+    render(
+      createElement(
+        ActionsProvider,
+        null,
+        createElement(CompareMenu, { api, request: requestFor(lensId, true) }),
+        createElement(Probe, { onRender }),
+      ),
+    );
     const ids = () => (got.registry?.list() ?? []).map((a) => a.id).filter((id) => id.startsWith('loupe.compare'));
     expect(ids()).toEqual([COMPARE_WITH_ID, COMPARE_DPR_ID]);
     expect(got.host?.current()).not.toBeNull();
@@ -211,32 +220,31 @@ describe('CompareMenu', () => {
   it('stops listening to the menu host once its menu closes', async () => {
     const { api, lensId } = createSettledLensApi();
     let listening = 0;
-    const Probe = () => {
-      const host = useMenuHost();
-      // Rendered before CompareMenu's effect runs, so every subscription it makes is counted.
-      if (host && !('counted' in host)) {
-        const subscribe = host.subscribe.bind(host);
-        Object.assign(host, {
-          counted: true,
-          subscribe: (fn: () => void) => {
-            listening += 1;
-            const off = subscribe(fn);
-            return () => {
-              listening -= 1;
-              off();
-            };
-          },
-        });
-      }
-      useLayoutEffect(() => {
-        hostRef.current = host;
-      });
-      return null;
+    const seen: { host: MenuHost | null } = { host: null };
+    // Rendered before CompareMenu's effect runs, so every subscription it makes is counted.
+    const onRender = (_registry: ActionsRegistry | null, host: MenuHost | null) => {
+      if (!host || host === seen.host) return;
+      seen.host = host;
+      const subscribe = host.subscribe.bind(host);
+      host.subscribe = (fn) => {
+        listening += 1;
+        const off = subscribe(fn);
+        return () => {
+          listening -= 1;
+          off();
+        };
+      };
     };
-    const hostRef: { current: MenuHost | null } = { current: null };
-    render(createElement(ActionsProvider, null, createElement(Probe), createElement(CompareMenu, { api, request: requestFor(lensId, true) })));
+    render(
+      createElement(
+        ActionsProvider,
+        null,
+        createElement(Probe, { onRender }),
+        createElement(CompareMenu, { api, request: requestFor(lensId, true) }),
+      ),
+    );
     expect(listening).toBe(1);
-    await act(async () => hostRef.current?.close());
+    await act(async () => seen.host?.close());
     expect(listening).toBe(0);
   });
 });

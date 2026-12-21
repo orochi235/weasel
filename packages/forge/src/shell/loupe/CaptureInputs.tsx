@@ -34,6 +34,7 @@ export function CaptureInputs({ entry, layout, config, state, timed = false }: C
     const playhead = () => (clock && clock.rate === 0 ? shownTime(clock) : null);
     withdraw.current = trials.publish(trialId, { entry, layout, config, state, overrides, playhead });
   }, [trials, trialId, entry, layout, config, state, overrides, clock]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the registry and trial id are when to withdraw, not values it reads
   useEffect(
     () => () => {
       withdraw.current?.();

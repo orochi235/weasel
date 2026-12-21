@@ -96,7 +96,10 @@ export function compareMenuDef(choices: readonly CompareChoice[]): MenuDef {
   const groups = new Map<string, { label: string; rows: Record<string, PrefLeaf> }>();
   for (const choice of choices) {
     let group = groups.get(choice.groupKey);
-    if (!group) groups.set(choice.groupKey, (group = { label: choice.group, rows: {} }));
+    if (!group) {
+      group = { label: choice.group, rows: {} };
+      groups.set(choice.groupKey, group);
+    }
     group.rows[`c${Object.keys(group.rows).length}`] = pref.action(`${choice.action}:${choice.key}`);
   }
   const submenus: Record<string, PrefGroup> = {};
