@@ -8,7 +8,9 @@ export type QuantityTextProps = {
   display?: Display;
   /** BCP 47 locale. Default the number fields' locale: the nearest `I18nProvider`'s, else the browser's. */
   locale?: string;
-  /** Draw no copy for a screen reader: set where the control around this speaks the value itself. */
+  /** Draw no extra spoken copy where the spoken form differs from the text: set where the control around this speaks
+   *  the value itself. The visible text stays exposed to assistive technology; to silence the readout entirely, wrap
+   *  it in an `aria-hidden` element. */
   mute?: boolean;
   /** Hang a sign that attaches to the number (`%`, `°`, `″`) and ends the box past its end, out of flow, so the box
    *  ends at the number and nothing laid out around it moves for the sign. A range's or a vector's earlier signs stay
@@ -96,7 +98,8 @@ function withStackedMembers(html: string, members: readonly Presentation[]): str
  * `stacked`, a fraction's, is drawn as its MathML form inside its `<data value>`,
  * with its text form hidden beside it so a copy reads `1/2`. A range keeps the
  * text form, since its ends share one unit written after the second. Where the
- * spoken form differs from the text, a screen reader gets the spoken form.
+ * spoken form differs from the text, a screen reader gets the spoken form,
+ * unless `mute` is set; `mute` never hides the visible text.
  */
 export function QuantityText(props: QuantityTextProps) {
   const locale = useFieldLocale(props.locale);
