@@ -5,6 +5,7 @@ import {
   octantBSplineRadius, octantSplineRadius,
 } from '@weasel-js/ui/components/Badge/geometry';
 import type { Params } from '../params';
+import { snapBetween } from './splineGeometry';
 
 export type SplineAnchor = Anchor;
 export type SplineMode = 'octant' | 'quadrant';
@@ -122,16 +123,15 @@ export function withInsertedAnchor(bag: SplineParams, s: number, r: number): Spl
   let at = 1;
   while (at < count && anchors[at].s < s) at++;
   if (at >= count) at = count - 1;
-  const before = anchors[at - 1].s;
-  const after = anchors[at].s;
-  if (after - before < 2 * INSERT_GAP) return bag;
+  const placed = snapBetween(s, anchors[at - 1].s + INSERT_GAP, anchors[at].s - INSERT_GAP);
+  if (placed === null) return bag;
   const next: SplineParams = { ...params };
   for (let i = count; i > at; i--) {
     next[`s${i}`] = slot(params, 's', i - 1);
     next[`r${i}`] = slot(params, 'r', i - 1);
     next[`w${i}`] = slot(params, 'w', i - 1);
   }
-  next[`s${at}`] = Math.round(clamp(s, before + INSERT_GAP, after - INSERT_GAP) * 1000) / 1000;
+  next[`s${at}`] = placed;
   next[`r${at}`] = r;
   next[`w${at}`] = 1;
   next.count = count + 1;

@@ -98,10 +98,30 @@ export function dragEnd(mode: SplineMode, end: 'first' | 'last', point: Point, w
   return { s: end === 'first' ? 0 : 1, r: toHalf(clamp(along, 0, MAX_RADIUS)), w };
 }
 
-/** Interior anchor `idx` moved to curve position `s`, held between its neighbors so the anchors stay in order. */
+/** The steps a curve position snaps to. */
+const S_GRID = 1000;
+/** How far a product with the grid may sit off a whole step and still count as on it, for float error. */
+const GRID_SLACK = 1e-6;
+
+/**
+ * `s` on the thousandth grid and inside `[lo, hi]`, each bound first moved in to the grid, so the snap cannot carry
+ * it past one; `null` when no step of the grid lies between them.
+ */
+export function snapBetween(s: number, lo: number, hi: number): number | null {
+  const first = Math.ceil(lo * S_GRID - GRID_SLACK);
+  const last = Math.floor(hi * S_GRID + GRID_SLACK);
+  if (first > last) return null;
+  return clamp(Math.round(s * S_GRID), first, last) / S_GRID;
+}
+
+/**
+ * Interior anchor `idx` moved to curve position `s`, held between its neighbors so the anchors stay in order; midway
+ * between neighbors too close to keep the gap from either.
+ */
 export function heldS(anchors: readonly SplineAnchor[], idx: number, s: number): number {
-  const held = Math.max(anchors[idx - 1].s + NEIGHBOR_GAP, Math.min(anchors[idx + 1].s - NEIGHBOR_GAP, s));
-  return Math.round(held * 1000) / 1000;
+  const prev = anchors[idx - 1].s;
+  const next = anchors[idx + 1].s;
+  return snapBetween(s, prev + NEIGHBOR_GAP, next - NEIGHBOR_GAP) ?? Math.round(((prev + next) / 2) * S_GRID) / S_GRID;
 }
 
 /** A radius on the editor's half-unit grid, inside its radial extent. */

@@ -119,6 +119,8 @@ describe('withInsertedAnchor', () => {
   it('keeps a hundredth clear of each neighbor', () => {
     expect(withInsertedAnchor({}, 0.2505, 20).s2).toBe(0.26);
     expect(withInsertedAnchor({}, 0.4999, 20).s2).toBe(0.49);
+    const thirds = withAnchorCount({}, 4);
+    expect(withInsertedAnchor(thirds, 0.34, 20).s2).toBe(0.344);
   });
 
   it('refuses when the neighbors leave no room or the curve is full', () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  dragEnd, dragInterior, insertionAt, maxAngle, normalAxisAt, pointToPolar, polarPoint, projectOntoAxis, sampleCurve, sToTheta,
+  dragEnd, dragInterior, heldS, insertionAt, maxAngle, normalAxisAt, pointToPolar, polarPoint, projectOntoAxis, sampleCurve,
+  sToTheta,
   thetaToS, wheelWeight,
 } from './splineGeometry';
 
@@ -68,6 +69,12 @@ describe('dragInterior', () => {
 
   it('follows the pointer in both position and radius, keeping the weight', () => {
     expect(dragInterior('quadrant', anchors, 1, { x: 30, y: -30 })).toEqual({ s: 0.5, r: 42.5, w: 1.5 });
+  });
+
+  it('snaps inside the gap from each neighbor, never past it', () => {
+    const thirds = [{ s: 0, r: 30, w: 1 }, { s: 1 / 3, r: 30, w: 1 }, { s: 2 / 3, r: 30, w: 1 }, { s: 1, r: 30, w: 1 }];
+    expect(dragInterior('quadrant', thirds, 2, { x: 40, y: 0 }).s).toBe(0.339);
+    expect(heldS(thirds, 1, 0.9)).toBe(0.661);
   });
 
   it('stops short of each neighbor', () => {
