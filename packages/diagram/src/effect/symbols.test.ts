@@ -167,6 +167,19 @@ describe('branch symbols', () => {
     expect(node.marks!.filter((m) => 'text' in m).map((m) => 'text' in m && m.text)).toEqual(['0.2', '0.8', 'Band']);
   });
 
+  it('writes a banded symbol\'s cuts off the edge its signal enters by', () => {
+    const level: EffectStage = {
+      id: 'l', title: 'Level', kind: 'decision', split: { input: 'in', at: [0.5] },
+      inputs: [{ id: 'in', type: 'number' }], outputs: [{ id: 'lo', type: 'number' }, { id: 'hi', type: 'number' }],
+    };
+    for (const choice of ['bar', 'crossover'] as const) {
+      const node = branchNode(level, P, choice);
+      const inlet = node.ports!.find((p) => p.id === 'in')!.at;
+      const cut = node.marks!.find((m) => 'text' in m && m.text === '0.5')!;
+      expect('at' in cut && cut.at.u, choice).not.toBe(inlet.u);
+    }
+  });
+
   it('draws a demux as a trapezoid with its exits down the wide side', () => {
     const node = branchNode(yesNo, P, 'demux');
     expect(node.outline).toBe('trapezoid');
