@@ -39,9 +39,14 @@ function commandsOf({ scene, canvas, pages, group, report }: CommandsOf): Action
   const show = (pick: (shown: PlacedPage | null) => PlacedPage | null) => canvas?.setView(
     (view) => viewForPage(pick(shownPage(pages, view, CANVAS)), CANVAS, view),
   );
-  // One write to the group's pose moves or turns everything in it. Ungrouping it removes the group, and these refuse.
-  const hasGroup = () => scene.get(group) !== undefined || 'The group is gone';
+  // One write to the group's pose moves or turns everything in it. Ungrouping it removes the group and locking it
+  // freezes it, and these refuse.
+  const canPoseGroup = () => {
+    if (scene.get(group) === undefined) return 'The group is gone';
+    return !scene.isLocked(group) || 'The group is locked';
+  };
   const poseGroup = (label: string, change: (pose: NonNullable<ReturnType<typeof scene.get>>['pose']) => object) => {
+    if (canPoseGroup() !== true) return;
     const pose = scene.get(group)!.pose;
     scene.batch(label, () => scene.setPose(group, { ...pose, ...change(pose) }));
   };
@@ -91,12 +96,12 @@ function commandsOf({ scene, canvas, pages, group, report }: CommandsOf): Action
     defineAction({
       id: 'stoat.moveGroup', label: 'Move group',
       invoker: { timing: 'immediate', run: () => poseGroup('Move group', (pose) => ({ y: pose.y + 40 })) },
-      enabled: hasGroup,
+      enabled: canPoseGroup,
     }),
     defineAction({
       id: 'stoat.turnGroup', label: 'Turn group',
       invoker: { timing: 'immediate', run: () => poseGroup('Turn group', (pose) => ({ rotation: (pose.rotation ?? 0) + TURN })) },
-      enabled: hasGroup,
+      enabled: canPoseGroup,
     }),
   ];
 }
