@@ -77,7 +77,11 @@ export function usePathEditOverlayLayer(
   const live = useLatest(inputs);
   return useMemo<RenderLayer<unknown>>(() => ({
     ...createPathEditingOverlayLayer({
-      getEditingId: () => state.getEditingId() || null,
+      // A path in a singular frame takes no edit (`storesEdits`), so it shows no anchors to grab.
+      getEditingId: () => {
+        const id = state.getEditingId();
+        return id && (live.current.frameOf?.(id)?.inverts ?? true) ? id : null;
+      },
       getPose: (id, previews, view) =>
         liveEditablePath(
           id, live.current.nodeOf(id), previews, live.current.planeOfNode(id, view), state.getExtensions(),
