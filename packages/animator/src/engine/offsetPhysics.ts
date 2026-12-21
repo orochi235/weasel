@@ -27,9 +27,20 @@ function restWaits(
 ) {
   /** On its own clock, the soonest it can have landed; 0 asks the next tick to read it. */
   let from = 0;
+  /** Takes back the check a write queued for after the frame; null where none waits. */
+  let queued: (() => void) | null = null;
   /** One that never lands is ticked every frame: a sleep of Infinity would leave it unticked
    *  played backward too, where it ends at its start. */
   const sleep = (ms: number): void => { if (ms < Infinity) ctx.sleep(id, ms); };
+  /** Once a frame has read a write: lands it if that frame landed it, or waits again. Paused,
+   *  it leaves that to its own tick, which runs once it plays again. */
+  const check = (): void => {
+    queued = null;
+    if (!ctx.has(id)) return;
+    if (ctx.paused(id)) sleep(0);
+    else if (voices().landed()) land();
+    else sleep(voices().landsIn());
+  };
   return {
     /** Whether a tick at `nowMs` can tell nothing yet. Played backward, every tick reads. */
     early: (nowMs: number, scale: number): boolean => scale >= 0 && nowMs < from,
@@ -40,18 +51,28 @@ function restWaits(
       else from = scale > 0 ? nowMs + left : 0;
       return false;
     },
-    /** A write has moved it. One with no `onTick` waits on once a frame has read the move, unticked
-     *  meanwhile, and lands then if that frame landed it. */
+    /** A write has moved it. One with no `onTick` waits on, unticked, until a frame has read the
+     *  move, then checks once however many writes came in between. */
     moved(): void {
       from = 0;
-      if (!quiet) return;
-      ctx.afterFrame(() => {
-        if (!ctx.has(id)) return;
-        if (voices().landed()) land();
-        else sleep(voices().landsIn());
-      });
+      if (quiet && !queued) queued = ctx.afterFrame(check);
+    },
+    /** It has left: a check still queued goes with it. */
+    drop(): void {
+      queued?.();
+      queued = null;
     },
   };
+}
+
+/** How much of the move of `b`, an animation on `s`, shows on each axis: what its holds leave of
+ *  it, and what a hold released over it kept. */
+function showingOfMove(s: TargetState, b: Behind): number[] {
+  const h = s.holds;
+  const n = s.axes.count;
+  const out = new Array<number>(n);
+  for (let i = 0; i < n; i++) out[i] = (1 - (h ? h.store.cover[h.row * n + i]! : 0)) * (b.kept ? b.kept[i]! : 1);
+  return out;
 }
 
 /** The voices a spring or a coast starts with: `move` behind the target's holds, all of its
@@ -71,16 +92,46 @@ function startVoices(
   return { voices, behind };
 }
 
+/** Commits `to` on `s`, where there is one, and starts the voices by `begin` from the offset at
+ *  its start and the move its destination makes in the committed value, both taken from the
+ *  destination as `s` stored it, which its setter may have rounded. */
+function place<R>(
+  ctx: AnimationContext, s: TargetState, to: unknown, given: number[] | null,
+  begin: (start: number[], move: number[]) => R,
+): R & { dest: number[] | null } {
+  const ax = s.axes;
+  const before = ax.to(s.get());
+  const committed = takeUp(s);
+  ctx.targets.attach(s);
+  if (to != null) commitOver(ctx, s, to);
+  const dest = to == null ? null : ax.to(s.get());
+  const start = offsetBetween(ax, given ?? committed, dest ?? committed);
+  const move = dest ? offsetBetween(ax, before, dest) : zeroOffset(ax);
+  ctx.seedClock();
+  return { ...begin(start, move), dest };
+}
+
+/** Folds into the move the share of it a released hold kept, so a later destination's shift
+ *  shows whole rather than at that share. */
+function unkeep(s: TargetState, voices: SpringVoices, behind: Behind): void {
+  voices.scaleMove(behind.kept!);
+  behind.kept = null;
+  behind.move?.kept(new Array<number>(s.axes.count).fill(1));
+  s.dimmed = s.behind.some((b) => b.kept !== null);
+}
+
 /** Interrupts what holds `key` for `seed`. Without a `velocity` of its own the call's rest takes the
  *  key's voices on `s` over through blits' `replaces`, and `carried` is what that cannot reach,
- *  read ahead of the interrupt, which takes it off the target. */
+ *  read ahead of the interrupt, which takes it off the target; `starts` is the whole velocity it
+ *  starts with, those voices' included. */
 function claimKey(
   ctx: AnimationContext, s: TargetState, key: string, seed: AnimationSeed, velocity: number[] | null,
-): { replaces: string | undefined; carried: number[] | null } {
+): { replaces: string | undefined; carried: number[] | null; starts: number[] | null } {
   const replaces = velocity == null ? key : undefined;
   const carried = replaces === undefined ? velocity : velocityFor(ctx.codec, s, key, false);
+  const starts = replaces === undefined ? velocity : velocityFor(ctx.codec, s, key, true);
   ctx.interrupt(key, seed);
-  return { replaces, carried };
+  return { replaces, carried, starts };
 }
 
 /** A call whose interrupt ran already, by `id`, and the velocity it read ahead of it. */
@@ -106,7 +157,6 @@ export function startOffsetPhysics<T>(
   const given = o.from === undefined ? null : axesFor(ax, o.from, 'from');
   const velocity = o.velocity === undefined ? interrupted?.velocity ?? null : axesFor(ax, o.velocity, 'velocity');
   const restThreshold = o.restThreshold ?? 0.01;
-  const zeros = (): number[] => new Array<number>(ax.count).fill(0);
 
   const id = interrupted?.id ?? ctx.nextId();
   const waits = restWaits(ctx, id, !o.onTick, () => voices, () => {
@@ -118,39 +168,27 @@ export function startOffsetPhysics<T>(
     id, kind, cancelKey: o.cancelKey, label: o.label, target: s, keepExisting: !interrupts, targetOnly: o.interrupt === 'target',
   } as AnimationSeed;
   ctx.targets.check(s as never);
-  const { replaces, carried } = !interrupted && o.cancelKey != null && interrupts
-    ? claimKey(ctx, s as never, o.cancelKey, seed, velocity) : { replaces: undefined, carried: velocity };
+  const { replaces, carried, starts } = !interrupted && o.cancelKey != null && interrupts
+    ? claimKey(ctx, s as never, o.cancelKey, seed, velocity) : { replaces: undefined, carried: velocity, starts: velocity };
   s.handoff?.release();
-  const before = ax.to(s.get());
-  const committed = takeUp(s);
-  const start = offsetBetween(ax, given ?? committed, dest ?? committed);
-  /** The move the destination makes in the committed value; the rest of `start` rides on top. */
-  const move = dest ? offsetBetween(ax, before, dest) : zeroOffset(ax);
-
-  ctx.targets.attach(s as never);
-  if (o.to != null) commitOver(ctx, s as never, o.to);
-  ctx.seedClock();
-  const { voices, behind } = startVoices(
+  const placed = place(ctx, s as never, o.to, given, (start, move) => startVoices(
     ctx, s as never, { id, nextId: ctx.nextId, ...constants, threshold: restThreshold, tag: o.cancelKey },
-    move, start, carried ?? zeros(), dest == null, replaces,
-  );
-
-  /** Folds into the move the share of it a released hold kept, so a later destination's shift
-   *  shows whole rather than at that share. */
-  const unkeep = (): void => {
-    voices.scaleMove(behind.kept!);
-    behind.kept = null;
-    behind.move?.kept(new Array<number>(ax.count).fill(1));
-    s.dimmed = s.behind.some((b) => b.kept !== null);
-  };
+    move, start, carried ?? new Array<number>(ax.count).fill(0), o.to == null, replaces,
+  ));
+  dest = placed.dest;
+  const { voices, behind } = placed;
 
   let left = false;
+  /** The committed value has taken what is left of the move, which its voice still plays. */
+  let taken = false;
   const leave = (commit: boolean): void => {
     if (left) return;
     left = true;
+    waits.drop();
     const moved = voices.moved();
     const shown = comeOut(s, behind, moved);
-    leaveTarget(ctx, s as never, commit ? () => commitOffset(s, voices.own().value, moved, shown) : null, () => voices.stop());
+    const commits = taken ? zeroOffset(ax) : shown;
+    leaveTarget(ctx, s as never, commit ? () => commitOffset(s, voices.own().value, moved, commits) : null, () => voices.stop());
   };
   /** A coast commits where it stopped, and so does one played back to its start; a spring
    *  drops what is left under the threshold. */
@@ -164,7 +202,7 @@ export function startOffsetPhysics<T>(
   const shows = (own: readonly number[]): T => ax.from(applyOffset(ax, dest ?? ax.to(s.get()), own));
 
   /** A coast too slow to move, which ends on its first tick rather than emit one and wait a frame. */
-  let still = dest == null && lengthOf(carried ?? []) < restThreshold;
+  let still = dest == null && lengthOf(starts ?? []) < restThreshold;
   /** Counts each `setTarget` and `setVelocity`, so a tick can tell its `onTick` steered it. */
   let steered = 0;
   if (!o.onTick) seed.due = 0;
@@ -194,35 +232,44 @@ export function startOffsetPhysics<T>(
   return {
     ...base,
     setTarget(next) {
-      if (left) return;
+      // Let go to coast where it coasts already, nothing changes: it has not been steered.
+      if (left || (next == null && dest == null)) return;
       steered += 1;
       still = false;
       const own = voices.own();
       if (next == null) {
-        if (dest == null) return;
-        // The committed value stops where the spring had brought it; the coast carries the rest.
+        // The committed value stops where the spring had brought it; the coast carries the rest,
+        // at the speed of what showed: none of the move a hold covered.
         const moved = voices.moved();
-        absorb(s, behind.kept ? scaleOffsetBy(ax, moved, behind.kept) : moved);
-        // A setter that ended it leaves nothing to carry on.
-        if (left) return;
-        dest = null;
-        voices.rest(offsetUnder(ax, own.value, moved), own.velocity, true);
-        voices.settleMove();
+        const velocity = voices.velocityShowing(showingOfMove(s as never, behind));
+        taken = true;
+        try {
+          absorb(s, behind.kept ? scaleOffsetBy(ax, moved, behind.kept) : moved);
+          // A setter that ended it leaves nothing to carry on.
+          if (left) return;
+          dest = null;
+          voices.rest(offsetUnder(ax, own.value, moved), velocity, true);
+          voices.settleMove();
+        } finally {
+          taken = false;
+        }
         waits.moved();
         return;
       }
-      const to = axesFor(ax, next, 'setTarget');
+      axesFor(ax, next, 'setTarget');
       if (!(constants.stiffness > 0)) throw new Error(`${kind}: setTarget needs a positive stiffness`);
       // The committed value moves under the voices, which shift back; what waited beside it
       // goes on showing on top of the holds, in the rest.
       const beside = s.beside;
-      const shift = offsetBetween(ax, ax.to(s.get()), to);
+      const was = ax.to(s.get());
       s.set(next);
       if (left) return;
+      const to = ax.to(s.get());
+      const shift = offsetBetween(ax, was, to);
       if (beside) setBeside(s as never, null);
       if (dest == null) voices.rest(own.value, own.velocity, false);
       dest = to;
-      if (behind.kept) unkeep();
+      if (behind.kept) unkeep(s as never, voices, behind);
       voices.move(shift);
       if (beside) voices.lift(beside);
       waits.moved();

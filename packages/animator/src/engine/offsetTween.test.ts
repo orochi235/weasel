@@ -93,3 +93,19 @@ describe('a target tween under a hold whose from equals its to', () => {
     expect(target.read()).toBeCloseTo(114.7, 1);
   });
 });
+
+describe('a target tween whose setter rounds its destination', () => {
+  it('starts from what the target shows, eased or on a path of its own', () => {
+    const { animator, tick } = hosted();
+    let value = 0;
+    const target = createTarget({ get: () => value, set: (v: number) => { value = Math.round(v); } });
+    animator.tween({ target, to: 10.4, ms: 100 });
+    expect(target.read()).toBeCloseTo(0, 9);
+    animator.cancelAll();
+    animator.tween({ target, from: 0, to: 20.4, ms: 100, interpolator: (a, b) => (u) => a + (b - a) * u });
+    expect(target.read()).toBeCloseTo(0, 9);
+    tick(0);
+    tick(200);
+    expect(value).toBe(20);
+  });
+});

@@ -79,8 +79,8 @@ export interface Lanes {
   leave(slot: Slot): void;
   /** Syncs every lane to `time` and reads its subjects. */
   frame(time: number): void;
-  /** Lets go of the slots whose last voice left since the last frame, as `frame` does: for an
-   *  animator halted before its next frame. */
+  /** Lets go of the slots whose last voice left since the last frame, as `frame` does, and of
+   *  every lane left empty: for an animator halted before its next frame. */
   sweep(): void;
   /** How fast the voices tagged `tag` move `key`, as its lane read them at the last frame; null
    *  where none do. */
@@ -194,7 +194,11 @@ export function createLanes(placeOf?: (key: object) => LanePlace | undefined): L
   };
 
   return {
-    sweep,
+    sweep() {
+      sweep();
+      // No frame follows to retire them: a table's lane holds the table until one does.
+      for (const l of [...lanes.values()]) if (l.keys.length === 0 && l.pending.size === 0) lanes.delete(l.key);
+    },
     join(axes, key, held, angles, rotations) {
       const turns = angleKey(angles, rotations);
       const had = slots.get(key);

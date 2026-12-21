@@ -129,20 +129,20 @@ export function createAnimatorApi(host: ApiHost): Animator {
     o: PhysicsOptions<T> | TargetPhysicsOptions<T>,
     kind: AnimationKind = 'physics',
   ): PhysicsHandle<T> => (o.target
-    ? handOffPhysics(handoffs, o, kind) ?? startOffsetPhysics(ctx, o, kind)
+    ? ctx.claim(() => handOffPhysics(handoffs, o, kind) ?? startOffsetPhysics(ctx, o, kind))
     : startPhysics(ctx, o, kind));
 
   const api: Animator = {
     tween: <T,>(o: TweenOptions<T> | TargetTweenOptions<T>): AnimationHandle => {
       checkTweenMs(o.ms);
-      return o.target ? handOffTween(handoffs, o) ?? startOffsetTween(ctx, o) : startTween(ctx, o);
+      return o.target ? ctx.claim(() => handOffTween(handoffs, o) ?? startOffsetTween(ctx, o)) : startTween(ctx, o);
     },
     spring: <T,>(o: SpringOptions<T> | TargetSpringOptions<T>): AnimationHandle => physics<T>(o, 'spring'),
     decay: <T,>(o: DecayOptions<T> | TargetDecayOptions<T>): AnimationHandle =>
       physics<T>(decayAsPhysics(o), 'decay'),
     physics,
-    hold: (o) => startHold(ctx, o),
-    holdRows: (o) => startHoldRows(ctx, o),
+    hold: (o) => ctx.claim(() => startHold(ctx, o)),
+    holdRows: (o) => ctx.claim(() => startHoldRows(ctx, o)),
     // The handle's own cancel: an id alone may name another animator's animation.
     cancel: (handle) => handle.cancel(),
     cancelKey: (key) => table.cancelByKey(key),
