@@ -28,7 +28,7 @@
       "import": "./dist/shell/index.js"
     },
     "./preview-api": {
-      "types": "./dist/csf/preview-api.d.ts",
+      "types": "./dist/csf/shims/preview-api.d.ts",
       "import": "./dist/csf/preview-api.js"
     },
     "./test": {
@@ -65,7 +65,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsup",
+    "build": "tsup && tsc -p tsconfig.build.json && node ../../scripts/dts-extensions.mjs dist",
     "test": "node ../../scripts/package-test.mjs"
   },
   "dependencies": {

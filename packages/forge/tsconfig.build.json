@@ -1,0 +1,30 @@
+{
+  // Declaration-only emit for the published package, built against siblings'
+  // published declarations rather than their source. See packages/ui's
+  // tsconfig.build.json for why `paths` is cleared and `incremental` is off.
+  // One program over all of forge's entries: tsup's declaration build made one
+  // per entry and kept them all, which ran fleet nodes out of heap (2026-12-21).
+  // Rooted at the entries, as tsup's was, so test harnesses stay out.
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "noEmitOnError": true,
+    "declarationMap": true,
+    "incremental": false,
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "types": ["node"],
+    "paths": {}
+  },
+  "include": ["src/css.d.ts"],
+  "files": [
+    "src/index.ts",
+    "src/vite/index.ts",
+    "src/frame/index.ts",
+    "src/shell/index.ts",
+    "src/csf/shims/preview-api.ts",
+    "src/test/index.ts",
+    "src/test/play.ts"
+  ]
+}
