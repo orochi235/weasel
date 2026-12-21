@@ -36,6 +36,18 @@ describe('a WebGPU renderer', () => {
     const kept = [...fake.buffers, ...fake.textures].filter((o) => !o.destroyed && o.label !== 'context');
     expect(kept.map((o) => o.label)).toEqual([]);
   });
+
+  it('gives up the configuration it put on the canvas\'s context when disposed, the caller\'s context too', () => {
+    const fake = fakeGpuDevice();
+    const r = new WeaselRenderer({
+      gpu: { device: fake.device, canvas: fake.canvas as unknown as HTMLCanvasElement, context: fake.context },
+      width: 64, height: 64, dpr: 1,
+    });
+    const context = fake.context as unknown as { configured: boolean };
+    expect(context.configured).toBe(true);
+    r.dispose();
+    expect(context.configured).toBe(false);
+  });
 });
 
 describe('a WebGPU device drawing with a program the GPU refuses', () => {

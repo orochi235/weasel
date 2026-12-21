@@ -203,6 +203,12 @@ export class CanvasTarget implements PassAttachments {
     this.color = this.resolved = this.depth = null;
     this.views = null;
   }
+
+  /** Free the buffers and give up the context's configuration, its presentation textures with it, for good. */
+  release(): void {
+    this.dispose();
+    this.context.unconfigure();
+  }
 }
 
 /** A rect counted from the bottom of something `height` tall, counted from its top. */
