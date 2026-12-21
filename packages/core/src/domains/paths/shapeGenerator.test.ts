@@ -71,6 +71,13 @@ describe('regenerateShape', () => {
     expect(regenerateShape(edited, { kind: 'star', points: 6, innerRadiusRatio: 0.5, rotation: 0 })).toBeNull();
   });
 
+  it('refuses a node whose path runs through the same points but is left open', () => {
+    const opened = star(5);
+    const path = opened.data.path;
+    opened.data.path = { ...path, commands: path.commands.slice(0, -1) } as PolygonPath;
+    expect(regenerateShape(opened, { kind: 'star', points: 6, innerRadiusRatio: 0.5, rotation: 0 })).toBeNull();
+  });
+
   it('holds counts to whole numbers in range', () => {
     const next = regenerateShape(
       { pose: { x: 0, y: 0, width: 10, height: 10 }, data: { path: regularPolygonPath({ x: 5, y: 5 }, 5, 6), generator: { kind: 'polygon', sides: 6, rotation: 0 } } },
@@ -117,5 +124,12 @@ describe('settleShapeGenerator', () => {
     const written = { pose: prev.pose, data: { ...prev.data, generator: { ...prev.data.generator, points: 6 } } };
     const settled = settleShapeGenerator(written, prev);
     expect(settled.data).toEqual(withoutShapeGenerator(prev.data));
+  });
+
+  it('drops the generator carried unchanged beside a path it no longer describes', () => {
+    const prev = star(5);
+    const written = { pose: prev.pose, data: { ...prev.data, path: regularPolygonPath({ x: 100, y: 100 }, 50, 6) } };
+    const settled = settleShapeGenerator(written, prev);
+    expect(settled.data).toEqual(withoutShapeGenerator(written.data));
   });
 });
