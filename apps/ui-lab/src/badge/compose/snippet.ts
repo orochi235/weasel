@@ -10,10 +10,10 @@ const entries = (params: Record<string, unknown>, color: (key: string) => boolea
     .join(', ');
 
 /**
- * `text` as JSX children: as it is, or as a string expression where JSX would read part of it as markup or rewrite
- * its whitespace (a line break or a tab).
+ * `text` as JSX children: as it is, or as a string expression where JSX would read part of it as markup, rewrite its
+ * whitespace (a line break or a tab), or pass no children at all (an empty label).
  */
-const jsxText = (text: string): string => (/[{}<>&\r\n\t]/.test(text) ? `{${JSON.stringify(text)}}` : text);
+const jsxText = (text: string): string => (text === '' || /[{}<>&\r\n\t]/.test(text) ? `{${JSON.stringify(text)}}` : text);
 
 /** The `<Badge>` JSX that reproduces the lab's badge. */
 export function composeSnippet({ shape, look, type, padding }: Pick<ComposeConfig, 'shape' | 'look' | 'type' | 'padding'>): string {

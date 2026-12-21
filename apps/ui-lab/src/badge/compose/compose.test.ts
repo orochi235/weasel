@@ -117,6 +117,11 @@ describe('composeSnippet', () => {
     expect(label('A\tB')).toBe('>{"A\\tB"}</Badge>');
   });
 
+  it('writes an empty label as an empty string expression, so the Badge still gets its children', () => {
+    const config = defaults();
+    expect(composeSnippet({ ...config, look: { ...config.look, label: '' } }).split('\n').at(-1)).toBe('>{""}</Badge>');
+  });
+
   it("styles the label with the stage's offset and type settings, and leaves it bare at their defaults", () => {
     const config = defaults();
     const last = (c: ComposeConfig) => composeSnippet(c).split('\n').at(-1);
