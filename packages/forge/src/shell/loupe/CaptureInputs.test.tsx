@@ -96,3 +96,25 @@ it('builds the Pixels source from the capture context as it is now, not as it fi
   rerender(tree('/other/'));
   expect(got.source).not.toBe(first);
 });
+
+it('keeps a trial published through a change of capture base or revision', () => {
+  const got: { trials: CaptureTrials | null } = { trials: null };
+  const entry = { id: 'ui-a--b' };
+  const config = { label: 'Go' };
+  const tree = (captureBase: string, revision = createRevision()) => (
+    <LoupeProvider captureBase={captureBase} revision={revision}>
+      <Probe onSource={() => {}} onTrials={(t) => (got.trials = t)} />
+      <TrialIdContext.Provider value="trial-a">
+        <CaptureInputs entry={entry} layout="padded" config={config} state={null} />
+      </TrialIdContext.Provider>
+    </LoupeProvider>
+  );
+  const { rerender } = render(tree('/'));
+  const trials = got.trials!;
+  const gaps: boolean[] = [];
+  trials.subscribe(() => gaps.push(trials.get('trial-a') === null));
+  rerender(tree('/other/'));
+  rerender(tree('/other/', createRevision()));
+  expect(gaps).not.toContain(true);
+  expect(trials.get('trial-a')).not.toBeNull();
+});

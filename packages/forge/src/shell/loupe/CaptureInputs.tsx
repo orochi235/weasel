@@ -22,23 +22,24 @@ export interface CaptureInputsProps {
  * the trial gone between the two.
  */
 export function CaptureInputs({ entry, layout, config, state, timed = false }: CaptureInputsProps) {
-  const capture = useContext(LoupeCaptureContext);
+  // The registry, not the context value around it: a new capture base or revision leaves the trial where it is.
+  const trials = useContext(LoupeCaptureContext)?.trials ?? null;
   const trialId = useContext(TrialIdContext);
   const [overrides] = useCssOverrides();
   const withdraw = useRef<(() => void) | null>(null);
   const handle = useTrialClockHandle();
   const clock = timed ? (handle?.clock ?? null) : null;
   useEffect(() => {
-    if (!capture || !trialId) return;
+    if (!trials || !trialId) return;
     const playhead = () => (clock && clock.rate === 0 ? shownTime(clock) : null);
-    withdraw.current = capture.trials.publish(trialId, { entry, layout, config, state, overrides, playhead });
-  }, [capture, trialId, entry, layout, config, state, overrides, clock]);
+    withdraw.current = trials.publish(trialId, { entry, layout, config, state, overrides, playhead });
+  }, [trials, trialId, entry, layout, config, state, overrides, clock]);
   useEffect(
     () => () => {
       withdraw.current?.();
       withdraw.current = null;
     },
-    [capture, trialId],
+    [trials, trialId],
   );
   return null;
 }
