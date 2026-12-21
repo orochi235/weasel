@@ -85,7 +85,7 @@ export function contrastAt(
   const background = backgroundOf(text.element, at.within);
   if (background === null) return { unavailable: NO_BACKGROUND };
   if ('unreadable' in background) return { unavailable: unreadable(background.unreadable) };
-  const ratio = contrastRatio(style.color, background.color);
+  const ratio = contrastRatio(style.color, background.painted);
   if (ratio === null) return { unavailable: unreadable(style.color) };
   const large = isLarge(style);
   return { ratio, ...wcagLevels(ratio, large), large };
