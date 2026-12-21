@@ -10,9 +10,10 @@ import { MODELING_OUTLINES } from './modeling';
 import { STATE_OUTLINES } from './states';
 import { PARTICIPANT_OUTLINES } from './participants';
 import { STORAGE_OUTLINES } from './storage';
-import { createReflectable, isDev, type Reflection } from '@weasel-js/registry';
+import { createPart, createReflectable, isDev, type Reflection } from '@weasel-js/registry';
 import { firstSight } from '../firstSight';
 import type { OutlineDef } from './types';
+import { transposeOutline } from './transpose';
 
 export { outlineFromD } from './fromD';
 
@@ -44,11 +45,19 @@ export function registerOutline(name: string, def: OutlineDef): () => void {
   return table.push(name, def);
 }
 
+const TURNED = '~turned:';
+const turnedOf = createPart((def: OutlineDef) => transposeOutline(def));
+
+/** The name of `name`'s outline mirrored across its diagonal, as a branch symbol turned to run down a
+ *  column wears it. It resolves through `name` each time, so a registration shadowing `name` turns too. */
+export const turnedOutline = (name: string): string => TURNED + name;
+
 /** The definition `name` resolves to. An unregistered name resolves to
  *  whatever `rect` does, a registration shadowing it included, with a development warning once per name. */
 export function resolveOutline(name: string): OutlineDef {
   const def = table.get(name);
   if (def) return def;
+  if (name.startsWith(TURNED)) return turnedOf(resolveOutline(name.slice(TURNED.length)));
   if (isDev() && unwarned(name)) {
     console.warn(`@weasel-js/diagram: no outline named '${name}' is registered; painting it as 'rect'`);
   }

@@ -141,14 +141,16 @@ export const crossover: BranchSymbol = (stage, pipeline, options) => {
     marks.push({ d: response(i, n), stroke: tints[i % tints.length]!, strokeWidth: 1.5 });
     marks.push({ d: `M0.75 ${1 - (i + 0.5) / n} H1`, stroke: ink });
   });
-  marks.push(...cutLabels(stage.split.at, n), title(stage, options));
+  const height = Math.max(56, 28 * n);
+  const ins = inputs(stage, pipeline, options, stage.split.input);
+  marks.push(...cutLabels(stage.split.at, n, height, ins), title(stage, options));
   return {
     outline: 'rect',
     lines: [],
     padding: 0,
     width: 56,
-    height: Math.max(56, 28 * n),
-    ports: [...inputs(stage, pipeline, options, stage.split.input), ...bandExits(exits)],
+    height,
+    ports: [...ins, ...bandExits(exits)],
     marks,
   };
 };

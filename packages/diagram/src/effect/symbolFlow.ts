@@ -4,12 +4,12 @@
 import { pathFromD, pathToD, transformPath, type Affine } from '@weasel-js/geom';
 import type { DataMark } from '../marks';
 import type { Outline } from '../outline';
-import { resolveOutline } from '../outlines/table';
+import { turnedOutline } from '../outlines/table';
 import type { PortAnchor, PortSpec } from '../types';
 import type { BranchNode, BranchOptions, BranchSymbol } from './symbolParts';
 
 const DIAGONAL: Affine = [0, 1, 1, 0, 0, 0];
-/** Outlines their own mirror image across the diagonal, which keep their name and so their content box. */
+/** Outlines their own mirror image across the diagonal, which keep their name. */
 const SYMMETRIC = new Set(['rect', 'diamond', 'ellipse']);
 
 const anchor = (at: PortAnchor): PortAnchor => ({ u: at.v, v: at.u });
@@ -18,10 +18,10 @@ const vec = (p: { x: number; y: number }) => ({ x: p.y, y: p.x });
 /** Path data in the unit square, mirrored across its diagonal. */
 export const transposeD = (d: string): string => pathToD(transformPath(pathFromD(d), DIAGONAL));
 
+/** A named outline turns by name, so its content box and its sizing for content turn with it. */
 function outline(o: Outline): Outline {
-  if (typeof o === 'string' && SYMMETRIC.has(o)) return o;
-  const path = typeof o === 'string' ? resolveOutline(o).path({ x: 0, y: 0, width: 1, height: 1 }) : o;
-  return transformPath(path, DIAGONAL);
+  if (typeof o !== 'string') return transformPath(o, DIAGONAL);
+  return SYMMETRIC.has(o) ? o : turnedOutline(o);
 }
 
 function port(p: PortSpec): PortSpec {

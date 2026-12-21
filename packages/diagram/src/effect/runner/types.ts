@@ -28,7 +28,8 @@ export interface EffectEvalResult {
 
 /** Evaluates one stage. Throw to fail it: the run records the message as the
  *  stage's `error` and leaves what it feeds unreached. A value kind whose
- *  `show` or `preview` throws or rejects fails the stage the same way. */
+ *  `show` or `preview` throws or rejects records its `error` too, but what the
+ *  evaluator returned still feeds the stages after it. */
 export type EffectEvaluator = (ctx: EffectEvalContext) => EffectEvalResult | Promise<EffectEvalResult>;
 
 /** Evaluators by stage `type`. */
