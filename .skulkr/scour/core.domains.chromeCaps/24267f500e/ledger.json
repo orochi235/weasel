@@ -31,6 +31,28 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4591612,
+   "minutes": 1.3981833333333333,
+   "at": "2026-12-20T04:51:51.826Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4671664,
+   "minutes": 1.4184666666666668,
+   "at": "2026-12-20T04:53:19.401Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
   }
  ],
  "defects": [
@@ -69,6 +91,155 @@
      1
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "Hover change notifications miss changes under a stationary pointer",
+   "where": "packages/core/src/domains/chrome-caps/useHoverTracking.ts:35 (useHoverTracking)",
+   "severity": "medium",
+   "scenario": "Move onto a node, then pan the canvas with the wheel until empty space is under the stationary pointer. getHover repicks and returns null, but onChange still reports the old node until pointermove or pointerleave. A consumer using the documented change callback continues to show hover UI for that old node.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useSceneChrome.ts"
+   ],
+   "size": "design",
+   "cause": "live hover reads bypass change publication",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Replacing a global handler leaves the displaced handler's string flavors admitted",
+   "where": "packages/core/src/domains/ingestion/contentHandlers.ts:141 (registerContentHandler)",
+   "severity": "medium",
+   "scenario": "Hot-replace a handler for an exact custom clipboard MIME with a handler of the same id for a different MIME. The old registration disappears from the registry, but its MIME admission and REGISTERED entry persist until its old disposer runs, even though replacement documents those displaced disposers as inert. Repeated replacements without retaining obsolete disposers accumulate obsolete admissions and registrations.",
+   "size": "function",
+   "cause": "replacement deletes registry entries without retiring their registrations",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "File picker cancellation can leave its promise and input alive",
+   "where": "packages/core/src/domains/ingestion/openFilePicker.ts:35 (openFilePicker)",
+   "severity": "low",
+   "scenario": "Open the picker from a button and cancel in a browser or embedded webview without file-input cancel events. Neither listener fires, so the documented empty result never arrives and each cancellation leaves another hidden input attached to the document.",
+   "size": "function",
+   "cause": "cleanup depends exclusively on change and cancel events",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Exact MIME matches with parameters fail after browser ingestion normalizes the item",
+   "where": "packages/core/src/domains/ingestion/contentHandlers.ts:197 (entryMatches)",
+   "severity": "medium",
+   "scenario": "A consumer registers match: 'text/csv;charset=utf-8' and ingests a File with that MIME through CanvasExtensionApi.ingest. itemsFromFiles strips the parameters and sends text/csv, so the handler silently misses it. The same handler accepts the same file passed as a typed IngestItem with its original MIME. The registration can also admit a normalized string flavor that the handler then cannot claim.",
+   "fix": [
+    "packages/routing/src/ingestion/ingestItems.ts",
+    "packages/gestures/src/ui/ingestTypes.ts"
+   ],
+   "size": "design",
+   "cause": "offer normalization discards information the handler pattern can require",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Path effects report item editing for sources they render as whole outlines",
+   "where": "packages/core/src/domains/pathEffects/effectSources.ts:29 (effectSourceFor)",
+   "severity": "medium",
+   "scenario": "Apply a hidden-source roughen effect to text. The effect derives its visible geometry from the source's whole world path, but effectSourceFor(effectId, 'items') returns the hidden text node because the text shape has effectItems. textHitAt treats hits on the roughened outline as laid-out glyphs and routes them to the hidden text's end caret. The items role should only identify a source for an effect that actually consumes its items, as textAlong does.",
+   "size": "line",
+   "cause": "item role checks source painter capability without checking effect behavior",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Action eligibility selectors are bypassed on canvases without modes",
+   "where": "packages/core/src/domains/chrome-caps/useChromeCaps.ts:124 (useChromeCaps)",
+   "severity": "medium",
+   "scenario": "Mount SceneCanvas without a modes registry and bind a custom action with eligible: { selection: { atLeast: 1 } }. With an empty selection the dispatcher accepts the binding because ruleCtx returns undefined and eligibility treats that as permission. The same selector used for chrome receives a normal-mode context and evaluates false. Selection-based eligibility should work independently of whether the app registers modes.",
+   "size": "line",
+   "cause": "rule context creation is gated on the optional mode reader",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A drag with unknown MIME can show an accepting cursor with zero handlers",
+   "where": "packages/core/src/domains/ingestion/contentHandlers.ts:213 (couldClaim)",
+   "severity": "low",
+   "scenario": "Keep the ingest action installed and disable all kit handlers using ingestion.kitHandlers: false, with no custom handlers. Drag an OS file whose MIME the browser withholds until drop. couldClaim accepts the hover item immediately, so the ingest action can claim dragover even though no dropped item can be handled. With no candidate handlers it should decline regardless of MIME.",
+   "size": "line",
+   "cause": "unknown-MIME shortcut ignores the empty candidate set",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -87,8 +258,27 @@
     "at": "2026-11-25T21:14:42.798Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 2887
  },
  "lines": 1430,
- "firstArea": "core.domains_1"
+ "firstArea": "core.domains_1",
+ "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "fixMoves": [
+  {
+   "run": 571,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "a1614e8cd6422d071cc830c1b01b2a8d7c062ec0",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "a1614e8cd6422d071cc830c1b01b2a8d7c062ec0",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.994
+  }
+ ]
 }

@@ -1,0 +1,312 @@
+{
+ "run": 777,
+ "areas": [
+  {
+   "area": "core.domains.chromeCaps",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 7,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a554734fc90b98112c3ccfeb237f0963bfe7f1e9",
+     "defects": [
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/ingestion/contentHandlers.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/ingestion/contentHandlers.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/chrome-caps/useChromeCaps.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useSceneChrome.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/ingestion/ingestItems.ts",
+        "packages/gestures/src/ui/ingestTypes.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/ingestion/openFilePicker.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/pathEffects/effectSources.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed d93a36ffe9 (guided)",
+       "sha": "d93a36ffe9"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 0aadba552c (guided)",
+       "sha": "0aadba552c"
+      },
+      {
+       "id": "D8",
+       "verdict": "question",
+       "line": "[D8] (scour): question (Building the rule context on a canvas with no mode registry makes eligibility read NORMAL's capabilities, which bar anchors.edit and text.edit: every path-tools anchor action (22 files) and text-tools editEffectText would then refuse on a mode-less canvas, which today runs them because no context means no gate. Which capability set should a mode-less surface's eligibility context carry: (a) NORMAL's, accepting that path and effect-text editing need a mode registry; (b) NORMAL's plus anchors.edit while a path is being edited (text.edit has no comparable state to read); or (c) every capability, so selection/focus/action selectors gate but capability rules never do, at the cost of the dispatcher's context differing from chrome's in capabilities alone?)",
+       "sha": null
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 65a7165533 (guided)",
+       "sha": "65a7165533"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed bd9d021276 (guided)",
+       "sha": "bd9d021276"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 6be43c4d9d (guided)",
+       "sha": "6be43c4d9d"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 20591130d4 (guided)",
+       "sha": "20591130d4"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour777-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 59,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5542,
+       "total": 5542
+      },
+      "gui": true,
+      "tip": "4216efecbf38e3ccdd86f3373fd1846705d8a5b1"
+     },
+     "repairs": 0,
+     "costUsd": 5.162331882352943,
+     "minutes": 22.282583333333335,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "core.domains.paths.snap",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 11,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a554734fc90b98112c3ccfeb237f0963bfe7f1e9",
+     "defects": [
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/shapeGenerator.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/shapeGenerator.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/strokeToPath.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/strokeToPath.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/usePathEdit.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/usePathEdit.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/pathLayer.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/pathNode.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/snap/pathSnap.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/pathSnap/sceneIndex.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathEdit/anchorFields.ts",
+        "packages/core/src/domains/paths/useAnchorFields.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed fb5cfa3b08 (guided)",
+       "sha": "fb5cfa3b08"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed fb5cfa3b08 (guided)",
+       "sha": "fb5cfa3b08"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 9e3f36b300 (guided)",
+       "sha": "9e3f36b300"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 9e3f36b300 (guided)",
+       "sha": "9e3f36b300"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed cdce75a49d (guided)",
+       "sha": "cdce75a49d"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 7d2b820350 (guided)",
+       "sha": "7d2b820350"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 76d6ce3282 (guided)",
+       "sha": "76d6ce3282"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 37702b46a9 (guided)",
+       "sha": "37702b46a9"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed c64fe50db8 (guided)",
+       "sha": "c64fe50db8"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed d0db0d4abc (guided)",
+       "sha": "d0db0d4abc"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 96d1419647 (guided)",
+       "sha": "96d1419647"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour777-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 59,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5542,
+       "total": 5542
+      },
+      "gui": true,
+      "tip": "4216efecbf38e3ccdd86f3373fd1846705d8a5b1"
+     },
+     "repairs": 0,
+     "costUsd": 9.464275117647063,
+     "minutes": 22.286366666666666,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "a554734fc90b98112c3ccfeb237f0963bfe7f1e9",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-21T04:40:39.418Z"
+}
