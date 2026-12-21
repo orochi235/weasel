@@ -25,3 +25,13 @@ html, body, #root {
   min-height: 0;
   overflow: auto;
 }
+
+/* A chapter that failed to load or render, in place of the chapter. */
+.stoat-step-error {
+  padding: var(--wzl-space-2) var(--wzl-space-3);
+  color: var(--wzl-danger);
+}
+
+.stoat-step-error pre {
+  white-space: pre-wrap;
+}
