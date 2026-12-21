@@ -6,7 +6,7 @@ const SETTLED = (2 ** 30).toFixed(1);
  * `HULL_COVERAGE_GLSL` in WGSL. The planes are in GL's window space, from the
  * target's bottom left, so the fragment's top-left position is turned over
  * with `u_targetHeight`, the height in device pixels of the target drawn into,
- * which the draw code sets beside `u_hullPlanes`.
+ * which the device writes before each draw (`WgpuProgram.setTargetHeight`).
  */
 export const HULL_MEMBERS = [`u_hullPlanes: array<vec4i, ${HULL_POOL}>`, 'u_targetHeight: i32'] as const;
 

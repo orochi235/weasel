@@ -1,5 +1,5 @@
 import type { DrawCommand, GroupDrawCommand } from '../DrawCommand';
-import type { EffectTargets } from '../effects/EffectTargets';
+import type { EffectTarget, EffectTargets } from '../effects/EffectTargets';
 import { compositeProgramId } from '../effects/composite';
 import { blendFactorsOf, isOwnComposite, leavesUncovered } from '../effects/compositeOp';
 import { effectsReach } from '../effects/types';
@@ -14,7 +14,7 @@ import { deviceScaleFor, type DeviceScale } from '../deviceScale';
 import type { DrawOptions } from './drawTriangles';
 import { flushForOwnDraw } from './clip';
 import { flushBatch } from './flushBatch';
-import { compositeIds } from './idComposite';
+import { compositeIds, copyBackdrop } from './idComposite';
 import { idsWithin } from './idFrame';
 import { growRect, unionRects } from '@weasel-js/geom';
 
@@ -163,6 +163,7 @@ export function drawGroupWithEffects(
   ctx.renderTarget = { pass, fragOrigin: [-rect.x, rect.y + rect.height - height], window: rect };
 
   let childrenFlushed = false;
+  let backdrop: EffectTarget | null = null;
   try {
     try {
       gpu.endPass();
@@ -210,13 +211,17 @@ export function drawGroupWithEffects(
     if (composite) {
       const stencil = clipTest(ctx.clipDepth);
       const blend = isOwnComposite(cmd.composite) ? blendFactorsOf(cmd.composite!) : undefined;
+      // What the operator leaves of the parent is read from the parent as it stood before the color lands.
+      backdrop = ids && own.target.ids && blend ? copyBackdrop(ctx, targets, composite, rect) : null;
       // The color alone: the ids composite next, from the group's own.
       compositeOver(ctx, composite, front.target.color!, rect, composited, { stencil, blend, ids: false });
       if (ids && own.target.ids) {
-        compositeIds(ctx, ids, front.target.color!, own.target.ids, rect, composited, groupId, stencil, blend);
+        const operator = blend && backdrop ? { blend, backdrop: backdrop.target.color! } : undefined;
+        compositeIds(ctx, ids, front.target.color!, own.target.ids, rect, composited, groupId, stencil, operator);
       }
     }
   } finally {
+    if (backdrop) targets.release(backdrop);
     if (front !== own) targets.release(front);
     targets.release(own);
   }

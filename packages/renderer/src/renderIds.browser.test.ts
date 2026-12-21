@@ -151,6 +151,39 @@ describe('renderIds, in a real context', () => {
     expect([5, 15, 25, 35].map((x) => at(ids, x, 10))).toEqual([1, 0, 1, 0]);
   });
 
+  it('takes the id away where an eraser leaves a pixel wholly transparent, even with a minAlpha of 0', () => {
+    const ids = open().renderIds([
+      tagged(1, box(0, 0, 40, 20)),
+      { kind: 'group', pickId: 2, composite: 'destination-out', children: [box(10, 0, 10, 20)] },
+      { kind: 'group', pickId: 3, composite: 'destination-in', children: [box(0, 0, 30, 20)] },
+    ], undefined, { minAlpha: 0 });
+    expect([5, 15, 25, 35].map((x) => at(ids, x, 10))).toEqual([1, 0, 1, 0]);
+  });
+
+  it('erases by what a partial eraser leaves of the parent, the parent\'s own alpha with it', () => {
+    const ids = open().renderIds([
+      tagged(1, box(0, 0, 40, 20, '#ff000099')),
+      { kind: 'group', pickId: 2, composite: 'destination-out', children: [box(0, 0, 20, 20, '#00000080')] },
+    ], undefined, { minAlpha: 0.5 });
+    expect([10, 30].map((x) => at(ids, x, 10))).toEqual([0, 1]);
+  });
+
+  it('claims for a source-in group only where the parent lets it paint, and clears the parent\'s id elsewhere', () => {
+    const ids = open().renderIds([
+      tagged(1, box(0, 0, 20, 20)),
+      { kind: 'group', pickId: 2, composite: 'source-in', children: [box(10, 0, 20, 20)] },
+    ]);
+    expect([5, 15, 25, 35].map((x) => at(ids, x, 10))).toEqual([0, 2, 0, 0]);
+  });
+
+  it('clears the parent\'s id wherever a copy group replaces it, past the group\'s own paint', () => {
+    const ids = open().renderIds([
+      tagged(1, box(0, 0, 40, 20)),
+      { kind: 'group', pickId: 2, composite: 'copy', children: [box(10, 0, 10, 20)] },
+    ]);
+    expect([5, 15, 25, 35].map((x) => at(ids, x, 10))).toEqual([0, 2, 0, 0]);
+  });
+
   it('claims with a fragment of at least minAlpha', () => {
     const faint: DrawCommand = { kind: 'group', pickId: 4, alpha: 0.3, children: [box(0, 0, 40, 20)] };
     expect(at(open().renderIds([faint]), 10, 10)).toBe(4);

@@ -85,9 +85,9 @@ describe('openBackends, when its build scope cannot be popped', () => {
     const recorder = createGLRecorder();
     const fake = fakeGpuDevice();
     const unconfigure = vi.fn();
-    const context = Object.assign(fake.context, { unconfigure });
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(((kind: string) =>
-      (kind === 'webgl2' ? recorder.gl : context)) as typeof HTMLCanvasElement.prototype.getContext);
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((function (this: HTMLCanvasElement, kind: string) {
+      return kind === 'webgl2' ? recorder.gl : Object.assign(fake.contextOf(this), { unconfigure });
+    }) as typeof HTMLCanvasElement.prototype.getContext);
     const device = await parityDevice();
     vi.spyOn(device, 'popErrorScope').mockRejectedValue(new DOMException('lost', 'OperationError'));
     const dispose = vi.spyOn(WeaselRenderer.prototype, 'dispose');

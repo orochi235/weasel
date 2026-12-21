@@ -3,8 +3,6 @@ import type { DrawCommand } from '../DrawCommand';
 import { blur } from '../effects/builtins';
 import { createGLRecorder } from '../testing/glRecorder';
 import { WeaselRenderer } from '../WeaselRenderer';
-import { ID_COMPOSITE_WGSL } from '../gpu/webgpu/wgsl/idComposite';
-import { ID_COMPOSITE_FRAG } from './idComposite';
 
 /** Alpha lowered by half, everything else as it was. */
 const FADE = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, -0.5];
@@ -27,15 +25,8 @@ describe('a group with effects under a color matrix, in an id frame', () => {
   });
 });
 
-describe('the id composite pass', () => {
-  it('claims by the mapped alpha clamped to 0–1, and nothing where nothing was painted, as the color composite draws', () => {
-    expect(ID_COMPOSITE_FRAG).toContain('src.a > 0.0 ? clamp((u_colorMatrix * vec4(rgb, src.a) + u_colorBias).a, 0.0, 1.0) * u_alpha : 0.0');
-    expect(ID_COMPOSITE_WGSL).toContain('select(0.0, saturate((u.u_colorMatrix * vec4f(rgb, src.a) + u.u_colorBias).a) * u.u_alpha, src.a > 0.0)');
-  });
-});
-
-describe('the id composite under an operator drawing none of the group', () => {
-  it('erases the parent\'s id by what the operator leaves of it, and claims none of the group\'s', () => {
+describe('the id composite under an operator other than source-over', () => {
+  it('is given the operator\'s factors, each read off the group\'s alpha and the parent\'s, and source-over none', () => {
     const rec = createGLRecorder();
     const r = new WeaselRenderer({ gl: rec.gl, width: 100, height: 100, dpr: 1 });
     rec.reset();
@@ -44,14 +35,15 @@ describe('the id composite under an operator drawing none of the group', () => {
     };
     r.renderIds([
       { kind: 'group', pickId: 7, composite: 'destination-out', children: [rect] },
-      { kind: 'group', pickId: 8, composite: 'destination-in', children: [rect] },
-      { kind: 'group', pickId: 9, composite: 'source-atop', children: [rect] },
+      { kind: 'group', pickId: 8, composite: 'source-in', children: [rect] },
+      { kind: 'group', pickId: 9, effects: blur({ radius: 2 }), children: [rect] },
     ]);
-    const erase = rec.calls.find((c) => c.name === 'getUniformLocation' && c.args[1] === 'u_idErase');
-    expect(erase).toBeDefined();
-    const writes = rec.calls.filter((c) => c.name === 'uniform4f' && c.args[0] === erase!.result);
-    expect(writes.map((c) => c.args.slice(1))).toEqual([[1, 1, -1, 0], [1, 0, 1, 0], [0, 0, 0, 0]]);
-    expect(ID_COMPOSITE_FRAG).toContain('u_idErase.y + u_idErase.z * a < u_groupId.a');
-    expect(ID_COMPOSITE_WGSL).toContain('u.u_idErase.y + u.u_idErase.z * a < u.u_groupId.a');
+    const written = (name: string) => {
+      const at = rec.calls.find((c) => c.name === 'getUniformLocation' && c.args[1] === name);
+      return rec.calls.filter((c) => c.name === 'uniform4f' && c.args[0] === at!.result).map((c) => c.args.slice(1));
+    };
+    expect(written('u_blendSource')).toEqual([[0, 0, 0, 1], [0, 0, 1, 1], [0, 0, 0, 0]]);
+    expect(written('u_blendDest')).toEqual([[1, -1, 0, 0], [0, 0, 0, 0]]);
   });
 });
+

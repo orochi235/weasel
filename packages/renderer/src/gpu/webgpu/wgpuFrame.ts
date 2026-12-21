@@ -89,8 +89,9 @@ export class Frame implements ResourceHost {
     if (resource.usedIn === this.serial) this.flush();
   }
 
-  retire(object: { destroy(): void }): void {
-    this.retired.push(object);
+  retire(object: { destroy(): void }, usedIn = this.serial): void {
+    if (usedIn === this.serial) this.retired.push(object);
+    else object.destroy();
   }
 
   /** Submit everything encoded so far, the open pass resuming after. */
@@ -130,6 +131,8 @@ export class Frame implements ResourceHost {
     };
     const full = covers(desc.scissor, target.width, target.height);
     const clear = desc.clear;
+    // A color clear clears the ids beside it.
+    if (clear?.color) target.dropMips?.(true, true);
     this.open(pass, full && clear?.color === true, full && clear?.stencil === true);
     this.pass = pass;
     if (!full && (clear?.color || (clear?.stencil && target.stencil))) {

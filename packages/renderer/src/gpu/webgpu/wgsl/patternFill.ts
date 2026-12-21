@@ -7,7 +7,7 @@ export const PATTERN_PAINT_WGSL: WgslPaint = {
   members: [...COLOR_MATRIX_MEMBERS, 'u_tileSize: vec2f', 'u_opacity: f32'],
   code: /* wgsl */ `${textureWgsl('u_sampler', 0)}${SHADE_MAPPED_WGSL}${STRAIGHT_RGB_WGSL}
 fn shadePaint(world: vec2f) -> vec4f {
-  let uv = world / max(u.u_tileSize, vec2f(0.0001));
+  let uv = world / u.u_tileSize;
   let texel = textureSample(u_sampler, u_sampler_sampler, uv);
   return shadeMapped(vec4f(straightRgb(texel), texel.a)) * u.u_opacity;
 }
