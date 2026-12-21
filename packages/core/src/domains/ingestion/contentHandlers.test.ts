@@ -5,6 +5,7 @@ import {
   getContentHandlers,
   runIngest,
   couldClaim,
+  admitHandlerMimes,
   _resetContentHandlersForTests,
   type IngestCtx,
 } from './contentHandlers';
@@ -232,6 +233,23 @@ describe('a registered handler\'s own MIME', () => {
     });
     expect(itemTypesFromDataTransfer(dragOf('image/png', 'application/octet-stream'))).toEqual([]);
     off();
+  });
+});
+
+describe('a handler naming a MIME with parameters', () => {
+  it('is refused at registration, since items are matched on the bare type', () => {
+    const entry = { id: 'app:csv', match: 'text/csv;charset=utf-8', handle: () => {} };
+    expect(() => registerContentHandler(entry)).toThrow(/predicate `match`/);
+    expect(() => admitHandlerMimes([{ ...entry, match: () => true, types: ['text/csv; header=present'] }])).toThrow(/parameters/);
+    expect(getContentHandlers()).toEqual([]);
+  });
+
+  it('matches an item still carrying parameters by its bare type', async () => {
+    const handle = vi.fn();
+    registerContentHandler({ id: 'app:csv', match: 'text/csv', handle });
+    const typed: IngestItem = { kind: 'string', mime: 'text/csv;charset=utf-8', text: 'a,b' };
+    await runIngest([typed], ctx);
+    expect(handle).toHaveBeenCalledWith([typed], ctx);
   });
 });
 

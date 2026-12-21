@@ -81,7 +81,7 @@ export interface ContentHandlerEntry {
    *  registered handlers: a different entry under an id already registered throws unless registered
    *  with `replace`. Unregistering goes by the disposer `registerContentHandler` returns. */
   id: string;
-  /** MIME glob(s) (`'image/*'`, `'text/csv'`) or an item predicate. A drop
+  /** MIME glob(s) (`'image/*'`, `'text/csv'`), without parameters, or an item predicate. A drop
    *  or paste keeps string flavors of any exact MIME named here or in
    *  `types` while the handler is registered, so a handler can claim a drag
    *  from the app's own UI by a type of its own. */
@@ -117,9 +117,23 @@ function namedMimes(entry: ContentHandlerEntry): string[] {
   return [...new Set(named)].filter((m) => !m.includes('*') && m !== 'application/octet-stream');
 }
 
+/** Throws if `entry` names a MIME with parameters: an arriving item is matched on its essence, so the
+ *  parameters could never be required of it. */
+function assertBareMimes(entry: ContentHandlerEntry): void {
+  const named = [...(typeof entry.match === 'function' ? [] : [entry.match].flat()), ...(entry.types ?? [])];
+  const carrying = named.find((m) => m.includes(';'));
+  if (carrying === undefined) return;
+  throw new Error(
+    `weasel ingest: content handler "${entry.id}" names "${carrying}", whose parameters no item can be matched on: `
+    + 'items are matched by MIME essence. Name the bare type, and check parameters in a predicate `match`.',
+  );
+}
+
 /** Keep the string flavors `entries` name exactly, as registering them would, until the
- *  returned disposer runs: for handlers one canvas holds rather than the registry. */
+ *  returned disposer runs: for handlers one canvas holds rather than the registry. Throws for an
+ *  entry naming a MIME with parameters, as {@link registerContentHandler} does. */
 export function admitHandlerMimes(entries: readonly ContentHandlerEntry[]): () => void {
+  entries.forEach(assertBareMimes);
   const releases = [...new Set(entries.flatMap(namedMimes))].map(admitIngestMime);
   let released = false;
   return () => {
@@ -134,8 +148,11 @@ export function admitHandlerMimes(entries: readonly ContentHandlerEntry[]): () =
  *
  *  The same entry again is a second registration, held until both disposers run. A different entry
  *  under an `id` a live handler holds throws, unless `options.replace` takes its place, as on hot
- *  reload; the displaced entry's disposers then do nothing. */
+ *  reload; the displaced entry's disposers then do nothing. Throws for an entry whose `match` or
+ *  `types` names a MIME with parameters (`'text/csv;charset=utf-8'`): items are matched on the bare
+ *  type, so check parameters in a predicate `match`. */
 export function registerContentHandler(entry: ContentHandlerEntry, options: { replace?: boolean } = {}): () => void {
+  assertBareMimes(entry);
   const live = HANDLERS.get(entry.id);
   const displaces = live !== undefined && live !== entry;
   if (displaces && !options.replace) throw new ExtensionConflictError('content handler', entry.id);

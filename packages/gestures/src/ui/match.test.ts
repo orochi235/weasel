@@ -762,6 +762,11 @@ describe('mimeMatchesGlob / matchIngestTypes — edge cases', () => {
     expect(mimeMatchesGlob('text/plain;charset=utf-8', 'text/html')).toBe(false);
   });
 
+  it('a glob carrying parameters matches on its essence, as the arriving item does', () => {
+    expect(mimeMatchesGlob('text/csv', 'text/csv;charset=utf-8')).toBe(true);
+    expect(mimeMatchesGlob('text/csv;charset=latin1', 'text/csv; charset=utf-8')).toBe(true);
+  });
+
   it('case-insensitive: IMAGE/PNG item matches image/* glob', () => {
     expect(mimeMatchesGlob('IMAGE/PNG', 'image/*')).toBe(true);
     expect(mimeMatchesGlob('image/png', 'IMAGE/*')).toBe(true);
