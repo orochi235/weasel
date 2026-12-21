@@ -134,7 +134,7 @@ function StoatEditor() {
   useEffect(() => {
     const shapes = nodeShapesOf(scene);
     const disposers = [shapes.register(BOX_PAINTER), shapes.register(LABEL_PAINTER)];
-    return () => disposers.forEach((dispose) => dispose());
+    return () => disposers.forEach((dispose) => { dispose(); });
   }, [scene]);
   // A restored entry's ops that wrote no scene state, such as a selection change, apply through this adapter.
   useEffect(() => {

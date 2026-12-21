@@ -90,6 +90,6 @@ export function useCommands({ scene, canvas, group, report }: CommandsOf): void 
   useEffect(() => {
     if (!registry) return;
     const disposers = commandsOf({ scene, canvas, group, report }).map((action) => registry.register(action));
-    return () => disposers.forEach((dispose) => dispose());
+    return () => disposers.forEach((dispose) => { dispose(); });
   }, [registry, scene, canvas, group, report]);
 }
