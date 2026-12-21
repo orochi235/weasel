@@ -50,6 +50,16 @@ function restWaits(ctx: AnimationContext, id: number, quiet: boolean, voices: ()
   };
 }
 
+/** How much of the move of `b`, an animation on `s`, shows on each axis: what its holds leave of
+ *  it, and what a hold released over it kept. */
+function showingOfMove(s: TargetState, b: Behind): number[] {
+  const h = s.holds;
+  const n = s.axes.count;
+  const out = new Array<number>(n);
+  for (let i = 0; i < n; i++) out[i] = (1 - (h ? h.store.cover[h.row * n + i]! : 0)) * (b.kept ? b.kept[i]! : 1);
+  return out;
+}
+
 /** The voices a spring or a coast starts with: `move` behind the target's holds, all of its
  *  voice the move, and the rest of `start`, with `velocity`, on top. With `replaces`, the rest is
  *  cued first and takes over the key's voices on the target, the move not among them. */
@@ -140,12 +150,15 @@ export function startOffsetPhysics<T>(
   };
 
   let left = false;
+  /** The committed value has taken what is left of the move, which its voice still plays. */
+  let taken = false;
   const leave = (commit: boolean): void => {
     if (left) return;
     left = true;
     const moved = voices.moved();
     const shown = comeOut(s, behind, moved);
-    leaveTarget(ctx, s as never, commit ? () => commitOffset(s, voices.own().value, moved, shown) : null, () => voices.stop());
+    const commits = taken ? zeroOffset(ax) : shown;
+    leaveTarget(ctx, s as never, commit ? () => commitOffset(s, voices.own().value, moved, commits) : null, () => voices.stop());
   };
   /** A coast commits where it stopped, and so does one played back to its start; a spring
    *  drops what is left under the threshold. */
@@ -195,14 +208,21 @@ export function startOffsetPhysics<T>(
       still = false;
       const own = voices.own();
       if (next == null) {
-        // The committed value stops where the spring had brought it; the coast carries the rest.
+        // The committed value stops where the spring had brought it; the coast carries the rest,
+        // at the speed of what showed: none of the move a hold covered.
         const moved = voices.moved();
-        absorb(s, behind.kept ? scaleOffsetBy(ax, moved, behind.kept) : moved);
-        // A setter that ended it leaves nothing to carry on.
-        if (left) return;
-        dest = null;
-        voices.rest(offsetUnder(ax, own.value, moved), own.velocity, true);
-        voices.settleMove();
+        const velocity = voices.velocityShowing(showingOfMove(s, behind));
+        taken = true;
+        try {
+          absorb(s, behind.kept ? scaleOffsetBy(ax, moved, behind.kept) : moved);
+          // A setter that ended it leaves nothing to carry on.
+          if (left) return;
+          dest = null;
+          voices.rest(offsetUnder(ax, own.value, moved), velocity, true);
+          voices.settleMove();
+        } finally {
+          taken = false;
+        }
         waits.moved();
         return;
       }
