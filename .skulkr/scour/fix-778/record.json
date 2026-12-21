@@ -1,0 +1,247 @@
+{
+ "run": 778,
+ "areas": [
+  {
+   "area": "diagram.effect.image",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 4,
+   "batches": [
+    {
+     "n": 1,
+     "on": "dd60e09f4cf7b6d7b745c8ed660830b0e9380754",
+     "defects": [
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/lab/EffectLab.stories.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/lab/EffectLab.stories.tsx"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/lab/EffectLab.stories.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/image/testCard.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed a9c36687e4 (guided)",
+       "sha": "a9c36687e4"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 9ab6a8e826 (guided)",
+       "sha": "9ab6a8e826"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 9ab6a8e826 (guided)",
+       "sha": "9ab6a8e826"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 12980327fd (guided)",
+       "sha": "12980327fd"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour778-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 448,
+       "total": 448
+      },
+      "gui": true,
+      "tip": "8bcc151def179d2a62ee4514543c92455f0f2330"
+     },
+     "repairs": 0,
+     "costUsd": 1.8686867076923073,
+     "minutes": 16.560916666666667,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "diagram.effect.symbols",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 9,
+   "batches": [
+    {
+     "n": 1,
+     "on": "dd60e09f4cf7b6d7b745c8ed660830b0e9380754",
+     "defects": [
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/runner/runner.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/runner/runner.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/runner/runPipeline.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/runner/useEffectRunner.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/stageTypes.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/outline.ts",
+        "packages/diagram/src/outlines/flowchart.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/symbols.ts",
+        "packages/diagram/src/effect/glyphs.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/symbolParts.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/types.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 479b4c4053 (guided)",
+       "sha": "479b4c4053"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed 5ac47db4a1 (guided)",
+       "sha": "5ac47db4a1"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 307184d58b (guided)",
+       "sha": "307184d58b"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 479b4c4053 (guided)",
+       "sha": "479b4c4053"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed dfb94bfa6a (guided)",
+       "sha": "dfb94bfa6a"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 8857f12e40 (guided)",
+       "sha": "8857f12e40"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed a441324e7c (guided)",
+       "sha": "a441324e7c"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 30e481c6fe (guided)",
+       "sha": "30e481c6fe"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 696601f978 (guided)",
+       "sha": "696601f978"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour778-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 448,
+       "total": 448
+      },
+      "gui": true,
+      "tip": "8bcc151def179d2a62ee4514543c92455f0f2330"
+     },
+     "repairs": 0,
+     "costUsd": 4.204545092307692,
+     "minutes": 16.562433333333335,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "dd60e09f4cf7b6d7b745c8ed660830b0e9380754",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-21T04:49:09.814Z"
+}

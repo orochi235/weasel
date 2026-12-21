@@ -23,6 +23,28 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "8ae91537ceade8d22f17bf42201d4db12559feae",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.350123,
+   "minutes": 0.7308,
+   "at": "2026-12-20T03:53:49.675Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3709114,
+   "minutes": 0.8084500000000001,
+   "at": "2026-12-20T03:54:39.214Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
   }
  ],
  "defects": [
@@ -65,6 +87,120 @@
    "sources": {
     "codex": [
      1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The lab's Node gap control has no effect in the lanes look",
+   "where": "packages/diagram/src/effect/lab/EffectLab.stories.tsx:81 (Lab)",
+   "severity": "low",
+   "scenario": "Choose the lanes look and move Node gap from 32 to 96 → the layout stays the same because lanes reads rankGap and laneHeight, with no nodeGap option. The control should only appear in looks where it changes the layout.",
+   "size": "line",
+   "cause": "unconditional control for a look-specific option",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/effect/lab/EffectLab.stories.tsx"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "The lab carries a picked stage across sample changes",
+   "where": "packages/diagram/src/effect/lab/EffectLab.stories.tsx:30 (LabView)",
+   "severity": "low",
+   "scenario": "Pick Sunbeams in Skip and switch to Chain → the footer still displays picked: beams even though Chain has no such stage. Switching back also passes beams as the selection again. Changing samples should clear the previous sample's pick.",
+   "size": "function",
+   "cause": "selection state shared across sample identities",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/effect/lab/EffectLab.stories.tsx"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "The test card has a translucent seam between the bars and ramp",
+   "where": "packages/diagram/src/effect/image/testCard.ts:10 (testCard)",
+   "severity": "low",
+   "scenario": "Generate the 32-by-32 card used by the browser test → the bars end at y=22.4 and the ramp starts at y=22.4, so Canvas 2D composites two partially covered fills on the transparent boundary row. Away from the white ring this leaves an alpha dip in a card whose bars and ramp should cover the entire image. That seam can affect tests of masks and compositing.",
+   "size": "line",
+   "cause": "fractional boundary between separate opaque fills",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Grouping the ends of an acyclic chain reverses one of its wires in lanes",
+   "where": "packages/diagram/src/effect/laneColumns.ts:91 (place)",
+   "severity": "medium",
+   "scenario": "Lay out Source → Blur → Out with a cluster containing Source and Out. Collapsing the cluster into one item creates dependencies in both directions between it and Blur. The source-order fallback places both clustered stages first, so Blur → Out runs backward even though the pipeline is acyclic. Allowing the cluster to span the intervening stage, or explicitly handling incompatible cluster placement, would avoid treating the signal flow as cyclic.",
+   "fix": [
+    "packages/diagram/src/effect/lanes.ts",
+    "packages/diagram/src/effect/laneColumns.ts"
+   ],
+   "size": "design",
+   "cause": "cluster contraction creates an artificial dependency cycle",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The compact look exposes a Show params control that has no effect",
+   "where": "packages/diagram/src/effect/lab/EffectLab.stories.tsx:80 (Lab)",
+   "severity": "low",
+   "scenario": "Open chain in compact and toggle Show params. Tone's gamma stays hidden because compact always builds its boxes with showParams false. The story should hide the unsupported control as it does for look-specific rack controls.",
+   "fix": [
+    "packages/diagram/src/effect/lab/EffectLab.stories.tsx"
+   ],
+   "size": "line",
+   "cause": "control visibility ignores look support",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
     ]
    }
   }
@@ -266,8 +402,27 @@
     "matcher": "claude-opus-5-5",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 3497
  },
  "lines": 821,
- "firstArea": "diagram.effect.part1_4"
+ "firstArea": "diagram.effect.part1_4",
+ "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "fixMoves": [
+  {
+   "run": 495,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "bed90f33a7e03ab9b566a998b1722f29a57b6a59",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "bed90f33a7e03ab9b566a998b1722f29a57b6a59",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 1
+  }
+ ]
 }
