@@ -178,6 +178,18 @@ describe('snapToContainer', () => {
     expect(b.onEnd!(ctx, moveEnd())).toBeUndefined();
   });
 
+  it('leaves another snap behavior\'s target to that behavior while its own dwell runs', () => {
+    const dwelled = snapToContainer<Pose>({ dwellMs: 500, findTarget: () => ({ parentId: 'slow', slotPose: { x: 9, y: 9 } }) });
+    const instant = snapToContainer<Pose>({ dwellMs: 500, findTarget: () => ({ parentId: 'box', slotPose: { x: 2, y: 3 } }), isInstant: () => true });
+    const ctx = makeCtx();
+    dwelled.onMove!(ctx, tt(1, 1));
+    // The frame records the snap the later behavior announced, as the move's fold does.
+    ctx.snap = (instant.onMove!(ctx, tt(1, 1)) as { snap: SnapTarget<Pose> }).snap;
+    expect(dwelled.onEnd!(ctx, moveEnd())).toBeUndefined();
+    const ops = instant.onEnd!(ctx, moveEnd()) as any[];
+    expect(ops[0].args).toMatchObject({ id: 'p1', to: { x: 2, y: 3 } });
+  });
+
   it('onEnd defers (returns undefined) when no snap is active', () => {
     const b = snapToContainer<Pose>({ dwellMs: 0, findTarget: () => null });
     const ctx = makeCtx();

@@ -167,7 +167,7 @@ export function snapToContainer<TPose>(args: {
 function released<TPose>(ctx: GestureContext<TPose>, key: StateKey): SnapTarget<TPose> | null {
   const s = getState<TPose>(ctx, key);
   clearTimer(s);
-  const snap = s.committedSnap ?? ctx.snap;
+  const snap = s.committedSnap;
   return snap && ctx.adapter.getNode(snap.parentId) !== undefined && !intoDragged(ctx, snap) ? snap : null;
 }
 
