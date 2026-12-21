@@ -111,16 +111,22 @@ export function splineEditorActions(input: { readonly current: SplineEditorInput
             ? dragEnd(live.mode, end, to, original.w)
             : dragInterior(live.mode, live.anchors, idx, axis ? projectOntoAxis(axis, to) : to);
         };
+        // A count change mid-drag (the slider, under another pointer) replaces the anchor this drag holds by index.
+        const count = now.anchors.length;
+        const gone = () => input.current.anchors.length !== count;
         now.setActive(idx);
         return {
           kind: 'anchor-move',
           onMove(step) {
+            // Passing the drag on, with nothing else to take it, ends it as a cancel.
+            if (gone()) return 'pass';
             input.current.draft(idx, placed(step.world));
+            return undefined;
           },
           onEnd(release, how) {
             const live = input.current;
             live.setActive(null);
-            live.commit(idx, how === 'commit' ? placed(release.world) : original);
+            if (!gone()) live.commit(idx, how === 'commit' ? placed(release.world) : original);
           },
         };
       },

@@ -69,6 +69,28 @@ describe('the spline curve editor', () => {
     expect(onAnchorChange.mock.calls[0]![1]).toEqual(dragInterior('octant', ANCHORS, 1, { x: at.x + 6, y: at.y }));
   });
 
+  it('ends a drag whose anchor the count replaced mid-drag, writing nothing more', () => {
+    const handlers = { onAnchorDraft: vi.fn(), onAnchorChange: vi.fn(), onAnchorDelete: vi.fn(), onAnchorAdd: vi.fn() };
+    const five: SplineAnchor[] = [0, 0.25, 0.5, 0.75, 1].map((s) => ({ s, r: 30, w: 1 }));
+    const view = (anchors: SplineAnchor[]) => <OctantSplineEditor anchors={anchors} mode="octant" evalAtS={() => 30} {...handlers} />;
+    const { container, rerender } = render(view(five));
+    const host = container.querySelector('svg')!.parentElement!;
+    const at = polarPoint('octant', 0.75, 30);
+    act(() => {
+      fire(host, 'pointerdown', { clientX: at.x, clientY: at.y });
+      fire(host, 'pointermove', { clientX: at.x + 5, clientY: at.y });
+    });
+    expect(handlers.onAnchorDraft).toHaveBeenCalled();
+    handlers.onAnchorDraft.mockClear();
+    rerender(view([five[0]!, five[2]!, five[4]!]));
+    act(() => {
+      fire(host, 'pointermove', { clientX: at.x + 8, clientY: at.y });
+      fire(host, 'pointerup', { clientX: at.x + 8, clientY: at.y, buttons: 0 });
+    });
+    expect(handlers.onAnchorDraft).not.toHaveBeenCalled();
+    expect(handlers.onAnchorChange).not.toHaveBeenCalled();
+  });
+
   it("takes a press anywhere on a heavy dot's drawn ring", () => {
     const { host, onAnchorChange } = mount([ANCHORS[0]!, { s: 0.5, r: 30, w: 3 }, ANCHORS[2]!]);
     const at = polarPoint('octant', 0.5, 30);
