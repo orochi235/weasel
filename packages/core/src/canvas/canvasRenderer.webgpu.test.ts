@@ -26,8 +26,8 @@ describe('WebGPU leases mounted and freed on one device', () => {
       value: { then: (ok?: () => unknown, no?: () => unknown) => { gpu.reactions++; return real.then(ok, no); } },
     });
     gpu.fake = fake;
-    HTMLCanvasElement.prototype.getContext = (function (kind: string) {
-      return kind === 'webgpu' ? fake.context : null;
+    HTMLCanvasElement.prototype.getContext = (function (this: HTMLCanvasElement, kind: string) {
+      return kind === 'webgpu' ? fake.contextOf(this) : null;
     }) as HTMLCanvasElement['getContext'];
 
     const mount = async () => {
@@ -58,8 +58,8 @@ describe('a tile of a canvas painting with WebGPU', () => {
   it('builds no renderer and warns once, and the canvas still paints whole', async () => {
     const fake = fakeGpuDevice();
     gpu.fake = fake;
-    HTMLCanvasElement.prototype.getContext = (function (kind: string) {
-      return kind === 'webgpu' ? fake.context : null;
+    HTMLCanvasElement.prototype.getContext = (function (this: HTMLCanvasElement, kind: string) {
+      return kind === 'webgpu' ? fake.contextOf(this) : null;
     }) as HTMLCanvasElement['getContext'];
     const canvas = document.createElement('canvas');
     const whole = leaseCanvasRenderer({ backend: () => 'auto' });

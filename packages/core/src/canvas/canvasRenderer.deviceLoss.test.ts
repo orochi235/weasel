@@ -21,11 +21,11 @@ const settle = () => new Promise((r) => setTimeout(r, 0));
 describe('a WebGPU device lost while its loss reaction is still queued', () => {
   it('is not built on again', async () => {
     const fake = gpu.fake = fakeGpuDevice();
-    HTMLCanvasElement.prototype.getContext = (function (kind: string) {
-      return kind === 'webgpu' ? fake.context : null;
+    HTMLCanvasElement.prototype.getContext = (function (this: HTMLCanvasElement, kind: string) {
+      return kind === 'webgpu' ? fake.contextOf(this) : null;
     }) as HTMLCanvasElement['getContext'];
     // Another renderer on the device hears it go before the canvas backend does.
-    const first = new WeaselRenderer({ gpu: { device: fake.device, canvas: document.createElement('canvas'), context: fake.context }, width: 10, height: 10, dpr: 1 });
+    const first = new WeaselRenderer({ gpu: { device: fake.device, canvas: document.createElement('canvas') }, width: 10, height: 10, dpr: 1 });
     const lease = leaseCanvasRenderer({ backend: () => 'webgpu' });
     const canvas = document.createElement('canvas');
     let between: unknown = 'unset';

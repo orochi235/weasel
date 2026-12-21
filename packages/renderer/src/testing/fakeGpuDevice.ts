@@ -15,8 +15,12 @@ export interface FakeGpuObject {
 
 export interface FakeGpuDevice {
   readonly device: GPUDevice;
+  /** The context of `canvas`, opened on the device's own canvas. */
   readonly context: GPUCanvasContext;
   readonly canvas: { width: number; height: number };
+  /** The one context a canvas opens, as `getContext('webgpu')` answers: its `configured` says whether a renderer
+   *  holds it configured. */
+  contextOf(canvas: { width: number; height: number }): GPUCanvasContext;
   readonly buffers: FakeGpuObject[];
   readonly textures: FakeGpuObject[];
   /** Each render pass encoder's calls, in order, as `[method, ...args]`. */
@@ -106,26 +110,43 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
 
   // A real context's texture lasts one frame, sized to the canvas when it was
   // taken; a submit stands in for the frame's end.
-  let current: { texture: GPUTexture; record: FakeGpuObject } | null = null;
-  const present = (): void => {
-    if (current) current.record.destroyed = true;
-    current = null;
+  const presents: (() => void)[] = [];
+  const present = (): void => { for (const p of presents) p(); };
+  const contexts = new WeakMap<object, GPUCanvasContext>();
+  const contextOf = (canvas: { width: number; height: number }): GPUCanvasContext => {
+    const known = contexts.get(canvas);
+    if (known) return known;
+    let current: { texture: GPUTexture; record: FakeGpuObject } | null = null;
+    const drop = (): void => {
+      if (current) current.record.destroyed = true;
+      current = null;
+    };
+    presents.push(drop);
+    const context = {
+      canvas,
+      configured: false,
+      configure() { this.configured = true; },
+      unconfigure() {
+        this.configured = false;
+        drop();
+      },
+      getCurrentTexture: () => {
+        if (current && (current.texture.width !== canvas.width || current.texture.height !== canvas.height)) drop();
+        if (!current) {
+          const tex = texture({ label: 'context', size: [canvas.width, canvas.height], format: 'rgba8unorm', usage: 0 });
+          current = { texture: tex, record: textures[textures.length - 1] };
+        }
+        return current.texture;
+      },
+    } as unknown as GPUCanvasContext;
+    contexts.set(canvas, context);
+    return context;
   };
   const canvas = { width, height };
-  const context = {
-    configure() {},
-    getCurrentTexture: () => {
-      if (current && (current.texture.width !== canvas.width || current.texture.height !== canvas.height)) present();
-      if (!current) {
-        const tex = texture({ label: 'context', size: [canvas.width, canvas.height], format: 'rgba8unorm', usage: 0 });
-        current = { texture: tex, record: textures[textures.length - 1] };
-      }
-      return current.texture;
-    },
-  } as unknown as GPUCanvasContext;
+  const context = contextOf(canvas);
 
   return {
-    device, context, canvas, buffers, textures, passCalls,
+    device, context, contextOf, canvas, buffers, textures, passCalls,
     lose: (reason = 'unknown') => lose({ reason, message: 'lost' } as GPUDeviceLostInfo),
     get failMaps() { return state.failMaps; },
     set failMaps(v) { state.failMaps = v; },

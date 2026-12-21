@@ -31,6 +31,9 @@ export function configureCanvas(context: GPUCanvasContext, device: GPUDevice): G
 export function openWebGPU(surface: WebGPUSurface): { device: WebGPUDevice } {
   const context = surface.context ?? (surface.canvas.getContext('webgpu') as GPUCanvasContext | null);
   if (!context) throw new Error('WeaselRenderer: the canvas would not open a WebGPU context');
+  if (context.canvas !== surface.canvas) {
+    throw new Error('WeaselRenderer: the WebGPU context given is another canvas\'s; pass the context of the canvas it draws to');
+  }
   const format = configureCanvas(context, surface.device);
   return { device: new WebGPUDevice(surface.device, surface.canvas, context, format, surface.antialias ?? true) };
 }

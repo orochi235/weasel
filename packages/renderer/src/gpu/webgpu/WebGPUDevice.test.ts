@@ -7,13 +7,26 @@ import { KIT_WGSL } from './wgsl/kitPrograms';
 import { WeaselRenderer } from '../../WeaselRenderer';
 import { fakeGpuDevice } from '../../testing/fakeGpuDevice';
 
+/** A renderer on `fake`'s device, drawing to a canvas of its own. */
 function renderer(fake = fakeGpuDevice()) {
+  const canvas = { width: 64, height: 64 };
   const r = new WeaselRenderer({
-    gpu: { device: fake.device, canvas: fake.canvas as unknown as HTMLCanvasElement, context: fake.context },
+    gpu: { device: fake.device, canvas: canvas as unknown as HTMLCanvasElement, context: fake.contextOf(canvas) },
     width: 64, height: 64, dpr: 1,
   });
   return { fake, r };
 }
+
+describe('a WebGPU renderer given the context of another canvas', () => {
+  it('refuses it, rather than sizing one canvas and presenting into the other', () => {
+    const fake = fakeGpuDevice();
+    const canvas = { width: 64, height: 64 } as unknown as HTMLCanvasElement;
+    expect(() => new WeaselRenderer({
+      gpu: { device: fake.device, canvas, context: fake.context }, width: 64, height: 64, dpr: 1,
+    })).toThrow(/another canvas/);
+    expect((fake.context as unknown as { configured: boolean }).configured).toBe(false);
+  });
+});
 
 describe('a WebGPU renderer', () => {
   it('destroys every buffer and texture it made when disposed', () => {
