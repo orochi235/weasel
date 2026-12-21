@@ -507,4 +507,16 @@ describe('createCodec voices on a shared subject', () => {
     b.frame(600);
     expect(b.own(2)!.velocity).toEqual([0]);
   });
+
+  it("lends a path voice's velocity at the rate it plays: paused, sped up, or run back", () => {
+    const b = createCodec();
+    const on = [{}, {}, {}, {}];
+    const rates = [1, 2, 0, -1];
+    rates.forEach((_, i) => b.path({ id: i + 1, on: on[i], ms: 1000, axes: 1, at: (u) => [10 * u], tag: 'k' }));
+    b.frame(0);
+    b.frame(500);
+    rates.forEach((r, i) => b.rate(i + 1, r));
+    b.frame(100);
+    expect(rates.map((_, i) => b.velocity(on[i], 'k')![0])).toEqual(rates.map((r) => expect.closeTo(10 * r, 3)));
+  });
 });
