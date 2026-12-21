@@ -38,7 +38,7 @@ export interface MoveSession extends DragSnap {
   readonly frames: ReadonlyMap<NodeId, { world: unknown; frameWorld: unknown }>;
   /** Ids grabbed mid-glide, with how far the pose shown stood from the document's. */
   readonly caught: ReadonlyMap<NodeId, { dx: number; dy: number }>;
-  /** Per layer on another plane than the edited one: a point of its first root, in both. */
+  /** Per layer on another plane than the edited one: a point of the first moved id on it, in both. */
   readonly planeRefs: ReadonlyMap<string, { own: { x: number; y: number }; edited: { x: number; y: number } }>;
   readonly view: unknown;
   readonly projection: PoseDescriptor<unknown>;
@@ -188,7 +188,7 @@ export function beginMove(
     frames,
     scene,
     view: ctx.deps.view,
-    planeRefs: capturePlaneRefs(scene, ids, ctx.deps.view, frames, startPoses, projection),
+    planeRefs: capturePlaneRefs(scene, carried, ctx.deps.view, frames, startPoses, projection),
     caught,
     projection,
     descriptorOf: nodeDescriptors(scene, projection),
