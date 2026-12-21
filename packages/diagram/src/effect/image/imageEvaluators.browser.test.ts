@@ -123,4 +123,11 @@ describe('imageValueKinds and testCard', () => {
     const card = testCard(32);
     expect(pixel(card, 2, 2)).not.toEqual(pixel(card, 30, 2));
   });
+
+  it('covers every pixel of a test card, where the bars meet the ramp too', () => {
+    for (const height of [32, 33, 7]) {
+      const card = testCard({ width: 32, height });
+      for (let y = 0; y < height; y++) expect(pixel(card, 1, y)[3], `row ${y} of ${height}`).toBe(255);
+    }
+  });
 });
