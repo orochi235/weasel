@@ -147,3 +147,63 @@ describe('CustomPrograms re-registration', () => {
     expect(programs.ensure('fx')).toBe(state.made[1]);
   });
 });
+
+/** A WebGPU-like device: each program answers for its compile only once `answer` is called on it. */
+function wgslDevice() {
+  const made: { ready: boolean; failure: Error | null; deleted: boolean }[] = [];
+  const gpu = {
+    language: 'wgsl',
+    createProgram: () => {
+      const state = { ready: false, failure: null as Error | null, deleted: false };
+      made.push(state);
+      return {
+        state, lookupUniforms() {}, lookupUniformArrays() {}, lookupAttributes() {},
+        ready: () => state.ready,
+        settle: () => { if (state.failure) throw state.failure; },
+      } as unknown as ShaderProgram;
+    },
+    deleteProgram: (p: { state: { deleted: boolean } }) => { p.state.deleted = true; },
+  } as unknown as GpuDevice;
+  return { gpu, made };
+}
+
+describe('CustomPrograms re-registered with WGSL the GPU answers for later', () => {
+  beforeEach(() => {
+    _resetProgramRegistryForTests();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  const source = (color: string) => ({ wgsl: { frag: `fn fragment(in: Varyings) -> vec4f { return ${color}; }` } });
+
+  it('keeps drawing the working program until the replacement compiles, and keeps it when it fails', () => {
+    const { gpu, made } = wgslDevice();
+    const programs = new CustomPrograms(gpu);
+    registerProgram('fx', source('vec4f(1.0)'));
+    const working = programs.ensure('fx');
+    made[0].ready = true;
+    registerProgram('fx', source('undeclared'));
+    programs.refresh();
+    expect(programs.ensure('fx')).toBe(working);
+    made[1].ready = true;
+    made[1].failure = new Error('unresolved identifier');
+    programs.refresh();
+    expect(programs.ensure('fx')).toBe(working);
+    expect(made[1].deleted).toBe(true);
+    expect(made[0].deleted).toBe(false);
+  });
+
+  it('swaps the replacement in once it compiles', () => {
+    const { gpu, made } = wgslDevice();
+    const programs = new CustomPrograms(gpu);
+    registerProgram('fx', source('vec4f(1.0)'));
+    programs.ensure('fx');
+    registerProgram('fx', source('vec4f(0.5)'));
+    programs.refresh();
+    const epoch = programs.epoch;
+    made[1].ready = true;
+    programs.refresh();
+    expect(made[0].deleted).toBe(true);
+    expect(programs.epoch).toBe(epoch + 1);
+    expect(made).toHaveLength(2);
+  });
+});

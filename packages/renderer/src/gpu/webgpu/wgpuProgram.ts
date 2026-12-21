@@ -16,6 +16,7 @@ import type { WgpuTexture } from './wgpuResources';
 import { getOwn } from '@weasel-js/registry';
 import { checkSamplerIndex } from '../samplerIndex';
 import { ID_MAP_UNIFORM, ID_UNIFORM } from '../../shaders/idOutput';
+import { ShaderCompileError } from '../../shaders/ShaderProgram';
 
 /** The group the viewport fold binds, which the device fills. */
 export const NDC_GROUP = 2;
@@ -91,6 +92,8 @@ export class WgpuProgram implements GpuProgram {
    *  void every command submitted beside it. */
   refused = false;
   private reportedPipeline = false;
+  private compiled = false;
+  private failure: ShaderCompileError | null = null;
   private readonly targetHeight: Member | null;
   /** The names `lookupUniforms` and `lookupUniformArrays` were given: the only ones the program is written through. */
   private readonly lookedUp = new Set<string>();
@@ -106,13 +109,15 @@ export class WgpuProgram implements GpuProgram {
     const device = host.device;
     this.module = device.createShaderModule({ code });
     void this.module.getCompilationInfo().then((info) => {
+      this.compiled = true;
       const errors = info.messages.filter((m) => m.type === 'error');
       if (errors.length > 0) {
         this.refused = true;
-        console.error('weasel: a WGSL program failed to compile:\n'
-          + errors.map((m) => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
+        const log = errors.map((m) => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n');
+        this.failure = new ShaderCompileError('link', log);
+        console.error(`weasel: a WGSL program failed to compile:\n${log}`);
       }
-    }, () => {});
+    }, () => { this.compiled = true; });
     this.entries = reflectEntries(code);
     const reflection = reflectWgsl(code, host);
     const groups: Binding[][] = [[], []];
@@ -223,8 +228,14 @@ export class WgpuProgram implements GpuProgram {
   }
 
   lookupAttributes(): void {}
-  ready(): boolean { return true; }
-  settle(): void {}
+  /** Whether the GPU has answered for the module, as `getCompilationInfo` does after the call that made it. */
+  ready(): boolean { return this.compiled; }
+
+  /** Throw the module's compile failure once the GPU has reported one. WebGPU cannot be waited on here, so before
+   *  `ready()` this returns as if it compiled. */
+  settle(): void {
+    if (this.failure) throw this.failure;
+  }
 
   /** Whether `name` was looked up, as `GpuProgram` asks of every setter: by itself, or as the array a slot of it
    *  is in. The id uniforms count where the program writes ids, as a GL program looks them up when adding them. */
