@@ -1,13 +1,13 @@
 import { getOwn } from '@weasel-js/registry';
 import type { ThemeDefinition } from '@weasel-js/theme';
-import { declaredSteps, type Lookup } from '@weasel-js/theme/engine';
+import type { Lookup } from '@weasel-js/theme/engine';
 import { Button } from '@weasel-js/ui/components/Button';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import styles from '../ThemeEditor.module.css';
 import { draftChain, type DerivedDraft } from '../theme/draft';
 import { issuesAt } from '../theme/issues';
 import { removePin, setSemantic } from '../theme/model';
-import { semanticRows, type SemanticRowView } from '../theme/semantics';
+import { rampStepsWhere, semanticRows, type SemanticRowView } from '../theme/semantics';
 import { SemanticDrawer } from './SemanticDrawer';
 
 export interface SemanticsLayerProps {
@@ -28,10 +28,7 @@ export function SemanticsLayer({ draft, derived, lookup, highlight, onChange }: 
   const rows = useMemo(() => semanticRows(draft, derived.merged, derived.views), [draft, derived]);
   // The drawer edits the draft itself, which may not derive yet; `derived` can be an older version.
   const chain = useMemo(() => draftChain(draft, lookup, derived), [draft, lookup, derived]);
-  const ramps = useMemo(
-    () => Object.fromEntries(Object.entries(chain.ramps ?? {}).map(([name, entry]) => [name, declaredSteps(entry, chain)])),
-    [chain],
-  );
+  const ramps = useMemo(() => (where: Readonly<Record<string, string>>) => rampStepsWhere(chain, where), [chain]);
   const [selected, setSelected] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {

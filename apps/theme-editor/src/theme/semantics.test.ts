@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { deriveDraft, type ModeView } from './draft';
 import { lookupOf, weasel } from './fixtures';
 import { setPin, setSemantic } from './model';
-import { defaultRule, ruleKind, ruleKindOptions, semanticRows } from './semantics';
+import { defaultRule, rampStepsWhere, ruleKind, ruleKindOptions, semanticRows } from './semantics';
 import type { ThemeDefinition } from '@weasel-js/theme';
 
 const rowsOf = (def: ThemeDefinition) => {
@@ -82,5 +82,18 @@ describe('defaultRule', () => {
     expect(disabled(ramps, ['surface'])).toEqual([]);
     expect(() => defaultRule('offset', current, ramps, [])).toThrow(/offset/);
     expect(() => defaultRule('contrast', current, ramps, [])).toThrow(/contrast/);
+  });
+});
+
+describe('rampStepsWhere', () => {
+  it('gives the steps a ramp declares wherever the rule applies', () => {
+    const chain = {
+      name: 't',
+      axes: { mode: { default: 'light', values: { light: {}, dark: {} } } },
+      ramps: { gray: { steps: { by: 'mode', light: ['500', '700'], dark: ['500', '300'] } } },
+    } as unknown as ThemeDefinition;
+    expect(rampStepsWhere(chain, { mode: 'light' })).toEqual({ gray: ['500', '700'] });
+    expect(rampStepsWhere(chain, { mode: 'dark' })).toEqual({ gray: ['500', '300'] });
+    expect(rampStepsWhere(chain, {})).toEqual({ gray: ['500'] });
   });
 });

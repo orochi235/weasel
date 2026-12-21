@@ -1,6 +1,6 @@
 import { getOwn } from '@weasel-js/registry';
 import type { ThemeDefinition } from '@weasel-js/theme';
-import { contrast, type SemanticRule } from '@weasel-js/theme/engine';
+import { alwaysDeclaredSteps, contrast, type SemanticRule } from '@weasel-js/theme/engine';
 import type { ModeView } from './draft';
 import { leafAt, ruleSummary, stepOf } from './model';
 
@@ -23,6 +23,22 @@ export function ruleKind(rule: SemanticRule): RuleKind {
 }
 
 type Ramps = Readonly<Record<string, readonly string[]>>;
+
+/**
+ * Each ramp's steps wherever `where` holds (axis to value): the steps it declares at every selection that agrees with
+ * `where`, so a rule there can name any of them. An axis `where` names that `chain` lacks narrows nothing.
+ */
+export function rampStepsWhere(chain: ThemeDefinition, where: Readonly<Record<string, string>>): Ramps {
+  const axes = Object.fromEntries(
+    Object.entries(chain.axes ?? {}).map(([axis, def]) => {
+      const value = getOwn(where, axis);
+      const kept = value === undefined ? undefined : getOwn(def.values, value);
+      return [axis, kept === undefined ? def : { default: value!, values: Object.fromEntries([[value!, kept]]) }];
+    }),
+  );
+  const scope = { ...chain, axes };
+  return Object.fromEntries(Object.entries(chain.ramps ?? {}).map(([name, entry]) => [name, alwaysDeclaredSteps(entry, scope)]));
+}
 
 /** The first ramp with a step to take, and its steps. */
 const firstRamp = (ramps: Ramps) => Object.entries(ramps).find(([, steps]) => steps.length > 0);

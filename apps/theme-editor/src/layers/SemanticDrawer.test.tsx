@@ -21,7 +21,7 @@ const type = (text: string) => {
 
 function renderDrawer(rule: Varying<SemanticRule>, ramps: Readonly<Record<string, readonly string[]>> = {}) {
   const onRule = vi.fn();
-  const props = { name: 'x', row, axes, ramps, semantics: ['x'], issues: [], onRule, onRevert: vi.fn(), onClose: vi.fn() };
+  const props = { name: 'x', row, axes, ramps: () => ramps, semantics: ['x'], issues: [], onRule, onRevert: vi.fn(), onClose: vi.fn() };
   const view = renderWithIcons(<SemanticDrawer {...props} rule={rule} />);
   const rerender = (next: Varying<SemanticRule>) => view.rerender(<SemanticDrawer {...props} rule={next} />);
   return { onRule, rerender };
@@ -107,9 +107,22 @@ describe('<SemanticDrawer>', () => {
     expect(onRule.mock.calls.at(-1)![0]).toEqual({ ramp: 'tint', step: '400' });
   });
 
+  it('offers the steps the ramp declares in the branch being edited, and the step the rule holds', async () => {
+    const onRule = vi.fn();
+    const stepsBy = { light: ['500', '700'], dark: ['500', '300'] };
+    const ramps = (where: Readonly<Record<string, string>>) => ({ gray: where.mode === 'light' ? stepsBy.light : where.mode === 'dark' ? stepsBy.dark : ['500'] });
+    const light = { ramp: 'gray', step: '900' } as SemanticRule;
+    const props = { name: 'x', row, axes, ramps, semantics: ['x'], issues: [], onRule, onRevert: vi.fn(), onClose: vi.fn() };
+    renderWithIcons(<SemanticDrawer {...props} rule={{ by: 'mode', light, dark: { ramp: 'gray', step: '500' } } as Varying<SemanticRule>} />);
+    await userEvent.click(screen.getByRole('radio', { name: 'light' }));
+    await userEvent.click(screen.getByRole('button', { name: /Step$/ }));
+    const names = within(screen.getByRole('listbox')).getAllByRole('option').map((o) => o.textContent);
+    expect(names).toEqual(['500', '700', '900']);
+  });
+
   it('shows a dash for what the rule produced under a pin with no rule beneath it', () => {
     const cell = { mode: 'dark', hex: '#ffffff', step: undefined, produced: undefined, pin: '#ffffff', checks: [] };
-    const props = { name: 'x', axes, ramps: {}, semantics: ['x'], issues: [], onRule: vi.fn(), onRevert: vi.fn(), onClose: vi.fn() };
+    const props = { name: 'x', axes, ramps: () => ({}), semantics: ['x'], issues: [], onRule: vi.fn(), onRevert: vi.fn(), onClose: vi.fn() };
     renderWithIcons(<SemanticDrawer {...props} rule={{ value: '#ffffff' } as SemanticRule} row={{ ...row, cells: [cell] }} />);
     const cells = within(screen.getByRole('row', { name: /^dark/ })).getAllByRole('cell');
     expect(cells[0]).toHaveTextContent('—');
