@@ -220,8 +220,8 @@ export function OctantSplineEditor({
 function SplineHelp({ mode, weighsEnds }: { mode: SplineMode; weighsEnds: boolean }) {
   return (
     <p className={s.help}>
-      <strong>Drag</strong> a dot to move it. <strong>Shift-drag</strong> locks it to the curve's normal, so it slides
-      toward or away from the curve without moving along it. <strong>Scroll</strong> over{' '}
+      <strong>Drag</strong> a dot to move it. <strong>Shift-drag</strong> holds it to the straight line normal to the
+      curve through it, so it moves directly toward or away from the curve. <strong>Scroll</strong> over{' '}
       {weighsEnds ? 'a dot' : 'an interior dot'} to change its weight, which its size follows.{' '}
       <strong>Right-click</strong> an interior dot to delete it. <strong>Alt-click</strong> to insert an anchor. From
       the keyboard, <strong>Tab</strong> to a dot: <strong>Left</strong> and <strong>Right</strong> move it along the
