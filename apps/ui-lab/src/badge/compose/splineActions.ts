@@ -96,19 +96,20 @@ export function splineEditorActions(input: { readonly current: SplineEditorInput
       timing: 'ongoing',
       start(ctx) {
         const now = input.current;
-        const idx = editableAt(now, ctx.drag?.start ?? ctx.world);
+        const press = ctx.drag?.start ?? ctx.world;
+        const idx = editableAt(now, press);
         if (idx < 0) return {};
         const original = now.anchors[idx]!;
         const end = pinned(now, idx) ? (idx === 0 ? 'first' : 'last') : null;
-        const axis = ctx.modifiers.shift && !end
-          ? normalAxisAt(now.samples, polarPoint(now.mode, original.s, original.r))
-          : null;
-        /** Where the anchor lands with the pointer at `world`. */
+        const center = polarPoint(now.mode, original.s, original.r);
+        const axis = ctx.modifiers.shift && !end ? normalAxisAt(now.samples, center) : null;
+        /** Where the anchor lands with the pointer at `world`: moved by the drag's travel from the press. */
         const placed = (world: WorldPoint) => {
           const live = input.current;
+          const to = { x: center.x + world.x - press.x, y: center.y + world.y - press.y };
           return end
-            ? dragEnd(live.mode, end, world, original.w)
-            : dragInterior(live.mode, live.anchors, idx, axis ? projectOntoAxis(axis, world) : world);
+            ? dragEnd(live.mode, end, to, original.w)
+            : dragInterior(live.mode, live.anchors, idx, axis ? projectOntoAxis(axis, to) : to);
         };
         now.setActive(idx);
         return {

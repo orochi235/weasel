@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { OctantSplineEditor } from './OctantSplineEditor';
 import type { SplineAnchor } from './splineAnchors';
-import { polarPoint } from './splineGeometry';
+import { dragInterior, polarPoint } from './splineGeometry';
 
 // jsdom lays nothing out, so the editor's view box is the client space: an identity screen matrix.
 const realCTM = SVGSVGElement.prototype.getScreenCTM;
@@ -56,6 +56,17 @@ describe('the spline curve editor', () => {
     });
     const [, settled] = onAnchorChange.mock.calls[0]!;
     expect(settled.r).toBeGreaterThan(onAnchorDraft.mock.calls.at(-1)![1].r);
+  });
+
+  it('moves a dot grabbed off its center by the drag, not to the pointer', () => {
+    const { host, onAnchorChange } = mount();
+    const at = polarPoint('octant', 0.5, 30);
+    act(() => {
+      fire(host, 'pointerdown', { clientX: at.x, clientY: at.y + 2 });
+      fire(host, 'pointermove', { clientX: at.x + 6, clientY: at.y + 2 });
+      fire(host, 'pointerup', { clientX: at.x + 6, clientY: at.y + 2, buttons: 0 });
+    });
+    expect(onAnchorChange.mock.calls[0]![1]).toEqual(dragInterior('octant', ANCHORS, 1, { x: at.x + 6, y: at.y }));
   });
 
   it("takes a press anywhere on a heavy dot's drawn ring", () => {
