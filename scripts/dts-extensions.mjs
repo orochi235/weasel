@@ -42,10 +42,16 @@ function specifierRanges(sourceFile) {
 function withExtension(file, spec) {
   if (!spec.startsWith('./') && !spec.startsWith('../')) return null;
   if (/\.[cm]?js$/.test(spec)) return null;
+  // Source written with its `.ts`/`.tsx` extension (forge's is) keeps it in the declaration; it names the `.js`.
+  const sourceExt = /\.tsx?$/.exec(spec);
+  if (sourceExt) {
+    const bare = spec.slice(0, -sourceExt[0].length);
+    return existsSync(`${resolve(dirname(file), bare)}.d.ts`) ? `${bare}.js` : undefined;
+  }
   const base = resolve(dirname(file), spec);
   if (existsSync(`${base}.d.ts`)) return `${spec}.js`;
   if (existsSync(join(base, 'index.d.ts'))) return `${spec.replace(/\/$/, '')}/index.js`;
-  // An asset (`./x.css`) has no declaration to name; a `.ts` extension would have to be rewritten.
+  // An asset (`./x.css`) has no declaration to name.
   return ASSET.test(spec) ? null : undefined;
 }
 
