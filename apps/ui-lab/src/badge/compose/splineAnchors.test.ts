@@ -39,7 +39,8 @@ describe('readAnchors', () => {
 
   it('draws a quadrant\'s far end at its first anchor\'s radius and weight, as the base does', () => {
     expect(readAnchors({ mode: 'quadrant' }).at(-1)).toEqual({ s: 1, r: 48, w: 1 });
-    expect(readAnchors(withAnchorCount({ mode: 'quadrant', r0: 40, w0: 2 }, 6)).at(-1)).toEqual({ s: 1, r: 40, w: 2 });
+    const grown = withAnchorCount({ mode: 'quadrant', r0: 40, w0: 2 }, 6, 'octant-bspline');
+    expect(readAnchors(grown).at(-1)).toEqual({ s: 1, r: 40, w: 2 });
   });
 
   it('holds the count between three and twelve', () => {
@@ -57,15 +58,24 @@ describe('readAnchors', () => {
 
 describe('withAnchorCount', () => {
   it('spreads the active anchors evenly and keeps every other param', () => {
-    expect(withAnchorCount({ count: 5, s1: 0.1, r1: 20, rotation: 4 }, 3)).toEqual({
+    expect(withAnchorCount({ count: 5, s1: 0.1, r1: 20, rotation: 4 }, 3, 'octant-spline')).toEqual({
       count: 3, s0: 0, s1: 0.5, s2: 1, r1: 20, r2: 46, w2: 1, rotation: 4,
     });
   });
 
+  it('grows by giving each new interior slot the curve as it was drawn there, with one copy of the far end', () => {
+    const flat = { r0: 30, r1: 30, r2: 30, r3: 30, r4: 30, w4: 2 };
+    const anchors = readAnchors(withAnchorCount(flat, 7, 'octant-bspline'));
+    expect(anchors.slice(4)).toEqual([{ s: 4 / 6, r: 30, w: 1 }, { s: 5 / 6, r: 30, w: 1.3 }, { s: 1, r: 30, w: 2 }]);
+    const grown = readAnchors(withAnchorCount({}, 6, 'octant-spline'));
+    expect(grown[4]!.r).toBe(Math.round(splineEvaluator('octant-spline', readAnchors({}))(0.8) * 2) / 2);
+    expect(grown.filter((anchor) => anchor.r === 46)).toHaveLength(1);
+  });
+
   it('keeps the far end where it was, whichever slot holds it', () => {
-    const grown = withAnchorCount({ count: 5, r4: 46, w4: 2, r5: 42 }, 6);
+    const grown = withAnchorCount({ count: 5, r4: 46, w4: 2, r5: 42 }, 6, 'octant-spline');
     expect(readAnchors(grown).at(-1)).toEqual({ s: 1, r: 46, w: 2 });
-    expect(readAnchors(withAnchorCount({ ...grown, r5: 50 }, 5)).at(-1)).toEqual({ s: 1, r: 50, w: 2 });
+    expect(readAnchors(withAnchorCount({ ...grown, r5: 50 }, 5, 'octant-spline')).at(-1)).toEqual({ s: 1, r: 50, w: 2 });
   });
 });
 
@@ -119,7 +129,7 @@ describe('withInsertedAnchor', () => {
   it('keeps a hundredth clear of each neighbor', () => {
     expect(withInsertedAnchor({}, 0.2505, 20).s2).toBe(0.26);
     expect(withInsertedAnchor({}, 0.4999, 20).s2).toBe(0.49);
-    const thirds = withAnchorCount({}, 4);
+    const thirds = withAnchorCount({}, 4, 'octant-spline');
     expect(withInsertedAnchor(thirds, 0.34, 20).s2).toBe(0.344);
   });
 

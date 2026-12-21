@@ -5,7 +5,7 @@ import {
   octantBSplineRadius, octantSplineRadius,
 } from '@weasel-js/ui/components/Badge/geometry';
 import type { Params } from '../params';
-import { snapBetween } from './splineGeometry';
+import { heldR, snapBetween } from './splineGeometry';
 
 export type SplineAnchor = Anchor;
 export type SplineMode = 'octant' | 'quadrant';
@@ -65,16 +65,34 @@ export function readAnchors(bag: SplineParams): SplineAnchor[] {
   });
 }
 
-/** A new anchor count, with the active anchors spread evenly along the curve and the far end's radius and weight kept. */
-export function withAnchorCount(bag: SplineParams, newCount: number): SplineParams {
+/** The weight between the two of `anchors` either side of `s`, in proportion to where `s` falls between them. */
+function weightAt(anchors: readonly SplineAnchor[], s: number): number {
+  const k = Math.max(1, anchors.findIndex((anchor) => anchor.s >= s));
+  const a = anchors[k - 1]!;
+  const b = anchors[k] ?? a;
+  const t = b.s > a.s ? (s - a.s) / (b.s - a.s) : 0;
+  return Math.round((a.w + (b.w - a.w) * t) * 10) / 10;
+}
+
+/**
+ * A new anchor count, with the active anchors spread evenly along the curve and the far end's radius and weight kept
+ * in the last slot. Growing, each slot that becomes interior takes the radius `base` draws the current curve at its new
+ * position, and the weight its old neighbors have there.
+ */
+export function withAnchorCount(bag: SplineParams, newCount: number, base: BadgeBase): SplineParams {
   const params = inOrder(bag);
   const n = clamp(Math.floor(newCount), OCTANT_SPLINE_MIN_ANCHORS, OCTANT_SPLINE_MAX_ANCHORS);
   const next: SplineParams = { ...params, count: n };
   for (let i = 0; i < n; i++) next[`s${i}`] = i / (n - 1);
   const end = anchorCount(params) - 1;
-  if (end !== n - 1) {
-    next[`r${n - 1}`] = slot(params, 'r', end);
-    next[`w${n - 1}`] = slot(params, 'w', end);
+  if (end === n - 1) return next;
+  next[`r${n - 1}`] = slot(params, 'r', end);
+  next[`w${n - 1}`] = slot(params, 'w', end);
+  const old = readAnchors(params);
+  const radius = splineEvaluator(base, old, splineMode(params));
+  for (let i = end; i < n - 1; i++) {
+    next[`r${i}`] = heldR(radius(i / (n - 1)));
+    next[`w${i}`] = weightAt(old, i / (n - 1));
   }
   return next;
 }
