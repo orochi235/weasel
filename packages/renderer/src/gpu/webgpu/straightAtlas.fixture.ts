@@ -8,7 +8,11 @@ export async function straightAtlasUrl(atlasUrl: string, alpha: number): Promise
   const { width, height } = source;
   const canvas = new OffscreenCanvas(width, height);
   const ctx = canvas.getContext('2d') as OffscreenCanvasRenderingContext2D;
-  ctx.drawImage(source, 0, 0);
+  try {
+    ctx.drawImage(source, 0, 0);
+  } finally {
+    source.close();
+  }
   const rgba = ctx.getImageData(0, 0, width, height).data;
   for (let i = 3; i < rgba.length; i += 4) {
     if (rgba[i] !== 255) throw new Error('straightAtlasUrl: the atlas must be opaque to copy its color exactly');
