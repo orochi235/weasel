@@ -2,6 +2,6 @@
 '@weasel-js/editing': patch
 ---
 
-A move whose behaviors hold the selection's pose still drops it where the pointer is let go: into a layout slot, onto a page, or into the container under the pointer
+A move whose behaviors hold the selection's pose still drops it into the slot, page, or container under the pointer
 
 <!-- entry: fix -->
