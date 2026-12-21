@@ -28,6 +28,15 @@ it.each(['wheel', 'pinch'] as const)('gives a %s the body it landed on', (kind) 
   expect(p).toMatchObject({ bodyTarget: 'selected-body', bodyKind: 'text' });
 });
 
+it("gives a wheel the unit its source counted in, and nothing where the source didn't say", () => {
+  const wheel = (deltaMode?: number) => immediateParams({
+    kind: 'wheel', x: 1, y: 2, clientX: 30, clientY: 40, deltaX: 0, deltaY: 96, deltaMode,
+    shiftKey: false, altKey: false, metaKey: false, ctrlKey: false,
+  } as never, undefined);
+  expect(wheel(1)).toMatchObject({ deltaY: 96, deltaMode: 1 });
+  expect(wheel()).not.toHaveProperty('deltaMode');
+});
+
 it('gives a drop its world and client points', () => {
   const p = immediateParams({
     kind: 'drop', items: [], x: 1, y: 2, clientX: 30, clientY: 40,

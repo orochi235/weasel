@@ -152,9 +152,13 @@ describe('wheelWeight', () => {
     expect(wheelWeight(1, -30, -60)).toEqual({ w: 1, carry: -90 });
   });
 
-  it('takes one event of a Firefox notch, 48 px, as a whole notch', () => {
-    expect(wheelWeight(1, -48)).toEqual({ w: 1.1, carry: 0 });
-    expect(wheelWeight(1, 48, 20)).toEqual({ w: 0.9, carry: 0 });
+  it('counts a line-mode wheel by its notches of three lines, two of them in one event as two', () => {
+    expect(wheelWeight(1, -48, 0, 1)).toEqual({ w: 1.1, carry: 0 });
+    expect(wheelWeight(1, 96, 0, 1)).toEqual({ w: 0.8, carry: 0 });
+  });
+
+  it('takes back with a reversal what a pixel scroll carried, rather than stepping', () => {
+    expect(wheelWeight(1, -48, 85)).toEqual({ w: 1, carry: 37 });
   });
 
   it('leaves the weight alone for a wheel event with no vertical part', () => {

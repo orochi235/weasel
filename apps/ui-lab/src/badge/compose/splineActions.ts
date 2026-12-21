@@ -10,7 +10,7 @@ declare module '@weasel-js/routing' {
   interface ActionParamSchema {
     'badge-spline.insert': Pick<ImmediateParams, 'world'>;
     'badge-spline.remove': Pick<ImmediateParams, 'world'>;
-    'badge-spline.weigh': Pick<ImmediateParams, 'world' | 'deltaY'>;
+    'badge-spline.weigh': Pick<ImmediateParams, 'world' | 'deltaY' | 'deltaMode'>;
   }
 }
 
@@ -171,7 +171,7 @@ export function splineEditorActions(input: { readonly current: SplineEditorInput
   });
 
   // The turn short of a notch, kept for the next event of the same scroll over the same dot.
-  let wheel = { idx: -1, s: Number.NaN, at: 0, carry: 0 };
+  let wheel = { idx: -1, s: Number.NaN, mode: 0, at: 0, carry: 0 };
   const weigh: Action = defineAction({
     id: 'badge-spline.weigh',
     label: 'Change anchor weight',
@@ -183,16 +183,16 @@ export function splineEditorActions(input: { readonly current: SplineEditorInput
     invoker: {
       timing: 'immediate',
       run(_deps, params) {
-        const { world, deltaY = 0 } = params ?? {};
+        const { world, deltaY = 0, deltaMode = 0 } = params ?? {};
         const now = input.current;
         const idx = editableAt(now, world);
         // A sideways scroll has no weight change to make, so it passes on rather than writing an empty step.
         if (idx < 0 || deltaY === 0 || !weighable(now, idx)) return 'pass';
         const anchor = now.anchors[idx]!;
         const at = Date.now();
-        const same = wheel.idx === idx && wheel.s === anchor.s && at - wheel.at <= WHEEL_PAUSE_MS;
-        const next = wheelWeight(anchor.w, deltaY, same ? wheel.carry : 0);
-        wheel = { idx, s: anchor.s, at, carry: next.carry };
+        const same = wheel.idx === idx && wheel.s === anchor.s && wheel.mode === deltaMode && at - wheel.at <= WHEEL_PAUSE_MS;
+        const next = wheelWeight(anchor.w, deltaY, same ? wheel.carry : 0, deltaMode);
+        wheel = { idx, s: anchor.s, mode: deltaMode, at, carry: next.carry };
         if (next.w !== anchor.w) now.commit(idx, { ...anchor, w: next.w });
         return undefined;
       },

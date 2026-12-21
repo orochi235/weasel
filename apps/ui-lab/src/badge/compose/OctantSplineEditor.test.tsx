@@ -204,6 +204,15 @@ describe('the spline curve editor', () => {
     expect(onAnchorChange.mock.calls).toEqual([[1, { s: 0.5, r: 30, w: 1.1 }]]);
   });
 
+  it('steps twice for two Firefox notches the browser coalesced into one event', () => {
+    const { host, onAnchorChange } = mount();
+    const mid = polarPoint('octant', 0.5, 30);
+    act(() => {
+      host.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: mid.x, clientY: mid.y, deltaY: 6, deltaMode: 1 }));
+    });
+    expect(onAnchorChange.mock.calls).toEqual([[1, { s: 0.5, r: 30, w: 0.8 }]]);
+  });
+
   it('weighs a trackpad scroll by how far it turned, not by how many events it sent', () => {
     const { host, onAnchorChange } = mount();
     const mid = polarPoint('octant', 0.5, 30);

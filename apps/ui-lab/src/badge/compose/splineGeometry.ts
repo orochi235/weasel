@@ -179,26 +179,23 @@ export function normalAxisAt(samples: readonly Point[], point: Point, radial: nu
   return { nx: flip * -t.y, ny: flip * t.x, ox: point.x, oy: point.y };
 }
 
-/** The wheel's `deltaY` for one mouse-wheel notch in Chrome, which moves a weight a tenth. */
+/** The px of a pixel-mode wheel's `deltaY` one mouse-wheel notch turns, as Chrome reports it. */
 const WHEEL_NOTCH = 100;
-/** The least one event turns for a notch: Firefox counts a mouse notch as three lines, which the dispatcher hands over
- *  as 48 px. */
-const WHEEL_EVENT_NOTCH = 3 * WHEEL_LINE_PX;
+/** The px of a line-mode wheel's `deltaY` one notch turns: Firefox counts a mouse notch as three lines. */
+const WHEEL_LINE_NOTCH = 3 * WHEEL_LINE_PX;
 
 /**
- * An anchor's weight after the wheel turned `deltaY` on top of the last event's `carry`: a tenth per notch, up on
- * scroll up, inside zero to three. A notch is `WHEEL_NOTCH` of travel, or one event of at least a Firefox notch, so
- * a mouse steps once per notch in every browser while a trackpad's small deltas add up. `carry` is the turn short of
- * a whole notch, for the next event.
+ * An anchor's weight after the wheel turned `deltaY` px on top of the last event's `carry`: a tenth per notch, up on
+ * scroll up, inside zero to three. `deltaMode` is the unit the wheel's source counted in (`WheelEvent.deltaMode`): in
+ * lines a notch is three of them, so a mouse's notches count exactly however the browser groups them into events;
+ * in pixels it is `WHEEL_NOTCH` of travel, so a trackpad's small deltas add up, a reversal taking back what they
+ * added. `carry` is the turn short of a whole notch, signed, for the next event.
  */
-export function wheelWeight(w: number, deltaY: number, carry = 0): { w: number; carry: number } {
+export function wheelWeight(w: number, deltaY: number, carry = 0, deltaMode = 0): { w: number; carry: number } {
+  const notch = deltaMode === 1 ? WHEEL_LINE_NOTCH : WHEEL_NOTCH;
   const scrolled = deltaY + carry;
-  let notches = Math.trunc(scrolled / WHEEL_NOTCH);
-  let left = scrolled - notches * WHEEL_NOTCH;
-  if (notches === 0 && Math.abs(deltaY) >= WHEEL_EVENT_NOTCH) {
-    notches = Math.sign(deltaY);
-    left = 0;
-  }
+  const notches = Math.trunc(scrolled / notch);
+  const left = scrolled - notches * notch;
   if (notches === 0) return { w, carry: left };
   return { w: steppedWeight(w, -notches / 10), carry: left };
 }

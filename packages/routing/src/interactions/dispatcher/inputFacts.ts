@@ -78,6 +78,8 @@ export type ImmediateParams = {
   clientY?: number;
   deltaX?: number;
   deltaY?: number;
+  /** A wheel's: the unit its source counted `deltaX`/`deltaY` in before they became px, as `WheelEvent.deltaMode`. */
+  deltaMode?: number;
   scale?: number;
   rotation?: number;
   affordance?: unknown;
@@ -155,6 +157,7 @@ function carried(event: InputEvent): ImmediateParams {
     case 'wheel':
       return {
         deltaX: event.deltaX, deltaY: event.deltaY,
+        ...(event.deltaMode !== undefined ? { deltaMode: event.deltaMode } : {}),
         clientX: event.clientX, clientY: event.clientY,
         ...at(event),
         ...under(event),

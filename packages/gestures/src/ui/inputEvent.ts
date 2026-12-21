@@ -33,6 +33,12 @@ export interface WheelEvent extends EventModifiers {
   kind: 'wheel';
   deltaX: number;
   deltaY: number;
+  /**
+   * The unit the source counted its deltas in before they were given here as `deltaX`/`deltaY`: `WheelEvent`'s
+   * 0 for pixels, 1 for lines, 2 for pages. It tells a mouse's notches, which Firefox counts in lines, from a
+   * trackpad's pixels. Absent where the source did not say.
+   */
+  deltaMode?: number;
   /** The pointer in CSS px from the top-left of the view it landed in, the space that view's
    *  camera anchors in: the canvas's own top-left for a canvas with no views. */
   clientX: number;
