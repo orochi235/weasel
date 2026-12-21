@@ -838,6 +838,12 @@ these entries are what is left of them.
 
 Defects a triage pass found too big for one fix run, each with the scour defects it answers for.
 
+- **(P3) [agent] PropertyField's `format` changes only what the slider readout shows, while text typed into the readout
+  is read as the raw value, so a `format` that derives another value shows one number and takes another (found beside
+  scour apps.theme-editor.src.layers D8, whose hue gap stopped using `format`).** Give the readout a matching `parse`, or
+  a `Display` kind that both formats and parses, and parse typed text through it. Closes when a test typing into a
+  field whose `format` scales its value writes the unscaled value.
+
 - **(P2) [agent] WebGL keeps stale mipmaps where WebGPU now drops them: `WebGLDevice.beginPass` drops only
   `target.color`'s mips, never the id texture's, and misses draws made after `generateMipmaps` (found beside scour
   renderer.gpu.webgpu.device fix 775, which settled the rule on WebGPU).** Apply WebGPU's rule: a pass that clears or
