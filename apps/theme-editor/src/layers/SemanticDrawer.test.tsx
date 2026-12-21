@@ -92,6 +92,14 @@ describe('<SemanticDrawer>', () => {
     expect(onRule.mock.calls.at(-1)![0]).toEqual({ ramp: 'tint', step: { by: 'density', comfortable: '200', compact: '200' } });
   });
 
+  it('disables a rule kind with nothing to point at, rather than writing another', async () => {
+    renderDrawer({ ramp: 'gray', step: '100' } as SemanticRule, { gray: ['100'] });
+    await userEvent.click(screen.getByRole('button', { name: /Rule$/ }));
+    const list = within(screen.getByRole('listbox'));
+    for (const kind of ['Offset', 'Contrast']) expect(list.getByRole('option', { name: kind })).toHaveAttribute('aria-disabled', 'true');
+    expect(list.getByRole('option', { name: 'Reference' })).not.toHaveAttribute('aria-disabled');
+  });
+
   it('keeps a plain step the new ramp also has', async () => {
     const { onRule } = renderDrawer({ ramp: 'gray', step: '400' } as SemanticRule, { gray: ['100', '400'], tint: ['200', '400'] });
     await userEvent.click(screen.getByRole('button', { name: /Ramp$/ }));

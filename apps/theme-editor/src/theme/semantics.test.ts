@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { deriveDraft, type ModeView } from './draft';
 import { lookupOf, weasel } from './fixtures';
 import { setPin, setSemantic } from './model';
-import { defaultRule, ruleKind, semanticRows } from './semantics';
+import { defaultRule, ruleKind, ruleKindOptions, semanticRows } from './semantics';
 import type { ThemeDefinition } from '@weasel-js/theme';
 
 const rowsOf = (def: ThemeDefinition) => {
@@ -72,11 +72,15 @@ describe('defaultRule', () => {
     expect(defaultRule('step', current, { gray: ['50', '100'] }, [])).toMatchObject({ ramp: 'gray', step: '50' });
   });
 
-  it('falls back to a step rule when there is nothing else to point at', () => {
+  it('offers, and starts, only a kind that has what it points at', () => {
     const current = { ref: 'gray-800', type: 'color' };
     const ramps = { gray: ['50', '100'] };
-    const others = ['surface'].filter((n) => n !== 'surface');
-    expect(ruleKind(defaultRule('offset', current, ramps, others))).toBe('step');
-    expect(ruleKind(defaultRule('contrast', current, ramps, others))).toBe('step');
+    const disabled = (r: typeof ramps | Record<string, never>, others: string[]) =>
+      ruleKindOptions(r, others).filter((o) => 'disabled' in o).map((o) => o.value);
+    expect(disabled(ramps, [])).toEqual(['offset', 'contrast']);
+    expect(disabled({}, ['surface'])).toEqual(['step', 'contrast']);
+    expect(disabled(ramps, ['surface'])).toEqual([]);
+    expect(() => defaultRule('offset', current, ramps, [])).toThrow(/offset/);
+    expect(() => defaultRule('contrast', current, ramps, [])).toThrow(/contrast/);
   });
 });

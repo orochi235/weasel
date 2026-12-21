@@ -7,7 +7,7 @@ import { TokenField } from '@weasel-js/ui/components/TokenField';
 import { useState } from 'react';
 import styles from '../ThemeEditor.module.css';
 import { textTypeOf, tokenValueFromText } from '../theme/model';
-import { RULE_KINDS, defaultRule, ruleKind, type SemanticRowView } from '../theme/semantics';
+import { defaultRule, ruleKind, ruleKindOptions, type SemanticRowView } from '../theme/semantics';
 
 type Ramps = Readonly<Record<string, readonly string[]>>;
 
@@ -222,7 +222,7 @@ export function SemanticDrawer({ name, rule, row, axes, ramps, semantics, issues
           {(varies || shelved !== undefined || modeValues.length > 1) && <PropertyField kind="boolean" label={`Varies by ${axis}`} value={varies} onChange={setVaries} />}
           {varies && <PropertyField kind="enum" control="toggle" label="Editing" value={branch} options={values.map((v) => ({ value: v, label: v }))} onChange={setBranch} />}
           {current !== undefined && !isByAxis(current) && (
-            <PropertyField kind="enum" label="Rule" value={ruleKind(current)} options={RULE_KINDS} onChange={(kind) => write(defaultRule(kind, current, ramps, others), 'kind')} />
+            <PropertyField kind="enum" label="Rule" value={ruleKind(current)} options={ruleKindOptions(ramps, others)} onChange={(kind) => write(defaultRule(kind, current, ramps, others), 'kind')} />
           )}
         </PropertyGroup>
         <PropertyGroup title="Fields">

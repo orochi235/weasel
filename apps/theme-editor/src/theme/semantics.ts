@@ -22,21 +22,44 @@ export function ruleKind(rule: SemanticRule): RuleKind {
   return 'literal';
 }
 
-/** A new rule of `kind`, carrying over the type, description and check of the one it replaces. `semantics` must not include the rule's own token. */
-export function defaultRule(
-  kind: RuleKind,
-  current: SemanticRule,
-  ramps: Readonly<Record<string, readonly string[]>>,
-  semantics: readonly string[],
-): SemanticRule {
+type Ramps = Readonly<Record<string, readonly string[]>>;
+
+/** The first ramp with a step to take, and its steps. */
+const firstRamp = (ramps: Ramps) => Object.entries(ramps).find(([, steps]) => steps.length > 0);
+
+/** Why a rule of `kind` cannot be written here, or undefined when it can. `semantics` must not include the rule's own token. */
+export function ruleKindProblem(kind: RuleKind, ramps: Ramps, semantics: readonly string[]): string | undefined {
+  const noRamp = firstRamp(ramps) === undefined ? 'No ramp has a step to take here' : undefined;
+  const noOther = semantics.length === 0 ? 'There is no other semantic to measure against' : undefined;
+  if (kind === 'step') return noRamp;
+  if (kind === 'contrast') return noRamp ?? noOther;
+  if (kind === 'offset') return noOther;
+  return undefined;
+}
+
+/** The rule kinds a picker offers, each that cannot be written here disabled with the reason. */
+export function ruleKindOptions(ramps: Ramps, semantics: readonly string[]) {
+  return RULE_KINDS.map((k) => {
+    const problem = ruleKindProblem(k.value, ramps, semantics);
+    return problem === undefined ? k : { ...k, disabled: true, disabledReason: problem };
+  });
+}
+
+/**
+ * A new rule of `kind`, carrying over the type, description and check of the one it replaces. `semantics` must not
+ * include the rule's own token. Throws for a kind {@link ruleKindProblem} says cannot be written here.
+ */
+export function defaultRule(kind: RuleKind, current: SemanticRule, ramps: Ramps, semantics: readonly string[]): SemanticRule {
+  const problem = ruleKindProblem(kind, ramps, semantics);
+  if (problem !== undefined) throw new Error(`cannot start a ${kind} rule: ${problem}`);
   const common = {
     ...(current.type !== undefined ? { type: current.type } : {}),
     ...(current.description !== undefined ? { description: current.description } : {}),
     ...(current.check !== undefined ? { check: current.check } : {}),
   };
-  const [ramp, steps] = Object.entries(ramps)[0] ?? ['gray', []];
-  const surface = semantics[0];
-  switch (surface === undefined && (kind === 'offset' || kind === 'contrast') ? 'step' : kind) {
+  const [ramp, steps] = firstRamp(ramps) ?? ['gray', []];
+  const surface = semantics[0]!;
+  switch (kind) {
     case 'step':
       return { ...common, ramp, step: steps[0] ?? '' };
     case 'offset':
