@@ -64,26 +64,28 @@ export function ThemePrefs({ theme = weaselTheme, storage = localStorageAdapter 
   return (
     <Lab title="Theme prefs" pages={LABS} path={THEME_PREFS_LAB.href}>
       <HistorySlot history={history} />
-      <div className={styles.layout}>
-        <div className={styles.form}>
-          <PrefsForm
-            layout="rail"
-            filterable
-            schema={store.schema}
-            values={values}
-            scopes={scopes}
-            onChange={set}
-            onChangeAt={setAt}
-            auto={auto}
-            onAutoChange={onAutoChange}
-            onReset={reset}
-            inheritHint={() => 'from theme'}
-            renderers={renderers}
-            selected={opened}
-          />
-        </div>
-        <div className={styles.preview}>
-          <ThemePreview variants={[{ label: 'Pinned', theme: themeFromPrefs(store, theme) }]} selection={selection} />
+      <div className={styles.frame}>
+        <div className={styles.layout}>
+          <div className={styles.form}>
+            <PrefsForm
+              layout="rail"
+              filterable
+              schema={store.schema}
+              values={values}
+              scopes={scopes}
+              onChange={set}
+              onChangeAt={setAt}
+              auto={auto}
+              onAutoChange={onAutoChange}
+              onReset={reset}
+              inheritHint={() => 'from theme'}
+              renderers={renderers}
+              selected={opened}
+            />
+          </div>
+          <div className={styles.preview}>
+            <ThemePreview variants={[{ label: 'Pinned', theme: themeFromPrefs(store, theme) }]} selection={selection} />
+          </div>
         </div>
       </div>
     </Lab>

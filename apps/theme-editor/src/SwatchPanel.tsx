@@ -4,7 +4,7 @@ import { PinIcon } from './PinIcon';
 import { COPIC_COLORS } from './palette/copicColors';
 import { LEGO_COLORS } from './palette/legoColors';
 import { CRAYONS, crayonAnchor, crayonHex } from './palette/crayons';
-import { anchorFromHex, toLch, type Anchor } from '@weasel-js/theme/engine';
+import { anchorFromHex, toHexPreview, toLch, type Anchor } from '@weasel-js/theme/engine';
 import { Button } from '@weasel-js/ui/components/Button';
 import { ColorField } from '@weasel-js/ui/components/ColorField';
 import { Input } from '@weasel-js/ui/components/Input';
@@ -18,8 +18,11 @@ const FULL = 'Every slot is pinned — raise the color count to add more.';
 /** Swatches to a row of the crayon grid. */
 const CRAYON_COLUMNS = 12;
 
-/** What tells one anchor from another: two sources' swatches, or a hex pin, can share a name but not this. */
-const colorOf = (a: Anchor): string => `${a.hue}|${a.lightness}|${a.chroma}`;
+/**
+ * What tells one pin from another: the color it contributes. Sources share names, and a named swatch and the hex it
+ * shows are one color written in different coordinates.
+ */
+const colorOf = toHexPreview;
 
 /** Whether `name` is `base` or the `base-N` that `add` gives a name already taken. */
 const namedFor = (name: string, base: string): boolean =>

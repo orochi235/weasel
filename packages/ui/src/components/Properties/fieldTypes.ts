@@ -95,6 +95,12 @@ export interface PropertyNumberFieldProps extends PropertyFieldBase {
   /** A slider's track runs 0..100 where these are omitted. */
   min?: number;
   max?: number;
+  /**
+   * The values a slider may hold, where they reach past its track: `min` and `max` then only lay out the track, and a
+   * value typed into the readout or stepped past either end is kept, held to these bounds instead. An absent end holds
+   * none back. Omitted, the track's ends bound the value too.
+   */
+  valueRange?: { readonly min?: number; readonly max?: number };
   step?: number;
   /** Which end stop of a slider stands for infinity: dragged there, it
    *  reports `Infinity` (`-Infinity` at `min`), and a value of ±Infinity sits

@@ -41,6 +41,17 @@ describe('shownPath', () => {
 });
 
 describe('a selected path', () => {
+  it('clears a filter that hides it, so the row comes into view', () => {
+    const { container, rerender } = render(<PrefsForm schema={SCHEMA} filterable onChange={() => {}} selected={[]} />);
+    const filter = screen.getByRole('textbox', { name: 'Filter Preferences' });
+    fireEvent.change(filter, { target: { value: 'author' } });
+    rerender(<PrefsForm schema={SCHEMA} filterable onChange={() => {}} selected={['io.author']} />);
+    expect(filter).toHaveValue('author');
+    rerender(<PrefsForm schema={SCHEMA} filterable onChange={() => {}} selected={['canvas.showGrid']} />);
+    expect(screen.getByRole('textbox', { name: 'Filter Preferences' })).toHaveValue('');
+    expect(marked(container)).toEqual(['canvas.showGrid']);
+  });
+
   it('marks the row or group it names', () => {
     const { container, rerender } = render(<PrefsForm schema={SCHEMA} onChange={() => {}} selected={['canvas.showGrid']} />);
     expect(marked(container)).toEqual(['canvas.showGrid']);

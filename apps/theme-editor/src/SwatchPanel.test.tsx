@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { anchorFromHex } from '@weasel-js/theme/engine';
-import { crayonAnchor } from './palette/crayons';
+import { crayonAnchor, crayonHex } from './palette/crayons';
 import { SwatchPanel } from './SwatchPanel';
 
 describe('<SwatchPanel>', () => {
@@ -42,6 +42,15 @@ describe('<SwatchPanel>', () => {
     expect(pin).toHaveAttribute('aria-disabled', 'true');
     await user.click(pin);
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('refuses to pin the hex a pinned named swatch shows', async () => {
+    const user = userEvent.setup();
+    renderWithIcons(<SwatchPanel anchors={[crayonAnchor('orange')]} onChange={() => {}} count={4} />);
+    const field = screen.getByRole('textbox', { name: 'Hex color to pin' });
+    await user.clear(field);
+    await user.type(field, crayonHex('orange'));
+    expect(screen.getByRole('button', { name: 'Pin' })).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('refuses a hex that is not six digits', async () => {

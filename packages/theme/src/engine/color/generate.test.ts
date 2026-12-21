@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CONSTRAINTS, generate, type Anchor, type Constraints } from './generate';
 import { contrast, deltaE, hueGap } from './oklch';
-import { floorDegrees } from './generate';
+import { anchorFromHex, floorDegrees, toHexPreview } from './generate';
 
 /** `crayonAnchor('yellow')` from the theme editor, as of 2026-09-13. */
 const YELLOW_ANCHOR: Anchor = { name: 'yellow', hue: 110, lightness: 0.9 };
@@ -222,5 +222,13 @@ describe('an empty palette', () => {
     expect(swatches).toEqual([]);
     for (const v of Object.values(stats)) expect(Number.isFinite(v)).toBe(true);
     expect(stats).toMatchObject({ chromaSpread: 0, lightnessSpread: 0, minContrast: 21, minSurfaceDistance: 1 });
+  });
+});
+
+describe('anchorFromHex', () => {
+  it('makes an anchor that contributes the hex it was taken from', () => {
+    for (const hex of ['#f68001', '#06c98b', '#2380ff', '#a75937', '#6d8356', '#fd06ff']) {
+      expect(toHexPreview(anchorFromHex(hex))).toBe(hex);
+    }
   });
 });

@@ -1,6 +1,6 @@
 import { DEFAULT_CONSTRAINTS } from '@weasel-js/theme/engine';
 import { PropertyPanel } from '@weasel-js/ui/components/Properties';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ConstraintsPanel } from './ConstraintsPanel';
 
@@ -14,5 +14,15 @@ describe('<ConstraintsPanel>', () => {
     }
     rerender(<PropertyPanel title="c"><ConstraintsPanel c={DEFAULT_CONSTRAINTS} onSet={vi.fn()} fixedCount /></PropertyPanel>);
     expect(screen.queryByText('Colors')).toBeNull();
+  });
+
+  it('reads a hue gap typed in degrees as the share of the even spacing it is', () => {
+    const onSet = vi.fn();
+    render(<PropertyPanel title="c"><ConstraintsPanel c={{ ...DEFAULT_CONSTRAINTS, count: 12, hueFloor: 0 }} onSet={onSet} /></PropertyPanel>);
+    const readout = screen.getByRole('spinbutton', { name: 'Min hue gap' });
+    fireEvent.focus(readout);
+    fireEvent.change(readout, { target: { value: '15' } });
+    fireEvent.blur(readout);
+    expect(onSet).toHaveBeenLastCalledWith('hueFloor', 0.5);
   });
 });
