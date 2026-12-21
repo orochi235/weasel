@@ -201,8 +201,9 @@ function entryMatches(entry: ContentHandlerEntry, item: IngestItem): boolean {
  * Whether some handler could claim one of `items`: the registry's, or
  * `handlers`. An item with contents is put to each handler's `match`. One
  * with a MIME alone, from a drag still in flight, is answered from the globs
- * and a predicate's declared `types`; it is never refused when its MIME is
- * `UNKNOWN_MIME`, or while a predicate handler declares no types.
+ * and a predicate's declared `types`; while any handler is there, it is never
+ * refused when its MIME is `UNKNOWN_MIME`, or while a predicate handler
+ * declares no types. With no handlers, nothing can be claimed.
  */
 export function couldClaim(
   items: readonly IngestItem[],
@@ -210,7 +211,7 @@ export function couldClaim(
 ): boolean {
   return items.some((item) => {
     if ((item as { kind?: string }).kind !== undefined) return handlers.some((h) => entryMatches(h, item));
-    if (item.mime === UNKNOWN_MIME) return true;
+    if (item.mime === UNKNOWN_MIME) return handlers.length > 0;
     return handlers.some((h) => {
       const globs = typeof h.match === 'function' ? h.types : [h.match].flat();
       return globs === undefined || globs.some((g) => mimeMatchesGlob(item.mime, g));

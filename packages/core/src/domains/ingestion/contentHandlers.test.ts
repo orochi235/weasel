@@ -4,6 +4,7 @@ import {
   contentHandlerRegistry,
   getContentHandlers,
   runIngest,
+  couldClaim,
   _resetContentHandlersForTests,
   type IngestCtx,
 } from './contentHandlers';
@@ -222,5 +223,13 @@ describe('a registered handler\'s own MIME', () => {
     });
     expect(itemTypesFromDataTransfer(dragOf('image/png', 'application/octet-stream'))).toEqual([]);
     off();
+  });
+});
+
+describe('couldClaim', () => {
+  it('refuses a drag of unknown MIME when no handler is there to take it', () => {
+    const hovering = [{ mime: '*/*' } as IngestItem];
+    expect(couldClaim(hovering, [])).toBe(false);
+    expect(couldClaim(hovering, [{ id: 'app:csv', match: 'text/csv', handle: () => {} }])).toBe(true);
   });
 });
