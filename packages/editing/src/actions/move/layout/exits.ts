@@ -6,7 +6,7 @@ import type { MoveSession } from '../session';
 import { draggedWorldPose, grabbedPoseAdapter } from '../delta';
 import { landingPage, pageUnder } from '../commit/pageDrop';
 import { worldBoundsOf, type MoveRefusal } from '../refusal';
-import { poseHoldsPoint } from './view';
+import { clipShows, poseHoldsPoint } from './view';
 
 /** Where each dragged root that leaves its layout container on release lands.
  *  A root leaves when the drop center falls outside the body of the layout
@@ -29,10 +29,13 @@ export function resolveLayoutExits(
   const { scene, pc, projection: d } = session;
   const poseAdapter = sceneViewPoseAdapter(scene);
   const excluded = new Set<NodeId>([...session.ids, ...session.cascadeIds]);
+  const inPlaneOf = (layer: string): { x: number; y: number } => {
+    const plane = planeOf(session.view, layer);
+    return plane ? toPlane(plane, center) : center;
+  };
   const holds = (id: NodeId, layout: LayoutStrategy<unknown> | null): boolean => {
     const node = scene.get(id)!;
-    const plane = planeOf(session.view, node.layer);
-    const at = plane ? toPlane(plane, center) : center;
+    const at = inPlaneOf(node.layer);
     const pose = composeWorldPose(poseAdapter, id as string, pc.compose);
     if (layout?.contains) return layout.contains(pose, at);
     return poseHoldsPoint(pc, poseDescriptorForNode(d, node), pose, at);
@@ -68,7 +71,8 @@ export function resolveLayoutExits(
             reason = refused;
           }
         }
-        walk(id, depth + 1);
+        // What a clip hides at the drop is not there to land in.
+        if (clipShows(scene, poseAdapter, id, inPlaneOf(node.layer))) walk(id, depth + 1);
       }
     };
     walk(null, 0);

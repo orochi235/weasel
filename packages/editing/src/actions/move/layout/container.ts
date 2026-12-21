@@ -5,7 +5,7 @@ import type { DropRegion, LayoutContainer, LayoutDropTargetMode, LayoutStrategy 
 import { paintsLayer, planeOf, renderOrderCompare } from '@weasel-js/core';
 import type { MoveSession } from '../session';
 import { dropIn, type DraggedChild } from './dragged';
-import { containerView, contentBoxOf, poseHoldsPoint } from './view';
+import { clipShows, containerView, contentBoxOf, poseHoldsPoint } from './view';
 
 type Layout = LayoutStrategy<unknown>;
 export interface Candidate {
@@ -126,7 +126,10 @@ export function pickContainer(
       if (draggedIds.has(childIds[i])) continue;
       const childPath = [...parentPath, i];
       consider(childIds[i], childPath);
-      walk(childIds[i], childPath);
+      // What a clip hides at the drop is not there to take it.
+      const node = scene.get(childIds[i]);
+      const plane = node ? planeOf(session.view, node.layer) : null;
+      if (clipShows(scene, poseAdapter, childIds[i], plane ? toPlane(plane, center) : center)) walk(childIds[i], childPath);
     }
   };
   walk(null, []);
