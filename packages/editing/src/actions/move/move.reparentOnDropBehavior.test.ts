@@ -69,6 +69,15 @@ describe('moveAction — reparent-on-drop behind the other behaviors', () => {
     expect(scene.get(A)!.pose).toEqual({ ...SLOT, x: SLOT.x - 100, y: SLOT.y - 100 });
   });
 
+  it('reparents where the pointer is let go when a behavior holds the pose where it started', () => {
+    const hold: MoveBehavior<unknown> = { onMove: () => ({ transform: { kind: 'translate', dx: 0, dy: 0 } }) };
+    const { scene, nodeAtPoint } = drop(195, { behaviors: [hold] });
+    expect(nodeAtPoint).toHaveBeenCalledTimes(1);
+    expect(scene.get(A)!.parent).toBe(T);
+    // Kept where it was drawn, in the target's frame.
+    expect(scene.get(A)!.pose).toEqual({ ...HOME, x: -100, y: -100 });
+  });
+
   it('does not look for one, or commit, on a drag that went nowhere', () => {
     const { scene, nodeAtPoint, onRunEnd } = drop(0);
     expect(nodeAtPoint).not.toHaveBeenCalled();

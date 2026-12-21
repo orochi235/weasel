@@ -44,7 +44,7 @@ export const moveAction: Action = inPlane(defineAction({
   invoker: {
     timing: 'ongoing',
     start: (ctx, opts) => startOnPressedBody(ctx, () => {
-        let frame: MoveFrame = { delta: { dx: 0, dy: 0 }, previews: new Map(), opaque: new Set(), overlays: [] };
+        let frame: MoveFrame = { delta: { dx: 0, dy: 0 }, dragged: false, previews: new Map(), opaque: new Set(), overlays: [] };
         const begun = beginMove(ctx, opts, () => frame);
         if (!begun) return null;
         const { session, readers } = begun;

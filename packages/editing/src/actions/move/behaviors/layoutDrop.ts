@@ -61,9 +61,9 @@ export function layoutDrop(move: MoveGesture): MoveBehavior<unknown> & {
       // Released over a container that refuses the drop: the drag goes home.
       if (drop?.refused) return null;
       const session = move.session();
-      const { delta } = move.frame();
-      // No-op if no movement (sub-threshold drag or zero delta).
-      if (delta.dx === 0 && delta.dy === 0) return;
+      const { delta, dragged } = move.frame();
+      // A pointer that never left the press drops nothing, though a behavior holding the pose still lets it drop.
+      if (!dragged) return;
       // A drop or a release that claims the selection and writes nothing
       // commits nothing: the translate must not run in its place.
       const orAbort = (ops: Op[] | null): Op[] | null => (ops !== null && ops.length > 0 ? ops : null);

@@ -79,6 +79,9 @@ export interface MoveSession extends DragSnap {
 /** What one `onMove` produced. Replaced, not mutated, by the next. */
 export interface MoveFrame {
   readonly delta: { dx: number; dy: number };
+  /** Whether the pointer stands off its press, whatever {@link delta} the behaviors made of it: a drop the
+   *  pointer decides still resolves when a behavior holds the pose. */
+  readonly dragged: boolean;
   /** Stored-frame pose of every displaced id, roots and descendants, and of
    *  any other id a behavior posed. */
   readonly previews: Map<NodeId, unknown>;
