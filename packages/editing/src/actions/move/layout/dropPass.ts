@@ -2,7 +2,8 @@ import { asNodeId, type NodeId } from '@weasel-js/core';
 import { composeWorldPose, rebaseLocalPose, sceneViewPoseAdapter, carriedDescendants, sceneCarrySource, poseDescriptorForNode, sceneKeyOf, translatePoseViaDescriptor } from '@weasel-js/core/engine';
 import type { DropTarget, LayoutChild, LayoutContainer, LayoutDrop } from '@weasel-js/core/engine';
 import type { MoveSession } from '../session';
-import { pickContainer, type Candidate } from './container';
+import { rankedContainers, type Candidate } from './container';
+import type { MoveRefusal } from '../refusal';
 import { dropIn, gatherDragged, selectionCenter, type DraggedChild } from './dragged';
 import type { DropPass } from './types';
 import { containerView, contentBoxOf } from './view';
@@ -125,6 +126,24 @@ function reflowCarry(
   );
 }
 
+/** The first of `ranked` that places the whole drop, or the refusal of one met before it: a refusing container
+ *  still blocks those around it, while one with no free target gives way to the next. */
+function firstTaker(
+  session: MoveSession,
+  ranked: readonly Candidate[],
+  dragged: readonly DraggedChild[],
+  probeOffset: { x: number; y: number },
+): { dest: Candidate; container: LayoutContainer; placed: NonNullable<ReturnType<typeof placeAll>> } | { refused: MoveRefusal } | null {
+  const { scene } = session;
+  for (const dest of ranked) {
+    if (dest.refused !== undefined) return { refused: { id: dest.id, bounds: dest.bounds, reason: dest.refused } };
+    const container: LayoutContainer = { id: dest.id as string, bounds: dest.content, node: scene.get(dest.id), sceneKey: sceneKeyOf(scene) };
+    const placed = placeAll(session, dest, container, dragged, probeOffset);
+    if (placed) return { dest, container, placed };
+  }
+  return null;
+}
+
 /** One frame's layout result, or null with no layout dep or nothing dragged. */
 export function runDropPass(
   session: MoveSession,
@@ -145,15 +164,10 @@ export function runDropPass(
     y: pointer.y - dropCenter.y,
   };
 
-  const dest = pickContainer(session, dragged, dropCenter, probeOffset);
-  if (!dest) return { dropCenter, pass: null, reflow: new Map() };
-  if (dest.refused !== undefined) {
-    return { dropCenter, pass: null, reflow: new Map(), refused: { id: dest.id, bounds: dest.bounds, reason: dest.refused } };
-  }
-
-  const container: LayoutContainer = { id: dest.id as string, bounds: dest.content, node: scene.get(dest.id), sceneKey: sceneKeyOf(scene) };
-  const placed = placeAll(session, dest, container, dragged, probeOffset);
-  if (!placed) return { dropCenter, pass: null, reflow: new Map() };
+  const taker = firstTaker(session, rankedContainers(session, dragged, dropCenter, probeOffset), dragged, probeOffset);
+  if (!taker) return { dropCenter, pass: null, reflow: new Map() };
+  if ('refused' in taker) return { dropCenter, pass: null, reflow: new Map(), refused: taker.refused };
+  const { dest, container, placed } = taker;
 
   // Destination reflow → fold into previews (the dragged children keep their
   // pointer-following ghosts). `reflowPoses` returns world; previews are
