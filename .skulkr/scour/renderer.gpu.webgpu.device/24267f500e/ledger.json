@@ -1,0 +1,514 @@
+{
+ "area": "renderer.gpu.webgpu.device",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts",
+  "packages/renderer/src/gpu/webgpu/deviceLoss.ts",
+  "packages/renderer/src/gpu/webgpu/flags.ts",
+  "packages/renderer/src/gpu/webgpu/openWebGPU.ts",
+  "packages/renderer/src/gpu/webgpu/requestRendererDevice.ts",
+  "packages/renderer/src/gpu/webgpu/straightAtlas.fixture.ts",
+  "packages/renderer/src/gpu/webgpu/wgpuFrame.ts",
+  "packages/renderer/src/gpu/webgpu/wgpuPipelines.ts",
+  "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1403378,
+   "minutes": 0.0813,
+   "at": "2026-12-20T04:42:29.297Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.40341940000000004,
+   "minutes": 1.9361833333333334,
+   "at": "2026-12-20T04:44:26.941Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3923316,
+   "minutes": 1.9292333333333334,
+   "at": "2026-12-20T04:46:23.441Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3491676,
+   "minutes": 1.5021833333333332,
+   "at": "2026-12-20T04:47:54.426Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.45762270000000005,
+   "minutes": 2.407283333333333,
+   "at": "2026-12-20T04:50:19.852Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3533775,
+   "minutes": 1.5483166666666666,
+   "at": "2026-12-20T04:51:54.209Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "an exception in the outsidePass callback leaves the ended render pass installed on Frame.pass, so later cleanup ends it a second time",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuFrame.ts:113 (outsidePass)",
+   "severity": "medium",
+   "scenario": "the callback passed to outsidePass throws synchronously; cleanup through end or flush then ends the already-ended pass a second time",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.gpu.webgpu",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "An operation that throws after the current pass is closed leaves the ended render pass as the frame's current pass, so later cleanup ends it again and can invalidate work already encoded",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuFrame.ts:110",
+   "severity": "",
+   "scenario": "A WebGPU operation throws after the current pass has been closed; the restart is skipped, and later cleanup attempts to end the already ended pass, invalidating the frame's encoded work",
+   "cause": "current-pass field not cleared or restored when the operation throws",
+   "recurs": "D1",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Drawing into an ID attachment leaves its mipmaps stale",
+   "where": "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts:157 (beginPass)",
+   "severity": "low",
+   "scenario": "Generate mipmaps on a target's IDs texture, as WebGPUDevice.test.ts already does, then clear the same target's color and IDs in a new pass and sample the IDs texture with mipmapping. The pass clears level zero of both attachments, but only the color texture falls back to a level-zero view. The IDs texture can still sample the values from before the clear.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/WebGPUDevice.test.ts",
+    "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts"
+   ],
+   "size": "line",
+   "cause": "mip invalidation covers only the primary color attachment",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Disposing a renderer leaves its canvas configured on the shared GPU device",
+   "where": "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts:272 (dispose)",
+   "severity": "low",
+   "scenario": "Create and render a WeaselRenderer using the documented shared-device setup, then dispose it while keeping the canvas mounted. CanvasTarget.dispose retires the renderer's intermediate textures, but the GPUCanvasContext keeps its configuration and presentation resources. Disposal should release the configuration the renderer installed, including when the caller supplied the context that openWebGPU configured.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuTargets.ts"
+   ],
+   "size": "function",
+   "cause": "canvas teardown only retires intermediate attachments",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The translucent atlas fixture leaves the decoded bitmap open",
+   "where": "packages/renderer/src/gpu/webgpu/straightAtlas.fixture.ts:11 (straightAtlasUrl)",
+   "severity": "low",
+   "scenario": "The translucent-atlas parity test decodes the baked atlas into an ImageBitmap and copies it to an OffscreenCanvas. Each invocation leaves the bitmap's backing resources to garbage collection even though the bitmap is no longer needed once the copy completes. Revoking the returned blob URL only releases the encoded PNG.",
+   "size": "function",
+   "cause": "missing ImageBitmap.close after the copy",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/straightAtlas.fixture.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "A scissored WebGPU canvas pass can erase its neighboring pane",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuFrame.ts:149 (close)",
+   "severity": "high",
+   "scenario": "Two renderers on the same WebGPU canvas use setTarget to paint adjacent panes. The second renderer clears and draws under its scissor, but closing its pass presents its entire private backing texture through CanvasTarget.finish. Pixels outside its pane come from that renderer's backing texture and overwrite the first pane. setTarget promises to confine the renderer to its rect.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuTargets.ts",
+    "packages/renderer/src/gpu/webgpu/openWebGPU.ts"
+   ],
+   "size": "design",
+   "cause": "whole-canvas presentation from per-renderer backing storage",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A custom WGSL vertex stage draws a partially clipped tile at the wrong scale",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuFrame.ts:183 (applyViewport)",
+   "severity": "medium",
+   "scenario": "Register a shader with its own @vertex entry point, as the renderer README permits, and draw it into a 100-pixel-wide renderer tile whose left 20 pixels lie outside the canvas. Frame clamps the viewport to 80 pixels, but a shader without the kit's group-2 viewport fold maps its full clip width into those 80 pixels. The expected image is the visible 80 pixels of the original 100-pixel projection.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts",
+    "packages/renderer/src/shaders/CustomPrograms.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuProgram.ts",
+    "packages/renderer/src/gpu/webgpu/wgsl/customPrelude.ts"
+   ],
+   "size": "design",
+   "cause": "viewport compensation depends on an optional shader binding",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Drawing overwrites a custom shader's u_targetHeight uniform",
+   "where": "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts:189 (draw)",
+   "severity": "medium",
+   "scenario": "A registered WGSL shader declares a group-1 i32 member named u_targetHeight and supplies it in the command's uniforms as the height of its own logical target. setUniforms writes that value by member name. Every draw then replaces it with the current framebuffer height, so the shader reads a different value even though the command supplied it.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuProgram.ts",
+    "packages/renderer/src/gpu/webgpu/wgsl/hullCoverage.ts"
+   ],
+   "size": "design",
+   "cause": "renderer-internal uniform update uses public name resolution for all programs",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Canvas pixel reads can return the previous backing store after a resize",
+   "where": "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts:263 (readCanvas)",
+   "severity": "medium",
+   "scenario": "Draw an opaque frame, change canvas.height, then call the renderer's readPixels before drawing again. The rect is converted using the new height, but readCanvas still copies from the old color texture and interprets the rect using its old height. It can return pixels from the old frame where the resized canvas backing store is transparent.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuTargets.ts",
+    "packages/renderer/src/readPixels.ts"
+   ],
+   "size": "function",
+   "cause": "readback reuses an invalidated canvas backing store",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "GPU resources deleted outside a pass can accumulate until the next draw or disposal",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuFrame.ts:92 (retire)",
+   "severity": "medium",
+   "scenario": "Keep a renderer idle while repeatedly creating and deleting textures or buffers through the GPU layer, such as preparing and evicting image resources without drawing them. Even resources that never went into an encoder are retained in retired, and endPass with no open pass leaves them there. The caller's deletions should release resources once no unsubmitted commands need them.",
+   "size": "design",
+   "cause": "destruction depends on a later frame submission",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Fragment outputs returned through a WGSL struct alias are masked off",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuPipelines.ts:80 (ensurePipeline)",
+   "severity": "medium",
+   "scenario": "Register a complete WGSL module with a fragment output struct containing a @location(0) color, declare an alias for that struct, and use the alias as the fragment return type. The shader still writes location 0, but reflectEntries looks only for a struct declaration with the literal return name. The pipeline consequently sets a zero write mask and draws no color.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgslEntries.ts"
+   ],
+   "size": "function",
+   "cause": "color write masks trust incomplete output reflection",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Resuming a pass after mipmap generation can make the generated mipmaps stale",
+   "where": "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts:130 (generateMipmaps)",
+   "severity": "medium",
+   "scenario": "Begin a pass on a texture-backed target, draw, generate mipmaps for its color texture, then keep drawing in the same pass. Generation suspends and resumes the pass and enables the new mip chain. The remaining draws change level zero without invalidating that chain, so subsequent minified samples can show the image from before those draws.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuFrame.ts"
+   ],
+   "size": "design",
+   "cause": "mip invalidation is tied to public pass begin",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "An explicit context can present into a different canvas from the one the renderer sizes",
+   "where": "packages/renderer/src/gpu/webgpu/openWebGPU.ts:32 (openWebGPU)",
+   "severity": "medium",
+   "scenario": "A host replacing a canvas passes its new canvas and the retained WebGPU context from the old canvas. The renderer sizes the new canvas and allocates backing attachments from its dimensions, while copies present into the old canvas's current texture. Reject the mismatched pair before configuring the context.",
+   "size": "line",
+   "cause": "missing canvas identity check",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "An invalid pipeline variant permanently disables valid variants of the same shader",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuProgram.ts:174 (refusePipeline)",
+   "severity": "medium",
+   "scenario": "On a device with the default eight vertex-buffer slots, a custom shader draws with an interleaved layout. A second mesh supplies eight streams but omits an optional attribute, so the backend appends a ninth stream for the default value and the GPU rejects that variant. The refusal sets the program-wide flag as well as recording the failing cache key. Subsequent draws with the original, valid layout are skipped by WebGPUDevice.draw.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuPipelines.ts",
+    "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts"
+   ],
+   "size": "function",
+   "cause": "pipeline-specific validation failure becomes program-wide",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "An invalid WGSL hot replacement displaces the last working shader",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuProgram.ts:109 (constructor)",
+   "severity": "medium",
+   "scenario": "Re-register a working custom program with a WGSL edit containing an unresolved identifier, leaving its uniform declarations and entry points intact. CustomPrograms.refresh installs the new WgpuProgram and deletes the previous program before getCompilationInfo reports the error. The new program then draws nothing, despite refresh promising to keep the working program on a failed replacement.",
+   "fix": [
+    "packages/renderer/src/shaders/CustomPrograms.ts"
+   ],
+   "size": "design",
+   "cause": "replacement commits before asynchronous shader validation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "WGSL setters still write uniforms that are excluded from lookup",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuProgram.ts:208 (lookupUniforms)",
+   "severity": "low",
+   "scenario": "A backend-neutral caller creates a shader with tint and opacity uniforms, looks up only tint, then sends both values through its normal update path. The declared GpuProgram contract says unlisted names are ignored. WebGPU's empty lookup method leaves opacity writable, and has reports it present, while the WebGL program does not write it.",
+   "fix": [
+    "packages/renderer/src/shaders/CustomPrograms.ts"
+   ],
+   "size": "design",
+   "cause": "reflection bypasses the lookup allowlist",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "renderer.gpu.webgpu",
+ "carried": {
+  "area": "renderer.gpu.webgpu",
+  "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.17057340000000001,
+    "minutes": 0.15273333333333333,
+    "at": "2026-11-26T05:21:43.597Z",
+    "findings": 2
+   }
+  ],
+  "lines": 3304
+ },
+ "firstArea": "renderer.gpu.webgpu_1",
+ "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "fixMoves": [
+  {
+   "run": 713,
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "432cf0d9dc8c2c45aacdae253dfd5b6b77833d0d",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "432cf0d9dc8c2c45aacdae253dfd5b6b77833d0d",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.997,
+   "gained": 1
+  }
+ ],
+ "lines": 1040
+}
