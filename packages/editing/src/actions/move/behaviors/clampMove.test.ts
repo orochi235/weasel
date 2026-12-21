@@ -43,6 +43,19 @@ describe('clampMove', () => {
     expect(b.onMove!(c, t(100, 0))).toEqual({ transform: t(30, 0) });
   });
 
+  it('measures a node on a layer with its own plane where the drag is measured, as the move carries it', () => {
+    const b = clampMove<Pose>({ bounds: BOX });
+    const c = ctx({ a: { x: 10, y: 10, width: 10, height: 10 }, far: { x: 40, y: 10, width: 10, height: 10 } });
+    const layers: Record<string, string> = { a: 'main', far: 'back' };
+    // The back layer stores at half the edited plane's scale: its node is drawn at x 80..100 there.
+    c.frames = {
+      toWorld: (_id: string, pose: Pose) => pose,
+      planeOf: (layer: string) => (layer === 'back' ? { scale: { x: 0.5, y: 0.5 }, offset: { x: 0, y: 0 } } : null),
+    } as never;
+    c.adapter = { getNode: (id: string) => ({ id, layer: layers[id] }) } as never;
+    expect(b.onMove!(c, t(50, 0))).toEqual({ transform: t(0, 0) });
+  });
+
   it('holds a span wider than the bounds where it started along that axis', () => {
     const b = clampMove<Pose>({ bounds: BOX });
     const wide = ctx({ a: { x: -10, y: 10, width: 120, height: 10 } });
