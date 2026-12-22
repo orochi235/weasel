@@ -32,14 +32,26 @@ export function attachFrameCell<C>(
     if (canvas.width !== w) canvas.width = w;
     if (canvas.height !== h) canvas.height = h;
   };
+  let pending = false;
+  const schedule = () => {
+    if (!live || pending) return;
+    pending = true;
+    try {
+      onFrame(run);
+    } catch (error) {
+      pending = false;
+      throw error;
+    }
+  };
   const run = () => {
+    pending = false;
     if (!live) return;
     try {
       const ctx = canvas.getContext('2d');
       if (ctx) paint(ctx, request);
     } finally {
       // A paint that throws, say while a resource is unavailable, still paints again once it recovers.
-      if (continuous()) onFrame(run);
+      if (continuous()) schedule();
     }
   };
   const detach = () => {
@@ -52,7 +64,7 @@ export function attachFrameCell<C>(
   owners.set(slot, detach);
   try {
     size();
-    onFrame(run);
+    schedule();
   } catch (error) {
     detach();
     throw error;
@@ -62,7 +74,7 @@ export function attachFrameCell<C>(
       if (!live) return;
       request = next;
       size();
-      onFrame(run);
+      schedule();
     },
     detach,
   };

@@ -55,3 +55,17 @@ it('replaces the previous canvas in the same slot', () => {
   second.detach();
   expect(slot.children).toHaveLength(0);
 });
+
+it('keeps only one pending frame across updates with a queueing scheduler', () => {
+  const frames: (() => void)[] = [];
+  const cell = attachFrameCell(
+    document.createElement('div'),
+    request,
+    (r) => frames.push(r),
+    () => {},
+    () => true,
+  );
+  cell.update(request);
+  cell.update(request);
+  expect(frames).toHaveLength(1);
+});
