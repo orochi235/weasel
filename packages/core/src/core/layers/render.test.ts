@@ -585,3 +585,91 @@ describe('warnLayersOnce', () => {
     warn.mockRestore();
   });
 });
+
+it('warns when the explicit stack omits a group member', () => {
+  const layer: RenderLayer<null> = { id: 'audit-art', label: 'Art', space: 'screen', draw: () => [] };
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    drawLayers([layer], null, {}, [], undefined, DIMS, undefined, undefined, [{ id: 'audit-order', layers: [layer.id] }]);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('matches no layer'));
+  } finally {
+    warn.mockRestore();
+  }
+});
+
+it('warns about standalone screen-space tiling without a host', () => {
+  const layer: RenderLayer<null> = { id: 'standalone-art', label: 'Art', space: 'screen', draw: () => [] };
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    expect(drawOneLayer({ ...layer, tiles: {} }, null, VIEW, DIMS)).toEqual([]);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('screen-space'));
+  } finally {
+    warn.mockRestore();
+  }
+});
+
+it('ends a cached entry when drawing the same layer without dependencies', () => {
+  const layer: RenderLayer<null> = { id: 'audit-art', label: 'Art', space: 'screen', draw: () => [] };
+  const cache: LayerCommandCache = new Map();
+  const cached = { ...layer, deps: () => ['static'] };
+  drawLayers([cached], null, {}, undefined, VIEW, DIMS, cache);
+  drawLayers([layer], null, {}, undefined, VIEW, DIMS, cache);
+  expect(cache.has(layer.id)).toBe(false);
+});
+
+it('uses the first effects result when a tiled layer draws live', () => {
+  const effects = [{ program: { id: 'first-effect' } }];
+  const read = vi.fn().mockReturnValueOnce(effects).mockReturnValue([]);
+  const layer: RenderLayer<null> = {
+    id: 'tiled-effects-once', label: 'Tiled effects', tiles: {}, effects: read,
+    draw: () => [{ kind: 'group', children: [] }],
+  };
+  const host = { layerFrame: vi.fn() };
+  const commands = drawOneLayer(layer, null, VIEW, DIMS, undefined, undefined, host);
+  expect(commands[0]).toMatchObject({ effects });
+  expect(read).toHaveBeenCalledTimes(1);
+  expect(host.layerFrame).not.toHaveBeenCalled();
+});
+
+it('resolves layer and group effects methods on their owners', () => {
+  class Layer implements RenderLayer<null> {
+    id = 'effects-owner';
+    label = 'Effects owner';
+    draw(): DrawCommand[] { return [{ kind: 'group', children: [] }]; }
+    effects() { return [{ program: { id: this.id } }]; }
+  }
+  class Group implements LayerGroup {
+    id = 'group-effects-owner';
+    layers = ['effects-owner'];
+    effects() { return [{ program: { id: this.id } }]; }
+  }
+  const layer = new Layer();
+  const group = new Group();
+  const commands = drawLayers([layer], null, {}, undefined, VIEW, DIMS, undefined, undefined, [group]);
+  expect(commands[0]).toMatchObject({ effects: group.effects(), children: [{ effects: layer.effects() }] });
+});
+
+it('isolates group members that blend with their backdrop', () => {
+  const layer: RenderLayer<null> = {
+    id: 'eraser-member', label: 'Eraser', space: 'screen',
+    draw: () => [{ kind: 'group', composite: 'destination-out', children: [] }],
+  };
+  for (const composite of [undefined, 'source-over'] as const) {
+    const group: LayerGroup = { id: 'erasers', layers: [layer.id], composite };
+    const commands = drawLayers([layer], null, {}, undefined, VIEW, DIMS, undefined, undefined, [group]);
+    expect(commands[0]).toMatchObject({ isolate: true, children: [{ composite: 'destination-out' }] });
+  }
+});
+
+it('composites a visibly empty mask, while hidden and failed masks leave no pass', () => {
+  const mask: RenderLayer<null> = { id: 'empty-mask', label: 'Mask', draw: () => [] };
+  const group: LayerGroup = { id: 'mask-pass', layers: [mask.id], composite: 'destination-in' };
+  const report = vi.fn();
+  const draw = (layer: RenderLayer<null>, visibility = {}) =>
+    drawLayers([layer], null, visibility, undefined, VIEW, DIMS, undefined, report, [group]);
+  expect(draw(mask)).toEqual([{ kind: 'group', composite: 'destination-in', children: [] }]);
+  expect(draw(mask, { [mask.id]: false })).toEqual([]);
+  const error = new Error('mask draw failed');
+  expect(draw({ ...mask, draw: () => { throw error; } })).toEqual([]);
+  expect(report).toHaveBeenCalledExactlyOnceWith({ layerId: mask.id, error });
+});

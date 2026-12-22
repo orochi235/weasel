@@ -1089,7 +1089,7 @@ at the cost of a 1 to 2× resample. A tiled layer is never retained.
 
 **Opting in.** It is a view's choice, not the document's: `<SceneCanvas tiles={{ backdrop: {} }}>`
 for a scene layer (also `layers={{ scene: { tiles } }}`), or `tiles: TileOptions` on a consumer
-`RenderLayer`. A screen-space layer cannot tile and draws live with a warning; a layer with `effects` draws live.
+`RenderLayer`. A screen-space layer cannot tile and draws live with a warning; a layer with `effects` or commands that blend against the layer’s backdrop draws live.
 
 | `TileOptions` | Default | |
 |---|---|---|

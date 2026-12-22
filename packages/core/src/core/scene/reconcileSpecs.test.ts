@@ -157,3 +157,29 @@ describe('reconcileSpecs', () => {
     expect(ids(scene)).toEqual(['c', 'x', 'b', 'y', 'a']);
   });
 });
+
+it("preserves a scene-authored child's layer when its parent moves to a lower layer", () => {
+  type Layer = 'low' | 'main' | 'high';
+  const prev: AddNodeSpec<D, Layer, RectPose>[] = [box('layer-parent', 0, { kind: 'group' })];
+  const scene = createScene<D, Layer, RectPose>({
+    systemLayers: [{ id: 'low' }, { id: 'main' }, { id: 'high' }],
+    initial: prev,
+  });
+  scene.add({ ...box('live-layer-child', 0), layer: 'high', parent: id('layer-parent') });
+  reconcileSpecs(scene, prev, [{ ...prev[0]!, layer: 'low' }]);
+  expect(scene.get(id('layer-parent'))?.layer).toBe('low');
+  expect(scene.get(id('live-layer-child'))?.layer).toBe('high');
+});
+
+it('keeps a node’s live pose, stacking, and scene-authored connections when its spec changes pickability', () => {
+  const prev = [box('a', 0), box('b', 0)];
+  const scene = sceneOf(prev);
+  scene.add(box('child', 0, { parent: id('a') }));
+  scene.add(box('edge', 0, { dependsOn: [id('a')] }));
+  scene.setPose(id('a'), { x: 90, y: 0, width: 10, height: 10 });
+  reconcileSpecs(scene, prev, [{ ...prev[0]!, pickable: false, data: { label: 'changed' } }, prev[1]!]);
+  expect(scene.roots).toEqual(['a', 'b', 'edge']);
+  expect(scene.childrenOf(id('a'))).toEqual(['child']);
+  expect(scene.get(id('edge'))?.dependsOn).toEqual(['a']);
+  expect(scene.get(id('a'))).toMatchObject({ pickable: false, data: { label: 'changed' }, pose: { x: 90 } });
+});

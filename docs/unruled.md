@@ -6322,3 +6322,14 @@ Calls the lanes made without a ruling:
 
 - 2026-12-22 (the fixer's call): a drag handle yields at the threshold to a session inside it that already
   holds the pointer. An inner handle that returns no payload ends its session so the enclosing handle can drag.
+- 2026-12-22 (the fixer's call): A layer group buffers members whose composites read the backdrop, so those
+  composites apply inside the group before the group's result joins the stack.
+
+- 2026-12-22 (the fixer's call): An empty visible layer participates in its group when the composite changes
+  uncovered pixels. A hidden layer or a layer whose draw failed contributes no pass.
+
+- 2026-12-22 (the fixer's call): A tiled layer whose commands blend against the layer's backdrop draws live
+  until its content changes. A blend inside its own isolated buffer can still be tiled.
+
+- 2026-12-22 (the fixer's call): A pose-write listener receives departures as shown by the session it
+  subscribed through. Each departure retains its last shown position when a removal changes its report frame.

@@ -67,6 +67,7 @@ A consumer building a second `History` over the scene (a mode machine) passes
 A session's `subscribe` hears every document change and its own selection; its `getVersion` moves with
 either, and its `getContentVersion` is the scene's. The scene's subscribers do not hear another session's
 selection. Previews and scroll notify through their own `subscribe`, as on the scene.
+Each `onPoseWrite` listener sees removals as its own session last showed them, including previews and scroll.
 
 ## Two dimensions, one document
 

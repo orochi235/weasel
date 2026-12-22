@@ -1,4 +1,4 @@
-import type { BlendFactors, CompositeOp, DrawCommand, Effect } from '@weasel-js/renderer';
+import { isOwnComposite, readsBackdrop, type BlendFactors, type CompositeOp, type DrawCommand, type Effect } from '@weasel-js/renderer';
 import type { View } from 'core/viewport/view';
 import type { LayerDims } from './dims';
 import { warnLayersOnce } from './unknownOrderIds';
@@ -10,11 +10,12 @@ export type LayerEffects = readonly Effect[] | ((view: View, dims: LayerDims) =>
 /** `effects` as a frame draws them: `undefined` when there are none. A function that throws is told to `onError`, and
  *  gives none. */
 export function effectsFor(
-  effects: LayerEffects | undefined, view: View, dims: LayerDims, onError: (error: unknown) => void,
+  owner: { effects?: LayerEffects }, view: View, dims: LayerDims, onError: (error: unknown) => void,
 ): readonly Effect[] | undefined {
   let list: readonly Effect[] | undefined;
   try {
-    list = typeof effects === 'function' ? effects(view, dims) : effects;
+    const effects = owner.effects;
+    list = typeof effects === 'function' ? effects.call(owner, view, dims) : effects;
   } catch (error) {
     onError(error);
   }
@@ -101,7 +102,7 @@ export function groupMembership(
       if (!matched) {
         warnLayersOnce(
           `[weasel] layer group "${group.id}" names "${name}", which matches no layer ` +
-          'being drawn, so it groups nothing. Check the id against the layer stack — a ' +
+          'being drawn, so it groups nothing. Check the id and its presence in layerOrder — a ' +
           'scene with declared layers draws as "scene:<layerId>", which "scene" covers.',
         );
       }
@@ -115,7 +116,6 @@ export function groupMembership(
  *
  * No transform: every member already carries its own space wrap, so a second
  * one here would apply the view twice to world layers and once to screen ones.
- * A group that composites plainly gets no wrapper at all.
  */
 export function wrapGroup(
   group: LayerGroup,
@@ -125,14 +125,15 @@ export function wrapGroup(
   /** Told when the `effects` thunk throws; the run then composites without effects. */
   onEffectsError: (error: unknown) => void,
 ): DrawCommand[] {
-  const effects = effectsFor(group.effects, view, dims, onEffectsError);
-  if (!effects && group.alpha === undefined && group.colorMatrix === undefined
-      && group.composite === undefined) return children;
+  const effects = effectsFor(group, view, dims, onEffectsError);
   const fades = group.alpha !== undefined && group.alpha < 1;
+  const isolate = !effects && !isOwnComposite(group.composite)
+    && (fades || group.colorMatrix !== undefined || readsBackdrop(children));
+  if (!effects && !isolate && group.alpha === undefined && group.composite === undefined) return children;
   return [{
     kind: 'group',
     ...(effects ? { effects } : {}),
-    ...(!effects && (fades || group.colorMatrix !== undefined) ? { isolate: true } : {}),
+    ...(isolate ? { isolate: true } : {}),
     ...(group.alpha !== undefined ? { alpha: group.alpha } : {}),
     ...(group.colorMatrix !== undefined ? { colorMatrix: group.colorMatrix } : {}),
     ...(group.composite !== undefined ? { composite: group.composite } : {}),

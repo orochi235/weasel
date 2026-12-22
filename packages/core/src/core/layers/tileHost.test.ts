@@ -281,3 +281,26 @@ describe('its stats', () => {
     expect(host.stats().bytes).toBe(inner.held.size);
   });
 });
+
+it('draws backdrop composites live until the layer changes, then tries tiling again', () => {
+  const baker = fakeBaker();
+  const host = createTileHost(baker, { ms: Infinity, tiles: 100 }, () => 0);
+  const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+  let mode = 'backdrop';
+  const draws: string[] = [];
+  const layer: RenderLayer<null> = {
+    ...tiledLayer({ tilePx: 64, fadeMs: 0, bounds: () => [0, 0, 100, 100] }, draws, () => [mode]),
+    draw: (_data, _view, dims) => {
+      draws.push(dims.bake ? 'bake' : 'live');
+      const erase: DrawCommand = { kind: 'group', composite: 'destination-out', children: [RECT] };
+      return mode === 'backdrop' ? [erase] : [{ kind: 'group', isolate: true, children: [RECT, erase] }];
+    },
+  };
+  expect(kinds(frame(layer, host, view))).toEqual(['"kind":"path"']);
+  expect(baker.held.size).toBe(0);
+  expect(draws).toEqual(['bake', 'live']);
+  frame(layer, host, view);
+  expect(draws).toEqual(['bake', 'live', 'live']);
+  mode = 'isolated';
+  expect(kinds(frame(layer, host, view))).toContain('"kind":"tile"');
+});
