@@ -121,3 +121,16 @@ it('reports that WebGL2 could not open when there is no context', async () => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   await expect(openBackends({ width: 4, height: 4, dpr: 1 })).rejects.toThrow(/would not open a WebGL2 context/);
 });
+
+it('destroys the staging buffer if command encoding throws', async () => {
+  const fake = fakeGpuDevice(4, 4);
+  const { gl } = createGLRecorder({ drawingBufferWidth: 4, drawingBufferHeight: 4 });
+  vi.spyOn(fake.device, 'createCommandEncoder').mockImplementation(() => { throw new Error('encoding failed'); });
+  const b = {
+    gl: { render() {} }, gpu: { render() {} }, glContext: gl, device: fake.device, width: 4, height: 4,
+    canvas: Object.assign(fake.canvas, { getContext: () => fake.context }),
+  } as unknown as Parameters<typeof renderEach>[0];
+  await expect(renderEach(b, [])).rejects.toThrow('encoding failed');
+  expect(fake.buffers).toHaveLength(1);
+  expect(fake.buffers[0].destroyed).toBe(true);
+});

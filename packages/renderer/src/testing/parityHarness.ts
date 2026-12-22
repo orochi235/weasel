@@ -199,22 +199,25 @@ function readGl(b: Backends): Uint8Array {
 }
 
 /** The canvas texture, read before the task ends and it is shown. */
-function readGpu(b: Backends): Promise<Uint8Array> {
+async function readGpu(b: Backends): Promise<Uint8Array> {
   const context = b.canvas.getContext('webgpu') as GPUCanvasContext;
   const texture = context.getCurrentTexture();
   const { width, height } = b;
   const stride = Math.ceil((width * 4) / 256) * 256;
   const buffer = b.device.createBuffer({ size: stride * height, usage: BufferUsage.COPY_DST | BufferUsage.MAP_READ });
-  const encoder = b.device.createCommandEncoder();
-  encoder.copyTextureToBuffer({ texture }, { buffer, bytesPerRow: stride }, [width, height]);
-  b.device.queue.submit([encoder.finish()]);
-  return buffer.mapAsync(MapMode.READ).then(() => {
+  try {
+    const encoder = b.device.createCommandEncoder();
+    encoder.copyTextureToBuffer({ texture }, { buffer, bytesPerRow: stride }, [width, height]);
+    b.device.queue.submit([encoder.finish()]);
+    await buffer.mapAsync(MapMode.READ);
     const mapped = new Uint8Array(buffer.getMappedRange());
     const out = new Uint8Array(width * height * 4);
     for (let y = 0; y < height; y++) out.set(mapped.subarray(y * stride, y * stride + width * 4), y * width * 4);
     buffer.unmap();
     return out;
-  }).finally(() => buffer.destroy());
+  } finally {
+    buffer.destroy();
+  }
 }
 
 /** Whether pixel `p` of `a` matches all eight of its neighbors: away from any edge. */
