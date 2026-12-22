@@ -43,9 +43,10 @@ it('clears the previous natural size while an outer step prevents measuring new 
 });
 
 it.each(['vertical-rl', 'sideways-lr'])('measures natural inline size in %s', (writingMode) => {
-  const el = document.createElement('div');
+  const el = document.body.appendChild(document.createElement('div'));
   el.style.writingMode = writingMode;
   el.style.boxSizing = 'border-box';
+  el.style.borderStyle = 'solid';
   el.style.borderLeftWidth = '8px';
   el.style.borderTopWidth = '2px';
   el.style.borderBottomWidth = '3px';
@@ -56,5 +57,7 @@ it.each(['vertical-rl', 'sideways-lr'])('measures natural inline size in %s', (w
     scrollWidth: { value: 21 },
   });
   prepareRoom(el, { steppedAt: null, spentAt: null, measured: false }, 2, true);
-  expect(el.style.getPropertyValue('--fit-natural')).toBe('106px');
+  const natural = el.style.getPropertyValue('--fit-natural');
+  el.remove();
+  expect(natural).toBe('106px');
 });
