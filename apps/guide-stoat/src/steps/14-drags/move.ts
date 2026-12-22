@@ -16,9 +16,12 @@ export const moveBoxesAction = defineAction({
     start(ctx) {
       // Deps arrive with `start` only: `onMove` and `onEnd` get an empty bag, so the handle keeps what it reads.
       const scene = ctx.deps.scene as MovedScene | undefined;
-      const ids = ctx.deps.operands?.get() ?? [];
+      const selected = new Set(ctx.deps.operands?.get());
       // An empty handle declines the drag, and the dispatcher offers it to the next binding.
-      if (!scene || ids.length === 0) return {};
+      if (!scene) return {};
+      const ids = [...selected].filter((id) => scene.get(id) && !scene.isLocked(id)
+        && !scene.ancestorsOf(id).some((ancestor) => selected.has(ancestor)));
+      if (ids.length === 0) return {};
       // Where each node stood at the press: every frame's poses are worked out from these, never from the last frame.
       const from = new Map<NodeId, RectPose>();
       for (const id of ids) from.set(id, scene.get(id)!.pose);
