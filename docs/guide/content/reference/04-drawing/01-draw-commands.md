@@ -125,8 +125,8 @@ leaves them as given; a gradient or pattern fill contributes only its opacity.
   overlapping children no longer show through each other as they do when each is faded alone. It costs a
   device-resolution buffer and a full-screen composite.
 - **A `composite` other than `'source-over'` isolates the group**, and its composite covers the whole target
-  inside the enclosing clip. So an operator that scales the destination by the source's alpha
-  (`'source-in'`, `'destination-in'`, `'destination-atop'`, `'copy'`) also clears everything the group left
+  inside the enclosing clip. So an operator that scales the destination by zero or by the source's alpha
+  (`'source-in'`, `'source-out'`, `'destination-in'`, `'destination-atop'`, and `'copy'`) also clears everything the group left
   empty, and one reading the destination's alpha sees a context created with `alpha: false` as opaque.
 
 | `CompositeOp` |

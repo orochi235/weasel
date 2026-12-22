@@ -89,9 +89,9 @@ export interface GroupDrawCommand {
    * How the group's finished surface joins what is already drawn. Default
    * `source-over`. Any other operator isolates the group, and its composite
    * covers the whole target inside the enclosing clip, so an operator that
-   * scales the destination by the source's alpha (`source-in`,
-   * `destination-in`, `destination-atop`, `copy`) also clears everything the
-   * group left empty. Operators reading the destination's alpha need a target
+   * scales the destination by zero or by the source's alpha (`source-in`,
+   * `source-out`, `destination-in`, `destination-atop`, and `copy`) also clears
+   * everything the group left empty. See `leavesUncovered` for any operator or blend factors. Operators reading the destination's alpha need a target
    * that has one: a context created with `alpha: false` reads as opaque.
    */
   composite?: CompositeOp | BlendFactors;
