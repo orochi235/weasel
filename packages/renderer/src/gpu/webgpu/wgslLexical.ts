@@ -22,6 +22,10 @@ export function stripWgslComments(src: string): string {
   return out + src.slice(from);
 }
 
+export function wgslReaderSource(src: string): string {
+  return stripWgslComments(src).replace(/@\s+(?=\w)/g, '@');
+}
+
 /** The pattern of any run of attributes, each `@name` with or without arguments, and the space after each. */
 export const WGSL_ATTRIBUTES = String.raw`(?:@\w+\s*(?:\([^)]*\))?\s*)*`;
 

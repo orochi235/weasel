@@ -1,7 +1,7 @@
 /** What a WGSL module's entry points read and write: the names its vertex
  *  stage takes attributes under, by location, and the locations its fragment
  *  stage writes. */
-import { attributeInt, moduleConsts, stripWgslComments, WGSL_ATTRIBUTES } from './wgslLexical';
+import { attributeInt, moduleConsts, wgslReaderSource, WGSL_ATTRIBUTES } from './wgslLexical';
 
 export interface WgslEntries {
   readonly vertex: string;
@@ -72,7 +72,7 @@ function inputsOf(src: string, params: string, consts: ReadonlyMap<string, numbe
 }
 
 export function reflectEntries(source: string): WgslEntries {
-  const src = stripWgslComments(source);
+  const src = wgslReaderSource(source);
   const vs = entry(src, 'vertex');
   const fs = entry(src, 'fragment');
   const consts = moduleConsts(src);
