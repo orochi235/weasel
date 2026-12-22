@@ -86,7 +86,7 @@ function parseGlyph(v: DataView): Glyph {
   if (v.byteLength === 0) return { kind: 'empty' };
   const contours = v.getInt16(0);
   if (contours < 0) return parseComposite(v);
-  return contours === 0 ? { kind: 'empty' } : parseSimple(v, contours);
+  return parseSimple(v, contours);
 }
 
 const bytesAt = (v: DataView, at: number, length: number): Uint8Array => {
@@ -100,7 +100,7 @@ function parseSimple(v: DataView, contours: number): Glyph {
   let at = 10 + contours * 2;
   const instructions = bytesAt(v, at + 2, v.getUint16(at));
   at += 2 + instructions.length;
-  const count = ends[contours - 1]! + 1;
+  const count = (ends.at(-1) ?? -1) + 1;
   const flags = new Uint8Array(count);
   for (let i = 0; i < count;) {
     const flag = v.getUint8(at++);
