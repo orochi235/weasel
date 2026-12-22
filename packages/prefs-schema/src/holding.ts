@@ -89,7 +89,7 @@ function insideLeaf(leaf: PrefLeaf, rest: string, at: string): PrefLeavesFound {
     if (item === undefined) return UNSEEN;
     const [step, inner] = prefEntrySplit(leaf, rest);
     if (leaf.kind === 'map' || /^\d+$/.test(step)) {
-      const found: PrefLeavesFound = inner === undefined ? [{ leaf: item }] : insideLeaf(item, inner, under(at, step));
+      const found: PrefLeavesFound = inner === undefined ? [{ leaf: item }] : insideLeaf(item, inner, under(at, rest.slice(0, rest.length - inner.length - 1)));
       if (found === UNSEEN) return found;
       if (found !== undefined) return found.map((each) => ({ ...each, entries: [{ at, key: step }, ...(each.entries ?? [])] }));
     }
@@ -98,20 +98,30 @@ function insideLeaf(leaf: PrefLeaf, rest: string, at: string): PrefLeavesFound {
   return !isBuiltinPref(leaf) || leaf.kind === 'paint' ? UNSEEN : undefined;
 }
 
+/** Split at the first path separator, allowing escaped dots in map keys. */
+export function prefFirstEntrySplit(leaf: PrefLeaf, rest: string): [key: string, inner: string | undefined] {
+  const key = leaf.kind === 'map' ? /^(?:\\\.|[^.])*/.exec(rest)![0] : rest.split('.', 1)[0]!;
+  const inner = key.length === rest.length ? undefined : rest.slice(key.length + 1);
+  return [leaf.kind === 'map' ? key.replaceAll('\\.', '.') : key, inner];
+}
+
 /**
- * `rest`, a path inside the list or the map `leaf`, as the key of the entry it is in and the path inside that entry,
- * `undefined` for the entry itself. A key is the first step, but for a map whose item has fields: its keys may hold
- * dots, so the key is the longest one whose remainder names a field of the item, else the whole of `rest`.
+ * A map key may escape dots as `\.`. Without an escape, scalar items take the whole path as their key,
+ * and object and union items take the longest key whose remainder names a field.
  */
 export function prefEntrySplit(leaf: PrefLeaf, rest: string): [key: string, inner: string | undefined] {
+  const first = prefFirstEntrySplit(leaf, rest);
   const { item } = leaf as Partial<PrefList | PrefMap>;
-  if (leaf.kind !== 'map' || item === undefined || (item.kind !== 'object' && item.kind !== 'union')) {
-    const dot = rest.indexOf('.');
-    return dot < 0 ? [rest, undefined] : [rest.slice(0, dot), rest.slice(dot + 1)];
-  }
-  for (let dot = rest.lastIndexOf('.'); dot > 0; dot = rest.lastIndexOf('.', dot - 1)) {
-    const found = insideLeaf(item, rest.slice(dot + 1), '');
-    if (found !== undefined && found !== UNSEEN) return [rest.slice(0, dot), rest.slice(dot + 1)];
+  if (leaf.kind !== 'map' || item === undefined || !isBuiltinPref(item)) return first;
+  const [key, inner] = first;
+  if (inner === undefined || rest.slice(0, rest.length - inner.length - 1) !== key) return first;
+  if (item.kind === 'list' || item.kind === 'map' || item.kind === 'paint') return first;
+  if (item.kind === 'object' || item.kind === 'union') {
+    for (let dot = rest.lastIndexOf('.'); dot > 0; dot = rest.lastIndexOf('.', dot - 1)) {
+      if (rest.charAt(dot - 1) === '\\') continue;
+      const found = insideLeaf(item, rest.slice(dot + 1), '');
+      if (found !== undefined && found !== UNSEEN) return [rest.slice(0, dot), rest.slice(dot + 1)];
+    }
   }
   return [rest, undefined];
 }
