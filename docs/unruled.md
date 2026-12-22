@@ -6356,3 +6356,8 @@ Calls the lanes made without a ruling:
 ## Marker draw commands (2026-12-22)
 
 - 2026-12-22 (the fixer's call): `markerDrawCommands` returns groups for a head’s own paint so its paint turns with the head, as in the renderer. Keeping the path-only return type would leave a bounds-relative gradient aligned with the axes of the placed bounds.
+
+## Text edit commit callbacks
+
+- 2026-12-22 (scour fix 931): `UseTextEditOptions` requires `setText` or `onChange` to persist committed text.
+  Both callbacks are allowed, and `onChange` takes precedence when supplied.

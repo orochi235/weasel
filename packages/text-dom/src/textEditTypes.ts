@@ -103,8 +103,7 @@ export interface TextEditCommit {
 /** What the overlay holds mid-edit, as {@link UseTextEditOptions.onInput} reports it: what a commit would write now. */
 export type TextEditDraft = TextEditCommit;
 
-/** Options for `useTextEdit`. */
-export interface UseTextEditOptions {
+interface TextEditOptionsBase {
   /** Element the overlay is appended to. Must be `position: relative`/absolute. */
   container: HTMLElement | null;
   /** Read the current text for `id`. */
@@ -145,16 +144,6 @@ export interface UseTextEditOptions {
    * where it is; a scrollable container would drag the canvas after the caret.
    */
   getClipRect?: () => TextEditClipRect | null;
-  /** Commit text. Caller wraps in op/undo. Required unless `onChange` is given. */
-  setText?: (id: string, text: string) => void;
-  /**
-   * Take the whole edit in one call, so the caller can make it one write and
-   * one undo step. When given, it replaces `setText`, `setRuns`, and
-   * `setStyle`, none of which is called. `runs` is present when runs are in
-   * play (see `setRuns`), `style` when the edit rewrote the node's own style
-   * (see `setStyle`).
-   */
-  onChange?: (id: string, edit: TextEditCommit) => void;
   /**
    * Called on each edit to the overlay's text, and on each restyle of it, with
    * what a commit would write now: `runs` present when runs are in play (see
@@ -215,6 +204,27 @@ export interface UseTextEditOptions {
    */
   fontHold?: number;
 }
+
+interface TextEditCallbacks {
+  /** Commit text. Caller wraps in op/undo. Required unless `onChange` is given. */
+  setText?: (id: string, text: string) => void;
+  /**
+   * Take the whole edit in one call, so the caller can make it one write and
+   * one undo step. When given, it replaces `setText`, `setRuns`, and
+   * `setStyle`, none of which is called. `runs` is present when runs are in
+   * play (see `setRuns`), `style` when the edit rewrote the node's own style
+   * (see `setStyle`).
+   */
+  onChange?: (id: string, edit: TextEditCommit) => void;
+}
+
+/** Callbacks that can persist committed text. */
+export type TextEditWriters =
+  | (Required<Pick<TextEditCallbacks, 'setText'>> & { onChange?: undefined })
+  | (Required<Pick<TextEditCallbacks, 'onChange'>> & Pick<TextEditCallbacks, 'setText'>);
+
+/** Options for `useTextEdit`. */
+export type UseTextEditOptions = TextEditOptionsBase & TextEditWriters;
 
 /**
  * The default {@link UseTextEditOptions.fontHold}: at 100ms a blank edit
