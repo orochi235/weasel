@@ -279,6 +279,13 @@ describe('writeText', () => {
     expect(content).toMatch(new RegExp(`\n${num(x)} ${num(y)} [ml]\n`));
   });
 
+  it('strokes synthetic italic from outlines while keeping embedded text selectable', async () => {
+    await registerAtlas('faux');
+    const stroke = { paint: { color: '#ff0000' }, width: 2 };
+    const { content } = await render(textCmd([run('H', { fontFamily: 'faux', fontStyle: 'italic', stroke })]));
+    expectOutlinedInk(content);
+  });
+
   it('strokes an outline-drawn synthetic italic glyph upright, then shears glyph and stroke together', async () => {
     await registerAtlas('faux');
     const stroke = { paint: { color: '#ff0000' }, width: 2 };

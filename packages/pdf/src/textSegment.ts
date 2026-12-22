@@ -283,7 +283,7 @@ export async function writeSegment(
   const length = stroke?.stroke.dash ? dashLength(ctx, seg, dx, dy, stroke.stroke.dash) : undefined;
   // A text render mode strokes every glyph whole; a trim's window is cut from the outlines.
   const nativeStroke = stroke && isNative(stroke.stroke) && isSolidPaint(stroke.stroke.paint) && stroke.stroke.trim === undefined
-    && length !== null;
+    && !first.resolved.synthetic.italic && !stroke.spaces.ribbon && length !== null;
   const solidFill = !fill || isSolidPaint(fill);
   const bold = syntheticBoldOffset(first.resolved);
   const fillColor = fill && isSolidPaint(fill) ? solidColor(fill, state) : undefined;
