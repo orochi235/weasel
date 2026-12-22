@@ -41,29 +41,23 @@ function finite8(
   return finite6(a, b, c, d, e, f) && Number.isFinite(g) && Number.isFinite(h);
 }
 
-/** Whether edges `offset` out from a curve stay within `tolerance` of the true
- *  ones when a chord stands in for it. An edge sits on a circle `offset` wider
- *  than the curve's, so it strays by that radius times `1 - cos(turn / 2)`; the
- *  control polygon bounds the turn, and its length over the turn the radius. */
+/** The derivative is a positive blend of the nonzero legs, so their cone bounds its normals. */
 function edgesWithin(
   x0: number, y0: number, x1: number, y1: number,
   x2: number, y2: number, x3: number, y3: number,
   offset: number, tolerance: number,
 ): boolean {
-  let turn = legTurn(x1 - x0, y1 - y0, x2 - x1, y2 - y1)
-    + legTurn(x2 - x1, y2 - y1, x3 - x2, y3 - y2);
-  if (x2 === x1 && y2 === y1) turn += legTurn(x1 - x0, y1 - y0, x3 - x2, y3 - y2);
-  if (turn === 0) return true;
-  if (turn >= Math.PI) return false;
-  const length = Math.hypot(x1 - x0, y1 - y0) + Math.hypot(x2 - x1, y2 - y1) + Math.hypot(x3 - x2, y3 - y2);
-  return (length / turn + offset) * (1 - Math.cos(turn / 2)) <= tolerance;
-}
-
-/** Angle between two legs; zero when either has no length. */
-function legTurn(ax: number, ay: number, bx: number, by: number): number {
-  const lens = Math.sqrt((ax * ax + ay * ay) * (bx * bx + by * by));
-  if (lens === 0) return 0;
-  return Math.acos(Math.max(-1, Math.min(1, (ax * bx + ay * by) / lens)));
+  const dx = x3 - x0, dy = y3 - y0;
+  const length = Math.hypot(dx, dy);
+  if (length === 0) return x0 === x1 && y0 === y1 && x0 === x2 && y0 === y2;
+  const ux = dx / length, uy = dy / length;
+  const within = (x: number, y: number): boolean => {
+    const leg = Math.hypot(x, y);
+    if (leg === 0) return true;
+    const vx = x / leg, vy = y / leg;
+    return vx * ux + vy * uy > 0 && Math.abs(offset) * Math.hypot(vx - ux, vy - uy) <= tolerance;
+  };
+  return within(x1 - x0, y1 - y0) && within(x2 - x1, y2 - y1) && within(x3 - x2, y3 - y2);
 }
 
 /**
@@ -187,7 +181,7 @@ function flattenCubicArcRec(
   const d1 = pointSegmentDistance(x1, y1, x0, y0, x3, y3);
   const d2 = pointSegmentDistance(x2, y2, x0, y0, x3, y3);
   const flat = Math.max(d1, d2) <= tolerance
-    && (offset === 0 || edgesWithin(x0, y0, x1, y1, x2, y2, x3, y3, offset, tolerance));
+    && (offset === 0 || edgesWithin(x0, y0, x1, y1, x2, y2, x3, y3, offset, tolerance - Math.max(d1, d2)));
   if (flat || depth >= MAX_FLATTEN_DEPTH) {
     const seg = Math.hypot(x3 - x0, y3 - y0);
     accum += seg;
@@ -240,7 +234,7 @@ function flattenQuadraticArcRec(
 ): number {
   const d = pointSegmentDistance(x1, y1, x0, y0, x2, y2);
   const flat = d <= tolerance
-    && (offset === 0 || edgesWithin(x0, y0, x1, y1, x2, y2, x2, y2, offset, tolerance));
+    && (offset === 0 || edgesWithin(x0, y0, x1, y1, x2, y2, x2, y2, offset, tolerance - d));
   if (flat || depth >= MAX_FLATTEN_DEPTH) {
     const seg = Math.hypot(x2 - x0, y2 - y0);
     accum += seg;
