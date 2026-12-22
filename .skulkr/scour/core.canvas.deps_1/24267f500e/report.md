@@ -4,7 +4,7 @@ Repeated blind reviews of the area `core.canvas.deps_1` (14 files, 889 lines) at
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.26, or 40 occasions have run.
+finds something new falls under 20%, the next defect would cost over $0.27, or 40 occasions have run.
 Not stopped yet. The next defect should cost about $0.16. `skulkr scour report core.canvas.deps_1` rewrites this file from the ledger.
 
 ## Yield by occasion

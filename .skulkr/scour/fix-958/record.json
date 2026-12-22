@@ -1,0 +1,53 @@
+{
+ "run": 958,
+ "areas": [
+  {
+   "area": "core.canvas.deps_1",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1fe32b9661ca4f17df1c6a74c21972c0a6d8b2c4",
+     "defects": [
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/insertFactories.ts",
+        "packages/core/src/canvas/SceneCanvas/props.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Wrong-kind insert factory registration (scour) — fixed `4a655450ae`. Canvas props and node-kind presets now enforce `InsertExtrasByKind`. The major changeset documents the custom-kind migration, and `docs/unruled.md` records the decision.",
+       "sha": null
+      }
+     ],
+     "commits": 3,
+     "branch": "scour958-core.canvas.deps_1-b1",
+     "verify": {
+      "ok": true,
+      "files": 17,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2771,
+       "total": 2771
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.7865042,
+     "minutes": 15.8726
+    }
+   ]
+  }
+ ],
+ "commit": "1fe32b9661ca4f17df1c6a74c21972c0a6d8b2c4",
+ "on": "main",
+ "started": "2026-12-22T20:30:21.684Z"
+}
