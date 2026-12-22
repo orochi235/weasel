@@ -80,3 +80,8 @@ describe('currency numeric text is preserved', () => {
     expect(parseAs(text, currency('USD'), { locale: 'en-US' })).toBe(value);
   });
 });
+
+it.each(['$12.50 + $4.25', '$12.50 $4.25', '$12.50+', '$12.50 USD extra'])(
+  'rejects currency text that is not a single amount (%s)',
+  (text) => expect(parseAs(text, currency('USD'), { locale: 'en-US' })).toBeNaN(),
+);

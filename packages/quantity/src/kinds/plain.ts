@@ -2,18 +2,21 @@ import { intlParts, spokenSign, textOf, type DisplayKind } from '../kind';
 import { belowCompact, formatCompactIn, parseNumberIn } from '../number';
 import { roundWhole } from '../places';
 
-/** A plain number. `places` fixes the decimals, trailing zeros included;
+/** What {@link decimal} takes. `places` fixes the decimals, trailing zeros included;
  *  otherwise up to `maxPlaces` (default 3) show and trailing zeros drop. */
-export type DecimalDisplay = {
-  kind: 'decimal';
-  places?: number;
-  maxPlaces?: number;
+export type DecimalOptions = (
+  | { places: number; maxPlaces?: never }
+  | { places?: never; maxPlaces?: number }
+) & {
   /** Thousands separators. Default true. */
   grouping?: boolean;
 };
 
+/** A plain number, its decimals set by {@link DecimalOptions}. */
+export type DecimalDisplay = { kind: 'decimal' } & DecimalOptions;
+
 /** A {@link DecimalDisplay}. */
-export function decimal(options: Omit<DecimalDisplay, 'kind'> = {}): DecimalDisplay {
+export function decimal(options: DecimalOptions = {}): DecimalDisplay {
   return { kind: 'decimal', ...options };
 }
 
@@ -21,7 +24,7 @@ export function decimal(options: Omit<DecimalDisplay, 'kind'> = {}): DecimalDisp
 export const decimalKind: DisplayKind<DecimalDisplay> = {
   kind: 'decimal',
   format: (value, d, ctx) => intlParts(value, ctx.locale, decimalOptions(d)),
-  speak: (value, d, ctx) => spokenSign(textOf(intlParts(value, ctx.locale, decimalOptions(d)))),
+  speak: (value, d, ctx) => spokenSign(textOf(intlParts(value, ctx.locale, decimalOptions(d))), ctx.locale),
   parse: (text, _d, ctx) => parseNumberIn(text, undefined, ctx.locale),
 };
 
@@ -49,7 +52,7 @@ export const integerKind: DisplayKind<IntegerDisplay> = {
   format: (value, d, ctx) =>
     intlParts(value, ctx.locale, { maximumFractionDigits: 0, useGrouping: d.grouping ?? true }),
   speak: (value, d, ctx) =>
-    spokenSign(textOf(integerKind.format(value, d, ctx))),
+    spokenSign(textOf(integerKind.format(value, d, ctx)), ctx.locale),
   parse: (text, _d, ctx) => roundWhole(parseNumberIn(text, undefined, ctx.locale)),
 };
 
@@ -92,6 +95,7 @@ export const compactKind: DisplayKind<CompactDisplay> = {
               maximumSignificantDigits: 3,
             }),
       ),
+      ctx.locale,
     ),
   parse: (text, _d, ctx) => parseNumberIn(text, undefined, ctx.locale),
 };
