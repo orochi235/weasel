@@ -36,6 +36,7 @@ describe.each(writes)('after writing %s over a mipmapped texture', (_, write) =>
 
   it('WebGPU samples level 0 alone until mipmaps are generated again', () => {
     const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     const texture = gpu.createTexture('rgba8', SAMPLING, image()) as WgpuTexture;
     gpu.generateMipmaps(texture);
@@ -60,6 +61,7 @@ describe('after a patch of no texels over a mipmapped texture', () => {
     const gl = new WebGLDevice(rec.gl);
     gl.beginFrame();
     const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     for (const device of [gl, gpu] as GpuDevice[]) {
       const texture = device.createTexture('rgba8', SAMPLING, image()) as GlTexture | WgpuTexture;
@@ -76,6 +78,7 @@ describe('after resolving into a mipmapped target', () => {
     const gl = new WebGLDevice(rec.gl);
     gl.beginFrame();
     const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     for (const device of [gl, gpu] as GpuDevice[]) {
       const source = device.createTarget({ width: 8, height: 8, samples: 4 });
@@ -94,6 +97,7 @@ describe('after a pass clearing a mipmapped target', () => {
     const gl = new WebGLDevice(rec.gl);
     gl.beginFrame();
     const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     for (const device of [gl, gpu] as GpuDevice[]) {
       const target = device.createTarget({ width: 8, height: 8 });

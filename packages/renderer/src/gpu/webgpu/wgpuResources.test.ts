@@ -10,6 +10,7 @@ const SAMPLING = { min: 'nearest', mag: 'nearest', wrapS: 'clamp', wrapT: 'clamp
 function tainted() {
   const fake = fakeGpuDevice();
   fake.device.queue.copyExternalImageToTexture = () => { throw new DOMException('tainted', 'SecurityError'); };
+  fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
   const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
   const flush = () => {
     gpu.beginPass({ target: null, viewport: { x: 0, y: 0, width: 64, height: 64 } });
@@ -50,6 +51,7 @@ describe('a WebGPU target emptied while a pass draws into it', () => {
       encoder.beginRenderPass = (pass: GPURenderPassDescriptor) => { passes.push(pass); return begin(pass); };
       return encoder;
     }) as GPUDevice['createCommandEncoder'];
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     const target = gpu.createTarget({ width: 4, height: 4 }) as WgpuTarget;
     gpu.beginPass({ target, viewport: { x: 0, y: 0, width: 4, height: 4 } });
@@ -64,6 +66,7 @@ describe('a WebGPU target emptied while a pass draws into it', () => {
 describe('a WebGPU target whose color is mipmapped', () => {
   it('counts every level its color holds in its bytes', () => {
     const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     const target = gpu.createTarget({ width: 256, height: 256 });
     gpu.generateMipmaps(target.color!);

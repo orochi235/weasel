@@ -5,6 +5,7 @@ import { WebGPUDevice } from './WebGPUDevice';
 describe('a WebGPU stencil clear', () => {
   it('makes one pipeline for masks alike in the attachment\'s eight bits', () => {
     const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     let made = 0;
     const make = fake.device.createRenderPipeline.bind(fake.device);

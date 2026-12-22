@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { TextureUsage } from '../gpu/webgpu/flags';
 import { fakeGpuDevice } from './fakeGpuDevice';
 
 describe('fakeGpuDevice', () => {
@@ -11,9 +12,21 @@ describe('fakeGpuDevice', () => {
 
   it('hands out a canvas texture per frame, sized to the canvas when taken', () => {
     const fake = fakeGpuDevice(64, 64);
+    fake.context.configure({ device: fake.device, format: 'bgra8unorm' });
     const first = fake.context.getCurrentTexture();
     expect(fake.context.getCurrentTexture()).toBe(first);
+    const other = fake.contextOf({ width: 4, height: 4 });
+    other.configure({ device: fake.device, format: 'rgba8unorm', usage: TextureUsage.COPY_SRC });
+    const otherTexture = other.getCurrentTexture();
+    expect(otherTexture.usage).toBe(TextureUsage.COPY_SRC);
+    expect(first).toMatchObject({ format: 'bgra8unorm', usage: TextureUsage.RENDER_ATTACHMENT });
     fake.device.queue.submit([]);
+    expect(fake.context.getCurrentTexture()).toBe(first);
+    expect(other.getCurrentTexture()).toBe(otherTexture);
+    fake.present();
+    expect(other.getCurrentTexture()).not.toBe(otherTexture);
+    other.unconfigure();
+    expect(() => other.getCurrentTexture()).toThrow(expect.objectContaining({ name: 'InvalidStateError' }));
     const second = fake.context.getCurrentTexture();
     expect(second).not.toBe(first);
     expect(fake.textures[0].destroyed).toBe(true);
@@ -73,6 +86,7 @@ it('decodes dictionary and array texture extents', () => {
 
 it('expires the current texture on reconfiguration', () => {
   const fake = fakeGpuDevice();
+  fake.context.configure({ device: fake.device, format: 'bgra8unorm' });
   const first = fake.context.getCurrentTexture();
   fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
   expect(fake.textures[0].destroyed).toBe(true);
