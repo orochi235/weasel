@@ -1,0 +1,295 @@
+{
+ "run": 963,
+ "areas": [
+  {
+   "area": "ui.components.part2_3",
+   "ledgerCommit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "9e0dd699ec3644ad1805daf5f9bd0d92da4f7d2a",
+     "defects": [
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/DetailList/DetailList.module.css"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/DetailList/useTwoUp.ts",
+        "packages/ui/src/components/DetailList/DetailList.module.css"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/DetailList/DetailList.tsx",
+        "packages/ui/src/components/DetailList/useTwoUp.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/DetailList/DetailList.tsx"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/DataGrid/rowSort.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/DataGrid/rowSort.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/DataGrid/rowSort.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Dialog/ContainedModal.tsx"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Dialog/ContainedModal.tsx"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Dialog/ContainedModal.tsx"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/DetailList/DetailList.stories.tsx"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Dialog/Dialog.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] scour · Long figures overflow narrow block lists · fixed `d266eba42a`",
+       "sha": null
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] scour · Two-up sizing undercounts long figures · fixed `c3b6da8ea8`, `953b2a4041`",
+       "sha": null
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] scour · Title changes detach the list’s resize observer · fixed `c3b6da8ea8`",
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] scour · Two-up sizing misses content changes at a fixed width · fixed `c3b6da8ea8`, `56af3d4dd2`",
+       "sha": null
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] scour · Sorting default boolean cells throws · fixed `70f17fb63e`",
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] scour · Localized decimals sort by their digits · fixed `70f17fb63e`",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] scour · Mixed numeric and text cells can form a sort cycle · fixed `70f17fb63e`",
+       "sha": null
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] scour · An overlay inserted below a modal stays interactive · fixed `1e0d0912b4`",
+       "sha": null
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] scour · New siblings in an iframe stay interactive · fixed `1e0d0912b4`",
+       "sha": null
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] scour · Contained dialogs move focus after a control handles Tab · fixed `242d7b0d22`",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] scour · The copy example gives no feedback when clipboard access fails · fixed `3a0fb90801`",
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] scour · A shallow modal can collapse its scrolling body · fixed `87d2d69330`",
+       "sha": null
+      }
+     ],
+     "commits": 25,
+     "branch": "scour963-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 37,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1821,
+       "total": 1821
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 1.1422475294117647,
+     "minutes": 17.15375294117647
+    }
+   ]
+  },
+  {
+   "area": "ui.components.part3",
+   "ledgerCommit": "e30a802c50384569827af522dc0e74a87a50acd9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "9e0dd699ec3644ad1805daf5f9bd0d92da4f7d2a",
+     "defects": [
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/FloatingPanel/floatingBoxes.ts",
+        "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/FloatingPanel/floatingBoxes.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/EffectList/EffectList.tsx"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/FitLabel/FitLabel.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] scour · Mirrored hosts reverse panel drag travel · fixed `da35e33449`",
+       "sha": null
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] scour · A new containing block leaves the panel origin stale · fixed `da35e33449`, `a60c570cd0`",
+       "sha": null
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] scour · A separately scaled workspace changes panel drag travel · fixed `da35e33449`",
+       "sha": null
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] scour · EffectList can emit edits outside the caller’s item type · fixed `3844a6654b`, `eea7fa08b0`. Recorded the breaking callback type change in `docs/unruled.md`.",
+       "sha": null
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] scour · FitLabel retains a short form after hidden JSX changes · fixed `558d6ee739`. Recorded the form comparison and remount behavior in `docs/unruled.md`.",
+       "sha": null
+      }
+     ],
+     "commits": 25,
+     "branch": "scour963-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 37,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1821,
+       "total": 1821
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.47593647058823535,
+     "minutes": 7.14739705882353
+    }
+   ]
+  }
+ ],
+ "commit": "9e0dd699ec3644ad1805daf5f9bd0d92da4f7d2a",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-22T20:47:23.032Z"
+}

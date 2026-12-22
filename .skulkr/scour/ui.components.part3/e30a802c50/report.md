@@ -4,7 +4,7 @@ Repeated blind reviews of the area `ui.components.part3` (46 files, 2902 lines) 
 `e30a802c50`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.26, or 40 occasions have run.
+finds something new falls under 20%, the next defect would cost over $0.27, or 40 occasions have run.
 Stopped: D57 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.16. `skulkr scour report ui.components.part3` rewrites this file from the ledger.
 
 ## Yield by occasion
@@ -36,7 +36,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         5 |       25 |       36.5 |   11.5 |    19.5% |       – |
 | all sources    | Chao2     |        13 |       57 |       13.0 |   27.7 |    24.9% |       – |
 | claude × codex | Chapman   |         – |       57 |       81.5 |   24.5 |        – |       5 |
 
