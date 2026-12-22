@@ -30,9 +30,9 @@ export { bitmapSrc, holdImageBitmaps, isBitmapSrc, isVectorImageSrc };
 export interface ImageNodeData {
   image: {
     src: string;
-    /** A `src` drawn in this one's place while it decodes, so swapping a
-     *  picture does not flash the loading placeholder. Read only once it has
-     *  decoded; never loaded on its own account. */
+    /** An already decoded source drawn while the replacement is loading.
+     *  A failed replacement shows the error placeholder. The previous
+     *  source never starts a load. */
     previous?: string;
     opacity?: number;
     /** The part of the bitmap drawn into the pose rect, as fractions of the
