@@ -128,7 +128,7 @@ function classOf(obj: object, tag: string): string | null {
 
 /** What a built-in holds outside its own keys, which is what tells one apart from another. */
 function builtinFields(obj: object, tag: string): [string, unknown][] {
-  const at = (key: 'name' | 'message' | 'source' | 'flags' | 'byteLength'): unknown => {
+  const at = (key: 'name' | 'message' | 'source' | 'flags' | 'byteLength' | 'href'): unknown => {
     try {
       return (obj as Partial<Record<typeof key, unknown>>)[key];
     } catch (error) {
@@ -137,6 +137,7 @@ function builtinFields(obj: object, tag: string): [string, unknown][] {
   };
   if (obj instanceof Error || tag === 'Error') return [['name', at('name')], ['message', at('message')]];
   switch (tag) {
+    case 'URL': return [['href', at('href')]];
     case 'RegExp': return [['source', at('source')], ['flags', at('flags')]];
     case 'ArrayBuffer':
     case 'SharedArrayBuffer':
