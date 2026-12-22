@@ -172,6 +172,19 @@ function setFields(tables: Tables, { metrics, coordinates }: FontInstance): void
       viewOf(os2).setUint16(6, WIDTHS.indexOf(nearest) + 1);
     }
   }
+  if (coordinates.ital !== undefined) {
+    const italic = coordinates.ital >= 0.5;
+    const head = tables.get('head');
+    if (head && head.byteLength >= 46) {
+      const v = viewOf(head);
+      v.setUint16(44, (v.getUint16(44) & ~2) | (italic ? 2 : 0));
+    }
+    if (os2 && os2.byteLength >= 64) {
+      const v = viewOf(os2);
+      const selection = v.getUint16(62);
+      v.setUint16(62, italic ? (selection & ~0x40) | 1 : selection & ~1);
+    }
+  }
   const post = tables.get('post');
   if (post && post.byteLength >= 8 && coordinates.slnt !== undefined) {
     viewOf(post).setInt32(4, Math.round(Math.max(-90, Math.min(90, coordinates.slnt)) * 65536));
