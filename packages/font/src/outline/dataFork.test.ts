@@ -91,6 +91,16 @@ describe('a .dfont\'s sfnt resources', () => {
     expect(() => sfntResources(fork)).toThrow(/\.dfont.*damaged.*overlap/);
   });
 
+  it('refuses a resource whose length word overlaps another resource', () => {
+    const fork = FORK.slice(0);
+    const view = new DataView(fork);
+    const refs = sfntReferences(view);
+    const second = view.getUint32(refs + 16) & 0xffffff;
+    view.setUint32(refs + 16, second - 4);
+    view.setUint32(view.getUint32(0) + second - 4, BOLD.length);
+    expect(() => sfntResources(fork)).toThrow(/overlap/);
+  });
+
   it('refuses a type list that names the sfnt references twice', () => {
     const fork = FORK.slice(0);
     const view = new DataView(fork);
