@@ -104,6 +104,7 @@ export {
   MACHINE_FONT_CANDIDATES,
   disableMachineFontOutlines,
   enableMachineFontOutlines,
+  holdMachineFontOutlines,
   installedFamiliesIn,
   registerAvailableFonts,
 } from './machineFonts';

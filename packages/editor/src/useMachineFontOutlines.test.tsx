@@ -1,25 +1,28 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useMachineFontOutlines } from './useMachineFontOutlines';
 
 const fonts = vi.hoisted(() => ({
-  enabled: false,
+  holds: 0,
   pending: [] as { finish: () => void; refuse: () => void }[],
 }));
 
 vi.mock('@weasel-js/font', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@weasel-js/font')>()),
-  enableMachineFontOutlines: () => new Promise<readonly string[]>((resolve, reject) => {
+  holdMachineFontOutlines: () => new Promise<{ release: () => void }>((resolve, reject) => {
     fonts.pending.push({
-      finish: () => { fonts.enabled = true; resolve(['Helvetica']); },
+      finish: () => {
+        fonts.holds++;
+        resolve({ release: () => { fonts.holds--; } });
+      },
       refuse: () => reject(new DOMException('denied', 'NotAllowedError')),
     });
   }),
-  disableMachineFontOutlines: () => { fonts.enabled = false; },
 }));
 
 afterEach(() => {
-  fonts.enabled = false;
+  cleanup();
+  fonts.holds = 0;
   fonts.pending = [];
 });
 
@@ -32,7 +35,7 @@ describe('useMachineFontOutlines', () => {
     rerender({ enabled: true });
     rerender({ enabled: false });
     await act(async () => { for (const p of fonts.pending) p.finish(); });
-    expect(fonts.enabled).toBe(false);
+    expect(fonts.holds).toBe(0);
   });
 
   it('keeps the outlines a later switch-on asked for', async () => {
@@ -41,7 +44,17 @@ describe('useMachineFontOutlines', () => {
     rerender({ enabled: false });
     rerender({ enabled: true });
     await act(async () => { for (const p of [...fonts.pending].reverse()) p.finish(); });
-    expect(fonts.enabled).toBe(true);
+    expect(fonts.holds).toBe(1);
+  });
+
+  it.each([false, true])('releases its registration on unmount (pending: %s)', async (pending) => {
+    const { rerender, unmount } = mount();
+    rerender({ enabled: true });
+    const finish = async () => act(async () => { fonts.pending[0]!.finish(); });
+    if (!pending) await finish();
+    unmount();
+    if (pending) await finish();
+    expect(fonts.holds).toBe(0);
   });
 
   it('reports a refusal through onRefused', async () => {
@@ -63,6 +76,6 @@ describe('useMachineFontOutlines', () => {
       fonts.pending[1]!.finish();
     });
     expect(onRefused).not.toHaveBeenCalled();
-    expect(fonts.enabled).toBe(true);
+    expect(fonts.holds).toBe(1);
   });
 });

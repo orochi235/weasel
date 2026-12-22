@@ -8,7 +8,7 @@ import type {
 import {
   PAGES_DOC_KEY, adoptLegacyPages, asNodeId, createScene, loadScene, pagesDocFault, setPages, specsFromSerialized,
 } from '@weasel-js/core';
-import { freshId } from '@weasel-js/registry';
+import { freshId, getOwn, setOwn } from '@weasel-js/registry';
 
 /** How a snapshot is read: `specsFromSerialized`'s options; the pose descriptor that measures each root
  *  when a snapshot's roots are placed on their pages (default core's `placeOnPages` default); and the pages
@@ -74,8 +74,7 @@ export function docFromSnapshot<TData, TLayer extends string, TPose>(
   const out: Record<string, unknown> = {};
   for (const key of Object.keys(doc)) {
     if (key === PAGES_DOC_KEY) continue;
-    const value = copyPlain((doc as Record<string, unknown>)[key]);
-    Object.defineProperty(out, key, { value, enumerable: true, writable: true, configurable: true });
+    setOwn(out, key, copyPlain(getOwn(doc, key)));
   }
   return out;
 }
@@ -99,7 +98,9 @@ export function nodeSpecsFromSnapshot<TData, TLayer extends string, TPose>(
   opts: SnapshotLoadOptions<TData, TLayer, TPose> = {},
 ): AddNodeSpec<TData, TLayer, TPose>[] {
   const { descriptor: _descriptor, pages: _pages, systemLayers, ...read } = opts;
-  const specs = specsFromSerialized(adoptSnapshotPages(json, registry, opts), registry, { unknownKeys: 'skip', ...read })
+  const adopted = adoptSnapshotPages(json, registry, opts);
+  const { upgrades: _upgrades, ...currentRegistry } = registry;
+  const specs = specsFromSerialized(adopted, adopted === json ? registry : currentRegistry, { unknownKeys: 'skip', ...read })
     .map((spec) => ({ ...spec, data: migrate(copyPlain(spec.data)) }));
   if (systemLayers) {
     createScene({
@@ -110,15 +111,21 @@ export function nodeSpecsFromSnapshot<TData, TLayer extends string, TPose>(
 }
 
 /** `v` with every array and plain object in it copied, own `__proto__` keys included, so a migration that works in
- *  place leaves the snapshot it was read from as it was. Anything else is shared. */
+ *  place leaves the snapshot it was read from as it was. Typed arrays and data views are copied too. */
 function copyPlain<T>(v: T): T {
   if (Array.isArray(v)) return v.map(copyPlain) as T;
   if (v === null || typeof v !== 'object') return v;
+  if (ArrayBuffer.isView(v)) {
+    if (Object.prototype.toString.call(v) === '[object DataView]') {
+      return new DataView(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength)) as T;
+    }
+    return (v as unknown as Uint8Array).slice() as T;
+  }
   const proto: unknown = Object.getPrototypeOf(v);
   if (proto !== Object.prototype && proto !== null) return v;
   const out = Object.create(proto) as Record<string, unknown>;
   for (const k of Object.keys(v)) {
-    Object.defineProperty(out, k, { value: copyPlain((v as Record<string, unknown>)[k]), enumerable: true, writable: true, configurable: true });
+    setOwn(out, k, copyPlain(getOwn(v as Record<string, unknown>, k)));
   }
   return out as T;
 }

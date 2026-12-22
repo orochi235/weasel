@@ -136,9 +136,14 @@ export function registerAvailableFonts(
  * Resolves the families that gained outlines; rejects where the API is absent or the user refuses.
  */
 export async function enableMachineFontOutlines(): Promise<readonly string[]> {
-  const held = await registerLocalFontOutlines({ families: explicitFamilies() });
+  const held = await holdMachineFontOutlines();
   machineOutlineReleases.push(held.release);
   return held.result.families;
+}
+
+/** Request machine-font outlines and keep them registered until this caller releases its hold. */
+export function holdMachineFontOutlines() {
+  return registerLocalFontOutlines({ families: explicitFamilies() }, true);
 }
 
 /** The releases of the faces each {@link enableMachineFontOutlines} call registered. */

@@ -175,3 +175,23 @@ describe('usePageSettle', () => {
     expect(setView).not.toHaveBeenCalled();
   });
 });
+
+it('preserves zoom past a mirrored page fit', () => {
+  vi.useFakeTimers();
+  const view = { x: 60, y: 0, scale: { x: -8, y: 8 } };
+  const set = vi.fn();
+  renderHook(() => usePageSettle(pages, view, DIMS, set, { paging: 'single' }));
+  vi.advanceTimersByTime(150);
+  expect(set).not.toHaveBeenCalled();
+});
+
+it('refits after a resize inside the first settle delay', () => {
+  vi.useFakeTimers();
+  const view = fit(A, BETWEEN);
+  const set = vi.fn();
+  const { rerender } = renderHook((dims) => usePageSettle(pages, view, dims, set, { paging: 'single' }),
+    { initialProps: DIMS });
+  rerender({ width: 300, height: 300 });
+  vi.advanceTimersByTime(150);
+  expect(set).toHaveBeenCalledWith(fitViewToPage(A, { width: 300, height: 300 }, view, { padding: 24 }));
+});

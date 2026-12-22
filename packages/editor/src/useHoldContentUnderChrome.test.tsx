@@ -9,7 +9,7 @@ describe('useHoldContentUnderChrome', () => {
     const el = document.createElement('div');
     let height = 0;
     el.getBoundingClientRect = () => ({ height } as DOMRect);
-    const ref = { current: el };
+    const ref: { current: HTMLElement | null } = { current: null };
     let view: View = { x: 0, y: 10, scale: { x: 2, y: 2 } };
     const setView = vi.fn((next: View | ((v: View) => View)) => {
       view = typeof next === 'function' ? next(view) : next;
@@ -21,10 +21,11 @@ describe('useHoldContentUnderChrome', () => {
     expect(setView).not.toHaveBeenCalled();
 
     height = 32;
+    ref.current = el;
     rerender({ shown: true });
     expect(view.y).toBe(26);
 
-    height = 0;
+    ref.current = null;
     rerender({ shown: false });
     expect(view.y).toBe(10);
   });
@@ -68,10 +69,12 @@ describe('useHoldContentUnderChrome', () => {
 
     it('pans a later row change by that change alone', () => {
       const observed: (() => void)[] = [];
+      const observe = vi.fn();
+      const disconnect = vi.fn();
       vi.stubGlobal('ResizeObserver', class {
         constructor(cb: () => void) { observed.push(cb); }
-        observe() {}
-        disconnect() {}
+        observe = observe;
+        disconnect = disconnect;
       });
       const el = document.createElement('div');
       let height = 32;
@@ -80,9 +83,14 @@ describe('useHoldContentUnderChrome', () => {
       const setView = vi.fn((next: View | ((v: View) => View)) => {
         view = typeof next === 'function' ? next(view) : next;
       });
-      const { rerender } = renderHook(({ rows }) => useHoldContentUnderChrome({ current: el }, setView, rows), {
-        initialProps: { rows: 'wide' },
+      const ref: { current: HTMLElement | null } = { current: null };
+      const { rerender } = renderHook(({ rows }) => useHoldContentUnderChrome(ref, setView, rows), {
+        initialProps: { rows: '' },
       });
+      ref.current = el;
+      rerender({ rows: 'wide' });
+      expect(observe).toHaveBeenCalledWith(el);
+      setView.mockClear();
       // The window narrows and the row wraps onto a second line.
       height = 64;
       for (const cb of observed) cb();
@@ -90,7 +98,15 @@ describe('useHoldContentUnderChrome', () => {
       // A tool whose row is one line.
       height = 32;
       rerender({ rows: 'narrow' });
-      expect(view.y).toBe(-32);
+      expect(view.y).toBe(0);
+
+      const replacement = document.createElement('div');
+      replacement.getBoundingClientRect = () => ({ height: 48 } as DOMRect);
+      ref.current = replacement;
+      rerender({ rows: 'narrow' });
+      expect(view.y).toBe(16);
+      expect(disconnect).toHaveBeenCalledTimes(1);
+      expect(observe).toHaveBeenLastCalledWith(replacement);
     });
   });
 });
