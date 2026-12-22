@@ -173,7 +173,6 @@ export function Tab({ children, className, disabled, disabledReason, href, ...re
     : undefined;
   const body = ({ isFocusVisible, isHovered }: TabRenderProps): ReactNode => (
     <>
-      <span className={s.bevel} aria-hidden="true" />
       {children}
       <RowTip rowId={tipId} why={isFocusVisible || isHovered ? tip : undefined} el={el} placement="top" />
     </>

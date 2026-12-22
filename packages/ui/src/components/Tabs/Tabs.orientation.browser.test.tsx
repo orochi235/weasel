@@ -3,7 +3,6 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
 import { Along } from '@weasel-js/ui/components/Along';
 import { Tabs, TabList, Tab, TabPanel } from '@weasel-js/ui/components/Tabs';
-import styles from './Tabs.module.css';
 
 afterEach(cleanup);
 
@@ -74,9 +73,10 @@ test('a vertical tab bevel opens toward the panel when CSS sets RTL', () => {
     </div>,
   );
   const tab = screen.getByRole('tab', { name: 'A' });
-  const bevel = tab.querySelector(`.${styles.bevel}`)!;
-  expect(getComputedStyle(bevel).clipPath).toBe('inset(0px)');
-  const face = getComputedStyle(bevel, '::before');
+  const face = getComputedStyle(tab, '::before');
   expect(face.left).toBe('-8px');
   expect(face.right).toBe('0px');
+  expect(face.clipPath).toBe('content-box');
+  expect(face.paddingLeft).toBe('8px');
+  expect(face.paddingRight).toBe('0px');
 });

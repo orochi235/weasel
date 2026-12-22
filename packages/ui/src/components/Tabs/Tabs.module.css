@@ -44,24 +44,24 @@
 
 /* A tab's raised edge, under a theme that draws one: every side but the one its panel is on. The
    face runs past that side and is cut back to it, which leaves the bevel there outside the cut. */
-.bevel {
-  position: absolute;
-  inset: 0;
-  clip-path: inset(0);
-  pointer-events: none;
-}
-
-.bevel::before {
+.tab::before {
   --_open: 8px;
   content: '';
   position: absolute;
   inset: 0 0 calc(-1 * var(--_open)) 0;
+  clip-path: inset(0 0 var(--_open) 0);
   box-shadow: var(--wzl-bevel-raised, none);
+  pointer-events: none;
 }
 
-.list[data-orientation="vertical"]:not(.joined) > .tab > .bevel::before {
+/* `inset()` has no logical sides and `:dir()` misses a direction set in CSS, so the cut here is the
+   padding on the open side. */
+.list[data-orientation="vertical"]:not(.joined) > .tab::before {
+  box-sizing: border-box;
   inset-block: 0;
   inset-inline: 0 calc(-1 * var(--_open));
+  padding-inline-end: var(--_open);
+  clip-path: content-box;
 }
 
 .tab[data-hovered]:not([data-disabled]) {
@@ -150,8 +150,9 @@
 }
 
 /* A tab whose top faces the inside of the bend has its panel on that side. */
-.along .tab[data-inside='top'] > .bevel::before {
+.along .tab[data-inside='top']::before {
   inset: calc(-1 * var(--_open)) 0 0 0;
+  clip-path: inset(var(--_open) 0 0 0);
 }
 
 .rule {
