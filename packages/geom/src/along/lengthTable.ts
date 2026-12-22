@@ -254,8 +254,10 @@ function anchorBreakpoints(
     runAnchor[r * 2 + 1] = last;
     segments += last - first;
     floor = last;
-    ids.push(...folded.ids);
-    lens.push(...folded.lens);
+    for (let i = 0; i < folded.ids.length; i++) {
+      ids.push(folded.ids[i]);
+      lens.push(folded.lens[i]);
+    }
   });
   return { bpAnchor: Float64Array.from(ids), bpLength: Float64Array.from(lens), runAnchor, segments };
 }
