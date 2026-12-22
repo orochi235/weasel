@@ -213,8 +213,9 @@ export class WgpuProgram implements GpuProgram {
   private textureName(name: string, index: number): string | undefined {
     const base = declaredTextureName(this.textures, name);
     if (base !== undefined) return index === 0 ? base : undefined;
-    if (!this.textureArrays.has(name)) return undefined;
-    const slot = `${name}_${index}`;
+    const array = this.textureArrayName(name);
+    if (array === undefined) return undefined;
+    const slot = `${array}_${index}`;
     return this.textures.has(slot) ? slot : undefined;
   }
 
@@ -256,9 +257,15 @@ export class WgpuProgram implements GpuProgram {
   private reflectedArray(name: string): GpuUniformArray | undefined {
     const member = this.member(name);
     if (member) return member.array;
-    const alias = getOwn(ALIASES, name);
     if (declaredTextureName(this.textures, name)) return undefined;
-    return this.textureArrays.get(name) ?? (alias ? this.textureArrays.get(alias) : undefined);
+    const array = this.textureArrayName(name);
+    return array === undefined ? undefined : this.textureArrays.get(array);
+  }
+
+  private textureArrayName(name: string): string | undefined {
+    if (this.textureArrays.has(name)) return name;
+    const alias = getOwn(ALIASES, name);
+    return alias && this.textureArrays.has(alias) ? alias : undefined;
   }
 
   attribute(name: string): number | undefined {
