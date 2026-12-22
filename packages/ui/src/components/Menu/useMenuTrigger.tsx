@@ -39,7 +39,10 @@ export interface MenuTrigger {
  *  disabled, an open menu closes and none opens. */
 export function useMenuTrigger(portalContainer?: Element | null, held = false, entries?: readonly MenuEntry[]): MenuTrigger {
   const [open, setOpen] = useState<OpenMenu | null>(null);
-  if (held && open !== null) setOpen(null);
+  if (open !== null) {
+    if (held) setOpen(null);
+    else if (entries !== undefined && entries !== open.entries) setOpen({ ...open, entries });
+  }
   // Opened silently: it takes focus only once the reader moves focus into it.
   const [quiet, setQuiet] = useState(false);
   const quietNow = useRef(false);
@@ -89,7 +92,7 @@ export function useMenuTrigger(portalContainer?: Element | null, held = false, e
   }, [heldNow, show]);
 
   const portal = open && target
-    ? createPortal(<OpenPanels key={open.seq} open={entries === undefined ? open : { ...open, entries }} close={close} takeFocus={!quiet} labelledBy={id} inside={inside} />, target)
+    ? createPortal(<OpenPanels key={open.seq} open={open} close={close} takeFocus={!quiet} labelledBy={id} inside={inside} />, target)
     : null;
   return { button, id, open: open !== null, show, close, press, click, anchor, portal };
 }

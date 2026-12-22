@@ -10,6 +10,8 @@ import { ButtonTooltip, useButtonAccess, type TooltipFields } from '../Tooltip/b
 import { useDisabled, type DisableableProps } from '../Disabled';
 import type { ListOption } from '../listOption';
 
+const EMPTY_ENTRIES: readonly MenuEntry[] = [];
+
 /** One row in a {@link MenuButton}'s list: a {@link ListOption} whose label is text, since a row is named and typed
  *  against its label, and which draws no glyph. */
 export type MenuButtonItem<T extends string = string> = Omit<ListOption<T>, 'label' | 'icon' | 'textValue'> & {
@@ -105,9 +107,9 @@ export function MenuButton<T extends string = string>({
     })) : null,
     [items, latestAction],
   );
-  const trigger = useMenuTrigger(portalContainer, held, typeof entries === 'function' ? undefined : entries ?? fromItems ?? undefined);
-  const build = (): ReadonlyArray<MenuEntry> =>
-    typeof entries === 'function' ? entries() : entries ?? fromItems ?? [];
+  const staticEntries = typeof entries === 'function' ? undefined : entries ?? fromItems ?? EMPTY_ENTRIES;
+  const trigger = useMenuTrigger(portalContainer, held, staticEntries);
+  const build = (): ReadonlyArray<MenuEntry> => typeof entries === 'function' ? entries() : staticEntries ?? EMPTY_ENTRIES;
   return (
     <>
       {trigger.anchor}
