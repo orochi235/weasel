@@ -17,7 +17,7 @@ import { _resetBitmapHoldsForTests, closeDropped, closeUnlessOwned, holdImageBit
 import {
   _resetBitmapNamesForTests, bitmapSrc, isBitmapSrc, mintedHere, namedBitmap, retireBitmapName,
 } from './bitmapNames';
-import { MAX_VECTOR_RASTER_PIXELS, forgetDecodedVector, isVectorImageSrc, loadImageBitmap, type ImageLoader } from './imageLoader';
+import { MAX_VECTOR_RASTER_PIXELS, decodeVector, firstVectorRasterSize, isVectorImageSrc, loadImageBitmap, type ImageLoader } from './imageLoader';
 import { noteImageRead } from './imageReads';
 import { imagePatternTextureId } from '../patterns/imagePatternId';
 import { unregisterTexture } from '../textures/registerTexture';
@@ -60,6 +60,7 @@ export interface ImageRasterSize {
  *  over the natural one, always a power of two unless a cap cut it short. */
 interface VectorRaster {
   natural: ImageRasterSize;
+  rasterize: (size: ImageRasterSize) => Promise<ImageBitmap>;
   scale: number;
   pending?: number;
   /** Settles when the re-raster `pending` names lands or fails. */
@@ -179,11 +180,32 @@ export function setImageCacheBudget(bytes: number): number {
   return previous;
 }
 
+async function loadInitial(src: string): Promise<{ bitmap: ImageBitmap; vector?: VectorRaster }> {
+  if (!isVectorImageSrc(src)) return { bitmap: await load(src) };
+  const currentLoader = loader;
+  const decoded = currentLoader === loadImageBitmap ? await decodeVector(src) : undefined;
+  const natural = decoded?.natural;
+  const bitmap = decoded && natural
+    ? await decoded.rasterize(firstVectorRasterSize(natural.width, natural.height))
+    : await load(src);
+  const dimensions = natural ?? { width: bitmap.width, height: bitmap.height };
+  return {
+    bitmap,
+    vector: {
+      natural: dimensions,
+      rasterize: decoded?.rasterize ?? ((size) => load(src, size)),
+      scale: Math.min(bitmap.width / dimensions.width, bitmap.height / dimensions.height),
+      failed: new Set(),
+      floor: 0,
+    },
+  };
+}
+
 function startLoad(src: string): void {
   const entry: Entry = { status: 'loading', readAt: ++reads };
   cache.set(src, entry);
-  entry.done = load(src).then(
-    (bitmap) => {
+  entry.done = loadInitial(src).then(
+    ({ bitmap, vector }) => {
       // The entry may have been replaced/cleared mid-flight (reset, etc.);
       // only commit if this src is still the one we started loading.
       if (cache.get(src) !== entry) {
@@ -195,9 +217,7 @@ function startLoad(src: string): void {
         status: 'ready',
         bitmap,
         readAt: entry.readAt,
-        ...(isVectorImageSrc(src)
-          ? { vector: { natural: { width: bitmap.width, height: bitmap.height }, scale: 1, failed: new Set<number>(), floor: 0 } }
-          : {}),
+        vector,
       });
       enforceBudget(src);
       notify();
@@ -245,7 +265,7 @@ function maybeReraster(src: string, entry: Entry, v: VectorRaster, drawnAt: Imag
     width: Math.max(1, Math.round(v.natural.width * target)),
     height: Math.max(1, Math.round(v.natural.height * target)),
   };
-  v.pendingDone = load(src, size).then(
+  v.pendingDone = v.rasterize(size).then(
     (bitmap) => {
       if (cache.get(src) !== entry) {
         closeUnlessOwned(bitmap);
@@ -379,7 +399,6 @@ export function releaseImage(src: string): void {
   const entry = cache.get(src);
   cache.delete(src);
   failedImages.delete(src);
-  forgetDecodedVector(src);
   // An image pattern's registry entry would otherwise keep the closed bitmap, and each renderer its texture.
   unregisterTexture({ id: imagePatternTextureId(src) });
   if (entry?.bitmap) closeDropped(entry.bitmap);
@@ -412,7 +431,6 @@ export function _resetImageCacheForTests(): void {
   failedImages.clear();
   _resetBitmapNamesForTests();
   ready = createEmitter();
-  forgetDecodedVector();
   loader = loadImageBitmap;
   budgetBytes = DEFAULT_BUDGET_BYTES;
   reads = 0;
