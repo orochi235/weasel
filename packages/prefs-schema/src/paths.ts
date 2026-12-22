@@ -86,6 +86,10 @@ export type PrefUnsetValueOf<L> =
   | (L extends { auto: infer A extends object } ? (A extends { value: infer V } ? Extract<V, undefined> : undefined) : never)
   | (L extends { kind: 'enum' | 'number'; default: infer D } ? Extract<D, undefined> : never);
 
+/** A union discriminator stored at the nested path `T`. */
+export type PrefTagValue<T extends string, V> =
+  T extends `${infer Head}.${infer Tail}` ? { [P in Head]: PrefTagValue<Tail, V> } : { [P in T]: V };
+
 /** What the leaf `L` holds when set: {@link PrefValueOf} without what it reads unset. */
 export type PrefHeldValueOf<L> =
   L extends { kind: 'boolean' | 'enum'; encoding: { write: (...args: never) => infer W } } ? W
@@ -99,7 +103,7 @@ export type PrefHeldValueOf<L> =
   : L extends { kind: 'union'; tag: infer T extends string; variants: infer V; default: infer D }
     ? string extends keyof V | T
       ? D
-      : { [K in keyof V & PrefPathKey]: { [P in T]: `${K}` } & (V[K] extends { children: infer C } ? PrefFieldsOf<C> : unknown) }[keyof V & PrefPathKey]
+      : { [K in keyof V & PrefPathKey]: PrefTagValue<T, `${K}`> & (V[K] extends { children: infer C } ? PrefFieldsOf<C> : unknown) }[keyof V & PrefPathKey]
   : L extends { kind: 'object'; children: infer C }
     ? PrefFieldsOf<C> | (L extends { fromScalar: (value: infer S) => unknown } ? S : never)
   : L extends { default: infer D } ? D

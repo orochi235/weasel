@@ -135,7 +135,7 @@ export {
 export { resolveOrder } from './order';
 export type { PresetDescription } from './presets';
 export type {
-  PrefAtPath, PrefDottedHead, PrefFieldsOf, PrefFlatFieldsOf, PrefGroupAt, PrefGroupPath, PrefHeldValueOf, PrefKeyNamed,
+  PrefAtPath, PrefDottedHead, PrefFieldsOf, PrefFlatFieldsOf, PrefGroupAt, PrefGroupPath, PrefHeldValueOf, PrefKeyNamed, PrefTagValue,
   PrefNestedFields, PrefPath, PrefPathJoined, PrefPathKey, PrefUnsetValueOf, PrefValueAt, PrefValueOf, PrefValuesOf,
 } from './paths';
 export {

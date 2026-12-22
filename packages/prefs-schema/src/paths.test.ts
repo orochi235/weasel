@@ -265,3 +265,12 @@ it('includes undefined in widened defaults of unsettable kinds', () => {
   expectTypeOf<PrefValueOf<import('./index').PrefEnumBase<'basic' | 'advanced'>>>().toEqualTypeOf<'basic' | 'advanced' | undefined>();
   expectTypeOf<PrefValueOf<import('./index').PrefNumberBase>>().toEqualTypeOf<number | undefined>();
 });
+
+it('represents a dotted union tag alongside sibling fields', () => {
+  type Union = {
+    kind: 'union'; tag: 'paint.type'; default: {};
+    variants: { linear: { children: { 'paint.gloss': { kind: 'number'; default: number } } } };
+  };
+  expectTypeOf<{ paint: { type: 'linear'; gloss: number } }>().toMatchTypeOf<PrefValueOf<Union>>();
+  expectTypeOf<{ paint: { gloss: number } }>().not.toMatchTypeOf<PrefValueOf<Union>>();
+});
