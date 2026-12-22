@@ -73,7 +73,10 @@ export function KindEditor({ kinds = NO_KINDS, types = NO_TYPES, renderers, star
   };
   const editLeaf = (next: SchemaRoot) => {
     const made = nodeAt(next, SAMPLE_KEY);
-    if (made && isPrefLeaf(made)) doc.commit({ ...doc.bench, leaf: made as PrefLeaf }, 'attr');
+    if (!made || !isPrefLeaf(made)) return;
+    const changedKind = made.kind !== leaf.kind || choiceOf(made) !== choiceOf(leaf);
+    doc.commit({ ...doc.bench, leaf: made as PrefLeaf, value: changedKind ? undefined : doc.bench.value },
+      changedKind ? undefined : 'attr');
   };
   const setValue = (v: unknown) => doc.commit({ ...doc.bench, value: v }, 'value');
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
