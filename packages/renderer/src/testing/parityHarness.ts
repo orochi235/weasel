@@ -93,7 +93,7 @@ export function takeErrors(): string[] {
 /** What each backend draws on: the WebGL renderer string and the WebGPU adapter. */
 export async function rasterizers(): Promise<{ gl: string; gpu: string }> {
   const gpuDevice = await parityDevice();
-  const gl = document.createElement('canvas').getContext('webgl2', { stencil: true, preserveDrawingBuffer: true })!;
+  const gl = openGlContext(document.createElement('canvas'));
   const info = gl.getExtension('WEBGL_debug_renderer_info');
   const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
   gl.getExtension('WEBGL_lose_context')?.loseContext();
@@ -132,6 +132,12 @@ async function runScoped<T>(gpu: GPUDevice, label: string, fn: () => T | Promise
   return out;
 }
 
+function openGlContext(canvas: HTMLCanvasElement, antialias?: boolean): WebGL2RenderingContext {
+  const context = canvas.getContext('webgl2', { stencil: true, antialias, preserveDrawingBuffer: true });
+  if (!context) throw new Error('parity: the canvas would not open a WebGL2 context');
+  return context;
+}
+
 const opened: Backends[] = [];
 
 export async function openBackends({ width, height, dpr, antialias = false }: ParitySize): Promise<Backends> {
@@ -139,7 +145,7 @@ export async function openBackends({ width, height, dpr, antialias = false }: Pa
   const glCanvas = document.createElement('canvas');
   glCanvas.width = Math.round(width * dpr);
   glCanvas.height = Math.round(height * dpr);
-  const glContext = glCanvas.getContext('webgl2', { stencil: true, antialias, preserveDrawingBuffer: true })!;
+  const glContext = openGlContext(glCanvas, antialias);
   const canvas = document.createElement('canvas');
   const built: { gl?: WeaselRenderer; gpu?: WeaselRenderer } = {};
   try {

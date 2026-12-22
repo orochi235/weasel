@@ -116,3 +116,8 @@ it('attributes errors to overlapping scope callers on the same device', async ()
   ]);
   expect(takeErrors()).toEqual(['second: invalid pipeline']);
 });
+
+it('reports that WebGL2 could not open when there is no context', async () => {
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  await expect(openBackends({ width: 4, height: 4, dpr: 1 })).rejects.toThrow(/would not open a WebGL2 context/);
+});
