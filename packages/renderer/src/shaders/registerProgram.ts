@@ -36,7 +36,7 @@ export interface ShaderProgramHandle {
  * `uniform*v` call chosen by the declared element type (`vec3` →
  * `uniform3fv`, `ivec2` → `uniform2iv`, `mat4` → `uniformMatrix4fv`, …).
  * Its length must be a whole number of elements and at most the declared
- * size; a shorter value leaves the remaining slots as they were. Per-slot
+ * size; a shorter value fills the remaining slots with zeros. Per-slot
  * keys (`u_ripples[2]`) keep working and take the table above.
  */
 export type ShaderUniform =
