@@ -21,16 +21,20 @@ export function useSceneTree(client: DevtoolsClient, rootId: string): SceneTree 
   const [levels, setLevels] = useState<ReadonlyMap<string, readonly DevtoolsNodeSummary[]>>(new Map());
   const [expanded, setExpandedState] = useState<ReadonlySet<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
+  const [owner, setOwner] = useState({ client, rootId });
+  if (owner.client !== client || owner.rootId !== rootId) {
+    setOwner({ client, rootId });
+    setLevels(new Map());
+    setExpandedState(new Set());
+    setError(null);
+  }
   const expandedRef = useLatest(expanded);
   const readers = useRef(new Map<string, () => void>());
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
-    readers.current.clear();
-    setLevels(new Map());
-    setExpandedState(new Set());
-    setError(null);
-    return () => { alive.current = false; readers.current.clear(); };
+    const activeReaders = readers.current;
+    return () => { alive.current = false; activeReaders.clear(); };
   }, [client, rootId]);
 
   const load = useCallback((parent: string): void => {
