@@ -219,8 +219,6 @@ export class WeaselRenderer {
     this.beginFrame();
     this.retained.beginFrame(retainStampFor([this.programs.epoch, this.tileTextures.released, this.flattenTolerance, this.widthCss, this.heightCss,
       this.dpr, this.imageMinification]));
-    // New frame: refill the dynamic-glyph synchronous bake budget.
-    resetBakeBudget(this.bakeBudget);
     // The effect buffer a frame that threw was drawing into, and whichever
     // offscreen buffer it had bound, are still out on loan.
     this.effectTargets.reclaim();
@@ -313,7 +311,10 @@ export class WeaselRenderer {
   }
 
   /** What every frame does before it draws: see `startFrame`. */
-  private beginFrame(): void { startFrame(this.res, this.programs, this.groupState); }
+  private beginFrame(): void {
+    resetBakeBudget(this.bakeBudget);
+    startFrame(this.res, this.programs, this.groupState);
+  }
 
   /** The draw context of one frame; `target` says where it draws. */
   private frameContext(
