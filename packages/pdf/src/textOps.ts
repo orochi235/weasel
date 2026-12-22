@@ -10,13 +10,10 @@ import {
 } from '@weasel-js/text';
 import { type DrawState, type PageCtx, writeCommands } from './drawCommands';
 import { rasterText } from './groupOps';
-import { isSpace, outlineCommand, skipGlyph, skipNoOutline } from './textOutlines';
+import { isSilentBlank, isSpace, outlineCommand, skipGlyph, skipNoOutline } from './textOutlines';
 import { text as pdfText, writeDict } from './objects';
 import type { EmbeddedFont } from './fonts/embedFont';
 import { type SegmentGlyph, type TextSegment, writeSegment } from './textSegment';
-
-/** Code points that hold a slot and never ink: they advance and are left out silently. */
-const BLANK = /^[\s\p{Default_Ignorable_Code_Point}]$/u;
 
 /** Whether `g` can join `seg`: one text object holds one line, run, face, size and baseline. A
  *  turned glyph turns about its own pen, so it is a text object of its own. */
@@ -136,7 +133,7 @@ export async function writeText(ctx: PageCtx, cmd: TextDrawCommand, state: DrawS
       // A glyph at size 0 has no ink, and a text object at that size divides by it.
       if (!fillHasInk(run.fill) && !strokeHasInk(run.stroke) || g.fontSize === 0) continue;
       const space = isSpace(g.cp);
-      if (!space && BLANK.test(String.fromCodePoint(g.cp))) continue;
+      if (isSilentBlank(g.cp)) continue;
       // A slot the layout left empty has no width, so drawing into it would land on its neighbor. One that
       // draws no ink, as a color emoji's leading code points do, is left out though its face has the glyph.
       const empty = !g.shaped && (!box.cells[g.cell]!.drawsInk || (g.resolved.source !== 'outline' && g.glyph === null));

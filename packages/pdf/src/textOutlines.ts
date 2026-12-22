@@ -14,6 +14,12 @@ export function isSpace(cp: number): boolean {
   return cp !== OGHAM_SPACE_MARK && SPACE_SEPARATOR.test(String.fromCodePoint(cp));
 }
 
+const BLANK = /^[\s\p{Default_Ignorable_Code_Point}]$/u;
+
+export function isSilentBlank(cp: number): boolean {
+  return cp !== OGHAM_SPACE_MARK && !isSpace(cp) && BLANK.test(String.fromCodePoint(cp));
+}
+
 export function codepointLabel(cp: number): string {
   return `U+${cp.toString(16).toUpperCase().padStart(4, '0')}`;
 }

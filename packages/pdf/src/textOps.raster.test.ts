@@ -81,6 +81,11 @@ function rastered(): { text: TextDrawCommand; clip: GroupDrawCommand['clip'] }[]
 }
 
 describe('text in a face with no font file and no outlines', () => {
+  it('draws the Ogham space mark when the face draws it', async () => {
+    const { s } = await render(textCmd([run('\u1680', CANVAS)]));
+    expect(s).toContain('/Subtype /Image');
+  });
+
   it('is drawn through the raster hook as an image, and reported as drawn so', async () => {
     const { s, skipped } = await render(textCmd([run('Lane', CANVAS)]));
     expect(raster).toHaveBeenCalledTimes(1);
