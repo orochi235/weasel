@@ -261,7 +261,7 @@ function controlled(control: Control, key: string, argType: ArgType, has: boolea
     }
     case 'range':
     case 'slider':
-      return has ? bounded(f.number(def()), control).slider() : null;
+      return bounded(f.number(def()), control).slider();
     case 'boolean':
       return f.boolean(def());
     case 'switch':
