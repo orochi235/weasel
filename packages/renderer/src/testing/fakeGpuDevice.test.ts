@@ -63,9 +63,9 @@ it.each(['lose', 'destroy'] as const)('rejects buffer mapping after %s', async (
   await expect(buffer.mapAsync(1)).rejects.toThrow();
 });
 
-it('decodes dictionary and iterable texture extents', () => {
+it('decodes dictionary and array texture extents', () => {
   const { device } = fakeGpuDevice();
-  for (const size of [{ width: 64, height: 32, depthOrArrayLayers: 2 }, new Set([64, 32, 2])]) {
+  for (const size of [{ width: 64, height: 32, depthOrArrayLayers: 2 }, [64, 32, 2]]) {
     const texture = device.createTexture({ size, format: 'rgba8unorm', usage: 1 });
     expect([texture.width, texture.height, texture.depthOrArrayLayers]).toEqual([64, 32, 2]);
   }

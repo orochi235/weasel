@@ -48,9 +48,13 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
   const state = { failMaps: false, failPipelines: false };
   const events = new EventTarget();
   const raise = (filter: GPUErrorFilter, error: GPUError): void => {
-    const scope = scopes.findLast((entry) => entry.filter === filter);
-    if (scope) scope.error ??= error;
-    else events.dispatchEvent(Object.assign(new Event('uncapturederror'), { error }));
+    for (let i = scopes.length - 1; i >= 0; i--) {
+      const scope = scopes[i];
+      if (scope.filter !== filter) continue;
+      scope.error ??= error;
+      return;
+    }
+    events.dispatchEvent(Object.assign(new Event('uncapturederror'), { error }));
   };
 
   const buffer = (desc: GPUBufferDescriptor) => {
