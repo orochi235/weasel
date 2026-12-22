@@ -3,6 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
 import { Along } from '@weasel-js/ui/components/Along';
 import { Tabs, TabList, Tab, TabPanel } from '@weasel-js/ui/components/Tabs';
+import styles from './Tabs.module.css';
 
 afterEach(cleanup);
 
@@ -59,4 +60,23 @@ test('a vertical tab list along a curve draws no straight border beside its rule
   expect(list.borderInlineEndWidth).toBe('0px');
   expect(list.paddingInlineEnd).toBe('0px');
   expect(document.querySelector('[data-tab-rule]')).not.toBeNull();
+});
+
+test('a vertical tab bevel opens toward the panel when CSS sets RTL', () => {
+  render(
+    <div dir="ltr" style={{ direction: 'rtl' }}>
+      <Tabs orientation="vertical">
+        <TabList aria-label="Directions">
+          <Tab id="a">A</Tab>
+        </TabList>
+        <TabPanel id="a">Panel</TabPanel>
+      </Tabs>
+    </div>,
+  );
+  const tab = screen.getByRole('tab', { name: 'A' });
+  const bevel = tab.querySelector(`.${styles.bevel}`)!;
+  expect(getComputedStyle(bevel).clipPath).toBe('inset(0px)');
+  const face = getComputedStyle(bevel, '::before');
+  expect(face.left).toBe('-8px');
+  expect(face.right).toBe('0px');
 });
