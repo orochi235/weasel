@@ -37,27 +37,24 @@ export function writeRunScreenLengths(
   const shape = first * LINE_FLOATS + LINE_SHAPE;
   if (!(vertices[shape + 1]! > 0 && vertices[shape + 2]! > 0)) return false;
   // Each segment's length, parked on its first vertex until the run's whole length is known.
-  let total = 0;
   for (let v = first; v < end; v++) {
     if (!(flagsAt(vertices, v) & STARTS_SEGMENT)) continue;
     const px = segmentPx(vertices, v * LINE_FLOATS, vp, half);
     out[v * SCREEN_FLOATS] = px;
-    total += px;
   }
-  let along = 0;
-  let fromEnd = total;
-  let fromStart = total;
-  for (let v = first; v < end; v++) {
-    const o = v * SCREEN_FLOATS;
-    if (flagsAt(vertices, v) & STARTS_SEGMENT) {
-      fromStart = total - along;
-      along += out[o]!;
-      fromEnd = total - along;
+  let fromEnd = 0;
+  let segmentEnd = end;
+  for (let v = end - 1; v >= first; v--) {
+    if (!(flagsAt(vertices, v) & STARTS_SEGMENT)) continue;
+    const fromStart = fromEnd + out[v * SCREEN_FLOATS]!;
+    for (let i = v; i < segmentEnd; i++) {
+      out[i * SCREEN_FLOATS + 1] = fromEnd;
+      out[i * SCREEN_FLOATS + 2] = fromStart;
     }
-    out[o] = total;
-    out[o + 1] = fromEnd;
-    out[o + 2] = fromStart;
+    fromEnd = fromStart;
+    segmentEnd = v;
   }
+  for (let v = first; v < end; v++) out[v * SCREEN_FLOATS] = fromEnd;
   return true;
 }
 
