@@ -241,7 +241,7 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
     setMode(next) {
       if (ended() || next === mode) return;
       mode = next;
-      surface.changed();
+      aimed();
     },
 
     setFactor(next) {

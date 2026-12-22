@@ -82,6 +82,29 @@ describe('the zoom', () => {
     }
   });
 
+  it('ends a release safely when its final factor change hides the window', () => {
+    let factor = 2;
+    const win = round();
+    const hud = createHud();
+    addLensControls({
+      hud, win, round: true, stops: [1, 2, 4], requestRedraw: () => {},
+      mode: () => 'vector', setMode: () => {}, factor: () => factor,
+      setFactor: (next) => {
+        factor = next;
+        if (next === 4) win.setHidden(true);
+      },
+      aimMode: () => 'follow', aim: () => ({ x: 0, y: 0 }), pinAt: () => {}, setAimMode: () => {}, keepAim: () => () => {},
+    });
+    const zoom = hud.widgets().find((w) => w.id === 'w:zoom')!;
+    const track = rimTrackIn(win.bounds, true, 'zoom');
+    const start = track.at(0.5).point;
+    const end = track.at(1).point;
+    zoom.onPointer(at('down', start.x, start.y));
+    zoom.onPointer(at('up', end.x, end.y));
+    expect(win.hidden).toBe(true);
+    expect(factor).toBe(2);
+  });
+
   it('leaves the lens itself to the lens', () => {
     const zoom = createZoomTrack('z', { win: round(), round: true, shown, stops, factor: () => 8, setFactor: () => {} });
     expect(zoom.hitTest(100, 100)).toBe(false);

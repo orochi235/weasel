@@ -5,6 +5,7 @@ import type { WindowWidget } from '../widgets/window/window';
 import { createModeSwitch } from './modeSwitch';
 import { createZoomTrack } from './zoomTrack';
 import { createPinHandle } from './pinHandle';
+import { PIN_TARGET_R } from './pinDraw';
 import { ringBoundsOf } from './rimTracks';
 import type { GlyphSource } from '../glyph';
 import type { IconSpec } from '@weasel-js/icons';
@@ -48,6 +49,12 @@ const NEAR = 32;
 export function addLensControls(host: LensControlsHost): LensControls {
   const { hud, win, round } = host;
   let near = false;
+  let pointer: { x: number; y: number } | null = null;
+  const nearTarget = () => {
+    if (!pointer || host.aimMode() !== 'pinned') return false;
+    const aim = host.aim();
+    return Math.hypot(pointer.x - aim.x, pointer.y - aim.y) <= PIN_TARGET_R + NEAR;
+  };
   const shown = () => near || win.moving;
   const redrawn = <A extends unknown[]>(f: (...a: A) => void) => (...a: A) => { f(...a); host.requestRedraw(); };
   const widgets = [
@@ -57,7 +64,7 @@ export function addLensControls(host: LensControlsHost): LensControls {
     }),
     createZoomTrack(`${win.id}:zoom`, { win, round, shown, stops: host.stops, factor: host.factor, setFactor: redrawn(host.setFactor) }),
     createPinHandle(`${win.id}:pin`, {
-      win, round, shown, aimMode: host.aimMode, aim: host.aim, pinAt: redrawn(host.pinAt), setAimMode: redrawn(host.setAimMode),
+      win, round, shown: () => shown() || nearTarget(), aimMode: host.aimMode, aim: host.aim, pinAt: redrawn(host.pinAt), setAimMode: redrawn(host.setAimMode),
       keepAim: () => redrawn(host.keepAim()),
       ...(host.icons ? { icons: host.icons } : {}), ...(host.pinIcon ? { pinIcon: host.pinIcon } : {}),
     }),
@@ -79,10 +86,18 @@ export function addLensControls(host: LensControlsHost): LensControls {
   };
   return {
     pointerAt(p) {
+      const was = nearTarget();
+      pointer = p;
+      if (was !== nearTarget()) host.requestRedraw();
       const r = ringBoundsOf(win.bounds);
       setNear(p.x >= r.x - NEAR && p.x <= r.x + r.width + NEAR && p.y >= r.y - NEAR && p.y <= r.y + r.height + NEAR);
     },
-    leave: () => setNear(false),
+    leave() {
+      const was = nearTarget();
+      pointer = null;
+      if (was) host.requestRedraw();
+      setNear(false);
+    },
     remove() { for (const w of widgets) hud.remove(w); },
   };
 }

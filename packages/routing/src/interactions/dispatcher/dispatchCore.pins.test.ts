@@ -37,11 +37,12 @@ describe('a pointer pinned to a view', () => {
 
 describe('a context taken for one view', () => {
   it("keeps that view's deps and rules after the routing moves to another view", () => {
+    const canvas = document.createElement('canvas');
     const base = { register: vi.fn(), get: vi.fn(() => 'canvas') };
     const view = (id: string) => ({ id, deps: () => ({ camera: `${id}-camera` }), getRuleCtx: () => ({ view: id }) });
     const targets = [view('A'), view('B')];
     const core = createDispatchCore({
-      canvas: null,
+      canvas,
       root: () => ({ id: null }),
       views: () => ({ targets: () => targets, resolver: resolver('A', 'A') }),
       context: () => ({ depRegistry: base }),
@@ -51,6 +52,7 @@ describe('a context taken for one view', () => {
     const ctx = core.ctxNow();
     core.setRoutedView('B');
     expect(ctx.viewId).toBe('A');
+    expect(ctx.depRegistry.get('inputSurface')).toBe(canvas);
     expect(ctx.depRegistry.get('camera' as never)).toBe('A-camera');
     expect(ctx.getRuleCtx?.()).toEqual({ view: 'A' });
     expect(core.ctxNow().depRegistry.get('camera' as never)).toBe('B-camera');
