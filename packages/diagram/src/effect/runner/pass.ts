@@ -167,6 +167,7 @@ async function shown(
   return {
     ...(Object.keys(values).length > 0 ? { values } : {}),
     ...(Object.keys(previews).length > 0 ? { previews } : {}),
+  };
 }
 
 function inputsOf(
