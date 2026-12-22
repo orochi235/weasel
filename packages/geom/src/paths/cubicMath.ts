@@ -40,3 +40,16 @@ export function cubicTravelAt(p0: Point, p1: Point, p2: Point, p3: Point, t: num
     ?? along(u * (bx - ax) + t * (cx - bx), u * (by - ay) + t * (cy - by), t >= 1 ? -1 : 1)
     ?? along(cx - 2 * bx + ax, cy - 2 * by + ay, 1);
 }
+
+/** The controls' distances along and across the chord, in path units. */
+export function cubicChordControls(c: CubicCoords) {
+  const dx = c[6] - c[0], dy = c[7] - c[1];
+  const length = Math.hypot(dx, dy);
+  if (!(length > 0)) return null;
+  const ux = dx / length, uy = dy / length;
+  const project = (x: number, y: number) => ({
+    along: (x - c[0]) * ux + (y - c[1]) * uy,
+    off: Math.abs((x - c[0]) * uy - (y - c[1]) * ux),
+  });
+  return { length, a: project(c[2], c[3]), b: project(c[4], c[5]) };
+}

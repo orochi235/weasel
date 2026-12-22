@@ -3,6 +3,7 @@ import { cubicAxisExtremaTs, cubicEvalAt, splitCubicAt } from '../curve';
 import { lerp } from '../scalar';
 import { boxPairs } from './boxPairs';
 import type { CubicSegment } from './cubicContours';
+import { cubicChordControls } from './cubicMath';
 
 type Pt = [number, number];
 type C = CubicSegment['c'];
@@ -76,26 +77,20 @@ export function crossingsAmong(segs: readonly CubicSegment[]): CubicCrossing[] {
 /** Convert a straight segment's chord fraction to its cubic parameter. */
 function lineParameters(seg: CubicSegment): ((fraction: number) => number) | null {
   if (seg.line) return (fraction) => fraction;
-  const c = seg.c;
-  const dx = c[6] - c[0], dy = c[7] - c[1];
-  const length = Math.hypot(dx, dy);
-  if (!(length > 0)) return null;
-  const ux = dx / length, uy = dy / length;
-  const controls = [2, 4].map((i) => {
-    const x = c[i] - c[0], y = c[i + 1] - c[1];
-    return { along: (x * ux + y * uy) / length, off: x * uy - y * ux };
-  });
-  const [a, b] = controls;
+  const chord = cubicChordControls(seg.c);
+  if (!chord) return null;
+  const { a, b, length } = chord;
   const tolerance = 4 * Number.EPSILON * length;
-  if (a.along < 0 || b.along > 1 || a.along > b.along || controls.some(({ off }) => Math.abs(off) > tolerance)) {
+  if (a.along < -tolerance || b.along > length + tolerance || a.along > b.along || a.off > tolerance || b.off > tolerance) {
     return null;
   }
+  const u = Math.max(0, a.along / length), v = Math.min(1, b.along / length);
   return (fraction) => {
     if (fraction === 0 || fraction === 1) return fraction;
     let lo = 0, hi = 1;
     for (let i = 0; i < 52; i++) {
       const mid = (lo + hi) / 2;
-      const along = cubicEvalAt(0, 0, a.along, 0, b.along, 0, 1, 0, mid)[0];
+      const along = cubicEvalAt(0, 0, u, 0, v, 0, 1, 0, mid)[0];
       if (along < fraction) lo = mid;
       else hi = mid;
     }
