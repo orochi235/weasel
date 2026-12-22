@@ -6,6 +6,8 @@ import { after } from '@weasel-js/registry';
  * not write on every keystroke; `PARAMS_TEXT_WAIT_MS` says how long each surface waits. Locally controlled
  * between commits, which means it has to notice the value changing underneath it. `flush` writes text still
  * waiting now: a field settling its edit sends its last draft before the commit.
+ * The owner must apply or refuse each write before the next render. Rendering with the previous
+ * value counts as refusal and restores that value in the field.
  */
 export function useDebouncedText(
   value: string,

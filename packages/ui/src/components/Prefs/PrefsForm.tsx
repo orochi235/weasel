@@ -40,7 +40,7 @@ export interface PrefsFormProps extends MarkHiddenProps, PrefSplitProps, HoldPro
    *  missing leaves fall back to their schema `default`. */
   values?: unknown;
   /** Change callback with the leaf's dotted path. Values apply live;
-   *  there is no dirty/commit state. */
+   *  there is no dirty/commit state. Apply or refuse a debounced text write before the next render. */
   onChange: (path: string, value: unknown) => void;
   /**
    * Per-kind renderers for app-defined kinds. Entries also override the
