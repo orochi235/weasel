@@ -1,0 +1,105 @@
+{
+ "run": 955,
+ "areas": [
+  {
+   "area": "font.registry",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "81aa7580e3b1f5d962130217e94d0cd8f9b465b6",
+     "defects": [
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/registerFont.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/atlasState.ts",
+        "packages/font/src/registerFont.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/writeSfnt.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/familyFace.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/warmFonts.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Superseded registration reports success early (scour) — fixed `f3151009de`. Recorded the replacement settlement rule in `docs/unruled.md`.",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Warmup misses a settled replacement failure (scour) — fixed `f3151009de`.",
+       "sha": null
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Synthetic sfnt fixtures contain inconsistent directories and checksums (scour) — fixed `126faba2f3`.",
+       "sha": null
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] A failed exact outline displaces the near atlas fallback (scour) — fixed `e29e90d7c7`.",
+       "sha": null
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Warmup skips the shaping outline for a far atlas fallback (scour) — fixed `e29e90d7c7`.",
+       "sha": null
+      }
+     ],
+     "commits": 5,
+     "branch": "scour955-font.registry-b1",
+     "verify": {
+      "ok": true,
+      "files": 12,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4174,
+       "total": 4174
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.6999158,
+     "minutes": 27.9448
+    }
+   ]
+  }
+ ],
+ "commit": "81aa7580e3b1f5d962130217e94d0cd8f9b465b6",
+ "on": "main",
+ "started": "2026-12-22T20:06:11.479Z"
+}

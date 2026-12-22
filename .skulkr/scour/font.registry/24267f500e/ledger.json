@@ -153,6 +153,17 @@
    "at": "2026-12-05T17:51:04.632Z",
    "matcher": "gpt-6.2-sol",
    "findings": 13
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.3516435,
+   "minutes": 1.388,
+   "at": "2026-12-22T15:29:33.220Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -269,7 +280,8 @@
     9,
     10,
     11,
-    12
+    12,
+    13
    ],
    "sources": {
     "claude": [
@@ -283,7 +295,8 @@
      9,
      10,
      11,
-     12
+     12,
+     13
     ]
    }
   },
@@ -973,6 +986,131 @@
      12
     ]
    }
+  },
+  {
+   "id": "D33",
+   "claim": "Resetting the font registry strands callers awaiting a lazy atlas registration, whose promise never settles",
+   "where": "packages/font/src/registerFont.ts:32 (_resetFontRegistryForTests)",
+   "severity": "low",
+   "scenario": "Declare a lazy atlas, reset the test registry before using it, then register or warm the same face in the next test. The original promise is still pending forever because its only settle callback was discarded. A reset that cancels outstanding registrations should settle their promises.",
+   "size": "function",
+   "cause": "reset drops declarations without settling them",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A superseded registration can report success before any atlas is usable",
+   "where": "packages/font/src/registerFont.ts:142 (loadVariant)",
+   "severity": "medium",
+   "scenario": "Register a face from URLs A, then immediately replace it with URLs B. Let A finish successfully while B is still downloading. Awaiting the original registration resolves even though its bitmap was closed and the variant still draws nothing, contrary to the promise's usable-face contract.",
+   "size": "design",
+   "cause": "discarded fetch and usable registration share the same success result",
+   "confidence": "sure",
+   "recurs": "D15",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "The synthetic sfnt builder leaves the directory header and checksums inconsistent",
+   "where": "packages/font/src/pbt.fixture.ts:106 (withTable)",
+   "severity": "low",
+   "scenario": "The variable-font and kerning tests add tables to Inter with this helper. The reconstructed font keeps searchRange, entrySelector and rangeShift from the previous table count, writes zero table checksums, and retains the old head checksum adjustment. A validating font reader can reject the fixture before reaching the table the test intended to exercise.",
+   "fix": [
+    "packages/font/src/outline/writeSfnt.ts"
+   ],
+   "size": "function",
+   "cause": "incomplete sfnt reconstruction",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A failed exact outline changes which atlas fallback wins",
+   "where": "packages/font/src/resolveFontVariant.ts:213 (resolveFontVariantInternal)",
+   "severity": "medium",
+   "scenario": "With a 400 normal atlas and a 700 italic atlas, request 400 italic. The normal atlas ordinarily supplies synthesized italic. Add an exact 400 italic outline whose bytes fail to load. It still suppresses the near pick, and the resolver now draws the 700 italic atlas instead of restoring the original working fallback.",
+   "fix": [
+    "packages/font/src/familyFace.ts"
+   ],
+   "size": "function",
+   "cause": "outline precedence tests registration without checking load failure",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Warming a far atlas fallback skips the outline used to shape its text",
+   "where": "packages/font/src/warmFonts.ts:91 (farLoads)",
+   "severity": "medium",
+   "scenario": "Register only a 700 atlas with a lazy matching outline, then warm a 400 request for the same family. The far pick selects the 700 atlas, and warmFonts resolves without starting the 700 outline. The first synchronous render afterward still has to start the outline load in shapingFace and cannot shape text with it.",
+   "size": "line",
+   "cause": "far atlas loading omits the shaping load used by the near and exact paths",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Warming a first load can miss a replacement failure that already settled",
+   "where": "packages/font/src/warmFonts.ts:54 (warmFonts)",
+   "severity": "medium",
+   "scenario": "Start atlas A, warm its family, and replace A with B. Let B fail before the slower A finishes successfully. The family load followed by warmFonts checks the active-load map only after A settles. B has already left that map, so warmFonts resolves although neither atlas landed and another warmFonts call rejects.",
+   "fix": [
+    "packages/font/src/atlasState.ts",
+    "packages/font/src/registerFont.ts"
+   ],
+   "size": "design",
+   "cause": "the follow-up looks for an active successor and loses its settled outcome",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -991,7 +1129,8 @@
     "at": "2026-11-25T21:17:42.536Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 4163
  },
  "lines": 1395,
  "spotFixes": [
@@ -1039,9 +1178,18 @@
    "from": "d7242f6e0a939cab0666a98b32bb28fd5934d408",
    "to": "d7242f6e0a939cab0666a98b32bb28fd5934d408",
    "changed": false
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 13,
+   "from": "a8f850689f59717f820df11f0317e54bad53b7d5",
+   "to": "a8f850689f59717f820df11f0317e54bad53b7d5",
+   "changed": false
   }
  ],
- "reviewAt": "272c0ce41f6cd4c600105fd20b503d0c60a65e91",
+ "reviewAt": "a8f850689f59717f820df11f0317e54bad53b7d5",
  "firstArea": "font_3",
  "fixMoves": [
   {
@@ -1050,6 +1198,21 @@
    "from": "d7242f6e0a939cab0666a98b32bb28fd5934d408",
    "to": "272c0ce41f6cd4c600105fd20b503d0c60a65e91",
    "changed": true
+  },
+  {
+   "run": 420,
+   "after": 12,
+   "from": "272c0ce41f6cd4c600105fd20b503d0c60a65e91",
+   "to": "fbaf4611df8da31625f4a8bad52b06ed870c2af1",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 12,
+   "from": "fbaf4611df8da31625f4a8bad52b06ed870c2af1",
+   "to": "a8f850689f59717f820df11f0317e54bad53b7d5",
+   "kept": 0.998
   }
  ]
 }
