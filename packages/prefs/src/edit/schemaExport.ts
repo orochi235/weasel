@@ -269,15 +269,20 @@ export function diffSchemas(before: SchemaRoot, after: SchemaRoot, originOf?: Or
   const out: SchemaChange[] = left.map(([from, to]) => (to === undefined ? { op: 'remove', path: from, kind: kindOf(a.get(from)!) } : { op: 'move', from, to }));
   for (const p of added) out.push({ op: 'add', path: p, kind: kindOf(b.get(p)!) });
   for (const [from, to] of pairs) out.push(...attrChanges(to, a.get(from)!, b.get(to)!));
-  // Only keys present on both sides count, so a child arriving or leaving is not a reorder.
+  const destinations = new Map(pairs);
+  const origins = new Map(pairs.map(([from, to]) => [to, from]));
+  // Only children that stay with their parent count toward a reorder.
   const keysAt = (root: SchemaRoot, map: Map<string, SchemaNode>, path: string) =>
     Object.keys(childrenOf(path === '' ? root : map.get(path)!) ?? {});
   for (const [from, to] of [['', ''] as [string, string], ...pairs]) {
-    const was = keysAt(before, a, from);
-    const now = keysAt(after, b, to);
-    const shared = (list: string[], other: string[]) => list.filter((k) => other.includes(k));
-    const [x, y] = [shared(was, now), shared(now, was)];
-    if (x.some((k, i) => k !== y[i])) out.push({ op: 'reorder', path: to });
+    const was = keysAt(before, a, from).map((key) => joinPath(from || null, key)).filter((path) => {
+      const dest = destinations.get(path);
+      return dest !== undefined && parentPath(dest) === (to || null);
+    });
+    const now = keysAt(after, b, to).map((key) => origins.get(joinPath(to || null, key))).filter(
+      (path) => path !== undefined && parentPath(path) === (from || null),
+    );
+    if (was.some((path, i) => path !== now[i])) out.push({ op: 'reorder', path: to });
   }
   out.push(...attrChanges('', before, after));
   return out;
