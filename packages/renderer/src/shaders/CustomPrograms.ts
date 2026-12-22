@@ -241,6 +241,16 @@ export class CustomPrograms {
     }
   }
 
+  programsReady(): boolean {
+    for (const program of this.registry.values()) {
+      if (!program.ready()) return false;
+    }
+    for (const { program } of this.pending.values()) {
+      if (!program.ready()) return false;
+    }
+    return true;
+  }
+
   /** Delete every compiled program. */
   dispose(): void {
     for (const id of [...this.pending.keys()]) this.discardPending(id);

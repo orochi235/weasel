@@ -360,7 +360,7 @@ export class WeaselRenderer {
   }
 
   /** Whether every program started compiling has finished, asked without waiting; a frame drawn sooner waits. */
-  programsReady(): boolean { return this.res.programsReady(); }
+  programsReady(): boolean { return this.res.programsReady() && this.programs.programsReady(); }
 
   /** Change `flattenTolerance` after construction; `undefined` restores the default. */
   setFlattenTolerance(tolerance: FlattenTolerance | undefined): void {
