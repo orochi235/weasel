@@ -9,8 +9,7 @@ const NATIVE: CheckVisibilityOptions = { visibilityProperty: true, checkVisibili
  *  `el` as it will be drawn then; where `checkVisibility` is missing (jsdom), only they are read anyway. */
 export const isRendered = (el: HTMLElement, within?: Element | null): boolean => {
   if (el.localName === 'area') {
-    const image = imageOfArea(el);
-    return image !== null && isRendered(image, within);
+    return areaIsRendered(el, within);
   }
   if (typeof el.checkVisibility === 'function') {
     if (el.checkVisibility(NATIVE)) return true;
@@ -38,14 +37,13 @@ function drawnBelow(el: HTMLElement, within: Element | null | undefined): boolea
   return !hidden || (at !== null && view.getComputedStyle(at).visibility === own.visibility);
 }
 
-/** The image whose `usemap` names the `<map>` holding `area`, or null where none does. */
-function imageOfArea(area: HTMLElement): HTMLElement | null {
+function areaIsRendered(area: HTMLElement, within?: Element | null): boolean {
   const map = area.closest('map');
   const name = map?.getAttribute('name') || map?.id;
-  if (!name) return null;
+  if (!name) return false;
   const ref = `#${name}`;
   for (const img of (area.getRootNode() as ParentNode).querySelectorAll<HTMLElement>('img[usemap]')) {
-    if (img.getAttribute('usemap') === ref) return img;
+    if (img.getAttribute('usemap') === ref && isRendered(img, within)) return true;
   }
-  return null;
+  return false;
 }

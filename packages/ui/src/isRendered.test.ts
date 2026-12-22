@@ -93,3 +93,8 @@ it('matches image map names by case', () => {
   const root = mount('<map name="route"><area href="#stop"></map><img usemap="#Route"><img usemap="#route" hidden>');
   expect(isRendered(root.querySelector('area')!)).toBe(false);
 });
+
+it('uses any rendered image associated with the map', () => {
+  const root = mount('<map name="route"><area href="#stop"></map><img usemap="#route" hidden><img usemap="#route">');
+  expect(isRendered(root.querySelector('area')!)).toBe(true);
+});
