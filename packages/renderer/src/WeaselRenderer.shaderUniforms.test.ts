@@ -47,6 +47,8 @@ beforeEach(() => {
   rec = createGLRecorder({ activeUniforms: [
     { name: 'u_ripples[0]', type: 35665, size: 8 },
     { name: 'u_f[0]', type: 5126, size: 4 },
+    { name: 'u_floatPair[0]', type: 5126, size: 2 },
+    { name: 'u_intPair[0]', type: 5124, size: 2 },
     { name: 'u_i[0]', type: 5124, size: 4 },
     { name: 'u_pts[0]', type: 35664, size: 4 },
     { name: 'u_ms[0]', type: 35675, size: 2 },
@@ -84,10 +86,10 @@ describe('array uniforms', () => {
   });
 
   it('uploads an integer typed array to a float array as float32, and a float one to an int array as int32', () => {
-    const h = registerProgram('arr-cross', { glsl: { frag: frag('uniform float u_f[2];\nuniform int u_i[2];') } });
+    const h = registerProgram('arr-cross', { glsl: { frag: frag('uniform float u_floatPair[2];\nuniform int u_intPair[2];') } });
     r.registerProgram(h);
     mark();
-    r.render([shader(h, { u_f: new Uint32Array([1, 2]), u_i: new Float32Array([3, 4]) })]);
+    r.render([shader(h, { u_floatPair: new Uint32Array([1, 2]), u_intPair: new Float32Array([3, 4]) })]);
 
     const [f] = uploads(rec, 'uniform1fv');
     expect(f.args[1]).toBeInstanceOf(Float32Array);

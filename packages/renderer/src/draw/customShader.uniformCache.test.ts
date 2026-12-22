@@ -41,6 +41,7 @@ function render(commands: DrawCommand[]): Calls {
   });
   const rec = createGLRecorder({ activeUniforms: [
     { name: 'u_model', type: 35675, size: 1 },
+    { name: 'u_colorMatrix', type: 0x8B5C, size: 1 },
     { name: 'u_colorBias', type: 35666, size: 1 },
     { name: 'u_proj', type: 35675, size: 1 },
   ] });

@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
+import { cachedMarkerHeads } from './cache/markerCommandCache';
 import { markerDrawCommands } from './markerCommands';
 import { markerReach } from '@weasel-js/stroke';
 import { registerMarker, type MarkerEntry } from '@weasel-js/stroke';
-import { PATH_Z, PATH_M, PATH_L, type PolygonPath } from '@weasel-js/geom';
+import { PATH_Z, PATH_M, PATH_L, pathFromD, type PolygonPath } from '@weasel-js/geom';
 import type { CommandStroke } from '@weasel-js/paint';
 
 const LINE: PolygonPath = {
@@ -214,4 +215,15 @@ describe('markerReach', () => {
       dispose();
     }
   });
+});
+
+it('recomputes a trimmed marker when alignment changes the curve flattening', () => {
+  const path = pathFromD('M 0 0 C 0 100 100 100 100 0');
+  const centered: CommandStroke = { ...BASE, width: 2, trim: { end: 0.23 }, markerEnd: 'arrow' };
+  const inner: CommandStroke = { ...centered, align: 'inner' };
+  const [before] = cachedMarkerHeads(path, centered, centered, 2, 0.1);
+  const [after] = cachedMarkerHeads(path, inner, inner, 2, 0.1);
+  const [fresh] = cachedMarkerHeads({ ...path }, inner, inner, 2, 0.1);
+  expect(after.transform).toEqual(fresh.transform);
+  expect(after.transform).not.toEqual(before.transform);
 });
