@@ -89,14 +89,16 @@ export function outlineCommand(
   const upright = slanted ? { ...g, resolved: { ...g.resolved, synthetic: { ...g.resolved.synthetic, italic: false } } } : g;
   const path = placedOutline(ctx, upright, dx, dy);
   if (!hasOutline(path)) return path;
-  const shear = slanted ? mat3.toAffine(slantAt(g, dx, dy)) : undefined;
+  const slant = slanted ? slantAt(g, dx, dy) : undefined;
+  const shear = slant && mat3.toAffine(slant);
   const out: PathDrawCommand = { kind: 'path', path: shear ? transformPath(path, shear) : path };
   if (paint !== 'stroke' && fillHasInk(run.fill)) out.fill = run.fill as CommandFill;
   if (strokeHasInk(run.stroke)) {
     // The renderer strokes a glyph's outline with no heads, so none are drawn on it here either.
     const { markerStart: _s, markerMid: _m, markerEnd: _e, ...line } = run.stroke as CommandStroke;
-    if (shear) {
-      const { stroke, spaces } = resolveStroke(path, line, state);
+    if (slant && shear) {
+      const transform = mat3.multiply(Float64Array.from(state.transform), slant);
+      const { stroke, spaces } = resolveStroke(path, line, { ...state, transform });
       const ribbon = transformPath(strokeToPath(path, stroke as Stroke, { spaces }), shear);
       const strokeInk: PathDrawCommand = { kind: 'path', path: ribbon, fill: { paint: line.paint! } };
       return out.fill ? { kind: 'group', children: [out, strokeInk] } : strokeInk;
