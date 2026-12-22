@@ -162,7 +162,7 @@ function Scoped({
   const [scope, context] = build(shared);
   const { config } = scope;
   const previous = useRef(config);
-  const prune = setLocal;
+  const prune = shared.setLocal;
   useLayoutEffect(() => {
     if (!owns) return;
     for (const [key, writes] of pending) {
