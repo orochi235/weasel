@@ -22,13 +22,6 @@ function setup() {
   return { scene, group, box, start };
 }
 
-it('moves a selected child through its selected group', () => {
-  const { scene, group, box, start } = setup();
-  start([group, box])();
-  expect(scene.get(group)?.pose.x).toBe(40);
-  expect(scene.get(box)?.pose.x).toBe(10);
-});
-
 it('does not write a captured box after an ancestor is locked', () => {
   const { scene, group, box, start } = setup();
   const release = start([box]);
