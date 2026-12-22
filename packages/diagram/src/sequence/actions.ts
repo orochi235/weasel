@@ -6,6 +6,7 @@
  */
 import type { Action, InvocationCtx, OngoingHandle, RectPose, SurfaceContribution, Vec2, AnyScene } from '@weasel-js/core';
 import { findStep, hasId, moveParticipant, moveStep, reconnectMessage } from './edit';
+import { slotNear } from './authorPlace';
 import { flatSteps } from './columns';
 import { sequenceCommitOf, type SequenceEditOptions } from './commit';
 import { SELECT_SEQUENCE_PART_ACTION_ID, selectSequencePartAction } from './select';
@@ -88,8 +89,8 @@ function proposed(p: Press, at: Vec2): { data: SequenceData; label: string } {
     if (column === undefined) return { data: p.data, label: '' };
     return { data: reconnectMessage(p.data, scratch.id, scratch.end!, column.id), label: 'Reconnect message' };
   }
-  const slot = geometry.slots[nearest(geometry.slots.map((s) => s.y), local.y)];
-  if (slot === undefined) return { data: p.data, label: '' };
+  const slot = slotNear(p.root, local.y);
+  if (slot === null) return { data: p.data, label: '' };
   return { data: moveStep(p.data, scratch.id, slot.place), label: 'Move step' };
 }
 

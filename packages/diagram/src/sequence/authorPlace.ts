@@ -55,6 +55,19 @@ export const columnIndexAt = (root: PlacedSequence, x: number): number => root.g
 export function slotNear(root: PlacedSequence, y: number, keep: (place: StepPlace) => boolean = () => true): { y: number; place: StepPlace } | null {
   const slots = root.geometry.slots.filter((s) => keep(s.place));
   const i = nearestIndex(slots.map((s) => s.y), y);
-  return i < 0 ? null : slots[i]!;
+  if (i < 0) return null;
+  const row = slots[i]!.y;
+  const tied = slots.filter((slot) => slot.y === row);
+  if (tied.length === 1) return tied[0]!;
+  const above = Math.max(...slots.filter((slot) => slot.y < row).map((slot) => slot.y));
+  const below = Math.min(...slots.filter((slot) => slot.y > row).map((slot) => slot.y));
+  const first = Number.isFinite(above) ? (above + row) / 2 : row - (below - row) / 2;
+  const last = Number.isFinite(below) ? (row + below) / 2 : row + (row - above) / 2;
+  if (y <= first) return tied[0]!;
+  if (y >= last) return tied.at(-1)!;
+  const index = Number.isFinite(last - first)
+    ? Math.floor((y - first) / (last - first) * tied.length)
+    : y < row ? 0 : y > row ? tied.length - 1 : Math.floor(tied.length / 2);
+  return tied[index]!;
 }
 
