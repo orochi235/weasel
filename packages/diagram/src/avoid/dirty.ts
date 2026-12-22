@@ -10,8 +10,8 @@ import { avoid } from '../routers';
 import { SegmentIndex } from './segments';
 import { type AvoidEdge, type AvoidObstacle, type AvoidPort, type Box } from './types';
 
-function sameObstacle(a: AvoidObstacle, b: AvoidObstacle): boolean {
-  if (a.kind !== b.kind || !rectsEqual(a.box, b.box)) return false;
+export function sameObstacle(a: AvoidObstacle, b: AvoidObstacle): boolean {
+  if (a.kind !== b.kind || a.edge !== b.edge || !rectsEqual(a.box, b.box)) return false;
   const am = a.members;
   const bm = b.members;
   if (am === bm) return true;
