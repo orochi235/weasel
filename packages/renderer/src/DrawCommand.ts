@@ -238,8 +238,8 @@ export interface ImageDrawCommand {
    *  samples outside [0..1], which CLAMP_TO_EDGE smears. With
    *  `sampling: 'linear'` the filter reaches half a texel beyond `source`, so
    *  atlas frames need a gutter (see `SpriteSheet.spacing`) or `'nearest'`.
-   *  A draw with `source` never samples mipmaps, so a frame drawn small aliases
-   *  rather than blending in its neighbors. */
+   *  A draw that samples a subset of the bitmap skips mipmaps to avoid
+   *  blending neighboring pixels. A full-image source can sample mipmaps. */
   source?: Rect;
   /** Mirror the sampled region within the destination rect. The quad does not
    *  move — a flipped draw covers exactly the pixels an unflipped one does. */

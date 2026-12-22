@@ -114,7 +114,7 @@ export interface WeaselRendererOptions {
    *  the whole of it at half size or smaller. `'mipmap'` builds them for every
    *  image at upload, as the headless `renderSceneToPixels` path does;
    *  `'linear'` never does, and aliases an image drawn that small. Whatever the
-   *  mode, a draw with `source` and a `sprites` run never sample mipmaps, which
+   *  mode, draws of image subregions and `sprites` runs skip mipmaps, which
    *  would blend in the cells around the rect. */
   imageMinification?: ImageMinification;
   /** How far a flattened curve may stray: in world units, or `{ px }` in
