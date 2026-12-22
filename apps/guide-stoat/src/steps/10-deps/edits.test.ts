@@ -47,7 +47,9 @@ describe('Chapter 10 edits', () => {
     const deps = { scene, operands: createOperandList([start]), 'stoat.color': '#c7e9c0' };
     const before = scene.historyIndex();
     expect(paintAction.enabled?.(deps)).not.toBe(true);
-    paintAction.invoker.run(deps, undefined);
+    const invoker = paintAction.invoker;
+    if (invoker?.timing !== 'immediate') throw new Error('Paint must run immediately');
+    invoker.run(deps, undefined);
     expect(scene.historyIndex()).toBe(before);
   });
 
