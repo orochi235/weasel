@@ -103,6 +103,17 @@ describe('replayRecording', () => {
     expect(seen).toHaveBeenCalledWith(false);
   });
 
+  it('records the viewport of the input document', () => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const frameCanvas = frame.contentDocument!.createElement('canvas');
+    Object.defineProperty(frame.contentWindow, 'innerWidth', { value: 400 });
+    Object.defineProperty(frame.contentWindow, 'innerHeight', { value: 300 });
+    const recorder = createInputRecorder({ canvas: () => frameCanvas });
+    recorder.start();
+    expect(recorder.stop().viewport).toEqual({ width: 400, height: 300 });
+  });
+
   describe('pacing', () => {
     const events: Recording['events'] = [
       { type: 'pointerdown', t: 0,   clientX: 0, clientY: 0, target: 'canvas' },

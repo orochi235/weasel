@@ -54,9 +54,9 @@ const originOf = (canvas: Element | null): Pick<Recording, 'origin'> => {
   return { origin: { left, top } };
 };
 
-const viewportNow = (): Recording['viewport'] => ({
-  width: typeof window !== 'undefined' ? window.innerWidth : 0,
-  height: typeof window !== 'undefined' ? window.innerHeight : 0,
+const viewportNow = (view?: Window | null): Recording['viewport'] => ({
+  width: view?.innerWidth ?? 0,
+  height: view?.innerHeight ?? 0,
 });
 
 /** Chords typed in a text field, recorded before the dispatcher decides on them: each stays once its dispatch has
@@ -161,11 +161,11 @@ export function createInputRecorder<TView = unknown>(opts: {
       profile = startOpts?.profile ?? 'gesture-only';
       pointers.reset(profile, startOpts?.throttleMs ?? 16);
       startedAt = new Date().toISOString();
-      viewport = viewportNow();
       origin = originOf(opts.canvas());
       scene = startOpts?.snapshotScene?.() ?? null;
       const surface = opts.surface?.() ?? opts.canvas()?.ownerDocument ?? document;
       doc = documentOf(surface);
+      viewport = viewportNow(doc.defaultView);
       startTime = clock();
       unlisten = listen([
         ...POINTER_TYPES.map((type) => ({ on: surface, type, fn: handlePointer(type) })),
@@ -177,7 +177,7 @@ export function createInputRecorder<TView = unknown>(opts: {
       changed.emit();
     },
     stop() {
-      if (!unlisten) return { version: 1, startedAt: new Date().toISOString(), viewport: viewportNow(), scene: null, events: [] };
+      if (!unlisten) return { version: 1, startedAt: new Date().toISOString(), viewport: viewportNow(doc.defaultView), scene: null, events: [] };
       unlisten();
       unlisten = null;
       chords.decide(true);
