@@ -101,6 +101,7 @@ export function DragPoint<V, P>({
   part,
   place,
   onStart,
+  onEnd,
 }: {
   at: OverlayPoint;
   label: string;
@@ -115,6 +116,7 @@ export function DragPoint<V, P>({
   place: (p: OverlayPoint, from: P) => P;
   /** A drag of this point began. */
   onStart?: () => void;
+  onEnd?: () => void;
 }): ReactElement {
   const overlay = useContext(OverlayContext);
   const hold = overlay?.hold;
@@ -149,7 +151,7 @@ export function DragPoint<V, P>({
         const now = local(up);
         return now.x === was.x && now.y === was.y ? null : placed(up);
       },
-      over: letGo,
+      over: () => { letGo(); onEnd?.(); },
     });
   };
   useLayoutEffect(() => { if (circle.current) overlay?.offered.set(circle.current, begin); });
