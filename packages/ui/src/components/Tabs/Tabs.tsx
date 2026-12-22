@@ -109,12 +109,16 @@ function KeepChosen({ chosen, onFall }: { chosen: Key | null; onFall(k: Key | nu
   return null;
 }
 
-/** Warns once per key when a controlled tab set shows a disabled tab, which the user could not have chosen. */
+/** Warns once per key while it is present when a controlled tab set shows a disabled tab, which the user could not have chosen. */
 function WarnHeldShown({ shown }: { shown: Key | null }): null {
   const state = useContext(TabListStateContext);
   const warned = useRef(new Set<Key>());
   useLayoutEffect(() => {
-    if (!state || shown === null || warned.current.has(shown) || !state.collection.getItem(shown) || !isHeldTab(state, shown)) return;
+    if (!state) return;
+    for (const key of warned.current) {
+      if (!state.collection.getItem(key)) warned.current.delete(key);
+    }
+    if (shown === null || warned.current.has(shown) || !state.collection.getItem(shown) || !isHeldTab(state, shown)) return;
     warned.current.add(shown);
     console.warn(`weasel: Tabs' controlled selectedKey is "${String(shown)}", a disabled tab the user could not choose. Choose a tab that can be chosen, or pass \`allowDisabledSelected\` if showing it is meant.`);
   });
