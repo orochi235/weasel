@@ -88,9 +88,10 @@ const inTabOrder = tabBefore(placeOf, follows);
  * in a closed `<details>`, and one radio per named group: its checked one, else the first, or the last going back. Holds no state: it reads and moves the DOM's own focus.
  */
 export function createDomFocusScope(root: HTMLElement): FocusScope<HTMLElement> {
+  const isTarget = (value: unknown): value is HTMLElement => isHtmlElement(value) && root.contains(value);
   const focusedIn = (): HTMLElement | null => {
-    const a = activeNear(root);
-    return isHtmlElement(a) && root.contains(a) ? a : null;
+    const active = activeNear(root);
+    return isTarget(active) ? active : null;
   };
   const focusEl = (el: HTMLElement, visible: boolean): boolean => {
     el.focus({ focusVisible: visible });
@@ -123,10 +124,9 @@ export function createDomFocusScope(root: HTMLElement): FocusScope<HTMLElement> 
     },
     tabOrder: (direction = 'next') => orderFor(direction),
     subscribeFocus(fn) {
-      const onIn = (e: FocusEvent) => { if (isHtmlElement(e.target)) fn(e.target); };
+      const onIn = (e: FocusEvent) => { if (isTarget(e.target)) fn(e.target); };
       const onOut = (e: FocusEvent) => {
-        const to = e.relatedTarget as Node | null;
-        if (to?.nodeType === undefined || !root.contains(to)) fn(null);
+        if (isTarget(e.target) && !isTarget(e.relatedTarget)) fn(null);
       };
       root.addEventListener('focusin', onIn);
       root.addEventListener('focusout', onOut);
