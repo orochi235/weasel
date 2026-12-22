@@ -100,7 +100,7 @@ export function MeshHandles(props: MeshHandlesProps): ReactElement {
           label={labelOf(handle)}
           radius={handleHalf(handle.kind === 'corner' ? '--wzl-handle-size-lg' : '--wzl-handle-size', resolved)}
           variant={handle.kind === 'corner' ? 'handle' : 'control'}
-          {...handleEdit(value, handle, toLocal)}
+          {...handleEdit(value, handle, toLocal, toScreen)}
           edits={edits}
           onStart={() => setFrozen(groups)}
         />
@@ -110,7 +110,9 @@ export function MeshHandles(props: MeshHandlesProps): ReactElement {
 }
 
 /** What dragging `handle` edits: every point it moves, its own copies and the ones a corner carries. */
-function handleEdit(value: MeshGradientPaint, handle: MeshHandle, toLocal: (p: Point) => Point): {
+function handleEdit(
+  value: MeshGradientPaint, handle: MeshHandle, toLocal: (p: Point) => Point, toScreen: (p: Point) => Point,
+): {
   part: EditPart<MeshGradientPaint, readonly MeshPoint[]>;
   place: (p: Point, from: readonly MeshPoint[]) => readonly MeshPoint[];
 } {
@@ -130,7 +132,11 @@ function handleEdit(value: MeshGradientPaint, handle: MeshHandle, toLocal: (p: P
     } : patch)),
   });
   // Moved from where the edit began, not from the last preview, so the points a corner carries gather no rounding error.
-  const place = (p: Point, from: readonly MeshPoint[]) => read(moveMeshHandle(write(value, from), handle, toLocal(p))) ?? from;
+  const place = (p: Point, from: readonly MeshPoint[]): readonly MeshPoint[] => {
+    const start = toScreen(from[0]);
+    if (p.x === start.x && p.y === start.y) return from;
+    return read(moveMeshHandle(write(value, from), handle, toLocal(p))) ?? from;
+  };
   return { part: { read, write }, place };
 }
 
