@@ -1,7 +1,7 @@
 type Token = { kind: string; value: string };
 
 const ESCAPE = String.raw`\\(?:[0-9a-f]{1,6}[\t\n\f\r ]?|[^\n\r\f])`;
-const IDENT = String.raw`(?:[-_a-z]|[^\x00-\x7f]|${ESCAPE})(?:[-_a-z0-9]|[^\x00-\x7f]|${ESCAPE})*`;
+const IDENT = String.raw`(?:--|-?(?:[_a-z]|[^\x00-\x7f]|${ESCAPE}))(?:[-_a-z0-9]|[^\x00-\x7f]|${ESCAPE})*`;
 const STRING = String.raw`"(?:[^"\\\r\n\f]|${ESCAPE}|\\(?:\r\n|[\r\n\f]))*"|'(?:[^'\\\r\n\f]|${ESCAPE}|\\(?:\r\n|[\r\n\f]))*'`;
 const NUMBER = String.raw`[+-]?(?:\d*\.\d+|\d+)(?:e[+-]?\d+)?`;
 const URL = String.raw`[\t\n\f\r ]*(?:[^\x00-\x20\x7f"'()\\]|${ESCAPE})*[\t\n\f\r ]*\)`;
@@ -57,8 +57,10 @@ export function fallbackKeyword(css: string): string | undefined {
     return true;
   };
   const url = (): boolean => take('url') || (take('function', 'url') && take('string') && take(')'));
+  const dimension = (): boolean =>
+    next?.kind === 'dimension' && RESOLUTION.has(next.value) && take('dimension');
   const resolution = (): boolean => {
-    if (next?.kind === 'dimension' && RESOLUTION.has(next.value)) return take('dimension');
+    if (dimension()) return true;
     if (next?.kind !== 'function' || !MATH.has(next.value)) return false;
     take('function');
     let depth = 1;
@@ -70,7 +72,7 @@ export function fallbackKeyword(css: string): string | undefined {
       } else if (take('(') || (next.kind === 'function' && MATH.has(next.value) && take('function'))) {
         depth++;
         operand = false;
-      } else if (take('number') || (next.kind === 'dimension' && RESOLUTION.has(next.value) && take('dimension'))) {
+      } else if (take('number') || dimension()) {
         operand = true;
       } else if (operand && (take('+') || take('-') || take('*') || take('/') || take(','))) operand = false;
       else return false;
