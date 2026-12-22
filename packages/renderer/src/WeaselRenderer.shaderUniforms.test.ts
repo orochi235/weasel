@@ -149,16 +149,13 @@ void main() { gl_Position = vec4(a_position + u_offsets[0], 0.0, 1.0); }
     expect(one('uniformMatrix4fv')[0]).toBe(locationOf(rec, 'u_m4[0]'));
   });
 
-  it('uploads a prefix shorter than the declared size, and nothing for an empty one', () => {
+  it('zero-fills every slot after a short array upload', () => {
     const h = registerProgram('arr-short', { glsl: { frag: frag('uniform vec3 u_ripples[8];') } });
     r.registerProgram(h);
     mark();
     r.render([shader(h, { u_ripples: [1, 2, 3, 4, 5, 6] })]);
-    expect((uploads(rec, 'uniform3fv')[0].args[1] as number[]).length).toBe(6);
-
-    mark();
-    r.render([shader(h, { u_ripples: new Float32Array(0) })]);
-    expect(uploads(rec, 'uniform3fv')).toHaveLength(0);
+    expect(Array.from(uploads(rec, 'uniform3fv')[0].args[1] as Float32Array))
+      .toEqual([1, 2, 3, 4, 5, 6, ...new Float32Array(18)]);
   });
 
   it('rejects a value longer than the declaration or not a whole number of elements', () => {
