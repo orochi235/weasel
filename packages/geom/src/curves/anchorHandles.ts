@@ -24,8 +24,11 @@ function smoothTangent(anchors: SharedAnchor[], i: number): { x: number; y: numb
 }
 
 export function defaultOutHandle(anchors: SharedAnchor[], i: number): { x: number; y: number } {
+  return anchors[i].outHandle ?? smoothOutHandle(anchors, i);
+}
+
+export function smoothOutHandle(anchors: SharedAnchor[], i: number): { x: number; y: number } {
   const a = anchors[i];
-  if (a.outHandle) return a.outHandle;
   const next = anchors[i + 1];
   const edgeLen = Math.hypot(next.x - a.x, next.y - a.y);
   const t = smoothTangent(anchors, i);
@@ -37,8 +40,11 @@ export function defaultOutHandle(anchors: SharedAnchor[], i: number): { x: numbe
 }
 
 export function defaultInHandle(anchors: SharedAnchor[], i: number): { x: number; y: number } {
+  return anchors[i + 1].inHandle ?? smoothInHandle(anchors, i);
+}
+
+export function smoothInHandle(anchors: SharedAnchor[], i: number): { x: number; y: number } {
   const b = anchors[i + 1];
-  if (b.inHandle) return b.inHandle;
   const a = anchors[i];
   const edgeLen = Math.hypot(b.x - a.x, b.y - a.y);
   const t = smoothTangent(anchors, i + 1);
