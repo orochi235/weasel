@@ -47,3 +47,16 @@ describe('configKey', () => {
     expect(configKey({ items: [undefined] })).toBe(configKey({ items: [undefined] }));
   });
 });
+
+it('keys signed zeros, explicit clears, holes, and named array properties separately', () => {
+  const pairs: [unknown, unknown][] = [
+    [{ x: 0 }, { x: -0 }],
+    [{}, { x: undefined }],
+    [Array.from({ length: 1 }), Array(1)],
+    [[1], Object.assign([1], { label: 'one' })],
+  ];
+  for (const [a, b] of pairs) {
+    expect(configKey(a)).not.toBe(configKey(b));
+    expect(configKey(b)).toBe(configKey(structuredClone(b)));
+  }
+});

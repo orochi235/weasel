@@ -1,5 +1,5 @@
 import { isPlainObject, stableStringify as coreStableStringify } from '@weasel-js/core';
-import { setOwn } from '@weasel-js/registry';
+import { getOwn, setOwn } from '@weasel-js/registry';
 import type { SchemaDescription } from './schema.ts';
 
 export const PROTOCOL_VERSION = 1;
@@ -169,6 +169,7 @@ export function taggedClone(value: unknown, preserveReferences = false): unknown
   const seen = new Map<object, unknown>();
   const member = (v: unknown): unknown => (v === undefined ? tag('undefined', null) : tagged(v));
   const tagged = (v: unknown): unknown => {
+    if (preserveReferences && Object.is(v, -0)) return tag('number', '-0');
     if (unwritable(v)) return tag('number', String(v));
     if (v === null || typeof v !== 'object') return v;
     if (preserveReferences) {
@@ -199,15 +200,22 @@ export function taggedClone(value: unknown, preserveReferences = false): unknown
       }
       return v;
     }
+    if (preserveReferences && Array.isArray(v)) {
+      const entries: Record<string, unknown> = {};
+      const held = tag('array', [v.length, entries]);
+      seen.set(v, held);
+      for (const key of Object.keys(v).sort()) setOwn(entries, key, member(getOwn(v, key)));
+      return held;
+    }
     const out: unknown[] | Record<string, unknown> = Array.isArray(v) ? [] : {};
     // An object of the config's own with a `$type` key is tagged too, so it never reads as one of the tags above.
     const held = !Array.isArray(v) && Object.hasOwn(v, '$type') ? tag('object', out) : out;
     seen.set(v, held);
     if (Array.isArray(out)) for (const value of v as unknown[]) out.push(member(value));
     else {
-      const entries = Object.entries(v).filter(([, member]) => !preserveReferences || member !== undefined);
+      const entries = Object.entries(v);
       if (preserveReferences) entries.sort(([a], [b]) => (a < b ? -1 : 1));
-      for (const [key, member] of entries) setOwn(out, key, tagged(member));
+      for (const [key, member] of entries) setOwn(out, key, preserveReferences && member === undefined ? tag('undefined', null) : tagged(member));
     }
     return held;
   };
