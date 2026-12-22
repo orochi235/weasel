@@ -1,5 +1,4 @@
 import '@weasel-js/theme/tokens.css';
-import '@weasel-js/theme/faces.css';
 import type { CSSProperties } from 'react';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, test } from 'vitest';
@@ -14,11 +13,17 @@ import { domItemList, type ItemListProps } from '@weasel-js/ui/components/ItemLi
 import s from './ItemList/ItemList.module.css';
 import cutCss from './ItemList/CutBar.module.css';
 import menu from './Menu/Menu.module.css';
+import digitFontUrl from './__fixtures__/test-digits.ttf?url';
 
 // The DOM half of the measure/draw contract: CSS lays a button, a list, and a menu panel out from the tokens
 // `measure` reads, so what `measure` says must be what the browser draws. Only a real layout engine can say so.
 
-afterEach(cleanup);
+let afterEachDigitTest: (() => void) | undefined;
+afterEach(() => {
+  cleanup();
+  afterEachDigitTest?.();
+  afterEachDigitTest = undefined;
+});
 beforeAll(async () => { await document.fonts.ready; });
 
 /** `el`'s box relative to `origin`'s. */
@@ -263,10 +268,13 @@ describe('a DOM menu panel is the box measureMenuPanel gives, as the HUD menu dr
   });
 
   test('measures shortcuts with the numeric font’s tabular figures', async () => {
-    await document.fonts.load('400 32px Inter', 'Ctrl+1111');
-    const trailing = 'Ctrl+1111';
+    const font = await new FontFace('Weasel Test Digits', `url(${digitFontUrl})`).load();
+    document.fonts.add(font);
+    afterEachDigitTest = () => { document.fonts.delete(font); };
+    const trailing = '1111';
+    const family = '"Weasel Test Digits"';
     render(
-      <div className={menu.panel} data-testid="panel" style={{ '--wzl-font-numeric': 'Inter', '--wzl-font-size': '32px', fontSize: 32, width: 500 } as CSSProperties}>
+      <div className={menu.panel} data-testid="panel" style={{ '--wzl-font-numeric': family, '--wzl-font-size': '32px', fontSize: 32, width: 500 } as CSSProperties}>
         <div className={menu.row}>
           <span className={menu.icon} />
           <span className={menu.label}>Name</span>
@@ -275,11 +283,14 @@ describe('a DOM menu panel is the box measureMenuPanel gives, as the HUD menu dr
       </div>,
     );
     const panel = screen.getByTestId('panel');
-    const { layout } = measureMenuPanel({ rows: [{ kind: 'row', label: 'Name', trailing }] }, exactly(500, 100), createDomMeasureEnv(panel));
+    const env = createDomMeasureEnv(panel);
+    const { layout } = measureMenuPanel({ rows: [{ kind: 'row', label: 'Name', trailing }] }, exactly(500, 100), env);
     const row = layout.rows[0]!;
     if (row.kind !== 'row') throw new Error('a row');
     const text = panel.querySelector(`.${menu.shortcut} > span`)!;
-    near(text.getBoundingClientRect().width, row.trailing!.width);
+    const renderedWidth = text.getBoundingClientRect().width;
+    expect(renderedWidth).toBeGreaterThan(env.text(trailing, { family, size: 32 }).width + 1);
+    near(renderedWidth, row.trailing!.width);
   });
 
   test.each([
