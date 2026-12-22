@@ -83,9 +83,8 @@ export function createStackSource<C>({ onFrame, stack, mode }: StackSourceOption
     const surface = stack()?.surface;
     return surface ? stackSources(surface.layers, surface.canvases.current, surface.size) : [];
   });
-  const source: LensSource<C> = {
+  const source: Omit<LensSource<C>, 'produces' | 'capture'> = {
     kind: vector ? 'live' : 'pixels',
-    produces: vector ? 'dom' : 'pixels',
     label: () => (vector ? 'Live' : `Pixels ${stack()?.surface?.size.dpr ?? 1}×`),
     status: () => (readyStack(stack()) ? true : NO_STACK),
     subscribe: repaints.subscribe,
@@ -126,10 +125,13 @@ export function createStackSource<C>({ onFrame, stack, mode }: StackSourceOption
       );
     },
   };
-  if (!vector)
-    source.capture = (request) => {
+  if (vector) return { ...source, produces: 'dom' };
+  return {
+    ...source,
+    produces: 'pixels',
+    capture(request) {
       repaints.refresh();
       return captureStack(readyStack(stack()), request, sides);
-    };
-  return source;
+    },
+  };
 }

@@ -13,7 +13,7 @@ export const STORY_CHANGED = 'the story changed while it was captured';
 export const LOOSE_SHOTS = 8;
 
 /** The Pixels source, plus a way for its host to have every attached lens look again at what lies under it. */
-export interface PixelsSource extends LensSource<ForgeComparison> {
+export interface PixelsSource extends Extract<LensSource<ForgeComparison>, { produces: 'pixels' }> {
   remeasure(): void;
 }
 

@@ -131,7 +131,9 @@ const IDS = { lensId: 'a', body: 'a:body', reticle: 'a:reticle', leader: 'a:lead
 function source(kind: 'live' | 'pixels'): LensSource<ForgeComparison> {
   return {
     kind,
-    produces: kind === 'live' ? 'dom' : 'pixels',
+    ...(kind === 'live'
+      ? { produces: 'dom' }
+      : { produces: 'pixels', capture: async () => ({ reason: 'no test capture' }) }),
     label: () => kind,
     status: () => true,
     subscribe: () => () => {},

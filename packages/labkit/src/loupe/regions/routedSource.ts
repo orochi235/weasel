@@ -103,14 +103,13 @@ export function createRoutedSource<C>(
     }
   };
 
-  const source: LensSource<C> & Remeasurable = {
+  const source: Omit<LensSource<C>, 'produces' | 'capture'> & Remeasurable = {
     kind,
     remeasure() {
       let changed = false;
       for (const cell of cells) changed = place(cell) || changed;
       if (changed) rerouted.emit();
     },
-    produces: kind === 'live' ? 'dom' : 'pixels',
     label: (request) => shownFor(request)?.label(request) ?? '',
     status(): LensSourceStatus {
       if (fallback?.status() === true) return true;
@@ -160,11 +159,14 @@ export function createRoutedSource<C>(
       };
     },
   };
-  if (kind !== 'live')
-    source.capture = async (request): Promise<LensCapture | { reason: string }> => {
+  if (kind === 'live') return { ...source, produces: 'dom' };
+  return {
+    ...source,
+    produces: 'pixels',
+    async capture(request): Promise<LensCapture | { reason: string }> {
       const shown = shownFor(request);
       if (!shown) return { reason: noRegionOffers(kind) };
       return shown.capture ? shown.capture(request) : { reason: NO_CAPTURE };
-    };
-  return source;
+    },
+  };
 }

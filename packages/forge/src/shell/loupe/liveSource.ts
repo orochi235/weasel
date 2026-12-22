@@ -8,7 +8,7 @@ import { createSizeWatcher, trialAt } from './trialAt';
 export const NOTHING_UNDER = 'Nothing under the reticle';
 
 /** The Live source, plus a way for its host to have every attached lens look again at what lies under it. */
-export interface LiveSource extends LensSource<ForgeComparison> {
+export interface LiveSource extends Extract<LensSource<ForgeComparison>, { produces: 'dom' }> {
   /** Re-reads the trial under each lens: for a scroll, a resize, or a trial closing, none of which moves a reticle. */
   remeasure(): void;
 }

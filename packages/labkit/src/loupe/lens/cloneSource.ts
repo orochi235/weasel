@@ -14,7 +14,7 @@ export interface CloneSourceOptions {
 }
 
 /** A Live source that copies the DOM under each reticle into the lens, and can be told to look again. */
-export interface CloneSource<C> extends LensSource<C>, Remeasurable {}
+export interface CloneSource<C> extends Extract<LensSource<C>, { produces: 'dom' }>, Remeasurable {}
 
 /** What a lens copies: a root, and the frame it lies in when the reticle reaches into one. */
 interface Placement {
