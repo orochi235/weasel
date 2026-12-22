@@ -165,3 +165,13 @@ it('contains nested fragments and activations in the root bounds', () => {
   expect(Math.min(...fragments.fragments.map((f) => f.box.x))).toBeGreaterThanOrEqual(0);
   expect(Math.max(...bars.activations.map((a) => a.box.x + a.box.width))).toBeLessThanOrEqual(bars.width);
 });
+
+it('keeps two adjacent wide participant boxes clear of each other', () => {
+  const layout = sequenceLayout({
+    participants: [{ id: 'a' }, { id: 'b' }],
+    boxes: [{ id: 'one', members: ['a'], label: 'x'.repeat(30) }, { id: 'two', members: ['b'], label: 'y'.repeat(30) }],
+    steps: [],
+  });
+  const [a, b] = layout.boxes;
+  expect(a!.box.x + a!.box.width).toBeLessThanOrEqual(b!.box.x);
+});
