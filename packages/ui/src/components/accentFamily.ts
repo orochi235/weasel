@@ -17,7 +17,7 @@ export function accentFamilyFor(accent: string): ReadonlyArray<readonly [name: s
   ];
 }
 
-const FAMILY = accentFamilyFor('').map(([name]) => name);
+const FAMILY = new Set(accentFamilyFor('').map(([name]) => name));
 
 /**
  * Whether a tint's CSS reads a name of the accent family. A surface that rescoped its accent from
@@ -25,5 +25,8 @@ const FAMILY = accentFamilyFor('').map(([name]) => name);
  * accent it inherited instead.
  */
 export function readsAccent(css: string): boolean {
-  return FAMILY.some((name) => css.includes(`var(${name})`) || css.includes(`var(${name},`));
+  for (const reference of css.matchAll(/var\(\s*(--[\w-]+)\s*[,)]/gi)) {
+    if (FAMILY.has(reference[1])) return true;
+  }
+  return false;
 }
