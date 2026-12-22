@@ -4,7 +4,7 @@ import {
   type Action, type ActionSource, type Contribution, type DepRegistry, type GestureBinding, type ResolvedBindingOverrides,
   type ToolShortcuts,
 } from '@weasel-js/routing';
-import { formatShortcut, keyName } from '@weasel-js/gestures';
+import { formatShortcut, keyLegendFromKey } from '@weasel-js/gestures';
 import { getOwn } from '@weasel-js/registry';
 import type {
   DevtoolsActionEntry, DevtoolsBinding, DevtoolsRegistry, DevtoolsToolEntry,
@@ -111,7 +111,7 @@ export function describeRegistry(inputs: RegistryInputs): DevtoolsRegistry {
   const heldKeys = new Map<string, string>();
   for (const { spec, opts } of offhand ? actionBindings(offhand) : []) {
     const toolId = opts?.id?.slice(TOOL_OFFHAND_ID.length + 1);
-    if (toolId && spec.kind === 'keyHeld') heldKeys.set(toolId, [spec.key].flat().map(keyName).join(' / '));
+    if (toolId && spec.kind === 'keyHeld') heldKeys.set(toolId, [spec.key].flat().map((key) => keyLegendFromKey(key, { legend: 'text' }).label).join(' / '));
   }
   const seen = new Set<string>();
   const tools: DevtoolsToolEntry[] = [];
