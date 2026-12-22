@@ -20,6 +20,7 @@ export interface HudTextEdit {
   onNext?: true;
   anchorOnNext?: true;
   preedit?: string;
+  compositionRange?: [number, number];
   kill?: string;
 }
 
@@ -99,19 +100,19 @@ function splice(edit: HudTextEdit, from: number, to: number, text: string): HudT
   const draft = [...chars.slice(0, from), text, ...chars.slice(to)].join('');
   const after = from + Array.from(text).length;
   const caret = clusterStops(draft).find((stop) => stop >= after) ?? after;
-  const { preedit: _, onNext: __, anchorOnNext: ___, ...rest } = edit;
+  const { preedit: _, onNext: __, anchorOnNext: ___, compositionRange: ____, ...rest } = edit;
   return { ...rest, draft, caret, anchor: caret };
 }
 
 /** `edit` composing `text`, or with no composition when `text` is empty. */
 export function composeEdit(edit: HudTextEdit, text: string): HudTextEdit {
-  const { preedit: _, ...rest } = edit;
-  return text ? { ...rest, preedit: text } : rest;
+  const { preedit: _, compositionRange, ...rest } = edit;
+  return text ? { ...rest, preedit: text, compositionRange: compositionRange ?? selectionOf(edit) } : rest;
 }
 
 /** `edit` with `text` in place of the selection and any composition, as a finished composition enters it. */
 export function insertText(edit: HudTextEdit, text: string): HudTextEdit {
-  const [from, to] = selectionOf(edit);
+  const [from, to] = edit.compositionRange ?? selectionOf(edit);
   return splice(edit, from, to, text);
 }
 
@@ -119,10 +120,10 @@ export function insertText(edit: HudTextEdit, text: string): HudTextEdit {
  *  preedit covers. The span is the preedit's own, even where it joins a mark after it into one cluster. */
 export function shownEdit(edit: HudTextEdit): { edit: HudTextEdit; preedit?: [number, number] } {
   if (!edit.preedit) return { edit };
-  const [from, to] = selectionOf(edit);
+  const [from, to] = edit.compositionRange ?? selectionOf(edit);
   const chars = Array.from(edit.draft);
   const end = from + Array.from(edit.preedit).length;
-  const { preedit: _, onNext: __, anchorOnNext: ___, ...rest } = edit;
+  const { preedit: _, onNext: __, anchorOnNext: ___, compositionRange: ____, ...rest } = edit;
   const draft = [...chars.slice(0, from), edit.preedit, ...chars.slice(to)].join('');
   return { edit: { ...rest, draft, caret: end, anchor: end }, preedit: [from, end] };
 }
@@ -132,7 +133,7 @@ export function shownEdit(edit: HudTextEdit): { edit: HudTextEdit; preedit?: [nu
 export function draftOffset(edit: HudTextEdit, at: number): number {
   const { preedit } = shownEdit(edit);
   if (!preedit || at <= preedit[0]) return at;
-  const [from, to] = selectionOf(edit);
+  const [from, to] = edit.compositionRange ?? selectionOf(edit);
   return at >= preedit[1] ? at - (preedit[1] - preedit[0]) + (to - from) : from;
 }
 
@@ -238,6 +239,7 @@ export function editKey(
 ): { edit: HudTextEdit | null; commit?: string } {
   const ends = editEnd({ key, shift: held.shift === true });
   if (ends) return ends === 'commit' ? { edit: null, commit: edit.draft } : { edit: null };
+  if (edit.preedit) return { edit };
   if (held.ctrl && /^[a-z]$/i.test(key)) return { edit: ctrlEdit(edit, key.toLowerCase(), held.shift === true, laid) };
   if (held.ctrl && !CTRL_PLAIN.has(key)) return { edit };
   // Cocoa reads Ctrl+Left and Ctrl+Right as the line's ends, and Ctrl with Backspace, Delete, Home or End as the key.
@@ -295,7 +297,7 @@ export function createTextEditor(
     /** When `e` is the row being typed into, put the caret at the place `at` finds in the edit's draft, or at the
      *  start of the cluster holding it: a caret never stands inside one. `at` gives undefined to leave the caret be. */
     place(e: MenuEntry | undefined, at: (edit: HudTextEdit) => CaretPlace | undefined) {
-      const to = edit && edit.entry === e ? at(edit) : undefined;
+      const to = edit && !edit.preedit && edit.entry === e ? at(edit) : undefined;
       if (!edit || to === undefined) return;
       let stop = 0;
       for (const s of clusterStops(edit.draft)) if (s <= to.at) stop = s;
