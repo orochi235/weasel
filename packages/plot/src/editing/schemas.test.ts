@@ -103,3 +103,9 @@ describe('a chart kind named like an Object.prototype member', () => {
     expect(plotEditorOf(data)).toBeNull();
   });
 });
+
+// @ts-expect-error A pie schema cannot read an XY chart.
+const wrongSchemaKind = () => plotSchemaOf(SAMPLES.pie).tables[0]!.count(SAMPLES.xychart, []);
+// @ts-expect-error An XY editor cannot hold a pie chart.
+const wrongEditorKind = () => plotEditorOf(SAMPLES.xychart)?.hold?.(SAMPLES.pie);
+void [wrongSchemaKind, wrongEditorKind];

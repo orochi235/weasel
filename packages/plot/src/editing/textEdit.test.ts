@@ -80,3 +80,21 @@ describe('editing a chart\'s text in place', () => {
     expect(scene.historyEntries()).toEqual(before);
   });
 });
+
+it('keeps a copied title and its history when the editor closes unchanged', () => {
+  const { scene } = setup();
+  const root = scene.get('p' as NodeId)!;
+  const title = scene.get('p/title' as NodeId)!;
+  scene.batch('Duplicate', () => {
+    scene.add({ ...root, id: 'copy' as NodeId });
+    scene.add({ ...title, id: 'copied-title' as NodeId, parent: 'copy' as NodeId });
+  });
+  foldPlotText(scene as never, 'copied-title', () => { throw new Error('Unexpected edit'); }, measure);
+  expect(scene.get('copied-title' as NodeId)).toBeDefined();
+  expect(scene.history.canUndo()).toBe(true);
+  scene.update('copied-title' as NodeId, { data: { ...title.data, text: 'Revenue' } as PlotSceneData });
+  foldPlotText(scene as never, 'copied-title', (edit) => {
+    replacePlotData(scene, edit.rootId, edit.data, { measure });
+  }, measure);
+  expect(plotRootOf(scene.get('copy' as NodeId))?.data).toMatchObject({ title: 'Revenue' });
+});
