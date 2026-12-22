@@ -3,6 +3,7 @@
  * off screen, read as it was shown just before it went.
  */
 import type { PoseRemoval, PoseWrite, RemovedNode, ShownNode } from './poseWrites';
+import { snapshotPose } from './poseSnapshot';
 import type { NodeId } from './types';
 
 interface Parented { id: NodeId; parent: NodeId | null }
@@ -70,7 +71,7 @@ export function createRemovalLog<TPose, TNode>(
         const s = shown(n.id);
         if (!s) return null;
         const before = pending.get(n.id)?.from ?? stored.get(n.id) ?? s.pose;
-        const g: Gone<TPose, TNode> = { id: n.id, parent: n.parent, shown: s, before, children: [], up: undefined, how };
+        const g: Gone<TPose, TNode> = { id: n.id, parent: n.parent, shown: { ...s, pose: snapshotPose(s.pose) }, before, children: [], up: undefined, how };
         for (const c of under.get(n.id) ?? []) {
           const child = see(c);
           if (child) g.children.push(child);

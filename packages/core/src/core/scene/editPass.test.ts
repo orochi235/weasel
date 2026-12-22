@@ -251,6 +251,20 @@ describe('a pass op that writes outside the scene', () => {
     expect(store.count).toBe(0);
   });
 
+  it('takes back external effects when an op from the same pass throws', () => {
+    const { scene, adapter } = setup();
+    let count = 0;
+    const bump = (by: number): Op => ({
+      name: 'bump', args: { by }, apply: () => { count += by; }, invert: () => bump(-by),
+    });
+    const boom: Op = { name: 'boom', args: {}, apply: () => { throw new Error('boom'); }, invert: () => boom };
+    scene.addEditPass(() => [bump(1), boom]);
+
+    expect(() => scene.applyBatch([createSetPoseOp({ id: A, from: POSE, to: moved(5) })], 'Move', adapter)).toThrow('boom');
+    expect(count).toBe(0);
+    expect(scene.get(A)?.pose).toEqual(POSE);
+  });
+
   it('is taken back when a later pass refuses the edit', () => {
     const { scene, adapter } = setup();
     const store = counting(scene);

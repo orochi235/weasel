@@ -8,8 +8,9 @@ import type { PoseRemoval, PoseWrite } from './poseWrites';
 const at = (x: number, y = 0): RectPose => ({ x, y, width: 10, height: 10 });
 const A = asNodeId('a');
 
-function setup() {
+function setup(coalesceWindowMs?: number) {
   const scene = createScene<null, 'l', RectPose>({
+    coalesceWindowMs,
     systemLayers: [{ id: 'l' }],
     initial: [{ id: A, kind: 'mark', layer: 'l', pose: at(0), data: null }],
   });
@@ -23,6 +24,31 @@ function setup() {
 }
 
 describe('Scene.onPoseWrite', () => {
+  it('captures the departing pose before its writer reuses the buffer', () => {
+    const { scene, removed } = setup();
+    const pose = at(3);
+    scene.overrides.set(A, { pose });
+    scene.batch('Remove', () => {
+      scene.remove(A);
+      pose.x = 50;
+    });
+    expect(removed[0]?.[0]?.pose).toEqual(at(3));
+  });
+
+  it('reports the actual endpoints when replaying a coalesced move', () => {
+    const { scene, seen } = setup(500);
+    scene.setPose(A, at(5));
+    scene.setPose(A, at(10));
+    seen.length = 0;
+
+    scene.undo();
+    scene.redo();
+    expect(seen.map(([write]) => [write?.from, write?.to])).toEqual([
+      [at(10), at(0)],
+      [at(0), at(10)],
+    ]);
+  });
+
   it('reports a bare setPose as a call, with the pose it left', () => {
     const { scene, seen } = setup();
     scene.setPose(A, at(5));

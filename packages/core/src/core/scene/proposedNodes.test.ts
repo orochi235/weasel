@@ -31,6 +31,12 @@ describe('proposedTree', () => {
     expect({ g: scene.childrenOf(asNodeId('g')), roots: scene.roots }).toEqual(shown);
   });
 
+  it('uses the committed slot rules for out-of-range indices', () => {
+    const scene = sceneOf();
+    const proposed = [add('p', { index: -1 }), add('q', { index: Infinity })];
+    expect(proposedTree(scene, proposed)!.childrenOf(null)).toEqual(['p', 'g', 'z', 'q']);
+  });
+
   it('takes a proposed parent, and says what holds a proposed node', () => {
     const tree = proposedTree(sceneOf(), [add('kid', { parent: 'box' }), add('box', { kind: 'group', parent: 'g' })])!;
     expect(tree.childrenOf('box')).toEqual(['kid']);

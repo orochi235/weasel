@@ -86,6 +86,7 @@ export interface ScenePoseReports<TPose, TNode = unknown> {
 export interface PoseWriteEnv<TPose, TNode> {
   /** A node still in the scene, as it is shown. */
   shown(id: NodeId): ShownNode<TPose, TNode> | undefined;
+  stored(id: NodeId): { pose: TPose } | undefined;
   /** Whether the edit running now is inside `scene.untracked`. */
   untracked(): boolean;
   /** The scene's change notice. The log reports on it, subscribed before
@@ -166,14 +167,24 @@ export function createPoseWriteLog<TPose, TNode = unknown>(env: PoseWriteEnv<TPo
     }
   }
 
-  type SetPayload = { id: NodeId; from: TPose; to: TPose };
+  function reportSet(run: (p: unknown) => void, payload: unknown, reverted: boolean): void {
+    if (!collecting()) return run(payload);
+    const { id } = payload as { id: NodeId };
+    const before = env.stored(id);
+    if (before === undefined) return run(payload);
+    const from = before.pose;
+    run(payload);
+    const after = env.stored(id);
+    if (after) noteSet(id, from, after.pose, reverted);
+  }
+
   type AddPayload = Posed<TPose> & Parented;
   type RemovePayload = { nodes: readonly (Posed<TPose> & Parented)[]; detached: readonly Parented[] };
   const wrap: Record<string, (h: RegisteredOp<unknown>) => RegisteredOp<unknown>> = {
     'kit:setPose': (h) => ({
       ...h,
-      apply: (p) => { h.apply(p); const s = p as SetPayload; noteSet(s.id, s.from, s.to, false); },
-      revert: (p) => { h.revert(p); const s = p as SetPayload; noteSet(s.id, s.to, s.from, true); },
+      apply: (p) => reportSet(h.apply, p, false),
+      revert: (p) => reportSet(h.revert, p, true),
     }),
     'kit:add': (h) => ({
       ...h,
