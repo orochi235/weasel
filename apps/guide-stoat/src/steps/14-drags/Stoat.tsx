@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
   HOME_VIEW, SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, defaultCommitAdapter, defineAction, fitViewToPage, nodeShapesOf,
   useAction, useDepSource, useScene, type ActionsProp, type AddNodeSpec, type NodeId, type Paint, type PlacedPage,
@@ -15,14 +15,14 @@ import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { Select } from '@weasel-js/ui/components/Select';
 import { Sidebar } from '@weasel-js/ui/components/Sidebar';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
-import { Slider } from '@weasel-js/ui/components/Slider';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { ActionButton } from './ActionButton';
 import { ACTIONS } from './bindings';
 import { useCommands } from './commands';
 import { BOX_PAINTER, GROUP_BORDER, GROUP_FACTORIES, LABEL_PAINTER, type StoatData } from './drawBox';
-import { BOX_COLORS, ROW_SLOTS, addBox, addedBoxesOf, colorIndexOf, setBoxColor } from './edits';
+import { addBox, canAddBox } from './edits';
 import { DispatchLog } from './DispatchLog';
+import { StartColor } from './StartColor';
 import { HistoryPanel } from './HistoryPanel';
 import { icon } from '../../icons.gen';
 import { MENU_BAR } from './menus';
@@ -143,6 +143,8 @@ function StoatEditor() {
   const gridLayer = useMemo(() => createGridLayer({ spacing, accentEvery: 5, bounds: () => PAGE }), [spacing]);
   const setSpacing = (next: number) => scene.batch('Grid', () => scene.doc.set(GRID_KEY, next));
   const [fileStatus, setFileStatus] = useState('');
+  const [documentKey, setDocumentKey] = useState(0);
+  const didLoad = useCallback(() => setDocumentKey((key) => key + 1), []);
   // The scene's own selection, which undo restores. A range walks the list's rows.
   const selection = useSelection({ scene, mode: 'multiple', order: () => listedOf(scene).map((n) => n.id) });
   // Stoat's own action: declared once, registered for this component's lifetime, refusing with a reason.
@@ -151,7 +153,7 @@ function StoatEditor() {
     label: 'Add box',
     icon: icon('ui:add'),
     invoker: { timing: 'immediate', run: () => addBox(scene) },
-    enabled: () => addedBoxesOf(scene).length < ROW_SLOTS || 'The row is full',
+    enabled: () => canAddBox(scene),
   }), [scene]);
   useAction(addBoxAction);
   // The app owns the current color. Publishing it as a dep lets an action read it by name, fresh on each run.
@@ -162,10 +164,9 @@ function StoatEditor() {
   const [mover, setMover] = useState<Mover>('kit');
   // The rest of Stoat's commands: saving and opening, zooming, fitting, recoloring, and moving the group, each an
   // action. Open reports what it did to the status line.
-  useCommands({ scene, canvas, group: ID.group, report: setFileStatus });
+  useCommands({ scene, canvas, group: ID.group, report: setFileStatus, didLoad });
   // The sidebar's width, which the seam beside it sets.
   const [side, setSide] = useState(260);
-  const color = colorIndexOf(scene, ID.start);
   return (
     <div className="stoat">
       {/* File, Edit, Arrange, and View: every command Stoat has, each row an action's label and its state. */}
@@ -202,16 +203,7 @@ function StoatEditor() {
           <ActionButton id="stoat.paint" />
         </Bar.Group>
         <ColorField aria-label="Paint color" value={paintColor} onChange={setPaintColor} />
-        <Field orientation="row" label="Start's color">
-          {/* Each move of a drag folds into one entry; the drag's end seals it, so the next drag starts its own. */}
-          <Slider
-            className="stoat-color"
-            min={0} max={BOX_COLORS.length - 1} step={1}
-            thumbs={[{ value: Math.max(color, 0), valueText: BOX_COLORS[Math.max(color, 0)] }]}
-            onInput={([thumb]) => setBoxColor(scene, ID.start, BOX_COLORS[thumb.value])}
-            onChange={() => scene.history.seal()}
-          />
-        </Field>
+        <StartColor key={documentKey} scene={scene} id={ID.start} />
         <Field orientation="row" label="Grid">
           <Select
             width="fit"
@@ -270,7 +262,7 @@ function StoatEditor() {
             <TreePanel scene={scene} />
           </SidebarPanel>
           <SidebarPanel title="History">
-            <HistoryPanel scene={scene} />
+            <HistoryPanel key={documentKey} scene={scene} />
           </SidebarPanel>
         </Sidebar>
       </div>

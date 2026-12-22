@@ -21,7 +21,13 @@ export const moveBoxesAction = defineAction({
       if (!scene || ids.length === 0) return {};
       // Where each node stood at the press: every frame's poses are worked out from these, never from the last frame.
       const from = new Map<NodeId, RectPose>();
-      for (const id of ids) from.set(id, scene.get(id)!.pose);
+      const incarnations = new Map<NodeId, number | undefined>();
+      for (const id of ids) {
+        from.set(id, scene.get(id)!.pose);
+        incarnations.set(id, scene.incarnation(id));
+      }
+      const canMove = (id: NodeId) => scene.get(id) && scene.incarnation(id) === incarnations.get(id)
+        && !scene.isLocked(id);
       let delta = { x: 0, y: 0 };
       const movedPose = (id: NodeId): RectPose => {
         const pose = from.get(id)!;
@@ -32,13 +38,13 @@ export const moveBoxesAction = defineAction({
         onMove(move) {
           if (move.drag) delta = move.drag.delta;
         },
-        previewIds: () => ids,
+        previewIds: () => ids.filter(canMove),
         previewPose: (id) => (from.has(id as NodeId) ? movedPose(id as NodeId) : null),
         onEnd(end, reason) {
           if (reason === 'cancel') return;
           if (end.drag) delta = end.drag.delta;
           scene.batch('Move', () => {
-            for (const id of ids) scene.setPose(id, movedPose(id));
+            for (const id of ids.filter(canMove)) scene.setPose(id, movedPose(id));
           });
         },
       };
