@@ -86,10 +86,9 @@ export interface RetainedStats {
 /** The GPU API a renderer draws with. */
 export type RendererBackend = 'webgl2' | 'webgpu';
 
-/** Construction options for {@link WeaselRenderer}. Pass `gpu` to draw with
- *  WebGPU, else `gl` or `canvas`; a WebGL context passed in must have a
- *  stencil buffer. */
-interface RendererSettings {
+/** What a {@link WeaselRenderer} can be built with, before
+ *  {@link WeaselRendererOptions} requires a surface to draw on. */
+export interface RendererSettings {
   /** A WebGPU device and the canvas to draw to, which builds the renderer on
    *  WebGPU at once; `requestRendererDevice` gives the page's shared device.
    *  Wins over `gl` and `canvas`. The renderer configures the canvas's
@@ -148,7 +147,9 @@ interface RendererSettings {
   textOutlineMinScreenSize?: number;
 }
 
-/** Renderer settings with at least one drawing surface. */
+/** Construction options for {@link WeaselRenderer}: its settings, with at
+ *  least one drawing surface. Pass `gpu` to draw with WebGPU, else `gl` or
+ *  `canvas`; a WebGL context passed in must have a stencil buffer. */
 export type WeaselRendererOptions = RendererSettings & (
   { gpu: WebGPUSurface }
   | { gl: WebGL2RenderingContext }
