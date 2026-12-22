@@ -222,13 +222,14 @@ function createChanges(
   return { notify, subscribe };
 }
 
-/** Make an {@link ExtensionRegistry}: one per host that should keep its extensions to itself, or one
- *  shared by hosts that should not. */
-interface OwnedExtensionRegistry<V> extends ExtensionRegistry<V> {
+/** The registry {@link createExtensionRegistry} makes, which also tells its owner who else holds an id. */
+export interface OwnedExtensionRegistry<V> extends ExtensionRegistry<V> {
   /** Whether a local registration has a live hold outside the supplied disposers. */
   hasOtherHolders(id: string, owners: readonly (() => void)[]): boolean;
 }
 
+/** Make an {@link ExtensionRegistry}: one per host that should keep its extensions to itself, or one
+ *  shared by hosts that should not. */
 export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>): OwnedExtensionRegistry<V> {
   const { kind } = options;
   const parent = options.parent ?? null;
