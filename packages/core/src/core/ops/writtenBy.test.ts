@@ -99,6 +99,7 @@ it('stages recorded layout poses and declines pending arrangements', () => {
   expect(writtenBy(sc as never, [createArrangeOp({ placed })])?.get('a')?.pose).toEqual(to);
   expect(sc.get(asNodeId('a'))!.pose).toEqual(from);
   expect(writtenBy(sc as never, [createArrangeOp({}, () => placed)])).toBeNull();
+  expect(writtenBy(sc as never, [createArrangeOp({})])).toEqual(new Map());
 });
 
 it('declines an unregistered named op before applying it', () => {

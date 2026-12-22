@@ -36,7 +36,7 @@ export function createArrangeOp(
   args: ArrangeArgs,
   compute?: () => ArrangedPose[],
 ): Op {
-  const self: ArrangeArgs = { ...(args.placed ? { placed: args.placed } : {}) };
+  const self: ArrangeArgs = { placed: args.placed ?? (compute ? undefined : []) };
   return {
     name: 'arrange',
     args: self,
