@@ -18,7 +18,7 @@ import {
 import { freeKeyFrom, isHeldKey, StateProbe, useHeldAriaRef } from '../heldItem';
 import { RowTip } from '../Tree/RowTip';
 import { tooltipContent } from '../Tooltip/buttonTooltip';
-import { useRun } from '../Run';
+import { RunScope, useRun } from '../Run';
 import { createRunSlots, slotClass, slotStyle, useRunSlot, type RunSlots } from '../Along/runSlots';
 import { TabListAlong } from './TabListAlong';
 import s from './Tabs.module.css';
@@ -197,7 +197,9 @@ export type TabPanelProps = Omit<RACTabPanelProps, 'className' | 'children'> & {
 export function TabPanel({ children, className, ...rest }: TabPanelProps) {
   return (
     <RACTabPanel {...rest} className={[s.panel, className].filter(Boolean).join(' ')}>
-      <TabSlotsContext.Provider value={null}>{children}</TabSlotsContext.Provider>
+      <RunScope fresh>
+        <TabSlotsContext.Provider value={null}>{children}</TabSlotsContext.Provider>
+      </RunScope>
     </RACTabPanel>
   );
 }
