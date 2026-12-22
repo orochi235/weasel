@@ -93,7 +93,7 @@ describe('flattenCubic', () => {
     const plain: number[] = [];
     const edged: number[] = [];
     flattenCubicWithArcLen(0, 0, 1, 0.3, 2, 0.3, 3, 0, 0.5, plain, []);
-    flattenCubicWithArcLen(0, 0, 1, 0.3, 2, 0.3, 3, 0, 0.5, edged, [], 0.5);
+    flattenCubicWithArcLen(0, 0, 1, 0.3, 2, 0.3, 3, 0, 0.5, edged, [], 2);
     expect(edged).toEqual(plain);
   });
 });
