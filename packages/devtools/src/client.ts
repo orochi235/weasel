@@ -118,7 +118,9 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
   };
 
   // The page will not answer this connection again: it refused it, serves another panel in its place, or never answered.
+  let ended = false;
   const end = (message: string): void => {
+    ended = true;
     settleHandshake();
     const lost = takeAll(pending);
     set({ status: 'error', kitVersion: null, roots: [], error: message });
@@ -127,7 +129,7 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
   const replaced = (): void => end('another devtools panel connected to this page in place of this one');
 
   const receive = (m: unknown): void => {
-    if (!off || !isPageMessage(m)) return;
+    if (!off || ended || !isPageMessage(m)) return;
     if (m.session === session) tagged = true;
     else if (m.session !== undefined || tagged) {
       // Another panel's traffic on a channel this one shares. Its `sup` after ours means the page serves it instead.
@@ -187,6 +189,7 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
     },
     open() {
       if (off) return;
+      ended = false;
       tagged = false;
       session = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
       off = transport.onMessage(receive);
