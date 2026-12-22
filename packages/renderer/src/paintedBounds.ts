@@ -91,7 +91,9 @@ function wgslBounded(wgsl: ShaderSource | undefined): boolean {
 }
 
 function glslRawFragPosition(glsl: ShaderSource): boolean {
-  return /\bgl_FragCoord\b/.test(glsl.frag) && !/\bu_fragOrigin\b/.test(glsl.frag);
+  const frag = glsl.frag.replace(/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g, ' ');
+  const code = frag.replace(/\buniform\b[^;]*;/g, ' ');
+  return /\bgl_FragCoord\b/.test(code) && !/\bu_fragOrigin\b/.test(code);
 }
 
 /** A fragment reads its position as `.position` of the `Varyings` it is handed. */
