@@ -279,6 +279,7 @@ export function multiPolygonToPathAbout(mp: MultiPolygon, about: About): Polygon
   let nCmds = 0;
   let nCoords = 0;
   for (const poly of mp) {
+    if (!poly[0] || poly[0].length < 4) continue;
     for (const ring of poly) {
       if (ring.length < 4) continue; // 3 unique + 1 closing minimum
       // Drop the repeated closing vertex; emit M + (n-2) L + Z.
@@ -291,17 +292,21 @@ export function multiPolygonToPathAbout(mp: MultiPolygon, about: About): Polygon
   const world = new Float64Array(nCoords);
   let ci = 0;
   let pi = 0;
-  for (const poly of mp) {
-    for (const ring of poly) {
+  for (const [shell, ...holes] of mp) {
+    if (!shell || shell.length < 4) continue;
+    const shellSign = Math.sign(ringArea(shell));
+    for (const [index, ring] of [shell, ...holes].entries()) {
       if (ring.length < 4) continue;
       const unique = ring.length - 1;
       commands[ci++] = PATH_M;
       world[pi++] = ring[0][0];
       world[pi++] = ring[0][1];
+      const reverse = index > 0 && Math.sign(ringArea(ring)) === shellSign;
       for (let k = 1; k < unique; k++) {
+        const [x, y] = ring[reverse ? unique - k : k];
         commands[ci++] = PATH_L;
-        world[pi++] = ring[k][0];
-        world[pi++] = ring[k][1];
+        world[pi++] = x;
+        world[pi++] = y;
       }
       commands[ci++] = PATH_Z;
     }
