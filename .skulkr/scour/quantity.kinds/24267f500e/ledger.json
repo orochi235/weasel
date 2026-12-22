@@ -1,0 +1,483 @@
+{
+ "area": "quantity.kinds",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/quantity/src/kinds/measure.ts",
+  "packages/quantity/src/kinds/numeral.ts",
+  "packages/quantity/src/kinds/plain.ts",
+  "packages/quantity/src/kinds/proportion.ts",
+  "packages/quantity/src/kinds/scientific.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2320012,
+   "minutes": 0.05706666666666667,
+   "at": "2026-12-20T05:35:49.704Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.429014,
+   "minutes": 1.6904,
+   "at": "2026-12-20T05:37:31.779Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 11
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.43307549999999995,
+   "minutes": 1.3414833333333334,
+   "at": "2026-12-20T05:38:53.049Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4286947,
+   "minutes": 1.6612500000000001,
+   "at": "2026-12-20T05:40:33.307Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 11
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Duration formatting of a large finite value (Number.MAX_VALUE) overflows when scaled to tenths and renders Infinity/NaN components",
+   "where": "packages/quantity/src/kinds/measure.ts:129",
+   "severity": "low",
+   "scenario": "Number.MAX_VALUE as a duration with one fractional place: total and hours become Infinity, and minutes and seconds become NaN",
+   "size": "line",
+   "cause": "overflow when scaling to fractional units",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "quantity",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D2",
+   "claim": "Currency parsing silently keeps only the first amount in a pasted expression",
+   "where": "packages/quantity/src/kinds/measure.ts:106 (currencyKind.parse)",
+   "severity": "medium",
+   "scenario": "In an en-US USD amount field, paste \"$12.50 + $4.25\". The parser commits 12.50 because it extracts the first numeric run and discards the rest. A single-amount field should reject the extra amount instead of silently losing it.",
+   "fix": [
+    "packages/quantity/src/number.ts"
+   ],
+   "size": "function",
+   "cause": "substring extraction without validating the surrounding text",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Duration formatting rounds a decimal half-second tie down at hundredth precision",
+   "where": "packages/quantity/src/kinds/measure.ts:130 (hms)",
+   "severity": "medium",
+   "scenario": "Formatting 1.005 seconds with duration({ places: 2 }) gives 0:01.00 and speaks 1 second. The decimal tie should give 0:01.01 and speak 1.01 seconds, in line with quantity's decimal rounding.",
+   "size": "line",
+   "cause": "binary multiplication before rounding shifts the decimal midpoint",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Uppercase English locale tags suppress ordinal suffixes",
+   "where": "packages/quantity/src/kinds/numeral.ts:89 (ordinalKind.format)",
+   "severity": "low",
+   "scenario": "Present 22 with ordinal() and locale \"EN-US\". Intl formats the English number, but the case-sensitive language check returns \"22\" where the equivalent \"en-US\" produces \"22nd\".",
+   "size": "line",
+   "cause": "case-sensitive check against a case-insensitive locale tag",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Fixed decimal and maximum-decimal options can contradict one another",
+   "where": "packages/quantity/src/kinds/plain.ts:8 (DecimalDisplay)",
+   "severity": "low",
+   "scenario": "decimal({ places: 2, maxPlaces: 1 }) typechecks and displays 1.25 with two decimal places, silently ignoring the supplied maximum. The type should require callers to choose fixed or maximum precision.",
+   "size": "design",
+   "cause": "mutually exclusive precision options share one object shape",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A fraction in Euler's constant cannot read a localized scientific exponent",
+   "where": "packages/quantity/src/kinds/proportion.ts:238 (fractionKind.parse)",
+   "severity": "medium",
+   "scenario": "In ar-EG, parseAs(\"١e٣\", fraction({ of: \"e\" }), { locale: \"ar-EG\" }) should return 1000, just like ASCII \"1e3\". The constant matcher sees no ASCII digits around e and strips it, then the numeric reader converts the remaining \"١٣\" to 13 and scales it by Euler's constant.",
+   "size": "function",
+   "cause": "constant token detection runs before locale digit normalization",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Zoom rejects the Turkish format for a pasted percentage",
+   "where": "packages/quantity/src/kinds/proportion.ts:377 (zoomKind.parse)",
+   "severity": "medium",
+   "scenario": "In tr-TR a percentage copied as \"%150\" reads as 1.5 through percent(), but the zoom field rejects the same value. Zoom only strips a trailing percent sign.",
+   "size": "line",
+   "cause": "zoom duplicates only part of the localized percent parser",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Percent parsing accepts a second percent sign on the opposite side",
+   "where": "packages/quantity/src/kinds/proportion.ts:50 (withoutPercentSign)",
+   "severity": "low",
+   "scenario": "An en-US percentage field accepts \"%25%\" as 0.25. Support for locales that put the sign before the digits should still allow only one sign, so the malformed input should return NaN.",
+   "size": "line",
+   "cause": "independent prefix and suffix removal permits both",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Significant-figure and decimal-place multiplier options can contradict one another",
+   "where": "packages/quantity/src/kinds/proportion.ts:306 (MultiplierDisplay)",
+   "severity": "low",
+   "scenario": "multiplier({ places: 0, figures: 3 }) typechecks and displays 1.25× for 1.25, silently dropping the request for zero decimal places. The type should require one precision mode when a caller supplies precision.",
+   "size": "design",
+   "cause": "mutually exclusive precision options share one object shape",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Diagonal fraction parsing can revisit the same whitespace quadratically",
+   "where": "packages/quantity/src/kinds/proportion.ts:177 (parseFraction)",
+   "severity": "medium",
+   "scenario": "Paste a signed diagonal fraction with a long run of whitespace between its sign and superscript numerator. The grammar allows this space. When the paste ends in an invalid denominator, the two whitespace matches on either side of the absent whole part try splits of the same run and can stall the field. The reader should reject the paste in linear time as required by parse.long.pbt.test.ts.",
+   "size": "line",
+   "cause": "whitespace matchers flank an optional whole part",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Scientific MathML drops the minus sign in Arabic",
+   "where": "packages/quantity/src/kinds/scientific.ts:86 (scientificKind.mathml)",
+   "severity": "medium",
+   "scenario": "Present -1200 in ar-EG using scientific(). Intl places an Arabic Letter Mark before the mantissa's minus sign. MathML tests whether the raw mantissa starts with a minus, finds the direction mark instead, and removes the minus from the digits anyway. The text stays negative while the MathML represents positive 1200.",
+   "size": "function",
+   "cause": "sign extraction assumes the first code point is the sign",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Uppercase duration units change the meaning of fractional seconds",
+   "where": "packages/quantity/src/kinds/measure.ts:198 (secondsTyped)",
+   "severity": "medium",
+   "scenario": "In de-DE, the units parser reads \"1m 0.005s\" as 60.005 seconds, but typing \"1M 0.005S\" reads as 65 seconds. The lowercase-only special case misses uppercase units, which the fallback accepts case-insensitively after interpreting the period as a grouping separator. The spelling's case should leave the amount intact.",
+   "size": "line",
+   "cause": "the decimal-seconds path and the general unit parser use different casing rules",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Bytes can show 1,000 kB at the megabyte promotion boundary",
+   "where": "packages/quantity/src/kinds/measure.ts:233 (byteScale)",
+   "severity": "medium",
+   "scenario": "Format 999,950 bytes with the default display. The scaled 999.95 rounds to 999.9 through toFixed in the promotion check, then Intl rounds it to 1,000 for display. The threshold policy calls for 1 MB once the displayed count reaches 1,000.",
+   "size": "line",
+   "cause": "promotion and display use different decimal rounding",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Compact notation can show an unscaled 1000 at its promotion boundary",
+   "where": "packages/quantity/src/kinds/plain.ts:75 (compactKind.format)",
+   "severity": "low",
+   "scenario": "With compact({ places: 1 }), 999.95 passes belowCompact because toFixed gives 999.9. The plain branch uses Intl and displays 1000.0, crossing the threshold without changing to 1.00K. Speech also chooses the plain branch.",
+   "fix": [
+    "packages/quantity/src/number.ts"
+   ],
+   "size": "line",
+   "cause": "threshold test and plain formatter use different decimal rounding",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Constant fractions multiply the whole part of a typed mixed number",
+   "where": "packages/quantity/src/kinds/proportion.ts:232 (fractionKind.parse)",
+   "severity": "medium",
+   "scenario": "With fraction({ of: 'π' }), type 1 1/2π. The parser strips π and multiplies the entire mixed number by π, returning 1.5π. The option documentation explicitly identifies this spelling as 1 + ½π.",
+   "size": "function",
+   "cause": "constant removal loses which term the constant belongs to",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Scientific parsing rejects signed powers with an implicit mantissa",
+   "where": "packages/quantity/src/kinds/scientific.ts:51 (asENotation)",
+   "severity": "low",
+   "scenario": "Type −10³. The same parser accepts 10³ as 1000 and −1 × 10³ as −1000, but the optional mantissa group gives the leading minus nowhere to match when the coefficient is implicit, so −10³ returns NaN.",
+   "size": "function",
+   "cause": "implicit coefficient branch cannot carry a sign",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Decimal speech uses the English minus word in French",
+   "where": "packages/quantity/src/kinds/plain.ts:24 (decimalKind.speak)",
+   "severity": "medium",
+   "scenario": "A French decimal readout speaks −1.5 as “minus 1,5” instead of “moins 1,5”. Integer and compact speech have the same omission, as do other locale-aware kinds that call spokenSign without the locale.",
+   "fix": [
+    "packages/quantity/src/kinds/measure.ts",
+    "packages/quantity/src/kinds/numeral.ts",
+    "packages/quantity/src/kinds/proportion.ts",
+    "packages/quantity/src/kinds/scientific.ts",
+    "packages/quantity/src/present.ts"
+   ],
+   "size": "function",
+   "cause": "speech paths omit the locale when expanding the minus sign",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A unit display can reject its own formatted text when accepts lists only alternative units",
+   "where": "packages/quantity/src/kinds/measure.ts:72 (unitKind.parse)",
+   "severity": "medium",
+   "scenario": "A millimeter field uses unit('mm', { accepts: { cm: 10 } }) to accept centimeters. It writes 12mm, but parsing that readout yields NaN because supplying accepts replaces the identity entry for mm. The README promises that every display parses its own text.",
+   "size": "line",
+   "cause": "custom input units replace the displayed unit",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "quantity",
+ "carried": {
+  "area": "quantity",
+  "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1769684,
+    "minutes": 0.21973333333333334,
+    "at": "2026-11-26T05:20:03.529Z",
+    "findings": 3
+   }
+  ],
+  "lines": 3048
+ },
+ "firstArea": "quantity_2",
+ "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.991
+  }
+ ],
+ "lines": 921
+}
