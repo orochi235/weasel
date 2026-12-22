@@ -59,7 +59,10 @@ describe('<PageBoundary>', () => {
         <Throws error={staleChunk()} />
       </PageBoundary>,
     );
+    expect(reload).toHaveBeenCalledTimes(1);
     cleanup();
+    // The reloaded page is a new document, loaded after the reload was asked for.
+    vi.spyOn(performance, 'timeOrigin', 'get').mockReturnValue(Date.now() + 1);
     render(
       <PageBoundary reload={reload} store={store}>
         <Throws error={staleChunk()} />
