@@ -6,7 +6,7 @@ import { rootOf } from '../../focusNear';
  *  tooltip, `tooltipId`, describes. With no id known, as under a tooltip that is not the kit's, any element a tooltip describes. */
 function focusOnTrigger(doc: Document, tooltipId: string | undefined): boolean {
   const focused = focusedElementOf(doc.activeElement);
-  const ids = focused?.getAttribute('aria-describedby')?.split(' ');
+  const ids = focused?.getAttribute('aria-describedby')?.split(/[ \t\n\r\f]+/);
   if (!focused || !ids) return false;
   if (tooltipId !== undefined) return ids.includes(tooltipId);
   return ids.some((id) => rootOf(focused).getElementById(id)?.getAttribute('role') === 'tooltip');
