@@ -141,7 +141,7 @@ export function openSession(host: SessionHost, transport: PageTransport, onClose
         return greet();
       }
       if (message.type === 'bye') {
-        if (message.session !== undefined && tag !== undefined && message.session !== tag) return;
+        if (message.session !== tag) return;
         return close();
       }
       if (!greeted) return fail(requestId, 'send yo before any request');
