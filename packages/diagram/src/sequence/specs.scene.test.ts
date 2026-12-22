@@ -105,7 +105,7 @@ it('keeps the explicit font when rebuilding sequence parts', () => {
   const scene = createScene<unknown, 'main', RectPose>({
     systemLayers: [{ id: 'main' }], initial: sequenceSpecs(data, { id: 'seq', font }) as never, registry: withDiagramRegistry(),
   });
-  const id = 'seq/head:a/text';
+  const id = 'seq/head:a/text' as never;
   const before = scene.get(id)!.pose;
   commitSequence(scene, 'seq', data, 'Rebuild');
   expect(scene.get(id)!.pose).toEqual(before);
