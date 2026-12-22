@@ -722,7 +722,7 @@
   "lines": 3872
  },
  "firstArea": "text-dom_5",
- "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "reviewAt": "daa4d2be950aa7c9bbc1d7710688b58be365dba5",
  "drifts": [
   {
    "after": 0,
@@ -731,5 +731,14 @@
    "kept": 0.931
   }
  ],
- "lines": 755
+ "lines": 755,
+ "fixMoves": [
+  {
+   "run": 841,
+   "after": 5,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "daa4d2be950aa7c9bbc1d7710688b58be365dba5",
+   "changed": true
+  }
+ ]
 }
