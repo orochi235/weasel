@@ -12,7 +12,7 @@ const gestureOwners = new WeakMap<Document, () => boolean>();
 
 export const webkitPinchLive = (page: Document): boolean => gestureOwners.get(page)?.() ?? false;
 
-/** How long after a halted pinch's last change its ctrl-wheel copies are still held from the wheel bindings. */
+/** How long after a pinch is halted, or its last change since, its ctrl-wheel copies are still held from the wheel bindings. */
 const HALTED_STREAM_MS = 250;
 
 function pinchTarget(core: DispatchCore) {
