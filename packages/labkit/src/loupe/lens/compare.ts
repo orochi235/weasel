@@ -16,7 +16,7 @@ import type { LoupeRect } from '@weasel-js/loupe';
 import { createEmitter } from '@weasel-js/registry';
 import type { LensActionApi } from './lensActionDefs';
 import { boxContains, hitBoxesOf } from './lensHitBoxes';
-import { setLensOps } from './lensScene';
+import { setLensOps, settingsOf } from './lensScene';
 import type { LensScene, LensSettings } from './lensTypes';
 
 /** How far either side of the seam a press takes it, in screen px. */
@@ -159,13 +159,17 @@ export function seamAction<C>(
         const lensId = (ctx.drag?.affordance?.payload as { lensId?: string } | undefined)?.lensId;
         const body = lensId === undefined ? undefined : scene.get(`${lensId}:body` as never);
         if (lensId === undefined || !body) return {};
-        const p = effectivePose(scene, body);
-        const at = (x: number) => clampSeam((x - p.x) / (p.width || 1));
+        const settings = settingsOf(scene, lensId);
+        if (!settings) return {};
+        const { width } = effectivePose(scene, body);
+        const initial = seamOf(settings, preview, lensId);
+        const pressX = ctx.drag?.start.x ?? ctx.world.x;
+        const at = (x: number) => clampSeam(initial + (x - pressX) / (width || 1));
         return {
           kind: 'seam',
           onMove: (move) => preview.set(lensId, at(move.world.x)),
           onEnd(end, reason) {
-            const seam = preview.get(lensId) ?? at(end.world.x);
+            const seam = at(end.world.x);
             preview.set(lensId, undefined);
             if (reason === 'commit') api.apply(setLensOps(scene, lensId, { seam }));
           },
