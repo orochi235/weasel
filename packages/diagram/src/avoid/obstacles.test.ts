@@ -51,7 +51,7 @@ describe('ObstacleIndex', () => {
   it('inflates a label by the label clearance, and lets its own connector through', () => {
     const label: AvoidObstacle = { id: 'k/label', kind: 'label', edge: 'k', box: { x: 0, y: 0, width: 40, height: 20 } };
     const labels = new ObstacleIndex([label], 10, 4);
-    expect(labels.get('k/label')!.box).toEqual({ x: -4, y: -4, width: 48, height: 28 });
+    expect(labels.get(obstacleKey(label))!.box).toEqual({ x: -4, y: -4, width: 48, height: 28 });
     expect(labels.forEdge(ends('a', 'b')).crosses(-50, 10, 100, 10)).toBe(true);
     expect(labels.forEdge(ends('a', 'b', 'k')).crosses(-50, 10, 100, 10)).toBe(false);
   });
