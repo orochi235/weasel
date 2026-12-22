@@ -44,3 +44,37 @@ describe('fakeGpuDevice', () => {
     expect(seen).toEqual(['re-raised']);
   });
 });
+
+it('routes pipeline errors past scopes with other filters', async () => {
+  const fake = fakeGpuDevice();
+  fake.device.pushErrorScope('validation');
+  fake.device.pushErrorScope('out-of-memory');
+  fake.failPipelines = true;
+  fake.device.createRenderPipeline({} as GPURenderPipelineDescriptor);
+  expect(await fake.device.popErrorScope()).toBeNull();
+  expect(await fake.device.popErrorScope()).toMatchObject({ message: 'invalid pipeline' });
+});
+
+it.each(['lose', 'destroy'] as const)('rejects buffer mapping after %s', async (end) => {
+  const fake = fakeGpuDevice();
+  const buffer = fake.device.createBuffer({ size: 4, usage: 1 });
+  if (end === 'lose') fake.lose();
+  else fake.device.destroy();
+  await expect(buffer.mapAsync(1)).rejects.toThrow();
+});
+
+it('decodes dictionary and array texture extents', () => {
+  const { device } = fakeGpuDevice();
+  for (const size of [{ width: 64, height: 32, depthOrArrayLayers: 2 }, [64, 32, 2]]) {
+    const texture = device.createTexture({ size, format: 'rgba8unorm', usage: 1 });
+    expect([texture.width, texture.height, texture.depthOrArrayLayers]).toEqual([64, 32, 2]);
+  }
+});
+
+it('expires the current texture on reconfiguration', () => {
+  const fake = fakeGpuDevice();
+  const first = fake.context.getCurrentTexture();
+  fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
+  expect(fake.textures[0].destroyed).toBe(true);
+  expect(fake.context.getCurrentTexture()).not.toBe(first);
+});

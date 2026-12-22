@@ -120,3 +120,10 @@ describe('createGLRecorder', () => {
     expect([...named].filter((name) => constants[name] === 0 && name !== 'NO_ERROR' && name !== 'ZERO' && name !== 'NONE').sort()).toEqual([]);
   });
 });
+
+it('reads back assigned context color spaces', () => {
+  const { gl } = createGLRecorder();
+  gl.drawingBufferColorSpace = gl.unpackColorSpace = 'display-p3';
+  expect(gl.drawingBufferColorSpace).toBe('display-p3');
+  expect(gl.unpackColorSpace).toBe('display-p3');
+});
