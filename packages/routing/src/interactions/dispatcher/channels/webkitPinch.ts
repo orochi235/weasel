@@ -88,7 +88,7 @@ export function webkitPinchInput(core: DispatchCore): {
     halted?.claimed === true && halted.heardAt !== undefined && performance.now() - halted.heardAt < HALTED_STREAM_MS;
 
   const halt = (): void => {
-    halted = { claimed: pinchLive };
+    halted ??= { claimed: pinchLive, heardAt: performance.now() };
     endPinch();
   };
 
