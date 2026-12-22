@@ -1,6 +1,7 @@
 import { glyphGeneration } from '@weasel-js/font';
 import { markerGeneration } from '@weasel-js/stroke';
 import { textEngineGeneration } from '@weasel-js/text';
+import { bitmapNameGeneration } from '../images/bitmapNames';
 import { paintDrawKindRegistry } from '../paintKinds';
 import { programSourceRegistry } from '../shaders/registerProgram';
 import { textureRegistry } from '../textures/registerTexture';
@@ -9,5 +10,5 @@ import { textureRegistry } from '../textures/registerTexture';
  *  any command can read from, then what the renderer itself draws under (`own`). */
 export function retainStampFor(own: readonly unknown[]): unknown[] {
   return [glyphGeneration(), textEngineGeneration(), textureRegistry.getVersion(), paintDrawKindRegistry.getVersion(),
-    markerGeneration(), programSourceRegistry.getVersion(), ...own];
+    markerGeneration(), programSourceRegistry.getVersion(), bitmapNameGeneration(), ...own];
 }
