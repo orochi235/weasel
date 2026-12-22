@@ -26,6 +26,38 @@ function slowWrites(backing: Map<string, unknown>) {
 }
 
 describe('closing a record cache', () => {
+  it('discards a queued write covered by both flush and close when writing stops', async () => {
+    const backing = new Map<string, unknown>();
+    const { storage, started, release } = slowWrites(backing);
+    const cache = createRecordCache({ storage, prefix: 'p:' });
+    cache.set('a', 1);
+    const first = cache.flush();
+    cache.set('b', 2);
+    const second = cache.flush();
+    const closing = cache.close();
+    cache.stopWriting();
+    await release();
+    expect(await first).toBe(true);
+    expect(await second).toBe(false);
+    expect(await closing).toBe(false);
+    expect(cache.pending('b')).toBe(false);
+    expect(started).toEqual(['p:a']);
+  });
+
+  it('says a write storage rejects while it closes did not land', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const set = vi.fn(async () => { throw new Error('full'); });
+    const cache = createRecordCache({ storage: { ...createMemoryAdapter(), set }, prefix: 'p:' });
+    cache.set('a', 1);
+    const flushing = cache.flush();
+    const closing = cache.close();
+    expect([await flushing, await closing]).toEqual([false, false]);
+    expect(cache.pending('a')).toBe(true);
+    expect(await cache.flush()).toBe(false);
+    expect(set).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
   it('sends no write made while it closes', async () => {
     const backing = new Map<string, unknown>();
     const { storage, release } = slowWrites(backing);

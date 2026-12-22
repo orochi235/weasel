@@ -86,6 +86,7 @@ describe('a record cache over localStorage reading back a contested record', () 
     const held = { a: 1, b: undefined, at: new Date(5), z: -0 };
     cache.set('x', held);
     const sent = cache.flush();
+    localStorage.setItem('p:x', '{"a":2}');
     window.dispatchEvent(
       new StorageEvent('storage', { key: 'p:x', newValue: '{"a":2}', storageArea: localStorage }),
     );

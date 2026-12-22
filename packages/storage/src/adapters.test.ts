@@ -153,6 +153,8 @@ describe('urlHashAdapter', () => {
 
   it('reads a fragment that is JSON but not a record map as empty', async () => {
     for (const json of ['null', '7', '"text"', '[1]']) {
+      window.history.replaceState(null, '', '#');
+      await urlHashAdapter.list('');
       setHash(json);
       expect(await urlHashAdapter.list('')).toEqual([]);
       expect(await urlHashAdapter.get('k')).toBeUndefined();
@@ -170,7 +172,8 @@ describe('urlHashAdapter', () => {
     window.dispatchEvent(new HashChangeEvent('hashchange'));
     expect(heard).toEqual([]);
     setHash('{"a":"1","b":{"nested":true}}');
-    expect(await urlHashAdapter.list('')).toEqual([]);
+    expect(await urlHashAdapter.list('')).toEqual([['p:a', 1]]);
+    expect(await urlHashAdapter.get('p:a')).toBe(1);
     await urlHashAdapter.set('p:b', 2);
     expect(await urlHashAdapter.list('p:')).toEqual([
       ['p:a', 1],

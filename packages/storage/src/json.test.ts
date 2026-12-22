@@ -39,3 +39,15 @@ it('forgets a key once it holds nothing or a value JSON keeps, so it warns again
   expect(warn).toHaveBeenCalledTimes(4);
   warn.mockRestore();
 });
+
+it('compares values the JSON adapter writes as null with their read-back', () => {
+  expect(sameStored(Symbol.for('automatic'), null)).toBe(true);
+  expect(sameStored(null, () => {})).toBe(true);
+  expect(sameStored({ toJSON: () => undefined }, null)).toBe(true);
+});
+
+it('detects shared references across JSON arrays and records', () => {
+  const item = { size: 1 };
+  expect(isJsonSafe({ item, list: [item] })).toBe(false);
+  expect(isJsonSafe({ item, list: [{ ...item }] })).toBe(true);
+});

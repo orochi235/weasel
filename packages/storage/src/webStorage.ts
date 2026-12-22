@@ -1,3 +1,4 @@
+import { createPart } from '@weasel-js/registry';
 import { jsonLossWarner, parse, sameStored, toJson } from './json';
 import type { SyncStorageAdapter } from './types';
 
@@ -42,14 +43,15 @@ function webStorage(area: () => Storage, name: string): WebStorage {
     return raw === null ? undefined : parse(raw);
   };
   const writeNow = (key: string, value: unknown): void => {
-    warnLoss(key, value);
     if (value === undefined) {
       area().removeItem(key);
       note(key, false);
+      warnLoss(key, value);
       return;
     }
     area().setItem(key, toJson(value));
     note(key, true);
+    warnLoss(key, value);
   };
   const adapter: SyncStorageAdapter = {
     get: async (key) => readNow(key),
@@ -78,9 +80,10 @@ function webStorage(area: () => Storage, name: string): WebStorage {
         return;
       }
       if (!e.key.startsWith(prefix)) return;
-      if (e.newValue === null) sub.keys.delete(e.key);
+      const raw = store.getItem(e.key);
+      if (raw === null) sub.keys.delete(e.key);
       else sub.keys.add(e.key);
-      on([[e.key, e.newValue === null ? undefined : parse(e.newValue)]]);
+      on([[e.key, raw === null ? undefined : parse(raw)]]);
     };
     window.addEventListener('storage', handler);
     return () => {
@@ -92,6 +95,11 @@ function webStorage(area: () => Storage, name: string): WebStorage {
 }
 
 const local = webStorage(() => localStorage, 'localStorage');
+const session = webStorage(() => sessionStorage, 'sessionStorage');
+const owners = [
+  { read: () => localStorage, storage: local },
+  { read: () => sessionStorage, storage: session },
+];
 
 /** Persist to `localStorage`, one JSON value per record. Survives a reload and
  *  reaches other tabs through the `storage` event. */
@@ -99,12 +107,12 @@ export const localStorageAdapter: SyncStorageAdapter = local.adapter;
 
 /** Persist to `sessionStorage` — survives a reload but not a new tab. Same-origin frames in the tab share it and
  *  hear each other's writes through the `storage` event. */
-export const sessionStorageAdapter: SyncStorageAdapter = webStorage(() => sessionStorage, 'sessionStorage').adapter;
+export const sessionStorageAdapter: SyncStorageAdapter = session.adapter;
 
 /** A store shaped like `localStorage`, as much of it as {@link readLocal} and {@link writeLocal} use. */
 export type StorageArea = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
-const warnAreaLoss = jsonLossWarner('Web Storage');
+const areaWarner = createPart((_area: StorageArea) => jsonLossWarner('Web Storage'));
 
 /** The value `localStorageAdapter` holds under `key`, read now, for a setting a first render needs: `undefined` when
  *  there is none, or where the browser refuses storage. Text stored as plain text, not JSON, reads back as itself,
@@ -125,12 +133,12 @@ export function readLocal(key: string, area?: StorageArea): unknown {
  *  `localStorage` the same way. */
 export function writeLocal(key: string, value: unknown, area?: StorageArea): boolean {
   try {
-    // localStorage itself, passed as `area`, goes through the adapter so a live subscription learns the key.
-    if (!area || isLocalStorage(area)) local.writeNow(key, value);
-    else {
-      warnAreaLoss(key, value);
+    const owner = area ? owners.find(({ read }) => matchesArea(area, read))?.storage : local;
+    if (owner) owner.writeNow(key, value);
+    else if (area) {
       if (value === undefined) area.removeItem(key);
       else area.setItem(key, toJson(value));
+      areaWarner(area)(key, value);
     }
     return true;
   } catch {
@@ -138,10 +146,9 @@ export function writeLocal(key: string, value: unknown, area?: StorageArea): boo
   }
 }
 
-/** Whether `area` is `localStorage`: false where reading `localStorage` throws, as it does with site data blocked. */
-function isLocalStorage(area: StorageArea): boolean {
+function matchesArea(area: StorageArea, read: () => Storage): boolean {
   try {
-    return typeof localStorage !== 'undefined' && area === localStorage;
+    return area === read();
   } catch {
     return false;
   }

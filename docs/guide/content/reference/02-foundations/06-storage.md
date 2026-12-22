@@ -45,8 +45,8 @@ writes beside a batch still on its way, so a server-backed adapter serializes it
 - **`createIndexedDbAdapter`** takes `database` (default `'weasel'`) and `store` (default `'records'`). The
   database opens on first use. A database that exists without the store gets it by an upgrade, which waits
   on other connections to it closing.
-- **`urlHashAdapter`** reads no records while the fragment holds something else, such as an anchor or
-  another feature's JSON. `encodeUrlHash(value)` and `decodeUrlHash(hash)` are its encoding;
+- **`urlHashAdapter`** keeps the last records held by the fragment while it shows an anchor or
+  another feature's JSON. An empty fragment clears the records. `encodeUrlHash(value)` and `decodeUrlHash(hash)` are its encoding;
   `decodeUrlHash` answers `null` for a malformed fragment.
 - **The JSON adapters warn about loss.** A key whose value JSON would change is warned about once.
 

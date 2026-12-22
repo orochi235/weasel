@@ -19,7 +19,7 @@ export interface RemoteOptions {
   same(held: unknown, read: unknown): boolean | Promise<boolean>;
   /** `same` without waiting, false where it cannot tell. */
   sameNow(held: unknown, read: unknown): boolean;
-  /** The wait before a failed read is tried again, doubling up to `retryMaxMs`; `false` waits for our next write. */
+  /** The wait before a failed read is tried again, doubling up to `retryMaxMs`; `false` waits for our next write or an authoritative remote change. */
   retryMs: number | false;
   retryMaxMs: number;
   applied(changes: RecordChange[]): void;
@@ -58,8 +58,16 @@ export function createRemote(o: RemoteOptions): Remote {
     if (read) read.overtaken = true;
   };
 
+  const clearFailure = (name: string): void => {
+    contested.delete(name);
+    retryWait.delete(name);
+    cancelRetry.get(name)?.();
+    cancelRetry.delete(name);
+  };
+
   const take = (name: string, value: unknown, applied: RecordChange[]): void => {
     supersede(name);
+    clearFailure(name);
     if (value === undefined) {
       if (!o.values.has(name)) return;
       o.values.delete(name);
@@ -108,12 +116,15 @@ export function createRemote(o: RemoteOptions): Remote {
       if (!mine.overtaken) retry(name);
       return;
     }
-    retryWait.delete(name);
     const stale = (): boolean => !o.live() || o.owns(name) || mine.overtaken;
     if (stale()) return;
     const held = o.values.has(name);
-    if (value === undefined ? !held : held && (await o.same(o.values.get(name), value))) return;
+    const unchanged = value === undefined ? !held : held && (await o.same(o.values.get(name), value));
     if (stale()) return;
+    if (unchanged) {
+      clearFailure(name);
+      return;
+    }
     const applied: RecordChange[] = [];
     take(name, value, applied);
     if (applied.length > 0) o.applied(applied);
