@@ -37,7 +37,7 @@ export function useArgs(): [
     for (const [key, value] of sent) setConfig(key, value);
   };
   const resetArgs = (argNames?: string[]) => {
-    const keys = argNames ?? [...new Set([...Object.keys(defaults), ...Object.keys(args)])];
+    const keys = argNames ?? [...new Set([...Object.keys(defaults), ...Object.keys(args), ...Object.keys(config)])];
     // A key with no control shows its original from the frame, so the render does not wait on the port.
     const overlay: LocalArgs = {};
     for (const key of keys) {
