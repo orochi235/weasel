@@ -48,20 +48,19 @@
 }
 
 /* Where the drop would land: a line on the edge of the tab it would land against. */
-.strip .dropBefore {
-  box-shadow: inset 2px 0 0 var(--wzl-accent);
+.strip .dropBefore::before {
+  border-inline-start: 2px solid var(--wzl-accent);
 }
 
-.strip .dropAfter {
-  box-shadow: inset -2px 0 0 var(--wzl-accent);
+.strip .dropAfter::before {
+  border-inline-end: 2px solid var(--wzl-accent);
 }
 
-.strip:dir(rtl) .dropBefore {
-  box-shadow: inset -2px 0 0 var(--wzl-accent);
-}
-
-.strip:dir(rtl) .dropAfter {
-  box-shadow: inset 2px 0 0 var(--wzl-accent);
+@media (forced-colors: active) {
+  .strip :is(.dropBefore, .dropAfter)::before {
+    forced-color-adjust: none;
+    border-color: Highlight;
+  }
 }
 
 .rename {
