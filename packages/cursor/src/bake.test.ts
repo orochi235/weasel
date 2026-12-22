@@ -187,3 +187,21 @@ it.each([[1, 7], [10, 14], [23, 25], [24, 24], [10.5, 14.5]])(
     expect(css).toContain(`") ${center} ${center}, default`);
   },
 );
+
+it.each([
+  'image-set(), auto',
+  'image-set("a.png",), auto',
+  'image-set(,"a.png"), auto',
+  'image-set(linear-gradient(white, black) 1x), auto',
+  'image-set(linear-gradient(rgb(255, 255, 255), black) 1x), auto',
+])('rejects malformed or unsupported image sets in %s', (fallback) => {
+  expect(() => bakeCursor(PENCIL, { fallback })).toThrow(RangeError);
+});
+
+it.each([
+  'url("a.png"), /* keyword */ crosshair',
+  'url(a.png) 1/**/2, auto',
+  'image-set(/* image */ "a.png" calc((1 + 2) * 1x)), auto',
+])('keeps valid fallback tokens in %s', (fallback) => {
+  expect(bakeCursor(PENCIL, { fallback })).toContain(fallback);
+});

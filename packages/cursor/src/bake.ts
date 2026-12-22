@@ -1,3 +1,4 @@
+import { fallbackKeyword } from './fallback';
 import { chromeLineWidthScale, cursorPaintOps } from './paint';
 import type { CursorPaintOp } from './paint';
 import { CURSOR_ANGLE_STEPS, CURSOR_MAX_CSS_PX, cursorOverflow, rotationFitsInBox } from './types';
@@ -14,7 +15,7 @@ export interface BakeOptions {
    *  {@link CURSOR_ANGLE_STEPS} steps. Default 0. One that turns a glyph not fitting its box at every rotation
    *  throws. */
   readonly angle?: number;
-  /** Keyword drawn if the browser rejects the image, optionally after `url(…)` or `image-set(…)` images of its own. Default 'default',
+  /** Keyword drawn if the browser rejects the image, optionally after `url(…)` or URL-based `image-set(…)` images of its own. CSS comments may separate tokens. Default 'default',
    *  also for a blank one; one that does not end a `cursor` value that way throws. */
   readonly fallback?: string;
 }
@@ -40,24 +41,14 @@ const CURSOR_KEYWORDS = new Set([
   '-webkit-grab', '-webkit-grabbing', '-webkit-zoom-in', '-webkit-zoom-out',
 ]);
 
-const STRING = String.raw`"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'`;
-const NUMBER = String.raw`[+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?`;
-/** `url(…)` or `image-set(…)` with an optional hotspot, then a comma: one image entry of a cursor list. */
-const IMAGE_ENTRY = new RegExp(
-  String.raw`^\s*(?:url\(\s*(?:${STRING}|(?:[^\s"'()\\]|\\[^\n])*)\s*\)|(?:-webkit-)?image-set\((?:${STRING}|[^()"']|\((?:${STRING}|[^()"'])*\))*\))` +
-    // No space is needed where tokens already part: after the `)`, or before a signed number.
-    String.raw`(?:\s*${NUMBER}(?:\s+|(?=[+-]))${NUMBER})?\s*,`,
-  'i',
-);
-
-/** The cursor a baked image falls back to: `fallback`, or 'default' when it is missing or blank. Throws a
- *  `RangeError` for one that is not a cursor keyword, optionally after `url(…)` or `image-set(…)` entries, because the browser drops a
- *  `cursor` declaration that does not end in a keyword and keeps the cursor before it. */
+/** The baked image's fallback cursor. Accepts a cursor keyword, optionally following URL images or
+ *  URL-based image sets with hotspots. CSS comments may separate tokens. Blank values use 'default',
+ *  and invalid lists throw a RangeError. */
 export function bakeFallback(fallback: string | undefined): string {
   if (fallback === undefined || fallback.trim() === '') return 'default';
-  let rest = fallback;
-  for (let m = IMAGE_ENTRY.exec(rest); m; m = IMAGE_ENTRY.exec(rest)) rest = rest.slice(m[0].length);
-  if (!CURSOR_KEYWORDS.has(rest.trim().toLowerCase())) {
+  const keyword = fallbackKeyword(fallback);
+  if (keyword === '') return 'default';
+  if (keyword === undefined || !CURSOR_KEYWORDS.has(keyword)) {
     throw new RangeError(`cursor fallback ${JSON.stringify(fallback)} is not a cursor value`);
   }
   return fallback;
