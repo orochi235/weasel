@@ -153,6 +153,21 @@ function paintTiledLayer(
   return tileCommandsFor(frame, scheme, tilePx, pyramid.frame - 1, onScreen, over, live);
 }
 
+function closeTileLayers(layers: Map<string, LayerTiles>, waiting: Set<string>): number {
+  let held = 0;
+  for (const [id, layer] of layers) {
+    if (!layer.seen) {
+      clearLayer(layer);
+      layers.delete(id);
+      waiting.delete(id);
+      continue;
+    }
+    layer.seen = false;
+    held += layer.pyramid.cache.count;
+  }
+  return held;
+}
+
 /** A host baking through `baker`, sharing `budget` across its layers. `drawable` answers a number that moves
  *  when something a bake could not draw, an image still loading say, has become drawable: every tile is then stale. */
 export function createTileHost(
@@ -259,18 +274,7 @@ export function createTileHost(
     endFrame() {
       open();
       opened = false;
-      let held = 0;
-      for (const [id, l] of layers) {
-        if (!l.seen) {
-          clearLayer(l);
-          layers.delete(id);
-          waiting.delete(id);
-          continue;
-        }
-        l.seen = false;
-        held += l.pyramid.cache.count;
-      }
-      stats.held = held;
+      stats.held = closeTileLayers(layers, waiting);
       if (stats.baked === 0) baker.idle();
       stats.bytes = baker.bytes;
     },
@@ -282,6 +286,7 @@ export function createTileHost(
     dispose() {
       for (const l of layers.values()) clearLayer(l);
       layers.clear();
+      waiting.clear();
       baker.idle();
     },
   };
